@@ -2367,3 +2367,28 @@ seen before, not yet explained), so its shader check had no log to read. **Open:
 runners (25 s, animations on) shows only the launch screen, never the opening or the home screen: a cold start there
 takes over 10 s, but the screen not changing for 25 s is not explained either. Check it on the owner's phone first
 (does the star's opening play and the home screen come within a second or two?), then on an emulator with more room.
+
+## 45. The notification, adaptive (0.28.0, 29 November 2026, phone only)
+
+**The owner** (29 November 2026): "I want the next update to be totally focused on the notification ... adaptive ...
+always use the most screen real estate it can ... while not having any errors or like dots or missing information ...
+as short as possible ... a normal sized notification."
+
+**Why 0.27 could not.** A notification cannot measure the width the shade gives it; 0.27 set sizes for an estimate of
+that width, so a narrower shade cut the prayer with dots and a tight estimate left the prayer's time out.
+
+**What 0.28 does** (`docs/NOTIFICATION_028_NOTES.md`): Minhad plans only proportions. Each row of its own notification
+is shared out with weight sums set through RemoteViews (`LinearLayout.setWeightSum` is remotable), and each text sizes
+itself at drawing to the width it really gets (TextView autosizing). On any shade the countdown is as large as its share
+allows, the prayer always has its time, nothing is cut, and the collapsed view stays 48 dp. The date line has a share
+too, a step under the prayer; the prayer and the countdown stand on one baseline. The Live Update (Android's template:
+its sizes cannot be set) now fits its second line as well as its first, with a 6 % margin.
+
+**Tested**: `StatusNotificationFitTest` lays out 5,280 notifications (One UI's and Android's shades; 360 to 448 dp; text
+1.0x and 1.3x; English and Arabic; both digit sets; three moments; two places; collapsed and expanded; both shade
+directions; the shade as estimated, a fifth and a third narrower, a fifth wider): every one whole. The phone's 202 unit
+tests pass. An independent "would Apple ship this?" review of the renders; its findings fixed or answered (the notes,
+"The review"). **Not tested on a phone**: One UI's real card width and font are seen only there.
+
+**The watch** is unchanged (0.27.0, versionCode 38): no need to reinstall it.
+

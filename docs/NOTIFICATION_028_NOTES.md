@@ -40,12 +40,19 @@ The app now plans only the **balance** of the first row, and Android sizes the t
   countdown gains or loses a character (9:59 → 10:00). The countdown's text uses tabular digits, so its autosized size
   is the same every second too (`StatusNotificationFitTest` holds both through two hours of seconds).
 - **Collapsed** stays a normal notification: 48 dp, the prayer and its time with the countdown (30 dp), then the date
-  and the place (18 dp, autosized). The place is written whole where the line fits the estimated room at 12.5 sp, by its
-  own name ("Zaa'beel First") where that fits at 9.5 sp, and otherwise the line is the date alone (the long
-  "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy; the usual place on One UI's 360 dp row or at large text):
-  the expanded view, under it, always has the place whole.
-- **Expanded**: the prayer's name over its time beside the large countdown (one 48 dp row), then the place and the date
-  on their own lines, wrapped (never cut).
+  and the place (18 dp). The second line has a share of its row too (`CountdownFit.line` → `Line`, `status_line_box`):
+  its width at a step under the prayer's drawn size (0.86 of it, at most 12.5 sp), so it is never drawn larger than the
+  prayer (the date alone used to grow to 14 sp under an 11 sp prayer), and never so narrow that a shade a fifth narrower
+  would need less than 7 sp. What it says is chosen for 90 % of the estimated room: the place whole where it fits at
+  that size, by its own name ("Zaa'beel First") where that fits at 9.5 sp, else the date alone (the long "Mohammed Bin
+  Rashid Al Maktoum City" on a narrow Galaxy; the usual place on One UI's 360 dp row or at large text). The year without
+  "AH" here (the month names a Hijri date; the place keeps its room); the expanded view always has the place and "AH".
+- **One baseline**: the prayer and the countdown stand at the row's foot, the prayer raised by the difference of their
+  descents at their sizes as drawn (`CountdownFit.baselineLift`, a padding set with RemoteViews). Within 1 dp in every
+  layout tested.
+- **Expanded**: the prayer's name over its time beside the large countdown (one 48 dp row, the time on the countdown's
+  baseline), then the date and the place on their own lines, in the collapsed line's order, wrapped, never cut ("1448 AH"
+  is kept together by a no-break space).
 
 ## The Live Update (Android 16's status-bar form)
 
@@ -60,6 +67,18 @@ in size. Minhad chooses what each line says so that nothing on it is cut:
 - The margin for the maker's font and card is now 6 % (`LIVE_MARGIN`, 0.27 had 3 %: the owner's line of 215 dp was cut
   where 0.27 estimated about 215 dp of room).
 
+## The review ("would Apple ship this?")
+
+An independent reviewer read the renders. Fixed: the second line larger than the prayer where it held the date alone;
+the second line unreadable in a much narrower shade (its form now chosen for a cautious room, its share never below
+what 7 sp needs a fifth narrower); "AH" wrapped alone onto a third line in the expanded view; the prayer's baseline
+about 2.7 dp above the countdown's (centred, not baseline-aligned); the expanded view's date and place in the opposite
+order from the collapsed line; uneven spacing in the expanded view. Not changed, and why: the Arabic minus sign heavier
+than the Arabic-Indic digits (two fonts, the phone's; to be seen on the phone); the countdown on the left of an Arabic
+custom view but on the right of an Arabic Live Update's line (0.27's notes, section 1: the right-to-left line was the one
+drawn in order); the secondary text colour of the second line (the shade's own style, not Robolectric's, decides it); a
+"since" word after "+29:59" (the sign is the app's convention everywhere).
+
 ## Tested, and how
 
 All in Robolectric (Android 14, native graphics, Roboto), on the cloud machine:
@@ -70,7 +89,8 @@ All in Robolectric (Android 14, native graphics, Roboto), on the cloud machine:
   a fifth narrower, a third narrower** (phones 384 dp and wider at the usual text size; elsewhere the prayer would need
   less than 7 sp) **and a fifth wider**. In every one: the countdown whole, on one line, inside the row; the prayer with
   its name and its time, whole (one line collapsed, two expanded); the prayer and the countdown not overlapping; the
-  collapsed height at most 48 dp; the date line whole on one line (down to a fifth narrower); the expanded place and
+  collapsed height at most 48 dp; the date line whole on one line (down to a fifth narrower) and never larger than the
+  prayer; the prayer's last baseline within 2 dp of the countdown's (1 dp at most, as measured); the expanded place and
   date whole. A wider shade never makes the countdown smaller; Arabic never smaller than English; a wider phone never
   smaller. As estimated, the prayer is 11 sp or more on phones 384 dp and wider at the usual text size and the
   collapsed countdown 15 dp or more at the usual text size; the hardest row (One UI on a 360 dp phone at 1.3x) draws

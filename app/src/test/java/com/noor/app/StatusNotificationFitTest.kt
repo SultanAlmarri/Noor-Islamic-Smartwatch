@@ -298,8 +298,9 @@ class StatusNotificationFitTest {
                         if (spread >= 0.8f) assertTrue("$label: the date and place line is cut: ${line.text}", whole(line))
                         assertEquals("$label: the date and place line on one line (${line.textSize / dm.scaledDensity} sp, ${line.width / dm.density} dp)", 1, line.layout.lineCount)
                         val lineText = line.text.toString().replace('\u00A0', ' ')
-                        assertTrue("$label: the date", lineText.startsWith(c.hijri))
-                        if (spread == 1f && lineText == c.hijri) placeLeftOut += label.substringBefore(" ×")
+                        val date = c.hijri.removeSuffix(" AH").removeSuffix(" هـ")
+                        assertTrue("$label: the date", lineText.startsWith(date))
+                        if (spread == 1f && lineText == date) placeLeftOut += label.substringBefore(" ×")
                         // (0.28 review) The line a step under the prayer above it, never larger; readable down to a fifth narrower.
                         assertTrue("$label: the line (${line.textSize / dm.scaledDensity} sp) larger than the prayer (${prayer.textSize / dm.scaledDensity} sp)",
                             line.textSize <= prayer.textSize + 0.5f)

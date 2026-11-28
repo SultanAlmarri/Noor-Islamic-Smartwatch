@@ -180,6 +180,17 @@ internal object CountdownFit {
         return c * usable to (1f - c) * usable
     }
 
+    /**
+     * The plan, its sizes as they are drawn at the estimated room: where even the least planned sizes do not fit, both
+     * texts are drawn smaller than planned, in the same proportion (what the second line and the baseline are worked out
+     * from).
+     */
+    private fun plan(room: Float, gap: Float, c: Float, p: Float, cw: Float, pw: Float): Plan {
+        val (cs, ps) = shares(room, gap, cw, pw)
+        val k = minOf(1f, (cs + ps) * room / (cw + pw))
+        return Plan(c * k, p * k, cs, ps)
+    }
+
     /** The collapsed row's plan for [countdown] beside [prayer] (its name and time) in [roomPx]. */
     @Synchronized fun collapsed(ctx: Context, countdown: String, prayer: String, roomPx: Float): Plan {
         val p = paints(ctx)
@@ -196,8 +207,7 @@ internal object CountdownFit {
         val pMax = tallest(prayer, p.prayer, PRAYER_SP * sd, PRAYER_MIN_SP * sd, ROW_DP * d, d)
         val (c, pr) = shrink(roomPx, max, COLLAPSED_MIN_DP * d, pMax, minOf(pMax, PRAYER_MIN_SP * sd),
             { width(text, p.count, it) + gap }, { width(prayer, p.prayer, it) })
-        val (cs, ps) = shares(roomPx, gap, width(text, p.count, c), width(prayer, p.prayer, pr))
-        return Plan(c, pr, cs, ps)
+        return plan(roomPx, gap, c, pr, width(text, p.count, c), width(prayer, p.prayer, pr))
     }
 
     /**
@@ -219,8 +229,7 @@ internal object CountdownFit {
         val pMax = tallest(prayer, p.bigPrayer, EXPANDED_PRAYER_SP * sd, EXPANDED_PRAYER_MIN_SP * sd, BIG_ROW_DP * d, d)
         val (c, pr) = shrink(roomPx, max, EXPANDED_MIN_DP * d, pMax, minOf(pMax, EXPANDED_PRAYER_MIN_SP * sd),
             { width(text, p.bigCount, it) + gap }, { width(prayer, p.bigPrayer, it) })
-        val (cs, ps) = shares(roomPx, gap, width(text, p.bigCount, c), width(prayer, p.bigPrayer, pr))
-        return Plan(c, pr, cs, ps)
+        return plan(roomPx, gap, c, pr, width(text, p.bigCount, c), width(prayer, p.bigPrayer, pr))
     }
 
     /** The collapsed second line: its text, and its share of the row (0..1). */
@@ -243,17 +252,22 @@ internal object CountdownFit {
         val room = roomPx * LINE_CAUTION
         val text = when {
             place == null -> hijri
-            width("$hijri  ·  $place", paint, size) <= room -> "$hijri  ·  $place"
-            width("$hijri  ·  ${short ?: place}", paint, minOf(size, LINE_MIN_SP * sd)) <= room -> "$hijri  ·  ${short ?: place}"
+            width("$hijri · $place", paint, size) <= room -> "$hijri · $place"
+            width("$hijri · ${short ?: place}", paint, minOf(size, LINE_MIN_SP * sd)) <= room -> "$hijri · ${short ?: place}"
             else -> hijri
         }
-        return Line(text, (width(text, paint, size) / roomPx * 1.01f).coerceAtMost(1f))
+        // (Never so narrow a share that a shade a fifth narrower than estimated would need less than the line's least
+        // size, 7 sp: there the line stands at that size.)
+        val need = maxOf(width(text, paint, size), width(text, paint, LINE_FLOOR_SP * sd) / 0.8f)
+        return Line(text, (need / roomPx * 1.01f).coerceAtMost(1f))
     }
 
+    /** The second line's least size (its layout's autosizing floor). */
+    const val LINE_FLOOR_SP = 7f
     /** The second line's size against the prayer's planned size above it. */
     const val LINE_STEP = 0.86f
     /** The share of the estimated room the second line's form is chosen for (a narrower shade still draws it readable). */
-    const val LINE_CAUTION = 0.85f
+    const val LINE_CAUTION = 0.9f
 
     /**
      * (0.28 review) The padding under the prayer that puts its (last) baseline on the countdown's, both standing at the

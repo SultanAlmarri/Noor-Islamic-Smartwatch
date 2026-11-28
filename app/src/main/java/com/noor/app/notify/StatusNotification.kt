@@ -272,7 +272,8 @@ object StatusNotification {
         // The date and the place: the place whole where it fits the room, else by its own name, the part before its first
         // comma ("Al Barsha South" of "Al Barsha South, Dubai"; 0.22: the whole did not fit beside the date on a Galaxy's
         // narrow row); the expanded view always shows it whole.
-        val line = CountdownFit.line(ctx, hijri, c.place, c.place?.let(::shortPlace), room.collapsedPx, planSmall.prayerPx)
+        // (Collapsed, the year without "AH": the month names a Hijri date, and the place keeps its room; expanded, whole.)
+        val line = CountdownFit.line(ctx, c.hijri.removeSuffix(" AH").removeSuffix(" هـ"), c.place, c.place?.let(::shortPlace), room.collapsedPx, planSmall.prayerPx)
         small.setTextViewText(R.id.status_line, line.text)
         small.setFloat(R.id.status_line_box, "setWeightSum", 1f / line.share)
         countdown(small, c, now, drawn, seconds)
