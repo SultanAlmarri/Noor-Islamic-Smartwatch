@@ -202,8 +202,18 @@ internal fun StopAfterSheet(seconds: Int, f: Formatter, onSet: (Int) -> Unit, on
     var mins by rememberSaveable { mutableStateOf(if (own) seconds / 60 else 1) }
     var secs by rememberSaveable { mutableStateOf(if (own) seconds % 60 else 30) }
     fun close() { scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() } }
+    // (Every word read here, in the page's language, before the sheet's own window is made.)
+    val title = stringResource(R.string.adhan_stop_after)
+    val presets = STOP_PRESETS.map { it to stopLabel(it, f) }
+    val customWord = stringResource(R.string.a027_custom)
+    val ownLabel = stopLabel(seconds, f)
+    val minHead = stringResource(R.string.alarm_minutes_head)
+    val minUnit = stringResource(R.string.alarm_unit_minutes)
+    val secHead = stringResource(R.string.a027_seconds_head)
+    val secUnit = stringResource(R.string.a027_unit_seconds)
+    val done = stringResource(R.string.a027_done)
     com.noor.app.ui.components.NoorSheet(onDismiss, sheet) {
-        Text(stringResource(R.string.adhan_stop_after), style = MaterialTheme.typography.titleLarge, color = c.textPrimary,
+        Text(title, style = MaterialTheme.typography.titleLarge, color = c.textPrimary,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 10.dp).semantics { heading() })
         Column(Modifier.padding(horizontal = 12.dp)) {
             @Composable
@@ -222,18 +232,18 @@ internal fun StopAfterSheet(seconds: Int, f: Formatter, onSet: (Int) -> Unit, on
                     }
                 }
             }
-            STOP_PRESETS.forEach { p -> option(stopLabel(p, f), null, !custom && seconds == p) { custom = false; onSet(p); close() } }
-            option(stringResource(R.string.a027_custom), if (own && !custom) stopLabel(seconds, f) else null, custom) { custom = true }
+            presets.forEach { (p, label) -> option(label, null, !custom && seconds == p) { custom = false; onSet(p); close() } }
+            option(customWord, if (own && !custom) ownLabel else null, custom) { custom = true }
             AnimatedVisibility(custom) {
                 Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        com.noor.app.ui.components.Wheel((0..PrayerAlert.MAX_STOP_SECONDS / 60).map { f.number(it) }, mins, { mins = it }, stringResource(R.string.alarm_minutes_head),
-                            Modifier.weight(1f), size = 26f, unit = stringResource(R.string.alarm_unit_minutes), visible = 3, rowHeight = 46.dp, numberShare = 0.55f)
-                        com.noor.app.ui.components.Wheel((0..59).map { f.number(it) }, secs, { secs = it }, stringResource(R.string.a027_seconds_head),
-                            Modifier.weight(1f), loop = true, size = 26f, unit = stringResource(R.string.a027_unit_seconds), visible = 3, rowHeight = 46.dp, numberShare = 0.55f)
+                        com.noor.app.ui.components.Wheel((0..PrayerAlert.MAX_STOP_SECONDS / 60).map { f.number(it) }, mins, { mins = it }, minHead,
+                            Modifier.weight(1f), size = 26f, unit = minUnit, visible = 3, rowHeight = 46.dp, numberShare = 0.55f)
+                        com.noor.app.ui.components.Wheel((0..59).map { f.number(it) }, secs, { secs = it }, secHead,
+                            Modifier.weight(1f), loop = true, size = 26f, unit = secUnit, visible = 3, rowHeight = 46.dp, numberShare = 0.55f)
                     }
                     val total = (mins * 60 + secs).coerceAtMost(PrayerAlert.MAX_STOP_SECONDS)
-                    NoorButton(stringResource(R.string.a027_done), { onSet(total); close() }, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp), enabled = total > 0)
+                    NoorButton(done, { onSet(total); close() }, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp), enabled = total > 0)
                 }
             }
         }

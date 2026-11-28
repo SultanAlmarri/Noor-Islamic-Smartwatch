@@ -141,14 +141,32 @@ class Adhan027DesignTest {
         }
         fun open(p: @Composable (PaddingValues) -> Unit) { page = p; fresh++; settle(); answer() }
         fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
-        fun click(en: String, ar: String = en) { rule.onAllNodes(hasText(if (arabic) ar else en)).onFirst().performScrollTo().performClick(); settle() }
+        fun click(en: String, ar: String = en) {
+            val n = rule.onAllNodes(hasText(if (arabic) ar else en)).onFirst()
+            // (Brought into sight when it is on the scrolling page; a sheet's rows are in sight already.)
+            runCatching { n.performScrollTo() }
+            n.performClick(); settle()
+        }
         var saved = 0
         val shots = mutableListOf<String>()
         fun save(name: String) {
             rule.waitForIdle()
             val root = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-            root.draw(Canvas(bmp))
+            val canvas = Canvas(bmp)
+            root.draw(canvas)
+            // (A sheet or a dialog is a window of its own: drawn over the page where it stands, with the page dimmed.)
+            val global = Class.forName("android.view.WindowManagerGlobal").getMethod("getInstance").invoke(null)
+            @Suppress("UNCHECKED_CAST")
+            val views = global.javaClass.getDeclaredField("mViews").apply { isAccessible = true }.get(global) as List<android.view.View>
+            views.filter { it !== root && it.isShown && it.width > 0 }.forEach { v ->
+                canvas.drawColor(android.graphics.Color.argb(110, 0, 0, 0))
+                val at = IntArray(2).also { v.getLocationOnScreen(it) }
+                // (A dialog's window is centred on the screen; Robolectric places it at the top.)
+                val y = if (at[1] == 0 && v.height < root.height * 3 / 4) (root.height - v.height) / 2 else at[1]
+                val x = if (at[0] == 0 && v.width < root.width) (root.width - v.width) / 2 else at[0]
+                canvas.save(); canvas.translate(x.toFloat(), y.toFloat()); v.draw(canvas); canvas.restore()
+            }
             File(File("build/design/adhan027").apply { mkdirs() }, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             saved++; shots += name
         }
@@ -224,17 +242,19 @@ class Adhan027DesignTest {
             open { com.noor.app.ui.adhan.VoiceScreen(it, null, {}) }
             click("Edit", "تعديل"); save("mysounds_edit_$tag")
             click("Grandfather’s Adhan"); save("mysounds_delete_$tag")
+            if (tag == "en") assertTrue("it says what happens to the prayers and the alarms", shown("Asr will play the Adhan instead") && shown("1 alarm will ring with the phone’s alarm sound"))
+            click("Cancel", "إلغاء")
         }
-        assertTrue("it says what happens to the prayers and the alarms", shown("Asr will play the Adhan instead") && shown("1 alarm will ring with the phone’s alarm sound"))
 
         // 5. Stop after: the presets and Custom, with its wheels.
         each(listOf("en", "ar", "en_130")) { tag ->
             open { com.noor.app.ui.adhan.PrayerAlertScreen(it, Prayer.MAGHRIB, {}, {}) }; save("prayer_maghrib_$tag")
-            click("Stop after", "الإيقاف بعد"); click("Custom", "مخصص"); save("stop_custom_$tag")
+            click("Stop after", "الإيقاف بعد"); save("stop_after_$tag"); click("Custom", "مخصص"); save("stop_custom_$tag")
+            click("Done", "تم")
         }
         runBlocking { repo.updateAlerts { s -> s.with(Prayer.MAGHRIB, s.alert(Prayer.MAGHRIB).copy(maxSeconds = 95)) } }
         open { com.noor.app.ui.adhan.PrayerAlertScreen(it, Prayer.MAGHRIB, {}, {}) }
-        assertTrue("a length set by hand", shown("1 min 35 s"))
+        assertTrue("a length set by hand", shown("1\u00A0min 35\u00A0s"))
         save("prayer_maghrib_95s_en")
 
         // 6. The alarm editor: 24 hours before Fajr, at 60%; its sound page, the same picker with the phone's sounds.

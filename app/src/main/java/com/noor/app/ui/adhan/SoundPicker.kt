@@ -170,12 +170,17 @@ internal fun SoundPicker(
                 under = if (!hasFajr) null else { {
                     // (0.27, the owner: "put a switch to switch between Fajr and the normal one. But do it in a good way":
                     // named for what each plays, the usual Adhan or the Fajr Adhan; a touch chooses it and plays it.)
-                    SmallSegmented(listOf(false to stringResource(R.string.adhan_mode_adhan), true to stringResource(R.string.a026_fajr_adhan)), fajr, { v2 ->
-                        fajrPicks[id] = v2
-                        val c2 = choice.copy(fajr = v2)
-                        if (c2 != current) onChoose(c2)
-                        vm.listen(c2, true, volume)
-                    }, Modifier.padding(top = 6.dp))
+                    // (For every prayer, "At Fajr" before it: there it chooses what Fajr alone plays.)
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!parts.fajrHeard) Text(stringResource(R.string.a027_at_fajr), style = FootnoteStyle, color = NoorTheme.colors.textSecondary,
+                            maxLines = 1, modifier = Modifier.padding(end = 8.dp))
+                        SmallSegmented(listOf(false to stringResource(R.string.adhan_mode_adhan), true to stringResource(R.string.a026_fajr_adhan)), fajr, { v2 ->
+                            fajrPicks[id] = v2
+                            val c2 = choice.copy(fajr = v2)
+                            if (c2 != current) onChoose(c2)
+                            vm.listen(c2, true, volume)
+                        })
+                    }
                 } })
         }
         SettingsDivider()
@@ -400,12 +405,16 @@ internal fun DeleteSoundDialog(cs: CustomSound, vm: AdhanViewModel, f: Formatter
         if (Prayer.SHURUQ in users) stringResource(R.string.a027_delete_sunrise) else null,
         if (alarms > 0) pluralStringResource(R.plurals.a027_delete_alarms, alarms, f.number(alarms)) else null,
     )
+    // (Every word read here, in the page's language, before the dialog's own window is made.)
+    val title = stringResource(R.string.adhan_delete_confirm, cs.name)
+    val delete = stringResource(R.string.adhan_delete)
+    val cancel = stringResource(R.string.cancel)
     AlertDialog(
         onDismissRequest = onDone, containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
-        title = { Text(stringResource(R.string.adhan_delete_confirm, cs.name), modifier = Modifier.semantics { heading() }) },
+        title = { Text(title, modifier = Modifier.semantics { heading() }) },
         text = if (lines.isEmpty()) null else { { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { lines.forEach { Text(it) } } } },
-        confirmButton = { TextButton(onClick = { vm.deleteSound(cs.id); onDone() }) { Text(stringResource(R.string.adhan_delete), color = c.danger) } },
-        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.cancel), color = c.textSecondary) } },
+        confirmButton = { TextButton(onClick = { vm.deleteSound(cs.id); onDone() }) { Text(delete, color = c.danger) } },
+        dismissButton = { TextButton(onClick = onDone) { Text(cancel, color = c.textSecondary) } },
     )
 }
 

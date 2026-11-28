@@ -1027,4 +1027,5 @@
     <string name="a027_stop_min_sec">%1$s&#160;د %2$s&#160;ث</string>
     <string name="a027_bell_now">%1$s: %2$s</string>
     <string name="a027_bell_change">تغيير</string>
+    <string name="a027_at_fajr">في الفجر</string>
 </resources>

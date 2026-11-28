@@ -991,4 +991,5 @@
     <string name="a027_stop_min_sec">%1$s&#160;min %2$s&#160;s</string>
     <string name="a027_bell_now">%1$s: %2$s</string>
     <string name="a027_bell_change">Change</string>
+    <string name="a027_at_fajr">At Fajr</string>
 </resources>

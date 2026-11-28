@@ -156,7 +156,7 @@ internal fun PrayerAlarm.playing(choice: Plays, lib: SoundLibrary, custom: List<
     is Plays.Adhan -> {
         val id = if (choice.voice == SoundIds.RANDOM) SoundIds.RANDOM else choice.recording(true, lib, custom)
         if (SoundIds.isCustom(id)) copy(sound = AlarmSound.CUSTOM, customId = id, short = false)
-        else copy(sound = AlarmSound.LIBRARY, customId = id, short = choice.opening && lib.byId(id)?.shortFile != null)
+        else copy(sound = AlarmSound.LIBRARY, customId = id, short = choice.opening && (id == SoundIds.RANDOM || lib.byId(id)?.shortFile != null))
     }
 }
 
