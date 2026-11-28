@@ -61,8 +61,8 @@ class WidgetsChangeTest {
         fun drawn(id: Int) = Widgets.builtFor(id)!!.design.drawn
         // (AM/PM a thin space from the digits, as the app writes it; compared with the words said, spaced plainly.)
         fun title(id: Int) = drawn(id).first { it.role == "name" }.text.replace(' ', ' ')
-        fun content(now: Instant) = runBlocking {
-            val s = repo.current()
+        fun content(now: Instant, since: Boolean = true) = runBlocking {
+            val s = repo.current().copy(elapsedAfterPrayer = since)
             StatusNotification.content(WearSync.configFor(s, now.toEpochMilli(), app.container.timetables)!!, s, now, false)
         }
         fun alarm() = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
@@ -96,15 +96,19 @@ class WidgetsChangeTest {
         assertTrue(shadow.getViewFor(next).contentDescription.toString().startsWith("Maghrib at ${c.time}, in "))
         assertEquals("Maghrib marked", 4, marked())
 
-        // The "+" period turned off: at Maghrib's time, straight to Isha.
+        // The "+" period turned off: at Maghrib's time, straight to Isha. (0.27: by the widget's own option; the app-wide
+        // "Time since each prayer" switch is gone, at the owner's word.)
         val maghrib = c.countAt
         moment = maghrib.minusSeconds(30)
-        repo.setElapsedAfterPrayer(false)
+        com.noor.app.widget.WidgetOptionsStore.save(app, next, com.noor.app.widget.WidgetOptionsStore.load(app, next, com.noor.app.widget.WidgetKind.NEXT)
+            .copy(after = com.noor.app.widget.AfterAdhan.NEXT))
+        com.noor.app.widget.WidgetOptionsStore.save(app, today, com.noor.app.widget.WidgetOptionsStore.load(app, today, com.noor.app.widget.WidgetKind.TODAY)
+            .copy(after = com.noor.app.widget.AfterAdhan.NEXT))
         Thread.sleep(1500)
         Widgets.refresh(app, moment)
         assertTrue(title(next).startsWith("Maghrib "))
         runUntil(maghrib.plusSeconds(60))
-        assertEquals("Isha ${content(maghrib.plusSeconds(60)).time}", title(next))
+        assertEquals("Isha ${content(maghrib.plusSeconds(60), since = false).time}", title(next))
         assertEquals(5, marked())
 
         // Midnight: the new day's Hijri date on the date widget.

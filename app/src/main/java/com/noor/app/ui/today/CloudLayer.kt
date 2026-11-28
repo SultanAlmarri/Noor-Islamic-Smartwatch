@@ -202,8 +202,15 @@ internal fun CloudLayer(inputs: () -> GpuSkyInputs?, time: () -> Float, parallax
 }
 
 /**
- * Rain falling here (0.9.9), in front of the land: a grey veil over the scene and fine streaks, slanting a little with
- * the wind. Animated every frame while it rains (and only then); still when animations are off.
+ * Rain falling here (0.9.9; 0.27 redrawn), in front of the land, as rain is seen in a photograph and as the high graphics
+ * draw it (scene.frag): what is far off stands behind more of it, so the far land fades into a grey veil the colour of
+ * the light at the horizon (strongest at the horizon, less towards the eye, a little over the sky); in front of that the
+ * drops near the eye, at three distances (many, short and fine far off; a few long, soft ones close), slanting together
+ * with a wind that gusts, seen against the dark land and hardly against the bright sky. Animated every frame while it
+ * rains (and only then); still when animations are off.
+ *
+ * Until 0.26: one flat grey veil over everything and 260 streaks of one kind and one slant, as bright over the sky as over
+ * the land (the owner, 28 November 2026: "in the medium setting, the rain looks weird. I don't like it").
  */
 @Composable
 internal fun RainLayer(inputs: () -> GpuSkyInputs?, ambient: Boolean) {
@@ -213,26 +220,74 @@ internal fun RainLayer(inputs: () -> GpuSkyInputs?, ambient: Boolean) {
         val start = androidx.compose.runtime.withFrameNanos { it }
         while (true) androidx.compose.runtime.withFrameNanos { clock.floatValue = (it - start) / 1e9f }
     }
+    val rain = remember { RainPainter() }
     Box(Modifier.fillMaxSize().drawBehind {
         val i = inputs() ?: return@drawBehind
         val r = i.state.rain
         if (r < 0.01f) return@drawBehind
-        val t = clock.floatValue
-        val dp = density
-        val night = i.look.night
-        val veil = androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(0xFFB8C0C8), androidx.compose.ui.graphics.Color(0xFF1C222B), night)
-        drawRect(veil.copy(alpha = 0.10f * r))
-        val drop = androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(0xFFE6EBF0), androidx.compose.ui.graphics.Color(0xFF5E6874), night)
-        val n = (260 * r).toInt()
-        val w = size.width; val h = size.height
-        for (k in 0 until n) {
-            val h1 = CloudField.hash(77, k, 1); val h2 = CloudField.hash(77, k, 2); val h3 = CloudField.hash(77, k, 3)
-            val len = (10f + 18f * h3) * dp
-            val speed = (0.8f + 0.5f * h2) * h
-            val y = ((h1 * 7.31f + t * speed / (h + len)) % 1f) * (h + len) - len
-            val x = CloudField.hash(77, k, 4) * (w + 0.2f * h) - 0.1f * h + 0.18f * (y + len)
-            drawLine(drop.copy(alpha = (0.07f + 0.13f * CloudField.hash(77, k, 5)) * r), androidx.compose.ui.geometry.Offset(x, y),
-                androidx.compose.ui.geometry.Offset(x + 0.18f * len, y + len), strokeWidth = (0.6f + 0.7f * CloudField.hash(77, k, 6)) * dp)
-        }
+        val s = size.width / i.view.w
+        val light = lightAt(i.look.elevation, i.scene.evening)
+        drawIntoCanvas { rain.draw(it.nativeCanvas, size.width, size.height, i.view.horizonY * s, density, r, clock.floatValue, i.look.night, light.horizon) }
     })
+}
+
+/** (0.27) The rain's drawing ([RainLayer]); the same in the bench (tools/skybench/clouds.js, `rain`). */
+internal class RainPainter {
+    private val veil = Paint()
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private var pts = FloatArray(0)
+
+    /** One distance of drops: how many (at full rain), how long and wide (dp), how fast they cross the screen (heights a second), how bright. */
+    private class Depth(val n: Int, val len: Float, val lenVar: Float, val width: Float, val speed: Float, val alpha: Float, val lean: Float, val seed: Int)
+    private val depths = arrayOf(
+        Depth(240, 3.5f, 3f, 0.55f, 0.55f, 0.27f, 0.85f, 91),
+        Depth(90, 9f, 6f, 0.8f, 1.0f, 0.23f, 1.0f, 92),
+        Depth(20, 24f, 16f, 1.2f, 1.9f, 0.13f, 1.15f, 93),
+    )
+
+    fun draw(c: Canvas, w: Float, h: Float, hy: Float, dp: Float, r: Float, t: Float, night: Float, horizon: androidx.compose.ui.graphics.Color) {
+        // The veil: the horizon's light, greyed, as the air full of rain is (scene.frag: mix(haze, luma, 0.75) * 0.92).
+        val lum = 0.2126f * horizon.red + 0.7152f * horizon.green + 0.0722f * horizon.blue
+        fun mixC(a: Float) = ((a + (lum - a) * 0.75f) * 0.92f).coerceIn(0f, 1f)
+        val vr = mixC(horizon.red); val vg = mixC(horizon.green); val vb = mixC(horizon.blue)
+        fun argb(a: Float, rr: Float, gg: Float, bb: Float) =
+            ((a.coerceIn(0f, 1f) * 255).toInt() shl 24) or ((rr.coerceIn(0f, 1f) * 255).toInt() shl 16) or ((gg.coerceIn(0f, 1f) * 255).toInt() shl 8) or (bb.coerceIn(0f, 1f) * 255).toInt()
+        val hf = (hy / h).coerceIn(0.05f, 0.95f)
+        veil.shader = LinearGradient(0f, 0f, 0f, h,
+            intArrayOf(argb(0.08f * r, vr, vg, vb), argb(0.16f * r, vr, vg, vb), argb(0.38f * r, vr, vg, vb), argb(0.24f * r, vr, vg, vb), argb(0.07f * r, vr, vg, vb)),
+            floatArrayOf(0f, hf * 0.8f, hf, (hf + 0.07f).coerceAtMost(0.99f), 1f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, veil)
+        // The drops: lit by the sky, a little brighter than the veil by day, dim at night.
+        val day = 1f - night
+        val dr = vr + (1f - vr) * 0.45f * day; val dg = vg + (1f - vg) * 0.45f * day; val db = vb + (1f - vb) * 0.45f * day
+        val k = 0.55f + 0.45f * day
+        // The wind: one slant for all, gusting slowly.
+        val lean = 0.10f + 0.06f * kotlin.math.sin(t * 0.37f) + 0.03f * kotlin.math.sin(t * 1.3f + 1f)
+        for (d in depths) {
+            val n = (d.n * r).toInt()
+            if (n == 0) continue
+            if (pts.size < n * 4) pts = FloatArray(n * 4)
+            // Two passes: the whole streak faint (its blurred length), then its middle (where the drop spent most of the exposure).
+            for (pass in 0..1) {
+                var m = 0
+                for (j in 0 until n) {
+                    val h1 = CloudField.hash(d.seed, j, 1); val h2 = CloudField.hash(d.seed, j, 2); val h3 = CloudField.hash(d.seed, j, 3)
+                    val len = (d.len + d.lenVar * h3) * dp
+                    val travel = h + len
+                    val y = ((h1 * 7.31f + t * d.speed * (0.85f + 0.3f * h2) * h / travel) % 1f) * travel - len
+                    val sl = lean * d.lean
+                    val x0 = CloudField.hash(d.seed, j, 4) * (w + 0.3f * h) - 0.15f * h + sl * (y + len)
+                    // Against the bright sky a drop is hardly seen: only every third one there.
+                    if (y + len < hy && j % 3 != 0) continue
+                    val a = if (pass == 0) 0f else 0.2f
+                    val b = if (pass == 0) 1f else 0.8f
+                    pts[m++] = x0 + sl * len * a; pts[m++] = y + len * a
+                    pts[m++] = x0 + sl * len * b; pts[m++] = y + len * b
+                }
+                line.strokeWidth = d.width * dp * (if (pass == 0) 1f else 0.8f)
+                line.color = argb(d.alpha * k * (if (pass == 0) 0.55f else 0.6f) * (0.4f + 0.6f * r), dr, dg, db)
+                c.drawLines(pts, 0, m, line)
+            }
+        }
+    }
 }

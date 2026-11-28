@@ -49,7 +49,6 @@ internal class WidgetScene(val settings: AppSettings, val place: ResolvedPlace, 
             hijriDay = HijriDate.of(today, settings.hijriAdjust).day, southernHemisphere = place.point.latitude < 0,
             terrain = terrainFor(settings.scenery, place.countryCode, place.point.elevationM, place.point.latitude), seed = landSeed * 1_000_003L + today.toEpochDay(),
             landSeed = landSeed, latitude = place.point.latitude, longitude = place.point.longitude,
-            realPath = settings.sunPath == com.noor.app.data.SunPathMode.REAL,
         )
     }
     val weather: Weather by lazy { Weather.of(scene.seed, scene.terrain) }

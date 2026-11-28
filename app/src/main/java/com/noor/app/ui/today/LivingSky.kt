@@ -67,6 +67,8 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.astro.SunPath
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.collectAsState
 import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.abs
@@ -158,8 +160,12 @@ data class SkyScene(
     /** Where the user is (degrees): the night sky shows the stars as they stand there. */
     val latitude: Double = if (southernHemisphere) -30.0 else 30.0,
     val longitude: Double = 0.0,
-    /** (0.23) The Sun's real path ([SunPathMode.REAL]); false: the same arch every day (the default, [SkyGeometry]). */
-    val realPath: Boolean = false,
+    /**
+     * (0.27) The horizon that is seen, where the scenery's far land closes it all across at this level (the green hills):
+     * its crest's height over the true horizon, in screen widths, at even steps across the screen ([com.noor.app.sky.HorizonRim]);
+     * null: the true horizon is seen. The Sun's path rises and sets on it ([SimpleArch]).
+     */
+    val rim: FloatArray? = null,
 ) {
     /** (fraction of the day, elevation) pairs, computed once. */
     val samples: List<Pair<Double, Double>> = path.samples
@@ -221,137 +227,61 @@ internal object SunLift {
 }
 
 /**
- * Where the Sun is drawn on the home screen (0.23): the Sun's real path ([SunPanorama]) in an equal-angle picture, one
- * scale for both directions ([k], px per degree), so that every angle on the screen is the angle in the sky. The
- * picture faces the Sun at noon; it is never mirrored, whatever the app's language.
+ * Where the Sun is drawn on the home screen: the one Sun's path ([SimpleArch], 0.23; since 0.27 the only one: the
+ * owner, 28 November 2026, "the sun path real sky option, it just should be removed"). The same arch over every
+ * scenery and at every level, its ends where the Sun really rises and sets, on the horizon that is seen there
+ * ([SkyScene.rim]); under the horizon, the Sun's real depth on the arch's own scale. It faces the Sun at noon and is
+ * never mirrored, whatever the app's language.
  *
- * The scale is the largest at which the part of the day shown exactly (Fajr to Isha, [SunPanorama.start]..[end]) fits
- * the width with a margin at each side, the noon Sun fits between the horizon ([horizonY]) and the top of the arch
- * ([arcTopY], under the countdown), and the Sun at Fajr and Isha stays above [groundY]; it is centred across. So the path
- * depends on the place and the day only, the same over every scenery and at every level. Before Fajr and after Isha
- * (deep night, under the land) the moment is carried on, smoothly, to the edges of the screen, the side the Sun comes
- * from and the side it goes to, so that dragging runs through the whole day.
- *
- * Until 0.22 (0.20) the height was in proportion to the sine of the elevation and the time ran evenly across the width:
- * a round arch everywhere and in every season, but not the Sun's real path (the owner: "i want the most accurate and
- * exactly like real life sun path").
+ * 0.22.2 to 0.26 also had the Sun's real path in an equal-angle picture (Settings → Home scenery → Sun's path → Real
+ * sky); the owner did not like it and it was removed with its code in 0.27.
  */
 internal class SkyGeometry(
     scene: SkyScene, private val w: Float, val horizonY: Float, val arcTopY: Float, val groundY: Float,
 ) {
     private val p = scene.panorama
-    /** (0.23) The default path, the same arch every day with its ends where the Sun really rises and sets ([SimpleArch]); null: the real path. */
-    private val simple: SimpleArch? = if (scene.realPath) null else SimpleArch(scene, w, horizonY, arcTopY, groundY)
-    /** The part of the day shown exactly (Fajr..Isha, see [SunPanorama.start]): the path under the horizon is drawn there. */
+    private val simple = SimpleArch(scene, w, horizonY, arcTopY, groundY)
+    /** The part of the day shown under the horizon (Fajr..Isha, see [SunPanorama.start]): the path's night is drawn there. */
     val windowStart: Double get() = p.start
     val windowEnd: Double get() = p.end
+    /** Sunrise and sunset as the path has them (fractions of the day; outside 0..1 in a polar day; equal in a polar night). */
+    val rise: Double get() = simple.rise
+    val set: Double get() = simple.set
     /** +1: the Sun moves from left to right on the screen that day; -1: right to left (the southern hemisphere). */
     val travel: Int = p.travel
     val facingNorth: Boolean = p.facingNorth
-
-    /** Pixels per degree, the same across and up. */
-    val k: Float
-    private val cx: Float
-    init {
-        val span = max(p.acrossMax - p.acrossMin, 1.0)
-        val kW = w * (1 - 2 * MARGIN) / span
-        val room = horizonY - arcTopY
-        val kV = if (room > 1f) room / max(apparent(p.highest), 1.0) else Double.MAX_VALUE
-        val deep = groundY - horizonY
-        val kG = if (deep > 1f && apparent(p.lowest) < -1.0) deep / -apparent(p.lowest) else Double.MAX_VALUE
-        k = minOf(kW, kV, kG).toFloat()
-        cx = (w / 2 - k * (p.acrossMin + p.acrossMax) / 2).toFloat()
-    }
-
-    private fun trueX(f: Double): Float = (cx + k * p.acrossAt(f)).toFloat()
-    private val edgeFrom = if (travel > 0) -EDGE * w else (1 + EDGE) * w
-    private val edgeTo = if (travel > 0) (1 + EDGE) * w else -EDGE * w
-    private val xStart = trueX(p.start); private val xEnd = trueX(p.end)
-    /** The path's own slope (px per fraction of the day) where the night's part joins it, held to the travel's sense. */
-    private fun slope(f: Double, secant: Float): Float {
-        val d = 1.0 / 1440
-        val s = ((trueX(f + d) - trueX(f - d)) / (2 * d)).toFloat()
-        val m = if (s * travel > 0) s else 0f
-        return if (abs(m) > 3 * abs(secant)) 3 * secant else m
-    }
-    private val mStart = if (p.start > 0) slope(p.start, (xStart - edgeFrom) / p.start.toFloat()) else 0f
-    private val mEnd = if (p.end < 1) slope(p.end, (edgeTo - xEnd) / (1 - p.end).toFloat()) else 0f
+    /** (0.27) The arch's vertical scale (px per degree of the noon Sun's apparent elevation) and the night's (see [SimpleArch]). */
+    val kArch: Float get() = simple.kArch
+    val kNight: Float get() = simple.kNight
 
     /** Screen x (px) of the Sun at [fraction] of the day. */
-    fun x(fraction: Double): Float {
-        simple?.let { return it.x(fraction) }
-        val f = fraction.coerceIn(0.0, 1.0)
-        return when {
-            f < p.start -> hermite(f / p.start, edgeFrom, xStart, ((xStart - edgeFrom)), mStart * p.start.toFloat())
-            f > p.end -> hermite((f - p.end) / (1 - p.end), xEnd, edgeTo, mEnd * (1 - p.end).toFloat(), (edgeTo - xEnd))
-            else -> trueX(f)
-        }
-    }
+    fun x(fraction: Double): Float = simple.x(fraction)
 
     /**
-     * Height on screen of the Sun at true elevation [el] (degrees), as it is seen (0.9.7): the Sun's visible upper edge,
-     * lifted by the air near the horizon ([horizonLift]), so that the path meets the horizon line exactly at Shuruq and at
-     * Maghrib, where their marks are. On the one scale [k], above the horizon and below it.
+     * Height on screen of the Sun at [fraction] of the day (its true elevation [el] is not needed: the arch and the night's
+     * depth come from the time, [SimpleArch.y]). Everything that draws the Sun or the path uses this one.
      */
-    fun y(el: Double): Float = (horizonY - k * apparent(el)).toFloat()
+    @Suppress("UNUSED_PARAMETER")
+    fun y(el: Double, fraction: Double): Float = simple.y(fraction)
 
-    /**
-     * Height on screen of the Sun at true elevation [el] at [fraction] of the day (the same over every scenery): the real
-     * path's [y]; the simple path's arch and dip ([SimpleArch.y], from the time alone). Everything that draws the Sun or
-     * the path uses this one.
-     */
-    fun y(el: Double, fraction: Double): Float = simple?.y(fraction) ?: y(el)
+    /** (0.27) The seen horizon's height over the true one at screen x [x] (px; 0 but where [SkyScene.rim] is given). */
+    fun rimAt(x: Float): Float = simple.rimAt(x)
 
-    /**
-     * The fractions of the day the path is drawn through: the track (every six minutes, every minute near a high noon)
-     * and the night's parts out to the edges.
-     */
-    val pathFractions: DoubleArray
-    /** The dragging axis: x made to run one way through the day (see [dragX]). */
-    private val dragU: DoubleArray
-    init {
+    /** The fractions of the day the path is drawn through: every three minutes, and at sunrise and sunset exactly. */
+    val pathFractions: DoubleArray = run {
         val fs = ArrayList<Double>()
-        if (simple != null) {
-            // The simple path: every three minutes, and at sunrise and sunset exactly.
-            for (i in 0..480) fs += i / 480.0
-            if (simple.rise in 0.0..1.0) fs += simple.rise
-            if (simple.set in 0.0..1.0) fs += simple.set
-            fs.sort()
-        } else {
-        if (p.start > 0) for (i in 0 until 48) fs += p.start * i / 48
-        fs += p.start
-        for (f in p.fractions) if (f > p.start && f < p.end) fs += f
-        fs += p.end
-        if (p.end < 1) for (i in 1..48) fs += p.end + (1 - p.end) * i / 48
-        }
-        pathFractions = fs.distinct().toDoubleArray()
-        val n = pathFractions.size
-        val u = DoubleArray(n) { travel * x(pathFractions[it]).toDouble() }
-        // Where the true path turns back on itself (in the tropics, on the days the noon Sun is on the poleward side, the
-        // Sun's azimuth first moves away from noon's after sunrise), the axis goes straight on in time across the turn:
-        // between the last point before it and the first after it that the path never comes back across.
-        val fwd = DoubleArray(n); val bwd = DoubleArray(n)
-        for (i in 0 until n) fwd[i] = if (i == 0) u[0] else max(fwd[i - 1], u[i])
-        for (i in n - 1 downTo 0) bwd[i] = if (i == n - 1) u[i] else min(bwd[i + 1], u[i])
-        val d = u.copyOf()
-        var i = 0
-        while (i < n) {
-            if (fwd[i] - bwd[i] > 1e-3) {
-                val a = max(i - 1, 0); var b = i
-                while (b < n - 1 && fwd[b] - bwd[b] > 1e-3) b++
-                for (j in a + 1 until b) d[j] = u[a] + (u[b] - u[a]) * (pathFractions[j] - pathFractions[a]) / (pathFractions[b] - pathFractions[a])
-                i = b
-            } else i++
-        }
-        for (j in 1 until n) if (d[j] <= d[j - 1]) d[j] = d[j - 1] + 1e-4
-        dragU = d
+        for (i in 0..480) fs += i / 480.0
+        if (simple.rise in 0.0..1.0) fs += simple.rise
+        if (simple.set in 0.0..1.0) fs += simple.set
+        fs.sort()
+        fs.distinct().toDoubleArray()
+    }
+    /** The dragging axis: the path's x, which runs one way through the whole day (made strictly so). */
+    private val dragU: DoubleArray = DoubleArray(pathFractions.size) { travel * x(pathFractions[it]).toDouble() }.also { d ->
+        for (j in 1 until d.size) if (d[j] <= d[j - 1]) d[j] = d[j - 1] + 1e-4
     }
 
-    /**
-     * The x the finger takes the Sun to [fraction] of the day at: [x] itself wherever the path runs one way (every day
-     * outside the tropics, and there whenever the noon Sun is on the equator's side); across a turn of the path, straight
-     * on in time (see above), so that the day can still be dragged through in one sweep.
-     */
+    /** The x the finger takes the Sun to [fraction] of the day at: the path's own x. */
     fun dragX(fraction: Double): Float {
         val f = fraction.coerceIn(0.0, 1.0)
         val n = pathFractions.size
@@ -376,16 +306,11 @@ internal class SkyGeometry(
     }
 
     companion object {
-        /** The margin at each side of the shown day (of the width): room for a prayer's ring. */
-        const val MARGIN = 0.07f
-        /** How far past the screen's edges the night's part of the path runs at midnight (of the width). */
-        const val EDGE = 0.04f
+        /**
+         * The Sun as it is seen near the horizon (0.9.7): its visible upper edge, lifted by the air ([horizonLift]), so
+         * that it is 0 exactly at Shuruq and at Maghrib (true −0.8333°).
+         */
         fun apparent(el: Double): Double = el + horizonLift(el)
-        /** Cubic Hermite from [a] to [b] over t in 0..1 with end slopes [ma], [mb] (per unit t). */
-        private fun hermite(t: Double, a: Float, b: Float, ma: Float, mb: Float): Float {
-            val t2 = t * t; val t3 = t2 * t
-            return ((2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * ma + (-2 * t3 + 3 * t2) * b + (t3 - t2) * mb).toFloat()
-        }
     }
 }
 
@@ -459,7 +384,7 @@ private fun smoothstep(a: Float, b: Float, x: Float): Float {
  */
 @Composable
 internal fun LivingSky(
-    scene: SkyScene,
+    sceneIn: SkyScene,
     layout: SceneLayout,
     display: Double,
     scrubbing: Boolean,
@@ -476,7 +401,31 @@ internal fun LivingSky(
     real: com.noor.app.sky.RealSkySetup? = null,
     /** (0.19) The low graphics: the simplest sky ([SimpleSkyLayer]), nothing that moves by itself, for any phone. */
     simple: Boolean = false,
+    /** (0.27) The Sun's path, its prayer marks and the ring for a hidden Sun drawn (Settings); null: as Settings say. */
+    pathShown: Boolean? = null,
 ) {
+    // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
+    // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
+    val scene = remember(sceneIn, real?.biome, simple) {
+        val rim = when {
+            simple -> null
+            real != null -> com.noor.app.sky.HorizonRim.of(real.biome, high = true)
+            PaintedLand.idOf(sceneIn.terrain) == "meadow" -> com.noor.app.sky.HorizonRim.MEADOW_MEDIUM
+            else -> null
+        }
+        if (rim == null) sceneIn else sceneIn.copy(rim = rim)
+    }
+    // (0.27) Settings → Home screen → Sun's path: off, the home screen draws no path, no prayer marks on it and no ring for
+    // a hidden Sun; the Sun, the sky, the scenery and dragging the sky (along the same unseen path, still catching at each
+    // prayer) stay. Read here so the home screen's own code needs nothing new.
+    val showPath = pathShown ?: run {
+        val app = LocalContext.current.applicationContext
+        val flow = remember(app) {
+            (app as? com.noor.app.NoorApplication)?.let { a -> runCatching { a.container.settings.settings.map { it.sunPathShown }.distinctUntilChanged() }.getOrNull() }
+                ?: kotlinx.coroutines.flow.flowOf(true)
+        }
+        flow.collectAsState(initial = true).value
+    }
     // (Testing only, to be removed before release: the tester's options may set the moment shown. See Tester.)
     @Suppress("NAME_SHADOWING") val display = if (scrubbing) display else com.noor.app.testing.Tester.shown(display)
     @Suppress("NAME_SHADOWING") val scrubbing = scrubbing || com.noor.app.testing.Tester.moving
@@ -616,6 +565,17 @@ internal fun LivingSky(
     val cloudSeconds = remember { mutableFloatStateOf(origin + (stillTime ?: 0.13f) * CYCLE_SECONDS.toFloat()) }
     val skySeconds = remember { mutableFloatStateOf(cloudSeconds.floatValue) }
     val landSeconds = remember { mutableFloatStateOf(cloudSeconds.floatValue) }
+    // (0.27) The medium graphics' Ocean: its waves move (PaintedSea), about 30 times a second while the sky is on screen;
+    // still when animations are off.
+    val seaSeconds = remember { mutableFloatStateOf(origin) }
+    if (ambient && painted && paintedId == "ocean") LaunchedEffect(Unit) {
+        val start = withFrameNanos { it }
+        val base = seaSeconds.floatValue
+        while (true) {
+            withFrameNanos { t -> if (parallax() < heightPx[0]) seaSeconds.floatValue = base + (t - start) / 1e9f }
+            delay(28)
+        }
+    }
     val starry = rememberUpdatedState(light.night > 0f)
     // An overcast or a layer of cloud drifts overhead, where it moves fastest: then the sky ticks 4 times a second.
     val decked = rememberUpdatedState(weatherNow.overcast > 0.03f || weatherNow.layer > 0.08f)
@@ -773,7 +733,7 @@ internal fun LivingSky(
 
         // 4 · The land: far ridges pale with distance, near ones darker, the nearest one the page itself.
         if (real != null || simple) Unit
-        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page)
+        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page, { seaSeconds.floatValue })
         else if (shaders != null && Build.VERSION.SDK_INT >= 33) GpuLandLayer(shaders as SkyShaders, gpuInputs, landLift, quality) { landSeconds.floatValue + OpeningSky.cloudLapse(opening()) }
         else Box(Modifier.fillMaxSize().graphicsLayer { translationY = landLift() }.drawWithCache {
             val w = size.width; val h = size.height
@@ -795,19 +755,29 @@ internal fun LivingSky(
         // (The painted land's skyline is in the real sky's form: the ring shows where it hides the Sun.)
         landPainter?.version?.intValue
         val skyline = if (real != null) SunLift.skyline else if (painted) landPainter?.skyline else null
-        val pathLayer = remember(scene, layout, rtl, real != null, simple, skyline) {
+        val pathLayer = remember(scene, layout, rtl, real != null, simple, skyline, showPath) {
             Modifier.fillMaxSize().drawWithCache {
                 val w = size.width; val h = size.height
                 val hy = h * layout.horizon
                 val g = SkyGeometry(scene, w, hy, h * layout.arcTop, h * layout.ground)
-                val path = sunPath(scene, g)
+                // (0.27) The day's arch (sunrise to sunset) and the night's parts (Fajr to sunrise, sunset to Isha) are
+                // told apart by the time, not by the horizon line: where the seen horizon stands over the true one (the
+                // green hills, SkyScene.rim) the arch ends on it, over the true horizon.
+                val dayFrom = g.rise.coerceIn(0.0, 1.0); val dayTo = g.set.coerceIn(0.0, 1.0)
+                val hasDay = dayTo > dayFrom + 1e-6
+                val path = if (hasDay) sunPath(scene, g, upTo = dayTo, from = dayFrom) else Path()
                 val passed = Path()
-                val night = sunPath(scene, g, from = g.windowStart, upTo = g.windowEnd)
-                // The land's top at x (px): the real sky's skyline; the 0.9 sky's ridges (LandProfile.skylineY);
-                // none for the simplest sky, which keeps its land under the path.
+                val night = Path().apply {
+                    if (g.windowStart < dayFrom) addPath(sunPath(scene, g, upTo = dayFrom, from = g.windowStart))
+                    if (g.windowEnd > dayTo) addPath(sunPath(scene, g, upTo = g.windowEnd, from = dayTo))
+                }
+                // The land's top at x (px): the real sky's skyline; the painted land's (0.27: until then the medium
+                // graphics' paintings were asked the 0.9 sky's ridges, LandProfile.skylineY, which they do not draw);
+                // the 0.9 sky's ridges; none for the simplest sky, which keeps its land under the path.
                 val landTop: ((Float) -> Float)? = when {
                     real != null -> skyline?.let { sky -> { x -> SunLift.skylineY(sky, x, w, hy, rtl) } }
                     simple -> null
+                    painted -> skyline?.let { sky -> { x -> SunLift.skylineY(sky, x, w, hy, rtl) } }
                     else -> {
                         val geo = landProfile.geometry(hy, h, density)
                         val top: (Float) -> Float = { x -> landProfile.skylineY(x, w, geo) }
@@ -826,6 +796,7 @@ internal fun LivingSky(
                 // (The path's own layer: from a little over the top of its arch down to the horizon, the width of the screen.)
                 val layerBounds = Rect(0f, (path.getBounds().top - stroke * 4f).coerceIn(0f, hy), w, hy)
                 onDrawBehind {
+                    if (!showPath) return@onDrawBehind
                     val shownF = displayNow.value
                     val light = lightNow.value
                     val sunEl = scene.elevationAt(shownF)
@@ -846,7 +817,7 @@ internal fun LivingSky(
                         drawPath(path, Color.White.copy(alpha = 0.55f * pathAlpha), style = dashed)
                         // (0.23) The day so far, in gold: the path up to the Sun (not a side of the screen: the real path
                         // can turn back on itself in the tropics, and runs right to left in the southern hemisphere).
-                        sunPath(scene, g, shownF, passed)
+                        if (hasDay && shownF > dayFrom) sunPath(scene, g, minOf(shownF, dayTo), passed, from = dayFrom) else passed.rewind()
                         drawPath(passed, light.sunGlow.copy(alpha = 0.24f), style = glowStroke)
                         drawPath(passed, light.sunCore.copy(alpha = 0.95f), style = coreStroke)
                     }
@@ -856,9 +827,7 @@ internal fun LivingSky(
                     drawContext.canvas.restore()
                     // (0.23) Under the horizon, from Fajr to sunrise and from sunset to Isha, the path goes on at the Sun's
                     // real depth, faint and dashed, to the marks of Fajr and Isha.
-                    clipRect(0f, hy, w, h) {
-                        drawPath(night, Color.White.copy(alpha = 0.30f * pathAlpha), style = dashed)
-                    }
+                    drawPath(night, Color.White.copy(alpha = 0.30f * pathAlpha), style = dashed)
                     // The Sun behind the land: a ring where it is, as bright as the land hides it.
                     val top = landTop?.invoke(sun.x)
                     if (top != null && sunEl > -1.0) {
@@ -877,7 +846,7 @@ internal fun LivingSky(
 
         // 5 · Over the land: the night part of the path, the prayers on it, and the birds. (Built once per scene and
         // size, like the path; the moment is read while drawing.)
-        val marksLayer = remember(scene, layout, rtl, live, ambient) {
+        val marksLayer = remember(scene, layout, rtl, live, ambient, showPath) {
             Modifier.fillMaxSize().drawWithCache {
                 val w = size.width; val h = size.height
                 val hy = h * layout.horizon
@@ -894,7 +863,7 @@ internal fun LivingSky(
                     val zenithNow = zenithState.value
                     // A mark fills as the Sun passes it, over a few minutes of the day, rather than switching.
                     val soft = 4.0 / (24 * 60)
-                    marks.forEach { (p, f, pt) ->
+                    if (showPath) marks.forEach { (p, f, pt) ->
                         val passed = smoothstep(-1f, 1f, ((shownF - f) / soft).toFloat())
                         val dot = Color.White
                         // Below the horizon a mark sits on the land: a soft shadow keeps it readable there.
@@ -1125,7 +1094,7 @@ private fun DrawScope.moon(hijriDay: Int, c: Offset, r: Float, visibility: Float
 // Land
 
 /** One layer of land: its top edge as a function of position, in [0, 1] (1 = highest). */
-private class Ridge(val heightDp: Float, val baseDp: Float, val shape: (Float) -> Float)
+private class Ridge(val heightDp: Float, val baseDp: Float, val shape: (Float) -> Float, val neverOver: Boolean = false)
 
 /** The layers of land for a place, far to near, with crests that differ from place to place; [stepDp] apart along the crests. */
 private class LandField(private val ridges: List<Ridge>, private val stepDp: Float = 3f) {
@@ -1142,8 +1111,9 @@ private class LandField(private val ridges: List<Ridge>, private val stepDp: Flo
         val deepest = ridges.maxOf { it.baseDp }
         val spread = ((h - horizonY) / density - 12f) / deepest
         ridges.forEach { r ->
-            val base = horizonY + r.baseDp * spread.coerceIn(0.55f, 1.4f) * density
             val amp = r.heightDp * density
+            // (0.27) The dunes never rise over the true horizon (LandProfile.neverOverHorizon), as the GPU land.
+            val base = (horizonY + r.baseDp * spread.coerceIn(0.55f, 1.4f) * density).let { if (r.neverOver) max(it, horizonY + amp) else it }
             val fill = Path(); val edge = Path()
             fill.moveTo(0f, h + 2f)
             var x = 0f
@@ -1176,11 +1146,13 @@ private fun landField(seed: Long, terrain: Terrain): LandField {
                 val v = sin(t) + 0.36f * sin(2 * t + 0.9f) + 0.12f * sin(5.3f * freq * u + p2)
                 ((v + 1.3f) / 2.6f).coerceIn(0f, 1f).pow(1.25f)
             }
+            // (0.27) A far plain on the true horizon and no dune over it (LandProfile.neverOverHorizon), as the GPU land.
+            val far = ph(); ph()
             LandField(listOf(
-                Ridge(16f, 4f, dune(2.6f, ph(), ph())),
-                Ridge(20f, 20f, dune(1.9f, ph(), ph())),
-                Ridge(24f, 40f, dune(1.35f, ph(), ph())),
-                Ridge(26f, 66f, dune(0.95f, ph(), ph())),
+                Ridge(1.5f, 1.5f, { u -> 0.5f + 0.5f * sin(2 * PI.toFloat() * 3.1f * u + far) }, neverOver = true),
+                Ridge(20f, 20f, dune(1.9f, ph(), ph()), neverOver = true),
+                Ridge(24f, 40f, dune(1.35f, ph(), ph()), neverOver = true),
+                Ridge(26f, 66f, dune(0.95f, ph(), ph()), neverOver = true),
             ))
         }
         Terrain.HILLS -> profileField(seed, terrain, rnd)
@@ -1228,7 +1200,7 @@ private fun profileField(seed: Long, terrain: Terrain, rnd: java.util.Random): L
     return LandField(List(LandProfile.LAYERS) { l ->
         val ground: (Float) -> Float = { u -> p.height(l, u) }
         val shape = if (terrain == Terrain.FOREST && (l == 1 || l == 3)) conifers(ground, if (l == 1) 0.0065f else 0.016f, 0.42f, rnd.nextInt()) else ground
-        Ridge(spec[l][0], spec[l][1], shape)
+        Ridge(spec[l][0], spec[l][1], shape, LandProfile.neverOverHorizon(terrain))
     }, stepDp = if (terrain == Terrain.FOREST || terrain == Terrain.CANYON) 1f else 2f)
 }
 

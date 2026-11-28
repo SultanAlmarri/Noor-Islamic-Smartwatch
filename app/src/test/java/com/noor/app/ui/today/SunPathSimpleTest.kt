@@ -49,7 +49,7 @@ class SunPathSimpleTest {
         val day = config.day(c.date)
         val events = Prayer.entries.mapNotNull { p -> day.instant(p)?.let { p to it } }
         val path = SunPath.of(c.date, c.point, ZoneId.of(c.zone))
-        // (The default: realPath false.)
+        // (0.27: the one path.)
         return SkyScene(path, events, path.start.plusSeconds(12 * 3600), Prayer.DHUHR, 10, c.point.latitude < 0, Terrain.HILLS, 1L, 7L,
             latitude = c.point.latitude, longitude = c.point.longitude)
     }

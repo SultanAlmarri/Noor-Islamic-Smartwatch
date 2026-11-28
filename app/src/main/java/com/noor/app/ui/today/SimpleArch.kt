@@ -6,37 +6,53 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.tanh
 
 /**
- * The Sun's path when Settings → Home scenery → Sun's path is Simple (0.23, the default; the owner, 18 November 2026:
- * "the default sun path, which is consistent, it should have some realism ... like where the sun rises and sets,
- * depending on your location. But the shape should not change").
+ * The Sun's path on the home screen (0.23, the default; since 0.27 the only one: the owner, 28 November 2026, "the sun
+ * path real sky option, it just should be removed"). The owner, 18 November 2026: "the default sun path, which is
+ * consistent, it should have some realism ... like where the sun rises and sets, depending on your location. But the
+ * shape should not change".
  *
- * - **The shape never changes**: a half sine, `horizon − (horizon − arcTop)·sin(π·u)`, `u` the day's progress from sunrise
+ * - **The shape never changes**: a half sine, `base − (base − arcTop)·sin(π·u)`, `u` the day's progress from sunrise
  *   (0) to sunset (1). Its top is always at [arcTopY], at the middle of the day; it is round there, never flat, never a loop.
  * - **Its ends are real**: sunrise and sunset sit on the horizon where the Sun really rises and sets: their azimuths from
- *   the noon Sun's, the observer facing the noon Sun as in the real path ([SunPanorama]: the southern hemisphere's Sun
- *   rises on the right), on one fixed scale for every place and day: half the width is [HALF_SPAN] degrees. Anything
- *   wider is held [MARGIN] of the width from the edge. So the arch is only stretched across between the two real points:
- *   narrow in Dubai in December (sunrise about 66° from the south), wide in June (about 117°).
+ *   the noon Sun's, the observer facing the noon Sun ([SunPanorama]: the southern hemisphere's Sun rises on the right),
+ *   on one fixed scale for every place and day: half the width is [HALF_SPAN] degrees. Anything wider is held [MARGIN]
+ *   of the width from the edge. So the arch is only stretched across between the two real points: narrow in Dubai in
+ *   December (sunrise about 66° from the south), wide in June (about 117°).
+ * - **On the horizon that is seen** (0.27): where the scenery's far land closes the horizon all across (the green hills;
+ *   [SkyScene.rim]), the ends stand on its crest at their x, not under it; elsewhere on the true horizon. The owner, 28
+ *   November 2026, of the green hills: "the sun path ... It's like totally covered in the terrain. I don't feel like it's
+ *   aligned with the horizon."
  * - The Sun moves along it evenly in time from sunrise to sunset.
- * - Under the horizon, a fixed shallow dip: Fajr and Isha at the x of their real azimuths (on the same scale, at least
- *   [GAP] of the width outside sunrise and sunset), the depth growing smoothly to [dip] at the edges of the screen, where
- *   deep night is carried, as in the real path.
+ * - **Under the horizon, the real Sun** (0.27): from sunset to Isha and from Fajr to sunrise the path goes down as deep as
+ *   the Sun really is (its apparent depression, from the SPA engine), on the arch's own vertical scale ([kArch]: the
+ *   arch's height for the noon Sun's apparent elevation), so the gap from Maghrib down to Isha stands to the arch as the
+ *   Sun's depth at Isha stands to its height at noon. Only where that would not fit the room under the horizon (a short
+ *   winter day far north: London in December, the noon Sun 15° up and Isha 17° down) the night's scale is made smaller
+ *   ([kNight] < [kArch]), the same for the morning and the evening. Fajr and Isha stand at their real azimuths (at least
+ *   [GAP] of the width outside sunrise and sunset). Beyond Fajr and Isha, the deep night is carried on to the edges of
+ *   the screen, going on down smoothly (never deeper than [CAP] of the room). Until 0.26 the night's part was a fixed
+ *   shallow dip, its depth from the distance across: Isha sat 6 dp under Maghrib in Dubai, where the Sun is 18° down
+ *   (the owner: "the path between Maghrib and Isha is too close. It's not ... astronomy accurate").
  * - **Polar day** (no sunrise or sunset, the Sun up): the arch takes the whole day, its ends at the margins at midnight
  *   (the low midnight Sun on the horizon). **Polar night** (no sunrise or sunset, the Sun down): no arch; the whole day
- *   in the dip, highest (a third of the dip down) at noon in the middle. One of the two missing (a day the Sun rises but
+ *   in a dip, highest (a third of the dip down) at noon in the middle. One of the two missing (a day the Sun rises but
  *   does not set before midnight): the other mirrored about noon.
  */
-internal class SimpleArch(scene: SkyScene, private val w: Float, private val horizonY: Float, arcTopY: Float, groundY: Float) {
+internal class SimpleArch(private val scene: SkyScene, private val w: Float, private val horizonY: Float, private val arcTopY: Float, groundY: Float) {
     private val p = scene.panorama
     val travel = p.travel
     private val height = max(horizonY - arcTopY, 0f)
-    /** The deepest the dip goes (px under the horizon), at the edges of the screen. */
-    val dip: Float = if (groundY - horizonY > 1f) 0.5f * (groundY - horizonY) else 0.3f * height
+    /** The deepest the polar night's dip goes (px under the horizon). */
+    private val dip: Float = if (groundY - horizonY > 1f) 0.5f * (groundY - horizonY) else 0.3f * height
     private val kA = 0.5f * w / HALF_SPAN.toFloat()
     /** Screen x of an azimuth [a] from the noon Sun's (degrees), on the fixed scale, held within the margins. */
     fun xOfAcross(a: Double): Float = (w / 2 + kA * a).toFloat().coerceIn(MARGIN * w, (1 - MARGIN) * w)
+
+    /** (0.27) The seen horizon's height over the true one at screen x [x] (px; 0 without a rim), at most [MAX_RIM] of the arch. */
+    fun rimAt(x: Float): Float = scene.rim?.let { min(com.noor.app.sky.HorizonRim.at(it, x / w) * w, MAX_RIM * height) } ?: 0f
 
     private val f: Map<Prayer, Double> = scene.events.associate { (pr, t) -> pr to scene.path.fraction(t) }
     private val noon = scene.noonFraction
@@ -59,6 +75,48 @@ internal class SimpleArch(scene: SkyScene, private val w: Float, private val hor
             else -> { rise = noon; set = noon; arch = false; xRise = w / 2; xSet = w / 2 }
         }
     }
+    /** (0.27) Where the ends stand (px): on the horizon that is seen there ([rimAt]). */
+    val baseRise: Float = horizonY - rimAt(xRise)
+    val baseSet: Float = horizonY - rimAt(xSet)
+
+    /**
+     * (0.27) The arch's own vertical scale (px per degree): its height for the noon Sun's apparent elevation. NaN when
+     * there is no arch, or the noon Sun is too low for a scale (under half a degree).
+     */
+    val kArch: Float = run {
+        val noonApp = SkyGeometry.apparent(scene.path.maxElevation)
+        if (!arch || noonApp < 0.5) Float.NaN else ((baseRise + baseSet) / 2 - arcTopY) / noonApp.toFloat()
+    }
+    /** How deep the Sun is under the horizon at [t] (degrees of apparent depression, 0 above it). */
+    private fun depression(t: Double): Double = max(0.0, -SkyGeometry.apparent(scene.elevationAt(t.coerceIn(0.0, 1.0))))
+    private val fajr = f[Prayer.FAJR]?.takeIf { it < rise - 1e-4 }
+    private val isha = f[Prayer.ISHA]?.takeIf { it > set + 1e-4 }
+    /** The depth (degrees) where each night's part starts: where the Sun is at the sunrise and sunset marks (0 but for offsets). */
+    private val depRise = if (rise in 0.0..1.0) depression(rise) else 0.0
+    private val depSet = if (set in 0.0..1.0) depression(set) else 0.0
+    private val depFajr = fajr?.let { max(0.0, depression(it) - depRise) } ?: 0.0
+    private val depIsha = isha?.let { max(0.0, depression(it) - depSet) } ?: 0.0
+    /** The room under the ends, down to the foot of the scene (px). */
+    private val room = max(groundY - max(baseRise, baseSet), 1f)
+    /**
+     * (0.27) The night's vertical scale (px per degree): the arch's ([kArch]) wherever Fajr and Isha fit [FIT] of the room
+     * under the horizon on it; else smaller, the same for both.
+     */
+    val kNight: Float = run {
+        val fit = FIT * room / max(max(depFajr, depIsha), 1.0).toFloat()
+        if (kArch.isNaN()) fit else min(kArch, fit)
+    }
+    private val cap = CAP * room
+    /** How far under its end the path is at [t] (px): the real depth on [kNight] down to Fajr or Isha ([knee]), softly deeper beyond. */
+    private fun depth(t: Double, from: Double, knee: Float): Float {
+        val raw = (kNight * max(0.0, depression(t) - from)).toFloat()
+        if (raw <= knee) return raw
+        val span = cap - knee
+        return if (span <= 1e-3f) knee else knee + span * tanh((raw - knee) / span)
+    }
+    private val kneeMorning = (kNight * depFajr).toFloat()
+    private val kneeEvening = (kNight * depIsha).toFloat()
+
     private val edgeFrom = if (travel > 0) -EDGE * w else (1 + EDGE) * w
     private val edgeTo = if (travel > 0) (1 + EDGE) * w else -EDGE * w
     /** Fajr's and Isha's x: their real azimuths, at least [GAP] outside sunrise and sunset (the way the Sun goes). */
@@ -76,8 +134,6 @@ internal class SimpleArch(scene: SkyScene, private val w: Float, private val hor
             val c = monotoneCubic(xs, ys)
             return { t -> travel * c(t) }
         }
-        val fajr = f[Prayer.FAJR]?.takeIf { it < rise - 1e-4 }
-        val isha = f[Prayer.ISHA]?.takeIf { it > set + 1e-4 }
         val xFajr = fajr?.let { outside(xOfAcross(p.acrossAt(it.coerceIn(0.0, 1.0))), xRise, -travel) }
         val xIsha = isha?.let { outside(xOfAcross(p.acrossAt(it.coerceIn(0.0, 1.0))), xSet, travel) }
         // (Fajr before midnight or Isha after it, in a high summer: the night's part ends at its mark, not at the edge.)
@@ -89,9 +145,15 @@ internal class SimpleArch(scene: SkyScene, private val w: Float, private val hor
             else listOfNotNull(set to xSet, isha?.let { it to xIsha!! }, 1.0 to edgeTo)) else null
     }
 
+    /**
+     * The fraction of the day [fraction] held to the day, or to the arch's own day where it runs past midnight (a high
+     * summer's Maghrib after midnight: its mark stands at the arch's end, on the horizon).
+     */
+    private fun held(fraction: Double): Double = fraction.coerceIn(min(0.0, rise), max(1.0, set))
+
     /** Screen x of the Sun at [fraction] of the day. */
     fun x(fraction: Double): Float {
-        val t = fraction.coerceIn(0.0, 1.0)
+        val t = held(fraction)
         return when {
             t < rise -> morning?.invoke(t)?.toFloat() ?: xRise
             t > set -> evening?.invoke(t)?.toFloat() ?: xSet
@@ -100,19 +162,21 @@ internal class SimpleArch(scene: SkyScene, private val w: Float, private val hor
         }
     }
 
-    /** Screen y of the Sun at [fraction] of the day: the arch by day, the dip by night. */
+    /** Screen y of the Sun at [fraction] of the day: the arch by day, the Sun's real depth by night. */
     fun y(fraction: Double): Float {
-        val t = fraction.coerceIn(0.0, 1.0)
+        val t = held(fraction)
         if (!arch) {
             // Polar night: the whole day in the dip, highest at noon in the middle.
             val d = min(1f, abs(x(t) - w / 2) / (0.5f * w))
-            return horizonY + dip * (1f / 3 + 2f / 3 * sin(PI / 2 * d).toFloat())
+            return horizonY - rimAt(w / 2) + dip * (1f / 3 + 2f / 3 * sin(PI / 2 * d).toFloat())
         }
-        if (t in rise..set) return horizonY - height * sin(PI * (t - rise) / (set - rise)).toFloat()
-        if (polarDay) return horizonY
-        val (from, edge) = if (t < rise) xRise to edgeFrom else xSet to edgeTo
-        val d = (abs(x(t) - from) / max(abs(edge - from), 1f)).coerceIn(0f, 1f)
-        return horizonY + dip * sin(PI / 2 * d).toFloat()
+        if (t in rise..set) {
+            val u = (t - rise) / (set - rise)
+            val base = baseRise + (baseSet - baseRise) * u.toFloat()
+            return base - (base - arcTopY) * sin(PI * u).toFloat()
+        }
+        if (polarDay) return if (t < rise) baseRise else baseSet
+        return if (t < rise) baseRise + depth(t, depRise, kneeMorning) else baseSet + depth(t, depSet, kneeEvening)
     }
 
     companion object {
@@ -121,6 +185,11 @@ internal class SimpleArch(scene: SkyScene, private val w: Float, private val hor
         const val MARGIN = 0.03f
         const val EDGE = 0.04f
         const val GAP = 0.03f
+        /** (0.27) Fajr and Isha within this share of the room under the horizon; the deep night within [CAP] of it. */
+        const val FIT = 0.62f
+        const val CAP = 0.88f
+        /** (0.27) The seen horizon raises the arch's ends by at most this share of its height. */
+        const val MAX_RIM = 0.6f
 
         /** Monotone cubic (Fritsch–Carlson) through ([x], [y]), [x] and [y] increasing. */
         fun monotoneCubic(x: DoubleArray, y: DoubleArray): (Double) -> Double {

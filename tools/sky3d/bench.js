@@ -78,7 +78,7 @@ function fbo(...texs) {
 // ---- State -------------------------------------------------------------------------------------------------------
 
 const P = {
-  tod: 0.5, doy: 318, lat: 25.2, lon: 55.27, tz: 4, hijriDay: 5, rtl: false, sunPath: 'simple',   // sunPath: 'simple' (the app's default) or 'real'   // (0.23) tod is local clock time; the scene is never mirrored in the app (rtl: old benches only)
+  tod: 0.5, doy: 318, lat: 25.2, lon: 55.27, tz: 4, hijriDay: 5, rtl: false, rim: 'auto',   // rim (0.27): the seen horizon the path stands on: 'auto' (the scenery's, as the app: the green hills), null, or an array   // (0.23) tod is local clock time; the scene is never mirrored in the app (rtl: old benches only)
   cover: 0.42, kind: 0.42, base: 1.4, density: 60, mid: 0.0, midForm: 0.3, cluster: 0.5, anvil: 1.0,
   cirrus: 0.35, veil: 0.0, showers: 0.0, seed: 3.0, haze: 1.0, time: 100, windLow: 0.012, windMid: 0.02,
   biome: 0, season: 0.3, snow: 0.0, wet: 0.0, mist: 0.0, rain: 0.0, windForce: 0.3, dust: 0.0,
@@ -135,15 +135,24 @@ function apparent(el) {
 // (0.23, SkyGeometry) The Sun's real path: an equal-angle picture facing the noon Sun, one scale across and up, never
 // mirrored (panorama.js, a port of SunPanorama.kt). Until 0.22: an even arch in time, its height the sine of the elevation.
 let chartMemo = null;
+// (0.27, HorizonRim.kt) The green hills' crest, where the app's path stands: the real sky's skyline (tangents, first strip
+// on the right) times the lens, at 41 steps across, each the mean within 4 % of the width either side (tools/medium/rim.py).
+function autoRim() {
+  const b = BIOMES[P.biome]; const land = b && b.id === 'meadow' && LAND.meadow;
+  if (!land || !land.meta.skyline) return null;
+  const sky = land.meta.skyline.slice().reverse().map(v => Math.max(0, v) * 1.15), n = sky.length;
+  return Array.from({ length: 41 }, (_, i) => { const u = i / 40, a = Math.max(0, Math.floor((u - 0.04) * n)), e = Math.min(n, Math.floor((u + 0.04) * n) + 1);
+    let t = 0; for (let j = a; j < e; j++) t += sky[j]; return t / (e - a); });
+}
 function chart() {
-  const key = [P.doy, P.lat, P.lon, P.tz, W, H, hz(), P.arcTop, P.ground, P.sunPath].join();
+  const key = [P.doy, P.lat, P.lon, P.tz, W, H, hz(), P.arcTop, P.ground, P.biome, JSON.stringify(P.rim), !!LAND.meadow].join();
   if (chartMemo && chartMemo.key === key) return chartMemo;
   const ok = (f, el) => (Math.abs(elevationAt(f) - el) < 0.3 ? f : undefined);
   const rise = ok(crossing(-0.833, true), -0.833), set = ok(crossing(-0.833, false), -0.833), fajr = ok(crossing(-18, true), -18), isha = ok(crossing(-18, false), -18);
   const SP = SunPanorama.track(dayStart(), P.lat, P.lon, { FAJR: fajr, SHURUQ: rise, MAGHRIB: set, ISHA: isha });
   const hy = hz() * H, at = P.arcTop * H, gy = P.ground * H;
-  const g = SunPanorama.geometry(SP, W, hy, at, gy, P.sunPath);
-  chartMemo = { key, x: g.x, y: (el, f) => g.y(el, f), points: g.points, travel: g.travel, facingNorth: g.facingNorth, noonF: SP.noonF, start: SP.start, end: SP.end, rise, set, fajr, isha, k: g.k };
+  const g = SunPanorama.geometry(SP, W, hy, at, gy, P.rim === 'auto' ? autoRim() : P.rim);
+  chartMemo = { key, dayFrom: Math.max(0, Math.min(1, g.rise)), dayTo: Math.max(0, Math.min(1, g.set)), x: g.x, y: (el, f) => g.y(el, f), points: g.points, travel: g.travel, facingNorth: g.facingNorth, noonF: SP.noonF, start: SP.start, end: SP.end, rise, set, fajr, isha, k: g.k };
   return chartMemo;
 }
 function viewRay(px, py) {
@@ -574,10 +583,11 @@ function overlay(g, ox = 0, oy = 0, s = 1) {
   const sunGlow = mixRgb(hexRgb('#FFD58C'), hexRgb('#FF9A62'), golden * 0.6);
   g.save();
   g.translate(ox, oy); g.scale(s, s);
-  const pts = ch.points();
+  // (0.27) The day's arch and the night's parts told apart by the time (the arch may end over the true horizon).
+  const pts = ch.dayTo > ch.dayFrom ? ch.points(ch.dayFrom, ch.dayTo) : [];
   const trace = (ps) => { g.beginPath(); ps.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); };
   const path = () => trace(pts);
-  const passed = ch.points(0, f);
+  const passed = f > ch.dayFrom && ch.dayTo > ch.dayFrom ? ch.points(ch.dayFrom, Math.min(f, ch.dayTo)) : [];
   const stroke = 1.6 * dp;
   const sx = ch.x(f), sy = ch.y(el, f);
   g.lineCap = 'round'; g.lineJoin = 'round';
@@ -608,8 +618,11 @@ function overlay(g, ox = 0, oy = 0, s = 1) {
     g.strokeStyle = meet(rgba(sunCore, 0.95)); g.lineWidth = stroke; trace(passed); g.stroke();
     g.restore();
     // (0.23) Under the horizon, Fajr to Isha: the path at the Sun's real depth, faint and dashed.
-    g.save(); g.beginPath(); g.rect(0, hy, W, H - hy); g.clip();
-    g.setLineDash([2 * dp, 5 * dp]); g.strokeStyle = 'rgba(255,255,255,0.30)'; g.lineWidth = stroke * 0.8; trace(ch.points(ch.start, ch.end)); g.stroke(); g.setLineDash([]);
+    g.save();
+    g.setLineDash([2 * dp, 5 * dp]); g.strokeStyle = 'rgba(255,255,255,0.30)'; g.lineWidth = stroke * 0.8;
+    if (ch.start < ch.dayFrom) { trace(ch.points(ch.start, ch.dayFrom)); g.stroke(); }
+    if (ch.end > ch.dayTo) { trace(ch.points(ch.dayTo, ch.end)); g.stroke(); }
+    g.setLineDash([]);
     g.restore();
     // Where the land stands in front of the Sun, a ring on the path shows where it is (SunLift.skylineY in the app).
     if (sky && el > -1) {

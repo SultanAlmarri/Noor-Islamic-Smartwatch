@@ -62,7 +62,6 @@ class SettingsRepository(
         val statusChip = booleanPreferencesKey("status_bar_chip")
         val statusChipIcon = booleanPreferencesKey("status_chip_icon")
         val statusChipSystem = booleanPreferencesKey("status_chip_system_timer")
-        val elapsed = booleanPreferencesKey("elapsed_after_prayer")
         val scrubHint = booleanPreferencesKey("hint_scrub_done")
         val newsSeen = androidx.datastore.preferences.core.intPreferencesKey("news_seen")
         val scenery = stringPreferencesKey("scenery")
@@ -70,9 +69,9 @@ class SettingsRepository(
         /** (0.19) The graphics level (SkyGraphics); "sky_graphics" is only read to carry an older choice over. */
         val skyLevel = stringPreferencesKey("sky_level")
         val seasons = booleanPreferencesKey("scenery_seasons")
-        /** (0.23) The Sun's path (SunPathMode). */
-        val sunPath = stringPreferencesKey("sun_path")
         val trueStars = booleanPreferencesKey("scenery_true_stars")
+        /** (0.27) The Sun's path drawn on the home screen (a key of its own: earlier versions never read it). */
+        val sunPathShown = booleanPreferencesKey("sun_path_shown")
         fun offset(p: Prayer) = intPreferencesKey("offset_${p.name.lowercase()}")
     }
 
@@ -107,14 +106,13 @@ class SettingsRepository(
             statusBarChip = p[K.statusChip] ?: true,
             statusChipIcon = p[K.statusChipIcon] ?: false,
             statusChipSystemTimer = p[K.statusChipSystem] ?: false,
-            elapsedAfterPrayer = p[K.elapsed] ?: true,
             scrubHintDone = p[K.scrubHint] ?: false,
             newsSeen = p[K.newsSeen] ?: 0,
             scenery = p.enum(K.scenery, Scenery.AUTO),
             skyGraphics = p[K.skyLevel]?.let { v -> SkyGraphics.entries.firstOrNull { it.name == v } } ?: SkyGraphics.fromOld(p[K.skyGraphics]),
-            sunPath = p.enum(K.sunPath, SunPathMode.SIMPLE),
             seasons = p[K.seasons] ?: false,
             trueStars = p[K.trueStars] ?: false,
+            sunPathShown = p[K.sunPathShown] ?: true,
         )
     }
 
@@ -153,13 +151,12 @@ class SettingsRepository(
     suspend fun setStatusBarChip(on: Boolean) = context.dataStore.edit { it[K.statusChip] = on }
     suspend fun setStatusChipIcon(on: Boolean) = context.dataStore.edit { it[K.statusChipIcon] = on }
     suspend fun setStatusChipSystemTimer(on: Boolean) = context.dataStore.edit { it[K.statusChipSystem] = on }
-    suspend fun setElapsedAfterPrayer(on: Boolean) = context.dataStore.edit { it[K.elapsed] = on }
     suspend fun setScrubHintDone() = context.dataStore.edit { it[K.scrubHint] = true }
     suspend fun setScenery(v: Scenery) = context.dataStore.edit { it[K.scenery] = v.name }
     suspend fun setSkyGraphics(v: SkyGraphics) = context.dataStore.edit { it[K.skyLevel] = v.name }
-    suspend fun setSunPath(v: SunPathMode) = context.dataStore.edit { it[K.sunPath] = v.name }
     suspend fun setSeasons(on: Boolean) = context.dataStore.edit { it[K.seasons] = on }
     suspend fun setTrueStars(on: Boolean) = context.dataStore.edit { it[K.trueStars] = on }
+    suspend fun setSunPathShown(on: Boolean) = context.dataStore.edit { it[K.sunPathShown] = on }
     suspend fun setHijriAdjust(d: Int) = context.dataStore.edit { it[K.hijri] = d.coerceIn(-2, 2) }
 
     /** Read-modify-write in one transaction, so quick successive changes never overwrite each other. */

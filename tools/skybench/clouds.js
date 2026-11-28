@@ -322,7 +322,46 @@ void main() {
   }
 
   // RainLayer: the veil and the streaks, in front of the land.
-  function rain(g, W, H, r, t, dp, night) {
+  // (0.27) RainPainter (CloudLayer.kt): a veil the colour of the horizon's light, greyed, strongest at the horizon; drops
+  // at three distances, slanting together with a gusting wind, seen against the land and hardly against the sky.
+  // hy: the horizon (px); hz: the light at the horizon [r, g, b] 0..1.
+  function rain(g, W, H, r, t, dp, night, hy, hz) {
+    if (r < 0.01) return;
+    hz = hz || [0.72, 0.75, 0.78]; hy = hy ?? H * 0.8;
+    const lum = 0.2126 * hz[0] + 0.7152 * hz[1] + 0.0722 * hz[2];
+    const v = hz.map(a => Math.min(1, Math.max(0, (a + (lum - a) * 0.75) * 0.92)));
+    const css = (a, c) => 'rgba(' + c.map(x => Math.round(x * 255)).join(',') + ',' + Math.min(1, Math.max(0, a)) + ')';
+    const hf = Math.min(0.95, Math.max(0.05, hy / H));
+    const gr = g.createLinearGradient(0, 0, 0, H);
+    [[0, 0.08], [hf * 0.8, 0.16], [hf, 0.38], [Math.min(0.99, hf + 0.07), 0.24], [1, 0.07]].forEach(([o, a]) => gr.addColorStop(o, css(a * r, v)));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const day = 1 - night, dc = v.map(a => a + (1 - a) * 0.45 * day), k = 0.55 + 0.45 * day;
+    const lean = 0.10 + 0.06 * Math.sin(t * 0.37) + 0.03 * Math.sin(t * 1.3 + 1);
+    const depths = [[240, 3.5, 3, 0.55, 0.55, 0.27, 0.85, 91], [90, 9, 6, 0.8, 1.0, 0.23, 1.0, 92], [20, 24, 16, 1.2, 1.9, 0.13, 1.15, 93]];
+    g.save(); g.lineCap = 'round';
+    for (const [N, L0, LV, WD, SP, AL, LE, SEED] of depths) {
+      const n = Math.floor(N * r);
+      for (let pass = 0; pass < 2; pass++) {
+        g.beginPath();
+        for (let j = 0; j < n; j++) {
+          const h1 = hash(SEED, j, 1), h2 = hash(SEED, j, 2), h3 = hash(SEED, j, 3);
+          const len = (L0 + LV * h3) * dp, travel = H + len;
+          const y = ((h1 * 7.31 + t * SP * (0.85 + 0.3 * h2) * H / travel) % 1) * travel - len;
+          const sl = lean * LE, x0 = hash(SEED, j, 4) * (W + 0.3 * H) - 0.15 * H + sl * (y + len);
+          if (y + len < hy && j % 3 !== 0) continue;
+          const a = pass === 0 ? 0 : 0.2, b = pass === 0 ? 1 : 0.8;
+          g.moveTo(x0 + sl * len * a, y + len * a); g.lineTo(x0 + sl * len * b, y + len * b);
+        }
+        g.lineWidth = WD * dp * (pass === 0 ? 1 : 0.8);
+        g.strokeStyle = css(AL * k * (pass === 0 ? 0.55 : 0.6) * (0.4 + 0.6 * r), dc);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  // (Until 0.26, for before/after sheets: cfg.oldRain.)
+  function rainOld(g, W, H, r, t, dp, night) {
     if (r < 0.01) return;
     const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
     const veil = mix([184, 192, 200], [28, 34, 43], night), drop = mix([230, 235, 240], [94, 104, 116], night);
@@ -338,5 +377,5 @@ void main() {
     }
   }
 
-  root.Clouds = { parse, layout, draw, rain, hash, weather, weatherAt };
+  root.Clouds = { parse, layout, draw, rain, rainOld, hash, weather, weatherAt };
 })(typeof window !== 'undefined' ? window : globalThis);

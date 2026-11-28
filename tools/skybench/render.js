@@ -92,8 +92,9 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     // (0.23) The Sun's real path (panorama.js, a port of SunPanorama.kt and SkyGeometry): an equal-angle picture facing
     // the noon Sun, one scale across and up, never mirrored. (Until 0.22: an even arch in time, the pre-0.20 linear height here.)
     const SPT = SunPanorama.track(dd.start, cfg.place.lat, cfg.place.lon, dd.ev);
-    // cfg.sunPath: 'simple' (the app's default) or 'real'.
-    const G = SunPanorama.geometry(SPT, W, hy, arcTop, groundY, cfg.sunPath || 'simple');
+    // (0.27) The one path; cfg.rim: the seen horizon it stands on (HorizonRim.kt: the green hills' crest), or none.
+    const G = SunPanorama.geometry(SPT, W, hy, arcTop, groundY, cfg.rim || null);
+    const dayFrom = Math.max(0, Math.min(1, G.rise)), dayTo = Math.max(0, Math.min(1, G.set));
     const xOf = (fr) => G.x(fr);
     let f = cfg.fraction;
     const el = dd.elAt(f);
@@ -179,7 +180,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     // Land geometry.
     const terrain = cfg.terrain || (cfg.dunes ? 'dunes' : 'hills');
     const dunes = terrain === 'dunes';
-    const SPEC = { dunes: [[16, 3], [20, 16], [24, 32], [26, 50], [26, 72]], hills: [[26, 3], [34, 13], [1, 24], [30, 52], [18, 74]],
+    const SPEC = { dunes: [[1.5, 1.5], [20, 20], [24, 32], [26, 50], [26, 72]], hills: [[26, 3], [34, 13], [1, 24], [30, 52], [18, 74]],
       mountains: [[58, 2], [40, 14], [30, 30], [24, 50], [24, 72]], sea: [[16, 0], [1, 8], [1, 20], [12, 54], [18, 74]],
       forest: [[40, 2], [18, 12], [1, 24], [30, 54], [16, 74]], arctic: [[52, 3], [36, 14], [1, 22], [16, 56], [14, 74]], canyon: [[16, 3], [60, 12], [10, 30], [18, 52], [14, 74]] };
     const DIST = { dunes: [22, 7, 2.8, 1.1, 0.35], hills: [40, 12, 4, 1.2, 0.4], mountains: [34, 14, 6, 2.2, 0.6], sea: [40, 10, 3, 0.8, 0.3],
@@ -187,7 +188,8 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     const layers = SPEC[terrain], dists = DIST[terrain];
     const deepest = 72;
     const spread = Math.max(0.55, Math.min(1.4, ((cfg.hDp - cfg.horizonDp) - 12) / deepest));
-    const base = layers.map(l => hy + l[1] * spread * dp), amp = layers.map(l => l[0] * dp);
+    // (0.27, LandProfile.neverOverHorizon) The dunes never rise over the true horizon.
+    const base = layers.map(l => terrain === 'dunes' ? Math.max(hy + l[1] * spread * dp, hy + l[0] * dp) : hy + l[1] * spread * dp), amp = layers.map(l => l[0] * dp);
     const N = 1024;
     const rid = Scene.ridges(cfg.landSeed || 7, terrain, N);
     const rdata = new Uint8Array(N * 2 * 4);
@@ -229,6 +231,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
     g.globalAlpha = fade;
     g.drawImage(skyC, 0, 0, W, H);
+    const hzPx = g.getImageData(Math.floor(W / 2), Math.max(0, Math.floor(hy) - 3), 1, 1).data;   // (0.27) the light at the horizon, for the rain
     // The clouds. (0.19.1) The real sky's baked sets, lit for the moment (SetClouds.kt, msets.js); cfg.oldClouds: the
     // 0.9.9 photographed clouds (CloudField.kt, clouds.js).
     const t3 = performance.now();
@@ -288,17 +291,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
       window.LAST_CLOUDS = laid.draws;
     }
     const t4 = performance.now();
-    // Sun path above the horizon (behind the land): dashed, gold where the day has passed.
-    g.save(); g.beginPath(); g.rect(0, 0, W, hy); g.clip();
     const toPath = (pts) => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); return p; };
-    const path = toPath(G.points());
-    g.setLineDash([2 * dp, 5 * dp]); g.lineCap = 'round'; g.lineWidth = 1.3 * dp; g.strokeStyle = `rgba(255,255,255,${0.5 * pathA})`; g.stroke(path);
-    g.setLineDash([]);
-    // The day so far, in gold: the path up to the Sun.
-    const passed = toPath(G.points(0, f));
-    g.lineWidth = 6.4 * dp; g.strokeStyle = `rgba(255,213,140,${0.20 * pathA})`; g.stroke(passed);
-    g.lineWidth = 1.6 * dp; g.strokeStyle = `rgba(255,237,194,${0.95 * pathA})`; g.stroke(passed);
-    g.restore();
     let landMs = 0;
     if (cfg.painted && window.PAINTED && window.PAINTED[cfg.painted]) {
       // (0.22, PaintedLand.weights) The two lights of the moment, one faded over the other; horizon on row 900 of 1080.
@@ -307,12 +300,33 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
       const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
       const gold = ev ? 'golden_right' : 'golden_left', day = ev ? 'day_right' : 'day_left';
       const [A, B, t] = el < -3 ? ['night', 'twilight', sm(-11, -3, el)] : el < 3 ? ['twilight', gold, sm(-3, 3, el)] : el < 15 ? [gold, day, sm(3, 15, el)] : [day, 'noon', sm(22, 50, el)];
-      const k = W / 1080, top = hy - 900 * k + lift;
+      // (0.27) cfg.paintedDrop: the painting set lower by this share of the width (PaintedLand.dropOf).
+      const k = W / 1080, top = hy - 900 * k + lift + (cfg.paintedDrop || 0) * W;
+      // (PaintedLandPainter) Under an overcast sky: less colour, a little darker.
+      const oc = Math.min(1, Math.max(0, wNow.overcast || 0)); if (oc > 0.02) g.filter = 'saturate(' + (1 - 0.5 * oc) + ') brightness(' + (1 - 0.22 * oc) + ')';
       if (P[A]) { g.globalAlpha = fade; g.drawImage(P[A], 0, top, W, 1440 * k); }
       if (P[B]) { g.globalAlpha = fade * (P[A] ? t : 1); g.drawImage(P[B], 0, top, W, 1440 * k); }
+      g.filter = 'none';
+      // (0.27) The Ocean's waves (PaintedSea.kt), moving with cfg.time (seconds); cfg.sea: meta.json's "sea".
+      if (cfg.sea && window.Sea) { g.globalAlpha = fade; Sea.draw(g, cfg.sea, W, hy + lift + (cfg.paintedDrop || 0) * W, cfg.time || 0, A, B, t, wNow.overcast || 0, dp); }
       g.globalAlpha = fade;
     } else g.drawImage(landC, 0, lift);
-    Clouds.rain(g, W, H, wNow.rain, cfg.time || 0, dp, night);
+    // (0.27) The light at the horizon, for the rain's veil (the app: lightAt(...).horizon).
+    if (cfg.oldRain) Clouds.rainOld(g, W, H, wNow.rain, cfg.time || 0, dp, night);
+    else Clouds.rain(g, W, H, wNow.rain, cfg.time || 0, dp, night, hy, [hzPx[0] / 255, hzPx[1] / 255, hzPx[2] / 255]);
+    // (0.20; 0.27 as the app, LivingSky layer 4b) The Sun's path in front of the land: the day's arch dashed, gold where
+    // the day has passed; told from the night's parts by the time (its ends may stand over the true horizon).
+    if (dayTo > dayFrom) {
+      g.save(); g.globalAlpha = fade;
+      g.setLineDash([2 * dp, 5 * dp]); g.lineCap = 'round'; g.lineWidth = 1.3 * dp; g.strokeStyle = `rgba(255,255,255,${0.5 * pathA})`; g.stroke(toPath(G.points(dayFrom, dayTo)));
+      g.setLineDash([]);
+      if (f > dayFrom) {
+        const passed = toPath(G.points(dayFrom, Math.min(f, dayTo)));
+        g.lineWidth = 6.4 * dp; g.strokeStyle = `rgba(255,213,140,${0.20 * pathA})`; g.stroke(passed);
+        g.lineWidth = 1.6 * dp; g.strokeStyle = `rgba(255,237,194,${0.95 * pathA})`; g.stroke(passed);
+      }
+      g.restore();
+    }
     // Prayer marks: in the sky, or on the skyline when the Sun is down.
     const skyline = (x) => { let m = 1e9; for (let l = 0; l < 5; l++) { const h = rid[l][Math.round(Math.max(0, Math.min(1, x / W)) * (N - 1))]; m = Math.min(m, base[l] - amp[l] * h); } return m; };
     const next = cfg.next || 'ASR';
@@ -327,13 +341,15 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     }
     g.restore();
     // (0.23) Under the horizon, Fajr to Isha: the path at the Sun's real depth, faint and dashed (in front of the land).
-    g.save(); g.globalAlpha = fade; g.beginPath(); g.rect(0, hy, W, H - hy); g.clip();
+    g.save(); g.globalAlpha = fade;
     g.setLineDash([2 * dp, 5 * dp]); g.lineCap = 'round'; g.lineWidth = 1.3 * dp; g.strokeStyle = `rgba(255,255,255,${0.30 * pathA})`;
-    g.stroke(toPath(G.points(SPT.start, SPT.end))); g.setLineDash([]); g.restore();
+    if (SPT.start < dayFrom) g.stroke(toPath(G.points(SPT.start, dayFrom)));
+    if (SPT.end > dayTo) g.stroke(toPath(G.points(dayTo, SPT.end)));
+    g.setLineDash([]); g.restore();
     // (0.23) Where the land stands in front of the Sun, a ring on the path shows where it is (painted skyline or ridges).
     if (el > -1 && (!cfg.painted || cfg.paintedSkyline)) {
       let top;
-      if (cfg.painted) { const sk = cfg.paintedSkyline, n = sk.length, u = Math.max(0, Math.min(0.9999, sunX / W)); top = hy - sk[Math.floor(u * n)] * W; }
+      if (cfg.painted) { const sk = cfg.paintedSkyline, n = sk.length, u = Math.max(0, Math.min(0.9999, sunX / W)); top = hy - (sk[Math.floor(u * n)] - (cfg.paintedDrop || 0)) * W; }
       else top = skyline(sunX) + lift;
       const disc = 7 * dp, hid = smooth(-disc * 0.6, disc * 1.2, sunY - top) * smooth(-1, -0.4, el);
       if (hid > 0.01) {

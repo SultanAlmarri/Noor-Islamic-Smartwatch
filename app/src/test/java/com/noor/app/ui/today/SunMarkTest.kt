@@ -40,7 +40,7 @@ class SunMarkTest {
             val day = config.day(date)
             val events = Prayer.entries.mapNotNull { p -> day.instant(p)?.let { p to it } }
             val path = SunPath.of(date, pl.point, zone)
-            val scene = SkyScene(path, events, events.first().second, Prayer.DHUHR, 10, pl.point.latitude < 0, pl.terrain, 1L, 77L, realPath = true)
+            val scene = SkyScene(path, events, events.first().second, Prayer.DHUHR, 10, pl.point.latitude < 0, pl.terrain, 1L, 77L)
             val d = sz[4]
             val w = sz[0] * d; val h = sz[1] * d; val hy = sz[2] * d; val arc = sz[3] * d
             val g = SkyGeometry(scene, w, hy, arc, h - 6 * d)
@@ -60,7 +60,7 @@ class SunMarkTest {
                         // The path itself crosses the horizon at the mark (within the mark's own size).
                         var f = path.fraction(t); val step = 1.0 / 1440 / 4
                         val dir = if (p == Prayer.SHURUQ) 1 else -1
-                        while (g.y(scene.elevationAt(f)) > hy) f += dir * step
+                        while (g.y(scene.elevationAt(f), f) > hy + 0.01f) f += dir * step
                         assertTrue("$label $p path meets the horizon ${(g.x(f) - m.x) / d} dp from the mark", abs(g.x(f) - m.x) <= 1.2f * d)
                     }
                     // Below the horizon, at the Sun's actual depth (a few degrees in a high-latitude summer, where Fajr
@@ -71,7 +71,7 @@ class SunMarkTest {
                         val el = scene.elevationAt(path.fraction(t))
                         if (el < -1.5) assertTrue("$label $p mark ${(m.y - hy) / d} dp below the horizon", m.y >= hy + 1f * d)
                         if (el < -12.0) assertTrue("$label $p mark ${(m.y - hy) / d} dp below the horizon", m.y >= hy + 8f * d)
-                        assertTrue("$label $p mark at the Sun", abs(m.y - g.y(el)) < 0.01f)
+                        assertTrue("$label $p mark at the Sun", abs(m.y - g.y(el, path.fraction(t))) < 0.01f)
                     }
                     else -> assertTrue("$label $p mark in the sky", m.y < hy)
                 }

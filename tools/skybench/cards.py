@@ -10,6 +10,8 @@ high graphics' cards are (560 x 420, the horizon 62 % down, the whole width of a
 The low graphics' pictures come from the app's own code in a software render (SceneryCardPicturesTest)."""
 import json, os, sys
 from PIL import Image
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "medium"))
+import rim as RIM   # (0.27) PaintedLand.dropOf: a painting set lower than painted
 
 # The scenery cards (Biome ids) and the 0.9 sky's terrain for each (Terrain.of(Biome)).
 CARDS = [("dunes", "dunes"), ("pnw", "forest"), ("arctic", "arctic"), ("ocean", "sea"), ("meadow", "hills"), ("canyon", "canyon")]
@@ -25,10 +27,19 @@ if sys.argv[1:2] == ["scenes"]:
                 **({"painted": PAINTED[cid]} if cid in PAINTED else {}), arcTopDp=150, topDp=40, time=40, hijriDay=14, pathAlpha=0, marksAlpha=0, text=False,
                 # (0.20) A fair afternoon's clouds (the real sky's baked sets, as the app shows them: SetClouds).
                 legs=[dict(set="hi_wisps", offset=8, weight=1, turned=False), dict(set="lo_few", offset=-6, weight=1, turned=False)]) for cid, t in CARDS]
+    # (0.27) As the app draws them: the meadow set lower (PaintedLand.dropOf), the Ocean's waves (PaintedSea, meta.json "sea").
+    for sc in out:
+        pid = sc.get("painted")
+        if pid:
+            meta = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../app/src/main/assets/medium", pid, "meta.json")))
+            sc["paintedDrop"] = RIM.DROP.get(pid, 0.0)
+            if "sea" in meta: sc["sea"] = meta["sea"]
     json.dump(out, open("cards.json", "w"))
 elif sys.argv[1:2] == ["crop"]:
     res = os.path.join(os.path.dirname(__file__), "../../app/src/main/res/drawable-nodpi")
+    only = sys.argv[2:]   # (0.27) e.g. "crop ocean meadow dunes": only the cards whose scenery changed
     for cid, _ in CARDS:
+        if only and cid not in only: continue
         im = Image.open(f"cards_out/card_{cid}.png").convert("RGB")
         w = im.width; hy = HORIZON_DP * DEN
         sh = w * 420 / 560; top = max(0, hy - sh * 0.62)
