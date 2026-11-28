@@ -552,9 +552,12 @@ in `OPTION_APPWIDGET_SIZES` (or the portrait min W × max H and landscape max W 
 home screens that give less than they say (Samsung's 4×1 cut its bottom row); the home screen shows the one made for
 the size it really gives. Before Android 12, one layout for the portrait size.
 
-**Size classes.** Each kind's composition is chosen by the class whose base gives the largest scale min(w / base w,
+**Layouts (0.27; until 0.26 "size classes").** A widget no longer changes its arrangement when resized: each has a
+layout (`WidgetLayout`, chosen in its editor, or settled at its first update from the size it was placed at and kept),
+composed at the layout's base size and scaled whole to the widget, centred (docs/WIDGETS_027_NOTES.md). Until 0.26 each
+kind's composition was chosen by the class whose base gives the largest scale min(w / base w,
 h / base h) (a taller class when it is nearly as large: it shows more), and scaled by it, so larger widgets get larger
-text. Floors: nothing under 11 dp, the marked time and the countdown 12 dp; content gives way first (AM/PM, then
+text; that choice is now only how a widget's first layout is picked. Floors: nothing under 11 dp, the marked time and the countdown 12 dp; content gives way first (AM/PM, then
 Shuruq where room is short unless asked for, then names before times, the list after the prayer before the main block).
 
 | Kind | 2×1 | 2×2 | 4×1 | 4×2 | tall (2×4, 4×4) |

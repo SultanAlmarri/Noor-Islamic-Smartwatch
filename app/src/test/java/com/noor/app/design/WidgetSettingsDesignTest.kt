@@ -105,7 +105,7 @@ class WidgetSettingsDesignTest {
             runBlocking { repo.setLanguage(if (arabic) Language.ARABIC else Language.ENGLISH) }
             for ((kind, o, size) in cases) {
                 val before = built.get()
-                page = { WidgetSettings(kind, o, size, {}, {}, preview = { _, opts -> Widgets.preview(app, kind, opts, size.first, size.second, at).also { built.incrementAndGet() } }) }
+                page = { WidgetSettings(kind, o, size, {}, {}, preview = { _, opts, sz -> Widgets.preview(app, kind, opts, sz.first, sz.second, at).also { built.incrementAndGet() } }) }
                 fresh++
                 shot("${kind.name.lowercase()}_${if (o.textColor == com.noor.app.widget.TextColor.CUSTOM) "warning_" else ""}$lang", before + 1)
             }

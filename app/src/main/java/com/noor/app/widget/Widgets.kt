@@ -124,11 +124,9 @@ object Widgets {
     }
 
     internal fun ctxFor(fr: Frame, kind: WidgetKind, o: WidgetOptions, wDp: Int, hDp: Int): WidgetCtx {
-        // On the smallest sizes a launcher allows (a 2x1 resized to 110x40 dp) the countdown keeps its hours and minutes
-        // and lets the seconds go, so the prayer stays beside it uncut. (0.24: the sky widget follows the background
-        // chosen, as the others: its arc and Sun over dark, light and the rest.)
-        val tiny = wDp < 200 && hDp < 58
-        val opts = if (tiny) o.copy(seconds = false) else o
+        // (0.27) The same at every size: the seconds as chosen, whatever the widget's size (0.24 dropped them on the
+        // smallest; the layout is now scaled whole, and the launcher keeps it to sizes where it reads: res/xml).
+        val opts = o
         // (0.24) The widget's own language, digits, time format, and what follows the Adhan, where it has chosen them.
         if (o.language == LanguageChoice.APP && o.digits == DigitChoice.APP && o.timeFormat == TimeChoice.APP && (o.after == AfterAdhan.SINCE || !fr.s.elapsedAfterPrayer))
             return WidgetCtx(kind, fr.ctx, fr.app, fr.s, fr.f, fr.rtl, fr.c, fr.now, fr.mode, fr.ws, fr.zone, wDp, hDp, opts, WidgetPalette.of(fr.ctx, opts))
@@ -193,7 +191,7 @@ object Widgets {
         val manager = AppWidgetManager.getInstance(app)
         val views = HashMap<Int, RemoteViews>(); val builtNow = HashMap<Int, Built>()
         for ((kind, ids) in all) for (id in ids) runCatching {
-            val o = WidgetOptionsStore.load(app, id, kind)
+            val o = withLayout(app, manager, id, kind, WidgetOptionsStore.load(app, id, kind))
             views[id] = viewsFor(fr, kind, o, sizesDp(manager, id, kind)) { builtNow[id] = it }
         }
         lastTimings = "frame ${(t1 - t0) / 1_000_000} ms, views ${(System.nanoTime() - t1) / 1_000_000} ms"
@@ -317,6 +315,27 @@ object Widgets {
         if (maxW > 0 && minH > 0) out += maxW to minH
         if (out.isEmpty()) out += kind.previewDp
         return out.distinct()
+    }
+
+    /**
+     * (0.27) [o] with its layout settled: a widget with none chosen ([WidgetLayout.AUTO]) takes the one for the size the
+     * home screen reports for it ([WidgetRender.autoLayout]: what 0.24 showed at that size, so a widget placed before
+     * looks as it did) and keeps it, saved with its options: resized later, it stays the same. Until a size is reported
+     * it is left to choose at each update.
+     */
+    internal fun withLayout(app: Context, manager: AppWidgetManager, id: Int, kind: WidgetKind, o: WidgetOptions): WidgetOptions {
+        if (o.layout != WidgetLayout.AUTO && o.layout in kind.layouts) return o
+        val size = reportedSize(manager, id) ?: return o
+        val settled = o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second))
+        WidgetOptionsStore.save(app, id, settled)
+        return settled
+    }
+
+    /** The size the home screen reports for the widget (portrait width and height, dp), or null if it has said none. */
+    internal fun reportedSize(manager: AppWidgetManager, id: Int): Pair<Int, Int>? {
+        val o = runCatching { manager.getAppWidgetOptions(id) }.getOrNull() ?: return null
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH); val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        return if (w > 0 && h > 0) w to h else null
     }
 
     /** The widget's size on the screen, in dp (portrait width and height), or its kind's usual size. */

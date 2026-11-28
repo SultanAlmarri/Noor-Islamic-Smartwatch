@@ -61,14 +61,20 @@ import java.time.ZonedDateTime
 class WidgetGalleryTest {
     private val out = File("build/widgets").apply { mkdirs() }
 
-    /** The sizes each kind is drawn at, in dp: the design's base sizes (2×1 176×84, 2×2 176×176, 4×1 360×84, 4×2 360×176, 4×4 360×372) and others a launcher may give. */
+    /**
+     * The sizes each kind is drawn at, in dp: the design's base sizes (2×1 176×84, 2×2 176×176, 4×1 360×84, 4×2 360×176,
+     * 4×4 360×372) and others a launcher may give. (0.27) Each kind's smallest is the smallest its res/xml now allows
+     * (0.24's smallest, 110×40 and the like, showed a different, cut-down arrangement; a widget is now its layout scaled,
+     * and the launcher keeps it to sizes where that reads: WidgetScaleTest). Each widget not given a layout takes the one
+     * for its size, as a newly placed one does.
+     */
     private val sizes = mapOf(
-        WidgetKind.NEXT to listOf(176 to 176, 360 to 176, 360 to 84, 176 to 84, 360 to 372, 176 to 372, 110 to 40, 250 to 84, 180 to 110, 300 to 130),
-        WidgetKind.TODAY to listOf(176 to 176, 360 to 176, 360 to 372, 360 to 84, 176 to 84, 176 to 372, 300 to 130, 250 to 64),
-        WidgetKind.STRIP to listOf(360 to 84, 300 to 64, 250 to 40),
-        WidgetKind.RING to listOf(176 to 176, 110 to 110),
+        WidgetKind.NEXT to listOf(176 to 176, 360 to 176, 360 to 84, 176 to 84, 360 to 372, 176 to 372, 116 to 56, 250 to 84, 180 to 110, 300 to 130),
+        WidgetKind.TODAY to listOf(176 to 176, 360 to 176, 360 to 372, 360 to 84, 176 to 84, 176 to 372, 300 to 130, 300 to 72),
+        WidgetKind.STRIP to listOf(360 to 84, 340 to 76, 312 to 74),
+        WidgetKind.RING to listOf(176 to 176, 140 to 140),
         WidgetKind.SKY to listOf(360 to 176, 176 to 176, 360 to 84),
-        WidgetKind.DATE to listOf(176 to 176, 110 to 40, 360 to 84),
+        WidgetKind.DATE to listOf(176 to 176, 150 to 72, 360 to 84),
     )
 
     private val problems = ArrayList<String>()
@@ -227,7 +233,7 @@ class WidgetGalleryTest {
         // them): each kind at its first size on a home screen, by day, alone on transparency, in the launcher's corner.
         repo.setLanguage(Language.ENGLISH)
         for ((kind, size) in listOf(WidgetKind.NEXT to (176 to 84), WidgetKind.TODAY to (360 to 176), WidgetKind.SKY to (360 to 176),
-                WidgetKind.RING to (176 to 176), WidgetKind.STRIP to (360 to 84), WidgetKind.DATE to (176 to 176))) {
+                WidgetKind.RING to (176 to 176), WidgetKind.STRIP to (360 to 84), WidgetKind.DATE to (176 to 84))) {
             val views = Widgets.preview(app, kind, kind.defaults, size.first, size.second, moments[0].second)!!
             val pw = (size.first * d).toInt(); val ph = (size.second * d).toInt()
             val frame = lay(app, views, pw, ph)

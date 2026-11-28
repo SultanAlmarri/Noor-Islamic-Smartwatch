@@ -136,7 +136,7 @@ class WidgetsTest {
             lay(v, size)
             File(File("build/screenshots").apply { mkdirs() }, "90_$name.png").outputStream().use { shot(v).compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        picture("widget_next", next, 180 to 96); picture("widget_today", today, 340 to 190); picture("widget_sky", sky, 340 to 190)
+        picture("widget_next", next, com.noor.app.widget.WidgetKind.NEXT.previewDp); picture("widget_today", today, com.noor.app.widget.WidgetKind.TODAY.previewDp); picture("widget_sky", sky, com.noor.app.widget.WidgetKind.SKY.previewDp)
 
         /**
          * The second the widget's window shows: the widget is drawn with and without its wheel, and each of the 60
@@ -144,7 +144,7 @@ class WidgetsTest {
          */
         fun secondShown(id: Int, arabicDigits: Boolean): Int {
             val v = shadow.getViewFor(id)
-            lay(v, 340 to 190)
+            lay(v, com.noor.app.widget.WidgetKind.TODAY.previewDp)
             val wheel = v.findViewById<AnalogClock>(R.id.widget_count_wheel)
             val window = v.findViewById<View>(R.id.widget_count_window)
             val r = Rect(0, 0, window.width, window.height)
@@ -221,7 +221,7 @@ class WidgetsTest {
         Widgets.refresh(app, at)
         assertEquals("+١٣", count(next))
         checkSeconds(today, true, content(at))
-        picture("widget_next_arabic_digits", next, 180 to 96)
+        picture("widget_next_arabic_digits", next, com.noor.app.widget.WidgetKind.NEXT.previewDp)
 
         // Before a prayer: at 14:10, "−1:27" and the seconds counting down to Asr (15:37).
         val before = ZonedDateTime.of(2026, 11, 4, 14, 10, 0, 0, istanbul).toInstant()
@@ -233,7 +233,7 @@ class WidgetsTest {
         assertTrue(said(next, "name").startsWith("Asr "))
         assertEquals("−1:27", count(next))
         checkSeconds(today, false, content(before))
-        picture("widget_next_before", next, 180 to 96); picture("widget_today_before", today, 340 to 190); picture("widget_sky_before", sky, 340 to 190)
+        picture("widget_next_before", next, com.noor.app.widget.WidgetKind.NEXT.previewDp); picture("widget_today_before", today, com.noor.app.widget.WidgetKind.TODAY.previewDp); picture("widget_sky_before", sky, com.noor.app.widget.WidgetKind.SKY.previewDp)
 
         // The owner's phone (13 November 2026): the phone in Arabic (Android writes Arabic-Indic digits), Noor in
         // Western digits. The widget's countdown is Noor's, in Western digits, its seconds included.
