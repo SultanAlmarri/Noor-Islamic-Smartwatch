@@ -116,13 +116,13 @@ object NotificationTests {
         override fun live(app: Context) = case.live && !LivePromotion.refused(app)
     }
 
-    private val FORMS = listOf("roomy (two gaps)", "one gap", "no dot between the prayer and its time", "narrow spaces", "the seconds left out")
+    private val FORMS = listOf("roomy (two gaps)", "one gap", "no dot between the prayer and its time", "narrow spaces", "too long: the shade shortens the prayer's time")
 
     internal fun describe(s: StatusNotification.Shown): String = buildString {
         append(if (s.live) "Posted as a Live Update (status-bar chip)" else "Posted as Minhad's own notification")
         append(if (s.drawn) ", the countdown written by Minhad" else ", the countdown ticked by Android's Chronometer (the phone's digits are the app's)")
         if (s.drawn) append(if (s.held) ", held by the countdown service" else ", NOT held by the service (Android refused the start): to the minute")
-        if (s.live) append(". First line: ${FORMS.getOrElse(s.form) { "?" }}; seconds ${if (s.form < 4 && s.seconds) "kept" else "not shown"}")
+        if (s.live) append(". First line: ${FORMS.getOrElse(s.form) { "?" }}; seconds ${if (s.seconds) "kept" else "not shown"}")
         append(".")
     }
 }

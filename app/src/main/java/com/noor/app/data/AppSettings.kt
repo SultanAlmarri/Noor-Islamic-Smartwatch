@@ -106,18 +106,8 @@ data class AppSettings(
      * Updates: a promoted ongoing notification; Android's own look, not Minhad's custom one, which Android does not promote).
      */
     val statusBarChip: Boolean = true,
-    /**
-     * (0.24) Minhad's icon beside that countdown in the status bar. Off by default (the owner: "I don't want the app's
-     * logo to appear in the ... timer ... just keep the timer"): the notification then carries a transparent small icon,
-     * so the chip shows the countdown alone (a phone may still keep a little room for the icon).
-     */
-    val statusChipIcon: Boolean = false,
-    /**
-     * (0.23.2) Who counts the status-bar timer. False (default): Minhad, in the app's digits with its sign, each second
-     * handed over just before it begins. True: Android itself, on the phone's own clock (exact by construction, nothing
-     * to keep running), in the phone's digits and without the sign (the owner: "maybe you should find a new approach").
-     */
-    val statusChipSystemTimer: Boolean = false,
+    // (0.27) 0.24's "Minhad's icon beside the timer" and 0.23.2's "Timer counted by the phone itself" were taken out at the
+    // owner's word: the timer always has Minhad's icon and Minhad's countdown (what was stored for them is not read).
     /**
      * After a prayer's time: "+" time since it for a while, or straight to the next prayer's "−" (0.9.8). (0.27) No longer
      * a choice (the owner, 28 November 2026, of the "Countdown" option on the Home screen page: "Remove this option ... It

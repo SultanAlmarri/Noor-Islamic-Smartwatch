@@ -60,8 +60,6 @@ class SettingsRepository(
         val alerts = stringPreferencesKey("alerts_v1")
         val status = booleanPreferencesKey("status_notification")
         val statusChip = booleanPreferencesKey("status_bar_chip")
-        val statusChipIcon = booleanPreferencesKey("status_chip_icon")
-        val statusChipSystem = booleanPreferencesKey("status_chip_system_timer")
         val scrubHint = booleanPreferencesKey("hint_scrub_done")
         val newsSeen = androidx.datastore.preferences.core.intPreferencesKey("news_seen")
         val scenery = stringPreferencesKey("scenery")
@@ -105,8 +103,6 @@ class SettingsRepository(
             alerts = phoneAlerts(AlertSettings.decode(p[K.alerts]), known),
             statusNotification = p[K.status] ?: true,
             statusBarChip = p[K.statusChip] ?: true,
-            statusChipIcon = p[K.statusChipIcon] ?: false,
-            statusChipSystemTimer = p[K.statusChipSystem] ?: false,
             scrubHintDone = p[K.scrubHint] ?: false,
             newsSeen = p[K.newsSeen] ?: 0,
             scenery = p.enum(K.scenery, Scenery.AUTO),
@@ -150,8 +146,6 @@ class SettingsRepository(
     suspend fun setTheme(t: ThemeMode) = context.dataStore.edit { it[K.theme] = t.name }
     suspend fun setStatusNotification(on: Boolean) = context.dataStore.edit { it[K.status] = on }
     suspend fun setStatusBarChip(on: Boolean) = context.dataStore.edit { it[K.statusChip] = on }
-    suspend fun setStatusChipIcon(on: Boolean) = context.dataStore.edit { it[K.statusChipIcon] = on }
-    suspend fun setStatusChipSystemTimer(on: Boolean) = context.dataStore.edit { it[K.statusChipSystem] = on }
     suspend fun setScrubHintDone() = context.dataStore.edit { it[K.scrubHint] = true }
     suspend fun setScenery(v: Scenery) = context.dataStore.edit { it[K.scenery] = v.name }
     suspend fun setSkyGraphics(v: SkyGraphics) = context.dataStore.edit { it[K.skyLevel] = v.name }
