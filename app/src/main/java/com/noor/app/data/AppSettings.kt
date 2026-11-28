@@ -42,14 +42,8 @@ enum class SkyGraphics {
     }
 }
 
-/**
- * (0.23) How the home screen drew the Sun's path: SIMPLE (the same arch everywhere) or REAL (the Sun's true path).
- * (0.27) The choice is gone (the owner, 28 November 2026: "the sun path real sky option, it just should be removed"):
- * there is one path ([com.noor.app.ui.today.SimpleArch]) and a stored "REAL" is read as SIMPLE. Kept only until the
- * callers that still read it (TodayScreen, WidgetSky) drop it.
- */
-@Deprecated("0.27: one Sun's path; always SIMPLE.")
-enum class SunPathMode { SIMPLE, REAL }
+// (0.23) SunPathMode (Simple / Real sky) was here; 0.27 removed the choice and the real path (the owner, 28 November 2026:
+// "the sun path real sky option, it just should be removed"). Its stored key, sun_path, is no longer read.
 
 /** The last position the app knows about (or the city chosen by hand). Kept so the app works offline and after restarts. */
 data class KnownLocation(
@@ -138,9 +132,6 @@ data class AppSettings(
      * the sun path ... just remove the sun path from the home screen. But the sun path should be on by default").
      */
     val sunPathShown: Boolean = true,
-    /** (0.23) The Sun's path on the home screen. (0.27) Always SIMPLE: the choice is gone ([SunPathMode]). */
-    @Suppress("DEPRECATION")
-    val sunPath: SunPathMode = SunPathMode.SIMPLE,
     /** The scenery follows the real season of the place (snow in winter...). Off: its best look all year (0.11). */
     val seasons: Boolean = false,
     /** The stars and the Milky Way stand where they truly are for the place and time. Off: the finest night sky (0.11). */

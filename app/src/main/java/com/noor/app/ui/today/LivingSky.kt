@@ -161,12 +161,6 @@ data class SkyScene(
     val latitude: Double = if (southernHemisphere) -30.0 else 30.0,
     val longitude: Double = 0.0,
     /**
-     * (0.23) Was the Sun's real path (Settings → Sun's path → Real sky). (0.27) Removed with that choice: read by nothing.
-     * Kept only until the callers that still pass it (TodayScreen, WidgetSky) drop it.
-     */
-    @Deprecated("The real path was removed in 0.27; this is ignored.")
-    val realPath: Boolean = false,
-    /**
      * (0.27) The horizon that is seen, where the scenery's far land closes it all across at this level (the green hills):
      * its crest's height over the true horizon, in screen widths, at even steps across the screen ([com.noor.app.sky.HorizonRim]);
      * null: the true horizon is seen. The Sun's path rises and sets on it ([SimpleArch]).
