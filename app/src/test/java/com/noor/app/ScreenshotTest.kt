@@ -495,7 +495,7 @@ class ScreenshotTest {
         // and the two notices their licences ask to have shown word for word (Kartverket, Copernicus). (First: they hold
         // shorter names the rules below would take out of them.)
         Regex("IBM Plex Sans Arabic|IBM Corp\\.|Reem Kufi|The Reem Kufi Project Authors|SIL Open Font License 1\\.1|Esri|Photon|photon\\.komoot\\.io|Google"),
-        Regex("Singapore Open Data Licence|Solar Position Algorithm|I\\.[ \u00A0]Reda|A\\.[ \u00A0]Andreas|NREL|Poly Haven|ambientCG|USGS 3DEP|CGHEVEN"),
+        Regex("minhad\\.app@gmail\\.com|Singapore Open Data Licence|Solar Position Algorithm|I\\.[ \u00A0]Reda|A\\.[ \u00A0]Andreas|NREL|Poly Haven|ambientCG|USGS 3DEP|CGHEVEN"),
         Regex("NASA/Goddard Space Flight Center Scientific Visualization Studio|Material Symbols|Android Jetpack|Kotlin|Apache License 2\\.0"),
         Regex("Contains data from Kartverket \\(the Norwegian Mapping Authority\\), Nasjonal høydemodell, CC BY 4\\.0\\."),
         Regex("Contains modified Copernicus DEM data: © DLR e\\.V\\. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved\\."),
