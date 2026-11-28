@@ -143,7 +143,11 @@ def main():
         img.save(os.path.join(DST, st + ".webp"), "WEBP", quality=90, alpha_quality=90, method=6)
         # The waves' colours in this light: foam, the face of a breaking wave (the painting's turquoise), the shade under a crest.
         fsel = inside & foam & (q > q_far)
-        foam_c = np.median(rgb[fsel], axis=0) if fsel.sum() > 50 else np.array([0.95, 0.97, 1.0])
+        # (At night the painting's foam is not white: its lightest strokes in the sea are.)
+        if fsel.sum() > 50: foam_c = np.median(rgb[fsel], axis=0)
+        else:
+            sea_px = rgb[inside & (q > q_far)]; sl0 = sea_px.mean(axis=1)
+            foam_c = np.median(sea_px[sl0 >= np.percentile(sl0, 99)], axis=0)
         g, b, r = rgb[:, :, 1], rgb[:, :, 2], rgb[:, :, 0]
         tsel = inside & ~foam & (g - r > 0.2) & (np.abs(g - b) < 0.12) & (q > 0.5 * q_edge)
         face_c = np.median(rgb[tsel], axis=0) if tsel.sum() > 50 else base[int(0.8 * NB)]
