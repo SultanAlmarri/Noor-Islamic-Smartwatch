@@ -28,12 +28,20 @@ screenshot also shows Minhad's icon at the card's end). One UI's margin is now 1
 its dimensions: 16 dp each side, 52 dp before the content, 56 dp for the expand button).
 
 **The fix** (`StatusNotification.fitTitle`): the line is measured as drawn (plain text; the spans are gone), and the
-countdown is **first in the text**, with a direction mark that keeps it at the line's far end on screen (RLM in a
-left-to-right shade, LRM in a right-to-left one; the shade's direction is the phone's language, `shadeRtl`). On screen
-nothing moves: in an Arabic shade the countdown on the left and the prayer on the right, in an English one the other
-way round. But where the line is still too long (a maker's wider font, a narrower card than estimated), Android's dots
-fall in the prayer's time ("Maghrib · 5:3…"), never in the countdown. So the seconds are never taken out any more
-(0.22.3 dropped them where no spacing fitted).
+countdown is **first in the text**, with direction marks that keep it at the line's far end on screen (RLM in a
+left-to-right shade, LRM in a right-to-left one; the shade's direction is the phone's language, `shadeRtl`), the prayer
+embedded left to right (LRE .. PDF). On screen nothing moves for the owner (Minhad in English): in his Arabic shade the
+countdown on the left and the prayer on the right, in an English one the other way round. But where the line is still
+too long (a maker's wider font, a narrower card than estimated), Android's dots fall in the prayer's time
+("Maghrib · 5:3…"), never in the countdown. So the seconds are never taken out any more (0.22.3 dropped them where no
+spacing fitted).
+
+**Minhad in Arabic:** an Arabic prayer's line is right to left in either shade: the countdown on the right (read first
+in Arabic), the prayer on its left, in its own order. The other way (the countdown on the left of an Arabic shade) needs
+an Arabic run inside a left-to-right line, and Android's text layout in Robolectric drew that out of order
+("٥:٣٢ مالمغرب ·"), isolated or embedded, in every way tried; the right-to-left line was drawn right. The Unicode
+algorithm says both should work; the one seen to work was chosen. `StatusNotificationFitTest` checks each script in each
+shade: the countdown's side, its sign before its digits, the prayer's name, dot, time and AM/PM in reading order.
 
 The chip in the status bar (`setShortCriticalText`) is unchanged; Android and One UI draw it, and its width is theirs.
 
@@ -53,18 +61,23 @@ above). Only Minhad's own notification can size its countdown. That is now done 
   countdown's text with every digit made the widest digit of its set, so a size holds every second and changes only
   when the text gains or loses a character (9:59 → 10:00, seconds shown or not); the Chronometer case (Android ticks it)
   is sized for the longest text it reads before the next rebuild (after a prayer, the time since grows: "+29:59").
-  Both the countdown and the prayer shrink together from their largest until both fit the estimated room.
-- **Ranges:** collapsed 16 to 26 dp (26 or less where the 30 dp row cannot hold the line: Arabic-Indic digits come from
-  a taller font; Android gives a collapsed custom view 48 dp in all); the prayer beside it 11 to 16 sp (its own
-  autosizing). Expanded 24 to 40 dp; at 40 dp with room to spare the whole prayer line beside it, otherwise the prayer's
-  name over its time (a neat two-line stack beside a large countdown), the prayer 13 sp at least.
+  Both the countdown and the prayer shrink together from their largest until both fit the estimated room; the countdown
+  never takes more than three quarters of it (`COUNT_SHARE`), so a shade a fifth narrower than estimated still holds
+  it whole. Sizes in half-dp steps; the last sixteen answers are kept, so the ticker's second-by-second rebuilds measure
+  nothing.
+- **Ranges:** collapsed 16 to 26 dp (less where the 30 dp row cannot hold the line; Android gives a collapsed custom view
+  48 dp in all); the prayer beside it 11 to 16 sp (its own autosizing). Expanded 20 to 40 dp; at 40 dp with room to spare
+  the whole prayer line beside it, otherwise the prayer's name over its time (a two-line stack beside a large countdown),
+  the prayer 13 sp at least. The countdown views draw with their own font's line height (`fallbackLineSpacing` false):
+  the Arabic font's taller line, made for its marks, had held Arabic-Indic digits to 22 dp and left them high in the
+  row with empty room under them.
 - **The room** (`CountdownFit.room`): the screen's shorter side (at most 600 dp) less the shade's chrome: on Android's own
   shade 140 dp collapsed, 100 dp expanded (from its dimensions); on One UI 191 dp (the owner's Galaxy gave the collapsed
   row 220 dp of 411, measured from a screenshot in 0.22; nothing is known of One UI's expanded custom view, so it gets
   no more); then 4 % less.
 - **Never cut, whatever the real room:** the layout measures the countdown first (it is not weighted); the prayer takes
   what is left, shrinks to 11 sp and only then is shortened with dots. `StatusNotificationFitTest` lays every case out
-  at the estimated room and at a fifth less, in both directions of the shade.
+  at the estimated room and at a fifth less, in both directions of the shade (1920 layouts).
 
 **Limits.** The room is an estimate: One UI's real width is known only from the owner's screenshots, other makers' not at
 all. Too generous an estimate makes the prayer shrink more than planned (the countdown stays whole); too small, the
@@ -99,10 +112,36 @@ is shortened with dots in English ("Maghrib · 5:4…") beside even the smallest
 
 ## What was tested, and how
 
-- `StatusNotificationFitTest` (new; Robolectric, Android 14, native graphics, Roboto): see the report for counts.
-- `LiveUpdateTest`, `NotificationTestsTest`, `StatusNotificationTest`, `StatusCountdownServiceTest`, `StatusTickerTimingTest`.
-- `StatusBarSetupDesignTest` (new): the row with its picture and the steps page in English and Arabic, light and dark
-  (`app/build/design/status027_*.png`).
-- **Not tested on a phone.** Software renders are Android's layout with Roboto, not One UI's shade or font. Whether One UI
-  draws the Live Update's title from its start or its end, and whether its shade keeps the direction mark's order, is
-  seen only on the owner's Galaxy (Testing → Notification tests: "Longest English", "Ten hours to Fajr").
+All in Robolectric (Android 14, native graphics, its own fonts), on this cloud machine:
+
+- `StatusNotificationFitTest` (new, one method): the owner's 0.26 line reproduced (cut in its countdown in a
+  right-to-left shade) and measured (205.7 dp with the spans 0.22.3 measured, 215.0 dp as drawn); Android removing size
+  spans from a posted title; the Live Update's line for a Latin and an Arabic prayer in both directions of the shade,
+  whole and too long (the countdown never in the dots, its side, its sign first, the prayer in reading order); the
+  owner's line on One UI at 411 dp fits at 1.0× and, at 1.15×, keeps its countdown whole; Minhad's own notification in
+  1920 layouts (One UI and Android's shade; 360, 384, 411, 448 dp; font 1.0 and 1.3; English and Arabic; Western and
+  Arabic-Indic digits; −1:41:23, −10:59:59, +29:59; a usual and a long place; collapsed and expanded; the room as
+  estimated and a fifth narrower; both directions of the shade): the countdown never cut, on one line, within the row,
+  within its range, collapsed ≤ 48 dp; the prayer whole as estimated on 384 dp and wider at the usual font (44 layouts
+  shorten it, all on One UI at 360 dp or at 1.3×, printed); never smaller in Arabic than in English, never smaller on a
+  wider phone; the same size every second for a text of one length, through two hours of seconds before Maghrib on
+  One UI at 411 dp (21.5 dp while it reads "−1:55:00" to "−1:00:00", 23.5 dp from "−59:59"); the Chronometer sized for "+29:59". Renders:
+  `app/build/screenshots/55_status_notification_fit_*.png`.
+- `LiveUpdateTest` (changed): 1800 titles: the countdown whole in every one; every one fits at the usual font from
+  384 dp; real cases fit at the usual font everywhere and up to 1.15× from 411 dp (0.22.3 required them up to 1.15× from
+  384 dp, measured 4 % too narrow, with the seconds dropped where nothing fitted: that requirement was not true as
+  drawn); 339 too long (small phones, large fonts) are counted. The icon and phone-timer checks now check the icon is
+  always there and the countdown always Minhad's.
+- `StatusCountdownServiceTest` (changed only in its start): it now waits for the app's own background rebuild (300 ms
+  after a settings change) before its own; the first build now measures text, and that late rebuild had landed after
+  the test's, twice in a row on this busy machine.
+- Unchanged and passing: `NotificationTestsTest`, `StatusNotificationTest`, `StatusTickerTimingTest`,
+  `NumeralsInStringsTest`, `ScreenshotTest`.
+- `StatusBarSetupDesignTest` (new): the row with its picture and the steps page (Samsung before anything is done, half
+  done, done; another phone with Android's switch off and done; refused) in English and Arabic, dark and light:
+  `app/build/design/status027_*.png`.
+- **Not tested on a phone.** Software renders are Android's layout with Robolectric's fonts, not One UI's shade or font.
+  Whether One UI keeps the line's order with the direction marks, and how wide its card really is, is seen only on the
+  owner's Galaxy (Testing → Notification tests: "Longest English", "Ten hours to Fajr", "Longest Arabic"). The setup
+  page's buttons open Android's screens by their public actions; whether a Samsung opens each one there is seen on the
+  phone.

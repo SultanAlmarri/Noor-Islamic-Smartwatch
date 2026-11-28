@@ -129,8 +129,9 @@ class StatusNotificationFitTest {
                 }
             }
             // Each language of the prayer in each direction of the shade (Minhad in Arabic on an English phone, and the other way
-            // round): the countdown at the line's end side, its sign first; the prayer in its own order ("المغرب · ٥:٣٢ م"
-            // reads right to left, its name rightmost); too long, only the prayer is cut.
+            // round): a Latin prayer's countdown at the line's end side, an Arabic prayer's on the right (read first), its
+            // sign first; the prayer in its own order ("المغرب · ٥:٣٢ م" reads right to left, its name rightmost); too
+            // long, only the prayer is cut.
             for (rtl in listOf(false, true)) for (arabicPrayer in listOf(false, true)) {
                 val name = if (arabicPrayer) "\u0627\u0644\u0645\u063A\u0631\u0628" else "Maghrib"
                 val time = if (arabicPrayer) "\u0665:\u0663\u0662 \u0645" else "5:32 PM"
@@ -148,11 +149,16 @@ class StatusNotificationFitTest {
                     val nameAt = text.indexOf(name)
                     val tag = "${if (rtl) "rtl" else "ltr"} ${if (arabicPrayer) "ar" else "en"} $label"
                     assertTrue("$tag: the sign before the digits", x(sign) < x(firstDigit))
-                    if (rtl) assertTrue("$tag: countdown left of the prayer", x(sign) < x(nameAt)) else assertTrue("$tag: prayer left of the countdown", x(nameAt) < x(sign))
+                    if (rtl && !arabicPrayer) assertTrue("$tag: countdown left of the prayer", x(sign) < x(nameAt)) else assertTrue("$tag: prayer left of the countdown", x(nameAt) < x(sign))
                     if (label == "whole") {
                         // The prayer in its own order: the name before the time, in reading order.
                         val timeAt = text.indexOf(time.substringBefore(' '))
-                        if (arabicPrayer) assertTrue("$tag: the Arabic prayer out of order", x(nameAt) > x(timeAt)) else assertTrue("$tag: the prayer out of order", x(nameAt) < x(timeAt))
+                        // (The dot between the name and the time, and the AM/PM mark after the time, in reading order too:
+                        // an Arabic prayer drawn out of order still had its name right of its time.)
+                        val dotAt = text.indexOf('·')
+                        val markAt = text.lastIndexOf(time.substringAfter(' '))
+                        if (arabicPrayer) assertTrue("$tag: the Arabic prayer out of order", x(nameAt) > x(dotAt) && x(dotAt) > x(timeAt) && x(timeAt) > x(markAt))
+                        else assertTrue("$tag: the prayer out of order", x(nameAt) < x(dotAt) && x(dotAt) < x(timeAt) && x(timeAt) < x(markAt))
                     }
                     save(tv, w, "live_${if (arabicPrayer) "ar" else "en"}_prayer_${label}_${if (rtl) "rtl" else "ltr"}")
                 }

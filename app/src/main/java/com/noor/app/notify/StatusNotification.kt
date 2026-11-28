@@ -409,8 +409,9 @@ object StatusNotification {
      * the line with its AM/PM and seconds made smaller, but Android removes every size span from a notification's texts
      * (Notification.safeCharSequence, removeTextSizeSpans, Android 12 and later): the shade drew them full size, wider
      * than measured. And Android shortens a title at its end, which was the countdown. Now the line is measured as it is
-     * drawn, and the countdown comes first in the text, with a direction mark that keeps it where it was on screen (at
-     * the end: on the right in a left-to-right shade, [rtl] false; on the left in a right-to-left one): where the line is
+     * drawn, and the countdown comes first in the text, with a direction mark that keeps it at the line's far end (on
+     * the right in a left-to-right shade, [rtl] false; on the left in a right-to-left one, as before; an Arabic prayer's
+     * line is right to left in either shade, its countdown on the right, read first): where the line is
      * still too long for the shade (a maker's wider font, a narrower card than measured), the prayer's time is shortened
      * ("Maghrib · 5:3…"), never the countdown. So the seconds are never taken out any more: where no spacing fits (a
      * very large font on a narrow phone), the narrowest is used and the shade shortens the prayer's time.
@@ -424,14 +425,18 @@ object StatusNotification {
      */
     internal fun fitTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false): Pair<CharSequence, Int> {
         val nb = time.replace(' ', '\u202F')
-        // The paragraph's direction is the other way from the shade's, so the countdown, first in the text, is drawn at
-        // the line's far end (LRM in a right-to-left shade, RLM in a left-to-right one); the same mark again after it, so
-        // the gap keeps to the paragraph's direction. The prayer is embedded in its own script's direction (RLE for Arabic,
-        // LRE otherwise, to PDF): embeddings, which every text engine follows, not only isolates (Robolectric's drew an
-        // Arabic prayer isolated in a left-to-right line out of order, "٥:٣٢ مالمغرب ·").
-        val mark = if (rtl) "\u200E" else "\u200F"
-        val open = if (rightToLeft(name)) "\u202B" else "\u202A"
-        val line = { cd: String, gap: String, prayer: String -> "$mark${ltr(cd)}$mark$gap$open$prayer\u202C" }
+        // A prayer in Latin letters: the paragraph's direction is the other way from the shade's, so the countdown, first
+        // in the text, is drawn at the line's far end (LRM in a right-to-left shade, RLM in a left-to-right one), the same
+        // mark again after it, so the gap keeps to the paragraph's direction, and the prayer embedded left to right (LRE ..
+        // PDF). A prayer in Arabic: a right-to-left line in either shade (RLM), the countdown on the right, read first in
+        // Arabic, the prayer on its left in its own order. (An Arabic prayer inside a left-to-right line, the countdown on
+        // the left, was drawn out of order by Android's text layout in Robolectric, "٥:٣٢ مالمغرب ·", isolated or
+        // embedded; the right-to-left line was drawn right.)
+        val arabic = rightToLeft(name)
+        val mark = if (rtl && !arabic) "\u200E" else "\u200F"
+        val line = { cd: String, gap: String, prayer: String ->
+            if (arabic) "$mark${ltr(cd)}$mark$gap$prayer" else "$mark${ltr(cd)}$mark$gap\u202A$prayer\u202C"
+        }
         val forms = listOf(
             line(countdown, "\u2003", "$name · $time"),
             line(countdown, "\u2002", "$name · $time"),
