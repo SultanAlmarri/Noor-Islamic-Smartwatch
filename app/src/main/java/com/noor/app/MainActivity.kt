@@ -148,6 +148,7 @@ class MainActivity : AppCompatActivity() {
         val container = (application as NoorApplication).container
         val settingsFlow = container.settings.settings
         widgetOpen = intent?.getStringExtra(com.noor.app.widget.Widgets.EXTRA_OPEN)
+        val restored = savedInstanceState != null
 
         // The launch screen stays until the first real frame is there (no blank page in between), and then hands over
         // to the opening's veil, which draws the same dusk and the same mark where the launch screen had it.
@@ -166,7 +167,8 @@ class MainActivity : AppCompatActivity() {
             val home = s.onboardingDone && startRoute() == null
             // (0.18) The home screen's sky gets ready behind the launch screen.
             if (home) com.noor.app.sky.RealSky.prewarm(applicationContext, s)
-            opening.begin(Opening.modeAtStart(animationsOn(this@MainActivity), home = home))
+            // (0.27) A start while Minhad was running gets the brief opening; a rebuild (language, theme) none.
+            opening.begin(Opening.modeAtStart(animationsOn(this@MainActivity), home = home, restored = restored))
             first = s
         }
 

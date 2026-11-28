@@ -11,8 +11,10 @@ One description, written out as everything that shows the mark, so they never dr
 Only what Android's vector drawables can draw is used: paths, linear gradients and circular radial gradients in
 the viewport's own units (no blur, no elliptical gradient, no gradient on a group's transform).
 
-Two places draw the mark in code from the same numbers and must be changed with it: the welcome's own mark
-(app/.../ui/onboarding/WelcomeArt.kt, `Mark`) and the opening's dawn colours (app/.../ui/opening/Opening.kt).
+Places that draw the mark in code from the same numbers and must be changed with it: the welcome's own mark
+(app/.../ui/onboarding/WelcomeArt.kt, `Mark`), the opening's dawn colours (app/.../ui/opening/Opening.kt) and, since
+0.27, the opening's star and its spark (app/.../ui/opening/Star.kt, `MarkStar`; `MarkStarTest` reads the drawables
+written here and fails if the two drift apart).
 
 Run from the repository's root:  python3 tools/brand/logo.py
 """
@@ -59,6 +61,11 @@ STAR_FILL = "#FFF8E2"
 EARTH = [(0.0, "#1B1838"), (1.0, "#07081A")]
 RIM = [(0.0, "#FFD9A0", 0.0), (0.28, "#FFE2B0", 0.75), (0.5, "#FFF6DC", 1.0), (0.72, "#FFE2B0", 0.75), (1.0, "#FFD9A0", 0.0)]
 RIM_W = 1.4
+# (0.27) The launch screen shows the crescent with its star not yet there: only a spark of light where the star will
+# be born (the opening then unfolds the star out of it: app/.../ui/opening/Star.kt draws the same spark, so the
+# hand-over is exact). A circle filled with a circular radial gradient, centred on the star.
+SPARK_R = 3.6
+SPARK = [(0.0, "#FFFFFF", 1.0), (0.2, "#FFF8E2", 0.9), (0.45, "#FFE6B8", 0.32), (1.0, "#FFE6B8", 0.0)]
 
 
 def crescent():
@@ -160,8 +167,30 @@ def plain_xml(color="#FFFFFF", w=108, viewport=V, shift=(0.0, 0.0), comment=None
 
 
 def splash_xml():
-    # The launch screen's mark: the crescent and the star alone, in their light, where the launcher icon has them.
+    # The mark alone (the crescent and its star, in their light, where the launcher icon has them): the welcome's mark
+    # and the opening's last picture of it. (Until 0.26 it was also the launch screen's icon.)
     return foreground_xml()
+
+
+def circle(cx, cy, r):
+    return f"M{cx - r:.2f} {cy:.2f} A{r:g} {r:g} 0 1 1 {cx + r:.2f} {cy:.2f} A{r:g} {r:g} 0 1 1 {cx - r:.2f} {cy:.2f} Z"
+
+
+def spark_xml_path():
+    return f'    <path android:pathData="{circle(STAR[0], STAR[1], SPARK_R)}">\n{radial(round(STAR[0], 2), round(STAR[1], 2), SPARK_R, SPARK)}\n    </path>\n'
+
+
+def launch_xml():
+    # (0.27) The launch screen's icon: the crescent, and a spark where its star is about to be born (the opening).
+    return (HEAD.format(w=108, v=V)
+            + f'    <path android:pathData="{crescent()}">\n{moon_gradient()}\n    </path>\n'
+            + spark_xml_path() + '</vector>\n')
+
+
+def crescent_xml():
+    # (0.27) The crescent alone, in its light: the opening draws its star (and the spark) in code over it.
+    return (HEAD.format(w=108, v=V)
+            + f'    <path android:pathData="{crescent()}">\n{moon_gradient()}\n    </path>\n</vector>\n')
 
 
 def notification_xml(alpha=1.0, comment="For the status bar (Android tints it)."):
@@ -219,6 +248,8 @@ if __name__ == "__main__":
         write(os.path.join(d, "ic_launcher_monochrome.xml"), plain_xml())
         write(os.path.join(d, "ic_notification.xml"), notification_xml())
     write(os.path.join(root, "app", "src", "main", "res", "drawable", "ic_splash_mark.xml"), splash_xml())
+    write(os.path.join(root, "app", "src", "main", "res", "drawable", "ic_splash_launch.xml"), launch_xml())
+    write(os.path.join(root, "app", "src", "main", "res", "drawable", "ic_mark_crescent.xml"), crescent_xml())
     # (0.24) The same sign, transparent: the status-bar timer's icon slot when the owner's setting leaves the icon out.
     write(os.path.join(root, "app", "src", "main", "res", "drawable", "ic_notification_clear.xml"),
           notification_xml(alpha=0.0, comment="Transparent: the Live Update's small icon when AppSettings.statusChipIcon is off."))
