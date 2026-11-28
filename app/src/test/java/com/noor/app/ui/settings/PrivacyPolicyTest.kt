@@ -45,10 +45,14 @@ class PrivacyPolicyTest {
             assertEquals(9, table.size)
             assertTrue(table.all { it.lines.size == 2 })
         }
-        // What the policy says about the publisher is not invented: with its blanks not filled in, the contact section
-        // and the effective-date line are left out, not shown with brackets.
-        assertTrue(en.none { it.title == "Contact" })
-        assertTrue(en.flatMap { it.blocks }.none { it is PrivacyPolicy.Block.Text && it.text.startsWith("Effective") })
+        // What the policy says about the publisher is not invented: the blanks still to be filled in (the date, the
+        // publisher's name) are left out, not shown with brackets; the contact address the owner gave (28 November 2026)
+        // is shown, in the line under the title and in the contact section, in both languages.
+        val address = "minhad.app@gmail.com"
+        assertEquals("Contact: $address", (en.first().blocks.first() as PrivacyPolicy.Block.Text).text)
+        assertEquals("للتواصل: $address", (ar.first().blocks.first() as PrivacyPolicy.Block.Text).text)
+        for (p in listOf(en, ar)) assertEquals(listOf(PrivacyPolicy.Block.Text(address)), p.last().blocks.takeLast(1))
+        assertTrue(en.any { it.title == "Contact" })
         // A line of the policy, word for word.
         assertTrue(en.flatMap { it.blocks }.any { it is PrivacyPolicy.Block.Item && it.text.startsWith("Minhad has **no accounts, no advertising, no analytics and no tracking**.") })
     }

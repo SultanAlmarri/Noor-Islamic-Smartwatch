@@ -184,7 +184,7 @@ is enough.
 | App or game | App | |
 | Category | **Lifestyle** | Where prayer-time apps are usually listed. (Books & Reference is the other candidate.) |
 | Tags | Chosen in the Console from Google's own list, which the author cannot see from here. Pick the ones nearest to: religion / prayer, alarm or reminders, watch apps / watch faces. Do not pick a tag for something the app does not do. | |
-| Contact e-mail | `[CONTACT EMAIL]` — the owner's choice; it is shown publicly on the listing | Required. |
+| Contact e-mail | minhad.app@gmail.com (the owner, 28 November 2026; shown publicly on the listing) | Required. |
 | Website | Optional. The privacy-policy page can serve. | |
 | Privacy policy | The public address of `docs/PRIVACY.md` once it is published as a web page | Required (the app uses location). |
 | Price | Free, no in-app purchases, no ads (the code contains no billing or advertising) | The owner's decision; an app published as free cannot later be made paid, as far as known. |

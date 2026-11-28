@@ -7,7 +7,7 @@
 >   changes before release (for example: background location removed, another map provider, backup rules, a link
 >   changed), the matching paragraph here must change with it. Paragraphs that depend on such a decision are marked
 >   **[CHECK]**.
-> - Three things are yours to fill in, marked like `[THIS]`: the publisher's name, a contact e-mail address, and
+> - The contact address is minhad.app@gmail.com (the owner, 28 November 2026). Two things are still yours to fill in, marked like `[THIS]`: the publisher's name and
 >   the date. No address has been invented.
 > - Google Play needs this text at a public web address (a page anyone can open without signing in), entered in
 >   the Play Console, and reachable from inside the app.
@@ -21,7 +21,7 @@
 
 **Minhad (منهاد) — Privacy policy**
 
-Effective: `[DATE]` · Publisher: `[PUBLISHER NAME]` · Contact: `[CONTACT EMAIL]`
+Effective: `[DATE]` · Publisher: `[PUBLISHER NAME]` · Contact: minhad.app@gmail.com
 
 Minhad is a prayer-time app for Android phones and Wear OS watches. This policy says what the app does with
 information about you. It covers the phone app and the watch app.
@@ -163,7 +163,7 @@ released.
 
 ### Contact
 
-`[PUBLISHER NAME]` · `[CONTACT EMAIL]`
+`[PUBLISHER NAME]` · minhad.app@gmail.com
 
 ---
 
@@ -171,7 +171,7 @@ released.
 
 **منهاد (Minhad) — سياسة الخصوصية**
 
-تاريخ السريان: `[التاريخ]` · الناشر: `[اسم الناشر]` · للتواصل: `[البريد الإلكتروني للتواصل]`
+تاريخ السريان: `[التاريخ]` · الناشر: `[اسم الناشر]` · للتواصل: minhad.app@gmail.com
 
 منهاد تطبيق لمواقيت الصلاة لهواتف أندرويد وساعات Wear OS. تبيّن هذه السياسة ما يفعله التطبيق بالمعلومات المتعلقة
 بك، وهي تشمل تطبيق الهاتف وتطبيق الساعة.
@@ -301,4 +301,4 @@ released.
 
 ### للتواصل
 
-`[اسم الناشر]` · `[البريد الإلكتروني للتواصل]`
+`[اسم الناشر]` · minhad.app@gmail.com
