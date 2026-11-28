@@ -171,9 +171,12 @@ internal fun SoundPicker(
                     // (0.27, the owner: "put a switch to switch between Fajr and the normal one. But do it in a good way":
                     // named for what each plays, the usual Adhan or the Fajr Adhan; a touch chooses it and plays it.)
                     // (For every prayer, "At Fajr" before it: there it chooses what Fajr alone plays.)
-                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // (With large text the control goes under the words when the two do not fit side by side.)
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically) {
                         if (!parts.fajrHeard) Text(stringResource(R.string.a027_at_fajr), style = FootnoteStyle, color = NoorTheme.colors.textSecondary,
-                            maxLines = 1, modifier = Modifier.padding(end = 8.dp))
+                            maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 8.dp))
                         SmallSegmented(listOf(false to stringResource(R.string.adhan_mode_adhan), true to stringResource(R.string.a026_fajr_adhan)), fajr, { v2 ->
                             fajrPicks[id] = v2
                             val c2 = choice.copy(fajr = v2)
@@ -440,7 +443,7 @@ internal fun <T> SmallSegmented(options: List<Pair<T, String>>, selected: T, onS
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp * grow, letterSpacing = 0.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                    color = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c), maxLines = 1)
+                    color = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c), maxLines = 1, softWrap = false)
             }
         }
     }

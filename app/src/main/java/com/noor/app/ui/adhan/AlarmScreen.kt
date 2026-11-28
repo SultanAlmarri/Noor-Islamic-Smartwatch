@@ -253,9 +253,9 @@ private fun AlarmWheels(
     a: PrayerAlarm, hours: Int, mins: Int, f: Formatter,
     onHours: (Int) -> Unit, onMinutes: (Int) -> Unit, onAfter: (Boolean) -> Unit, onPrayer: (Prayer) -> Unit,
 ) {
-    // (Each as wide as what it holds on a 360 dp phone with text at 1.3: a digit and "h"; two digits and "min";
-    // "before"; the longest prayer's name, "Maghrib".)
-    val w = listOf(0.62f, 1.0f, 1.05f, 1.33f)
+    // (Each as wide as what it holds on a 360 dp phone with text at 1.3: two digits and "h" (0.27: up to 24 hours;
+    // until 0.26 one digit); two digits and "min"; "before"; the longest prayer's name, "Maghrib".)
+    val w = listOf(0.82f, 1.04f, 1.0f, 1.3f)
     val row = 52.dp
     val numbers = 30f
     val words = 21f
@@ -263,7 +263,7 @@ private fun AlarmWheels(
         // (0.27: 0 to 24 hours, as the owner asked; 0.26 stopped at 3 h 59 min.)
         Wheel((0..PrayerAlarm.MAX_MINUTES / 60).map { f.number(it) }, hours, onHours, stringResource(R.string.alarm_hours),
             Modifier.weight(w[0]), band = false, size = numbers, awaySize = 21f, weight = FontWeight.Normal, unit = stringResource(R.string.alarm_unit_hours),
-            visible = 3, rowHeight = row, unitSize = 14f, numberShare = 0.6f)
+            visible = 3, rowHeight = row, unitSize = 14f, numberShare = 0.66f)
         // (At 24 hours the minutes are 0 alone; back under 24, the wheel is as it was, at the minutes it had.)
         androidx.compose.runtime.key(hours >= 24) {
             Wheel(if (hours >= 24) listOf(f.number(0)) else (0..59).map { f.number(it) }, if (hours >= 24) 0 else mins, { m -> if (hours < 24) onMinutes(m) },

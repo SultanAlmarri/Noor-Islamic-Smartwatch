@@ -17,7 +17,7 @@ what the pages do when touched was checked by the code and by the tests named at
 | "I want a way to remove some of my imported sounds" | **Edit** at the end of My sounds' heading in the picker: each recording (a voice's too) gets a red sign; a touch asks "Delete “Grandfather’s Adhan”?" and says what changes: "Asr will play the Adhan instead.", "1 alarm will ring with the phone’s alarm sound." (sunrise: an alert sound). Afterwards a line says "“…” deleted". The My sounds page (Devices and silent mode) asks the same question. |
 | "why can't I control the volume of it?" | The alarm editor has **Volume** under Sound (hidden for a notification-only alarm); letting go plays six seconds of its sound at that volume. `PrayerAlarm.volumePercent` (5–100, default 100), written as the entry's 13th field; the alarm rings at it (`AlarmDispatcher`). |
 | "I see a lot of unnecessary text ... Remove all the junk" | Gone: the notes under Whole/Opening, "A short sound at the prayer time…", "Phone’s usual sound", "On the screen, without a sound", "A different voice each time", "From a recording of your own", the Fajr footnotes, "For Minhad’s sounds and the Adhan below…", "Heard before the prayer, the Adhan may be taken for its time.", "Sets all prayers at once…", "Lock the phone after pressing it.", "Sunrise ends Fajr time…", "The Adhan plays on your alarm volume…". Labels stay. |
-| The Dubai voice: "put a switch to switch between Fajr and the normal one ... do it in a good way" | A voice with a Fajr recording has a small **Adhan \| Fajr Adhan** control on its row (Arabic "الأذان \| أذان الفجر"), named for what each plays. A touch chooses that version and plays it. Shown where the choice means something: Fajr's picker, "every prayer" (it sets what Fajr plays; the others always play the usual Adhan) and an alarm. Not on Dhuhr…Isha, where a Fajr recording is never played. Fajr may now play a voice's usual Adhan when chosen so (`Plays.Adhan.fajr`). |
+| The Dubai voice: "put a switch to switch between Fajr and the normal one ... do it in a good way" | A voice with a Fajr recording has a small **Adhan \| Fajr Adhan** control on its row (Arabic "الأذان \| أذان الفجر"), named for what each plays. A touch chooses that version and plays it. Shown where the choice means something: Fajr's picker, "every prayer" (it sets what Fajr plays; the others always play the usual Adhan) and an alarm. Not on Dhuhr…Isha, where a Fajr recording is never played. On "every prayer" it reads "At Fajr  Adhan \| Fajr Adhan" (it sets what Fajr alone plays). Fajr may now play a voice's usual Adhan when chosen so (`Plays.Adhan.fajr`). |
 | "add a player option ... a progress bar. I can move, and I can pause it, and continue playing it" | The playing row opens under itself: the time gone, a progress bar to drag, the length ("0:58 ━━●── 2:56"). The row's round button is ❚❚ while it plays, ▶ to play on. One sound at a time; leaving the page stops it. `AlertPlayer.pause/resume/seekTo/positionMs/durationMs`; `AdhanViewModel.listen/seekPreview/playerState` (a 200 ms tick while loaded). |
 | "it should show me how long it is ... if it's just seconds ... just the seconds" | Every row with a recording shows its length: "3:12" from a minute, "12 s" under it (a sound under a second shows "1 s"), in the user's digits; a voice's whole or opening, an alert sound's full or short, as the part's switch says. |
 | Stop after: "presets ... as well" as "manually putting how long you want it" | A sheet: Play to the end, 30 seconds, 1, 2, 3 min, and **Custom** that opens minutes and seconds wheels (up to 10 min) with Done; a length set by hand reads "1 min 35 s". `PrayerAlert.MAX_STOP_SECONDS` = 600 (the old limit, named). |
@@ -62,3 +62,61 @@ unused): `a026_every_prayer_footer`, `a026_whole_note`, `a026_opening_note`, `a0
 `a026_alert_sounds_note`, `a026_silent_detail`, `r026_fajr_note_all`, `r026_fajr_note_fajr`, `adhan_hint_notification`,
 `voice_random_detail`, `voice_add_named_detail`, `alarm_length_title`, `alarm_length_note`, `alarm_adhan_before_warn`,
 `alarm_sound_add`, `history_test_hint`, `adhan_sunrise_note`, `adhan_volume_note`, `adhan_delete_used`.
+
+## Two rounds of "would Apple ship this, and would the owner find it intuitive?"
+
+Looked at with the Read tool, English, Arabic, light, text at 1.3, 360 dp (renders in `app/build/design/adhan027`,
+`bell027_*`, `alarms/`).
+
+First round, and what changed:
+- Lengths under a second read "0.8 s" and "1.0 s" (the shared formatter): the picker now writes whole seconds ("1 s").
+- On "every prayer", Dubai's "Adhan | Fajr Adhan" did not say it was about Fajr: "At Fajr" now stands before it there.
+- At 1.3 "Fajr Adhan" was cut to "Fajr" (the control was squeezed beside its label): the words no longer wrap, and the
+  control goes under "At Fajr" when the two do not fit.
+- The alarm's hour wheel was sized for one digit: "24" was cut by its "h". The four wheels were re-weighed (hours wider,
+  its number share larger); checked at 1.0 and 1.3 in English and Arabic.
+- The delete question and the Stop after sheet showed English words in the Arabic render (a dialog is a window of its
+  own, made with the activity's resources; on a phone the app's locale applies everywhere, but the words are now read in
+  the page's language before the window is made, so it cannot happen).
+- The renders did not show sheets and dialogs at all (they are their own windows): the test now draws them over the
+  page, dimmed, so they can be looked at.
+
+Second round: the tab (Master volume, Test in 5 seconds), the pickers for every prayer, Fajr, Dhuhr (short sound, then
+Random) and the alarm, the player open and held, Edit and the delete question, Stop after with Custom, the alarm editor
+at 24 hours with its volume, and the home bells (kinds, then Maghrib touched three times) read as one calm system;
+nothing explains itself in a sentence any more. What I would still check on a phone: the drag of the progress bar
+with a thumb (a 16 dp knob on a 48 dp touch area), that the progress follows smoothly (it is polled every 200 ms), the
+sound of pause and resume on Samsung's player, and the bell's line ("Fajr: Notification") as a toast over the sky.
+
+## Tests
+
+Through Gradle on the cloud machine (one lock, `--no-parallel`), on the final code. Unit tests and software renders only.
+
+- `:core:prayer:test`: 35 classes, 173 tests, 0 failures, 4 skipped (skipped before). New **`Alerts027Test`** (13 tests):
+  24-hour alarms (limits; 24 h before Fajr rings the day before, on one weekday only the Sunday before; 24 h after Isha
+  the day after; 23 h 59 min after Asr on Fridays rings Saturdays; `plan` and `nextOfEach` agree with `next`); an
+  alarm's volume (13th field, old entries 100, damaged values, a 12-field reader); Random for alarms; the short alert
+  sound's field (11 fields, a 10-field reader reads it whole, never for the Adhan); Random sounds take fair turns;
+  the bell's cycle (each kind of sound comes back exactly, through storage mid-way; a notification set on the page;
+  sunrise; switched off; all alerts off); what the bell remembers is written only while needed; Stop after any value to
+  10 min. **Changed:** `PrayerAlarmTest` normalised 999 minutes to the limit; 999 is now within it, so it uses 9999
+  (the limit's new truth).
+- `:alerts:testDebugUnitTest`: 9 classes, 24 tests, 0 failures. New **`AlertSounds027Test`** (3 tests): an alert
+  sound short / whole / without a short version / only the short on the device; Random picks only alert sounds, the
+  same each time; an alarm's file for each choice (short, whole, Adhan opening, Random sound, Random voice).
+- `:wear:testDebugUnitTest`: 16 classes, 44 tests, 0 failures (the watch compiles and passes with the new `core`).
+- `:app:testDebugUnitTest --tests ScreenshotTest, design.*, ui.adhan.*, *Contrast*, NumeralsInStringsTest`: 33 classes,
+  45 tests, 0 failures. New: **`Adhan027DesignTest`** (40 pictures; asserts Master volume and its line, Test in 5, no
+  footnotes, Whole/Opening and Full/Short, "Fajr Adhan" on Dubai's row, lengths, the player's figures, choosing Dubai's
+  usual Adhan for Fajr and back, Full/Short applying to the chosen sound, Random sound stored short, the delete question
+  naming Asr and 1 alarm, "1 min 35 s", "24 h before Fajr", 60%), **`HomeBellDesignTest`** (the bells' kinds; Maghrib
+  touched three times goes Notification, Silent, its Adhan as it was), **`SoundPickerModelTest`** (5 tests: the picker's
+  model for prayers and alarms, every kind of sound read back as stored). **Changed:** `PrayersDesignTest` asserted the
+  0.26 chip "Fajr version" and its footnote; it now asserts "Fajr Adhan" on the row and that no footnote explains it.
+- Not run: the rest of `:app:testDebugUnitTest`, the release builds, the emulator workflows.
+
+## Not tested
+
+Nothing on a phone or a watch: hearing a short alert sound, Random, an alarm at 60%, the player's pause, resume and
+seeking on a real MediaPlayer (Robolectric renders the player from a set state), the toast, the 24-hour alarm ringing,
+TalkBack. A watch on 0.26 reading 0.27's settings was reasoned from its decoder, not run.
