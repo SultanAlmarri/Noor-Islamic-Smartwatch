@@ -87,8 +87,9 @@ The home screen is not a lens picture of the sky: the Sun is drawn on a fixed ar
 real sunrise and sunset azimuths on a fixed scale (135° to half the width), whose top is the noon Sun at the arch's top,
 evenly in time in between. The Moon is put on the same terms, a map of the whole sky made so that:
 
-- a point where the Sun is at a moment of the day is drawn exactly where the Sun is drawn then (within 1.5 px, tested all
-  day at Dubai, London, Reykjavik, Sydney and Tromsø; in the tropics' summer, see below);
+- a point where the Sun is at a moment of the day is drawn exactly where the Sun is drawn then (within 0.24 px, tested
+  all day at Dubai in November and June, London in June and December, Reykjavik, Sydney; in the tropics' summer, see
+  below);
 - across: the arch's own time warp inside the azimuths the Sun crosses that day, the fixed scale outside them; up: the
   apparent height of the upper limb (the Sun's path measures the Sun so), on the arch's own scale up to the noon Sun's
   height, then the same scale while it fits and evenly squeezed above so the zenith stays on the screen (at 30% of the
@@ -106,8 +107,11 @@ noon Sun's bearing it is behind the person and off the screen.
 
 **Approximated, and why.** (1) In the tropics' summer (Makkah in June: the noon Sun north of the zenith) the Sun's
 azimuth turns back for hours after sunrise while the arch moves it on; no map that keeps the order of bearings can
-follow the drawn Sun there, so the map runs on at a bounded slope and meets the Sun again when its bearing catches up
-(Makkah 21 June: the Sun is on the map for part of its day only; the test asserts at least half). (2) In a polar day the
+follow the drawn Sun there: the stretch where the bearing turns back is found (pooling adjacent violators, the closest
+one-way run to the Sun's bearings) and crossed evenly, at a bounded slope. Makkah, 21 June: the Sun's bearing runs
+against the arch for about five hours after sunrise and before sunset, and the Sun is on the map (within 1.5 px) for 18
+of the 224 samples of its day, around noon. That day the arch itself moves the Sun the wrong way across the sky in the
+morning; the Moon is placed by its true bearing. (2) In a polar day the
 arch draws the midnight Sun on the horizon while it stands a few degrees up; the map keeps the horizon. (3) The disc is
 drawn larger than life: 10 dp at Low and Medium (about twelve times its true size on the arch's scale at Dubai), 0.0135
 rad at High (as before; the owner approved those sizes), scaled by its true apparent size against the mean (0.93 at
@@ -148,6 +152,18 @@ month. A phase's name: the principal phases within half a day of their moment (6
   where it belongs); the crescent on its back at Dubai and leaning at London.
 - `app: MoonDesignTest`, `MoonPageDesignTest`: renders (build/design/moon_*, moonpage_*), and the tap: a tap opens the
   page, a drag and a tap elsewhere do not.
+
+## The renders (software)
+
+Low and Medium (its Canvas form) at Dubai and London: the young crescent on 11 December 2026 in the evening, the full
+Moon rising on 23 December, the last quarter on the morning of 31 December (`MoonDesignTest`); High in the design bench
+with the very numbers the app computed for those moments (`moon_looks.json`, `P.moon`). Looked at, zoomed: the crescent
+lit at its lower right at Dubai (bright limb 217° from the zenith) and on its right at London (244°); the full Moons low
+in the east-north-east, their faces turned differently (axis 68° at Dubai, 36° at London); the last quarters lit on the
+left (108°, 98°), high in the south. At Medium the London full Moon rising (12° up) is behind the forest's trees and the
+London crescent (4°) behind the hills, as they would be. A high Moon (Dubai's last quarter, 55° up; London's, 25° above
+a 15° noon Sun) stands above the arch's top, behind the upper text. The Moon page's moonrise and moonset for Dubai on 11
+December (8:49 and 19:25) are DE421's (08:49:18, 19:25:16).
 
 ## Not done, and what to run
 
