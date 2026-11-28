@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -106,7 +107,9 @@ class WidgetConfigActivity : AppCompatActivity() {
         val editingDefaults = provider == null
         val container = (application as NoorApplication).container
         val size = if (editingDefaults) kind.previewDp else Widgets.sizeDp(manager, id, kind)
-        val start = if (editingDefaults) WidgetOptionsStore.defaults(this, kind) else WidgetOptionsStore.load(this, id, kind)
+        // (0.27) A placed widget shows the layout it has (one not yet settled: the one for its size).
+        val start = if (editingDefaults) WidgetOptionsStore.defaults(this, kind)
+            else WidgetOptionsStore.load(this, id, kind).let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second)) }
         setContent {
             val settings by container.settings.settings.collectAsState(initial = null)
             val s = settings ?: AppSettings()
@@ -121,6 +124,7 @@ class WidgetConfigActivity : AppCompatActivity() {
                         onDone = { finish() },
                         onApplyAll = if (editingDefaults) null else { o -> applyToAll(this@WidgetConfigActivity, o) },
                         own = !editingDefaults,
+                        onAdd = if (editingDefaults) pinner(this@WidgetConfigActivity, kind) else null,
                     )
                 }
             }
@@ -131,42 +135,59 @@ class WidgetConfigActivity : AppCompatActivity() {
         /** Opens the page for the defaults of new widgets of a kind (its name), with no widget id. */
         const val EXTRA_DEFAULTS_KIND = "com.noor.app.widget.DEFAULTS_KIND"
 
-        /** These options for every Minhad widget on the home screen, and as the defaults for new ones. */
+        /**
+         * These options for every Minhad widget on the home screen, and as the defaults for new ones; (0.27) each keeps
+         * its own layout (an arrangement belongs to its kind and its place on the screen, not to a look).
+         */
         fun applyToAll(context: Context, o: WidgetOptions) {
             val manager = AppWidgetManager.getInstance(context)
             for (k in WidgetKind.entries) {
                 val ids = runCatching { manager.getAppWidgetIds(android.content.ComponentName(context, k.provider)) }.getOrNull() ?: IntArray(0)
-                for (i in ids) WidgetOptionsStore.save(context, i, o)
-                WidgetOptionsStore.saveDefaults(context, k, o)
+                for (i in ids) WidgetOptionsStore.save(context, i, o.copy(layout = WidgetOptionsStore.load(context, i, k).layout))
+                WidgetOptionsStore.saveDefaults(context, k, o.copy(layout = WidgetOptionsStore.defaults(context, k).layout))
             }
             Widgets.refreshAsync(context)
+        }
+
+        /** (0.27) Asks the home screen to place a widget of [kind] (with the defaults just chosen), where it can; else null. */
+        fun pinner(context: Context, kind: WidgetKind): (() -> Unit)? {
+            if (android.os.Build.VERSION.SDK_INT < 26) return null
+            val manager = AppWidgetManager.getInstance(context)
+            if (!runCatching { manager.isRequestPinAppWidgetSupported }.getOrDefault(false)) return null
+            return { runCatching { manager.requestPinAppWidget(android.content.ComponentName(context, kind.provider), null, null) } }
         }
     }
 }
 
-/** The sizes the page shows the widget at: its own (when placed), and the kind's small, wide and large. */
-internal fun previewSizes(kind: WidgetKind): List<Pair<Int, Pair<Int, Int>>> = when (kind) {
-    WidgetKind.STRIP -> listOf(R.string.w_size_small to (176 to 84), R.string.w_size_wide to (360 to 84), R.string.w_size_large to (360 to 176))
-    WidgetKind.RING -> listOf(R.string.w_size_small to (176 to 176), R.string.w_size_large to (250 to 250))
-    else -> listOf(R.string.w_size_small to (176 to 176), R.string.w_size_wide to (360 to 176), R.string.w_size_large to (360 to 372))
+/**
+ * (0.27) The size the page shows the widget at: a placed widget's own ([own]), or (the defaults for new widgets) the
+ * base size of the layout chosen, as a new widget of it is placed.
+ */
+internal fun previewSize(kind: WidgetKind, o: WidgetOptions, own: Pair<Int, Int>?): Pair<Int, Int> {
+    if (own != null) return own
+    val l = o.layout.takeIf { it in kind.layouts } ?: kind.layouts.first()
+    return l.baseW to l.baseH
 }
 
 /** The settings page: the live preview and the options. Also drawn by the tests. */
 @Composable
 internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair<Int, Int>, onChange: (WidgetOptions) -> Unit, onDone: () -> Unit,
-                            preview: (suspend (Context, WidgetOptions) -> RemoteViews?)? = null,
-                            onApplyAll: ((WidgetOptions) -> Unit)? = null, own: Boolean = true) {
+                            preview: (suspend (Context, WidgetOptions, Pair<Int, Int>) -> RemoteViews?)? = null,
+                            onApplyAll: ((WidgetOptions) -> Unit)? = null, own: Boolean = true, onAdd: (() -> Unit)? = null) {
     var o by remember { mutableStateOf(initial) }
     fun set(n: WidgetOptions) { o = n; onChange(n) }
     val bars = WindowInsets.safeDrawing.asPaddingValues()
     val prayers = kind.prayers
     var applied by remember { mutableStateOf(false) }
-    val sizes = (if (own) listOf(R.string.w_size_yours to sizeDp) else emptyList()) + previewSizes(kind)
-    var size by remember { mutableStateOf(sizes.first().second) }
     var looks by remember { mutableStateOf<WidgetLooks?>(null) }
+    val size = previewSize(kind, o, if (own) sizeDp else null)
     NoorPage(stringResource(kind.nameRes), PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + 16.dp), onBack = onDone) {
-        WidgetPreview(kind, o, size, if (size == sizeDp) preview else null) { looks = it }
-        Chips(sizes.map { it.second to stringResource(it.first) }.distinctBy { it.first }, size) { size = it }
+        WidgetPreview(kind, o, size, preview) { looks = it }
+        // (0.27) The arrangement: kept at every size the widget is made (the defaults: or as the size it is placed at).
+        if (kind.layouts.size > 1) {
+            val layouts = (if (own) emptyList() else listOf(WidgetLayout.AUTO)) + kind.layouts
+            Chips(layouts.map { it to stringResource(it.nameRes) }, o.layout.takeIf { it in layouts } ?: layouts.first()) { set(o.copy(layout = it)) }
+        }
 
         // ---- Look ----
         SettingsSection(stringResource(R.string.widget_section_look)) {
@@ -287,7 +308,10 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
                     WidgetTap.ADHAN to stringResource(R.string.widget_tap_adhan)), o.tap) { set(o.copy(tap = it)) }
             }
         }
-        NoorButton(stringResource(R.string.w_reset), { set(kind.defaults) }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
+        // (A placed widget keeps a layout: back to the one for its size.)
+        NoorButton(stringResource(R.string.w_reset), { set(kind.defaults.let { d -> if (own) d.copy(layout = WidgetRender.autoLayout(kind, sizeDp.first, sizeDp.second)) else d }) },
+            Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
+        if (onAdd != null) NoorButton(stringResource(R.string.w_widgets_add), onAdd, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
         if (onApplyAll != null) {
             NoorButton(stringResource(R.string.w_apply_all), { onApplyAll(o); applied = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
             if (applied) SectionFooter(stringResource(R.string.w_applied))
@@ -402,53 +426,85 @@ private fun Label(text: String) {
 }
 
 /**
- * The widget as the home screen will show it, at [sizeDp] (made smaller to fit the page), on a home screen's backdrop
- * so glass and no background can be judged. Rebuilt off the main thread a moment after each change; [onLooks] hears
- * whether a colour of one's own gave way to a legible one (text, accent).
+ * The widget itself, as the home screen shows it (0.27: live, its seconds turning), at [sizeDp] made smaller to fit
+ * the page, on a home screen's backdrop so glass and no background can be judged. Its views are the home screen's own
+ * ([Widgets.preview]), rebuilt off the main thread a moment after each change and at each new minute, and applied here
+ * as a home screen applies them. [onLooks] hears whether a colour of one's own gave way to a legible one.
  */
 @Composable
-internal fun WidgetPreview(kind: WidgetKind, o: WidgetOptions, sizeDp: Pair<Int, Int>, preview: (suspend (Context, WidgetOptions) -> RemoteViews?)?,
+internal fun WidgetPreview(kind: WidgetKind, o: WidgetOptions, sizeDp: Pair<Int, Int>, preview: (suspend (Context, WidgetOptions, Pair<Int, Int>) -> RemoteViews?)?,
                            onLooks: (WidgetLooks?) -> Unit = {}) {
     val context = LocalContext.current
-    var picture by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(o, sizeDp) {
+    var views by remember { mutableStateOf<RemoteViews?>(null) }
+    // Each new minute the widget is built again (its countdown's minutes, the bar and the sky follow the clock).
+    var minute by remember { mutableIntStateOf(0) }
+    if (com.noor.app.ui.components.LocalAmbientMotion.current) LaunchedEffect(Unit) {
+        while (true) { delay(60_000L - System.currentTimeMillis() % 60_000L + 40L); minute++ }
+    }
+    LaunchedEffect(o, sizeDp, minute) {
         delay(60)
         var looks: WidgetLooks? = null
-        val views = withContext(Dispatchers.Default) {
+        val built = withContext(Dispatchers.Default) {
             try {
                 // (Built by the page's own route whatever the preview, to know what it is drawn in.)
                 val own = Widgets.previewBuilt(context, kind, o, sizeDp.first, sizeDp.second) { looks = it.design.looks }
-                preview?.invoke(context, o) ?: own
+                preview?.invoke(context, o, sizeDp) ?: own
             }
             catch (e: Exception) { android.util.Log.w("MinhadWidget", "preview", e); null }
         }
         onLooks(looks)
-        // The home screen's views, laid out at the widget's size and drawn, here on the main thread, as a picture (the
-        // countdown's seconds stand still in it; on the home screen they turn).
-        picture = views?.let { v -> runCatching { draw(context, v, sizeDp) }.onFailure { android.util.Log.w("MinhadWidget", "preview draw", it) }.getOrNull() }
+        if (built != null) views = built
     }
     val wall = Brush.linearGradient(listOf(Color(0xFF2B3550), Color(0xFF6B5A6E), Color(0xFFB08670)))
-    Column {
-        BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(wall).padding(vertical = 26.dp), contentAlignment = Alignment.Center) {
-            val room = maxWidth - 32.dp
-            val scale = minOf(1.2f, room.value / sizeDp.first, 420f / sizeDp.second)
-            Box(Modifier.width(room).height((sizeDp.second * scale).dp), contentAlignment = Alignment.Center) {
-                picture?.let { bmp ->
-                    androidx.compose.foundation.Image(bmp.asImageBitmap(), contentDescription = null,
-                        modifier = Modifier.size((sizeDp.first * scale).dp, (sizeDp.second * scale).dp).clip(RoundedCornerShape((24 * scale).dp)))
-                }
-            }
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(wall).padding(vertical = 26.dp), contentAlignment = Alignment.Center) {
+        val room = maxWidth - 32.dp
+        val scale = minOf(1.2f, room.value / sizeDp.first, 420f / sizeDp.second)
+        Box(Modifier.width(room).height((sizeDp.second * scale).dp), contentAlignment = Alignment.Center) {
+            // In the launcher's corner (the widget draws none of its own: it is clipped to the system's).
+            views?.let { v -> LiveWidget(v, sizeDp, scale, Modifier.size((sizeDp.first * scale).dp, (sizeDp.second * scale).dp).clip(RoundedCornerShape((24 * scale).dp))) }
         }
-        SectionFooter(stringResource(R.string.widget_preview_note))
     }
 }
 
-/** [views] applied, laid out at [sizeDp] and drawn into a picture. */
+/**
+ * [views] applied as a home screen applies them, laid out at the widget's own size ([sizeDp]) and shown at [scale]: the
+ * real views, so the seconds wheel turns as it does on the home screen.
+ */
+@Composable
+private fun LiveWidget(views: RemoteViews, sizeDp: Pair<Int, Int>, scale: Float, modifier: Modifier) {
+    androidx.compose.ui.viewinterop.AndroidView(
+        // Left to right whatever the page's direction: the widget (at its full size, scaled about its top left) must start
+        // at the host's left edge, as on a home screen (an Arabic widget mirrors its own content).
+        factory = { ctx -> FrameLayout(ctx).apply { clipChildren = true; layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR } },
+        modifier = modifier,
+        update = { host ->
+            val d = host.resources.displayMetrics.density
+            val w = (sizeDp.first * d).toInt(); val h = (sizeDp.second * d).toInt()
+            val v = runCatching { views.apply(plain(host.context), host) }.onFailure { android.util.Log.w("MinhadWidget", "preview apply", it) }.getOrNull()
+            host.removeAllViews()
+            if (v != null) {
+                host.addView(v, FrameLayout.LayoutParams(w, h))
+                v.pivotX = 0f; v.pivotY = 0f; v.scaleX = scale; v.scaleY = scale
+            }
+        },
+    )
+}
+
+/**
+ * The context to apply a widget's views in, here in the app (0.27): the application's, whose inflater makes the
+ * platform's own views. A page's own context would not do: an AppCompatActivity's inflater makes AppCompat's
+ * ImageView, whose setImageBitmap RemoteViews refuses ("can't use method with RemoteViews"), so 0.24 to 0.26 showed no
+ * preview on the phone and Settings → Widgets a generic sign for each widget (WidgetPreviewDrawTest).
+ */
+internal fun plain(context: Context): Context = context.applicationContext
+
+/** [views] applied (as a home screen would: [plain]), laid out at [sizeDp] and drawn into a picture. */
 internal fun draw(context: Context, views: RemoteViews, sizeDp: Pair<Int, Int>): android.graphics.Bitmap {
-    val d = context.resources.displayMetrics.density
+    val app = plain(context)
+    val d = app.resources.displayMetrics.density
     val w = (sizeDp.first * d).toInt(); val h = (sizeDp.second * d).toInt()
-    val frame = FrameLayout(context)
-    frame.addView(views.apply(context, frame), FrameLayout.LayoutParams(w, h))
+    val frame = FrameLayout(app)
+    frame.addView(views.apply(app, frame), FrameLayout.LayoutParams(w, h))
     frame.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
     frame.layout(0, 0, w, h)
     return android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { frame.draw(android.graphics.Canvas(it)) }

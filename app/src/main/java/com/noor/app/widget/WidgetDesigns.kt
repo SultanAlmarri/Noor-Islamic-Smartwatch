@@ -19,7 +19,7 @@ import com.noor.app.widget.Sheet.Align
  * floor (names 10 dp, times 11 dp, the marked time 12 dp): content is dropped first, in the order each composition
  * says.
  */
-internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet) {
+internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float = 0f) {
     companion object {
         /** The seconds wheel's largest text size (dp): its drawables are made at it (tools/widget/SecondsWheel.java). */
         const val MAX_WHEEL = 40f
@@ -28,7 +28,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet) {
     private val rtl = sheet.rtl
     private val W = sheet.wDp
     private val H = sheet.hDp
-    private val k = r.o.textScaleFactor * r.ctx.resources.configuration.fontScale.coerceIn(0.85f, 1.15f)
+    // (0.27) Never so small, with the scale the widget is shown at, that its text would go under 11 dp ([minK]).
+    private val k = maxOf(minK, r.o.textScaleFactor * r.ctx.resources.configuration.fontScale.coerceIn(0.85f, 1.15f))
     private val o = r.o
     /** Where the text stands in the compositions that may choose (Next 2×1, 2×2 and tall, the Date 2×2). */
     private val al = if (r.o.align == WidgetAlign.CENTER) Align.CENTER else Align.START
@@ -161,6 +162,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet) {
     /** Something stands where the countdown does: the countdown, or the Adhan's time as the large number. */
     private val bigShown get() = o.countdown || o.main == MainNumber.ADHAN
     private val seconds get() = r.o.seconds && wheel
+    /** Whether the countdown shows its seconds (the wheel). */
+    val secondsShown: Boolean get() = seconds
     private fun leading(): String {
         val c = c ?: return ""
         return if (seconds) Widgets.leading(c, r.now, r.f) else Widgets.minuteCountdown(c, r.now, r.f)
@@ -214,10 +217,12 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet) {
             return
         }
         // The countdown reads left to right: its box is mirrored, never its digits.
-        if (wheel) sheet.countAt(x + inBox, top, size / 40f, w, h, leading(), size, ink, secondsScale(size))
+        if (wheel) sheet.countAt(x + inBox, top, size / 40f, w, h, leading(), size, ink, secondsScale(size), align)
         else {
-            val bmp = CountPicture.draw(r.app, CountPicture.Spec(leading(), size / 40f, ink, alpha(ink, 0.62f), shadow = false, colon = false))
-            val d = r.density
+            // (0.27) Drawn at the scale the widget shows it (the sheet's pixels per dp), so it is as sharp as the text.
+            val sc = sheet.density / r.density
+            val bmp = CountPicture.draw(r.app, CountPicture.Spec(leading(), size / 40f * sc, ink, alpha(ink, 0.62f), shadow = false, colon = false))
+            val d = sheet.density
             sheet.picture(bmp, x + inBox, top, bmp.width / d, bmp.height / d, "countdown", leading(), size, ink)
         }
     }
@@ -812,13 +817,15 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet) {
                 sheet.text(l, 10f, H / 2 + l.maxSize * 0.36f, room, Align.START, "month")
                 return@block
             }
-            val numSize = minOf(40f * t, (H - 14f) / 0.95f)
+            // (0.27) The day's number a little smaller than 0.24's 40, so the words beside it keep 13 dp (the widget may
+            // be shown somewhat smaller than this, and stays legible: WidgetRender.legibleFrom).
+            val numSize = minOf(34f * t, (H - 14f) / 0.95f)
             val num = line(run(d.day, numSize, Weight.SEMIBOLD, ink))
             val numW = sheet.width(num)
             val midW = inner - numW - 12f * s
             sheet.text(num, px, H / 2 + numSize * 0.36f, numW, Align.START, "day")
-            val ml = fit(line(run(d.month, maxOf(12f, 17f * t), Weight.SEMIBOLD, ink)), midW, 12f)
-            val gl = fit(line(run(d.sub, maxOf(11f, 13f * t), Weight.REGULAR, sec)), midW, 11f) ?: fit(line(run(d.year, maxOf(11f, 13f * t), Weight.REGULAR, sec)), midW, 11f)
+            val ml = fit(line(run(d.month, maxOf(13f, 17f * t), Weight.SEMIBOLD, ink)), midW, 13f) ?: fit(line(run(d.monthShort, maxOf(13f, 17f * t), Weight.SEMIBOLD, ink)), midW, 13f)
+            val gl = fit(line(run(d.sub, maxOf(13f, 13.5f * t), Weight.REGULAR, sec)), midW, 13f) ?: fit(line(run(d.year, maxOf(13f, 13.5f * t), Weight.REGULAR, sec)), midW, 11f)
             val blockH = (ml?.maxSize?.times(1.1f) ?: 0f) + (gl?.maxSize?.times(1.1f) ?: 0f)
             var y = (H - blockH) / 2
             if (ml != null) { sheet.text(ml, px + numW + 12f * s, y + ml.maxSize * 0.86f, midW, Align.START, "month"); y += ml.maxSize * 1.1f }

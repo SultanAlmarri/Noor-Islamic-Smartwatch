@@ -13,13 +13,39 @@ internal class Drawn(val role: String, val text: String, val size: Float, val in
 /** One picture of a widget's content, placed at [rect] (dp, from the widget's left and top). */
 internal class Block(val rect: RectF, val bitmap: Bitmap)
 
-/** Where the live countdown (its picture and seconds wheel) stands, in dp, and its scale (of the wheel's 40 dp). */
-internal class CountSpot(val left: Float, val top: Float, val scale: Float, val width: Float, val height: Float, val secondsScale: Float = 1f)
+/**
+ * Where the live countdown (its picture and seconds wheel) stands, in dp, and its scale (of the wheel's 40 dp). [anchor]
+ * says which of its edges holds when it comes out narrower than its box (0 the left, 0.5 the middle, 1 the right).
+ */
+internal class CountSpot(val left: Float, val top: Float, val scale: Float, val width: Float, val height: Float, val secondsScale: Float = 1f, val anchor: Float = 0f)
 
 /** A widget as drawn for one size (0.24): its background picture, its blocks, the live countdown, and what it says. */
 internal class Design(val wDp: Float, val hDp: Float, val back: Bitmap?, val blocks: List<Block>, val count: CountSpot?, val drawn: List<Drawn>) {
     /** The colours it was drawn in (and whether a colour of one's own gave way to a legible one). */
     var looks: WidgetLooks? = null
+    /** (0.27) The layout it was composed in, and the scale it is shown at (its base size to the widget's). */
+    var layout: WidgetLayout = WidgetLayout.AUTO
+    var scale: Float = 1f
+
+    /**
+     * (0.27) This design, composed at its layout's base size, shown in a widget of [w]×[h] dp at [s] times its size from
+     * ([ox], [oy]): its pictures (already drawn at that scale), the countdown and what it says, placed there; [back]
+     * fills the whole widget. The seconds wheel is never drawn larger than it was made (40 dp): past that the seconds
+     * stay at 40 dp, the countdown held at its [CountSpot.anchor] edge.
+     */
+    fun placed(w: Float, h: Float, s: Float, ox: Float, oy: Float, back: Bitmap?, context: Context, leading: () -> String, seconds: Boolean): Design {
+        fun t(r: RectF) = RectF(ox + r.left * s, oy + r.top * s, ox + r.right * s, oy + r.bottom * s)
+        val c = count?.let { c ->
+            val scale = c.scale * s
+            val ss = minOf(c.secondsScale, 1f / scale)
+            val w0 = c.width * s
+            val w1 = if (ss < c.secondsScale && seconds) CountPicture.widthDp(context, leading(), scale, true, secondsScale = ss) + 1f else w0
+            CountSpot(ox + c.left * s + (w0 - w1) * c.anchor, oy + c.top * s, scale, w1, c.height * s, ss, c.anchor)
+        }
+        return Design(w, h, back, blocks.map { Block(t(it.rect), it.bitmap) }, c,
+            drawn.map { Drawn(it.role, it.text, it.size * s, t(it.ink), t(it.box), it.color, it.block) })
+            .also { it.looks = looks; it.layout = layout; it.scale = s }
+    }
 }
 
 /**
@@ -110,9 +136,10 @@ internal class Sheet(val context: Context, val wDp: Float, val hDp: Float, val r
     }
 
     /** The live countdown at a start-relative box. */
-    fun countAt(x: Float, top: Float, scale: Float, w: Float, h: Float, text: String, size: Float, color: Int, secondsScale: Float = 1f) {
+    fun countAt(x: Float, top: Float, scale: Float, w: Float, h: Float, text: String, size: Float, color: Int, secondsScale: Float = 1f, align: Align = Align.START) {
         val left = absLeft(x, w)
-        count = CountSpot(left, top, scale, w, h, secondsScale)
+        val anchor = when (align) { Align.CENTER -> 0.5f; Align.START -> if (rtl && mirror) 1f else 0f; Align.END -> if (rtl && mirror) 0f else 1f }
+        count = CountSpot(left, top, scale, w, h, secondsScale, anchor)
         drawn += Drawn("countdown", text, size, RectF(left, top, left + w, top + h), RectF(left, top, left + w, top + h), color, -1)
     }
 

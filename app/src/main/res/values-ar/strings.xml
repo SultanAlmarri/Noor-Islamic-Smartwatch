@@ -589,10 +589,6 @@
     <string name="widget_cd_before">%1$s الساعة %2$s، بعد %3$s</string>
     <string name="widget_cd_after">%1$s الساعة %2$s، منذ %3$s</string>
     <string name="w_section_content">المحتوى</string>
-    <string name="w_size_yours">هذه الأداة</string>
-    <string name="w_size_small">صغيرة</string>
-    <string name="w_size_wide">عريضة</string>
-    <string name="w_size_large">كبيرة</string>
     <string name="w_sky_live">تتبع وقت اليوم</string>
     <string name="w_sky_dawn">الفجر</string>
     <string name="w_sky_day">النهار</string>
@@ -674,10 +670,6 @@
     <string name="w_widgets_title">الأدوات</string>
     <string name="w_widgets_row_note">خصّص الأدوات على شاشتك الرئيسية</string>
     <string name="w_widgets_placed">على شاشتك الرئيسية</string>
-    <string name="w_widgets_none">لا توجد أدوات منهاد على شاشتك الرئيسية بعد.</string>
-    <string name="w_widgets_defaults">الإعدادات الافتراضية للأدوات الجديدة</string>
-    <string name="w_widgets_defaults_note">تبدأ الأدوات الجديدة من كل نوع بهذه الإعدادات، ويمكن تغيير كل منها على حدة.</string>
-    <string name="w_widgets_how_title">إضافة أداة</string>
     <string name="w_widgets_how">المس مكانًا فارغًا في شاشتك الرئيسية مطوّلًا، ثم اضغط «الأدوات»، وابحث عن منهاد، واسحب الأداة التي تريدها إلى الشاشة. لتخصيص أداة: المسها مطوّلًا ثم اضغط «الإعدادات» (أو القلم).</string>
     <string name="w_widgets_add">أضف إلى الشاشة الرئيسية</string>
     <string name="w_kw_widgets">أداة أدوات ودجت الشاشة الرئيسية</string>
@@ -695,7 +687,6 @@
         <item quantity="other">بعد %1$s يوم</item>
     </plurals>
     <string name="widget_settings">إعدادات الأداة</string>
-    <string name="widget_preview_note">الأداة كما هي الآن. تصل تغييراتك إلى الشاشة الرئيسية حين تضغط «تم».</string>
     <string name="widget_done">تم</string>
     <string name="widget_section_look">المظهر</string>
     <string name="widget_section_show">المعروض</string>
@@ -1021,4 +1012,18 @@
     <string name="r026_undo">تراجع</string>
     <string name="r026_fajr_note_all">الأصوات التي عليها «أذان الفجر» يُرفع بها أذان الفجر. ومع غيرها يبقى الفجر على أذان الفجر الذي له.</string>
     <string name="r026_fajr_note_fajr">الأصوات التي عليها «أذان الفجر» يُرفع بها أذان الفجر، وغيرها يُرفع بأذانه المعتاد.</string>
+    <!-- 0.27 widgets -->
+    <string name="w027_add_title">أضف أداة</string>
+    <string name="w027_layout_auto">تلقائي</string>
+    <string name="w027_layout_compact">مضغوط</string>
+    <string name="w027_layout_square">مربّع</string>
+    <string name="w027_layout_banner">شريط</string>
+    <string name="w027_layout_wide">عريض</string>
+    <string name="w027_layout_tall">طويل</string>
+    <string name="w027_layout_list">قائمة</string>
+    <string name="w027_layout_row">صف</string>
+    <string name="w027_layout_columns">أعمدة</string>
+    <string name="w027_layout_full">كامل</string>
+    <string name="w027_layout_ring">حلقة</string>
+    <string name="w027_layout_arc">قوس</string>
 </resources>

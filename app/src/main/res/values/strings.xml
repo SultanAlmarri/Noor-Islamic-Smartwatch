@@ -580,10 +580,6 @@
     <string name="widget_cd_before">%1$s at %2$s, in %3$s</string>
     <string name="widget_cd_after">%1$s at %2$s, %3$s ago</string>
     <string name="w_section_content">Content</string>
-    <string name="w_size_yours">This widget</string>
-    <string name="w_size_small">Small</string>
-    <string name="w_size_wide">Wide</string>
-    <string name="w_size_large">Large</string>
     <string name="w_sky_live">Follows the time of day</string>
     <string name="w_sky_dawn">Dawn</string>
     <string name="w_sky_day">Day</string>
@@ -665,10 +661,6 @@
     <string name="w_widgets_title">Widgets</string>
     <string name="w_widgets_row_note">Customise the widgets on your home screen</string>
     <string name="w_widgets_placed">On your home screen</string>
-    <string name="w_widgets_none">No Minhad widgets on your home screen yet.</string>
-    <string name="w_widgets_defaults">Defaults for new widgets</string>
-    <string name="w_widgets_defaults_note">New widgets of each kind start with these settings. Each can still be changed on its own.</string>
-    <string name="w_widgets_how_title">Adding a widget</string>
     <string name="w_widgets_how">Touch and hold an empty part of your home screen, tap Widgets, find Minhad, then drag the widget you want onto the screen. Touch and hold a widget, then tap Settings (or the pencil) to customise it.</string>
     <string name="w_widgets_add">Add to home screen</string>
     <string name="w_kw_widgets">widget widgets home screen</string>
@@ -682,7 +674,6 @@
         <item quantity="other">In %1$s days</item>
     </plurals>
     <string name="widget_settings">Widget settings</string>
-    <string name="widget_preview_note">The widget as it is now. Your changes reach the home screen as soon as you tap Done.</string>
     <string name="widget_done">Done</string>
     <string name="widget_section_look">Look</string>
     <string name="widget_section_show">Show</string>
@@ -989,4 +980,18 @@
     <string name="r026_undo">Undo</string>
     <string name="r026_fajr_note_all">Voices marked Fajr version use it at Fajr. With any other voice, Fajr keeps the Fajr Adhan it has.</string>
     <string name="r026_fajr_note_fajr">Voices marked Fajr version use it at Fajr. The others play their usual Adhan.</string>
+    <!-- 0.27 widgets -->
+    <string name="w027_add_title">Add a widget</string>
+    <string name="w027_layout_auto">Automatic</string>
+    <string name="w027_layout_compact">Compact</string>
+    <string name="w027_layout_square">Square</string>
+    <string name="w027_layout_banner">Banner</string>
+    <string name="w027_layout_wide">Wide</string>
+    <string name="w027_layout_tall">Tall</string>
+    <string name="w027_layout_list">List</string>
+    <string name="w027_layout_row">Row</string>
+    <string name="w027_layout_columns">Columns</string>
+    <string name="w027_layout_full">Full</string>
+    <string name="w027_layout_ring">Ring</string>
+    <string name="w027_layout_arc">Arc</string>
 </resources>

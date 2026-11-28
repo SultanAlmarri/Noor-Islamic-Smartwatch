@@ -102,31 +102,92 @@ internal object WidgetRender {
         R.id.widget_block_5, R.id.widget_block_6, R.id.widget_block_7, R.id.widget_block_8, R.id.widget_block_9, R.id.widget_block_10,
         R.id.widget_block_11, R.id.widget_block_12, R.id.widget_block_13)
 
-    /** The design of [r]'s kind for its size. */
-    fun design(r: WidgetCtx): Design {
-        val sheet = Sheet(r.ctx, r.wDp.toFloat(), r.hDp.toFloat(), r.rtl, r.density)
-        val d = WidgetDesigns(r, sheet)
-        val wide = r.wDp >= 250
-        // The size class whose composition comes out largest at this size (a taller one when it is nearly as large:
-        // it shows more), by the scale min(w / base w, h / base h) of each class's base size.
+    /**
+     * (0.27) The layout a widget of [kind] takes when none was chosen, from the size it was placed at ([wDp]×[hDp]): the
+     * one 0.24 drew at that size (the size class whose composition comes out largest, a taller one when it is nearly as
+     * large). Saved with the widget's options at its first update ([Widgets]), so it never changes when it is resized.
+     */
+    fun autoLayout(kind: WidgetKind, wDp: Int, hDp: Int): WidgetLayout {
+        val wide = wDp >= 250
         val baseW = if (wide) 360f else 176f
-        fun scale(baseH: Float) = minOf(r.wDp / baseW, r.hDp / baseH)
+        fun scale(baseH: Float) = minOf(wDp / baseW, hDp / baseH)
         val rows = when {
             scale(176f) < 0.9f * scale(84f) -> 1
             scale(372f) < 0.9f * scale(176f) -> 2
             else -> 4
         }
-        when (r.kind) {
-            // A 1-row widget under 300 dp wide reads best as the 2×1 (the name and its time on one line, the countdown
-            // under it, larger) than as a squeezed 4×1.
-            WidgetKind.NEXT -> when (rows) { 1 -> if (r.wDp >= 300) d.next4x1() else d.next2x1(); 2 -> if (wide) d.next4x2() else d.next2x2(); else -> d.nextTall() }
-            WidgetKind.TODAY -> when (rows) { 1 -> if (wide) d.strip4x1() else d.next2x1(); 2 -> if (wide) d.today4x2() else d.today2x2(); else -> d.today4x4() }
-            WidgetKind.STRIP -> if (rows == 1 || wide) d.strip4x1() else d.today2x2()
-            WidgetKind.RING -> d.ring2x2()
-            WidgetKind.SKY -> if (wide && rows >= 2) d.sky4x2() else if (rows == 1) (if (wide) d.next4x1() else d.next2x1()) else d.next2x2()
-            WidgetKind.DATE -> when { rows == 1 -> if (wide) d.date4x1() else d.date2x1(); wide && rows == 2 -> d.date4x1(); else -> d.date2x2() }
+        val usual = when (kind) {
+            // A 1-row widget under 300 dp wide reads best as the 2×1 than as a squeezed 4×1.
+            WidgetKind.NEXT -> when (rows) { 1 -> if (wDp >= 300) WidgetLayout.BANNER else WidgetLayout.COMPACT; 2 -> if (wide) WidgetLayout.WIDE else WidgetLayout.SQUARE
+                else -> if (wide) WidgetLayout.TALL else WidgetLayout.SQUARE }
+            WidgetKind.TODAY -> when (rows) { 1 -> if (wide) WidgetLayout.ROW else WidgetLayout.COMPACT; 2 -> if (wide) WidgetLayout.COLUMNS else WidgetLayout.LIST
+                else -> if (wide) WidgetLayout.FULL else WidgetLayout.LIST }
+            WidgetKind.STRIP -> if (rows == 1 || wide) WidgetLayout.ROW else WidgetLayout.LIST
+            WidgetKind.RING -> WidgetLayout.RING
+            WidgetKind.SKY -> if (wide && rows >= 2) WidgetLayout.ARC else if (rows == 1) (if (wide) WidgetLayout.BANNER else WidgetLayout.COMPACT) else WidgetLayout.SQUARE
+            WidgetKind.DATE -> when { rows == 1 -> if (wide) WidgetLayout.BANNER else WidgetLayout.COMPACT; wide && rows == 2 -> WidgetLayout.BANNER; else -> WidgetLayout.SQUARE }
         }
-        return sheet.design(WidgetBack.draw(r, r.wDp.toFloat(), r.hDp.toFloat(), d.looks.opacity)).also { it.looks = d.looks }
+        // Where that one would be scaled so small that its text would not read, the one that reads largest.
+        fun s(l: WidgetLayout) = minOf(wDp.toFloat() / l.baseW, hDp.toFloat() / l.baseH)
+        if (s(usual) >= legibleFrom(kind, usual)) return usual
+        return kind.layouts.filter { s(it) >= legibleFrom(kind, it) }.maxByOrNull { s(it) }
+            ?: kind.layouts.maxByOrNull { s(it) / legibleFrom(kind, it) }!!
+    }
+
+    /**
+     * (0.27) The smallest scale at which [layout] of [kind] reads: its smallest text (at its base size, in English and
+     * Arabic, as WidgetScaleTest reports it) no smaller than 11 dp. The kinds' smallest sizes (res/xml) keep to it.
+     */
+    fun legibleFrom(kind: WidgetKind, layout: WidgetLayout): Float = 11f / when (layout) {
+        WidgetLayout.COMPACT -> if (kind == WidgetKind.DATE) 13f else 17f
+        WidgetLayout.SQUARE -> if (kind == WidgetKind.DATE) 11.8f else 22f
+        WidgetLayout.BANNER -> if (kind == WidgetKind.DATE) 11f else 17f
+        WidgetLayout.WIDE -> 12f
+        WidgetLayout.TALL -> 15f
+        WidgetLayout.LIST -> 14.5f
+        WidgetLayout.ROW -> 12.8f
+        WidgetLayout.COLUMNS -> 12.5f
+        WidgetLayout.FULL -> 19f
+        WidgetLayout.RING -> 14f
+        WidgetLayout.ARC -> 13f
+        WidgetLayout.AUTO -> 17f
+    }
+
+    /** The layout [r] is drawn in: its own, or (none chosen yet, or one its kind does not have) the one for its size. */
+    fun layoutOf(r: WidgetCtx): WidgetLayout = r.o.layout.takeIf { it != WidgetLayout.AUTO && it in r.kind.layouts } ?: autoLayout(r.kind, r.wDp, r.hDp)
+
+    /**
+     * The design of [r]: (0.27) its layout composed at the layout's base size and shown at the widget's size, as large
+     * as fits (scale min(w / base w, h / base h)) and centred, over a background that fills the whole widget. So a
+     * widget is the same at every size (the owner: "No matter how I resize it ... it should remain the same"): the same
+     * things in the same places, only larger or smaller; its pictures are drawn at the scale they are shown at.
+     */
+    fun design(r: WidgetCtx): Design {
+        val layout = layoutOf(r)
+        val bw = layout.baseW.toFloat(); val bh = layout.baseH.toFloat()
+        val w = r.wDp.toFloat(); val h = r.hDp.toFloat()
+        val s = minOf(w / bw, h / bh)
+        // Centred, on whole pixels.
+        fun px(v: Float) = Math.round(v * r.density) / r.density
+        val ox = px((w - bw * s) / 2); val oy = px((h - bh * s) / 2)
+        val sheet = Sheet(r.ctx, bw, bh, r.rtl, r.density * s)
+        val d = WidgetDesigns(r, sheet, minK = minOf(1f, legibleFrom(r.kind, layout) / s))
+        when (layout) {
+            WidgetLayout.COMPACT -> if (r.kind == WidgetKind.DATE) d.date2x1() else d.next2x1()
+            WidgetLayout.SQUARE -> if (r.kind == WidgetKind.DATE) d.date2x2() else d.next2x2()
+            WidgetLayout.BANNER -> if (r.kind == WidgetKind.DATE) d.date4x1() else d.next4x1()
+            WidgetLayout.WIDE -> d.next4x2()
+            WidgetLayout.TALL -> d.nextTall()
+            WidgetLayout.LIST -> d.today2x2()
+            WidgetLayout.ROW -> d.strip4x1()
+            WidgetLayout.COLUMNS -> d.today4x2()
+            WidgetLayout.FULL -> d.today4x4()
+            WidgetLayout.RING -> d.ring2x2()
+            WidgetLayout.ARC -> d.sky4x2()
+            WidgetLayout.AUTO -> d.next2x1()
+        }
+        val composed = sheet.design(null).also { it.looks = d.looks; it.layout = layout }
+        return composed.placed(w, h, s, ox, oy, WidgetBack.draw(r, w, h, d.looks.opacity), r.app, { leading(r) }, d.secondsShown)
     }
 
     /** Builds the widget at its size; [built] receives what was drawn. */

@@ -127,6 +127,9 @@ data class WidgetOptions(
     val rowOrder: RowOrder = RowOrder.LANGUAGE,
     /** Shuruq: [shuruq] false (0.23) reads as [ShuruqChoice.HIDE]. */
     val shuruqChoice: ShuruqChoice = ShuruqChoice.AUTO,
+    // ---- 0.27 ----
+    /** The arrangement, kept at every size ([WidgetLayout]; [WidgetLayout.AUTO]: from the size it is first placed at). */
+    val layout: WidgetLayout = WidgetLayout.AUTO,
 ) {
     /** Shuruq as chosen (a 0.23 "off" is "never"). */
     val shuruqShown: ShuruqChoice get() = if (!shuruq) ShuruqChoice.HIDE else shuruqChoice
@@ -145,7 +148,7 @@ data class WidgetOptions(
         "ic=${icons.name}", "tsp=$textScale", "al=${align.name}", "mn=${main.name}", "si=$showIcon", "sn=$showName", "st=$showTime", "sb=$showBar",
         "pm=${placeMode.name}", "gr=$gregorian", "sl2=$showLater", "cs=${countStyle.name}", "tf=${timeFormat.name}", "ap=$ampm", "dg=${digits.name}",
         "lg=${language.name}", "pa=${past.name}", "hl=${highlight.name}", "af=${after.name}",
-        "ro=${rowOrder.name}", "sc=${shuruqChoice.name}",
+        "ro=${rowOrder.name}", "sc=${shuruqChoice.name}", "ly=${layout.name}",
     ).joinToString(";")
 
     companion object {
@@ -180,6 +183,7 @@ data class WidgetOptions(
                 past = enum("pa", PastStyle.values(), base.past), highlight = enum("hl", HighlightStyle.values(), base.highlight),
                 after = enum("af", AfterAdhan.values(), base.after),
                 rowOrder = enum("ro", RowOrder.values(), base.rowOrder), shuruqChoice = enum("sc", ShuruqChoice.values(), base.shuruqChoice),
+                layout = enum("ly", WidgetLayout.values(), base.layout),
             )
         }
     }

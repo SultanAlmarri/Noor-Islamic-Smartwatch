@@ -51,8 +51,10 @@ class WidgetOptionsTest {
             placeMode = com.noor.app.widget.PlaceMode.AREA, gregorian = true, showLater = false, countStyle = com.noor.app.widget.CountStyle.WORDS,
             timeFormat = com.noor.app.widget.TimeChoice.H24, ampm = false, digits = com.noor.app.widget.DigitChoice.ARABIC_INDIC,
             language = com.noor.app.widget.LanguageChoice.ARABIC, past = com.noor.app.widget.PastStyle.HIDE, highlight = com.noor.app.widget.HighlightStyle.OUTLINE,
-            after = com.noor.app.widget.AfterAdhan.NEXT, rowOrder = com.noor.app.widget.RowOrder.FAJR_LEFT, shuruqChoice = com.noor.app.widget.ShuruqChoice.SHOW)
+            after = com.noor.app.widget.AfterAdhan.NEXT, rowOrder = com.noor.app.widget.RowOrder.FAJR_LEFT, shuruqChoice = com.noor.app.widget.ShuruqChoice.SHOW,
+            layout = com.noor.app.widget.WidgetLayout.WIDE)
         assertEquals(a, WidgetOptions.decode(a.encode(), WidgetOptions()))
+        // (0.27) A widget saved before 0.27 has no layout: it takes the one for its size (Widgets.withLayout).
         val old = WidgetOptions.decode("bg=GLASS;op=78;ac=TEAL;ts=LARGE;sec=false;cd=true;sh=false;pl=true;hi=true;ju=true;tap=QIBLA", WidgetOptions())
         assertEquals(WidgetOptions(background = WidgetBackground.GLASS, opacity = 78, accent = WidgetAccent.TEAL, textSize = WidgetTextSize.LARGE, seconds = false,
             shuruq = false, hijri = true, tap = WidgetTap.QIBLA), old)
