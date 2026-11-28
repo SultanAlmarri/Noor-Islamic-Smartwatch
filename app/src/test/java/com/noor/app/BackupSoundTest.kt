@@ -68,10 +68,12 @@ class BackupSoundTest {
             assertTrue("$label: the opening of every Adhan", ids.filter { it.startsWith("adhan.") }
                 .all { "${it.removePrefix("adhan.").let { id -> "adhan_${id}_short.ogg" }}" in bundled })
             assertFalse("$label: $bundled", bundled.any { it.startsWith("alt_") })
-            // 0.26: every alert sound is bundled on both devices, in one version (no "_short" file), and nothing else of
-            // the 0.18 effects is left behind.
-            assertTrue("$label: $bundled", ids.filter { it.startsWith("fx.") }.all { "fx_${it.removePrefix("fx.")}.ogg" in bundled })
-            assertFalse("$label: $bundled", bundled.any { it.startsWith("fx_") && it.endsWith("_short.ogg") })
+            // 0.27: every alert sound is bundled on both devices in its two versions, full and short, and nothing of
+            // the sounds it replaced (0.26's, 0.18's) is left behind.
+            val fx = ids.filter { it.startsWith("fx.") }.map { it.removePrefix("fx.") }
+            assertTrue("$label: $bundled", fx.all { "fx_$it.ogg" in bundled && "fx_${it}_short.ogg" in bundled })
+            assertEquals("$label: $bundled", fx.flatMap { listOf("fx_$it.ogg", "fx_${it}_short.ogg") }.toSet(),
+                bundled.filter { it.startsWith("fx_") }.toSet())
             assertFalse("$label: $bundled", com.noor.prayer.alerts.SoundIds.RENAMED.keys.any { "fx_${it.removePrefix("fx.")}.ogg" in bundled })
         }
     }

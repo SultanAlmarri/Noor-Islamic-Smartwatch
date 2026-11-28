@@ -79,8 +79,8 @@ class BundledDataTest {
         val entries = com.noor.alerts.SoundLibrary.parse(text)
         fun exists(path: String) = runCatching { app.assets.open(path).close(); true }.getOrDefault(false)
         val allowed = setOf("CC0", "Public domain", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 3.0", "CC BY-SA 4.0", "Owner's rights")
-        // (0.18: the owner's set, exactly what must be there, rather than a count; 0.26: the alert sounds that
-        // replaced the effects.)
+        // (0.18: the owner's set, exactly what must be there, rather than a count; 0.27: the alert sounds that
+        // replaced the earlier ones.)
         org.junit.Assert.assertTrue(entries.map { it.id }.toString(), entries.map { it.id }.containsAll(listOf("adhan.makkah", "adhan.madinah", "adhan.egypt", "adhan.dubai",
             "adhan.dubai_fajr") + com.noor.prayer.alerts.SoundIds.RENAMED.values))
         for (e in entries) {
@@ -109,10 +109,15 @@ class BundledDataTest {
         org.junit.Assert.assertTrue(lib.byId(com.noor.prayer.alerts.SoundIds.DEFAULT_FAJR_ADHAN)!!.fajr)
         org.junit.Assert.assertTrue(lib.adhansFor(com.noor.prayer.Prayer.ASR).none { it.fajr })
         // 0.16: no generated tones (no music, nothing that sounds like it); 0.18: real recordings of nature only; 0.26:
-        // short real recordings (birds; beeps of real devices to come), each in one version.
+        // short real recordings; 0.27: five real recordings (birds, bells, a digital alarm), each with a full version
+        // (about 8-20 s) and a short one (about 1.5-3 s) that starts as the full one does.
         org.junit.Assert.assertTrue(lib.sounds.isNotEmpty() && lib.sounds.all { it.id.startsWith("fx.") })
-        org.junit.Assert.assertTrue(lib.sounds.size in 4..5)
-        org.junit.Assert.assertTrue(lib.sounds.all { it.seconds in 1.5..4.5 && it.shortFile == null })
+        org.junit.Assert.assertEquals(5, lib.sounds.size)
+        for (s in lib.sounds) {
+            org.junit.Assert.assertTrue("${s.id} full ${s.seconds}", s.seconds in 8.0..20.0)
+            org.junit.Assert.assertTrue("${s.id} short ${s.shortSeconds}", s.shortFile != null && s.shortSeconds!! in 1.5..3.3)
+            org.junit.Assert.assertTrue(s.id, exists(s.file!!) && exists(s.shortFile!!))
+        }
         org.junit.Assert.assertNotNull(lib.byId(com.noor.prayer.alerts.SoundIds.DEFAULT_SOUND))
         // Every id of a replaced effect, still stored in someone's settings, finds its replacement in the library.
         for ((old, new) in com.noor.prayer.alerts.SoundIds.RENAMED) {
