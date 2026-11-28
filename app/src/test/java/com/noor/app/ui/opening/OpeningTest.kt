@@ -12,16 +12,23 @@ class OpeningTest {
         Opening.playedInThisProcess = false
         assertEquals(OpeningMode.FULL, Opening.modeAtStart(animations = true, home = true))
         // The activity built again in the same process (language, theme, rotation): nothing replays.
-        assertEquals(OpeningMode.NONE, Opening.modeAtStart(animations = true, home = true))
+        assertEquals(OpeningMode.NONE, Opening.modeAtStart(animations = true, home = true, restored = true))
+        // (0.27) Started again while Minhad was still running (Android shows the launch screen again): the brief one,
+        // so the star the launch screen leaves out is born there too. Until 0.26 nothing played.
+        assertEquals(OpeningMode.BRIEF, Opening.modeAtStart(animations = true, home = true))
 
-        // The welcome page has its own sunrise: there the launch screen only dissolves.
+        // The welcome page has its own sunrise: there the launch screen only dissolves, its star born on the way.
         Opening.playedInThisProcess = false
         assertEquals(OpeningMode.BRIEF, Opening.modeAtStart(animations = true, home = false))
 
-        // "Remove animations": nothing moves, now or later in this process.
+        // "Remove animations": nothing moves; (0.27) the launch screen fades out instead of cutting, now and later.
         Opening.playedInThisProcess = false
-        assertEquals(OpeningMode.NONE, Opening.modeAtStart(animations = false, home = true))
-        assertEquals(OpeningMode.NONE, Opening.modeAtStart(animations = true, home = true))
+        assertEquals(OpeningMode.FADE, Opening.modeAtStart(animations = false, home = true))
+        assertEquals(OpeningMode.FADE, Opening.modeAtStart(animations = false, home = true))
+        assertEquals(OpeningMode.NONE, Opening.modeAtStart(animations = false, home = true, restored = true))
+        // A process brought back from its saved state is a cold start all the same.
+        Opening.playedInThisProcess = false
+        assertEquals(OpeningMode.FULL, Opening.modeAtStart(animations = true, home = true, restored = true))
     }
 
     @Test fun comingBackReplaysOnlyAfterALongWhileAndOnlyOnTheHomeScreen() {
@@ -33,12 +40,14 @@ class OpeningTest {
     }
 
     @Test fun itIsShort() {
-        // About two seconds; never more than two and a half, however far the sky has to run.
-        assertTrue(Opening.FULL_MS in 1500..2500)
+        // About two seconds (0.27: two at most), however far the sky has to run.
+        assertTrue(Opening.FULL_MS in 1500..2000)
         assertTrue(Opening.SKY_AT + Opening.skyMs(0.2f, 0.9f) <= Opening.FULL_MS)
         assertTrue(Opening.skyMs(0.5f, 0.52f) >= Opening.SKY_MIN_MS)
-        // The veil has gone, and touches reach the home screen, well before the end.
-        assertTrue(Opening.VEIL_END <= 1300)
+        // The veil has gone, and touches reach the home screen, well before the end. (0.27: the star is born first, in
+        // 0.64 s, so the dusk opens later than 0.26's 1.3 s.)
+        assertTrue(Opening.VEIL_END <= 1450)
+        assertTrue(Opening.FADE_MS <= 400)
         // The prayer and the countdown have settled by a second and a half; the last of the day's times soon after.
         assertTrue(Opening.HEADER_AT + 4 * Opening.STEP_MS + Opening.RISE_MS <= 1500)
         assertTrue(Opening.PANEL_AT + 6 * Opening.STEP_MS + Opening.RISE_MS <= Opening.FULL_MS)
@@ -49,7 +58,7 @@ class OpeningTest {
 
     @Test fun everyPartComesInOnceAndNeverGoesBack() {
         val o = OpeningState().apply { begin(OpeningMode.FULL, now = true) }
-        val parts = listOf(0 to Opening.GLOW_MS, Opening.IRIS_AT to Opening.IRIS_MS, Opening.HEADER_AT to Opening.RISE_MS,
+        val parts = listOf(Opening.GLOW_AT to Opening.GLOW_MS, Opening.DAWN_AT to Opening.DAWN_MS, Opening.MARK_FADE_AT to Opening.MARK_FADE_MS, Opening.IRIS_AT to Opening.IRIS_MS, Opening.HEADER_AT to Opening.RISE_MS,
             Opening.PANEL_AT + 6 * Opening.STEP_MS to Opening.RISE_MS, Opening.TAB_AT to Opening.RISE_MS)
         for ((start, length) in parts) {
             var last = -1f
@@ -84,6 +93,13 @@ class OpeningTest {
         assertTrue(o.veiled); assertFalse(o.arriving)
         assertEquals(1f, o.part(Opening.PANEL_AT, Opening.RISE_MS), 0f)
         o.seek(Opening.BRIEF_MS.toFloat())
+        assertFalse(o.veiled); assertFalse(o.active)
+
+        // "Remove animations": the launch screen fades out; nothing of the home screen is held back.
+        o.begin(OpeningMode.FADE, now = true)
+        assertTrue(o.veiled); assertFalse(o.arriving)
+        assertEquals(1f, o.part(Opening.HEADER_AT, Opening.RISE_MS), 0f)
+        o.seek(Opening.FADE_MS.toFloat())
         assertFalse(o.veiled); assertFalse(o.active)
     }
 

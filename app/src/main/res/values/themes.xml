@@ -8,7 +8,8 @@
     <style name="Theme.Noor.Splash" parent="Theme.SplashScreen">
         <!-- The dusk the home screen's sky waits in (RealSky.WAITING_SKY): the opening goes on from this colour without a cut. -->
         <item name="windowSplashScreenBackground">@color/noor_dusk</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <!-- (0.27) The crescent, and a spark where its star is about to be born: the opening unfolds the star from it. -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_launch</item>
         <item name="postSplashScreenTheme">@style/Theme.Noor</item>
     </style>
 </resources>
