@@ -4,7 +4,9 @@
        1 · the prayer and its time, and the live countdown (− before the prayer, + after it), ticked by Android itself;
        2 · the Hijri date and the place across the whole width, shrinking to fit instead of being cut off. Only a place
            name too long for any readable size is shortened here (the date first, so it is always whole).
-     The countdown is sized in dp so that a large font setting cannot push the second row out of the 48dp. The expanded
+     The countdown is sized in dp so that a large font setting cannot push the second row out of the 48dp. (0.27) Its
+     size is set by Minhad for the room the shade gives it (notify/CountdownFit: 16 to 26 dp; 23 dp here is only the
+     size it starts from); it is measured before the prayer, so it is never cut: the prayer gives way. The expanded
      view (notification_status_big) shows the place and the date on their own lines, wrapped, never cut. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/status_root"
@@ -42,6 +44,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:fallbackLineSpacing="false"
             android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -56,6 +59,7 @@
             android:layout_height="wrap_content"
             android:visibility="gone"
             android:layout_marginStart="8dp"
+            android:fallbackLineSpacing="false"
             android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
             android:maxLines="1"

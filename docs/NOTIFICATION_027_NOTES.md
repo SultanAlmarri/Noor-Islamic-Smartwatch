@@ -1,0 +1,108 @@
+# The countdown notification in 0.27: never cut, sized to its room; the status bar's page
+
+The owner's notes (28 November 2026, Galaxy with One UI, the phone in Arabic, Minhad in English, a screenshot of the
+shade): "sometimes it shows the seconds as dots ... especially when the time ... is very long", and the countdown "should
+be adaptive ... smaller considering the room, and ... larger considering how much space it has". Then, on Settings →
+the notification bar's page: take out "Minhad's icon beside the timer" (the icon always on) and "Timer counted by the
+phone itself" ("extremely small ... just remove it"); add a small picture to "Countdown in the status bar"; and make the
+Samsung steps work, show how, and detect what can be detected.
+
+## 1. Why the seconds were dots
+
+The screenshot is the **Live Update** (the form shown when "Countdown in the status bar" is on and Android 16 promotes
+it): Android's own template, whose title is one line that Android ends with "…" when it is too long. The title was
+"Maghrib · 5:32 PM", a wide space, then the countdown; 0.22.3 chose the spacing by measuring the line against an
+estimate of the shade's width. Two faults:
+
+1. **The measurement was of a line the shade never draws.** 0.22.3 made the AM/PM 0.8 and the seconds 0.86 of the
+   size (spans) and measured that. Android removes every size span from a notification's texts
+   (`Notification.safeCharSequence` → `removeTextSizeSpans`, in Android 12 to 16's source), so the shade drew the line
+   full size. For the owner's line: 205.7 dp measured, 215.0 dp drawn (Roboto bold, 16 sp; `StatusNotificationFitTest`
+   prints both). The spans never showed on any phone.
+2. **Android shortens a title at its end, and the countdown was the end.** Whatever the estimate, a line a little too
+   long lost the countdown's seconds first.
+
+Also, the estimate of One UI's room was too generous: 0.22.3 measured 133 dp of margins on the owner's 411 dp Galaxy (278 dp
+for the title), but a line 215 dp long was cut on 28 November, so the title has less than about 222 dp there now (his
+screenshot also shows Minhad's icon at the card's end). One UI's margin is now 189 dp; Android's own shade 140 dp (from
+its dimensions: 16 dp each side, 52 dp before the content, 56 dp for the expand button).
+
+**The fix** (`StatusNotification.fitTitle`): the line is measured as drawn (plain text; the spans are gone), and the
+countdown is **first in the text**, with a direction mark that keeps it at the line's far end on screen (RLM in a
+left-to-right shade, LRM in a right-to-left one; the shade's direction is the phone's language, `shadeRtl`). On screen
+nothing moves: in an Arabic shade the countdown on the left and the prayer on the right, in an English one the other
+way round. But where the line is still too long (a maker's wider font, a narrower card than estimated), Android's dots
+fall in the prayer's time ("Maghrib · 5:3…"), never in the countdown. So the seconds are never taken out any more
+(0.22.3 dropped them where no spacing fitted).
+
+The chip in the status bar (`setShortCriticalText`) is unchanged; Android and One UI draw it, and its width is theirs.
+
+## 2. The countdown sized to its room (Minhad's own notification)
+
+When the status-bar countdown is off, or the phone does not promote it, Minhad's own notification shows (custom views,
+`notification_status.xml` collapsed, `notification_status_big.xml` expanded). Its countdown was a fixed 23 dp
+collapsed and 32 sp expanded, whatever the room.
+
+**The Live Update's size cannot be changed by an app**: its title is the template's, and Android removes size spans (see
+above). Only Minhad's own notification can size its countdown. That is now done by `notify/CountdownFit`:
+
+- **Why not autosize** (`autoSizeTextType`): Android's autosizing needs a view of fixed width; the countdown's width is
+  what is being decided (it stands beside the prayer, which gives way to it). A notification's custom view cannot report
+  its width back to the app either. So the size is worked out in code and set with `setTextViewTextSize`.
+- **How:** the paints of the layouts' own text views (inflated from the same layouts: font, `tnum`, style), the
+  countdown's text with every digit made the widest digit of its set, so a size holds every second and changes only
+  when the text gains or loses a character (9:59 → 10:00, seconds shown or not); the Chronometer case (Android ticks it)
+  is sized for the longest text it reads before the next rebuild (after a prayer, the time since grows: "+29:59").
+  Both the countdown and the prayer shrink together from their largest until both fit the estimated room.
+- **Ranges:** collapsed 16 to 26 dp (26 or less where the 30 dp row cannot hold the line: Arabic-Indic digits come from
+  a taller font; Android gives a collapsed custom view 48 dp in all); the prayer beside it 11 to 16 sp (its own
+  autosizing). Expanded 24 to 40 dp; at 40 dp with room to spare the whole prayer line beside it, otherwise the prayer's
+  name over its time (a neat two-line stack beside a large countdown), the prayer 13 sp at least.
+- **The room** (`CountdownFit.room`): the screen's shorter side (at most 600 dp) less the shade's chrome: on Android's own
+  shade 140 dp collapsed, 100 dp expanded (from its dimensions); on One UI 191 dp (the owner's Galaxy gave the collapsed
+  row 220 dp of 411, measured from a screenshot in 0.22; nothing is known of One UI's expanded custom view, so it gets
+  no more); then 4 % less.
+- **Never cut, whatever the real room:** the layout measures the countdown first (it is not weighted); the prayer takes
+  what is left, shrinks to 11 sp and only then is shortened with dots. `StatusNotificationFitTest` lays every case out
+  at the estimated room and at a fifth less, in both directions of the shade.
+
+**Limits.** The room is an estimate: One UI's real width is known only from the owner's screenshots, other makers' not at
+all. Too generous an estimate makes the prayer shrink more than planned (the countdown stays whole); too small, the
+countdown is smaller than it could be. On One UI on a 360 dp phone the collapsed row is about 160 dp: there the prayer
+is shortened with dots in English ("Maghrib · 5:4…") beside even the smallest countdown (it was in 0.26 too).
+
+## 3. Settings → the notification bar
+
+- **"Minhad's icon beside the timer" is gone**, and the icon always shows (`AppSettings.statusChipIcon`, its stored
+  value and the tester's icon-slot experiments, `slotMode`, are gone; a stored "off" is no longer read).
+- **"Timer counted by the phone itself" is gone** (`statusChipSystemTimer` and its code path: the Live Update's countdown
+  is always Minhad's).
+- **"Countdown in the status bar" has a picture** under it (`StatusBarPicture`): the top of a phone's screen drawn in
+  Compose (the clock, Minhad's countdown in a gold pill with Minhad's sign, plain signal and battery signs, the camera),
+  counting, in the app's language, digits and theme, mirrored in Arabic as a phone's status bar is. No maker's own
+  picture or icons.
+- **The steps work now.** Until 0.26 they were a dialog behind a tap on the switch's row, but a switch row never calls
+  its tap (`SettingsScreen.item` renders a `SettingsSwitch`, which ignores `onClick`): they could not be opened at all.
+  Now a row "Set it up on this phone" (with "Ready" or "Steps left: n") opens a page (`StatusBarSetupPage`):
+  1. **Allowed for Minhad** — read with `NotificationManager.canPostPromotedNotifications()`; "Allow" opens Android's
+     promotion settings for Minhad (`ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS`).
+  2. (Samsung) **Developer options** — read with `Settings.Global.DEVELOPMENT_SETTINGS_ENABLED` (any app may read it);
+     the steps (About phone → Software information → tap Build number 7 times), a drawing of that row with a tap ×7,
+     and "Open About phone" (`ACTION_DEVICE_INFO_SETTINGS`).
+  3. (Samsung) **Live notifications for all apps** — Samsung's switch in Developer options. **No app can read it**:
+     the page says so plainly, shows a drawing of the switch on, and "Open Developer options"
+     (`ACTION_APPLICATION_DEVELOPMENT_SETTINGS`, once Developer options are on).
+  Then what Android did with the last countdown (`LivePromotion`: accepted; on a Samsung, "if it is not at the top of
+  your screen, check the last step"; or not shown). The page reads everything again each time the user comes back to
+  it, and where Android now allows the countdown but showed none, offers it to Android again. Nothing is read by
+  reflection or any private setting.
+
+## What was tested, and how
+
+- `StatusNotificationFitTest` (new; Robolectric, Android 14, native graphics, Roboto): see the report for counts.
+- `LiveUpdateTest`, `NotificationTestsTest`, `StatusNotificationTest`, `StatusCountdownServiceTest`, `StatusTickerTimingTest`.
+- `StatusBarSetupDesignTest` (new): the row with its picture and the steps page in English and Arabic, light and dark
+  (`app/build/design/status027_*.png`).
+- **Not tested on a phone.** Software renders are Android's layout with Roboto, not One UI's shade or font. Whether One UI
+  draws the Live Update's title from its start or its end, and whether its shade keeps the direction mark's order, is
+  seen only on the owner's Galaxy (Testing → Notification tests: "Longest English", "Ten hours to Fajr").

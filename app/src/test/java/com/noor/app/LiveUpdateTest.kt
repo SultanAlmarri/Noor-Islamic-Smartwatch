@@ -43,39 +43,15 @@ class LiveUpdateTest {
         val n = StatusNotification.buildLive(app, app, c, before, f)
         assertNull("a custom view is never promoted", n.contentView)
         assertNull(n.bigContentView)
-        // (0.24, the owner) By default the chip shows the countdown alone: the small icon is Minhad's crescent, transparent
-        // (every pixel of it); with the setting on, the crescent itself.
-        assertFalse(AppSettings().statusChipIcon)
-        StatusNotification.chipIcon = false
-        val clear = StatusNotification.buildLive(app, app, c, before, f).smallIcon
-        assertEquals(R.drawable.ic_notification_clear, clear.resId)
-        run {
-            val bm = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
-            clear.loadDrawable(app)!!.apply { setBounds(0, 0, 96, 96) }.draw(android.graphics.Canvas(bm))
-            for (y in 0 until 96) for (x in 0 until 96) assertEquals("pixel $x,$y", 0, android.graphics.Color.alpha(bm.getPixel(x, y)))
-        }
-        StatusNotification.chipIcon = true
-        assertEquals(R.drawable.ic_notification, StatusNotification.buildLive(app, app, c, before, f).smallIcon.resId)
-        StatusNotification.chipIcon = false
-        // (0.23.2) Counted by the phone itself: a chronometer to the prayer on Android's clock (999 ms later, so the time left
-        // reads rounded up as Minhad counts), no countdown of Minhad's in the title; off by default.
-        assertFalse(AppSettings().statusChipSystemTimer)
-        StatusNotification.systemTimer = true
-        run {
-            val sys = StatusNotification.buildLive(app, app, c, before, f)
-            assertTrue(sys.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
-            assertTrue(sys.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
-            assertEquals(c.countAt.toEpochMilli() + 999L, sys.`when`)
-            assertEquals("\u2068Dhuhr · 12:05 PM\u2069", sys.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        }
-        StatusNotification.systemTimer = false
-        // (0.23.2) The icon slot filled with the coming prayer's symbol, the owner's last resort.
-        StatusNotification.slotMode = StatusNotification.SLOT_PRAYER
-        assertEquals(R.drawable.ic_prayer_dhuhr, StatusNotification.buildLive(app, app, c, before, f).smallIcon.resId)
-        StatusNotification.slotMode = StatusNotification.SLOT_BOTH
+        // (0.27, the owner) The timer always carries Minhad's icon (0.24's switch to leave it out, and 0.23.2's ways of filling
+        // its slot, are gone), and its countdown is always Minhad's (0.23.2's timer counted by the phone itself is gone).
+        assertEquals(R.drawable.ic_notification, n.smallIcon.resId)
+        assertFalse(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
         // (0.22, the owner: the countdown was small, in the header, and in the phone's Arabic-Indic digits.) The title is
         // the countdown, written by Minhad in the app's digits; no chronometer of Android's, no "Next prayer".
-        assertEquals("\u2068Dhuhr · 12:05 PM\u2069\u2003\u2066\u200E\u22122:27:44\u2069", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        // (0.27) The countdown first in the text, after a right-to-left mark that draws it at the line's end in a
+        // left-to-right shade (where Android shortens a long title, the prayer's time is cut, not the countdown).
+        assertEquals("\u200F\u2066\u200E\u22122:27:44\u2069\u200F\u2003\u202ADhuhr · 12:05 PM\u202C", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertTrue(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Jumada"))
         assertFalse(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
         assertNull(n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
@@ -96,14 +72,14 @@ class LiveUpdateTest {
         } finally { java.util.Locale.setDefault(phoneLocale) }
         // With Arabic-Indic digits chosen in the app, the countdown is in them, whatever the phone's language.
         val ai = com.noor.app.util.Formatter(false, com.noor.app.data.Numerals.ARABIC_INDIC, s.timeFormat)
-        assertTrue(StatusNotification.buildLive(app, app, c, before, ai).extras.getCharSequence(Notification.EXTRA_TITLE).toString().endsWith("\u2066\u200E\u2212\u0662:\u0662\u0667:\u0664\u0664\u2069"))
+        assertTrue(StatusNotification.buildLive(app, app, c, before, ai).extras.getCharSequence(Notification.EXTRA_TITLE).toString().startsWith("\u200F\u2066\u200E\u2212\u0662:\u0662\u0667:\u0664\u0664\u2069"))
 
         // After the prayer, during its "since" period: "+" and the time since it.
         val after = ZonedDateTime.of(2026, 11, 4, 12, 20, 0, 0, dubai).toInstant()
         val a = StatusNotification.content(config, s, after, arabic = false)
         val m = StatusNotification.buildLive(app, app, a, after, f)
         assertTrue(a.elapsed)
-        assertTrue(m.extras.getCharSequence(Notification.EXTRA_TITLE).toString().endsWith("\u2066\u200E+15:00\u2069"))
+        assertTrue(m.extras.getCharSequence(Notification.EXTRA_TITLE).toString().startsWith("\u200F\u2066\u200E+15:00\u2069"))
         assertEquals("\u2066\u200E+15:00\u2069", StatusNotification.chipText("+15:00"))
 
         // (0.22.2) Laid out right to left, as the shade of a phone whose system is in Arabic lays it out (the owner's Galaxy
@@ -117,23 +93,28 @@ class LiveUpdateTest {
             assertTrue("$txt: the sign is drawn after the digits", lay.getPrimaryHorizontal(sign) < lay.getPrimaryHorizontal(digit))
         }
         // The whole first line in a right-to-left shade: the countdown on the left (its sign first), the prayer on the right.
+        // (0.27: the line as fittedTitle writes it, laid out as a title view of a right-to-left shade lays it out: its
+        // direction from the first strong character, the view's where there is none.)
         run {
-            val line = StatusNotification.titleLine("Asr  ·  3:10 PM", "\u22122:08:17")
+            val line = StatusNotification.fittedTitle("Asr", "3:10 PM", "\u22122:08:17", { true }, rtl = true).toString()
             val lay = android.text.StaticLayout.Builder.obtain(line, 0, line.length, android.text.TextPaint().apply { textSize = 40f }, 2000)
-                .setTextDirection(android.text.TextDirectionHeuristics.RTL).build()
+                .setTextDirection(android.text.TextDirectionHeuristics.FIRSTSTRONG_RTL).build()
             val x = { ch: Char -> lay.getPrimaryHorizontal(line.indexOf(ch)) }
             assertTrue("countdown left of the prayer", x('\u2212') < x('A'))
             assertTrue("sign before the digits", x('\u2212') < lay.getPrimaryHorizontal(line.indexOf("2:08")))
         }
 
         // (0.22.3) The first line always fits on one line (the owner's Galaxy cut it to "−1:…"): the longest names, times
-        // and countdowns, in both languages and both digit sets, at three font sizes on phones from 360 to 448 dp wide;
-        // the seconds kept wherever any spacing can hold them (always at 1.15× and below on 384 dp and wider).
+        // and countdowns, in both languages and both digit sets, at three font sizes on phones from 360 to 448 dp wide.
+        // (0.27) Measured as Android draws it (without the size spans Android removes: 0.22.3 measured it about 4 %
+        // narrower than drawn), on Android's own shade. The seconds are never taken out now: where no spacing fits, the
+        // countdown, first in the text, stays whole and the shade shortens the prayer's time (counted below).
         run {
             val names = listOf("Maghrib", "Jumu\u2019ah", "Shuruq", "\u0627\u0644\u0645\u063A\u0631\u0628", "\u0627\u0644\u062C\u0645\u0639\u0629", "\u0627\u0644\u0634\u0631\u0648\u0642")
             val times = listOf("12:07 PM", "11:45 PM", "10:58 AM", "\u0661\u0662:\u0660\u0667 \u0645", "12:07 \u0645")
             val counts = listOf("\u221210:27:15", "\u221223:59:59", "\u22121:46:17", "+29:59", "\u2212\u0661\u0660:\u0662\u0667:\u0661\u0665")
-            var dropped = 0; var total = 0; var extremes = 0
+            var total = 0; var extremes = 0
+            val tooLong = java.util.TreeMap<String, Int>()
             for (scale in listOf(1.0f, 1.15f, 1.3f)) for (wdp in listOf(360, 384, 411, 448)) {
                 val cfg = android.content.res.Configuration(app.resources.configuration).apply { fontScale = scale; screenWidthDp = wdp }
                 val ctx = app.createConfigurationContext(cfg)
@@ -142,18 +123,16 @@ class LiveUpdateTest {
                 for (n in names) for (t in times) for (cd in counts) {
                     val line = StatusNotification.fittedTitle(n, t, cd, fits)
                     total++
-                    val kept = line.toString().contains(cd)
-                    if (!kept) dropped++
-                    // Every combination, even impossible ones (Maghrib ten hours away at noon), fits on phones like the
-                    // owner's (384 dp and wider, font up to 1.15×); on smaller phones or larger fonts, every one that can
-                    // happen (below), and the rest are counted.
-                    if (scale <= 1.15f && wdp >= 384) assertTrue("does not fit at ${scale}x, $wdp dp: $line", fits(line))
-                    else if (!fits(line)) extremes++
+                    assertTrue("the countdown is not whole: $line", line.toString().contains(cd))
+                    // (0.27) Every combination, even impossible ones (Maghrib ten hours away at noon), fits at the usual
+                    // font on 384 dp and wider (0.22.3 asked it up to 1.15×, with the seconds dropped where nothing fitted,
+                    // and measured too narrow); the rest are counted: there the prayer's time is shortened.
+                    if (scale == 1.0f && wdp >= 384) assertTrue("does not fit at ${scale}x, $wdp dp: $line", fits(line))
+                    if (!fits(line)) { extremes++; tooLong.merge("${scale}x $wdp dp", 1, Int::plus) }
                     assertTrue("the order changed: $line", line.toString().indexOf(n) < line.toString().indexOf(t.substringBefore(' ')))
-                    if (scale <= 1.15f && wdp >= 411) assertTrue("seconds dropped at ${scale}x, $wdp dp: $line", kept)
                 }
             }
-            println("titles: $total, seconds dropped in $dropped, impossible extremes not fitting on small phones or large fonts: $extremes")
+            println("titles: $total, too long (the prayer's time shortened by the shade): $extremes, by size: $tooLong")
             // What can really happen, on the smallest phones at 1.3×: the long countdowns only before Fajr (after Isha), the
             // noon-ish times only for Dhuhr/Jumu'ah, late evening times only for Maghrib/Isha at high latitudes.
             val real = listOf(
@@ -167,16 +146,22 @@ class LiveUpdateTest {
                 val fits = StatusNotification.titleFits(ctx, (wdp * ctx.resources.displayMetrics.density).toInt())
                 for ((n, t, cd) in real) {
                     val line = StatusNotification.fittedTitle(n, t, cd, fits)
-                    // (The smallest phones at the largest fonts, 360 dp at 1.3×, are reported, not required.)
-                    if (wdp >= 384 || scale <= 1.15f) assertTrue("a real case does not fit at ${scale}x, $wdp dp: $line", fits(line))
-                    else if (!fits(line)) println("too long on 360 dp at 1.3x: $line")
-                    if (scale <= 1.15f && wdp >= 384) assertTrue("a real case lost its seconds at ${scale}x, $wdp dp: $line", line.toString().contains(cd))
+                    // (0.27: required on 411 dp and wider up to 1.15×, and at the usual font everywhere; the rest, smaller phones at
+                    // larger fonts, are reported: there the prayer's time is shortened, the countdown whole.)
+                    if ((wdp >= 411 && scale <= 1.15f) || scale == 1.0f) assertTrue("a real case does not fit at ${scale}x, $wdp dp: $line", fits(line))
+                    else if (!fits(line)) println("too long at ${scale}x on $wdp dp: $line")
+                    assertTrue("a real case lost its countdown: $line", line.toString().contains(cd))
                 }
             }
-            // The owner's case: Galaxy, 411 dp, his font: "Maghrib · 5:34 PM  −1:46:17" whole.
-            val ctx = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply { fontScale = 1.15f })
-            val line = StatusNotification.fittedTitle("Maghrib", "5:34 PM", "\u22121:46:17", StatusNotification.titleFits(ctx, (411 * ctx.resources.displayMetrics.density).toInt()))
-            assertTrue(line.toString(), line.toString().contains("\u22121:46:17") && line.toString().contains("Maghrib") && line.toString().contains("5:34"))
+            // The owner's case: Galaxy, 411 dp, his font: "Maghrib · 5:34 PM  −1:46:17" whole (One UI's room, 0.27's estimate,
+            // at 1.0×; at 1.15× it is reported).
+            for (scale in listOf(1.0f, 1.15f)) {
+                val ctx = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply { fontScale = scale })
+                val fits = StatusNotification.titleFits(ctx, (411 * ctx.resources.displayMetrics.density).toInt(), samsung = true)
+                val (line, form) = StatusNotification.fitTitle("Maghrib", "5:34 PM", "\u22121:46:17", fits, rtl = true)
+                assertTrue(line.toString(), line.toString().contains("\u22121:46:17") && line.toString().contains("Maghrib") && line.toString().contains("5:34"))
+                if (scale == 1.0f) assertTrue("${scale}x: $line", fits(line)) else println("the owner's line on One UI at 1.15x: form $form, fits ${fits(line)}")
+            }
         }
         // The place with its city (the owner): "Madinat Al Mataar, Dubai"; none added where there is no context or a comma.
         run {
