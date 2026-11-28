@@ -63,4 +63,26 @@ class IslamicCalendarTest {
         assertEquals(IslamicCalendar.gregorian(1448, 7, 15), under.endDate)
         assertTrue(under.date.isBefore(mid))
     }
+
+    @Test fun onlyDaysTheSunnahMarksAndSpecificDaysBeforeSpans() {
+        // (0.27) No day without a Qur'anic or sahih basis: the Islamic New Year left the list.
+        assertTrue(IslamicEvent.entries.none { it.name.contains("NEW_YEAR") })
+        assertEquals(IslamicEvent.DAY_OF_ARAFAH, IslamicEvent.on(12, 9))
+        assertEquals(IslamicEvent.EID_AL_ADHA, IslamicEvent.on(12, 10))
+        assertEquals(IslamicEvent.FIRST_TEN_DHUL_HIJJAH, IslamicEvent.on(12, 3))
+        assertEquals(IslamicEvent.DAYS_OF_TASHREEQ, IslamicEvent.on(12, 13))
+        assertEquals(IslamicEvent.LAST_TEN_NIGHTS, IslamicEvent.on(9, 27))
+        assertEquals(IslamicEvent.TASUA, IslamicEvent.on(1, 9))
+        assertEquals(IslamicEvent.ASHURA, IslamicEvent.on(1, 10))
+        assertEquals(IslamicEvent.WHITE_DAYS, IslamicEvent.on(7, 14))
+        assertEquals(null, IslamicEvent.on(9, 14)) // no White Days in Ramadan
+        assertEquals(null, IslamicEvent.on(5, 2))
+    }
+
+    @Test fun aSpanUnderWayCountsFromToday() {
+        val d5 = IslamicCalendar.gregorian(1448, 12, 5)!!
+        val e = IslamicCalendar.upcoming(d5).first { it.event == IslamicEvent.FIRST_TEN_DHUL_HIJJAH }
+        assertEquals(0L, e.daysUntil)
+        assertEquals(IslamicCalendar.gregorian(1448, 12, 8), e.endDate)
+    }
 }

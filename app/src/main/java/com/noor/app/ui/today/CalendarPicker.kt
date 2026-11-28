@@ -413,9 +413,9 @@ private fun DayCell(
     }
 }
 
-/** The great day of the Islamic year a Hijri date is, if it is one (the White Days, monthly, are left out). */
+/** The significant day of the Islamic year a Hijri date is or falls in, if any (0.27: spans and the White Days too). */
 internal fun occasionOf(h: HijriDate): com.noor.prayer.calendar.IslamicEvent? =
-    com.noor.prayer.calendar.IslamicEvent.entries.firstOrNull { !it.monthly && it.month == h.month && it.day == h.day }
+    com.noor.prayer.calendar.IslamicEvent.on(h.month, h.day)
 
 @Composable
 private fun <T> ChoiceGrid(

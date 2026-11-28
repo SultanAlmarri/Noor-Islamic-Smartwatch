@@ -6,20 +6,51 @@ import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoUnit
 
 /**
- * Days of the Islamic year that are widely observed. Dates come from the Umm al-Qura calendar (the same one the
- * app shows), shifted by the user's Hijri adjustment; the actual day can follow a local moon-sighting announcement.
+ * The days of the Islamic year that the Qur'an or an authentic (sahih) hadith singles out (0.27: the owner asked for
+ * significant days "at least from a strong hadith from the Prophet ﷺ ... I don't want any bid'ah"; the Islamic New
+ * Year, which no hadith marks, left the list; nothing sectarian or invented is added). Dates come from the Umm al-Qura
+ * calendar (the one the app shows), shifted by the user's Hijri adjustment; the actual day can follow a local
+ * moon-sighting announcement. [lastDay] is the last day of a span. The evidence for each is given beside it.
  */
 enum class IslamicEvent(val month: Int, val day: Int, val en: String, val ar: String, val lastDay: Int = day) {
-    ISLAMIC_NEW_YEAR(1, 1, "Islamic New Year", "رأس السنة الهجرية"),
+    /** Fasting the 9th with the 10th: Sahih Muslim 1134. */
+    TASUA(1, 9, "Tasu'a", "تاسوعاء"),
+    /** Fasting Ashura expiates the year before: Sahih Muslim 1162; the Prophet ﷺ fasted it: Sahih al-Bukhari 2004. */
     ASHURA(1, 10, "Day of Ashura", "يوم عاشوراء"),
+    /** The month of fasting: Qur'an 2:183-185. */
     RAMADAN(9, 1, "Ramadan begins", "بداية رمضان"),
+    /** Laylat al-Qadr is sought in the odd nights of the last ten: Sahih al-Bukhari 2017, 2020. */
+    LAST_TEN_NIGHTS(9, 21, "The last ten nights", "العشر الأواخر", lastDay = 29),
+    /** The two Eids: Sunan Abi Dawud 1134 (sahih); no fasting on them: Sahih al-Bukhari 1990. */
     EID_AL_FITR(10, 1, "Eid al-Fitr", "عيد الفطر"),
+    /** No days in which good deeds are more beloved to Allah: Sahih al-Bukhari 969. */
+    FIRST_TEN_DHUL_HIJJAH(12, 1, "The first ten days of Dhu al-Hijjah", "العشر الأوائل من ذي الحجة", lastDay = 8),
+    /** Fasting Arafah expiates two years: Sahih Muslim 1162. */
     DAY_OF_ARAFAH(12, 9, "Day of Arafah", "يوم عرفة"),
     EID_AL_ADHA(12, 10, "Eid al-Adha", "عيد الأضحى"),
-    /** 13–15 of each month, when many fast; not in Ramadan (already fasting) nor Dhu al-Hijjah (13th is a day of Tashreeq). */
+    /** Days of eating, drinking and remembering Allah: Sahih Muslim 1141. */
+    DAYS_OF_TASHREEQ(12, 11, "Days of Tashreeq", "أيام التشريق", lastDay = 13),
+    /**
+     * 13–15 of each month, when many fast (three days each month: Sahih al-Bukhari 1981; the 13th, 14th and 15th:
+     * Jami' at-Tirmidhi 761, hasan); not in Ramadan (already fasting) nor Dhu al-Hijjah (the 13th is a day of Tashreeq).
+     */
     WHITE_DAYS(0, 13, "White Days", "الأيام البيض", lastDay = 15);
 
     val monthly: Boolean get() = month == 0
+
+    /** A span of days ([lastDay] after [day]) rather than one day. */
+    val span: Boolean get() = lastDay != day
+
+    companion object {
+        /**
+         * The event a Hijri day belongs to, if any: a single day (Arafah, an Eid) before a span it falls in (the first
+         * ten of Dhu al-Hijjah), and the White Days only where they apply (not in Ramadan or Dhu al-Hijjah).
+         */
+        fun on(month: Int, day: Int): IslamicEvent? =
+            entries.firstOrNull { !it.monthly && !it.span && it.month == month && it.day == day }
+                ?: entries.firstOrNull { !it.monthly && it.span && it.month == month && day in it.day..it.lastDay }
+                ?: WHITE_DAYS.takeIf { month != 9 && month != 12 && day in 13..15 }
+    }
 }
 
 data class UpcomingEvent(
@@ -63,7 +94,9 @@ object IslamicCalendar {
     private fun nextYearly(e: IslamicEvent, today: LocalDate, year: Int, adjust: Int): UpcomingEvent? {
         for (y in year..year + 1) {
             val d = gregorian(y, e.month, e.day, adjust) ?: continue
-            if (!d.isBefore(today)) return UpcomingEvent(e, d, HijriDate(e.day, e.month, y), ChronoUnit.DAYS.between(today, d))
+            val end = if (e.span) gregorian(y, e.month, e.lastDay, adjust) ?: d else d
+            // (0.27) A span under way (the last ten nights, the first ten of Dhu al-Hijjah) counts from today, as the White Days do.
+            if (!end.isBefore(today)) return UpcomingEvent(e, d, HijriDate(e.day, e.month, y), maxOf(0L, ChronoUnit.DAYS.between(today, d)), endDate = end)
         }
         return null
     }

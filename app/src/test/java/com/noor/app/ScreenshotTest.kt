@@ -284,7 +284,7 @@ class ScreenshotTest {
         shot("13_qibla_poor_night_en", "Poor"); fitsOneScreen("13")
         reading = reading(250.0, 8.0, 3, 44.0, 62.0)
         shot("14_qibla_not_flat_night_en", "Hold your phone flat"); fitsOneScreen("14")
-        assertTrue("\"Hold your phone flat\" is said once, under the dial (0.26)", shown("Hold your phone flat") == 1)
+        assertTrue("\"Hold your phone flat\" is said once, on the dial (0.27, as the owner prefers)", shown("Hold your phone flat") == 1)
         arabic = true; reading = reading(174.82, 7.5, 3, 44.0, 3.0)
         shot("15_qibla_turn_night_ar", "القبلة"); fitsOneScreen("15")
         arabic = false; theme = ThemeMode.LIGHT; reading = reading(qibla - 1.2, 6.0, 3, 44.0, 2.0)

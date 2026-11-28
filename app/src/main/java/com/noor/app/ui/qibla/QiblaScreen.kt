@@ -172,9 +172,9 @@ fun QiblaContent(
             q.veryClose -> stringResource(R.string.qibla_very_close)
             q.nearAntipode -> stringResource(R.string.qibla_antipode)
             reading == null -> stringResource(R.string.qibla_starting)
-            // (0.26: "Hold your phone flat" is said once, here under the dial; until then it was also written across the
-            // dial's needle, with a line of how under it: the review found it said twice.)
-            notFlat -> stringResource(R.string.qibla_hold_flat)
+            // (0.27: "Hold your phone flat" is said once, on the dial, as until 0.25: the owner preferred the alert on top
+            // of the compass to 0.26's line under it. The line stays empty meanwhile; its room is kept.)
+            notFlat -> null
             // 0.15: an unsure compass is not followed: the first thing said is what to do.
             reading.assessment.quality == CompassQuality.POOR -> stringResource(R.string.cal_title)
             aligned -> stringResource(R.string.qibla_aligned)
@@ -195,6 +195,7 @@ fun QiblaContent(
             Box(Modifier.testTag("qiblaDial"), contentAlignment = Alignment.Center) {
                 CompassDial(heading = reading?.trueHeadingDeg, qibla = q.bearingDeg, aligned = aligned, f = f, modifier = Modifier.fillMaxSize(),
                     uncertaintyDeg = reading?.headingAccuracyDeg)
+                if (notFlat) FlatWarning()
             }
             // 3. What to do: "Turn right 83°" with the way to turn drawn beside it, or "Facing the Qibla"; while the
             // compass is unsure, the figure 8 that fixes it (0.22.1) in the line's place. (0.27) Both are always laid out
@@ -402,6 +403,18 @@ internal object QiblaFit {
 
 @Composable
 private fun VerticalHairline() = Box(Modifier.width(0.5.dp).height(40.dp).background(NoorTheme.colors.separator))
+
+/** (0.27, back from 0.25) "Hold your phone flat", on top of the compass, where the eye is. */
+@Composable
+private fun FlatWarning() {
+    val c = NoorTheme.colors
+    Column(
+        Modifier.clip(RoundedCornerShape(50)).background(c.surface.copy(alpha = 0.94f)).padding(horizontal = 22.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.qibla_hold_flat), style = MaterialTheme.typography.titleMedium, color = c.textPrimary, textAlign = TextAlign.Center)
+    }
+}
 
 @Composable
 private fun accuracyLabel(a: com.noor.prayer.qibla.CompassAssessment): String = stringResource(when {
