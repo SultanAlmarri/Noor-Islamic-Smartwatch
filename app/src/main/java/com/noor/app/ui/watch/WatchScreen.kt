@@ -94,6 +94,12 @@ fun WatchScreen(contentPadding: PaddingValues, vm: WatchViewModel = viewModel(),
             openGuide = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(INSTALL_GUIDE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
             faceChoice = faceChoice, selectFace = vm::selectFace, sendFace = vm::sendFace, openAdhan = onOpenAdhan,
             openStudio = onOpenStudio, studioDesign = studioDesign, studioConfig = config, glow = glow,
+            alertsOn = stringResource(when {
+                !s.alerts.enabled -> R.string.settings_off
+                s.alerts.device == com.noor.prayer.alerts.AlertDevice.WATCH -> R.string.adhan_device_watch
+                s.alerts.device == com.noor.prayer.alerts.AlertDevice.BOTH -> R.string.adhan_device_both
+                else -> R.string.adhan_device_phone
+            }),
         ),
         now = clock, onBack = onBack,
     )
@@ -123,6 +129,8 @@ class WatchActions(
     val studioDesign: com.noor.prayer.face.FaceDesign? = null,
     val studioConfig: com.noor.prayer.WatchConfig? = null,
     val glow: androidx.compose.ui.graphics.Color? = null,
+    /** (0.27) Where the prayer alerts sound (Phone, Watch, Both) or Off: the end of the row that opens the Adhan tab. */
+    val alertsOn: String? = null,
 )
 
 /**
@@ -175,23 +183,11 @@ fun WatchContent(
 
         if (!setUp) actions.studioDesign?.let { d -> com.noor.app.ui.watch.studio.StudioCard(d, actions.studioConfig, studioOn, actions.glow, compact = true, onOpen = actions.openStudio) }
 
-        // 0.25: the one row here that leads somewhere stands in a group of its own (it sat among rows that say what
-        // the watch does and go nowhere, the only one with a chevron).
+        // Where the prayer alerts sound, as the Adhan tab has it ("Alert on   Phone ›"), which the row opens. (0.27, the
+        // owner: "so much unnecessary text": the list of what Minhad puts on the watch, five rows that went nowhere,
+        // and the directions under this row are gone.)
         SettingsSection("") {
-            SettingsItem(Icons.Rounded.NotificationsActive, stringResource(R.string.watch_feature_alerts), stringResource(R.string.watch_feature_alerts_desc), actions.openAdhan)
-        }
-
-        // What Minhad puts on the watch: a plain list of what is there; everything calculates on the watch itself.
-        SettingsSection(stringResource(R.string.watch_on_watch_title), footer = stringResource(R.string.offline_watch_footer)) {
-            SettingsItem(Icons.Rounded.Watch, stringResource(R.string.watch_feature_app), stringResource(R.string.watch_feature_app_desc), null)
-            SettingsDivider()
-            SettingsItem(Icons.Rounded.ViewCarousel, stringResource(R.string.watch_feature_tile), stringResource(R.string.watch_feature_tile_desc), null)
-            SettingsDivider()
-            SettingsItem(Icons.Rounded.Widgets, stringResource(R.string.watch_feature_complication), stringResource(R.string.watch_feature_complication_desc), null)
-            SettingsDivider()
-            SettingsItem(Icons.Rounded.Palette, stringResource(R.string.watch_feature_editor), stringResource(R.string.watch_feature_editor_desc), null)
-            SettingsDivider()
-            SettingsItem(Icons.Rounded.CloudOff, stringResource(R.string.watch_feature_standalone), stringResource(R.string.watch_feature_standalone_desc), null)
+            SettingsItem(Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_device_title), null, actions.openAdhan, detail = actions.alertsOn)
         }
     }
 }
@@ -216,9 +212,6 @@ private fun WatchCard(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(if (connected) R.string.watch_connected_short else R.string.watch_not_connected_short),
                         style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary)
-                    report?.let {
-                        Text("  ·  Wear OS " + WatchViewModel.wearOsName(it.sdkInt), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textMuted)
-                    }
                 }
             }
         }
@@ -234,7 +227,8 @@ private fun WatchCard(
                 install != null && !installTimedOut -> stringResource(R.string.step_app_waiting)
                 installTimedOut -> stringResource(R.string.step_app_timeout)
                 !fromPlay -> stringResource(R.string.step_app_dev)
-                else -> stringResource(R.string.step_app_todo)
+                // (0.27: its button says it all.)
+                else -> ""
             },
             working = install != null && !hasNoor && install.reached && !installTimedOut,
         ) {
@@ -288,7 +282,8 @@ private fun WatchCard(
                 report.faceNeedsPick == true -> stringResource(R.string.face_pick_on_watch)
                 face != null && !faceTimedOut -> stringResource(R.string.step_face_waiting)
                 report.faceInstalledVersion != null -> stringResource(R.string.step_face_installed)
-                else -> stringResource(R.string.step_face_todo)
+                // (0.27: the faces and their button, just under, say it all.)
+                else -> ""
             },
             working = sending,
         ) {}
@@ -304,8 +299,6 @@ private fun WatchCard(
                 FaceEditor(chosen, actions.selectFace)
                 Spacer(Modifier.height(6.dp))
                 if (connected && !showing) PrimaryButton(stringResource(R.string.face_send)) { actions.sendFace(node.id, report) }
-                Text(stringResource(R.string.face_changes_hint), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textMuted,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
             }
         }
         if (hasNoor && connected) {
@@ -333,8 +326,10 @@ private fun Step(n: String, done: Boolean, title: String, body: String, working:
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = c.textPrimary)
-            Spacer(Modifier.height(2.dp))
-            Text(body, style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary)
+            if (body.isNotEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                Text(body, style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary)
+            }
             Box(Modifier.padding(top = 4.dp)) { action() }
         }
     }

@@ -116,16 +116,21 @@ class PagesDesignTest {
             arabic = ar; fontScale = scale
             fun shot(name: String) { save("${name}_$tag"); if (scale == 1f) checkLanguage("${name}_$tag") }
 
-            open { com.noor.app.ui.settings.SettingsScreen(it, {}, {}) }; shot("settings")
+            open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; shot("settings")
             click("Prayer times", "أوقات الصلاة"); shot("settings_times")
-            open { com.noor.app.ui.settings.SettingsScreen(it, {}, {}) }
-            click("Language and region", "اللغة والمنطقة"); shot("settings_language")
+            // (0.27) The calculation methods' page, with its search field.
+            click("Calculation method", "طريقة الحساب"); shot("settings_method")
+            open { com.noor.app.ui.settings.SettingsScreen(it, {}) }
+            click("Language & numerals", "اللغة والأرقام"); shot("settings_language")
+            open { com.noor.app.ui.settings.SettingsScreen(it, {}) }
+            click("About Minhad", "عن منهاد"); shot("settings_about")
+            click("Acknowledgements", "شكر وإسناد"); shot("settings_credits")
+            open { com.noor.app.ui.settings.PrivacyScreen(it, {}) }; shot("privacy")
             for (g in SkyGraphics.entries) {
                 runBlocking { repo.setSkyGraphics(g) }
                 open { com.noor.app.ui.settings.SceneryScreen(it, {}) }; shot("scenery_${g.name.lowercase()}")
             }
             runBlocking { repo.setSkyGraphics(SkyGraphics.AUTO) }
-            open { com.noor.app.ui.settings.AccuracyScreen(it, {}) }; shot("accuracy")
             open { com.noor.app.ui.watch.WatchScreen(it, onBack = {}) }; shot("watch")
             open { com.noor.app.ui.watch.studio.StudioScreen(it, {}) }; shot("studio")
             open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }; shot("adhan")
@@ -146,18 +151,16 @@ class PagesDesignTest {
             // A long place name, where the place is named (Settings' card, the location page, the Qibla page).
             runBlocking { repo.setManualPlace(KnownLocation(GeoPoint(25.0732, 55.2297), "Asia/Dubai", "Mohammed Bin Rashid Al Maktoum City", "AE", null, 0L,
                 "مدينة محمد بن راشد آل مكتوم", placeContext = "Dubai", placeContextAr = "دبي")) }
-            open { com.noor.app.ui.settings.SettingsScreen(it, {}, {}) }; shot("settings_long_place")
+            open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; shot("settings_long_place")
             open { com.noor.app.ui.location.LocationScreen(it, {}) }; shot("location_long_place")
             open { com.noor.app.ui.qibla.QiblaScreen(it, {}) }; shot("qibla_long_place")
             open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }; shot("adhan_long_place")
             runBlocking { repo.setManualCity("dxb") }
-            if (!ar) {
-                // The tester's page (English only, testing only: to be removed before release).
-                open { com.noor.app.testing.TestingScreen(it, com.noor.app.data.Scenery.AUTO, {}, {}, {}, {}) }; save("testing_$tag")
-            }
         }
         arabic = false; fontScale = 1f; theme = ThemeMode.LIGHT
-        open { com.noor.app.ui.settings.SettingsScreen(it, {}, {}) }; save("settings_light_en")
+        open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; save("settings_light_en")
+        open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; click("Language & numerals", "اللغة والأرقام"); save("settings_language_light_en")
+        fontScale = 1.3f; open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; save("settings_130_light_en"); fontScale = 1f
         open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }; save("adhan_light_en")
         open { com.noor.app.ui.adhan.AlarmScreen(it, fajrAlarm, {}) }; save("alarm_edit_light_en")
         open { com.noor.app.ui.settings.SceneryScreen(it, {}) }; save("scenery_light_en")
@@ -178,12 +181,22 @@ class PagesDesignTest {
     private val languageProblems = mutableListOf<String>()
     private val arabicLetters = Regex("[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]")
     private val latinLetters = Regex("[A-Za-z]")
-    private val allowedInEnglish = listOf(Regex("منهاد"), Regex("[٠-٩]+"))
+    // (0.27: "العربية", the name the language picker gives Arabic, in Arabic, as phones list languages.)
+    private val allowedInEnglish = listOf(Regex("منهاد"), Regex("[٠-٩]+"), Regex("العربية"))
     private val allowedInArabic = listOf(
+        // (0.27) The acknowledgements, as ScreenshotTest allows them: the names of those credited and of their licences,
+        // and the two notices to be shown word for word. (First: they hold shorter names the rules below would take out.)
+        Regex("IBM Plex Sans Arabic|IBM Corp\\.|Reem Kufi|The Reem Kufi Project Authors|SIL Open Font License 1\\.1|Esri|Photon|photon\\.komoot\\.io|Google"),
+        Regex("Singapore Open Data Licence|Solar Position Algorithm|I\\.[ \u00A0]Reda|A\\.[ \u00A0]Andreas|NREL|Poly Haven|ambientCG|USGS 3DEP|CGHEVEN"),
+        Regex("NASA/Goddard Space Flight Center Scientific Visualization Studio|Material Symbols|Android Jetpack|Kotlin|Apache License 2\\.0"),
+        Regex("Contains data from Kartverket \\(the Norwegian Mapping Authority\\), Nasjonal høydemodell, CC BY 4\\.0\\."),
+        Regex("Contains modified Copernicus DEM data: © DLR e\\.V\\. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved\\."),
         Regex("(Galaxy|Pixel) Watch\\S*( Pro| Classic)?( \\([0-9A-F]{4}\\))?"), Regex("Wear OS"), Regex("Galaxy Wearable"), Regex("WGS-84"),
         Regex("\\b(MP3|M4A|AAC|WAV|OGG|Opus|FLAC)\\b"), Regex("CC0|CC[ \u00A0]BY(-SA)?[ \u00A0]\\d\\.\\d"),
         Regex("\\b[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(ae|sg|org|com|gov)\\b"), Regex("GeoNames"), Regex("timezone-boundary-builder|OpenStreetMap|ODbL"),
         Regex("English"), Regex("Leave the office for the mosque"), // the language picker names English in English; a name the user gave an alarm
+        // (0.27) The services the privacy policy speaks of, as they write themselves.
+        Regex("ArcGIS Online|Esri|Geocoder|HTTPS|\\bIP\\b|Photon|\\bkomoot\\b|\\bMUIS\\b|Google Play|Google|\\bPlay\\b"),
     ) + Regex("\"author\":\\s*\"([^\"]+)\"").findAll(File("src/main/assets/sounds/library.json").readText()).map { Regex(Regex.escape(it.groupValues[1])) }.toList()
 
     private fun checkLanguage(name: String) {

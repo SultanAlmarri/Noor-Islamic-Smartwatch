@@ -987,10 +987,9 @@ short:
   seconds at most; a touch finishes it in a quarter of a second; with "Remove animations" nothing moves; the dusk
   waits up to 0.7 s for the real sky's first picture (`RealSky.waitingForPicture`). It plays on a cold start, and
   again when Noor comes back to the home screen after fifteen minutes away (without the dusk).
-- **Tester's options** (Settings → Testing; `com.noor.app.testing`; English only; nothing stored; to be removed
-  before release): the time of day, a day that runs by itself, the season, the kind of weather, fog, the scenery,
-  the place chooser, and a demo through every scenery. A strip over the tab bar says what is being shown while
-  they are on; a tap on it goes back to the real sky.
+- **Tester's options** (0.14 to 0.26: Settings → Testing; `com.noor.app.testing`): the time of day, a day that
+  runs by itself, the season, the kind of weather, fog, the scenery, the place chooser, a demo through every scenery
+  and the notification tests. Removed in 0.27 at the owner's word (SETTINGS_027_NOTES.md).
 
 ## Components
 

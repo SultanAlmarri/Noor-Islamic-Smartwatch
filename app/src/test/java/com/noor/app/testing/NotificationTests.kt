@@ -20,12 +20,10 @@ import java.time.temporal.TemporalAdjusters
 
 /**
  * (0.22.4, the owner: "a way for me to test the notifications ... the longest possible combination ... and other things
- * to test") The tester's notification test: the status notification with chosen content, posted through the very
- * builders, the same id, the same service and ticker as the real one ([StatusNotification.test]), so the phone shows
- * exactly what it would show for a real prayer. FOR TESTING ONLY, with [Tester].
- *
- * Nothing is stored; the prayer times, the alarms and the Adhan are not touched. "Back to the real notification",
- * leaving the Testing page or turning the tester's options off gives the real notification back.
+ * to test") The status notification with chosen content (the longest prayer names, places and countdowns), posted
+ * through the very builders, the same id, the same service and ticker as the real one ([StatusNotification.test]).
+ * Until 0.27 the tester's options offered these on the phone (Settings → Testing); since their removal they serve
+ * `NotificationTestsTest` only, which checks that each fits on the owner's phone and keeps its information.
  */
 object NotificationTests {
     /** The cases to try. [offset]: the prayer's time from the moment the test starts (negative: it has begun). */
@@ -74,8 +72,6 @@ object NotificationTests {
         app = a
         // (Each test tries the chip afresh: a refusal remembered from the real notification is forgotten.)
         if (case.live) LivePromotion.retry(a)
-        // (The Testing strip shows on every page while it is on: a test notification is never taken for the real one.)
-        Tester.on = true
         active = case
         StatusNotification.test = source(case)
         StatusNotification.refreshAsync(a)
@@ -128,14 +124,6 @@ object NotificationTests {
         if (s.drawn) append(if (s.held) ", held by the countdown service" else ", NOT held by the service (Android refused the start): to the minute")
         if (s.live) append(". First line: ${FORMS.getOrElse(s.form) { "?" }}; seconds ${if (s.form < 4 && s.seconds) "kept" else "not shown"}")
         append(".")
-    }
-
-    /** What Android did with the Live Update, from [LivePromotion]: for the page. */
-    fun promotion(): String = when (LivePromotion.state.value) {
-        LivePromotion.State.PROMOTED -> "Android promoted it (it may show in the status bar)"
-        LivePromotion.State.REFUSED -> "Android did not promote it (the phone refused; on Samsung see Developer options → Live notifications for all apps)"
-        LivePromotion.State.NOT_ALLOWED -> "Live Updates are turned off for Minhad in Android's settings"
-        null -> if (android.os.Build.VERSION.SDK_INT >= 36) "Not checked yet (about 1.5 s after it is posted)" else "Needs Android 16: never promoted on this phone"
     }
 }
 

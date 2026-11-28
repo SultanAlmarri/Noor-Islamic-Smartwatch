@@ -1,7 +1,6 @@
 package com.noor.app
 
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.zIndex
 import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
@@ -25,7 +24,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -116,14 +114,12 @@ import com.noor.app.ui.opening.OpeningMode
 import com.noor.app.ui.opening.OpeningState
 import com.noor.app.ui.opening.OpeningVeil
 import com.noor.app.ui.qibla.QiblaScreen
-import com.noor.app.ui.settings.AccuracyScreen
 import com.noor.app.ui.settings.SettingsScreen
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.today.TodayScreen
 import com.noor.app.ui.watch.WatchScreen
 import com.noor.prayer.Prayer
 import com.noor.prayer.astro.SunPath
-import com.noor.shared.geo.OfficialTimetables
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -178,8 +174,7 @@ class MainActivity : AppCompatActivity() {
             val live by settingsFlow.collectAsState(initial = null)
             val settings = live ?: first
             val s = settings ?: AppSettings()
-            val daylight = rememberDaylight(s, container.timetables)
-            NoorTheme(s.theme, daylight, rememberSun(s)) {
+            NoorTheme(s.theme, rememberSun(s)) {
                 CompositionLocalProvider(LocalAmbientMotion provides systemAllowsAmbientMotion(), LocalOpening provides opening) {
                     NoorBackground {
                         if (settings != null) NoorRoot(s, opening, startRoute(), widgetOpen) { widgetOpen = null }
@@ -224,31 +219,6 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-/** Whether the sun is up where the user is (between today's Shuruq and Maghrib); re-evaluated every minute. */
-@Composable
-fun rememberDaylight(s: AppSettings, tables: OfficialTimetables?): Boolean? {
-    val place = remember(s) { PrayerProvider.place(s) } ?: return null
-    val minute by produceState(System.currentTimeMillis() / 60_000) {
-        while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); value = System.currentTimeMillis() / 60_000 }
-    }
-    // (0.22) The day's sunrise and sunset are worked out once a day (and when the settings or the timetables change),
-    // not every minute on the main thread; each minute only compares the time with them.
-    val date = remember(place, minute) { Instant.ofEpochSecond(minute * 60).atZone(place.zone).toLocalDate() }
-    val times = remember(s, place, date, tables) {
-        runCatching {
-            val day = PrayerProvider.resolve(date, place, PrayerProvider.profile(s, place), s, tables).day
-            day.instant(Prayer.SHURUQ) to day.instant(Prayer.MAGHRIB)
-        }.getOrNull()
-    }
-    return remember(times, minute) {
-        runCatching {
-            val now = Instant.now()
-            val rise = times?.first; val set = times?.second
-            if (rise == null || set == null) SunPath.elevation(now, place.point) > -0.833 else !now.isBefore(rise) && now.isBefore(set)
-        }.getOrNull()
-    }
-}
-
 /** The Sun's height where the user is (degrees) and whether it is after noon, re-evaluated every minute: the pages' sky. */
 @Composable
 fun rememberSun(s: AppSettings): Pair<Double, Boolean>? {
@@ -274,12 +244,11 @@ internal object Routes {
     const val QIBLA = "qibla"
     const val SETTINGS = "settings"
     const val CITIES = "cities"
-    const val ACCURACY = "accuracy"
     const val SCENERY = "scenery"
     /** 0.24: Settings → Widgets. */
     const val WIDGETS = "widgets"
-    /** Testing only (0.14): to be removed before release, with com.noor.app.testing. */
-    const val TESTING = "testing"
+    /** 0.27: Settings → About Minhad → Privacy policy, shown in the app itself (docs/PRIVACY.md). */
+    const val PRIVACY = "settings/privacy"
     /** The month's timetable (ui/timetable): "timetable/now", or a month, "timetable/2026-11", "timetable/h1448-9". */
     const val TIMETABLE = "timetable/{month}"
     fun timetable(month: com.noor.app.ui.timetable.TableMonth? = null) = "timetable/${month?.arg ?: "now"}"
@@ -343,7 +312,9 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     val stack by nav.currentBackStack.collectAsState()
     val inTab = remember(stack, route) { stack.lastOrNull { it.destination.route in Routes.tabs }?.destination?.route ?: Routes.PRAYERS }
     val topLevel = route !in Routes.withoutTabBar
-    val reselect = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // (0.27) How many times each tab was tapped while one was in it: each tab's first page reads its own count
+    // ([LocalTabReselect]), so a tap on another tab never sends this one back to its first page.
+    val taps = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
     val dark = NoorTheme.colors.isDark
     SideEffect { opening.onHome = route == Routes.PRAYERS }
 
@@ -363,9 +334,24 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     LaunchedEffect(Unit) { debugRoute?.let { r -> runCatching { nav.navigate(r) } } }
 
     fun openTab(r: String) {
-        // The tab one is in, tapped again: back to its first page (as on iOS), not a new copy of it.
-        if (r == inTab && route != r) { nav.popBackStack(r, inclusive = false); return }
-        if (r == inTab) { reselect.intValue++; return }
+        // The tab one is in, tapped again: back to its first page (as on iOS), not a new copy of it, from any depth.
+        // (0.27, the owner: "sometimes it works, sometimes it doesn't". Three causes until 0.26. (1) The page on show
+        // and the tab were the values captured when this function was last made, and the tab bar is handed it as a
+        // reference to a local function: Kotlin's function references are equal whatever they captured, so Compose
+        // skipped the tab bar and kept the old one whenever the tab and the fade were unchanged, e.g. from Settings to
+        // Galaxy Watch: the tap then took the watch page for Settings itself and popped nothing. Now they are read from
+        // the back stack at the moment of the tap. (2) A page pushed from one of Settings' own pages (About → the sound
+        // library) was popped, but Settings stayed on the page it had pushed from: the count that sends Settings to its
+        // first page was raised only when Settings itself was on show; now it is raised always. (3) The count was one
+        // for all the tabs, so a tap on the lit Today tab sent Settings back to its first page the next time it was
+        // shown; now each tab has its own.)
+        val now = nav.currentBackStackEntry?.destination?.route
+        val tabNow = nav.currentBackStack.value.lastOrNull { it.destination.route in Routes.tabs }?.destination?.route ?: Routes.PRAYERS
+        if (r == tabNow) {
+            if (now != r) nav.popBackStack(r, inclusive = false)
+            taps[r] = (taps[r] ?: 0) + 1
+            return
+        }
         nav.navigate(r) {
             popUpTo(Routes.PRAYERS) { saveState = true }
             launchSingleTop = true
@@ -393,7 +379,6 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
 
     // 0.15: the tab bar floats over the page (a capsule of glass, as on iOS 26), and the pages run on under it: their
     // last line can still be scrolled clear of it.
-    CompositionLocalProvider(LocalTabReselect provides reselect.intValue) {
     AppFrame(topLevel, tabBar = { NoorTabBar(inTab, ::openTab, fade = route != Routes.PRAYERS) }) { content ->
         // (Second review) A page that scrolls keeps 24 dp free over the tab bar; the home screen and the pages without
         // the bar take the frame's padding as it is.
@@ -410,7 +395,7 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             composable(Routes.PRAYERS) {
                 // 0.14: the place on the home screen opens the location page itself (it opened Settings before), and
                 // a prayer's row opens that prayer's alert.
-                TodayScreen(content, onOpenLocation = { nav.navigate(Routes.CITIES) }, onOpenSource = { nav.navigate(Routes.ACCURACY) },
+                TodayScreen(content, onOpenLocation = { nav.navigate(Routes.CITIES) }, onOpenSource = {},
                     onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) }, onOpenTimetable = { nav.navigate(Routes.timetable(it)) })
             }
             composable(Routes.TIMETABLE) { e ->
@@ -419,10 +404,12 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             }
             composable(Routes.QIBLA) { QiblaScreen(page, onOpenLocation = { nav.navigate(Routes.CITIES) }) }
             composable(Routes.ADHAN) {
+                CompositionLocalProvider(LocalTabReselect provides (taps[Routes.ADHAN] ?: 0)) {
                 AdhanScreen(page, onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) },
                     onOpenLibrary = { nav.navigate(Routes.ADHAN_LIBRARY) }, onOpenMySounds = { nav.navigate(Routes.ADHAN_SOUNDS) },
                     onOpenHistory = { nav.navigate(Routes.ADHAN_HISTORY) }, onOpenLocation = { nav.navigate(Routes.CITIES) },
                     onOpenVoice = { nav.navigate(Routes.adhanVoice(null)) }, onOpenAlarm = { nav.navigate(Routes.adhanAlarm(it)) })
+                }
             }
             composable(Routes.ADHAN_PRAYER) { e ->
                 val p = e.arguments?.getString("p")?.let { n -> Prayer.entries.firstOrNull { it.name == n } } ?: Prayer.FAJR
@@ -444,63 +431,47 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             }
             composable(Routes.WATCH_STUDIO) { com.noor.app.ui.watch.studio.StudioScreen(content, onBack = { nav.popBackStack() }) }
             composable(Routes.SETTINGS) {
-                SettingsScreen(page, onOpenCities = { nav.navigate(Routes.CITIES) }, onOpenAccuracy = { nav.navigate(Routes.ACCURACY) },
-                    onOpenRoute = { r ->
-                        // Another tab opens as a tab (keeping each tab's place); other pages open on top of Settings.
-                        if (r in Routes.tabs) openTab(r) else nav.navigate(r)
-                    })
+                CompositionLocalProvider(LocalTabReselect provides (taps[Routes.SETTINGS] ?: 0)) {
+                    SettingsScreen(page, onOpenCities = { nav.navigate(Routes.CITIES) },
+                        onOpenRoute = { r ->
+                            // Another tab opens as a tab (keeping each tab's place); other pages open on top of Settings.
+                            if (r in Routes.tabs) openTab(r) else nav.navigate(r)
+                        })
+                }
             }
+            composable(Routes.PRIVACY) { com.noor.app.ui.settings.PrivacyScreen(page, onBack = { nav.popBackStack() }) }
             composable(Routes.CITIES) {
                 com.noor.app.ui.location.LocationScreen(content, onDone = {
                     // (From the welcome page there is nothing behind the location page: go on to the home screen.)
                     if (nav.previousBackStackEntry != null) nav.popBackStack() else nav.navigate(Routes.PRAYERS) { popUpTo(Routes.CITIES) { inclusive = true } }
                 })
             }
-            composable(Routes.ACCURACY) { AccuracyScreen(page, onBack = { nav.popBackStack() }) }
             composable(Routes.SCENERY) { com.noor.app.ui.settings.SceneryScreen(page, onBack = { nav.popBackStack() }) }
             composable(Routes.WIDGETS) { com.noor.app.ui.settings.WidgetsScreen(page, onBack = { nav.popBackStack() }) }
-            // Testing only (0.14): to be removed before release.
-            composable(Routes.TESTING) {
-                val vm: com.noor.app.ui.settings.SettingsViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
-                val s = vm.settings.collectAsState().value
-                val app = androidx.compose.ui.platform.LocalContext.current
-                com.noor.app.testing.TestingScreen(
-                    page, scenery = s?.scenery ?: com.noor.app.data.Scenery.AUTO,
-                    // (Through the app's own store, not this page's view model: the demo goes on after the page has gone.)
-                    setScenery = { sc -> com.noor.app.testing.Tester.launch { (app.applicationContext as NoorApplication).container.settings.setScenery(sc) } },
-                    onBack = { nav.popBackStack() }, onShowHome = { openTab(Routes.PRAYERS) }, onOpenLocation = { nav.navigate(Routes.CITIES) },
-                )
-            }
         }
-    }
     }
 }
 
 /**
- * The frame of every page: the page, and over its foot the tester's banner (testing only) and, on a tab's pages, the
- * floating tab bar. The page's bottom padding holds both, so its last line can always be scrolled clear of them, and
- * the home screen fits its day above them (0.21: the banner was laid over the page with no room kept for it, and on
- * the owner's phone it covered Isha's row and its "Now").
+ * The frame of every page: the page and, on a tab's pages, the floating tab bar over its foot. The page's bottom
+ * padding holds the bar, so its last line can always be scrolled clear of it, and the home screen fits its day above it.
+ * (0.27: the tester's banner, which also stood here, went with the tester's options.)
  */
 @Composable
 internal fun AppFrame(topLevel: Boolean, tabBar: @Composable () -> Unit, page: @Composable (PaddingValues) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         val bars = WindowInsets.systemBars.asPaddingValues()
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        var banner by remember { mutableStateOf(0.dp) }
-        page(PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + (if (topLevel) TabBarSpace else 0.dp) + banner))
+        page(PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + (if (topLevel) TabBarSpace else 0.dp)))
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-            // (Testing only, 0.14: says so on every page while the tester's options change what the sky shows. Drawn
-            // over the fade that the tab bar lays on the foot of the page, which reaches up past the bar.)
-            Box(Modifier.fillMaxWidth().zIndex(1f).onSizeChanged { banner = with(density) { it.height.toDp() } }) { com.noor.app.testing.TesterBanner() }
             if (topLevel) tabBar() else Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
         }
     }
 }
 
 /**
- * Counts the taps on the tab one is already on, at its first page (0.15): a page that keeps pages of its own (Settings)
- * goes back to its first on a new count, as a tab does on iOS. 0 until the first such tap.
+ * Counts the taps on the tab one is already in (0.15): a page that keeps pages of its own (Settings, the Adhan tab)
+ * goes back to its first on a new count, as a tab does on iOS. 0 until the first such tap. (0.27) One count per tab,
+ * provided to that tab's first page only, and raised by every such tap, from any depth.
  */
 val LocalTabReselect = androidx.compose.runtime.compositionLocalOf { 0 }
 

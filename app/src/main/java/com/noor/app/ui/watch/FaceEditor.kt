@@ -62,8 +62,6 @@ fun FaceEditor(choice: WatchFaces.Choice, onChoose: (WatchFaces.Choice) -> Unit,
         Text(name, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
         Text(stringResource(designBlurb(choice.design)), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary,
             textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-        Text(stringResource(R.string.face_sample_note), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textMuted,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
         Spacer(Modifier.height(12.dp))
         // Designs: each shown in the chosen colour.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

@@ -262,6 +262,26 @@ fun SettingsSwitch(icon: ImageVector, title: String, value: String?, checked: Bo
     }
 }
 
+/**
+ * (0.27, the owner: "you don't need to open a tab ... a 3-way switch there ... Immediately click it, no need to open
+ * nothing") A row whose few choices are all in sight: its sign and title, and under them the app's segmented control
+ * ([com.noor.app.ui.adhan.Segmented]), from the title's edge to the row's. One touch chooses; nothing opens.
+ */
+@Composable
+fun <T> SettingsSegmented(icon: ImageVector, title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    val c = NoorTheme.colors
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon)
+            Spacer(Modifier.width(14.dp))
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+        }
+        Spacer(Modifier.height(10.dp))
+        // (The control gives its own tick.)
+        com.noor.app.ui.adhan.Segmented(options, selected, onSelect, Modifier.padding(start = 46.dp))
+    }
+}
+
 /** Divider aligned with the row text (after the icon tile), as in a grouped list. */
 @Composable
 fun SettingsDivider() = HorizontalDivider(Modifier.padding(start = 60.dp), thickness = 0.5.dp, color = NoorTheme.colors.separator)

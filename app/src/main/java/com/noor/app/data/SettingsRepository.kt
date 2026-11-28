@@ -100,7 +100,8 @@ class SettingsRepository(
             language = p.enum(K.language, Language.SYSTEM),
             numerals = p.enum(K.numerals, Numerals.WESTERN),
             timeFormat = p.enum(K.timeFormat, TimeFormat.H12),
-            theme = p.enum(K.theme, ThemeMode.SUN),
+            // (0.27: "SUN", Follow the sun, is gone: as an unknown name it reads as the default, the phone's own.)
+            theme = p.enum(K.theme, ThemeMode.SYSTEM),
             hijriAdjust = p[K.hijri] ?: 0,
             alerts = phoneAlerts(AlertSettings.decode(p[K.alerts]), known),
             statusNotification = p[K.status] ?: true,

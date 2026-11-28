@@ -45,7 +45,6 @@ import com.noor.app.data.PrayerProvider
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
 import com.noor.app.ui.components.NoorBackground
-import com.noor.app.ui.settings.AccuracyScreen
 import com.noor.app.ui.settings.SettingsScreen
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.today.CalendarPicker
@@ -93,7 +92,7 @@ import java.util.Locale
 class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, WATCH, ACCURACY, QIBLA, CALIBRATION, WATCH_STATE, ADHAN, ADHAN_FAJR, ADHAN_SHURUQ, ADHAN_LIBRARY, ADHAN_SOUNDS, ONBOARDING, CITIES, SHELL, ADHAN_HISTORY, SCENERY, ADHAN_VOICE, ALARM_EDIT, ALARM_RING }
+    private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, WATCH, QIBLA, CALIBRATION, WATCH_STATE, ADHAN, ADHAN_FAJR, ADHAN_SHURUQ, ADHAN_LIBRARY, ADHAN_SOUNDS, ONBOARDING, CITIES, SHELL, ADHAN_HISTORY, SCENERY, ADHAN_VOICE, ALARM_EDIT, ALARM_RING, PRIVACY }
 
     /** Wednesday 4 November 2026, 15:29:21 in Dubai: Asr is in progress, Maghrib is next. */
     private val now = ZonedDateTime.of(2026, 11, 4, 15, 29, 21, 0, ZoneId.of("Asia/Dubai")).toInstant()
@@ -202,9 +201,9 @@ class ScreenshotTest {
                                         studioConfig = remember(s) { com.noor.app.data.WearSync.configFor(s, clock.toEpochMilli()) }),
                                     now = w.now, onBack = {})
                             }
-                            Screen.SETTINGS -> SettingsScreen(pad, {}, {})
+                            Screen.SETTINGS -> SettingsScreen(pad, {})
                             Screen.WATCH -> WatchScreen(pad, onBack = {})
-                            Screen.ACCURACY -> AccuracyScreen(pad, {})
+                            Screen.PRIVACY -> com.noor.app.ui.settings.PrivacyScreen(pad, {})
                             Screen.ADHAN -> com.noor.app.ui.adhan.AdhanScreen(pad, {}, {}, {})
                             Screen.ADHAN_FAJR -> com.noor.app.ui.adhan.PrayerAlertScreen(pad, com.noor.prayer.Prayer.FAJR, {}, {})
                             Screen.ADHAN_SHURUQ -> com.noor.app.ui.adhan.PrayerAlertScreen(pad, com.noor.prayer.Prayer.SHURUQ, {}, {})
@@ -304,12 +303,12 @@ class ScreenshotTest {
         val doneReport = WatchReport(2, "0.3.0", 36, true, 1, 1, true, t0 - 60_000, t0)
         screen = Screen.WATCH_STATE
         watch = WatchScene(WatchSetupState(false, emptyList(), emptySet(), emptyMap())); shot("18_watch_none_night_en", "Your watch is not connected yet")
-        watch = WatchScene(WatchSetupState(false, listOf(gw), emptySet(), emptyMap()), fromPlay = false); shot("19_watch_dev_build_night_en", "not installed from the Play Store")
+        watch = WatchScene(WatchSetupState(false, listOf(gw), emptySet(), emptyMap()), fromPlay = false); shot("19_watch_dev_build_night_en", "not from the Play Store")
         // (A copy that did come from the Play Store never says so: it offers to install the watch app from there.)
         watch = WatchScene(WatchSetupState(false, listOf(gw), emptySet(), emptyMap())); rule.waitForIdle()
-        assertTrue("a Play Store install is told it is not one", shown("not installed from the Play Store") == 0 && shown("Install on watch") == 1)
+        assertTrue("a Play Store install is told it is not one", shown("not from the Play Store") == 0 && shown("Install on watch") == 1)
         watch = WatchScene(WatchSetupState(false, listOf(gw), emptySet(), emptyMap()), installs = mapOf("node1" to Pending(t0 - 30_000, true)), now = t0)
-        shot("20_watch_installing_night_en", "Tap Install there")
+        shot("20_watch_installing_night_en", "Tap Install on your watch")
         watch = WatchScene(WatchSetupState(false, listOf(gw), setOf("node1"), mapOf("node1" to doneReport.copy(faceInstalledVersion = 1, faceActive = false))), now = t0)
         shot("21_watch_face_ready_night_en", "Show on my watch")
         watch = WatchScene(WatchSetupState(false, listOf(gw), setOf("node1"), mapOf("node1" to doneReport)), now = t0); shot("22_watch_done_night_en", "In use")
@@ -326,17 +325,27 @@ class ScreenshotTest {
         // Singapore: MUIS's own published times for the date (official timetable), not a calculation.
         singapore = true; screen = Screen.TODAY; shot("25_today_singapore_official_en", "Singapore")
         singapore = false
-        screen = Screen.SETTINGS; shot("08_settings_night_en", "Language and region")
+        screen = Screen.SETTINGS; shot("08_settings_night_en", "Language")
         // Settings search (0.9.4): typing finds the setting, here the calculation method by a word it is known by
         // (0.15: it lives on the Prayer times page; the result says so, and works from here).
         rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("dulook")
         shot("58_settings_search_en", "Calculation method")
         rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextClearance()
-        // 0.15: the two pages Settings opens: how the times are worked out, and language and region.
+        // (0.27, the owner: the acknowledgements "hidden in the About Minhad section": search does not find them.)
+        rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("acknowledgements")
+        rule.waitForIdle(); assertTrue("search finds the acknowledgements", shown("No setting matches") == 1)
+        rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextClearance()
+        // 0.15: the two pages Settings opens: how the times are worked out (0.27: with the Hijri date), and language.
         rule.onAllNodes(androidx.compose.ui.test.hasText("Prayer times")).onFirst().performClick()
-        shot("80_settings_times_en", "Calculation method")
+        shot("80_settings_times_en", "Adjust Hijri date")
+        // (0.27) The calculation methods, a page with a search field: by a country's name.
+        rule.onAllNodes(androidx.compose.ui.test.hasText("Calculation method")).onFirst().performClick()
+        shot("10_settings_method_en", "Muslim World League")
+        rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("egypt")
+        shot("101_settings_method_search_en", "Egyptian General Authority of Survey")
+        assertTrue("the search for Egypt finds its method and not the others", shown("Egyptian General Authority of Survey") == 1 && shown("Muslim World League") == 0)
         screen = Screen.WATCH; rule.waitForIdle(); screen = Screen.SETTINGS
-        rule.onAllNodes(androidx.compose.ui.test.hasText("Language and region")).onFirst().performClick()
+        rule.onAllNodes(androidx.compose.ui.test.hasText("Language & numerals")).onFirst().performClick()
         shot("81_settings_language_en", "Numerals")
         // 0.25: the notification bar's page and About (Minhad's mark, the version, the accuracy, the recordings).
         screen = Screen.WATCH; rule.waitForIdle(); screen = Screen.SETTINGS
@@ -344,14 +353,16 @@ class ScreenshotTest {
         shot("96_settings_status_en", "one swipe away")
         screen = Screen.WATCH; rule.waitForIdle(); screen = Screen.SETTINGS
         rule.onAllNodes(androidx.compose.ui.test.hasText("About Minhad")).onFirst().performClick()
-        shot("97_settings_about_en", "Version")
+        shot("97_settings_about_en", "Privacy policy")
         rule.onAllNodes(androidx.compose.ui.test.hasText("Acknowledgements")).onFirst().performClick()
-        shot("99_settings_credits_en", "IBM Plex Sans Arabic")
+        shot("102_settings_credits_en", "IBM Plex Sans Arabic")
+        // (0.27) The privacy policy, in the app itself (docs/PRIVACY.md), with nothing in it still to be filled in.
+        screen = Screen.PRIVACY; shot("99_settings_privacy_en", "The short version")
+        assertTrue("the policy's review marks and blanks are not shown", shown("[CHECK]") == 0 && shown("[CONTACT") == 0 && shown("`") == 0)
         // (The preview's configuration is worked out off the main thread: wait for it, as the eye would.)
         screen = Screen.WATCH; rule.waitForIdle()
         rule.waitUntil(20_000) { androidx.lifecycle.ViewModelProvider(rule.activity)[com.noor.app.ui.watch.WatchViewModel::class.java].config.value != null }
         shot("09_watch_night_en", "Galaxy")
-        screen = Screen.ACCURACY; shot("10_accuracy_night_en", "IACAD")
         // Arabic versions of the text-heavy pages, so the language check covers them (0.9).
         arabic = true
         screen = Screen.SETTINGS; shot("51_settings_night_ar", "الإعدادات")
@@ -361,15 +372,22 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("عن منهاد")).onFirst().performClick()
         shot("98_settings_about_ar", "الإصدار")
         rule.onAllNodes(androidx.compose.ui.test.hasText("شكر وإسناد")).onFirst().performClick()
-        shot("100_settings_credits_ar", "الخطوط")
-        screen = Screen.ACCURACY; shot("52_accuracy_night_ar", "دبي")
+        shot("103_settings_credits_ar", "الخطوط")
+        screen = Screen.PRIVACY; shot("100_settings_privacy_ar", "الخلاصة")
+        assertTrue("the policy's review marks and blanks are not shown (Arabic)", shown("للمراجعة") == 0 && shown("[") == 0)
+        screen = Screen.SETTINGS
+        rule.onAllNodes(androidx.compose.ui.test.hasText("أوقات الصلاة")).onFirst().performClick()
+        rule.onAllNodes(androidx.compose.ui.test.hasText("طريقة الحساب")).onFirst().performClick()
+        rule.waitForIdle()
+        rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("مصر")
+        shot("52_settings_method_search_ar", "الهيئة المصرية العامة للمساحة")
         screen = Screen.CITIES; shot("53_cities_night_ar", "التصفح حسب الدولة")
         // 0.14: the scenery page in Arabic (the language check had not seen it), Settings by day, and Settings with
         // large text, where a row's choice moves under its title instead of being squeezed beside it.
         screen = Screen.SCENERY; shot("77_scenery_night_ar", "الفصول")
         arabic = false
-        theme = ThemeMode.LIGHT; screen = Screen.SETTINGS; shot("78_settings_day_en", "Language and region")
-        theme = ThemeMode.DARK; fontScale = 1.3f; shot("79_settings_large_text_en", "Language and region"); fontScale = 1f
+        theme = ThemeMode.LIGHT; screen = Screen.SETTINGS; shot("78_settings_day_en", "Language")
+        theme = ThemeMode.DARK; fontScale = 1.3f; shot("79_settings_large_text_en", "Language"); fontScale = 1f
         // The sky through the day (Dubai, 4 November 2026): dawn, morning, sunset glow, night with the moon.
         theme = ThemeMode.DARK; arabic = false; screen = Screen.TODAY
         fun at(h: Int, m: Int) = ZonedDateTime.of(2026, 11, 4, h, m, 0, 0, ZoneId.of("Asia/Dubai")).toInstant()
@@ -468,7 +486,8 @@ class ScreenshotTest {
     private val languageProblems = mutableListOf<String>()
     private val arabicLetters = Regex("[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]")
     private val latinLetters = Regex("[A-Za-z]")
-    private val allowedInEnglish = listOf("منهاد")
+    // (0.27: "العربية", the name the language control gives Arabic, in Arabic, as phones list languages.)
+    private val allowedInEnglish = listOf("منهاد", "العربية")
     private val allowedInArabic = listOf(
         // (0.25) The acknowledgements: the names of those credited and of their licences, written as they write them,
         // and the two notices their licences ask to have shown word for word (Kartverket, Copernicus). (First: they hold
@@ -483,6 +502,8 @@ class ScreenshotTest {
         Regex("CC0|CC[ \u00A0]BY(-SA)?[ \u00A0]\\d\\.\\d"), // licence names
         Regex("\\b[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(ae|sg|org|com|gov)\\b"), Regex("GeoNames"), // web addresses and the gazetteer's name
         Regex("timezone-boundary-builder|OpenStreetMap|ODbL"), // the time-zone map's source and licence (0.9.7)
+        // (0.27) The language control names English in English; the privacy policy names the services it speaks of.
+        Regex("\\bEnglish\\b"), Regex("ArcGIS Online|Geocoder|HTTPS|\\bIP\\b|\\bkomoot\\b|\\bMUIS\\b|Google Play|\\bPlay\\b"),
     ) + creditedPeople()
 
     /** The recordists credited in the sound library: their names are written as credited, in every language. */

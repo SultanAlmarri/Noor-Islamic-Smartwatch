@@ -1,0 +1,105 @@
+package com.noor.app
+
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ActivityScenario
+import com.noor.app.ui.opening.Opening
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * (0.27, the owner: "I want to be able to press the settings icon in the bottom right and it should just take me to the
+ * settings like home place. Sometimes it works, sometimes it doesn't. I need consistency.") The app itself, started as
+ * a phone starts it, driven through its real tab bar and navigation: the tab one is in, tapped, always goes back to its
+ * first page, from a page of Settings' own (Prayer times, About), from two levels down (Prayer times → Calculation
+ * method), from a page pushed over Settings (Galaxy Watch; About → Privacy policy: until 0.27 Settings stayed on About
+ * under it), and on the Adhan tab; and a tap on another tab never sends Settings back to its first page (until 0.27 one
+ * count for every tab did, so a page of Settings could be lost by touching Today twice). Robolectric, no phone.
+ * One test method: DataStore is a per-process singleton.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+class TabReselectTest {
+    @get:Rule val rule = createEmptyComposeRule()
+
+    @Test fun theTabOneIsInAlwaysGoesBackToItsFirstPage() {
+        com.noor.app.sky.RealSky.forceOff = true
+        com.noor.app.ui.today.SkyCompute.synchronous = true
+        Opening.playedInThisProcess = true
+        val app = RuntimeEnvironment.getApplication() as NoorApplication
+        runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone() }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            fun seen(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            fun tap(text: String) { rule.onAllNodes(hasText(text)).onFirst().performScrollTo().performClick(); rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle() }
+            fun tab(name: String) {
+                rule.onAllNodes(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).onFirst().performClick()
+                rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+            }
+            // Settings' first page: its search field and its first rows.
+            val root = "Search settings"
+            fun texts() = rule.onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes().flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty() }
+            fun waitFor(text: String) {
+                runCatching { rule.waitUntil(30_000) { seen(text) } }.onFailure { throw AssertionError("\"$text\" never shown; on screen: " + texts().filter { it.isNotBlank() }.joinToString(" | "), it) }
+                rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+            }
+            fun waitGone(text: String) {
+                runCatching { rule.waitUntil(30_000) { !seen(text) } }.onFailure { throw AssertionError("\"$text\" still shown; on screen: " + texts().filter { it.isNotBlank() }.joinToString(" | "), it) }
+                rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+            }
+            fun atRoot(where: String) {
+                waitFor(root)
+                assertTrue("$where: not back on Settings' first page", seen("Countdown notification") && seen("About Minhad"))
+            }
+
+            rule.waitUntil(30_000) { rule.onAllNodes(hasText("Settings") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes().isNotEmpty() }
+            tab("Settings"); atRoot("the first visit")
+
+            // A page of Settings' own.
+            tap("Prayer times"); waitFor("Adjust Hijri date")
+            tab("Settings"); atRoot("from Prayer times"); assertTrue(!seen("Adjust Hijri date"))
+
+            // Two levels down: Prayer times → Calculation method.
+            tap("Prayer times"); waitFor("Adjust Hijri date")
+            tap("Calculation method"); waitFor("Search by name or country")
+            tab("Settings"); atRoot("from the calculation methods"); assertTrue(!seen("Search by name or country"))
+
+            // A page pushed over Settings from one of its own pages: About → Privacy policy.
+            tap("About Minhad"); waitFor("Privacy policy")
+            tap("Privacy policy"); waitFor("The short version")
+            tab("Settings"); waitGone("The short version"); atRoot("from the privacy policy, pushed from About")
+
+            // A page pushed over Settings' first page.
+            tap("Galaxy Watch"); waitFor("Alert on")
+            tab("Settings"); waitGone("Alert on"); atRoot("from Galaxy Watch")
+
+            // Another tab, tapped while one is in it, leaves Settings where it was; Settings' own tab then takes it home.
+            tap("About Minhad"); waitFor("Privacy policy")
+            tab("Today"); tab("Today")
+            tab("Settings"); waitFor("Privacy policy")
+            assertTrue("a tap on Today sent Settings back to its first page", !seen(root))
+            tab("Settings"); atRoot("from About, after visiting Today")
+
+            // The Adhan tab: a page of its own, then its tab.
+            tab("Adhan"); waitFor("Devices and silent mode")
+            tap("Devices and silent mode"); waitFor("Play in silent mode")
+            tab("Adhan"); waitGone("Play in silent mode")
+            assertTrue("not back on the Adhan tab's first page", seen("Alert history"))
+        }
+    }
+}
