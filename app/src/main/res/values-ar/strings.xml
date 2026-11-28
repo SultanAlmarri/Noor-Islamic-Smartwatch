@@ -233,11 +233,9 @@
     <string name="adhan_mode_custom">صوتي</string>
     <string name="adhan_mode_notification">إشعار</string>
     <string name="adhan_mode_silent">صامت</string>
-    <string name="adhan_sunrise_note">الشروق نهاية وقت الفجر، وليس له أذان.</string>
     <string name="adhan_sound_section">الصوت</string>
     <string name="adhan_dnd">التشغيل في الوضع الصامت و«عدم الإزعاج»</string>
     <string name="adhan_dnd_off">إشعار صامت حين يكون الهاتف صامتًا.</string>
-    <string name="adhan_volume_note">يعمل الأذان بمستوى صوت المنبّه، فيُسمع حتى لو كان صوت الوسائط مكتومًا.</string>
     <string name="adhan_reminder">تذكير قبل كل صلاة</string>
     <string name="adhan_reminder_off">إيقاف</string>
     <plurals name="adhan_reminder_value">
@@ -287,7 +285,6 @@
     <string name="adhan_replace">استبدال الملف</string>
     <string name="adhan_delete">حذف</string>
     <string name="adhan_delete_confirm">حذف «%1$s»؟</string>
-    <string name="adhan_delete_used">مستخدم في: %1$s. ستعود هذه الصلوات إلى الأذان الافتراضي.</string>
     <string name="adhan_name">الاسم</string>
     <string name="adhan_save">حفظ</string>
     <string name="adhan_cat_renowned">مكة المكرمة والمدينة المنورة</string>
@@ -321,7 +318,6 @@
     <string name="history_row_empty">لم يحن أي تنبيه بعد</string>
     <string name="history_intro">ما حدث عند كل تنبيه.</string>
     <string name="history_empty">لا شيء بعد. سيظهر هنا كل تنبيه.</string>
-    <string name="history_test_hint">اقفل الهاتف بعد الضغط.</string>
     <string name="history_share">مشاركة التقرير</string>
     <string name="history_test_tag">تجربة</string>
     <string name="history_today">اليوم</string>
@@ -727,7 +723,6 @@
     <string name="basis_parameters">الطريقة الموثّق أنها تتبعها، ولم تُقارن بجدولها بعد.</string>
     <string name="basis_recognised">طريقة شائعة الاستخدام، ولا يُقصد بها جدول رسمي هنا.</string>
     <string name="basis_manual">الطريقة التي اخترتها.</string>
-    <string name="adhan_hint_notification">صوت هاتفك المعتاد</string>
     <string name="adhan_plays">يُشغَّل: %s</string>
     <string name="hijri_today_is">اليوم: %s</string>
     <string name="watch_get_wearable">تنزيل Galaxy Wearable</string>
@@ -748,7 +743,6 @@
     <string name="voice_alquds">القدس</string>
     <string name="voice_egypt">مصر</string>
     <string name="voice_random">متغير</string>
-    <string name="voice_random_detail">صوت مختلف كل مرة</string>
     <string name="voice_yours">تسجيلك</string>
     <string name="voice_add">أضف تسجيلًا</string>
     <string name="voice_more">أصوات أخرى</string>
@@ -784,7 +778,6 @@
     <string name="alarm_sound">الصوت</string>
     <string name="alarm_sound_phone">صوت منبه الهاتف</string>
     <string name="alarm_sound_notification">إشعار فقط</string>
-    <string name="alarm_sound_add">إضافة تسجيل…</string>
     <string name="alarm_sound_footer">لا يُشغِّل المنبه الأذان أبدًا، فلا يُظَنّ أنه نداء الصلاة.</string>
     <string name="alarm_snooze">الغفوة</string>
     <string name="alarm_save">حفظ</string>
@@ -818,7 +811,6 @@
     <string name="alarm_sounds_adhan">الأذان</string>
     <string name="alarm_length_full">كامل</string>
     <string name="alarm_length_short">قصير</string>
-    <string name="alarm_adhan_before_warn">إذا سُمع قبل الصلاة فقد يُظنّ الأذان دخولًا لوقتها.</string>
     <string name="adhan_warn_fullscreen">لا يمكن لشاشة الأذان أن تظهر فوق شاشة القفل.</string>
     <!-- The month's timetable (ui/timetable). -->
     <string name="timetable_title">الجدول الشهري</string>
@@ -865,9 +857,6 @@
     <string name="welcome_exact_allow">السماح بالمنبّهات الدقيقة</string>
     <!-- 0.25 review 2: adhan -->
     <string name="voice_add_named">أضف أذان %1$s</string>
-    <string name="voice_add_named_detail">من تسجيل لديك</string>
-    <string name="alarm_length_title">المدة</string>
-    <string name="alarm_length_note">لأصوات منهاد والأذان أدناه: التسجيل كاملًا، أو مطلعه.</string>
     <!-- 0.25 review 2: pages -->
     <string name="loc_areas_header">الأحياء والأماكن</string>
     <plurals name="loc_places_count">
@@ -912,7 +901,6 @@
     <string name="alarm_amount_h">%1$s&#160;س</string>
     <!-- 0.26 adhan -->
     <string name="a026_every_prayer">كل الصلوات</string>
-    <string name="a026_every_prayer_footer">تُضبط هنا الصلوات كلها معًا. اضغط على صلاة في الأعلى لتجعل لها إعدادها الخاص.</string>
     <string name="a026_devices">الأجهزة والوضع الصامت</string>
     <string name="a026_some_prayers">مفعّل لبعض الصلوات</string>
     <string name="a026_start_softly">البدء بهدوء</string>
@@ -923,14 +911,9 @@
     <string name="a026_sound_for">صوت %1$s</string>
     <string name="a026_whole">الأذان كاملًا</string>
     <string name="a026_opening">المطلع فقط</string>
-    <string name="a026_whole_note">الأذان كله حتى آخره.</string>
-    <string name="a026_opening_note">«الله أكبر، الله أكبر» الأولى فقط.</string>
-    <string name="a026_fajr_version">أذان الفجر</string>
-    <string name="a026_alert_sounds_note">صوت قصير عند دخول الوقت بدل الأذان.</string>
     <string name="a026_notification_only">إشعار فقط</string>
     <string name="a026_notification_sound">صوت الإشعارات</string>
     <string name="a026_silent">إشعار صامت</string>
-    <string name="a026_silent_detail">على الشاشة، بلا صوت</string>
     <string name="a026_fajr_adhan">أذان الفجر</string>
     <!-- 0.26 what's new -->
     <string name="news26_adhan_title">تبويب أذان جديد</string>
@@ -1004,4 +987,30 @@
     <string name="dua_translated_by">ترجمة %1$s</string>
     <string name="dua_last_third_short">الثلث الأخير</string>
     <string name="dua_open">أوقات الإجابة</string>
+    <!-- 0.27 adhan -->
+    <string name="a027_master_volume">مستوى الصوت الرئيسي</string>
+    <string name="a027_master_note">تتبعه كل الصلوات</string>
+    <string name="a027_random_sound">صوت متغير</string>
+    <string name="a027_edit">تعديل</string>
+    <string name="a027_done">تم</string>
+    <string name="a027_pause">إيقاف مؤقت</string>
+    <string name="a027_position">الموضع</string>
+    <string name="a027_delete_prayers">سيُرفع الأذان بدلًا منه في %1$s.</string>
+    <string name="a027_delete_sunrise">سيُسمع صوت تنبيه بدلًا منه عند الشروق.</string>
+    <plurals name="a027_delete_alarms">
+        <item quantity="zero">سيرنّ %1$s منبّه بصوت منبّه الهاتف.</item>
+        <item quantity="one">سيرنّ منبّه واحد بصوت منبّه الهاتف.</item>
+        <item quantity="two">سيرنّ منبّهان بصوت منبّه الهاتف.</item>
+        <item quantity="few">سيرنّ %1$s منبّهات بصوت منبّه الهاتف.</item>
+        <item quantity="many">سيرنّ %1$s منبّهًا بصوت منبّه الهاتف.</item>
+        <item quantity="other">سيرنّ %1$s منبّه بصوت منبّه الهاتف.</item>
+    </plurals>
+    <string name="a027_deleted">حُذف «%1$s»</string>
+    <string name="a027_custom">مخصص</string>
+    <string name="a027_seconds_head">ثوانٍ</string>
+    <string name="a027_unit_seconds">ث</string>
+    <string name="a027_stop_min_sec">%1$s&#160;د %2$s&#160;ث</string>
+    <string name="a027_bell_now">%1$s: %2$s</string>
+    <string name="a027_bell_change">تغيير</string>
+    <string name="a027_at_fajr">في الفجر</string>
 </resources>

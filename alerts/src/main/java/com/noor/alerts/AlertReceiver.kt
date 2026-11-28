@@ -291,7 +291,7 @@ internal object AlertDispatcher {
         }
         val detail = notes(describe(text, resolved), substitutionNote(text, resolved.substitution), lockedNote, testNote)
         // For "Random from favourites", the history names the recording that actually plays.
-        val record = log(AlertOutcome.STARTING, if (locked) "before the first unlock: own recording unreadable, the default Adhan played" else null).let { r -> resolved.entry?.id?.takeIf { alert.soundId == com.noor.prayer.alerts.SoundIds.RANDOM }
+        val record = log(AlertOutcome.STARTING, if (locked) "before the first unlock: own recording unreadable, the default Adhan played" else null).let { r -> resolved.entry?.id?.takeIf { com.noor.prayer.alerts.SoundIds.isRandom(alert.soundId) }
             ?.let { picked -> r.copy(sound = picked).also { AlertLog.add(context, it) } } ?: r }
         val req = PlayRequest(id, title, body, at.toEpochMilli(), detail, text.string(R.string.noor_alert_stop), resolved.source,
             // (0.26: the prayer's own rise, "Start softly"; 0, the default, is full volume from the first second.)
@@ -378,8 +378,7 @@ internal object AlarmDispatcher {
             AlarmSound.CUSTOM -> own?.let { SoundSource.LocalFile(it) }
             AlarmSound.RINGTONE -> runCatching { android.media.RingtoneManager.getActualDefaultRingtoneUri(context, android.media.RingtoneManager.TYPE_RINGTONE) }
                 .getOrNull()?.let { SoundSource.System(it.toString()) }
-            AlarmSound.LIBRARY -> SoundLibrary.get(context).byId(a.customId)?.let { e -> (if (a.short) e.shortFile ?: e.file else e.file ?: e.shortFile) }
-                ?.let { SoundSource.Asset(it) }
+            AlarmSound.LIBRARY -> libraryFile(SoundLibrary.get(context), a, p.date)?.let { SoundSource.Asset(it) }
             else -> null
         }
         val source: SoundSource? = chosen ?: phone
@@ -388,7 +387,8 @@ internal object AlarmDispatcher {
             AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, p.at, text.string(R.string.noor_alarm_failed), stays); return
         }
         val req = PlayRequest(id, title, body, p.at.toEpochMilli(), null, text.string(R.string.noor_alert_stop), source,
-            volumePercent = 100, gradualSeconds = alerts.gradualSeconds, maxSeconds = RING_SECONDS, vibrate = a.vibrate, keepNotification = false,
+            // (0.27: the alarm's own volume; 100 until 0.26.)
+            volumePercent = a.volumePercent, gradualSeconds = alerts.gradualSeconds, maxSeconds = RING_SECONDS, vibrate = a.vibrate, keepNotification = false,
             fallback = fallback, failedNote = text.string(R.string.noor_alarm_failed),
             alarmId = a.id, snoozeMinutes = a.snoozeMinutes, loop = true, alarmDate = p.date.toString(),
             snoozeLabel = if (a.snoozeMinutes > 0) text.string(R.string.noor_alarm_snooze, text.number(a.snoozeMinutes)) else null,
@@ -408,6 +408,23 @@ internal object AlarmDispatcher {
      */
     internal fun noteStays(p: PlannedAlarm, tried: Boolean, nowMs: Long = System.currentTimeMillis()): Long =
         if (tried || p.alarm.after) AlertNotifications.NOTE_STAYS_MS else (p.prayerAt.toEpochMilli() - nowMs).coerceAtLeast(60_000L)
+
+    /**
+     * The file of Minhad's sound an alarm rings with ([AlarmSound.LIBRARY]), whole or short (the Adhan's opening, an
+     * alert sound's short version; a sound without one plays whole). 0.27: Random picks one for [date] and the alarm,
+     * a voice ([SoundIds.RANDOM]: one of the voices, never a Fajr recording) or an alert sound
+     * ([SoundIds.RANDOM_SOUND]). Null when the library has none of it.
+     */
+    internal fun libraryFile(lib: SoundLibrary, a: PrayerAlarm, date: LocalDate): String? {
+        val id = when (a.customId) {
+            com.noor.prayer.alerts.SoundIds.RANDOM -> com.noor.prayer.alerts.RandomAdhan.rotation(
+                lib.adhans.filter { !it.fajr }.map { it.id }.sorted(), date.toEpochDay() + 1000L * a.id)
+            com.noor.prayer.alerts.SoundIds.RANDOM_SOUND -> lib.randomSound(null, date, a.id)
+            else -> a.customId
+        }
+        val e = lib.byId(id) ?: return null
+        return if (e.kind == SoundKind.ALT) lib.effectFile(e, a.short)?.first else if (a.short) e.shortFile ?: e.file else e.file ?: e.shortFile
+    }
 
     /** An alarm left ringing stops by itself after ten minutes, as the Clock app's do. */
     const val RING_SECONDS = 600

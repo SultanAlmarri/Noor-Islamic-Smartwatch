@@ -229,11 +229,9 @@
     <string name="adhan_mode_custom">My sound</string>
     <string name="adhan_mode_notification">Notification</string>
     <string name="adhan_mode_silent">Silent</string>
-    <string name="adhan_sunrise_note">Sunrise ends Fajr time; it has no Adhan.</string>
     <string name="adhan_sound_section">Sound</string>
     <string name="adhan_dnd">Play in silent mode and Do Not Disturb</string>
     <string name="adhan_dnd_off">A silent notice while the phone is silent.</string>
-    <string name="adhan_volume_note">The Adhan plays on your alarm volume, so it is heard even when media is muted.</string>
     <!-- 0.9.9: reminder before each prayer -->
     <string name="adhan_reminder">Reminder before each prayer</string>
     <string name="adhan_reminder_off">Off</string>
@@ -280,7 +278,6 @@
     <string name="adhan_replace">Replace file</string>
     <string name="adhan_delete">Delete</string>
     <string name="adhan_delete_confirm">Delete “%1$s”?</string>
-    <string name="adhan_delete_used">It is used for %1$s. Those prayers will switch to the default Adhan.</string>
     <string name="adhan_name">Name</string>
     <string name="adhan_save">Save</string>
     <string name="adhan_cat_renowned">Makkah and Madinah</string>
@@ -314,7 +311,6 @@
     <string name="history_row_empty">Nothing due yet</string>
     <string name="history_intro">What happened at each alert.</string>
     <string name="history_empty">Nothing yet. Each alert will appear here.</string>
-    <string name="history_test_hint">Lock the phone after pressing it.</string>
     <string name="history_share">Share report</string>
     <string name="history_test_tag">Test</string>
     <string name="history_today">Today</string>
@@ -714,7 +710,6 @@
     <string name="basis_parameters">The method it is documented to use; not yet checked against its timetable.</string>
     <string name="basis_recognised">A widely used method: no official timetable is implied here.</string>
     <string name="basis_manual">The method you chose.</string>
-    <string name="adhan_hint_notification">Phone’s usual sound</string>
     <string name="adhan_plays">Plays: %s</string>
     <string name="hijri_today_is">Today: %s</string>
     <string name="watch_get_wearable">Get Galaxy Wearable</string>
@@ -735,7 +730,6 @@
     <string name="voice_alquds">Al-Quds</string>
     <string name="voice_egypt">Egypt</string>
     <string name="voice_random">Random</string>
-    <string name="voice_random_detail">A different voice each time</string>
     <string name="voice_yours">Your recording</string>
     <string name="voice_add">Add a recording</string>
     <string name="voice_more">More voices</string>
@@ -771,7 +765,6 @@
     <string name="alarm_sound">Sound</string>
     <string name="alarm_sound_phone">Phone’s alarm sound</string>
     <string name="alarm_sound_notification">Notification only</string>
-    <string name="alarm_sound_add">Add a recording…</string>
     <string name="alarm_sound_footer">An alarm never plays the Adhan, so it is never taken for the call to prayer.</string>
     <string name="alarm_snooze">Snooze</string>
     <string name="alarm_save">Save</string>
@@ -801,7 +794,6 @@
     <string name="alarm_sounds_adhan">Adhan</string>
     <string name="alarm_length_full">Full</string>
     <string name="alarm_length_short">Short</string>
-    <string name="alarm_adhan_before_warn">Heard before the prayer, the Adhan may be taken for its time.</string>
     <string name="adhan_warn_fullscreen">The Adhan screen cannot show over the lock screen.</string>
     <!-- The month's timetable (ui/timetable). -->
     <string name="timetable_title">Timetable</string>
@@ -844,9 +836,6 @@
     <string name="welcome_exact_allow">Allow exact alarms</string>
     <!-- 0.25 review 2: adhan -->
     <string name="voice_add_named">Add the %1$s Adhan</string>
-    <string name="voice_add_named_detail">From a recording of your own</string>
-    <string name="alarm_length_title">Length</string>
-    <string name="alarm_length_note">For Minhad’s sounds and the Adhan below: the whole recording, or its opening.</string>
     <!-- 0.25 review 2: pages -->
     <string name="loc_areas_header">Districts and places</string>
     <plurals name="loc_places_count">
@@ -879,7 +868,6 @@
     <string name="alarm_amount_h">%1$s&#160;h</string>
     <!-- 0.26 adhan -->
     <string name="a026_every_prayer">Every prayer</string>
-    <string name="a026_every_prayer_footer">Sets all prayers at once. Tap a prayer above to give it its own.</string>
     <string name="a026_devices">Devices and silent mode</string>
     <string name="a026_some_prayers">On for some prayers</string>
     <string name="a026_start_softly">Start softly</string>
@@ -890,14 +878,9 @@
     <string name="a026_sound_for">Sound for %1$s</string>
     <string name="a026_whole">Whole Adhan</string>
     <string name="a026_opening">Opening only</string>
-    <string name="a026_whole_note">The whole call, to its end.</string>
-    <string name="a026_opening_note">Only the first “Allahu Akbar, Allahu Akbar”.</string>
-    <string name="a026_fajr_version">Fajr version</string>
-    <string name="a026_alert_sounds_note">A short sound at the prayer time, in place of the Adhan.</string>
     <string name="a026_notification_only">Notification only</string>
     <string name="a026_notification_sound">Notification sound</string>
     <string name="a026_silent">Silent notice</string>
-    <string name="a026_silent_detail">On the screen, without a sound</string>
     <string name="a026_fajr_adhan">Fajr Adhan</string>
     <!-- 0.26 what's new -->
     <string name="news26_adhan_title">A new Adhan tab</string>
@@ -971,4 +954,26 @@
     <string name="dua_translated_by">tr. %1$s</string>
     <string name="dua_last_third_short">Last third</string>
     <string name="dua_open">Times of du’a</string>
+    <!-- 0.27 adhan -->
+    <string name="a027_master_volume">Master volume</string>
+    <string name="a027_master_note">Every prayer follows it</string>
+    <string name="a027_random_sound">Random sound</string>
+    <string name="a027_edit">Edit</string>
+    <string name="a027_done">Done</string>
+    <string name="a027_pause">Pause</string>
+    <string name="a027_position">Position</string>
+    <string name="a027_delete_prayers">%1$s will play the Adhan instead.</string>
+    <string name="a027_delete_sunrise">Sunrise will play an alert sound instead.</string>
+    <plurals name="a027_delete_alarms">
+        <item quantity="one">%1$s alarm will ring with the phone’s alarm sound.</item>
+        <item quantity="other">%1$s alarms will ring with the phone’s alarm sound.</item>
+    </plurals>
+    <string name="a027_deleted">“%1$s” deleted</string>
+    <string name="a027_custom">Custom</string>
+    <string name="a027_seconds_head">Seconds</string>
+    <string name="a027_unit_seconds">s</string>
+    <string name="a027_stop_min_sec">%1$s&#160;min %2$s&#160;s</string>
+    <string name="a027_bell_now">%1$s: %2$s</string>
+    <string name="a027_bell_change">Change</string>
+    <string name="a027_at_fajr">At Fajr</string>
 </resources>

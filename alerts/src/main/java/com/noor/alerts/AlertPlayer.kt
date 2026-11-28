@@ -45,6 +45,41 @@ class AlertPlayer(context: Context) {
 
     val isPlaying: Boolean get() = player != null
 
+    // ---- 0.27: the app's player for previews (the owner, 28 November 2026: "when I press on the adhan ... have a
+    // progress bar. I can move, and I can pause it, and continue playing it"). Alerts never pause or seek. ----
+
+    private var paused = false
+
+    /** True while a sound is loaded and held by [pause]. */
+    val isPaused: Boolean get() = player != null && paused
+
+    /** Where the sound is, in milliseconds from its start (0 until it has started). */
+    val positionMs: Int get() = player?.takeIf { started }?.let { runCatching { it.currentPosition }.getOrNull() } ?: 0
+
+    /** How long the sound is, in milliseconds (0 until it has started, or for a stream of unknown length). */
+    val durationMs: Int get() = player?.takeIf { started }?.let { runCatching { it.duration }.getOrNull() }?.takeIf { it > 0 } ?: 0
+
+    /** Holds the sound where it is (a time limit, if any, is dropped: a preview held is the listener's). */
+    fun pause() {
+        val mp = player ?: return
+        if (!started || paused) return
+        runCatching { mp.pause() }.onSuccess { paused = true; main.removeCallbacks(limit) }
+    }
+
+    /** Plays on from where [pause] held it. */
+    fun resume() {
+        val mp = player ?: return
+        if (!paused) return
+        runCatching { mp.start() }.onSuccess { paused = false }
+    }
+
+    /** Moves to [ms] from the start (playing or held). */
+    fun seekTo(ms: Int) {
+        val mp = player ?: return
+        if (!started) return
+        runCatching { mp.seekTo(ms.coerceIn(0, (durationMs - 1).coerceAtLeast(0))) }
+    }
+
     private val attrs = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -63,6 +98,7 @@ class AlertPlayer(context: Context) {
         rampMs = gradualSeconds.coerceAtLeast(0) * 1000L
         fadingOut = false
         started = false
+        paused = false
         recoveries = 0
         events.clear()
 
@@ -246,6 +282,7 @@ class AlertPlayer(context: Context) {
         main.removeCallbacks(ramp); main.removeCallbacks(limit); main.removeCallbacks(watchdog); main.removeCallbacks(callWatch)
         player?.let { mp -> runCatching { mp.stop() }; runCatching { mp.release() } }
         player = null
+        paused = false
         focus?.let { f -> runCatching { audio?.abandonAudioFocusRequest(f) } }
         focus = null
     }

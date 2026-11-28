@@ -58,9 +58,17 @@ internal class AlertText(context: Context, private val config: WatchConfig) {
         return if (p == Prayer.SHURUQ) string(R.string.noor_after_title_sunrise, m) else string(R.string.noor_after_title, prayer(p, date), m)
     }
 
-    /** 0.17: "25 minutes before Fajr", "10 minutes after Dhuhr". */
+    /** 0.17: "25 minutes before Fajr", "10 minutes after Dhuhr"; 0.27: "8 hours before Fajr", "1 hour 30 minutes after Isha". */
     fun alarmRelation(a: com.noor.prayer.alerts.PrayerAlarm, date: LocalDate): String {
-        val m = ctx.resources.getQuantityString(R.plurals.noor_remind_minutes, a.minutes, number(a.minutes))
+        val h = a.minutes / 60
+        val mm = a.minutes % 60
+        fun minutes(n: Int) = ctx.resources.getQuantityString(R.plurals.noor_remind_minutes, n, number(n))
+        fun hours(n: Int) = ctx.resources.getQuantityString(R.plurals.noor_alarm_hours, n, number(n))
+        val m = when {
+            h == 0 -> minutes(a.minutes)
+            mm == 0 -> hours(h)
+            else -> string(R.string.noor_alarm_hm, hours(h), minutes(mm))
+        }
         return string(if (a.after) R.string.noor_alarm_after else R.string.noor_alarm_before, m, prayer(a.prayer, date))
     }
 

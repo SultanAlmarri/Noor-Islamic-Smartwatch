@@ -48,4 +48,10 @@
     <string name="noor_alarm_snoozed">Snoozed until %1$s</string>
     <string name="noor_alarm_dismiss">Dismiss</string>
     <string name="noor_alarm_failed">The alarm could not play its sound.</string>
+    <!-- 0.27: an alarm up to 24 hours from its prayer: "1 hour 30 minutes before Fajr"; %1$s hours, %2$s noor_remind_minutes. -->
+    <plurals name="noor_alarm_hours">
+        <item quantity="one">%1$s hour</item>
+        <item quantity="other">%1$s hours</item>
+    </plurals>
+    <string name="noor_alarm_hm">%1$s %2$s</string>
 </resources>

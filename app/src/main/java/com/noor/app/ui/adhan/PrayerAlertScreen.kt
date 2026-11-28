@@ -1,6 +1,15 @@
 package com.noor.app.ui.adhan
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import com.noor.prayer.alerts.PrayerAlert
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -155,7 +164,7 @@ fun PrayerAlertScreen(
         // 0.25: everything under the switch is there whether it is on or off, so the page keeps its shape; while it is
         // off (this prayer's alert, or all alerts) it is shown at 38% and takes no touch.
         OffWhen(!on) { Column(verticalArrangement = Arrangement.spacedBy(com.noor.app.ui.components.Page.GroupGap)) {
-            SettingsSection("", footer = if (prayer == Prayer.SHURUQ) stringResource(R.string.adhan_sunrise_note) else null) {
+            SettingsSection("") {
                 SoundSettings(prayer, alerts, vm, custom, f, ar, onOpenSound = onOpenVoice, stopAfter = stopLabel(a.maxSeconds, f) to { stopDialog = true })
             }
             // (0.17: alarms before and after a prayer are on the Adhan tab, under Alarms.) (0.26 review: the days as the
@@ -165,14 +174,80 @@ fun PrayerAlertScreen(
             }
             // (0.26 review: a page's own test is a quiet text button in the accent, worded as everywhere else.)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                NoorButton(stringResource(R.string.r026_test_in, f.number(10)), { vm.test(prayer) }, kind = ButtonKind.Plain, compact = true)
+                NoorButton(stringResource(R.string.r026_test_in, f.number(AdhanViewModel.TEST_SECONDS)), { vm.test(prayer) }, kind = ButtonKind.Plain, compact = true)
             }
         } }
     }
 
-    if (stopDialog) {
-        ChoiceDialog(stringResource(R.string.adhan_stop_after), listOf(0, 30, 60, 120, 180).map { it to stopLabel(it, f) }, a.maxSeconds,
-            onSelect = { sec -> vm.setPrayer(prayer) { it.copy(maxSeconds = sec) } }, onDismiss = { stopDialog = false })
+    if (stopDialog) StopAfterSheet(a.maxSeconds, f, onSet = { sec -> vm.setPrayer(prayer) { it.copy(maxSeconds = sec) } }, onDismiss = { stopDialog = false })
+}
+
+/** The lengths "Stop after" offers at a touch (0: to the end). */
+internal val STOP_PRESETS = listOf(0, 30, 60, 120, 180)
+
+/**
+ * "Stop after" (0.27; the owner: "there should be a way to control it ... manually putting how long you want it. But
+ * of course presets should be there as well"): the presets, each a touch, and Custom, which opens two wheels, minutes
+ * and seconds (up to ten minutes), set with Done. A length set by hand shows as Custom's value, and in the row.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun StopAfterSheet(seconds: Int, f: Formatter, onSet: (Int) -> Unit, onDismiss: () -> Unit) {
+    val c = NoorTheme.colors
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val own = seconds !in STOP_PRESETS
+    var custom by rememberSaveable { mutableStateOf(own) }
+    var mins by rememberSaveable { mutableStateOf(if (own) seconds / 60 else 1) }
+    var secs by rememberSaveable { mutableStateOf(if (own) seconds % 60 else 30) }
+    fun close() { scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() } }
+    // (Every word read here, in the page's language, before the sheet's own window is made.)
+    val title = stringResource(R.string.adhan_stop_after)
+    val presets = STOP_PRESETS.map { it to stopLabel(it, f) }
+    val customWord = stringResource(R.string.a027_custom)
+    val ownLabel = stopLabel(seconds, f)
+    val minHead = stringResource(R.string.alarm_minutes_head)
+    val minUnit = stringResource(R.string.alarm_unit_minutes)
+    val secHead = stringResource(R.string.a027_seconds_head)
+    val secUnit = stringResource(R.string.a027_unit_seconds)
+    val done = stringResource(R.string.a027_done)
+    com.noor.app.ui.components.NoorSheet(onDismiss, sheet) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = c.textPrimary,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 10.dp).semantics { heading() })
+        Column(Modifier.padding(horizontal = 12.dp)) {
+            @Composable
+            fun option(label: String, value: String?, on: Boolean, onClick: () -> Unit) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
+                        .then(if (on) Modifier.background(c.gold.copy(alpha = if (c.isDark) 0.12f else 0.10f)) else Modifier)
+                        .clickable(role = Role.RadioButton) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+                        .semantics { selected = on }.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, style = MaterialTheme.typography.bodyLarge, color = if (on) c.goldText else c.textPrimary, modifier = Modifier.weight(1f))
+                    if (value != null) Text(value, style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, maxLines = 1)
+                    Box(Modifier.padding(start = 8.dp).size(24.dp), contentAlignment = Alignment.Center) {
+                        if (on) Icon(Icons.Rounded.Check, null, tint = c.gold, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+            presets.forEach { (p, label) -> option(label, null, !custom && seconds == p) { custom = false; onSet(p); close() } }
+            option(customWord, if (own && !custom) ownLabel else null, custom) { custom = true }
+            AnimatedVisibility(custom) {
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.noor.app.ui.components.Wheel((0..PrayerAlert.MAX_STOP_SECONDS / 60).map { f.number(it) }, mins, { mins = it }, minHead,
+                            Modifier.weight(1f), size = 26f, unit = minUnit, visible = 3, rowHeight = 46.dp, numberShare = 0.55f)
+                        com.noor.app.ui.components.Wheel((0..59).map { f.number(it) }, secs, { secs = it }, secHead,
+                            Modifier.weight(1f), loop = true, size = 26f, unit = secUnit, visible = 3, rowHeight = 46.dp, numberShare = 0.55f)
+                    }
+                    val total = (mins * 60 + secs).coerceAtMost(PrayerAlert.MAX_STOP_SECONDS)
+                    NoorButton(done, { onSet(total); close() }, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp), enabled = total > 0)
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -227,7 +302,10 @@ internal fun SoundSettings(
 
     SettingsDivider()
     val volumes = counted.map { a.alert(it).volumePercent }
-    VolumeLine(volumes.average().toFloat(), a.sharedVolume(target) == null, volumes, stringResource(R.string.adhan_volume), f) { vm.setVolume(target, it) }
+    // (0.27, the owner: "it should say that. Like say master volume, like every Salat will follow this.")
+    VolumeLine(volumes.average().toFloat(), a.sharedVolume(target) == null, volumes,
+        stringResource(if (target == null) R.string.a027_master_volume else R.string.adhan_volume), f,
+        note = if (target == null) stringResource(R.string.a027_master_note) else null) { vm.setVolume(target, it) }
 
     SettingsDivider()
     val soft = a.sharedSoftStart(target)
@@ -256,6 +334,7 @@ internal fun playsSign(p: Plays?): Pair<androidx.compose.ui.graphics.vector.Imag
     is Plays.Own -> Icons.Rounded.AudioFile to Tints.Purple
     Plays.Notification -> Icons.Rounded.NotificationsNone to Tints.Red
     Plays.Silent -> Icons.Rounded.NotificationsOff to Tints.Gray
+    Plays.PhoneAlarm, Plays.Ringtone -> Icons.Rounded.NotificationsActive to Tints.Orange
 }
 
 /**
@@ -264,7 +343,7 @@ internal fun playsSign(p: Plays?): Pair<androidx.compose.ui.graphics.vector.Imag
  * sound at it, so the level is heard as it is chosen).
  */
 @Composable
-internal fun VolumeLine(value: Float, mixed: Boolean, key: Any?, label: String, f: Formatter, onSet: (Int) -> Unit) {
+internal fun VolumeLine(value: Float, mixed: Boolean, key: Any?, label: String, f: Formatter, note: String? = null, onSet: (Int) -> Unit) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
     var vol by remember(key) { mutableFloatStateOf(value) }
@@ -276,7 +355,10 @@ internal fun VolumeLine(value: Float, mixed: Boolean, key: Any?, label: String, 
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+                    if (note != null) Text(note, style = FootnoteStyle, color = c.textSecondary)
+                }
                 Text(if (mixed && !moved) stringResource(R.string.voice_mixed) else f.number(vol.toInt()) + if (f.arabic) "٪" else "%",
                     style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
             }
@@ -288,11 +370,13 @@ internal fun VolumeLine(value: Float, mixed: Boolean, key: Any?, label: String, 
     }
 }
 
+/** "Play to the end", "30 seconds", "2 min", "1 min 30 s" (0.27: any length set by hand). */
 @Composable
 internal fun stopLabel(seconds: Int, f: Formatter): String = when {
     seconds == 0 -> stringResource(R.string.adhan_stop_full)
     seconds < 60 -> stringResource(R.string.adhan_stop_seconds, f.number(seconds))
-    else -> stringResource(R.string.adhan_stop_minutes, f.number(seconds / 60))
+    seconds % 60 == 0 -> stringResource(R.string.adhan_stop_minutes, f.number(seconds / 60))
+    else -> stringResource(R.string.a027_stop_min_sec, f.number(seconds / 60), f.number(seconds % 60))
 }
 
 @Composable

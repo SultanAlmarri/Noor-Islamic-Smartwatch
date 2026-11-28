@@ -53,16 +53,33 @@ data class PrayerAlert(
      * ([AlertSettings.gradualSeconds]).
      */
     val gradualSeconds: Int = 0,
+    /**
+     * 0.27: with [AlertMode.SOUND], the alert sound's short version (the owner, 28 November 2026: "like for the adhan,
+     * it has whole adhan and opening only ... you could have the entire alert or you could have like a short alert").
+     * A sound without a short version plays whole. (The Adhan's opening is its own mode, [AlertMode.ADHAN_SHORT].)
+     */
+    val shortSound: Boolean = false,
+    /**
+     * 0.27: while the prayer is set to a notification or a silent notice, the sound it played before ([AlertMode.ADHAN],
+     * [AlertMode.ADHAN_SHORT], [AlertMode.SOUND] or [AlertMode.CUSTOM]), so that the home screen's bell, going round
+     * Sound, Notification and Silent, brings back the very sound that was chosen ([AlertSettings.bellNext]). Null: none.
+     */
+    val soundMode: AlertMode? = null,
 ) {
     /** Whether it alerts on [day]. */
     fun on(day: java.time.DayOfWeek): Boolean = days and (1 shl (day.value - 1)) != 0
     fun normalized(p: Prayer): PrayerAlert {
         // Sunrise is not a prayer: the Adhan is never called for it.
-        val m = if (p == Prayer.SHURUQ && (mode == AlertMode.ADHAN || mode == AlertMode.ADHAN_SHORT)) AlertMode.SOUND else mode
-        return copy(mode = m, volumePercent = volumePercent.coerceIn(5, 100), maxSeconds = maxSeconds.coerceIn(0, 600),
+        fun sunrise(m: AlertMode) = if (p == Prayer.SHURUQ && (m == AlertMode.ADHAN || m == AlertMode.ADHAN_SHORT)) AlertMode.SOUND else m
+        val m = sunrise(mode)
+        val back = soundMode?.takeIf { it.playsAudio && !m.playsAudio }?.let(::sunrise)
+        return copy(mode = m, volumePercent = volumePercent.coerceIn(5, 100), maxSeconds = maxSeconds.coerceIn(0, MAX_STOP_SECONDS),
             soundId = soundId?.takeIf { SoundIds.isValid(it) }, days = days.coerceIn(0, ALL_DAYS),
             beforeMinutes = beforeMinutes.takeIf { it in BEFORE_CHOICES } ?: 0, afterMinutes = afterMinutes.takeIf { it in AFTER_CHOICES } ?: 0,
-            gradualSeconds = gradualSeconds.coerceIn(0, MAX_GRADUAL))
+            gradualSeconds = gradualSeconds.coerceIn(0, MAX_GRADUAL),
+            // (Kept while the bell has it on a notification, for the sound it brings back.)
+            shortSound = shortSound && (m == AlertMode.SOUND || back == AlertMode.SOUND),
+            soundMode = back)
     }
 
     companion object {
@@ -76,8 +93,19 @@ data class PrayerAlert(
         const val SOFT_START_SECONDS = 10
         /** The longest rise a stored setting may ask for. */
         const val MAX_GRADUAL = 60
+        /** 0.27: the longest "Stop after" (a preset, or minutes and seconds set by hand): ten minutes. */
+        const val MAX_STOP_SECONDS = 600
     }
 }
+
+/**
+ * 0.27: what the home screen's bell says a prayer will do, and what one touch turns it to (the owner, 28 November 2026:
+ * "this should be like a 3-way cycle ... turn on the sound or press it again for the notification and press it again
+ * for silent"): [SOUND] (the Adhan, or the sound chosen for it), [NOTIFICATION] (a notification with the phone's sound),
+ * [SILENT] (a notice without a sound), and round again. [OFF]: the prayer's alert is switched off (on its page); one
+ * touch turns it on as it was set.
+ */
+enum class Bell { SOUND, NOTIFICATION, SILENT, OFF }
 
 /**
  * The user's Adhan and notification choices. Shared by phone and watch (the phone sends them inside the watch config),
@@ -184,6 +212,53 @@ data class AlertSettings(
      */
     fun fullVolumeFromStart(): AlertSettings = copy(gradualSeconds = 0).withEach { _, a -> a.copy(gradualSeconds = 0) }
 
+    /** 0.27: what [p]'s bell on the home screen shows ([Bell]). */
+    fun bell(p: Prayer): Bell {
+        val a = alert(p)
+        return when {
+            !a.enabled -> Bell.OFF
+            a.mode.playsAudio -> Bell.SOUND
+            a.mode == AlertMode.NOTIFICATION -> Bell.NOTIFICATION
+            else -> Bell.SILENT
+        }
+    }
+
+    /**
+     * 0.27: [p] after one touch of its bell: Sound → Notification → Silent → Sound. Its sound is remembered while it is a
+     * notification ([PrayerAlert.soundMode]) and comes back as it was (the whole Adhan or its opening, an alert sound
+     * full or short, the user's recording); a prayer that never had one gets the Adhan of the prayer (sunrise: the alert
+     * sound). A prayer switched off is switched on, as it was set; with every alert off, the alerts are turned on for
+     * this prayer alone (as its switch does). Nothing else changes: volume, days, the other prayers.
+     */
+    fun bellNext(p: Prayer): AlertSettings {
+        if (!enabled) return Prayer.entries.fold(copy(enabled = true)) { x, q -> x.with(q, x.alert(q).copy(enabled = q == p)) }
+        val a = alert(p)
+        return when (bell(p)) {
+            Bell.OFF -> with(p, a.copy(enabled = true))
+            Bell.SOUND -> with(p, a.copy(mode = AlertMode.NOTIFICATION, soundMode = a.mode))
+            Bell.NOTIFICATION -> with(p, a.copy(mode = AlertMode.SILENT))
+            Bell.SILENT -> with(p, a.soundBack(p))
+        }
+    }
+
+    /** [this] playing again the sound it remembers (or, never having had one, the prayer's Adhan; sunrise's alert sound). */
+    private fun PrayerAlert.soundBack(p: Prayer): PrayerAlert {
+        val id = soundId
+        val adhan = if (p == Prayer.FAJR) SoundIds.DEFAULT_FAJR_ADHAN else SoundIds.DEFAULT_ADHAN
+        val effect = id != null && (id.startsWith("fx.") || id == SoundIds.RANDOM_SOUND)
+        val back = soundMode ?: when {
+            SoundIds.isCustom(id) -> AlertMode.CUSTOM
+            effect || p == Prayer.SHURUQ -> AlertMode.SOUND
+            else -> AlertMode.ADHAN
+        }
+        // (A sound that is not of the kind that comes back gives way to the default of that kind.)
+        return when (back) {
+            AlertMode.SOUND -> copy(mode = back, soundId = if (effect) id else SoundIds.DEFAULT_SOUND, soundMode = null)
+            AlertMode.CUSTOM -> if (SoundIds.isCustom(id)) copy(mode = back, soundMode = null) else copy(mode = AlertMode.ADHAN, soundId = adhan, soundMode = null)
+            else -> copy(mode = back, soundId = id?.takeIf { it.startsWith("adhan.") || it == SoundIds.RANDOM } ?: adhan, soundMode = null)
+        }
+    }
+
     /** Compact single-line form, used in DataStore and inside the watch config. */
     fun encode(): String = buildList {
         add("v=$VERSION"); add("on=${if (enabled) 1 else 0}"); add("dev=${device.name}")
@@ -201,9 +276,14 @@ data class AlertSettings(
         Prayer.entries.forEach { p ->
             val a = alert(p)
             // (Days and the reminders before and after are new fields at the end: older readers stop before them. 0.26:
-            // then the prayer's own rise, written only when it has one.)
-            val extra = (if (a.days != PrayerAlert.ALL_DAYS || a.beforeMinutes > 0 || a.afterMinutes > 0 || a.gradualSeconds > 0)
-                ",${a.days},${a.beforeMinutes},${a.afterMinutes}" else "") + (if (a.gradualSeconds > 0) ",${a.gradualSeconds}" else "")
+            // then the prayer's own rise; 0.27: an alert sound's short version, and the sound the bell brings back. Each
+            // is written only when it, or one after it, is set: a prayer with none of them keeps its six-field line.)
+            val tail = listOf(a.days.toString(), a.beforeMinutes.toString(), a.afterMinutes.toString(), a.gradualSeconds.toString(),
+                if (a.shortSound) "1" else "0", a.soundMode?.name ?: "")
+            val unset = listOf(PrayerAlert.ALL_DAYS.toString(), "0", "0", "0", "0", "")
+            val last = tail.indices.lastOrNull { tail[it] != unset[it] }
+            // (Days, before and after go together, as 0.16 wrote them.)
+            val extra = if (last == null) "" else tail.take(maxOf(last + 1, 3)).joinToString("") { ",$it" }
             add("${p.name}=${if (a.enabled) 1 else 0},${a.mode.name},${a.soundId ?: ""},${a.volumePercent},${if (a.vibrate) 1 else 0},${a.maxSeconds}$extra")
         }
         // 0.17: a new field, written only when there are alarms (older readers ignore it).
@@ -247,6 +327,8 @@ data class AlertSettings(
                     beforeMinutes = f.getOrNull(7)?.toIntOrNull() ?: 0,
                     afterMinutes = f.getOrNull(8)?.toIntOrNull() ?: 0,
                     gradualSeconds = if (perPrayerGrad) f.getOrNull(9)?.toIntOrNull() ?: 0 else grad,
+                    shortSound = f.getOrNull(10) == "1",
+                    soundMode = f.getOrNull(11)?.let { n -> AlertMode.entries.firstOrNull { it.name == n } },
                 ).normalized(p)
             }
             return AlertSettings(
@@ -283,6 +365,14 @@ object SoundIds {
     const val CUSTOM_PREFIX = "custom."
     /** Not a recording: "a different favourite each time" (see [RandomAdhan]). */
     const val RANDOM = "random.favourites"
+    /**
+     * 0.27: not a recording: a different one of the library's alert sounds each time (the owner, 28 November 2026: "why
+     * don't I have a random feature for the alert sounds as well?"). [RandomAdhan.pickSound] chooses.
+     */
+    const val RANDOM_SOUND = "random.sounds"
+
+    /** Whether [id] stands for a choice made at random ([RANDOM], [RANDOM_SOUND]), not for a recording. */
+    fun isRandom(id: String?): Boolean = id == RANDOM || id == RANDOM_SOUND
 
     private val pattern = Regex("^[a-z0-9_]+\\.[a-z0-9_-]{1,64}$")
     fun isValid(id: String): Boolean = pattern.matches(id)
@@ -333,8 +423,21 @@ object RandomAdhan {
             else -> general to date.toEpochDay() * 4 + listOf(com.noor.prayer.Prayer.DHUHR, com.noor.prayer.Prayer.ASR,
                 com.noor.prayer.Prayer.MAGHRIB, com.noor.prayer.Prayer.ISHA).indexOf(prayer)
         }
+        return rotation(pool, n)
+    }
+
+    /**
+     * 0.27: the alert sound "Random" plays: one of [sounds] (the library's alert sounds) for [prayer] on [date], the
+     * same answer on the phone and the watch. The prayers of the days, one after another, go through every sound once
+     * before any plays again. With no prayer, for an alarm ([slot]: its id): its days, one after another, do so.
+     */
+    fun pickSound(sounds: List<String>, prayer: com.noor.prayer.Prayer?, date: java.time.LocalDate, slot: Int = 0): String? =
+        rotation(sounds, if (prayer != null) date.toEpochDay() * 6 + prayer.ordinal else date.toEpochDay() + 1000L * slot)
+
+    /** The [n]th pick of a fair rotation through [pool] (every one once a round, never the same twice in a row). */
+    fun rotation(pool: List<String>, n: Long): String? {
         if (pool.isEmpty()) return null
-        val k = pool.size.toLong()
+        val k = pool.distinct().size.toLong()
         val round = Math.floorDiv(n, k)
         val pos = Math.floorMod(n, k).toInt()
         return order(pool, round)[pos]
