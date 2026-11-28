@@ -1,0 +1,244 @@
+package com.noor.app.ui.today
+
+import com.noor.prayer.astro.Moon
+import com.noor.prayer.astro.MoonState
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * (0.27) Where a point of the sky is drawn on the home screen, on the Sun's own terms: the map that puts the Moon where
+ * it really stands relative to the Sun's path and the horizon. The owner, 28 November 2026: "in the low, medium, and high
+ * settings, I want the moon to be astronomically accurate, even in its position in the sky and its face and its phase and
+ * everything".
+ *
+ * The home screen's Sun is drawn on a fixed shape ([SimpleArch]): its ends where it really rises and sets (azimuth on a
+ * fixed scale, [SimpleArch.HALF_SPAN] degrees to half the width), its top at the arch's top at noon, evenly in time in
+ * between. So the screen is not a picture of the sky through a lens; it is a map whose scales the arch sets. This class is
+ * that map, made so that:
+ *
+ * - **the Sun is exactly on it**: a point of the sky where the Sun is at some moment of the day is drawn exactly where the
+ *   Sun is drawn at that moment (so the Moon over the Sun in an eclipse is drawn over the drawn Sun);
+ * - **across, azimuth**: inside the azimuths the Sun crosses that day, the time warp of the arch (the azimuth the Sun has
+ *   at a moment goes where the Sun is drawn at that moment); outside them, the arch's own fixed scale on from its ends;
+ *   facing the noon Sun, never mirrored, as the Sun is. Beyond ±[SimpleArch.HALF_SPAN] of the noon Sun's bearing a point
+ *   is off the screen (behind the person);
+ * - **up, altitude** of the upper limb with refraction (the Sun's own "apparent" height, [SkyGeometry.apparent]): 0 on the
+ *   horizon that is seen there ([SimpleArch.rimAt]); up to the noon Sun's height, the arch's own scale ([SimpleArch.kArch],
+ *   px per degree); above it (heights the Sun does not reach that day) the same scale while it fits, else evenly squeezed
+ *   so that the zenith is at [topY]; and along the Sun's day, bent by the difference between the arch's shape and the Sun's
+ *   real height at that x, as much at the Sun's height as there, less above and below it, none on the horizon or at the
+ *   zenith. Monotone both ways: what is higher in the sky is higher on the screen, what is left is left.
+ *
+ * Distances are not kept (no flat picture can keep them along a stylised arch); the order of things, the horizon and the
+ * Sun are.
+ */
+internal class MoonMap(private val scene: SkyScene, private val arch: SimpleArch, private val w: Float, private val horizonY: Float, arcTopY: Float) {
+    private val kA = 0.5 * w / SimpleArch.HALF_SPAN
+    /** The zenith's height on the screen (px): under the status bar and the place, behind the upper text at most. */
+    val topY: Float = 0.30f * arcTopY
+    /** The noon Sun's apparent height (deg), and the scale up to it and above it (px per degree). */
+    private val aN: Double
+    private val k: Double
+    private val kUp: Double
+    init {
+        val noon = SkyGeometry.apparent(scene.path.maxElevation)
+        val ka = arch.kArch.toDouble()
+        if (arch.arch && ka.isFinite() && ka > 0 && noon in 0.5..90.0) {
+            aN = noon; k = ka
+            val room = max(horizonY - topY - k * aN, 1.0)
+            kUp = min(k, room / max(90.0 - aN, 1e-3))
+        } else {
+            aN = 90.0; k = (horizonY - topY) / 90.0; kUp = k
+        }
+    }
+
+    /** Height over the horizon (px) for an apparent height [a] (deg), before the bend of the Sun's day. */
+    fun lift(a: Double): Double {
+        val c = a.coerceIn(0.0, 90.0)
+        return if (c <= aN) k * c else k * aN + kUp * (c - aN)
+    }
+
+    // The Sun's day, sampled: its azimuth from the noon Sun's, where it is drawn, its apparent height, the bend there.
+    private val n = 241
+    private val sA = DoubleArray(n); private val sX = DoubleArray(n); private val sAlt = DoubleArray(n); private val sBend = DoubleArray(n)
+    private val day: Boolean
+    private val travel = arch.travel
+    init {
+        val p = scene.panorama
+        val t0 = max(arch.rise, 0.0); val t1 = min(arch.set, 1.0)
+        day = arch.arch && t1 - t0 > 1e-3
+        if (day) for (j in 0 until n) {
+            val t = t0 + (t1 - t0) * j / (n - 1)
+            sA[j] = p.acrossAt(t)
+            sX[j] = arch.x(t).toDouble()
+            val a = max(0.0, SkyGeometry.apparent(scene.elevationAt(t)))
+            sAlt[j] = a
+            val base = horizonY - arch.rimAt(sX[j].toFloat())
+            val g = lift(a)
+            sBend[j] = max((base - arch.y(t)) - g, -0.45 * g)
+        }
+        // Across, the map must run one way. The arch moves the Sun evenly in time while its azimuth can stall (summer
+        // mornings) or even turn back for hours (the tropics' summer, when the noon Sun is beyond the zenith: at Makkah in
+        // June it moves further north-east until mid-morning). There no map that keeps the order of bearings can follow
+        // the drawn Sun: the stretch where its bearing turns back is found (the closest one-way run to the Sun's bearings,
+        // by pooling adjacent violators) and crossed evenly from the bearing before it to the bearing after it; and the
+        // map never runs steeper than [STEEP] times the day's mean px per degree. Everywhere else it is exact
+        // (MoonPlacementTest).
+        if (day) {
+            val mean = abs((sX[n - 1] - sX[0]) / (sA[n - 1] - sA[0]).let { if (abs(it) < 1e-6) 1e-6 else it })
+            val steep = max(STEEP * mean, 2 * kA)
+            val u = DoubleArray(n) { travel * sA[it] }
+            // Pool adjacent violators: blocks of equal value, each the mean of its samples, rising block to block.
+            val bStart = IntArray(n); val bEnd = IntArray(n); val bSum = DoubleArray(n); var nb = 0
+            for (j in 0 until n) {
+                bStart[nb] = j; bEnd[nb] = j; bSum[nb] = u[j]; nb++
+                while (nb > 1 && bSum[nb - 2] / (bEnd[nb - 2] - bStart[nb - 2] + 1) >= bSum[nb - 1] / (bEnd[nb - 1] - bStart[nb - 1] + 1)) {
+                    bEnd[nb - 2] = bEnd[nb - 1]; bSum[nb - 2] += bSum[nb - 1]; nb--
+                }
+            }
+            for (b in 0 until nb) {
+                val i0 = bStart[b]; val i1 = bEnd[b]
+                if (i1 == i0) continue
+                val m = bSum[b] / (i1 - i0 + 1)
+                val span = abs(sX[i1] - sX[i0]) / steep
+                val from = if (i0 > 0) u[i0 - 1] else m - span / 2
+                val to = if (i1 < n - 1) u[i1 + 1] else m + span / 2
+                for (j in i0..i1) u[j] = from + (to - from) * (j - i0 + 1).toDouble() / (i1 - i0 + 2)
+            }
+            for (j in 0 until n) sA[j] = travel * u[j]
+            for (j in 1 until n) {
+                val least = travel * sA[j - 1] + abs(sX[j] - sX[j - 1]) / steep
+                if (travel * sA[j] < least) sA[j] = travel * least
+            }
+        }
+    }
+    /** The middle of the Sun's day across (deg): a bearing is taken within half a turn of it. */
+    private val centre = if (day) (sA[0] + sA[n - 1]) / 2 else 0.0
+
+    /** Screen x (px) of a point at azimuth [across] from the noon Sun's (deg, positive to the right). */
+    fun x(across: Double): Float {
+        var a = across
+        while (a > centre + 180) a -= 360.0
+        while (a <= centre - 180) a += 360.0
+        if (!day) return (w / 2 + kA * a).toFloat()
+        val u = travel * a
+        val u0 = travel * sA[0]; val u1 = travel * sA[n - 1]
+        if (u <= u0) return (sX[0] + kA * (a - sA[0])).toFloat()
+        if (u >= u1) return (sX[n - 1] + kA * (a - sA[n - 1])).toFloat()
+        var lo = 0; var hi = n - 1
+        while (hi - lo > 1) { val m = (lo + hi) ushr 1; if (travel * sA[m] <= u) lo = m else hi = m }
+        val f = (u - travel * sA[lo]) / (travel * (sA[hi] - sA[lo]))
+        return (sX[lo] + (sX[hi] - sX[lo]) * f).toFloat()
+    }
+
+    private companion object { const val STEEP = 12.0 }
+
+    /** Screen y (px) of a point at screen x [x] with apparent height [a] (deg). */
+    fun y(x: Float, a: Double): Float {
+        val base = horizonY - arch.rimAt(x)
+        if (a <= 0.0) return (base - k * a).toFloat()
+        var g = lift(a)
+        if (day) {
+            val v = travel * x.toDouble()
+            val v0 = travel * sX[0]; val v1 = travel * sX[n - 1]
+            if (v > v0 && v < v1) {
+                var lo = 0; var hi = n - 1
+                while (hi - lo > 1) { val m = (lo + hi) ushr 1; if (travel * sX[m] <= v) lo = m else hi = m }
+                val f = (v - travel * sX[lo]) / (travel * (sX[hi] - sX[lo]))
+                val bend = sBend[lo] + (sBend[hi] - sBend[lo]) * f
+                val at = sAlt[lo] + (sAlt[hi] - sAlt[lo]) * f
+                if (at > 0.01) {
+                    val b = if (a <= at) (a / at) * (a / at) else ((90.0 - a) / max(90.0 - at, 1e-3)).coerceIn(0.0, 1.0)
+                    g += bend * b
+                }
+            }
+        }
+        return (base - g).toFloat()
+    }
+}
+
+/**
+ * (0.27) The Moon of one moment as the home sky draws it, at every level: where (from [Moon], placed by [MoonMap]), how
+ * visible, its phase and the tilt of its lit side ([light]), the turn of its face ([face]) and its size.
+ */
+internal class MoonLook(
+    /** Where its centre is drawn (px). */
+    val x: Float, val y: Float,
+    /** 0 hidden (under the horizon, or behind the person) .. 1. Paler by day, dimmer low down. */
+    val visibility: Float,
+    /** Sunlight's direction in the Moon's own frame (x right, y down on the screen, z towards the person): its phase and tilt. */
+    val light: FloatArray,
+    /**
+     * The Moon's face: three rows that take a point of the disc (x right, y down, z towards the person, unit sphere) to
+     * selenographic axes (x to longitude 0 on its equator, y to 90° E, z to its north pole); see [MoonDisc].
+     */
+    val face: Array<FloatArray>,
+    /** Its true apparent size against the mean (about 0.93 at apogee .. 1.08 at perigee, seen from here). */
+    val sizeScale: Float,
+    /** How low it is (0 high .. 1 on the horizon): the air reddens and dims it there. */
+    val low: Float,
+    val state: MoonState,
+) {
+    val illumination: Float get() = state.illuminated.toFloat()
+
+    companion object {
+        /** The last Moon the home sky was composed with, and its view (w, h, horizon, arch top; px): for the design renders. */
+        @Volatile var drawnForTests: MoonLook? = null
+        @Volatile var viewForTests: FloatArray = FloatArray(4)
+
+        /** The Moon's mean apparent radius from the Earth's centre (deg). */
+        const val MEAN_SD = 0.2590
+
+        /** The Moon at [display] (fraction of the scene's day), drawn on [g] ([night]: 0 day .. 1 night). */
+        fun at(scene: SkyScene, g: SkyGeometry, display: Double, night: Float): MoonLook {
+            val t = scene.instantAt(display)
+            val s = Moon.at(t.epochSecond + t.nano / 1e9, scene.latitude, scene.longitude)
+            return of(s, g, night)
+        }
+
+        fun of(s: MoonState, g: SkyGeometry, night: Float): MoonLook {
+            val facing = if (g.facingNorth) 0.0 else 180.0
+            var across = (s.azimuth - facing) % 360.0
+            if (across > 180) across -= 360.0
+            if (across <= -180) across += 360.0
+            val map = g.moonMap
+            // The upper limb's apparent height: the Sun's path measures the Sun so too (0 at sunrise and sunset).
+            val a = s.apparentAltitude + s.semidiameter
+            val x = map.x(across)
+            val y = map.y(x, a)
+            val w = g.width
+            val onScreen = x > -0.08f * w && x < 1.08f * w
+            val up = a > 0.0
+            val low = (1.0 - ((a - 0.0) / 8.0).coerceIn(0.0, 1.0)).toFloat()
+            val vis = if (up && onScreen) ((0.35f + 0.65f * night).coerceAtMost(1f) * (1f - 0.45f * low * low)) else 0f
+            return MoonLook(x, y, vis, lightOf(s), faceOf(s), (s.semidiameter / MEAN_SD).toFloat(), low, s)
+        }
+
+        /** Sunlight on the Moon in the disc's frame (x right, y down, z towards the person): from the true phase angle and bright limb. */
+        fun lightOf(s: MoonState): FloatArray {
+            val th = s.brightLimb * PI / 180; val i = s.phaseAngle * PI / 180
+            return floatArrayOf((-sin(th) * sin(i)).toFloat(), (-cos(th) * sin(i)).toFloat(), cos(i).toFloat())
+        }
+
+        /** The rows taking the disc's frame to the Moon's own axes: its axis turned as seen ([MoonState.axis]), the libration. */
+        fun faceOf(s: MoonState): Array<FloatArray> {
+            val ta = s.axis * PI / 180; val l = s.librationLon * PI / 180; val b = s.librationLat * PI / 180
+            // Disc point n -> (towards the person, selenographic east on the disc, north on the disc).
+            val p = arrayOf(doubleArrayOf(0.0, 0.0, 1.0), doubleArrayOf(cos(ta), -sin(ta), 0.0), doubleArrayOf(-sin(ta), -cos(ta), 0.0))
+            // Tilt by the libration in latitude, then turn by the libration in longitude.
+            val ry = arrayOf(doubleArrayOf(cos(b), 0.0, -sin(b)), doubleArrayOf(0.0, 1.0, 0.0), doubleArrayOf(sin(b), 0.0, cos(b)))
+            val rz = arrayOf(doubleArrayOf(cos(l), -sin(l), 0.0), doubleArrayOf(sin(l), cos(l), 0.0), doubleArrayOf(0.0, 0.0, 1.0))
+            val m = mul(rz, mul(ry, p))
+            return Array(3) { r -> FloatArray(3) { c -> m[r][c].toFloat() } }
+        }
+
+        private fun mul(a: Array<DoubleArray>, b: Array<DoubleArray>) = Array(3) { r -> DoubleArray(3) { c -> a[r][0] * b[0][c] + a[r][1] * b[1][c] + a[r][2] * b[2][c] } }
+
+        /** The angle on the screen (deg, from up, counter-clockwise) that a direction (dx right, dy down) makes: for tests. */
+        fun screenAngle(dx: Double, dy: Double): Double { val a = Math.toDegrees(kotlin.math.atan2(-dx, -dy)); return (a % 360 + 360) % 360 }
+    }
+}

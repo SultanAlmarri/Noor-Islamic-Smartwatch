@@ -280,6 +280,8 @@ internal object Routes {
     const val WIDGETS = "widgets"
     /** Testing only (0.14): to be removed before release, with com.noor.app.testing. */
     const val TESTING = "testing"
+    /** 0.27: the Moon page (ui/moon), opened by a tap on the Moon in the home sky. */
+    const val MOON = "moon"
     /** The month's timetable (ui/timetable): "timetable/now", or a month, "timetable/2026-11", "timetable/h1448-9". */
     const val TIMETABLE = "timetable/{month}"
     fun timetable(month: com.noor.app.ui.timetable.TableMonth? = null) = "timetable/${month?.arg ?: "now"}"
@@ -410,9 +412,12 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             composable(Routes.PRAYERS) {
                 // 0.14: the place on the home screen opens the location page itself (it opened Settings before), and
                 // a prayer's row opens that prayer's alert.
+                CompositionLocalProvider(com.noor.app.ui.moon.LocalOpenMoon provides { nav.navigate(Routes.MOON) { launchSingleTop = true } }) {
                 TodayScreen(content, onOpenLocation = { nav.navigate(Routes.CITIES) }, onOpenSource = { nav.navigate(Routes.ACCURACY) },
                     onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) }, onOpenTimetable = { nav.navigate(Routes.timetable(it)) })
+                }
             }
+            composable(Routes.MOON) { com.noor.app.ui.moon.MoonScreen(page, onBack = { nav.popBackStack() }) }
             composable(Routes.TIMETABLE) { e ->
                 com.noor.app.ui.timetable.TimetableScreen(page, com.noor.app.ui.timetable.TableMonth.parse(e.arguments?.getString("month")),
                     onBack = { nav.popBackStack() }, onOpenLocation = { nav.navigate(Routes.CITIES) })

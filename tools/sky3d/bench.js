@@ -170,16 +170,23 @@ function updateUniforms() {
   const az = Math.atan2(drawn[0], drawn[2]);
   const drawnEl = Math.asin(drawn[1]) / DEG;
   const night = 1 - smooth(-14, -1, el);
-  // The moon rides the Sun's path, as far behind it as it is old.
+  // The moon rides the Sun's path, as far behind it as it is old (the bench's own sketch). (0.27) The app draws the true
+  // Moon (MoonLook: core's Moon on the Sun's map); give its numbers as P.moon = {x, y (px of this view), light: [3],
+  // face: [[3], [3], [3]], vis, illum, size} to draw exactly that Moon (MoonLook's own values, e.g. from MoonPlacementTest).
   const age = ((P.hijriDay - 1) + 0.5) / 29.53;
-  const mf = (((f - age) % 1) + 1) % 1, mel = elevationAt(mf);
-  const mx = ch.x(mf), my = ch.y(mel, mf);
+  const mf = (((f - age) % 1) + 1) % 1;
+  let mel = elevationAt(mf);
+  let mx = ch.x(mf), my = ch.y(mel, mf);
+  if (P.moon) { mx = P.moon.x; my = P.moon.y; mel = Math.max(0.7, Math.atan2(hz() * H - my, P.focal * W) / DEG); }
   const moonDir = viewRay(mx, my);
   const phase = 2 * Math.PI * (P.hijriDay / 29.53), pa = Math.PI - phase;
   let lx = sx - mx, ly = sy - my; const ll = Math.max(1, Math.hypot(lx, ly)); lx /= ll; ly /= ll;
-  const moonVis = mel > 2 ? Math.min(1, 0.35 + 0.65 * night) * smooth(2, 8, mel) : 0;
+  let moonVis = mel > 2 ? Math.min(1, 0.35 + 0.65 * night) * smooth(2, 8, mel) : 0;
+  let moonLitV = [lx * Math.sin(pa), ly * Math.sin(pa), Math.cos(pa)];
+  let illum = (1 - Math.cos(phase)) / 2;
+  const face = P.moon && P.moon.face ? P.moon.face : [[0, 0, 1], [1, 0, 0], [0, -1, 0]];
+  if (P.moon) { moonVis = P.moon.vis; moonLitV = P.moon.light; illum = P.moon.illum; }
   G.moonBearing = moonVis > 0 ? Math.atan2(moonDir[0], moonDir[2]) / DEG * (P.rtl ? -1 : 1) : undefined;
-  const illum = (1 - Math.cos(phase)) / 2;
   // The light falls from where the land was rendered under it (bake.py): low Suns stand where the Sun is seen, higher
   // ones swing to the side, the morning's on the left and the afternoon's on the right, crossing over the top at noon.
   const moonLight = el < -6;
@@ -202,7 +209,8 @@ function updateUniforms() {
     uCam: [P.focal * W, hz() * H, P.eye, P.rtl ? 1 : 0],
     uWater: [P.waterRough, P.waterClear, 0, 0],
     uSunDir: drawn, uLightDir: light, uSunTrue: dirAzEl(az, el * DEG), uSunEl: el,
-    uMoon: [...moonDir, illum], uMoonLit: [lx * Math.sin(pa), ly * Math.sin(pa), Math.cos(pa), moonVis],
+    uMoon: [...moonDir, illum], uMoonLit: [...moonLitV, moonVis],
+    uMoonF0: [...face[0], P.moon && P.moon.size ? P.moon.size : 1], uMoonF1: face[1], uMoonF2: face[2],
     uNight: night, uHaze: P.haze,
     uCloudA: [P.cover, P.kind, P.base, P.density], uCloudB: [P.mid, P.midForm, P.cluster, P.anvil],
     uCloudC: [P.seed, P.cirrus, P.veil, P.showers],

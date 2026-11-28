@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.27) The Moon page, opened by a tap on the Moon in the home sky. -->
+<resources>
+    <string name="moon_title">Moon</string>
+    <string name="moon_phase_new">New Moon</string>
+    <string name="moon_phase_waxing_crescent">Waxing Crescent</string>
+    <string name="moon_phase_first_quarter">First Quarter</string>
+    <string name="moon_phase_waxing_gibbous">Waxing Gibbous</string>
+    <string name="moon_phase_full">Full Moon</string>
+    <string name="moon_phase_waning_gibbous">Waning Gibbous</string>
+    <string name="moon_phase_last_quarter">Last Quarter</string>
+    <string name="moon_phase_waning_crescent">Waning Crescent</string>
+    <string name="moon_lit">%1$s lit</string>
+    <string name="moon_seen_from">As seen from %1$s now</string>
+    <string name="moon_group_now">Now</string>
+    <string name="moon_group_today">Today</string>
+    <string name="moon_group_next">Coming</string>
+    <string name="moon_age">Age</string>
+    <string name="moon_age_value">%1$s d %2$s h</string>
+    <string name="moon_distance">Distance</string>
+    <string name="moon_size">Apparent size</string>
+    <string name="moon_position">In the sky</string>
+    <string name="moon_position_up">%1$s up, %2$s</string>
+    <string name="moon_position_down">Below the horizon, %1$s</string>
+    <string name="moon_rise">Moonrise</string>
+    <string name="moon_set">Moonset</string>
+    <string name="moon_none_today">None today</string>
+    <string name="moon_next_new">New Moon</string>
+    <string name="moon_next_full">Full Moon</string>
+    <string name="moon_hijri_month">Hijri month</string>
+    <string name="moon_open">Open the Moon</string>
+    <string name="moon_dir_n">north</string>
+    <string name="moon_dir_ne">northeast</string>
+    <string name="moon_dir_e">east</string>
+    <string name="moon_dir_se">southeast</string>
+    <string name="moon_dir_s">south</string>
+    <string name="moon_dir_sw">southwest</string>
+    <string name="moon_dir_w">west</string>
+    <string name="moon_dir_nw">northwest</string>
+</resources>

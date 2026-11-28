@@ -188,7 +188,6 @@ internal fun GpuSkyLayer(shaders: SkyShaders, inputs: () -> GpuSkyInputs?, time:
         sh.u("uWx", i.state.overcast, i.state.layer, i.state.rain, 0f)
         sh.u("uCloudTop", v.cloudTopY * s)
         sh.u("uMoon", look.moonX * s, look.moonY * s, 10f * v.density * s, look.moonVisibility)
-        sh.u("uMoonLight", look.moonLight[0], look.moonLight[1], look.moonLight[2])
         sh.u("uMilky", look.milkyWay)
         sh.u("uWind", t * 0.02f)
         sh.u("uTextBottom", i.textBottom * s)

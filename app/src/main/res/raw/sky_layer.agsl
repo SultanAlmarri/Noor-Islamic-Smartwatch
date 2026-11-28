@@ -25,7 +25,6 @@ uniform float uTime;       // seconds, ambient clock
 uniform float4 uWeather;   // cumulus cover, cirrus, seed x, seed y
 uniform float uCloudTop;   // clouds keep below this y (the text above), px
 uniform float4 uMoon;      // x, y (px), radius (px), visibility
-uniform float3 uMoonLight; // direction of sunlight on the moon (moon frame)
 uniform float uMilky;      // Milky Way strength
 uniform float uWind;       // drift of the clouds so far, km
 uniform float uTextBottom; // the text written on the sky ends here, px
@@ -137,20 +136,8 @@ float3 moonHalo(float2 fc) {
     return float3(0.80, 0.85, 1.0) * exp(-max(d - 1.0, 0.0) * 0.9) * 0.07 * uNight * uMoon.w;
 }
 
-// The moon: a lit sphere (its phase follows the Sun), pale by day, with faint maria and earthshine.
-float4 moon(float2 fc) {
-    float r = uMoon.z;
-    float2 d = (fc - uMoon.xy) / r;
-    float dd = dot(d, d);
-    if (dd > 1.0) return float4(0.0);
-    float3 n = float3(d.x, d.y, sqrt(1.0 - dd));
-    float lit = smoothstep(-0.06, 0.10, dot(n, uMoonLight));
-    float maria = 0.80 + 0.20 * smoothstep(0.35, 0.65, fbm4(d * 2.2 + float2(4.0, 1.0), float4(1.0, 1.0, 0.7, 0.0)));
-    float limb = 0.72 + 0.28 * n.z;
-    float3 c = float3(0.98, 0.96, 0.90) * maria * limb * (lit + 0.05 * uNight);
-    float edge = smoothstep(1.0, 1.0 - 2.0 / r, sqrt(dd));
-    return float4(c, edge * uMoon.w);
-}
+// (0.27) The moon's disc itself is drawn over this layer by the phone (MoonDisc.kt: the true phase, tilt and face); here
+// only its glow.
 
 float4 render(float2 fc) {
     float alt = altAt(fc.y);
@@ -172,12 +159,8 @@ float4 render(float2 fc) {
         col += meteor(fc) * smoothstep(0.7, 1.0, uNight) * (1.0 - moonBright);
     }
 
-    // The moon, behind every cloud.
-    if (uMoon.w > 0.0) {
-        col += moonHalo(fc);
-        float4 m = moon(fc);
-        col = mix(col, max(col, m.rgb), m.a);
-    }
+    // The moon's glow, behind every cloud.
+    if (uMoon.w > 0.0) col += moonHalo(fc);
 
     // (0.19.1) The clouds are the real sky's baked sets, drawn over this layer (SetClouds.kt): no cirrus streaks, banks
     // or decks of the shader's own any more (the owner: "straight lines coming out of them", "a line blocking them").

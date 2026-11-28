@@ -58,6 +58,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.ui.components.LocalAmbientMotion
@@ -266,6 +271,11 @@ internal class SkyGeometry(
 
     /** (0.27) The seen horizon's height over the true one at screen x [x] (px; 0 but where [SkyScene.rim] is given). */
     fun rimAt(x: Float): Float = simple.rimAt(x)
+
+    /** The width it is drawn for (px). */
+    val width: Float get() = w
+    /** (0.27) The map of the whole sky on the Sun's terms, for the Moon ([MoonMap]): made when first asked. */
+    internal val moonMap: MoonMap by lazy(LazyThreadSafetyMode.PUBLICATION) { MoonMap(scene, simple, w, horizonY, arcTopY) }
 
     /** The fractions of the day the path is drawn through: every three minutes, and at sunrise and sunset exactly. */
     val pathFractions: DoubleArray = run {
@@ -482,6 +492,8 @@ internal fun LivingSky(
     val dust by remember { lazy(LazyThreadSafetyMode.NONE) { dustField(220) } }
     val land by remember(scene.landSeed, scene.terrain) { lazy(LazyThreadSafetyMode.NONE) { landField(scene.landSeed, scene.terrain) } }
     val soils = soilsOf(scene.terrain)
+    val moonPainter = remember { MoonPainter() }
+    if (real == null) LoadMoonFace()
 
     // 0.9.6: the sky is computed (Atmosphere) for this moment and this header, off the main thread; on Android 13 and
     // later the GPU draws it with clouds and land (ShaderSky); elsewhere the Canvas layers below draw over the same sky.
@@ -528,6 +540,10 @@ internal fun LivingSky(
         if (sizePx.width == 0 || sizePx.height == 0) null else SkyView(scene, sizePx.width.toFloat(), sizePx.height.toFloat(), densityValue, layout, rtl)
     }
     val look = skyView?.let { SkyLook.at(scene, it, display) }
+    if (look != null) androidx.compose.runtime.SideEffect {
+        MoonLook.drawnForTests = look.moon
+        skyView?.let { MoonLook.viewForTests = floatArrayOf(it.w, it.h, it.horizonY, it.arcTopY) }
+    }
     val capAlt = skyView?.let { it.altitudeAt(it.cloudTopY - 8 * densityValue) } ?: 90.0
     val skyLight = if (real != null || simple) null else rememberSkyLight(look, skyView, capAlt)
     val weather = remember(scene.seed, scene.terrain) { Weather.of(scene.seed, scene.terrain) }
@@ -633,7 +649,27 @@ internal fun LivingSky(
         }
         androidx.compose.runtime.SideEffect { real.bridge.frame.value = frame }
     }
-    Box(modifier.clipToBounds().onSizeChanged { heightPx[0] = it.height.toFloat(); sizePx = it }.semantics { contentDescription = description }
+    // (0.27) A tap on the Moon opens the Moon page (com.noor.app.ui.moon): a touch within a generous ring round its drawn
+    // disc, lifted without moving. It never takes the sky's drag: the down is not consumed, and a drag (the header's own
+    // detector consumes its moves) or a scroll cancels it; only the tap's own lift is consumed.
+    val openMoon = com.noor.app.ui.moon.LocalOpenMoon.current
+    val moonNow = rememberUpdatedState(look?.moon)
+    val moonLabel = androidx.compose.ui.res.stringResource(com.noor.app.R.string.moon_open)
+    val moonTap = if (openMoon == null) Modifier else Modifier.pointerInput(openMoon) {
+        val reach = 30.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val m = moonNow.value ?: return@awaitEachGesture
+            if (m.visibility <= 0f) return@awaitEachGesture
+            val dx = down.position.x - m.x; val dy = down.position.y - (m.y + parallax() * 0.5f)
+            if (dx * dx + dy * dy > reach * reach) return@awaitEachGesture
+            val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+            if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
+            up.consume()
+            openMoon()
+        }
+    }.semantics { onClick(label = moonLabel) { openMoon(); true } }
+    Box(modifier.clipToBounds().onSizeChanged { heightPx[0] = it.height.toFloat(); sizePx = it }.semantics { contentDescription = description }.then(moonTap)
         .graphicsLayer { alpha = smoothstep(0f, 0.38f, opening()) }) {
         if (real == null && shaders != null && Build.VERSION.SDK_INT >= 33) GpuSkyLayer(shaders as SkyShaders, gpuInputs, { skySeconds.floatValue + OpeningSky.cloudLapse(opening()) }, parallax, quality)
         // 1 · Sky, warm air round a low Sun, stars, the moon. Farthest away, so it lags most when the page scrolls.
@@ -677,14 +713,14 @@ internal fun LivingSky(
             }
             // A fine grain over the sky, so slow gradients (deep night blues above all) do not show steps.
             drawRect(grainBrush, alpha = 0.05f, blendMode = BlendMode.Overlay)
-            // The moon on the Sun's own path, as far behind it as it is old.
-            val age = (((scene.hijriDay - 1).coerceIn(0, 29) + 0.5) / 29.53)
-            val moonF = ((display - age) % 1.0 + 1.0) % 1.0
-            val moonEl = scene.elevationAt(moonF)
-            if (moonEl > 2.0) {
-                val visibility = (0.35f + 0.65f * light.night).coerceAtMost(1f) * smoothstep(2f, 8f, moonEl.toFloat())
-                moon(scene.hijriDay, Offset(g.x(moonF), g.y(moonEl, moonF)), 10.dp.toPx(), visibility, scene.southernHemisphere, light.night)
-            }
+            // (0.27) The true Moon for the place and the moment (MoonLook): where it stands on the Sun's own map, its
+            // phase, the tilt of its lit side and its face. Until 0.26 it rode the Sun's path by the Hijri day.
+            drawMoon(look?.moon ?: MoonLook.at(scene, g, display, light.night), moonPainter, 10.dp.toPx(), light.night)
+        }
+        // (0.27) Over the GPU sky (Android 13+), the same Moon, drawn here with the Canvas levels' own disc (its real face,
+        // which the shader's procedural one did not have); the shader keeps its glow. Behind the clouds and the land.
+        if (real == null && shaders != null && !simple) Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = parallax() * 0.5f }) {
+            look?.moon?.let { drawMoon(it, moonPainter, 10.dp.toPx(), light.night) }
         }
 
         // 2 · Clouds (0.19.1: the real sky's baked sets, SetClouds): the same on every phone, drifting with the wind
@@ -1057,37 +1093,6 @@ private fun DrawScope.shootingStar(time: Float, night: Float, w: Float, maxY: Fl
     val tail = start + dir * (len * max(0f, p - 0.35f))
     val fade = sin(PI * p).toFloat()
     drawLine(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.85f * fade)), tail, head), tail, head, 1.6.dp.toPx(), StrokeCap.Round)
-}
-
-/**
- * The moon as it looks on this day of the Hijri month: a thin crescent at the start, full near the 14th, waning after.
- * Lit on the side towards the Sun (right while waxing, mirrored in the southern hemisphere). Paler by day.
- */
-private fun DrawScope.moon(hijriDay: Int, c: Offset, r: Float, visibility: Float, south: Boolean, night: Float) {
-    val age = ((hijriDay - 1).coerceIn(0, 29) + 1.0) / 29.53
-    val phase = 2 * PI * age
-    val lit = ((1 - cos(phase)) / 2).toFloat()
-    if (lit < 0.02f || visibility <= 0f) return
-    val waxing = age < 0.5
-    val litOnRight = waxing != south
-    val moonColor = Sky.Moon
-    drawCircle(Brush.radialGradient(listOf(moonColor.copy(alpha = 0.26f * visibility * lit * night), Color.Transparent), center = c, radius = r * 5), r * 5, c)
-    drawCircle(moonColor.copy(alpha = 0.10f * visibility * night), r, c)
-    val k = (1 - 2 * lit)
-    val p = Path()
-    val side = if (litOnRight) 1f else -1f
-    val steps = 48
-    for (i in 0..steps) {
-        val a = -PI / 2 + PI * i / steps
-        val pt = Offset(c.x + side * r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
-        if (i == 0) p.moveTo(pt.x, pt.y) else p.lineTo(pt.x, pt.y)
-    }
-    for (i in steps downTo 0) {
-        val a = -PI / 2 + PI * i / steps
-        p.lineTo(c.x + side * k * r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
-    }
-    p.close()
-    drawPath(p, moonColor.copy(alpha = 0.96f * visibility))
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
