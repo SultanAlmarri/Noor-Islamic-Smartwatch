@@ -65,4 +65,51 @@ class DuaTimesTest {
         val r10 = IslamicCalendar.gregorian(1448, 9, 10)!!
         assertTrue(DuaTimes.windows(day(r10).instant(Prayer.MAGHRIB)!!.plusSeconds(60), zone, 0, ::day).none { it.kind == DuaTime.LAST_TEN_NIGHT && it.contains(day(r10).instant(Prayer.MAGHRIB)!!.plusSeconds(60)) })
     }
+
+    @Test fun theLastTenRunToTheMonthsLastNightAndNoFurther() {
+        // 1448's Ramadan (Umm al-Qura): every night from the 21st to the month's last is one of the last ten.
+        val len = HijriMonth(1448, 9).length
+        for (n in 21..len) {
+            val eve = IslamicCalendar.gregorian(1448, 9, n - 1)!!
+            val at = day(eve).instant(Prayer.MAGHRIB)!!.plusSeconds(60)
+            val w = DuaTimes.active(at, zone, 0, ::day).single { it.kind == DuaTime.LAST_TEN_NIGHT }
+            assertEquals(n, w.night)
+        }
+        // The night after the month's last day is the night of Eid: not one of them.
+        val last = IslamicCalendar.gregorian(1448, 9, len)!!
+        assertTrue(DuaTimes.active(day(last).instant(Prayer.MAGHRIB)!!.plusSeconds(60), zone, 0, ::day).none { it.kind == DuaTime.LAST_TEN_NIGHT })
+    }
+
+    @Test fun nextFindsTheComingWindowOfEachKind() {
+        val now = java.time.ZonedDateTime.of(2026, 11, 28, 15, 0, 0, 0, zone).toInstant() // a Saturday in Jumada al-Akhirah 1448
+        val fri = DuaTimes.next(DuaTime.FRIDAY_AFTER_ASR, now, zone, 0, ::day)!!
+        assertEquals(day(LocalDate.of(2026, 12, 4)).instant(Prayer.ASR), fri.start)
+        val arafahDay = IslamicCalendar.gregorian(1448, 12, 9)!!
+        assertEquals(day(arafahDay).instant(Prayer.FAJR), DuaTimes.next(DuaTime.ARAFAH, now, zone, 0, ::day)!!.start)
+        assertEquals(day(IslamicCalendar.gregorian(1448, 9, 1)!!).instant(Prayer.FAJR), DuaTimes.next(DuaTime.FASTING, now, zone, 0, ::day)!!.start)
+        val ten = DuaTimes.next(DuaTime.LAST_TEN_NIGHT, now, zone, 0, ::day)!!
+        assertEquals(21, ten.night)
+        assertEquals(day(IslamicCalendar.gregorian(1448, 9, 20)!!).instant(Prayer.MAGHRIB), ten.start)
+        val third = DuaTimes.next(DuaTime.LAST_THIRD, now, zone, 0, ::day)!!
+        assertEquals(DuaTimes.night(day(LocalDate.of(2026, 11, 28)), day(LocalDate.of(2026, 11, 29)))!!.lastThird, third.start)
+        // Under way: the window itself. After Arafah has passed: next year's.
+        val inside = day(LocalDate.of(2026, 12, 4)).instant(Prayer.ASR)!!.plusSeconds(600)
+        assertTrue(DuaTimes.next(DuaTime.FRIDAY_AFTER_ASR, inside, zone, 0, ::day)!!.contains(inside))
+        val after = day(arafahDay).instant(Prayer.MAGHRIB)!!.plusSeconds(60)
+        assertEquals(day(IslamicCalendar.gregorian(1449, 12, 9)!!).instant(Prayer.FAJR), DuaTimes.next(DuaTime.ARAFAH, after, zone, 0, ::day)!!.start)
+        // The user's Hijri adjustment moves the day with it.
+        val adjusted = IslamicCalendar.gregorian(1448, 12, 9, 1)!!
+        assertEquals(day(adjusted).instant(Prayer.FAJR), DuaTimes.next(DuaTime.ARAFAH, now, zone, 1, ::day)!!.start)
+    }
+
+    @Test fun tonightIsTheNightUnderWayOrTheComingOne() {
+        val d = LocalDate.of(2026, 11, 28)
+        val evening = DuaTimes.night(day(d), day(d.plusDays(1)))!!
+        val before = DuaTimes.night(day(d.minusDays(1)), day(d))!!
+        // In the small hours: last night is still under way.
+        assertEquals(before, DuaTimes.tonight(before.lastThird.plusSeconds(60), zone, ::day))
+        // After Fajr, all day and through the evening: the coming night.
+        assertEquals(evening, DuaTimes.tonight(before.fajr.plusSeconds(60), zone, ::day))
+        assertEquals(evening, DuaTimes.tonight(evening.midnight, zone, ::day))
+    }
 }

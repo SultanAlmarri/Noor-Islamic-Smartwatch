@@ -994,4 +994,37 @@
     <string name="w027_layout_full">Full</string>
     <string name="w027_layout_ring">Ring</string>
     <string name="w027_layout_arc">Arc</string>
+    <!-- 0.27 dua -->
+    <string name="dua_title">Times of du’a</string>
+    <string name="dua_sign">Time of du’a</string>
+    <string name="dua_sign_desc">Time of du’a: %1$s, %2$s left</string>
+    <string name="dua_next">Next</string>
+    <string name="dua_left_until">left until %1$s · %2$s</string>
+    <string name="dua_tonight">Tonight</string>
+    <string name="dua_midnight">Midnight</string>
+    <string name="dua_midnight_note">End of Isha’s preferred time</string>
+    <string name="dua_last_third">The last third of the night</string>
+    <string name="dua_dawud">The prayer of Dawud</string>
+    <string name="dua_dawud_sleep_half">Sleep half the night</string>
+    <string name="dua_dawud_stand">Stand a third</string>
+    <string name="dua_dawud_sleep_sixth">Sleep a sixth</string>
+    <string name="dua_range">%1$s – %2$s</string>
+    <string name="dua_year">Through the year</string>
+    <string name="dua_friday">The hour on Friday</string>
+    <string name="dua_friday_when">Friday, from Asr to Maghrib</string>
+    <string name="dua_arafah">The Day of Arafah</string>
+    <string name="dua_arafah_when">%1$s Dhu al-Hijjah, Fajr to Maghrib</string>
+    <string name="dua_last_ten">The last ten nights</string>
+    <string name="dua_last_ten_when">Ramadan, Maghrib to Fajr</string>
+    <string name="dua_last_ten_night">Night %1$s of Ramadan</string>
+    <string name="dua_fasting">The fasting person’s du’a</string>
+    <string name="dua_fasting_when">Ramadan’s days, Fajr to Maghrib</string>
+    <string name="dua_prayer">In every prayer</string>
+    <string name="dua_adhan">At the Adhan, and until the iqamah</string>
+    <string name="dua_after_prayer">At the end of the obligatory prayers</string>
+    <string name="dua_prostration">In prostration</string>
+    <string name="dua_view">Another view</string>
+    <string name="dua_translated_by">tr. %1$s</string>
+    <string name="dua_last_third_short">Last third</string>
+    <string name="dua_open">Times of du’a</string>
 </resources>

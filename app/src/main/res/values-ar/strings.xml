@@ -1026,4 +1026,37 @@
     <string name="w027_layout_full">كامل</string>
     <string name="w027_layout_ring">حلقة</string>
     <string name="w027_layout_arc">قوس</string>
+    <!-- 0.27 dua -->
+    <string name="dua_title">أوقات الإجابة</string>
+    <string name="dua_sign">وقت إجابة</string>
+    <string name="dua_sign_desc">وقت إجابة: %1$s، بقي %2$s</string>
+    <string name="dua_next">التالي</string>
+    <string name="dua_left_until">باقٍ حتى %1$s · %2$s</string>
+    <string name="dua_tonight">الليلة</string>
+    <string name="dua_midnight">نصف الليل</string>
+    <string name="dua_midnight_note">آخر وقت العشاء المختار</string>
+    <string name="dua_last_third">الثلث الأخير من الليل</string>
+    <string name="dua_dawud">صلاة داود</string>
+    <string name="dua_dawud_sleep_half">ينام نصف الليل</string>
+    <string name="dua_dawud_stand">يقوم ثلثه</string>
+    <string name="dua_dawud_sleep_sixth">ينام سدسه</string>
+    <string name="dua_range">%1$s – %2$s</string>
+    <string name="dua_year">على مدار العام</string>
+    <string name="dua_friday">ساعة الجمعة</string>
+    <string name="dua_friday_when">الجمعة، من العصر إلى المغرب</string>
+    <string name="dua_arafah">يوم عرفة</string>
+    <string name="dua_arafah_when">%1$s ذو الحجة، من الفجر إلى المغرب</string>
+    <string name="dua_last_ten">العشر الأواخر</string>
+    <string name="dua_last_ten_when">رمضان، من المغرب إلى الفجر</string>
+    <string name="dua_last_ten_night">ليلة %1$s من رمضان</string>
+    <string name="dua_fasting">دعوة الصائم</string>
+    <string name="dua_fasting_when">أيام رمضان، من الفجر إلى المغرب</string>
+    <string name="dua_prayer">في كل صلاة</string>
+    <string name="dua_adhan">عند الأذان، وبين الأذان والإقامة</string>
+    <string name="dua_after_prayer">دُبُر الصلوات المكتوبة</string>
+    <string name="dua_prostration">في السجود</string>
+    <string name="dua_view">قول آخر</string>
+    <string name="dua_translated_by">ترجمة %1$s</string>
+    <string name="dua_last_third_short">الثلث الأخير</string>
+    <string name="dua_open">أوقات الإجابة</string>
 </resources>

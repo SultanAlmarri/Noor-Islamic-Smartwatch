@@ -1,0 +1,437 @@
+# Times of du'a (أوقات الإجابة), 0.27: the owner's review document
+
+The owner, 28 November 2026: "something in the app for ساعة الاستجابة ... all based on authentic hadith ... Mention
+all the times of istijaba ... when the user will press that icon, he will just get the hadith ... a timer for how much
+time there is ... minor options like to see نصف الليل and الثلث الأخير من الليل. But the home screen, try to keep it as
+much as it is." Then the prayer of Dawud, and: "I really care about verifying the authenticity of all the evidences and
+the correct interpretation as the big Sunni scholars define it." And on translations: "keep the original hadith text
+that is in Arabic, and for the English version, I don't want you to translate it yourself. Go to the most accredited
+and trustworthy translations."
+
+Standard used: sahih or hasan by a recognised Sunni scholar, from any Sunni collection. This document lists **every**
+text the app shows, word for word, with where it was read; what the app computes and the scholars' definition behind
+it; and what was left out and why. The code that holds the texts is
+`core/prayer/src/main/kotlin/com/noor/prayer/dua/DuaEvidence.kt`; the times are `DuaTimes.kt` beside it. Change this
+document and the code together.
+
+## 1. Where it is in the app
+
+- **Home screen**: nothing is added under the prayer times; the shape is unchanged. While a timed window is under way,
+  and only then, a small disc of gold sky with two raised hands stands in the sky's upper corner (the end opposite the
+  reading start: top right in English, top left in Arabic), level with the place, with a thin ring round it that
+  empties with the time left. It has no words on it; TalkBack reads "Time of du'a: The last third of the night, 1 h 20
+  min left". Touching it opens the page.
+- **The page "Times of du'a" / «أوقات الإجابة»**: opened from the sign, or at any time from the date sheet (touch
+  the date on the home screen: a button "Times of du'a" under "Month's timetable"). From the top: what is under way
+  now with a live countdown of the time left and the hour it ends (or, when nothing is, what comes next and how soon);
+  **Tonight**: a bar from Maghrib to Fajr with midnight and the last third marked, and the four moments with their
+  times; **The prayer of Dawud** tonight, three spans; **Through the year**: the hour on Friday, the Day of Arafah, the
+  last ten nights, the fasting person's du'a, each with when it comes next; **In every prayer**: at the Adhan and until
+  the iqamah, at the end of the obligatory prayers, in prostration (no clock). Every item has a small ⓘ: touched,
+  a sheet shows its evidence (the Arabic, the published English translation in English, the reference with the
+  grading, the grader and the translator on one small line). Nothing else.
+
+## 2. How the evidence was checked
+
+Two independent checks were made on 28 November 2026 (the reports are in the session's notes; their findings are
+below). Where they differed, the second's corrections were followed.
+
+- **sunnah.com and dorar.net could not be opened**: both answer automated clients with a Cloudflare page (HTTP 403).
+  Nobody tried to get past it. **Before release, someone should open each sunnah.com link below in a browser and
+  compare** (a few minutes' work).
+- Instead, the texts and gradings were read from: the open hadith dataset `fawazahmed0/hadith-api` (it carries the
+  voweled Arabic, sunnah.com's numbering and its gradings: al-Albani, Zubair Ali Zai, Ahmad Shakir, Shu'ayb
+  al-Arna'ut, Bashar 'Awwad Ma'ruf, Muhyi al-Din 'Abd al-Hamid, Abu Ghuddah); hadithunlocked.com (sunnah.com's numbers,
+  including 758a and 1159k, with "أحكام المحدثين"); en.tohed.com (al-Albani's and Zubair Ali Zai's verdicts with the
+  takhrij); pages reproducing dorar.net's verdicts (surahquran.com); and for the scholars' definitions binbaz.org.sa,
+  islamqa.info, islamweb.net, shamela.ws, hadeethenc.com, islamonline.net, and al-Daraqutni's *al-Ilzamat wa-l-Tatabbu'*
+  in the OpenITI corpus.
+- **Caution found by the second check**: the dataset numbers Sahih Muslim sequentially (its `758.json` is another
+  hadith). Muslim's texts were found by searching the whole book; the numbers below are sunnah.com's ('Abd al-Baqi's,
+  with sunnah.com's letters).
+- Every Arabic text the app shows was compared, by a script, character for character (harakat and the dataset's
+  right-to-left marks included) with the reports' copies: all match. The one deliberate difference is the Laylat
+  al-Qadr du'a without «كريم» (section 4.6).
+
+### English translations (the owner: never our own)
+
+The English is the published translation that sunnah.com carries, as the open dataset reproduces it
+(`https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-<book>/<n>.json`, and for Muslim the whole
+`eng-muslim.min.json`, read on 28 November 2026). Translators:
+
+| Book | Translator shown | Basis |
+|---|---|---|
+| Sahih al-Bukhari | Muhsin Khan | the dataset names him (`eng-bukhari`: "Muhsin Khan") |
+| Sahih Muslim | Abdul Hamid Siddiqui | the dataset names him (`eng-muslim`: "Abdul Hamid Siddiqui"); the texts used are in his style ("reported") |
+| Sunan Abi Dawud | Ahmad Hasan | the dataset says "Unknown"; sunnah.com's English of Abu Dawud is Prof. Ahmad Hasan's, and these texts are in his style ("Narrated X: ...") |
+| Jami' at-Tirmidhi, Sunan an-Nasa'i | Darussalam | the dataset says "Unknown"; sunnah.com's English of both is Darussalam's, and these texts are in its style ("X narrated:", "It was narrated from") |
+
+**Not verified**: the attribution of the last two rows on sunnah.com itself (403). Check when sunnah.com is opened.
+
+What was changed in a published translation, and only this:
+- a space after a colon where the dataset has none ("Abu Huraira:Allah's" → "Abu Huraira: Allah's");
+- closing quotation marks and full stops that the dataset trims at the end of a text were put back;
+- the transliterations in parentheses that Darussalam adds after a du'a (Tirmidhi 3513, 3585) are not shown;
+- in Tirmidhi 3513, the bracketed "[Generous,]" is not shown, as «كريم» is not shown in the Arabic (section 4.6);
+- where only part of a hadith is quoted in Arabic (Muslim 612e, 1159l; Abu Dawud 524), the English is the matching
+  part of the published translation, marked "…". (Bukhari 935's Arabic begins at «فِيهِ», after "he talked about
+  Friday": it is marked "…", and its English is given whole, which says so.)
+
+Where no published English translation exists (al-Albani's Sahih al-Jami' 3030), **the Arabic is shown alone**.
+
+The line above each Arabic text that says whose words they are ("عن أبي هريرة رضي الله عنه، عن النبي ﷺ") is
+written by Minhad as a label, in the standard form of a takhrij; it is not part of the hadith. A Companion's question or
+words are labelled with his name only ("عن أبي أمامة رضي الله عنه").
+
+## 3. The definitions behind the times
+
+### 3.1 The night: from Maghrib (sunset) to Fajr (true dawn)
+
+- **Ibn Baz**, Nur 'ala ad-Darb (binbaz.org.sa, fatwa 17595), asked whether the night runs to sunrise or to Fajr:
+  «الليل من غروب الشمس إلى طلوع الفجر، هذا الليل، من غروب الشمس إلى طلوع الفجر الصادق، وأفضل أوقاته الثلث الأخير
+  لقول النبي ﷺ: ينزل ربنا إلى السماء الدنيا كل ليلة حين يبقى ثلث الليل الآخر ...». islamweb.net (English fatwa
+  376972) quotes him the same way from Majmu' al-Fatawa.
+- **Ibn 'Uthaymin**, Jalasat Ramadaniyya 12/20 (shamela.ws/book/7679/244): «ثلث الليل كم في الوقت الحاضر؟ نحسب من
+  غروب الشمس إلى طلوع الفجر».
+- **Ibn Hajar**, Fath al-Bari on Bukhari 1145, that the descent lasts until Fajr: «حَتَّى الْفَجْرِ ... حَتَّى يَنْفَجِرَ
+  الْفَجْرُ ... حَتَّى يَطْلُعَ الْفَجْرُ. وَكَذَا اتَّفَقَ مُعْظَمُ الرُّوَاةِ عَلَى ذَلِكَ ...».
+- A minority view (night to sunrise) is reported from Ibn Taymiyya's al-Ikhtiyarat by AMJA fatwa 22706; not opened,
+  not used. No recognised scholar was found who counts the night from Isha.
+- **Computed**: `night = Fajr − Maghrib` from the day's own prayer times (the same as the home screen's, official
+  timetables included), with the user's Hijri adjustment for the Hijri dates.
+- At high latitudes Fajr may come from the app's high-latitude rule (Settings); the night's marks are then only as
+  good as that Fajr. The page does not yet say so where that rule is active (open point, section 6).
+
+### 3.2 The last third: `Fajr − night/3` until Fajr
+
+- Every source in 3.1 computes it this way; Ibn Baz (islamweb 376972): a nine-hour night's last third begins at the
+  start of its seventh hour.
+- Muslim has other wordings (the first third has passed; half; two thirds). At-Tirmidhi (after 446): «وَهُوَ أَصَحُّ
+  الرِّوَايَاتِ» of the last-third wording; Ibn Hajar, Fath al-Bari: «قَالَ التِّرْمِذِيُّ: رِوَايَةُ أَبِي هُرَيْرَةَ أَصَحُّ
+  الرِّوَايَاتِ فِي ذَلِكَ ... وَأَمَّا الرِّوَايَاتُ الْمُطْلَقَةُ، فَهِيَ مَحْمُولَةٌ عَلَى الْمُقَيَّدَةِ».
+- «جوف الليل الآخر» (Tirmidhi 3499) lies inside it: Ibn Rajab, Jami' al-'Ulum wal-Hikam p. 273, as quoted in islamqa
+  132950: «جوف الليل الآخر ... وسط النصف الثاني، وهو السدس الخامس من أسداس الليل، وهو الوقت الذي ورد فيه النزول
+  الإلهي».
+
+### 3.3 Midnight (نصف الليل): `Maghrib + night/2`, the end of Isha's preferred time, not a time of istijaba
+
+- islamqa 132950: «تحديد نصف الليل يكون بحساب الوقت من مغيب الشمس إلى طلوع الفجر، فنصف ما بينهما هو آخر وقت
+  العشاء الاختياري»; islamqa 67911 the same, with a worked example.
+- After midnight: the time of those with an excuse until Fajr (Ibn Taymiyya, Ibn Baz, the Permanent Committee, per
+  islamqa 132950); Ibn 'Uthaymin held that Isha's time ends at midnight (ash-Sharh al-Mumti' 2/53, as cited there; not
+  opened). Both use the same midpoint. The app says "End of Isha's preferred time" («آخر وقت العشاء المختار»), which
+  both views accept.
+
+### 3.4 The prayer of Dawud: sleep until midnight, stand until five sixths of the night, sleep the last sixth
+
+- The order sleep, stand, sleep is fixed: **Ibn Hajar**, Fath al-Bari on 1131, on Muslim 1159l's «ثُمَّ»: «وَفِي رِوَايَةِ
+  ابْنِ جُرَيْجٍ مِنَ الْفَائِدَةِ تَرْتِيبُ ذَلِكَ بِثُمَّ، فَفِيهِ رَدٌّ عَلَى مَنْ أَجَازَ فِي حَدِيثِ الْبَابِ أَنْ تَحْصُلَ السُّنَّةُ
+  بِنَوْمِ السُّدُسِ الْأَوَّلِ مَثَلًا، وَقِيَامِ الثُّلُثِ، وَنَوْمِ النِّصْفِ الْأَخِيرِ، وَالسَّبَبُ فِي ذَلِكَ أَنَّ الْوَاوَ لَا تُرَتِّبُ».
+- The standing is the fourth and fifth sixths: **al-Qari**, Mirqat al-Mafatih 1225: «نِصْفَهُ الْأَوَّلَ ... ثُلُثَهُ ...
+  وَهُوَ السُّدُسُ الرَّابِعُ وَالْخَامِسُ ... سُدُسُهُ الْأَخِيرُ، ثُمَّ يَقُومُ عِنْدَ الصُّبْحِ».
+- **The night is counted from Maghrib to Fajr**, as in 3.1. No explicit statement of Ibn Hajar or an-Nawawi on where
+  the night starts for this division was found. (A modern commentator, 'Ubaydullah al-Mubarakpuri, Mir'at al-Mafatih
+  1232, held that the sleep is counted from one's usual bedtime and found counting from sunset far-fetched: «والقول
+  بأنه ينام من أول الغروب لا يخلو عن بُعد». The app follows the general definition of the night.)
+- **Computed**: stand from `Maghrib + night/2` to `Fajr − night/6`.
+
+### 3.5 Friday: from Asr to Maghrib
+
+- Two views; the stronger, by Ibn al-Qayyim's judgment, is the last hour after Asr: Zad al-Ma'ad (quoted in islamqa
+  112165 and on islamonline.net): «وأرجح هذه الأقوال: قولان تضمَّنتهما الأحاديث الثابتة، وأحدهما أرجح من الآخر ...
+  القول الثاني: ... بعد صلاة العصر. وهذا أرجح القولين، وهو قول عبد الله بن سلام وأبي هريرة والإمام أحمد وخلق». And
+  (1/394): «وعندي: أن ساعة الصلاة ساعة ترجى فيها الإجابة أيضاً، فكلاهما ساعة إجابة، وإن كانت الساعة المخصوصة هي آخر
+  ساعة بعد العصر».
+- Imam Ahmad, in at-Tirmidhi after 489: «أَكْثَرُ الأَحَادِيثِ فِي السَّاعَةِ الَّتِي تُرْجَى فِيهَا إِجَابَةُ الدَّعْوَةِ أَنَّهَا
+  بَعْدَ صَلاَةِ الْعَصْرِ». Ibn Baz: «ما بعد صلاة العصر إلى غروب الشمس» (islamqa 112165, Fatawa 12/401).
+- 'Abdullah ibn Salam (his words, Tirmidhi 491, hasan sahih by at-Tirmidhi, sahih by al-Albani): «هِيَ بَعْدَ الْعَصْرِ
+  إِلَى أَنْ تَغْرُبَ الشَّمْسُ».
+- **Computed**: every Friday from Asr (the user's Asr method) to Maghrib. The texts say "seek it" («فَالْتَمِسُوهَا»),
+  so it is shown as the time in which the hour is sought, not a certain minute. Its "last hour" (the day divided in
+  twelve, al-'Abbad, Sharh Sunan Abi Dawud 8/133 via hadeethenc 65755) is not drawn separately: no major scholar's
+  statement was found on whether the twelve hours start at Fajr or at sunrise.
+- **The second view** (from when the imam sits until the prayer ends, Muslim 853) is shown in the sheet as "Another
+  view", without a clock. **Its criticism (here only)**: al-Daraqutni, al-Ilzamat wa-t-Tatabbu' item 40, held that
+  it is Abu Burdah's own words: «وهذا الحديث لم يسنده غير مخرمة بن بكير عن أبية عن أبي بردة. وقد رواه جماعة عن أبي
+  بردة من قوله ... والصواب من قول أبي بردة منقطع»; al-Albani at Abu Dawud 1049 (the same hadith): «ضعيف والمحفوظ
+  موقوف». Defended as the Prophet's ﷺ words by Muslim («حديث أبي موسى أجود شيء في هذا الباب وأصحه»), al-Bayhaqi, Ibn
+  al-'Arabi, an-Nawawi («هو الصحيح بل الصواب») and Ibn Baz («والصواب ثبوت رفعه»), per islamqa 112165. Ibn 'Uthaymin
+  favoured this time (islamqa 112165).
+
+### 3.6 The Day of Arafah: 9 Dhu al-Hijjah, Fajr to Maghrib
+
+- islamweb fatwa 496261: «فيوم عرفة لغير الحاج كغيره من الأيام يبدأ بطلوع الفجر، وينتهي بغروب الشمس ... وجميع نهاره وقت
+  مناسب للدعاء».
+- Which date: the app's Hijri calendar (Umm al-Qura, with the user's adjustment): islamqa 140011: «يوم عرفة وصيامه هو
+  اليوم التاسع من شهر ذي الحجة، ويتحدد لكلّ بلد بحسب رؤيتهم لهلال ذي الحجة». The opposing view (Makkah's date) was not
+  researched.
+- Whether the virtue of the du'a is for those not at Arafah: disputed; islamqa 70282 holds the stronger view is that it
+  covers everyone. The app names the day only ("The Day of Arafah").
+
+### 3.7 The last ten nights of Ramadan: Maghrib to Fajr, from the night of the 21st to the month's last
+
+- islamqa 234012: they begin with the night of the 21st, at sunset after the 20th day, whether the month has 29 or 30
+  days; Bukhari 2018 / Muslim 1167: «فَإِذَا كَانَ حِينَ يُمْسِي مِنْ عِشْرِينَ لَيْلَةً تَمْضِي، وَيَسْتَقْبِلُ إِحْدَى وَعِشْرِينَ».
+- The odd nights are **not** shown as certain: Ibn Taymiyya, Majmu' al-Fatawa 25/284-285 (quranislam.github.io copy):
+  odd nights may be counted from the month's end, «فينبغي أن يتحراها المؤمن في العشر الأواخر جميعه». The app shows
+  "Night 27 of Ramadan" as the night's number only, every night alike.
+- **Computed**: each night whose next civil day is 21 Ramadan or later in the app's Hijri calendar (29 or 30 days).
+
+### 3.8 The fasting person: Ramadan's days, Fajr to Maghrib
+
+- The fast is from true dawn to sunset: Shams ad-Din Ibn Qudama, ash-Sharh al-Kabir 3/3 (shamela.ws/book/1153/1515):
+  «والصوم المشروع هو الإمساك عن المفطرات من طلوع الفجر الثاني إلى غروب الشمس ... وبه قال عطاء وعوام أهل العلم»; Ibn
+  'Uthaymin, Majmu' Fatawa 19/11, the same.
+- The app knows only Ramadan's fast (it cannot know of a voluntary fast). The evidence (Sahih al-Jami' 3030) names no
+  moment; **the moment of iftar is not claimed** (section 5).
+
+## 4. Every text the app shows
+
+Each: the Arabic as shown (the reports' copy from the open dataset / hadithunlocked.com), the English as shown, the
+reference, the grading and grader, and the canonical page (not opened: 403).
+
+### 4.1 The last third of the night (also "Tonight → The last third")
+
+**Sahih al-Bukhari 1145 · Sahih Muslim 758a**, Abu Hurayrah. Agreed upon. https://sunnah.com/bukhari:1145,
+https://sunnah.com/muslim:758a
+
+> «يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ يَقُولُ مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ مَنْ يَسْأَلُنِي فَأُعْطِيَهُ مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ»
+
+Muhsin Khan: Narrated Abu Huraira: Allah's Messenger (ﷺ) said, "Our Lord, the Blessed, the Superior, comes every night
+down on the nearest Heaven to us when the last third of the night remains, saying: "Is there anyone to invoke Me, so
+that I may respond to invocation? Is there anyone to ask Me, so that I may grant him his request? Is there anyone
+seeking My forgiveness, so that I may forgive him?""
+
+**Jami' at-Tirmidhi 3499**, Abu Umamah (his question, the Prophet's ﷺ answer). Hasan: at-Tirmidhi («هَذَا حَدِيثٌ
+حَسَنٌ»), al-Albani; also Ahmad Shakir and Bashar 'Awwad: hasan. Zubair Ali Zai: da'if; Ibn al-Qattan: «ما يرويه عبد
+الرحمن بن سابط عن أبي أمامة ليس بمتصل». The app says "Hasan: at-Tirmidhi, al-Albani". https://sunnah.com/tirmidhi:3499
+
+> «قِيلَ يَا رَسُولَ اللَّهِ أَىُّ الدُّعَاءِ أَسْمَعُ قَالَ "جَوْفُ اللَّيْلِ الآخِرُ وَدُبُرَ الصَّلَوَاتِ الْمَكْتُوبَاتِ"»
+
+Darussalam: Abu Umamah narrated: "It was said: 'O Messenger of Allah, which supplication is most likely to be listened
+to?' He said: '(During) the last part of the night, and at the end of the obligatory prayers.'"
+
+### 4.2 Midnight (Tonight → Midnight: "End of Isha's preferred time")
+
+**Sahih Muslim 612e** ('Abdullah ibn 'Amr), the Prophet's ﷺ words, a part quoted. In Sahih Muslim.
+https://sunnah.com/muslim:612e
+
+> «… وَوَقْتُ صَلاَةِ الْعِشَاءِ إِلَى نِصْفِ اللَّيْلِ»
+
+Abdul Hamid Siddiqui (the matching part): … and the time for the night prayer is up to the midnight
+
+(Siddiqui renders Isha as "the night prayer", as he does throughout this chapter. Muslim 612a has «فَإِذَا صَلَّيْتُمُ
+الْعِشَاءَ فَإِنَّهُ وَقْتٌ إِلَى نِصْفِ اللَّيْلِ», "When you pray 'Isha, its time is until half of the night has passed", in a
+translation the dataset files under Siddiqui but which is not in his style; it was not used, so that no translator is
+misnamed. The lead chose 612e.)
+
+### 4.3 The prayer of Dawud
+
+**Sahih al-Bukhari 1131 · Sahih Muslim 1159k**, 'Abdullah ibn 'Amr. Agreed upon. https://sunnah.com/bukhari:1131,
+https://sunnah.com/muslim:1159k (The owner pasted «أَحَبُّ الصَّلَاةِ إِلَى اللهِ صَلَاةُ دَاوُدَ، كَانَ يَنَامُ نِصْفَ اللَّيْلِ،
+وَيَقُومُ ثُلُثَهُ، وَيَنَامُ سُدُسَهُ»: these words are in both; al-Bukhari's wording, which begins with the prayer as his
+does, is shown.)
+
+> «أَحَبُّ الصَّلاَةِ إِلَى اللَّهِ صَلاَةُ دَاوُدَ عَلَيْهِ السَّلاَمُ وَأَحَبُّ الصِّيَامِ إِلَى اللَّهِ صِيَامُ دَاوُدَ وَكَانَ يَنَامُ نِصْفَ اللَّيْلِ وَيَقُومُ ثُلُثَهُ وَيَنَامُ سُدُسَهُ وَيَصُومُ يَوْمًا وَيُفْطِرُ يَوْمًا»
+
+Muhsin Khan: Narrated `Abdullah bin `Amr bin Al-`As: Allah's Messenger (ﷺ) told me, "The most beloved prayer to Allah
+is that of David and the most beloved fasts to Allah are those of David. He used to sleep for half of the night and
+then pray for one third of the night and again sleep for its sixth part and used to fast on alternate days."
+
+Muslim 1159k's wording (not shown, for reference): «إِنَّ أَحَبَّ الصِّيَامِ إِلَى اللَّهِ صِيَامُ دَاوُدَ وَأَحَبَّ الصَّلاَةِ
+إِلَى اللَّهِ صَلاَةُ دَاوُدَ عَلَيْهِ السَّلاَمُ كَانَ يَنَامُ نِصْفَ اللَّيْلِ وَيَقُومُ ثُلُثَهُ وَيَنَامُ سُدُسَهُ وَكَانَ يَصُومُ يَوْمًا
+وَيُفْطِرُ يَوْمًا».
+
+**Sahih Muslim 1159l** (Ibn Jurayj's route), labelled «وفي رواية لمسلم», a part quoted. In Sahih Muslim.
+https://sunnah.com/muslim:1159l
+
+> «… كَانَ يَرْقُدُ شَطْرَ اللَّيْلِ ثُمَّ يَقُومُ ثُمَّ يَرْقُدُ آخِرَهُ يَقُومُ ثُلُثَ اللَّيْلِ بَعْدَ شَطْرِهِ»
+
+Abdul Hamid Siddiqui (the matching part): … for he slept for half of the night and then stood for prayer and then again
+slept. He prayed for one-third of the night after midnight.
+
+The three spans' labels are the hadith's own words: «ينام نصف الليل»، «يقوم ثلثه»، «ينام سدسه» (English: "Sleep half
+the night", "Stand a third", "Sleep a sixth").
+
+### 4.4 The hour on Friday
+
+**Sahih al-Bukhari 935 · Sahih Muslim 852a**, Abu Hurayrah. Agreed upon. https://sunnah.com/bukhari:935
+
+> «… فِيهِ سَاعَةٌ لاَ يُوَافِقُهَا عَبْدٌ مُسْلِمٌ، وَهْوَ قَائِمٌ يُصَلِّي، يَسْأَلُ اللَّهَ تَعَالَى شَيْئًا إِلاَّ أَعْطَاهُ إِيَّاهُ". وَأَشَارَ بِيَدِهِ يُقَلِّلُهَا»
+
+Muhsin Khan: Narrated Abu Huraira: Allah's Messenger (ﷺ) talked about Friday and said, "There is an hour (opportune
+time) on Friday and if a Muslim gets it while praying and asks something from Allah, then Allah will definitely meet his
+demand." And he (the Prophet) pointed out the shortness of that time with his hands.
+
+**Sunan an-Nasa'i 1389 · Sunan Abi Dawud 1048**, Jabir ibn 'Abdullah (an-Nasa'i's wording). Sahih: al-Albani (both;
+also Abu Ghuddah: sahih; Zubair Ali Zai: isnad sahih; Ibn Hajar on Abu Dawud's: «إسناده حسن»; an-Nawawi: sahih,
+al-Majmu' 4/471). https://sunnah.com/nasai:1389, https://sunnah.com/abudawud:1048
+
+> «يَوْمُ الْجُمُعَةِ اثْنَتَا عَشْرَةَ سَاعَةً لاَ يُوجَدُ فِيهَا عَبْدٌ مُسْلِمٌ يَسْأَلُ اللَّهَ شَيْئًا إِلاَّ آتَاهُ إِيَّاهُ فَالْتَمِسُوهَا آخِرَ سَاعَةٍ بَعْدَ الْعَصْرِ»
+
+Darussalam: It was narrated from Jabir bin 'Abdullah that: The Messenger of Allah (ﷺ) said: "Friday is twelve hours in
+which there is no Muslim slave who asks Allah (SWT) for something but He will give it to him, so seek it in the last
+hour after 'Asr."
+
+**Another view: Sahih Muslim 853**, Abu Musa al-Ash'ari (through his son Abu Burdah). In Sahih Muslim; its criticism in
+3.5. https://sunnah.com/muslim:853
+
+> «هِيَ مَا بَيْنَ أَنْ يَجْلِسَ الإِمَامُ إِلَى أَنْ تُقْضَى الصَّلاَةُ»
+
+Abdul Hamid Siddiqui (the matching part): It is between the time when the Imam sits down and the end of the prayer.
+
+### 4.5 The Day of Arafah
+
+**Jami' at-Tirmidhi 3585**, 'Amr ibn Shu'ayb from his father from his grandfather. Hasan: al-Albani (al-Mishkat 2598,
+at-Ta'liq ar-Raghib 2/242, as-Sahihah 1503; hasan li-ghayrihi by its supports). Ahmad Shakir: hasan. At-Tirmidhi:
+«حَسَنٌ غَرِيبٌ مِنْ هَذَا الْوَجْهِ», and of Hammad ibn Abi Humayd «لَيْسَ هُوَ بِالْقَوِيِّ»; Ibn Hajar: Hammad is da'if;
+Zubair Ali Zai: da'if. The app says "Hasan: al-Albani". Supporting: Muwatta Malik 20/21 (mursal), «أَفْضَلُ الدُّعَاءِ
+دُعَاءُ يَوْمِ عَرَفَةَ», Salim al-Hilali: sahih li-ghayrihi (not shown). https://sunnah.com/tirmidhi:3585
+
+> «خَيْرُ الدُّعَاءِ دُعَاءُ يَوْمِ عَرَفَةَ وَخَيْرُ مَا قُلْتُ أَنَا وَالنَّبِيُّونَ مِنْ قَبْلِي لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ»
+
+Darussalam: Amr bin Shu`aib narrated from his father, from his grandfather, that the Prophet (ﷺ) said: "The best of
+supplication is the supplication of the Day of `Arafah. And the best of what I and the Prophets before me have said is:
+None has the right to be worshipped but Allah, Alone, without partner, to Him belongs all that exists, and to Him
+belongs the Praise, and He is powerful over all things."
+
+### 4.6 The last ten nights
+
+**Sahih al-Bukhari 2017**, 'A'ishah. In Sahih al-Bukhari. https://sunnah.com/bukhari:2017
+
+> «تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الأَوَاخِرِ مِنْ رَمَضَانَ»
+
+Muhsin Khan: Narrated `Aisha: Allah's Messenger (ﷺ) said, "Search for the Night of Qadr in the odd nights of the last
+ten days of Ramadan."
+
+**Jami' at-Tirmidhi 3513**, 'A'ishah (her question, the Prophet's ﷺ answer). Sahih: al-Albani; at-Tirmidhi: hasan
+sahih; Ahmad Shakir: sahih; Bashar 'Awwad: hasan sahih; Zubair Ali Zai: da'if ('Abdullah ibn Buraydah did not hear from
+'A'ishah). Also Ibn Majah 3850. https://sunnah.com/tirmidhi:3513
+
+> «قُلْتُ يَا رَسُولَ اللَّهِ أَرَأَيْتَ إِنْ عَلِمْتُ أَىُّ لَيْلَةٍ لَيْلَةُ الْقَدْرِ مَا أَقُولُ فِيهَا قَالَ "قُولِي اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي"»
+
+Darussalam: Aishah narrated: "I said: 'O Messenger of Allah, what is your view if I know when the Night of Al-Qadr is,
+then what should I say in it?" He said: 'Say: "O Allah, indeed You are Pardoning, You love pardon, so pardon me.'"
+
+**«كريم» is left out**, in the Arabic and in the English ("[Generous,]"): al-Albani, as-Silsilah as-Sahihah 13/140, as
+quoted in islamqa 260806: «وقع في سنن الترمذي بعد قوله: (عفو) زيادة: (كريم)! ولا أصل لها في شيء من المصادر المتقدمة،
+ولا في غيرها ممن نقل عنها، فالظاهر أنها مدرجة من بعض الناسخين أو الطابعين؛ فإنها لم ترِد في الطبعة الهندية من "سنن
+الترمذي"». islamqa adds that the critical editions of Bashar 'Awwad (5/490) and al-Arna'ut (6/119) do not have it. The
+dataset and hadithunlocked print it; the grading line says "without «كريم», as al-Albani established". Strictly, this
+hadith is the du'a for the night, not a statement that du'a is answered in it; the night's worth is the Qur'an's
+(al-Qadr) and Bukhari 1901.
+
+### 4.7 The fasting person's du'a
+
+**Sahih al-Jami' 3030** (al-Albani), Abu Hurayrah. Sahih: al-Albani (takhrij «[عق هب] عن أبي هريرة. الصحيحة ١٧٩٧»;
+also at-Tabarani, ad-Du'a 1313; al-Bayhaqi, ad-Da'awat al-Kabir 648). Read on surahquran.com/Hadith-44588.html and
+en.tohed.com (sahih-al-jami-al-saghir/3030).
+
+> «ثلاثُ دَعَواتٍ مُستجاباتٍ : دعوةُ الصائِمِ ، ودعوةُ المظلُومِ ، ودعوةُ المسافِرِ»
+
+**No English**: no published English translation of Sahih al-Jami' was found; the Arabic is shown alone, in both
+languages. (Not to be confused with 3031, «... دعوة الوالد على ولده ...», hasan.)
+
+### 4.8 At the Adhan, and until the iqamah
+
+**Sunan Abi Dawud 521 · Jami' at-Tirmidhi 212**, Anas ibn Malik (Abu Dawud's wording). Sahih: al-Albani (both); Abu
+Dawud 521: Muhyi al-Din 'Abd al-Hamid, Zubair Ali Zai, Shu'ayb al-Arna'ut: sahih; Tirmidhi 212: at-Tirmidhi «حَسَنٌ»,
+Ahmad Shakir: sahih. https://sunnah.com/abudawud:521, https://sunnah.com/tirmidhi:212
+
+> «لاَ يُرَدُّ الدُّعَاءُ بَيْنَ الأَذَانِ وَالإِقَامَةِ»
+
+Ahmad Hasan: Narrated Anas ibn Malik: The supplication made between the adhan and the iqamah is not rejected.
+
+**Sunan Abi Dawud 2540**, Sahl ibn Sa'd, **without its addition on rain**. "Sahih, without «ووقت المطر»: al-Albani"
+(Sahih Abi Dawud, via dorar.net's entry on surahquran.com/Hadith-121730.html and en.tohed.com; Muhyi al-Din: sahih;
+Zubair Ali Zai: hasan, the rain route weak). https://sunnah.com/abudawud:2540
+
+> «ثِنْتَانِ لاَ تُرَدَّانِ، أَوْ قَلَّمَا تُرَدَّانِ : الدُّعَاءُ عِنْدَ النِّدَاءِ، وَعِنْدَ الْبَأْسِ حِينَ يُلْحِمُ بَعْضُهُمْ بَعْضًا»
+
+Ahmad Hasan: Narrated Sahl ibn Sa'd: The Prophet (ﷺ) said: Two (prayers) are not rejected, or seldom rejected: Prayer
+at the time of the call to prayer, and (the prayer) at the time of fighting, when the people grapple with each other.
+
+**Sunan Abi Dawud 524**, 'Abdullah ibn 'Amr, the Prophet's ﷺ words quoted. Hasan sahih: al-Albani (Muhyi al-Din:
+hasan sahih; al-Arna'ut: hasan li-ghayrihi; Zubair Ali Zai: isnad hasan). https://sunnah.com/abudawud:524
+
+> «… قُلْ كَمَا يَقُولُونَ فَإِذَا انْتَهَيْتَ فَسَلْ تُعْطَهْ»
+
+Ahmad Hasan (the matching part): … The Messenger of Allah (ﷺ) said: Say (the same words) as they say, and when you
+come to the end, make a petition and that will be granted to you.
+
+### 4.9 At the end of the obligatory prayers
+
+**Jami' at-Tirmidhi 3499**, as in 4.1. «دُبُر» is labelled neutrally, "at the end of the obligatory prayers" («دُبُر
+الصلوات المكتوبة»), which fits both views (before the salam, after it); Bukhari 835 supports du'a after the
+tashahhud: «ثُمَّ يَتَخَيَّرُ مِنَ الدُّعَاءِ أَعْجَبَهُ إِلَيْهِ فَيَدْعُو».
+
+### 4.10 In prostration
+
+**Sahih Muslim 482**, Abu Hurayrah. In Sahih Muslim. https://sunnah.com/muslim:482
+
+> «أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ فَأَكْثِرُوا الدُّعَاءَ»
+
+Abdul Hamid Siddiqui: Abu Huraira reported: The Messenger of Allah (ﷺ) said: The nearest a servant comes to his Lord is
+when he is prostrating himself, so make supplication (in this state).
+
+## 5. Left out, and why
+
+| Left out | Why |
+|---|---|
+| "Five nights in which du'a is not rejected" (first of Rajab, mid-Sha'ban, Friday night, the two Eid nights) | Mawdu' (fabricated): al-Albani, Da'if al-Jami' 2852 |
+| Mid-Sha'ban as a night of du'a (Ibn Majah 1388) | Very da'if: al-Albani, Fu'ad 'Abd al-Baqi; Tirmidhi 739 da'if. Ibn Majah 1390 (hasan by al-Albani) is about forgiveness, not du'a |
+| "Ask for 'afiyah" as the du'a between the Adhan and the iqamah (Tirmidhi 3594) | Munkar: al-Albani, Ahmad Shakir |
+| The Friday hour "from the iqamah to the end of the prayer" (Tirmidhi 490) | Very da'if: al-Albani, Ahmad Shakir |
+| "When the caller calls, the gates of heaven open and du'a is answered" | Weak or very weak by al-Albani (Da'if at-Targhib; a search summary of dorar.net, not opened); Abu Dawud 2540 and 521 are used instead |
+| «كريم» in the Laylat al-Qadr du'a | A copyist's addition: al-Albani (4.6) |
+| The moment of iftar as a special moment (Ibn Majah 1753; Tirmidhi 3598, "until he breaks his fast") | Disputed: al-Albani da'if (both), Shakir da'if (3598); al-Arna'ut, Zubair Ali Zai, Bashar hasan; al-Busiri: isnad sahih. Sahih al-Jami' 3030 (sahih) is used, which names no moment |
+| "Between the two khutbahs" as a separate time | No separate text found; it lies inside the second Friday view |
+| Wednesday between Dhuhr and Asr (al-Adab al-Mufrad 704; Ahmad 14563) | Disputed: al-Albani hasan; al-Arna'ut «إسناده ضعيف»; islamqa 170713 rules it weak; and it is a Companion's practice from one event |
+| When rain falls (Abu Dawud 2540's tail) | al-Albani excluded it («صحيح دون "ووقت المطر"»); Zubair Ali Zai: the rain route weak. (en.tohed's takhrij note says it is hasan by other routes, citing as-Sahihah 1479: not opened) |
+| The rooster's crowing (Bukhari 3303), the traveller, the wronged, the parent (Abu Dawud 1536), "every freed person has an answered du'a" (Ahmad 7450) | Authentic, but not times that can be put on a clock (or, for Ahmad 7450, it names no time) |
+| Waking in the night and saying the dhikr (Bukhari 1154) | Sahih, but it depends on the person waking, not on a clock. A candidate for a later note under "Tonight" |
+| The whole night (Muslim 757: "an hour in the night ... every night") | Sahih; it frames the night. Not shown separately: the page's "Tonight" is the night, and its last third is the time named |
+| The "last hour" of Friday drawn as the twelfth of the day | No major scholar's statement on where the twelve hours start (Fajr or sunrise) was found; the whole Asr-to-Maghrib window is shown |
+
+## 6. Open points for the owner
+
+1. sunnah.com could not be opened from the cloud session: compare each link above in a browser (texts, numbers,
+   gradings, translators), especially the translators of Abu Dawud (Ahmad Hasan) and of at-Tirmidhi and an-Nasa'i
+   (Darussalam), which the dataset leaves unnamed.
+2. Muslim 612e's English is Siddiqui's "the night prayer" for Isha (closest published translation found that is
+   surely his). If a translation of 612e that says "'Isha" is found with its translator, it can replace it.
+3. The Day of Arafah follows the app's Hijri calendar and the user's adjustment (local sighting); the pilgrims' date in
+   Makkah can differ by a day.
+4. High latitudes: where the app's Fajr comes from a high-latitude rule, the night's marks follow it; the page does not
+   say so yet.
+
+## 7. Every address opened by the two checks and for the translations
+
+Hadith texts and gradings:
+- Open dataset (cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/): ara-bukhari/1145, 935, 2017; ara-abudawud/521,
+  524, 1048, 1049, 2540; ara-tirmidhi/212, 491, 3499, 3513, 3585, 3598; ara-nasai/1389; ara-ibnmajah/1139, 1753;
+  ara-muslim.json; eng-muslim.json. English (28 November 2026): eng-bukhari/1145, 935, 2017, 1131; eng-tirmidhi/3499, 212,
+  3585, 3513; eng-abudawud/521, 524, 1048 (and raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/eng-abudawud/2540.json);
+  eng-nasai/1389; eng-muslim.min.json; editions.json (the translators' names).
+- hadithunlocked.com: bukhari:1145, 935, 2017, 1131, 1916, 1954; muslim:758a, 852a, 853, 482, 612a–e, 1159a, b, c, g,
+  h, i, j, k, l, m; tirmidhi:3499, 212, 491, 489, 490, 3585, 3513, 3598; abudawud:521, 524, 2540, 1048, 1049; nasai:1389;
+  ibnmajah:1139, 1753.
+- en.tohed.com/hadith/: abu-dawud/521, 524, 1048, 1049, 2540; ibn-majah/1139, 1753; tirmidhi/212, 491, 3499, 3513, 3585,
+  3598; nasai/1389 (another hadith under that number); sahih-al-jami-al-saghir/3030, 3031; majmua-daeef/49.
+- surahquran.com/Hadith-44588.html, Hadith-44590.html, Hadith-121730.html.
+- raw.githubusercontent.com/OpenITI/0400AH/master/data/0385Daraqutni/0385Daraqutni.IlzamatWaTatabbuc/0385Daraqutni.IlzamatWaTatabbuc.Shamela0021474-ara1.completed
+- api.alquran.cloud (Al 'Imran 3:17, adh-Dhariyat 51:18).
+
+Scholars' statements:
+- binbaz.org.sa/fatwas/17595, /15594, /15929
+- islamweb.net/en/fatwa/376972; islamweb.net/ar/fatwa/496261, /13595
+- amjaonline.org/fatwa/en/22706
+- islamqa.info/ar/answers/132950, /67911, /112165, /260806, /234012, /70282, /140011, /82609, /170713
+- islamonline.net (ما هي ساعة الإجابة يوم الجمعة)
+- shamela.ws/book/7679/244, /17865/213, 233, 234, 271, 272, /1153/1515, /12293/7285, /38056/275
+- hadeethenc.com/ar/browse/hadith/65755 and 5909
+- quranislam.github.io/fatwa/ibn-taymiyyah/fatwa364.html
+
+Not opened: sunnah.com and dorar.net (403); al-Mughni, ash-Sharh al-Mumti', al-Ikhtiyarat, at-Tamhid, Jami' al-'Ulum
+wal-Hikam, Zad al-Ma'ad and Fath al-Bari in their own editions (quoted through the pages above); as-Silsilah as-Sahihah
+itself (1479, 1503, 1797, 3337).

@@ -278,6 +278,8 @@ internal object Routes {
     const val SCENERY = "scenery"
     /** 0.24: Settings → Widgets. */
     const val WIDGETS = "widgets"
+    /** 0.27: the times of du'a (ui/dua), from the home screen's sign and the date sheet. */
+    const val DUA = "dua"
     /** Testing only (0.14): to be removed before release, with com.noor.app.testing. */
     const val TESTING = "testing"
     /** The month's timetable (ui/timetable): "timetable/now", or a month, "timetable/2026-11", "timetable/h1448-9". */
@@ -411,8 +413,10 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
                 // 0.14: the place on the home screen opens the location page itself (it opened Settings before), and
                 // a prayer's row opens that prayer's alert.
                 TodayScreen(content, onOpenLocation = { nav.navigate(Routes.CITIES) }, onOpenSource = { nav.navigate(Routes.ACCURACY) },
-                    onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) }, onOpenTimetable = { nav.navigate(Routes.timetable(it)) })
+                    onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) }, onOpenTimetable = { nav.navigate(Routes.timetable(it)) },
+                    onOpenDua = { nav.navigate(Routes.DUA) })
             }
+            composable(Routes.DUA) { com.noor.app.ui.dua.DuaScreen(page, onBack = { nav.popBackStack() }) }
             composable(Routes.TIMETABLE) { e ->
                 com.noor.app.ui.timetable.TimetableScreen(page, com.noor.app.ui.timetable.TableMonth.parse(e.arguments?.getString("month")),
                     onBack = { nav.popBackStack() }, onOpenLocation = { nav.navigate(Routes.CITIES) })
