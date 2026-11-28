@@ -155,7 +155,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpenSource: () -> Unit, vm: TodayViewModel = viewModel(), onOpenPrayer: (Prayer) -> Unit = {},
-                onOpenTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null) {
+                onOpenTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null, onOpenDua: (() -> Unit)? = null) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshTimetables() }
     // (0.22) Each time the app comes back to the front, not only when the home screen is first composed: until 0.22 an
@@ -185,7 +185,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
             if (on && !m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
             vm.setAlert(p, on)
-        }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable)
+        }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
 }
 
 /**
@@ -293,6 +293,8 @@ fun TodayContent(
     fresh: (java.time.Instant) -> Boolean = { true },
     /** The date sheet's button for the month's timetable (ui/timetable); null: the sheet has no such button. */
     onOpenTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
+    /** (0.27) The page of the times of du'a (ui/dua): from the sky's sign while one is under way, and the date sheet. */
+    onOpenDua: (() -> Unit)? = null,
 ) {
     val ar = isArabicUi()
     // (Kept between the screen's once-a-second updates: a new formatter each second made every row of the day's
@@ -353,8 +355,16 @@ fun TodayContent(
         // Beyond it, as the rows below took the room they need, the sky's text ran down over the Sun's path.
         val d = LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1.15f))) {
+        Box {
         SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky,
             showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh)
+        // (0.27) While a time of du'a is under way, and only then, its sign in the sky's upper corner, level with the place.
+        if (onOpenDua != null) {
+            val dua = remember(u.now, u.place, u.settings, u.profile, u.tablesVersion) { com.noor.app.ui.dua.duaWindowNow(u.now, u.place.zone, u.settings.hijriAdjust) { dayFor(it)?.day } }
+            com.noor.app.ui.dua.HomeDuaSign(dua, u.now, clock, f, onOpenDua, Modifier.align(Alignment.TopEnd).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp, end = 4.dp)
+                .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) })
+        }
+        }
         }
 
         // The page is the land: its nearest ridge is the page colour, so the day's times sit on the ground under the sky.
@@ -420,6 +430,7 @@ fun TodayContent(
                         },
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
                         onTimetable = onOpenTimetable?.let { open -> { month -> calendarOpen = false; open(month) } },
+                        onDua = onOpenDua?.let { open -> { calendarOpen = false; open() } },
                     )
                 }
             }

@@ -1,0 +1,229 @@
+package com.noor.prayer.dua
+
+/**
+ * (0.27) The evidence the app shows for each time of du'a: the hadith in Arabic exactly as two independent checks
+ * copied it (with its harakat), the reference, the grading and its grader, and, where one exists, a published English
+ * translation quoted as published (never written or reworded by Minhad: the owner, 28 November 2026). Every item, its
+ * sources and what was left out are in docs/DUA_TIMES.md, the owner's review document; change the two together.
+ */
+enum class Book(val en: String, val ar: String) {
+    BUKHARI("Sahih al-Bukhari", "صحيح البخاري"),
+    MUSLIM("Sahih Muslim", "صحيح مسلم"),
+    ABU_DAWUD("Sunan Abi Dawud", "سنن أبي داود"),
+    TIRMIDHI("Jami’ at-Tirmidhi", "جامع الترمذي"),
+    NASAI("Sunan an-Nasa’i", "سنن النسائي"),
+    /** al-Albani's Sahih al-Jami' as-Saghir: no published English translation. */
+    SAHIH_JAMI("Sahih al-Jami’", "صحيح الجامع"),
+}
+
+/** A hadith's place: the book and its number as sunnah.com numbers it ([letter]: Muslim's sub-numbers, 758a). */
+data class Source(val book: Book, val number: Int, val letter: String = "")
+
+/** Who made the published English translation (as sunnah.com and the open hadith dataset carry it). */
+enum class Translator(val en: String) {
+    MUHSIN_KHAN("Muhsin Khan"),
+    SIDDIQUI("Abdul Hamid Siddiqui"),
+    AHMAD_HASAN("Ahmad Hasan"),
+    DARUSSALAM("Darussalam"),
+}
+
+/** The grading and who gave it, in both languages. */
+enum class Grade(val en: String, val ar: String) {
+    AGREED("Agreed upon", "متفق عليه"),
+    IN_BUKHARI("In Sahih al-Bukhari", "رواه البخاري"),
+    IN_MUSLIM("In Sahih Muslim", "رواه مسلم"),
+    SAHIH_ALBANI("Sahih: al-Albani", "صحيح: الألباني"),
+    HASAN_SAHIH_ALBANI("Hasan sahih: al-Albani", "حسن صحيح: الألباني"),
+    HASAN_ALBANI("Hasan: al-Albani", "حسن: الألباني"),
+    HASAN_TIRMIDHI_ALBANI("Hasan: at-Tirmidhi, al-Albani", "حسن: الترمذي، الألباني"),
+    /** Abu Dawud 2540: al-Albani graded it sahih except its addition on rain, which the app leaves out. */
+    SAHIH_WITHOUT_RAIN("Sahih, without its addition on rain: al-Albani", "صحيح دون «ووقت المطر»: الألباني"),
+    /** Tirmidhi 3513: shown without «كريم», which al-Albani showed is a copyist's addition (as-Silsilah as-Sahihah). */
+    SAHIH_WITHOUT_KARIM("Sahih: al-Albani, without “karīm” as he established", "صحيح: الألباني، دون «كريم» كما بيّن"),
+}
+
+/** How a text stands among the item's evidence. */
+enum class Role {
+    /** The evidence. */
+    TEXT,
+    /** Another wording of the same hadith. */
+    WORDING,
+    /** Another view of the scholars, with its text. */
+    VIEW,
+}
+
+/**
+ * One text. [chainAr] says whose words they are (a label written by Minhad, not part of the hadith); [arabic] is the
+ * text as the checks copied it; [english] the published translation ([translator]), or null where there is none.
+ * [excerpt]: only part of the hadith is quoted in Arabic (the app shows "…"); [englishExcerpt]: and in English.
+ */
+data class Evidence(
+    val sources: List<Source>,
+    val chainAr: String,
+    val arabic: String,
+    val english: String?,
+    val translator: Translator?,
+    val grade: Grade,
+    val role: Role = Role.TEXT,
+    val excerpt: Boolean = false,
+    val englishExcerpt: Boolean = excerpt,
+)
+
+/** What the page shows, each with its evidence. */
+enum class DuaItem {
+    LAST_THIRD, MIDNIGHT, DAWUD, FRIDAY, ARAFAH, LAST_TEN, FASTING, ADHAN, AFTER_PRAYER, PROSTRATION;
+
+    val evidence: List<Evidence> get() = DuaEvidence.of(this)
+
+    companion object {
+        fun of(kind: DuaTime): DuaItem = when (kind) {
+            DuaTime.LAST_THIRD -> LAST_THIRD
+            DuaTime.FRIDAY_AFTER_ASR -> FRIDAY
+            DuaTime.ARAFAH -> ARAFAH
+            DuaTime.LAST_TEN_NIGHT -> LAST_TEN
+            DuaTime.FASTING -> FASTING
+        }
+    }
+}
+
+object DuaEvidence {
+    private val descent = Evidence(
+        listOf(Source(Book.BUKHARI, 1145), Source(Book.MUSLIM, 758, "a")),
+        "عن أبي هريرة رضي الله عنه، عن النبي ﷺ",
+        "يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ يَقُولُ مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ مَنْ يَسْأَلُنِي فَأُعْطِيَهُ مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ",
+        "Narrated Abu Huraira: Allah's Messenger (ﷺ) said, \"Our Lord, the Blessed, the Superior, comes every night down on the nearest Heaven to us when the last third of the night remains, saying: \"Is there anyone to invoke Me, so that I may respond to invocation? Is there anyone to ask Me, so that I may grant him his request? Is there anyone seeking My forgiveness, so that I may forgive him?\"\"",
+        Translator.MUHSIN_KHAN, Grade.AGREED,
+    )
+
+    private val heardMost = Evidence(
+        listOf(Source(Book.TIRMIDHI, 3499)),
+        "عن أبي أمامة رضي الله عنه",
+        "قِيلَ يَا رَسُولَ اللَّهِ أَىُّ الدُّعَاءِ أَسْمَعُ قَالَ \u200F\"\u200F جَوْفُ اللَّيْلِ الآخِرُ وَدُبُرَ الصَّلَوَاتِ الْمَكْتُوبَاتِ \u200F\"\u200F",
+        "Abu Umamah narrated: “It was said: ‘O Messenger of Allah, which supplication is most likely to be listened to?’ He said: ‘(During) the last part of the night, and at the end of the obligatory prayers.’”",
+        Translator.DARUSSALAM, Grade.HASAN_TIRMIDHI_ALBANI,
+    )
+
+    private val ishaToMidnight = Evidence(
+        listOf(Source(Book.MUSLIM, 612, "e")),
+        "عن عبد الله بن عمرو رضي الله عنهما، عن النبي ﷺ",
+        "وَوَقْتُ صَلاَةِ الْعِشَاءِ إِلَى نِصْفِ اللَّيْلِ",
+        "and the time for the night prayer is up to the midnight",
+        Translator.SIDDIQUI, Grade.IN_MUSLIM, excerpt = true,
+    )
+
+    private val dawud = Evidence(
+        listOf(Source(Book.BUKHARI, 1131), Source(Book.MUSLIM, 1159, "k")),
+        "عن عبد الله بن عمرو رضي الله عنهما، عن النبي ﷺ",
+        "أَحَبُّ الصَّلاَةِ إِلَى اللَّهِ صَلاَةُ دَاوُدَ عَلَيْهِ السَّلاَمُ وَأَحَبُّ الصِّيَامِ إِلَى اللَّهِ صِيَامُ دَاوُدَ وَكَانَ يَنَامُ نِصْفَ اللَّيْلِ وَيَقُومُ ثُلُثَهُ وَيَنَامُ سُدُسَهُ وَيَصُومُ يَوْمًا وَيُفْطِرُ يَوْمًا",
+        "Narrated `Abdullah bin `Amr bin Al-`As: Allah's Messenger (ﷺ) told me, \"The most beloved prayer to Allah is that of David and the most beloved fasts to Allah are those of David. He used to sleep for half of the night and then pray for one third of the night and again sleep for its sixth part and used to fast on alternate days.\"",
+        Translator.MUHSIN_KHAN, Grade.AGREED,
+    )
+
+    private val dawudOrder = Evidence(
+        listOf(Source(Book.MUSLIM, 1159, "l")),
+        "وفي رواية لمسلم",
+        "كَانَ يَرْقُدُ شَطْرَ اللَّيْلِ ثُمَّ يَقُومُ ثُمَّ يَرْقُدُ آخِرَهُ يَقُومُ ثُلُثَ اللَّيْلِ بَعْدَ شَطْرِهِ",
+        "for he slept for half of the night and then stood for prayer and then again slept. He prayed for one-third of the night after midnight.",
+        Translator.SIDDIQUI, Grade.IN_MUSLIM, Role.WORDING, excerpt = true,
+    )
+
+    private val fridayHour = Evidence(
+        listOf(Source(Book.BUKHARI, 935), Source(Book.MUSLIM, 852, "a")),
+        "عن أبي هريرة رضي الله عنه، عن النبي ﷺ، في يوم الجمعة",
+        "فِيهِ سَاعَةٌ لاَ يُوَافِقُهَا عَبْدٌ مُسْلِمٌ، وَهْوَ قَائِمٌ يُصَلِّي، يَسْأَلُ اللَّهَ تَعَالَى شَيْئًا إِلاَّ أَعْطَاهُ إِيَّاهُ \u200F\"\u200F\u200F.\u200F وَأَشَارَ بِيَدِهِ يُقَلِّلُهَا",
+        "Narrated Abu Huraira: Allah's Messenger (ﷺ) talked about Friday and said, \"There is an hour (opportune time) on Friday and if a Muslim gets it while praying and asks something from Allah, then Allah will definitely meet his demand.\" And he (the Prophet) pointed out the shortness of that time with his hands.",
+        Translator.MUHSIN_KHAN, Grade.AGREED, excerpt = true, englishExcerpt = false,
+    )
+
+    private val fridayAfterAsr = Evidence(
+        listOf(Source(Book.NASAI, 1389), Source(Book.ABU_DAWUD, 1048)),
+        "عن جابر بن عبد الله رضي الله عنهما، عن النبي ﷺ",
+        "يَوْمُ الْجُمُعَةِ اثْنَتَا عَشْرَةَ سَاعَةً لاَ يُوجَدُ فِيهَا عَبْدٌ مُسْلِمٌ يَسْأَلُ اللَّهَ شَيْئًا إِلاَّ آتَاهُ إِيَّاهُ فَالْتَمِسُوهَا آخِرَ سَاعَةٍ بَعْدَ الْعَصْرِ",
+        "It was narrated from Jabir bin 'Abdullah that: The Messenger of Allah (ﷺ) said: \"Friday is twelve hours in which there is no Muslim slave who asks Allah (SWT) for something but He will give it to him, so seek it in the last hour after 'Asr.\"",
+        Translator.DARUSSALAM, Grade.SAHIH_ALBANI,
+    )
+
+    private val fridayImam = Evidence(
+        listOf(Source(Book.MUSLIM, 853)),
+        "عن أبي موسى الأشعري رضي الله عنه، عن النبي ﷺ، في ساعة الجمعة",
+        "هِيَ مَا بَيْنَ أَنْ يَجْلِسَ الإِمَامُ إِلَى أَنْ تُقْضَى الصَّلاَةُ",
+        "It is between the time when the Imam sits down and the end of the prayer.",
+        Translator.SIDDIQUI, Grade.IN_MUSLIM, Role.VIEW,
+    )
+
+    private val arafah = Evidence(
+        listOf(Source(Book.TIRMIDHI, 3585)),
+        "عن عمرو بن شعيب، عن أبيه، عن جده، عن النبي ﷺ",
+        "خَيْرُ الدُّعَاءِ دُعَاءُ يَوْمِ عَرَفَةَ وَخَيْرُ مَا قُلْتُ أَنَا وَالنَّبِيُّونَ مِنْ قَبْلِي لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+        "Amr bin Shu`aib narrated from his father, from his grandfather, that the Prophet (ﷺ) said: “The best of supplication is the supplication of the Day of `Arafah. And the best of what I and the Prophets before me have said is: None has the right to be worshipped but Allah, Alone, without partner, to Him belongs all that exists, and to Him belongs the Praise, and He is powerful over all things.”",
+        Translator.DARUSSALAM, Grade.HASAN_ALBANI,
+    )
+
+    private val qadr = Evidence(
+        listOf(Source(Book.BUKHARI, 2017)),
+        "عن عائشة رضي الله عنها، عن النبي ﷺ",
+        "تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الأَوَاخِرِ مِنْ رَمَضَانَ",
+        "Narrated `Aisha: Allah's Messenger (ﷺ) said, \"Search for the Night of Qadr in the odd nights of the last ten days of Ramadan.\"",
+        Translator.MUHSIN_KHAN, Grade.IN_BUKHARI,
+    )
+
+    private val qadrDua = Evidence(
+        listOf(Source(Book.TIRMIDHI, 3513)),
+        "عن عائشة رضي الله عنها",
+        "قُلْتُ يَا رَسُولَ اللَّهِ أَرَأَيْتَ إِنْ عَلِمْتُ أَىُّ لَيْلَةٍ لَيْلَةُ الْقَدْرِ مَا أَقُولُ فِيهَا قَالَ \u200F\"\u200F قُولِي اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي \u200F\"\u200F",
+        "Aishah narrated: “I said: ‘O Messenger of Allah, what is your view if I know when the Night of Al-Qadr is, then what should I say in it?” He said: ‘Say: “O Allah, indeed You are Pardoning, You love pardon, so pardon me.’”",
+        Translator.DARUSSALAM, Grade.SAHIH_WITHOUT_KARIM,
+    )
+
+    private val fasting = Evidence(
+        listOf(Source(Book.SAHIH_JAMI, 3030)),
+        "عن أبي هريرة رضي الله عنه، عن النبي ﷺ",
+        "ثلاثُ دَعَواتٍ مُستجاباتٍ : دعوةُ الصائِمِ ، ودعوةُ المظلُومِ ، ودعوةُ المسافِرِ",
+        null, null, Grade.SAHIH_ALBANI,
+    )
+
+    private val adhanIqamah = Evidence(
+        listOf(Source(Book.ABU_DAWUD, 521), Source(Book.TIRMIDHI, 212)),
+        "عن أنس بن مالك رضي الله عنه، عن النبي ﷺ",
+        "لاَ يُرَدُّ الدُّعَاءُ بَيْنَ الأَذَانِ وَالإِقَامَةِ",
+        "Narrated Anas ibn Malik: The supplication made between the adhan and the iqamah is not rejected.",
+        Translator.AHMAD_HASAN, Grade.SAHIH_ALBANI,
+    )
+
+    private val atTheCall = Evidence(
+        listOf(Source(Book.ABU_DAWUD, 2540)),
+        "عن سهل بن سعد رضي الله عنه، عن النبي ﷺ",
+        "ثِنْتَانِ لاَ تُرَدَّانِ، أَوْ قَلَّمَا تُرَدَّانِ \u200F:\u200F الدُّعَاءُ عِنْدَ النِّدَاءِ، وَعِنْدَ الْبَأْسِ حِينَ يُلْحِمُ بَعْضُهُمْ بَعْضًا",
+        "Narrated Sahl ibn Sa'd: The Prophet (ﷺ) said: Two (prayers) are not rejected, or seldom rejected: Prayer at the time of the call to prayer, and (the prayer) at the time of fighting, when the people grapple with each other.",
+        Translator.AHMAD_HASAN, Grade.SAHIH_WITHOUT_RAIN,
+    )
+
+    private val answerTheCaller = Evidence(
+        listOf(Source(Book.ABU_DAWUD, 524)),
+        "عن عبد الله بن عمرو رضي الله عنهما، عن النبي ﷺ",
+        "قُلْ كَمَا يَقُولُونَ فَإِذَا انْتَهَيْتَ فَسَلْ تُعْطَهْ",
+        "The Messenger of Allah (ﷺ) said: Say (the same words) as they say, and when you come to the end, make a petition and that will be granted to you.",
+        Translator.AHMAD_HASAN, Grade.HASAN_SAHIH_ALBANI, excerpt = true,
+    )
+
+    private val prostration = Evidence(
+        listOf(Source(Book.MUSLIM, 482)),
+        "عن أبي هريرة رضي الله عنه، عن النبي ﷺ",
+        "أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ فَأَكْثِرُوا الدُّعَاءَ",
+        "Abu Huraira reported: The Messenger of Allah (ﷺ) said: The nearest a servant comes to his Lord is when he is prostrating himself, so make supplication (in this state).",
+        Translator.SIDDIQUI, Grade.IN_MUSLIM,
+    )
+
+    fun of(item: DuaItem): List<Evidence> = when (item) {
+        DuaItem.LAST_THIRD -> listOf(descent, heardMost)
+        DuaItem.MIDNIGHT -> listOf(ishaToMidnight)
+        DuaItem.DAWUD -> listOf(dawud, dawudOrder)
+        DuaItem.FRIDAY -> listOf(fridayHour, fridayAfterAsr, fridayImam)
+        DuaItem.ARAFAH -> listOf(arafah)
+        DuaItem.LAST_TEN -> listOf(qadr, qadrDua)
+        DuaItem.FASTING -> listOf(fasting)
+        DuaItem.ADHAN -> listOf(adhanIqamah, atTheCall, answerTheCaller)
+        DuaItem.AFTER_PRAYER -> listOf(heardMost)
+        DuaItem.PROSTRATION -> listOf(prostration)
+    }
+}

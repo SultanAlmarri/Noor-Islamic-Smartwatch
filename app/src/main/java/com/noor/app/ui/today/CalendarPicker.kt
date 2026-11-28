@@ -83,6 +83,8 @@ fun CalendarPicker(
     startHijri: Boolean? = null,
     /** The month's timetable is asked for, for the month on show (ui/timetable); null: no such button. */
     onTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
+    /** (0.27) The times of du'a (ui/dua); null: no such button. */
+    onDua: (() -> Unit)? = null,
 ) {
     // Gregorian or Hijri (0.9.4): browse by either; any day picked opens that day's prayer times.
     var hijri by rememberSaveable { mutableStateOf(startHijri ?: CalendarChoice.hijri) }
@@ -90,6 +92,7 @@ fun CalendarPicker(
         CalendarSwitch(hijri, f) { hijri = it; CalendarChoice.hijri = it }
         Spacer(Modifier.height(10.dp))
         if (hijri) HijriPicker(selected, today, hijriAdjust, f, onPick, onTimetable) else GregorianPicker(selected, today, hijriAdjust, f, onPick, onTimetable = onTimetable)
+        if (onDua != null) com.noor.app.ui.dua.DuaEntry(onDua, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
     }
 }
 

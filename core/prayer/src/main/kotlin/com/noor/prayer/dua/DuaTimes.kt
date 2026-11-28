@@ -1,6 +1,7 @@
 package com.noor.prayer.dua
 
 import com.noor.prayer.HijriDate
+import com.noor.prayer.HijriMonth
 import com.noor.prayer.Prayer
 import com.noor.prayer.PrayerDay
 import java.time.DayOfWeek
@@ -22,13 +23,13 @@ enum class DuaTime {
     FRIDAY_AFTER_ASR,
     /** The Day of Arafah (9 Dhu al-Hijjah), Fajr to Maghrib. */
     ARAFAH,
-    /** The nights of the last ten of Ramadan (the 21st to the 29th), Maghrib to Fajr. */
+    /** The nights of the last ten of Ramadan (the 21st to the last, the 29th or the 30th), Maghrib to Fajr. */
     LAST_TEN_NIGHT,
     /** A day of Ramadan's fast, Fajr to Maghrib (the fasting person until he breaks his fast). */
     FASTING,
 }
 
-/** One time of du'a, [start] to [end]. [night] is the Hijri day of the night, for the last ten (21..29); 0 otherwise. */
+/** One time of du'a, [start] to [end]. [night] is the Hijri day of the night, for the last ten (21..30); 0 otherwise. */
 data class DuaWindow(val kind: DuaTime, val start: Instant, val end: Instant, val night: Int = 0) {
     fun contains(t: Instant): Boolean = !t.isBefore(start) && t.isBefore(end)
     fun left(t: Instant): Duration = Duration.between(t, end)
@@ -62,30 +63,72 @@ object DuaTimes {
         val today = now.atZone(zone).toLocalDate()
         val days = (-1..2).map { today.plusDays(it.toLong()) }.associateWith(compute)
         val out = ArrayList<DuaWindow>()
-        for (d in today.minusDays(1)..today.plusDays(1)) {
-            val day = days.getValue(d)
-            val next = days.getValue(d.plusDays(1))
-            val n = night(day, next)
-            if (n != null) {
-                out += DuaWindow(DuaTime.LAST_THIRD, n.lastThird, n.fajr)
-                // The night of the 21st begins at Maghrib on the 20th: the night's Hijri day is the next civil day's.
-                val h = HijriDate.of(d.plusDays(1), hijriAdjust)
-                if (h.month == 9 && h.day in 21..29) out += DuaWindow(DuaTime.LAST_TEN_NIGHT, n.maghrib, n.fajr, night = h.day)
-            }
-            val fajr = day.instant(Prayer.FAJR); val asr = day.instant(Prayer.ASR); val maghrib = day.instant(Prayer.MAGHRIB)
-            val hd = HijriDate.of(d, hijriAdjust)
-            if (d.dayOfWeek == DayOfWeek.FRIDAY && asr != null && maghrib != null && maghrib.isAfter(asr)) out += DuaWindow(DuaTime.FRIDAY_AFTER_ASR, asr, maghrib)
-            if (fajr != null && maghrib != null && maghrib.isAfter(fajr)) {
-                if (hd.month == 12 && hd.day == 9) out += DuaWindow(DuaTime.ARAFAH, fajr, maghrib)
-                if (hd.month == 9) out += DuaWindow(DuaTime.FASTING, fajr, maghrib)
-            }
-        }
+        for (d in today.minusDays(1)..today.plusDays(1)) out += on(d, days.getValue(d), days.getValue(d.plusDays(1)), hijriAdjust)
         return out.filter { it.end.isAfter(now) }.sortedWith(compareBy({ it.start }, { it.kind.ordinal })).distinct()
     }
 
-    /** The windows under way at [now], the one ending soonest first. */
+    /**
+     * The windows that begin on the civil day [d] (its Maghrib's night included), from [day]'s times and [next]'s
+     * (the following day, for the night's Fajr).
+     */
+    private fun on(d: LocalDate, day: PrayerDay, next: PrayerDay, hijriAdjust: Int): List<DuaWindow> {
+        val out = ArrayList<DuaWindow>()
+        val n = night(day, next)
+        if (n != null) {
+            out += DuaWindow(DuaTime.LAST_THIRD, n.lastThird, n.fajr)
+            // The night of the 21st begins at Maghrib on the 20th: the night's Hijri day is the next civil day's.
+            // (The last ten are the nights of the 21st to the month's last, whether it has 29 days or 30.)
+            val h = HijriDate.of(d.plusDays(1), hijriAdjust)
+            if (h.month == 9 && h.day >= 21) out += DuaWindow(DuaTime.LAST_TEN_NIGHT, n.maghrib, n.fajr, night = h.day)
+        }
+        val fajr = day.instant(Prayer.FAJR); val asr = day.instant(Prayer.ASR); val maghrib = day.instant(Prayer.MAGHRIB)
+        val hd = HijriDate.of(d, hijriAdjust)
+        if (d.dayOfWeek == DayOfWeek.FRIDAY && asr != null && maghrib != null && maghrib.isAfter(asr)) out += DuaWindow(DuaTime.FRIDAY_AFTER_ASR, asr, maghrib)
+        if (fajr != null && maghrib != null && maghrib.isAfter(fajr)) {
+            if (hd.month == 12 && hd.day == 9) out += DuaWindow(DuaTime.ARAFAH, fajr, maghrib)
+            if (hd.month == 9) out += DuaWindow(DuaTime.FASTING, fajr, maghrib)
+        }
+        return out
+    }
+
+    /**
+     * The next window of [kind] that has not ended at [now] (the one under way, if one is): every night's last third,
+     * the coming Friday, the next Day of Arafah, the next of Ramadan's last ten nights, the next day of its fast. Null
+     * only where the prayer times never give one (a place without Fajr or Maghrib).
+     */
+    fun next(kind: DuaTime, now: Instant, zone: ZoneId, hijriAdjust: Int, compute: (LocalDate) -> PrayerDay): DuaWindow? {
+        windows(now, zone, hijriAdjust, compute).firstOrNull { it.kind == kind }?.let { return it }
+        val today = now.atZone(zone).toLocalDate()
+        val year = HijriDate.of(today, hijriAdjust).year
+        // The civil days on which such a window can begin, soonest first.
+        val starts: List<LocalDate> = when (kind) {
+            DuaTime.LAST_THIRD -> (2..4).map { today.plusDays(it.toLong()) }
+            DuaTime.FRIDAY_AFTER_ASR -> (1..8).map { today.plusDays(it.toLong()) }.filter { it.dayOfWeek == DayOfWeek.FRIDAY }
+            DuaTime.ARAFAH -> (year..year + 1).map { HijriMonth(it, 12).date(9, hijriAdjust) }
+            DuaTime.FASTING -> (year..year + 1).map { HijriMonth(it, 9).date(1, hijriAdjust) }
+            // The night of the 21st begins on the evening of the 20th.
+            DuaTime.LAST_TEN_NIGHT -> (year..year + 1).map { HijriMonth(it, 9).date(20, hijriAdjust) }
+        }
+        for (d in starts.filter { !it.isBefore(today) }.sorted()) {
+            on(d, compute(d), compute(d.plusDays(1)), hijriAdjust).firstOrNull { it.kind == kind && it.end.isAfter(now) }?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * "Tonight": the night under way at [now] (last evening's Maghrib to this morning's Fajr, while it lasts), or else
+     * the coming one (this evening's Maghrib to tomorrow's Fajr).
+     */
+    fun tonight(now: Instant, zone: ZoneId, compute: (LocalDate) -> PrayerDay): NightMarks? {
+        val today = now.atZone(zone).toLocalDate()
+        val day = compute(today)
+        night(compute(today.minusDays(1)), day)?.takeIf { it.fajr.isAfter(now) }?.let { return it }
+        return night(day, compute(today.plusDays(1)))
+    }
+
+    /** The windows under way at [now], the one ending soonest first (the last third before a night of the last ten). */
     fun active(now: Instant, zone: ZoneId, hijriAdjust: Int, compute: (LocalDate) -> PrayerDay): List<DuaWindow> =
-        windows(now, zone, hijriAdjust, compute).filter { it.contains(now) }.sortedBy { it.end }
+        windows(now, zone, hijriAdjust, compute).filter { it.contains(now) }.sortedWith(compareBy({ it.end }, { it.kind.ordinal }))
 
     private operator fun LocalDate.rangeTo(other: LocalDate): List<LocalDate> =
         generateSequence(this) { it.plusDays(1) }.takeWhile { !it.isAfter(other) }.toList()
