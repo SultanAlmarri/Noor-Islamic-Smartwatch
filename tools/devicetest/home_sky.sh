@@ -88,7 +88,9 @@ run_city() {
     local hhmm=${item%%:*} name=${item##*:}
     setclock "1107${hhmm}2026.00"
     launch
-    sleep 20
+    # (0.27) 35 s: on the private repository's smaller runners (2 cores) the first frames of a cold start take up to
+    # 15 s, and a still at 20 s caught the launch screen.
+    sleep 35
     shot "home_${id}_${hhmm}_${name}"
     alive || { log "device gone"; exit 1; }
   done

@@ -42,7 +42,12 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Build the debug app
-        run: ./gradlew :app:assembleDebug --stacktrace
+        # (0.27) Then the Gradle daemon goes: since the repository is private (28 November 2026) the runners have 7 GB,
+        # and the emulator with the software GPU takes 5 of them; with the daemon too the runner ran out of memory and
+        # was shut down as the animated part began.
+        run: |
+          ./gradlew :app:assembleDebug --stacktrace
+          ./gradlew --stop || true
 
       - name: Free disk space for the emulator
         # (0.27) GitHub's runners now leave too little room for the emulator's data partition
