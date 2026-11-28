@@ -53,7 +53,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
@@ -179,7 +178,8 @@ data class IconTileLook(val top: Color, val middle: Color, val bottom: Color, va
 /**
  * A row of a grouped list. [value] is a line under the title (an explanation, or a long choice); [detail] is the
  * current choice in a word or two, shown at the end of the row before the chevron, as on iOS ("Numerals   Western ›").
- * With large text the detail moves under the title, so neither is squeezed.
+ * With large text the detail moves under the title, so neither is squeezed; (0.27 review) so does a detail too long for
+ * the room the title leaves it ("دائرة الشؤون الإسلام…" was cut at the row's end): it is never cut.
  */
 @Composable
 fun SettingsItem(
@@ -199,20 +199,22 @@ fun SettingsItem(
     ) {
         IconTile(icon, tint)
         Spacer(Modifier.width(14.dp))
-        val head: @Composable () -> Unit = {
+        val head: @Composable (Boolean) -> Unit = { detailUnder ->
             Column {
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
-                val under = listOfNotNull(value, detail.takeIf { !roomy }).joinToString("\n").ifEmpty { null }
+                val under = listOfNotNull(value, detail.takeIf { detailUnder }).joinToString("\n").ifEmpty { null }
                 if (under != null) Text(under, style = FootnoteStyle, color = c.textSecondary)
             }
         }
         if (detail != null && roomy) {
             // (0.21) The choice takes the room the title leaves it (the title keeps at least half the row): at a fixed
-            // 150 dp, "Phone's alarm sound" was cut beside the short "Sound" on a 360 dp phone.
+            // 150 dp, "Phone's alarm sound" was cut beside the short "Sound" on a 360 dp phone. (0.27 review) Where it
+            // still does not fit whole, it goes under the title, whole, as with large text.
             androidx.compose.ui.layout.Layout(
                 content = {
-                    head()
-                    Text(detail, style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
+                    head(false)
+                    Text(detail, style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, maxLines = 1, softWrap = false, textAlign = TextAlign.End)
+                    head(true)
                 },
                 modifier = Modifier.weight(1f),
             ) { parts, cs ->
@@ -221,6 +223,11 @@ fun SettingsItem(
                 val titleWants = parts[0].maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity)
                 val detailWants = parts[1].maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity)
                 val detailW = minOf(detailWants, (room - gap - minOf(titleWants, room / 2)).coerceAtLeast(0))
+                if (detailW < detailWants) {
+                    val all = parts[2].measure(androidx.compose.ui.unit.Constraints(maxWidth = room))
+                    val h = maxOf(all.height, cs.minHeight)
+                    return@Layout layout(room, h) { all.placeRelative(0, (h - all.height) / 2) }
+                }
                 val t = parts[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = (room - gap - detailW).coerceAtLeast(0)))
                 val d = parts[1].measure(androidx.compose.ui.unit.Constraints(maxWidth = detailW))
                 val h = maxOf(t.height, d.height, cs.minHeight)
@@ -229,7 +236,7 @@ fun SettingsItem(
                     d.placeRelative(room - d.width, (h - d.height) / 2)
                 }
             }
-        } else Box(Modifier.weight(1f)) { head() }
+        } else Box(Modifier.weight(1f)) { head(detail != null) }
         when {
             trailing != null -> { Spacer(Modifier.width(8.dp)); trailing() }
             onClick != null -> Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp).size(22.dp))

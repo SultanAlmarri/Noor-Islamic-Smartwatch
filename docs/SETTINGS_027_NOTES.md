@@ -157,3 +157,18 @@ calculation methods (and searched), Language, the countdown notification, About,
 its states; English and Arabic, night and day, text at 1.3 and 1.5. Not tested on a phone: the segmented rows under a
 finger, the keyboard over the methods' search, the language changed from its row (the activity is recreated: the
 Language page stays open), the privacy page's length on a small screen.
+
+## 10. After the "would Apple ship this?" review of the 0.27 renders
+
+| The review | Now |
+|---|---|
+| "Adjus / t Hijri / date" broke mid-word at large text, squeezed beside the stepper | The row is **Hijri date** (التاريخ الهجري); the stepper has a line of its own under the name, at any text size. |
+| Arabic theme "حسب النظام" on two lines | **النظام** (the segment fits). |
+| The Prayer times row's value cut, "دائرة الشؤون الإسلام…" | `SettingsItem`: a value at the row's end that does not fit whole goes under the title, whole (as with large text). Applies to every such row; no value is cut any more. |
+| Asr: "Standard (Shafi'i, Maliki, Hanbali) · Method default" | "Standard" or "Hanafi" at the row's end; who follows it and "Method default" stay in its sheet (search still finds the full name). |
+| "very light, for any phone Higher settings use more battery" (no full stop) | Each graphics line ends with a full stop; "Higher settings use more battery" is gone (each line already says how light it is). |
+| Galaxy Watch: "Alert on   Off" | **Alerts ring on   Phone / Watch / Both / Off** (Arabic "التنبيه على"); also the heading of Devices and silent mode. |
+| "Countdown in the status / bar" | **Status bar countdown** (Arabic unchanged: it fits). |
+
+Renders looked at: Prayer times (EN/AR, 1.0 and 1.5), Settings (EN/AR, dark/light, 1.5), Galaxy Watch, Home screen's
+graphics line, the status-bar row and page. Software renders, not a phone.

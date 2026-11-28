@@ -200,7 +200,8 @@ private fun GraphicsPicker(choice: SkyGraphics, level: SkyLevel, autoLevel: SkyL
     // (0.25) The app's one segmented control (it was a gold-filled one of this page's own).
     com.noor.app.ui.adhan.Segmented(SkyGraphics.entries.map { g -> g to stringResource(if (g == SkyGraphics.AUTO) R.string.sky_graphics_auto_short else graphicsName(g)) }, choice, onChoose)
     val what = (if (choice == SkyGraphics.AUTO) stringResource(R.string.sky_graphics_auto_now, stringResource(levelName(autoLevel)))
-        else stringResource(levelDesc(level))) + " " + stringResource(R.string.sky_graphics_note)
+        else stringResource(levelDesc(level)))
+    // (0.27 review: "Higher settings use more battery" is gone: each level's line says how light it is.)
     androidx.compose.animation.AnimatedContent(what, label = "graphicsWhat") { t ->
         Text(t, style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 8.dp))

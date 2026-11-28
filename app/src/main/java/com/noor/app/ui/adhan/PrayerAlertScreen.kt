@@ -313,7 +313,8 @@ internal fun SoundSettings(
         when (soft) {
             Shared.ON -> stringResource(R.string.a026_soft_on, f.number(counted.maxOf { a.alert(it).gradualSeconds }))
             Shared.MIXED -> some
-            Shared.OFF -> stringResource(R.string.a026_soft_off)
+            // (0.27 review: nothing under it when it is off: "Full volume from the start" said what the switch says.)
+            Shared.OFF -> null
         }, soft, tint = Tints.Purple) { vm.setSoftStart(target, it) }
 
     SettingsDivider()

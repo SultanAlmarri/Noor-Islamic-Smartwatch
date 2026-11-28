@@ -71,11 +71,11 @@ class TabReselectTest {
             tab("Settings"); atRoot("the first visit")
 
             // A page of Settings' own.
-            tap("Prayer times"); waitFor("Adjust Hijri date")
-            tab("Settings"); atRoot("from Prayer times"); assertTrue(!seen("Adjust Hijri date"))
+            tap("Prayer times"); waitFor("Hijri date")
+            tab("Settings"); atRoot("from Prayer times"); assertTrue(!seen("Hijri date"))
 
             // Two levels down: Prayer times → Calculation method.
-            tap("Prayer times"); waitFor("Adjust Hijri date")
+            tap("Prayer times"); waitFor("Hijri date")
             tap("Calculation method"); waitFor("Search by name or country")
             tab("Settings"); atRoot("from the calculation methods"); assertTrue(!seen("Search by name or country"))
 
@@ -85,8 +85,8 @@ class TabReselectTest {
             tab("Settings"); waitGone("The short version"); atRoot("from the privacy policy, pushed from About")
 
             // A page pushed over Settings' first page.
-            tap("Galaxy Watch"); waitFor("Alert on")
-            tab("Settings"); waitGone("Alert on"); atRoot("from Galaxy Watch")
+            tap("Galaxy Watch"); waitFor("Alerts ring on")
+            tab("Settings"); waitGone("Alerts ring on"); atRoot("from Galaxy Watch")
 
             // Another tab, tapped while one is in it, leaves Settings where it was; Settings' own tab then takes it home.
             tap("About Minhad"); waitFor("Privacy policy")

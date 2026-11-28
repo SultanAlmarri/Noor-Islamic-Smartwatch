@@ -145,7 +145,8 @@ class PrayersDesignTest {
         open(tab)
         assertTrue("the six prayers say what they play", shown("Makkah") && shown("Fajr Adhan"))
         assertTrue("every prayer's sound, at once", shown("Every prayer".uppercase()) || shown("Every prayer"))
-        assertTrue("full volume from the start, by default", shown("Full volume from the start"))
+        // (0.27 review: off by default, and nothing under it when off: the switch says it, "Full volume from the start" is gone.)
+        assertTrue("Start softly, off by default, without a line under it", shown("Start softly") && !shown("Full volume from the start"))
         each(listOf("en", "ar")) { tag ->
             open { com.noor.app.ui.adhan.VoiceScreen(it, Prayer.FAJR, {}) }; save("sound_fajr_$tag")
             open { com.noor.app.ui.adhan.VoiceScreen(it, Prayer.DHUHR, {}) }; save("sound_dhuhr_$tag")

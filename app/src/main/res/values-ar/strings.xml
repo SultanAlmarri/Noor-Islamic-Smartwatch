@@ -58,10 +58,10 @@
     <string name="time_12">%1$s ساعة</string>
     <string name="time_24">%1$s ساعة</string>
     <string name="theme">السمة</string>
-    <string name="theme_system">حسب النظام</string>
+    <string name="theme_system">النظام</string>
     <string name="theme_dark">ليلي</string>
     <string name="theme_light">نهاري</string>
-    <string name="hijri_adjust">ضبط التاريخ الهجري</string>
+    <string name="hijri_adjust">التاريخ الهجري</string>
     <string name="hijri_adjust_value">التعديل: %1$s أيام</string>
     <string name="settings_about">حول التطبيق</string>
     <string name="about_version">الإصدار %1$s</string>
@@ -470,16 +470,15 @@
     <string name="scenery_stars_title">النجوم الحقيقية</string>
     <string name="scenery_stars_note">النجوم في مواضعها الحقيقية الليلة.</string>
     <string name="sky_graphics_title">الرسومات</string>
-    <string name="sky_graphics_note">الإعدادات الأعلى تستهلك بطارية أكثر.</string>
     <string name="sky_graphics_auto">تلقائي</string>
     <string name="sky_graphics_auto_short">تلقائي</string>
     <string name="sky_graphics_auto_now">اختار الوضع التلقائي «%1$s» لهذا الهاتف.</string>
     <string name="sky_graphics_high">عالية</string>
-    <string name="sky_graphics_high_desc">السماء الواقعية: مناظر وسحب ومياه مرسومة بدقة</string>
+    <string name="sky_graphics_high_desc">السماء الواقعية: مناظر وسحب ومياه مرسومة بدقة.</string>
     <string name="sky_graphics_medium">متوسطة</string>
-    <string name="sky_graphics_medium_desc">السماء ذات الطبقات، أخف على هاتفك</string>
+    <string name="sky_graphics_medium_desc">السماء ذات الطبقات، أخف على هاتفك.</string>
     <string name="sky_graphics_low">منخفضة</string>
-    <string name="sky_graphics_low_desc">أبسط سماء: خفيفة جدًا، لأي هاتف</string>
+    <string name="sky_graphics_low_desc">أبسط سماء: خفيفة جدًا، لأي هاتف.</string>
     <string name="kw_scenery">مشهد طبيعة خلفية كثبان غابة مطيرة قطب جليد محيط بحر سافانا صخور حمراء صحراء جودة السماء رسوم غيوم</string>
     <string name="face_editor_title">واجهة الساعة</string>
     <string name="face_preview_desc">واجهة منهاد: %1$s</string>
@@ -849,15 +848,6 @@
     <string name="qibla_cell_accuracy">الدقة</string>
     <!-- 0.26 alarms -->
     <string name="alarm_header_in">المنبه بعد %1$s</string>
-    <string name="alarm_header_in_hm">المنبه بعد %1$s و%2$s</string>
-    <plurals name="alarm_hours_long">
-        <item quantity="zero">%s&#160;ساعة</item>
-        <item quantity="one">ساعة</item>
-        <item quantity="two">ساعتين</item>
-        <item quantity="few">%s&#160;ساعات</item>
-        <item quantity="many">%s&#160;ساعة</item>
-        <item quantity="other">%s&#160;ساعة</item>
-    </plurals>
     <plurals name="alarm_minutes_long">
         <item quantity="zero">%s&#160;دقيقة</item>
         <item quantity="one">دقيقة</item>
@@ -880,7 +870,6 @@
     <string name="a026_some_prayers">مفعّل لبعض الصلوات</string>
     <string name="a026_start_softly">البدء بهدوء</string>
     <string name="a026_soft_on">يرتفع إلى الصوت الكامل خلال %1$s&#160;ثوانٍ</string>
-    <string name="a026_soft_off">بالصوت الكامل من البداية</string>
     <string name="a026_today_at">اليوم الساعة %1$s</string>
     <string name="a026_sound_for_all">صوت كل الصلوات</string>
     <string name="a026_sound_for">صوت %1$s</string>
@@ -951,7 +940,7 @@
     <string name="dua_open">أوقات الإجابة</string>
     <!-- 0.27 adhan -->
     <string name="a027_master_volume">مستوى الصوت الرئيسي</string>
-    <string name="a027_master_note">تتبعه كل الصلوات</string>
+    <string name="a027_master_note">يضبط صوت كل صلاة</string>
     <string name="a027_random_sound">صوت متغير</string>
     <string name="a027_edit">تعديل</string>
     <string name="a027_done">تم</string>
@@ -1011,4 +1000,8 @@
     <string name="news27_days_body">يسمّي التقويم الأيام التي ذكرتها السنّة.</string>
     <string name="news27_settings_title">إعدادات أبسط</string>
     <string name="news27_settings_body">كلام أقل، والمظهر بلمسة واحدة.</string>
+    <!-- 0.27 review -->
+    <string name="r027_asr_standard_short">الجمهور</string>
+    <string name="r027_hero_next_day">التالي:&#160;%1$s %2$s&#160;%3$s</string>
+    <string name="r027_tomorrow_word">غدًا</string>
 </resources>

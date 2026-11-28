@@ -266,7 +266,10 @@ private fun NowCard(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant, 
                     color = c.goldText, maxLines = 1)
                 Text(windowName(w, f), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
             }
-            InfoMark()
+            // (0.27 review: at large text the (i) jammed into the title's first line: it has room of its own now, at the
+            // card's top corner beside the small heading, where it stays whatever the title's length.)
+            Spacer(Modifier.width(10.dp))
+            InfoMark(Modifier.align(Alignment.Top))
         }
         Spacer(Modifier.height(16.dp))
         if (first != null) {

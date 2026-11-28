@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -205,6 +204,9 @@ fun AdhanScreen(
         // sound (what to do about it is the line under the card).
         run {
             val n = next.takeIf { hasLocation && a.enabled && a.device != AlertDevice.WATCH }
+            // (0.27 review: "Next: Fajr 5:24 AM" over a list whose Fajr reads 5:23, today's: when the next alert is on
+            // another day the line names the day, "Next: Fajr tomorrow 5:24 AM". The times are the planner's, untouched.)
+            val nextDay = n?.let { heroDay(it.planned.date, java.time.LocalDate.now(it.zone), f) }
             val blocked = a.enabled && adhanIssues.any { it.blocking }
             val status = when {
                 !a.enabled -> stringResource(R.string.adhan_master_off)
@@ -213,13 +215,16 @@ fun AdhanScreen(
                 // (0.21: the time and its AM or PM kept together: on a 360 dp phone "PM" went down a line by itself.)
                 // (Second review: the prayer and its time in one piece too, "Fajr 5:20 AM"; the string joins them with a
                 // no-break space.)
+                n != null && nextDay != null -> stringResource(R.string.r027_hero_next_day, f.prayerName(n.planned.prayer, n.planned.date).together(), nextDay, f.timeAt(n.planned.at, n.zone).together())
                 n != null -> stringResource(R.string.adhan_hero_next_at, f.prayerName(n.planned.prayer, n.planned.date).together(), f.timeAt(n.planned.at, n.zone).together())
                 else -> stringResource(R.string.adhan_next_none)
             }
             // (0.26 review: with large text "Next:" stood alone on a line over "Fajr 5:23 AM". It is now one piece;
             // where that piece does not fit beside the switch, the line is the prayer and its time alone, which under
             // "Prayer alerts" says the same.)
-            val shortNext = n?.let { f.prayerName(it.planned.prayer, it.planned.date).together() + NBSP + f.timeAt(it.planned.at, it.zone).together() }
+            // (With the day, "Fajr tomorrow 5:24 AM" may break at its spaces, between whole words: as one unbreakable piece
+            // it broke inside "AM" at large text.)
+            val shortNext = n?.let { f.prayerName(it.planned.prayer, it.planned.date).together() + (nextDay?.let { d -> " $d " } ?: NBSP) + f.timeAt(it.planned.at, it.zone).together() }
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val subStyle = MaterialTheme.typography.bodyMedium
             val density = androidx.compose.ui.platform.LocalDensity.current
@@ -282,15 +287,6 @@ fun AdhanScreen(
         StopPreviewOnLeave(vm)
 
         SettingsSection("") {
-            // 0.15: "will it really sound tonight?" answered where the question arises: a real alert in ten seconds,
-            // through the whole path, with the next prayer's own sound; what came of it is the row under it.
-            // (Not while the alerts are on the watch alone: the test would sound on the phone.)
-            if (a.enabled && a.device != AlertDevice.WATCH) {
-                // (0.27: in five seconds, without the line under it.)
-                SettingsItem(Icons.Rounded.PlayCircle, stringResource(R.string.r026_test_in, f.number(AdhanViewModel.TEST_SECONDS)), null, onClick = { vm.testNext() },
-                    trailing = { })
-                SettingsDivider()
-            }
             // What really happened at each alert.
             SettingsItem(Icons.Rounded.History, stringResource(R.string.history_title), null, onClick = onOpenHistory)
             SettingsDivider()
@@ -299,6 +295,14 @@ fun AdhanScreen(
             SettingsItem(Icons.Rounded.Tune, stringResource(R.string.a026_devices),
                 stringResource(when (a.device) { AlertDevice.PHONE -> R.string.adhan_device_phone; AlertDevice.WATCH -> R.string.adhan_device_watch; AlertDevice.BOTH -> R.string.adhan_device_both }),
                 onClick = { page = 1 })
+        }
+        // 0.15: "will it really sound tonight?" answered where the question arises: a real alert in a few seconds,
+        // through the whole path, with the next prayer's own sound; what came of it is in the alert history.
+        // (Not while the alerts are on the watch alone: the test would sound on the phone.) (0.27 review: the quiet
+        // text button in the accent that a prayer's page and the alarm editor have, one style for every test.)
+        if (a.enabled && a.device != AlertDevice.WATCH) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            com.noor.app.ui.components.NoorButton(stringResource(R.string.r026_test_in, f.number(AdhanViewModel.TEST_SECONDS)), { vm.testNext() },
+                kind = com.noor.app.ui.components.ButtonKind.Plain, compact = true)
         }
     }
     } else NoorPage(stringResource(R.string.a026_devices), contentPadding, onBack = { page = 0 }) {
@@ -534,4 +538,15 @@ internal fun Context.open(intent: Intent) {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
+}
+
+/**
+ * (0.27 review) The day of the next alert when it is not today, as the Adhan tab's card says it: "tomorrow", or the
+ * weekday further on (a prayer on chosen days only); null for today.
+ */
+@Composable
+internal fun heroDay(date: java.time.LocalDate, today: java.time.LocalDate, f: Formatter): String? = when {
+    !date.isAfter(today) -> null
+    date == today.plusDays(1) -> stringResource(R.string.r027_tomorrow_word)
+    else -> f.weekday(date)
 }

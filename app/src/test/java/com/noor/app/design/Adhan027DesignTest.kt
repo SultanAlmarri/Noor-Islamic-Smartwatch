@@ -185,7 +185,8 @@ class Adhan027DesignTest {
         runBlocking { repo.updateAlerts { it.copy(enabled = true, device = AlertDevice.PHONE) } }
         each(all) { tag -> open(tab); save("tab_$tag") }
         open(tab)
-        assertTrue("the master volume says so", shown("Master volume") && shown("Every prayer follows it"))
+        // (0.27 review: "Every prayer follows it" contradicted each prayer's own Volume; it sets them, which is true.)
+        assertTrue("the master volume says what it does", shown("Master volume") && shown("Sets every prayer’s volume"))
         assertTrue("the test is in five seconds", shown("Test in 5"))
         assertTrue("no footnote under every prayer", !shown("Sets all prayers at once"))
 
@@ -208,6 +209,16 @@ class Adhan027DesignTest {
         }
         player.value = PlayerState(PreviewKey("adhan.makkah", false), 58_000, 200_400, playing = false); settle(); save("sound_all_held_en")
         assertTrue("the time gone and the length", shown("0:58") && shown("3:20"))
+        // (0.27 review) The Fajr control under the voice chosen only, and also under a voice being heard (its round button,
+        // not chosen): a dense block of five controls before.
+        assertEquals("the Fajr control under the chosen voice only", 1, rule.onAllNodes(hasText("Fajr Adhan")).fetchSemanticsNodes().size)
+        run {
+            val chosen = runBlocking { repo.current().alerts.alert(Prayer.DHUHR).soundId }
+            val other = com.noor.app.ui.adhan.VOICE_LIBRARY_IDS.first { it != chosen && com.noor.app.ui.adhan.hasFajrVersion(it, vm.library, emptyList()) }
+            player.value = PlayerState(vm.keyOf(com.noor.app.ui.adhan.Plays.Adhan(other, false, true), false)!!, 20_000, 180_000, playing = true); settle()
+            assertEquals("and under the voice being heard", 2, rule.onAllNodes(hasText("Fajr Adhan")).fetchSemanticsNodes().size)
+            save("sound_all_other_playing_en")
+        }
         player.value = null; settle()
 
         // 3. Fajr's picker, and Dhuhr's on a short alert sound.
@@ -216,7 +227,9 @@ class Adhan027DesignTest {
         // (the first row's), from the control on its row.
         open { com.noor.app.ui.adhan.VoiceScreen(it, Prayer.FAJR, {}) }
         val voicesWithFajr = vm.library.adhans.count { it.fajr }
-        assertEquals("the Fajr control on every voice that has a Fajr version", voicesWithFajr, rule.onAllNodes(hasText("Fajr Adhan")).fetchSemanticsNodes().size)
+        // (0.27 review: under the chosen voice only, no longer under each of the $voicesWithFajr voices that have one.)
+        assertTrue(voicesWithFajr > 1)
+        assertEquals("the Fajr control under the chosen voice", 1, rule.onAllNodes(hasText("Fajr Adhan")).fetchSemanticsNodes().size)
         rule.onAllNodes(hasText("Adhan")).fetchSemanticsNodes()
         click("Adhan")
         val fajrNow = runBlocking { repo.current().alerts.alert(Prayer.FAJR) }

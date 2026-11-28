@@ -120,3 +120,24 @@ Through Gradle on the cloud machine (one lock, `--no-parallel`), on the final co
 Nothing on a phone or a watch: hearing a short alert sound, Random, an alarm at 60%, the player's pause, resume and
 seeking on a real MediaPlayer (Robolectric renders the player from a set state), the toast, the 24-hour alarm ringing,
 TalkBack. A watch on 0.26 reading 0.27's settings was reasoned from its decoder, not run.
+
+## After the "would Apple ship this?" review of the 0.27 renders
+
+- **Master volume** says what it does: "Sets every prayer's volume" ("يضبط صوت كل صلاة"). Moving it sets all; a
+  prayer's own Volume then changes that prayer alone, and the Master shows Mixed (as it already did). "Every prayer
+  follows it" was not true once a prayer had its own volume.
+- **The tab's card** names the day when the next alert is not today: "Next: Fajr tomorrow 5:24 AM" ("التالي: الفجر غدًا
+  ٥:٢٤ ص"), a weekday further on (`heroDay`). The list under it is today's times; no time was changed. Where the line
+  does not fit beside the switch it is "Fajr tomorrow 5:24 AM", breaking only between words.
+- **Sound picker:** "At Fajr  Adhan | Fajr Adhan" only under the voice chosen, and under a voice being heard from its
+  round button (so a voice can be tried in both versions before it is chosen); no longer under all five.
+- **The home screen's bell**, one shape for each state (`ui/adhan/BellSigns.kt`, `bellSign`): ringing bell (its sound),
+  outlined bell (notification), bell with a "z" (silent notice), bell struck through (off). Silent and Off differed by
+  colour only. The line after a touch ("Maghrib: Notification") is worded by `rememberBellLine`, used by the home
+  screen's toast and by `HomeBellDesignTest`, which draws it (a stand-in for the system toast) and checks the three lines.
+  (Two small changes in `ui/today/TodayScreen.kt` call these.)
+- **Start softly** has nothing under it when off ("Full volume from the start" repeated the switch).
+- **Test in 5 seconds** is the same quiet gold text button on the tab (under its last group) as on a prayer's page and
+  in the alarm editor.
+- **Alarms:** the heading reads "Alarm in 8 h 42 min" on one line (it shrinks to three quarters of its size before it
+  would wrap), with "+" at its end; the line under it is at the start. While choosing, All and Cancel keep their row.
