@@ -48,6 +48,8 @@ import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.material.icons.rounded.NightlightRound
 import com.noor.app.R
 import com.noor.app.ui.settings.Tints
 import com.noor.app.ui.theme.NoorTheme
@@ -61,7 +63,7 @@ import kotlinx.coroutines.launch
  */
 object WhatsNew {
     /** The number of the page below. Raise it when the page is written anew for a later version. */
-    const val EDITION = 26
+    const val EDITION = 27
 
     fun due(onboardingDone: Boolean, seen: Int): Boolean = onboardingDone && seen < EDITION
 }
@@ -80,14 +82,14 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
 @Composable
 fun WhatsNewContent(onContinue: () -> Unit) {
     val c = NoorTheme.colors
-    // (0.26) The page written anew for 0.26, its signs the app's own discs of sky (IconTile's look), not tiles.
+    // (0.27) The page written anew for 0.27, its signs the app's own discs of sky (IconTile's look).
     val items = remember {
         listOf(
-            NewsItem({ rememberVectorPainter(Icons.Rounded.Mosque) }, Tints.Purple, R.string.news26_adhan_title, R.string.news26_adhan_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.Alarm) }, Tints.Orange, R.string.news26_alarms_title, R.string.news26_alarms_body),
-            NewsItem({ painterResource(R.drawable.ic_kaaba) }, Tints.Indigo, R.string.news26_qibla_title, R.string.news26_qibla_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.MusicNote) }, Tints.Pink, R.string.news26_sounds_title, R.string.news26_sounds_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.AutoAwesome) }, Tints.Gold, R.string.news26_signs_title, R.string.news26_signs_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.VolunteerActivism) }, Tints.Gold, R.string.news27_dua_title, R.string.news27_dua_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.NightlightRound) }, Tints.Indigo, R.string.news27_moon_title, R.string.news27_moon_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.Mosque) }, Tints.Purple, R.string.news27_adhan_title, R.string.news27_adhan_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.CalendarMonth) }, Tints.Teal, R.string.news27_days_title, R.string.news27_days_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.Tune) }, Tints.Blue, R.string.news27_settings_title, R.string.news27_settings_body),
         )
     }
     run {

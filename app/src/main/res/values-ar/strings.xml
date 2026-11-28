@@ -890,17 +890,6 @@
     <string name="a026_notification_sound">صوت الإشعارات</string>
     <string name="a026_silent">إشعار صامت</string>
     <string name="a026_fajr_adhan">أذان الفجر</string>
-    <!-- 0.26 what's new -->
-    <string name="news26_adhan_title">تبويب أذان جديد</string>
-    <string name="news26_adhan_body">صوت كل صلاة ومستواه وأيامها في مكان واحد. يبدأ بكامل الصوت إلا إذا اخترت «البدء بهدوء».</string>
-    <string name="news26_alarms_title">منبهات كساعة هاتفك</string>
-    <string name="news26_alarms_body">منبه قبل أي صلاة أو بعدها، تضبطه كما تضبط منبه الساعة في هاتفك.</string>
-    <string name="news26_qibla_title">القبلة في شاشة واحدة</string>
-    <string name="news26_qibla_body">البوصلة والاتجاه ومدى دقته، دون تمرير.</string>
-    <string name="news26_sounds_title">أصوات تنبيه جديدة</string>
-    <string name="news26_sounds_body">تسجيلات حقيقية لصفير وتغريد طيور، ومطلع أذان هو التكبيرتان الأوليان فقط.</string>
-    <string name="news26_signs_title">علامات من السماء</string>
-    <string name="news26_signs_body">الهلال في وسط الأيقونة، وكل علامات التطبيق مرسومة كسماء الصلوات.</string>
     <!-- 0.26 review -->
     <string name="r026_test_in">جرّب بعد %1$s&#160;ثوانٍ</string>
     <string name="r026_set_for_all">طُبِّق على كل الصلوات</string>
@@ -1011,4 +1000,15 @@
     <string name="status027_state_unknown">لا تسمح الهواتف للتطبيقات بالتحقّق من هذا المفتاح</string>
     <string name="status027_result_shown">يعرض أندرويد العدّ التنازلي لمنهاد أعلى شاشتك.</string>
     <string name="status027_result_samsung">قبِل أندرويد العدّ التنازلي. إن لم يظهر أعلى شاشتك فتحقّق من الخطوة الأخيرة.</string>
+    <!-- 0.27 what's new -->
+    <string name="news27_dua_title">أوقات الإجابة</string>
+    <string name="news27_dua_body">الثلث الأخير من الليل وساعة الجمعة وغيرها، ولكلٍّ دليله من الحديث.</string>
+    <string name="news27_moon_title">القمر</string>
+    <string name="news27_moon_body">في موضعه الحقيقي من سمائك. المسه لترى طوره وشروقه وغروبه.</string>
+    <string name="news27_adhan_title">أذانات جديدة</string>
+    <string name="news27_adhan_body">مكة والمدينة والقدس ومصر، ولكلٍّ أذان الفجر، مع مشغّل.</string>
+    <string name="news27_days_title">أيام من السنة</string>
+    <string name="news27_days_body">يسمّي التقويم الأيام التي ذكرتها السنّة.</string>
+    <string name="news27_settings_title">إعدادات أبسط</string>
+    <string name="news27_settings_body">كلام أقل، والمظهر بلمسة واحدة.</string>
 </resources>

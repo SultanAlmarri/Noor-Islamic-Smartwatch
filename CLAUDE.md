@@ -12,18 +12,18 @@ Minhad, while package ids (`com.noor.smartwatch`), code packages (`com.noor.*`),
 
 - **Phone app** (`app`, package `com.noor.smartwatch`): Today (home), Qibla, Adhan and Settings tabs (the Watch page
   opens from Settings since 0.15.2).
-  Until the app is released it also has the **tester's options** (Settings → Testing; `com.noor.app.testing`):
-  for testing only, to be removed before release (the owner's word).
+  The tester's options were removed in 0.27 (the owner's word); the notification cases they held run in the unit
+  tests (`app/src/test/.../testing/NotificationTests`).
 - **Wear OS app** (`wear`, same package `com.noor.smartwatch`): works alone or synced with the phone; tiles,
   complications, alerts, and installs the Noor watch face through Watch Face Push.
 - **Shared modules**: `core/prayer` (pure Kotlin prayer engine and everything both apps must compute identically),
   `alerts` (Adhan and alerts), `shared` (compass, offline gazetteer, official timetables).
 - **The original watch face v1.3.2** (`com.noorface.prayer`), frozen in `legacy/`. It still runs on the owner's watch.
 
-Current version: phone **0.26.0** (versionCode 51), watch **0.26.0** (versionCode 37); 0.9.7, 0.9.9–0.9.11,
+Current version: phone **0.27.0** (versionCode 52), watch **0.27.0** (versionCode 38); 0.9.7, 0.9.9–0.9.11,
 0.9.13, 0.9.14 and 0.10.0 to 0.15.2 changed only the phone (0.16.0 to 0.24.1 rebuilt the watch with the shared alert
 engine and, in 0.18, its new sounds; the alarms ring on the phone only; 0.25.0 redesigned the watch app; 0.26.0 rebuilt
-it with the new alert sounds and Adhan openings). Everything is on `main`. The merged work
+it with the new alert sounds and Adhan openings; 0.27.0 with the owner's purchased Adhans and the new alert sounds, full and short). Everything is on `main`. The merged work
 branches were deleted on 15 November 2026 at the owner's word (0.13's `sky/life` is merged and may go too). Three
 branches hold work that never reached `main` and were left alone: `probe/emu37` and `adhan/097-repro` (abandoned
 Android 17 emulator experiments: that image does not run reliably on GitHub's machines) and `noor/0912` (a first
@@ -77,6 +77,11 @@ in this file's history.
 
 - Not a developer. Explain results and instructions in plain, simple language, with exact steps.
 - Wants you to make technical and design decisions yourself. Ask only when a decision is genuinely theirs to make.
+- **The repository is private since 28 November 2026** (the owner, so that his purchased Adhan recordings are not
+  published). His download links work while he is signed in to GitHub; from a cloud session, read a release's assets
+  through the API (`curl -s https://api.github.com/repos/SultanAlmarri/Noor-Islamic-Smartwatch/releases/tags/<tag>`,
+  then `curl -sL -H "Accept: application/octet-stream" <asset url>`), not the plain download links. GitHub Actions
+  minutes are limited for private repositories: run the emulator workflows when they are needed, not by habit.
 - Give both download links only in the report that announces a new release (the owner, 18 November 2026: "only give me
   the links once you release a new update"), not in progress reports:
   - Phone: https://github.com/SultanAlmarri/Noor-Islamic-Smartwatch/releases/download/dev-latest/Noor-phone.apk
@@ -116,7 +121,9 @@ in this file's history.
    fix, do not redesign.
 6. **Do not fabricate** test results, data, or certainty. Do not invent missing data.
 7. **No scraping** of websites or apps without authorisation. **No unlicensed copyrighted recordings.** Adhan audio
-   comes only from verified licensed sources (`docs/SOUNDS.md`).
+   comes only from verified licensed sources (`docs/SOUNDS.md`; since 0.27 the owner's purchased recordings, in
+   `tools/sounds/owner/`). **Religious content** (hadith, times of du'a, Islamic days) only from sahih or hasan texts,
+   each checked twice independently, with published translations only (`docs/DUA_TIMES.md`).
 8. **Never bypass Android or Wear OS permission or system restrictions.**
 9. **Display rule:** Israel (`IL`) is displayed as Palestine (`PS`), with the Palestinian flag and name
    (`Flags.displayCountry`). Keep it.

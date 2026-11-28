@@ -2296,3 +2296,34 @@ fifteen SHOULD); a fourth helper fixed the Adhan and alarm findings while the le
 **Released** (27 November 2026): `main` at `e2ea692`. GitHub's `android.yml` run 116 on that commit passed (every test,
 both APKs) and republished `dev-latest`: the phone link was downloaded and reads Minhad 0.26.0, versionCode 51; the
 watch link 0.26.0, versionCode 37. **Nothing of 0.26 has been run on a phone or a watch.**
+
+## 44. The owner's second list: times of du'a, the exact Moon, the star's opening, his Adhans, simpler everywhere (0.27.0, 28 November 2026, phone and watch)
+
+**The owner** (28 November 2026, after using 0.26), in order: Medium's sea (waves, High's camera), Medium rain, the
+Sun's path on the dunes' and hills' horizons, Maghrib→Isha true to astronomy, remove the Real sky path and the
+countdown option; Settings without unnecessary text, the privacy policy inside the app, Acknowledgements (first "remove
+it", then "keep it hidden in About"), "Language & numerals", the Settings tab always to its root, Theme in one tap,
+a shorter Watch page, remove the accuracy page and the tester's options, search for calculation methods; widgets with
+a working preview, real pictures and the same look at every size; alert sounds Full | Short and Random, replaced again
+("a bird chirping 2 times"), Master volume, the bell Sound → Notification → Silent, alarms to 24 hours with a volume,
+delete my sounds, the voice's Fajr switch, a real player, durations, custom Stop after, tests in 5 seconds; Qibla
+steady, "Hold your phone flat" on the compass; the notification's countdown cut into dots, and sized to its room;
+the status bar's icon and phone-timer options removed, a picture and working steps. Then new: times of du'a with
+authentic evidence ("I really care about verifying the authenticity of all the evidences and the correct
+interpretation as the big Sunni scholars define it"; English only from published translations), the prayer of Dawud,
+the Islamic days in the calendar ("not some random Shia day ... I don't want any bid'ah"), the Sun's path switch, the
+Moon "100% accurate" and a Moon page, an opening built on the logo's star, and eight Adhans he bought (Makkah,
+Madinah, Al-Quds, Egypt, each normal and Fajr), the repository made private for them.
+
+**How it was done.** Ten helpers in worktrees (sky; widgets; Adhan and alarms; sounds; settings; notification; times
+of du'a; moon; opening; integration), the lead on Qibla, the calendar, What's New, merging and review. The religious
+content was checked twice independently (two researchers; sunnah.com and dorar.net refused automated access, so open
+datasets that mirror sunnah.com and pages that reproduce dorar.net's verdicts were used; the owner should open the
+sunnah.com links once: `docs/DUA_TIMES.md`). The eight Adhans' Fajr versions were confirmed by speech recognition
+(faster-whisper hearing «الصلاة خير من النوم»); two files' own tags name Egyptian sources for the Fajr Adhans (the
+owner chose to keep his naming: the "Al-Quds Fajr" file is tagged «أذان الفجر مصر»); before a store release the owner
+must confirm with the seller that his purchase covers these exact recordings (tags: Quran Radio, alaa mazzika, Yahia
+Elbashar). Notes per part: `docs/SKY_027_NOTES.md`, `WIDGETS_027_NOTES.md`, `ADHAN_027_NOTES.md`,
+`SETTINGS_027_NOTES.md`, `NOTIFICATION_027_NOTES.md`, `DUA_TIMES.md`, `MOON_027_NOTES.md`, `SOUNDS.md`.
+
+REVIEW_AND_RESULTS_PLACEHOLDER

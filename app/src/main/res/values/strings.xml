@@ -857,17 +857,6 @@
     <string name="a026_notification_sound">Notification sound</string>
     <string name="a026_silent">Silent notice</string>
     <string name="a026_fajr_adhan">Fajr Adhan</string>
-    <!-- 0.26 what's new -->
-    <string name="news26_adhan_title">A new Adhan tab</string>
-    <string name="news26_adhan_body">Each prayer\'s sound, volume and days in one place. It starts at full volume unless you choose Start softly.</string>
-    <string name="news26_alarms_title">Alarms like your clock</string>
-    <string name="news26_alarms_body">An alarm before or after any prayer, set the way your phone\'s clock sets one.</string>
-    <string name="news26_qibla_title">Qibla on one screen</string>
-    <string name="news26_qibla_body">The compass, the direction and how sure it is, without scrolling.</string>
-    <string name="news26_sounds_title">New alert sounds</string>
-    <string name="news26_sounds_body">Real recordings of beeps and birds, and an Adhan opening that is just the first Allahu Akbar.</string>
-    <string name="news26_signs_title">Signs of the sky</string>
-    <string name="news26_signs_body">The crescent in the middle of the icon, and every sign in the app drawn like the prayers\' skies.</string>
     <!-- 0.26 review -->
     <string name="r026_test_in">Test in %1$s&#160;seconds</string>
     <string name="r026_set_for_all">Set for every prayer</string>
@@ -974,4 +963,15 @@
     <string name="status027_state_unknown">Phones don’t let apps check this switch</string>
     <string name="status027_result_shown">Android shows Minhad’s countdown at the top of your screen.</string>
     <string name="status027_result_samsung">Android accepted the countdown. If it is not at the top of your screen, check the last step.</string>
+    <!-- 0.27 what's new -->
+    <string name="news27_dua_title">Times of du\'a</string>
+    <string name="news27_dua_body">The last third of the night, Friday\'s hour and more, each with its hadith.</string>
+    <string name="news27_moon_title">The Moon</string>
+    <string name="news27_moon_body">Exactly where it is in your sky. Tap it for its phase, rise and set.</string>
+    <string name="news27_adhan_title">New Adhans</string>
+    <string name="news27_adhan_body">Makkah, Madinah, Al-Quds and Egypt, each with its Fajr Adhan, and a player.</string>
+    <string name="news27_days_title">Days of the year</string>
+    <string name="news27_days_body">The calendar names the days the Sunnah marks.</string>
+    <string name="news27_settings_title">Simpler settings</string>
+    <string name="news27_settings_body">Less to read, and the theme in one tap.</string>
 </resources>
