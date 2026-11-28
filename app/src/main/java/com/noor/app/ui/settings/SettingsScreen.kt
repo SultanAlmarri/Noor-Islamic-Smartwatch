@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Verified
@@ -94,7 +95,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.Profiles
 import kotlinx.coroutines.launch
 
-private enum class Dialog { NONE, ASR, HIGH_LAT, OFFSETS, BACKGROUND, SAMSUNG_LIVE }
+private enum class Dialog { NONE, ASR, HIGH_LAT, OFFSETS, BACKGROUND }
 
 /**
  * One row of Settings: a link (a chevron), a choice (its value at the end of the row), a switch (the whole row
@@ -106,6 +107,8 @@ private data class SettingRow(
     val detail: String? = null, val toggle: Pair<Boolean, (Boolean) -> Unit>? = null,
     val listed: Boolean = true, val page: SettingsPage = SettingsPage.ROOT, val trailing: (@Composable () -> Unit)? = null,
     val choices: (@Composable () -> Unit)? = null,
+    /** (0.27) Shown under the row, inside its card (the status-bar countdown's picture). */
+    val below: (@Composable () -> Unit)? = null,
 )
 
 /** Groups with no title (a row whose name says it all), by number. */
@@ -116,14 +119,15 @@ private const val UNTITLED_6 = -6
 
 /**
  * The pages of Settings: the first, and those it opens (0.15: prayer times, language; 0.25: the countdown
- * notification, About). 0.27: the calculation methods' list, with its search, opens from Prayer times; the
- * acknowledgements only from the foot of About, never from search (the owner: "keep it hidden in the About Minhad
+ * notification, About). 0.27: the calculation methods' list, with its search, opens from Prayer times; the status-bar
+ * countdown's set-up steps from the notification's page; the acknowledgements only from the foot of About, never from search (the owner: "keep it hidden in the About Minhad
  * section"). ([depth]: for the direction pages slide in.)
  */
-private enum class SettingsPage(val depth: Int) { ROOT(0), TIMES(1), LANGUAGE(1), STATUS(1), ABOUT(1), METHOD(2), CREDITS(2) }
+private enum class SettingsPage(val depth: Int) { ROOT(0), TIMES(1), LANGUAGE(1), STATUS(1), ABOUT(1), METHOD(2), CREDITS(2), LIVE(2) }
 private val SettingsPage.parent: SettingsPage get() = when (this) {
     SettingsPage.METHOD -> SettingsPage.TIMES
     SettingsPage.CREDITS -> SettingsPage.ABOUT
+    SettingsPage.LIVE -> SettingsPage.STATUS
     else -> SettingsPage.ROOT
 }
 
@@ -270,41 +274,28 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             val allowed = newEnough && com.noor.app.notify.StatusNotification.promotedAllowed(context)
             // (What the phone did with it: Minhad looks after posting, LivePromotion.)
             val seen = com.noor.app.notify.LivePromotion.state.value
-            val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true) && seen != com.noor.app.notify.LivePromotion.State.REFUSED
-            val openSettings = {
-                runCatching {
-                    context.startActivity(android.content.Intent(if (Build.VERSION.SDK_INT >= 36) android.provider.Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS
-                        else android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                }.recoverCatching {
-                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-                Unit
-            }
+            // (0.27, the owner: "include a small image showing them what you're talking about") A drawing of the top of a
+            // phone's screen with the countdown beside the clock, under the switch.
             add(SettingRow(R.string.status_chip_group, Icons.Rounded.Timer, stringResource(R.string.status_chip_setting),
-                if (!newEnough) stringResource(R.string.status_chip_needs_16, f.number(16)) else stringResource(when {
-                    s.statusBarChip && !allowed -> R.string.status_chip_blocked
+                stringResource(when {
+                    !newEnough -> R.string.status_chip_needs_16
                     s.statusBarChip && seen == com.noor.app.notify.LivePromotion.State.REFUSED -> R.string.status_chip_refused
-                    // (0.22.2) Android accepts it, but a Samsung phone shows other apps' countdowns in the status bar
-                    // only with Developer options → "Live notifications for all apps" on (the owner found it so):
-                    // say so, and the steps are one tap away.
-                    s.statusBarChip && samsung -> R.string.status_chip_samsung
-                    s.statusBarChip && seen == com.noor.app.notify.LivePromotion.State.PROMOTED -> R.string.status_chip_promoted
                     else -> R.string.status_chip_desc
-                }), stringResource(R.string.kw_status),
-                when { newEnough && s.statusBarChip && !allowed -> openSettings; newEnough && s.statusBarChip && samsung -> { { dialog = Dialog.SAMSUNG_LIVE } }; else -> null },
+                }, f.number(16)), stringResource(R.string.kw_status), null,
                 toggle = if (newEnough) s.statusBarChip to { on -> if (on) com.noor.app.notify.LivePromotion.retry(context); vm.setStatusBarChip(on) } else null, page = statusPage,
                 // (0.25: on a phone before Android 16 the row could do nothing and looked as if it could: search still finds it.)
-                listed = newEnough))
-            // (0.24, the owner) The timer in the status bar without Minhad's icon beside it (off by default).
-            if (newEnough && s.statusBarChip) add(SettingRow(R.string.status_chip_group, Icons.AutoMirrored.Rounded.Label, stringResource(R.string.status_chip_icon_setting),
-                stringResource(R.string.status_chip_icon_desc), stringResource(R.string.kw_status), null,
-                toggle = s.statusChipIcon to { on -> vm.setStatusChipIcon(on) }, page = statusPage))
-            // (0.23.2) The timer counted by Android itself, on the phone's clock: exact, in the phone's digits, no sign.
-            if (newEnough && s.statusBarChip) add(SettingRow(R.string.status_chip_group, Icons.Rounded.AccessTime, stringResource(R.string.status_chip_system_setting),
-                stringResource(if (s.statusChipSystemTimer) R.string.status_chip_system_on else R.string.status_chip_system_off), stringResource(R.string.kw_status), null,
-                toggle = s.statusChipSystemTimer to { on -> vm.setStatusChipSystemTimer(on) }, page = statusPage))
+                listed = newEnough,
+                below = { StatusBarPicture(s, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) }))
+            // (0.27, the owner: "tap for the steps ... doesn't work ... show the user how ... detect it") The steps have a page
+            // of their own, which says what is done; until 0.26 they were behind a tap on the switch's row, which a switch
+            // row never answers. (0.24's "Minhad's icon beside the timer" and 0.23.2's "Timer counted by the phone itself"
+            // were taken out at the owner's word.)
+            if (newEnough && s.statusBarChip) {
+                val setup = LiveSetup.read(context)
+                add(SettingRow(R.string.status_chip_group, Icons.Rounded.Checklist, stringResource(R.string.status027_setup_row), null, stringResource(R.string.kw_status),
+                    { page = SettingsPage.LIVE }, page = statusPage,
+                    detail = if (setup.todo == 0) stringResource(R.string.status027_setup_ready) else stringResource(R.string.status027_setup_todo, f.number(setup.todo))))
+            }
         }
         add(SettingRow(R.string.settings_alerts, Icons.Rounded.History, stringResource(R.string.history_title), null, stringResource(R.string.kw_alerts), { onOpenRoute(Routes.ADHAN_HISTORY) }, listed = false))
         // (0.27, the owner) The theme is chosen on its row: System, Day, Night. Nothing opens.
@@ -372,6 +363,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             t != null -> SettingsSwitch(r.icon, r.title, r.value, t.first, onChange = t.second)
             else -> SettingsItem(r.icon, r.title, r.value, r.onClick, detail = r.detail, trailing = r.trailing)
         }
+        r.below?.invoke()
     }
     @Composable
     fun groups(of: SettingsPage) {
@@ -451,6 +443,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 StatusPreview(s, statusOn)
                 groups(SettingsPage.STATUS)
             }
+            SettingsPage.LIVE -> StatusBarSetupPage(s, contentPadding, onBack = { page = SettingsPage.STATUS })
             SettingsPage.ABOUT -> NoorPage(stringResource(R.string.about_title), contentPadding, onBack = { page = SettingsPage.ROOT }) {
                 AboutHeader(stringResource(R.string.about_version, f.digits(BuildConfigInfo.versionName)))
                 groups(SettingsPage.ABOUT)
@@ -484,23 +477,6 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             s.highLatitudeRule, onSelect = { vm.setHighLatitude(it) }, onDismiss = { dialog = Dialog.NONE },
         )
         Dialog.OFFSETS -> OffsetsSheet(s.offsets, f, onSet = { p, m -> vm.setOffset(p, m) }, onReset = { vm.resetOffsets() }, onDismiss = { dialog = Dialog.NONE })
-        Dialog.SAMSUNG_LIVE -> AlertDialog(
-            onDismissRequest = { dialog = Dialog.NONE },
-            containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
-            title = { Text(stringResource(R.string.samsung_live_title)) },
-            text = { Text(stringResource(R.string.samsung_live_steps)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    dialog = Dialog.NONE
-                    // Developer options if they are on; otherwise "About phone", where they are turned on (step 1).
-                    val dev = android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
-                    val action = if (dev) android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS else android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS
-                    runCatching { context.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        .recoverCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }) { Text(stringResource(R.string.samsung_live_open), color = c.goldText) }
-            },
-            dismissButton = { TextButton(onClick = { dialog = Dialog.NONE }) { Text(stringResource(R.string.samsung_live_done), color = c.textSecondary) } },
-        )
         Dialog.BACKGROUND -> AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
             containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,

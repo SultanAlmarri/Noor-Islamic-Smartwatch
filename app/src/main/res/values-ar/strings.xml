@@ -53,7 +53,6 @@
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">الأرقام</string>
-    <string name="numerals_western">غربية (0123)</string>
     <string name="numerals_arabic">عربية مشرقية (٠١٢٣)</string>
     <string name="time_format">صيغة الوقت</string>
     <string name="time_12">%1$s ساعة</string>
@@ -180,20 +179,10 @@
     <string name="watch_open_on_watch">فتح منهاد على الساعة</string>
     <string name="step_face_open_first">افتح منهاد على الساعة مرة واحدة.</string>
     <string name="source_official_badge">جدول رسمي</string>
-    <string name="source_official">جدول رسمي: أوقات %1$s لهذا التاريخ كما نُشرت.</string>
-    <string name="source_validated">محسوبة بمعايير %1$s، وقد قورنت بجدولها الرسمي.</string>
-    <string name="source_parameters">محسوبة بالمعايير الموثّقة لـ %1$s؛ لم تُقارن بجدولها الرسمي بعد.</string>
-    <string name="source_recognised">محسوبة بطريقة شائعة الاستخدام. لا يُقصد بها جدول محلي رسمي لهذا المكان.</string>
-    <string name="source_manual_method">محسوبة بالطريقة التي اخترتها في الإعدادات.</string>
     <string name="source_user_adjusted">تشمل تعديلاتك (بالدقائق): %1$s</string>
     <string name="search_city_world">ابحث عن أي مدينة أو حي</string>
     <string name="geonames_credit">أسماء الأماكن: &#x2066;GeoNames (geonames.org)&#x2069;، برخصة &#x2066;CC&#160;BY&#160;4.0&#x2069;.</string>
     <string name="location_precision">دقة الموقع</string>
-    <string name="kind_official_and_validated">جدول رسمي حيث نُشر، وحساب مُتحقق منه فيما عداه</string>
-    <string name="kind_validated">مقارنة بالجدول الرسمي</string>
-    <string name="kind_parameters">المعايير المنشورة للجهة</string>
-    <string name="kind_recognised">طريقة شائعة الاستخدام</string>
-    <string name="sources_title">مصادر البيانات وتراخيصها</string>
 
     <!-- Adhan & alerts -->
     <string name="tab_adhan">الأذان</string>
@@ -353,19 +342,7 @@
     <string name="status_chip_setting">العدّ التنازلي في شريط الحالة</string>
     <string name="status_chip_desc">كالمؤقّت: يبقى الوقت المتبقّي للصلاة التالية أعلى الشاشة.</string>
     <string name="status_chip_needs_16">يتطلّب أندرويد %1$s أو أحدث.</string>
-    <string name="status_chip_blocked">موقوف لمنهاد في إعدادات أندرويد. اضغط للسماح به.</string>
     <string name="status_chip_refused">لم يعرضه هاتفك في شريط الحالة، فبقي إشعار منهاد بعدّه التنازلي الكبير. بعض الهواتف لا تعرضه إلا للتطبيقات التي تختارها.</string>
-    <string name="status_chip_promoted">قبِله أندرويد لشريط الحالة: يظهر العدّ التنازلي هناك كمؤقّت.</string>
-    <string name="status_chip_icon_setting">أيقونة منهاد بجانب المؤقت</string>
-    <string name="status_chip_icon_desc">عند الإيقاف يظهر العدّ التنازلي وحده في شريط الحالة.</string>
-    <string name="status_chip_system_setting">مؤقت يعدّه الهاتف نفسه</string>
-    <string name="status_chip_system_on">مفعّل: على ساعة هاتفك تمامًا، بأرقام هاتفك، ودون علامة − أو +.</string>
-    <string name="status_chip_system_off">متوقف: يعدّه منهاد بأرقامه مع علامة − أو +.</string>
-    <string name="status_chip_samsung">على هواتف سامسونج يلزم أيضًا تشغيل مفتاح واحد في خيارات المطوّر. اضغط لمعرفة الخطوات.</string>
-    <string name="samsung_live_title">إظهار العدّ التنازلي في شريط الحالة</string>
-    <string name="samsung_live_steps">لا تعرض سامسونج العدّ التنازلي للتطبيقات الأخرى أعلى الشاشة إلا عند تشغيل هذا المفتاح:\n\n1. افتح الإعدادات ← حول الهاتف ← معلومات البرنامج.\n2. اضغط على «رقم الإصدار» 7 مرات حتى يخبرك الهاتف بأن خيارات المطوّر قد شُغّلت (قد يطلب رمزك السري).\n3. عُد إلى الإعدادات وافتح «خيارات المطوّر» في أسفل القائمة.\n4. ابحث عن «الإشعارات المباشرة» وشغّل «الإشعارات المباشرة لجميع التطبيقات» (Live notifications for all apps).\n5. عُد إلى منهاد: يظهر العدّ التنازلي أعلى الشاشة.</string>
-    <string name="samsung_live_open">افتح الإعدادات</string>
-    <string name="samsung_live_done">تم</string>
     <string name="status_setting_note">صامت، ولا يكاد يستهلك البطارية: أندرويد نفسه يعدّ الثواني، ومنهاد يحدّثه فقط عند كل صلاة وعند منتصف الليل. في أندرويد %1$s وما بعده يمكنك إزاحته، فيعود عند الصلاة التالية.</string>
     <string name="status_channel">أوقات الصلاة (ظاهرة دائمًا)</string>
     <string name="status_channel_desc">الصلاة القادمة وعدّها التنازلي، باقية في شريط الإشعارات. صامتة.</string>
@@ -704,8 +681,6 @@
     <string name="adhan_turn_on">تشغيل تنبيهات الصلاة</string>
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">الصلاة</string>
-    <string name="high_latitude_note">يهم في أقصى الشمال أو الجنوب فقط.</string>
-    <string name="countdown_group">العدّ</string>
     <string name="times_follow">الأوقات وفق</string>
     <string name="settings_found_in">في %s</string>
     <string name="sky_scrub_hint_short">اسحب السماء لتتبّع الشمس</string>
@@ -930,8 +905,6 @@
     <string name="r026_test_in">جرّب بعد %1$s&#160;ثوانٍ</string>
     <string name="r026_set_for_all">طُبِّق على كل الصلوات</string>
     <string name="r026_undo">تراجع</string>
-    <string name="r026_fajr_note_all">الأصوات التي عليها «أذان الفجر» يُرفع بها أذان الفجر. ومع غيرها يبقى الفجر على أذان الفجر الذي له.</string>
-    <string name="r026_fajr_note_fajr">الأصوات التي عليها «أذان الفجر» يُرفع بها أذان الفجر، وغيرها يُرفع بأذانه المعتاد.</string>
     <!-- 0.27 widgets -->
     <string name="w027_add_title">أضف أداة</string>
     <string name="w027_layout_auto">تلقائي</string>
@@ -1013,4 +986,29 @@
     <string name="a027_bell_now">%1$s: %2$s</string>
     <string name="a027_bell_change">تغيير</string>
     <string name="a027_at_fajr">في الفجر</string>
+    <!-- 0.27 notification -->
+    <string name="status027_picture_desc">العدّ التنازلي أعلى الشاشة بجانب الساعة</string>
+    <string name="status027_setup_row">الإعداد على هذا الهاتف</string>
+    <string name="status027_setup_ready">جاهز</string>
+    <string name="status027_setup_todo">خطوات متبقّية: %1$s</string>
+    <string name="status027_setup_intro">يبقى العدّ التنازلي لمنهاد أعلى شاشتك كالمؤقّت. هذا ما يحتاجه هاتفك لذلك.</string>
+    <string name="status027_setup_on_phone">على هذا الهاتف</string>
+    <string name="status027_setup_footer">عُد إلى هنا بعد كل خطوة: تتحقّق هذه الصفحة من جديد.</string>
+    <string name="status027_step_android">إصدار أحدث من أندرويد</string>
+    <string name="status027_step_allowed">مسموح لمنهاد</string>
+    <string name="status027_step_allowed_body">يتيح لك أندرويد إيقاف هذا لكل تطبيق. شغّله لمنهاد.</string>
+    <string name="status027_allow">السماح</string>
+    <string name="status027_step_dev">خيارات المطوّر</string>
+    <string name="status027_step_dev_body">افتح «حول الهاتف» ثم «معلومات البرنامج»، واضغط على «رقم الإصدار» %1$s مرات. قد يطلب الهاتف رمزك السري.</string>
+    <string name="status027_build_number">رقم الإصدار</string>
+    <string name="status027_open_about">فتح «حول الهاتف»</string>
+    <string name="status027_step_live">الإشعارات المباشرة لجميع التطبيقات</string>
+    <string name="status027_step_live_body">في «خيارات المطوّر»، ابحث عن «الإشعارات المباشرة» وشغّل هذا المفتاح. عندها يظهر العدّ التنازلي أعلى شاشتك.</string>
+    <string name="status027_live_switch">الإشعارات المباشرة لجميع التطبيقات</string>
+    <string name="status027_open_dev">فتح «خيارات المطوّر»</string>
+    <string name="status027_state_on">مُشغّل</string>
+    <string name="status027_state_off">متوقّف</string>
+    <string name="status027_state_unknown">لا تسمح الهواتف للتطبيقات بالتحقّق من هذا المفتاح</string>
+    <string name="status027_result_shown">يعرض أندرويد العدّ التنازلي لمنهاد أعلى شاشتك.</string>
+    <string name="status027_result_samsung">قبِل أندرويد العدّ التنازلي. إن لم يظهر أعلى شاشتك فتحقّق من الخطوة الأخيرة.</string>
 </resources>

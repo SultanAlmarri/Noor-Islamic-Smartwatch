@@ -42,6 +42,13 @@ class StatusCountdownServiceTest {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val repo = app.container.settings
         repo.setManualCity("dxb"); repo.setLocationMode(LocationMode.MANUAL); repo.setOnboardingDone(); repo.setStatusNotification(true)
+        // (0.27) The app rebuilds the notification by itself a moment after its settings change (NoorApplication, 300 ms
+        // after the last change), on another thread, still with this phone's own digits (Android's Chronometer, no service).
+        // Let it finish before the test's own rebuild: since 0.27 the first build measures the countdown (its fonts load
+        // then), and that late rebuild could land after the test's and release the service the test had just asked for.
+        val settle = System.currentTimeMillis() + 15_000
+        while (StatusNotification.latest == null && System.currentTimeMillis() < settle) kotlinx.coroutines.delay(50)
+        kotlinx.coroutines.delay(800)
         val nm = app.getSystemService(NotificationManager::class.java)
         val pm = shadowOf(app.getSystemService(PowerManager::class.java))
         pm.setIsInteractive(true)

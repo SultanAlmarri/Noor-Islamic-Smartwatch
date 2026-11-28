@@ -414,7 +414,8 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("Devices and silent mode")).onFirst().performScrollTo().performClick()
         shot("83_adhan_options_night_en", "Play in silent mode")
         screen = Screen.WATCH; rule.waitForIdle()
-        screen = Screen.ADHAN_FAJR; shot("28_adhan_fajr_night_en", "Dubai")
+        // (0.27: Fajr plays Makkah's Fajr Adhan by default, the owner's purchased recording; Dubai's until 0.26.)
+        screen = Screen.ADHAN_FAJR; shot("28_adhan_fajr_night_en", "Makkah")
         screen = Screen.ADHAN_SHURUQ; runBlocking {
             // (0.16: no alert sounds any more: sunrise with a notification, a reminder after it and some days only. 0.17:
             // the reminder becomes an alarm, "15 min after Sunrise", which posts a notification as the reminder did.)
@@ -448,9 +449,9 @@ class ScreenshotTest {
         screen = Screen.ADHAN; arabic = true; shot("32_adhan_on_night_ar", "البدء بهدوء")
         rule.onAllNodes(androidx.compose.ui.test.hasText("الأجهزة والوضع الصامت")).onFirst().performScrollTo().performClick()
         shot("84_adhan_options_night_ar", "التنبيه على")
-        screen = Screen.ADHAN_FAJR; shot("33_adhan_fajr_night_ar", "دبي")
+        screen = Screen.ADHAN_FAJR; shot("33_adhan_fajr_night_ar", "مكة")
         arabic = false; theme = ThemeMode.LIGHT; screen = Screen.ADHAN; shot("34_adhan_on_day_en", "Devices and silent mode")
-        screen = Screen.ADHAN_FAJR; shot("35_adhan_fajr_day_en", "Dubai")
+        screen = Screen.ADHAN_FAJR; shot("35_adhan_fajr_day_en", "Makkah")
         theme = ThemeMode.DARK
         // Alert history (0.9): what really happened at each alert, with examples of each kind of outcome.
         run {

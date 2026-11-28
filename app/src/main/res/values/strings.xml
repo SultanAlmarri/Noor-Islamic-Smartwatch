@@ -53,7 +53,6 @@
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">Numerals</string>
-    <string name="numerals_western">Western (0123)</string>
     <string name="numerals_arabic">Arabic-Indic (٠١٢٣)</string>
     <string name="time_format">Time format</string>
     <string name="time_12">%1$s-hour</string>
@@ -176,20 +175,10 @@
     <string name="watch_open_on_watch">Open Minhad on the watch</string>
     <string name="step_face_open_first">Open Minhad on the watch once.</string>
     <string name="source_official_badge">Official timetable</string>
-    <string name="source_official">Official timetable: %1$s\'s own times for this date, as published.</string>
-    <string name="source_validated">Calculated with %1$s\'s conventions, checked against its official timetable.</string>
-    <string name="source_parameters">Calculated with the parameters %1$s is documented to use; not yet checked against its own timetable.</string>
-    <string name="source_recognised">Calculated with a widely used method. No official local timetable is implied for this place.</string>
-    <string name="source_manual_method">Calculated with the method you chose in Settings.</string>
     <string name="source_user_adjusted">Includes your adjustments (minutes): %1$s</string>
     <string name="search_city_world">Search any city or district</string>
     <string name="geonames_credit">Place names: GeoNames (geonames.org), CC&#160;BY&#160;4.0.</string>
     <string name="location_precision">Location precision</string>
-    <string name="kind_official_and_validated">Official timetable where published; validated calculation otherwise</string>
-    <string name="kind_validated">Checked against the official timetable</string>
-    <string name="kind_parameters">Authority\'s published parameters</string>
-    <string name="kind_recognised">Widely used method</string>
-    <string name="sources_title">Data sources and licences</string>
 
     <!-- Adhan & alerts -->
     <string name="tab_adhan">Adhan</string>
@@ -342,19 +331,7 @@
     <string name="status_chip_setting">Countdown in the status bar</string>
     <string name="status_chip_desc">Like a timer: the time to the next prayer stays at the top of the screen.</string>
     <string name="status_chip_needs_16">Needs Android %1$s or later.</string>
-    <string name="status_chip_blocked">Turned off for Minhad in Android’s settings. Tap to allow it.</string>
     <string name="status_chip_refused">Your phone did not show it in the status bar, so the notification keeps Minhad’s own large countdown. Some phones show it only for the apps they choose.</string>
-    <string name="status_chip_promoted">Android accepted it for the status bar: the countdown shows there as a timer.</string>
-    <string name="status_chip_icon_setting">Minhad’s icon beside the timer</string>
-    <string name="status_chip_icon_desc">Off: the status bar shows the countdown alone.</string>
-    <string name="status_chip_system_setting">Timer counted by the phone itself</string>
-    <string name="status_chip_system_on">On: exactly on your phone’s clock, in your phone’s digits, without the − or + sign.</string>
-    <string name="status_chip_system_off">Off: Minhad counts it, in Minhad’s digits with its − or + sign.</string>
-    <string name="status_chip_samsung">On Samsung phones it also needs one switch in Developer options. Tap for the steps.</string>
-    <string name="samsung_live_title">Show the countdown in the status bar</string>
-    <string name="samsung_live_steps">Samsung shows other apps’ countdowns at the top of the screen only when this switch is on:\n\n1. Open Settings → About phone → Software information.\n2. Tap “Build number” 7 times, until the phone says Developer options are on (it may ask for your PIN).\n3. Go back to Settings, open Developer options at the bottom of the list.\n4. Search for “Live notifications” and turn on “Live notifications for all apps”.\n5. Come back to Minhad: the countdown appears at the top of the screen.</string>
-    <string name="samsung_live_open">Open the settings</string>
-    <string name="samsung_live_done">Done</string>
     <string name="status_setting_note">Silent, and it uses almost no battery: Android itself runs the seconds, and Minhad updates it only at each prayer and at midnight. On Android %1$s and later you can swipe it away; it comes back at the next prayer.</string>
     <string name="status_channel">Prayer times (always shown)</string>
     <string name="status_channel_desc">The next prayer and its countdown, kept in the notification shade. Silent.</string>
@@ -691,8 +668,6 @@
     <string name="adhan_turn_on">Turn on prayer alerts</string>
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">Prayer</string>
-    <string name="high_latitude_note">Only matters far north or far south.</string>
-    <string name="countdown_group">Countdown</string>
     <string name="times_follow">Times follow</string>
     <string name="settings_found_in">In %s</string>
     <string name="sky_scrub_hint_short">Drag the sky to follow the Sun</string>
@@ -897,8 +872,6 @@
     <string name="r026_test_in">Test in %1$s&#160;seconds</string>
     <string name="r026_set_for_all">Set for every prayer</string>
     <string name="r026_undo">Undo</string>
-    <string name="r026_fajr_note_all">Voices marked Fajr version use it at Fajr. With any other voice, Fajr keeps the Fajr Adhan it has.</string>
-    <string name="r026_fajr_note_fajr">Voices marked Fajr version use it at Fajr. The others play their usual Adhan.</string>
     <!-- 0.27 widgets -->
     <string name="w027_add_title">Add a widget</string>
     <string name="w027_layout_auto">Automatic</string>
@@ -976,4 +949,29 @@
     <string name="a027_bell_now">%1$s: %2$s</string>
     <string name="a027_bell_change">Change</string>
     <string name="a027_at_fajr">At Fajr</string>
+    <!-- 0.27 notification -->
+    <string name="status027_picture_desc">The countdown at the top of the screen, beside the clock</string>
+    <string name="status027_setup_row">Set it up on this phone</string>
+    <string name="status027_setup_ready">Ready</string>
+    <string name="status027_setup_todo">Steps left: %1$s</string>
+    <string name="status027_setup_intro">Minhad’s countdown stays at the top of your screen, like a timer. This is what your phone needs for it.</string>
+    <string name="status027_setup_on_phone">On this phone</string>
+    <string name="status027_setup_footer">Come back here after each step: this page checks again.</string>
+    <string name="status027_step_android">A newer Android</string>
+    <string name="status027_step_allowed">Allowed for Minhad</string>
+    <string name="status027_step_allowed_body">Android lets you turn this off for each app. Turn it on for Minhad.</string>
+    <string name="status027_allow">Allow</string>
+    <string name="status027_step_dev">Developer options</string>
+    <string name="status027_step_dev_body">Open About phone, then Software information, and tap Build number %1$s times. Your phone may ask for your PIN.</string>
+    <string name="status027_build_number">Build number</string>
+    <string name="status027_open_about">Open About phone</string>
+    <string name="status027_step_live">Live notifications for all apps</string>
+    <string name="status027_step_live_body">In Developer options, search for “Live notifications” and turn this switch on. Then the countdown shows at the top of your screen.</string>
+    <string name="status027_live_switch">Live notifications for all apps</string>
+    <string name="status027_open_dev">Open Developer options</string>
+    <string name="status027_state_on">On</string>
+    <string name="status027_state_off">Off</string>
+    <string name="status027_state_unknown">Phones don’t let apps check this switch</string>
+    <string name="status027_result_shown">Android shows Minhad’s countdown at the top of your screen.</string>
+    <string name="status027_result_samsung">Android accepted the countdown. If it is not at the top of your screen, check the last step.</string>
 </resources>

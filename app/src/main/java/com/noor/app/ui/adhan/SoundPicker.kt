@@ -228,7 +228,7 @@ internal fun SoundPicker(
     }
 
     // ---- My sounds ----
-    val voiceOwn = ClockVoice.entries.flatMap { listOfNotNull(it.ownSound(custom)?.id, it.ownFajr(custom)?.id) }.toSet()
+    val voiceOwn = ClockVoice.entries.flatMap { listOfNotNull(it.ownSound(lib, custom)?.id, it.ownFajr(lib, custom)?.id) }.toSet()
     // (Editing, every recording the user added is listed, a voice's too, so that any of them can be deleted.)
     val mine = if (editing) custom else custom.filter { it.id !in voiceOwn }
     // (A voice of the owner's to add a recording of: for the prayers, where it becomes that voice for them.)

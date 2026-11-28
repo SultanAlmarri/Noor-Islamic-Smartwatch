@@ -67,9 +67,9 @@ import java.util.Locale
  * each is), its player opened under the playing row, My sounds edited and a recording deleted (what it changes said
  * first), "Stop after" with its presets and Custom, the Master volume, and the alarm editor with its volume and 24 hours.
  *
- * The alert sounds' short versions are a made-up catalogue (the library's own entries, each given a short version of
- * half its length): the other helper of 0.27 is replacing the sound files, and the picker reads whatever the library
- * lists. Software renders (build/design/adhan027), for looking at; not photos of a phone.
+ * The library as it ships (0.27: the owner's purchased voices, each with its Fajr Adhan and its opening, Dubai's, and
+ * five alert sounds each with a full and a short version), read from `library.json`. Software renders
+ * (build/design/adhan027), for looking at; not photos of a phone.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -89,10 +89,10 @@ class Adhan027DesignTest {
         val repo = app.container.settings
         runBlocking { repo.setManualCity("dxb"); repo.setOnboardingDone() }
         com.noor.app.ui.today.SkyCompute.synchronous = true
-        // (A catalogue whose alert sounds each have a short version: the library's own, as they are read from it.)
+        // (The library's own catalogue, every file taken as present on the device.)
         val real = SoundLibrary.parse(File("src/main/assets/sounds/library.json").readText())
-        val made = real.map { e -> if (e.kind == SoundKind.ALT) e.copy(shortFile = e.file, shortSeconds = e.seconds / 2) else e }
-        SoundLibrary.replaceForTests(SoundLibrary(made, { true }, null))
+        assertTrue("every alert sound has a short version", real.filter { it.kind == SoundKind.ALT }.all { it.shortFile != null })
+        SoundLibrary.replaceForTests(SoundLibrary(real, { true }, null))
         rule.setContent {
             val base = LocalContext.current
             val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
@@ -125,7 +125,8 @@ class Adhan027DesignTest {
         val readiness = field<com.noor.app.ui.adhan.Readiness>("_readiness")
         val customs = field<List<CustomSound>>("_custom")
         val player = field<PlayerState?>("_player")
-        // (The user's recordings: one named for a voice of the owner's, Al-Quds, which becomes that voice; two others.)
+        // (The user's recordings: one named for a voice, Al-Quds, which stood for that voice until Minhad had its own
+        // recording, 0.27; two others.)
         val mine = listOf(
             CustomSound("custom.alquds01", "Al-Quds", 192.0, "mp3", 3_000_000, 1),
             CustomSound("custom.grandpa01", "Grandfather’s Adhan", 201.4, "m4a", 2_400_000, 2),
@@ -188,33 +189,38 @@ class Adhan027DesignTest {
         assertTrue("the test is in five seconds", shown("Test in 5"))
         assertTrue("no footnote under every prayer", !shown("Sets all prayers at once"))
 
-        // 2. The picker for every prayer: the voices with their lengths, Dubai's Adhan | Fajr Adhan, the alert sounds
+        // 2. The picker for every prayer: the voices with their lengths, each voice's Adhan | Fajr Adhan, the alert sounds
         // with Full | Short and Random, a notification, My sounds.
         each(all) { tag -> open { com.noor.app.ui.adhan.VoiceScreen(it, null, {}) }; save("sound_all_$tag") }
         open { com.noor.app.ui.adhan.VoiceScreen(it, null, {}) }
         assertTrue("Whole | Opening only", shown("Whole Adhan") && shown("Opening only"))
         assertTrue("Full | Short for the alert sounds", shown("Full") && shown("Short"))
         assertTrue("a voice with a Fajr recording: its usual Adhan or its Fajr Adhan", shown("Fajr Adhan"))
-        assertTrue("lengths in minutes and seconds", shown("2:56") /* Makkah, 176.5 s */)
-        assertTrue("a recording added under a voice's name is that voice", shown("Al-Quds"))
+        assertTrue("lengths in minutes and seconds", shown("3:20") /* Makkah, 200.4 s */)
+        // (0.27: Al-Quds has Minhad's recording now; the user's recording named for it is one of their sounds.)
+        assertEquals("Al-Quds the voice, and the user's own recording of that name under My sounds", 2,
+            rule.onAllNodes(hasText("Al-Quds")).fetchSemanticsNodes().size)
         assertTrue("no explanations", !shown("The whole call") && !shown("Phone’s usual sound") && !shown("A different voice each time") && !shown("in place of the Adhan"))
         // The player under the playing row: a third of the way through Makkah's Adhan, then held.
         each(listOf("en", "ar", "en_light")) { tag ->
             open { com.noor.app.ui.adhan.VoiceScreen(it, null, {}) }
-            player.value = PlayerState(PreviewKey("adhan.makkah", false), 58_000, 176_500, playing = true); settle(); save("sound_all_playing_$tag")
+            player.value = PlayerState(PreviewKey("adhan.makkah", false), 58_000, 200_400, playing = true); settle(); save("sound_all_playing_$tag")
         }
-        player.value = PlayerState(PreviewKey("adhan.makkah", false), 58_000, 176_500, playing = false); settle(); save("sound_all_held_en")
-        assertTrue("the time gone and the length", shown("0:58") && shown("2:56"))
+        player.value = PlayerState(PreviewKey("adhan.makkah", false), 58_000, 200_400, playing = false); settle(); save("sound_all_held_en")
+        assertTrue("the time gone and the length", shown("0:58") && shown("3:20"))
         player.value = null; settle()
 
         // 3. Fajr's picker, and Dhuhr's on a short alert sound.
         each(listOf("en", "ar")) { tag -> open { com.noor.app.ui.adhan.VoiceScreen(it, Prayer.FAJR, {}) }; save("sound_fajr_$tag") }
-        // Choosing Dubai's usual Adhan for Fajr, from the control on its row.
+        // Every voice has a Fajr Adhan (0.27): the control on each voice's row. Choosing Makkah's usual Adhan for Fajr
+        // (the first row's), from the control on its row.
         open { com.noor.app.ui.adhan.VoiceScreen(it, Prayer.FAJR, {}) }
+        val voicesWithFajr = vm.library.adhans.count { it.fajr }
+        assertEquals("the Fajr control on every voice that has a Fajr version", voicesWithFajr, rule.onAllNodes(hasText("Fajr Adhan")).fetchSemanticsNodes().size)
         rule.onAllNodes(hasText("Adhan")).fetchSemanticsNodes()
         click("Adhan")
         val fajrNow = runBlocking { repo.current().alerts.alert(Prayer.FAJR) }
-        assertEquals("Fajr on Dubai's usual Adhan, chosen from its row", "adhan.dubai", fajrNow.soundId)
+        assertEquals("Fajr on Makkah's usual Adhan, chosen from its row", "adhan.makkah", fajrNow.soundId)
         save("sound_fajr_usual_en")
         click("Fajr Adhan")
         assertEquals("and back to its Fajr Adhan", SoundIds.DEFAULT_FAJR_ADHAN, runBlocking { repo.current().alerts.alert(Prayer.FAJR).soundId })

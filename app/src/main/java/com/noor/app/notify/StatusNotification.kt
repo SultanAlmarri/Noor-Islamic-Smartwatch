@@ -125,9 +125,6 @@ object StatusNotification {
         // (0.22) Only while the phone really shows it there ([LivePromotion]): where it does not, Minhad's own notification,
         // its large countdown in the app's digits.
         val live = liveWanted(app, s) && !LivePromotion.refused(app)
-        chipIcon = s.statusChipIcon
-        if (!slotLoaded) { slotLoaded = true; loadSlot(app) }
-        systemTimer = s.statusChipSystemTimer
         show(app, ctx, c, Formatter(arabic, s.numerals, s.timeFormat), live, s.numerals, now)
     }
 
@@ -139,8 +136,8 @@ object StatusNotification {
                      shown: ((Shown) -> Unit)? = null) {
         val nm = NotificationManagerCompat.from(app)
         ensureChannel(ctx)
-        // (0.23.2) A Live Update counted by Android itself needs nothing of Minhad's running: no ticker, no service.
-        val drawn = if (live) !systemTimer else !systemDigitsMatch(app, numerals)
+        // (A Live Update's countdown is always Minhad's: 0.27 took out the timer counted by Android, at the owner's word.)
+        val drawn = live || !systemDigitsMatch(app, numerals)
         android.util.Log.d("NoorStatus", "countdown digits: phone ${systemLocale(app).toLanguageTag()}, Noor $numerals: ${if (drawn) "drawn by Noor" else "Android's Chronometer"}; live $live")
         val make = { seconds: Boolean -> if (live) buildLive(ctx, app, c, now, f, seconds) else build(ctx, app, c, now, if (drawn) f else null, seconds) }
         var n = make(true)
@@ -166,7 +163,7 @@ object StatusNotification {
             armRefresh(app, c.refreshAt)
             StatusTicker.stop()
         }
-        shown?.invoke(Shown(n, live, drawn, kept && drawn, seconds, fitTitle(c.prayer, c.time, countText(c, now, f, seconds), titleFits(ctx), seconds).second))
+        shown?.invoke(Shown(n, live, drawn, kept && drawn, seconds, fitTitle(c.prayer, c.time, countText(c, now, f, seconds), titleFits(ctx), seconds, shadeRtl(app)).second))
     }
 
     /** What [show] posted, for the tester's page. [form]: the first line's spacing ([fitTitle]); [held]: by the service. */
@@ -186,50 +183,12 @@ object StatusNotification {
     @Volatile internal var test: TestSource? = null
 
     /**
-     * (0.24) Whether the Live Update carries Minhad's icon (AppSettings.statusChipIcon). Off: a transparent one, so the
-     * status-bar chip shows the countdown alone. (The shade's card still names Minhad in its header.)
+     * (0.27) 0.24 to 0.26 could leave Minhad's icon out of the status-bar timer (a transparent icon, and 0.23.2's ways of
+     * filling the slot Android keeps for it, tried in Testing), and 0.23.2 to 0.26 could let Android count the timer
+     * itself, in the phone's digits and small in the card. The owner, 28 November 2026: the icon "should be on ... don't
+     * put a feature to remove the icon", and the phone's own timer "is a bit broken ... just remove it". Both are gone:
+     * the timer always carries Minhad's icon and Minhad's countdown.
      */
-    @Volatile internal var chipIcon = false
-
-    /**
-     * (0.23.2) What fills the status-bar timer's icon slot when Minhad's icon is off. Android and One UI always keep a slot
-     * for an icon in the chip (Android's documentation: "the status chip always includes an icon"); the owner wants neither
-     * icon nor gap, so these are tried on his phone (Testing → Notification tests): 0, the crescent transparent (0.23.1:
-     * the slot stays, empty); 1, a transparent icon one pixel wide (in case the slot takes the icon's own width); 2, the
-     * same given to One UI as its chip icon (android.ongoingActivityNoti.chipIcon, which One UI uses in place of the small
-     * icon); 3, both (the default); 4, the coming prayer's own symbol, the last resort the owner named.
-     */
-    @Volatile internal var slotMode = SLOT_BOTH
-    @Volatile private var slotLoaded = false
-    const val SLOT_CLEAR = 0; const val SLOT_NARROW = 1; const val SLOT_SAMSUNG = 2; const val SLOT_BOTH = 3; const val SLOT_PRAYER = 4
-    /**
-     * (0.24.1, 0.23.2's three left the gap on the owner's Galaxy) 5: One UI's Now Bar path for promoted notifications
-     * (android.ongoingActivityNoti.automation, which One UI 8.5 needs to show a plain Live Update), with the narrow chip
-     * icon; 6: One UI's own Live Notification card (style 1, its primary info and chip text, the narrow chip icon), which
-     * One UI shows only for the apps it lists: elsewhere it is simply not used.
-     */
-    const val SLOT_SAMSUNG_NOWBAR = 5; const val SLOT_SAMSUNG_CARD = 6
-
-    internal fun loadSlot(app: Context) { slotMode = app.getSharedPreferences("noor_status_live", 0).getInt("slot_mode", SLOT_BOTH) }
-    internal fun saveSlot(app: Context, mode: Int) { slotMode = mode; app.getSharedPreferences("noor_status_live", 0).edit().putInt("slot_mode", mode).apply() }
-
-    /** A fully transparent icon one pixel wide and as tall as an icon (48 px). */
-    private val narrowIcon: android.graphics.drawable.Icon by lazy {
-        android.graphics.drawable.Icon.createWithBitmap(android.graphics.Bitmap.createBitmap(1, 48, android.graphics.Bitmap.Config.ARGB_8888))
-    }
-
-    private fun prayerIcon(c: Content): Int = when (c.event) {
-        com.noor.prayer.Prayer.FAJR -> R.drawable.ic_prayer_fajr
-        com.noor.prayer.Prayer.SHURUQ -> R.drawable.ic_prayer_sunrise
-        com.noor.prayer.Prayer.DHUHR -> R.drawable.ic_prayer_dhuhr
-        com.noor.prayer.Prayer.ASR -> R.drawable.ic_prayer_asr
-        com.noor.prayer.Prayer.MAGHRIB -> R.drawable.ic_prayer_maghrib
-        com.noor.prayer.Prayer.ISHA -> R.drawable.ic_prayer_isha
-        else -> R.drawable.ic_notification_clear
-    }
-
-    /** (0.23.2) Whether Android counts the Live Update's timer itself (AppSettings.statusChipSystemTimer). */
-    @Volatile internal var systemTimer = false
 
     /** The notification last built for the bar (what the service shows as it starts). */
     @Volatile internal var latest: android.app.Notification? = null
@@ -293,8 +252,14 @@ object StatusNotification {
      * The notification. [drawn]: Noor writes the countdown itself with these digits (see [systemDigitsMatch]);
      * null: Android's Chronometer ticks it.
      */
-    internal fun build(ctx: Context, app: Context, c: Content, now: Instant, drawn: Formatter? = null, seconds: Boolean = true): android.app.Notification {
+    internal fun build(ctx: Context, app: Context, c: Content, now: Instant, drawn: Formatter? = null, seconds: Boolean = true,
+                       room: CountdownFit.Room = CountdownFit.room(ctx)): android.app.Notification {
         val title = "${c.prayer}  ·  ${c.time}"
+        // (0.27) The countdown as large as the room allows, beside the prayer (CountdownFit): measured on the widest text it
+        // shows until it is next rebuilt (Android's Chronometer counts on by itself; after a prayer it grows).
+        val count = sizingText(app, c, now, drawn, seconds)
+        val fitSmall = CountdownFit.collapsed(ctx, count, title, room.collapsedPx)
+        val fitBig = CountdownFit.expanded(ctx, count, c.prayer, c.time, title, room.expandedPx)
         // (0.22: no "Next prayer" in the header any more, the owner's word: the countdown's sign says it.)
         val small = RemoteViews(app.packageName, R.layout.notification_status)
         small.setTextViewText(R.id.status_prayer, title)
@@ -303,13 +268,15 @@ object StatusNotification {
         // South, Dubai"): the whole of it did not fit beside the date on a Galaxy's narrow row and was cut. The expanded
         // view shows it whole.
         small.setTextViewText(R.id.status_line, listOfNotNull(c.hijri, c.place?.let(::shortPlace)).joinToString(" · "))
-        countdown(small, c, now, drawn, seconds)
+        countdown(small, c, now, drawn, seconds, fitSmall.countPx)
         val big = RemoteViews(app.packageName, R.layout.notification_status_big)
-        big.setTextViewText(R.id.status_prayer, title)
+        // (0.27) Expanded, beside a large countdown: the prayer's name over its time (the whole line where there is room).
+        big.setTextViewText(R.id.status_prayer, if (fitBig.stacked) "${c.prayer}\n${c.time}" else title)
+        big.setTextViewTextSize(R.id.status_prayer, android.util.TypedValue.COMPLEX_UNIT_PX, fitBig.prayerPx)
         big.setTextViewText(R.id.status_place, c.place ?: "")
         big.setViewVisibility(R.id.status_place, if (c.place == null) android.view.View.GONE else android.view.View.VISIBLE)
         big.setTextViewText(R.id.status_hijri, c.hijri)
-        countdown(big, c, now, drawn, seconds)
+        countdown(big, c, now, drawn, seconds, fitBig.countPx)
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(app, CHANNEL)
@@ -334,6 +301,20 @@ object StatusNotification {
             // (0.22.4) Shown at once when the service holds it (Android may otherwise wait up to 10 s).
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
+    }
+
+    /**
+     * (0.27) The text the countdown is sized for: as Minhad writes it now ([drawn]); or, ticked by Android's Chronometer
+     * (in the phone's digits, the same as the app's then), the longest it reads before the next rebuild: now before a
+     * prayer (the time left only gets shorter), just before the rebuild after it (the time since only gets longer).
+     */
+    internal fun sizingText(app: Context, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean): String {
+        if (drawn != null) return countText(c, now, drawn, seconds)
+        val f = Formatter(false, if (systemZeroDigit(app) == '\u0660') com.noor.app.data.Numerals.ARABIC_INDIC else com.noor.app.data.Numerals.WESTERN,
+            com.noor.app.data.TimeFormat.H12)
+        val last = c.refreshAt.minusSeconds(1).takeIf { it.isAfter(now) } ?: now
+        val a = c.countdown(now, f); val b = c.countdown(last, f)
+        return if (b.length >= a.length) b else a
     }
 
     /** The countdown as written by Minhad: with its seconds ("−1:10:34"), or to the minute ("−1:10", h:mm). */
@@ -368,22 +349,16 @@ object StatusNotification {
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app, CHANNEL)
-            .setSmallIcon(when { chipIcon -> R.drawable.ic_notification; slotMode == SLOT_PRAYER -> prayerIcon(c); else -> R.drawable.ic_notification_clear })
+            // (0.27, the owner: "Minhad's icon beside the timer ... should be on ... don't put a feature to remove the icon".)
+            .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFFB4883A.toInt())
             // (0.22.2, the owner: more compact) The prayer, its time and the countdown on one line, each kept whole
             // and in its own direction: in a right-to-left shade the prayer stands on the right, the countdown on the
             // left; in a left-to-right one the other way round. Then the place and the Hijri date.
-            .setContentTitle(if (systemTimer) styled("\u2068${c.prayer} · ${c.time}\u2069") else fittedTitle(c.prayer, c.time, count, fits, seconds))
+            .setContentTitle(fittedTitle(c.prayer, c.time, count, fits, seconds, shadeRtl(app)))
             .setContentText(listOfNotNull(c.place, c.hijri).joinToString("  ·  "))
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(c.place, c.hijri).joinToString("\n")))
-            .setShowWhen(systemTimer)
-            .apply {
-                // (0.23.2) Android's own timer: the chip and the card count on the phone's clock. Before the prayer it counts
-                // down to it, its "when" 999 ms later so that the time left reads rounded up, as Minhad counts
-                // (Countdowns.timeLeft); after it, up from it.
-                if (systemTimer) setUsesChronometer(true).setChronometerCountDown(!c.elapsed)
-                    .setWhen(c.countAt.toEpochMilli() + if (c.elapsed) 0L else 999L)
-            }
+            .setShowWhen(false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -402,20 +377,7 @@ object StatusNotification {
         if (android.os.Build.VERSION.SDK_INT >= 36) {
             n.flags = n.flags or android.app.Notification.FLAG_PROMOTED_ONGOING
             val b = android.app.Notification.Builder.recoverBuilder(app, n)
-            if (!systemTimer) b.setShortCriticalText(chipText(count))
-            if (!chipIcon && (slotMode == SLOT_NARROW || slotMode == SLOT_BOTH)) b.setSmallIcon(narrowIcon)
-            if (!chipIcon && (slotMode == SLOT_SAMSUNG || slotMode == SLOT_BOTH || slotMode >= SLOT_SAMSUNG_NOWBAR)) {
-                b.setSmallIcon(narrowIcon)
-                b.extras.putParcelable("android.ongoingActivityNoti.chipIcon", narrowIcon)
-            }
-            if (!chipIcon && slotMode == SLOT_SAMSUNG_NOWBAR) b.extras.putBoolean("android.ongoingActivityNoti.automation", true)
-            if (!chipIcon && slotMode == SLOT_SAMSUNG_CARD) {
-                b.extras.putInt("android.ongoingActivityNoti.style", 1)
-                b.extras.putCharSequence("android.ongoingActivityNoti.primaryInfo", "${c.prayer} · ${c.time}")
-                b.extras.putCharSequence("android.ongoingActivityNoti.secondaryInfo", listOfNotNull(c.place, c.hijri).joinToString(" · "))
-                if (!systemTimer) b.extras.putCharSequence("android.ongoingActivityNoti.chipExpandedText", chipText(count))
-                b.extras.putCharSequence("android.ongoingActivityNoti.nowbarPrimaryInfo", if (systemTimer) "${c.prayer} · ${c.time}" else chipText(count))
-            }
+            b.setShortCriticalText(chipText(count))
             return b.build()
                 .also { it.flags = it.flags or android.app.Notification.FLAG_PROMOTED_ONGOING; it.extras.putBoolean(EXTRA_REQUEST_PROMOTED, true) }
         }
@@ -436,67 +398,84 @@ object StatusNotification {
      */
     internal fun ltr(text: String): String = "\u2066\u200E$text\u2069"
 
-    /** The Live Update's first line: the prayer and its time, a wide gap, the countdown (each isolated, [ltr]). */
-    internal fun titleLine(prayer: String, countdown: String): String = "\u2068$prayer\u2069\u2003\u2003${ltr(countdown)}"
-
     /**
      * (0.22.3) The Live Update's first line, made to fit (the owner's Galaxy cut "Maghrib · 5:34 PM  −1:46:17" to
-     * "−1:…": a notification's title is one line and Android ends it with dots). Nothing is taken out and the order stays
-     * (the prayer, its time, the countdown): only the spacing tightens, step by step, until [fits] says the line fits:
-     * the roomy form; one gap; no dot between the name and the time; narrow spaces. Only where none fits (a very
-     * large font on a narrow phone) the seconds go, so the countdown is never cut.
+     * "−1:…": a notification's title is one line and Android ends it with dots). Nothing is taken out and the order on
+     * screen stays (the prayer, its time, the countdown): only the spacing tightens, step by step, until [fits] says the
+     * line fits: the roomy form; one gap; no dot between the name and the time; narrow spaces. (Until 0.26, where none
+     * fit, the seconds went.)
+     *
+     * (0.27, the owner, 28 November: the seconds shown as dots again, "−1:41:…".) Two causes, both fixed. 0.22.3 measured
+     * the line with its AM/PM and seconds made smaller, but Android removes every size span from a notification's texts
+     * (Notification.safeCharSequence, removeTextSizeSpans, Android 12 and later): the shade drew them full size, wider
+     * than measured. And Android shortens a title at its end, which was the countdown. Now the line is measured as it is
+     * drawn, and the countdown comes first in the text, with a direction mark that keeps it at the line's far end (on
+     * the right in a left-to-right shade, [rtl] false; on the left in a right-to-left one, as before; an Arabic prayer's
+     * line is right to left in either shade, its countdown on the right, read first): where the line is
+     * still too long for the shade (a maker's wider font, a narrower card than measured), the prayer's time is shortened
+     * ("Maghrib · 5:3…"), never the countdown. So the seconds are never taken out any more: where no spacing fits (a
+     * very large font on a narrow phone), the narrowest is used and the shade shortens the prayer's time.
      */
-    internal fun fittedTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true): CharSequence =
-        fitTitle(name, time, countdown, fits, seconds).first
+    internal fun fittedTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false): CharSequence =
+        fitTitle(name, time, countdown, fits, seconds, rtl).first
 
     /**
-     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap, 2 no dot, 3 narrow spaces, 4 the seconds left
-     * out (the tester's page reports it).
+     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap, 2 no dot, 3 narrow spaces, 4 none fits (narrow
+     * spaces, and the shade shortens the prayer's time; the tester's page reports it).
      */
-    internal fun fitTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true): Pair<CharSequence, Int> {
+    internal fun fitTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false): Pair<CharSequence, Int> {
         val nb = time.replace(' ', '\u202F')
+        // A prayer in Latin letters: the paragraph's direction is the other way from the shade's, so the countdown, first
+        // in the text, is drawn at the line's far end (LRM in a right-to-left shade, RLM in a left-to-right one), the same
+        // mark again after it, so the gap keeps to the paragraph's direction, and the prayer embedded left to right (LRE ..
+        // PDF). A prayer in Arabic: a right-to-left line in either shade (RLM), the countdown on the right, read first in
+        // Arabic, the prayer on its left in its own order. (An Arabic prayer inside a left-to-right line, the countdown on
+        // the left, was drawn out of order by Android's text layout in Robolectric, "٥:٣٢ مالمغرب ·", isolated or
+        // embedded; the right-to-left line was drawn right.)
+        val arabic = rightToLeft(name)
+        val mark = if (rtl && !arabic) "\u200E" else "\u200F"
+        val line = { cd: String, gap: String, prayer: String ->
+            if (arabic) "$mark${ltr(cd)}$mark$gap$prayer" else "$mark${ltr(cd)}$mark$gap\u202A$prayer\u202C"
+        }
         val forms = listOf(
-            "\u2068$name · $time\u2069\u2003${ltr(countdown)}",
-            "\u2068$name · $time\u2069\u2002${ltr(countdown)}",
-            "\u2068$name $time\u2069\u2002${ltr(countdown)}",
-            "\u2068$name\u2009$nb\u2069\u2009\u2009${ltr(countdown)}",
-        ).map { styled(it, seconds) }
+            line(countdown, "\u2003", "$name · $time"),
+            line(countdown, "\u2002", "$name · $time"),
+            line(countdown, "\u2002", "$name $time"),
+            line(countdown, "\u2009\u2009", "$name\u2009$nb"),
+        )
         forms.indexOfFirst(fits).takeIf { it >= 0 }?.let { return forms[it] to it }
-        val noSeconds = countdown.substringBeforeLast(':').takeIf { seconds && countdown.count { it == ':' } >= 2 } ?: countdown
-        return styled("\u2068$name\u2009$nb\u2069\u2009\u2009${ltr(noSeconds)}", seconds && noSeconds == countdown) to 4
+        return forms.last() to 4
     }
 
+    /** Whether [text]'s first letter with a direction is right to left (Arabic). */
+    private fun rightToLeft(text: String): Boolean = text.firstNotNullOfOrNull { ch ->
+        when (Character.getDirectionality(ch)) {
+            Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> true
+            Character.DIRECTIONALITY_LEFT_TO_RIGHT -> false
+            else -> null
+        }
+    } ?: false
+
     /**
-     * The title as the home screen writes a countdown and a time: the AM/PM mark a little smaller, the seconds a little
-     * smaller and quieter; everything else as Android's title. (It also gives the line room: 0.22.3.)
+     * (0.27) Whether the shade lays notifications out right to left: the phone's own language's direction (SystemUI's,
+     * not the app's); replaceable in tests.
      */
-    private fun styled(text: String, seconds: Boolean = true): CharSequence {
-        val sb = android.text.SpannableStringBuilder(text)
-        // AM/PM (and the Arabic ص/م) after a time's digits.
-        Regex("(?<=[\\d\\u0660-\\u0669])[\\u0020\\u202F](AM|PM|\u0635|\u0645)").findAll(text).forEach { m ->
-            sb.setSpan(android.text.style.RelativeSizeSpan(0.8f), m.range.first, m.range.last + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        // The countdown's seconds: the last ":ss" of the countdown (after the second colon of h:mm:ss, or of m:ss).
-        val iso = text.lastIndexOf('\u2066')
-        if (iso >= 0 && seconds) {
-            val cd = text.substring(iso)
-            val colon = cd.lastIndexOf(':')
-            if (colon > 0 && cd.count { it == ':' } >= 1 && cd.length - colon >= 3) {
-                val start = iso + colon
-                val end = text.lastIndexOf('\u2069').takeIf { it > start } ?: text.length
-                sb.setSpan(android.text.style.RelativeSizeSpan(0.86f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }
-        return sb
+    internal var shadeRtl: (Context) -> Boolean = { context ->
+        android.text.TextUtils.getLayoutDirectionFromLocale(systemLocale(context)) == android.view.View.LAYOUT_DIRECTION_RTL
     }
 
     /**
      * Whether a title line fits on one line of the shade, measured as the shade draws a notification's title: its own
-     * text appearance (size with the phone's font scale), in bold to be safe, across the width the card leaves it
-     * (the screen less the shade's margins, the card's padding and the app's icon, as measured on the owner's Galaxy),
-     * with a 3 % margin for the maker's own font.
+     * text appearance (at least 16 sp, with the phone's font scale), in bold to be safe, across the width the card leaves
+     * it (the screen less the shade's margins, the card's padding and the icons), with a 3 % margin for the maker's own
+     * font. On Android's own shade 140 dp, from its dimensions (16 dp each side, 52 dp before the content, 56 dp for the
+     * expand button). On One UI: 0.22.3 measured 133 dp on the owner's Galaxy, but on 28 November his Galaxy cut a line
+     * 215 dp long (as drawn, in Roboto bold at 16 sp) on its 411 dp screen, so a Live Update's title has less than about
+     * 222 dp there now (his screenshot shows Minhad's icon at the card's end as well): 189 dp. (0.27) Measured on the plain
+     * text, as Android draws it (no size spans: Android removes them).
      */
-    internal fun titleFits(ctx: Context, screenWidthPx: Int = ctx.resources.displayMetrics.widthPixels): (CharSequence) -> Boolean {
+    internal fun titleFits(ctx: Context, screenWidthPx: Int = ctx.resources.displayMetrics.widthPixels,
+                           samsung: Boolean = CountdownFit.samsung()): (CharSequence) -> Boolean {
         val dm = ctx.resources.displayMetrics
         val a = ctx.obtainStyledAttributes(android.R.style.TextAppearance_Material_Notification_Title, intArrayOf(android.R.attr.textSize))
         val size = a.getDimension(0, 16f * dm.scaledDensity).let { maxOf(it, 16f * dm.scaledDensity) }
@@ -504,9 +483,8 @@ object StatusNotification {
         val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size; typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
         }
-        // (Measured on the owner's Galaxy, 411 dp wide: the title had 278 dp, the screen less 133 dp.)
-        val avail = (screenWidthPx - 133f * dm.density) * 0.97f
-        return { text -> android.text.Layout.getDesiredWidth(text, paint) <= avail }
+        val avail = (screenWidthPx - (if (samsung) 189f else 140f) * dm.density) * 0.97f
+        return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
     }
 
     /**
@@ -531,7 +509,8 @@ object StatusNotification {
      * countdown passes through "00:00" — never a wrong or doubled sign (a count-down with our own "−" would read
      * "−−00:01").
      */
-    private fun countdown(v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean = true) {
+    private fun countdown(v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean, px: Float) {
+        for (id in intArrayOf(R.id.status_countdown, R.id.status_countdown_text)) v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_PX, px)
         if (drawn != null) {
             v.setViewVisibility(R.id.status_countdown, android.view.View.GONE)
             v.setViewVisibility(R.id.status_countdown_text, android.view.View.VISIBLE)
