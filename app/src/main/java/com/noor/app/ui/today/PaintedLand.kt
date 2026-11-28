@@ -79,12 +79,12 @@ internal object PaintedLand {
     private fun smooth(a: Double, b: Double, x: Double): Float { val t = ((x - a) / (b - a)).coerceIn(0.0, 1.0); return (t * t * (3 - 2 * t)).toFloat() }
 
     /** A scenery's skyline: the top of the land in [n] strips across the unmirrored picture, as heights over the horizon in widths. */
-    class Meta(val skyline: FloatArray)
+    class Meta(val skyline: FloatArray, val sea: PaintedSea.Sea? = null)
 
     fun readMeta(assets: AssetManager, id: String): Meta? = runCatching {
         val j = org.json.JSONObject(assets.open("medium/$id/meta.json").bufferedReader().use { it.readText() })
         val a = j.getJSONArray("skyline")
-        Meta(FloatArray(a.length()) { a.getDouble(it).toFloat() })
+        Meta(FloatArray(a.length()) { a.getDouble(it).toFloat() }, PaintedSea.parse(j.optJSONObject("sea")))
     }.onFailure { Log.w("NoorSky", "Painted land $id unavailable", it) }.getOrNull()
 }
 
@@ -99,6 +99,9 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
     val failed = mutableStateOf(false)
     /** The skyline in the real sky's form ([SunLift.skyline]: tangents, first strip on the right), for the Sun's ring. */
     @Volatile var skyline: FloatArray? = null
+        private set
+    /** (0.27) The Ocean's waves, drawn over its painting ([PaintedSea]); null for the other sceneries. */
+    var sea: PaintedSea? = null
         private set
     private val bitmaps = LinkedHashMap<String, Bitmap>()
     private val busy = HashSet<String>()
@@ -115,7 +118,10 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
             val m = PaintedLand.readMeta(assets, id)
             main.post {
                 if (m == null) failed.value = true
-                else skyline = FloatArray(m.skyline.size) { (m.skyline[m.skyline.size - 1 - it] - PaintedLand.dropOf(id)) / SunLift.FOCAL }
+                else {
+                    skyline = FloatArray(m.skyline.size) { (m.skyline[m.skyline.size - 1 - it] - PaintedLand.dropOf(id)) / SunLift.FOCAL }
+                    sea = m.sea?.let { PaintedSea(it) }
+                }
                 version.intValue++
             }
         }
@@ -148,7 +154,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
      * Draws the land for the moment ([elevation], [evening]) over a layer [w] x [h] whose horizon is [horizonY], muted by
      * [overcast]. Returns false while nothing can be drawn yet.
      */
-    fun draw(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Boolean, overcast: Float, rtl: Boolean, synchronous: Boolean): Boolean {
+    fun draw(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Boolean, overcast: Float, rtl: Boolean, synchronous: Boolean, time: Float = 0f, dp: Float = 1f): Boolean {
         if (failed.value) return false
         // The pictures at about the size they are shown (a power of two smaller on a narrow screen).
         val want = max(1, Integer.highestOneBit(max(1, (PaintedLand.WIDTH / max(w, 1f)).toInt())))
@@ -167,6 +173,13 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
         }
         if (ba != null) drawOne(canvas, ba, 1f, w, horizonY, overcast, rtl, synchronous)
         if (bb != null) drawOne(canvas, bb, if (ba != null) t else 1f, w, horizonY, overcast, rtl, synchronous)
+        // (0.27) The Ocean's waves over its calm sea, in the same two lights.
+        sea?.let { s ->
+            val fade = if (synchronous || shownAt == 0L) 1f else ((android.os.SystemClock.uptimeMillis() - shownAt) / 600f).coerceIn(0f, 1f)
+            if (fade < 1f) canvas.saveLayerAlpha(0f, 0f, w, canvas.height.toFloat(), (255 * fade).toInt())
+            s.draw(canvas, w, horizonY + PaintedLand.dropOf(id) * w, time, a, b, if (ba != null && bb != null) t else if (bb != null) 1f else 0f, overcast, dp)
+            if (fade < 1f) canvas.restore()
+        }
         return true
     }
 
@@ -209,7 +222,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
  * and faded into the page at the header's foot as the layered land is.
  */
 @Composable
-internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyInputs?, display: () -> Double, lift: () -> Float, page: Color) {
+internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyInputs?, display: () -> Double, lift: () -> Float, page: Color, time: () -> Float = { 0f }) {
     Box(Modifier.fillMaxSize().graphicsLayer { translationY = lift() }.drawBehind {
         painter.version.intValue
         val i = inputs() ?: return@drawBehind
@@ -222,7 +235,7 @@ internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyI
         // (0.23) The light from the side the Sun is on: the right in the afternoon where it moves left to right, the
         // left in the afternoon in the southern hemisphere (the painting's "evening" side is its right).
         val sunRight = i.scene.eveningAt(d) == (i.view.geometry.travel > 0)
-        drawIntoCanvas { drawn = painter.draw(it.nativeCanvas, size.width, hy, i.scene.elevationAt(d), sunRight, overcast, i.view.rtl, SkyCompute.synchronous) }
+        drawIntoCanvas { drawn = painter.draw(it.nativeCanvas, size.width, hy, i.scene.elevationAt(d), sunRight, overcast, i.view.rtl, SkyCompute.synchronous, time(), density) }
         if (drawn) {
             val fade = 28.dp.toPx()
             drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), startY = size.height - fade, endY = size.height),

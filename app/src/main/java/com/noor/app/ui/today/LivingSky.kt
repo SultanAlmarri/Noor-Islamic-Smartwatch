@@ -67,6 +67,8 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.astro.SunPath
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.collectAsState
 import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.abs
@@ -405,6 +407,8 @@ internal fun LivingSky(
     real: com.noor.app.sky.RealSkySetup? = null,
     /** (0.19) The low graphics: the simplest sky ([SimpleSkyLayer]), nothing that moves by itself, for any phone. */
     simple: Boolean = false,
+    /** (0.27) The Sun's path, its prayer marks and the ring for a hidden Sun drawn (Settings); null: as Settings say. */
+    pathShown: Boolean? = null,
 ) {
     // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
     // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
@@ -416,6 +420,17 @@ internal fun LivingSky(
             else -> null
         }
         if (rim == null) sceneIn else sceneIn.copy(rim = rim)
+    }
+    // (0.27) Settings → Home screen → Sun's path: off, the home screen draws no path, no prayer marks on it and no ring for
+    // a hidden Sun; the Sun, the sky, the scenery and dragging the sky (along the same unseen path, still catching at each
+    // prayer) stay. Read here so the home screen's own code needs nothing new.
+    val showPath = pathShown ?: run {
+        val app = LocalContext.current.applicationContext
+        val flow = remember(app) {
+            (app as? com.noor.app.NoorApplication)?.let { a -> runCatching { a.container.settings.settings.map { it.sunPathShown }.distinctUntilChanged() }.getOrNull() }
+                ?: kotlinx.coroutines.flow.flowOf(true)
+        }
+        flow.collectAsState(initial = true).value
     }
     // (Testing only, to be removed before release: the tester's options may set the moment shown. See Tester.)
     @Suppress("NAME_SHADOWING") val display = if (scrubbing) display else com.noor.app.testing.Tester.shown(display)
@@ -556,6 +571,17 @@ internal fun LivingSky(
     val cloudSeconds = remember { mutableFloatStateOf(origin + (stillTime ?: 0.13f) * CYCLE_SECONDS.toFloat()) }
     val skySeconds = remember { mutableFloatStateOf(cloudSeconds.floatValue) }
     val landSeconds = remember { mutableFloatStateOf(cloudSeconds.floatValue) }
+    // (0.27) The medium graphics' Ocean: its waves move (PaintedSea), about 30 times a second while the sky is on screen;
+    // still when animations are off.
+    val seaSeconds = remember { mutableFloatStateOf(origin) }
+    if (ambient && painted && paintedId == "ocean") LaunchedEffect(Unit) {
+        val start = withFrameNanos { it }
+        val base = seaSeconds.floatValue
+        while (true) {
+            withFrameNanos { t -> if (parallax() < heightPx[0]) seaSeconds.floatValue = base + (t - start) / 1e9f }
+            delay(28)
+        }
+    }
     val starry = rememberUpdatedState(light.night > 0f)
     // An overcast or a layer of cloud drifts overhead, where it moves fastest: then the sky ticks 4 times a second.
     val decked = rememberUpdatedState(weatherNow.overcast > 0.03f || weatherNow.layer > 0.08f)
@@ -713,7 +739,7 @@ internal fun LivingSky(
 
         // 4 · The land: far ridges pale with distance, near ones darker, the nearest one the page itself.
         if (real != null || simple) Unit
-        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page)
+        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page, { seaSeconds.floatValue })
         else if (shaders != null && Build.VERSION.SDK_INT >= 33) GpuLandLayer(shaders as SkyShaders, gpuInputs, landLift, quality) { landSeconds.floatValue + OpeningSky.cloudLapse(opening()) }
         else Box(Modifier.fillMaxSize().graphicsLayer { translationY = landLift() }.drawWithCache {
             val w = size.width; val h = size.height
@@ -735,7 +761,7 @@ internal fun LivingSky(
         // (The painted land's skyline is in the real sky's form: the ring shows where it hides the Sun.)
         landPainter?.version?.intValue
         val skyline = if (real != null) SunLift.skyline else if (painted) landPainter?.skyline else null
-        val pathLayer = remember(scene, layout, rtl, real != null, simple, skyline) {
+        val pathLayer = remember(scene, layout, rtl, real != null, simple, skyline, showPath) {
             Modifier.fillMaxSize().drawWithCache {
                 val w = size.width; val h = size.height
                 val hy = h * layout.horizon
@@ -776,6 +802,7 @@ internal fun LivingSky(
                 // (The path's own layer: from a little over the top of its arch down to the horizon, the width of the screen.)
                 val layerBounds = Rect(0f, (path.getBounds().top - stroke * 4f).coerceIn(0f, hy), w, hy)
                 onDrawBehind {
+                    if (!showPath) return@onDrawBehind
                     val shownF = displayNow.value
                     val light = lightNow.value
                     val sunEl = scene.elevationAt(shownF)
@@ -825,7 +852,7 @@ internal fun LivingSky(
 
         // 5 · Over the land: the night part of the path, the prayers on it, and the birds. (Built once per scene and
         // size, like the path; the moment is read while drawing.)
-        val marksLayer = remember(scene, layout, rtl, live, ambient) {
+        val marksLayer = remember(scene, layout, rtl, live, ambient, showPath) {
             Modifier.fillMaxSize().drawWithCache {
                 val w = size.width; val h = size.height
                 val hy = h * layout.horizon
@@ -842,7 +869,7 @@ internal fun LivingSky(
                     val zenithNow = zenithState.value
                     // A mark fills as the Sun passes it, over a few minutes of the day, rather than switching.
                     val soft = 4.0 / (24 * 60)
-                    marks.forEach { (p, f, pt) ->
+                    if (showPath) marks.forEach { (p, f, pt) ->
                         val passed = smoothstep(-1f, 1f, ((shownF - f) / soft).toFloat())
                         val dot = Color.White
                         // Below the horizon a mark sits on the land: a soft shadow keeps it readable there.

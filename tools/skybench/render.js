@@ -231,6 +231,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
     g.globalAlpha = fade;
     g.drawImage(skyC, 0, 0, W, H);
+    const hzPx = g.getImageData(Math.floor(W / 2), Math.max(0, Math.floor(hy) - 3), 1, 1).data;   // (0.27) the light at the horizon, for the rain
     // The clouds. (0.19.1) The real sky's baked sets, lit for the moment (SetClouds.kt, msets.js); cfg.oldClouds: the
     // 0.9.9 photographed clouds (CloudField.kt, clouds.js).
     const t3 = performance.now();
@@ -301,11 +302,18 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
       const [A, B, t] = el < -3 ? ['night', 'twilight', sm(-11, -3, el)] : el < 3 ? ['twilight', gold, sm(-3, 3, el)] : el < 15 ? [gold, day, sm(3, 15, el)] : [day, 'noon', sm(22, 50, el)];
       // (0.27) cfg.paintedDrop: the painting set lower by this share of the width (PaintedLand.dropOf).
       const k = W / 1080, top = hy - 900 * k + lift + (cfg.paintedDrop || 0) * W;
+      // (PaintedLandPainter) Under an overcast sky: less colour, a little darker.
+      const oc = Math.min(1, Math.max(0, wNow.overcast || 0)); if (oc > 0.02) g.filter = 'saturate(' + (1 - 0.5 * oc) + ') brightness(' + (1 - 0.22 * oc) + ')';
       if (P[A]) { g.globalAlpha = fade; g.drawImage(P[A], 0, top, W, 1440 * k); }
       if (P[B]) { g.globalAlpha = fade * (P[A] ? t : 1); g.drawImage(P[B], 0, top, W, 1440 * k); }
+      g.filter = 'none';
+      // (0.27) The Ocean's waves (PaintedSea.kt), moving with cfg.time (seconds); cfg.sea: meta.json's "sea".
+      if (cfg.sea && window.Sea) { g.globalAlpha = fade; Sea.draw(g, cfg.sea, W, hy + lift + (cfg.paintedDrop || 0) * W, cfg.time || 0, A, B, t, wNow.overcast || 0, dp); }
       g.globalAlpha = fade;
     } else g.drawImage(landC, 0, lift);
-    Clouds.rain(g, W, H, wNow.rain, cfg.time || 0, dp, night);
+    // (0.27) The light at the horizon, for the rain's veil (the app: lightAt(...).horizon).
+    if (cfg.oldRain) Clouds.rainOld(g, W, H, wNow.rain, cfg.time || 0, dp, night);
+    else Clouds.rain(g, W, H, wNow.rain, cfg.time || 0, dp, night, hy, [hzPx[0] / 255, hzPx[1] / 255, hzPx[2] / 255]);
     // (0.20; 0.27 as the app, LivingSky layer 4b) The Sun's path in front of the land: the day's arch dashed, gold where
     // the day has passed; told from the night's parts by the time (its ends may stand over the true horizon).
     if (dayTo > dayFrom) {

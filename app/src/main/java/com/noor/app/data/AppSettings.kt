@@ -132,6 +132,12 @@ data class AppSettings(
     val newsSeen: Int = 0,
     val scenery: Scenery = Scenery.AUTO,
     val skyGraphics: SkyGraphics = SkyGraphics.AUTO,
+    /**
+     * (0.27) The Sun's path on the home screen is drawn (default), or not: no arc, no prayer marks on it, no ring for a
+     * hidden Sun; the Sun, the scenery and dragging the sky stay (the owner, 28 November 2026: "add an option to turn off
+     * the sun path ... just remove the sun path from the home screen. But the sun path should be on by default").
+     */
+    val sunPathShown: Boolean = true,
     /** (0.23) The Sun's path on the home screen. (0.27) Always SIMPLE: the choice is gone ([SunPathMode]). */
     @Suppress("DEPRECATION")
     val sunPath: SunPathMode = SunPathMode.SIMPLE,

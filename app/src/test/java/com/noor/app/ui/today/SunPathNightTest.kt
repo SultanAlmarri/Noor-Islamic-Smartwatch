@@ -105,12 +105,14 @@ class SunPathNightTest {
             val archH = hy - arc
             if (c.fits) assertEquals("$label Maghrib→Isha in proportion", (depression(isha, c.point) / SkyGeometry.apparent(noonEl)).toFloat(), drop / archH, 0.01f)
 
-            // Beyond Isha and before Fajr: on down into the night, never up, above the foot of the scene.
+            // Beyond Isha and before Fajr: on down into the night as the Sun goes down, to its lowest (solar midnight, which
+            // can fall a few minutes after the clock's), never up before it, and always above the foot of the scene.
+            val lowest = s.samples.filter { it.first < s.path.fraction(fajr) }.minByOrNull { it.second }!!.first
             var lastY = yAt(isha)
             var f = s.path.fraction(isha)
             while (f <= 1.0) { val y = g.y(s.elevationAt(f), f); assertTrue("$label deep night at $f", y >= lastY - 0.01f && y < ground); lastY = y; f += 1.0 / 1440 }
             lastY = yAt(fajr); f = s.path.fraction(fajr)
-            while (f >= 0.0) { val y = g.y(s.elevationAt(f), f); assertTrue("$label deep night at $f", y >= lastY - 0.01f && y < ground); lastY = y; f -= 1.0 / 1440 }
+            while (f >= 0.0) { val y = g.y(s.elevationAt(f), f); assertTrue("$label deep night at $f", (f < lowest || y >= lastY - 0.01f) && y < ground); lastY = y; f -= 1.0 / 1440 }
 
             if (sz[0] == 412f) report.append(String.format("%-6s %s noon %4.1f°  Isha %4.1f° down  arch %.0f dp  Maghrib→Isha %4.1f dp down, %4.1f dp across  Fajr %4.1f dp down  night scale %s\n",
                 c.name, c.date, noonEl, depression(isha, c.point), archH / d, drop / d, kotlin.math.abs(g.x(s.path.fraction(isha)) - g.x(s.path.fraction(set))) / d,

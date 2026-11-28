@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Park
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -144,6 +145,12 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
         Text(stringResource(R.string.scenery_intro), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
             modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 12.dp))
         GraphicsPicker(s.skyGraphics, level, autoLevel) { vm.setSkyGraphics(it) }
+        // (0.27) The Sun's path: shown (default) or not, one switch where its Simple / Real sky choice (0.23) was (the
+        // owner had that choice removed, and asked for a way to turn the path off, 28 November 2026).
+        Spacer(Modifier.height(16.dp))
+        SettingsSection("") {
+            SettingsSwitch(Icons.Rounded.LightMode, stringResource(R.string.sun_path_switch), stringResource(R.string.sun_path_switch_note), s.sunPathShown) { on -> vm.setSunPathShown(on) }
+        }
         Spacer(Modifier.height(24.dp))
         com.noor.app.ui.settings.SectionHeader(stringResource(R.string.scenery_group))
         SceneryCard(
@@ -176,8 +183,7 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
             SettingsDivider()
             SettingsSwitch(Icons.Rounded.AutoAwesome, stringResource(R.string.scenery_stars_title), stringResource(R.string.scenery_stars_note), s.trueStars) { on -> vm.setTrueStars(on) }
         }
-        // (0.27) The Sun's path (Simple or Real sky, 0.23) and the countdown's "time since each prayer" (0.15) were
-        // chosen here; the owner had both removed (28 November 2026): one path, and the countdown as it is by default.
+        // (0.27) The countdown's "time since each prayer" (0.15) was chosen here; the owner had it removed (28 November 2026).
         Spacer(Modifier.height(24.dp))
     }
 }

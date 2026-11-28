@@ -981,4 +981,7 @@
     <string name="r026_undo">Undo</string>
     <string name="r026_fajr_note_all">Voices marked Fajr version use it at Fajr. With any other voice, Fajr keeps the Fajr Adhan it has.</string>
     <string name="r026_fajr_note_fajr">Voices marked Fajr version use it at Fajr. The others play their usual Adhan.</string>
+    <!-- 0.27 sky -->
+    <string name="sun_path_switch">Sun\'s path</string>
+    <string name="sun_path_switch_note">The Sun\'s arc over the scenery, with the prayers on it</string>
 </resources>

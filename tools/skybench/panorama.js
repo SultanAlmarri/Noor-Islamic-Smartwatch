@@ -133,10 +133,11 @@
     const xI = isha !== undefined ? outside(X(T.acrossAt(Math.max(0, Math.min(1, isha)))), xs, travel) : undefined;
     const morning = rise > 1e-4 ? curve(fajr !== undefined && fajr <= 1e-4 ? [[0, xF], [rise, xr]] : [[0, from], ...(fajr !== undefined ? [[fajr, xF]] : []), [rise, xr]]) : null;
     const evening = set < 1 - 1e-4 ? curve(isha !== undefined && isha >= 1 - 1e-4 ? [[set, xs], [1, xI]] : [[set, xs], ...(isha !== undefined ? [[isha, xI]] : []), [1, to]]) : null;
-    const x = (f0) => { const t = Math.max(0, Math.min(1, f0));
+    const held = (f0) => Math.max(Math.min(0, rise), Math.min(Math.max(1, set), f0));
+    const x = (f0) => { const t = held(f0);
       if (t < rise) return morning ? morning(t) : xr; if (t > set) return evening ? evening(t) : xs;
       if (set - rise < 1e-9) return xr; return xr + (xs - xr) * (t - rise) / (set - rise); };
-    const y = (el, f0) => { const t = Math.max(0, Math.min(1, f0));
+    const y = (el, f0) => { const t = held(f0);
       if (!arch) { const d = Math.min(1, Math.abs(x(t) - w / 2) / (0.5 * w)); return hy - rimAt(w / 2) + dip * (1 / 3 + 2 / 3 * Math.sin(Math.PI / 2 * d)); }
       if (t >= rise && t <= set) { const u = (t - rise) / (set - rise), base = baseR + (baseS - baseR) * u; return base - (base - arcTop) * Math.sin(Math.PI * u); }
       if (polarDay) return t < rise ? baseR : baseS;

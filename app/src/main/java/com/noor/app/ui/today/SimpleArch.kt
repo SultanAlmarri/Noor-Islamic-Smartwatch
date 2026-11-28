@@ -145,9 +145,15 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
             else listOfNotNull(set to xSet, isha?.let { it to xIsha!! }, 1.0 to edgeTo)) else null
     }
 
+    /**
+     * The fraction of the day [fraction] held to the day, or to the arch's own day where it runs past midnight (a high
+     * summer's Maghrib after midnight: its mark stands at the arch's end, on the horizon).
+     */
+    private fun held(fraction: Double): Double = fraction.coerceIn(min(0.0, rise), max(1.0, set))
+
     /** Screen x of the Sun at [fraction] of the day. */
     fun x(fraction: Double): Float {
-        val t = fraction.coerceIn(0.0, 1.0)
+        val t = held(fraction)
         return when {
             t < rise -> morning?.invoke(t)?.toFloat() ?: xRise
             t > set -> evening?.invoke(t)?.toFloat() ?: xSet
@@ -158,7 +164,7 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
 
     /** Screen y of the Sun at [fraction] of the day: the arch by day, the Sun's real depth by night. */
     fun y(fraction: Double): Float {
-        val t = fraction.coerceIn(0.0, 1.0)
+        val t = held(fraction)
         if (!arch) {
             // Polar night: the whole day in the dip, highest at noon in the middle.
             val d = min(1f, abs(x(t) - w / 2) / (0.5f * w))

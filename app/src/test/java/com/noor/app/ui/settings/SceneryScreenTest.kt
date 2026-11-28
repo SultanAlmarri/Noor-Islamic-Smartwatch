@@ -56,9 +56,11 @@ class SceneryScreenTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithText("Automatic").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithText("Dunes, for Dubai", substring = true).onFirst().assertExists()
         // (0.27) No choice of the Sun's path (Simple or Real sky, 0.23) and no countdown option on this page any more:
-        // the owner had both removed.
-        for (gone in listOf("Sun's path", "Real sky", "Always the same arc", "Time since each prayer", "Countdown"))
+        // the owner had both removed. In their place one switch: the Sun's path shown, on by default.
+        for (gone in listOf("Real sky", "Always the same arc", "Time since each prayer", "Countdown"))
             assertTrue(gone, rule.onAllNodesWithText(gone, substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(runBlocking { app.container.settings.current().sunPathShown })
+        rule.onAllNodesWithText("The Sun's arc over the scenery", substring = true).onFirst().assertExists()
         shot("75_scenery_en")
         // 0.10: the six sceneries of the real sky.
         assertEquals(com.noor.app.sky.Biome.DUNES, com.noor.app.sky.Biome.of(Scenery.AUTO, "AE", 5.0, 25.2))
@@ -85,6 +87,14 @@ class SceneryScreenTest {
         assertEquals(com.noor.app.data.SkyGraphics.LOW, runBlocking { app.container.settings.current().skyGraphics })
         rule.onAllNodesWithText("The simplest sky", substring = true).onFirst().assertExists()
         shot("76b_scenery_low_en")
+        // (0.27) The Sun's path turned off, and kept.
+        rule.onAllNodesWithText("Sun's path").onFirst().performScrollTo().performClick()
+        for (i in 0 until 200) {
+            if (!runBlocking { app.container.settings.current().sunPathShown }) break
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(25)
+        }
+        assertEquals(false, runBlocking { app.container.settings.current().sunPathShown })
+        shot("76c_scenery_sun_path_off_en")
     }
 
     private fun shot(name: String) {

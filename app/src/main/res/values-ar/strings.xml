@@ -1013,4 +1013,7 @@
     <string name="r026_undo">تراجع</string>
     <string name="r026_fajr_note_all">الأصوات التي عليها «أذان الفجر» يُرفع بها أذان الفجر. ومع غيرها يبقى الفجر على أذان الفجر الذي له.</string>
     <string name="r026_fajr_note_fajr">الأصوات التي عليها «أذان الفجر» يُرفع بها أذان الفجر، وغيرها يُرفع بأذانه المعتاد.</string>
+    <!-- 0.27 sky -->
+    <string name="sun_path_switch">مسار الشمس</string>
+    <string name="sun_path_switch_note">قوس الشمس فوق المنظر، وعليه أوقات الصلاة</string>
 </resources>
