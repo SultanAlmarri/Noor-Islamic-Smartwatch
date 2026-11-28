@@ -418,7 +418,11 @@ internal object SetClouds {
 internal class SetCloudPainter(private val assets: AssetManager) {
     /** Changes when a newly lit picture is ready: read while drawing, so the layer redraws then. */
     val version = mutableIntStateOf(0)
-    private class Slot(var lit: LitCloudSet? = null, var bitmap: Bitmap? = null, var key: Any? = null, var busy: Boolean = false, var shownAt: Long = 0L)
+    private class Slot(var lit: LitCloudSet? = null, var bitmap: Bitmap? = null, var key: Any? = null, var busy: Boolean = false, var shownAt: Long = 0L) {
+        /** (0.27) Where its picture was last drawn (px of the layer) and how opaque, for [coverAt]; empty when it was not. */
+        val drawn = RectF()
+        var drawnAlpha = 0f
+    }
     private val slots = HashMap<String, Slot>()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val src = Rect(); private val dst = RectF()
@@ -459,6 +463,7 @@ internal class SetCloudPainter(private val assets: AssetManager) {
                 }
                 if (synchronous) job.run() else LIGHT.execute(job)
             }
+            slot.drawnAlpha = 0f
             val lit = slot.lit ?: continue
             val bmp = slot.bitmap ?: continue
             // Where the set stands now (its picture was lit a little way back along its drift).
@@ -470,8 +475,28 @@ internal class SetCloudPainter(private val assets: AssetManager) {
             dst.set((lit.x0 + shift) * scale, lit.y0 * scale, (lit.x1 + shift) * scale, lit.y1 * scale)
             if (dst.right < 0f || dst.left > canvas.width) continue
             canvas.drawBitmap(bmp, src, dst, paint)
+            slot.drawn.set(dst); slot.drawnAlpha = paint.alpha / 255f
         }
         slots.keys.retainAll(seen)
+    }
+
+    /**
+     * (0.27) How much of what is behind the clouds they hide at ([x], [y]) (px of the layer, as last drawn): 0 a clear
+     * sky .. 1 a cloud nothing shows through. The sets lie over one another, so what shows through is the product of
+     * what each lets by.
+     */
+    fun coverAt(x: Float, y: Float): Float {
+        var through = 1f
+        for (slot in slots.values) {
+            val lit = slot.lit ?: continue
+            val d = slot.drawn
+            if (slot.drawnAlpha <= 0f || d.width() <= 0f || d.height() <= 0f || x < d.left || x >= d.right || y < d.top || y >= d.bottom) continue
+            val u = ((x - d.left) / d.width() * lit.w).toInt().coerceIn(0, lit.w - 1)
+            val v = ((y - d.top) / d.height() * lit.h).toInt().coerceIn(0, lit.h - 1)
+            val a = (lit.px[v * lit.w + u] ushr 24) / 255f * slot.drawnAlpha
+            through *= 1f - a
+        }
+        return 1f - through
     }
 
     private companion object { val LIGHT: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "NoorClouds").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } } }
@@ -488,9 +513,14 @@ internal fun SetCloudLayer(
     /** How many seconds of the minute shown have passed when it is first shown (0 while the Sun is dragged): the
      *  director places the sets for the minute's start, and the next minute's places must follow on without a jump. */
     intoMinute: () -> Float = { 0f },
+    /** (0.27) The painter, when the sky wants to ask it where its clouds are ([SetCloudPainter.coverAt]). */
+    shared: SetCloudPainter? = null,
+    /** (0.27) Drawn over the clouds (the Moon, seen through them), given where they hide what is behind them. */
+    over: (androidx.compose.ui.graphics.drawscope.DrawScope.(cover: (Float, Float) -> Float) -> Unit)? = null,
 ) {
     val assets = LocalContext.current.assets
-    val painter = remember { SetCloudPainter(assets) }
+    val own = remember { if (shared == null) SetCloudPainter(assets) else null }
+    val painter = shared ?: own!!
     // The clock when the moment shown last changed: from there the sets glide on with their own speed.
     val anchor = remember { floatArrayOf(0f, Float.NaN) }
     Box(Modifier.fillMaxSize().graphicsLayer { translationY = parallax() * 0.5f }.drawBehind {
@@ -502,6 +532,7 @@ internal fun SetCloudLayer(
         if (anchor[1] != d.toFloat()) { anchor[1] = d.toFloat(); anchor[0] = t - intoMinute() }
         val glide = (t - anchor[0]).coerceIn(0f, 120f)
         drawIntoCanvas { painter.draw(it.nativeCanvas, i, s, d, glide, size.width / i.view.w, SkyCompute.synchronous) }
+        over?.invoke(this) { x, y -> painter.coverAt(x, y) }
     })
 }
 

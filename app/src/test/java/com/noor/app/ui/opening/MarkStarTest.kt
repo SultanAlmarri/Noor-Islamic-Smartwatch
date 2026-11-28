@@ -37,6 +37,8 @@ class MarkStarTest {
         }
         val settled = MarkStar.at(MarkStar.SETTLED_MS)
         assertEquals(0f, settled.glint, 0f); assertEquals(0f, settled.halo, 0f); assertEquals(0f, settled.sparkAlpha, 0f); assertEquals(1f, settled.scale, 0f)
+        // (0.27 review) The newborn star's own light (its soft edges and rays) has gone by the end of the birth.
+        assertEquals(0f, end.soft, 0f); assertEquals(0f, end.rays, 0f); assertEquals(0f, settled.soft, 0f); assertEquals(0f, settled.rays, 0f)
     }
 
     @Test fun itStartsAsTheLaunchScreensSpark() {
@@ -59,7 +61,10 @@ class MarkStarTest {
         // At the hand-over the opening draws only that spark, as it is on the launch screen.
         val start = MarkStar.at(0f)
         assertEquals(0f, start.scale, 0f); assertEquals(1f, start.spark, 0f); assertEquals(1f, start.sparkAlpha, 0f)
-        assertEquals(0f, start.glint, 0f); assertEquals(0f, start.halo, 0f)
+        assertEquals(0f, start.glint, 0f); assertEquals(0f, start.halo, 0f); assertEquals(0f, start.rays, 0f)
+        // (0.27 review: at 240 ms it was a plain white square.) Newborn, it is still light: soft-edged, with rays.
+        val newborn = MarkStar.at(240f)
+        assertTrue(newborn.scale > 0.3f && newborn.soft > 0.5f && newborn.rays > 0.3f)
     }
 
     @Test fun itOpensFromOneSquareIntoTheKhatam() {

@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.ui.draw.shadow
 import com.noor.app.ui.opening.LocalOpening
 import com.noor.app.ui.opening.Opening
@@ -513,6 +514,10 @@ private fun SkyHeader(
     val density = LocalDensity.current
     // The text's real bottom (it depends on the font size and the language), measured once laid out.
     var textBottom by remember(hero) { mutableStateOf(hero.textBottom) }
+    // (0.27 review) Where the Moon stands behind the header's text (its place is exact and stays), the text gets a deeper
+    // shade round its letters (SkyText.Shadow): told where the text ends.
+    val textBottomPx = with(density) { textBottom.toPx() }
+    androidx.compose.runtime.SideEffect { SkyText.textBottomPx.floatValue = textBottomPx; SkyText.dp.floatValue = density.density }
     // (0.20) The same horizon and the same arch over every scenery (0.18 lowered the horizon over a high skyline).
     val layout = remember(hero, height, textBottom) {
         val horizon = hero.horizon
@@ -743,8 +748,32 @@ private fun SkyHeader(
         val hintState = animateFloatAsState(if (hintShown) 1f else 0f, tween(if (hintShown) 900 else 250), label = "scrubHint")
         val hintAlpha by hintState
         val hintThere by remember { androidx.compose.runtime.derivedStateOf { hintState.value > 0.01f } }
-        if (hintThere) Row(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = hero.hintBottom, start = 24.dp, end = 24.dp).graphicsLayer { alpha = hintAlpha }
+        // (0.27 review) Between the path's night ends where they come down beside it (the Fajr and Isha marks, the Sun's
+        // ring on them): until then it lay across them. On two lines if that is narrower than one; not at all where
+        // even two do not fit (a narrow night, far north in winter: it is a hint, and the sky is there to be dragged).
+        val hintRoom = remember(scene, layout, headerPx, headerWidth) {
+            if (headerWidth == 0) null else {
+                val w = headerWidth.toFloat()
+                val g = SkyGeometry(scene, w, headerPx * layout.horizon, headerPx * layout.arcTop, headerPx * layout.ground)
+                val band = headerPx - with(density) { (hero.hintBottom + 56.dp).toPx() }
+                val ring = with(density) { 20.dp.toPx() }
+                var l = with(density) { 24.dp.toPx() }; var r = w - l
+                for ((p, t) in scene.events) if (p == Prayer.FAJR || p == Prayer.ISHA) {
+                    val f = scene.path.fraction(t)
+                    val x = g.x(f); val y = g.y(scene.elevationAt(f), f)
+                    if (y + ring < band) continue
+                    if (x < w / 2f) l = maxOf(l, x + ring) else r = minOf(r, x - ring)
+                }
+                Triple(l, r, w)
+            }
+        }
+        val room = hintRoom?.let { (l, r, _) -> with(density) { (r - l).toDp() } } ?: 0.dp
+        if (hintThere && room >= 120.dp) Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = hero.hintBottom).width(room)
+                .absoluteOffset(x = with(density) { hintRoom!!.let { (l, r, w) -> ((l + r) / 2f - w / 2f).toDp() } }),
+            contentAlignment = Alignment.Center,
+        ) { Row(
+            Modifier.graphicsLayer { alpha = hintAlpha }
                 .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.28f)).border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
                 .padding(horizontal = 14.dp, vertical = 7.dp).clearAndSetSemantics { },
             verticalAlignment = Alignment.CenterVertically,
@@ -753,8 +782,9 @@ private fun SkyHeader(
             Spacer(Modifier.width(8.dp))
             // (0.21) Up to 15% larger with the phone's text size, no further: at 1.5 the hint lost its last word ("Sun").
             val grow = com.noor.app.ui.components.limitedGrowth()
-            Text(stringResource(R.string.sky_scrub_hint_short), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp * grow, letterSpacing = 0.sp), color = Sky.OnSky, maxLines = 1)
-        }
+            Text(stringResource(R.string.sky_scrub_hint_short), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp * grow, letterSpacing = 0.sp, lineHeight = 16.sp * grow, lineBreak = androidx.compose.ui.text.style.LineBreak.Heading),
+                color = Sky.OnSky, maxLines = 2, textAlign = TextAlign.Center)
+        } }
     }
 }
 
@@ -885,7 +915,15 @@ private object SkyText {
     var real = false
     private val soft = androidx.compose.ui.graphics.Shadow(Color(0x40081530), Offset(0f, 1.5f), 10f)
     private val deep = androidx.compose.ui.graphics.Shadow(Color(0x8C050A18), Offset(0f, 1.5f), 16f)
-    val Shadow get() = if (real) deep else soft
+    /** (0.27 review) The Moon behind the text: a soft dark halo round each letter, so the Moon does not cut through them. */
+    private val halo = androidx.compose.ui.graphics.Shadow(Color(0xC0050A18), Offset.Zero, 24f)
+    val textBottomPx = androidx.compose.runtime.mutableFloatStateOf(0f)
+    val dp = androidx.compose.runtime.mutableFloatStateOf(1f)
+    /** The Moon's disc reaches up behind the text (derived: its readers are told when it turns, not at every frame of a drag). */
+    private val moonBehind = androidx.compose.runtime.derivedStateOf {
+        MoonLook.shown.value?.let { m -> m.y - 10f * dp.floatValue * m.sizeScale < textBottomPx.floatValue } == true
+    }
+    val Shadow get() = if (moonBehind.value) halo else if (real) deep else soft
 }
 
 /** The landscape to draw: the user's choice, or the one that fits the place (0.9.8). */

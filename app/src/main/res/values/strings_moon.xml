@@ -16,7 +16,6 @@
     <string name="moon_group_today">Today</string>
     <string name="moon_group_next">Coming</string>
     <string name="moon_age">Age</string>
-    <string name="moon_age_value">%1$s d %2$s h</string>
     <string name="moon_distance">Distance</string>
     <string name="moon_size">Apparent size</string>
     <string name="moon_position">In the sky</string>
@@ -37,4 +36,14 @@
     <string name="moon_dir_sw">southwest</string>
     <string name="moon_dir_w">west</string>
     <string name="moon_dir_nw">northwest</string>
+    <!-- 0.27 review: the age in words of the language (Arabic counts days and hours in its own forms). -->
+    <plurals name="moon_age_days">
+        <item quantity="one">%s d</item>
+        <item quantity="other">%s d</item>
+    </plurals>
+    <plurals name="moon_age_hours">
+        <item quantity="one">%s h</item>
+        <item quantity="other">%s h</item>
+    </plurals>
+    <string name="moon_age_join">%1$s %2$s</string>
 </resources>

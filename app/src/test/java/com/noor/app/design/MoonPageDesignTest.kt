@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.SkyGraphics
@@ -95,6 +97,11 @@ class MoonPageDesignTest {
             h.theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
             h.arabic = arabic; h.fontScale = scale
             h.shot("moonpage_$name", if (arabic) "القمر" else "Moon")
+            // (0.27 review) And the rest of the page, below "Coming": scrolled to its last row.
+            rule.onNodeWithText(if (arabic) "الشهر الهجري" else "Hijri month", useUnmergedTree = true).performScrollTo()
+            h.shot("moonpage_${name}_end")
+            // (Back to the top for the next: the page composed afresh.)
+            page = false; rule.waitForIdle(); page = true; rule.waitForIdle()
         }
     }
 

@@ -172,3 +172,40 @@ December (8:49 and 19:25) are DE421's (08:49:18, 19:25:16).
 - The widgets still draw a plain disc at the true place (they read `SkyLook`), without phase or face.
 - Medium's Ocean painting (`assets/medium/ocean/night.webp`) has a moon glade painted at a fixed place on the far water
   (about three quarters of the way across); it is the owner's painting and was left as it is.
+
+## The design review's findings, and what was changed (28 November 2026, later)
+
+An independent "would Apple ship this?" review of the 0.27 renders. Seen in software renders only (Robolectric), as above.
+
+- **The Moon page's black disc.** The Moon stood on a round window of night: a heavy black disc on the light page, a dark
+  ring on the dark one. Now it floats on the page. On the dark page as at night (its dark part faintly in earthshine, a
+  little of its light in the air round it); on the light page as by day (the dark part is the page, the lit soil in its
+  own greys, `exposure` 0.62, with a soft shade of the page's ink round the lit edge, outside the disc only). Found on the
+  way: the page's picture was never made again once made (`produceState` keeps its first value across new keys), so an
+  open page kept the Moon of the moment it opened and a theme change kept the other theme's Moon; now it is.
+- **The full Moon not drawn at Medium** (London, 23 December 2026, 16:40, 12° up). Two causes. (1) Its visibility came
+  to full strength only in full night (`Atmosphere.night`, -14°): with the Sun 7° down it was drawn at two thirds and lost
+  in the twilight sky. Now it is whole from the end of civil twilight (`MoonLook.of`; every level and the High sky read
+  the same visibility). (2) At Medium it was drawn under the clouds, a picture under a picture: a thin twilight veil whose
+  colour is the sky's hid nine tenths of it. Now its disc is drawn over the clouds as it is seen through them
+  (`drawMoonOverClouds`: what the clouds let by, read from their own pictures, `SetCloudPainter.coverAt`; at night the
+  Moon is far brighter than a cloud, so it shows through one that lets a fifth of it by; by day a sunlit cloud
+  outshines it; earthshine does not show through; the cloud round it is lit by it). Its glow stays under the clouds;
+  the land is drawn over all of it as before. `MoonSeenTest`: six twilight and night moments at Medium, the Moon drawn and
+  not drawn, over the part of its disc the painted land does not cover: the disc must brighten the picture plainly (or,
+  behind a storm cloud nothing shows through, its light the cloud round it).
+- **The "round discs of cloud texture"** in `sun_path_off_medium.png` (Dubai, 18 November, 15:10). The sharp-edged one is
+  the daytime gibbous Moon (24° up) under a cloud that hid 38% of it, its face read as cloud texture: it is now drawn as
+  seen through the cloud, by day dimmer than the cloud's opacity says (a sunlit cloud outshines it). The two larger round
+  ones are not the Moon's and not a mask in the code: drawn with and without the Moon the picture there is the same; they
+  are rounded cumulus heads of that moment's baked low sets (`lo_broken`, `lo_overcast_breaks`), far off and faded into the
+  air. Left as baked (changing them means baking the sets again).
+- **The Moon behind the countdown.** Its place stays exact; where it stands behind the header's text, the text gets a
+  soft dark halo round its letters (`SkyText`), and a tap there opens the Moon page only on the disc itself.
+- **Arabic on the page**: the age in Arabic's own number forms ("يومان و١٣ ساعة"), the direction kept on one line, and the
+  design test renders the whole page (`moonpage_*_end`).
+- **Not the Moon's, done at the same time**: the "Drag the sky to follow the Sun" hint now stands between the path's night
+  ends (the Fajr and Isha marks and the Sun's ring on them) where they come down beside it, on two lines if that is
+  narrower, and not at all where even two lines do not fit; the opening's newborn star is light before it is a shape
+  (soft-edged, glowing, with four rays: `MarkStar.Moment.soft`, `rays`); and the opening's mark, dawn and Earth's edge go
+  as the dusk opens, so at 880 ms no ghost of the crescent and no planet curve stand under the scene's land.

@@ -16,7 +16,6 @@
     <string name="moon_group_today">اليوم</string>
     <string name="moon_group_next">القادم</string>
     <string name="moon_age">العمر</string>
-    <string name="moon_age_value">%1$s يوم %2$s ساعة</string>
     <string name="moon_distance">المسافة</string>
     <string name="moon_size">الحجم الظاهري</string>
     <string name="moon_position">في السماء</string>
@@ -37,4 +36,22 @@
     <string name="moon_dir_sw">جهة الجنوب الغربي</string>
     <string name="moon_dir_w">جهة الغرب</string>
     <string name="moon_dir_nw">جهة الشمال الغربي</string>
+    <!-- 0.27 review: the age in words of the language (Arabic counts days and hours in its own forms). -->
+    <plurals name="moon_age_days">
+        <item quantity="zero">%s&#160;يوم</item>
+        <item quantity="one">يوم</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%s&#160;أيام</item>
+        <item quantity="many">%s&#160;يومًا</item>
+        <item quantity="other">%s&#160;يوم</item>
+    </plurals>
+    <plurals name="moon_age_hours">
+        <item quantity="zero">%s&#160;ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">%s&#160;ساعات</item>
+        <item quantity="many">%s&#160;ساعة</item>
+        <item quantity="other">%s&#160;ساعة</item>
+    </plurals>
+    <string name="moon_age_join">%1$s و%2$s</string>
 </resources>
