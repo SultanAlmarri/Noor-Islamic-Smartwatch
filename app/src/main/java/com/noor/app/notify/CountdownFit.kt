@@ -9,61 +9,76 @@ import android.widget.TextView
 import com.noor.app.R
 
 /**
- * (0.27) The size of the countdown in Minhad's own notification (its custom views), fitted to the room the shade gives
- * it (the owner, 28 November 2026: "it should be smaller considering the room, and it should be larger considering how
- * much space it has").
+ * How Minhad's own notification (its custom views) shares its first row between the prayer and the countdown.
  *
- * A notification's custom view cannot measure itself at draw time and tell Minhad, and Android's own autosizing needs a
- * view of fixed width, which the countdown is not (it stands beside the prayer, which gives way to it). So the size is
- * worked out here, as the view will be laid out: the paints of the layout's own text views (inflated from the same
- * layouts), the countdown's text with every digit made the widest digit of its set (so the size is the same every second
- * and changes only when the text gets a digit more or less: 9:59 to 10:00, seconds shown or not), and the room estimated
- * from the screen ([room]). Both sizes shrink together from their largest (the countdown's, the largest the row's height
- * holds; the prayer's, its title size) until both fit, the countdown never below [COLLAPSED_MIN_DP]; whatever the real
- * room, the countdown is never cut: the layout gives it its width first and the prayer shrinks (and, last of all, is
- * shortened with dots) in what is left.
+ * The owner, 28 November 2026: the countdown "should be smaller considering the room, and ... larger considering how
+ * much space it has"; and on 29 November, for 0.28: "always use the most screen real estate it can ... adaptive, while
+ * not having any errors or like dots or missing information ... a normal sized notification".
+ *
+ * A notification cannot measure the width the shade gives it, and Android's shades differ (One UI's is narrower than
+ * Android's own, and each maker's font differs). 0.27 sized the texts for an estimate of that width; where the shade was
+ * narrower, the prayer was shortened with dots, and where the estimate said it would not fit, the prayer's time was left
+ * out. 0.28 decides **proportions**, not sizes: the countdown's share of the row and the prayer's, worked out here at the
+ * sizes wanted for the estimated room ([collapsed], [expanded]). The layouts give each its share (a weight sum on its
+ * box, set with RemoteViews) and size each text at drawing time to the width it really gets (TextView autosizing,
+ * notification_status.xml). So on the real shade both texts are as large as their shares allow, in the planned balance,
+ * and nothing is ever cut or left out: a shade narrower than estimated makes both a little smaller, a wider one larger
+ * (up to their ceilings: the countdown's is the row's height).
+ *
+ * The sizes wanted: the countdown as large as the row's height allows ([COLLAPSED_MAX_DP]); the prayer at a title's
+ * size ([PRAYER_SP]); where both do not fit the estimated room, both shrink together, the countdown to [COLLAPSED_MIN_DP]
+ * at least and never taking more than [COUNT_SHARE] of the row, the prayer to [PRAYER_MIN_SP]. Every digit is measured
+ * as the widest digit of its set, so the shares are the same every second and change only when the countdown gains or
+ * loses a character (9:59 to 10:00).
  */
 internal object CountdownFit {
-    /** The collapsed row: 30 dp of Android's 48 (the date and place line has the rest). */
+    /** The collapsed first row: 30 dp of Android's 48 (the date and place line has the rest). */
     const val ROW_DP = 30f
-    const val COLLAPSED_MAX_DP = 26f
+    /** The countdown's ceiling in the collapsed row (the layout's autosizing ceiling; the row's height limits it first). */
+    const val COLLAPSED_MAX_DP = 28f
+    /** Below this the prayer gives way first (the planned size; at drawing, a narrower shade may make it smaller). */
     const val COLLAPSED_MIN_DP = 16f
-    /** The prayer's own autosizing range in the collapsed row (notification_status.xml). */
-    const val PRAYER_MAX_SP = 16f
+    /** The prayer's planned size in the collapsed row, and the least it is planned at. */
+    const val PRAYER_SP = 16f
     const val PRAYER_MIN_SP = 11f
-    const val COLLAPSED_GAP_DP = 8f
-    const val EXPANDED_MAX_DP = 40f
+    const val COLLAPSED_GAP_DP = 10f
+    /** The expanded first row: the countdown's height, beside the prayer's name over its time. */
+    const val BIG_ROW_DP = 48f
+    const val EXPANDED_MAX_DP = 44f
     const val EXPANDED_MIN_DP = 20f
-    const val EXPANDED_GAP_DP = 12f
-    /** The prayer beside the expanded countdown is never made smaller than this. */
+    const val EXPANDED_PRAYER_SP = 18f
     const val EXPANDED_PRAYER_MIN_SP = 13f
+    const val EXPANDED_GAP_DP = 14f
+    /** The date and place line's planned size: the place is written whole when it fits at this size, else by its own name. */
+    const val LINE_SP = 12.5f
+    /** The least size the line is planned at with the place's own name in it. */
+    const val LINE_MIN_SP = 9.5f
+
+    /**
+     * The countdown (with its gap) is planned at no more than this share of the estimated room, so that the prayer keeps a
+     * quarter of it.
+     */
+    const val COUNT_SHARE = 0.75f
 
     /** The room the shade gives the custom views, in px: collapsed and expanded. */
     data class Room(val collapsedPx: Float, val expandedPx: Float)
 
     /**
-     * The collapsed sizes (px): the countdown's, and the prayer's that the layout should reach at the estimated room.
-     * [fits] (0.27 review): whether the prayer's text fits whole beside the countdown there, at its smallest at most; where
-     * it does not, the notification shows the prayer's name alone (a cut time, "Maghrib · 5:…", is never shown).
+     * The first row's plan (collapsed or expanded): the sizes wanted at the estimated room (px), and the shares of the row
+     * the countdown and the prayer get (each 0..1; what is left of the row is the gap between them).
      */
-    data class Collapsed(val countPx: Float, val prayerPx: Float, val fits: Boolean = true)
-
-    /**
-     * The expanded sizes (px). [stacked]: the prayer's name and its time on two lines beside a large countdown (the whole
-     * line beside it when the countdown has its largest size with room to spare).
-     */
-    data class Expanded(val countPx: Float, val prayerPx: Float, val stacked: Boolean, val fits: Boolean = true)
+    data class Plan(val countPx: Float, val prayerPx: Float, val countShare: Float, val prayerShare: Float)
 
     /** Whether the phone is a Samsung (One UI's shade gives a custom view less room); replaceable in tests. */
     @Volatile internal var samsung: () -> Boolean = { android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true) }
 
     /**
-     * The room, estimated from the screen: its shorter side (the shade on a phone has about the same width either way
-     * round; a notification is built once for both), at most 600 dp, less the shade's margins, the notification's icon and
-     * its expand button. On Android's own shade (Android 12 to 16, Pixel): 16 dp each side of the card, the content 52 dp
-     * from its start, the expand button 56 dp at its end collapsed (16 dp expanded, where the button is in the header).
-     * On One UI: 191 dp in all, measured on the owner's Galaxy (a 411 dp screen gave the collapsed row 220 dp), for both
-     * (nothing is known of One UI's expanded custom view, so it is given no more). Then 4 % less, for the maker's font.
+     * The room, estimated from the screen: its shorter side (at most 600 dp), less the shade's margins, the notification's
+     * icon and its expand button. On Android's own shade (Android 12 to 16, Pixel): 16 dp each side of the card, the
+     * content 52 dp from its start, the expand button 56 dp at its end collapsed (16 dp expanded, where the button is in
+     * the header). On One UI: 191 dp in all, measured on the owner's Galaxy (a 411 dp screen gave the collapsed row 220 dp).
+     * Then 4 % less, for the maker's font. (0.28) Only the balance between the prayer and the countdown is planned for this
+     * room; their sizes follow the real room at drawing.
      */
     fun room(ctx: Context): Room {
         val dm = ctx.resources.displayMetrics
@@ -79,15 +94,12 @@ internal object CountdownFit {
         return Room(collapsed * 0.96f * density, expanded * 0.96f * density)
     }
 
-    private class Paints(val count: TextPaint, val prayer: TextPaint, val bigCount: TextPaint, val bigPrayer: TextPaint) {
-        /** The expanded prayer's own size (its text appearance's), read before any measuring changes the paint. */
-        val title = bigPrayer.textSize
-    }
+    private class Paints(val count: TextPaint, val prayer: TextPaint, val bigCount: TextPaint, val bigPrayer: TextPaint, val line: TextPaint)
     @Volatile private var cached: Pair<String, Paints>? = null
 
     /**
-     * The paints of the layouts' own text views, as the shade will draw them (cached per configuration; the ticker's
-     * thread and a rebuild may ask at once, so the measuring functions are synchronized).
+     * The paints of the layouts' own text views (font, `tnum`, style), as the shade will draw them (cached per
+     * configuration; the ticker's thread and a rebuild may ask at once, so the measuring functions are synchronized).
      */
     private fun paints(ctx: Context): Paints {
         val c = ctx.resources.configuration
@@ -98,7 +110,8 @@ internal object CountdownFit {
         val big = runCatching { inflater.inflate(R.layout.notification_status_big, null) }.getOrNull()
         fun paint(v: android.view.View?, id: Int): TextPaint =
             TextPaint((v?.findViewById<TextView>(id) ?: TextView(ctx).apply { fontFeatureSettings = "tnum" }).paint)
-        val p = Paints(paint(small, R.id.status_countdown_text), paint(small, R.id.status_prayer), paint(big, R.id.status_countdown_text), paint(big, R.id.status_prayer))
+        val p = Paints(paint(small, R.id.status_countdown_text), paint(small, R.id.status_prayer), paint(big, R.id.status_countdown_text),
+            paint(big, R.id.status_prayer), paint(small, R.id.status_line))
         cached = key to p
         return p
     }
@@ -113,13 +126,13 @@ internal object CountdownFit {
 
     private fun width(text: String, paint: TextPaint, px: Float): Float {
         paint.textSize = px
-        return Layout.getDesiredWidth(text, paint)
+        return text.split('\n').maxOf { Layout.getDesiredWidth(it, paint) }
     }
 
     /**
-     * The height of one line of [text] at [px], as the countdown view draws it: without font padding, and with its own
-     * font's line height even for Arabic-Indic digits (the layouts set fallbackLineSpacing false: the Arabic font's tall
-     * line, made for its marks, left the digits small and high in the row; the digits themselves fit Roboto's line).
+     * The height of [text] (its lines) at [px], as the views draw it: without font padding, and with its own font's line
+     * height even for Arabic-Indic digits (the layouts set fallbackLineSpacing false: the Arabic font's tall line, made for
+     * its marks, left the digits small and high in the row).
      */
     private fun height(text: String, paint: TextPaint, px: Float): Int {
         paint.textSize = px
@@ -128,11 +141,12 @@ internal object CountdownFit {
         return b.build().height
     }
 
-    /**
-     * The countdown (with its gap) never takes more than this share of the estimated room, whatever room the prayer
-     * leaves it: so the prayer keeps a quarter, and a shade a fifth narrower than estimated still holds the countdown whole.
-     */
-    const val COUNT_SHARE = 0.75f
+    /** The largest size from [max] down to [min], in half-dp steps, at which [text] is no taller than [rowPx]. */
+    private fun tallest(text: String, paint: TextPaint, max: Float, min: Float, rowPx: Float, d: Float): Float {
+        var c = max
+        while (c > min && height(text, paint, c) > rowPx) c -= 0.5f * d
+        return maxOf(c, min)
+    }
 
     /** The largest size from [max] down to [min], in half-dp steps, at which [cw] is at most [COUNT_SHARE] of [room]. */
     private inline fun capped(room: Float, max: Float, min: Float, d: Float, cw: (Float) -> Float): Float {
@@ -142,20 +156,8 @@ internal object CountdownFit {
     }
 
     /**
-     * (0.27 review) The size a text view really draws the prayer at: its autosizing works in whole pixels (11 sp at 1.3x
-     * on a 3x screen, 42.9 px, is drawn at 43 px), and a font's widths can jump between the two (an Arabic line measured
-     * 267 px at 42.9 and 276 px at 43, and was shortened by three letters where it had been measured as fitting). Whether
-     * the prayer fits whole (the view makes it as small as its smallest before it shortens it) is decided at this size: a
-     * cut time must never be shown.
-     */
-    private fun drawnPx(px: Float): Float = kotlin.math.ceil(px.toDouble()).toFloat()
-
-    /** Sizes are kept to half-dp steps, so a size is the same from one second to the next. */
-    private fun step(px: Float, density: Float): Float = (Math.floor((px / density * 2f).toDouble()).toFloat() / 2f) * density
-
-    /**
      * Shrinks the countdown (from [cMax] to [cMin]) and the prayer (from [pMax] to [pMin]) together until
-     * [cw] + [pw] fits [room]; the countdown's size.
+     * [cw] + [pw] fits [room]; their sizes.
      */
     private inline fun shrink(room: Float, cMax: Float, cMin: Float, pMax: Float, pMin: Float, cw: (Float) -> Float, pw: (Float) -> Float): Pair<Float, Float> {
         var k = 1f
@@ -168,60 +170,85 @@ internal object CountdownFit {
     }
 
     /**
-     * The collapsed countdown's size for [countdown] beside [prayer] in [roomPx]. Its largest is [COLLAPSED_MAX_DP], or
-     * less where the row's 30 dp cannot hold the line.
+     * The shares of the row: the countdown's and the prayer's widths at their planned sizes, given the whole row less the
+     * gap, in proportion (so where the estimated room is larger than they need, each share has some to spare, and where
+     * it is smaller, both are drawn smaller alike). A hair of each is kept for rounding.
      */
-    @Synchronized fun collapsed(ctx: Context, countdown: String, prayer: String, roomPx: Float): Collapsed {
+    private fun shares(room: Float, gap: Float, cw: Float, pw: Float): Pair<Float, Float> {
+        val usable = ((room - gap) / room).coerceIn(0.5f, 1f) * 0.995f
+        val c = cw / (cw + pw)
+        return c * usable to (1f - c) * usable
+    }
+
+    /** The collapsed row's plan for [countdown] beside [prayer] (its name and time) in [roomPx]. */
+    @Synchronized fun collapsed(ctx: Context, countdown: String, prayer: String, roomPx: Float): Plan {
         val p = paints(ctx)
         val d = ctx.resources.displayMetrics.density
         val sd = ctx.resources.displayMetrics.scaledDensity
         val text = widest(countdown, p.count)
-        return memo("c|${cached?.first}|$text|$prayer|$roomPx") { collapsed(p, d, sd, text, prayer, roomPx) } as Collapsed
+        return memo("c|${cached?.first}|$text|$prayer|$roomPx") { collapsed(p, d, sd, text, prayer, roomPx) } as Plan
     }
 
-    private fun collapsed(p: Paints, d: Float, sd: Float, text: String, prayer: String, roomPx: Float): Collapsed {
-        var max = COLLAPSED_MAX_DP * d
-        while (max > COLLAPSED_MIN_DP * d && height(text, p.count, max) > ROW_DP * d) max -= 0.5f * d
+    private fun collapsed(p: Paints, d: Float, sd: Float, text: String, prayer: String, roomPx: Float): Plan {
         val gap = COLLAPSED_GAP_DP * d
+        var max = tallest(text, p.count, COLLAPSED_MAX_DP * d, COLLAPSED_MIN_DP * d, ROW_DP * d, d)
         max = capped(roomPx, max, COLLAPSED_MIN_DP * d, d) { width(text, p.count, it) + gap }
-        val (c, pr) = shrink(roomPx, max, COLLAPSED_MIN_DP * d, PRAYER_MAX_SP * sd, PRAYER_MIN_SP * sd,
+        val pMax = tallest(prayer, p.prayer, PRAYER_SP * sd, PRAYER_MIN_SP * sd, ROW_DP * d, d)
+        val (c, pr) = shrink(roomPx, max, COLLAPSED_MIN_DP * d, pMax, minOf(pMax, PRAYER_MIN_SP * sd),
             { width(text, p.count, it) + gap }, { width(prayer, p.prayer, it) })
-        val cs = step(c, d)
-        return Collapsed(cs, pr, width(text, p.count, cs) + gap + width(prayer, p.prayer, drawnPx(PRAYER_MIN_SP * sd)) <= roomPx)
+        val (cs, ps) = shares(roomPx, gap, width(text, p.count, c), width(prayer, p.prayer, pr))
+        return Plan(c, pr, cs, ps)
     }
 
     /**
-     * The expanded countdown's size: the whole prayer line beside it at the countdown's largest size if it fits so;
-     * otherwise the name over the time, and both shrink together as needed (the prayer down to [EXPANDED_PRAYER_MIN_SP]).
+     * The expanded row's plan: the countdown beside the prayer's [name] over its [time] (two lines, the wider of them
+     * measured), in [roomPx].
      */
-    @Synchronized fun expanded(ctx: Context, countdown: String, name: String, time: String, line: String, roomPx: Float): Expanded {
+    @Synchronized fun expanded(ctx: Context, countdown: String, name: String, time: String, roomPx: Float): Plan {
         val p = paints(ctx)
         val d = ctx.resources.displayMetrics.density
         val sd = ctx.resources.displayMetrics.scaledDensity
         val text = widest(countdown, p.bigCount)
-        return memo("e|${cached?.first}|$text|$name|$time|$line|$roomPx") { expanded(p, d, sd, text, name, time, line, roomPx) } as Expanded
+        return memo("e|${cached?.first}|$text|$name|$time|$roomPx") { expanded(p, d, sd, text, "$name\n$time", roomPx) } as Plan
     }
 
-    private fun expanded(p: Paints, d: Float, sd: Float, text: String, name: String, time: String, line: String, roomPx: Float): Expanded {
-        val title = p.title.takeIf { it > 0f } ?: (14f * sd)
+    private fun expanded(p: Paints, d: Float, sd: Float, text: String, prayer: String, roomPx: Float): Plan {
         val gap = EXPANDED_GAP_DP * d
-        val max = capped(roomPx, EXPANDED_MAX_DP * d, EXPANDED_MIN_DP * d, d) { width(text, p.bigCount, it) + gap }
-        if (max >= EXPANDED_MAX_DP * d && width(text, p.bigCount, max) + gap + width(line, p.bigPrayer, title) <= roomPx) return Expanded(step(max, d), title, false)
-        val (c, pr) = shrink(roomPx, max, EXPANDED_MIN_DP * d, title, minOf(title, EXPANDED_PRAYER_MIN_SP * sd),
-            { width(text, p.bigCount, it) + gap }, { maxOf(width(name, p.bigPrayer, it), width(time, p.bigPrayer, it)) })
-        val cs = step(c, d)
-        return Expanded(cs, pr, true, width(text, p.bigCount, cs) + gap + maxOf(width(name, p.bigPrayer, pr), width(time, p.bigPrayer, pr)) <= roomPx)
+        var max = tallest(text, p.bigCount, EXPANDED_MAX_DP * d, EXPANDED_MIN_DP * d, BIG_ROW_DP * d, d)
+        max = capped(roomPx, max, EXPANDED_MIN_DP * d, d) { width(text, p.bigCount, it) + gap }
+        val pMax = tallest(prayer, p.bigPrayer, EXPANDED_PRAYER_SP * sd, EXPANDED_PRAYER_MIN_SP * sd, BIG_ROW_DP * d, d)
+        val (c, pr) = shrink(roomPx, max, EXPANDED_MIN_DP * d, pMax, minOf(pMax, EXPANDED_PRAYER_MIN_SP * sd),
+            { width(text, p.bigCount, it) + gap }, { width(prayer, p.bigPrayer, it) })
+        val (cs, ps) = shares(roomPx, gap, width(text, p.bigCount, c), width(prayer, p.bigPrayer, pr))
+        return Plan(c, pr, cs, ps)
     }
 
     /**
-     * The last sizes worked out (the ticker asks every second with the same texts: the same answer, without measuring).
+     * The collapsed second line: the Hijri date and the place. The place whole ("Zaa'beel First, Dubai") where the line
+     * fits the estimated room at [LINE_SP]; else by its own name ("Zaa'beel First") where that fits at [LINE_MIN_SP];
+     * else the date alone (a place too long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy, would
+     * be cut or unreadably small: the expanded view, under it, gives it whole). The line then sizes itself to the real
+     * width, so it is never cut.
+     */
+    @Synchronized fun line(ctx: Context, hijri: String, place: String?, short: String?, roomPx: Float): String {
+        if (place == null) return hijri
+        val sd = ctx.resources.displayMetrics.scaledDensity
+        val paint = paints(ctx).line
+        val whole = "$hijri · $place"
+        if (width(whole, paint, LINE_SP * sd) <= roomPx) return whole
+        val own = "$hijri · ${short ?: place}"
+        return if (width(own, paint, LINE_MIN_SP * sd) <= roomPx) own else hijri
+    }
+
+    /**
+     * The last plans worked out (the ticker asks every second with the same texts: the same answer, without measuring).
      */
     private val memos = object : LinkedHashMap<String, Any>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Any>?): Boolean = size > 16
     }
     private inline fun memo(key: String, make: () -> Any): Any = memos[key] ?: make().also { memos[key] = it }
 
-    /** The width [countdown] takes at [px] in the collapsed layout (for tests). */
+    /** The width [countdown] takes at [px] (for tests). */
     @Synchronized internal fun countWidth(ctx: Context, countdown: String, px: Float, expanded: Boolean = false): Float {
         val p = paints(ctx)
         val paint = if (expanded) p.bigCount else p.count

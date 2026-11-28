@@ -1,71 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Persistent prayer notification, collapsed (0.9.7). Android 12 and later give a collapsed custom view at most 48dp,
-     so the height is spent on two rows:
-       1 · the prayer and its time, and the live countdown (− before the prayer, + after it), ticked by Android itself;
-       2 · the Hijri date and the place across the whole width, shrinking to fit instead of being cut off. Only a place
-           name too long for any readable size is shortened here (the date first, so it is always whole).
-     The countdown is sized in dp so that a large font setting cannot push the second row out of the 48dp. (0.27) Its
-     size is set by Minhad for the room the shade gives it (notify/CountdownFit: 16 to 26 dp; 23 dp here is only the
-     size it starts from); it is measured before the prayer, so it is never cut: the prayer gives way. The expanded
-     view (notification_status_big) shows the place and the date on their own lines, wrapped, never cut. -->
+<!-- Persistent prayer notification, collapsed: a normal notification's height (Android 12 and later give a collapsed
+     custom view 48dp), in two rows:
+       1 · the prayer and its time, and the live countdown (− before the prayer, + after it);
+       2 · the Hijri date and the place.
+
+     (0.28) Adaptive where it is drawn. A notification cannot know the width the shade will give it, so until 0.27 Minhad
+     estimated it and sized the countdown for the estimate; where the shade was narrower, the prayer was cut ("Maghrib ·
+     5:…") and on some phones the time was left out. Now the row is shared out in proportions, not in sizes: Minhad
+     works out what share of the row the countdown and the prayer each need at the sizes it wants (notify/CountdownFit)
+     and sets them as weight sums (each box is the share 1/weightSum of the row, its leftover on the other side); in its
+     box each text sizes itself, at drawing, to the width it really has (autosizing). So on any shade both are as large
+     as the row allows, in the planned balance, and nothing is cut: a narrower shade makes both a little smaller. The
+     largest sizes here are the ceilings (the countdown's is the row's height); the smallest are only a last resort. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/status_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="30dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="30dp">
 
-        <!-- 0.22: the prayer and its time shrink to fit beside the countdown (down to 11sp), never cut: on the owner's
-             Galaxy, with a countdown in hours, "Dhuhr · 12:07 PM" was shown as "Dhuhr · 12:0…". -->
-        <TextView
-            android:id="@+id/status_prayer"
-            style="@style/TextAppearance.Compat.Notification.Title"
-            android:layout_width="0dp"
-            android:layout_height="30dp"
-            android:layout_weight="1"
-            android:autoSizeMaxTextSize="16sp"
-            android:autoSizeMinTextSize="11sp"
-            android:autoSizeStepGranularity="0.5sp"
-            android:autoSizeTextType="uniform"
-            android:ellipsize="end"
-            android:gravity="center_vertical"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textAlignment="viewStart" />
+        <!-- The prayer's share of the row, at the row's start. -->
+        <LinearLayout
+            android:id="@+id/status_prayer_box"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="start|center_vertical"
+            android:orientation="horizontal">
 
-        <Chronometer
-            android:id="@+id/status_countdown"
-            style="@style/TextAppearance.Compat.Notification.Title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:fallbackLineSpacing="false"
-            android:fontFeatureSettings="tnum"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textDirection="ltr"
-            android:textSize="23dp" />
+            <TextView
+                android:id="@+id/status_prayer"
+                style="@style/TextAppearance.Compat.Notification.Title"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="17sp"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textAlignment="viewStart" />
+        </LinearLayout>
 
-        <!-- 0.9.8: the same countdown drawn by Noor, in the digits chosen in Noor, when Android's own digits differ. -->
-        <TextView
-            android:id="@+id/status_countdown_text"
-            style="@style/TextAppearance.Compat.Notification.Title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:layout_marginStart="8dp"
-            android:fallbackLineSpacing="false"
-            android:fontFeatureSettings="tnum"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textDirection="ltr"
-            android:textSize="23dp" />
-    </LinearLayout>
+        <!-- The countdown's share, at the row's end (one of the two views shows). -->
+        <LinearLayout
+            android:id="@+id/status_count_box"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Ticked by Android itself, where its digits are the app's. -->
+            <Chronometer
+                android:id="@+id/status_countdown"
+                style="@style/TextAppearance.Compat.Notification.Title"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="28dp"
+                android:autoSizeMinTextSize="9dp"
+                android:autoSizeStepGranularity="0.5dp"
+                android:autoSizeTextType="uniform"
+                android:fallbackLineSpacing="false"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textAlignment="viewEnd"
+                android:textDirection="ltr" />
+
+            <!-- 0.9.8: the same countdown written by Minhad, in the digits chosen in Minhad, when Android's own differ. -->
+            <TextView
+                android:id="@+id/status_countdown_text"
+                style="@style/TextAppearance.Compat.Notification.Title"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="28dp"
+                android:autoSizeMinTextSize="9dp"
+                android:autoSizeStepGranularity="0.5dp"
+                android:autoSizeTextType="uniform"
+                android:fallbackLineSpacing="false"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textAlignment="viewEnd"
+                android:textDirection="ltr"
+                android:visibility="gone" />
+        </LinearLayout>
+    </FrameLayout>
 
     <TextView
         android:id="@+id/status_line"
@@ -73,11 +102,11 @@
         android:layout_width="match_parent"
         android:layout_height="18dp"
         android:autoSizeMaxTextSize="14sp"
-        android:autoSizeMinTextSize="10sp"
+        android:autoSizeMinTextSize="7sp"
         android:autoSizeStepGranularity="0.5sp"
         android:autoSizeTextType="uniform"
-        android:gravity="center_vertical"
         android:ellipsize="end"
+        android:gravity="center_vertical"
         android:includeFontPadding="false"
         android:maxLines="1"
         android:textAlignment="viewStart" />

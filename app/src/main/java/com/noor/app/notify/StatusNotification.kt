@@ -255,33 +255,30 @@ object StatusNotification {
     internal fun build(ctx: Context, app: Context, c: Content, now: Instant, drawn: Formatter? = null, seconds: Boolean = true,
                        room: CountdownFit.Room = CountdownFit.room(ctx)): android.app.Notification {
         val title = "${c.prayer}  ·  ${c.time}"
-        // (0.27) The countdown as large as the room allows, beside the prayer (CountdownFit): measured on the widest text it
-        // shows until it is next rebuilt (Android's Chronometer counts on by itself; after a prayer it grows).
+        // (0.28) Each row shared out between the prayer and the countdown in proportions planned here (CountdownFit, on the
+        // widest text the countdown shows until it is next rebuilt: Android's Chronometer counts on by itself, and after a
+        // prayer it grows); in its share each text sizes itself to the width the shade really gives it. Nothing is left
+        // out or cut: the prayer always with its time.
         val count = sizingText(app, c, now, drawn, seconds)
-        // (0.27 review: where the prayer and its time do not fit beside the countdown even at their smallest, the time is
-        // left out whole, "Maghrib", rather than cut, "Maghrib · 5:…"; the expanded view and the Live Update's second line
-        // still give it.)
-        val fullSmall = CountdownFit.collapsed(ctx, count, title, room.collapsedPx)
-        val smallTitle = if (fullSmall.fits) title else c.prayer
-        val fitSmall = if (fullSmall.fits) fullSmall else CountdownFit.collapsed(ctx, count, c.prayer, room.collapsedPx)
-        val fitBig = CountdownFit.expanded(ctx, count, c.prayer, c.time, title, room.expandedPx)
+        val planSmall = CountdownFit.collapsed(ctx, count, title, room.collapsedPx)
+        val planBig = CountdownFit.expanded(ctx, count, c.prayer, c.time, room.expandedPx)
         // (0.22: no "Next prayer" in the header any more, the owner's word: the countdown's sign says it.)
         val small = RemoteViews(app.packageName, R.layout.notification_status)
-        small.setTextViewText(R.id.status_prayer, smallTitle)
-        // The date first: if a place name is too long even for the smallest size, only the place is shortened here.
-        // (0.22) Collapsed, the place by its own name, the part before the first comma ("Al Barsha South" of "Al Barsha
-        // South, Dubai"): the whole of it did not fit beside the date on a Galaxy's narrow row and was cut. The expanded
-        // view shows it whole.
-        small.setTextViewText(R.id.status_line, listOfNotNull(c.hijri, c.place?.let(::shortPlace)).joinToString(" · "))
-        countdown(small, c, now, drawn, seconds, fitSmall.countPx)
+        small.setTextViewText(R.id.status_prayer, title)
+        share(small, planSmall)
+        // The date and the place: the place whole where it fits the room, else by its own name, the part before its first
+        // comma ("Al Barsha South" of "Al Barsha South, Dubai"; 0.22: the whole did not fit beside the date on a Galaxy's
+        // narrow row); the expanded view always shows it whole.
+        small.setTextViewText(R.id.status_line, CountdownFit.line(ctx, c.hijri, c.place, c.place?.let(::shortPlace), room.collapsedPx))
+        countdown(small, c, now, drawn, seconds)
         val big = RemoteViews(app.packageName, R.layout.notification_status_big)
-        // (0.27) Expanded, beside a large countdown: the prayer's name over its time (the whole line where there is room).
-        big.setTextViewText(R.id.status_prayer, when { !fitBig.fits -> c.prayer; fitBig.stacked -> "${c.prayer}\n${c.time}"; else -> title })
-        big.setTextViewTextSize(R.id.status_prayer, android.util.TypedValue.COMPLEX_UNIT_PX, fitBig.prayerPx)
+        // Expanded, beside the large countdown: the prayer's name over its time.
+        big.setTextViewText(R.id.status_prayer, "${c.prayer}\n${c.time}")
+        share(big, planBig)
         big.setTextViewText(R.id.status_place, c.place ?: "")
         big.setViewVisibility(R.id.status_place, if (c.place == null) android.view.View.GONE else android.view.View.VISIBLE)
         big.setTextViewText(R.id.status_hijri, c.hijri)
-        countdown(big, c, now, drawn, seconds, fitBig.countPx)
+        countdown(big, c, now, drawn, seconds)
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(app, CHANNEL)
@@ -358,6 +355,10 @@ object StatusNotification {
             form >= TITLE_NAME_ONLY -> c.time
             else -> null
         }
+        // (0.28) The second line too is one line that Android ends with dots: it says as much as fits (what moved from the
+        // first line, then the place and the date, the place by its own name where the whole does not fit), never cut;
+        // expanded, everything, each on its own line.
+        val second = secondLine(moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits(ctx))
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app, CHANNEL)
@@ -368,7 +369,7 @@ object StatusNotification {
             // and in its own direction: in a right-to-left shade the prayer stands on the right, the countdown on the
             // left; in a left-to-right one the other way round. Then the place and the Hijri date.
             .setContentTitle(first)
-            .setContentText(listOfNotNull(moved, c.place, c.hijri).joinToString("  ·  "))
+            .setContentText(second)
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(moved, c.place, c.hijri).joinToString("\n")))
             .setShowWhen(false)
             .setOngoing(true)
@@ -490,8 +491,8 @@ object StatusNotification {
     /**
      * Whether a title line fits on one line of the shade, measured as the shade draws a notification's title: its own
      * text appearance (at least 16 sp, with the phone's font scale), in bold to be safe, across the width the card leaves
-     * it (the screen less the shade's margins, the card's padding and the icons), with a 3 % margin for the maker's own
-     * font. On Android's own shade 140 dp, from its dimensions (16 dp each side, 52 dp before the content, 56 dp for the
+     * it (the screen less the shade's margins, the card's padding and the icons), with a margin for the maker's own
+     * font ([LIVE_MARGIN]). On Android's own shade 140 dp, from its dimensions (16 dp each side, 52 dp before the content, 56 dp for the
      * expand button). On One UI: 0.22.3 measured 133 dp on the owner's Galaxy, but on 28 November his Galaxy cut a line
      * 215 dp long (as drawn, in Roboto bold at 16 sp) on its 411 dp screen, so a Live Update's title has less than about
      * 222 dp there now (his screenshot shows Minhad's icon at the card's end as well): 189 dp. (0.27) Measured on the plain
@@ -506,9 +507,47 @@ object StatusNotification {
         val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size; typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
         }
-        val avail = (screenWidthPx - (if (samsung) 189f else 140f) * dm.density) * 0.97f
+        val avail = (screenWidthPx - (if (samsung) 189f else 140f) * dm.density) * LIVE_MARGIN
         return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
     }
+
+    /**
+     * (0.28) The Live Update's second line: the first of these that fits whole ([fits]): what moved from the first line
+     * ([moved]: the prayer's time, or the prayer and its time), the place and the Hijri date; the place by its own name
+     * ([short]); without the place; with the place's own name but no date; what moved alone. The expanded notification
+     * gives everything, each on its own line. Where even the shortest does not fit (a very large font on a small phone),
+     * the shortest is shown.
+     */
+    internal fun secondLine(moved: String?, place: String?, short: String?, hijri: String, fits: (CharSequence) -> Boolean): String {
+        val sep = "  ·  "
+        val forms = listOf(
+            listOfNotNull(moved, place, hijri), listOfNotNull(moved, short, hijri), listOfNotNull(moved, hijri),
+            listOfNotNull(moved, short), listOfNotNull(moved ?: hijri),
+        ).map { it.joinToString(sep) }.distinct()
+        return forms.firstOrNull(fits) ?: forms.last()
+    }
+
+    /**
+     * (0.28) Whether a second line fits on one line of the shade: as [titleFits], at the template's text size (14 sp at
+     * least, regular).
+     */
+    internal fun lineFits(ctx: Context, screenWidthPx: Int = ctx.resources.displayMetrics.widthPixels,
+                          samsung: Boolean = CountdownFit.samsung()): (CharSequence) -> Boolean {
+        val dm = ctx.resources.displayMetrics
+        val a = ctx.obtainStyledAttributes(android.R.style.TextAppearance_Material_Notification, intArrayOf(android.R.attr.textSize))
+        val size = a.getDimension(0, 14f * dm.scaledDensity).let { maxOf(it, 14f * dm.scaledDensity) }
+        a.recycle()
+        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = size }
+        val avail = (screenWidthPx - (if (samsung) 189f else 140f) * dm.density) * LIVE_MARGIN
+        return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
+    }
+
+    /**
+     * (0.28) The share of the estimated width a Live Update's line may take: a maker's font a little wider than measured,
+     * or a card a little narrower, must not cut it (0.27 kept 3 %; the owner's line of 215 dp was cut where the room was
+     * estimated at about 215 dp).
+     */
+    internal const val LIVE_MARGIN = 0.94f
 
     /**
      * (0.22.3) The place with its city, as the widgets write it: "Madinat Al Mataar, Dubai" (the owner). The city is the
@@ -532,8 +571,16 @@ object StatusNotification {
      * countdown passes through "00:00" — never a wrong or doubled sign (a count-down with our own "−" would read
      * "−−00:01").
      */
-    private fun countdown(v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean, px: Float) {
-        for (id in intArrayOf(R.id.status_countdown, R.id.status_countdown_text)) v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_PX, px)
+    /**
+     * (0.28) Gives the prayer's box and the countdown's box their shares of the row: a box's one weighted view is the share
+     * 1/weightSum of it (LinearLayout.setWeightSum may be called through RemoteViews), its leftover towards the other box.
+     */
+    private fun share(v: RemoteViews, plan: CountdownFit.Plan) {
+        v.setFloat(R.id.status_prayer_box, "setWeightSum", 1f / plan.prayerShare)
+        v.setFloat(R.id.status_count_box, "setWeightSum", 1f / plan.countShare)
+    }
+
+    private fun countdown(v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean) {
         if (drawn != null) {
             v.setViewVisibility(R.id.status_countdown, android.view.View.GONE)
             v.setViewVisibility(R.id.status_countdown_text, android.view.View.VISIBLE)

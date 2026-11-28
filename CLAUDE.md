@@ -20,7 +20,7 @@ Minhad, while package ids (`com.noor.smartwatch`), code packages (`com.noor.*`),
   `alerts` (Adhan and alerts), `shared` (compass, offline gazetteer, official timetables).
 - **The original watch face v1.3.2** (`com.noorface.prayer`), frozen in `legacy/`. It still runs on the owner's watch.
 
-Current version: phone **0.27.0** (versionCode 52), watch **0.27.0** (versionCode 38); 0.9.7, 0.9.9–0.9.11,
+Current version: phone **0.28.0** (versionCode 53), watch **0.27.0** (versionCode 38; 0.28.0 changed only the phone's notification); 0.9.7, 0.9.9–0.9.11,
 0.9.13, 0.9.14 and 0.10.0 to 0.15.2 changed only the phone (0.16.0 to 0.24.1 rebuilt the watch with the shared alert
 engine and, in 0.18, its new sounds; the alarms ring on the phone only; 0.25.0 redesigned the watch app; 0.26.0 rebuilt
 it with the new alert sounds and Adhan openings; 0.27.0 with the owner's purchased Adhans and the new alert sounds, full and short). Everything is on `main`. The merged work
@@ -81,7 +81,7 @@ in this file's history.
   published). His download links work while he is signed in to GitHub; from a cloud session, read a release's assets
   through the API (`curl -s https://api.github.com/repos/SultanAlmarri/Noor-Islamic-Smartwatch/releases/tags/<tag>`,
   then `curl -sL -H "Accept: application/octet-stream" <asset url>`), not the plain download links. GitHub Actions
-  minutes are limited for private repositories: run the emulator workflows when they are needed, not by habit Its
+  minutes are limited for private repositories: run the emulator workflows when they are needed, not by habit. Its
   runners are smaller since then (2 cores, 7 GB, 14 GB of disk): an emulator job must free disk and stop the Gradle
   daemon before the emulator starts (HANDOVER.md section 44).
 - Give both download links only in the report that announces a new release (the owner, 18 November 2026: "only give me

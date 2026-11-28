@@ -36,9 +36,11 @@ import java.time.ZonedDateTime
  *     the line is still too long, the prayer's time is shortened, never the countdown; on screen the order stays (the
  *     countdown at the line's far end) in both directions of the shade. (0.27 review) Where the whole line does not fit
  *     the room measured, the time is left out whole ("Maghrib"), then the name (the countdown alone): nothing is cut.
- * 2 · Minhad's own notification (custom views): the countdown's size follows the room ([CountdownFit]), the same every
- *     second of a width class, never cut (whatever the real room), the prayer whole wherever the room is as estimated
- *     (0.27 review: everywhere, its time left out whole where it would not fit).
+ * 2 · Minhad's own notification (custom views; 0.28, the owner: "always use the most screen real estate ... not having
+ *     any errors or like dots or missing information ... a normal sized notification"): each row shared out in
+ *     proportions ([CountdownFit]) and each text sized at drawing to the width it really gets, so at the estimated room,
+ *     a fifth and a third narrower and a fifth wider, the countdown, the prayer with its time and the date line are all
+ *     whole, the countdown as large as its share allows and the same every second of a width class.
  *
  * Software renders (Robolectric's native graphics, Android 14, Roboto), not One UI: they show the layout, not the phone.
  * One test method (DataStore allows one instance per process).
@@ -198,7 +200,9 @@ class StatusNotificationFitTest {
             }
         }
 
-        // 2 · Minhad's own notification: the countdown sized to its room.
+        // 2 · Minhad's own notification (0.28): each row shared out in proportions, each text sized at drawing to the
+        // width it really gets. Laid out at the estimated room, at a fifth and at a third less (a narrower shade than
+        // estimated), and a fifth more: nothing is ever cut or left out, and the countdown is as large as its share allows.
         val s = AppSettings(onboardingDone = true, locationMode = LocationMode.MANUAL, manualCityId = "dxb")
         val config = WearSync.configFor(s, 0L, app.container.timetables)!!
         val dubai = ZoneId.of("Asia/Dubai")
@@ -211,10 +215,19 @@ class StatusNotificationFitTest {
         val parent = FrameLayout(app)
         val sizes = HashMap<String, Float>()
         var checked = 0
-        val prayerCut = ArrayList<String>()
-        val narrowerCut = ArrayList<String>()
-        var timeLeftOut = 0
-        val nameOnly = HashSet<String>()
+        val smallest = HashMap<String, Pair<Float, String>>()
+        val placeLeftOut = HashSet<String>()
+        fun least(key: String, v: Float, label: String) { if ((smallest[key]?.first ?: Float.MAX_VALUE) > v) smallest[key] = v to label }
+        fun cutIn(tv: TextView) = tv.layout?.let { l -> (0 until l.lineCount).sumOf { l.getEllipsisCount(it) } } ?: 0
+        /** Whether every line of [tv] is drawn whole within its width (none wider than the view, none cut). */
+        fun whole(tv: TextView): Boolean {
+            val l = tv.layout ?: return tv.text.isEmpty()
+            val avail = tv.width - tv.totalPaddingLeft - tv.totalPaddingRight
+            // (Each line's text measured without the break or space it ends in: a layout's line width counts them.)
+            return cutIn(tv) == 0 && (0 until l.lineCount).all {
+                Layout.getDesiredWidth(tv.text.subSequence(l.getLineStart(it), l.getLineEnd(it)).toString().trimEnd(), tv.paint) <= avail + 1f
+            }
+        }
         for (samsung in listOf(true, false)) for (screen in listOf(360, 384, 411, 448)) for (scale in listOf(1.0f, 1.3f))
             for (arabic in listOf(false, true)) for (numerals in listOf(Numerals.WESTERN, Numerals.ARABIC_INDIC)) for ((mname, now) in moments)
                 for (cfg in listOf(usual, long)) {
@@ -230,71 +243,94 @@ class StatusNotificationFitTest {
             val n = StatusNotification.build(ctx, app, c, now, f, room = room)
             val cdText = c.countdown(now, f)
             for ((kind, view, wPx) in listOf(Triple("collapsed", n.contentView, room.collapsedPx), Triple("expanded", n.bigContentView, room.expandedPx))) {
-                // As estimated, and a fifth narrower than estimated (a shade with less room than measured): either way
-                // the countdown is whole; the prayer whole as estimated.
-                for (shrink in listOf(1f, 0.8f)) for (rtlShade in listOf(false, true)) {
-                    if (shrink < 1f && (cfg === long || scale > 1f)) continue
+                val bySpread = HashMap<Float, Float>()
+                // (A third narrower only on phones 384 dp and wider at the usual text size: on One UI on a 360 dp phone,
+                // or at 1.3x text, the prayer would need less than its smallest size, 7 sp.)
+                val spreads = if ((screen >= 384 || !samsung) && scale == 1f) listOf(1f, 0.8f, 0.65f, 1.2f) else listOf(1f, 0.8f, 1.2f)
+                for (spread in spreads) for (rtlShade in listOf(false, true)) {
                     val v = view.apply(ctx, parent)
                     v.layoutDirection = if (rtlShade || arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-                    val w = (wPx * shrink).toInt()
+                    val w = (wPx * spread).toInt()
                     lay(v, w)
-                    val label = "${if (samsung) "oneui" else "aosp"} $screen dp ${scale}x ${if (arabic) "ar" else "en"} $numerals $mname ${if (cfg === long) "long" else "usual"} $kind ×$shrink ${if (rtlShade) "rtl" else "ltr"}"
+                    val label = "${if (samsung) "oneui" else "aosp"} $screen dp ${scale}x ${if (arabic) "ar" else "en"} $numerals $mname ${if (cfg === long) "long" else "usual"} $kind ×$spread ${if (rtlShade) "rtl" else "ltr"}"
+                    // The countdown: shown, whole, on one line, within the row.
                     val cdv = v.findViewById<TextView>(R.id.status_countdown_text)
                     assertEquals(label, View.VISIBLE, cdv.visibility)
                     assertEquals(label, cdText, cdv.text.toString())
-                    val need = Layout.getDesiredWidth(cdv.text, cdv.paint)
-                    assertTrue("$label: the countdown is cut (${need / dm.density} dp in ${cdv.width / dm.density} dp)", need <= cdv.width + 1f)
-                    assertEquals(label, 0, cdv.layout.getEllipsisCount(0))
                     assertEquals(label, 1, cdv.layout.lineCount)
-                    // Within the row, whole.
-                    val loc = IntArray(2); var p: View = cdv; var x = 0
+                    assertTrue("$label: the countdown is cut (${Layout.getDesiredWidth(cdv.text, cdv.paint) / dm.density} dp in ${cdv.width / dm.density} dp)", whole(cdv))
+                    var p: View = cdv; var x = 0
                     while (p !== v) { x += p.left; p = p.parent as View }
                     assertTrue("$label: outside the row", x >= 0 && x + cdv.width <= w + 1)
+                    // The prayer: its name and its time, always, whole (collapsed on one line; expanded the name over the time).
+                    val prayer = v.findViewById<TextView>(R.id.status_prayer)
+                    val pt = prayer.text.toString()
+                    if (kind == "collapsed") assertEquals(label, "${c.prayer}  ·  ${c.time}", pt) else assertEquals(label, "${c.prayer}\n${c.time}", pt)
+                    assertEquals(label, if (kind == "collapsed") 1 else 2, prayer.layout.lineCount)
+                    assertTrue("$label: the prayer is cut: $pt at ${prayer.textSize / dm.scaledDensity} sp in ${prayer.width / dm.density} dp " +
+                        "(lines ${(0 until prayer.layout.lineCount).map { "'" + pt.substring(prayer.layout.getLineStart(it), prayer.layout.getLineEnd(it)) + "' " + Layout.getDesiredWidth(pt.substring(prayer.layout.getLineStart(it), prayer.layout.getLineEnd(it)).trimEnd('\n'), prayer.paint) / dm.density + " dp, cut " + prayer.layout.getEllipsisCount(it) }}, " +
+                        "padding ${prayer.totalPaddingLeft + prayer.totalPaddingRight}, height ${prayer.height / dm.density} dp, layout ${prayer.layout.height / dm.density} dp)", whole(prayer))
+                    // The prayer and the countdown never overlap.
+                    var px = 0; p = prayer
+                    while (p !== v) { px += p.left; p = p.parent as View }
+                    val pl = prayer.layout
+                    val pLeft = px + prayer.totalPaddingLeft + (0 until pl.lineCount).minOf { pl.getLineLeft(it) }
+                    val pRight = px + prayer.totalPaddingLeft + (0 until pl.lineCount).maxOf { pl.getLineRight(it) }
+                    val cl = cdv.layout
+                    val cLeft = x + cdv.totalPaddingLeft + cl.getLineLeft(0); val cRight = x + cdv.totalPaddingLeft + cl.getLineRight(0)
+                    assertTrue("$label: the prayer and the countdown overlap", pRight <= cLeft + 0.5f || cRight <= pLeft + 0.5f)
                     if (kind == "collapsed") {
                         assertTrue("$label ${v.measuredHeight / dm.density} dp", v.measuredHeight <= 48 * dm.density + 0.5f)
-                        assertTrue("$label: the countdown's line is taller than its row", cdv.height <= 30 * dm.density + 0.5f)
-                        assertTrue(label, cdv.textSize >= CountdownFit.COLLAPSED_MIN_DP * dm.density - 0.5f && cdv.textSize <= CountdownFit.COLLAPSED_MAX_DP * dm.density + 0.5f)
-                    } else assertTrue(label, cdv.textSize >= CountdownFit.EXPANDED_MIN_DP * dm.density - 0.5f && cdv.textSize <= CountdownFit.EXPANDED_MAX_DP * dm.density + 0.5f)
-                    val prayer = v.findViewById<TextView>(R.id.status_prayer)
-                    val cut = (0 until prayer.layout.lineCount).sumOf { prayer.layout.getEllipsisCount(it) }
-                    // Where the room is as estimated, the prayer is whole too, on phones 384 dp and wider at the usual font
-                    // with its time. (0.27 review: everywhere, a time that would be cut, "Maghrib · 5:…", left out whole,
-                    // "Maghrib": on One UI's collapsed row on a 360 dp phone, about 160 dp, and at large text.)
-                    if (shrink == 1f && cut > 0) prayerCut += "$label: ${prayer.text}"
-                    if (shrink < 1f && cut > 0) narrowerCut += "$label: ${prayer.text}"
-                    val pt = prayer.text.toString()
-                    assertTrue("$label: the prayer's text '$pt'", pt == c.prayer || (pt.startsWith(c.prayer) && pt.endsWith(c.time)))
-                    if (shrink == 1f && pt == c.prayer) timeLeftOut++
-                    if (shrink == 1f) assertEquals("$label: the prayer is cut: ${prayer.text}", 0, cut)
-                    if (shrink == 1f && (screen >= 384 || !samsung) && scale == 1f && cfg === usual) assertTrue("$label: the time left out: $pt", pt != c.prayer)
-                    if (shrink == 1f && !rtlShade) sizes["$label".substringBefore(" ×")] = cdv.textSize / dm.density
-                    if (shrink == 1f && !rtlShade && pt == c.prayer) nameOnly += "$label".substringBefore(" ×")
+                        val line = v.findViewById<TextView>(R.id.status_line)
+                        // (The date and place line is held whole down to a fifth narrower than estimated; a third narrower, a
+                        // long line would need less than its smallest size, 7 sp: the first row is held there too.)
+                        if (spread >= 0.8f) assertTrue("$label: the date and place line is cut: ${line.text}", whole(line))
+                        assertEquals("$label: the date and place line on one line (${line.textSize / dm.scaledDensity} sp, ${line.width / dm.density} dp)", 1, line.layout.lineCount)
+                        assertTrue("$label: the date", line.text.toString().startsWith(c.hijri))
+                        if (spread == 1f && line.text.toString() == c.hijri) placeLeftOut += label.substringBefore(" ×")
+                    } else for (id in intArrayOf(R.id.status_place, R.id.status_hijri)) {
+                        val t = v.findViewById<TextView>(id)
+                        if (t.visibility == View.VISIBLE) assertTrue("$label: cut: ${t.text}", whole(t))
+                    }
+                    if (!rtlShade) bySpread[spread] = cdv.textSize
+                    if (spread == 1f && !rtlShade) {
+                        sizes[label.substringBefore(" ×")] = cdv.textSize / dm.density
+                        least("$kind countdown", cdv.textSize / dm.density, label)
+                        if (scale == 1f) least("$kind countdown, usual text", cdv.textSize / dm.density, label)
+                        least("$kind prayer", prayer.textSize / dm.scaledDensity / scale, label)
+                        if (screen >= 384 && scale == 1f) least("$kind prayer, 384 dp and wider, usual text", prayer.textSize / dm.scaledDensity, label)
+                    }
                     checked++
                     // A few renders to look at.
-                    if (shrink == 1f && screen in listOf(360, 411, 448) && cfg === usual && (rtlShade == arabic) &&
+                    if (spread == 1f && screen in listOf(360, 411, 448) && cfg === usual && (rtlShade == arabic) &&
                         ((numerals == Numerals.WESTERN && !arabic) || (numerals == Numerals.ARABIC_INDIC && arabic)) && (scale == 1f || screen == 411))
                         save(v, w, "${kind}_${if (samsung) "oneui" else "aosp"}_${screen}_${if (arabic) "ar" else "en"}_${mname}${if (scale > 1f) "_font130" else ""}")
-                    if (shrink < 1f && screen == 411 && samsung && !arabic && numerals == Numerals.WESTERN && mname == "maghrib_1h" && !rtlShade)
-                        save(v, w, "${kind}_oneui_411_en_maghrib_1h_narrower")
+                    if (spread != 1f && scale == 1f && screen == 411 && samsung && !arabic && numerals == Numerals.WESTERN && mname == "maghrib_1h" && !rtlShade && cfg === usual)
+                        save(v, w, "${kind}_oneui_411_en_maghrib_1h_x${(spread * 100).toInt()}")
                 }
+                // A wider shade never makes the countdown smaller.
+                val order = spreads.sorted().map { bySpread[it]!! }
+                assertTrue("$kind ${screen} dp: the countdown by width ${order.map { it / dm.density }}", order.zipWithNext().all { (a, b) -> b >= a - 0.01f })
             }
         }
-        println("custom views checked: $checked; the prayer shortened in ${prayerCut.size} as estimated; its time left out whole in $timeLeftOut")
-        prayerCut.forEach { println("  $it") }
-        // (Where the shade is a fifth narrower than estimated, the layout still shortens the prayer with dots in its own
-        // view: the room cannot be known from inside a notification. Counted, not required; the countdown stays whole.)
-        println("a fifth narrower than estimated, the prayer shortened by the view in ${narrowerCut.size} layouts, e.g. ${narrowerCut.take(3)}")
-        // Larger where there is room: in Arabic (a shorter prayer line) and on a wider phone, never smaller. (0.27 review:
-        // compared where both show the prayer alike: a prayer whose time is left out leaves its countdown more room.)
-        for ((k, v) in sizes) if (k.contains(" en ")) {
-            val arKey = k.replace(" en ", " ar ")
-            if ((k in nameOnly) != (arKey in nameOnly)) continue
-            sizes[arKey]?.let { assertTrue("$k: $v dp, Arabic ${it} dp", it >= v - 0.01f) }
-        }
+        println("custom views checked: $checked (each whole: countdown, prayer with its time, date and place)")
+        // The collapsed line shows the date alone only where the place is too long for the row at a readable size (the
+        // long name; the usual one on One UI's narrow row of a 360 dp phone, or at large text): on phones 384 dp and wider
+        // at the usual text size, the usual place is always there.
+        println("the place left to the expanded view in ${placeLeftOut.size} of ${sizes.size / 2} collapsed rows")
+        val usualOut = placeLeftOut.filter { it.contains(" usual ") }
+        println("  of them with the usual place: $usualOut")
+        assertTrue(usualOut.toString(), usualOut.none { !it.contains(" 360 dp ") && it.contains(" 1.0x ") })
+        smallest.toSortedMap().forEach { (k, v) -> println("smallest $k: ${"%.1f".format(v.first)} (${v.second})") }
+        // Readable where the room is as estimated: the prayer at 11 sp or more on phones 384 dp and wider at the usual text
+        // size (on a 360 dp Galaxy, the narrowest, it may be smaller: it is whole); the countdown at 15 dp or more collapsed
+        // at the usual text size. (At 1.3x text on a 360 dp Galaxy, the hardest row, both are smaller, and whole.)
+        assertTrue("${smallest["collapsed prayer, 384 dp and wider, usual text"]}", smallest["collapsed prayer, 384 dp and wider, usual text"]!!.first >= 11f - 0.01f)
+        assertTrue("${smallest["collapsed countdown, usual text"]}", smallest["collapsed countdown, usual text"]!!.first >= 15f)
+        // Larger where there is room: in Arabic (a shorter prayer line) and on a wider phone, never smaller.
+        for ((k, v) in sizes) if (k.contains(" en ")) sizes[k.replace(" en ", " ar ")]?.let { assertTrue("$k: $v dp, Arabic $it dp", it >= v - 0.51f) }
         for (k in sizes.keys) if (k.contains(" 360 dp ")) {
-            val wideKey = k.replace(" 360 dp ", " 448 dp ")
-            if ((k in nameOnly) != (wideKey in nameOnly)) continue
-            val wide = sizes[wideKey]!!
+            val wide = sizes[k.replace(" 360 dp ", " 448 dp ")]!!
             assertTrue("$k: ${sizes[k]} dp, at 448 dp $wide dp", wide >= sizes[k]!! - 0.01f)
         }
         sizes.entries.filter { it.key.contains("1.0x") && it.key.contains("usual") && it.key.contains("WESTERN") || it.key.contains("1.0x") && it.key.contains("usual") && it.key.contains(" ar ARABIC") }
@@ -317,6 +353,20 @@ class StatusNotificationFitTest {
             while (t.isBefore(end)) { val (txt, px) = sizeAt(t); bySize.getOrPut(txt.length) { HashSet() } += px; t = t.plusSeconds(37) }
             for ((len, set) in bySize) assertEquals("text of $len characters: ${set.map { it / d.density }}", 1, set.size)
             println("sizes by length: " + bySize.mapValues { e -> e.value.map { it / d.density } })
+        }
+
+        // The Live Update's second line (0.28): what fits whole, never cut, on the owner's 411 dp Galaxy and a 360 dp one.
+        run {
+            for ((screen, scale) in listOf(411 to 1f, 360 to 1f, 411 to 1.3f)) {
+                val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = scale })
+                val fits = StatusNotification.lineFits(ctx, (screen * d.density).toInt(), samsung = true)
+                for (moved in listOf(null, "5:32 PM", "Maghrib  ·  5:32 PM")) {
+                    val line = StatusNotification.secondLine(moved, "Mohammed Bin Rashid Al Maktoum City, Dubai", "Mohammed Bin Rashid Al Maktoum City", "14 Jumada al-Ula 1448", fits)
+                    println("second line, $screen dp ${scale}x, moved '$moved': $line (fits ${fits(line)})")
+                    if (moved != null) assertTrue(line, line.startsWith(moved))
+                    if (screen == 411 && scale == 1f) assertTrue(line, fits(line))
+                }
+            }
         }
 
         // Android's Chronometer (the phone's digits are the app's): sized for the longest it reads before the next rebuild.

@@ -68,7 +68,10 @@ class NotificationTestsTest {
                     assertTrue("$label does not fit: $t", StatusNotification.titleFits(ctx, (411 * ctx.resources.displayMetrics.density).toInt())(title))
                     assertTrue("$label: seconds dropped", shown!!.form < 4)
                     assertTrue(label, posted.extras.getBoolean(StatusNotification.EXTRA_REQUEST_PROMOTED))
-                    assertTrue(label, posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains(c.place!!))
+                    // (0.28) The second line says what fits whole on the owner's phone; expanded, the place is always whole.
+                    val second = posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+                    assertTrue("$label: the second line does not fit: $second", StatusNotification.lineFits(ctx, (411 * ctx.resources.displayMetrics.density).toInt())(second))
+                    assertTrue(label, posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains(c.place!!))
                 } else {
                     val v = posted.contentView.apply(app, parent)
                     assertEquals(label, "${c.prayer}  ·  ${c.time}", v.findViewById<android.widget.TextView>(R.id.status_prayer).text.toString())
