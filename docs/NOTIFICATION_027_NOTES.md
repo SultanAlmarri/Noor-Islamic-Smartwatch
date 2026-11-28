@@ -110,6 +110,23 @@ is shortened with dots in English ("Maghrib · 5:4…") beside even the smallest
   it, and where Android now allows the countdown but showed none, offers it to Android again. Nothing is read by
   reflection or any private setting.
 
+## 4. After the "would Apple ship this?" review: never a cut time
+
+The countdown was never cut, but the prayer's time was ("Maghrib · 5:…", "Mag…"). Now:
+
+- **Live Update's first line** (`fitTitle`): after the whole line's four spacings, the name without its time (two
+  spacings), then the countdown alone. Nothing on the line is cut where the room is as measured; what it leaves out
+  opens the second line (`buildLive`: "5:32 PM · Zaa'beel, Dubai · …", or "Maghrib · 5:32 PM · …"). The owner's line
+  on his Galaxy at the usual font is unchanged (whole); at 1.15x it is "−1:46:17  Maghrib" with the time below.
+- **Minhad's own notification:** where the prayer and its time do not fit beside the countdown even at the prayer's
+  smallest size (11 sp), the collapsed row shows the name alone; the expanded view keeps the time. Measured at the size
+  the view really draws (its autosizing rounds to whole pixels: an Arabic line measured as fitting at 42.9 px was cut at
+  43 px; `CountdownFit.drawnPx`). Across the 1920 layouts as estimated: no prayer cut, the time left out whole in 44
+  (One UI at 360 dp, and large fonts).
+- **Limit, said plainly:** where a shade is narrower than Minhad estimates (the test's "a fifth narrower"), Android's
+  view still shortens the prayer with dots (counted: 174 of those layouts); the countdown stays whole there too. A
+  notification cannot measure the room it is given.
+
 ## What was tested, and how
 
 All in Robolectric (Android 14, native graphics, its own fonts), on this cloud machine:

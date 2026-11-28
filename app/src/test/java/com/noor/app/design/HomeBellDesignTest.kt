@@ -5,6 +5,13 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.ui.today.DayCache
@@ -27,8 +34,11 @@ import org.robolectric.annotation.GraphicsMode
  * (0.27) The home screen's bells, each saying what its prayer will do (a ringing bell: its sound; a bell: a
  * notification; struck through in gold: silent; grey: switched off), and one bell touched three times going round
  * Sound → Notification → Silent → Sound. The home screen's own [TodayContent], given a settings holder in place of
- * the app's (the touch's saving and its line on the screen are the app's: `TodayScreen`'s `rememberBellCycle`).
- * Software renders (build/design/bell027_*), not photos of a phone.
+ * the app's (the touch's saving is the app's: `TodayScreen`'s `rememberBellCycle`). (0.27 review) Each kind its own
+ * shape (silent a bell with a "z", off a bell struck through), and the line said after each touch, in the words the app
+ * shows (`rememberBellLine`), drawn here as a stand-in for Android's toast at the screen's foot (the toast itself is
+ * a window of the system's, which a render does not hold). Software renders (build/design/bell027_*), not photos of a
+ * phone.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -44,15 +54,31 @@ class HomeBellDesignTest {
             .with(Prayer.DHUHR, on.alert(Prayer.DHUHR).copy(mode = AlertMode.NOTIFICATION))
             .with(Prayer.ASR, on.alert(Prayer.ASR).copy(mode = AlertMode.SILENT)))
         h.tabRoute = com.noor.app.Routes.PRAYERS
+        var line by androidx.compose.runtime.mutableStateOf<String?>(null)
         h.screen = { pad ->
+            val lineOf = com.noor.app.ui.adhan.rememberBellLine()
             val s = h.settings.copy(theme = h.theme)
             val place = PrayerProvider.place(s)!!
             val profile = PrayerProvider.profile(s, place)
             val cache = DayCache(tables)
             val state = Schedule.state(h.clock, place.zone) { cache.get(s, place, profile, it) }
             val u = TodayUi(s, place, profile, PrayerProvider.authority(s, place), h.clock, state, h.clock.atZone(place.zone).toLocalDate(), refreshing = false, lastRefresh = null)
-            TodayContent(u, pad, { cache.resolved(s, place, profile, it) }, {}, {}, {},
-                onToggleAlert = { p, _ -> h.settings = h.settings.copy(alerts = h.settings.alerts.bellNext(p)) })
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                TodayContent(u, pad, { cache.resolved(s, place, profile, it) }, {}, {}, {},
+                    onToggleAlert = { p, _ ->
+                        val after = h.settings.alerts.bellNext(p)
+                        h.settings = h.settings.copy(alerts = after)
+                        line = lineOf(p, after)
+                    })
+                // (Android's toast, as Android 12+ draws it: a small rounded card at the foot, over the tab bar.)
+                line?.let { t ->
+                    androidx.compose.material3.Text(t, color = androidx.compose.ui.graphics.Color(0xFF1B1B1F),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                        modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 132.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(0xFFF1F1F4))
+                            .padding(horizontal = 16.dp, vertical = 10.dp))
+                }
+            }
         }
         h.start()
         h.shot("bell027_kinds_en", "Maghrib")
@@ -60,6 +86,7 @@ class HomeBellDesignTest {
         h.theme = com.noor.app.data.ThemeMode.LIGHT; h.shot("bell027_kinds_light_en", "Maghrib"); h.theme = com.noor.app.data.ThemeMode.DARK
         // Maghrib's bell, touched three times: Notification, Silent, and its Adhan again.
         val seen = mutableListOf<Bell>()
+        val said = mutableListOf<String?>()
         repeat(3) { i ->
             // (Every row's bell is named for what it does now, "Alert: …"; the other days' rows are not placed on the
             // screen: Maghrib's is the fifth of those that are.)
@@ -69,9 +96,13 @@ class HomeBellDesignTest {
             bells[onScreen[4]].performClick()
             rule.waitForIdle()
             seen += h.settings.alerts.bell(Prayer.MAGHRIB)
+            said += line
             h.shot("bell027_maghrib_${i + 1}_en", "Maghrib")
         }
         assertEquals(listOf(Bell.NOTIFICATION, Bell.SILENT, Bell.SOUND), seen)
+        assertEquals("the line after each touch", listOf("Maghrib: Notification", "Maghrib: Silent", "Maghrib: Adhan"), said)
+        // Four kinds, four shapes (colour is not the only difference).
+        assertEquals(4, Bell.entries.map { com.noor.app.ui.adhan.bellSign(it) }.toSet().size)
         assertEquals("its sound comes back as it was", on.alert(Prayer.MAGHRIB), h.settings.alerts.alert(Prayer.MAGHRIB))
     }
 }

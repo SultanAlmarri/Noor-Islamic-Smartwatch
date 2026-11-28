@@ -34,9 +34,11 @@ import java.time.ZonedDateTime
  * 1 · The Live Update's first line (Android's template: one line, shortened at its end with dots). Measured as Android
  *     draws it (Android removes size spans from notification texts), and the countdown first in the text, so that where
  *     the line is still too long, the prayer's time is shortened, never the countdown; on screen the order stays (the
- *     countdown at the line's far end) in both directions of the shade.
+ *     countdown at the line's far end) in both directions of the shade. (0.27 review) Where the whole line does not fit
+ *     the room measured, the time is left out whole ("Maghrib"), then the name (the countdown alone): nothing is cut.
  * 2 · Minhad's own notification (custom views): the countdown's size follows the room ([CountdownFit]), the same every
- *     second of a width class, never cut (whatever the real room), the prayer whole wherever the room is as estimated.
+ *     second of a width class, never cut (whatever the real room), the prayer whole wherever the room is as estimated
+ *     (0.27 review: everywhere, its time left out whole where it would not fit).
  *
  * Software renders (Robolectric's native graphics, Android 14, Roboto), not One UI: they show the layout, not the phone.
  * One test method (DataStore allows one instance per process).
@@ -105,28 +107,48 @@ class StatusNotificationFitTest {
             println("0.26's line: measured ${"%.1f".format(measured)} dp with its spans, drawn ${"%.1f".format(drawn)} dp without them")
             assertTrue(drawn > measured + 4f)
 
-            // Now: the countdown first in the text, drawn at the far end, in both directions; too long, only the prayer is cut.
+            // Now: the countdown first in the text, drawn at the far end, in both directions. (0.27 review) Measured for the
+            // room it is given, the line is never cut: where it does not fit whole, the time is left out whole, then the
+            // name. Where the shade has less room than measured (the estimate wrong), only the prayer can be cut.
             for (rtl in listOf(false, true)) {
                 val full = StatusNotification.fittedTitle("Maghrib", "5:32 PM", cd, { true }, rtl = rtl)
                 val tv0 = title(app, full, rtl, 2000)
                 val wFull = tv0.layout.getLineWidth(0).toInt()
                 val dir = if (rtl) "rtl" else "ltr"
-                for ((label, w) in listOf("whole" to wFull + 4, "short" to wFull - (24 * d.density).toInt(), "very_short" to (wFull * 0.6f).toInt())) {
-                    val tv = title(app, full, rtl, w)
+                val forms = ArrayList<Int>()
+                for ((label, w) in listOf("whole" to wFull + 4, "short" to wFull - (24 * d.density).toInt(), "very_short" to (wFull * 0.6f).toInt(), "tiny" to (wFull * 0.4f).toInt())) {
+                    val fitsHere = { t: CharSequence -> title(app, t, rtl, 4000).layout.getLineWidth(0) <= w }
+                    val (line, form) = StatusNotification.fitTitle("Maghrib", "5:32 PM", cd, fitsHere, rtl = rtl)
+                    forms += form
+                    val tv = title(app, line, rtl, w)
                     val l = tv.layout
-                    val text = full.toString()
-                    val cdEnd = text.indexOf('⁩') + 1
-                    if (l.getEllipsisCount(0) > 0) assertTrue("$dir $label: the countdown is cut", l.getEllipsisStart(0) >= cdEnd)
-                    if (label == "whole") assertEquals(0, l.getEllipsisCount(0))
-                    else assertTrue("$dir $label: something must give", l.getEllipsisCount(0) > 0)
+                    val text = line.toString()
+                    assertEquals("$dir $label: something is cut: $text", 0, l.getEllipsisCount(0))
+                    assertTrue("$dir $label: the countdown", text.contains(cd))
+                    assertTrue("$dir $label: the time whole or not at all: $text", !text.contains("5:") || text.contains("5:32"))
+                    if (label == "whole") assertEquals(0, form)
                     // On screen: the prayer at the line's start side, the countdown at its end side, its sign before its digits.
                     val xSign = l.getPrimaryHorizontal(text.indexOf('−'))
                     val xDigit = l.getPrimaryHorizontal(text.indexOf("1:41"))
-                    val xPrayer = l.getPrimaryHorizontal(text.indexOf('M'))
-                    if (rtl) assertTrue("$dir $label: countdown left of the prayer", xSign < xPrayer) else assertTrue("$dir $label: prayer left of the countdown", xPrayer < xSign)
+                    if (text.contains('M')) {
+                        val xPrayer = l.getPrimaryHorizontal(text.indexOf('M'))
+                        if (rtl) assertTrue("$dir $label: countdown left of the prayer", xSign < xPrayer) else assertTrue("$dir $label: prayer left of the countdown", xPrayer < xSign)
+                    }
                     assertTrue("$dir $label: the sign before the digits", xSign < xDigit)
                     save(tv, w, "live_${label}_$dir")
+                    // The estimate wrong: the whole line posted into a shade narrower than measured. The dots fall in the
+                    // prayer, never in the countdown.
+                    if (label != "whole" && label != "tiny") {
+                        val mis = title(app, full, rtl, w)
+                        val cdEnd = full.toString().indexOf('⁩') + 1
+                        assertTrue("$dir $label: something must give", mis.layout.getEllipsisCount(0) > 0)
+                        assertTrue("$dir $label: the countdown is cut", mis.layout.getEllipsisStart(0) >= cdEnd)
+                        save(mis, w, "live_misjudged_${label}_$dir")
+                    }
                 }
+                println("the line's forms, $dir, whole / short / very short / tiny: $forms")
+                assertTrue("$dir: the time left out before the name", forms[1] in 1..5 && forms[2] >= StatusNotification.TITLE_NAME_ONLY)
+                assertEquals("$dir: the countdown alone where nothing else fits", StatusNotification.TITLE_COUNT_ONLY, forms[3])
             }
             // Each language of the prayer in each direction of the shade (Minhad in Arabic on an English phone, and the other way
             // round): a Latin prayer's countdown at the line's end side, an Arabic prayer's on the right (read first), its
@@ -160,7 +182,8 @@ class StatusNotificationFitTest {
                         if (arabicPrayer) assertTrue("$tag: the Arabic prayer out of order", x(nameAt) > x(dotAt) && x(dotAt) > x(timeAt) && x(timeAt) > x(markAt))
                         else assertTrue("$tag: the prayer out of order", x(nameAt) < x(dotAt) && x(dotAt) < x(timeAt) && x(timeAt) < x(markAt))
                     }
-                    save(tv, w, "live_${if (arabicPrayer) "ar" else "en"}_prayer_${label}_${if (rtl) "rtl" else "ltr"}")
+                    // (The whole line in a shade narrower than measured: "short" is the estimate wrong.)
+                    save(tv, w, "live_${if (arabicPrayer) "ar" else "en"}_prayer_${if (label == "short") "misjudged" else label}_${if (rtl) "rtl" else "ltr"}")
                 }
             }
             // The owner's case on his Galaxy's 411 dp (One UI's room as now estimated): at the usual font it fits whole, with
@@ -189,6 +212,9 @@ class StatusNotificationFitTest {
         val sizes = HashMap<String, Float>()
         var checked = 0
         val prayerCut = ArrayList<String>()
+        val narrowerCut = ArrayList<String>()
+        var timeLeftOut = 0
+        val nameOnly = HashSet<String>()
         for (samsung in listOf(true, false)) for (screen in listOf(360, 384, 411, 448)) for (scale in listOf(1.0f, 1.3f))
             for (arabic in listOf(false, true)) for (numerals in listOf(Numerals.WESTERN, Numerals.ARABIC_INDIC)) for ((mname, now) in moments)
                 for (cfg in listOf(usual, long)) {
@@ -231,12 +257,18 @@ class StatusNotificationFitTest {
                     } else assertTrue(label, cdv.textSize >= CountdownFit.EXPANDED_MIN_DP * dm.density - 0.5f && cdv.textSize <= CountdownFit.EXPANDED_MAX_DP * dm.density + 0.5f)
                     val prayer = v.findViewById<TextView>(R.id.status_prayer)
                     val cut = (0 until prayer.layout.lineCount).sumOf { prayer.layout.getEllipsisCount(it) }
-                    // Where the room is as estimated, the prayer and its time are whole too, on phones 384 dp and wider at the
-                    // usual font (One UI's collapsed row on a 360 dp phone is about 160 dp: the prayer may be shortened there,
-                    // as in 0.26: counted and printed, not required).
+                    // Where the room is as estimated, the prayer is whole too, on phones 384 dp and wider at the usual font
+                    // with its time. (0.27 review: everywhere, a time that would be cut, "Maghrib · 5:…", left out whole,
+                    // "Maghrib": on One UI's collapsed row on a 360 dp phone, about 160 dp, and at large text.)
                     if (shrink == 1f && cut > 0) prayerCut += "$label: ${prayer.text}"
-                    if (shrink == 1f && (screen >= 384 || !samsung) && scale == 1f && cfg === usual) assertEquals("$label: the prayer is cut: ${prayer.text}", 0, cut)
+                    if (shrink < 1f && cut > 0) narrowerCut += "$label: ${prayer.text}"
+                    val pt = prayer.text.toString()
+                    assertTrue("$label: the prayer's text '$pt'", pt == c.prayer || (pt.startsWith(c.prayer) && pt.endsWith(c.time)))
+                    if (shrink == 1f && pt == c.prayer) timeLeftOut++
+                    if (shrink == 1f) assertEquals("$label: the prayer is cut: ${prayer.text}", 0, cut)
+                    if (shrink == 1f && (screen >= 384 || !samsung) && scale == 1f && cfg === usual) assertTrue("$label: the time left out: $pt", pt != c.prayer)
                     if (shrink == 1f && !rtlShade) sizes["$label".substringBefore(" ×")] = cdv.textSize / dm.density
+                    if (shrink == 1f && !rtlShade && pt == c.prayer) nameOnly += "$label".substringBefore(" ×")
                     checked++
                     // A few renders to look at.
                     if (shrink == 1f && screen in listOf(360, 411, 448) && cfg === usual && (rtlShade == arabic) &&
@@ -247,15 +279,22 @@ class StatusNotificationFitTest {
                 }
             }
         }
-        println("custom views checked: $checked; the prayer shortened in ${prayerCut.size} (as estimated, on the smallest rooms or large fonts):")
+        println("custom views checked: $checked; the prayer shortened in ${prayerCut.size} as estimated; its time left out whole in $timeLeftOut")
         prayerCut.forEach { println("  $it") }
-        // Larger where there is room: in Arabic (a shorter prayer line) and on a wider phone, never smaller.
+        // (Where the shade is a fifth narrower than estimated, the layout still shortens the prayer with dots in its own
+        // view: the room cannot be known from inside a notification. Counted, not required; the countdown stays whole.)
+        println("a fifth narrower than estimated, the prayer shortened by the view in ${narrowerCut.size} layouts, e.g. ${narrowerCut.take(3)}")
+        // Larger where there is room: in Arabic (a shorter prayer line) and on a wider phone, never smaller. (0.27 review:
+        // compared where both show the prayer alike: a prayer whose time is left out leaves its countdown more room.)
         for ((k, v) in sizes) if (k.contains(" en ")) {
             val arKey = k.replace(" en ", " ar ")
+            if ((k in nameOnly) != (arKey in nameOnly)) continue
             sizes[arKey]?.let { assertTrue("$k: $v dp, Arabic ${it} dp", it >= v - 0.01f) }
         }
         for (k in sizes.keys) if (k.contains(" 360 dp ")) {
-            val wide = sizes[k.replace(" 360 dp ", " 448 dp ")]!!
+            val wideKey = k.replace(" 360 dp ", " 448 dp ")
+            if ((k in nameOnly) != (wideKey in nameOnly)) continue
+            val wide = sizes[wideKey]!!
             assertTrue("$k: ${sizes[k]} dp, at 448 dp $wide dp", wide >= sizes[k]!! - 0.01f)
         }
         sizes.entries.filter { it.key.contains("1.0x") && it.key.contains("usual") && it.key.contains("WESTERN") || it.key.contains("1.0x") && it.key.contains("usual") && it.key.contains(" ar ARABIC") }

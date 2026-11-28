@@ -165,9 +165,13 @@ internal fun SoundPicker(
             // (What the row plays: its Fajr version only where the row is for Fajr.)
             val heardFajr = parts.fajrHeard
             val len = soundSeconds(vm, custom, if (heardFajr) choice.recording(true, lib, custom) else id, choice.opening)
+            val here = loaded(choice, heardFajr) ?: if (hasFajr) loaded(choice.copy(fajr = !fajr), heardFajr) else null
+            // (0.27 review: "At Fajr  Adhan | Fajr Adhan" under all five voices made a dense block: it is shown under the
+            // voice chosen, and under the one being heard, so a voice can be tried in both versions before it is chosen.)
+            val showFajr = hasFajr && (chosen || here != null)
             PickRow(stringResource(v.label), len?.let { f.duration(it.coerceAtLeast(1.0)) }, chosen, loaded(choice, heardFajr), f,
                 onTap = { tap(choice, chosen, heardFajr) }, onButton = { vm.listen(choice, heardFajr, volume) }, onSeek = vm::seekPreview,
-                under = if (!hasFajr) null else { {
+                under = if (!showFajr) null else { {
                     // (0.27, the owner: "put a switch to switch between Fajr and the normal one. But do it in a good way":
                     // named for what each plays, the usual Adhan or the Fajr Adhan; a touch chooses it and plays it.)
                     // (For every prayer, "At Fajr" before it: there it chooses what Fajr alone plays.)

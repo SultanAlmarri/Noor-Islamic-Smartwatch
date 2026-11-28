@@ -337,7 +337,7 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0].performTextClearance()
         // 0.15: the two pages Settings opens: how the times are worked out (0.27: with the Hijri date), and language.
         rule.onAllNodes(androidx.compose.ui.test.hasText("Prayer times")).onFirst().performClick()
-        shot("80_settings_times_en", "Adjust Hijri date")
+        shot("80_settings_times_en", "Hijri date")
         // (0.27) The calculation methods, a page with a search field: by a country's name.
         rule.onAllNodes(androidx.compose.ui.test.hasText("Calculation method")).onFirst().performClick()
         shot("10_settings_method_en", "Muslim World League")

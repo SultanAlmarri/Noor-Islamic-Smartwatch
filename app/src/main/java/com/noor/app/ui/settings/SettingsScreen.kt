@@ -202,14 +202,11 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val precise = remember(s, resumed) { vm.hasPrecise() }
 
     val placeTitle = currentPlace?.let { if (ar) it.nameAr ?: it.nameEn else it.nameEn } ?: stringResource(R.string.location_unknown)
-    // 0.15: the school in use, named, also when it is the method's own ("Standard · the method's default"): "Method
-    // default" alone said nothing about which.
+    // 0.15: the school in use, named, also when it is the method's own. (0.27 review: on the row only the choice in a
+    // word, "Standard" or "Hanafi", at the row's end; who follows it and "Method default" are in its sheet.)
     val methodAsr = basis?.second?.asrSchool ?: AsrSchool.STANDARD
     val asrName: @Composable (AsrSchool) -> String = { a -> stringResource(if (a == AsrSchool.HANAFI) R.string.asr_hanafi else R.string.asr_standard) }
-    val asrLabel = when (s.asrSchool) {
-        null -> asrName(methodAsr) + " · " + stringResource(R.string.asr_profile_default)
-        else -> asrName(s.asrSchool!!)
-    }
+    val asrShort = stringResource(if ((s.asrSchool ?: methodAsr) == AsrSchool.HANAFI) R.string.asr_hanafi else R.string.r027_asr_standard_short)
     val adj = s.offsets.entries.joinToString("  ") { (p, m) -> "${f.prayerName(p)} ${f.digits(if (m > 0) "+$m" else "$m")}" }
     // (0.25: "+1 day", "0 days": a bare "0" beside the stepper said nothing.)
     val hijriValue = androidx.compose.ui.res.pluralStringResource(R.plurals.days_signed, kotlin.math.abs(s.hijriAdjust),
@@ -329,12 +326,19 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         // (0.27: "Automatic for my location" alone when it is: the card above names the authority.)
         add(SettingRow(0, Icons.Rounded.Public, stringResource(R.string.authority), if (s.profileId == null) stringResource(R.string.authority_auto) else profileName,
             stringResource(R.string.kw_authority), { page = SettingsPage.METHOD }, page = times))
-        add(SettingRow(0, Icons.Rounded.Schedule, stringResource(R.string.asr_method), asrLabel, stringResource(R.string.kw_asr), { dialog = Dialog.ASR }, page = times))
+        add(SettingRow(0, Icons.Rounded.Schedule, stringResource(R.string.asr_method), null, stringResource(R.string.kw_asr) + " " + asrName(s.asrSchool ?: methodAsr),
+            { dialog = Dialog.ASR }, page = times, detail = asrShort))
         add(SettingRow(0, Icons.Rounded.Tune, stringResource(R.string.adjustments), adj.ifEmpty { null }, stringResource(R.string.kw_adjust), { dialog = Dialog.OFFSETS }, page = times))
         // (0.25: the date it gives today stands under the group: beside the stepper it broke over three lines.)
+        // (0.27 review: "Adjus / t Hijri / date" at large text, squeezed beside the stepper: the row is named "Hijri date"
+        // and the stepper has a line of its own under the name, at any text size.)
         add(SettingRow(UNTITLED_6, Icons.Rounded.CalendarMonth, stringResource(R.string.hijri_adjust), null,
-            stringResource(R.string.kw_hijri), null, page = times,
-            trailing = { Stepper(hijriValue, { vm.setHijriAdjust(s.hijriAdjust - 1) }, { vm.setHijriAdjust(s.hijriAdjust + 1) }) }))
+            stringResource(R.string.kw_hijri) + " " + stringResource(R.string.kw_adjust), null, page = times,
+            below = {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 12.dp)) {
+                    Stepper(hijriValue, { vm.setHijriAdjust(s.hijriAdjust - 1) }, { vm.setHijriAdjust(s.hijriAdjust + 1) })
+                }
+            }))
         // (Only where it can matter, 45° and beyond, or once it has been changed; search finds it anywhere.)
         val farFromEquator = (currentPlace?.point?.latitude?.let { kotlin.math.abs(it) } ?: 0.0) >= 45.0
         add(SettingRow(UNTITLED_2, Icons.Rounded.Explore, stringResource(R.string.high_latitude), highLatLabel(s.highLatitudeRule), stringResource(R.string.kw_high_latitude), { dialog = Dialog.HIGH_LAT }, page = times,

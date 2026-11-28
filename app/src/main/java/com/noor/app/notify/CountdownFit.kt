@@ -41,14 +41,18 @@ internal object CountdownFit {
     /** The room the shade gives the custom views, in px: collapsed and expanded. */
     data class Room(val collapsedPx: Float, val expandedPx: Float)
 
-    /** The collapsed sizes (px): the countdown's, and the prayer's that the layout should reach at the estimated room. */
-    data class Collapsed(val countPx: Float, val prayerPx: Float)
+    /**
+     * The collapsed sizes (px): the countdown's, and the prayer's that the layout should reach at the estimated room.
+     * [fits] (0.27 review): whether the prayer's text fits whole beside the countdown there, at its smallest at most; where
+     * it does not, the notification shows the prayer's name alone (a cut time, "Maghrib · 5:…", is never shown).
+     */
+    data class Collapsed(val countPx: Float, val prayerPx: Float, val fits: Boolean = true)
 
     /**
      * The expanded sizes (px). [stacked]: the prayer's name and its time on two lines beside a large countdown (the whole
      * line beside it when the countdown has its largest size with room to spare).
      */
-    data class Expanded(val countPx: Float, val prayerPx: Float, val stacked: Boolean)
+    data class Expanded(val countPx: Float, val prayerPx: Float, val stacked: Boolean, val fits: Boolean = true)
 
     /** Whether the phone is a Samsung (One UI's shade gives a custom view less room); replaceable in tests. */
     @Volatile internal var samsung: () -> Boolean = { android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true) }
@@ -137,6 +141,15 @@ internal object CountdownFit {
         return maxOf(c, min)
     }
 
+    /**
+     * (0.27 review) The size a text view really draws the prayer at: its autosizing works in whole pixels (11 sp at 1.3x
+     * on a 3x screen, 42.9 px, is drawn at 43 px), and a font's widths can jump between the two (an Arabic line measured
+     * 267 px at 42.9 and 276 px at 43, and was shortened by three letters where it had been measured as fitting). Whether
+     * the prayer fits whole (the view makes it as small as its smallest before it shortens it) is decided at this size: a
+     * cut time must never be shown.
+     */
+    private fun drawnPx(px: Float): Float = kotlin.math.ceil(px.toDouble()).toFloat()
+
     /** Sizes are kept to half-dp steps, so a size is the same from one second to the next. */
     private fun step(px: Float, density: Float): Float = (Math.floor((px / density * 2f).toDouble()).toFloat() / 2f) * density
 
@@ -173,7 +186,8 @@ internal object CountdownFit {
         max = capped(roomPx, max, COLLAPSED_MIN_DP * d, d) { width(text, p.count, it) + gap }
         val (c, pr) = shrink(roomPx, max, COLLAPSED_MIN_DP * d, PRAYER_MAX_SP * sd, PRAYER_MIN_SP * sd,
             { width(text, p.count, it) + gap }, { width(prayer, p.prayer, it) })
-        return Collapsed(step(c, d), pr)
+        val cs = step(c, d)
+        return Collapsed(cs, pr, width(text, p.count, cs) + gap + width(prayer, p.prayer, drawnPx(PRAYER_MIN_SP * sd)) <= roomPx)
     }
 
     /**
@@ -195,7 +209,8 @@ internal object CountdownFit {
         if (max >= EXPANDED_MAX_DP * d && width(text, p.bigCount, max) + gap + width(line, p.bigPrayer, title) <= roomPx) return Expanded(step(max, d), title, false)
         val (c, pr) = shrink(roomPx, max, EXPANDED_MIN_DP * d, title, minOf(title, EXPANDED_PRAYER_MIN_SP * sd),
             { width(text, p.bigCount, it) + gap }, { maxOf(width(name, p.bigPrayer, it), width(time, p.bigPrayer, it)) })
-        return Expanded(step(c, d), pr, true)
+        val cs = step(c, d)
+        return Expanded(cs, pr, true, width(text, p.bigCount, cs) + gap + maxOf(width(name, p.bigPrayer, pr), width(time, p.bigPrayer, pr)) <= roomPx)
     }
 
     /**

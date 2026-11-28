@@ -61,7 +61,7 @@
     <string name="theme_system">System</string>
     <string name="theme_dark">Night</string>
     <string name="theme_light">Day</string>
-    <string name="hijri_adjust">Adjust Hijri date</string>
+    <string name="hijri_adjust">Hijri date</string>
     <string name="hijri_adjust_value">Adjustment: %1$s days</string>
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
@@ -203,7 +203,7 @@
     <string name="adhan_warn_watch_exact">Exact alarms are off on %1$s, so alerts there may be a few minutes late.</string>
     <string name="adhan_watch_ready">%1$s · alerts set: %2$s</string>
     <string name="adhan_watch_unknown">%1$s has not reported its alert status yet. If this stays, update Minhad on the watch.</string>
-    <string name="adhan_device_title">Alert on</string>
+    <string name="adhan_device_title">Alerts ring on</string>
     <string name="adhan_device_phone">Phone</string>
     <string name="adhan_device_watch">Watch</string>
     <string name="adhan_device_both">Both</string>
@@ -328,7 +328,7 @@
     <string name="settings_notification_bar">Notification bar</string>
     <string name="status_setting">Countdown notification</string>
     <string name="status_setting_desc">The next prayer and a live countdown, one swipe away.</string>
-    <string name="status_chip_setting">Countdown in the status bar</string>
+    <string name="status_chip_setting">Status bar countdown</string>
     <string name="status_chip_desc">Like a timer: the time to the next prayer stays at the top of the screen.</string>
     <string name="status_chip_needs_16">Needs Android %1$s or later.</string>
     <string name="status_chip_refused">Your phone did not show it in the status bar, so the notification keeps Minhad’s own large countdown. Some phones show it only for the apps they choose.</string>
@@ -460,16 +460,15 @@
     <string name="scenery_stars_title">Real stars</string>
     <string name="scenery_stars_note">The stars where they really are tonight.</string>
     <string name="sky_graphics_title">Graphics</string>
-    <string name="sky_graphics_note">Higher settings use more battery.</string>
     <string name="sky_graphics_auto">Automatic</string>
     <string name="sky_graphics_auto_short">Auto</string>
     <string name="sky_graphics_auto_now">Automatic chose %1$s for this phone.</string>
     <string name="sky_graphics_high">High</string>
-    <string name="sky_graphics_high_desc">The realistic sky: rendered sceneries, clouds and water</string>
+    <string name="sky_graphics_high_desc">The realistic sky: rendered sceneries, clouds and water.</string>
     <string name="sky_graphics_medium">Medium</string>
-    <string name="sky_graphics_medium_desc">The layered sky, lighter on your phone</string>
+    <string name="sky_graphics_medium_desc">The layered sky, lighter on your phone.</string>
     <string name="sky_graphics_low">Low</string>
-    <string name="sky_graphics_low_desc">The simplest sky: very light, for any phone</string>
+    <string name="sky_graphics_low_desc">The simplest sky: very light, for any phone.</string>
     <string name="kw_scenery">scenery landscape background dunes rainforest forest arctic ice ocean sea savanna canyon red rock desert home sky quality graphics clouds</string>
     <string name="face_editor_title">Watch face</string>
     <string name="face_preview_desc">The Minhad watch face: %1$s</string>
@@ -824,11 +823,6 @@
     <string name="qibla_cell_accuracy">Accuracy</string>
     <!-- 0.26 alarms -->
     <string name="alarm_header_in">Alarm in %1$s</string>
-    <string name="alarm_header_in_hm">Alarm in %1$s %2$s</string>
-    <plurals name="alarm_hours_long">
-        <item quantity="one">%s&#160;hour</item>
-        <item quantity="other">%s&#160;hours</item>
-    </plurals>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;minute</item>
         <item quantity="other">%s&#160;minutes</item>
@@ -847,7 +841,6 @@
     <string name="a026_some_prayers">On for some prayers</string>
     <string name="a026_start_softly">Start softly</string>
     <string name="a026_soft_on">Rises to full volume over %1$s&#160;seconds</string>
-    <string name="a026_soft_off">Full volume from the start</string>
     <string name="a026_today_at">Today at %1$s</string>
     <string name="a026_sound_for_all">Sound for every prayer</string>
     <string name="a026_sound_for">Sound for %1$s</string>
@@ -918,7 +911,7 @@
     <string name="dua_open">Times of du’a</string>
     <!-- 0.27 adhan -->
     <string name="a027_master_volume">Master volume</string>
-    <string name="a027_master_note">Every prayer follows it</string>
+    <string name="a027_master_note">Sets every prayer’s volume</string>
     <string name="a027_random_sound">Random sound</string>
     <string name="a027_edit">Edit</string>
     <string name="a027_done">Done</string>
@@ -974,4 +967,8 @@
     <string name="news27_days_body">The calendar names the days the Sunnah marks.</string>
     <string name="news27_settings_title">Simpler settings</string>
     <string name="news27_settings_body">Less to read, and the theme in one tap.</string>
+    <!-- 0.27 review -->
+    <string name="r027_asr_standard_short">Standard</string>
+    <string name="r027_hero_next_day">Next:&#160;%1$s %2$s&#160;%3$s</string>
+    <string name="r027_tomorrow_word">tomorrow</string>
 </resources>

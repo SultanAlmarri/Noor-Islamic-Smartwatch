@@ -198,26 +198,16 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
 private fun rememberBellCycle(): (Prayer, com.noor.prayer.alerts.AlertSettings) -> Unit {
     val context = androidx.compose.ui.platform.LocalContext.current
     val container = (context.applicationContext as com.noor.app.NoorApplication).container
-    val ar = isArabicUi()
-    val now = stringResource(R.string.a027_bell_now)
-    val sound = stringResource(R.string.adhan_mode_sound)
-    val modes = com.noor.prayer.alerts.AlertMode.entries.associateWith { stringResource(com.noor.app.ui.adhan.modeLabel(it)) }
-    val off = stringResource(R.string.adhan_off)
+    // (0.27 review: the line's words in ui/adhan's rememberBellLine, which HomeBellDesignTest renders and checks.)
+    val line = com.noor.app.ui.adhan.rememberBellLine()
     val toast = remember { arrayOfNulls<android.widget.Toast>(1) }
-    return remember(container, ar, now, modes) {
+    return remember(container, line) {
         { p, alerts ->
             val next = alerts.bellNext(p)
             container.scope.launch { container.settings.updateAlerts { it.bellNext(p) } }
-            val a = next.alert(p)
-            val what = when (next.bell(p)) {
-                com.noor.prayer.alerts.Bell.SOUND -> modes[a.mode] ?: sound
-                com.noor.prayer.alerts.Bell.NOTIFICATION -> modes.getValue(com.noor.prayer.alerts.AlertMode.NOTIFICATION)
-                com.noor.prayer.alerts.Bell.SILENT -> modes.getValue(com.noor.prayer.alerts.AlertMode.SILENT)
-                com.noor.prayer.alerts.Bell.OFF -> off
-            }
             // (One line at a time: a quick second touch replaces the first's.)
             toast[0]?.cancel()
-            toast[0] = android.widget.Toast.makeText(context, String.format(now, if (ar) p.ar else p.en, what), android.widget.Toast.LENGTH_SHORT).also { it.show() }
+            toast[0] = android.widget.Toast.makeText(context, line(p, next), android.widget.Toast.LENGTH_SHORT).also { it.show() }
         }
     }
 }
@@ -1111,11 +1101,9 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             // 0.27: with the alerts on, each row's bell says what this prayer will do, and a touch moves it round Sound,
             // Notification and Silent: a ringing bell (the Adhan or its sound), a bell (a notification with the phone's
             // sound), a struck-through bell (a notice without a sound), in gold; grey and struck through, switched off.
-            bell = if (!u.settings.alerts.enabled) null else when (u.settings.alerts.bell(p)) {
-                com.noor.prayer.alerts.Bell.SOUND -> Icons.Rounded.NotificationsActive
-                com.noor.prayer.alerts.Bell.NOTIFICATION -> Icons.Rounded.NotificationsNone
-                com.noor.prayer.alerts.Bell.SILENT, com.noor.prayer.alerts.Bell.OFF -> Icons.Rounded.NotificationsOff
-            },
+            // (0.27 review: each its own shape, com.noor.app.ui.adhan.bellSign: silent is a bell with a "z", off a bell
+            // struck through, so colour is never the only difference.)
+            bell = if (!u.settings.alerts.enabled) null else com.noor.app.ui.adhan.bellSign(u.settings.alerts.bell(p)),
             bellOn = alerting,
             bellText = stringResource(R.string.today_row_alert, stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
             onClick = { onOpenPrayer(p) }, onBell = { on -> onToggleAlert(p, on) },

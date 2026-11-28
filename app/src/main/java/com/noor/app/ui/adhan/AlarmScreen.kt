@@ -492,26 +492,40 @@ internal fun AlarmsList(
             next != null -> {
                 val left = java.time.Duration.between(java.time.Instant.now(), next.at).coerceAtLeast(java.time.Duration.ZERO)
                 val (h, m) = f.hoursMinutes(left)
-                val hh = pluralStringResource(R.plurals.alarm_hours_long, h.toInt(), f.number(h.toInt()))
-                val mm = pluralStringResource(R.plurals.alarm_minutes_long, m.toInt(), f.number(m.toInt()))
-                title = when {
-                    h == 0L -> stringResource(R.string.alarm_header_in, mm)
-                    m == 0L -> stringResource(R.string.alarm_header_in, hh)
-                    else -> stringResource(R.string.alarm_header_in_hm, hh, mm)
-                }
+                // (0.27 review: "Alarm in 8 hours / 42 minutes" broke over two lines: "Alarm in 8 h 42 min", as the
+                // alarms themselves write an amount, "1 h 30 min after Asr".)
+                title = stringResource(R.string.alarm_header_in, when {
+                    h == 0L -> pluralStringResource(R.plurals.alarm_minutes, m.toInt(), f.number(m.toInt()))
+                    m == 0L -> stringResource(R.string.alarm_amount_h, f.number(h.toInt()))
+                    else -> stringResource(R.string.alarm_amount_hm, f.number(h.toInt()), f.number(m.toInt()))
+                })
                 under = listOf(ringWhen(next, rings.zone, f), next.alarm.label.ifBlank { alarmRelation(next.alarm, f) })
             }
             a.alarms.none { it.enabled } -> title = stringResource(R.string.alarms_all_off)
             else -> title = stringResource(R.string.alarm_none_week)
         }
-        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 33.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
-            color = c.textPrimary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp).semantics { heading() })
-        if (under.isNotEmpty()) FactsLine(under, FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 20.sp), c.textSecondary,
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp), center = true)
+        // (0.27 review) The heading on one line, and "+" beside it at its end (it floated alone on a row of its own):
+        // the heading and what is under it at the start, as the app's other pages head their lists.
+        Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(start = 4.dp, top = 4.dp)) {
+                OneLineHeading(title, MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 33.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
+                    c.textPrimary)
+                if (under.isNotEmpty()) FactsLine(under, FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 20.sp), c.textSecondary,
+                    Modifier.fillMaxWidth().padding(top = 4.dp))
+            }
+            if (!selecting) {
+                val add = stringResource(if (full) R.string.alarm_full else R.string.alarm_add, f.number(PrayerAlarm.MAX))
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).clickable(enabled = !full, role = Role.Button, onClick = withTick { onOpen(0) })
+                        .semantics { contentDescription = add },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Add, null, tint = c.goldText.copy(alpha = if (full) 0.38f else 1f), modifier = Modifier.size(30.dp)) }
+            }
+        }
 
-        // The row under it: "+" at its end (Samsung's); while choosing, "All" at its start and Cancel at its end.
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selecting) {
+        // While choosing, a row under it: "All" at its start and Cancel at its end.
+        if (selecting) Row(Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            run {
                 val all = picked.size == a.alarms.size
                 Row(Modifier.clip(RoundedCornerShape(50)).toggleable(all, role = Role.Checkbox, onValueChange = withTick<Boolean> { on -> choice.chosen = if (on) a.alarms.map { it.id }.toSet() else emptySet() })
                     .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -521,16 +535,9 @@ internal fun AlarmsList(
                 }
                 Spacer(Modifier.weight(1f))
                 BarAction(stringResource(R.string.alarm_cancel), { stop() })
-            } else {
-                Spacer(Modifier.weight(1f))
-                val add = stringResource(if (full) R.string.alarm_full else R.string.alarm_add, f.number(PrayerAlarm.MAX))
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape).clickable(enabled = !full, role = Role.Button, onClick = withTick { onOpen(0) })
-                        .semantics { contentDescription = add },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Add, null, tint = c.goldText.copy(alpha = if (full) 0.38f else 1f), modifier = Modifier.size(30.dp)) }
             }
         }
+        Spacer(Modifier.height(if (selecting) 0.dp else 12.dp))
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -691,5 +698,24 @@ private fun DayLetters(days: Int, f: Formatter) {
                     color = if (on) c.goldText else c.textMuted.copy(alpha = 0.75f), maxLines = 1)
             }
         }
+    }
+}
+
+/**
+ * (0.27 review) A heading kept on one line: from its size down to three quarters of it, the largest at which it fits
+ * the width (at 1.3x text "Alarm in 8 h 42 min" would otherwise wrap); below that it wraps rather than being cut.
+ */
+@Composable
+private fun OneLineHeading(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = constraints.maxWidth
+        val size = remember(text, style, room) {
+            var k = 1f
+            while (k > 0.76f && measurer.measure(text, style.copy(fontSize = style.fontSize * k), softWrap = false, maxLines = 1).size.width > room) k -= 0.04f
+            k
+        }
+        Text(text, style = style.copy(fontSize = style.fontSize * size, lineHeight = style.lineHeight * size), color = color,
+            modifier = Modifier.semantics { heading() })
     }
 }

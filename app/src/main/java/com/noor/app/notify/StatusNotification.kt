@@ -258,11 +258,16 @@ object StatusNotification {
         // (0.27) The countdown as large as the room allows, beside the prayer (CountdownFit): measured on the widest text it
         // shows until it is next rebuilt (Android's Chronometer counts on by itself; after a prayer it grows).
         val count = sizingText(app, c, now, drawn, seconds)
-        val fitSmall = CountdownFit.collapsed(ctx, count, title, room.collapsedPx)
+        // (0.27 review: where the prayer and its time do not fit beside the countdown even at their smallest, the time is
+        // left out whole, "Maghrib", rather than cut, "Maghrib · 5:…"; the expanded view and the Live Update's second line
+        // still give it.)
+        val fullSmall = CountdownFit.collapsed(ctx, count, title, room.collapsedPx)
+        val smallTitle = if (fullSmall.fits) title else c.prayer
+        val fitSmall = if (fullSmall.fits) fullSmall else CountdownFit.collapsed(ctx, count, c.prayer, room.collapsedPx)
         val fitBig = CountdownFit.expanded(ctx, count, c.prayer, c.time, title, room.expandedPx)
         // (0.22: no "Next prayer" in the header any more, the owner's word: the countdown's sign says it.)
         val small = RemoteViews(app.packageName, R.layout.notification_status)
-        small.setTextViewText(R.id.status_prayer, title)
+        small.setTextViewText(R.id.status_prayer, smallTitle)
         // The date first: if a place name is too long even for the smallest size, only the place is shortened here.
         // (0.22) Collapsed, the place by its own name, the part before the first comma ("Al Barsha South" of "Al Barsha
         // South, Dubai"): the whole of it did not fit beside the date on a Galaxy's narrow row and was cut. The expanded
@@ -271,7 +276,7 @@ object StatusNotification {
         countdown(small, c, now, drawn, seconds, fitSmall.countPx)
         val big = RemoteViews(app.packageName, R.layout.notification_status_big)
         // (0.27) Expanded, beside a large countdown: the prayer's name over its time (the whole line where there is room).
-        big.setTextViewText(R.id.status_prayer, if (fitBig.stacked) "${c.prayer}\n${c.time}" else title)
+        big.setTextViewText(R.id.status_prayer, when { !fitBig.fits -> c.prayer; fitBig.stacked -> "${c.prayer}\n${c.time}"; else -> title })
         big.setTextViewTextSize(R.id.status_prayer, android.util.TypedValue.COMPLEX_UNIT_PX, fitBig.prayerPx)
         big.setTextViewText(R.id.status_place, c.place ?: "")
         big.setViewVisibility(R.id.status_place, if (c.place == null) android.view.View.GONE else android.view.View.VISIBLE)
@@ -344,8 +349,15 @@ object StatusNotification {
      */
     internal fun buildLive(ctx: Context, app: Context, c: Content, now: Instant, f: Formatter, seconds: Boolean = true): android.app.Notification {
         val count = countText(c, now, f, seconds)
-        val prayer = "${c.prayer}  ·  ${c.time}"
         val fits = titleFits(ctx)
+        // (0.27 review) What the first line leaves out whole (never cut) opens the second: the prayer's time, or the
+        // prayer and its time where the countdown has the first line to itself.
+        val (first, form) = fitTitle(c.prayer, c.time, count, fits, seconds, shadeRtl(app))
+        val moved = when {
+            form == TITLE_COUNT_ONLY -> "${c.prayer}  ·  ${c.time}"
+            form >= TITLE_NAME_ONLY -> c.time
+            else -> null
+        }
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app, CHANNEL)
@@ -355,9 +367,9 @@ object StatusNotification {
             // (0.22.2, the owner: more compact) The prayer, its time and the countdown on one line, each kept whole
             // and in its own direction: in a right-to-left shade the prayer stands on the right, the countdown on the
             // left; in a left-to-right one the other way round. Then the place and the Hijri date.
-            .setContentTitle(fittedTitle(c.prayer, c.time, count, fits, seconds, shadeRtl(app)))
-            .setContentText(listOfNotNull(c.place, c.hijri).joinToString("  ·  "))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(c.place, c.hijri).joinToString("\n")))
+            .setContentTitle(first)
+            .setContentText(listOfNotNull(moved, c.place, c.hijri).joinToString("  ·  "))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(moved, c.place, c.hijri).joinToString("\n")))
             .setShowWhen(false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -415,13 +427,18 @@ object StatusNotification {
      * still too long for the shade (a maker's wider font, a narrower card than measured), the prayer's time is shortened
      * ("Maghrib · 5:3…"), never the countdown. So the seconds are never taken out any more: where no spacing fits (a
      * very large font on a narrow phone), the narrowest is used and the shade shortens the prayer's time.
+     *
+     * (0.27 review: "Maghrib · 5:…" was still a cut time.) Where no spacing of the whole line fits, the time is left out
+     * whole, "−1:41:23  Maghrib" ([TITLE_NAME_ONLY]), and where the name does not fit beside the countdown either, the
+     * countdown stands alone ([TITLE_COUNT_ONLY]): nothing on the line is ever cut, and what it leaves out opens the
+     * second line ([buildLive]). The shade can still shorten a line where it has less room than [fits] measures.
      */
     internal fun fittedTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false): CharSequence =
         fitTitle(name, time, countdown, fits, seconds, rtl).first
 
     /**
-     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap, 2 no dot, 3 narrow spaces, 4 none fits (narrow
-     * spaces, and the shade shortens the prayer's time; the tester's page reports it).
+     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap, 2 no dot, 3 narrow spaces; 4 and 5 the name
+     * without its time (a wide gap, a narrow one); 6 the countdown alone (the test of the notifications reports it).
      */
     internal fun fitTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false): Pair<CharSequence, Int> {
         val nb = time.replace(' ', '\u202F')
@@ -442,10 +459,16 @@ object StatusNotification {
             line(countdown, "\u2002", "$name · $time"),
             line(countdown, "\u2002", "$name $time"),
             line(countdown, "\u2009\u2009", "$name\u2009$nb"),
+            line(countdown, "\u2003", name),
+            line(countdown, "\u2009\u2009", name),
         )
         forms.indexOfFirst(fits).takeIf { it >= 0 }?.let { return forms[it] to it }
-        return forms.last() to 4
+        return "$mark${ltr(countdown)}" to TITLE_COUNT_ONLY
     }
+
+    /** [fitTitle]'s first form without the prayer's time, and its form with the countdown alone. */
+    internal const val TITLE_NAME_ONLY = 4
+    internal const val TITLE_COUNT_ONLY = 6
 
     /** Whether [text]'s first letter with a direction is right to left (Arabic). */
     private fun rightToLeft(text: String): Boolean = text.firstNotNullOfOrNull { ch ->

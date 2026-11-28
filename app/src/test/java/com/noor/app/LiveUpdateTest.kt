@@ -129,10 +129,13 @@ class LiveUpdateTest {
                     // and measured too narrow); the rest are counted: there the prayer's time is shortened.
                     if (scale == 1.0f && wdp >= 384) assertTrue("does not fit at ${scale}x, $wdp dp: $line", fits(line))
                     if (!fits(line)) { extremes++; tooLong.merge("${scale}x $wdp dp", 1, Int::plus) }
-                    assertTrue("the order changed: $line", line.toString().indexOf(n) < line.toString().indexOf(t.substringBefore(' ')))
+                    // (0.27 review: the time is left out whole where the line would not fit with it: when it is there, it
+                    // follows the name; when it is not, no part of it is.)
+                    val tAt = line.toString().indexOf(t.substringBefore(' '))
+                    assertTrue("the order changed: $line", tAt < 0 || line.toString().indexOf(n) in 0 until tAt)
                 }
             }
-            println("titles: $total, too long (the prayer's time shortened by the shade): $extremes, by size: $tooLong")
+            println("titles: $total, too long even as the countdown alone: $extremes, by size: $tooLong")
             // What can really happen, on the smallest phones at 1.3×: the long countdowns only before Fajr (after Isha), the
             // noon-ish times only for Dhuhr/Jumu'ah, late evening times only for Maghrib/Isha at high latitudes.
             val real = listOf(
@@ -159,8 +162,11 @@ class LiveUpdateTest {
                 val ctx = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply { fontScale = scale })
                 val fits = StatusNotification.titleFits(ctx, (411 * ctx.resources.displayMetrics.density).toInt(), samsung = true)
                 val (line, form) = StatusNotification.fitTitle("Maghrib", "5:34 PM", "\u22121:46:17", fits, rtl = true)
-                assertTrue(line.toString(), line.toString().contains("\u22121:46:17") && line.toString().contains("Maghrib") && line.toString().contains("5:34"))
-                if (scale == 1.0f) assertTrue("${scale}x: $line", fits(line)) else println("the owner's line on One UI at 1.15x: form $form, fits ${fits(line)}")
+                assertTrue(line.toString(), line.toString().contains("\u22121:46:17") && line.toString().contains("Maghrib"))
+                // (0.27 review: at 1.15x the time no longer stands cut on the line, "Maghrib · 5:…": it is left out whole,
+                // and opens the second line. At the usual font the whole line fits, time and all.)
+                if (scale == 1.0f) assertTrue("${scale}x: $line", fits(line) && line.toString().contains("5:34"))
+                else { assertTrue("${scale}x: $line", fits(line)); println("the owner's line on One UI at 1.15x: form $form") }
             }
         }
         // The place with its city (the owner): "Madinat Al Mataar, Dubai"; none added where there is no context or a comma.
