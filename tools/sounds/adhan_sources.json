@@ -1,5 +1,5 @@
 {
-  "_comment": "Every recording Minhad may bundle (Adhans and alert sounds; 0.17: the curated set the owner asked for on 16 November 2026; 0.26: five short alert sounds, beeps and birds, replaced the five recordings of nature). Each licence permits redistribution in a public repository and use in an app that may become commercial: public domain, CC0, CC BY or CC BY-SA, never NC or ND. fetch_commons.py fetches and checks each file. kind 'commons' (default): a Wikimedia Commons file; the live licence must equal 'licence' or the file is refused. kind 'url': a file from an archive with a stated licence (US National Park Service, Internet Archive / radio aporee), with page, artist, licence and the file's SHA-1 recorded by hand; the download must match the SHA-1. kind 'local': a recording supplied by the app's owner, kept in tools/sounds/owner/ ('path' relative to this folder), e.g. {\"id\": \"dubai\", \"kind\": \"local\", \"path\": \"owner/dubai.wav\", \"name\": \"Dubai Adhan (owner's recording)\", \"artist\": \"...\", \"licence\": \"...\", \"provenance\": \"who recorded it, where and when, who holds the rights and on what terms\"}. Do not add recordings whose provenance is doubtful (for example broadcast captures or commercial releases re-uploaded as 'public domain'). Entries with \"status\": \"candidate\" and \"sha1\": null (Al-Quds and Egypt, found on Freesound, which refuses the cloud session) are fetched for review only: build_library.py does not use them until they have been listened to, cut and their SHA-1 pinned.",
+  "_comment": "Every recording Minhad may bundle (Adhans and alert sounds; 0.17: the curated set the owner asked for on 16 November 2026; 0.26: five short alert sounds, beeps and birds, replaced the five recordings of nature; 0.27: five alert sounds with full and short versions replaced those). Each licence permits redistribution in a public repository and use in an app that may become commercial: public domain, CC0, CC BY or CC BY-SA, never NC or ND. fetch_commons.py fetches and checks each file. kind 'commons' (default): a Wikimedia Commons file; the live licence must equal 'licence' or the file is refused. kind 'url': a file from an archive with a stated licence (US National Park Service, Internet Archive / radio aporee), with page, artist, licence and the file's SHA-1 recorded by hand; the download must match the SHA-1. kind 'local': a recording supplied by the app's owner, kept in tools/sounds/owner/ ('path' relative to this folder), e.g. {\"id\": \"dubai\", \"kind\": \"local\", \"path\": \"owner/dubai.wav\", \"name\": \"Dubai Adhan (owner's recording)\", \"artist\": \"...\", \"licence\": \"...\", \"provenance\": \"who recorded it, where and when, who holds the rights and on what terms\"}. Do not add recordings whose provenance is doubtful (for example broadcast captures or commercial releases re-uploaded as 'public domain'). Entries with \"status\": \"candidate\" and \"sha1\": null (Al-Quds and Egypt, found on Freesound, which refuses the cloud session) are fetched for review only: build_library.py does not use them until they have been listened to, cut and their SHA-1 pinned.",
   "files": [
     {
       "id": "makkah_maghrib_2012",
@@ -12,54 +12,6 @@
       "title": "File:33937 ejaz215 call-to-prayer-from-the-prophet-s-mo.ogg",
       "licence": "CC BY 3.0",
       "provenance": "Recording of the call to prayer from the Prophet's Mosque, Madinah, published on Freesound by its recordist (ejaz215) under CC BY 3.0."
-    },
-    {
-      "id": "chickadee_romo",
-      "kind": "url",
-      "name": "Mountain Chickadee (call), Cub Lake Trail (Rocky Mountain National Park sound library)",
-      "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-MOCHROMO6242015CubLakeTrail.mp3",
-      "page": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-mountainchickadee.htm",
-      "sha1": "ef429cd7cd7a31a6e0327b6bca729d0855fa98b4",
-      "artist": "Jacob Job / National Park Service (Rocky Mountain National Park)",
-      "licence": "Public domain",
-      "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
-      "provenance": "A Mountain Chickadee calling (“chick-a-dee-dee”) on the Cub Lake Trail, Rocky Mountain National Park, 24 June 2015, recorded by Jacob Job (Colorado State University and the NPS Natural Sounds and Night Skies Division). The park's sound library states that its recordings are in the public domain and may be downloaded and used without limitation, and asks that the National Park Service be credited."
-    },
-    {
-      "id": "nuthatch_red_romo",
-      "kind": "url",
-      "name": "Red-breasted Nuthatch (call), Sun Valley Trail (Rocky Mountain National Park sound library)",
-      "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-RBNUROMO6232015SunValleyTrail.mp3",
-      "page": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-redbreastednuthatch.htm",
-      "sha1": "42b6b4cfb67fa554068e2276a8a60a089ced271d",
-      "artist": "Jacob Job / National Park Service (Rocky Mountain National Park)",
-      "licence": "Public domain",
-      "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
-      "provenance": "A Red-breasted Nuthatch calling (its nasal “yank” notes) on the Sun Valley Trail, Rocky Mountain National Park, 23 June 2015, recorded by Jacob Job (Colorado State University and the NPS Natural Sounds and Night Skies Division). The park's sound library states that its recordings are in the public domain and may be downloaded and used without limitation, and asks that the National Park Service be credited."
-    },
-    {
-      "id": "nuthatch_pygmy_romo",
-      "kind": "url",
-      "name": "Pygmy Nuthatch (call), Upper Beaver Meadows (Rocky Mountain National Park sound library)",
-      "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-PYNUROMO5302017UpperBeaverMeadows.mp3",
-      "page": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-pygmynuthatch.htm",
-      "sha1": "c38762b6bf4b8266be369212191713f8b63b83c6",
-      "artist": "Jacob Job / National Park Service (Rocky Mountain National Park)",
-      "licence": "Public domain",
-      "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
-      "provenance": "Pygmy Nuthatches calling (high “pip-pip” notes) in Upper Beaver Meadows, Rocky Mountain National Park, 30 May 2017, recorded by Jacob Job (Colorado State University and the NPS Natural Sounds and Night Skies Division). The park's sound library states that its recordings are in the public domain and may be downloaded and used without limitation, and asks that the National Park Service be credited."
-    },
-    {
-      "id": "solitaire_yell",
-      "kind": "url",
-      "name": "Townsend's Solitaire (Yellowstone National Park sound library)",
-      "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLTSOL20160506SM3.mp3",
-      "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-townsendssolitaire.htm",
-      "sha1": "a5a59394955b688bf1d9fb8430b12c7a668cb899",
-      "artist": "National Park Service & MSU Acoustic Atlas / Jennifer Jerrett (Yellowstone National Park)",
-      "licence": "Public domain",
-      "licence_url": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm",
-      "provenance": "A Townsend's Solitaire chirping (single whistled “tew” notes), Yellowstone National Park, 6 May 2016, recorded for the park by Jennifer Jerrett (NPS & Montana State University Acoustic Atlas). The park's sound library states: “The files available here were recorded in the park and are in the public domain. They may be downloaded and used without limitation; however, please credit the National Park Service.”"
     },
     {
       "id": "dubai",
@@ -172,28 +124,139 @@
       "provenance": "A mosque's call to prayer in Alexandria, Egypt, recorded and uploaded by nervousneal; 54 s, WAV original (short for a whole Adhan). Candidate, not yet in the app: found on 16 November 2026 through Openverse's index of Freesound (licence as indexed there); Freesound refuses the cloud session, so the file (Freesound's own high-quality preview, MP3 128 kbit/s; the original needs a Freesound login) is fetched by the Fetch workflow on GitHub and must be listened to, segmented and its licence confirmed on the Freesound page before its SHA-1 is pinned and it is used."
     },
     {
-      "id": "beep_microwave",
-      "title": "File:Microwave oven.ogg",
-      "licence": "Public domain",
-      "provenance": "PDSounds (stephan), public domain: a real microwave oven that finishes with three beeps. 0.26 candidate for a beep alert."
+      "id": "sparrow_crimea",
+      "title": "File:Passer domesticus domesticus.ogg",
+      "licence": "CC BY-SA 3.0",
+      "provenance": "House Sparrow calls (single “chirp” notes about 1.2–2 s apart), Crimea, 24 April 2004, recorded and published on Commons as his own work by the ornithologist Vladimir Yu. Arkhipov (96 kHz original). 0.27: the owner's “chirp chirp” bird."
     },
     {
-      "id": "beep_car_unlock",
-      "title": "File:Unlocking a car.ogg",
+      "id": "wren_romo",
+      "kind": "url",
+      "name": "House Wren (song), Bridal Veil Falls Trail (Rocky Mountain National Park sound library)",
+      "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-HOWRROMO6222015BridalVeilFallsTrail.mp3",
+      "page": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-housewren.htm",
+      "sha1": "37db3d2c4b32135cd0bc5e212e34db71c0e30fe9",
+      "artist": "Jacob Job / National Park Service (Rocky Mountain National Park)",
       "licence": "Public domain",
-      "provenance": "PDSounds (hc), public domain: a car's remote lock beeping twice, recorded through a window. 0.26 candidate for a beep alert (only the first two beeps)."
+      "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
+      "provenance": "A House Wren singing on the Bridal Veil Falls Trail, Rocky Mountain National Park, 22 June 2015, recorded by Jacob Job (Colorado State University and the NPS Natural Sounds and Night Skies Division). The park's sound library states that its recordings are in the public domain and may be downloaded and used without limitation, and asks that the National Park Service be credited."
     },
     {
-      "id": "beep_alarmclock_bleeps",
+      "id": "song_sparrow_romo",
+      "kind": "url",
+      "name": "Song Sparrow (song), Hollowell Park (Rocky Mountain National Park sound library)",
+      "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-SOSP4ROMO662017HollowellPark.mp3",
+      "page": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-songsparrow.htm",
+      "sha1": "7447ceeaced01744796fc7707af25507693322de",
+      "artist": "Jacob Job / National Park Service (Rocky Mountain National Park)",
+      "licence": "Public domain",
+      "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
+      "provenance": "A Song Sparrow singing at Hollowell Park, Rocky Mountain National Park, 6 June 2017, recorded by Jacob Job (Colorado State University and the NPS Natural Sounds and Night Skies Division). The park's sound library states that its recordings are in the public domain and may be downloaded and used without limitation, and asks that the National Park Service be credited."
+    },
+    {
+      "id": "bell_bee_skep",
+      "title": "File:Bienenkorbglocke.1133.Hz.ogg",
+      "licence": "CC0",
+      "status": "candidate",
+      "provenance": "Membeth, own work (28 December 2012): a bee skep bell, principal tone 1133 Hz. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "bell_15cm",
+      "title": "File:Striking a bell 15cm large.ogg",
+      "licence": "Public domain",
+      "status": "candidate",
+      "provenance": "PDSounds no. 517 (stephan, 2008): a 15 cm bell struck in four different ways. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "bell_mini_1",
+      "title": "File:Sonido de campana miniatura 1.wav",
+      "licence": "CC BY-SA 4.0",
+      "status": "candidate",
+      "provenance": "Luis Alvaz, own work (28 October 2019, Zoom H1n): a miniature bell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "bell_mini_2",
+      "title": "File:Sonido de campana miniatura 2.wav",
+      "licence": "CC BY-SA 4.0",
+      "status": "candidate",
+      "provenance": "Luis Alvaz, own work (28 October 2019, Zoom H1n): a miniature bell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "bicycle_bell_dingdong",
+      "title": "File:Ding Dong Bicycle Bell A.ogg",
+      "licence": "CC BY-SA 4.0",
+      "status": "candidate",
+      "provenance": "TeWeBs, own work (2021): a ding-dong bicycle bell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "bicycle_bell_classic",
+      "title": "File:Classic Bicycle Bell recorded by Frick & Traa.wav",
+      "licence": "CC BY-SA 4.0",
+      "status": "candidate",
+      "provenance": "Frick & Traa, own work (2017): a classic bicycle bell rung very softly. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "bicycle_bell_upf",
+      "title": "File:Bicycle-bell.wav",
+      "licence": "CC BY 3.0",
+      "status": "candidate",
+      "provenance": "Xampi8 (Freesound 153054, 2012): a bicycle bell at Universitat Pompeu Fabra. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "bicycle_bell_upf2",
+      "title": "File:186096 marcel-farres bicycle-bell.wav",
+      "licence": "CC BY 3.0",
+      "status": "candidate",
+      "provenance": "marcel_farres (Freesound): a bicycle bell, Zoom H2. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "bicycle_bell_leuphana",
+      "title": "File:Bicycle-bell-1.wav",
+      "licence": "CC0",
+      "status": "candidate",
+      "provenance": "Soundscape_Leuphana (2013, Zoom H2): a bicycle bell, Leuphana University. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "doorbell_mechanical",
+      "title": "File:Mechanical doorbel.ogg",
+      "licence": "CC0",
+      "status": "candidate",
+      "provenance": "drb400atx, own recording: a Matsushita EB14K mechanical door chime. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "doorbell_electronic",
+      "title": "File:Electronic doorbell.ogg",
+      "licence": "CC0",
+      "status": "candidate",
+      "provenance": "drb400atx, own recording (2011): a Matsushita EC5237 electronic door chime. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "shop_doorbell",
+      "title": "File:Ladenklingel.ogg",
+      "licence": "CC BY-SA 3.0",
+      "status": "candidate",
+      "provenance": "Manfred Heyde, own work (2013): an old shop doorbell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "little_bells",
+      "title": "File:Soothing jingling little bells ambience.ogg",
+      "licence": "Public domain",
+      "status": "candidate",
+      "provenance": "PDSounds no. 423 (stephan, 2008): little bells jingling. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+    },
+    {
+      "id": "alarmclock_bleeps",
       "title": "File:Alarmclock-bleeps.ogg",
       "licence": "CC BY-SA 4.0",
-      "provenance": "Geckoerer, 'a typical modern alarm clock'. 0.26 candidate; to be checked that it is a recording, not a generated tone."
+      "status": "candidate",
+      "provenance": "Geckoerer, own work (2020): a typical modern alarm clock beeping. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
     },
     {
-      "id": "beep_alarm_clock_01",
-      "title": "File:Alarm clock - 01.ogg",
-      "licence": "CC BY-SA 4.0",
-      "provenance": "Mathieu Kappler, a ringing alarm clock recorded in France. 0.26 candidate."
+      "id": "microwave_panasonic",
+      "title": "File:Panasonic NN-E225M microwave.flac",
+      "licence": "CC BY-SA 3.0",
+      "status": "candidate",
+      "provenance": "Andy Mabbett, own work (2013, Zoom H1): a Panasonic microwave oven heating for 20 s and beeping. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
     }
   ]
 }
