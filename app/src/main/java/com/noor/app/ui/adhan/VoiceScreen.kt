@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noor.alerts.CustomSound
 import com.noor.alerts.CustomSounds
+import com.noor.alerts.SoundLibrary
 import com.noor.app.R
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.isArabicUi
@@ -75,11 +76,19 @@ internal enum class ClockVoice(val label: Int, val libraryId: String, val names:
     DUBAI(R.string.voice_dubai, VOICE_LIBRARY_IDS[4], listOf("Dubai", "دبي")),
 }
 
-/** The user's sound that stands for [this] voice (one they added under its name), if any. */
-internal fun ClockVoice.ownSound(custom: List<CustomSound>) = custom.firstOrNull { it.name.trim() in names }
+/**
+ * The user's sound that stands for [this] voice (one they added under its name), if any, while [lib] has no recording
+ * of the voice. (0.27: Al-Quds, which waited for the user's own until then, has Minhad's recording now: a recording the
+ * user added under its name is then one of their sounds like any other, listed under My sounds and played as chosen.)
+ */
+internal fun ClockVoice.ownSound(lib: SoundLibrary, custom: List<CustomSound>) =
+    if (lib.byId(libraryId) != null) null else custom.firstOrNull { it.name.trim() in names }
 
-/** 0.18: the user's Fajr recording of this voice ("Dubai Fajr", "دبي الفجر"), played at Fajr instead of [ownSound]. */
-internal fun ClockVoice.ownFajr(custom: List<CustomSound>) = custom.firstOrNull { c ->
+/**
+ * 0.18: the user's Fajr recording of this voice ("Dubai Fajr", "دبي الفجر"), played at Fajr instead of [ownSound];
+ * likewise only while [lib] has no recording of the voice (whose own Fajr Adhan then plays).
+ */
+internal fun ClockVoice.ownFajr(lib: SoundLibrary, custom: List<CustomSound>) = if (lib.byId(libraryId) != null) null else custom.firstOrNull { c ->
     val n = c.name.trim().lowercase()
     names.any { v -> v.lowercase().let { b -> n == "$b fajr" || n == "$b (fajr)" || n == "$b الفجر" || n == "$b (الفجر)" } }
 }
@@ -89,11 +98,11 @@ internal fun fajrOf(id: String, vm: AdhanViewModel, custom: List<CustomSound>): 
 
 /** The sound that plays for this voice: Noor's recording, or the user's own; null when there is neither yet. */
 internal fun ClockVoice.soundId(vm: AdhanViewModel, custom: List<CustomSound>): String? =
-    libraryId.takeIf { vm.library.byId(it) != null } ?: ownSound(custom)?.id
+    libraryId.takeIf { vm.library.byId(it) != null } ?: ownSound(vm.library, custom)?.id
 
 /** Which voice [id] is (a voice's Fajr recording counts as the voice). */
 internal fun voiceOf(id: String?, vm: AdhanViewModel, custom: List<CustomSound>): ClockVoice? =
-    ClockVoice.entries.firstOrNull { v -> v.soundId(vm, custom).let { it != null && (it == id || it + "_fajr" == id) } || (id != null && v.ownFajr(custom)?.id == id) }
+    ClockVoice.entries.firstOrNull { v -> v.soundId(vm, custom).let { it != null && (it == id || it + "_fajr" == id) } || (id != null && v.ownFajr(vm.library, custom)?.id == id) }
 
 /** A voice's name for a sound id: a voice's, a sound effect's, or one of the user's sounds'. */
 @Composable

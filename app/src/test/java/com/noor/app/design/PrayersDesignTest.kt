@@ -134,7 +134,8 @@ class PrayersDesignTest {
         runBlocking { repo.updateAlerts { it.copy(enabled = false, device = AlertDevice.PHONE) } }
         each(listOf("en")) { tag -> open(tab); save("tab_off_$tag") }
 
-        // 2. On, every prayer alike (the defaults: Makkah, Fajr on Dubai's Fajr Adhan, sunrise off).
+        // 2. On, every prayer alike (the defaults: Makkah, Fajr on Makkah's Fajr Adhan since 0.27, Dubai's until 0.26;
+        // sunrise off).
         runBlocking { repo.updateAlerts { it.copy(enabled = true) } }
         each(all) { tag ->
             open(tab); save("tab_on_$tag")
@@ -142,7 +143,7 @@ class PrayersDesignTest {
             open { com.noor.app.ui.adhan.VoiceScreen(it, null, {}) }; save("sound_all_$tag")
         }
         open(tab)
-        assertTrue("the six prayers say what they play", shown("Makkah") && shown("Dubai"))
+        assertTrue("the six prayers say what they play", shown("Makkah") && shown("Fajr Adhan"))
         assertTrue("every prayer's sound, at once", shown("Every prayer".uppercase()) || shown("Every prayer"))
         assertTrue("full volume from the start, by default", shown("Full volume from the start"))
         each(listOf("en", "ar")) { tag ->

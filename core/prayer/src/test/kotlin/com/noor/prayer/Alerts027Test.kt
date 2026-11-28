@@ -129,7 +129,7 @@ class Alerts027Test {
     // ---- Alert sounds, whole or short, and at random ----
 
     @Test fun anAlertSoundIsWholeOrShortAndTheFieldStandsAtTheEnd() {
-        val s = on.with(Prayer.ASR, on.alert(Prayer.ASR).copy(mode = AlertMode.SOUND, soundId = "fx.chickadee", shortSound = true))
+        val s = on.with(Prayer.ASR, on.alert(Prayer.ASR).copy(mode = AlertMode.SOUND, soundId = "fx.sparrow", shortSound = true))
         val back = AlertSettings.decode(s.encode())
         assertEquals(s, back)
         assertTrue(back.alert(Prayer.ASR).shortSound)
@@ -151,7 +151,7 @@ class Alerts027Test {
 
     @Test fun randomAlertSoundsTakeTurnsFairly() {
         assertTrue(SoundIds.isValid(SoundIds.RANDOM_SOUND))
-        assertTrue(SoundIds.isRandom(SoundIds.RANDOM_SOUND) && SoundIds.isRandom(SoundIds.RANDOM) && !SoundIds.isRandom("fx.beeps"))
+        assertTrue(SoundIds.isRandom(SoundIds.RANDOM_SOUND) && SoundIds.isRandom(SoundIds.RANDOM) && !SoundIds.isRandom("fx.handbell"))
         val pool = listOf("fx.a", "fx.b", "fx.c", "fx.d")
         val start = LocalDate.of(2026, 11, 28)
         // The prayers one after another (the day's six, then the next day's): every sound once before any plays again,
@@ -192,7 +192,7 @@ class Alerts027Test {
     @Test fun theBellBringsBackEachKindOfSound() {
         val kinds = listOf(
             on.alert(Prayer.ASR).copy(mode = AlertMode.ADHAN_SHORT, soundId = "adhan.madinah", volumePercent = 40),
-            on.alert(Prayer.ASR).copy(mode = AlertMode.SOUND, soundId = "fx.pip_pip", shortSound = true),
+            on.alert(Prayer.ASR).copy(mode = AlertMode.SOUND, soundId = "fx.wren", shortSound = true),
             on.alert(Prayer.ASR).copy(mode = AlertMode.SOUND, soundId = SoundIds.RANDOM_SOUND),
             on.alert(Prayer.ASR).copy(mode = AlertMode.CUSTOM, soundId = "custom.abc123"),
             on.alert(Prayer.ASR).copy(mode = AlertMode.ADHAN, soundId = SoundIds.RANDOM, days = 0b0011111),
@@ -202,7 +202,7 @@ class Alerts027Test {
             repeat(3) { s = AlertSettings.decode(s.bellNext(Prayer.ASR).encode()) }
             assertEquals(k.normalized(Prayer.ASR), s.alert(Prayer.ASR), "after a full round: $k")
         }
-        // Fajr on Dubai's Fajr Adhan comes back to it.
+        // Fajr on its default, Makkah's Fajr Adhan (0.27; Dubai's until 0.26), comes back to it.
         var f = on
         repeat(3) { f = f.bellNext(Prayer.FAJR) }
         assertEquals(on.alert(Prayer.FAJR), f.alert(Prayer.FAJR))

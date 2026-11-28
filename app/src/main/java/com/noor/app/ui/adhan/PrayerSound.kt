@@ -53,14 +53,14 @@ internal sealed interface Plays {
 internal fun voiceSound(id: String?, lib: SoundLibrary, custom: List<CustomSound>): String? {
     if (id == null) return null
     if (id == SoundIds.RANDOM) return id
-    ClockVoice.entries.firstOrNull { v -> v.ownFajr(custom)?.id == id }?.let { v -> return v.ownSound(custom)?.id ?: id }
+    ClockVoice.entries.firstOrNull { v -> v.ownFajr(lib, custom)?.id == id }?.let { v -> return v.ownSound(lib, custom)?.id ?: id }
     if (lib.byId(id)?.fajr == true) id.removeSuffix("_fajr").takeIf { it != id && lib.byId(it) != null }?.let { return it }
     return id
 }
 
 /** Whether [id] is a Fajr recording (Minhad's, or the user's own named for a voice's Fajr). */
 internal fun isFajrRecording(id: String?, lib: SoundLibrary, custom: List<CustomSound>): Boolean =
-    lib.byId(id)?.fajr == true || ClockVoice.entries.any { it.ownFajr(custom)?.id == id }
+    lib.byId(id)?.fajr == true || ClockVoice.entries.any { it.ownFajr(lib, custom)?.id == id }
 
 /** What [a] plays at [p]. */
 internal fun playsOf(p: Prayer, a: PrayerAlert, lib: SoundLibrary, custom: List<CustomSound>): Plays = when (a.mode) {
@@ -70,7 +70,7 @@ internal fun playsOf(p: Prayer, a: PrayerAlert, lib: SoundLibrary, custom: List<
     AlertMode.CUSTOM -> {
         val id = a.soundId
         // (The user's recording that stands for a voice is that voice's Adhan; any other is a recording of theirs.)
-        if (p != Prayer.SHURUQ && id != null && ClockVoice.entries.any { v -> v.ownSound(custom)?.id == id || v.ownFajr(custom)?.id == id })
+        if (p != Prayer.SHURUQ && id != null && ClockVoice.entries.any { v -> v.ownSound(lib, custom)?.id == id || v.ownFajr(lib, custom)?.id == id })
             adhanOf(p, id, false, lib, custom)
         else Plays.Own(id ?: "")
     }
@@ -91,7 +91,7 @@ private fun adhanOf(p: Prayer?, id: String, opening: Boolean, lib: SoundLibrary,
 
 /** The recording a voice plays at Fajr (its Fajr recording, or itself when it has none). */
 internal fun fajrSound(voice: String, lib: SoundLibrary, custom: List<CustomSound>): String =
-    if (SoundIds.isCustom(voice)) ClockVoice.entries.firstOrNull { it.ownSound(custom)?.id == voice }?.ownFajr(custom)?.id ?: voice
+    if (SoundIds.isCustom(voice)) ClockVoice.entries.firstOrNull { it.ownSound(lib, custom)?.id == voice }?.ownFajr(lib, custom)?.id ?: voice
     else lib.byId(voice + "_fajr")?.id ?: voice
 
 /** Whether [voice] has a Fajr recording of its own (with "As-salatu khayrun min an-nawm"). */
@@ -136,7 +136,7 @@ internal fun PrayerAlarm.plays(lib: SoundLibrary, custom: List<CustomSound>): Pl
     AlarmSound.PHONE_ALARM -> Plays.PhoneAlarm
     AlarmSound.RINGTONE -> Plays.Ringtone
     AlarmSound.NOTIFICATION -> Plays.Notification
-    AlarmSound.CUSTOM -> customId?.takeIf { id -> ClockVoice.entries.any { v -> v.ownSound(custom)?.id == id || v.ownFajr(custom)?.id == id } }
+    AlarmSound.CUSTOM -> customId?.takeIf { id -> ClockVoice.entries.any { v -> v.ownSound(lib, custom)?.id == id || v.ownFajr(lib, custom)?.id == id } }
         ?.let { adhanOf(null, it, false, lib, custom) } ?: Plays.Own(customId ?: "")
     AlarmSound.LIBRARY -> when {
         customId == SoundIds.RANDOM -> Plays.Adhan(SoundIds.RANDOM, short)
@@ -182,7 +182,7 @@ internal fun sharedPlays(a: AlertSettings, lib: SoundLibrary, custom: List<Custo
 @Composable
 internal fun voiceLabel(voice: String, lib: SoundLibrary, custom: List<CustomSound>, ar: Boolean): String = when {
     voice == SoundIds.RANDOM -> stringResource(R.string.voice_random)
-    else -> ClockVoice.entries.firstOrNull { v -> v.libraryId == voice && lib.byId(voice) != null || v.ownSound(custom)?.id == voice }?.let { stringResource(it.label) }
+    else -> ClockVoice.entries.firstOrNull { v -> v.libraryId == voice && lib.byId(voice) != null || v.ownSound(lib, custom)?.id == voice }?.let { stringResource(it.label) }
         ?: lib.byId(voice)?.title(ar) ?: custom.firstOrNull { it.id == voice }?.name ?: voice
 }
 
