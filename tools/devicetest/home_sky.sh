@@ -119,7 +119,8 @@ city dxb
 setclock "110712302026.00"; launch; sleep 6
 setclock "110713402026.00"
 adb shell am force-stop $PKG; sleep 1
-adb shell screenrecord --time-limit 7 --bit-rate 8000000 /sdcard/opening.mp4 &
+# (0.27: 25 s, not 7: on the smaller runners the launch screen alone lasts about 10 s, and 7 s recorded only it.)
+adb shell screenrecord --time-limit 25 --bit-rate 8000000 /sdcard/opening.mp4 &
 REC=$!; sleep 1
 adb shell am start -n $ACT >/dev/null
 wait $REC; sleep 1
