@@ -11,7 +11,9 @@
      and sets them as weight sums (each box is the share 1/weightSum of the row, its leftover on the other side); in its
      box each text sizes itself, at drawing, to the width it really has (autosizing). So on any shade both are as large
      as the row allows, in the planned balance, and nothing is cut: a narrower shade makes both a little smaller. The
-     largest sizes here are the ceilings (the countdown's is the row's height); the smallest are only a last resort. -->
+     largest sizes here are the ceilings (the countdown's is the row's height); the smallest are only a last resort. The
+     prayer and the countdown stand on one baseline: both at the row's foot, the prayer raised by the difference of their
+     descents (a padding set by Minhad). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/status_root"
     android:layout_width="match_parent"
@@ -27,7 +29,7 @@
             android:id="@+id/status_prayer_box"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="start|center_vertical"
+            android:gravity="start|bottom"
             android:orientation="horizontal">
 
             <TextView
@@ -41,7 +43,7 @@
                 android:autoSizeStepGranularity="0.5sp"
                 android:autoSizeTextType="uniform"
                 android:ellipsize="end"
-                android:gravity="center_vertical"
+                android:gravity="bottom"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textAlignment="viewStart" />
@@ -52,7 +54,7 @@
             android:id="@+id/status_count_box"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="end|center_vertical"
+            android:gravity="end|bottom"
             android:orientation="horizontal">
 
             <!-- Ticked by Android itself, where its digits are the app's. -->
@@ -68,7 +70,7 @@
                 android:autoSizeTextType="uniform"
                 android:fallbackLineSpacing="false"
                 android:fontFeatureSettings="tnum"
-                android:gravity="center_vertical"
+                android:gravity="bottom"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textAlignment="viewEnd"
@@ -87,7 +89,7 @@
                 android:autoSizeTextType="uniform"
                 android:fallbackLineSpacing="false"
                 android:fontFeatureSettings="tnum"
-                android:gravity="center_vertical"
+                android:gravity="bottom"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textAlignment="viewEnd"
@@ -96,18 +98,29 @@
         </LinearLayout>
     </FrameLayout>
 
-    <TextView
-        android:id="@+id/status_line"
-        style="@style/TextAppearance.Compat.Notification.Line2"
+    <!-- The date and the place: its share of the row set by Minhad too (CountdownFit.line), so the line is never larger
+         than the prayer above it, and sized at drawing to the width it gets. -->
+    <LinearLayout
+        android:id="@+id/status_line_box"
         android:layout_width="match_parent"
         android:layout_height="18dp"
-        android:autoSizeMaxTextSize="14sp"
-        android:autoSizeMinTextSize="7sp"
-        android:autoSizeStepGranularity="0.5sp"
-        android:autoSizeTextType="uniform"
-        android:ellipsize="end"
-        android:gravity="center_vertical"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:textAlignment="viewStart" />
+        android:gravity="start|center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/status_line"
+            style="@style/TextAppearance.Compat.Notification.Line2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAlignment="viewStart" />
+    </LinearLayout>
 </LinearLayout>

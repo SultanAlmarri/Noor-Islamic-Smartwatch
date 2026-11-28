@@ -266,18 +266,24 @@ object StatusNotification {
         val small = RemoteViews(app.packageName, R.layout.notification_status)
         small.setTextViewText(R.id.status_prayer, title)
         share(small, planSmall)
+        small.setViewPadding(R.id.status_prayer, 0, 0, 0, CountdownFit.baselineLift(ctx, planSmall, expanded = false))
+        // (0.28 review: "1448 AH" never broken over two lines.)
+        val hijri = c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ")
         // The date and the place: the place whole where it fits the room, else by its own name, the part before its first
         // comma ("Al Barsha South" of "Al Barsha South, Dubai"; 0.22: the whole did not fit beside the date on a Galaxy's
         // narrow row); the expanded view always shows it whole.
-        small.setTextViewText(R.id.status_line, CountdownFit.line(ctx, c.hijri, c.place, c.place?.let(::shortPlace), room.collapsedPx))
+        val line = CountdownFit.line(ctx, hijri, c.place, c.place?.let(::shortPlace), room.collapsedPx, planSmall.prayerPx)
+        small.setTextViewText(R.id.status_line, line.text)
+        small.setFloat(R.id.status_line_box, "setWeightSum", 1f / line.share)
         countdown(small, c, now, drawn, seconds)
         val big = RemoteViews(app.packageName, R.layout.notification_status_big)
         // Expanded, beside the large countdown: the prayer's name over its time.
         big.setTextViewText(R.id.status_prayer, "${c.prayer}\n${c.time}")
         share(big, planBig)
+        big.setViewPadding(R.id.status_prayer, 0, 0, 0, CountdownFit.baselineLift(ctx, planBig, expanded = true))
         big.setTextViewText(R.id.status_place, c.place ?: "")
         big.setViewVisibility(R.id.status_place, if (c.place == null) android.view.View.GONE else android.view.View.VISIBLE)
-        big.setTextViewText(R.id.status_hijri, c.hijri)
+        big.setTextViewText(R.id.status_hijri, hijri)
         countdown(big, c, now, drawn, seconds)
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

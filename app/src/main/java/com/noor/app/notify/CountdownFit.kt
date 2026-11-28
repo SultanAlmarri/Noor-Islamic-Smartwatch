@@ -223,21 +223,48 @@ internal object CountdownFit {
         return Plan(c, pr, cs, ps)
     }
 
+    /** The collapsed second line: its text, and its share of the row (0..1). */
+    data class Line(val text: String, val share: Float)
+
     /**
-     * The collapsed second line: the Hijri date and the place. The place whole ("Zaa'beel First, Dubai") where the line
-     * fits the estimated room at [LINE_SP]; else by its own name ("Zaa'beel First") where that fits at [LINE_MIN_SP];
-     * else the date alone (a place too long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy, would
-     * be cut or unreadably small: the expanded view, under it, gives it whole). The line then sizes itself to the real
-     * width, so it is never cut.
+     * The collapsed second line: the Hijri date and the place. Chosen for a cautious room ([LINE_CAUTION] of the
+     * estimate), so that a narrower shade still draws it readable: the place whole ("Zaa'beel First, Dubai") where it fits
+     * at the line's size; by its own name ("Zaa'beel First") where that fits at [LINE_MIN_SP]; else the date alone (a place
+     * too long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy: the expanded view has it whole).
+     *
+     * The line's size is a step under the prayer's above it ([LINE_SP] at most, [LINE_STEP] of the prayer's planned size):
+     * its share of the row is its width at that size, so a short line (the date alone) is not drawn larger than the
+     * prayer (0.28 review); in that share it sizes itself to the width it really gets.
      */
-    @Synchronized fun line(ctx: Context, hijri: String, place: String?, short: String?, roomPx: Float): String {
-        if (place == null) return hijri
+    @Synchronized fun line(ctx: Context, hijri: String, place: String?, short: String?, roomPx: Float, prayerPx: Float): Line {
         val sd = ctx.resources.displayMetrics.scaledDensity
         val paint = paints(ctx).line
-        val whole = "$hijri · $place"
-        if (width(whole, paint, LINE_SP * sd) <= roomPx) return whole
-        val own = "$hijri · ${short ?: place}"
-        return if (width(own, paint, LINE_MIN_SP * sd) <= roomPx) own else hijri
+        val size = minOf(LINE_SP * sd, prayerPx * LINE_STEP)
+        val room = roomPx * LINE_CAUTION
+        val text = when {
+            place == null -> hijri
+            width("$hijri  ·  $place", paint, size) <= room -> "$hijri  ·  $place"
+            width("$hijri  ·  ${short ?: place}", paint, minOf(size, LINE_MIN_SP * sd)) <= room -> "$hijri  ·  ${short ?: place}"
+            else -> hijri
+        }
+        return Line(text, (width(text, paint, size) / roomPx * 1.01f).coerceAtMost(1f))
+    }
+
+    /** The second line's size against the prayer's planned size above it. */
+    const val LINE_STEP = 0.86f
+    /** The share of the estimated room the second line's form is chosen for (a narrower shade still draws it readable). */
+    const val LINE_CAUTION = 0.85f
+
+    /**
+     * (0.28 review) The padding under the prayer that puts its (last) baseline on the countdown's, both standing at the
+     * row's foot: the difference of their descents at their planned sizes (px; 0 where the prayer's is the larger).
+     */
+    @Synchronized fun baselineLift(ctx: Context, plan: Plan, expanded: Boolean): Int {
+        val p = paints(ctx)
+        val cp = if (expanded) p.bigCount else p.count
+        val pp = if (expanded) p.bigPrayer else p.prayer
+        cp.textSize = plan.countPx; pp.textSize = plan.prayerPx
+        return maxOf(0f, cp.fontMetrics.descent - pp.fontMetrics.descent).toInt()
     }
 
     /**

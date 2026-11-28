@@ -279,6 +279,17 @@ class StatusNotificationFitTest {
                     val cl = cdv.layout
                     val cLeft = x + cdv.totalPaddingLeft + cl.getLineLeft(0); val cRight = x + cdv.totalPaddingLeft + cl.getLineRight(0)
                     assertTrue("$label: the prayer and the countdown overlap", pRight <= cLeft + 0.5f || cRight <= pLeft + 0.5f)
+                    // (0.28 review) The prayer's (last) line and the countdown on one baseline where the room is as estimated.
+                    if (spread == 1f) {
+                        var py = 0; p = prayer
+                        while (p !== v) { py += p.top; p = p.parent as View }
+                        var cy = 0; p = cdv
+                        while (p !== v) { cy += p.top; p = p.parent as View }
+                        val pb = py + prayer.totalPaddingTop + pl.getLineBaseline(pl.lineCount - 1)
+                        val cb = cy + cdv.totalPaddingTop + cl.getLineBaseline(0)
+                        least("$kind baseline gap (negated)", -kotlin.math.abs(pb - cb) / dm.density, label)
+                        assertTrue("$label: the prayer's baseline ${(pb - cb) / dm.density} dp off the countdown's", kotlin.math.abs(pb - cb) <= 2f * dm.density)
+                    }
                     if (kind == "collapsed") {
                         assertTrue("$label ${v.measuredHeight / dm.density} dp", v.measuredHeight <= 48 * dm.density + 0.5f)
                         val line = v.findViewById<TextView>(R.id.status_line)
@@ -286,8 +297,13 @@ class StatusNotificationFitTest {
                         // long line would need less than its smallest size, 7 sp: the first row is held there too.)
                         if (spread >= 0.8f) assertTrue("$label: the date and place line is cut: ${line.text}", whole(line))
                         assertEquals("$label: the date and place line on one line (${line.textSize / dm.scaledDensity} sp, ${line.width / dm.density} dp)", 1, line.layout.lineCount)
-                        assertTrue("$label: the date", line.text.toString().startsWith(c.hijri))
-                        if (spread == 1f && line.text.toString() == c.hijri) placeLeftOut += label.substringBefore(" ×")
+                        val lineText = line.text.toString().replace('\u00A0', ' ')
+                        assertTrue("$label: the date", lineText.startsWith(c.hijri))
+                        if (spread == 1f && lineText == c.hijri) placeLeftOut += label.substringBefore(" ×")
+                        // (0.28 review) The line a step under the prayer above it, never larger; readable down to a fifth narrower.
+                        assertTrue("$label: the line (${line.textSize / dm.scaledDensity} sp) larger than the prayer (${prayer.textSize / dm.scaledDensity} sp)",
+                            line.textSize <= prayer.textSize + 0.5f)
+                        if (spread >= 0.8f && scale == 1f) least("collapsed line, a fifth narrower or wider, usual text", line.textSize / dm.scaledDensity, label)
                     } else for (id in intArrayOf(R.id.status_place, R.id.status_hijri)) {
                         val t = v.findViewById<TextView>(id)
                         if (t.visibility == View.VISIBLE) assertTrue("$label: cut: ${t.text}", whole(t))
