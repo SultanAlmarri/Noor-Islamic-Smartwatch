@@ -102,6 +102,8 @@ class WidgetsChangeTest {
         moment = maghrib.minusSeconds(30)
         com.noor.app.widget.WidgetOptionsStore.save(app, next, com.noor.app.widget.WidgetOptionsStore.load(app, next, com.noor.app.widget.WidgetKind.NEXT)
             .copy(after = com.noor.app.widget.AfterAdhan.NEXT))
+        com.noor.app.widget.WidgetOptionsStore.save(app, today, com.noor.app.widget.WidgetOptionsStore.load(app, today, com.noor.app.widget.WidgetKind.TODAY)
+            .copy(after = com.noor.app.widget.AfterAdhan.NEXT))
         Thread.sleep(1500)
         Widgets.refresh(app, moment)
         assertTrue(title(next).startsWith("Maghrib "))
