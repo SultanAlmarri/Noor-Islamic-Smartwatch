@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.sp
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.AppSettings
-import com.noor.app.rememberDaylight
 import com.noor.app.rememberSun
 import com.noor.app.ui.components.ButtonKind
 import com.noor.app.ui.components.NoorBackground
@@ -113,7 +112,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         setContent {
             val settings by container.settings.settings.collectAsState(initial = null)
             val s = settings ?: AppSettings()
-            NoorTheme(s.theme, rememberDaylight(s, container.timetables), rememberSun(s)) {
+            NoorTheme(s.theme, rememberSun(s)) {
                 NoorBackground {
                     if (settings != null) WidgetSettings(kind, start, size,
                         onChange = { o ->

@@ -32,8 +32,6 @@
     <string name="location_auto">Automatic (GPS)</string>
     <string name="location_manual">Choose a city</string>
     <string name="background_updates">Update in the background</string>
-    <string name="background_updates_on">On: checks every few hours using low-power location</string>
-    <string name="background_updates_off">Off: updates when you open the app or the time zone changes</string>
     <string name="refresh_location">Refresh location now</string>
     <string name="settings_calculation">Prayer times</string>
     <string name="authority">Calculation method</string>
@@ -67,23 +65,16 @@
     <string name="hijri_adjust">Adjust Hijri date</string>
     <string name="hijri_adjust_value">Adjustment: %1$s days</string>
     <string name="settings_about">About</string>
-    <!-- Testing only (0.14): to be removed before release, with com.noor.app.testing. -->
-    <string name="settings_testing">Testing</string>
-    <string name="testing_row">Tester\'s options</string>
-    <string name="testing_row_note">Time, season, weather, fog, a demo. Removed before release.</string>
-    <string name="kw_testing">test tester demo developer debug season time weather fog</string>
-    <string name="about_accuracy">Prayer-time accuracy</string>
-    <string name="about_version">App version %1$s</string>
+    <string name="about_version">Version %1$s</string>
     <string name="about_title">About Minhad</string>
-    <string name="about_tagline">Prayer times from the sky above you.</string>
     <string name="about_version_row">Version</string>
     <string name="status_chip_group">Status bar</string>
     <string name="face_choose_ready">Choose a Minhad face instead</string>
     <string name="scenery_group">Scenery</string>
     <string name="privacy_title">Privacy policy</string>
     <string name="kw_privacy">privacy data location policy</string>
+    <!-- 0.27: the acknowledgements, reached only from the foot of About Minhad (the owner: "keep it hidden in the About Minhad section"). -->
     <string name="credits_title">Acknowledgements</string>
-    <string name="kw_credits">credits licences licenses sources thanks open source</string>
     <string name="credits_type">Typefaces</string>
     <string name="credits_type_body">IBM Plex Sans Arabic, © IBM Corp., and Reem Kufi, © The Reem Kufi Project Authors, both under the SIL Open Font License 1.1.</string>
     <string name="credits_places">Places and maps</string>
@@ -119,13 +110,12 @@
     <string name="permission_denied">Location permission not granted. Choose a city or allow location in system settings.</string>
     <string name="watch_sync_title">Phone–watch sync</string>
     <string name="watch_checking">Checking for your watch…</string>
-    <string name="watch_no_wear_os">Minhad reaches your watch through the Galaxy Wearable app. Install it, pair your watch, then come back here.</string>
+    <string name="watch_no_wear_os">Install the Galaxy Wearable app and pair your watch, then come back here.</string>
     <string name="watch_not_sent">Settings not sent yet</string>
     <string name="watch_sync_failed">Could not hand the settings to Wear OS. Try again.</string>
     <string name="watch_needs_location">Choose a location first</string>
     <string name="watch_sync_now">Sync now</string>
     <string name="watch_syncing">Syncing…</string>
-    <string name="watch_on_watch_title">On the watch</string>
     <string name="watch_on_watch_body">The Minhad watch app calculates the same times as this phone, with the same location, authority and adjustments, and keeps working without the phone. It adds a “Prayer times” tile and a “Next prayer” complication you can put on any watch face.</string>
     <string name="previous">Previous</string>
     <string name="next_page">Next</string>
@@ -166,27 +156,25 @@
     <string name="watch_not_connected_short">Not connected now</string>
     <string name="step_app_title">Minhad on the watch</string>
     <string name="step_app_done">Installed · version %1$s</string>
-    <string name="step_app_unreached">The watch did not answer. Make sure it is connected and awake, then try again.</string>
-    <string name="step_app_waiting">The Play Store is open on your watch. Tap Install there; this page updates by itself when it is done.</string>
-    <string name="step_app_timeout">Not installed yet. If the Play Store page closed, open it again.</string>
-    <string name="step_app_dev">This copy of Minhad was not installed from the Play Store. The guide shows how to put it on your watch.</string>
-    <string name="step_app_todo">Opens Minhad in the Play Store on your watch: one tap there installs it.</string>
+    <string name="step_app_unreached">The watch did not answer. Wake it and try again.</string>
+    <string name="step_app_waiting">Tap Install on your watch.</string>
+    <string name="step_app_timeout">Not installed yet.</string>
+    <string name="step_app_dev">This copy of Minhad is not from the Play Store: install the watch app with the guide.</string>
     <string name="step_app_button">Install on watch</string>
     <string name="step_app_again">Open Play Store again</string>
     <string name="step_app_guide">Open the install guide</string>
     <string name="step_sync_title">Prayer settings on the watch</string>
-    <string name="step_after_install">Available once Minhad is on the watch.</string>
-    <string name="step_sync_done">Received by the watch at %1$s. It calculates on its own from here.</string>
-    <string name="step_sync_sent">Sent at %1$s. The watch receives them as soon as it connects.</string>
+    <string name="step_after_install">After step 1.</string>
+    <string name="step_sync_done">Received at %1$s.</string>
+    <string name="step_sync_sent">Sent at %1$s. Waiting for the watch.</string>
     <string name="step_face_title">Minhad watch face</string>
-    <string name="step_face_needs6">Needs Wear OS 6. This watch runs Wear OS %1$s; the tile and complication work without it.</string>
+    <string name="step_face_needs6">Needs Wear OS 6 (this watch has %1$s).</string>
     <string name="step_face_done">In use.</string>
-    <string name="step_face_waiting">Confirm on your watch. Wear OS asks once for permission to change the watch face.</string>
-    <string name="step_face_installed">Added to your watch faces. Other faces are not changed.</string>
-    <string name="step_face_todo">Adds the Minhad face to your watch, once you confirm there.</string>
+    <string name="step_face_waiting">Confirm on your watch.</string>
+    <string name="step_face_installed">Added to your watch faces.</string>
     <string name="step_face_button">Use the Minhad watch face</string>
     <string name="watch_open_on_watch">Open Minhad on the watch</string>
-    <string name="step_face_open_first">Open Minhad on the watch once to finish setting up.</string>
+    <string name="step_face_open_first">Open Minhad on the watch once.</string>
     <string name="source_official_badge">Official timetable</string>
     <string name="source_official">Official timetable: %1$s\'s own times for this date, as published.</string>
     <string name="source_validated">Calculated with %1$s\'s conventions, checked against its official timetable.</string>
@@ -197,14 +185,11 @@
     <string name="search_city_world">Search any city or district</string>
     <string name="geonames_credit">Place names: GeoNames (geonames.org), CC&#160;BY&#160;4.0.</string>
     <string name="location_precision">Location precision</string>
-    <string name="location_precise">Precise: neighbourhood names, best Qibla bearing</string>
-    <string name="location_approximate">Approximate: town names only. Change in Android settings.</string>
     <string name="kind_official_and_validated">Official timetable where published; validated calculation otherwise</string>
     <string name="kind_validated">Checked against the official timetable</string>
     <string name="kind_parameters">Authority\'s published parameters</string>
     <string name="kind_recognised">Widely used method</string>
     <string name="sources_title">Data sources and licences</string>
-    <string name="sources_body">Official timetables: IACAD Dubai (iacad.gov.ae; 2021–2023 pages preserved by the Internet Archive, November 2026 from the IACAD website); MUIS Singapore 2024–2026 (data.gov.sg, Singapore Open Data Licence). Place names: GeoNames (geonames.org), CC&#160;BY&#160;4.0. Magnetic declination: World Magnetic Model, via Android. Each authority’s parameters and their sources are listed in Minhad’s documentation.</string>
 
     <!-- Adhan & alerts -->
     <string name="tab_adhan">Adhan</string>
@@ -257,7 +242,6 @@
         <item quantity="other">%1$s minutes before</item>
     </plurals>
     <string name="adhan_library">Adhan library</string>
-    <string name="adhan_library_desc">Sources and licences</string>
     <string name="adhan_my_sounds">My sounds</string>
     <string name="adhan_my_sounds_desc_empty">Import your own MP3, M4A, AAC or WAV files</string>
     <string name="adhan_my_sounds_desc">Imported: %1$s</string>
@@ -309,7 +293,6 @@
     <string name="adhan_licence">Licence</string>
     <string name="adhan_changes_generic">Edited for Minhad: trimmed to the Adhan, short fades, loudness evened out, converted to mono.</string>
     <string name="adhan_sa_note">This edited recording is shared under the same licence.</string>
-    <string name="theme_sun">Follow the sun: light from sunrise, dark from Maghrib</string>
     <string name="today_in">in %1$s</string>
     <string name="sky_desc_up">The sun is %1$s° above the horizon. Next prayer at the gold ring.</string>
     <string name="sky_desc_down">The sun is %1$s° below the horizon. Next prayer at the gold ring.</string>
@@ -321,20 +304,7 @@
     <string name="today_set_location_title">Prayer times begin with where you are</string>
     <string name="today_set_location_body">Choose your location to see today’s times, the sky above you and the Qibla.</string>
     <string name="today_until">until %1$s</string>
-    <string name="watch_feature_app">Minhad app</string>
-    <string name="watch_feature_app_desc">Next prayer, today’s times, Qibla compass, tasbih and Hijri calendar</string>
-    <string name="watch_feature_tile">Two tiles</string>
-    <string name="watch_feature_tile_desc">Prayer times with a live countdown, and Minhad shortcuts. Swipe from the watch face</string>
-    <string name="watch_feature_complication">Four complications</string>
-    <string name="watch_feature_complication_desc">Next prayer, Hijri date, Qibla and tasbih, on any watch face</string>
-    <string name="watch_feature_alerts">Prayer alerts on the watch</string>
-    <string name="watch_feature_alerts_desc">Adhan › Devices and silent mode: choose Watch or Both</string>
-    <string name="watch_feature_standalone">Works without your phone</string>
-    <string name="watch_feature_standalone_desc">Keeps the prayer times with its own location</string>
     <string name="step_sync_own">Using the watch’s own settings. Turn off “Use this watch’s settings” on the watch to follow this phone.</string>
-    <string name="watch_feature_editor">Minhad watch faces</string>
-    <string name="watch_feature_editor_desc">Three designs in five colours, and the original face: choose with a preview, and your watch changes at once</string>
-    <string name="offline_watch_footer">Same times as this phone, even without it.</string>
     <string name="onboarding_tagline">Prayer times from the sky above you</string>
     <string name="adhan_custom_empty_title">Your own sounds</string>
     <string name="today_suhoor">Suhoor ends</string>
@@ -399,7 +369,6 @@
     <string name="settings_alerts">Prayer alerts</string>
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
-    <string name="settings_calendar">Calendar</string>
     <string name="settings_watch">Watch</string>
     <string name="settings_watch_row">Minhad on your watch</string>
     <string name="settings_results">Results</string>
@@ -417,9 +386,8 @@
     <string name="kw_language">Arabic English language</string>
     <string name="kw_numerals">digits numbers Arabic-Indic</string>
     <string name="kw_time">clock 12 24 hour AM PM</string>
-    <string name="kw_theme">dark light night day theme appearance follow the sun</string>
+    <string name="kw_theme">dark light night day theme appearance system</string>
     <string name="kw_watch">Galaxy Wear OS smartwatch watch face tile complication</string>
-    <string name="kw_accuracy">sources accuracy official timetable IACAD licence credits</string>
     <string name="lib_search">Search by place, country, mosque or reciter</string>
     <string name="lib_filter_all">All</string>
     <string name="lib_filter_favourites">Favourites</string>
@@ -548,8 +516,7 @@
     <string name="face_send">Show on my watch</string>
     <string name="face_on_watch">On your watch: %1$s.</string>
     <string name="face_sending">Sending to your watch…</string>
-    <string name="face_pick_on_watch">Added to your watch faces. To show it, touch and hold your watch face, then choose Minhad.</string>
-    <string name="face_changes_hint">Your watch shows the change at once, if Minhad is its watch face.</string>
+    <string name="face_pick_on_watch">To show it, touch and hold your watch face, then choose Minhad.</string>
 
     <!-- Home-screen widgets (0.9.10) -->
     <string name="widget_next_name">Next prayer</string>
@@ -717,7 +684,7 @@
     <string name="decrease">Decrease</string>
     <string name="increase">Increase</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_language">Language and region</string>
+    <string name="settings_language">Language &amp; numerals</string>
     <string name="adhan_attention">Needs your attention</string>
     <string name="adhan_prayers_footer">Tap a prayer for its own voice, kind of alert and days.</string>
     <string name="today_row_alert">Alert: %1$s</string>
@@ -729,11 +696,10 @@
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">Prayer</string>
     <string name="high_latitude_note">Only matters far north or far south.</string>
+    <string name="countdown_group">Countdown</string>
     <string name="times_follow">Times follow</string>
-    <string name="times_accuracy_note">How the times are checked, and the sources.</string>
     <string name="settings_found_in">In %s</string>
     <string name="sky_scrub_hint_short">Drag the sky to follow the Sun</string>
-    <string name="theme_sun_short">Follow the sun</string>
     <string name="onb_adhan_title">Hear the Adhan at each prayer</string>
     <string name="onb_adhan_body">Even with the phone locked. Change it any time on the Adhan tab.</string>
     <string name="onb_adhan_on">Turn on the Adhan</string>
@@ -762,7 +728,6 @@
     <string name="adhan_action_volume">Open sound settings</string>
     <string name="cd_today_now">Today, now</string>
     <string name="history_fix_dnd">Let alarms through Do Not Disturb</string>
-    <string name="settings_watch_note">Install, sync, watch face</string>
     <!-- 0.16: the Adhan section redone. -->
     <string name="adhan_voice">Adhan voice</string>
     <string name="voice_makkah">Makkah</string>
@@ -850,11 +815,7 @@
     <string name="timetable_ramadan_note">Ramadan: Suhoor ends at Fajr, Iftar is at Maghrib.</string>
     <string name="timetable_basis_some">Its own published times where it has given them; the other days by its method.</string>
     <!-- 0.25 pages -->
-    <string name="accuracy_group_own">Authorities and methods</string>
-    <string name="accuracy_group_published">Published parameters</string>
-    <string name="accuracy_group_documented">Documented in references</string>
     <string name="loc_chosen">Chosen</string>
-    <string name="face_sample_note">Sample picture. Your watch shows the time, date and next prayer of the moment.</string>
     <!-- 0.25 adhan -->
     <string name="adhan_hero_next_at">Next:&#160;%1$s&#160;%2$s</string>
     <string name="adhan_fix">Fix</string>
@@ -893,23 +854,6 @@
         <item quantity="other">%1$s places</item>
     </plurals>
     <string name="loc_utc_offset">UTC%1$s</string>
-    <string name="accuracy_yours">Used for your prayer times</string>
-    <string name="accuracy_status_checked">Checked against its own tables</string>
-    <string name="accuracy_status_official">Official timetable</string>
-    <string name="accuracy_status_recognised">Recognised method</string>
-    <string name="accuracy_to_the_minute">to the minute</string>
-    <string name="accuracy_largest_difference">largest difference</string>
-    <string name="accuracy_within_one_minute">within 1 minute</string>
-    <string name="accuracy_minutes">%1$s min</string>
-    <string name="accuracy_source_iacad">588 official IACAD times, Aug 2020 – Nov 2026</string>
-    <string name="accuracy_source_awqaf">2,118 times of the official UAE calendar for Abu Dhabi, 2023–2024</string>
-    <string name="accuracy_source_diyanet">Diyanet’s official Istanbul timetable, 2026</string>
-    <string name="accuracy_source_jakim">JAKIM’s e-Solat tables, 4 zones, 2026</string>
-    <string name="accuracy_source_kemenag">Kemenag’s 2026 tables for Jakarta, Makassar and Medan</string>
-    <string name="accuracy_source_dumk">DUMK’s own 2026 timetables, 13 cities</string>
-    <string name="accuracy_source_bosnia">The Takvim’s Sarajevo year, 2026</string>
-    <string name="accuracy_show">Show details</string>
-    <string name="accuracy_hide">Hide details</string>
     <!-- 0.26 qibla: the three readings of the Qibla page's card -->
     <string name="qibla_cell_qibla">Qibla</string>
     <string name="qibla_cell_phone">Phone</string>
@@ -989,4 +933,9 @@
     <!-- 0.27 sky -->
     <string name="sun_path_switch">Sun\'s path</string>
     <string name="sun_path_switch_note">The Sun\'s arc over the scenery, with the prayers on it</string>
+    <!-- 0.27 settings -->
+    <string name="location_precise_short">Precise</string>
+    <string name="location_approximate_short">Approximate</string>
+    <string name="method_search">Search by name or country</string>
+    <string name="method_no_results">No method matches “%1$s”.</string>
 </resources>

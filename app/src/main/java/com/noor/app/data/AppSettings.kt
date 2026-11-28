@@ -10,8 +10,12 @@ enum class LocationMode { AUTO, MANUAL }
 enum class Language(val tag: String) { SYSTEM(""), ENGLISH("en"), ARABIC("ar") }
 enum class Numerals { WESTERN, ARABIC_INDIC }
 enum class TimeFormat { H12, H24 }
-/** SUN: light from sunrise until Maghrib, dark through the night, following the prayer times of the current place. */
-enum class ThemeMode { SUN, SYSTEM, DARK, LIGHT }
+/**
+ * The pages' theme: as the phone's (default), the day's light one, or the night's dark one. (0.27, the owner: three, on
+ * the Theme row itself. 0.14-0.26 had a fourth and default, "Follow the sun", light from sunrise until Maghrib: a stored
+ * "SUN" now reads as [SYSTEM]. The pages' sky follows the live Sun whichever is chosen: Backdrop.)
+ */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** The landscape under the home screen's sky (0.9.8): chosen by place, or one the user prefers. */
 /**
  * The home screen's scenery. There are six: [DUNES], [RAINFOREST] (the Pacific Northwest), [ARCTIC], [SEA] (the open
@@ -90,7 +94,7 @@ data class AppSettings(
     val language: Language = Language.SYSTEM,
     val numerals: Numerals = Numerals.WESTERN,
     val timeFormat: TimeFormat = TimeFormat.H12,
-    val theme: ThemeMode = ThemeMode.SUN,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
     val hijriAdjust: Int = 0,
     /** Adhan and prayer notifications (shared with the watch through the watch config). */
     val alerts: AlertSettings = AlertSettings(),

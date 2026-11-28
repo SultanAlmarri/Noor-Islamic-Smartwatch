@@ -15,13 +15,11 @@ object NoorTheme {
 
 @Composable
 /**
- * [daylight]: whether the sun is up at the user's place now (for [ThemeMode.SUN]); null when unknown (no location yet).
- * [sun]: the Sun's height there now (degrees) and whether it is after noon, for the pages' sky ([Backdrop]); null
- * before the place is known.
+ * [sun]: the Sun's height at the user's place now (degrees) and whether it is after noon, for the pages' sky
+ * ([Backdrop]); null before the place is known.
  */
-fun NoorTheme(mode: ThemeMode, daylight: Boolean? = null, sun: Pair<Double, Boolean>? = null, content: @Composable () -> Unit) {
+fun NoorTheme(mode: ThemeMode, sun: Pair<Double, Boolean>? = null, content: @Composable () -> Unit) {
     val dark = when (mode) {
-        ThemeMode.SUN -> daylight?.not() ?: isSystemInDarkTheme()
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false

@@ -32,8 +32,6 @@
     <string name="location_auto">تلقائي (GPS)</string>
     <string name="location_manual">اختيار مدينة</string>
     <string name="background_updates">التحديث في الخلفية</string>
-    <string name="background_updates_on">مفعّل: يتحقق كل بضع ساعات بموقع منخفض الاستهلاك</string>
-    <string name="background_updates_off">متوقف: يتحدّث عند فتح التطبيق أو تغيّر المنطقة الزمنية</string>
     <string name="refresh_location">تحديث الموقع الآن</string>
     <string name="settings_calculation">أوقات الصلاة</string>
     <string name="authority">طريقة الحساب</string>
@@ -67,22 +65,16 @@
     <string name="hijri_adjust">ضبط التاريخ الهجري</string>
     <string name="hijri_adjust_value">التعديل: %1$s أيام</string>
     <string name="settings_about">حول التطبيق</string>
-    <string name="settings_testing">الاختبار</string>
-    <string name="testing_row">خيارات الاختبار</string>
-    <string name="testing_row_note">الوقت والفصل والطقس والضباب وعرض تجريبي. تُحذف قبل الإصدار.</string>
-    <string name="kw_testing">اختبار تجربة عرض مطور فصل وقت طقس ضباب</string>
-    <string name="about_accuracy">دقة مواقيت الصلاة</string>
-    <string name="about_version">إصدار التطبيق %1$s</string>
+    <string name="about_version">الإصدار %1$s</string>
     <string name="about_title">عن منهاد</string>
-    <string name="about_tagline">مواقيت الصلاة من السماء فوقك.</string>
     <string name="about_version_row">الإصدار</string>
     <string name="status_chip_group">شريط الحالة</string>
     <string name="face_choose_ready">اختر واجهة من واجهات منهاد بدلًا منها</string>
     <string name="scenery_group">المشهد</string>
     <string name="privacy_title">سياسة الخصوصية</string>
     <string name="kw_privacy">الخصوصية البيانات الموقع سياسة</string>
+    <!-- 0.27: the acknowledgements, reached only from the foot of About Minhad (the owner: "keep it hidden in the About Minhad section"). -->
     <string name="credits_title">شكر وإسناد</string>
-    <string name="kw_credits">إسناد تراخيص مصادر شكر مفتوح المصدر</string>
     <string name="credits_type">الخطوط</string>
     <string name="credits_type_body">الخط: ⁦IBM Plex Sans Arabic⁩، ⁦© IBM Corp.⁩\nخط العناوين: ⁦Reem Kufi⁩، ⁦© The Reem Kufi Project Authors⁩\nالرخصة: ⁦SIL Open Font License 1.1⁩</string>
     <string name="credits_places">الأماكن والخرائط</string>
@@ -122,13 +114,12 @@
     <string name="permission_denied">لم يُمنح إذن الموقع. اختر مدينة أو اسمح بالموقع من إعدادات النظام.</string>
     <string name="watch_sync_title">المزامنة بين الهاتف والساعة</string>
     <string name="watch_checking">جارٍ البحث عن ساعتك…</string>
-    <string name="watch_no_wear_os">يصل منهاد إلى ساعتك عبر تطبيق Galaxy Wearable. ثبّته واربط ساعتك، ثم عد إلى هنا.</string>
+    <string name="watch_no_wear_os">ثبّت تطبيق Galaxy Wearable واربط ساعتك، ثم عد إلى هنا.</string>
     <string name="watch_not_sent">لم تُرسل الإعدادات بعد</string>
     <string name="watch_sync_failed">تعذّر تسليم الإعدادات إلى Wear OS. حاول مرة أخرى.</string>
     <string name="watch_needs_location">اختر الموقع أولاً</string>
     <string name="watch_sync_now">مزامنة الآن</string>
     <string name="watch_syncing">جارٍ المزامنة…</string>
-    <string name="watch_on_watch_title">على الساعة</string>
     <string name="watch_on_watch_body">يحسب تطبيق منهاد على الساعة المواقيت نفسها التي يحسبها هذا الهاتف، بالموقع والجهة والتعديلات نفسها، ويواصل العمل دون الهاتف. ويضيف بطاقة «مواقيت الصلاة» وإضافة «الصلاة القادمة» يمكنك وضعها على أي واجهة.</string>
     <string name="previous">السابق</string>
     <string name="next_page">التالي</string>
@@ -169,27 +160,25 @@
     <string name="watch_not_connected_short">غير متصلة الآن</string>
     <string name="step_app_title">منهاد على الساعة</string>
     <string name="step_app_done">مثبّت · الإصدار %1$s</string>
-    <string name="step_app_unreached">لم تستجب الساعة. تأكد أنها متصلة ونشطة ثم أعد المحاولة.</string>
-    <string name="step_app_waiting">متجر Play مفتوح على ساعتك. اضغط تثبيت هناك؛ تتحدث هذه الصفحة تلقائياً عند الانتهاء.</string>
-    <string name="step_app_timeout">لم يُثبَّت بعد. إذا أُغلقت صفحة المتجر فافتحها مرة أخرى.</string>
-    <string name="step_app_dev">لم تُثبَّت هذه النسخة من منهاد من متجر Play. يبيّن الدليل طريقة وضعه على ساعتك.</string>
-    <string name="step_app_todo">يفتح منهاد في متجر Play على ساعتك: ضغطة واحدة هناك تثبّته.</string>
+    <string name="step_app_unreached">لم تستجب الساعة. نبّهها ثم أعد المحاولة.</string>
+    <string name="step_app_waiting">اضغط «تثبيت» على ساعتك.</string>
+    <string name="step_app_timeout">لم يُثبَّت بعد.</string>
+    <string name="step_app_dev">هذه النسخة من منهاد ليست من متجر Play: ثبّت تطبيق الساعة باتباع الدليل.</string>
     <string name="step_app_button">التثبيت على الساعة</string>
     <string name="step_app_again">فتح متجر Play مجدداً</string>
     <string name="step_app_guide">فتح دليل التثبيت</string>
     <string name="step_sync_title">إعدادات الصلاة على الساعة</string>
-    <string name="step_after_install">متاح بعد تثبيت منهاد على الساعة.</string>
-    <string name="step_sync_done">استلمتها ساعتك عند %1$s. تحسب المواقيت بنفسها من الآن.</string>
-    <string name="step_sync_sent">أُرسلت الساعة %1$s. تستلمها الساعة فور اتصالها.</string>
+    <string name="step_after_install">بعد الخطوة الأولى.</string>
+    <string name="step_sync_done">استلمتها عند %1$s.</string>
+    <string name="step_sync_sent">أُرسلت الساعة %1$s. بانتظار الساعة.</string>
     <string name="step_face_title">واجهة منهاد</string>
-    <string name="step_face_needs6">تتطلب Wear OS 6. تعمل هذه الساعة بـ Wear OS %1$s؛ البطاقة والإضافة تعملان بدونه.</string>
+    <string name="step_face_needs6">تتطلب Wear OS 6 (على هذه الساعة %1$s).</string>
     <string name="step_face_done">قيد الاستخدام.</string>
-    <string name="step_face_waiting">أكّد على ساعتك. يطلب Wear OS الإذن مرة واحدة لتغيير الواجهة.</string>
-    <string name="step_face_installed">أُضيفت إلى واجهات ساعتك. لم تتغير الواجهات الأخرى.</string>
-    <string name="step_face_todo">تُضاف واجهة منهاد إلى ساعتك بعد تأكيدك عليها.</string>
+    <string name="step_face_waiting">أكّد على ساعتك.</string>
+    <string name="step_face_installed">أُضيفت إلى واجهات ساعتك.</string>
     <string name="step_face_button">استخدام واجهة منهاد</string>
     <string name="watch_open_on_watch">فتح منهاد على الساعة</string>
-    <string name="step_face_open_first">افتح منهاد على الساعة مرة واحدة لإكمال الإعداد.</string>
+    <string name="step_face_open_first">افتح منهاد على الساعة مرة واحدة.</string>
     <string name="source_official_badge">جدول رسمي</string>
     <string name="source_official">جدول رسمي: أوقات %1$s لهذا التاريخ كما نُشرت.</string>
     <string name="source_validated">محسوبة بمعايير %1$s، وقد قورنت بجدولها الرسمي.</string>
@@ -200,14 +189,11 @@
     <string name="search_city_world">ابحث عن أي مدينة أو حي</string>
     <string name="geonames_credit">أسماء الأماكن: &#x2066;GeoNames (geonames.org)&#x2069;، برخصة &#x2066;CC&#160;BY&#160;4.0&#x2069;.</string>
     <string name="location_precision">دقة الموقع</string>
-    <string name="location_precise">دقيق: أسماء الأحياء وأدق اتجاه للقبلة</string>
-    <string name="location_approximate">تقريبي: أسماء المدن فقط. غيّرها من إعدادات أندرويد.</string>
     <string name="kind_official_and_validated">جدول رسمي حيث نُشر، وحساب مُتحقق منه فيما عداه</string>
     <string name="kind_validated">مقارنة بالجدول الرسمي</string>
     <string name="kind_parameters">المعايير المنشورة للجهة</string>
     <string name="kind_recognised">طريقة شائعة الاستخدام</string>
     <string name="sources_title">مصادر البيانات وتراخيصها</string>
-    <string name="sources_body">الجداول الرسمية: دائرة الشؤون الإسلامية بدبي (&#x2066;iacad.gov.ae&#x2069;؛ صفحات 2021–2023 محفوظة في أرشيف الإنترنت، ونوفمبر 2026 من موقع الدائرة)؛ المجلس الإسلامي في سنغافورة 2024–2026 (&#x2066;data.gov.sg&#x2069;، رخصة البيانات المفتوحة لسنغافورة). أسماء الأماكن: &#x2066;GeoNames (geonames.org)&#x2069;، برخصة &#x2066;CC&#160;BY&#160;4.0&#x2069;. الانحراف المغناطيسي: النموذج المغناطيسي العالمي عبر أندرويد. معايير كل جهة ومصادرها مدرجة في وثائق منهاد.</string>
 
     <!-- Adhan & alerts -->
     <string name="tab_adhan">الأذان</string>
@@ -263,7 +249,6 @@
         <item quantity="other">قبل %1$s دقيقة</item>
     </plurals>
     <string name="adhan_library">مكتبة الأذان</string>
-    <string name="adhan_library_desc">المصادر والتراخيص</string>
     <string name="adhan_my_sounds">أصواتي</string>
     <string name="adhan_my_sounds_desc_empty">استورد ملفاتك بصيغة MP3 أو M4A أو AAC أو WAV</string>
     <string name="adhan_my_sounds_desc">المستوردة: %1$s</string>
@@ -315,7 +300,6 @@
     <string name="adhan_licence">الترخيص</string>
     <string name="adhan_changes_generic">عُدّل لتطبيق منهاد: قُصّ ليقتصر على الأذان، مع تلاشٍ قصير وتوحيد لمستوى الصوت وتحويل إلى قناة واحدة.</string>
     <string name="adhan_sa_note">يُشارك هذا التسجيل المعدّل بالترخيص نفسه.</string>
-    <string name="theme_sun">مع الشمس: فاتح من الشروق، داكن من المغرب</string>
     <string name="today_in">بعد %1$s</string>
     <string name="sky_desc_up">الشمس فوق الأفق بـ%1$s°. الصلاة القادمة عند الحلقة الذهبية.</string>
     <string name="sky_desc_down">الشمس تحت الأفق بـ%1$s°. الصلاة القادمة عند الحلقة الذهبية.</string>
@@ -327,20 +311,7 @@
     <string name="today_set_location_title">أوقات الصلاة تبدأ من مكانك</string>
     <string name="today_set_location_body">اختر موقعك لترى أوقات اليوم والسماء فوقك واتجاه القبلة.</string>
     <string name="today_until">حتى %1$s</string>
-    <string name="watch_feature_app">تطبيق منهاد</string>
-    <string name="watch_feature_app_desc">الصلاة القادمة وأوقات اليوم وبوصلة القبلة والتسبيح والتقويم الهجري</string>
-    <string name="watch_feature_tile">بطاقتان</string>
-    <string name="watch_feature_tile_desc">أوقات الصلاة مع عدّ تنازلي حيّ، واختصارات منهاد. اسحب من واجهة الساعة</string>
-    <string name="watch_feature_complication">أربع إضافات</string>
-    <string name="watch_feature_complication_desc">الصلاة القادمة والتاريخ الهجري والقبلة والتسبيح، على أي واجهة ساعة</string>
-    <string name="watch_feature_alerts">تنبيهات الصلاة على الساعة</string>
-    <string name="watch_feature_alerts_desc">الأذان ‹ الأجهزة والوضع الصامت: اختر «الساعة» أو «كلاهما»</string>
-    <string name="watch_feature_standalone">تعمل من دون هاتفك</string>
-    <string name="watch_feature_standalone_desc">تحسب أوقات الصلاة بموقعها الخاص</string>
     <string name="step_sync_own">الساعة تستخدم إعداداتها. أوقف «استخدام إعدادات هذه الساعة» على الساعة لتتبع هذا الهاتف.</string>
-    <string name="watch_feature_editor">واجهات منهاد</string>
-    <string name="watch_feature_editor_desc">ثلاثة تصاميم بخمسة ألوان والواجهة الأصلية: اختر مع المعاينة فتتغير ساعتك فوراً</string>
-    <string name="offline_watch_footer">الأوقات نفسها التي على هذا الهاتف، حتى من دونه.</string>
     <string name="onboarding_tagline">أوقات الصلاة من السماء فوقك</string>
     <string name="adhan_custom_empty_title">أصواتك الخاصة</string>
     <string name="today_suhoor">نهاية السحور</string>
@@ -409,7 +380,6 @@
     <string name="settings_alerts">تنبيهات الصلاة</string>
     <string name="settings_on">مفعّل</string>
     <string name="settings_off">متوقف</string>
-    <string name="settings_calendar">التقويم</string>
     <string name="settings_watch">الساعة</string>
     <string name="settings_watch_row">منهاد على ساعتك</string>
     <string name="settings_results">النتائج</string>
@@ -427,9 +397,8 @@
     <string name="kw_language">عربي إنجليزي لغة</string>
     <string name="kw_numerals">أرقام هندية عربية</string>
     <string name="kw_time">ساعة 12 24 ١٢ ٢٤ صباحا مساء</string>
-    <string name="kw_theme">داكن فاتح ليلي نهاري مظهر مع الشمس</string>
+    <string name="kw_theme">داكن فاتح ليلي نهاري مظهر النظام</string>
     <string name="kw_watch">ساعة ذكية واجهة بلاطة جالكسي</string>
-    <string name="kw_accuracy">مصادر دقة جدول رسمي ترخيص</string>
     <string name="lib_search">ابحث بالمكان أو الدولة أو المسجد أو المؤذن</string>
     <string name="lib_filter_all">الكل</string>
     <string name="lib_filter_favourites">المفضلة</string>
@@ -557,8 +526,7 @@
     <string name="face_send">اعرضها على ساعتي</string>
     <string name="face_on_watch">على ساعتك: %1$s.</string>
     <string name="face_sending">جارٍ الإرسال إلى ساعتك…</string>
-    <string name="face_pick_on_watch">أُضيفت إلى واجهات ساعتك. لعرضها اضغط مطولاً على واجهة الساعة ثم اختر منهاد.</string>
-    <string name="face_changes_hint">تظهر التغييرات على ساعتك فوراً إذا كانت منهاد واجهتها.</string>
+    <string name="face_pick_on_watch">لعرضها اضغط مطولاً على واجهة الساعة ثم اختر منهاد.</string>
 
     <!-- Home-screen widgets (0.9.10) -->
     <string name="widget_next_name">الصلاة التالية</string>
@@ -729,7 +697,7 @@
     <string name="decrease">إنقاص</string>
     <string name="increase">زيادة</string>
     <string name="settings_appearance">المظهر</string>
-    <string name="settings_language">اللغة والمنطقة</string>
+    <string name="settings_language">اللغة والأرقام</string>
     <string name="adhan_attention">يحتاج إلى انتباهك</string>
     <string name="adhan_prayers_footer">اضغط على الصلاة لصوتها ونوع تنبيهها وأيامها.</string>
     <string name="today_row_alert">التنبيه: %1$s</string>
@@ -741,11 +709,10 @@
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">الصلاة</string>
     <string name="high_latitude_note">يهم في أقصى الشمال أو الجنوب فقط.</string>
+    <string name="countdown_group">العدّ</string>
     <string name="times_follow">الأوقات وفق</string>
-    <string name="times_accuracy_note">كيف تُتحقق الأوقات، والمصادر.</string>
     <string name="settings_found_in">في %s</string>
     <string name="sky_scrub_hint_short">اسحب السماء لتتبّع الشمس</string>
-    <string name="theme_sun_short">مع الشمس</string>
     <string name="onb_adhan_title">استمع إلى الأذان عند كل صلاة</string>
     <string name="onb_adhan_body">حتى والهاتف مقفل. وغيّره متى شئت من تبويب الأذان.</string>
     <string name="onb_adhan_on">تشغيل الأذان</string>
@@ -774,7 +741,6 @@
     <string name="adhan_action_volume">فتح إعدادات الصوت</string>
     <string name="cd_today_now">اليوم، الآن</string>
     <string name="history_fix_dnd">السماح بالمنبّهات في وضع عدم الإزعاج</string>
-    <string name="settings_watch_note">التثبيت والمزامنة ووجه الساعة</string>
     <!-- 0.16: the Adhan section redone. -->
     <string name="adhan_voice">صوت الأذان</string>
     <string name="voice_makkah">مكة</string>
@@ -866,11 +832,7 @@
     <string name="timetable_ramadan_note">رمضان: ينتهي السحور عند الفجر، والإفطار عند المغرب.</string>
     <string name="timetable_basis_some">أوقاتها المنشورة نفسها حيث نشرتها، وبقية الأيام بطريقتها.</string>
     <!-- 0.25 pages -->
-    <string name="accuracy_group_own">الجهات والطرق</string>
-    <string name="accuracy_group_published">معايير منشورة</string>
-    <string name="accuracy_group_documented">معايير موثّقة في المراجع</string>
     <string name="loc_chosen">مختار</string>
-    <string name="face_sample_note">صورة توضيحية. تعرض ساعتك الوقت والتاريخ والصلاة القادمة في حينها.</string>
     <!-- 0.25 adhan -->
     <string name="adhan_hero_next_at">التالي:&#160;%1$s&#160;%2$s</string>
     <string name="adhan_fix">إصلاح</string>
@@ -917,23 +879,6 @@
         <item quantity="other">%1$s مكان</item>
     </plurals>
     <string name="loc_utc_offset">غرينتش %1$s</string>
-    <string name="accuracy_yours">المعتمدة لأوقات صلاتك</string>
-    <string name="accuracy_status_checked">قورنت بجداولها الرسمية</string>
-    <string name="accuracy_status_official">الجدول الرسمي</string>
-    <string name="accuracy_status_recognised">طريقة معتمدة</string>
-    <string name="accuracy_to_the_minute">مطابقة بالدقيقة</string>
-    <string name="accuracy_largest_difference">أكبر فارق</string>
-    <string name="accuracy_within_one_minute">ضمن دقيقة واحدة</string>
-    <string name="accuracy_minutes">%1$s د</string>
-    <string name="accuracy_source_iacad">588 وقتًا رسميًا من الدائرة، أغسطس 2020 – نوفمبر 2026</string>
-    <string name="accuracy_source_awqaf">2118 وقتًا من التقويم الرسمي لأبوظبي، 2023–2024</string>
-    <string name="accuracy_source_diyanet">الجدول الرسمي لرئاسة الشؤون الدينية لإسطنبول، 2026</string>
-    <string name="accuracy_source_jakim">جداول الدائرة الرسمية، 4 مناطق، 2026</string>
-    <string name="accuracy_source_kemenag">جداول الوزارة لعام 2026 في جاكرتا ومكاسر وميدان</string>
-    <string name="accuracy_source_dumk">الجداول الرسمية للإدارة الدينية لعام 2026، 13 مدينة</string>
-    <string name="accuracy_source_bosnia">تقويم المشيخة لسراييفو، 2026</string>
-    <string name="accuracy_show">عرض التفاصيل</string>
-    <string name="accuracy_hide">إخفاء التفاصيل</string>
     <!-- 0.26 qibla: the three readings of the Qibla page's card -->
     <string name="qibla_cell_qibla">القبلة</string>
     <string name="qibla_cell_phone">الهاتف</string>
@@ -1021,4 +966,9 @@
     <!-- 0.27 sky -->
     <string name="sun_path_switch">مسار الشمس</string>
     <string name="sun_path_switch_note">قوس الشمس فوق المنظر، وعليه أوقات الصلاة</string>
+    <!-- 0.27 settings -->
+    <string name="location_precise_short">دقيق</string>
+    <string name="location_approximate_short">تقريبي</string>
+    <string name="method_search">ابحث بالاسم أو الدولة</string>
+    <string name="method_no_results">لا توجد طريقة تطابق «%1$s».</string>
 </resources>

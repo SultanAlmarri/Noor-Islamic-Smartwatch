@@ -14,9 +14,6 @@ android {
         targetSdk = 35
         versionCode = 51
         versionName = "0.26.0"
-        // (0.25) The tester's options (Settings → Testing; com.noor.app.testing) are in every build the owner tests, and
-        // out of a build made for a store: `-Pminhad.store=true` leaves their way in out (BuildConfig.TESTER false).
-        buildConfigField("boolean", "TESTER", (providers.gradleProperty("minhad.store").orNull != "true").toString())
     }
 
     signingConfigs {
@@ -75,6 +72,26 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
+
+/**
+ * (0.27) The privacy policy the app shows (Settings → About Minhad → Privacy policy) is docs/PRIVACY.md itself, put into
+ * the app's assets as `privacy/privacy.md` when the app is built: the page and the published policy cannot differ.
+ */
+abstract class PrivacyPolicyAsset : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val policy: RegularFileProperty
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @TaskAction fun copy() {
+        val dir = out.get().asFile
+        dir.deleteRecursively()
+        policy.get().asFile.copyTo(dir.resolve("privacy/privacy.md"), overwrite = true)
+    }
+}
+val privacyPolicyAsset = tasks.register<PrivacyPolicyAsset>("privacyPolicyAsset") {
+    policy.set(rootProject.layout.projectDirectory.file("docs/PRIVACY.md"))
+}
+androidComponents {
+    onVariants { v -> v.sources.assets?.addGeneratedSourceDirectory(privacyPolicyAsset, PrivacyPolicyAsset::out) }
+}
 
 dependencies {
     implementation(project(":core:prayer"))
