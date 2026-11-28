@@ -2,18 +2,27 @@ name: Discover Adhan recordings (Wikimedia Commons)
 
 # Lists every Adhan recording on Wikimedia Commons with its licence, author, description and length, for review.
 # Read-only research: nothing is downloaded into the app. Results go to the "sound-research" pre-release.
+# 0.27: run by hand with "what: alerts" it lists the alert-sound candidates instead (devices' beeps and chimes,
+# songbirds; tools/sounds/discover_alerts.py) and downloads up to 120 freely licensed ones as FLAC for review,
+# published on the "sound-research-alerts" pre-release with their licence, author and SHA-1 in candidates.json.
 
 on:
   push:
     branches: [ main ]
     paths: [ tools/sounds/discover_commons.py, .github/workflows/discover-sounds.yml ]
   workflow_dispatch:
+    inputs:
+      what:
+        description: "adhan (the Adhan list) or alerts (alert-sound candidates, with their audio for review)"
+        required: false
+        default: adhan
 
 permissions:
   contents: write
 
 jobs:
   discover:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what != 'alerts' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -32,3 +41,30 @@ jobs:
           files: |
             out/candidates.json
             out/candidates.md
+
+  alerts:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.what == 'alerts' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Query the Commons catalogue and fetch candidates for review
+        run: python3 tools/sounds/discover_alerts.py out --download 120
+      - name: Publish the list and the candidates' audio
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sound-research-alerts
+          name: Alert-sound candidates on Wikimedia Commons (research, for review)
+          prerelease: true
+          body: |
+            Recordings of devices (beeps, chimes) and songbirds on Wikimedia Commons whose licence allows
+            redistribution and commercial use (public domain, CC0, CC BY, CC BY-SA), with each file's licence, author,
+            page and SHA-1 in candidates.json (tools/sounds/discover_alerts.py). Research material for review, not an
+            app build: a sound reaches the app only through tools/sounds/adhan_sources.json and fetch_commons.py.
+          files: |
+            out/candidates.json
+            out/candidates.md
+            out/audio/*.flac
+          fail_on_unmatched_files: false
