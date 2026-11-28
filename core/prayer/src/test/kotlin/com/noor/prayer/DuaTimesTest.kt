@@ -24,6 +24,11 @@ class DuaTimesTest {
         assertEquals(day(d.plusDays(1)).instant(Prayer.FAJR), n.fajr)
         assertEquals(len.dividedBy(2), Duration.between(n.maghrib, n.midnight))
         assertEquals(len.dividedBy(3), Duration.between(n.lastThird, n.fajr))
+        // The prayer of Dawud: sleep the first half, stand a third, sleep the last sixth.
+        assertEquals(n.midnight, n.dawudStart)
+        assertEquals(len.dividedBy(6), Duration.between(n.dawudEnd, n.fajr))
+        val standing = Duration.between(n.dawudStart, n.dawudEnd)
+        assertTrue((standing - len.dividedBy(3)).abs().seconds <= 1, "standing $standing of $len")
         // A Dubai winter night is about 12¾ hours: its last third begins a little after 1 a.m.
         val lt = n.lastThird.atZone(zone)
         assertTrue(lt.hour in 0..2, "last third at $lt")

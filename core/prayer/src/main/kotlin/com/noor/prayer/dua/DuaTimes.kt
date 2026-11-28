@@ -34,8 +34,15 @@ data class DuaWindow(val kind: DuaTime, val start: Instant, val end: Instant, va
     fun left(t: Instant): Duration = Duration.between(t, end)
 }
 
-/** The night's marks: Maghrib, midnight (the end of Isha's preferred time, Muslim 612), the last third, and Fajr. */
-data class NightMarks(val maghrib: Instant, val midnight: Instant, val lastThird: Instant, val fajr: Instant)
+/**
+ * The night's marks: Maghrib, midnight (the end of Isha's preferred time, Muslim 612), the last third, and Fajr; and
+ * the prayer of Dawud (Bukhari 1131, Muslim 1159: "he slept half the night, stood a third of it and slept a sixth"):
+ * asleep until [midnight], standing from [midnight] to [dawudEnd] (five sixths of the night), asleep again until Fajr.
+ */
+data class NightMarks(val maghrib: Instant, val midnight: Instant, val lastThird: Instant, val fajr: Instant, val dawudEnd: Instant) {
+    /** Dawud's standing: the third of the night after its first half. */
+    val dawudStart: Instant get() = midnight
+}
 
 object DuaTimes {
     /** The night that begins at [evening]'s Maghrib and ends at [morning]'s Fajr; null where either does not occur. */
@@ -44,7 +51,7 @@ object DuaTimes {
         val f = morning.instant(Prayer.FAJR) ?: return null
         if (!f.isAfter(m)) return null
         val len = Duration.between(m, f)
-        return NightMarks(m, m.plus(len.dividedBy(2)), f.minus(len.dividedBy(3)), f)
+        return NightMarks(m, m.plus(len.dividedBy(2)), f.minus(len.dividedBy(3)), f, f.minus(len.dividedBy(6)))
     }
 
     /**
