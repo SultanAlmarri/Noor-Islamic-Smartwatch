@@ -326,6 +326,7 @@ private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate
                 }
             }
         }
+        MonthOccasions(dates, adjust, f, hijriDays = true, onPick = onPick)
     }
 }
 
@@ -364,6 +365,7 @@ private fun DaysGrid(
                 }
             }
         }
+        MonthOccasions((1..ym.lengthOfMonth()).map { ym.atDay(it) }, hijriAdjust, f, hijriDays = false, onPick = onPick)
     }
 }
 
@@ -409,7 +411,47 @@ private fun DayCell(
             color = when { isSelected -> c.onGold.copy(alpha = 0.75f); accent -> c.goldText; else -> c.textMuted },
             maxLines = 1, softWrap = false)
     }
-    if (occasion != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(6.dp).clip(CircleShape).background(if (isSelected) c.onGold else c.gold))
+    // (0.27) A day of a span (the last ten nights, the White Days) has a fainter dot than a single great day.
+    if (occasion != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(6.dp).clip(CircleShape).background((if (isSelected) c.onGold else c.gold).copy(alpha = if (occasion.span) 0.45f else 1f)))
+    }
+}
+
+/**
+ * (0.27) The month's significant days by name, under its days: "Thu 9 · Day of Arafah", a span as "1–8 · The first ten
+ * days of Dhu al-Hijjah" (the owner: the calendar should tell "when is significant events in Islam ... from a strong
+ * hadith"; IslamicEvent holds only those). Days in the calendar on show ([hijriDays]: the Hijri one); a tap opens the
+ * first day. Nothing when the month has none.
+ */
+@Composable
+private fun MonthOccasions(dates: List<LocalDate>, adjust: Int, f: Formatter, hijriDays: Boolean, onPick: (LocalDate) -> Unit) {
+    val c = NoorTheme.colors
+    val runs = remember(dates, adjust) {
+        val out = ArrayList<Triple<com.noor.prayer.calendar.IslamicEvent, LocalDate, LocalDate>>()
+        for (d in dates) {
+            val e = occasionOf(HijriDate.of(d, adjust)) ?: continue
+            val last = out.lastOrNull()
+            if (last != null && last.first == e && last.third.plusDays(1) == d) out[out.size - 1] = Triple(e, last.second, d)
+            else out.add(Triple(e, d, d))
+        }
+        out
+    }
+    if (runs.isEmpty()) return
+    Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        for ((e, from, to) in runs) {
+            fun day(d: LocalDate) = f.number(if (hijriDays) HijriDate.of(d, adjust).day else d.dayOfMonth)
+            val days = if (from == to) f.weekdayShort(from.dayOfWeek) + " " + day(from) else "\u2066" + day(from) + "–" + day(to) + "\u2069"
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(from) }.padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(c.gold))
+                Spacer(Modifier.width(10.dp))
+                Text(days, style = MaterialTheme.typography.labelLarge, color = c.goldText, maxLines = 1)
+                Spacer(Modifier.width(10.dp))
+                Text(if (f.arabic) e.ar else e.en, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary, maxLines = 2)
+            }
+        }
     }
 }
 
