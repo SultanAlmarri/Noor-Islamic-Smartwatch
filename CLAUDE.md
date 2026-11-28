@@ -81,7 +81,9 @@ in this file's history.
   published). His download links work while he is signed in to GitHub; from a cloud session, read a release's assets
   through the API (`curl -s https://api.github.com/repos/SultanAlmarri/Noor-Islamic-Smartwatch/releases/tags/<tag>`,
   then `curl -sL -H "Accept: application/octet-stream" <asset url>`), not the plain download links. GitHub Actions
-  minutes are limited for private repositories: run the emulator workflows when they are needed, not by habit.
+  minutes are limited for private repositories: run the emulator workflows when they are needed, not by habit Its
+  runners are smaller since then (2 cores, 7 GB, 14 GB of disk): an emulator job must free disk and stop the Gradle
+  daemon before the emulator starts (HANDOVER.md section 44).
 - Give both download links only in the report that announces a new release (the owner, 18 November 2026: "only give me
   the links once you release a new update"), not in progress reports:
   - Phone: https://github.com/SultanAlmarri/Noor-Islamic-Smartwatch/releases/download/dev-latest/Noor-phone.apk

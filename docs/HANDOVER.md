@@ -2326,4 +2326,34 @@ must confirm with the seller that his purchase covers these exact recordings (ta
 Elbashar). Notes per part: `docs/SKY_027_NOTES.md`, `WIDGETS_027_NOTES.md`, `ADHAN_027_NOTES.md`,
 `SETTINGS_027_NOTES.md`, `NOTIFICATION_027_NOTES.md`, `DUA_TIMES.md`, `MOON_027_NOTES.md`, `SOUNDS.md`.
 
-REVIEW_AND_RESULTS_PLACEHOLDER
+**The review** ("would Apple ship this?", two independent reviewers over the software renders of every changed
+screen, then fixed): Settings (the Hijri stepper on its own line, a value that does not fit goes whole under its title,
+Asr shows only "Standard"/"Hanafi"), the Adhan section (Master volume's line, "Fajr tomorrow" when the next alert is
+not today, four bell shapes so colour is never the only difference, alarms' heading on one line), the notification (a
+time is never cut: the Live Update drops the time whole, then the name), the du'a page's (i); the Moon page (no black
+window, its picture remade when the Moon or the theme changes, Arabic plurals), the full Moon in twilight at Medium
+(drawn over the clouds as seen through them, whole from the end of civil twilight: `MoonSeenTest`), the header's halo
+where the Moon stands behind it, the "Drag the sky" hint kept off the Fajr/Isha marks, the newborn star (light before
+shape; no ghost crescent as the dusk opens: `MarkStarTest`). Commits `dc1a5c4` and `0ae7ace`.
+
+**Tested.** Unit and render tests in this session: core 191 (4 skipped by design), alerts 24, wear 44, app 202, all
+passing; both release builds (phone 0.27.0, versionCode 52; watch 0.27.0, versionCode 38). On emulators (GitHub,
+software GPU): the sky at Medium (`real-sky.yml`, Android 14), every widget bound and photographed on
+Android 14 and 16 (`widgets.yml`), the home sky through a day in Dubai and Istanbul on Android 15 (`home-sky.yml`: the
+dunes' and hills' Sun paths, the du'a sign at midnight). **Not tested:** anything on a real phone or watch (the
+owner's purchased Adhans, the alarms, the notification's Live Update, the Moon page, the opening on a phone); the
+Qibla sensor part of `home_sky.sh` has found no Qibla tab since 0.26 (its uiautomator dump finds nothing while the sky
+animates), so the compass was checked by the JVM tests only.
+
+**The test machines.** Since the repository is private (28 November 2026) GitHub runs its workflows on smaller
+machines (2 cores, 7 GB, 14 GB of disk instead of 4, 16 and 72): the emulator jobs first ran out of disk ("Not
+enough space to create userdata partition": every emulator workflow now frees disk first), then the home-sky job ran
+out of memory as its animated part began, with nothing in its log but "The runner has received a shutdown signal"
+(the emulator with the software GPU takes 5 GB; the Gradle daemon is now stopped before it, as in `real-sky.yml` and
+`smooth.yml`), and a cold start takes up to 15 s there, so the stills are now taken 35 s after the launch (at 20 s
+some showed the launch screen still fading). `home_sky.sh` logs the runner's memory (`hostmem.txt`) and publishes the
+stills before the animated part (`home-sky-api*-stills.zip` in the `home-sky-preview` pre-release); `home-sky.yml`
+takes the Android versions as an input (`apis`, e.g. `[35]`) to spend fewer minutes.
+
+**The privacy policy** has its contact (minhad.app@gmail.com) and publisher (منهاد, Minhad in English) from the
+owner (28 November 2026); its date is filled in the day it is published on the Play Store.
