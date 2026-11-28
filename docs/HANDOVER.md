@@ -2357,3 +2357,13 @@ takes the Android versions as an input (`apis`, e.g. `[35]`) to spend fewer minu
 
 **The privacy policy** has its contact (minhad.app@gmail.com) and publisher (منهاد, Minhad in English) from the
 owner (28 November 2026); its date is filled in the day it is published on the Play Store.
+
+**Released** 28 November 2026 (`3763a72`, Android build and tests run 46188064011; the `dev-latest` APKs read
+0.27.0 / 52 and 0.27.0 / 38 with aapt2). Its first build was cut at 40 minutes, the job's old limit, on the smaller
+runners (now 90). On the release pushes: the Adhan alarm path on Android 14 and 15 (`device-alerts.yml`) and the sky
+at Medium (`real-sky.yml`) passed; `home-sky.yml` photographed the whole day on both, then found the Qibla tab for
+the first time since 0.26 and the emulator went offline as the sensors were set (the runner had memory to spare; not
+seen before, not yet explained), so its shader check had no log to read. **Open:** the opening's recording on those
+runners (25 s, animations on) shows only the launch screen, never the opening or the home screen: a cold start there
+takes over 10 s, but the screen not changing for 25 s is not explained either. Check it on the owner's phone first
+(does the star's opening play and the home screen come within a second or two?), then on an emulator with more room.
