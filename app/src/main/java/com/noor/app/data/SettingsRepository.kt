@@ -189,7 +189,8 @@ internal fun phoneAlerts(a: AlertSettings, known: (String) -> Boolean = { true }
     val ids = com.noor.prayer.alerts.SoundIds
     // 0.18: a sound no longer in the library (the recordings before 0.18, the tones before 0.16) becomes the default
     // of its kind: the Adhan's default voice, Fajr's own when there is one, the birds for a sound.
-    fun keep(id: String?) = id == null || ids.isCustom(id) || id == ids.RANDOM || known(id)
+    // (0.27: either Random, the voices' or the alert sounds', is kept: it names no recording.)
+    fun keep(id: String?) = id == null || ids.isCustom(id) || ids.isRandom(id) || known(id)
     val adhan = ids.DEFAULT_ADHAN
     val fajr = ids.DEFAULT_FAJR_ADHAN.takeIf(known) ?: adhan
     var s = com.noor.prayer.Prayer.entries.fold(a.remindersAsAlarms()) { acc, p ->

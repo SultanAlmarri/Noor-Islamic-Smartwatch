@@ -151,10 +151,11 @@ class PrayersDesignTest {
             open(tab); click(if (arabic) "الأجهزة والوضع الصامت" else "Devices and silent mode"); save("devices_$tag")
         }
         open { com.noor.app.ui.adhan.VoiceScreen(it, Prayer.FAJR, {}) }
-        assertTrue("a voice with a Fajr recording can be heard in it", shown("Fajr version"))
-        // (0.26 review: the gold chip alone marks the voices that have one; the others no longer say "No Fajr version".)
+        // (0.27: the chip "Fajr version" became a two-way control on the voice's row, "Adhan | Fajr Adhan", that chooses
+        // and plays either; the footnote that explained the chip went with it, at the owner's word: "remove all the junk".)
+        assertTrue("a voice with a Fajr recording offers it on its row", shown("Fajr Adhan"))
         assertTrue("the voices without one are not labelled each", !shown("No Fajr version"))
-        assertTrue("the footnote says what the chip means", shown("Voices marked Fajr version use it at Fajr"))
+        assertTrue("no footnote to explain it", !shown("Voices marked Fajr version use it at Fajr"))
 
         // 3. The prayers differ: Asr softer and starting softly, Maghrib the opening only, Isha a notification, sunrise
         // birds on weekdays.

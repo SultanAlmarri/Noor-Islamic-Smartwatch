@@ -267,14 +267,6 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
             dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.cancel), color = c.textSecondary) } },
         )
     }
-    deleting?.let { cs ->
-        val users = vm.usersOf(cs.id)
-        AlertDialog(
-            onDismissRequest = { deleting = null }, containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
-            title = { Text(stringResource(R.string.adhan_delete_confirm, cs.name)) },
-            text = { if (users.isNotEmpty()) Text(stringResource(R.string.adhan_delete_used, users.joinToString("، ".takeIf { ar } ?: ", ") { f.prayerName(it) })) },
-            confirmButton = { TextButton(onClick = { vm.deleteSound(cs.id); deleting = null }) { Text(stringResource(R.string.adhan_delete), color = c.danger) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel), color = c.textSecondary) } },
-        )
-    }
+    // (0.27: the same question as the sound picker's, saying what the prayers and the alarms that use it will do.)
+    deleting?.let { cs -> DeleteSoundDialog(cs, vm, f, ar, onDone = { deleting = null }) }
 }

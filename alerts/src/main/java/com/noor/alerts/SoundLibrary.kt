@@ -103,10 +103,29 @@ class SoundLibrary(val entries: List<SoundEntry>, private val exists: (String) -
             prayer, date,
         ) { id -> byId(id)?.fajr == true }
 
+    /**
+     * 0.27: the alert sound "Random" plays ([SoundIds.RANDOM_SOUND]) for [prayer] on [date] ([slot]: an alarm's id, with
+     * no prayer), from the alert sounds this catalogue lists; the same answer on the phone and the watch.
+     */
+    fun randomSound(prayer: Prayer?, date: java.time.LocalDate, slot: Int = 0): String? =
+        com.noor.prayer.alerts.RandomAdhan.pickSound(sounds.map { it.id }.sorted(), prayer, date, slot)
+
+    /**
+     * 0.27: the file of alert sound [e] and whether it is the short version: the short one when [short] asks for it and
+     * there is one, otherwise the whole. Null when neither is on this device.
+     */
+    fun effectFile(e: SoundEntry, short: Boolean): Pair<String, Boolean>? =
+        (if (short) e.shortFile?.takeIf(exists)?.let { it to true } else null) ?: e.file?.takeIf(exists)?.let { it to false }
+            ?: e.shortFile?.takeIf(exists)?.let { it to true }
+
     /** Picks the file to play for [alert] at [prayer], falling back openly when the chosen file is unavailable. */
     fun resolve(prayer: Prayer, alert0: PrayerAlert, custom: CustomSounds?, favourites: List<String> = emptyList(),
                 date: java.time.LocalDate = java.time.LocalDate.now()): ResolvedSound? {
-        val alert = if (alert0.soundId == SoundIds.RANDOM) alert0.copy(soundId = randomPick(favourites, prayer, date, full = alert0.mode == AlertMode.ADHAN)) else alert0
+        val alert = when (alert0.soundId) {
+            SoundIds.RANDOM -> alert0.copy(soundId = randomPick(favourites, prayer, date, full = alert0.mode == AlertMode.ADHAN))
+            SoundIds.RANDOM_SOUND -> alert0.copy(soundId = randomSound(prayer, date))
+            else -> alert0
+        }
         // (The default alert sound; on the phone, which has none since 0.16, the default Adhan's opening.)
         fun fallbackSound(sub: Substitution): ResolvedSound? =
             byId(SoundIds.DEFAULT_SOUND)?.let { e -> e.file?.takeIf(exists)?.let { ResolvedSound(SoundSource.Asset(it), e, null, false, sub) } }
@@ -133,7 +152,9 @@ class SoundLibrary(val entries: List<SoundEntry>, private val exists: (String) -
             AlertMode.ADHAN_SHORT -> adhan(short = true)
             AlertMode.SOUND -> {
                 val e = byId(alert.soundId)?.takeIf { it.kind == SoundKind.ALT } ?: byId(SoundIds.DEFAULT_SOUND)
-                e?.file?.takeIf(exists)?.let { ResolvedSound(SoundSource.Asset(it), e, null, false, null) } ?: fallbackSound(Substitution.SOUND_MISSING)
+                // (0.27: its short version when chosen and there is one; otherwise the whole, as before.)
+                e?.let { effectFile(it, alert.shortSound) }?.let { (file, short) -> ResolvedSound(SoundSource.Asset(file), e, null, short, null) }
+                    ?: fallbackSound(Substitution.SOUND_MISSING)
             }
             AlertMode.CUSTOM -> {
                 val c = alert.soundId?.let { custom?.get(it) }

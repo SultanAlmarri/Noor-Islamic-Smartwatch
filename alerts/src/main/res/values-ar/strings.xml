@@ -51,4 +51,14 @@
     <string name="noor_alarm_snoozed">مؤجل حتى %1$s</string>
     <string name="noor_alarm_dismiss">إلغاء</string>
     <string name="noor_alarm_failed">تعذّر تشغيل صوت المنبه.</string>
+    <!-- 0.27: an alarm up to 24 hours from its prayer: "1 hour 30 minutes before Fajr"; %1$s hours, %2$s noor_remind_minutes. -->
+    <plurals name="noor_alarm_hours">
+        <item quantity="zero">%1$s ساعة</item>
+        <item quantity="one">ساعة واحدة</item>
+        <item quantity="two">ساعتين</item>
+        <item quantity="few">%1$s ساعات</item>
+        <item quantity="many">%1$s ساعة</item>
+        <item quantity="other">%1$s ساعة</item>
+    </plurals>
+    <string name="noor_alarm_hm">%1$s و%2$s</string>
 </resources>

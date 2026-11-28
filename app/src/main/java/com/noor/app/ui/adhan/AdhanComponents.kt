@@ -199,21 +199,24 @@ fun NoorSlider(
      * does not have; a touch on the track sets them all there, and the thumb appears.
      */
     mixed: Boolean = false,
+    /** 0.27: the player's progress bar under a row: a smaller thumb (16 dp) on a 3 dp track. */
+    small: Boolean = false,
 ) {
     val c = NoorTheme.colors
     val rest = c.textMuted.copy(alpha = if (c.isDark) 0.30f else 0.24f)
+    val knob = if (small) 16.dp else 24.dp
     val mixedWord = androidx.compose.ui.res.stringResource(com.noor.app.R.string.voice_mixed)
     Slider(
         value = value, onValueChange = onValueChange, valueRange = valueRange, onValueChangeFinished = onValueChangeFinished,
         modifier = modifier.semantics { contentDescription = label; if (mixed) stateDescription = mixedWord },
         thumb = {
-            if (mixed) Spacer(Modifier.size(24.dp))
-            else Box(Modifier.size(24.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape)
+            if (mixed) Spacer(Modifier.size(knob))
+            else Box(Modifier.size(knob).shadow(if (small) 2.dp else 3.dp, CircleShape).background(Color.White, CircleShape)
                 .border(0.5.dp, Color.Black.copy(alpha = 0.08f), CircleShape))
         },
         track = { state ->
             val f = if (mixed) 0f else ((state.value - state.valueRange.start) / (state.valueRange.endInclusive - state.valueRange.start)).coerceIn(0f, 1f)
-            Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+            Canvas(Modifier.fillMaxWidth().height(if (small) 3.dp else 4.dp)) {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(rest, size = size, cornerRadius = r)
                 val w = size.width * f

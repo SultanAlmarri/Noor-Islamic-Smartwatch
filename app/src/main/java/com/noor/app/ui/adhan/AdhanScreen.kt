@@ -274,7 +274,8 @@ fun AdhanScreen(
         // Where the prayers differ the row says so ("Mixed", "On for some prayers"), and a change here sets them all.
         // With the alerts off it looks off.
         OffWhen(!a.enabled) {
-            SettingsSection(stringResource(R.string.a026_every_prayer), footer = stringResource(R.string.a026_every_prayer_footer)) {
+            // (0.27: without its footnote; the master volume says itself that every prayer follows it.)
+            SettingsSection(stringResource(R.string.a026_every_prayer)) {
                 SoundSettings(null, a, vm, custom, f, ar, onOpenSound = onOpenVoice)
             }
         }
@@ -285,7 +286,8 @@ fun AdhanScreen(
             // through the whole path, with the next prayer's own sound; what came of it is the row under it.
             // (Not while the alerts are on the watch alone: the test would sound on the phone.)
             if (a.enabled && a.device != AlertDevice.WATCH) {
-                SettingsItem(Icons.Rounded.PlayCircle, stringResource(R.string.r026_test_in, f.number(10)), stringResource(R.string.history_test_hint), onClick = { vm.testNext() },
+                // (0.27: in five seconds, without the line under it.)
+                SettingsItem(Icons.Rounded.PlayCircle, stringResource(R.string.r026_test_in, f.number(AdhanViewModel.TEST_SECONDS)), null, onClick = { vm.testNext() },
                     trailing = { })
                 SettingsDivider()
             }
@@ -328,7 +330,7 @@ fun AdhanScreen(
         // (0.26: the gradual rise left this page: it is each prayer's "Start softly", on the Adhan tab.)
         // (0.26 review: on, the footnote says what it does; "Plays like an alarm clock" under the switch said it again.
         // Off, the line says what happens instead.)
-        SettingsSection("", footer = stringResource(R.string.adhan_volume_note)) {
+        SettingsSection("") {
             SettingsSwitch(Icons.Rounded.DoNotDisturbOn, stringResource(R.string.adhan_dnd),
                 if (!a.quietWhenSilent) null else stringResource(R.string.adhan_dnd_off), !a.quietWhenSilent, onChange = vm::setPlayInSilentMode)
         }

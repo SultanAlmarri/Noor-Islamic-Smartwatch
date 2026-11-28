@@ -76,6 +76,13 @@ data class NextAlert(val planned: PlannedAlert, val zone: ZoneId)
 
 data class PreviewKey(val id: String, val short: Boolean)
 
+/**
+ * 0.27: the player of the sound pickers (the owner: "have a progress bar. I can move, and I can pause it, and continue
+ * playing it"): what is loaded ([key]), where it is and how long it is (milliseconds; 0 until known), and whether it is
+ * playing or held.
+ */
+data class PlayerState(val key: PreviewKey, val positionMs: Int, val durationMs: Int, val playing: Boolean)
+
 class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
     private val repo = container.settings
@@ -115,7 +122,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
             val c = DailyConfig.get(s, container.timetables)
             val now = Instant.now()
             val r = if (c == null) Rings() else Rings(
-                (c.alerts?.alarms.orEmpty()).mapNotNull { AlarmPlanner.next(c, it, now) }.associateBy { it.alarm.id },
+                AlarmPlanner.nextOfEach(c, c.alerts?.alarms.orEmpty(), now),
                 c.day(java.time.LocalDate.now(c.zone)).let { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { p to it } }.toMap() },
                 c.zone)
             emit(r)
@@ -167,7 +174,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     fun tryAlarm(alarm: PrayerAlarm) {
         val ctx = getApplication<Application>()
         stopPreview()
-        _message.value = if (AlertScheduler.tryAlarm(ctx, alarm, 5)) ctx.getString(com.noor.app.R.string.alarm_try_sent, digits(5))
+        _message.value = if (AlertScheduler.tryAlarm(ctx, alarm, TEST_SECONDS)) ctx.getString(com.noor.app.R.string.alarm_try_sent, digits(TEST_SECONDS))
             else ctx.getString(com.noor.app.R.string.adhan_test_failed)
     }
 
@@ -202,6 +209,11 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _preview = MutableStateFlow<PreviewKey?>(null)
     val preview: StateFlow<PreviewKey?> = _preview.asStateFlow()
+
+    /** 0.27: the pickers' player: what is loaded, where it is, how long it is; null when nothing is. */
+    private val _player = MutableStateFlow<PlayerState?>(null)
+    val playerState: StateFlow<PlayerState?> = _player.asStateFlow()
+    private var ticker: kotlinx.coroutines.Job? = null
 
     /** One-off messages (import results, "test in 10 seconds"). */
     private val _message = MutableStateFlow<String?>(null)
@@ -323,22 +335,96 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun play(key: PreviewKey, source: SoundSource, volumePercent: Int, maxSeconds: Int = 0) {
         if (_preview.value == key) { stopPreview(); return }
-        _preview.value = key
-        player.play(source, volumePercent, gradualSeconds = 0, maxSeconds = maxSeconds) { _preview.value = null }
+        start(key, source, volumePercent, maxSeconds)
     }
 
-    fun stopPreview() { player.stop(); _preview.value = null }
+    /** Plays [source] from its start as [key], and follows where it is until it ends or is stopped. */
+    private fun start(key: PreviewKey, source: SoundSource, volumePercent: Int, maxSeconds: Int = 0) {
+        ticker?.cancel()
+        _preview.value = key
+        _player.value = PlayerState(key, 0, 0, true)
+        player.play(source, volumePercent, gradualSeconds = 0, maxSeconds = maxSeconds) {
+            if (_preview.value == key) { _preview.value = null; _player.value = null; ticker?.cancel() }
+        }
+        ticker = viewModelScope.launch {
+            while (_preview.value == key) {
+                if (player.isPlaying) _player.value = PlayerState(key, player.positionMs, player.durationMs, !player.isPaused)
+                kotlinx.coroutines.delay(PLAYER_TICK_MS)
+            }
+        }
+    }
 
-    /** 0.18: the phone's alarm sound ([SYS_ALARM]) or ringtone ([SYS_RINGTONE]), as an alarm would play it. */
-    fun previewSystem(which: String) {
+    fun stopPreview() { ticker?.cancel(); player.stop(); _preview.value = null; _player.value = null }
+
+    /**
+     * 0.27: a picker's row or its round button: [plays] loaded and playing from its start; touched again while it is
+     * loaded, held where it is, and again, played on from there ([fajrApplies]: a voice's Fajr version is heard where
+     * the row asks for it). Nothing to hear (Random, a silent notice): what plays stops.
+     */
+    internal fun listen(plays: Plays, fajrApplies: Boolean, volumePercent: Int) {
+        val (key, source) = hear(plays, fajrApplies) ?: run { stopPreview(); return }
+        if (_preview.value == key && player.isPlaying) {
+            if (player.isPaused) player.resume() else player.pause()
+            _player.value = PlayerState(key, player.positionMs, player.durationMs, !player.isPaused)
+            return
+        }
+        start(key, source, volumePercent)
+    }
+
+    /** 0.27: the loaded sound moved to [ms] from its start (its progress bar dragged). */
+    fun seekPreview(ms: Int) {
+        val k = _preview.value ?: return
+        player.seekTo(ms)
+        _player.value = PlayerState(k, ms.coerceIn(0, player.durationMs.coerceAtLeast(ms)), player.durationMs, player.isPlaying && !player.isPaused)
+    }
+
+    /**
+     * 0.27: the key [plays] is heard under (to show its row as the one loaded), worked out from the ids alone (no file
+     * is read: it is asked while a page is drawn); null for nothing to hear (Random, a silent notice).
+     */
+    internal fun keyOf(plays: Plays, fajrApplies: Boolean): PreviewKey? = when (plays) {
+        is Plays.Adhan -> plays.recording(fajrApplies, library, _custom.value).takeIf { it != SoundIds.RANDOM }?.let { id ->
+            if (SoundIds.isCustom(id)) PreviewKey(id, false)
+            else library.byId(id)?.let { e -> PreviewKey(id, plays.opening && e.shortFile != null || !e.hasFullRecording) }
+        }
+        is Plays.Effect -> library.byId(plays.id)?.takeIf { plays.id != SoundIds.RANDOM_SOUND }?.let { e -> PreviewKey(e.id, plays.short && e.shortFile != null) }
+        is Plays.Own -> PreviewKey(plays.id, false)
+        Plays.Notification -> PreviewKey(SYS_NOTIFICATION, false)
+        Plays.PhoneAlarm -> PreviewKey(SYS_ALARM, false)
+        Plays.Ringtone -> PreviewKey(SYS_RINGTONE, false)
+        Plays.Silent -> null
+    }
+
+    /** 0.27: what [plays] is heard as: its key ([keyOf]) and where its sound is read from; null for nothing to hear. */
+    internal fun hear(plays: Plays, fajrApplies: Boolean): Pair<PreviewKey, SoundSource>? {
+        val key = keyOf(plays, fajrApplies) ?: return null
+        val source: SoundSource? = when (plays) {
+            is Plays.Adhan, is Plays.Own -> if (SoundIds.isCustom(key.id)) container.customSounds.get(key.id)?.let { container.customSounds.file(it) }?.let { SoundSource.LocalFile(it) }
+                else library.byId(key.id)?.let { e -> (if (key.short) e.shortFile else e.file)?.let { SoundSource.Asset(it) } }
+            is Plays.Effect -> library.byId(key.id)?.let { e -> library.effectFile(e, key.short)?.let { SoundSource.Asset(it.first) } }
+            Plays.Notification -> systemSource(SYS_NOTIFICATION)
+            Plays.PhoneAlarm -> systemSource(SYS_ALARM)
+            Plays.Ringtone -> systemSource(SYS_RINGTONE)
+            Plays.Silent -> null
+        }
+        return source?.let { key to it }
+    }
+
+    /** The phone's own sound [which] ([SYS_ALARM], [SYS_RINGTONE], [SYS_NOTIFICATION]). */
+    private fun systemSource(which: String): SoundSource? {
         val ctx = getApplication<Application>()
         val type = when (which) {
             SYS_RINGTONE -> android.media.RingtoneManager.TYPE_RINGTONE
             SYS_NOTIFICATION -> android.media.RingtoneManager.TYPE_NOTIFICATION
             else -> android.media.RingtoneManager.TYPE_ALARM
         }
-        val uri = runCatching { android.media.RingtoneManager.getActualDefaultRingtoneUri(ctx, type) }.getOrNull() ?: android.media.RingtoneManager.getDefaultUri(type) ?: return
-        play(PreviewKey(which, false), SoundSource.System(uri.toString()), 90)
+        val uri = runCatching { android.media.RingtoneManager.getActualDefaultRingtoneUri(ctx, type) }.getOrNull() ?: android.media.RingtoneManager.getDefaultUri(type) ?: return null
+        return SoundSource.System(uri.toString())
+    }
+
+    /** 0.18: the phone's alarm sound ([SYS_ALARM]) or ringtone ([SYS_RINGTONE]), as an alarm would play it. */
+    fun previewSystem(which: String) {
+        play(PreviewKey(which, false), systemSource(which) ?: return, 90)
     }
 
     fun importSound(uri: Uri, replaceId: String? = null, forPrayer: Prayer? = null) = viewModelScope.launch {
@@ -443,9 +529,13 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         Prayer.entries.filter { a.alert(it).mode == AlertMode.CUSTOM && a.alert(it).soundId == id }
     }.orEmpty()
 
+    /** 0.27: how many alarms ring with [id]; they ring with the phone's alarm sound when it is deleted. */
+    fun alarmsUsing(id: String): Int = settings.value?.alerts?.alarms?.count { it.sound == com.noor.prayer.alerts.AlarmSound.CUSTOM && it.customId == id } ?: 0
+
     fun deleteSound(id: String) = viewModelScope.launch {
         if (_preview.value?.id == id) stopPreview()
         val users = usersOf(id)
+        val name = _custom.value.firstOrNull { it.id == id }?.name
         repo.updateAlerts { s0 ->
             // (0.17: an alarm that rang with it rings with the phone's alarm sound.)
             val s = s0.alarms.filter { it.customId == id }.fold(s0) { acc, a -> acc.withAlarm(a.copy(sound = com.noor.prayer.alerts.AlarmSound.PHONE_ALARM, customId = null)) }
@@ -456,18 +546,20 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         }
         withContext(Dispatchers.IO) { container.customSounds.delete(id) }
         reloadCustom()
+        // (0.27: said, as the recording leaves its list.)
+        if (name != null) _message.value = getApplication<Application>().getString(com.noor.app.R.string.a027_deleted, name)
     }
 
     fun test(p: Prayer) {
         val ctx = getApplication<Application>()
         stopPreview()
         _message.value = ctx.getString(
-            if (AlertScheduler.scheduleTest(ctx, p, 10)) com.noor.app.R.string.adhan_test_sent else com.noor.app.R.string.adhan_test_failed, digits(10))
+            if (AlertScheduler.scheduleTest(ctx, p, TEST_SECONDS)) com.noor.app.R.string.adhan_test_sent else com.noor.app.R.string.adhan_test_failed, digits(TEST_SECONDS))
     }
 
     /**
-     * A real alert through the whole path in ten seconds, for the next prayer that alerts (its own sound and choices),
-     * so the user can lock the phone and hear exactly what will happen at prayer time.
+     * A real alert through the whole path in five seconds (0.27; ten until 0.26), for the next prayer that alerts (its
+     * own sound and choices), so the user can lock the phone and hear exactly what will happen at prayer time.
      */
     fun testNext() {
         val ctx = getApplication<Application>()
@@ -576,9 +668,10 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
                     else -> library.byId(id)?.let { e -> (e.shortFile ?: e.file)?.let { id to SoundSource.Asset(it) } }
                 }
             }
-            is Plays.Effect -> library.byId(plays.id)?.let { e -> (e.file ?: e.shortFile)?.let { e.id to SoundSource.Asset(it) } }
+            is Plays.Effect -> (if (plays.id == SoundIds.RANDOM_SOUND) library.sounds.firstOrNull() else library.byId(plays.id))
+                ?.let { e -> library.effectFile(e, plays.short)?.let { e.id to SoundSource.Asset(it.first) } }
             is Plays.Own -> container.customSounds.get(plays.id)?.let { container.customSounds.file(it) }?.let { plays.id to SoundSource.LocalFile(it) }
-            Plays.Notification, Plays.Silent -> null
+            Plays.Notification, Plays.Silent, Plays.PhoneAlarm, Plays.Ringtone -> null
         }
         source ?: return
         stopPreview()
@@ -586,23 +679,20 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * What a row of the sound picker plays when touched: [plays] as it will sound at [p] ([fajr]: its Fajr recording),
-     * at the prayer's volume; a second touch stops it.
+     * 0.27: a few seconds of what [alarm] rings with at [percent], as its volume is set (its own sound; a sound chosen
+     * at random, one of its kind). A notification-only alarm has no volume of Minhad's.
      */
-    internal fun preview(plays: Plays, p: Prayer?, fajr: Boolean = false) {
-        val volume = p?.let { settings.value?.alerts?.alert(it)?.volumePercent } ?: settings.value?.alerts?.alert(Prayer.DHUHR)?.volumePercent ?: 80
-        when (plays) {
-            is Plays.Adhan -> {
-                val id = if (fajr) fajrSound(plays.voice, library, _custom.value) else plays.voice
-                if (id == SoundIds.RANDOM) return
-                if (SoundIds.isCustom(id)) previewCustom(id, volume)
-                else previewLibrary(id, short = plays.opening && library.byId(id)?.shortFile != null || library.byId(id)?.hasFullRecording == false, volumePercent = volume)
+    fun sampleAlarm(alarm: PrayerAlarm, percent: Int) {
+        val plays = alarm.plays(library, _custom.value).let { p ->
+            when {
+                p is Plays.Adhan && p.voice == SoundIds.RANDOM -> Plays.Adhan(SoundIds.DEFAULT_ADHAN, p.opening)
+                p is Plays.Effect && p.id == SoundIds.RANDOM_SOUND -> library.sounds.firstOrNull()?.let { Plays.Effect(it.id, p.short) } ?: p
+                else -> p
             }
-            is Plays.Effect -> previewLibrary(plays.id, short = library.byId(plays.id)?.file == null, volumePercent = volume)
-            is Plays.Own -> previewCustom(plays.id, volume)
-            Plays.Notification -> previewSystem(SYS_NOTIFICATION)
-            Plays.Silent -> stopPreview()
         }
+        val (_, source) = hear(plays, fajrApplies = true) ?: return
+        stopPreview()
+        play(PreviewKey(SAMPLE, false), source, percent, maxSeconds = 6)
     }
 
     fun openNoorOnWatch(nodeId: String) = viewModelScope.launch { container.watchSetup.openNoorOnWatch(nodeId) }
@@ -619,10 +709,13 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() { player.stop(notify = false) }
 
-    private companion object {
+    internal companion object {
+        /** 0.27: every test rings this many seconds after it is asked for (the owner: "should be reduced to 5 seconds"). */
+        const val TEST_SECONDS = 5
+        private const val PLAYER_TICK_MS = 200L
         /** What the last page asked of the system and read from disk: a new page starts from it, not from nothing. */
-        @Volatile var lastReadiness: Readiness? = null
-        @Volatile var lastCustom: List<CustomSound>? = null
+        @Volatile private var lastReadiness: Readiness? = null
+        @Volatile private var lastCustom: List<CustomSound>? = null
     }
 }
 

@@ -107,7 +107,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -180,12 +179,47 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     // fresh one is ready (a frame or two; longer over midnight, when the new day is worked out): a moment on show is
     // this moment's when it is the clock's minute or the one before.
     val fresh = remember { { t: java.time.Instant -> !t.isBefore(java.time.Instant.now().minusSeconds(120)) } }
+    val bell = rememberBellCycle()
     TodayContent(m, contentPadding, dayFor = { vm.day(m, it) }, onRefresh = vm::refresh, onOpenLocation = onOpenLocation, onOpenSource = onOpenSource, onOpenPrayer = onOpenPrayer, onScrubbed = vm::scrubLearned,
-        onToggleAlert = { p, on ->
+        onToggleAlert = { p, _ ->
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
-            if (on && !m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
-            vm.setAlert(p, on)
+            if (!m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
+            bell(p, m.settings.alerts)
         }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable)
+}
+
+/**
+ * 0.27: a prayer's bell on the home screen goes round Sound → Notification → Silent → Sound (the owner, 28 November
+ * 2026: "turn on the sound or press it again for the notification and press it again for silent";
+ * [com.noor.prayer.alerts.AlertSettings.bellNext]), and a short line says what it is now ("Fajr: Notification"). The
+ * change is saved in the app's scope, as any setting is.
+ */
+@Composable
+private fun rememberBellCycle(): (Prayer, com.noor.prayer.alerts.AlertSettings) -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val container = (context.applicationContext as com.noor.app.NoorApplication).container
+    val ar = isArabicUi()
+    val now = stringResource(R.string.a027_bell_now)
+    val sound = stringResource(R.string.adhan_mode_sound)
+    val modes = com.noor.prayer.alerts.AlertMode.entries.associateWith { stringResource(com.noor.app.ui.adhan.modeLabel(it)) }
+    val off = stringResource(R.string.adhan_off)
+    val toast = remember { arrayOfNulls<android.widget.Toast>(1) }
+    return remember(container, ar, now, modes) {
+        { p, alerts ->
+            val next = alerts.bellNext(p)
+            container.scope.launch { container.settings.updateAlerts { it.bellNext(p) } }
+            val a = next.alert(p)
+            val what = when (next.bell(p)) {
+                com.noor.prayer.alerts.Bell.SOUND -> modes[a.mode] ?: sound
+                com.noor.prayer.alerts.Bell.NOTIFICATION -> modes.getValue(com.noor.prayer.alerts.AlertMode.NOTIFICATION)
+                com.noor.prayer.alerts.Bell.SILENT -> modes.getValue(com.noor.prayer.alerts.AlertMode.SILENT)
+                com.noor.prayer.alerts.Bell.OFF -> off
+            }
+            // (One line at a time: a quick second touch replaces the first's.)
+            toast[0]?.cancel()
+            toast[0] = android.widget.Toast.makeText(context, String.format(now, if (ar) p.ar else p.en, what), android.widget.Toast.LENGTH_SHORT).also { it.show() }
+        }
+    }
 }
 
 /**
@@ -1064,8 +1098,14 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             // Shuruq marks the end of Fajr's time; it is not a prayer, so its row is quieter and slimmer.
             height = if (p == Prayer.SHURUQ) home.shuruqHeight else home.rowHeight, minor = p == Prayer.SHURUQ,
             // (0.25) While the alerts are off altogether there is no bell: six struck-through bells said "off" six times.
-            // With the alerts on, each row's bell is its switch (gold: it will alert; struck through: this one will not).
-            bell = when { !u.settings.alerts.enabled -> null; !alerting -> Icons.Rounded.NotificationsOff; alert.mode.playsAudio -> Icons.Rounded.NotificationsActive; else -> Icons.Rounded.NotificationsNone },
+            // 0.27: with the alerts on, each row's bell says what this prayer will do, and a touch moves it round Sound,
+            // Notification and Silent: a ringing bell (the Adhan or its sound), a bell (a notification with the phone's
+            // sound), a struck-through bell (a notice without a sound), in gold; grey and struck through, switched off.
+            bell = if (!u.settings.alerts.enabled) null else when (u.settings.alerts.bell(p)) {
+                com.noor.prayer.alerts.Bell.SOUND -> Icons.Rounded.NotificationsActive
+                com.noor.prayer.alerts.Bell.NOTIFICATION -> Icons.Rounded.NotificationsNone
+                com.noor.prayer.alerts.Bell.SILENT, com.noor.prayer.alerts.Bell.OFF -> Icons.Rounded.NotificationsOff
+            },
             bellOn = alerting,
             bellText = stringResource(R.string.today_row_alert, stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
             onClick = { onOpenPrayer(p) }, onBell = { on -> onToggleAlert(p, on) },
@@ -1151,19 +1191,23 @@ private fun TimelineRow(
                 color = if (isNext) c.goldText else fg)
             if (time.second != null) Text(" " + time.second, style = MaterialTheme.typography.labelMedium, color = if (passed) c.textMuted else c.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
         }
-        // 0.15: the bell is a switch of its own, as in other prayer apps: one touch turns this prayer's alert on or
-        // off (its kind and sound stay as chosen; the row opens them). Gold when it will alert: it can be acted on.
+        // 0.15: the bell is a control of its own, as in other prayer apps (its sound stays as chosen; the row opens it).
+        // 0.27: one touch moves it round Sound, Notification and Silent. Gold when it will alert: it can be acted on.
         if (bell != null) {
             val haptics = LocalHapticFeedback.current
+            val change = stringResource(R.string.a027_bell_change)
             Box(
                 Modifier.size(44.dp).clip(CircleShape)
-                    .then(if (onBell != null) Modifier.toggleable(bellOn, role = androidx.compose.ui.semantics.Role.Switch) { on ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onBell(on)
+                    .then(if (onBell != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = change) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onBell(!bellOn)
                     } else Modifier)
                     .semantics { if (bellText != null) contentDescription = bellText },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(bell, null, tint = if (bellOn) c.gold.copy(alpha = if (passed) 0.6f else 1f) else c.textMuted.copy(alpha = 0.55f), modifier = Modifier.size(if (minor) 17.dp else 19.dp))
+                // (The sign changes with a short cross-fade, so the touch is seen to have done something.)
+                androidx.compose.animation.Crossfade(bell to bellOn, label = "bell") { (b, on) ->
+                    Icon(b, null, tint = if (on) c.gold.copy(alpha = if (passed) 0.6f else 1f) else c.textMuted.copy(alpha = 0.55f), modifier = Modifier.size(if (minor) 17.dp else 19.dp))
+                }
             }
         } else Spacer(Modifier.width(8.dp))
     }

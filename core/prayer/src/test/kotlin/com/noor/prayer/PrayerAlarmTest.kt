@@ -41,7 +41,8 @@ class PrayerAlarmTest {
         val d = AlertSettings.decode("v=1;on=1;alarms=1,1,FAJR,B,25,127,PHONE_ALARM,,1,10,|x,y|2,1,NOPE,A,5,127,PHONE_ALARM,,1,10,|99,1,ASR,A,5,127,PHONE_ALARM,,1,10,|1,0,ASR,A,5,127,PHONE_ALARM,,1,10,")
         assertEquals(listOf(1), d.alarms.map { it.id })
         // Out-of-range values are brought into range; a custom sound without a file falls back to the phone's alarm.
-        val n = PrayerAlarm(3, Prayer.ASR, 999, true, days = 999, sound = AlarmSound.CUSTOM, snoozeMinutes = 7).normalized()
+        // (0.27: the limit is 24 hours, 1440 minutes; 999 was beyond 0.26's 239.)
+        val n = PrayerAlarm(3, Prayer.ASR, 9999, true, days = 999, sound = AlarmSound.CUSTOM, snoozeMinutes = 7).normalized()
         assertEquals(PrayerAlarm.MAX_MINUTES, n.minutes)
         assertEquals(PrayerAlert.ALL_DAYS, n.days)
         assertEquals(AlarmSound.PHONE_ALARM, n.sound)

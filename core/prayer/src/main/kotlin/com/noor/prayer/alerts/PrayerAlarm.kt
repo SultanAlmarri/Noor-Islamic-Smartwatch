@@ -35,7 +35,7 @@ data class PrayerAlarm(
     /** 1..[MAX], unique among the alarms; the alarm's own slot with Android's alarm service. */
     val id: Int,
     val prayer: Prayer,
-    /** 1..[MAX_MINUTES]. */
+    /** 1..[MAX_MINUTES] (0.27: up to 24 hours). */
     val minutes: Int,
     /** False: before the prayer begins; true: after. */
     val after: Boolean,
@@ -45,13 +45,21 @@ data class PrayerAlarm(
     /** The user's name for it ("Wake up"), or blank. */
     val label: String = "",
     val sound: AlarmSound = AlarmSound.PHONE_ALARM,
-    /** With [AlarmSound.CUSTOM]: the user's recording ("custom.…"); with [AlarmSound.LIBRARY], Noor's sound ("fx.chickadee"). */
+    /**
+     * With [AlarmSound.CUSTOM]: the user's recording ("custom.…"); with [AlarmSound.LIBRARY], Noor's sound ("fx.chickadee"),
+     * or (0.27) one of them at random: [SoundIds.RANDOM] a voice, [SoundIds.RANDOM_SOUND] an alert sound.
+     */
     val customId: String? = null,
     val vibrate: Boolean = true,
     /** Minutes Snooze puts it off by; 0 = no Snooze. One of [SNOOZE_CHOICES]. */
     val snoozeMinutes: Int = 10,
     /** 0.18: with [AlarmSound.LIBRARY], the sound's short version (the Adhan's opening, a bird's chirp or two). */
     val short: Boolean = false,
+    /**
+     * 0.27: the alarm's own volume, percent of the phone's alarm volume (the owner, 28 November 2026: "when I'm setting a
+     * new alarm, why can't I control the volume of it?"). 100, the default, is how every alarm rang until 0.26.
+     */
+    val volumePercent: Int = 100,
 ) {
     /** From the prayer's time to the alarm's: negative before it. */
     val offset: Duration get() = Duration.ofMinutes(if (after) minutes.toLong() else -minutes.toLong())
@@ -66,19 +74,28 @@ data class PrayerAlarm(
         sound = if (sound.hasId && customId?.let { SoundIds.isValid(it) && SoundIds.isCustom(it) == (sound == AlarmSound.CUSTOM) } != true) AlarmSound.PHONE_ALARM else sound,
         short = short && sound == AlarmSound.LIBRARY,
         snoozeMinutes = snoozeMinutes.takeIf { it in SNOOZE_CHOICES } ?: 0,
+        volumePercent = volumePercent.coerceIn(MIN_VOLUME, 100),
     )
 
-    /** One entry of the "alarms" field: commas between fields; the label percent-encoded (no , ; | = left in it). */
+    /**
+     * One entry of the "alarms" field: commas between fields; the label percent-encoded (no , ; | = left in it). (New
+     * fields go at the end: 0.18 the length, 0.27 the volume; a reader that stops before them reads the rest as before.)
+     */
     fun encode(): String = listOf(
         id, if (enabled) 1 else 0, prayer.name, if (after) "A" else "B", minutes, days, sound.name, customId ?: "",
-        if (vibrate) 1 else 0, snoozeMinutes, URLEncoder.encode(label, "UTF-8"), if (short) 1 else 0,
+        if (vibrate) 1 else 0, snoozeMinutes, URLEncoder.encode(label, "UTF-8"), if (short) 1 else 0, volumePercent,
     ).joinToString(",")
 
     companion object {
         /** At most this many alarms (each holds one of Android's alarms, and another while snoozed). */
         const val MAX = 20
-        /** At most 3 hours 59 minutes before or after a prayer (the editor's wheels: hours 0–3, minutes 0–59). */
-        const val MAX_MINUTES = 239
+        /**
+         * 0.27: at most 24 hours before or after a prayer (the owner, 28 November 2026: "I don't know why you put a limit
+         * for the hours, like 3 hours ... it should be able to go to like up to 24 hours"); until 0.26, 3 h 59 min.
+         */
+        const val MAX_MINUTES = 24 * 60
+        /** 0.27: the quietest an alarm may be set to (as a prayer's alert). */
+        const val MIN_VOLUME = 5
         const val MAX_LABEL = 40
         val SNOOZE_CHOICES = listOf(0, 5, 10, 15)
 
@@ -98,6 +115,7 @@ data class PrayerAlarm(
                 snoozeMinutes = f[9].toInt(),
                 label = f.getOrNull(10)?.let { URLDecoder.decode(it, "UTF-8") } ?: "",
                 short = f.getOrNull(11) == "1",
+                volumePercent = f.getOrNull(12)?.toIntOrNull() ?: 100,
             ).normalized()
         }.getOrNull()
     }
@@ -120,16 +138,37 @@ object AlarmPlanner {
     /** The next ring of [alarm] strictly after [now] (whether or not it is on), or null when it has none in a week. */
     fun next(config: WatchConfig, alarm: PrayerAlarm, now: Instant): PlannedAlarm? {
         if (alarm.days == 0) return null
-        // (From a day back: "30 minutes after Isha" can ring after midnight, on the day after Isha's.)
-        return config.events(now, AlertPlanner.DAYS_AHEAD).asSequence()
+        // (From a day back: "30 minutes after Isha" can ring after midnight, on the day after Isha's. 0.27: an alarm up
+        // to 24 hours away from its prayer: "24 h after Isha" rings on the day after, "24 h before Fajr" the day before,
+        // so the prayers are looked for from two days back to two days past the week.)
+        return nextIn(events(config, now), alarm, now)
+    }
+
+    /** The prayers an alarm may belong to, seen from [now]. */
+    private fun events(config: WatchConfig, now: Instant) = config.events(now.minus(Duration.ofDays(1)), AlertPlanner.DAYS_AHEAD + 2)
+
+    private fun nextIn(events: List<com.noor.prayer.TimedEvent>, alarm: PrayerAlarm, now: Instant): PlannedAlarm? {
+        if (alarm.days == 0) return null
+        return events.asSequence()
             .filter { it.prayer == alarm.prayer && alarm.on(it.date.dayOfWeek) }
             .map { PlannedAlarm(alarm, it.date, it.at, it.at.plus(alarm.offset)) }
             .firstOrNull { it.at.isAfter(now) }
     }
 
     /** The next ring of every alarm that is on, soonest first. */
-    fun plan(config: WatchConfig, alerts: AlertSettings, now: Instant): List<PlannedAlarm> =
-        alerts.alarms.filter { it.enabled }.mapNotNull { next(config, it, now) }.sortedBy { it.at }
+    fun plan(config: WatchConfig, alerts: AlertSettings, now: Instant): List<PlannedAlarm> {
+        val on = alerts.alarms.filter { it.enabled }
+        if (on.isEmpty()) return emptyList()
+        val events = events(config, now)
+        return on.mapNotNull { nextIn(events, it, now) }.sortedBy { it.at }
+    }
+
+    /** The next ring of each of [alarms] (on or off), by id: the alarms' list, worked out over one set of prayer times. */
+    fun nextOfEach(config: WatchConfig, alarms: List<PrayerAlarm>, now: Instant): Map<Int, PlannedAlarm> {
+        if (alarms.isEmpty()) return emptyMap()
+        val events = events(config, now)
+        return alarms.mapNotNull { nextIn(events, it, now) }.associateBy { it.alarm.id }
+    }
 
     /**
      * Re-checks an alarm as it fires: null when it was turned off or deleted, its prayer moved (it is armed again at

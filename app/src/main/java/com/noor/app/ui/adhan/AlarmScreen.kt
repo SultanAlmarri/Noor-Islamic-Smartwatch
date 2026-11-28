@@ -1,7 +1,5 @@
 package com.noor.app.ui.adhan
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,7 +71,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noor.alerts.CustomSound
-import com.noor.alerts.CustomSounds
 import com.noor.app.R
 import com.noor.app.ui.components.ButtonKind
 import com.noor.app.ui.components.GlassCard
@@ -132,17 +129,14 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     var snoozeDialog by rememberSaveable { mutableStateOf(false) }
     // (Snooze's switch turned off and on again gives back the interval it had.)
     var lastSnooze by rememberSaveable { mutableStateOf(draft.snoozeMinutes.takeIf { it > 0 } ?: 10) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        // (Applied to the draft as it is when the file has been added, not as it was when the picker opened.)
-        if (uri != null) vm.importForAlarm(uri) { cid -> PrayerAlarm.decode(draftText)?.let { draftText = it.copy(sound = AlarmSound.CUSTOM, customId = cid).encode() } }
-    }
     val leave = rememberUpdatedState(onBack)
     val notifPermission = com.noor.app.ui.components.rememberNotificationRequest { vm.refresh(); leave.value() }
     // (Hours and minutes as the wheels show them: 0 h 0 min is allowed on the wheels, not saved.)
     var hours by rememberSaveable { mutableStateOf(draft.minutes / 60) }
     var mins by rememberSaveable { mutableStateOf(draft.minutes % 60) }
-    val total = hours * 60 + mins
-    fun minutesOf(h: Int, m: Int) { if (h * 60 + m > 0) set { it.copy(minutes = h * 60 + m) } }
+    // (0.27: up to 24 hours; at 24 the minutes are 0.)
+    val total = if (hours >= 24) PrayerAlarm.MAX_MINUTES else hours * 60 + mins
+    fun minutesOf(h: Int, m: Int) { val t = if (h >= 24) PrayerAlarm.MAX_MINUTES else h * 60 + m; if (t > 0) set { it.copy(minutes = t) } }
     val save = {
         vm.saveAlarm(draft.copy(id = if (isNew) 0 else id, enabled = true))
         // (An alarm can only ring with notifications allowed: asked here, where it is wanted.)
@@ -152,7 +146,9 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     // 0.18: the sound is a page of its own (the phone's sounds, Noor's sounds full or short, the Adhan, the user's own).
     androidx.activity.compose.BackHandler(enabled = soundDialog) { vm.stopPreview(); soundDialog = false }
     if (soundDialog) { AlarmSoundPage(contentPadding, draft, custom, vm, ar, f, onBack = { vm.stopPreview(); soundDialog = false },
-        onPick = { x -> set { x } }, onAdd = { picker.launch(CustomSounds.PICKER_TYPES) }); return }
+        onPick = { x -> set { x } },
+        // (Applied to the draft as it is when the file has been added, not as it was when the picker opened.)
+        onAdded = { cid -> PrayerAlarm.decode(draftText)?.let { draftText = it.copy(sound = AlarmSound.CUSTOM, customId = cid, short = false).encode() } }); return }
 
     // The foot of the page holds Cancel and Save (over the navigation bar, or over the tab bar where the page has one):
     // the page's own end is lifted clear of them, so its last row can always be scrolled out from under them.
@@ -202,6 +198,9 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
         GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 26.dp) {
             OptionRow(stringResource(R.string.alarm_sound), soundLabel(draft, custom, vm, ar), gold = true, onOpen = { soundDialog = true })
             if (draft.sound != AlarmSound.NOTIFICATION) {
+                // 0.27: its own volume (the owner: "why can't I control the volume of it?"), heard as it is set.
+                OptionDivider()
+                AlarmVolume(draft.volumePercent, f) { v -> set { it.copy(volumePercent = v) }; vm.sampleAlarm(draft.copy(volumePercent = v), v) }
                 OptionDivider()
                 OptionRow(stringResource(R.string.alarm_vibration), null, checked = draft.vibrate, onCheck = { on -> set { it.copy(vibrate = on) } })
                 OptionDivider()
@@ -214,7 +213,7 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
 
         // What is used now and then, quietly, under the rest.
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            NoorButton(stringResource(R.string.r026_test_in, f.number(5)), { vm.tryAlarm(draft.copy(id = if (isNew) PrayerAlarm.MAX else id)) },
+            NoorButton(stringResource(R.string.r026_test_in, f.number(AdhanViewModel.TEST_SECONDS)), { vm.tryAlarm(draft.copy(id = if (isNew) PrayerAlarm.MAX else id)) },
                 kind = ButtonKind.Plain, compact = true, enabled = total > 0)
             if (!isNew) NoorButton(stringResource(R.string.alarm_delete), { vm.deleteAlarm(id); onBack() }, kind = ButtonKind.Plain, compact = true, danger = true)
         }
@@ -261,12 +260,17 @@ private fun AlarmWheels(
     val numbers = 30f
     val words = 21f
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        // (0.27: 0 to 24 hours, as the owner asked; 0.26 stopped at 3 h 59 min.)
         Wheel((0..PrayerAlarm.MAX_MINUTES / 60).map { f.number(it) }, hours, onHours, stringResource(R.string.alarm_hours),
             Modifier.weight(w[0]), band = false, size = numbers, awaySize = 21f, weight = FontWeight.Normal, unit = stringResource(R.string.alarm_unit_hours),
             visible = 3, rowHeight = row, unitSize = 14f, numberShare = 0.6f)
-        Wheel((0..59).map { f.number(it) }, mins, onMinutes, stringResource(R.string.alarm_minutes_head),
-            Modifier.weight(w[1]), loop = true, band = false, size = numbers, awaySize = 21f, weight = FontWeight.Normal, unit = stringResource(R.string.alarm_unit_minutes),
-            visible = 3, rowHeight = row, unitSize = 14f, numberShare = 0.6f)
+        // (At 24 hours the minutes are 0 alone; back under 24, the wheel is as it was, at the minutes it had.)
+        androidx.compose.runtime.key(hours >= 24) {
+            Wheel(if (hours >= 24) listOf(f.number(0)) else (0..59).map { f.number(it) }, if (hours >= 24) 0 else mins, { m -> if (hours < 24) onMinutes(m) },
+                stringResource(R.string.alarm_minutes_head),
+                Modifier.weight(w[1]), loop = hours < 24, band = false, size = numbers, awaySize = 21f, weight = FontWeight.Normal, unit = stringResource(R.string.alarm_unit_minutes),
+                visible = 3, rowHeight = row, unitSize = 14f, numberShare = 0.6f)
+        }
         Wheel(listOf(stringResource(R.string.alarm_before_word), stringResource(R.string.alarm_after_word)), if (a.after) 1 else 0,
             { i -> onAfter(i == 1) }, stringResource(R.string.alarm_before_word) + " / " + stringResource(R.string.alarm_after_word),
             Modifier.weight(w[2]), band = false, size = words, awaySize = 16f, weight = FontWeight.Medium, visible = 3, rowHeight = row)
@@ -391,76 +395,58 @@ internal fun daysLabel(days: Int, f: Formatter): String {
         .joinToString(if (f.arabic) "، " else ", ")
 }
 
+/** What an alarm rings with, in a few words ("Phone’s alarm sound", "Adhan · Dubai", "Fajr Adhan · Dubai", "Birds · Short"). */
 @Composable
-private fun soundLabel(a: PrayerAlarm, custom: List<CustomSound>, vm: AdhanViewModel, ar: Boolean): String = when (a.sound) {
-    AlarmSound.PHONE_ALARM -> stringResource(R.string.alarm_sound_phone)
-    AlarmSound.RINGTONE -> stringResource(R.string.alarm_sound_ringtone)
-    AlarmSound.NOTIFICATION -> stringResource(R.string.alarm_sound_notification)
-    AlarmSound.CUSTOM -> custom.firstOrNull { it.id == a.customId }?.name ?: stringResource(R.string.alarm_sound_phone)
-    AlarmSound.LIBRARY -> (voiceName(a.customId, vm, custom, ar) ?: stringResource(R.string.alarm_sound_phone)) +
-        if (a.short) " · " + stringResource(R.string.alarm_length_short) else ""
+private fun soundLabel(a: PrayerAlarm, custom: List<CustomSound>, vm: AdhanViewModel, ar: Boolean): String {
+    if (a.sound == AlarmSound.NOTIFICATION) return stringResource(R.string.alarm_sound_notification)
+    if (a.sound == AlarmSound.CUSTOM && custom.none { it.id == a.customId }) return stringResource(R.string.alarm_sound_phone)
+    val plays = a.plays(vm.library, custom)
+    val facts = playsFacts(plays, vm.library, custom, ar)
+    return (if (plays is Plays.Adhan && !plays.opening && isFajrRecording(a.customId, vm.library, custom)) listOf(stringResource(R.string.a026_fajr_adhan)) + facts.drop(1) else facts)
+        .joinToString(" · ")
 }
 
 /**
- * An alarm's sound (0.18), in four plain groups so the choice is never a long list: the phone's own (its alarm sound,
- * its ringtone, a notification only), Noor's sounds and the Adhan voices (with one Full | Short above them for both),
- * and the user's recordings. A touch chooses and plays it; Back returns to the alarm.
+ * 0.27: an alarm's volume, in its card under Sound: the name and the figure, the slider under them as wide as the row
+ * (as a prayer's); letting go plays a few seconds of its sound at that volume.
+ */
+@Composable
+private fun AlarmVolume(percent: Int, f: Formatter, onSet: (Int) -> Unit) {
+    val c = NoorTheme.colors
+    val haptics = LocalHapticFeedback.current
+    var vol by remember(percent) { androidx.compose.runtime.mutableFloatStateOf(percent.toFloat()) }
+    val label = stringResource(R.string.adhan_volume)
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), color = c.textPrimary, modifier = Modifier.weight(1f))
+            Text(f.number(vol.toInt()) + if (f.arabic) "٪" else "%", style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, maxLines = 1, softWrap = false)
+        }
+        NoorSlider(vol, { v ->
+            if ((v / 10).toInt() != (vol / 10).toInt()) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            vol = v
+        }, PrayerAlarm.MIN_VOLUME.toFloat()..100f, label, Modifier.fillMaxWidth(), onValueChangeFinished = { onSet(vol.toInt()) })
+    }
+}
+
+/**
+ * An alarm's sound (0.18; 0.27 the one picker of the prayers, [SoundPicker]): the phone's own (its alarm sound, its
+ * ringtone, a notification only), the Adhan (Whole | Opening only, each voice, its Fajr Adhan where it has one), the
+ * alert sounds (Full | Short), and the user's recordings. A touch chooses and plays it, at the alarm's volume; Back
+ * returns to the alarm.
  */
 @Composable
 private fun AlarmSoundPage(contentPadding: PaddingValues, a: PrayerAlarm, custom: List<CustomSound>, vm: AdhanViewModel, ar: Boolean, f: Formatter,
-                           onBack: () -> Unit, onPick: (PrayerAlarm) -> Unit, onAdd: () -> Unit) {
-    val preview by vm.preview.collectAsStateWithLifecycle()
-    val lib = vm.library
-    var short by rememberSaveable { mutableStateOf(a.short) }
-    val label = stringResource(R.string.adhan_preview)
-    fun pickLib(id: String, s: Boolean) { onPick(a.copy(sound = AlarmSound.LIBRARY, customId = id, short = s)); vm.previewLibrary(id, s, 90) }
-    NoorPage(stringResource(R.string.alarm_sound), contentPadding, onBack = onBack) {
-        SettingsSection(stringResource(R.string.alarm_sounds_phone)) {
-            SoundRow(stringResource(R.string.alarm_sound_phone), null, a.sound == AlarmSound.PHONE_ALARM, preview?.id == SYS_ALARM, label,
-                onSelect = { onPick(a.copy(sound = AlarmSound.PHONE_ALARM, customId = null, short = false)); vm.previewSystem(SYS_ALARM) }, onPreview = null)
-            SettingsDivider()
-            SoundRow(stringResource(R.string.alarm_sound_ringtone), null, a.sound == AlarmSound.RINGTONE, preview?.id == SYS_RINGTONE, label,
-                onSelect = { onPick(a.copy(sound = AlarmSound.RINGTONE, customId = null, short = false)); vm.previewSystem(SYS_RINGTONE) }, onPreview = null)
-            SettingsDivider()
-            SoundRow(stringResource(R.string.alarm_sound_notification), null, a.sound == AlarmSound.NOTIFICATION, false, label,
-                onSelect = { vm.stopPreview(); onPick(a.copy(sound = AlarmSound.NOTIFICATION, customId = null, short = false)) }, onPreview = null)
-        }
-
-        // One length for Noor's sounds and the Adhan: the whole, or its opening (a bird's chirp or two). (Second review:
-        // under its name, and a line that says what it applies to; it stood there unlabelled.)
-        Column {
-            com.noor.app.ui.settings.SectionHeader(stringResource(R.string.alarm_length_title))
-            Segmented(listOf(false to stringResource(R.string.alarm_length_full), true to stringResource(R.string.alarm_length_short)), short, { v ->
-                short = v
-                if (a.sound == AlarmSound.LIBRARY && a.customId != null) pickLib(a.customId!!, v)
-            })
-            com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_length_note))
-        }
-        if (lib.sounds.isNotEmpty()) SettingsSection(stringResource(R.string.alarm_sounds_effects)) {
-            lib.sounds.forEachIndexed { i, e ->
-                if (i > 0) SettingsDivider()
-                SoundRow(e.title(ar), null, a.sound == AlarmSound.LIBRARY && a.customId == e.id, preview?.id == e.id, label,
-                    onSelect = { pickLib(e.id, short) }, onPreview = null)
-            }
-        }
-        val voices = ClockVoice.entries.mapNotNull { v -> v.libraryId.takeIf { lib.byId(it) != null }?.let { v to it } }
-        if (voices.isNotEmpty()) SettingsSection(stringResource(R.string.alarm_sounds_adhan),
-            footer = if (!a.after) stringResource(R.string.alarm_adhan_before_warn) else null) {
-            voices.forEachIndexed { i, (v, id) ->
-                if (i > 0) SettingsDivider()
-                SoundRow(stringResource(v.label), null, a.sound == AlarmSound.LIBRARY && a.customId == id, preview?.id == id, label,
-                    onSelect = { pickLib(id, short) }, onPreview = null)
-            }
-        }
-        SettingsSection(stringResource(R.string.adhan_my_sounds)) {
-            custom.forEachIndexed { i, cs ->
-                if (i > 0) SettingsDivider()
-                SoundRow(cs.name, f.duration(cs.seconds), a.sound == AlarmSound.CUSTOM && a.customId == cs.id, preview?.id == cs.id, label,
-                    onSelect = { onPick(a.copy(sound = AlarmSound.CUSTOM, customId = cs.id, short = false)); vm.previewCustom(cs.id, 90) }, onPreview = null)
-            }
-            if (custom.isNotEmpty()) SettingsDivider()
-            SettingsItem(Icons.Rounded.Add, stringResource(R.string.alarm_sound_add), null, onClick = onAdd)
-        }
+                           onBack: () -> Unit, onPick: (PrayerAlarm) -> Unit, onAdded: (String) -> Unit) {
+    val snackbar = remember { SnackbarHostState() }
+    val message by vm.message.collectAsStateWithLifecycle()
+    LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.consumeMessage() } }
+    StopPreviewOnLeave(vm)
+    NoorPage(stringResource(R.string.alarm_sound), contentPadding, onBack = onBack,
+        floating = { NoorSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(contentPadding)) }) {
+        SoundPicker(vm, a.plays(vm.library, custom), PickerParts(phone = true, adhan = true, fajrChoice = true, fajrHeard = true, notification = false),
+            a.volumePercent, custom, f, ar, fajrDefault = a.prayer == Prayer.FAJR,
+            onChoose = { p -> onPick(a.playing(p, vm.library, custom)) },
+            onImport = { uris, _ -> uris.firstOrNull()?.let { vm.importForAlarm(it, onAdded) } })
     }
 }
 
