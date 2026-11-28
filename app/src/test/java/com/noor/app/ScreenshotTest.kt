@@ -487,7 +487,8 @@ class ScreenshotTest {
     private val arabicLetters = Regex("[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]")
     private val latinLetters = Regex("[A-Za-z]")
     // (0.27: "العربية", the name the language control gives Arabic, in Arabic, as phones list languages.)
-    private val allowedInEnglish = listOf("منهاد", "العربية")
+    // (0.27: also "٠١٢٣", the numerals control showing the Arabic-Indic choice in its own digits, as PagesDesignTest allows.)
+    private val allowedInEnglish = listOf("منهاد", "العربية", "٠١٢٣")
     private val allowedInArabic = listOf(
         // (0.25) The acknowledgements: the names of those credited and of their licences, written as they write them,
         // and the two notices their licences ask to have shown word for word (Kartverket, Copernicus). (First: they hold
