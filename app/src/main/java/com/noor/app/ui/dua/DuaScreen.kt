@@ -487,11 +487,11 @@ fun EvidenceSheetContent(item: DuaItem, f: Formatter, modifier: Modifier = Modif
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Column(Modifier.fillMaxWidth()) {
                     Text(e.chainAr, style = arabicStyle.copy(fontSize = 13.sp, lineHeight = 20.sp), color = c.textMuted, modifier = Modifier.fillMaxWidth().padding(top = 14.dp))
-                    Text("«" + (if (e.excerpt) "… " else "") + e.arabic + "»", style = arabicStyle, color = c.textPrimary, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    Text("«" + (if (e.excerpt) "… " else "") + com.noor.prayer.dua.Typeset.arabic(e.arabic) + "»", style = arabicStyle, color = c.textPrimary, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
             }
             if (!f.arabic && e.english != null) {
-                Text((if (e.englishExcerpt) "… " else "") + e.english, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp), color = c.textSecondary, modifier = Modifier.padding(top = 10.dp))
+                Text((if (e.englishExcerpt) "… " else "") + com.noor.prayer.dua.Typeset.english(e.english), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp), color = c.textSecondary, modifier = Modifier.padding(top = 10.dp))
             }
             Text(referenceLine(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = c.textMuted, modifier = Modifier.padding(top = 10.dp))
         }
