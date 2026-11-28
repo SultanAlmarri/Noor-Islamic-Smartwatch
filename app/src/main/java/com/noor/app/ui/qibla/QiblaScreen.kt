@@ -200,7 +200,7 @@ fun QiblaContent(
             // compass is unsure, the figure 8 that fixes it (0.22.1) in the line's place. (0.27) Both are always laid out
             // in one slot as tall as the calibrate card (ReservedSlot), so the compass never moves when the
             // accuracy changes between Fair and Poor (the owner: "why does it go up and down? It should stay stationary").
-            ReservedSlot(reserve = { CalibrateNudge(onOpen = {}, compact = true, phase = NUDGE_STILL_PHASE) }) {
+            ReservedSlot(reserve = { CompactNudgeRoom() }) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (unsure) CalibrateNudge(onOpen = { showCalibration = true }, compact = true)
                     else Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -353,7 +353,7 @@ private fun QiblaFit(room: androidx.compose.ui.unit.Dp, content: @Composable () 
 
 /**
  * (0.27) A slot as tall as the taller of [content] and [reserve], with [content] placed in it centred. [reserve] is
- * only measured, never placed: it is not drawn and not in the semantics tree, it only holds the room.
+ * only measured, never placed (it must hold no text: a measured node is still in the semantics tree).
  */
 @Composable
 private fun ReservedSlot(reserve: @Composable () -> Unit, content: @Composable () -> Unit) {
@@ -363,6 +363,31 @@ private fun ReservedSlot(reserve: @Composable () -> Unit, content: @Composable (
         val shown = subcompose("content", content).map { it.measure(loose) }
         val h = maxOf(held, shown.maxOfOrNull { it.height } ?: 0)
         layout(constraints.maxWidth, h) { shown.forEach { it.placeRelative(0, (h - it.height) / 2) } }
+    }
+}
+
+/**
+ * (0.27) An empty box as tall as the compact [CalibrateNudge] would be at this width: its words measured, not set,
+ * so it holds the card's room with no text of its own. The numbers are the card's own (paddings, the drawing's
+ * 104 by 64 dp, the chevron).
+ */
+@Composable
+private fun CompactNudgeRoom() {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val title = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+    val line = com.noor.app.ui.settings.FootnoteStyle
+    val titleText = stringResource(R.string.cal_title)
+    val lineText = stringResource(R.string.qibla_figure8)
+    val density = LocalDensity.current
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val words = (maxWidth - (6 + 104 + 6 + 4 + 20 + 12).dp).coerceAtLeast(40.dp)
+        val h = with(density) {
+            val c = androidx.compose.ui.unit.Constraints(maxWidth = words.roundToPx())
+            val t = measurer.measure(titleText, title, constraints = c).size.height.toDp()
+            val l = if (density.fontScale < 1.15f) 2.dp + measurer.measure(lineText, line, constraints = c).size.height.toDp() else 0.dp
+            4.dp + maxOf(64.dp, 16.dp + t + l)
+        }
+        Spacer(Modifier.fillMaxWidth().height(h))
     }
 }
 
