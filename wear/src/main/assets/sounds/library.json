@@ -6,8 +6,8 @@
    "kind": "adhan",
    "title_en": "Makkah",
    "title_ar": "مكة",
-   "place_en": "al-Masjid al-Haram · Maghrib, 2012",
-   "place_ar": "المسجد الحرام · المغرب، 2012",
+   "place_en": "Licensed recording",
+   "place_ar": "تسجيل مرخّص",
    "categories": [
     "renowned",
     "traditional"
@@ -16,30 +16,59 @@
    "region": "haramain",
    "country_en": "Saudi Arabia",
    "country_ar": "السعودية",
-   "year": 2012,
    "file": "sounds/adhan_makkah.ogg",
-   "seconds": 176.5,
+   "seconds": 200.4,
    "short": {
     "file": "sounds/adhan_makkah_short.ogg",
-    "seconds": 13.55
+    "seconds": 14.7
    },
    "credit": {
-    "author": "3omar Faruq",
-    "licence": "CC BY 3.0",
-    "licence_url": "https://creativecommons.org/licenses/by/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm",
-    "changes": "Audio only; full version: 114.2–290.7 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 114.45–128.0 s, changed: cut to the opening; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/makkah.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 0.6–201.0 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.6–15.3 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+   }
+  },
+  {
+   "id": "adhan.makkah_fajr",
+   "kind": "adhan",
+   "title_en": "Makkah",
+   "title_ar": "مكة",
+   "place_en": "Licensed recording · Fajr",
+   "place_ar": "تسجيل مرخّص · الفجر",
+   "categories": [
+    "renowned",
+    "traditional",
+    "fajr"
+   ],
+   "fajr": true,
+   "region": "haramain",
+   "country_en": "Saudi Arabia",
+   "country_ar": "السعودية",
+   "file": "sounds/adhan_makkah_fajr.ogg",
+   "seconds": 249.2,
+   "short": {
+    "file": "sounds/adhan_makkah_fajr_short.ogg",
+    "seconds": 14.15
    },
-   "note_en": "Recorded among the worshippers in the Haram, so the crowd can be heard between the phrases.",
-   "note_ar": "سُجّل بين المصلّين في الحرم، لذا يُسمع صوت الحشود بين الجمل."
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/makkah_fajr.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 2.8–252.0 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 2.8–16.95 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis. Includes “As-salatu khayrun min an-nawm”."
+   }
   },
   {
    "id": "adhan.madinah",
    "kind": "adhan",
    "title_en": "Madinah",
    "title_ar": "المدينة",
-   "place_en": "The Prophet's Mosque",
-   "place_ar": "المسجد النبوي",
+   "place_en": "Licensed recording",
+   "place_ar": "تسجيل مرخّص",
    "categories": [
     "renowned",
     "traditional"
@@ -49,17 +78,110 @@
    "country_en": "Saudi Arabia",
    "country_ar": "السعودية",
    "file": "sounds/adhan_madinah.ogg",
-   "seconds": 185.8,
+   "seconds": 208.9,
    "short": {
     "file": "sounds/adhan_madinah_short.ogg",
-    "seconds": 17.6
+    "seconds": 18.05
    },
    "credit": {
-    "author": "ejaz215",
-    "licence": "CC BY 3.0",
-    "licence_url": "https://creativecommons.org/licenses/by/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg",
-    "changes": "Audio only; full version: 0.6–186.4 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.9–18.5 s, changed: cut to the opening; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/madinah.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 0.0–208.9 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.0–18.05 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+   }
+  },
+  {
+   "id": "adhan.madinah_fajr",
+   "kind": "adhan",
+   "title_en": "Madinah",
+   "title_ar": "المدينة",
+   "place_en": "Licensed recording · Fajr",
+   "place_ar": "تسجيل مرخّص · الفجر",
+   "categories": [
+    "renowned",
+    "traditional",
+    "fajr"
+   ],
+   "fajr": true,
+   "region": "haramain",
+   "country_en": "Saudi Arabia",
+   "country_ar": "السعودية",
+   "file": "sounds/adhan_madinah_fajr.ogg",
+   "seconds": 306.7,
+   "short": {
+    "file": "sounds/adhan_madinah_fajr_short.ogg",
+    "seconds": 21.15
+   },
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/madinah_fajr.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 0.9–307.6 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.9–22.05 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis. Includes “As-salatu khayrun min an-nawm”."
+   }
+  },
+  {
+   "id": "adhan.alquds",
+   "kind": "adhan",
+   "title_en": "Al-Quds",
+   "title_ar": "القدس",
+   "place_en": "Licensed recording",
+   "place_ar": "تسجيل مرخّص",
+   "categories": [
+    "renowned",
+    "traditional"
+   ],
+   "fajr": false,
+   "region": "middle_east",
+   "country_en": "Palestine",
+   "country_ar": "فلسطين",
+   "file": "sounds/adhan_alquds.ogg",
+   "seconds": 184.2,
+   "short": {
+    "file": "sounds/adhan_alquds_short.ogg",
+    "seconds": 16.3
+   },
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/alquds.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"الآذان من المسجد الأقصى بصوت ناجي قزاز\" (the Adhan from al-Masjid al-Aqsa, in the voice of Naji Qazzaz), Quran Radio.",
+    "changes": "full version: 0.0–184.2 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.0–16.3 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+   }
+  },
+  {
+   "id": "adhan.alquds_fajr",
+   "kind": "adhan",
+   "title_en": "Al-Quds",
+   "title_ar": "القدس",
+   "place_en": "Licensed recording · Fajr",
+   "place_ar": "تسجيل مرخّص · الفجر",
+   "categories": [
+    "renowned",
+    "traditional",
+    "fajr"
+   ],
+   "fajr": true,
+   "region": "middle_east",
+   "country_en": "Palestine",
+   "country_ar": "فلسطين",
+   "file": "sounds/adhan_alquds_fajr.ogg",
+   "seconds": 244.5,
+   "short": {
+    "file": "sounds/adhan_alquds_fajr_short.ogg",
+    "seconds": 25.6
+   },
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/alquds_fajr.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"أذان الفجر مصر\" (Fajr Adhan, Egypt), Yahia Elbashar: they do not name Jerusalem; the owner has been asked to confirm the city.",
+    "changes": "full version: 0.7–245.2 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.7–26.3 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis. Includes “As-salatu khayrun min an-nawm”."
    }
   },
   {
@@ -67,8 +189,8 @@
    "kind": "adhan",
    "title_en": "Egypt",
    "title_ar": "مصر",
-   "place_en": "Khan el-Khalili, Cairo",
-   "place_ar": "خان الخليلي، القاهرة",
+   "place_en": "Licensed recording",
+   "place_ar": "تسجيل مرخّص",
    "categories": [
     "renowned",
     "traditional"
@@ -78,20 +200,50 @@
    "country_en": "Egypt",
    "country_ar": "مصر",
    "file": "sounds/adhan_egypt.ogg",
-   "seconds": 205.3,
+   "seconds": 198.58,
    "short": {
     "file": "sounds/adhan_egypt_short.ogg",
-    "seconds": 6.0
+    "seconds": 13.45
    },
    "credit": {
-    "author": "3bagbrew",
-    "licence": "CC0",
-    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://freesound.org/people/3bagbrew/sounds/511003/",
-    "changes": "Audio only; full version: 90.0–295.3 s of the original (the Adhan alone, without the announcements before it and the salawat after it); opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 90.1–96.1 s, changed: cut to the opening; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/egypt.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 0.45–199.03 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.45–13.9 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+   }
+  },
+  {
+   "id": "adhan.egypt_fajr",
+   "kind": "adhan",
+   "title_en": "Egypt",
+   "title_ar": "مصر",
+   "place_en": "Licensed recording · Fajr",
+   "place_ar": "تسجيل مرخّص · الفجر",
+   "categories": [
+    "renowned",
+    "traditional",
+    "fajr"
+   ],
+   "fajr": true,
+   "region": "africa",
+   "country_en": "Egypt",
+   "country_ar": "مصر",
+   "file": "sounds/adhan_egypt_fajr.ogg",
+   "seconds": 291.1,
+   "short": {
+    "file": "sounds/adhan_egypt_fajr_short.ogg",
+    "seconds": 14.5
    },
-   "note_en": "Recorded on a rooftop in old Cairo, so the city can be heard around the voice.",
-   "note_ar": "سُجّل على سطح في القاهرة القديمة، لذا تُسمع المدينة حول الصوت."
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/egypt_fajr.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"نادر أذان الفجر بصوت عبد الباسط عبد الصمد\" (a rare Fajr Adhan in the voice of Abdul Basit Abdul Samad), alaa mazzika.",
+    "changes": "full version: 1.1–292.2 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 1.1–15.6 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis. Includes “As-salatu khayrun min an-nawm”."
+   }
   },
   {
    "id": "adhan.dubai",

@@ -1,11 +1,12 @@
 # Sound pipeline
 
-Minhad bundles only the set the owner asked for: an Adhan voice per place (Makkah, Madinah, Egypt; Dubai from the
-owner's own recordings), each whole and as its opening (exactly the first two takbirs, "Allahu Akbar, Allahu Akbar",
+Minhad bundles only the set the owner asked for: five Adhan voices, each with its Fajr version (0.27: Makkah, Madinah,
+Al-Quds and Egypt are recordings the owner bought with the rights to use them in Minhad, kept in `tools/sounds/owner/`
+in this private repository; Dubai is the owner's own pair), each whole and as its opening (exactly the first two takbirs, "Allahu Akbar, Allahu Akbar",
 since 0.26), and five alert sounds (0.27, 28 November 2026, replacing 0.26's): real recordings of songbirds and of
 real devices' beeps or chimes, each in a full version (about 10–20 s) and a short one (about 1.5–3 s: "chirp chirp",
-two beeps) that starts exactly as the full one does. Nothing is generated: every sound is a recording whose licence allows redistribution in this
-public repository and use in an app that may become commercial (public domain, CC0, CC BY, CC BY-SA; never NC or ND).
+two beeps) that starts exactly as the full one does. Nothing is generated: every alert sound is a recording whose licence allows redistribution and
+use in an app that may become commercial (public domain, CC0, CC BY, CC BY-SA; never NC or ND).
 `docs/SOUNDS.md` credits each one; `build_library.py` writes it.
 
 0. **Discovery** — `discover_commons.py` (run by the *Discover Adhan recordings* workflow) lists every Adhan

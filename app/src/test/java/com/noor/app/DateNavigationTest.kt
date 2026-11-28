@@ -79,10 +79,14 @@ class BundledDataTest {
         val entries = com.noor.alerts.SoundLibrary.parse(text)
         fun exists(path: String) = runCatching { app.assets.open(path).close(); true }.getOrDefault(false)
         val allowed = setOf("CC0", "Public domain", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 3.0", "CC BY-SA 4.0", "Owner's rights")
-        // (0.18: the owner's set, exactly what must be there, rather than a count; 0.27: the alert sounds that
+        // (0.18: the owner's set, exactly what must be there, rather than a count; 0.27: the five voices, each with its
+        // Fajr version (Makkah, Madinah, Al-Quds and Egypt bought by the owner, Dubai his own), and the alert sounds that
         // replaced the earlier ones.)
-        org.junit.Assert.assertTrue(entries.map { it.id }.toString(), entries.map { it.id }.containsAll(listOf("adhan.makkah", "adhan.madinah", "adhan.egypt", "adhan.dubai",
-            "adhan.dubai_fajr") + com.noor.prayer.alerts.SoundIds.RENAMED.values))
+        val voices = listOf("adhan.makkah", "adhan.madinah", "adhan.alquds", "adhan.egypt", "adhan.dubai")
+        org.junit.Assert.assertEquals(entries.map { it.id }.toString(), (voices + voices.map { it + "_fajr" }).toSet(),
+            entries.filter { it.kind == com.noor.alerts.SoundKind.ADHAN }.map { it.id }.toSet())
+        org.junit.Assert.assertTrue(entries.map { it.id }.toString(), entries.map { it.id }.containsAll(com.noor.prayer.alerts.SoundIds.RENAMED.values))
+        org.junit.Assert.assertTrue(voices.all { v -> entries.single { it.id == v + "_fajr" }.fajr && !entries.single { it.id == v }.fajr })
         for (e in entries) {
             e.file?.let { org.junit.Assert.assertTrue("missing ${e.id} full", exists(it)) }
             e.shortFile?.let { org.junit.Assert.assertTrue("missing ${e.id} short", exists(it)) }
@@ -92,8 +96,8 @@ class BundledDataTest {
             org.junit.Assert.assertTrue("licence ${credit!!.licence}", credit.licence in allowed)
             if (e.kind == com.noor.alerts.SoundKind.ADHAN) {
                 org.junit.Assert.assertTrue(credit.author.isNotBlank())
-                // (Commons; 0.18 the owner's own recording, kept in the repository; or a field recording published on
-                // Freesound by its recordist under CC0 or CC BY, its SHA-1 pinned in tools/sounds/adhan_sources.json.)
+                // (0.18 and 0.27: the owner's own or purchased recordings, kept in the repository; until 0.26 also Commons
+                // and Freesound recordings, which these rules still allow.)
                 org.junit.Assert.assertTrue(credit.sourceUrl!!.startsWith("https://commons.wikimedia.org/") ||
                     (credit.licence == "Owner's rights" && credit.sourceUrl!!.startsWith("owner:")) ||
                     (credit.licence in setOf("CC0", "CC BY 4.0") && credit.sourceUrl!!.startsWith("https://freesound.org/")))

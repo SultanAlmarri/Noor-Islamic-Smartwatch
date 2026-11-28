@@ -274,10 +274,10 @@ object SoundIds {
     // full and a short version each (two birds, two bells, a digital alarm) replaced those.
     const val DEFAULT_ADHAN = "adhan.makkah"
     /**
-     * The default for Fajr: a Fajr Adhan, with "As-salatu khayrun min an-nawm" (Makkah has no licensed one; Dubai's is
-     * the library's Fajr recording).
+     * The default for Fajr: a Fajr Adhan, with "As-salatu khayrun min an-nawm": since 0.27 the default voice's own
+     * (Makkah's, one of the owner's purchased recordings; until 0.26 Makkah had none and Dubai's was the default).
      */
-    const val DEFAULT_FAJR_ADHAN = "adhan.dubai_fajr"
+    const val DEFAULT_FAJR_ADHAN = "adhan.makkah_fajr"
     /** 0.27: the house sparrow, the owner's "chirp chirp" bird. */
     const val DEFAULT_SOUND = "fx.sparrow"
     const val CUSTOM_PREFIX = "custom."

@@ -26,7 +26,9 @@ class BackupSoundTest {
         assertArrayEquals(short.readBytes(), backup.readBytes())
         val licence = Regex("\"licence\":\\s*\"([^\"]+)\"").find(entry)!!.groupValues[1]
         val author = Regex("\"author\":\\s*\"([^\"]+)\"").find(entry)!!.groupValues[1]
-        assertEquals("CC BY 3.0", licence)
+        // (0.27: the Makkah voice is one of the recordings the owner bought for Minhad; until 0.26 it was CC BY 3.0.)
+        assertEquals("Owner's rights", licence)
+        assertTrue(author.startsWith("Licensed to Minhad"))
         assertTrue(author.isNotBlank())
     }
 
