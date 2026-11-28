@@ -87,8 +87,10 @@ internal object MoonDisc {
     /**
      * Fills [out] (ARGB, not premultiplied, [size] × [size]) with the Moon of radius [r] px centred in it. [night] 0..1
      * shows the dark part in earthshine; [low] 0..1 reddens it near the horizon; [map] null draws an even grey face.
+     * [exposure] scales the lit soil's light (1 on the sky; less on a light page, where the Moon is shown as a
+     * photograph of it is printed, in its own greys, so that it does not vanish into the page).
      */
-    fun render(out: IntArray, size: Int, r: Float, light: FloatArray, face: Array<FloatArray>, night: Float, low: Float, illuminated: Float, map: MoonFace.Map?) {
+    fun render(out: IntArray, size: Int, r: Float, light: FloatArray, face: Array<FloatArray>, night: Float, low: Float, illuminated: Float, map: MoonFace.Map?, exposure: Float = 1f) {
         val c = size / 2f
         val ln = sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]).coerceAtLeast(1e-6f)
         val lx = light[0] / ln; val ly = light[1] / ln; val lz = light[2] / ln
@@ -118,7 +120,7 @@ internal object MoonDisc {
             // The lit soil (linear light, at most a little over white), opaque over the sky. The dark part is not drawn
             // as dark: the air in front of it is as bright as the sky around it; only earthshine adds a faint ashen light
             // (at night), and the stars behind it are a few points the size of the disc hides at most.
-            val lit = (0.74f * alb * ls.coerceAtMost(1.6f)).coerceIn(0f, 1f)
+            val lit = (0.74f * exposure * alb * ls.coerceAtMost(1.6f)).coerceIn(0f, 1f)
             val dk = (earth * alb).coerceIn(0f, 0.4f)
             val a = cover * (edge + (1f - edge) * dk)
             if (a <= 0.002f) { out[j * size + i] = 0; continue }
@@ -170,17 +172,60 @@ internal class MoonPainter {
  * as the eye remembers it and as the Sun is: 10 dp, about twelve times its true size on the arch's scale).
  */
 internal fun DrawScope.drawMoon(look: MoonLook, painter: MoonPainter, rPx: Float, night: Float) {
-    if (look.visibility <= 0f) return
+    drawMoonGlow(look, rPx, night)
+    drawMoonDisc(look, painter, rPx, night)
+}
+
+/** (0.27) The Moon's light in the air round it at night (behind the clouds, which it lights: [drawMoonOverClouds]). */
+internal fun DrawScope.drawMoonGlow(look: MoonLook, rPx: Float, night: Float) {
+    if (look.visibility <= 0f || MoonLook.hiddenForTests) return
     val c = Offset(look.x, look.y)
     val glow = 0.26f * look.visibility * look.illumination * night
     if (glow > 0.003f) drawCircle(
         Brush.radialGradient(listOf(com.noor.app.ui.theme.Sky.Moon.copy(alpha = glow), Color.Transparent), center = c, radius = rPx * 5f),
         rPx * 5f, c,
     )
-    val img = painter.image(look, rPx, night, MoonFace.version.intValue)
+}
+
+/** (0.27) The Moon's disc, at [alpha] of its visibility; [earthshine] 0..1 how much of the night's earthshine shows. */
+internal fun DrawScope.drawMoonDisc(look: MoonLook, painter: MoonPainter, rPx: Float, earthshine: Float, alpha: Float = 1f) {
+    if (look.visibility <= 0f || alpha <= 0f || MoonLook.hiddenForTests) return
+    val img = painter.image(look, rPx, earthshine, MoonFace.version.intValue)
     val s = img.width
-    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(s, s), dstOffset = IntOffset((c.x - s / 2f).roundToInt(), (c.y - s / 2f).roundToInt()),
-        dstSize = IntSize(s, s), alpha = look.visibility.coerceIn(0f, 1f))
+    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(s, s), dstOffset = IntOffset((look.x - s / 2f).roundToInt(), (look.y - s / 2f).roundToInt()),
+        dstSize = IntSize(s, s), alpha = (look.visibility * alpha).coerceIn(0f, 1f))
+}
+
+/**
+ * (0.27 review) The Moon at the medium graphics, drawn over their clouds as it is seen through them. Until then it was
+ * drawn under them, as a picture under a picture: a cloud that hid nine tenths of it hid nine tenths of its light, and
+ * the full Moon rising over London behind a thin twilight veil was not seen at all, where the Low graphics (no clouds)
+ * drew it.
+ *
+ * In the sky the Moon is far brighter than a cloud in front of it at night (a full Moon is tens to hundreds of times
+ * the luminance of a cloud lit by twilight or by itself), so it shows through a cloud that lets a fifth of its light by
+ * as a whole, if dimmer, disc; by day a sunlit cloud outshines it, and it is gone behind one sooner than the cloud's
+ * opacity says. [cover] (0..1, [SetCloudPainter.coverAt]) is read over the disc. Earthshine, the faintest light, does
+ * not show through cloud. The cloud round it is lit by it (its aureole), as much as the Moon is full and the night dark.
+ * Its place, phase, tilt and face are untouched.
+ */
+internal fun DrawScope.drawMoonOverClouds(look: MoonLook, painter: MoonPainter, rPx: Float, night: Float, cover: (Float, Float) -> Float) {
+    if (look.visibility <= 0f || MoonLook.hiddenForTests) return
+    val r = rPx * look.sizeScale
+    val x = look.x; val y = look.y; val h = 0.5f * r
+    val c = ((2f * cover(x, y) + cover(x - h, y) + cover(x + h, y) + cover(x, y - h) + cover(x, y + h)) / 6f).coerceIn(0f, 1f)
+    val t = 1f - c
+    // How dark the sky is for the Moon (as its visibility, MoonLook.of): whole from the end of civil twilight.
+    val n = (night / 0.35f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+    val through = if (c < 0.004f) 1f else ((t * (1f + 5f * n)).coerceAtMost(1f) * (t + (1f - t) * n)).coerceIn(0f, 1f)
+    MoonLook.coverForTests = c
+    val aureole = 0.42f * c * look.visibility * look.illumination * (0.3f + 0.7f * n)
+    if (aureole > 0.003f) {
+        val at = Offset(x, y); val ar = r * 4.5f
+        drawCircle(Brush.radialGradient(0f to com.noor.app.ui.theme.Sky.Moon.copy(alpha = aureole), 0.35f to com.noor.app.ui.theme.Sky.Moon.copy(alpha = aureole * 0.35f),
+            1f to Color.Transparent, center = at, radius = ar), ar, at)
+    }
+    drawMoonDisc(look, painter, rPx, night * t, through)
 }
 
 /** (0.27) Reads the Moon's face once, off the main thread, for whatever draws the Moon on this screen. */

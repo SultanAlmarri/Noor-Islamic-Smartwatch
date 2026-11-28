@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -111,7 +110,8 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
         }
 
         SettingsSection(stringResource(R.string.moon_group_now)) {
-            val dir = stringResource(DIRECTIONS[((m.azimuth / 45.0).roundToInt() % 8 + 8) % 8])
+            // (Its words kept on one line: "جهة الجنوب الغربي" broke before its last word.)
+            val dir = stringResource(DIRECTIONS[((m.azimuth / 45.0).roundToInt() % 8 + 8) % 8]).replace(' ', '\u00A0')
             val alt = m.apparentAltitude
             FactRow(stringResource(R.string.moon_position),
                 if (m.up) stringResource(R.string.moon_position_up, wholeDegrees(f, alt), dir) else stringResource(R.string.moon_position_down, dir))
@@ -121,7 +121,14 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
             FactRow(stringResource(R.string.moon_size), arcminutes(f, ar, 2 * m.semidiameter * 60))
             Divider()
             val days = floor(report.ageSeconds / 86400).toInt(); val hours = floor((report.ageSeconds % 86400) / 3600).toInt()
-            FactRow(stringResource(R.string.moon_age), stringResource(R.string.moon_age_value, f.number(days), f.number(hours)))
+            // (0.27 review: in the language's own forms, "يومان و١٣ ساعة", not "2 يوم 13 ساعة"; a part that is 0 is left out.)
+            val dayPart = androidx.compose.ui.res.pluralStringResource(R.plurals.moon_age_days, days, f.number(days))
+            val hourPart = androidx.compose.ui.res.pluralStringResource(R.plurals.moon_age_hours, hours, f.number(hours))
+            FactRow(stringResource(R.string.moon_age), when {
+                days == 0 -> hourPart
+                hours == 0 -> dayPart
+                else -> stringResource(R.string.moon_age_join, dayPart, hourPart)
+            })
         }
         SettingsSection(stringResource(R.string.moon_group_today)) {
             FactRow(stringResource(R.string.moon_rise), report.rise?.let { f.timeAt(it, place.zone) } ?: stringResource(R.string.moon_none_today))
@@ -173,39 +180,96 @@ private fun FactRow(label: String, value: String) {
 }
 
 /**
- * The Moon as it is seen from the place now, on a round window of night: drawn by the home sky's own disc ([MoonDisc]),
- * at the size of the page, off the main thread. Up on the picture is up in the sky there (the zenith).
+ * The Moon as it is seen from the place now, drawn by the home sky's own disc ([MoonDisc]) at the size of the page, off
+ * the main thread, floating on the page itself (0.27 review: until then on a round window of night, a heavy black disc
+ * on the light page and a dark ring on the dark one). Up on the picture is up in the sky there (the zenith).
+ *
+ * On the dark page the Moon is as it is at night: its dark part faintly in earthshine, a little of its light in the air
+ * round it. On the light page it is as it is by day: the dark part is the page's own colour, and the lit soil is shown in
+ * its own greys (as a photograph of the Moon is printed), with a soft shade of the page round its lit edge only, so that
+ * it does not vanish into a pale page. Its phase, the tilt of its lit side and its face are the same on both.
  */
 @Composable
 private fun MoonPicture(report: MoonReport, modifier: Modifier) {
     val assets = LocalContext.current.assets
     val density = LocalDensity.current
+    val dark = NoorTheme.colors.isDark
     val state = report.now
-    val key = "${(state.brightLimb * 4).roundToInt()} ${(state.phaseAngle * 8).roundToInt()} ${(state.axis * 4).roundToInt()} ${(state.librationLon * 8).roundToInt()} ${(state.librationLat * 8).roundToInt()}"
+    val key = "${(state.brightLimb * 4).roundToInt()} ${(state.phaseAngle * 8).roundToInt()} ${(state.axis * 4).roundToInt()} ${(state.librationLon * 8).roundToInt()} ${(state.librationLat * 8).roundToInt()} $dark"
     Box(modifier, contentAlignment = Alignment.Center) {
         val sizePx = with(density) { 244.dp.roundToPx() }
         val moonR = sizePx * 0.37f
-        fun paint(map: MoonFace.Map?): ImageBitmap {
-            val n = (moonR * 2).toInt() + 4
+        fun paint(map: MoonFace.Map?): Pair<ImageBitmap, ImageBitmap?> {
+            val pad = if (dark) 0 else SHADE_PAD
+            val n = (moonR * 2).toInt() + 4 + 2 * pad
             val px = IntArray(n * n)
-            MoonDisc.render(px, n, moonR, MoonLook.lightOf(state), MoonLook.faceOf(state), night = 1f, low = 0f, illuminated = state.illuminated.toFloat(), map = map)
-            return android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+            MoonDisc.render(px, n, moonR, MoonLook.lightOf(state), MoonLook.faceOf(state), night = if (dark) 1f else 0f, low = 0f,
+                illuminated = state.illuminated.toFloat(), map = map, exposure = if (dark) 1f else LIGHT_PAGE_EXPOSURE)
+            val moon = android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+            return moon to (if (dark) null else shadeOf(px, n, moonR).asImageBitmap())
         }
         // (Off the main thread; at once where the sky is computed on the spot: renders in tests.)
         val first = remember(key, sizePx) { if (com.noor.app.ui.today.SkyCompute.synchronous) paint(MoonFace.map ?: MoonFace.load(assets)) else null }
-        val image by produceState(first, key, sizePx) {
-            if (value == null) value = withContext(Dispatchers.Default) { paint(MoonFace.map ?: withContext(Dispatchers.IO) { MoonFace.load(assets) }) }
+        // (Made again when the Moon or the page's theme changes: produceState keeps its first value across new keys.)
+        val holder = remember(key, sizePx) { mutableStateOf(first) }
+        LaunchedEffect(key, sizePx) {
+            if (holder.value == null) holder.value = withContext(Dispatchers.Default) { paint(MoonFace.map ?: withContext(Dispatchers.IO) { MoonFace.load(assets) }) }
         }
+        val image = holder.value?.first
+        val shade = holder.value?.second
         Canvas(Modifier.size(244.dp)) {
             val cx = size.width / 2; val cy = size.height / 2
-            val r = size.minDimension / 2
-            // The window: a deep night, a little lighter round the Moon (its own glow in the air).
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF16213A), Color(0xFF0A1020), Color(0xFF05080F)), Offset(cx, cy), r), r, Offset(cx, cy))
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE4FF).copy(alpha = 0.10f * state.illuminated.toFloat() + 0.02f), Color.Transparent), Offset(cx, cy), r * 0.92f), r * 0.92f, Offset(cx, cy))
+            val lit = state.illuminated.toFloat()
+            if (dark) {
+                // Its light in the air round it, as on the home sky at night: faint, and only as much as it is lit.
+                val r = moonR * 1.55f
+                drawCircle(Brush.radialGradient(0f to Color(0xFFDCE4FF).copy(alpha = 0.10f * lit + 0.02f), 0.62f to Color(0xFFDCE4FF).copy(alpha = 0.04f * lit),
+                    1f to Color.Transparent, center = Offset(cx, cy), radius = r), r, Offset(cx, cy))
+            }
             image?.let { img ->
-                drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height),
-                    dstOffset = IntOffset((cx - img.width / 2f).roundToInt(), (cy - img.height / 2f).roundToInt()), dstSize = IntSize(img.width, img.height))
+                val at = IntOffset((cx - img.width / 2f).roundToInt(), (cy - img.height / 2f).roundToInt())
+                // On the light page, a soft shade round its lit edge, outside the disc only ([shadeOf]).
+                shade?.let { drawImage(it, srcOffset = IntOffset.Zero, srcSize = IntSize(it.width, it.height), dstOffset = at, dstSize = IntSize(it.width, it.height)) }
+                drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = at, dstSize = IntSize(img.width, img.height))
             }
         }
     }
+}
+
+/** The lit soil's light on the light page (on the sky it is 1): the Moon in its own greys, not white on a pale page. */
+private const val LIGHT_PAGE_EXPOSURE = 0.62f
+/** Room round the disc for the light page's shade (px), and how far it spreads. */
+private const val SHADE_PAD = 16
+private const val SHADE_SPREAD = 5
+
+/**
+ * The light page's shade round the Moon's lit edge: the lit part's opacity, blurred (three box passes, nearly a
+ * Gaussian), in the page's ink, faint, and kept outside the disc: never on its dark part, never a disc of its own (by day
+ * the dark part is the sky's colour and casts nothing). [px] is [MoonDisc.render]'s picture, [n] square, radius [r].
+ */
+private fun shadeOf(px: IntArray, n: Int, r: Float): android.graphics.Bitmap {
+    var a = FloatArray(n * n) { (px[it] ushr 24) / 255f }
+    var b = FloatArray(n * n)
+    repeat(3) {
+        for (pass in 0..1) {
+            for (j in 0 until n) for (i in 0 until n) {
+                var sum = 0f; var cnt = 0
+                for (k in -SHADE_SPREAD..SHADE_SPREAD) {
+                    val x = if (pass == 0) i + k else i; val y = if (pass == 0) j else j + k
+                    if (x in 0 until n && y in 0 until n) { sum += a[y * n + x]; cnt++ }
+                }
+                b[j * n + i] = sum / cnt
+            }
+            val t = a; a = b; b = t
+        }
+    }
+    val c = n / 2f
+    val out = IntArray(n * n)
+    for (j in 0 until n) for (i in 0 until n) {
+        val d = kotlin.math.hypot(i + 0.5f - c, j + 0.5f - c)
+        val outside = ((d - r) / 1.5f).coerceIn(0f, 1f)
+        val alpha = (0.34f * a[j * n + i] * outside * 255f).roundToInt().coerceIn(0, 255)
+        out[j * n + i] = (alpha shl 24) or 0x1C2033
+    }
+    return android.graphics.Bitmap.createBitmap(out, n, n, android.graphics.Bitmap.Config.ARGB_8888)
 }

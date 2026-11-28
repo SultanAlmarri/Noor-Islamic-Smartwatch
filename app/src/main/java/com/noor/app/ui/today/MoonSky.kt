@@ -188,6 +188,19 @@ internal class MoonLook(
     companion object {
         /** The last Moon the home sky was composed with, and its view (w, h, horizon, arch top; px): for the design renders. */
         @Volatile var drawnForTests: MoonLook? = null
+        /** (0.27 review) Tests only: how much of the Moon the clouds in front of it hid, when last drawn over them. */
+        @Volatile var coverForTests = 0f
+        /** (0.27 review) Tests only: the Moon is not drawn (to measure what it adds to a picture). */
+        var hiddenForTests: Boolean
+            get() = hiddenState.value
+            set(v) { hiddenState.value = v }
+        /** (Read while drawing, so a change draws again.) */
+        private val hiddenState = androidx.compose.runtime.mutableStateOf(false)
+        /**
+         * (0.27 review) The Moon the home sky shows now (null: none, or not up): the header reads it to give its text a
+         * deeper shade where the Moon stands behind it, and the sky to keep a tap on that text from opening the Moon page.
+         */
+        val shown = androidx.compose.runtime.mutableStateOf<MoonLook?>(null)
         @Volatile var viewForTests: FloatArray = FloatArray(4)
 
         /** The Moon's mean apparent radius from the Earth's centre (deg). */
@@ -214,7 +227,12 @@ internal class MoonLook(
             val onScreen = x > -0.08f * w && x < 1.08f * w
             val up = a > 0.0
             val low = (1.0 - ((a - 0.0) / 8.0).coerceIn(0.0, 1.0)).toFloat()
-            val vis = if (up && onScreen) ((0.35f + 0.65f * night).coerceAtMost(1f) * (1f - 0.45f * low * low)) else 0f
+            // Paler by day, when the sky round it is nearly as bright as it is. (0.27 review: whole from the end of civil
+            // twilight, about 6° under, where the sky has grown far darker than the Moon; until then it came to full
+            // strength only in full night, and the full Moon rising 12° up over London at 16:40 in December, the Sun 7°
+            // down, was drawn at two thirds and lost in the twilight sky at the medium graphics.)
+            val dark = (night / 0.35f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+            val vis = if (up && onScreen) ((0.35f + 0.65f * dark) * (1f - 0.45f * low * low)) else 0f
             return MoonLook(x, y, vis, lightOf(s), faceOf(s), (s.semidiameter / MEAN_SD).toFloat(), low, s)
         }
 

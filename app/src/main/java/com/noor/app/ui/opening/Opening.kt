@@ -344,10 +344,23 @@ fun OpeningVeil(state: OpeningState, modifier: Modifier = Modifier) {
             else -> {}
         }
         drawRect(Dusk)
+        // The dusk opens (below): how far, from where.
+        val to = state.focus ?: Offset(size.width / 2f, size.height * 0.3f)
+        val travel = state.part(Opening.TRAVEL_AT, Opening.TRAVEL_MS, FastOutSlowInEasing)
+        val at = Offset(star.x + (to.x - star.x) * travel, star.y + (to.y - star.y) * travel)
+        val o = state.part(Opening.IRIS_AT, Opening.IRIS_MS, FastOutSlowInEasing)
+        val reach = max(max(hypot(at.x, at.y), hypot(size.width - at.x, at.y)), max(hypot(at.x, size.height - at.y), hypot(size.width - at.x, size.height - at.y)))
+        val irisR = o * reach / 0.45f
+        val irisIn = (o / 0.14f).coerceAtMost(1f)
+        /** How much of the veil the opening has cut away at distance [d] from where it opens (as its gradient below). */
+        fun cut(d: Float): Float = if (o <= 0f) 0f else irisIn * ((irisR - d) / (0.55f * irisR)).coerceIn(0f, 1f)
         // (0.25) Minhad's mark is the crescent over the Earth's edge at first light: as the star is born, the Earth's
         // edge rises into the foot of the screen with the dawn behind it, so the launch is the icon come to life; the
         // dusk then opens over it all.
-        val dawn = state.starPart(Opening.DAWN_AT, Opening.DAWN_MS, FastOutSlowInEasing)
+        // (0.27 review) The dawn and the Earth's edge go as the dusk begins to open, so what is left of the veil over
+        // the foot of the screen while it opens is the plain dusk: at 880 ms the scene's land stood over the opening's
+        // planet curve and its glow, a seam of two pictures.
+        val dawn = state.starPart(Opening.DAWN_AT, Opening.DAWN_MS, FastOutSlowInEasing) * (1f - FastOutSlowInEasing.transform((o / 0.3f).coerceIn(0f, 1f)))
         if (dawn > 0f) {
             val w = size.width; val h = size.height
             val limb = h * 0.84f + (1f - dawn) * 28.dp.toPx()
@@ -367,24 +380,22 @@ fun OpeningVeil(state: OpeningState, modifier: Modifier = Modifier) {
         }
         // The star's light gathers round it, then leaves it for the place of the Sun in the sky behind (or, at night,
         // the middle of the sky), and it is from there that the dusk opens: the evening star's light becomes the day's.
-        val to = state.focus ?: Offset(size.width / 2f, size.height * 0.3f)
-        val travel = state.part(Opening.TRAVEL_AT, Opening.TRAVEL_MS, FastOutSlowInEasing)
-        val at = Offset(star.x + (to.x - star.x) * travel, star.y + (to.y - star.y) * travel)
         // The mark: the crescent as the launch screen had it, and its star being born; once whole, it dissolves into
         // the light, growing a touch as it goes.
+        // (0.27 review) And it is gone before the opening's soft edge has passed over it: what was left of it where the
+        // dusk was half cut away showed at 880 ms as a dark ghost of the crescent.
         val m = state.part(Opening.MARK_FADE_AT, Opening.MARK_FADE_MS, FastOutSlowInEasing)
-        if (m < 1f) scale(1f + 0.14f * m, c) {
-            translate(box.left, box.top) { with(crescent) { draw(box.size, alpha = 1f - m) } }
-            with(MarkStar) { drawStar(at(state.starMs, moment), star, unit, 1f - m, ink) }
+        val markCut = cut(hypot(c.x - at.x, c.y - at.y) - 22f * unit)
+        val markAlpha = (1f - m) * (1f - markCut) * (1f - markCut)
+        if (markAlpha > 0.002f) scale(1f + 0.14f * m, c) {
+            translate(box.left, box.top) { with(crescent) { draw(box.size, alpha = markAlpha) } }
+            with(MarkStar) { drawStar(at(state.starMs, moment), star, unit, markAlpha, ink) }
         }
         // The dusk opens: a circle of nothing with a soft edge, growing until none of the veil is left.
-        val o = state.part(Opening.IRIS_AT, Opening.IRIS_MS, FastOutSlowInEasing)
         if (o > 0f) {
-            val reach = max(max(hypot(at.x, at.y), hypot(size.width - at.x, at.y)), max(hypot(at.x, size.height - at.y), hypot(size.width - at.x, size.height - at.y)))
-            val r = o * reach / 0.45f
-            drawCircle(Brush.radialGradient(0f to Color.Black, 0.45f to Color.Black, 1f to Color.Transparent, center = at, radius = r), r, at,
+            drawCircle(Brush.radialGradient(0f to Color.Black, 0.45f to Color.Black, 1f to Color.Transparent, center = at, radius = irisR), irisR, at,
                 // (It comes in rather than punching a small hole while the scene behind is still coming up.)
-                alpha = (o / 0.14f).coerceAtMost(1f), blendMode = BlendMode.DstOut)
+                alpha = irisIn, blendMode = BlendMode.DstOut)
         }
         // The light, over it all: drawn after the dusk has been cut open, so where the day shows through it is lit,
         // never a dark hole in a bright veil.

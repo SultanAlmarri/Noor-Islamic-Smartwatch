@@ -84,6 +84,9 @@ internal object MarkStar {
     private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
     private fun span(t: Float, from: Float, length: Float) = ((t - from) / length).coerceIn(0f, 1f)
 
+    /** (0.27 review) The newborn star's glow: its own shape this much larger, this bright (added, as light is). */
+    private val SOFT = listOf(2.4f to 0.30f, 1.5f to 0.35f)
+
     /** Gentle in, long soft landing (the opening's own Settle, a little softer at the start). */
     private val Bloom = CubicBezierEasing(0.3f, 0f, 0.15f, 1f)
 
@@ -101,6 +104,10 @@ internal object MarkStar {
      *   apart, the one back and the other on (the khatam), as it reaches its size.
      * - 360–620: its points sharpen to the mark's.
      * - 400–880: a glint runs out along its points as it settles, and goes out; by 1100 its light has gone too.
+     *
+     * (0.27 review: at 240 ms the newborn star was a plain white square.) While it is newborn it is still light: soft at
+     * its edges, glowing round its shape ([Moment.soft], gone by 460), with four fine rays of starlight across it
+     * ([Moment.rays], 40–440) that hand over to the glint.
      */
     fun at(t: Float, out: Moment = Moment()): Moment {
         val rise = FastOutSlowInEasing.transform(span(t, 0f, 160f))
@@ -114,6 +121,9 @@ internal object MarkStar {
         out.glint = if (g <= 0f || g >= 1f) 0f else sin(PI * g.toDouble()).toFloat().let { it * it }
         out.glintReach = 1.2f + 1.3f * FastOutSlowInEasing.transform(g)
         out.halo = (0.4f * rise + 0.35f * out.glint).coerceAtMost(1f) * (1f - FastOutSlowInEasing.transform(span(t, 640f, SETTLED_MS - 640f)))
+        out.soft = 1f - FastOutSlowInEasing.transform(span(t, 180f, 280f))
+        val e = span(t, 40f, 400f)
+        out.rays = if (e <= 0f || e >= 1f) 0f else sin(PI * e.toDouble()).toFloat().let { 0.85f * it * it }
         return out
     }
 
@@ -133,11 +143,16 @@ internal object MarkStar {
         var glintReach = 1f
         /** The soft light round it. */
         var halo = 0f
+        /** (0.27 review) How much of it is still light rather than a shape: its edges soft, glowing round it (1 .. 0). */
+        var soft = 0f
+        /** (0.27 review) The newborn star's four rays of starlight (0 .. 1). */
+        var rays = 0f
     }
 
     /** Brushes and paths reused from frame to frame. */
     class Ink {
         val star = Path()
+        val glow = Path()
         val ray = Path()
         val corners = FloatArray(32)
     }
@@ -174,8 +189,40 @@ internal object MarkStar {
             ink.star.close()
             // (While it is small it is still mostly light: it takes the mark's colour as it reaches its size.)
             val white = 1f - m.scale
-            drawPath(ink.star, Fill, alpha = alpha * (0.35f + 0.65f * Bloom.transform(m.scale.coerceIn(0f, 1f))))
-            if (white > 0f) drawPath(ink.star, Core, alpha = alpha * white * 0.8f, blendMode = BlendMode.Plus)
+            // (0.27 review) Newborn, its edges are light: its own shape, larger and fainter, glowing round it, and the
+            // shape itself not yet solid; by 460 ms it is the crisp star.
+            if (m.soft > 0f) for ((grow, a) in SOFT) {
+                ink.glow.rewind()
+                for (i in 0 until 16) {
+                    val x = at.x + s * grow * c[2 * i]; val y = at.y + s * grow * c[2 * i + 1]
+                    if (i == 0) ink.glow.moveTo(x, y) else ink.glow.lineTo(x, y)
+                }
+                ink.glow.close()
+                // (Each larger copy fades out towards its own edges: a soft light, never a stack of outlines.)
+                val gr = s * grow
+                drawPath(ink.glow, Brush.radialGradient(0f to Core.copy(alpha = a * m.soft * alpha), 0.45f to Warm.copy(alpha = 0.6f * a * m.soft * alpha),
+                    1f to Color.Transparent, center = at, radius = gr), blendMode = BlendMode.Plus)
+            }
+            drawPath(ink.star, Fill, alpha = alpha * (0.35f + 0.65f * Bloom.transform(m.scale.coerceIn(0f, 1f))) * (1f - 0.55f * m.soft))
+            if (white > 0f) drawPath(ink.star, Core, alpha = alpha * white * 0.8f * (1f - 0.4f * m.soft), blendMode = BlendMode.Plus)
+        }
+        // (0.27 review) The newborn star's rays: four fine lines of starlight, up, down and across, longer than it.
+        if (m.rays > 0f) {
+            val ga = m.rays * alpha
+            for (j in 0 until 2) {
+                val deg = j * 90f - 90f
+                val reach = ro * (0.9f + 1.6f * m.rays)
+                val half = ro * 0.07f
+                val a = Math.toRadians(deg.toDouble()); val dx = cos(a).toFloat(); val dy = sin(a).toFloat()
+                ink.ray.rewind()
+                ink.ray.moveTo(at.x + dx * reach, at.y + dy * reach)
+                ink.ray.lineTo(at.x - dy * half, at.y + dx * half)
+                ink.ray.lineTo(at.x - dx * reach, at.y - dy * reach)
+                ink.ray.lineTo(at.x + dy * half, at.y - dx * half)
+                ink.ray.close()
+                drawPath(ink.ray, Brush.radialGradient(0f to Core.copy(alpha = 0.75f * ga), 0.35f to Warm.copy(alpha = 0.28f * ga), 1f to Color.Transparent,
+                    center = at, radius = reach), blendMode = BlendMode.Plus)
+            }
         }
         // The glint: a fine ray of light out along each point, longer on the four that stand up, down and across (each
         // ray runs through the centre, so four make eight).

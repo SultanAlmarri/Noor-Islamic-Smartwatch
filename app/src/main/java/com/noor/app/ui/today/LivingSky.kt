@@ -493,6 +493,8 @@ internal fun LivingSky(
     val land by remember(scene.landSeed, scene.terrain) { lazy(LazyThreadSafetyMode.NONE) { landField(scene.landSeed, scene.terrain) } }
     val soils = soilsOf(scene.terrain)
     val moonPainter = remember { MoonPainter() }
+    val appAssets = LocalContext.current.assets
+    val cloudPainter = remember { SetCloudPainter(appAssets) }
     if (real == null) LoadMoonFace()
 
     // 0.9.6: the sky is computed (Atmosphere) for this moment and this header, off the main thread; on Android 13 and
@@ -541,6 +543,7 @@ internal fun LivingSky(
     }
     val look = skyView?.let { SkyLook.at(scene, it, display) }
     if (look != null) androidx.compose.runtime.SideEffect {
+        MoonLook.shown.value = look.moon?.takeIf { it.visibility > 0f }
         MoonLook.drawnForTests = look.moon
         skyView?.let { MoonLook.viewForTests = floatArrayOf(it.w, it.h, it.horizonY, it.arcTopY) }
     }
@@ -655,13 +658,17 @@ internal fun LivingSky(
     val openMoon = com.noor.app.ui.moon.LocalOpenMoon.current
     val moonNow = rememberUpdatedState(look?.moon)
     val moonLabel = androidx.compose.ui.res.stringResource(com.noor.app.R.string.moon_open)
+    // (0.27 review) Where the Moon stands behind the header's text (the place, the prayer, the countdown and its words, all
+    // above the clouds' top), only a touch on its disc itself opens the page: a tap on the text near it does not.
+    val textBottomNow = rememberUpdatedState(skyView?.let { it.cloudTopY - 8 * densityValue } ?: 0f)
     val moonTap = if (openMoon == null) Modifier else Modifier.pointerInput(openMoon) {
-        val reach = 30.dp.toPx()
+        val far = 30.dp.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val m = moonNow.value ?: return@awaitEachGesture
             if (m.visibility <= 0f) return@awaitEachGesture
             val dx = down.position.x - m.x; val dy = down.position.y - (m.y + parallax() * 0.5f)
+            val reach = if (down.position.y < textBottomNow.value) (10.dp.toPx() * m.sizeScale + 4.dp.toPx()) else far
             if (dx * dx + dy * dy > reach * reach) return@awaitEachGesture
             val up = waitForUpOrCancellation() ?: return@awaitEachGesture
             if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
@@ -715,18 +722,24 @@ internal fun LivingSky(
             drawRect(grainBrush, alpha = 0.05f, blendMode = BlendMode.Overlay)
             // (0.27) The true Moon for the place and the moment (MoonLook): where it stands on the Sun's own map, its
             // phase, the tilt of its lit side and its face. Until 0.26 it rode the Sun's path by the Hijri day.
-            drawMoon(look?.moon ?: MoonLook.at(scene, g, display, light.night), moonPainter, 10.dp.toPx(), light.night)
+            // (0.27 review: here only its light in the air; its disc is drawn over the clouds, as seen through them.)
+            drawMoonGlow(look?.moon ?: MoonLook.at(scene, g, display, light.night), 10.dp.toPx(), light.night)
         }
-        // (0.27) Over the GPU sky (Android 13+), the same Moon, drawn here with the Canvas levels' own disc (its real face,
-        // which the shader's procedural one did not have); the shader keeps its glow. Behind the clouds and the land.
+        // (0.27) Over the GPU sky (Android 13+), the same Moon, drawn with the Canvas levels' own disc (its real face,
+        // which the shader's procedural one did not have); the shader keeps its glow. Behind the land.
+        // (0.27 review: here its light in the air; its disc over the clouds, as seen through them: SetCloudLayer's over.)
         if (real == null && shaders != null && !simple) Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = parallax() * 0.5f }) {
-            look?.moon?.let { drawMoon(it, moonPainter, 10.dp.toPx(), light.night) }
+            look?.moon?.let { drawMoonGlow(it, 10.dp.toPx(), light.night) }
         }
 
         // 2 · Clouds (0.19.1: the real sky's baked sets, SetClouds): the same on every phone, drifting with the wind
         // (still when animations are off).
+        // (0.27 review) The Moon's disc over them, as it is seen through them (drawMoonOverClouds): under them a thin
+        // twilight veil hid a full Moon that the Low graphics drew.
         if (medium) SetCloudLayer(gpuInputs, { skyStateNow.value }, { displayNow.value }, { cloudSeconds.floatValue + OpeningSky.cloudLapse(opening()) }, parallax,
-            intoMinute = { if (scrubbing || !ambient) 0f else ((System.currentTimeMillis() % 60_000L) / 1000f) })
+            intoMinute = { if (scrubbing || !ambient) 0f else ((System.currentTimeMillis() % 60_000L) / 1000f) },
+            shared = cloudPainter,
+            over = { cover -> moonNow.value?.let { drawMoonOverClouds(it, moonPainter, 10.dp.toPx(), lightNow.value.night, cover) } })
 
         // 3 · The Sun's rays and halo and the Sun, where the renderer does not draw them itself (the Canvas sky): behind
         // the land, as the Sun is. (Built once per scene and size; the moment is read while drawing.)
