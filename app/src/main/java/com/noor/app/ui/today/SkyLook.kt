@@ -176,6 +176,8 @@ internal class SkyLook(
     val moonLight: FloatArray,
     /** How much of the moon is lit, 0 (new) … 1 (full): how much light it gives at night (0.9.8). */
     val moonIllumination: Float = 0f,
+    /** (0.27) The true Moon of the moment: its face, size and everything else the levels draw ([MoonLook]). */
+    val moon: MoonLook? = null,
 ) {
     companion object {
         fun at(scene: SkyScene, view: SkyView, display: Double): SkyLook {
@@ -184,22 +186,14 @@ internal class SkyLook(
             val sunX = g.x(display); val sunY = g.y(el, display)
             val drawAlt = if (el > 0) view.altitudeAt(sunY) else el
             val night = Atmosphere.night(el).toFloat()
-            // The moon rides the Sun's own path, as far behind it as it is old.
-            val age = ((scene.hijriDay - 1).coerceIn(0, 29) + 0.5) / 29.53
-            val moonF = ((display - age) % 1.0 + 1.0) % 1.0
-            val moonEl = scene.elevationAt(moonF)
-            val moonVis = if (moonEl > 2.0) ((0.35f + 0.65f * night).coerceAtMost(1f) * smooth(2f, 8f, moonEl.toFloat())) else 0f
-            val mx = g.x(moonF); val my = g.y(moonEl, moonF)
-            val phase = 2 * PI * (((scene.hijriDay - 1).coerceIn(0, 29) + 1.0) / 29.53)
-            val pa = PI - phase
-            var lx = sunX - mx; var ly = sunY - my
-            val len = sqrt(lx * lx + ly * ly).coerceAtLeast(1f); lx /= len; ly /= len
-            val moonLight = floatArrayOf((lx * sin(pa)).toFloat(), (ly * sin(pa)).toFloat(), cos(pa).toFloat())
+            // (0.27) The true Moon, for the place and the moment, on the Sun's own map (MoonLook, MoonMap). Until 0.26 it
+            // rode the Sun's own path, as far behind it as the Hijri day said, its phase from that day too.
+            val moon = MoonLook.at(scene, g, display, night)
             val evening = scene.eveningAt(display)
             val e = el.toFloat()
             val mist = if (!evening) 0.85f * smooth(0f, 1f, 1f - abs(e + 1f) / 13f) + 0.18f * night else 0.22f * night + 0.12f * smooth(0f, 1f, 1f - abs(e - 1f) / 10f)
-            val illum = ((1 - cos(phase)) / 2).toFloat()
-            return SkyLook(el, sunX, sunY, view.azimuthAt(sunX), drawAlt * PI / 180, night, smooth(0.55f, 1f, night), mist, mx, my, moonVis, moonLight, illum)
+            return SkyLook(el, sunX, sunY, view.azimuthAt(sunX), drawAlt * PI / 180, night, smooth(0.55f, 1f, night), mist,
+                moon.x, moon.y, moon.visibility, moon.light, moon.illumination, moon)
         }
 
         fun smooth(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }

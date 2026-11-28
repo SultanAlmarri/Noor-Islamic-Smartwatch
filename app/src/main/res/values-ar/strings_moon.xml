@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.27) صفحة القمر، تُفتح بلمس القمر في سماء الصفحة الرئيسية. -->
+<resources>
+    <string name="moon_title">القمر</string>
+    <string name="moon_phase_new">المحاق</string>
+    <string name="moon_phase_waxing_crescent">هلال متزايد</string>
+    <string name="moon_phase_first_quarter">التربيع الأول</string>
+    <string name="moon_phase_waxing_gibbous">أحدب متزايد</string>
+    <string name="moon_phase_full">البدر</string>
+    <string name="moon_phase_waning_gibbous">أحدب متناقص</string>
+    <string name="moon_phase_last_quarter">التربيع الأخير</string>
+    <string name="moon_phase_waning_crescent">هلال متناقص</string>
+    <string name="moon_lit">مضاء %1$s</string>
+    <string name="moon_seen_from">كما يُرى من %1$s الآن</string>
+    <string name="moon_group_now">الآن</string>
+    <string name="moon_group_today">اليوم</string>
+    <string name="moon_group_next">القادم</string>
+    <string name="moon_age">العمر</string>
+    <string name="moon_age_value">%1$s يوم %2$s ساعة</string>
+    <string name="moon_distance">المسافة</string>
+    <string name="moon_size">الحجم الظاهري</string>
+    <string name="moon_position">في السماء</string>
+    <string name="moon_position_up">على ارتفاع %1$s، %2$s</string>
+    <string name="moon_position_down">تحت الأفق، %1$s</string>
+    <string name="moon_rise">شروق القمر</string>
+    <string name="moon_set">غروب القمر</string>
+    <string name="moon_none_today">لا يوجد اليوم</string>
+    <string name="moon_next_new">المحاق القادم</string>
+    <string name="moon_next_full">البدر القادم</string>
+    <string name="moon_hijri_month">الشهر الهجري</string>
+    <string name="moon_open">افتح صفحة القمر</string>
+    <string name="moon_dir_n">جهة الشمال</string>
+    <string name="moon_dir_ne">جهة الشمال الشرقي</string>
+    <string name="moon_dir_e">جهة الشرق</string>
+    <string name="moon_dir_se">جهة الجنوب الشرقي</string>
+    <string name="moon_dir_s">جهة الجنوب</string>
+    <string name="moon_dir_sw">جهة الجنوب الغربي</string>
+    <string name="moon_dir_w">جهة الغرب</string>
+    <string name="moon_dir_nw">جهة الشمال الغربي</string>
+</resources>

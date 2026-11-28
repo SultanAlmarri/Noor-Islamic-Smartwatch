@@ -764,6 +764,9 @@ internal class RealSkyFrame(
     /** Which rendered Suns light the land, and the clouds, now (already for the mirrored picture when [flip]). */
     val landLight: LightWeights, val cloudLight: LightWeights,
     val moon: FloatArray, val moonLit: FloatArray, val night: Float,
+    /** (0.27) The Moon's face as it is turned on the sky (rows to its own axes, [com.noor.app.ui.today.MoonLook.face]) and its size. */
+    val moonFace: Array<FloatArray> = arrayOf(floatArrayOf(0f, 0f, 1f), floatArrayOf(1f, 0f, 0f), floatArrayOf(0f, -1f, 0f)),
+    val moonSize: Float = 1f,
     val cel: Array<FloatArray>,
     val hour: Float, val seed: Float,
     val textBottom: Float, val panelTop: Float, val panelRadius: Float, val lightGlass: Boolean, val tint: FloatArray,
@@ -806,6 +809,8 @@ internal class RealSkyFrame(
         u["uSunDir"] = sunDir; u["uLightDir"] = lightDir; u["uSunTrue"] = sunTrue
         u["uSunEl"] = floatArrayOf(sunEl)
         u["uMoon"] = moon; u["uMoonLit"] = moonLit
+        u["uMoonF0"] = floatArrayOf(moonFace[0][0], moonFace[0][1], moonFace[0][2], moonSize)
+        u["uMoonF1"] = moonFace[1]; u["uMoonF2"] = moonFace[2]
         u["uNight"] = floatArrayOf(night)
         u["uHaze"] = floatArrayOf(s.haze)
         // Lightning: every so often while a thunderhead stands in the view, a stroke inside the cloud lights it from
@@ -972,7 +977,8 @@ internal class RealSkyFrame(
                 biome, state, focalPx, horizon, flip, sunDir, light, dirAzEl(az, el * DEG), el.toFloat(), lw, cw,
                 floatArrayOf(moonDir[0], moonDir[1], moonDir[2], look.moonIllumination),
                 floatArrayOf(look.moonLight[0], look.moonLight[1], look.moonLight[2], look.moonVisibility),
-                look.night, Array(5) { m(cel[it]) },
+                look.night, look.moon?.face ?: arrayOf(floatArrayOf(0f, 0f, 1f), floatArrayOf(1f, 0f, 0f), floatArrayOf(0f, -1f, 0f)), look.moon?.sizeScale ?: 1f,
+                Array(5) { m(cel[it]) },
                 hour = (display * 24).toFloat(), seed = (weather.seedX + weather.seedY * 0.37f),
                 textBottom = textBottom, panelTop = panelTop, panelRadius = panelRadius, lightGlass = lightGlass, tint = tint,
                 fade = fade, busy = busy, still = still, lapse = lapse, shownAtMs = shownAt.toEpochMilli(), nowMs = scene.now.toEpochMilli(), year = year, fogShown = fogShown,

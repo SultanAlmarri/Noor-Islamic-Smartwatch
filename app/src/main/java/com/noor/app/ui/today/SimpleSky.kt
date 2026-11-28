@@ -61,6 +61,7 @@ internal fun SimpleSkyLayer(
     val lightNow = rememberUpdatedState(light)
     val pageNow = rememberUpdatedState(page)
     val parallaxNow = rememberUpdatedState(parallax)
+    LoadMoonFace()
 
     // The sky: farthest away, so it lags most when the page scrolls.
     val sky = remember(day, layout, rtl) {
@@ -69,21 +70,17 @@ internal fun SimpleSkyLayer(
             val hy = h * layout.horizon
             val g = geometry(day, layout, w, h, rtl)
             val stars = SimpleStars(w, hy, density)
-            val moon = SimpleMoon(day.hijriDay, day.southernHemisphere, rtl, 10.dp.toPx())
+            val moon = MoonPainter()
+            val moonR = 10.dp.toPx()
             val gradient = BrushMemo()
             onDrawBehind {
                 val l = lightNow.value
                 val d = displayNow.value
                 drawRect(gradient.vertical(l.zenith, l.mid, l.horizon, layout.horizon, h))
                 if (l.night > 0.01f) stars.draw(this, l.night)
-                // The moon on the Sun's own path, as far behind it as it is old (as the 0.9 sky places it).
-                val age = (((day.hijriDay - 1).coerceIn(0, 29) + 0.5) / 29.53)
-                val moonF = ((d - age) % 1.0 + 1.0) % 1.0
-                val moonEl = day.elevationAt(moonF)
-                if (moonEl > 2.0) {
-                    val visibility = (0.35f + 0.65f * l.night).coerceAtMost(1f) * ss(2f, 8f, moonEl.toFloat())
-                    moon.draw(this, Offset(g.x(moonF), g.y(moonEl, moonF)), visibility, l.night)
-                }
+                // (0.27) The true Moon for the place and the moment, on the Sun's own map (MoonLook): its phase, the tilt
+                // of its lit side and its face as they are seen there. Until 0.26 it rode the Sun's path by the Hijri day.
+                drawMoon(MoonLook.at(day, g, d, l.night), moon, moonR, l.night)
             }
         }
     }
@@ -106,12 +103,10 @@ internal fun SimpleSkyLayer(
                 val up = ss(-2.5f, 0.5f, sunEl.toFloat())
                 val sunAt = Offset(g.x(d), g.y(sunEl, d))
                 if (up > 0f) sun.draw(this, sunAt, l, up)
-                // The moon's light on the water at night.
-                val age = (((day.hijriDay - 1).coerceIn(0, 29) + 0.5) / 29.53)
-                val moonF = ((d - age) % 1.0 + 1.0) % 1.0
-                val moonEl = day.elevationAt(moonF)
-                val moonOn = if (moonEl > 2.0) l.night * ss(2f, 8f, moonEl.toFloat()) * moonLit(day.hijriDay) else 0f
-                shapes.draw(this, l, pg, brushes, fade, sunAt.x, up, g.x(moonF), moonOn)
+                // The moon's light on the water at night, under where it truly is.
+                val m = MoonLook.at(day, g, d, l.night)
+                val moonOn = if (m.visibility > 0f) l.night * (1f - m.low) * m.illumination else 0f
+                shapes.draw(this, l, pg, brushes, fade, sunAt.x, up, m.x, moonOn)
             }
         }
     }
@@ -125,11 +120,6 @@ private fun geometry(scene: SkyScene, layout: SceneLayout, w: Float, h: Float, r
 private fun ss(a: Float, b: Float, x: Float): Float {
     val t = ((x - a) / (b - a)).coerceIn(0f, 1f)
     return t * t * (3 - 2 * t)
-}
-
-private fun moonLit(hijriDay: Int): Float {
-    val age = ((hijriDay - 1).coerceIn(0, 29) + 1.0) / 29.53
-    return ((1 - cos(2 * PI * age)) / 2).toFloat()
 }
 
 /**
@@ -188,45 +178,6 @@ private class SimpleStars(w: Float, horizonY: Float, density: Float) {
     fun draw(s: DrawScope, night: Float) {
         for (k in groups.indices) {
             s.drawPoints(groups[k], PointMode.Points, Color.White.copy(alpha = night * bright[k]), widths[k], StrokeCap.Round)
-        }
-    }
-}
-
-/** The moon as it looks on this day of the Hijri month, lit on the side towards the Sun; its shape made once. */
-private class SimpleMoon(hijriDay: Int, south: Boolean, rtl: Boolean, private val r: Float) {
-    private val lit = moonLit(hijriDay)
-    private val shape: Path?
-    private val glow = Brush.radialGradient(listOf(Sky.Moon.copy(alpha = 0.26f), Color.Transparent), center = Offset.Zero, radius = r * 5)
-
-    init {
-        val age = ((hijriDay - 1).coerceIn(0, 29) + 1.0) / 29.53
-        val waxing = age < 0.5
-        // (The scene is mirrored in Arabic: the Sun is then on the other side of the moon.)
-        val litOnRight = (waxing != south) != rtl
-        shape = if (lit < 0.02f) null else Path().apply {
-            val k = 1 - 2 * lit
-            val side = if (litOnRight) 1f else -1f
-            val steps = 32
-            for (i in 0..steps) {
-                val a = -PI / 2 + PI * i / steps
-                val x = side * r * cos(a).toFloat(); val y = r * sin(a).toFloat()
-                if (i == 0) moveTo(x, y) else lineTo(x, y)
-            }
-            for (i in steps downTo 0) {
-                val a = -PI / 2 + PI * i / steps
-                lineTo(side * k * r * cos(a).toFloat(), r * sin(a).toFloat())
-            }
-            close()
-        }
-    }
-
-    fun draw(s: DrawScope, c: Offset, visibility: Float, night: Float) {
-        val shape = shape ?: return
-        if (visibility <= 0f) return
-        s.translate(c.x, c.y) {
-            if (night > 0.05f) drawCircle(glow, r * 5, Offset.Zero, alpha = visibility * lit * night)
-            drawCircle(Sky.Moon.copy(alpha = 0.10f * visibility * night), r, Offset.Zero)
-            drawPath(shape, Sky.Moon.copy(alpha = 0.96f * visibility))
         }
     }
 }

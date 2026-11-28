@@ -120,12 +120,18 @@ vec3 aurora(vec3 rd, float jit) {
 
 // The Moon as a lit sphere with its real face (NASA's map from the Lunar Reconnaissance Orbiter, public domain): its
 // phase, the seas and the bright rayed craters where they are, earthshine on the dark part.
+// (0.27) Its face turned as it is seen from the place at the moment: uMoonF0..2 take a point of the disc (x right, y down,
+// z towards the camera) to the Moon's own axes (x longitude 0, y 90° E, z its north pole: the axis's tilt on the sky and
+// the libration, MoonLook.faceOf); uMoonF0.w is its true size against the mean (perigee, apogee).
 uniform sampler2D tMoon;
+uniform vec4 uMoonF0;
+uniform vec3 uMoonF1;
+uniform vec3 uMoonF2;
 vec4 moonDisc(vec3 rd) {
     float vis = uMoonLit.w;
     if (vis <= 0.0) return vec4(0.0);
     vec3 m = normalize(uMoon.xyz);
-    float rad = 0.0135;                          // drawn larger than life, as the eye remembers it (and as the Sun is)
+    float rad = 0.0135 * uMoonF0.w;              // drawn larger than life, as the eye remembers it (and as the Sun is)
     vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), m));
     vec3 up = cross(m, right);
     vec2 q = vec2(dot(rd, right), dot(rd, up)) / rad;
@@ -135,8 +141,9 @@ vec4 moonDisc(vec3 rd) {
     float edge = smoothstep(1.0, 0.93, sqrt(r2));
     vec3 n = vec3(q.x, -q.y, sqrt(max(1.0 - r2, 0.0)));
     float lit = smoothstep(-0.04, 0.22, dot(n, normalize(uMoonLit.xyz)));
-    // The side that faces the Earth: longitude 0 in the middle of the disc.
-    vec2 uv = vec2(0.5 + atan(n.x, n.z) / (2.0 * PI), 0.5 - asin(clamp(-n.y, -1.0, 1.0)) / PI);
+    // The point of the Moon seen there (until 0.27 its north was always up and its longitude 0 in the middle).
+    vec3 sel = vec3(dot(uMoonF0.xyz, n), dot(uMoonF1, n), dot(uMoonF2, n));
+    vec2 uv = vec2(0.5 + atan(sel.y, sel.x) / (2.0 * PI), 0.5 - asin(clamp(sel.z, -1.0, 1.0)) / PI);
     vec3 face = pow(texture(tMoon, uv).rgb, vec3(2.2));
     // (The full Moon is flat-lit: no darkening to its limb. Its face is given a little more contrast than the map's.)
     face = mix(face, vec3(luma(face)), 0.65);

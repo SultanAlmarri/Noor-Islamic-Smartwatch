@@ -51,6 +51,10 @@ object SolarPosition {
         val nu: Double,         // apparent sidereal time at Greenwich (deg)
         val radius: Double,     // Earth-Sun distance (AU)
         val eotMinutes: Double, // equation of time (minutes)
+        /** (0.27, for the Moon) the Sun's apparent ecliptic longitude, the true obliquity and the nutation in longitude (deg). */
+        val lambda: Double = 0.0,
+        val eps: Double = 23.44,
+        val dPsi: Double = 0.0,
     )
 
     fun geocentric(unixSeconds: Double, deltaT: Double): Geo {
@@ -100,7 +104,7 @@ object SolarPosition {
             jme * jme * jme * jme / 15300.0 - jme * jme * jme * jme * jme / 2000000.0
         var e = mod(m - 0.0057183 - alpha + dPsi * cos(rad(eps)), 360.0) * 4.0
         if (e > 20) e -= 1440.0 else if (e < -20) e += 1440.0
-        return Geo(jd, alpha, delta, nu, r, e)
+        return Geo(jd, alpha, delta, nu, r, e, mod(lambda, 360.0), eps, dPsi)
     }
 
     /** Topocentric elevation of the Sun's centre, without atmospheric refraction (deg). */

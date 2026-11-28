@@ -10,7 +10,9 @@ So Noor shows the sky.
 
 - **The Today screen opens on the real sky above the user**: its colour comes from the sun's elevation at that place and
   moment (`SkyPalette`, shared by phone and watch), cooler at dawn and warmer at dusk, with stars appearing in twilight
-  and the moon, shaped by the Hijri date, riding the sun's own arc as far behind it as it is old.
+  and the true Moon (0.27): where it really stands for the place and the moment, on the Sun's own map, with its true
+  phase, the true tilt of its lit side and its face turned as it is seen there (docs/MOON_027_NOTES.md); a tap on it
+  opens the Moon page.
 - **The sun path** across the sky is the Sun's real path (0.23): an equal-angle picture as a person facing the noon Sun
   sees it, the azimuth across and the elevation up on one scale, so its shape is the real one (in Dubai it leaves the
   horizon at about 63°, rounds over the south and comes down as steeply; in June it nearly reaches the zenith with a
@@ -52,8 +54,8 @@ The scene (0.9.6), far to near:
    celestial sphere; the Milky Way where it really is (galactic coordinates: the bright centre in Sagittarius, the
    Great Rift); the airglow low down on a dark night; now and then a shooting star. The view faces the side where the
    scene's Sun rises east (south when the scene runs left to right, north in Arabic, where the Pole Star and the Plough
-   show): a real, unmirrored sky. The moon on the Sun's own path, as far behind it as it is old, lit as a sphere from
-   the Sun's side (its phase is real), with earthshine and a halo; by its light (how much depends on the phase) the sky
+   show): a real, unmirrored sky. The true Moon (0.27; until then it rode the Sun's path by the Hijri day), with its
+   real face, phase and tilt, earthshine and a halo; by its light (how much depends on the phase) the sky
    turns a deep blue, clouds are silvered and the land shows its shapes in silver-blue. Dragging the Sun through the
    night turns the stars with it. `NightSkyTest` checks sidereal time against Meeus and known stars (Polaris, Sirius,
    the galactic centre) where an almanac puts them.
