@@ -270,14 +270,16 @@ data class AlertSettings(
 /** Ids of the bundled sounds the defaults refer to, and the id format shared with custom sounds. */
 object SoundIds {
     // 0.18: the library is the owner's voices (Makkah, Madinah, Egypt, Dubai; Al-Quds is the user's own until a licensed
-    // recording exists) and five sound effects; 0.26: short alert sounds (birds; beeps to come) replaced them.
+    // recording exists) and five sound effects; 0.26: short alert sounds replaced them; 0.27: five alert sounds with a
+    // full and a short version each (two birds, two bells, a digital alarm) replaced those.
     const val DEFAULT_ADHAN = "adhan.makkah"
     /**
-     * The default for Fajr: a Fajr Adhan, with "As-salatu khayrun min an-nawm" (Makkah has no licensed one; Dubai's is
-     * the library's Fajr recording).
+     * The default for Fajr: a Fajr Adhan, with "As-salatu khayrun min an-nawm": since 0.27 the default voice's own
+     * (Makkah's, one of the owner's purchased recordings; until 0.26 Makkah had none and Dubai's was the default).
      */
-    const val DEFAULT_FAJR_ADHAN = "adhan.dubai_fajr"
-    const val DEFAULT_SOUND = "fx.chickadee"
+    const val DEFAULT_FAJR_ADHAN = "adhan.makkah_fajr"
+    /** 0.27: the house sparrow, the owner's "chirp chirp" bird. */
+    const val DEFAULT_SOUND = "fx.sparrow"
     const val CUSTOM_PREFIX = "custom."
     /** Not a recording: "a different favourite each time" (see [RandomAdhan]). */
     const val RANDOM = "random.favourites"
@@ -287,16 +289,25 @@ object SoundIds {
     fun isCustom(id: String?): Boolean = id != null && id.startsWith(CUSTOM_PREFIX)
 
     /**
-     * 0.26: the five sound effects of 0.18 (recordings of nature, 30 s each) were replaced by short alert sounds at
-     * the owner's word. A choice stored with an old id (a prayer's alert, an alarm, a favourite; on the phone or the
-     * watch) plays the sound that took its place. `tools/sounds/build_library.py` names the same pairs ("replaces").
+     * Alert sounds replaced at the owner's word: 0.26 replaced the five sound effects of 0.18 (recordings of nature),
+     * and 0.27 replaced 0.26's five short sounds with five that each have a full and a short version. A choice stored
+     * with an old id (a prayer's alert, an alarm, a favourite; on the phone or the watch) plays the sound that took its
+     * place, in one step: every old id maps straight to a sound of today's library, never to another old id.
+     * `tools/sounds/build_library.py` names the same pairs ("replaces").
      */
     val RENAMED: Map<String, String> = mapOf(
-        "fx.birds" to "fx.chickadee",
-        "fx.rooster" to "fx.pip_pip",
-        "fx.stream" to "fx.alarm_clock",
-        "fx.waves" to "fx.solitaire",
-        "fx.rain" to "fx.beeps",
+        // 0.26's sounds
+        "fx.chickadee" to "fx.sparrow",
+        "fx.pip_pip" to "fx.wren",
+        "fx.solitaire" to "fx.chime",
+        "fx.beeps" to "fx.handbell",
+        "fx.alarm_clock" to "fx.digital_alarm",
+        // 0.18's sounds (0.26 mapped them to the sounds above; they now go straight to those sounds' replacements)
+        "fx.birds" to "fx.sparrow",
+        "fx.rooster" to "fx.wren",
+        "fx.waves" to "fx.chime",
+        "fx.rain" to "fx.handbell",
+        "fx.stream" to "fx.digital_alarm",
     )
 
     /** [id] as the library knows it today: an id of a replaced sound becomes its replacement's; any other is kept. */

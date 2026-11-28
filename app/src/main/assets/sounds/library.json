@@ -6,8 +6,8 @@
    "kind": "adhan",
    "title_en": "Makkah",
    "title_ar": "مكة",
-   "place_en": "al-Masjid al-Haram · Maghrib, 2012",
-   "place_ar": "المسجد الحرام · المغرب، 2012",
+   "place_en": "Licensed recording",
+   "place_ar": "تسجيل مرخّص",
    "categories": [
     "renowned",
     "traditional"
@@ -16,30 +16,59 @@
    "region": "haramain",
    "country_en": "Saudi Arabia",
    "country_ar": "السعودية",
-   "year": 2012,
    "file": "sounds/adhan_makkah.ogg",
-   "seconds": 176.5,
+   "seconds": 200.4,
    "short": {
     "file": "sounds/adhan_makkah_short.ogg",
-    "seconds": 13.55
+    "seconds": 14.7
    },
    "credit": {
-    "author": "3omar Faruq",
-    "licence": "CC BY 3.0",
-    "licence_url": "https://creativecommons.org/licenses/by/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm",
-    "changes": "Audio only; full version: 114.2–290.7 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 114.45–128.0 s, changed: cut to the opening; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/makkah.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 0.6–201.0 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.6–15.3 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+   }
+  },
+  {
+   "id": "adhan.makkah_fajr",
+   "kind": "adhan",
+   "title_en": "Makkah",
+   "title_ar": "مكة",
+   "place_en": "Licensed recording · Fajr",
+   "place_ar": "تسجيل مرخّص · الفجر",
+   "categories": [
+    "renowned",
+    "traditional",
+    "fajr"
+   ],
+   "fajr": true,
+   "region": "haramain",
+   "country_en": "Saudi Arabia",
+   "country_ar": "السعودية",
+   "file": "sounds/adhan_makkah_fajr.ogg",
+   "seconds": 249.2,
+   "short": {
+    "file": "sounds/adhan_makkah_fajr_short.ogg",
+    "seconds": 14.15
    },
-   "note_en": "Recorded among the worshippers in the Haram, so the crowd can be heard between the phrases.",
-   "note_ar": "سُجّل بين المصلّين في الحرم، لذا يُسمع صوت الحشود بين الجمل."
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/makkah_fajr.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 2.8–252.0 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 2.8–16.95 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis. Includes “As-salatu khayrun min an-nawm”."
+   }
   },
   {
    "id": "adhan.madinah",
    "kind": "adhan",
    "title_en": "Madinah",
    "title_ar": "المدينة",
-   "place_en": "The Prophet's Mosque",
-   "place_ar": "المسجد النبوي",
+   "place_en": "Licensed recording",
+   "place_ar": "تسجيل مرخّص",
    "categories": [
     "renowned",
     "traditional"
@@ -49,17 +78,110 @@
    "country_en": "Saudi Arabia",
    "country_ar": "السعودية",
    "file": "sounds/adhan_madinah.ogg",
-   "seconds": 185.8,
+   "seconds": 208.9,
    "short": {
     "file": "sounds/adhan_madinah_short.ogg",
-    "seconds": 17.6
+    "seconds": 18.05
    },
    "credit": {
-    "author": "ejaz215",
-    "licence": "CC BY 3.0",
-    "licence_url": "https://creativecommons.org/licenses/by/3.0",
-    "source": "https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg",
-    "changes": "Audio only; full version: 0.6–186.4 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.9–18.5 s, changed: cut to the opening; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/madinah.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 0.0–208.9 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.0–18.05 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+   }
+  },
+  {
+   "id": "adhan.madinah_fajr",
+   "kind": "adhan",
+   "title_en": "Madinah",
+   "title_ar": "المدينة",
+   "place_en": "Licensed recording · Fajr",
+   "place_ar": "تسجيل مرخّص · الفجر",
+   "categories": [
+    "renowned",
+    "traditional",
+    "fajr"
+   ],
+   "fajr": true,
+   "region": "haramain",
+   "country_en": "Saudi Arabia",
+   "country_ar": "السعودية",
+   "file": "sounds/adhan_madinah_fajr.ogg",
+   "seconds": 306.7,
+   "short": {
+    "file": "sounds/adhan_madinah_fajr_short.ogg",
+    "seconds": 21.15
+   },
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/madinah_fajr.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 0.9–307.6 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.9–22.05 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis. Includes “As-salatu khayrun min an-nawm”."
+   }
+  },
+  {
+   "id": "adhan.alquds",
+   "kind": "adhan",
+   "title_en": "Al-Quds",
+   "title_ar": "القدس",
+   "place_en": "Licensed recording",
+   "place_ar": "تسجيل مرخّص",
+   "categories": [
+    "renowned",
+    "traditional"
+   ],
+   "fajr": false,
+   "region": "middle_east",
+   "country_en": "Palestine",
+   "country_ar": "فلسطين",
+   "file": "sounds/adhan_alquds.ogg",
+   "seconds": 184.2,
+   "short": {
+    "file": "sounds/adhan_alquds_short.ogg",
+    "seconds": 16.3
+   },
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/alquds.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"الآذان من المسجد الأقصى بصوت ناجي قزاز\" (the Adhan from al-Masjid al-Aqsa, in the voice of Naji Qazzaz), Quran Radio.",
+    "changes": "full version: 0.0–184.2 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.0–16.3 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+   }
+  },
+  {
+   "id": "adhan.alquds_fajr",
+   "kind": "adhan",
+   "title_en": "Al-Quds",
+   "title_ar": "القدس",
+   "place_en": "Licensed recording · Fajr",
+   "place_ar": "تسجيل مرخّص · الفجر",
+   "categories": [
+    "renowned",
+    "traditional",
+    "fajr"
+   ],
+   "fajr": true,
+   "region": "middle_east",
+   "country_en": "Palestine",
+   "country_ar": "فلسطين",
+   "file": "sounds/adhan_alquds_fajr.ogg",
+   "seconds": 244.5,
+   "short": {
+    "file": "sounds/adhan_alquds_fajr_short.ogg",
+    "seconds": 25.6
+   },
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/alquds_fajr.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"أذان الفجر مصر\" (Fajr Adhan, Egypt), Yahia Elbashar: they do not name Jerusalem; the owner has been asked to confirm the city.",
+    "changes": "full version: 0.7–245.2 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.7–26.3 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis. Includes “As-salatu khayrun min an-nawm”."
    }
   },
   {
@@ -67,8 +189,8 @@
    "kind": "adhan",
    "title_en": "Egypt",
    "title_ar": "مصر",
-   "place_en": "Khan el-Khalili, Cairo",
-   "place_ar": "خان الخليلي، القاهرة",
+   "place_en": "Licensed recording",
+   "place_ar": "تسجيل مرخّص",
    "categories": [
     "renowned",
     "traditional"
@@ -78,20 +200,50 @@
    "country_en": "Egypt",
    "country_ar": "مصر",
    "file": "sounds/adhan_egypt.ogg",
-   "seconds": 205.3,
+   "seconds": 198.58,
    "short": {
     "file": "sounds/adhan_egypt_short.ogg",
-    "seconds": 6.0
+    "seconds": 13.45
    },
    "credit": {
-    "author": "3bagbrew",
-    "licence": "CC0",
-    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://freesound.org/people/3bagbrew/sounds/511003/",
-    "changes": "Audio only; full version: 90.0–295.3 s of the original (the Adhan alone, without the announcements before it and the salawat after it); opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 90.1–96.1 s, changed: cut to the opening; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/egypt.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+    "changes": "full version: 0.45–199.03 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.45–13.9 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+   }
+  },
+  {
+   "id": "adhan.egypt_fajr",
+   "kind": "adhan",
+   "title_en": "Egypt",
+   "title_ar": "مصر",
+   "place_en": "Licensed recording · Fajr",
+   "place_ar": "تسجيل مرخّص · الفجر",
+   "categories": [
+    "renowned",
+    "traditional",
+    "fajr"
+   ],
+   "fajr": true,
+   "region": "africa",
+   "country_en": "Egypt",
+   "country_ar": "مصر",
+   "file": "sounds/adhan_egypt_fajr.ogg",
+   "seconds": 291.1,
+   "short": {
+    "file": "sounds/adhan_egypt_fajr_short.ogg",
+    "seconds": 14.5
    },
-   "note_en": "Recorded on a rooftop in old Cairo, so the city can be heard around the voice.",
-   "note_ar": "سُجّل على سطح في القاهرة القديمة، لذا تُسمع المدينة حول الصوت."
+   "credit": {
+    "author": "Licensed to Minhad (purchased by the owner, November 2026)",
+    "licence": "Owner's rights",
+    "licence_url": "",
+    "source": "owner:tools/sounds/owner/egypt_fajr.mp3",
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"نادر أذان الفجر بصوت عبد الباسط عبد الصمد\" (a rare Fajr Adhan in the voice of Abdul Basit Abdul Samad), alaa mazzika.",
+    "changes": "full version: 1.1–292.2 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 1.1–15.6 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis. Includes “As-salatu khayrun min an-nawm”."
+   }
   },
   {
    "id": "adhan.dubai",
@@ -155,115 +307,137 @@
    }
   },
   {
-   "id": "fx.beeps",
+   "id": "fx.sparrow",
    "kind": "alt",
-   "title_en": "Three beeps",
-   "title_ar": "ثلاث صفّارات",
-   "place_en": "A microwave oven, its timer done",
-   "place_ar": "فرن ميكروويف انتهى مؤقّته",
+   "title_en": "Sparrow",
+   "title_ar": "عصفور الدوري",
+   "place_en": "A house sparrow, Crimea",
+   "place_ar": "عصفور دوري، القرم",
    "categories": [
-    "beep"
+    "bird"
    ],
-   "file": "sounds/fx_beeps.ogg",
-   "seconds": 3.0,
-   "credit": {
-    "author": "stephan",
-    "licence": "Public domain",
-    "licence_url": "",
-    "source": "https://commons.wikimedia.org/wiki/File:Microwave_oven.ogg",
-    "changes": "28.15–31.15 s of the original; changed: trimmed, levelled (0.03 s fade-in, 0.2 s fade-out, 1200 Hz high-pass, loudness to -17 LUFS), mono Ogg Vorbis."
+   "file": "sounds/fx_sparrow.ogg",
+   "seconds": 8.45,
+   "short": {
+    "file": "sounds/fx_sparrow_short.ogg",
+    "seconds": 2.0
    },
-   "note_en": "A real microwave oven's three beeps, “beep, beep, beep”.",
-   "note_ar": "ثلاث صفّارات حقيقية من فرن ميكروويف."
+   "credit": {
+    "author": "Vladimir Yu. Arkhipov, Arkhivov",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Passer_domesticus_domesticus.ogg",
+    "changes": "full version 0.2–8.65 s of the original, short version 0.2–2.2 s (the same start); changed: trimmed, levelled (0.05 s fade-in, 0.3 s fade-out on the full version and 0.2 s on the short one, 1500 Hz high-pass, loudness to -17 LUFS, each version on its own), mono Ogg Vorbis.",
+    "derivative_licence": "CC BY-SA 3.0"
+   },
+   "note_en": "A house sparrow: “chirp, chirp”; the full version keeps chirping.",
+   "note_ar": "عصفور دوري يزقزق مرتين، والنسخة الكاملة تواصل الزقزقة."
   },
   {
-   "id": "fx.alarm_clock",
+   "id": "fx.wren",
    "kind": "alt",
-   "title_en": "Alarm clock",
-   "title_ar": "منبّه",
-   "place_en": "A bedside alarm clock, France",
-   "place_ar": "منبّه بجانب السرير، فرنسا",
+   "title_en": "Wren",
+   "title_ar": "صعو المنازل",
+   "place_en": "A house wren, Rocky Mountain National Park",
+   "place_ar": "صعو المنازل، متنزه جبال روكي الوطني",
    "categories": [
-    "beep"
+    "bird"
    ],
-   "file": "sounds/fx_alarm_clock.ogg",
-   "seconds": 1.64,
+   "file": "sounds/fx_wren.ogg",
+   "seconds": 14.8,
+   "short": {
+    "file": "sounds/fx_wren_short.ogg",
+    "seconds": 1.75
+   },
    "credit": {
-    "author": "Mathieu Kappler",
+    "author": "Jacob Job / National Park Service (Rocky Mountain National Park)",
+    "licence": "Public domain",
+    "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
+    "source": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-housewren.htm",
+    "changes": "full version 23.6–38.4 s of the original, short version 23.6–25.35 s (the same start); changed: trimmed, levelled (0.05 s fade-in, 0.3 s fade-out on the full version and 0.15 s on the short one, 1500 Hz high-pass, loudness to -17 LUFS, each version on its own), mono Ogg Vorbis."
+   },
+   "note_en": "A house wren's bubbling song: a short burst, then the full song again and again.",
+   "note_ar": "تغريد صعو المنازل المتدفّق: دفقة قصيرة، ثم الأغنية كاملة مرة بعد مرة."
+  },
+  {
+   "id": "fx.handbell",
+   "kind": "alt",
+   "title_en": "Hand bell",
+   "title_ar": "جرس يدوي",
+   "place_en": "A small hand bell, rung",
+   "place_ar": "جرس يدوي صغير يُقرع",
+   "categories": [
+    "bell"
+   ],
+   "file": "sounds/fx_handbell.ogg",
+   "seconds": 15.05,
+   "short": {
+    "file": "sounds/fx_handbell_short.ogg",
+    "seconds": 2.65
+   },
+   "credit": {
+    "author": "Luis Alvaz",
     "licence": "CC BY-SA 4.0",
     "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Alarm_clock_-_01.ogg",
-    "changes": "2.34–3.98 s of the original; changed: trimmed, levelled (0.03 s fade-in, 0.12 s fade-out, 1200 Hz high-pass, loudness to -17 LUFS), mono Ogg Vorbis.",
+    "source": "https://commons.wikimedia.org/wiki/File:Sonido_de_campana_miniatura_2.wav",
+    "changes": "full version 0.35–15.4 s of the original, short version 0.35–3.0 s (the same start); changed: trimmed, levelled (0.02 s fade-in, 0.8 s fade-out on the full version and 0.5 s on the short one, 300 Hz high-pass, loudness to -17 LUFS, each version on its own, a gentle peak limiter), mono Ogg Vorbis.",
     "derivative_licence": "CC BY-SA 4.0"
    },
-   "note_en": "A real alarm clock beeping in fours, twice: “beep-beep-beep-beep”.",
-   "note_ar": "منبّه حقيقي يصفّر أربعًا، مرتين."
+   "note_en": "A small bell rung by hand, “ting-a-ling”, a few times.",
+   "note_ar": "جرس صغير يُقرع باليد بضع مرات."
   },
   {
-   "id": "fx.chickadee",
+   "id": "fx.chime",
    "kind": "alt",
-   "title_en": "Chickadee",
-   "title_ar": "القُرقُف",
-   "place_en": "Two calls, Rocky Mountain National Park",
-   "place_ar": "نداءان، متنزه جبال روكي الوطني",
+   "title_en": "Chime",
+   "title_ar": "رنّة جرس",
+   "place_en": "A bee-skep bell, struck once",
+   "place_ar": "جرس على هيئة خلية نحل، يُقرع مرة واحدة",
    "categories": [
-    "bird"
+    "bell"
    ],
-   "file": "sounds/fx_chickadee.ogg",
-   "seconds": 3.94,
-   "credit": {
-    "author": "Jacob Job / National Park Service (Rocky Mountain National Park)",
-    "licence": "Public domain",
-    "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
-    "source": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-mountainchickadee.htm",
-    "changes": "25.36–29.3 s of the original; changed: trimmed, levelled (0.04 s fade-in, 0.15 s fade-out, 2000 Hz high-pass, loudness to -17 LUFS), mono Ogg Vorbis."
+   "file": "sounds/fx_chime.ogg",
+   "seconds": 12.55,
+   "short": {
+    "file": "sounds/fx_chime_short.ogg",
+    "seconds": 2.25
    },
-   "note_en": "A Mountain Chickadee calls “chick-a-dee-dee” twice.",
-   "note_ar": "طائر القرقف الجبلي ينادي مرتين."
+   "credit": {
+    "author": "Membeth",
+    "licence": "CC0",
+    "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Bienenkorbglocke.1133.Hz.ogg",
+    "changes": "full version 0.95–13.5 s of the original, short version 0.95–3.2 s (the same start); changed: trimmed, levelled (0.01 s fade-in, 1.5 s fade-out on the full version and 0.8 s on the short one, 300 Hz high-pass, loudness to -17 LUFS, each version on its own, a gentle peak limiter), mono Ogg Vorbis."
+   },
+   "note_en": "One soft strike of a bell, left to ring out.",
+   "note_ar": "ضربة واحدة هادئة على جرس، تُترك لترنّ حتى تخفت."
   },
   {
-   "id": "fx.pip_pip",
+   "id": "fx.digital_alarm",
    "kind": "alt",
-   "title_en": "Pip-pip",
-   "title_ar": "زقزقة",
-   "place_en": "Pygmy nuthatches, Rocky Mountain National Park",
-   "place_ar": "طيور الخوّاص القزمة، متنزه جبال روكي الوطني",
+   "title_en": "Digital alarm",
+   "title_ar": "منبّه رقمي",
+   "place_en": "A bedside digital alarm clock",
+   "place_ar": "منبّه رقمي بجانب السرير",
    "categories": [
-    "bird"
+    "beep"
    ],
-   "file": "sounds/fx_pip_pip.ogg",
-   "seconds": 1.9,
-   "credit": {
-    "author": "Jacob Job / National Park Service (Rocky Mountain National Park)",
-    "licence": "Public domain",
-    "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
-    "source": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-pygmynuthatch.htm",
-    "changes": "1.1–3.0 s of the original; changed: trimmed, levelled (0.05 s fade-in, 0.1 s fade-out, 2500 Hz high-pass, loudness to -17 LUFS), mono Ogg Vorbis."
+   "file": "sounds/fx_digital_alarm.ogg",
+   "seconds": 12.85,
+   "short": {
+    "file": "sounds/fx_digital_alarm_short.ogg",
+    "seconds": 1.55
    },
-   "note_en": "Small birds chirping “pip-pip, pip-pip”.",
-   "note_ar": "طيور صغيرة تزقزق مرتين ثم مرتين."
-  },
-  {
-   "id": "fx.solitaire",
-   "kind": "alt",
-   "title_en": "Whistle",
-   "title_ar": "صفير طائر",
-   "place_en": "Townsend's solitaire, Yellowstone National Park",
-   "place_ar": "طائر السوليتير، متنزه يلوستون الوطني",
-   "categories": [
-    "bird"
-   ],
-   "file": "sounds/fx_solitaire.ogg",
-   "seconds": 1.58,
    "credit": {
-    "author": "National Park Service & MSU Acoustic Atlas / Jennifer Jerrett (Yellowstone National Park)",
-    "licence": "Public domain",
-    "licence_url": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm",
-    "source": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-townsendssolitaire.htm",
-    "changes": "3.92–5.5 s of the original; changed: trimmed, levelled (0.04 s fade-in, 0.15 s fade-out, 1500 Hz high-pass, loudness to -17 LUFS), mono Ogg Vorbis."
+    "author": "Geckoerer",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Alarmclock-bleeps.ogg",
+    "changes": "full version 4.6–17.45 s of the original, short version 4.6–6.15 s (the same start); changed: trimmed, levelled (0.01 s fade-in, 0.15 s fade-out on the full version and 0.08 s on the short one, 300 Hz high-pass, loudness to -17 LUFS, each version on its own), mono Ogg Vorbis.",
+    "derivative_licence": "CC BY-SA 4.0"
    },
-   "note_en": "A mountain thrush whistles one clear note, twice: “tew … tew”.",
-   "note_ar": "طائر جبلي يصفّر نغمة واحدة صافية مرتين."
+   "note_en": "The beeps of a real digital alarm clock: “beep-beep-beep-beep”, twice, then on and on.",
+   "note_ar": "صفير منبّه رقمي حقيقي: أربع صفّارات، مرتين، ثم يتكرّر."
   }
  ]
 }

@@ -1,18 +1,6 @@
 {
-  "_comment": "Every recording Minhad may bundle (Adhans and alert sounds; 0.17: the curated set the owner asked for on 16 November 2026; 0.26: five short alert sounds, beeps and birds, replaced the five recordings of nature; 0.27: five alert sounds with full and short versions replaced those). Each licence permits redistribution in a public repository and use in an app that may become commercial: public domain, CC0, CC BY or CC BY-SA, never NC or ND. fetch_commons.py fetches and checks each file. kind 'commons' (default): a Wikimedia Commons file; the live licence must equal 'licence' or the file is refused. kind 'url': a file from an archive with a stated licence (US National Park Service, Internet Archive / radio aporee), with page, artist, licence and the file's SHA-1 recorded by hand; the download must match the SHA-1. kind 'local': a recording supplied by the app's owner, kept in tools/sounds/owner/ ('path' relative to this folder), e.g. {\"id\": \"dubai\", \"kind\": \"local\", \"path\": \"owner/dubai.wav\", \"name\": \"Dubai Adhan (owner's recording)\", \"artist\": \"...\", \"licence\": \"...\", \"provenance\": \"who recorded it, where and when, who holds the rights and on what terms\"}. Do not add recordings whose provenance is doubtful (for example broadcast captures or commercial releases re-uploaded as 'public domain'). Entries with \"status\": \"candidate\" and \"sha1\": null (Al-Quds and Egypt, found on Freesound, which refuses the cloud session) are fetched for review only: build_library.py does not use them until they have been listened to, cut and their SHA-1 pinned.",
+  "_comment": "Every recording Minhad may bundle (Adhans and alert sounds; 0.17: the curated set the owner asked for on 16 November 2026; 0.26: five short alert sounds, beeps and birds, replaced the five recordings of nature; 0.27: five alert sounds with full and short versions replaced those, and the owner's purchased Adhans (Makkah, Madinah, Al-Quds, Egypt, each with its Fajr version) replaced the Commons and Freesound voices). Each licence permits redistribution in a public repository and use in an app that may become commercial: public domain, CC0, CC BY or CC BY-SA, never NC or ND. fetch_commons.py fetches and checks each file. kind 'commons' (default): a Wikimedia Commons file; the live licence must equal 'licence' or the file is refused. kind 'url': a file from an archive with a stated licence (US National Park Service, Internet Archive / radio aporee), with page, artist, licence and the file's SHA-1 recorded by hand; the download must match the SHA-1. kind 'local': a recording supplied by the app's owner, kept in tools/sounds/owner/ ('path' relative to this folder), e.g. {\"id\": \"dubai\", \"kind\": \"local\", \"path\": \"owner/dubai.wav\", \"name\": \"Dubai Adhan (owner's recording)\", \"artist\": \"...\", \"licence\": \"...\", \"provenance\": \"who recorded it, where and when, who holds the rights and on what terms\"}. Do not add recordings whose provenance is doubtful (for example broadcast captures or commercial releases re-uploaded as 'public domain'). Entries with \"status\": \"candidate\" are fetched for review only (a url entry may then have \"sha1\": null); build_library.py uses a recording only when its EFFECTS or ADHANS name it.",
   "files": [
-    {
-      "id": "makkah_maghrib_2012",
-      "title": "File:Maghrib Adhan at the Masjid al Haram, Mecca - 25 Feb, 2012.webm",
-      "licence": "CC BY 3.0",
-      "provenance": "Recorded at al-Masjid al-Haram before Maghrib and published on YouTube under CC BY by the recordist (3omar Faruq); licence confirmed by YouTubeReviewBot on 14 February 2020."
-    },
-    {
-      "id": "madinah_prophets_mosque",
-      "title": "File:33937 ejaz215 call-to-prayer-from-the-prophet-s-mo.ogg",
-      "licence": "CC BY 3.0",
-      "provenance": "Recording of the call to prayer from the Prophet's Mosque, Madinah, published on Freesound by its recordist (ejaz215) under CC BY 3.0."
-    },
     {
       "id": "dubai",
       "kind": "local",
@@ -34,94 +22,84 @@
       "sha1": "4096d83d5f096cc962905998b9be498b1facec12"
     },
     {
-      "id": "alquds_holy_sepulchre",
-      "kind": "url",
-      "status": "candidate",
-      "name": "Israel_sanctum_sepulchrum_adhan.ogg (Freesound 191866)",
-      "url": "https://cdn.freesound.org/previews/191/191866_2580450-hq.mp3",
-      "page": "https://freesound.org/people/Zabuhailo/sounds/191866/",
-      "sha1": null,
-      "artist": "Zabuhailo",
-      "licence": "CC BY 4.0",
-      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-      "provenance": "The Adhan heard at the Church of the Holy Sepulchre in the Old City of Jerusalem, uploaded to Freesound by Zabuhailo (tags: Jerusalem, Holy-Sepulcher, azan, Denis-Nelubin); 108.6 s, Ogg 48 kHz original. The nearest minarets are those of the Mosque of Omar and al-Khanqah al-Salahiyya, beside the church. Candidate, not yet in the app: found on 16 November 2026 through Openverse's index of Freesound (licence as indexed there); Freesound refuses the cloud session, so the file (Freesound's own high-quality preview, MP3 128 kbit/s; the original needs a Freesound login) is fetched by the Fetch workflow on GitHub and must be listened to, segmented and its licence confirmed on the Freesound page before its SHA-1 is pinned and it is used."
+      "id": "makkah",
+      "kind": "local",
+      "path": "owner/makkah.mp3",
+      "name": "Makkah Adhan (purchased by the owner)",
+      "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
+      "licence": "Owner's rights",
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+      "sha1": "068f17294ff91cf65739d1565d9810f988c69057"
     },
     {
-      "id": "egypt_alexandria_cyweb",
-      "kind": "url",
-      "status": "candidate",
-      "name": "Muezzin 1 (Freesound 256188)",
-      "url": "https://cdn.freesound.org/previews/256/256188_3119016-hq.mp3",
-      "page": "https://freesound.org/people/CyWeb/sounds/256188/",
-      "sha1": null,
-      "artist": "CyWeb",
-      "licence": "CC BY 4.0",
-      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-      "provenance": "A muezzin's call in Alexandria, Egypt, with pedestrians and traffic (Freesound tags), recorded and uploaded by CyWeb; 185 s, WAV 48 kHz original. Candidate, not yet in the app: found on 16 November 2026 through Openverse's index of Freesound (licence as indexed there); Freesound refuses the cloud session, so the file (Freesound's own high-quality preview, MP3 128 kbit/s; the original needs a Freesound login) is fetched by the Fetch workflow on GitHub and must be listened to, segmented and its licence confirmed on the Freesound page before its SHA-1 is pinned and it is used."
+      "id": "makkah_fajr",
+      "kind": "local",
+      "path": "owner/makkah_fajr.mp3",
+      "name": "Makkah Fajr Adhan (purchased by the owner)",
+      "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
+      "licence": "Owner's rights",
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+      "sha1": "3f41233c4d1cc2262f202bf48ef208b5e40bf79c"
     },
     {
-      "id": "egypt_azhar_park",
-      "kind": "url",
-      "status": "candidate",
-      "name": "Adhan in Al-Azhar Park - Cairo (Freesound 683120)",
-      "url": "https://cdn.freesound.org/previews/683/683120_8105512-hq.mp3",
-      "page": "https://freesound.org/people/AhmadAiuby/sounds/683120/",
-      "sha1": null,
-      "artist": "AhmadAiuby",
-      "licence": "CC0",
-      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "provenance": "The Adhan heard in Al-Azhar Park, Cairo, recorded by Ahmad Aiuby for his Egypt Sound Map; 64 s, WAV 48 kHz original. Candidate, not yet in the app: found on 16 November 2026 through Openverse's index of Freesound (licence as indexed there); Freesound refuses the cloud session, so the file (Freesound's own high-quality preview, MP3 128 kbit/s; the original needs a Freesound login) is fetched by the Fetch workflow on GitHub and must be listened to, segmented and its licence confirmed on the Freesound page before its SHA-1 is pinned and it is used."
+      "id": "madinah",
+      "kind": "local",
+      "path": "owner/madinah.mp3",
+      "name": "Madinah Adhan (purchased by the owner)",
+      "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
+      "licence": "Owner's rights",
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+      "sha1": "4f215c13e49f52e1ba83b5560ca52478c68b6f21"
     },
     {
-      "id": "egypt_maadi",
-      "kind": "url",
-      "status": "candidate",
-      "name": "Adhan in Maadi (Freesound 645045)",
-      "url": "https://cdn.freesound.org/previews/645/645045_8105512-hq.mp3",
-      "page": "https://freesound.org/people/AhmadAiuby/sounds/645045/",
-      "sha1": null,
-      "artist": "AhmadAiuby",
-      "licence": "CC BY 4.0",
-      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-      "provenance": "The Adhan in Maadi, Cairo, recorded by Ahmad Aiuby for his Egypt Sound Map; 74 s. Candidate, not yet in the app: found on 16 November 2026 through Openverse's index of Freesound (licence as indexed there); Freesound refuses the cloud session, so the file (Freesound's own high-quality preview, MP3 128 kbit/s; the original needs a Freesound login) is fetched by the Fetch workflow on GitHub and must be listened to, segmented and its licence confirmed on the Freesound page before its SHA-1 is pinned and it is used."
+      "id": "madinah_fajr",
+      "kind": "local",
+      "path": "owner/madinah_fajr.mp3",
+      "name": "Madinah Fajr Adhan (purchased by the owner)",
+      "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
+      "licence": "Owner's rights",
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+      "sha1": "6b062cc84915e2f1327b0c4c67b689dac56dea11"
     },
     {
-      "id": "egypt_qusseir",
-      "kind": "url",
-      "status": "candidate",
-      "name": "Adhan in Qusser by the sea (Freesound 555065)",
-      "url": "https://cdn.freesound.org/previews/555/555065_8105512-hq.mp3",
-      "page": "https://freesound.org/people/AhmadAiuby/sounds/555065/",
-      "sha1": null,
-      "artist": "AhmadAiuby",
-      "licence": "CC0",
-      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "provenance": "The Adhan by the sea at El Quseir, on Egypt's Red Sea coast, recorded by Ahmad Aiuby; 127 s. Candidate, not yet in the app: found on 16 November 2026 through Openverse's index of Freesound (licence as indexed there); Freesound refuses the cloud session, so the file (Freesound's own high-quality preview, MP3 128 kbit/s; the original needs a Freesound login) is fetched by the Fetch workflow on GitHub and must be listened to, segmented and its licence confirmed on the Freesound page before its SHA-1 is pinned and it is used."
+      "id": "alquds",
+      "kind": "local",
+      "path": "owner/alquds.mp3",
+      "name": "Al-Quds Adhan (purchased by the owner)",
+      "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
+      "licence": "Owner's rights",
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"الآذان من المسجد الأقصى بصوت ناجي قزاز\" (the Adhan from al-Masjid al-Aqsa, in the voice of Naji Qazzaz), Quran Radio.",
+      "sha1": "27d702e882fc5a6c00aef8ba43ded68aedb2537c"
     },
     {
-      "id": "egypt_khan_khalili",
-      "kind": "url",
-      "name": "Call to prayer (Khan El Khalili rooftop) (Freesound 511003)",
-      "url": "https://cdn.freesound.org/previews/511/511003_571436-hq.mp3",
-      "page": "https://freesound.org/people/3bagbrew/sounds/511003/",
-      "sha1": "7e41370ff0f3f821a0d17a808c7f3b175073feb1",
-      "artist": "3bagbrew",
-      "licence": "CC0",
-      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "provenance": "The call to prayer heard from a rooftop at Khan el-Khalili, Islamic Cairo (beside the al-Hussein and al-Azhar mosques), uploaded by 3bagbrew; 336 s, WAV original. A rooftop in Islamic Cairo usually hears several mosques at once. Chosen on 16 November 2026 as the Egypt voice: the only candidate holding a whole, clear Adhan (from \"Allahu Akbar\" at 90 s to \"La ilaha illa Allah\" ending at 294 s, checked with a speech recogniser); licence confirmed in Openverse's index of Freesound (cc0 1.0). The file is Freesound's high-quality preview (MP3 128 kbit/s); its SHA-1 is pinned."
+      "id": "alquds_fajr",
+      "kind": "local",
+      "path": "owner/alquds_fajr.mp3",
+      "name": "Al-Quds Fajr Adhan (purchased by the owner)",
+      "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
+      "licence": "Owner's rights",
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"أذان الفجر مصر\" (Fajr Adhan, Egypt), Yahia Elbashar: they do not name Jerusalem; the owner has been asked to confirm the city.",
+      "sha1": "9b56af32627895c3eb92f89c7f6ea1e48a9caab9"
     },
     {
-      "id": "egypt_alexandria_nervousneal",
-      "kind": "url",
-      "status": "candidate",
-      "name": "Alexandria mosque call to prayer (Freesound 341762)",
-      "url": "https://cdn.freesound.org/previews/341/341762_6110723-hq.mp3",
-      "page": "https://freesound.org/people/nervousneal/sounds/341762/",
-      "sha1": null,
-      "artist": "nervousneal",
-      "licence": "CC0",
-      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "provenance": "A mosque's call to prayer in Alexandria, Egypt, recorded and uploaded by nervousneal; 54 s, WAV original (short for a whole Adhan). Candidate, not yet in the app: found on 16 November 2026 through Openverse's index of Freesound (licence as indexed there); Freesound refuses the cloud session, so the file (Freesound's own high-quality preview, MP3 128 kbit/s; the original needs a Freesound login) is fetched by the Fetch workflow on GitHub and must be listened to, segmented and its licence confirmed on the Freesound page before its SHA-1 is pinned and it is used."
+      "id": "egypt",
+      "kind": "local",
+      "path": "owner/egypt.mp3",
+      "name": "Egypt Adhan (purchased by the owner)",
+      "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
+      "licence": "Owner's rights",
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
+      "sha1": "d69f9f243c1182a4755cfc651e7bbde07827ebe2"
+    },
+    {
+      "id": "egypt_fajr",
+      "kind": "local",
+      "path": "owner/egypt_fajr.mp3",
+      "name": "Egypt Fajr Adhan (purchased by the owner)",
+      "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
+      "licence": "Owner's rights",
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer. The file's own tags read \"نادر أذان الفجر بصوت عبد الباسط عبد الصمد\" (a rare Fajr Adhan in the voice of Abdul Basit Abdul Samad), alaa mazzika.",
+      "sha1": "ee15df15a8417b632d2e9c89043c4978a6eea645"
     },
     {
       "id": "sparrow_crimea",
@@ -142,121 +120,22 @@
       "provenance": "A House Wren singing on the Bridal Veil Falls Trail, Rocky Mountain National Park, 22 June 2015, recorded by Jacob Job (Colorado State University and the NPS Natural Sounds and Night Skies Division). The park's sound library states that its recordings are in the public domain and may be downloaded and used without limitation, and asks that the National Park Service be credited."
     },
     {
-      "id": "song_sparrow_romo",
-      "kind": "url",
-      "name": "Song Sparrow (song), Hollowell Park (Rocky Mountain National Park sound library)",
-      "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-SOSP4ROMO662017HollowellPark.mp3",
-      "page": "https://www.nps.gov/romo/learn/photosmultimedia/sounds-songsparrow.htm",
-      "sha1": "7447ceeaced01744796fc7707af25507693322de",
-      "artist": "Jacob Job / National Park Service (Rocky Mountain National Park)",
-      "licence": "Public domain",
-      "licence_url": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
-      "provenance": "A Song Sparrow singing at Hollowell Park, Rocky Mountain National Park, 6 June 2017, recorded by Jacob Job (Colorado State University and the NPS Natural Sounds and Night Skies Division). The park's sound library states that its recordings are in the public domain and may be downloaded and used without limitation, and asks that the National Park Service be credited."
-    },
-    {
       "id": "bell_bee_skep",
       "title": "File:Bienenkorbglocke.1133.Hz.ogg",
       "licence": "CC0",
-      "status": "candidate",
-      "provenance": "Membeth, own work (28 December 2012): a bee skep bell, principal tone 1133 Hz. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "bell_15cm",
-      "title": "File:Striking a bell 15cm large.ogg",
-      "licence": "Public domain",
-      "status": "candidate",
-      "provenance": "PDSounds no. 517 (stephan, 2008): a 15 cm bell struck in four different ways. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "bell_mini_1",
-      "title": "File:Sonido de campana miniatura 1.wav",
-      "licence": "CC BY-SA 4.0",
-      "status": "candidate",
-      "provenance": "Luis Alvaz, own work (28 October 2019, Zoom H1n): a miniature bell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+      "provenance": "Membeth, own work (28 December 2012): a bee skep bell, principal tone 1133 Hz. 0.27: chosen as an alert sound."
     },
     {
       "id": "bell_mini_2",
       "title": "File:Sonido de campana miniatura 2.wav",
       "licence": "CC BY-SA 4.0",
-      "status": "candidate",
-      "provenance": "Luis Alvaz, own work (28 October 2019, Zoom H1n): a miniature bell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "bicycle_bell_dingdong",
-      "title": "File:Ding Dong Bicycle Bell A.ogg",
-      "licence": "CC BY-SA 4.0",
-      "status": "candidate",
-      "provenance": "TeWeBs, own work (2021): a ding-dong bicycle bell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "bicycle_bell_classic",
-      "title": "File:Classic Bicycle Bell recorded by Frick & Traa.wav",
-      "licence": "CC BY-SA 4.0",
-      "status": "candidate",
-      "provenance": "Frick & Traa, own work (2017): a classic bicycle bell rung very softly. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "bicycle_bell_upf",
-      "title": "File:Bicycle-bell.wav",
-      "licence": "CC BY 3.0",
-      "status": "candidate",
-      "provenance": "Xampi8 (Freesound 153054, 2012): a bicycle bell at Universitat Pompeu Fabra. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "bicycle_bell_upf2",
-      "title": "File:186096 marcel-farres bicycle-bell.wav",
-      "licence": "CC BY 3.0",
-      "status": "candidate",
-      "provenance": "marcel_farres (Freesound): a bicycle bell, Zoom H2. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "bicycle_bell_leuphana",
-      "title": "File:Bicycle-bell-1.wav",
-      "licence": "CC0",
-      "status": "candidate",
-      "provenance": "Soundscape_Leuphana (2013, Zoom H2): a bicycle bell, Leuphana University. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "doorbell_mechanical",
-      "title": "File:Mechanical doorbel.ogg",
-      "licence": "CC0",
-      "status": "candidate",
-      "provenance": "drb400atx, own recording: a Matsushita EB14K mechanical door chime. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "doorbell_electronic",
-      "title": "File:Electronic doorbell.ogg",
-      "licence": "CC0",
-      "status": "candidate",
-      "provenance": "drb400atx, own recording (2011): a Matsushita EC5237 electronic door chime. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "shop_doorbell",
-      "title": "File:Ladenklingel.ogg",
-      "licence": "CC BY-SA 3.0",
-      "status": "candidate",
-      "provenance": "Manfred Heyde, own work (2013): an old shop doorbell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "little_bells",
-      "title": "File:Soothing jingling little bells ambience.ogg",
-      "licence": "Public domain",
-      "status": "candidate",
-      "provenance": "PDSounds no. 423 (stephan, 2008): little bells jingling. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+      "provenance": "Luis Alvaz, own work (28 October 2019, Zoom H1n): a miniature bell. 0.27: chosen as an alert sound."
     },
     {
       "id": "alarmclock_bleeps",
       "title": "File:Alarmclock-bleeps.ogg",
       "licence": "CC BY-SA 4.0",
-      "status": "candidate",
-      "provenance": "Geckoerer, own work (2020): a typical modern alarm clock beeping. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
-    },
-    {
-      "id": "microwave_panasonic",
-      "title": "File:Panasonic NN-E225M microwave.flac",
-      "licence": "CC BY-SA 3.0",
-      "status": "candidate",
-      "provenance": "Andy Mabbett, own work (2013, Zoom H1): a Panasonic microwave oven heating for 20 s and beeping. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it."
+      "provenance": "Geckoerer, own work (2020): a typical modern alarm clock beeping. 0.27: chosen as an alert sound."
     }
   ]
 }

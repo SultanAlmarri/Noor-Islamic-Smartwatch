@@ -22,7 +22,7 @@ class SoundLibraryTest {
 
     @get:Rule val tmp = TemporaryFolder()
 
-    // A made-up catalogue in the shape of the bundled one (0.26 ids: the alert sounds have one version each). The Fajr entry and the opening-only entry exist
+    // A made-up catalogue in the shape of the bundled one (0.27 ids: each alert sound has a full and a short version). The Fajr entry and the opening-only entry exist
     // to exercise those paths; the bundled library itself is checked by the app's BackupSoundTest.
     private val json = """
         {"sounds":[
@@ -33,13 +33,16 @@ class SoundLibraryTest {
            "file":"sounds/adhan_dubai_fajr.ogg","seconds":200,"short":{"file":"sounds/adhan_dubai_fajr_short.ogg","seconds":25}},
           {"id":"adhan.alquds","kind":"adhan","title_en":"Al-Quds (opening)","title_ar":"القدس","categories":["renowned"],
            "short":{"file":"sounds/adhan_alquds_short.ogg","seconds":29},"note_en":"Opening only"},
-          {"id":"fx.chickadee","kind":"alt","title_en":"Chickadee","title_ar":"القرقف","categories":["bird"],"file":"sounds/fx_chickadee.ogg","seconds":2.4},
-          {"id":"fx.beeps","kind":"alt","title_en":"Three beeps","title_ar":"ثلاث صفّارات","categories":["beep"],"file":"sounds/fx_beeps.ogg","seconds":1.9}
+          {"id":"fx.sparrow","kind":"alt","title_en":"Sparrow","title_ar":"عصفور الدوري","categories":["bird"],"file":"sounds/fx_sparrow.ogg","seconds":8.45,
+           "short":{"file":"sounds/fx_sparrow_short.ogg","seconds":2.0}},
+          {"id":"fx.handbell","kind":"alt","title_en":"Hand bell","title_ar":"جرس يدوي","categories":["bell"],"file":"sounds/fx_handbell.ogg","seconds":15.05,
+           "short":{"file":"sounds/fx_handbell_short.ogg","seconds":2.65}}
         ]}
     """.trimIndent()
 
     private val phoneFiles = setOf("sounds/adhan_alquds_short.ogg", "sounds/adhan_makkah.ogg", "sounds/adhan_makkah_short.ogg", "sounds/adhan_dubai_fajr.ogg",
-        "sounds/adhan_dubai_fajr_short.ogg", "sounds/fx_chickadee.ogg", "sounds/fx_beeps.ogg")
+        "sounds/adhan_dubai_fajr_short.ogg", "sounds/fx_sparrow.ogg", "sounds/fx_sparrow_short.ogg", "sounds/fx_handbell.ogg",
+        "sounds/fx_handbell_short.ogg")
     private val watchFiles = phoneFiles - setOf("sounds/adhan_makkah.ogg", "sounds/adhan_dubai_fajr.ogg")
 
     private fun lib(files: Set<String>, transfer: File? = null) = SoundLibrary(SoundLibrary.parse(json), { it in files }, transfer)
@@ -49,11 +52,16 @@ class SoundLibraryTest {
         assertEquals(3, l.adhans.size)
         assertFalse(l.byId("adhan.alquds")!!.hasFullRecording)
         assertEquals("Opening only", l.byId("adhan.alquds")!!.note(false))
-        assertEquals(listOf("fx.beeps", "fx.chickadee"), l.sounds.map { it.id }) // sorted by duration
-        assertNull(l.byId("fx.chickadee")!!.shortFile) // 0.26: the alert sounds are short; one version each
-        // 0.26: an id of a replaced effect, still stored somewhere, finds the sound that replaced it.
-        assertEquals("fx.chickadee", l.byId("fx.birds")!!.id)
-        assertEquals("fx.beeps", l.byId("fx.rain")!!.id)
+        assertEquals(listOf("fx.sparrow", "fx.handbell"), l.sounds.map { it.id }) // sorted by duration
+        // 0.27: each alert sound has a full and a short version, as the Adhans do.
+        assertEquals("sounds/fx_sparrow_short.ogg", l.byId("fx.sparrow")!!.shortFile)
+        assertEquals(2.0, l.byId("fx.sparrow")!!.shortSeconds!!, 0.0)
+        assertTrue(l.hasShort(l.byId("fx.handbell")!!))
+        // An id of a replaced sound (0.26's or 0.18's), still stored somewhere, finds the sound that replaced it.
+        assertEquals("fx.sparrow", l.byId("fx.birds")!!.id)
+        assertEquals("fx.sparrow", l.byId("fx.chickadee")!!.id)
+        assertEquals("fx.handbell", l.byId("fx.rain")!!.id)
+        assertEquals("fx.handbell", l.byId("fx.beeps")!!.id)
         assertNull(l.byId("fx.unknown"))
         val m = l.byId("adhan.makkah")!!
         assertEquals("CC BY 3.0", m.credit!!.licence)
@@ -76,11 +84,11 @@ class SoundLibraryTest {
         assertEquals(SoundSource.Asset("sounds/adhan_makkah.ogg"), full.source); assertNull(full.substitution); assertFalse(full.short)
         val short = phone.resolve(Prayer.DHUHR, PrayerAlert(true, AlertMode.ADHAN_SHORT, SoundIds.DEFAULT_ADHAN), null)!!
         assertEquals(SoundSource.Asset("sounds/adhan_makkah_short.ogg"), short.source); assertTrue(short.short)
-        val sound = phone.resolve(Prayer.SHURUQ, PrayerAlert(true, AlertMode.SOUND, "fx.beeps"), null)!!
-        assertEquals(SoundSource.Asset("sounds/fx_beeps.ogg"), sound.source)
-        // (An old id stored before 0.26 plays its replacement, with no substitution to report.)
+        val sound = phone.resolve(Prayer.SHURUQ, PrayerAlert(true, AlertMode.SOUND, "fx.handbell"), null)!!
+        assertEquals(SoundSource.Asset("sounds/fx_handbell.ogg"), sound.source)
+        // (An old id stored before 0.27 plays its replacement, with no substitution to report.)
         val old = phone.resolve(Prayer.SHURUQ, PrayerAlert(true, AlertMode.SOUND, "fx.rain"), null)!!
-        assertEquals(SoundSource.Asset("sounds/fx_beeps.ogg"), old.source); assertNull(old.substitution)
+        assertEquals(SoundSource.Asset("sounds/fx_handbell.ogg"), old.source); assertNull(old.substitution)
         assertNull(phone.resolve(Prayer.ASR, PrayerAlert(true, AlertMode.NOTIFICATION, null), null))
         // A recording that only has its opening plays the short version even when "full" is chosen, and says why.
         val opening = phone.resolve(Prayer.ASR, PrayerAlert(true, AlertMode.ADHAN, "adhan.alquds"), null)!!
@@ -90,11 +98,11 @@ class SoundLibraryTest {
         val watch = lib(watchFiles).resolve(Prayer.FAJR, PrayerAlert(true, AlertMode.ADHAN, "adhan.dubai_fajr"), null)!!
         assertEquals(SoundSource.Asset("sounds/adhan_dubai_fajr_short.ogg"), watch.source)
         assertEquals(Substitution.FULL_NOT_ON_DEVICE, watch.substitution)
-        // A missing custom sound falls back to the default sound (fx.chickadee), openly.
+        // A missing custom sound falls back to the default sound (fx.sparrow), openly.
         val gone = phone.resolve(Prayer.ASR, PrayerAlert(true, AlertMode.CUSTOM, "custom.gone"), CustomSounds(tmp.newFolder()) { 3.0 })!!
         assertEquals(Substitution.CUSTOM_MISSING, gone.substitution)
         assertEquals(SoundIds.DEFAULT_SOUND, gone.entry!!.id)
-        assertEquals("fx.chickadee", gone.entry!!.id)
+        assertEquals("fx.sparrow", gone.entry!!.id)
     }
 
     @Test fun fullRecordingSentToTheWatchIsUsed() {
@@ -148,7 +156,7 @@ class SoundLibraryTest {
 
     @Test fun randomFromFavouritesPlaysAFavouriteFittingThePrayer() {
         val phone = lib(phoneFiles)
-        val favs = listOf("adhan.makkah", "adhan.alquds", "adhan.dubai_fajr", "fx.chickadee")
+        val favs = listOf("adhan.makkah", "adhan.alquds", "adhan.dubai_fajr", "fx.sparrow")
         val random = PrayerAlert(true, AlertMode.ADHAN_SHORT, SoundIds.RANDOM)
         val days = (0L until 12L).map { java.time.LocalDate.of(2026, 11, 7).plusDays(it) }
         // Other prayers: only non-Fajr Adhans from the favourites (never the Fajr Adhan, never an alert sound).

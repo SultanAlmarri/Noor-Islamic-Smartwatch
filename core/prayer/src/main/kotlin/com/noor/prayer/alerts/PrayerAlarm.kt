@@ -45,7 +45,7 @@ data class PrayerAlarm(
     /** The user's name for it ("Wake up"), or blank. */
     val label: String = "",
     val sound: AlarmSound = AlarmSound.PHONE_ALARM,
-    /** With [AlarmSound.CUSTOM]: the user's recording ("custom.…"); with [AlarmSound.LIBRARY], Noor's sound ("fx.chickadee"). */
+    /** With [AlarmSound.CUSTOM]: the user's recording ("custom.…"); with [AlarmSound.LIBRARY], Noor's sound ("fx.sparrow"). */
     val customId: String? = null,
     val vibrate: Boolean = true,
     /** Minutes Snooze puts it off by; 0 = no Snooze. One of [SNOOZE_CHOICES]. */

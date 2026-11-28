@@ -1,15 +1,20 @@
 # Sound pipeline
 
-Minhad bundles only the set the owner asked for: an Adhan voice per place (Makkah, Madinah, Egypt; Dubai from the
-owner's own recordings), each whole and as its opening (exactly the first two takbirs, "Allahu Akbar, Allahu Akbar",
-since 0.26), and, since 0.26 (27 November 2026), five short alert sounds: real recordings of beeps and birds, 2–4 s
-each, in one version. Nothing is generated: every sound is a recording whose licence allows redistribution in this
-public repository and use in an app that may become commercial (public domain, CC0, CC BY, CC BY-SA; never NC or ND).
+Minhad bundles only the set the owner asked for: five Adhan voices, each with its Fajr version (0.27: Makkah, Madinah,
+Al-Quds and Egypt are recordings the owner bought with the rights to use them in Minhad, kept in `tools/sounds/owner/`
+in this private repository; Dubai is the owner's own pair), each whole and as its opening (exactly the first two takbirs, "Allahu Akbar, Allahu Akbar",
+since 0.26), and five alert sounds (0.27, 28 November 2026, replacing 0.26's): real recordings of songbirds and of
+real devices' beeps or chimes, each in a full version (about 10–20 s) and a short one (about 1.5–3 s: "chirp chirp",
+two beeps) that starts exactly as the full one does. Nothing is generated: every alert sound is a recording whose licence allows redistribution and
+use in an app that may become commercial (public domain, CC0, CC BY, CC BY-SA; never NC or ND).
 `docs/SOUNDS.md` credits each one; `build_library.py` writes it.
 
 0. **Discovery** — `discover_commons.py` (run by the *Discover Adhan recordings* workflow) lists every Adhan
    recording on Commons with its licence, author, description and length and publishes the list on the `sound-research`
-   pre-release, for review. Nothing reaches the app from it directly.
+   pre-release, for review. Nothing reaches the app from it directly. `discover_alerts.py` (the same workflow, run by
+   hand with `what: alerts`, 0.27) does the same for alert sounds (devices' beeps and chimes, songbirds) and also
+   downloads the freely licensed candidates as FLAC to the `sound-research-alerts` pre-release, so they can be judged
+   as spectrograms before one is chosen.
 1. **Sources** — `adhan_sources.json` lists every recording, of three kinds: `commons` (a Wikimedia Commons file and the
    licence it must have), `url` (a file from an archive that states its licence: the US National Park Service sound
    libraries, which are public domain, or a Freesound upload by its recordist under CC0; the page, author, licence and
@@ -27,7 +32,10 @@ public repository and use in an app that may become commercial (public domain, C
    a gentle limiter only if a peak would pass −1.5 dBTP), mono Ogg Vorbis, and writes `assets/sounds` for the phone
    (everything) and the watch (Adhan openings and the alert sounds), `library.json`, the backup alert sound
    (`alerts/src/main/res/raw/noor_backup_adhan.ogg`, a byte copy of the Makkah opening) and `docs/SOUNDS.md`.
-   `--keep-whole` leaves the whole Adhans already in the repository as they are (0.26 re-cut only the openings).
+   `--keep-whole` leaves the whole Adhans already in the repository as they are (0.26 re-cut only the openings);
+   `--keep-adhans` leaves every Adhan file and the backup sound as they are, byte for byte (0.27 replaced only the
+   alert sounds). Each alert sound is written twice, `fx_<id>.ogg` (full) and `fx_<id>_short.ogg` (short), on both
+   devices, each levelled on its own; `library.json` gives the short one as the entry's `short`, as for the Adhans.
 
 `synthesize.py` (Noor's own generated alert sounds up to 0.16) is no longer used: the owner wants no generated sounds.
 
@@ -60,8 +68,11 @@ for the alert sounds) was segmented and checked on spectrograms (`ffmpeg showspe
   held all four takbirs. Each opening starts with a fade of at most 0.2 s just before the voice and ends with a fade of
   0.25–0.3 s in the pause; the exact times and the evidence are in `ADHANS` and in `docs/SOUNDS.md`.
 - **Whole Adhans**: cut in the silence before the first phrase and after the last, never inside a phrase.
-- **Alert sounds**: the cleanest stretch (least background, no other bird or noise) holding two or three calls or
-  beeps, cut in the silence before the first and after the last, so that the sound starts at once and, repeated by an
-  alarm, keeps its rhythm.
+- **Alert sounds** (0.27): the cleanest stretch (least background, no other bird or noise), cut in the silence before
+  the first call or beep, so that the sound starts at once. The short version ends in the silence after the first
+  call (or the first two, "chirp chirp"); the full version carries on in the same recording, from the same start, to
+  the silence after a later call, so that, repeated by an alarm, it keeps its rhythm. Judged without hearing: band
+  energy in 20 ms frames (background floor, loudness of each call above it, gaps), spectrograms that were looked at,
+  clipping, and the finished files' loudness and true peak.
 
 Nothing is pitch-shifted, time-stretched, looped, spliced or denoised.
