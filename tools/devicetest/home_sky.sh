@@ -39,6 +39,10 @@ log "installed"
 adb logcat -c
 # The whole log, as it happens (crashes included), in case the device stops answering.
 timeout 2600 "$(type -P adb)" logcat -v time > "$OUT/logcat.txt" 2>&1 &
+# (0.27) The runner's own memory and the emulator's, every few seconds: a runner that runs out of memory is shut down
+# with nothing in its log (seen on 28 November 2026 just as the opening played with animations on).
+( while true; do echo "$(date -u +%H:%M:%S) $(free -m | awk 'NR==2{print "used="$3"MB avail="$7"MB"}') emu_rss=$(ps -C qemu-system-x86_64 -o rss= 2>/dev/null | awk '{s+=$1} END {print int(s/1024)"MB"}')" >> "$OUT/hostmem.txt"; sleep 3; done ) &
+MEMMON=$!
 alive() { [ "$(adb get-state 2>/dev/null)" = "device" ]; }
 
 animations() { for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k "$1"; done; }
@@ -101,6 +105,11 @@ adb shell dumpsys gfxinfo $PKG > "$OUT/gfxinfo_first.txt"
 alive || { log "device gone after the first launch"; exit 1; }
 run_city dxb "$DXB"
 run_city ist "$IST"
+# (0.27) The stills are published now, before the animated part, so they survive a runner that does not.
+adb logcat -d > "$OUT/logcat_stills.txt" 2>&1 || true
+if [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null; then
+  (cd "$OUT" && zip -qr "../$(basename "$OUT")-stills.zip" .) && gh release upload home-sky-preview "$(basename "$OUT")-stills.zip" --clobber >/dev/null 2>&1 && log "stills published"
+fi
 animations 1
 
 # The opening, recorded: a fresh launch an hour after the last one (the full opening plays after half an hour).
@@ -162,4 +171,5 @@ if [ -n "$BOUNDS" ]; then
 fi
 
 adb logcat -d | grep -E "NoorSky|RuntimeShader|AGSL|SkSL|AndroidRuntime|FATAL" > "$OUT/sky_log.txt" || true
+kill $MEMMON 2>/dev/null
 log "done"

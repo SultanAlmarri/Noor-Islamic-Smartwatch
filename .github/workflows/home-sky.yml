@@ -10,6 +10,10 @@ on:
     paths: [ 'app/src/main/res/raw/**', 'app/src/main/java/com/noor/app/ui/today/**', 'app/src/main/java/com/noor/app/ui/qibla/**',
              'shared/src/main/java/com/noor/shared/compass/**', 'tools/devicetest/home_sky.sh', '.github/workflows/home-sky.yml' ]
   workflow_dispatch:
+    inputs:
+      apis:
+        description: 'Android versions, as a JSON list'
+        default: '[34, 35]'
 
 permissions:
   contents: write
@@ -21,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [ 34, 35 ]
+        api: ${{ fromJSON(github.event.inputs.apis || '[34, 35]') }}
         gpu: [ swiftshader_indirect ]
     steps:
       - uses: actions/checkout@v5
@@ -48,6 +52,8 @@ jobs:
           sudo docker image prune --all --force >/dev/null 2>&1 || true
           df -h / | tail -1
       - name: Home sky through the day, opening, drag, Qibla sensors
+        env:
+          GH_TOKEN: ${{ github.token }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
