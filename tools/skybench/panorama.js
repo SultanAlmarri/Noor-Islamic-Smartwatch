@@ -1,4 +1,4 @@
-// (0.23) The Sun's real path for the benches: a port of the app's SunPanorama.kt and SkyGeometry (LivingSky.kt).
+// (0.23) The Sun's path for the benches: a port of the app's SunPanorama.kt and SkyGeometry / SimpleArch (0.27: the one path).
 // Shared by the Medium bench (tools/skybench/render.js) and the High bench (tools/sky3d/bench.js).
 // The Sun's position comes from the Astronomical Almanac's low-precision formulas (about 0.01°; the app uses SPA).
 // An equal-angle picture facing the noon Sun, one scale (px per degree) across and up, never mirrored.
@@ -77,15 +77,22 @@
     return T;
   }
 
-  // (0.23) SimpleArch.kt: the default path. One fixed half-sine arch to the arch's top, its ends where the Sun really
-  // rises and sets on a fixed scale (half the width = 135 degrees from the noon Sun), evenly in time; a fixed dip under the
-  // horizon to Fajr and Isha at their real azimuths and on to the edges; polar day and night fallbacks.
-  function simpleArch(T, w, hy, arcTop, ground) {
-    const HALF = 135, MARGIN = 0.03, EDGE = 0.04, GAP = 0.03;
+  // (0.23; 0.27) SimpleArch.kt: the one path. One fixed half-sine arch to the arch's top, its ends where the Sun really
+  // rises and sets on a fixed scale (half the width = 135 degrees from the noon Sun), evenly in time, standing on the seen
+  // horizon (`rim`: the crest's height over the true horizon in screen widths at even steps across, or null); under the
+  // horizon the Sun's real depth on the arch's own vertical scale (smaller only where Fajr and Isha would not fit), Fajr
+  // and Isha at their real azimuths, and on, softly deeper, to the edges; polar day and night fallbacks.
+  function simpleArch(T, w, hy, arcTop, ground, rim) {
+    const HALF = 135, MARGIN = 0.03, EDGE = 0.04, GAP = 0.03, FIT = 0.62, CAP = 0.88, MAX_RIM = 0.6;
     const travel = T.travel, height = Math.max(hy - arcTop, 0);
     const dip = ground - hy > 1 ? 0.5 * (ground - hy) : 0.3 * height;
     const kA = 0.5 * w / HALF;
     const X = (a) => Math.min((1 - MARGIN) * w, Math.max(MARGIN * w, w / 2 + kA * a));
+    const rimAt = (x) => {
+      if (!rim) return 0;
+      const u = Math.min(1, Math.max(0, x / w)) * (rim.length - 1), i = Math.max(0, Math.min(rim.length - 2, Math.floor(u)));
+      return Math.min((rim[i] + (rim[i + 1] - rim[i]) * (u - i)) * w, MAX_RIM * height);
+    };
     const ev = T.events, noon = T.noonF, up = T.maxEl > -0.8333;
     let r = ev.SHURUQ !== undefined && ev.SHURUQ < noon ? ev.SHURUQ : undefined;
     let s = ev.MAGHRIB !== undefined && ev.MAGHRIB > noon ? ev.MAGHRIB : undefined;
@@ -98,6 +105,10 @@
     else if (s !== undefined) { set = s; rise = 2 * noon - s; xs = X(T.acrossAt(s)); xr = w - xs; }
     else if (polar) { rise = noon - 0.5; set = noon + 0.5; xr = start; xs = end; }
     else { rise = noon; set = noon; arch = false; xr = w / 2; xs = w / 2; }
+    const baseR = hy - rimAt(xr), baseS = hy - rimAt(xs);
+    const noonApp = apparent(T.maxEl);
+    const kArch = !arch || noonApp < 0.5 ? NaN : ((baseR + baseS) / 2 - arcTop) / noonApp;
+    const dep = (t) => Math.max(0, -apparent(T.elAt(Math.max(0, Math.min(1, t)))));
     const from = travel > 0 ? -EDGE * w : (1 + EDGE) * w, to = travel > 0 ? (1 + EDGE) * w : -EDGE * w;
     const outside = (x, f0, dir) => { const gap = GAP * w; const h = (x - f0) * dir < gap ? f0 + dir * gap : x; return Math.min(0.99 * w, Math.max(0.01 * w, h)); };
     const curve = (pts) => {
@@ -111,6 +122,13 @@
     };
     const fajr = ev.FAJR !== undefined && ev.FAJR < rise - 1e-4 ? ev.FAJR : undefined;
     const isha = ev.ISHA !== undefined && ev.ISHA > set + 1e-4 ? ev.ISHA : undefined;
+    const depR = rise >= 0 && rise <= 1 ? dep(rise) : 0, depS = set >= 0 && set <= 1 ? dep(set) : 0;
+    const depF = fajr !== undefined ? Math.max(0, dep(fajr) - depR) : 0, depI = isha !== undefined ? Math.max(0, dep(isha) - depS) : 0;
+    const room = Math.max(ground - Math.max(baseR, baseS), 1);
+    const fit = FIT * room / Math.max(depF, depI, 1);
+    const kNight = isNaN(kArch) ? fit : Math.min(kArch, fit);
+    const cap = CAP * room, kneeM = kNight * depF, kneeE = kNight * depI;
+    const depth = (t, d0, knee) => { const raw = kNight * Math.max(0, dep(t) - d0); if (raw <= knee) return raw; const span = cap - knee; return span <= 1e-3 ? knee : knee + span * Math.tanh((raw - knee) / span); };
     const xF = fajr !== undefined ? outside(X(T.acrossAt(Math.max(0, Math.min(1, fajr)))), xr, -travel) : undefined;
     const xI = isha !== undefined ? outside(X(T.acrossAt(Math.max(0, Math.min(1, isha)))), xs, travel) : undefined;
     const morning = rise > 1e-4 ? curve(fajr !== undefined && fajr <= 1e-4 ? [[0, xF], [rise, xr]] : [[0, from], ...(fajr !== undefined ? [[fajr, xF]] : []), [rise, xr]]) : null;
@@ -119,58 +137,20 @@
       if (t < rise) return morning ? morning(t) : xr; if (t > set) return evening ? evening(t) : xs;
       if (set - rise < 1e-9) return xr; return xr + (xs - xr) * (t - rise) / (set - rise); };
     const y = (el, f0) => { const t = Math.max(0, Math.min(1, f0));
-      if (!arch) { const d = Math.min(1, Math.abs(x(t) - w / 2) / (0.5 * w)); return hy + dip * (1 / 3 + 2 / 3 * Math.sin(Math.PI / 2 * d)); }
-      if (t >= rise && t <= set) return hy - height * Math.sin(Math.PI * (t - rise) / (set - rise));
-      if (polarDay) return hy;
-      const [f1, edge] = t < rise ? [xr, from] : [xs, to];
-      const d = Math.min(1, Math.max(0, Math.abs(x(t) - f1) / Math.max(Math.abs(edge - f1), 1)));
-      return hy + dip * Math.sin(Math.PI / 2 * d); };
+      if (!arch) { const d = Math.min(1, Math.abs(x(t) - w / 2) / (0.5 * w)); return hy - rimAt(w / 2) + dip * (1 / 3 + 2 / 3 * Math.sin(Math.PI / 2 * d)); }
+      if (t >= rise && t <= set) { const u = (t - rise) / (set - rise), base = baseR + (baseS - baseR) * u; return base - (base - arcTop) * Math.sin(Math.PI * u); }
+      if (polarDay) return t < rise ? baseR : baseS;
+      return t < rise ? baseR + depth(t, depR, kneeM) : baseS + depth(t, depS, kneeE); };
     const fractions = []; for (let i = 0; i <= 480; i++) fractions.push(i / 480);
     if (rise >= 0 && rise <= 1) fractions.push(rise); if (set >= 0 && set <= 1) fractions.push(set);
     fractions.sort((a, b) => a - b);
     const points = (f0 = 0, f1 = 1) => { const pts = [[x(f0), y(0, f0)]]; fractions.forEach(f => { if (f > f0 && f < f1) pts.push([x(f), y(0, f)]); }); pts.push([x(f1), y(0, f1)]); return pts; };
-    return { k: kA, x, y, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, simple: true };
+    return { k: kA, kArch, kNight, x, y, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end };
   }
 
-  /** SkyGeometry: w (px), horizonY, arcTopY, groundY; mode 'simple' (the default) or 'real'. Returns { k, x(f), y(el, f), fractions, travel }. */
-  function geometry(T, w, hy, arcTop, ground, mode) {
-    if (mode !== 'real') return simpleArch(T, w, hy, arcTop, ground);
-    const MARGIN = 0.07, EDGE = 0.04;
-    const span = Math.max(T.acrossMax - T.acrossMin, 1);
-    const kW = w * (1 - 2 * MARGIN) / span;
-    const kV = hy - arcTop > 1 ? (hy - arcTop) / Math.max(apparent(T.highest), 1) : Infinity;
-    const kG = ground - hy > 1 && apparent(T.lowest) < -1 ? (ground - hy) / -apparent(T.lowest) : Infinity;
-    const k = Math.min(kW, kV, kG);
-    const cx = w / 2 - k * (T.acrossMin + T.acrossMax) / 2;
-    const tx = (f) => cx + k * T.acrossAt(f);
-    const travel = T.travel;
-    const from = travel > 0 ? -EDGE * w : (1 + EDGE) * w, to = travel > 0 ? (1 + EDGE) * w : -EDGE * w;
-    const xs = tx(T.start), xe = tx(T.end);
-    const slope = (f, sec) => { const d = 1 / 1440; const s = (tx(f + d) - tx(f - d)) / (2 * d); const m = s * travel > 0 ? s : 0; return Math.abs(m) > 3 * Math.abs(sec) ? 3 * sec : m; };
-    const ms = T.start > 0 ? slope(T.start, (xs - from) / T.start) : 0;
-    const me = T.end < 1 ? slope(T.end, (to - xe) / (1 - T.end)) : 0;
-    const herm = (t, a, b, ma, mb) => { const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * ma + (-2 * t3 + 3 * t2) * b + (t3 - t2) * mb; };
-    const x = (f0) => {
-      const f = Math.max(0, Math.min(1, f0));
-      if (f < T.start) return herm(f / T.start, from, xs, xs - from, ms * T.start);
-      if (f > T.end) return herm((f - T.end) / (1 - T.end), xe, to, me * (1 - T.end), to - xe);
-      return tx(f);
-    };
-    const y = (el) => hy - k * apparent(el);   // (the real path: from the elevation alone)
-    const fractions = [];
-    if (T.start > 0) for (let i = 0; i < 48; i++) fractions.push(T.start * i / 48);
-    fractions.push(T.start);
-    T.fr.forEach(f => { if (f > T.start && f < T.end) fractions.push(f); });
-    fractions.push(T.end);
-    if (T.end < 1) for (let i = 1; i <= 48; i++) fractions.push(T.end + (1 - T.end) * i / 48);
-    /** The path from f0 to f1 as points [x, y]. */
-    const points = (f0 = 0, f1 = 1) => {
-      const pts = [[x(f0), y(T.elAt(f0))]];
-      fractions.forEach(f => { if (f > f0 && f < f1) pts.push([x(f), y(T.elAt(f))]); });
-      pts.push([x(f1), y(T.elAt(f1))]);
-      return pts;
-    };
-    return { k, x, y, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt };
+  /** SkyGeometry: w (px), horizonY, arcTopY, groundY, the seen horizon (rim, or null). Returns { x(f), y(el, f), points, rise, set, ... }. (0.27: the real path is gone.) */
+  function geometry(T, w, hy, arcTop, ground, rim) {
+    return simpleArch(T, w, hy, arcTop, ground, Array.isArray(rim) ? rim : null);
   }
 
   root.SunPanorama = { sun, apparent, track, geometry };

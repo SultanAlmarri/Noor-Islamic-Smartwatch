@@ -494,8 +494,6 @@
     <string name="loc_zoom_out">Zoom out</string>
     <string name="loc_neighbourhood">District</string>
     <!-- 0.9.8 -->
-    <string name="elapsed_setting">Time since each prayer</string>
-    <string name="elapsed_setting_desc">For %1$s minutes after a prayer begins, show the time since it began.</string>
     <string name="loc_largest_cities">Largest cities</string>
     <string name="loc_other_places">Other places</string>
     <string name="loc_region_sub">Largest: %1$s · %2$s places</string>
@@ -520,11 +518,6 @@
     <string name="scenery_seasons_note">Follow the real season where you are.</string>
     <string name="scenery_stars_title">Real stars</string>
     <string name="scenery_stars_note">The stars where they really are tonight.</string>
-    <string name="sun_path_title">Sun\'s path</string>
-    <string name="sun_path_simple">Simple</string>
-    <string name="sun_path_real">Real sky</string>
-    <string name="sun_path_simple_desc">Always the same arc, from where the Sun rises to where it sets</string>
-    <string name="sun_path_real_desc">The Sun\'s true path for your place and date</string>
     <string name="sky_graphics_title">Graphics</string>
     <string name="sky_graphics_note">Higher settings use more battery.</string>
     <string name="sky_graphics_auto">Automatic</string>
@@ -745,7 +738,6 @@
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">Prayer</string>
     <string name="high_latitude_note">Only matters far north or far south.</string>
-    <string name="countdown_group">Countdown</string>
     <string name="times_follow">Times follow</string>
     <string name="times_accuracy_note">How the times are checked, and the sources.</string>
     <string name="settings_found_in">In %s</string>

@@ -67,6 +67,15 @@ internal object PaintedLand {
         }
     }
 
+    /**
+     * (0.27) How much lower than painted a scenery is set (a share of the width): its true horizon that far under the
+     * screen's. The green hills' crest stood 37 to 56 dp over the horizon on a 412 dp screen, so the Sun's path, now set
+     * on the crest ([com.noor.app.sky.HorizonRim]), would have been half its height; set 0.04 of the width lower, the
+     * hills stand where the high graphics' do (the crest 21 to 39 dp up) and the reservoir still shows whole above the
+     * page. As if the eye stood a little higher; nothing of the painting is changed.
+     */
+    fun dropOf(id: String): Float = if (id == "meadow") 0.04f else 0f
+
     private fun smooth(a: Double, b: Double, x: Double): Float { val t = ((x - a) / (b - a)).coerceIn(0.0, 1.0); return (t * t * (3 - 2 * t)).toFloat() }
 
     /** A scenery's skyline: the top of the land in [n] strips across the unmirrored picture, as heights over the horizon in widths. */
@@ -106,7 +115,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
             val m = PaintedLand.readMeta(assets, id)
             main.post {
                 if (m == null) failed.value = true
-                else skyline = FloatArray(m.skyline.size) { m.skyline[m.skyline.size - 1 - it] / SunLift.FOCAL }
+                else skyline = FloatArray(m.skyline.size) { (m.skyline[m.skyline.size - 1 - it] - PaintedLand.dropOf(id)) / SunLift.FOCAL }
                 version.intValue++
             }
         }
@@ -168,7 +177,8 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
         if (fadeIn < 1f) main.postDelayed({ version.intValue++ }, 32)
         val k = w / PaintedLand.WIDTH
         src.set(0, 0, bmp.width, bmp.height)
-        dst.set(0f, horizonY - PaintedLand.HORIZON * k, w, horizonY + (PaintedLand.HEIGHT - PaintedLand.HORIZON) * k)
+        val drop = PaintedLand.dropOf(id) * w
+        dst.set(0f, horizonY - PaintedLand.HORIZON * k + drop, w, horizonY + (PaintedLand.HEIGHT - PaintedLand.HORIZON) * k + drop)
         paint.alpha = (255 * alpha * fadeIn * fadeIn * (3 - 2 * fadeIn)).toInt().coerceIn(0, 255)
         // Under an overcast sky the light is grey and flat: less colour, a little darker.
         // (Made again only when the weather has changed by a step: not on every frame.)

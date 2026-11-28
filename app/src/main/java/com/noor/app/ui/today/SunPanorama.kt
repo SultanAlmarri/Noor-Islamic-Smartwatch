@@ -6,11 +6,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The Sun's real path across the sky for one place and one day (0.23), as a person sees it facing the Sun at noon, in
- * an equal-angle panorama: across, the Sun's azimuth measured from the noon Sun's (degrees, positive to the right of
- * the person); up, its elevation. The home screen draws it with one scale for both ([SkyGeometry]), so its shape is
- * the real one: in Dubai it leaves the horizon steeply, rounds over the south and comes down steeply; in a polar summer
- * it circles the whole sky, low.
+ * The Sun's real path across the sky for one place and one day (0.23), as a person sees it facing the Sun at noon:
+ * across, the Sun's azimuth measured from the noon Sun's (degrees, positive to the right of the person); up, its
+ * elevation. (0.27) The home screen's one path ([SimpleArch]) takes from it where the Sun rises and sets, where it is
+ * at Fajr and Isha, the way it moves and the part of the day shown under the horizon; 0.22.2 to 0.26 could also draw
+ * it whole, in an equal-angle picture ("Real sky", removed at the owner's word).
  *
  * The person faces the side of the sky the Sun is on at noon: south in the northern mid-latitudes (the Sun moves left to
  * right), north in the southern hemisphere (right to left), and in the tropics whichever side the noon Sun is on that
@@ -47,17 +47,6 @@ internal class SunPanorama private constructor(
         while (hi - lo > 1) { val m = (lo + hi) ushr 1; if (fractions[m] <= f) lo = m else hi = m }
         val t = (f - fractions[lo]) / (fractions[hi] - fractions[lo])
         return v[lo] + (v[hi] - v[lo]) * t
-    }
-
-    /** The widest the shown part of the day reaches to either side (degrees), and its highest and lowest elevations. */
-    val acrossMin: Double; val acrossMax: Double; val highest: Double; val lowest: Double
-    init {
-        var a = min(acrossAt(start), acrossAt(end)); var b = max(acrossAt(start), acrossAt(end))
-        var hi = max(elevationAt(start), elevationAt(end)); var lo = min(elevationAt(start), elevationAt(end))
-        for (i in fractions.indices) if (fractions[i] in start..end) {
-            a = min(a, across[i]); b = max(b, across[i]); hi = max(hi, elevations[i]); lo = min(lo, elevations[i])
-        }
-        acrossMin = a; acrossMax = b; highest = hi; lowest = lo
     }
 
     companion object {

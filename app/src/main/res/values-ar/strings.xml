@@ -504,8 +504,6 @@
     <string name="loc_zoom_out">تصغير</string>
     <string name="loc_neighbourhood">حي</string>
     <!-- 0.9.8 -->
-    <string name="elapsed_setting">الوقت منذ دخول الصلاة</string>
-    <string name="elapsed_setting_desc">لمدة %1$s دقيقة بعد دخول الصلاة، اعرض الوقت منذ دخولها.</string>
     <string name="loc_largest_cities">أكبر المدن</string>
     <string name="loc_other_places">أماكن أخرى</string>
     <string name="loc_region_sub">أكبرها: %1$s · %2$s مكانًا</string>
@@ -529,11 +527,6 @@
     <string name="scenery_seasons_note">اتبع الفصل الحقيقي حيث أنت.</string>
     <string name="scenery_stars_title">النجوم الحقيقية</string>
     <string name="scenery_stars_note">النجوم في مواضعها الحقيقية الليلة.</string>
-    <string name="sun_path_title">مسار الشمس</string>
-    <string name="sun_path_simple">بسيط</string>
-    <string name="sun_path_real">السماء الحقيقية</string>
-    <string name="sun_path_simple_desc">القوس نفسه دائمًا، من مشرق الشمس إلى مغربها</string>
-    <string name="sun_path_real_desc">مسار الشمس الحقيقي لمكانك وتاريخك</string>
     <string name="sky_graphics_title">الرسومات</string>
     <string name="sky_graphics_note">الإعدادات الأعلى تستهلك بطارية أكثر.</string>
     <string name="sky_graphics_auto">تلقائي</string>
@@ -757,7 +750,6 @@
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">الصلاة</string>
     <string name="high_latitude_note">يهم في أقصى الشمال أو الجنوب فقط.</string>
-    <string name="countdown_group">العدّ</string>
     <string name="times_follow">الأوقات وفق</string>
     <string name="times_accuracy_note">كيف تُتحقق الأوقات، والمصادر.</string>
     <string name="settings_found_in">في %s</string>

@@ -43,10 +43,12 @@ enum class SkyGraphics {
 }
 
 /**
- * (0.23) How the home screen draws the Sun's path. SIMPLE (the default, the owner's word, 18 November 2026): the same arch
- * everywhere and every day, the Sun rising on the left at sunrise and setting on the right at sunset. REAL: the Sun's true
- * path for the place and the date ([com.noor.app.ui.today.SunPanorama]).
+ * (0.23) How the home screen drew the Sun's path: SIMPLE (the same arch everywhere) or REAL (the Sun's true path).
+ * (0.27) The choice is gone (the owner, 28 November 2026: "the sun path real sky option, it just should be removed"):
+ * there is one path ([com.noor.app.ui.today.SimpleArch]) and a stored "REAL" is read as SIMPLE. Kept only until the
+ * callers that still read it (TodayScreen, WidgetSky) drop it.
  */
+@Deprecated("0.27: one Sun's path; always SIMPLE.")
 enum class SunPathMode { SIMPLE, REAL }
 
 /** The last position the app knows about (or the city chosen by hand). Kept so the app works offline and after restarts. */
@@ -118,7 +120,11 @@ data class AppSettings(
      * to keep running), in the phone's digits and without the sign (the owner: "maybe you should find a new approach").
      */
     val statusChipSystemTimer: Boolean = false,
-    /** After a prayer's time: "+" time since it for a while (default), or straight to the next prayer's "−" (0.9.8). */
+    /**
+     * After a prayer's time: "+" time since it for a while, or straight to the next prayer's "−" (0.9.8). (0.27) No longer
+     * a choice (the owner, 28 November 2026, of the "Countdown" option on the Home screen page: "Remove this option ... It
+     * shouldn't be there"): always the default, true; a stored false is not read. (Each widget keeps its own choice.)
+     */
     val elapsedAfterPrayer: Boolean = true,
     /** The home screen's sky has been drawn along once: its hint ("Drag the sky...") is not shown again (0.15). */
     val scrubHintDone: Boolean = false,
@@ -126,7 +132,8 @@ data class AppSettings(
     val newsSeen: Int = 0,
     val scenery: Scenery = Scenery.AUTO,
     val skyGraphics: SkyGraphics = SkyGraphics.AUTO,
-    /** (0.23) The Sun's path on the home screen: the same arch everywhere (default), or the real one. */
+    /** (0.23) The Sun's path on the home screen. (0.27) Always SIMPLE: the choice is gone ([SunPathMode]). */
+    @Suppress("DEPRECATION")
     val sunPath: SunPathMode = SunPathMode.SIMPLE,
     /** The scenery follows the real season of the place (snow in winter...). Off: its best look all year (0.11). */
     val seasons: Boolean = false,

@@ -96,10 +96,12 @@ class WidgetsChangeTest {
         assertTrue(shadow.getViewFor(next).contentDescription.toString().startsWith("Maghrib at ${c.time}, in "))
         assertEquals("Maghrib marked", 4, marked())
 
-        // The "+" period turned off: at Maghrib's time, straight to Isha.
+        // The "+" period turned off: at Maghrib's time, straight to Isha. (0.27: by the widget's own option; the app-wide
+        // "Time since each prayer" switch is gone, at the owner's word.)
         val maghrib = c.countAt
         moment = maghrib.minusSeconds(30)
-        repo.setElapsedAfterPrayer(false)
+        com.noor.app.widget.WidgetOptionsStore.save(app, next, com.noor.app.widget.WidgetOptionsStore.load(app, next, com.noor.app.widget.WidgetKind.NEXT)
+            .copy(after = com.noor.app.widget.AfterAdhan.NEXT))
         Thread.sleep(1500)
         Widgets.refresh(app, moment)
         assertTrue(title(next).startsWith("Maghrib "))

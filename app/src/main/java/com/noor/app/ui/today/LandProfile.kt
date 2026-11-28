@@ -53,7 +53,7 @@ internal class LandProfile private constructor(val terrain: Terrain, private val
         }
         val spread = (((h - horizonY) / density - 12f) / DEEPEST).coerceIn(0.55f, 1.4f)
         return Geometry(
-            FloatArray(LAYERS) { horizonY + spec[it][1] * spread * density },
+            FloatArray(LAYERS) { val b = horizonY + spec[it][1] * spread * density; if (neverOverHorizon(terrain)) max(b, horizonY + spec[it][0] * density) else b },
             FloatArray(LAYERS) { spec[it][0] * density },
             when (terrain) {
                 Terrain.DUNES -> floatArrayOf(22f, 7f, 2.8f, 1.1f, 0.35f)
@@ -90,7 +90,16 @@ internal class LandProfile private constructor(val terrain: Terrain, private val
         /** (height, base below the horizon) in dp, far to near. */
         /** (0.21) The green hills: far soft hills, rounded hills over a reservoir (layer [LAKE]), a near shore, a bank. */
         private val HILLS = arrayOf(floatArrayOf(26f, 3f), floatArrayOf(34f, 13f), floatArrayOf(1f, 24f), floatArrayOf(30f, 52f), floatArrayOf(18f, 74f))
-        private val DUNES = arrayOf(floatArrayOf(16f, 3f), floatArrayOf(20f, 16f), floatArrayOf(24f, 32f), floatArrayOf(26f, 50f), floatArrayOf(26f, 72f))
+        /**
+         * (0.27) The dunes: a far plain on the true horizon, then dunes whose crests never rise over it ([neverOverHorizon]).
+         * Until 0.26 the farthest dunes stood up to 13 dp over the horizon (16 dp tall, 3 dp under it) and the next up to
+         * 4 dp, so the Sun's path, which rises and sets on the true horizon, began and ended inside the dunes (the owner, 28
+         * November 2026: "the sun path and the sand dune scenery does not set at the exact horizon"). The high graphics'
+         * dunes have had a level horizon since 0.20, at the owner's word ("remove the distant terrain from the sand dunes").
+         */
+        private val DUNES = arrayOf(floatArrayOf(1.5f, 1.5f), floatArrayOf(20f, 20f), floatArrayOf(24f, 32f), floatArrayOf(26f, 50f), floatArrayOf(26f, 72f))
+        /** (0.27) Land whose layers never rise over the true horizon, whatever the header's depth: the dunes. */
+        fun neverOverHorizon(t: Terrain): Boolean = t == Terrain.DUNES
         /** Tall far ranges, then forested ridges, then foothills (0.9.8). */
         private val MOUNTAINS = arrayOf(floatArrayOf(58f, 2f), floatArrayOf(40f, 14f), floatArrayOf(30f, 30f), floatArrayOf(24f, 50f), floatArrayOf(24f, 72f))
         /**

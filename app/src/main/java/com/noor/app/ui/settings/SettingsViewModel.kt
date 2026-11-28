@@ -65,10 +65,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setStatusBarChip(on: Boolean) = viewModelScope.launch { repo.setStatusBarChip(on) }
     fun setStatusChipIcon(on: Boolean) = viewModelScope.launch { repo.setStatusChipIcon(on) }
     fun setStatusChipSystemTimer(on: Boolean) = viewModelScope.launch { repo.setStatusChipSystemTimer(on) }
-    fun setElapsedAfterPrayer(on: Boolean) = viewModelScope.launch { repo.setElapsedAfterPrayer(on) }
     fun setScenery(v: com.noor.app.data.Scenery) = viewModelScope.launch { repo.setScenery(v) }
     fun setSkyGraphics(v: com.noor.app.data.SkyGraphics) = viewModelScope.launch { repo.setSkyGraphics(v) }
-    fun setSunPath(v: com.noor.app.data.SunPathMode) = viewModelScope.launch { repo.setSunPath(v) }
     fun setSeasons(on: Boolean) = viewModelScope.launch { repo.setSeasons(on) }
     fun setTrueStars(on: Boolean) = viewModelScope.launch { repo.setTrueStars(on) }
     fun completeOnboarding() = viewModelScope.launch { repo.setOnboardingDone() }

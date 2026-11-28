@@ -310,9 +310,6 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, onOp
             // for what needs a sentence.)
             add(SettingRow(R.string.settings_appearance, Icons.Rounded.Landscape, stringResource(R.string.scenery_title), null,
                 stringResource(R.string.kw_scenery) + " " + stringResource(R.string.scenery_auto_short, name), { onOpenRoute(Routes.SCENERY) }, detail = name))
-            // (It lives on the home screen's page, where the countdown is seen; search finds it from here.)
-            add(SettingRow(R.string.countdown_group, Icons.Rounded.Timer, stringResource(R.string.elapsed_setting), stringResource(R.string.elapsed_setting_desc, f.number(30)),
-                stringResource(R.string.kw_status), null, toggle = s.elapsedAfterPrayer to { on -> vm.setElapsedAfterPrayer(on) }, listed = false))
         }
         // 0.24: the home screen's widgets, each customised from here too.
         add(SettingRow(R.string.settings_appearance, Icons.Rounded.Widgets, stringResource(R.string.w_widgets_title), null,
@@ -412,7 +409,6 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, onOp
                     val words = q.lowercase().split(Regex("\\s+"))
                     val pageName = mapOf(SettingsPage.TIMES to stringResource(R.string.settings_calculation), SettingsPage.LANGUAGE to stringResource(R.string.settings_language),
                         SettingsPage.STATUS to stringResource(R.string.status_setting), SettingsPage.ABOUT to stringResource(R.string.about_title))
-                    val home = stringResource(R.string.scenery_title)
                     val found = rows.filter { r ->
                         val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.keywords).joinToString(" ").lowercase()
                         words.all { it in hay }
@@ -422,7 +418,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, onOp
                     else SettingsSection(stringResource(R.string.settings_results)) {
                         found.forEachIndexed { i, r ->
                             if (i > 0) SettingsDivider()
-                            val where = pageName[r.page] ?: if (r.group == R.string.countdown_group) home else null
+                            val where = pageName[r.page]
                             item(if (where == null) r else r.copy(value = listOfNotNull(stringResource(R.string.settings_found_in, where), r.value).joinToString(" · ")))
                         }
                     }

@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Park
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -146,8 +145,6 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
             modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 12.dp))
         GraphicsPicker(s.skyGraphics, level, autoLevel) { vm.setSkyGraphics(it) }
         Spacer(Modifier.height(24.dp))
-        SunPathPicker(s.sunPath) { vm.setSunPath(it) }
-        Spacer(Modifier.height(24.dp))
         com.noor.app.ui.settings.SectionHeader(stringResource(R.string.scenery_group))
         SceneryCard(
             image = sceneryImage(auto, level), title = stringResource(R.string.scenery_auto),
@@ -179,13 +176,8 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
             SettingsDivider()
             SettingsSwitch(Icons.Rounded.AutoAwesome, stringResource(R.string.scenery_stars_title), stringResource(R.string.scenery_stars_note), s.trueStars) { on -> vm.setTrueStars(on) }
         }
-        Spacer(Modifier.height(24.dp))
-
-        // 0.15: the countdown's way after a prayer begins lives here, with the home screen it is seen on (the
-        // notification bar follows it too).
-        SettingsSection(stringResource(R.string.countdown_group)) {
-            SettingsSwitch(Icons.Rounded.Timer, stringResource(R.string.elapsed_setting), stringResource(R.string.elapsed_setting_desc, com.noor.app.ui.components.rememberAppFormatter().number(30)), s.elapsedAfterPrayer) { on -> vm.setElapsedAfterPrayer(on) }
-        }
+        // (0.27) The Sun's path (Simple or Real sky, 0.23) and the countdown's "time since each prayer" (0.15) were
+        // chosen here; the owner had both removed (28 November 2026): one path, and the countdown as it is by default.
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -204,24 +196,6 @@ private fun GraphicsPicker(choice: SkyGraphics, level: SkyLevel, autoLevel: SkyL
     val what = (if (choice == SkyGraphics.AUTO) stringResource(R.string.sky_graphics_auto_now, stringResource(levelName(autoLevel)))
         else stringResource(levelDesc(level))) + " " + stringResource(R.string.sky_graphics_note)
     androidx.compose.animation.AnimatedContent(what, label = "graphicsWhat") { t ->
-        Text(t, style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 8.dp))
-    }
-}
-
-/**
- * (0.23) The Sun's path on the home screen, as two segments like the graphics level's: Simple (the
- * default: the same arch every day, everywhere) or Real sky (the Sun's true path for the place and the date). Under it,
- * one line saying what the choice draws.
- */
-@Composable
-private fun SunPathPicker(choice: com.noor.app.data.SunPathMode, onChoose: (com.noor.app.data.SunPathMode) -> Unit) {
-    val c = NoorTheme.colors
-    com.noor.app.ui.settings.SectionHeader(stringResource(R.string.sun_path_title))
-    com.noor.app.ui.adhan.Segmented(com.noor.app.data.SunPathMode.entries.map { m ->
-        m to stringResource(if (m == com.noor.app.data.SunPathMode.SIMPLE) R.string.sun_path_simple else R.string.sun_path_real) }, choice, onChoose)
-    val what = stringResource(if (choice == com.noor.app.data.SunPathMode.SIMPLE) R.string.sun_path_simple_desc else R.string.sun_path_real_desc)
-    androidx.compose.animation.AnimatedContent(what, label = "sunPathWhat") { t ->
         Text(t, style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 8.dp))
     }
