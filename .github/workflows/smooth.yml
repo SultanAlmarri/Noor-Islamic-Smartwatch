@@ -44,6 +44,13 @@ jobs:
           ./gradlew --stop || true
           pkill -f KotlinCompileDaemon || true
 
+      - name: Free disk space for the emulator
+        # (0.27) GitHub's runners now leave too little room for the emulator's data partition
+        # ("Not enough space to create userdata partition"): remove large tools these jobs do not use.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules /usr/share/swift /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h / | tail -1
       - name: The moves, measured
         uses: reactivecircus/android-emulator-runner@v2
         with:
