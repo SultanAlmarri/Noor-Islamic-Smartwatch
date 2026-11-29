@@ -24,7 +24,8 @@ enum class IslamicEvent(val month: Int, val day: Int, val en: String, val ar: St
     /** The two Eids: Sunan Abi Dawud 1134 (sahih); no fasting on them: Sahih al-Bukhari 1990. */
     EID_AL_FITR(10, 1, "Eid al-Fitr", "عيد الفطر"),
     /** No days in which good deeds are more beloved to Allah: Sahih al-Bukhari 969. */
-    FIRST_TEN_DHUL_HIJJAH(12, 1, "The first ten days of Dhu al-Hijjah", "العشر الأوائل من ذي الحجة", lastDay = 8),
+    // (0.30 review: no-break spaces inside the month's name, so that a line never breaks inside it.)
+    FIRST_TEN_DHUL_HIJJAH(12, 1, "The first ten days of Dhu\u00A0al-Hijjah", "العشر الأوائل من ذي\u00A0الحجة", lastDay = 8),
     /** Fasting Arafah expiates two years: Sahih Muslim 1162. */
     DAY_OF_ARAFAH(12, 9, "Day of Arafah", "يوم عرفة"),
     EID_AL_ADHA(12, 10, "Eid al-Adha", "عيد الأضحى"),

@@ -141,9 +141,18 @@ class IslamicDaysHomeDesignTest {
         val arafah = IslamicCalendar.gregorian(1448, 12, 9)!!
         h.clock = t.at(arafah, 10, 0)
         h.theme = ThemeMode.LIGHT
-        t.shot("home_arafah_en_day", "Day of Arafah")
+        t.shot("home_arafah_en_day", "Dhu al-Hijjah 1448 AH")
+        // One chip (where its name does not fit, the sign and ⓘ alone), and the times exactly where a plain day has them.
+        assertEquals(1, t.count("day_chip"))
+        fun fajrTop() = rule.onAllNodes(androidx.compose.ui.test.hasText("Fajr"), useUnmergedTree = true).fetchSemanticsNodes().maxOf { it.boundsInRoot.top }
+        val withDay = fajrTop()
+        h.clock = t.at(arafah.plusDays(5), 10, 0)
+        t.shot("home_after_tashreeq_en_day", "Dhu al-Hijjah 1448 AH")
+        assertEquals(0, t.count("day_chip"))
+        assertEquals("the times move with the day's sign", withDay, fajrTop(), 0.5f)
+        h.clock = t.at(arafah, 10, 0)
         h.arabic = true
-        t.shot("home_arafah_ar_day", "يوم عرفة")
+        t.shot("home_arafah_ar_day", "ذو الحجة")
         h.arabic = false
         h.theme = ThemeMode.DARK
 
@@ -155,9 +164,9 @@ class IslamicDaysHomeDesignTest {
         // Large text.
         h.clock = t.at(white, 21, 0)
         h.fontScale = 1.3f
-        t.shot("home_white_large_en", "White Days", check = false)
+        t.shot("home_white_large_en", "Rajab", check = false)
         h.arabic = true
-        t.shot("home_white_large_ar", "الأيام البيض", check = false)
+        t.shot("home_white_large_ar", "رجب", check = false)
         h.fontScale = 1f
         h.arabic = false
 
@@ -272,7 +281,7 @@ class IslamicDaysComingDesignTest {
         t.shot("coming_en", "Ramadan begins")
         assertEquals(1, t.count("coming"))
         val ramadanDays = java.time.temporal.ChronoUnit.DAYS.between(today, IslamicCalendar.gregorian(1448, 9, 1)!!)
-        rule.waitUntil(5_000) { rule.onAllNodes(SemanticsMatcher("in") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "In $ramadanDays days" } }, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5_000) { rule.onAllNodes(SemanticsMatcher("in") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "in\u00A0$ramadanDays\u00A0days" } }, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(SemanticsMatcher("eid") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Eid al-Fitr" } }, useUnmergedTree = true)[0].performClick()
         rule.waitForIdle()
         assertEquals(IslamicEvent.EID_AL_FITR, opened)

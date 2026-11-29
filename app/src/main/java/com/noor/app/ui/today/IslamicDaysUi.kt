@@ -21,8 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Brightness7
-import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Terrain
@@ -37,6 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -89,8 +91,9 @@ object EventLook {
         IslamicEvent.EID_AL_FITR, IslamicEvent.EID_AL_ADHA -> Icons.Rounded.Mosque
         IslamicEvent.FIRST_TEN_DHUL_HIJJAH -> Icons.Rounded.WbSunny
         IslamicEvent.DAY_OF_ARAFAH -> Icons.Rounded.Terrain
-        IslamicEvent.DAYS_OF_TASHREEQ -> Icons.Rounded.Brightness7
-        IslamicEvent.WHITE_DAYS -> Icons.Rounded.Circle
+        // (Drawn: EventGlyphs; these stand for them where an ImageVector is asked for.)
+        IslamicEvent.DAYS_OF_TASHREEQ -> Icons.Rounded.NightsStay
+        IslamicEvent.WHITE_DAYS -> Icons.Rounded.NightsStay
     }
 
     fun tint(e: IslamicEvent): Color = when (e) {
@@ -142,15 +145,74 @@ fun EventDisc(e: IslamicEvent, size: Dp, modifier: Modifier = Modifier) {
             drawCircle(Brush.verticalGradient(0f to look.top, 0.62f to look.middle, 1f to look.bottom, startY = center.y - r, endY = center.y + r), r, center)
             drawCircle(Color.White.copy(alpha = 0.16f), r, center, style = Stroke(0.8.dp.toPx()))
         }
-        Icon(EventLook.icon(e), null, tint = look.glyph, modifier = Modifier.size(size * if (e == IslamicEvent.WHITE_DAYS) 0.42f else 0.58f))
+        val drawn = EventGlyphs.of(e)
+        if (drawn != null) Icon(drawn, null, tint = look.glyph, modifier = Modifier.size(size * 0.62f))
+        else Icon(EventLook.icon(e), null, tint = look.glyph, modifier = Modifier.size(size * 0.58f))
+    }
+}
+
+/**
+ * (0.30 review) The signs drawn here, where no icon reads as the day: the full Moon for the White Days (a disc with its
+ * seas, not a radio button's dot), and for the days of Tashreeq the crescent with three dots, its three days (the gear
+ * of Brightness7 read as Settings). In a 24-unit box, white, tinted by [Icon].
+ */
+object EventGlyphs {
+    private fun circle(cx: Float, cy: Float, r: Float) = androidx.compose.ui.graphics.Path().apply {
+        addOval(androidx.compose.ui.geometry.Rect(cx - r, cy - r, cx + r, cy + r))
+    }
+
+    // The full Moon: a whole disc, its seas (the maria, roughly where they lie on the Moon's face) a paler tone of it.
+    private val seas: androidx.compose.ui.graphics.Path by lazy {
+        androidx.compose.ui.graphics.Path().apply {
+            addPath(circle(8.6f, 9.4f, 2.9f)); addPath(circle(11.4f, 7.6f, 1.9f)); addPath(circle(14.8f, 10.6f, 2.2f))
+            addPath(circle(9.6f, 13.6f, 1.6f)); addPath(circle(15.6f, 15.4f, 1.2f))
+        }
+    }
+    private val fullMoon: androidx.compose.ui.graphics.Path by lazy { circle(12f, 12f, 9.5f) }
+
+    private val crescentDays: androidx.compose.ui.graphics.Path by lazy {
+        val crescent = androidx.compose.ui.graphics.Path().apply {
+            op(circle(9.5f, 12f, 7.5f), circle(12.6f, 10.6f, 6.4f), androidx.compose.ui.graphics.PathOperation.Difference)
+        }
+        androidx.compose.ui.graphics.Path().apply {
+            addPath(crescent)
+            for (y in floatArrayOf(7.4f, 12f, 16.6f)) addPath(circle(19.6f, y, 1.55f))
+        }
+    }
+
+    private class Glyph(val path: androidx.compose.ui.graphics.Path, val pale: androidx.compose.ui.graphics.Path? = null) : androidx.compose.ui.graphics.painter.Painter() {
+        override val intrinsicSize = androidx.compose.ui.geometry.Size.Unspecified
+        override fun androidx.compose.ui.graphics.drawscope.DrawScope.onDraw() {
+            val k = size.minDimension / 24f
+            translate((size.width - 24f * k) / 2f, (size.height - 24f * k) / 2f) {
+                scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+                    if (pale == null) drawPath(path, Color.White)
+                    else {
+                        val lit = androidx.compose.ui.graphics.Path().apply { op(path, pale, androidx.compose.ui.graphics.PathOperation.Difference) }
+                        drawPath(lit, Color.White)
+                        drawPath(pale, Color.White.copy(alpha = 0.62f))
+                    }
+                }
+            }
+        }
+    }
+
+    private val moonPainter by lazy { Glyph(fullMoon, seas) }
+    private val tashreeqPainter by lazy { Glyph(crescentDays) }
+
+    fun of(e: IslamicEvent): androidx.compose.ui.graphics.painter.Painter? = when (e) {
+        IslamicEvent.WHITE_DAYS -> moonPainter
+        IslamicEvent.DAYS_OF_TASHREEQ -> tashreeqPainter
+        else -> null
     }
 }
 
 /** "Today", "Tomorrow", "In 23 days". */
 @Composable
 fun daysAway(n: Long, f: Formatter): String =
-    if (n <= 0L) stringResource(R.string.widget_occasion_today)
-    else pluralStringResource(R.plurals.widget_in_days, n.toInt().coerceAtMost(9999), f.number(n.toInt()))
+    // (0.30 review) One form everywhere, the calendar's card and the coming days: "in 23 days", "tomorrow", "today".
+    if (n <= 0L) stringResource(R.string.day030_today_mid)
+    else pluralStringResource(R.plurals.day030_in_days_mid, n.toInt().coerceAtMost(9999), f.number(n.toInt()))
 
 /**
  * The home screen's way into the day (under the sky, after the Hijri date): the day's sign, its name and a small ⓘ, one
@@ -158,7 +220,7 @@ fun daysAway(n: Long, f: Formatter): String =
  * not). Touched, it opens the day's sheet ([EventSheetContent]).
  */
 @Composable
-fun EventChip(e: IslamicEvent, f: Formatter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun EventChip(e: IslamicEvent, f: Formatter, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val c = NoorTheme.colors
     val desc = stringResource(R.string.day030_open_desc, EventLook.name(e, f))
     Row(
@@ -168,9 +230,11 @@ fun EventChip(e: IslamicEvent, f: Formatter, onClick: () -> Unit, modifier: Modi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         EventDisc(e, 16.dp)
-        Spacer(Modifier.width(5.dp))
-        Text(EventLook.name(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium), color = c.goldText,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (!compact) {
+            Spacer(Modifier.width(5.dp))
+            Text(EventLook.name(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium), color = c.goldText,
+                maxLines = 1, softWrap = false)
+        }
         Spacer(Modifier.width(4.dp))
         Icon(Icons.Outlined.Info, null, tint = c.goldText, modifier = Modifier.size(14.dp))
     }
@@ -228,9 +292,50 @@ fun MonthDaysLine(runs: List<DayRun>, selected: LocalDate, adjust: Int, hijriDay
     // The capsule of the day on show is brought into view.
     LaunchedEffect(runs, chosen) { list.scrollToItem(chosen.coerceAtLeast(0)) }
     val h = 40.dp * minOf(LocalDensity.current.fontScale, 1.3f).coerceAtLeast(1f)
+    // (0.30 review) Inset as the cards under it are; a fling comes to rest on a whole capsule (it snaps to one); and a
+    // capsule the row's ends cut is hidden, but for a soft edge where it begins or ends (its sign or its ⓘ, never a
+    // word), so that a name is never seen cut. Drawn by cutting plain shapes out of the row's own layer (DstOut): no
+    // gradient on a stroke.
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     androidx.compose.foundation.lazy.LazyRow(
-        Modifier.fillMaxWidth().height(h + 8.dp).testTag("month_days"), state = list,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp),
+        Modifier.fillMaxWidth().height(h + 8.dp).testTag("month_days")
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val info = list.layoutInfo
+                val pad = -info.viewportStartOffset.toFloat()
+                val vw = size.width
+                val soft = 18.dp.toPx()
+                // Cuts the span [a, b] (from the row's start, in reading order) out, fading in towards [fadeTo].
+                fun cut(a: Float, b: Float, solidFromA: Boolean) {
+                    if (b <= a) return
+                    val x0 = if (rtl) vw - b else a
+                    val x1 = if (rtl) vw - a else b
+                    // The solid end is towards the row's edge.
+                    val solidLeft = solidFromA != rtl
+                    drawRect(Brush.horizontalGradient(if (solidLeft) listOf(Color.Black, Color.Transparent) else listOf(Color.Transparent, Color.Black), startX = x0, endX = x1),
+                        topLeft = androidx.compose.ui.geometry.Offset(x0, 0f), size = androidx.compose.ui.geometry.Size(x1 - x0, size.height),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+                }
+                fun hide(a: Float, b: Float) {
+                    if (b <= a) return
+                    val x0 = if (rtl) vw - b else a
+                    val x1 = if (rtl) vw - a else b
+                    drawRect(Color.Black, topLeft = androidx.compose.ui.geometry.Offset(x0, 0f), size = androidx.compose.ui.geometry.Size(x1 - x0, size.height),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+                }
+                info.visibleItemsInfo.firstOrNull { it.offset + pad < 0f }?.let { first ->
+                    val e = first.offset + pad + first.size
+                    hide(0f, e - soft); cut(maxOf(0f, e - soft), e, solidFromA = true)
+                }
+                info.visibleItemsInfo.lastOrNull { it.offset + pad + it.size > vw }?.let { last ->
+                    val st = last.offset + pad
+                    cut(st, minOf(vw, st + soft * 1.6f), solidFromA = false); hide(st + soft * 1.6f, vw)
+                }
+            },
+        state = list,
+        flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(list),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         items(runs.size) { i -> val run = runs[i]
@@ -269,8 +374,7 @@ fun ComingEntry(today: LocalDate, adjust: Int, f: Formatter, onClick: () -> Unit
     val c = NoorTheme.colors
     val next = remember(today, adjust) { IslamicCalendar.coming(today, adjust).firstOrNull() } ?: return
     val title = stringResource(R.string.day030_coming)
-    val soon = if (next.daysUntil <= 0L) stringResource(R.string.day030_today_mid)
-        else pluralStringResource(R.plurals.day030_in_days_mid, next.daysUntil.toInt().coerceAtMost(9999), f.number(next.daysUntil.toInt()))
+    val soon = daysAway(next.daysUntil, f)
     val line = EventLook.name(next.event, f) + " · " + soon
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(TonalColors.fill(c))
@@ -326,18 +430,23 @@ private fun ComingRow(u: UpcomingEvent, f: Formatter, onClick: () -> Unit) {
     ) {
         EventDisc(u.event, 32.dp)
         Spacer(Modifier.width(16.dp))
+        // (0.30 review) The day's name is the strongest; how soon is said quietly, beside it, or under the dates with large text.
+        val under = LocalDensity.current.fontScale > 1.15f
+        val soon: @Composable () -> Unit = {
+            Text(daysAway(u.daysUntil, f), style = (if (under) MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp) else MaterialTheme.typography.bodyMedium).merge(Tabular),
+                color = if (u.daysUntil == 0L) c.goldText else c.textSecondary, maxLines = 1)
+        }
         Column(Modifier.weight(1f)) {
-            Text(EventLook.name(u.event, f), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
-            // The two dates on lines of their own (one line cut "1 Ramadan" in two).
+            Text(EventLook.name(u.event, f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary)
+            // The two dates on lines of their own (one line cut "1 Ramadan" in two); the era never alone on a line.
             val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
-            Text(f.weekdayShort(u.date.dayOfWeek) + " " + f.number(u.date.dayOfMonth) + " " + f.monthShort(u.date.month) + " " + f.digits(u.date.year.toString()),
+            Text(f.weekdayShort(u.date.dayOfWeek) + " " + f.number(u.date.dayOfMonth) + " " + f.monthShort(u.date.month) + "\u00A0" + f.digits(u.date.year.toString()),
                 style = small, color = c.textSecondary)
-            Text(f.hijri(u.hijri), style = small, color = c.textMuted)
+            Text(f.hijri(u.hijri).replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"), style = small, color = c.textMuted)
+            if (under) Box(Modifier.padding(top = 2.dp)) { soon() }
         }
         Spacer(Modifier.width(10.dp))
-        Text(daysAway(u.daysUntil, f), style = MaterialTheme.typography.bodyMedium.merge(Tabular).copy(fontWeight = FontWeight.Medium),
-            color = if (u.daysUntil == 0L) c.goldText else c.textSecondary, maxLines = 1)
-        Spacer(Modifier.width(8.dp))
+        if (!under) { soon(); Spacer(Modifier.width(8.dp)) }
         Icon(Icons.Outlined.Info, null, tint = c.goldText, modifier = Modifier.size(18.dp))
     }
 }

@@ -835,7 +835,7 @@
     <string name="day030_do_ramadan">Fasting, from the sighting of the crescent</string>
     <string name="day030_do_last_ten">Night prayer, and seeking Laylat al-Qadr</string>
     <string name="day030_do_fitr">Zakat al-Fitr before the prayer · dates before going out · no fasting</string>
-    <string name="day030_do_first_ten">Good deeds · whoever will sacrifice leaves his hair and skin</string>
+    <string name="day030_do_first_ten">Good deeds · if you will sacrifice, do not cut your hair or nails</string>
     <string name="day030_do_arafah">Fasting · du’a</string>
     <string name="day030_do_adha">The prayer, then the sacrifice · no fasting</string>
     <string name="day030_do_tashreeq">Eating, drinking and remembering Allah · no fasting</string>
@@ -844,7 +844,7 @@
     <string name="day030_dua_quiet_desc">Times of du’a. Next: %1$s, in %2$s</string>
     <plurals name="day030_in_days_mid">
         <item quantity="one">tomorrow</item>
-        <item quantity="other">in %1$s days</item>
+        <item quantity="other">in&#160;%1$s&#160;days</item>
     </plurals>
     <string name="day030_today_mid">today</string>
 </resources>
