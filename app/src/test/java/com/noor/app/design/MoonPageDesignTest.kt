@@ -17,6 +17,15 @@ import com.noor.app.data.SkyGraphics
 import com.noor.app.data.ThemeMode
 import com.noor.app.ui.moon.LocalOpenMoon
 import com.noor.app.ui.moon.MoonScreen
+import com.noor.app.ui.moon.MoonTimeline
+import com.noor.app.ui.moon.MOON_DRAG_DP_PER_DAY
+import com.noor.app.ui.moon.TestCompass
+import com.noor.prayer.astro.Moon
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import com.noor.app.ui.today.DayCache
 import com.noor.app.ui.today.MoonFace
 import com.noor.app.ui.today.MoonLook
@@ -36,6 +45,10 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
+ * (0.29) Also the travel through the month (scrubbed to the full moon and to a crescent, the "Now" button, a drag on the
+ * Moon and on the scrubber) and "Find the Moon" (the Moon up, the phone pointing away and at it; the Moon down; a phone
+ * without a compass), build/design/moonpage_full_*, _crescent_*, _dragged_*, _find_*.
+ *
  * (0.27) The Moon page (ui/moon) in English and Arabic, dark and light, and at 1.3 times the text (build/design/moonpage_*),
  * and the home sky's tap: a tap on the Moon opens the page, a drag that starts on the Moon does not (it moves the Sun).
  */
@@ -54,11 +67,12 @@ class MoonPageDesignTest {
         val tables = (RuntimeEnvironment.getApplication() as NoorApplication).container.timetables
         var opened = 0
         var page by androidx.compose.runtime.mutableStateOf(false)
+        var compass by androidx.compose.runtime.mutableStateOf<TestCompass?>(TestCompass(heading = null))
         // The evening of 11 December 2026 in Dubai: a young crescent low in the south-west after sunset.
         val at = ZonedDateTime.of(2026, 12, 11, 18, 5, 0, 0, ZoneId.of("Asia/Dubai")).toInstant()
         h.clock = at
         h.screen = { pad ->
-            if (page) MoonScreen(pad, onBack = {}, at = h.clock)
+            if (page) MoonScreen(pad, onBack = {}, at = h.clock, compass = compass)
             else CompositionLocalProvider(LocalOpenMoon provides { opened++ }) {
                 val s = h.settings.copy(theme = h.theme)
                 val place = PrayerProvider.place(s)!!
@@ -103,6 +117,71 @@ class MoonPageDesignTest {
             // (Back to the top for the next: the page composed afresh.)
             page = false; rule.waitForIdle(); page = true; rule.waitForIdle()
         }
+
+        // ---- 0.29: travelling through the month. ----
+        val zone = ZoneId.of("Asia/Dubai")
+        val timeline = MoonTimeline.build(at, zone, PrayerProvider.place(RenderHarness.DUBAI)!!.point)
+        val full = timeline.phases.first { it.kind == Moon.FULL && it.at > at }
+        fun scrubber(ar: Boolean) = rule.onNodeWithContentDescription(if (ar) "التنقّل عبر أيام الشهر" else "Travel through the month", useUnmergedTree = true)
+        fun fresh() { page = false; rule.waitForIdle(); page = true; rule.waitForIdle() }
+        for ((name, dark, arabic, scale) in listOf(
+            Quad("en_dark", true, false, 1f), Quad("en_light", false, false, 1f), Quad("ar_dark", true, true, 1f),
+            Quad("ar_light", false, true, 1f), Quad("en_dark_130", true, false, 1.3f), Quad("ar_light_130", false, true, 1.3f),
+        )) {
+            h.theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+            h.arabic = arabic; h.fontScale = scale
+            fresh()
+            // To the full moon (TalkBack's own action: the scrubber is an adjustable control), at its exact moment.
+            scrubber(arabic).performSemanticsAction(SemanticsActions.SetProgress) { it(full.position.toFloat()) }
+            h.shot("moonpage_full_$name", if (arabic) "البدر" else "Full Moon")
+            assertTrue("the Now button shows off now", rule.onAllNodesWithContentDescription(if (arabic) "العودة إلى الآن" else "Back to now", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            // Six days back: a waning crescent.
+            scrubber(arabic).performSemanticsAction(SemanticsActions.SetProgress) { it(-6f) }
+            h.shot("moonpage_crescent_$name", if (arabic) "هلال متناقص" else "Waning Crescent")
+        }
+
+        // A finger on the Moon: dragged three days on, then "Now" brings it back.
+        h.theme = ThemeMode.DARK; h.arabic = false; h.fontScale = 1f
+        fresh()
+        val moonNode = rule.onAllNodesWithContentDescription("lit", substring = true, useUnmergedTree = true).onFirst()
+        val perDay = MOON_DRAG_DP_PER_DAY * rule.activity.resources.displayMetrics.density
+        moonNode.performTouchInput { down(center); repeat(10) { moveBy(Offset((3.3f * perDay + 24f) / 10f, 0f)) }; up() }
+        rule.waitForIdle()
+        h.shot("moonpage_dragged_en_dark", "Mon 14 Dec")
+        rule.onNodeWithText("Now", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        h.shot("moonpage_back_en_dark", "Today")
+        assertTrue("back to now: the Now button is gone", rule.onAllNodesWithContentDescription("Back to now", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        // A drag on the scrubber, from today to its end: fifteen days on (Sat 26 Dec), as far as it goes.
+        scrubber(false).performTouchInput { down(center); repeat(10) { moveBy(Offset(width / 20f, 0f)) }; up() }
+        rule.waitForIdle()
+        h.shot("moonpage_scrubbed_end_en_dark", "Sat 26 Dec")
+
+        // ---- 0.29: Find the Moon. The Moon 14° up in the south-west (azimuth 232°). ----
+        fun findShot(name: String, dark: Boolean, arabic: Boolean, scale: Float, c: TestCompass?, wait: String?) {
+            h.theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+            h.arabic = arabic; h.fontScale = scale; compass = c
+            fresh()
+            rule.onNodeWithText(if (arabic) "المسافة" else "Distance", useUnmergedTree = true).performScrollTo()
+            h.shot("moonpage_find_$name", wait)
+        }
+        findShot("away_en_dark", true, false, 1f, TestCompass(100.0), "Turn right")
+        findShot("ahead_en_dark", true, false, 1f, TestCompass(231.0), "In front of you")
+        findShot("away_en_light", false, false, 1f, TestCompass(300.0), "Turn left")
+        findShot("ahead_ar_light", false, true, 1f, TestCompass(233.0), "أمامك")
+        findShot("away_ar_dark", true, true, 1f, TestCompass(100.0), "استدر")
+        findShot("away_en_dark_130", true, false, 1.3f, TestCompass(100.0), "Turn right")
+        findShot("away_ar_dark_130", true, true, 1.3f, TestCompass(100.0), "استدر")
+        findShot("nocompass_en_light", false, false, 1f, TestCompass(null, noSensor = true), "This phone has no compass")
+        findShot("nocompass_ar_dark", true, true, 1f, TestCompass(null, noSensor = true), "لا توجد بوصلة")
+        // The Moon down: 07:00 that morning, it rises at 08:49.
+        h.clock = ZonedDateTime.of(2026, 12, 11, 7, 0, 0, 0, zone).toInstant()
+        findShot("down_en_dark", true, false, 1f, TestCompass(100.0), "Rises at")
+        findShot("down_en_light", false, false, 1f, TestCompass(100.0), "Rises at")
+        findShot("down_ar_dark", true, true, 1f, TestCompass(100.0), "يطلع")
+        findShot("down_ar_light_130", false, true, 1.3f, TestCompass(100.0), "يطلع")
+        findShot("down_nocompass_en_dark", true, false, 1f, TestCompass(null, noSensor = true), "Rises at")
+        h.clock = at
     }
 
     private data class Quad(val name: String, val dark: Boolean, val arabic: Boolean, val scale: Float)

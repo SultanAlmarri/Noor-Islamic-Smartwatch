@@ -54,4 +54,28 @@
         <item quantity="other">%s&#160;ساعة</item>
     </plurals>
     <string name="moon_age_join">%1$s و%2$s</string>
+    <!-- 0.29: التنقّل عبر الشهر، والعثور على القمر بالبوصلة. -->
+    <string name="moon_seen_from_then">كما يُرى من %1$s</string>
+    <string name="moon_scrub_label">التنقّل عبر أيام الشهر</string>
+    <string name="moon_scrub_hint">اسحب القمر لتتنقّل بين أيام الشهر</string>
+    <string name="moon_day_today">اليوم</string>
+    <string name="moon_day_tomorrow">غداً</string>
+    <string name="moon_day_yesterday">أمس</string>
+    <string name="moon_when">%1$s، %2$s</string>
+    <string name="moon_now">الآن</string>
+    <string name="moon_back_now">العودة إلى الآن</string>
+    <string name="moon_age_old">عمره %1$s</string>
+    <string name="moon_find_title">أين القمر؟</string>
+    <string name="moon_find_ahead">أمامك</string>
+    <string name="moon_find_up_detail">على ارتفاع %1$s، %2$s&#160;(%3$s)</string>
+    <string name="moon_find_down">تحت الأفق</string>
+    <string name="moon_find_rises">يطلع الساعة %1$s %2$s&#160;(%3$s)</string>
+    <string name="moon_find_rises_tomorrow">يطلع غداً الساعة %1$s %2$s&#160;(%3$s)</string>
+    <string name="moon_find_no_rise">لن يطلع في اليومين القادمين</string>
+    <string name="moon_find_sets">يغيب الساعة %1$s</string>
+    <string name="moon_find_sets_tomorrow">يغيب غداً الساعة %1$s</string>
+    <string name="moon_find_towards">%1$s</string>
+    <string name="moon_find_bearing">%1$s من الشمال</string>
+    <string name="moon_find_no_compass">لا توجد بوصلة في هذا الهاتف.</string>
+    <string name="moon_find_altitude">الارتفاع</string>
 </resources>
