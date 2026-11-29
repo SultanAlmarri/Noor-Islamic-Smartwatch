@@ -51,7 +51,13 @@ fun rememberPermissionRequest(permission: String, settings: (Context) -> Intent,
 @Composable
 fun rememberNotificationRequest(onResult: (Boolean) -> Unit = {}): () -> Unit {
     val result by rememberUpdatedState(onResult)
-    val ask = rememberPermissionRequest(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else "", ::notificationSettings, onResult)
+    val context = LocalContext.current
+    // (0.32 bug hunt) Allowed: the countdown notification is shown now. It is on by default, so granting the permission
+    // changes no setting, and nothing rebuilt it: it first appeared when Minhad was next opened.
+    val ask = rememberPermissionRequest(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else "", ::notificationSettings) { granted ->
+        if (granted) com.noor.app.notify.StatusNotification.refreshAsync(context)
+        result(granted)
+    }
     return { if (Build.VERSION.SDK_INT >= 33) ask() else result(true) }
 }
 

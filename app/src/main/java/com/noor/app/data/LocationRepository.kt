@@ -40,6 +40,9 @@ import kotlin.coroutines.resume
  * without network, the offline GeoNames gazetteer names the place. Nothing is invented: if neither knows a name,
  * coordinates are shown.
  */
+/** When a fix was taken, for the record: its own time, never in the future, "now" if it has none. */
+internal fun fixTime(fixTime: Long, now: Long = System.currentTimeMillis()): Long = if (fixTime <= 0L) now else minOf(fixTime, now)
+
 class LocationRepository(
     private val context: Context,
     private val settings: SettingsRepository,
@@ -78,18 +81,48 @@ class LocationRepository(
         val fix = withTimeoutOrNull(25_000) {
             runCatching { client.getCurrentLocation(request, cts.token).await() }.getOrNull()
         } ?: runCatching { client.lastLocation.await() }.getOrNull()
+            // (0.32 bug hunt) Without Google Play services (some phones, e.g. Huawei's) the fused client has nothing:
+            // "Use my current location" then did nothing at all, silently. Android's own location service is asked.
+            ?: platformFix(precise)
         cts.cancel()
         if (fix == null) return Result.Unavailable
 
         val point = GeoPoint(fix.latitude, fix.longitude, if (fix.hasAltitude()) fix.altitude else 0.0)
-        val known = describe(point, precise, settings.current().lastLocation)
+        // (0.32 bug hunt) A last-known fix keeps its own time: saved as "now", an hours-old fix (another city's, after
+        // a flight) looked fresh, and the home screen did not look again for 30 minutes.
+        val known = describe(point, precise, settings.current().lastLocation, fixedAt = fixTime(fix.time))
         settings.saveLocation(known)
         return Result.Updated(known)
     }
 
+    /**
+     * Android's own location service, for a phone without Google Play services: a fresh fix (Android 11+), else the
+     * newest last-known fix of its providers. Null if it has none.
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun platformFix(precise: Boolean): android.location.Location? = runCatching {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager ?: return null
+        val providers = buildList {
+            if (precise) add(android.location.LocationManager.GPS_PROVIDER)
+            add(android.location.LocationManager.NETWORK_PROVIDER)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(android.location.LocationManager.FUSED_PROVIDER)
+            add(android.location.LocationManager.PASSIVE_PROVIDER)
+        }.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        val fresh = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) providers.firstOrNull { it != android.location.LocationManager.PASSIVE_PROVIDER }?.let { provider ->
+            withTimeoutOrNull(20_000) {
+                suspendCancellableCoroutine<android.location.Location?> { cont ->
+                    val cancel = android.os.CancellationSignal()
+                    cont.invokeOnCancellation { cancel.cancel() }
+                    lm.getCurrentLocation(provider, cancel, ContextCompat.getMainExecutor(context)) { if (cont.isActive) cont.resume(it) }
+                }
+            }
+        } else null
+        fresh ?: providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+    }.getOrNull()
+
     /** Names a position, reusing the previous name when the user has not moved meaningfully. */
-    suspend fun describe(point: GeoPoint, precise: Boolean, previous: KnownLocation?): KnownLocation {
-        val now = System.currentTimeMillis()
+    suspend fun describe(point: GeoPoint, precise: Boolean, previous: KnownLocation?, fixedAt: Long = System.currentTimeMillis()): KnownLocation {
+        val now = fixedAt
         val reuseKm = if (precise) 0.3 else 3.0
         if (previous != null && previous.placeName != null && previous.precise == precise &&
             Gazetteer.distanceKm(previous.point, point) <= reuseKm
