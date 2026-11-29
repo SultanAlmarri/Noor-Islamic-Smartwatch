@@ -3,6 +3,14 @@ package com.noor.prayer.face
 /**
  * The designs the studio starts from, and the theme presets. Three follow the pushed faces (Horizon, Dial, Minimal);
  * the others show what the studio adds: the day as a dial, the whole timetable, Kufi lettering, the Sun's arc.
+ *
+ * 0.32 (the owner: "Add a sport watch preset as well, and many more designs"): eleven more, Sport first. Every preset
+ * is made only of what the format of 0.18 (version 1) already has (elements, hands, marks, edges, backgrounds, fonts
+ * and always-on looks) with its own colours (any colour travels): so a watch with an older Minhad draws each of them
+ * exactly as this one does, and nothing about the format changed. `FaceDesignTest.presetsSpeakTheFirstFormat` holds
+ * that; a later preset that needs something new must be gated on the watch's version (`WatchReport`), not sent blind.
+ * No heart rate or steps: the renderer has no such data (the watch app reads no body sensors and holds no permission
+ * for them), so the Sport face is sporty in its layout and contrast, with the prayer data.
  */
 object FaceTemplates {
     enum class Palette(val id: String, val accent: Int, val text: Int, val soft: Int, val bg1: Int, val bg2: Int) {
@@ -13,6 +21,11 @@ object FaceTemplates {
         SILVER("silver", 0xFFC9D1DB.toInt(), 0xFFFFFFFF.toInt(), 0xFF9AA4B2.toInt(), 0xFF1A1E25.toInt(), 0xFF000000.toInt()),
         SAND("sand", 0xFFF0B46A.toInt(), 0xFFFFF4E4.toInt(), 0xFFD1B796.toInt(), 0xFF3A2410.toInt(), 0xFF0E0904.toInt()),
         DUSK("dusk", 0xFFB9A3F0.toInt(), 0xFFF4F0FF.toInt(), 0xFFAFA8C9.toInt(), 0xFF1D1638.toInt(), 0xFF05030C.toInt()),
+        // 0.32: a sports watch's high-contrast lime, an ember orange, the open sea's blue, and plain white on black.
+        VOLT("volt", 0xFFD4FF3A.toInt(), 0xFFFFFFFF.toInt(), 0xFFAEB6C2.toInt(), 0xFF141A08.toInt(), 0xFF000000.toInt()),
+        EMBER("ember", 0xFFFF8A3D.toInt(), 0xFFFFF6EE.toInt(), 0xFFCDB5A4.toInt(), 0xFF2B1409.toInt(), 0xFF070302.toInt()),
+        OCEAN("ocean", 0xFF7FB4FF.toInt(), 0xFFF1F6FF.toInt(), 0xFFA9B9D2.toInt(), 0xFF0B1B36.toInt(), 0xFF02050D.toInt()),
+        MONO("mono", 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFF8F97A4.toInt(), 0xFF17191D.toInt(), 0xFF000000.toInt()),
         ;
 
         fun apply(t: FaceTheme): FaceTheme = t.copy(accent = accent, text = text, soft = soft, bg1 = bg1, bg2 = bg2)
@@ -89,7 +102,130 @@ object FaceTemplates {
         theme = FaceTemplates.Palette.DUSK.apply(FaceTheme(font = FaceFont.MEDIUM, background = Background.GRADIENT)), seconds = true,
     )
 
-    val all: List<FaceDesign> = listOf(HORIZON, DIAL, MINIMAL, DAY, TIMETABLE, KUFI, SUN)
+    // ---- 0.32 ----
+
+    /**
+     * Sport: as a sports watch is read at a glance while moving: the time large and heavy, the countdown to the next
+     * prayer large in a high-contrast lime, the next prayer and its time above, the ring filling towards it, seconds,
+     * on black. (Heart rate and steps: not shown; see the object's note.)
+     */
+    val SPORT = FaceDesign(
+        id = "tpl_sport",
+        slots = mapOf(
+            Slot.UPPER to p(Element.DATE, ElementSize.S, ColorRole.SOFT), Slot.TOP to p(Element.NEXT_PRAYER),
+            Slot.CENTER to p(Element.TIME, ElementSize.L), Slot.BOTTOM to p(Element.COUNTDOWN, ElementSize.L, ColorRole.ACCENT),
+            Slot.LOWER to p(Element.BATTERY, ElementSize.S),
+        ),
+        edge = Edge.PRAYER_RING, seconds = true,
+        theme = Palette.VOLT.apply(FaceTheme(font = FaceFont.MEDIUM)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Chrono: a sports dial, bold hands over minute marks, the prayer gauge and the battery as two sub-dials. */
+    val CHRONO = FaceDesign(
+        id = "tpl_chrono",
+        slots = mapOf(
+            Slot.TOP to p(Element.DATE, ElementSize.S), Slot.LEFT to p(Element.PRAYER_GAUGE), Slot.RIGHT to p(Element.BATTERY),
+            Slot.BOTTOM to p(Element.NEXT_PRAYER, ElementSize.S),
+        ),
+        hands = Hands.BOLD, marks = Marks.MINUTES, edge = Edge.PRAYER_RING, seconds = true,
+        theme = Palette.EMBER.apply(FaceTheme(font = FaceFont.MEDIUM)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Countdown: the time to the next prayer is the face; the clock small above it. */
+    val COUNTDOWN = FaceDesign(
+        id = "tpl_countdown",
+        slots = mapOf(
+            Slot.UPPER to p(Element.TIME, ElementSize.M, ColorRole.TEXT), Slot.TOP to p(Element.NEXT_PRAYER),
+            Slot.CENTER to p(Element.COUNTDOWN, ElementSize.L, ColorRole.TEXT), Slot.BOTTOM to p(Element.HIJRI, ElementSize.S, ColorRole.SOFT),
+        ),
+        edge = Edge.PRAYER_RING,
+        theme = Palette.EMERALD.apply(FaceTheme(font = FaceFont.REGULAR, background = Background.GRADIENT)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Classic: a dress watch, numerals and classic hands, the Hijri and Gregorian dates. */
+    val CLASSIC = FaceDesign(
+        id = "tpl_classic",
+        slots = mapOf(Slot.TOP to p(Element.HIJRI, ElementSize.S), Slot.BOTTOM to p(Element.DATE, ElementSize.S)),
+        hands = Hands.CLASSIC, marks = Marks.NUMERALS,
+        theme = Palette.SILVER.apply(FaceTheme(font = FaceFont.REGULAR, background = Background.SOLID)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Traveller: the next prayer, the time, the Qibla's bearing, and the whole day round the edge. */
+    val TRAVELLER = FaceDesign(
+        id = "tpl_traveller",
+        slots = mapOf(
+            Slot.UPPER to p(Element.DATE, ElementSize.S), Slot.TOP to p(Element.NEXT_PRAYER), Slot.CENTER to p(Element.TIME, ElementSize.L),
+            Slot.BOTTOM to p(Element.QIBLA, ElementSize.S),
+        ),
+        edge = Edge.DAY_DIAL,
+        theme = Palette.OCEAN.apply(FaceTheme(background = Background.GRADIENT)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Crescent: the Hijri date first, in the dusk's violet. */
+    val CRESCENT = FaceDesign(
+        id = "tpl_crescent",
+        slots = mapOf(
+            Slot.UPPER to p(Element.WEEKDAY, ElementSize.S, ColorRole.SOFT), Slot.TOP to p(Element.HIJRI, ElementSize.L),
+            Slot.CENTER to p(Element.TIME, ElementSize.L), Slot.BOTTOM to p(Element.NEXT_PRAYER, ElementSize.S),
+        ),
+        marks = Marks.DOTS,
+        theme = Palette.DUSK.apply(FaceTheme(font = FaceFont.REGULAR, background = Background.GRADIENT)),
+    )
+
+    /** Mono: white on black, heavy figures; the most legible in sunlight. */
+    val MONO = FaceDesign(
+        id = "tpl_mono",
+        slots = mapOf(
+            Slot.TOP to p(Element.DATE, ElementSize.S), Slot.CENTER to p(Element.TIME, ElementSize.L),
+            Slot.BOTTOM to p(Element.NEXT_PRAYER), Slot.LOWER to p(Element.COUNTDOWN, ElementSize.S, ColorRole.SOFT),
+        ),
+        edge = Edge.PRAYER_RING,
+        theme = Palette.MONO.apply(FaceTheme(font = FaceFont.MEDIUM)), ambient = Ambient.TIME_ONLY,
+    )
+
+    /** Pilot: slim hands over minute marks, the prayer gauge and the Qibla at either side. */
+    val PILOT = FaceDesign(
+        id = "tpl_pilot",
+        slots = mapOf(
+            Slot.TOP to p(Element.HIJRI, ElementSize.S), Slot.LEFT to p(Element.PRAYER_GAUGE), Slot.RIGHT to p(Element.QIBLA),
+            Slot.BOTTOM to p(Element.DATE, ElementSize.S),
+        ),
+        hands = Hands.SLIM, marks = Marks.MINUTES, seconds = true,
+        theme = Palette.SAND.apply(FaceTheme(font = FaceFont.REGULAR)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Desert: hands over the night dunes, the next prayer under twelve. */
+    val DESERT = FaceDesign(
+        id = "tpl_desert",
+        slots = mapOf(Slot.UPPER to p(Element.HIJRI, ElementSize.S), Slot.TOP to p(Element.NEXT_PRAYER, ElementSize.S)),
+        hands = Hands.SLIM, marks = Marks.DOTS,
+        theme = FaceTheme(font = FaceFont.REGULAR, background = Background.DUNES), ambient = Ambient.MINIMAL,
+    )
+
+    /** Daylight: the Sun's arc over the time, the next prayer and its countdown under it. */
+    val DAYLIGHT = FaceDesign(
+        id = "tpl_daylight",
+        slots = mapOf(
+            Slot.UPPER to p(Element.SUN_ARC), Slot.CENTER to p(Element.TIME, ElementSize.L), Slot.BOTTOM to p(Element.NEXT_PRAYER),
+            Slot.LOWER to p(Element.COUNTDOWN, ElementSize.S, ColorRole.SOFT),
+        ),
+        theme = Palette.GOLD.apply(FaceTheme(background = Background.GRADIENT)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Bloom: soft rose, the time and the next three prayers side by side. */
+    val BLOOM = FaceDesign(
+        id = "tpl_bloom",
+        slots = mapOf(
+            Slot.UPPER to p(Element.DATE, ElementSize.S), Slot.CENTER to p(Element.TIME, ElementSize.L), Slot.BOTTOM to p(Element.PRAYER_TIMES),
+        ),
+        edge = Edge.PRAYER_RING,
+        theme = Palette.ROSE.apply(FaceTheme(font = FaceFont.REGULAR, background = Background.SOLID)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Every preset, in the gallery's order: the everyday faces first, Sport among them, then the rest by kind. */
+    val all: List<FaceDesign> = listOf(
+        HORIZON, SPORT, MINIMAL, DIAL, CHRONO, COUNTDOWN, CLASSIC, TRAVELLER, MONO, CRESCENT, PILOT, DESERT, DAY, DAYLIGHT, TIMETABLE, BLOOM, SUN, KUFI,
+    )
 
     /** The design a watch shows before the phone has sent one. */
     val DEFAULT: FaceDesign = HORIZON

@@ -17,6 +17,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,7 +33,6 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.watch.studio.StudioActions
 import com.noor.app.ui.watch.studio.StudioCard
 import com.noor.app.ui.watch.studio.StudioContent
-import com.noor.app.ui.watch.studio.StudioPanel
 import com.noor.app.ui.watch.studio.StudioState
 import com.noor.app.ui.watch.studio.StudioStatus
 import com.noor.prayer.GeoPoint
@@ -79,7 +82,6 @@ class StudioEditorTest {
             edit = { f -> val n = f(s.design); if (n != s.design) s = s.copy(design = n, undo = s.undo + s.design, redo = emptyList()) },
             undo = { s.undo.lastOrNull()?.let { p -> s = s.copy(design = p, undo = s.undo.dropLast(1), redo = s.redo + s.design) } },
             select = { slot -> s = s.copy(selected = if (s.selected == slot) null else slot) },
-            panel = { p -> s = s.copy(panel = p) },
             ambient = { on -> s = s.copy(ambient = on) },
             use = { d -> s = s.copy(design = d, undo = s.undo + s.design) },
         )
@@ -102,30 +104,47 @@ class StudioEditorTest {
             }
         }
 
+        fun scrollTo(t: String) { rule.onAllNodes(hasText(t, substring = true)).onFirst().performScrollTo(); rule.waitForIdle() }
         shot("90_studio_en", "Minhad Studio", arabic)
-        // Tap a place (its chip), and choose what goes there.
-        rule.onNodeWithText("Below the centre").performClick(); rule.waitForIdle()
+        // (0.32) The places are a list under the face ("On the face"): open one, and choose what goes there.
+        scrollTo("Below the centre")
+        // (Its row may stand under the button held at the bottom once scrolled to: it is touched by its click action.)
+        rule.onAllNodes(hasText("Below the centre")).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle()
         assertEquals(Slot.BOTTOM, s.selected)
         rule.onNodeWithText("What goes here").assertExists()
-        rule.onNodeWithText("Weekday").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Weekday").performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(Element.WEEKDAY, s.design.at(Slot.BOTTOM)!!.element)
         shot("91_studio_inspector_en", "Prayer gauge", arabic)
         actions.undo(); rule.waitForIdle()
         assertEquals(Element.NEXT_PRAYER, s.design.at(Slot.BOTTOM)!!.element)
+        // (0.32) Reset: a changed preset goes back to how it started, as one more step (Undo takes it back).
+        actions.edit { it.with(Slot.TOP, null) }; rule.waitForIdle()
+        rule.onNode(hasContentDescription("Back to how this design started")).performClick(); rule.waitForIdle()
+        assertEquals(FaceTemplates.HORIZON, s.design)
 
-        s = s.copy(selected = null, panel = StudioPanel.STYLE); shot("92_studio_style_en", "Night dunes", arabic)
-        s = s.copy(panel = StudioPanel.DIAL, design = FaceTemplates.DIAL); shot("93_studio_dial_en", "Prayer ring", arabic)
-        s = s.copy(panel = StudioPanel.AMBIENT); shot("94_studio_aod_en", "Pixel shift", arabic)
-        s = s.copy(panel = StudioPanel.OPTIONS, design = FaceTemplates.DAY); status = StudioStatus.PICK
-        shot("95_studio_options_sent_en", "touch and hold your watch face", arabic)
+        // (0.32) The gallery: large cards, swiped; Sport is next to Horizon, and a touch puts it on the face.
+        s = s.copy(selected = null)
+        scrollTo("Large time and countdown")
+        rule.onAllNodes(hasText("Sport")).onFirst().performClick(); rule.waitForIdle()
+        assertEquals(FaceTemplates.SPORT.id, s.design.id)
+        shot("100_studio_gallery_sport_en", "Large time and countdown", arabic)
+
+        s = s.copy(selected = null); scrollTo("Night dunes"); shot("92_studio_style_en", "Night dunes", arabic)
+        s = s.copy(design = FaceTemplates.DIAL); scrollTo("Prayer ring"); shot("93_studio_dial_en", "Prayer ring", arabic)
+        scrollTo("Pixel shift"); shot("94_studio_aod_en", "Pixel shift", arabic)
+        s = s.copy(design = FaceTemplates.DAY); status = StudioStatus.PICK
+        scrollTo("Arabic-Indic"); shot("95_studio_options_sent_en", "touch and hold your watch face", arabic)
+        // (0.32) Showing on the watch and unchanged: the button says so.
+        status = StudioStatus.SHOWING; rule.waitForIdle()
+        rule.onNodeWithText("On your watch").assertExists()
 
         arabic = true; status = StudioStatus.NONE
         s = StudioState(FaceTemplates.KUFI, selected = Slot.LOWER)
         shot("96_studio_ar", "استوديو منهاد", arabic)
-        s = s.copy(selected = null, panel = StudioPanel.DESIGNS, design = FaceTemplates.SUN, saved = listOf(FaceTemplates.TIMETABLE.copy(id = "my_1", name = "واجهتي")))
-        shot("97_studio_designs_ar", "تصاميمي", arabic)
-        s = s.copy(panel = StudioPanel.AMBIENT, design = FaceTemplates.TIMETABLE); status = StudioStatus.UNSUPPORTED
-        shot("98_studio_aod_unsupported_ar", "لا يعمل استوديو منهاد", arabic)
+        s = s.copy(selected = null, design = FaceTemplates.SUN, saved = listOf(FaceTemplates.TIMETABLE.copy(id = "my_1", name = "واجهتي")))
+        scrollTo("تصاميمي"); shot("97_studio_designs_ar", "تصاميمي", arabic)
+        s = s.copy(design = FaceTemplates.TIMETABLE); status = StudioStatus.UNSUPPORTED
+        scrollTo("إزاحة البكسل"); shot("98_studio_aod_unsupported_ar", "لا يعمل استوديو منهاد", arabic)
         card = true; status = StudioStatus.SHOWING; arabic = false; s = StudioState(FaceTemplates.HORIZON)
         shot("99_studio_card_en", "Edit your design", arabic)
 

@@ -168,6 +168,59 @@ class FaceDesignTest {
         d.qibla, d.battery, d.appName, d.setupHint, d.next?.detail, d.next?.nameAndShort, d.sun?.sunriseTime, d.sun?.sunsetTime,
     ) + d.prayers.flatMap { listOf(it.name, it.time) } + d.text.numerals + (0..59).map(d.text::twoDigits)
 
+    /**
+     * 0.32: every preset is written only in the words a watch with the first studio format (0.18 to 0.31, `v=1`)
+     * understands, so a watch with an older Minhad, sent a new preset, draws it whole: no element, hand, edge,
+     * background, font or always-on look it would drop. The lists are 0.31's own, written out here on purpose: a preset
+     * that needs a new value fails this test until it is gated on the watch's version.
+     */
+    @Test fun presetsSpeakTheFirstFormat() {
+        val keys = setOf("v", "id", "name", "hands", "marks", "edge", "sec", "accent", "text", "soft", "bg", "bg1", "bg2", "font", "aod", "aodSlots",
+            "shift", "outline", "lang", "digits", "clock") + listOf("upper", "top", "center", "bottom", "lower", "left", "right").map { "slot.$it" }
+        val values = mapOf(
+            "v" to setOf("1"), "hands" to setOf("none", "classic", "slim", "bold"), "marks" to setOf("none", "dots", "minutes", "numerals"),
+            "edge" to setOf("none", "ring", "day"), "bg" to setOf("black", "solid", "gradient", "dunes"), "font" to setOf("light", "regular", "medium", "kufi"),
+            "aod" to setOf("dimmed", "minimal", "time", "custom"), "lang" to setOf("follow", "en", "ar"), "digits" to setOf("follow", "western", "arabic"),
+            "clock" to setOf("follow", "12", "24"), "sec" to setOf("true", "false"), "shift" to setOf("true", "false"), "outline" to setOf("true", "false"),
+        )
+        val elements = setOf("time", "date", "weekday", "hijri", "next", "countdown", "times", "gauge", "sun", "qibla", "battery", "label")
+        val parts = mapOf("size" to setOf("s", "m", "l"), "color" to setOf("accent", "text", "soft", "custom"), "tap" to setOf("none", "app", "qibla", "tasbih", "calendar"))
+        assertTrue(FaceTemplates.all.size >= 18, "the gallery has its presets")
+        assertEquals(FaceTemplates.all.size, FaceTemplates.all.map { it.id }.toSet().size, "preset ids are unique")
+        assertNotNull(FaceTemplates.byId("tpl_sport"))
+        for (t in FaceTemplates.all) {
+            assertTrue(t.id.startsWith("tpl_"), t.id)
+            assertTrue(t.showsTime, "${t.id} tells the time")
+            for (line in t.encode().lines().filter { it.isNotEmpty() }) {
+                val k = line.substringBefore('='); val v = line.substringAfter('=')
+                assertTrue(k in keys, "${t.id}: key $k is newer than the watch's format")
+                values[k]?.let { assertTrue(v in it, "${t.id}: $k=$v is newer than the watch's format") }
+                if (k.startsWith("slot.")) {
+                    val ps = v.split('|')
+                    assertTrue(ps[0] in elements, "${t.id}: element ${ps[0]}")
+                    for (p in ps.drop(1)) {
+                        val pk = p.substringBefore(':')
+                        assertTrue(pk in parts.keys + setOf("rgb", "txt"), "${t.id}: $p")
+                        parts[pk]?.let { assertTrue(p.substringAfter(':') in it, "${t.id}: $p") }
+                    }
+                }
+                if (k in setOf("accent", "text", "soft", "bg1", "bg2")) assertNotNull(v.toLongOrNull(16), "${t.id}: $k=$v")
+            }
+            assertEquals(t, FaceDesign.decode(t.encode()), t.id)
+        }
+    }
+
+    /** 0.32: an English face with Arabic-Indic digits writes no Western digit (its date wrote "Mon 16 Nov" until 0.31). */
+    @Test fun englishWithArabicIndicDigits() {
+        val western = Regex("[0-9]")
+        for (t in FaceTemplates.all) for (hour in listOf(3, 14)) {
+            val at = ZonedDateTime.of(2026, 11, 16, hour, 59, 0, 0, ZoneId.of("Asia/Dubai")).toInstant()
+            val d = FaceData.build(t.copy(language = FaceLanguage.EN, digits = FaceDigits.ARABIC), dubai, at, battery = 0.5f)
+            for (s in texts(d)) assertFalse(western.containsMatchIn(s), "${t.id}: Western digit in \"$s\"")
+        }
+        assertEquals("Mon ١٦ Nov", FaceData.build(FaceTemplates.HORIZON.copy(language = FaceLanguage.EN, digits = FaceDigits.ARABIC), dubai, now).date)
+    }
+
     @Test fun edgeAndDialEnumsAreAllOffered() {
         assertEquals(Element.entries.size - 1, Element.offered.size)
         assertTrue(Edge.entries.isNotEmpty())

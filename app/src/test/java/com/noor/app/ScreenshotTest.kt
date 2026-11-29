@@ -92,7 +92,7 @@ import java.util.Locale
 class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, WATCH, QIBLA, CALIBRATION, WATCH_STATE, ADHAN, ADHAN_FAJR, ADHAN_SHURUQ, ADHAN_LIBRARY, ADHAN_SOUNDS, ONBOARDING, CITIES, SHELL, ADHAN_HISTORY, SCENERY, ADHAN_VOICE, ALARM_EDIT, ALARM_RING, PRIVACY }
+    private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, WATCH, QIBLA, CALIBRATION, WATCH_STATE, ADHAN, ADHAN_FAJR, ADHAN_SHURUQ, ADHAN_LIBRARY, ADHAN_SOUNDS, ONBOARDING, CITIES, SHELL, ADHAN_HISTORY, SCENERY, ADHAN_VOICE, ALARM_EDIT, ALARM_RING, PRIVACY, ADHAN_DEVICES }
 
     /** Wednesday 4 November 2026, 15:29:21 in Dubai: Asr is in progress, Maghrib is next. */
     private val now = ZonedDateTime.of(2026, 11, 4, 15, 29, 21, 0, ZoneId.of("Asia/Dubai")).toInstant()
@@ -199,8 +199,8 @@ class ScreenshotTest {
                                     Formatter(arabic, Numerals.WESTERN, TimeFormat.H12),
                                     WatchActions({}, {}, {}, {}, {}, studioDesign = com.noor.prayer.face.FaceTemplates.DEFAULT,
                                         studioConfig = remember(s) { com.noor.app.data.WearSync.configFor(s, clock.toEpochMilli()) },
-                                        // (0.31) Where the alerts ring, chosen on the row itself.
-                                        alertDevice = com.noor.prayer.alerts.AlertDevice.BOTH),
+                                        // (0.32) Where the alerts ring, on the row that opens "Devices and silent mode".
+                                        alertsOn = androidx.compose.ui.res.stringResource(com.noor.app.R.string.adhan_device_both)),
                                     now = w.now, onBack = {})
                             }
                             Screen.SETTINGS -> SettingsScreen(pad, {})
@@ -213,6 +213,8 @@ class ScreenshotTest {
                             Screen.ADHAN_SOUNDS -> com.noor.app.ui.adhan.MySoundsScreen(pad, {})
                             Screen.ADHAN_HISTORY -> com.noor.app.ui.adhan.AlertHistoryScreen(pad, {})
                             Screen.ADHAN_VOICE -> com.noor.app.ui.adhan.VoiceScreen(pad, null, {})
+                            // (0.32) "Devices and silent mode" by itself, as the Galaxy Watch page's alerts row opens it.
+                            Screen.ADHAN_DEVICES -> com.noor.app.ui.adhan.AdhanScreen(pad, {}, {}, {}, onLeave = {})
                             Screen.ALARM_EDIT -> androidx.compose.runtime.key(alarmEdit) { com.noor.app.ui.adhan.AlarmScreen(pad, alarmEdit, {}) }
                             // (0.25: the texts as the app writes them with its digits as first set, Western in both languages:
                             // until 0.24 the Arabic ones here were typed with Arabic-Indic digits, which the app shows only
@@ -415,6 +417,9 @@ class ScreenshotTest {
         // 0.15.2: what is set once (phone or watch, the sound's behaviour, the library) is on a page of its own.
         rule.onAllNodes(androidx.compose.ui.test.hasText("Devices and silent mode")).onFirst().performScrollTo().performClick()
         shot("83_adhan_options_night_en", "Play in silent mode")
+        // (0.32) From Settings → Galaxy Watch, "Alerts ring on": the same page, opened directly, with the alerts' own switch.
+        screen = Screen.ADHAN_DEVICES; shot("104_adhan_devices_from_watch_en", "Play in silent mode")
+        assertTrue("the alerts' switch is not on the page opened from the watch page", shown("Prayer alerts") >= 1)
         screen = Screen.WATCH; rule.waitForIdle()
         // (0.27: Fajr plays Makkah's Fajr Adhan by default, the owner's purchased recording; Dubai's until 0.26.)
         screen = Screen.ADHAN_FAJR; shot("28_adhan_fajr_night_en", "Makkah")

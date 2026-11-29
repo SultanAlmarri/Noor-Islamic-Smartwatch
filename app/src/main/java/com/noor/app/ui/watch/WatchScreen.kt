@@ -62,7 +62,11 @@ import java.time.Instant
 import java.time.ZoneId
 
 @Composable
-fun WatchScreen(contentPadding: PaddingValues, vm: WatchViewModel = viewModel(), onOpenAdhan: () -> Unit = {}, onBack: (() -> Unit)? = null, onOpenStudio: () -> Unit = {}) {
+fun WatchScreen(
+    contentPadding: PaddingValues, vm: WatchViewModel = viewModel(), onOpenAdhan: () -> Unit = {}, onBack: (() -> Unit)? = null, onOpenStudio: () -> Unit = {},
+    /** 0.32: the install guide, a page of the app (until 0.31 a link to GitHub, which is private). */
+    onOpenGuide: () -> Unit = {},
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle(initialValue = null)
     val lastSent by vm.lastSent.collectAsStateWithLifecycle()
@@ -91,7 +95,7 @@ fun WatchScreen(contentPadding: PaddingValues, vm: WatchViewModel = viewModel(),
         Formatter(isArabicUi(), s.numerals, s.timeFormat),
         WatchActions(
             install = vm::installOnWatch, useFace = vm::useNoorFace, open = vm::openOnWatch, sync = vm::syncNow,
-            openGuide = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(INSTALL_GUIDE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+            openGuide = onOpenGuide,
             faceChoice = faceChoice, selectFace = vm::selectFace, sendFace = vm::sendFace, openAdhan = onOpenAdhan,
             openStudio = onOpenStudio, studioDesign = studioDesign, studioConfig = config, glow = glow,
             alertsOn = stringResource(when {
@@ -100,7 +104,7 @@ fun WatchScreen(contentPadding: PaddingValues, vm: WatchViewModel = viewModel(),
                 s.alerts.device == com.noor.prayer.alerts.AlertDevice.BOTH -> R.string.adhan_device_both
                 else -> R.string.adhan_device_phone
             }),
-            alertDevice = if (s.alerts.enabled) s.alerts.device else null, setAlertDevice = vm::setAlertDevice, alertsEnabled = s.alerts.enabled,
+            alertsEnabled = s.alerts.enabled,
         ),
         now = clock, onBack = onBack,
     )
@@ -112,7 +116,16 @@ internal fun skyGlow(config: com.noor.prayer.WatchConfig, now: Instant): android
     androidx.compose.ui.graphics.Color(com.noor.prayer.sky.SkyPalette.glow(SunPath.elevation(now, config.point), evening = dhuhr != null && now.isAfter(dhuhr)))
 }.getOrNull()
 
-const val INSTALL_GUIDE = "https://github.com/SultanAlmarri/Noor-Islamic-Smartwatch/blob/main/docs/INSTALL.md"
+/**
+ * Samsung's Galaxy Wearable in the phone's store app (market://), never in a browser (0.32, the owner: no button of
+ * Minhad goes to a website; until 0.31 it fell back to Google Play's web page). Without a store app, where to look.
+ */
+internal fun openWearableInStore(context: android.content.Context, noStore: String) {
+    val i = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$WEARABLE_PACKAGE")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(i) }.onFailure { android.widget.Toast.makeText(context, noStore, android.widget.Toast.LENGTH_LONG).show() }
+}
+
+internal const val WEARABLE_PACKAGE = "com.samsung.android.app.watchmanager"
 
 class WatchActions(
     val install: (String) -> Unit, val useFace: (String) -> Unit, val open: (String) -> Unit, val sync: () -> Unit, val openGuide: () -> Unit,
@@ -120,7 +133,10 @@ class WatchActions(
     val faceChoice: WatchFaces.Choice = WatchFaces.DEFAULT,
     val selectFace: (WatchFaces.Choice) -> Unit = {},
     val sendFace: (String, WatchReport?) -> Unit = { _, _ -> },
-    /** 0.15: the watch's alerts are chosen on the Adhan tab: its row here opens it. */
+    /**
+     * 0.15: the watch's alerts are chosen on the Adhan tab: its row here opens it. 0.32 (the owner): it opens that
+     * tab's "Devices and silent mode" page itself, in every state, and Back returns here.
+     */
     val openAdhan: () -> Unit = {},
     /**
      * 0.18: Minhad Studio: the editor, and the design shown at the top of the page (none: no watch there), drawn from
@@ -130,15 +146,9 @@ class WatchActions(
     val studioDesign: com.noor.prayer.face.FaceDesign? = null,
     val studioConfig: com.noor.prayer.WatchConfig? = null,
     val glow: androidx.compose.ui.graphics.Color? = null,
-    /** (0.27) Where the prayer alerts sound (Phone, Watch, Both) or Off: the end of the row that opens the Adhan tab. */
+    /** (0.27) Where the prayer alerts sound (Phone, Watch, Both) or Off: the end of the row that opens their page. */
     val alertsOn: String? = null,
-    /**
-     * 0.31: where they ring while the alerts are on (null while they are off), and choosing it here: the row is the
-     * app's segmented row (Phone | Watch | Both, as on the Adhan tab), one touch, nothing opens.
-     */
-    val alertDevice: com.noor.prayer.alerts.AlertDevice? = null,
-    val setAlertDevice: (com.noor.prayer.alerts.AlertDevice) -> Unit = {},
-    /** Whether the prayer alerts are on at all (off: the row reads "Prayer alerts   Off ›" and opens the Adhan tab). */
+    /** Whether the prayer alerts are on at all (off: the row reads "Prayer alerts   Off ›"). */
     val alertsEnabled: Boolean = true,
 )
 
@@ -195,20 +205,13 @@ fun WatchContent(
         // Where the prayer alerts sound, as the Adhan tab has it ("Alert on   Phone ›"), which the row opens. (0.27, the
         // owner: "so much unnecessary text": the list of what Minhad puts on the watch, five rows that went nowhere,
         // and the directions under this row are gone.)
-        // 0.31 (the owner: "tapping it takes me to the Adhan section ... let me choose right there"): while the alerts
-        // are on, the row is the choice itself, Phone | Watch | Both in one touch, saved at once into the same setting
-        // as the Adhan tab's. While they are off altogether it still says Off and opens the Adhan tab, where they are
-        // switched on (with the notification permission and the checks that go with it).
+        // 0.32 (the owner: "it should take me to the page that says Devices and silent mode ... immediately ... And
+        // then I can choose the phone or watch or both"): in every state the row opens that page of the Adhan tab
+        // directly (Phone | Watch | Both, silent mode, and, reached from here, the alerts' own switch); Back returns
+        // here. 0.31's segmented control on this page is gone: the choice lives on that page alone. Off altogether, the
+        // row says so in its own words ("Prayer alerts   Off ›"), not "Alerts ring on   Off".
         SettingsSection("") {
-            // (0.31 review) Only once a watch with Minhad is known: with none, "Watch" would leave every alert silent.
-            // Off altogether, the row says so in its own words ("Prayer alerts   Off ›"), not "Alerts ring on   Off".
-            val d = actions.alertDevice.takeIf { state?.withNoor?.isNotEmpty() == true }
-            if (d != null) com.noor.app.ui.settings.SettingsSegmented(Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_device_title),
-                listOf(com.noor.prayer.alerts.AlertDevice.PHONE to stringResource(R.string.adhan_device_phone),
-                    com.noor.prayer.alerts.AlertDevice.WATCH to stringResource(R.string.adhan_device_watch),
-                    com.noor.prayer.alerts.AlertDevice.BOTH to stringResource(R.string.adhan_device_both)),
-                d, actions.setAlertDevice)
-            else SettingsItem(Icons.Rounded.NotificationsActive, stringResource(if (actions.alertsEnabled) R.string.adhan_device_title else R.string.adhan_master),
+            SettingsItem(Icons.Rounded.NotificationsActive, stringResource(if (actions.alertsEnabled) R.string.adhan_device_title else R.string.adhan_master),
                 null, actions.openAdhan, detail = actions.alertsOn)
         }
     }
@@ -381,11 +384,8 @@ private fun EmptyCard(title: String, body: String, openGuide: () -> Unit = {}) {
         Text(body, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         // 0.15: what to do next, as buttons, not only said: the watch's own app from the Play Store, and Noor's guide.
         Spacer(Modifier.height(16.dp))
-        com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_get_wearable), {
-            val id = "com.samsung.android.app.watchmanager"
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                .onFailure { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-        }, Modifier.fillMaxWidth())
+        val noStore = stringResource(R.string.watch_no_store)
+        com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_get_wearable), { openWearableInStore(context, noStore) }, Modifier.fillMaxWidth())
         com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_how_to), openGuide, Modifier.fillMaxWidth(), kind = com.noor.app.ui.components.ButtonKind.Plain)
     }
 }

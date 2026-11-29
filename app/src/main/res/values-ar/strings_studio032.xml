@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- استوديو منهاد 0.32: المحرر في صفحة واحدة تحت معاينة حية، ومعرض التصاميم الجاهزة. -->
+<resources>
+    <string name="studio_sec_designs">التصاميم</string>
+    <string name="studio_sec_face">على الواجهة</string>
+    <string name="studio_sec_look">الألوان والخط</string>
+    <string name="studio_sec_dial">العقارب والمينا</string>
+    <string name="studio_sec_lang">اللغة والأرقام</string>
+    <string name="studio_face_footer">أو انقر الواجهة نفسها. المس شيئًا فيها مطوّلًا لتنقله إلى مكان آخر.</string>
+    <string name="studio_empty">فارغ</string>
+    <string name="studio_add">إضافة</string>
+    <string name="studio_reset">إعادة</string>
+    <string name="studio_reset_desc">الرجوع إلى ما بدأ به هذا التصميم</string>
+    <string name="studio_chosen">مختار</string>
+    <string name="studio_use_named">استخدام %1$s</string>
+    <string name="studio_page_of">التصميم %1$s من %2$s</string>
+    <string name="studio_on_watch">على ساعتك</string>
+    <string name="studio_status_changed2">تغييراتك ليست على ساعتك بعد.</string>
+
+    <string name="studio_tpl_sport">رياضة</string>
+    <string name="studio_tpl_chrono">عقارب رياضية</string>
+    <string name="studio_tpl_countdown">العدّ التنازلي</string>
+    <string name="studio_tpl_classic">كلاسيكي</string>
+    <string name="studio_tpl_traveller">المسافر</string>
+    <string name="studio_tpl_crescent">الهلال</string>
+    <string name="studio_tpl_mono">أبيض وأسود</string>
+    <string name="studio_tpl_pilot">الطيّار</string>
+    <string name="studio_tpl_desert">الصحراء</string>
+    <string name="studio_tpl_daylight">ضوء النهار</string>
+    <string name="studio_tpl_bloom">زهر</string>
+
+    <string name="studio_tpl_horizon_desc">الوقت والصلاة القادمة وحلقتها فوق الكثبان</string>
+    <string name="studio_tpl_sport_desc">وقت وعدّ تنازلي كبيران بتباين عالٍ</string>
+    <string name="studio_tpl_minimal_desc">الوقت كبيرًا جدًا والصلاة القادمة</string>
+    <string name="studio_tpl_dial_desc">عقارب والقبلة والبطارية</string>
+    <string name="studio_tpl_chrono_desc">عقارب عريضة ومقياس الصلاة والبطارية</string>
+    <string name="studio_tpl_countdown_desc">الوقت المتبقي للصلاة القادمة كبيرًا</string>
+    <string name="studio_tpl_classic_desc">أرقام وعقارب والتاريخان</string>
+    <string name="studio_tpl_traveller_desc">القبلة، واليوم كله حول الحافة</string>
+    <string name="studio_tpl_mono_desc">أبيض على أسود، الأسهل قراءةً في الشمس</string>
+    <string name="studio_tpl_crescent_desc">التاريخ الهجري أولًا</string>
+    <string name="studio_tpl_pilot_desc">عقارب رفيعة ومقياس الصلاة والقبلة</string>
+    <string name="studio_tpl_desert_desc">عقارب فوق كثبان الليل</string>
+    <string name="studio_tpl_day_desc">اليوم كله قرصًا حول الحافة</string>
+    <string name="studio_tpl_daylight_desc">قوس الشمس فوق الوقت</string>
+    <string name="studio_tpl_timetable_desc">مواقيت اليوم كلها</string>
+    <string name="studio_tpl_bloom_desc">الصلوات الثلاث القادمة جنبًا إلى جنب</string>
+    <string name="studio_tpl_sun_desc">قوس الشمس ومقياس الصلاة والقبلة</string>
+    <string name="studio_tpl_kufi_desc">خط كوفي بالعربية</string>
+    <string name="studio_mine_desc">تصميمك الخاص</string>
+
+    <string name="studio_pal_volt">ليموني</string>
+    <string name="studio_pal_ember">جمري</string>
+    <string name="studio_pal_ocean">محيطي</string>
+    <string name="studio_pal_mono">أبيض</string>
+</resources>

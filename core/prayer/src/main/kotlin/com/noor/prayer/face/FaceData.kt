@@ -180,7 +180,8 @@ class FaceText(val arabic: Boolean, val arabicDigits: Boolean, val h24: Boolean)
 
     /** "Mon 16 Nov", "الإثنين ١٦ نوفمبر". */
     fun date(d: LocalDate): String = if (arabic) WEEKDAYS_AR[d.dayOfWeek.value - 1] + " " + digits(d.dayOfMonth.toString()) + " " + MONTHS_AR[d.monthValue - 1]
-    else WEEKDAYS_EN[d.dayOfWeek.value - 1].take(3) + " " + d.dayOfMonth + " " + MONTHS_EN[d.monthValue - 1].take(3)
+    // (0.32: the day in the chosen digits in English too; with Arabic-Indic digits an English face wrote "Mon 16 Nov".)
+    else WEEKDAYS_EN[d.dayOfWeek.value - 1].take(3) + " " + digits(d.dayOfMonth.toString()) + " " + MONTHS_EN[d.monthValue - 1].take(3)
 
     /** "25 Jumada al-Ula", "٢٥ جمادى الأولى" (without the year: it fits a watch). */
     fun hijri(h: HijriDate): String = digits(h.day.toString()) + " " + (if (arabic) h.monthNameAr else h.monthNameEn)

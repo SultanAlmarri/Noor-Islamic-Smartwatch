@@ -21,9 +21,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The editor's panels. */
-enum class StudioPanel { DESIGNS, STYLE, DIAL, AMBIENT, OPTIONS }
-
 /** Everything the editor shows; plain data, so every state can be rendered in tests. */
 data class StudioState(
     val design: FaceDesign,
@@ -32,7 +29,6 @@ data class StudioState(
     val redo: List<FaceDesign> = emptyList(),
     val saved: List<FaceDesign> = emptyList(),
     val ambient: Boolean = false,
-    val panel: StudioPanel = StudioPanel.DESIGNS,
     val sending: Boolean = false,
     val sendFailed: Boolean = false,
     /** When this phone last sent a design, and which. */
@@ -98,7 +94,6 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun select(slot: Slot?) = _state.update { it.copy(selected = if (it.selected == slot) null else slot) }
-    fun panel(p: StudioPanel) = _state.update { it.copy(panel = p) }
     fun ambient(on: Boolean) = _state.update { it.copy(ambient = on) }
 
     /** Starts from a template or a saved design (an undo step, so it is never a loss). */
