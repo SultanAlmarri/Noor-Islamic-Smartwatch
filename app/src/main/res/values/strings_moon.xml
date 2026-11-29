@@ -69,5 +69,18 @@
     <string name="moon_find_towards">In the %1$s</string>
     <string name="moon_find_bearing">%1$s from north</string>
     <string name="moon_find_no_compass">This phone has no compass.</string>
-    <string name="moon_find_altitude">Altitude</string>
+    <string name="moon_find_altitude">Above the horizon</string>
+    <string name="moon_find_title_now">The Moon right now</string>
+    <string name="moon_find_up_short">%1$s above the horizon, %2$s from north</string>
+    <string name="moon_find_silent">The compass is not answering.</string>
+    <string name="moon_seen_from_hint">As seen from %1$s now · Drag the Moon to change the day</string>
+    <!-- How far the moment shown is from today, over the scrubber's thumb while a finger moves it. -->
+    <plurals name="moon_offset_later">
+        <item quantity="one">+%s day</item>
+        <item quantity="other">+%s days</item>
+    </plurals>
+    <plurals name="moon_offset_earlier">
+        <item quantity="one">−%s day</item>
+        <item quantity="other">−%s days</item>
+    </plurals>
 </resources>

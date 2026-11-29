@@ -151,4 +151,12 @@ class MoonTravelTest {
         assertTrue(ev2.nextSet!! < ev2.nextRise!!)
         assertEquals(12, ev2.nextRise!!.atZone(dxb).dayOfMonth)
     }
+
+    @Test fun theDialsMoonMarkIsLitOnItsTrueSide() {
+        // Bright limb from the zenith, counter-clockwise as seen: 270 lit on the right, 90 on the left, 0 from above, 180 from below.
+        assertEquals(0f, litTurn(270.0), 1e-4f)
+        assertEquals(180f, abs(litTurn(90.0)), 1e-4f)
+        assertEquals(-90f, litTurn(0.0), 1e-4f)
+        assertEquals(90f, litTurn(180.0), 1e-4f)
+    }
 }

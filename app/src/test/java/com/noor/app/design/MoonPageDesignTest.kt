@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasScrollAction
 import com.noor.app.ui.today.DayCache
 import com.noor.app.ui.today.MoonFace
 import com.noor.app.ui.today.MoonLook
@@ -104,6 +105,8 @@ class MoonPageDesignTest {
 
         page = true
         h.tabRoute = null
+        // (0.29 review) To the very end of the page (the last card whole, and the room under it).
+        fun toEnd() = rule.onAllNodes(hasScrollAction(), useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 20000f) }
         for ((name, dark, arabic, scale) in listOf(
             Quad("en_dark", true, false, 1f), Quad("en_light", false, false, 1f), Quad("ar_dark", true, true, 1f),
             Quad("ar_light", false, true, 1f), Quad("en_dark_130", true, false, 1.3f), Quad("ar_dark_130", true, true, 1.3f),
@@ -112,7 +115,7 @@ class MoonPageDesignTest {
             h.arabic = arabic; h.fontScale = scale
             h.shot("moonpage_$name", if (arabic) "القمر" else "Moon")
             // (0.27 review) And the rest of the page, below "Coming": scrolled to its last row.
-            rule.onNodeWithText(if (arabic) "الشهر الهجري" else "Hijri month", useUnmergedTree = true).performScrollTo()
+            toEnd()
             h.shot("moonpage_${name}_end")
             // (Back to the top for the next: the page composed afresh.)
             page = false; rule.waitForIdle(); page = true; rule.waitForIdle()
@@ -148,14 +151,39 @@ class MoonPageDesignTest {
         moonNode.performTouchInput { down(center); repeat(10) { moveBy(Offset((3.3f * perDay + 24f) / 10f, 0f)) }; up() }
         rule.waitForIdle()
         h.shot("moonpage_dragged_en_dark", "Mon 14 Dec")
-        rule.onNodeWithText("Now", useUnmergedTree = true).performClick()
+        // While a finger is on the scrubber: the offset over the thumb.
+        scrubber(false).performTouchInput { down(center); repeat(6) { moveBy(Offset(-width / 40f, 0f)) } }
+        rule.waitForIdle()
+        h.shot("moonpage_dragging_en_dark")
+        scrubber(false).performTouchInput { up() }
+        rule.waitForIdle()
+        // Off now, Find the Moon says it is about now, dimmed, with a way back.
+        rule.onNodeWithText("Distance", useUnmergedTree = true).performScrollTo()
+        h.shot("moonpage_find_offnow_en_dark", "THE MOON RIGHT NOW")
+        rule.onNodeWithText("Now", useUnmergedTree = true).performScrollTo().performClick()
         rule.waitForIdle()
         h.shot("moonpage_back_en_dark", "Today")
         assertTrue("back to now: the Now button is gone", rule.onAllNodesWithContentDescription("Back to now", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        // The Coming list: the next of each principal phase, in date order.
+        toEnd()
+        val rows = listOf("New Moon", "First Quarter", "Full Moon", "Last Quarter").map { n ->
+            rule.onAllNodesWithText(n, useUnmergedTree = true).fetchSemanticsNodes().maxOf { it.boundsInRoot.top } }
+        // (11 Dec 2026: first quarter 18 Dec, full 24 Dec, last quarter 1 Jan, new 8 Jan.)
+        assertTrue("Coming in date order: $rows", rows[1] < rows[2] && rows[2] < rows[3] && rows[3] < rows[0])
+        h.shot("moonpage_coming_en_dark")
+        rule.onAllNodes(hasScrollAction(), useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -20000f) }
         // A drag on the scrubber, from today to its end: fifteen days on (Sat 26 Dec), as far as it goes.
         scrubber(false).performTouchInput { down(center); repeat(10) { moveBy(Offset(width / 20f, 0f)) }; up() }
         rule.waitForIdle()
         h.shot("moonpage_scrubbed_end_en_dark", "Sat 26 Dec")
+        // And in Arabic, light, a finger still on it (later is to the left).
+        h.theme = ThemeMode.LIGHT; h.arabic = true
+        fresh()
+        scrubber(true).performTouchInput { down(center); repeat(6) { moveBy(Offset(-width / 40f, 0f)) } }
+        rule.waitForIdle()
+        h.shot("moonpage_dragging_ar_light")
+        scrubber(true).performTouchInput { up() }
+        rule.waitForIdle()
 
         // ---- 0.29: Find the Moon. The Moon 14° up in the south-west (azimuth 232°). ----
         fun findShot(name: String, dark: Boolean, arabic: Boolean, scale: Float, c: TestCompass?, wait: String?) {

@@ -6,7 +6,15 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import kotlin.math.abs
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -133,13 +141,18 @@ internal fun Modifier.moonDrag(travel: MoonTravel, rtl: Boolean): Modifier = poi
 /**
  * The scrubber under the Moon: the month around today as a thin track, a tick for every day, today's taller, in gold;
  * the four principal phases above it as small Moons at their exact moments; the thumb where the page is. A tap goes to
- * a day, a drag travels; TalkBack moves it one day per step (an adjustable control) and reads the day and the phase.
- * Mirrored in Arabic (later is to the left).
+ * a day (a tap on a phase's Moon to that phase), a drag travels, and while a finger moves the offset from today is shown
+ * over the thumb ("+3 days"). Today is always the track's middle: under it "Today", or, while another moment is shown,
+ * "Now" ([onBackToNow]), where the thumb is. TalkBack moves it one day per step (an adjustable control) and reads the day
+ * and the phase. Mirrored in Arabic (later is to the left).
  *
- * [describe] gives TalkBack's words for a stop; [todayLabel] is written under today's tick.
+ * [describe] gives TalkBack's words for a stop; [offsetLabel] the words for an offset in days (never 0).
  */
 @Composable
-internal fun MoonScrubber(travel: MoonTravel, label: String, todayLabel: String, southern: Boolean, describe: (MoonTimeline.Stop) -> String, modifier: Modifier = Modifier) {
+internal fun MoonScrubber(
+    travel: MoonTravel, label: String, todayLabel: String, nowLabel: String, backLabel: String, southern: Boolean,
+    describe: (MoonTimeline.Stop) -> String, offsetLabel: (Int) -> String, onBackToNow: () -> Unit, modifier: Modifier = Modifier,
+) {
     val c = NoorTheme.colors
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val timeline = travel.timeline
@@ -152,10 +165,11 @@ internal fun MoonScrubber(travel: MoonTravel, label: String, todayLabel: String,
         }
     }
     val measurer = rememberTextMeasurer()
-    val labelStyle = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, color = c.textMuted)
+    val pillStyle = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     val stop = travel.stop
     val days = timeline?.days ?: 15
     val describeNow by rememberUpdatedState(describe)
+    val offsetNow by rememberUpdatedState(offsetLabel)
     val a11y = if (stop != null) Modifier.semantics {
         contentDescription = label
         stateDescription = describeNow(stop)
@@ -166,53 +180,94 @@ internal fun MoonScrubber(travel: MoonTravel, label: String, todayLabel: String,
         }
     } else Modifier
     val edge = 14.dp
-    Canvas(
-        modifier.fillMaxWidth().height(58.dp).then(a11y)
-            .pointerInput(travel, rtl) {
-                val e = edge.toPx()
-                fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: 15, rtl)
-                detectTapGestures { o ->
-                    val t = travel.timeline ?: return@detectTapGestures
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    travel.glideTo(t.stopAt(daysAt(o.x).toDouble()).position.toFloat())
+    androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
+        Canvas(
+            Modifier.fillMaxWidth().height(46.dp).then(a11y)
+                .pointerInput(travel, rtl) {
+                    val e = edge.toPx()
+                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: 15, rtl)
+                    detectTapGestures { o ->
+                        val t = travel.timeline ?: return@detectTapGestures
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        // On the row of the phases' Moons: the nearest phase within reach of a finger.
+                        val glyph = if (o.y < 24.dp.toPx()) t.phases.minByOrNull { abs(ScrubGeometry.xOf(it.position, size.width.toFloat(), e, t.days, rtl) - o.x) }
+                            ?.takeIf { abs(ScrubGeometry.xOf(it.position, size.width.toFloat(), e, t.days, rtl) - o.x) <= 20.dp.toPx() } else null
+                        travel.glideTo((glyph?.position ?: t.stopAt(daysAt(o.x).toDouble()).position).toFloat())
+                    }
                 }
+                .pointerInput(travel, rtl) {
+                    val e = edge.toPx()
+                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: 15, rtl)
+                    detectHorizontalDragGestures(
+                        onDragStart = { o -> travel.start(); travel.dragTo(daysAt(o.x)) },
+                        onDragEnd = { travel.end() },
+                        onDragCancel = { travel.end() },
+                        onHorizontalDrag = { change, _ -> change.consume(); travel.dragTo(daysAt(change.position.x)) },
+                    )
+                },
+        ) {
+            if (timeline == null) return@Canvas
+            val e = edge.toPx()
+            val w = size.width - 2 * e
+            fun x(p: Double): Float = ScrubGeometry.xOf(p, size.width, e, days, rtl)
+            val trackY = 33.dp.toPx()
+            // The track.
+            drawLine(c.separator, Offset(e, trackY), Offset(e + w, trackY), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            // A tick for every day; longer every seventh from today; today's in gold.
+            for (d in -days..days) {
+                val xx = x(d.toDouble())
+                val len = when { d == 0 -> 0f; d % 7 == 0 -> 9.dp.toPx(); else -> 5.dp.toPx() }
+                if (len > 0f) drawLine(c.textMuted.copy(alpha = if (d % 7 == 0) 0.7f else 0.4f), Offset(xx, trackY - len / 2), Offset(xx, trackY + len / 2), strokeWidth = 1.dp.toPx(), cap = StrokeCap.Round)
             }
-            .pointerInput(travel, rtl) {
-                val e = edge.toPx()
-                fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: 15, rtl)
-                detectHorizontalDragGestures(
-                    onDragStart = { o -> travel.start(); travel.dragTo(daysAt(o.x)) },
-                    onDragEnd = { travel.end() },
-                    onDragCancel = { travel.end() },
-                    onHorizontalDrag = { change, _ -> change.consume(); travel.dragTo(daysAt(change.position.x)) },
-                )
-            },
-    ) {
-        if (timeline == null) return@Canvas
-        val e = edge.toPx()
-        val w = size.width - 2 * e
-        fun x(p: Double): Float = ScrubGeometry.xOf(p, size.width, e, days, rtl)
-        val trackY = 32.dp.toPx()
-        // The track.
-        drawLine(c.separator, Offset(e, trackY), Offset(e + w, trackY), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        // A tick for every day; longer every seventh from today; today's in gold.
-        for (d in -days..days) {
-            val xx = x(d.toDouble())
-            val len = when { d == 0 -> 0f; d % 7 == 0 -> 9.dp.toPx(); else -> 5.dp.toPx() }
-            if (len > 0f) drawLine(c.textMuted.copy(alpha = if (d % 7 == 0) 0.7f else 0.4f), Offset(xx, trackY - len / 2), Offset(xx, trackY + len / 2), strokeWidth = 1.dp.toPx(), cap = StrokeCap.Round)
+            val todayX = x(0.0)
+            drawLine(c.goldText, Offset(todayX, trackY - 8.dp.toPx()), Offset(todayX, trackY + 8.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            // The principal phases, as small Moons over the track.
+            for (p in timeline.phases) phaseGlyph(p.kind, Offset(x(p.position), 11.dp.toPx()), 6.dp.toPx(), southern, c.textMuted.copy(alpha = 0.6f))
+            // The thumb: where the page is.
+            val tx = x(travel.position.toDouble())
+            val th = 24.dp.toPx(); val tw = 5.dp.toPx()
+            drawRoundRect(c.background.copy(alpha = 0.9f), Offset(tx - tw / 2 - 2.dp.toPx(), trackY - th / 2 - 2.dp.toPx()), Size(tw + 4.dp.toPx(), th + 4.dp.toPx()),
+                androidx.compose.ui.geometry.CornerRadius(tw))
+            drawRoundRect(c.textPrimary, Offset(tx - tw / 2, trackY - th / 2), Size(tw, th), androidx.compose.ui.geometry.CornerRadius(tw / 2))
+            // While a finger moves it: how far from today, over the thumb (over the phases' row, which it hides meanwhile).
+            val s = travel.stop
+            if (travel.touching && s != null && s.day != 0) {
+                val t = measurer.measure(offsetNow(s.day), pillStyle.copy(color = c.background))
+                val pw = t.size.width + 14.dp.toPx(); val ph = t.size.height + 4.dp.toPx()
+                val left = (tx - pw / 2).coerceIn(0f, size.width - pw); val top = 0f
+                drawRoundRect(c.textPrimary, Offset(left, top), Size(pw, ph), androidx.compose.ui.geometry.CornerRadius(ph / 2))
+                drawText(t, topLeft = Offset(left + 7.dp.toPx(), top + 2.dp.toPx()))
+            }
         }
-        val todayX = x(0.0)
-        drawLine(c.goldText, Offset(todayX, trackY - 8.dp.toPx()), Offset(todayX, trackY + 8.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        val tl = measurer.measure(todayLabel, labelStyle.copy(color = c.goldText))
-        drawText(tl, topLeft = Offset((todayX - tl.size.width / 2f).coerceIn(0f, size.width - tl.size.width), trackY + 11.dp.toPx()))
-        // The principal phases, as small Moons over the track.
-        for (p in timeline.phases) phaseGlyph(p.kind, Offset(x(p.position), 11.dp.toPx()), 6.dp.toPx(), southern, c.textMuted.copy(alpha = 0.6f))
-        // The thumb: where the page is.
-        val tx = x(travel.position.toDouble())
-        val th = 26.dp.toPx(); val tw = 5.dp.toPx()
-        drawRoundRect(c.background.copy(alpha = 0.9f), Offset(tx - tw / 2 - 2.dp.toPx(), trackY - th / 2 - 2.dp.toPx()), Size(tw + 4.dp.toPx(), th + 4.dp.toPx()),
-            androidx.compose.ui.geometry.CornerRadius(tw))
-        drawRoundRect(c.textPrimary, Offset(tx - tw / 2, trackY - th / 2), Size(tw, th), androidx.compose.ui.geometry.CornerRadius(tw / 2))
+        // Under today's tick: "Today", or the way back to now while another moment is shown (room kept for both).
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(38.dp), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+            if (travel.atNow) androidx.compose.material3.Text(todayLabel, style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                color = c.goldText, modifier = Modifier.padding(top = 1.dp))
+            else NowChip(nowLabel, backLabel, onBackToNow)
+        }
+    }
+}
+
+/** "Now": the way back to the present, a gold capsule under today's tick (48 dp to touch). */
+@Composable
+private fun NowChip(text: String, label: String, onClick: () -> Unit) {
+    val c = NoorTheme.colors
+    androidx.compose.foundation.layout.Box(
+        Modifier.height(38.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label, onClick = com.noor.app.ui.components.withTick(onClick))
+            .semantics { contentDescription = label }.padding(horizontal = 4.dp),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(c.gold.copy(alpha = if (c.isDark) 0.20f else 0.15f))
+                .padding(start = 10.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Undo, null, tint = c.goldText, modifier = Modifier.size(16.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+            androidx.compose.material3.Text(text, style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 14.sp),
+                color = c.goldText)
+        }
     }
 }
 

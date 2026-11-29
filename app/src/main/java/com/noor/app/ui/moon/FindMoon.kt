@@ -36,12 +36,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -73,9 +72,6 @@ import com.noor.app.ui.qibla.wholeDegrees
 import com.noor.app.ui.settings.SettingsSection
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
-import com.noor.app.ui.today.MoonDisc
-import com.noor.app.ui.today.MoonFace
-import com.noor.app.ui.today.MoonLook
 import com.noor.app.util.Formatter
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.astro.MoonState
@@ -109,7 +105,10 @@ class TestCompass(val heading: Double?, val noSensor: Boolean = false)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FindMoonSection(moon: MoonState, events: MoonSkyEvents?, point: GeoPoint, zone: ZoneId, now: Instant, f: Formatter, test: TestCompass?) {
+internal fun FindMoonSection(
+    moon: MoonState, events: MoonSkyEvents?, point: GeoPoint, zone: ZoneId, now: Instant, f: Formatter, test: TestCompass?,
+    offNow: Boolean = false, onBackToNow: () -> Unit = {},
+) {
     val c = NoorTheme.colors
     val context = LocalContext.current
     val sensor = remember { if (test == null) CompassSensor(context.applicationContext, steady = true) else null }
@@ -118,9 +117,12 @@ internal fun FindMoonSection(moon: MoonState, events: MoonSkyEvents?, point: Geo
     var live by remember { mutableStateOf<CompassReading?>(null) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = sensor != null && !noSensor && onScreen && lifecycle.isAtLeast(Lifecycle.State.STARTED)
+    // (Review) A compass that says nothing within three seconds is treated as none: the direction in words and degrees.
+    var silent by remember { mutableStateOf(false) }
     LaunchedEffect(active, point) {
-        if (active) sensor!!.readings(point).collect { live = it }
+        if (active) sensor!!.readings(point).collect { live = it; silent = false }
     }
+    LaunchedEffect(active, live == null) { if (active && live == null) { kotlinx.coroutines.delay(3000); if (live == null) silent = true } }
     val reading = if (test != null) test.heading?.let { fakeReading(it) } else live
     var calibrate by remember { mutableStateOf(false) }
 
@@ -149,23 +151,34 @@ internal fun FindMoonSection(moon: MoonState, events: MoonSkyEvents?, point: Geo
         stringResource(if (tomorrow) R.string.moon_find_sets_tomorrow else R.string.moon_find_sets, f.timeAt(s, zone))
     }
 
+    // (Review) The direction is the headline; what the compass is doing is a small line under it.
+    val ok = reading != null && !notFlat && !poor
     val headline = when {
         !up -> stringResource(R.string.moon_find_down)
-        noSensor -> stringResource(R.string.moon_find_towards, dir(moon.azimuth))
-        reading == null -> stringResource(R.string.qibla_starting)
-        notFlat -> stringResource(R.string.qibla_hold_flat)
-        poor -> stringResource(R.string.cal_title)
+        noSensor || silent || !ok -> stringResource(R.string.moon_find_towards, dir(moon.azimuth))
         ahead -> stringResource(R.string.moon_find_ahead)
         rel!! > 0 -> stringResource(R.string.qibla_turn_right, f.wholeDegrees(abs(rel)))
         else -> stringResource(R.string.qibla_turn_left, f.wholeDegrees(abs(rel)))
     }
-    val detail = if (up) whereUp else riseLine
-    val headColor by animateColorAsState(when { ahead -> c.success; poor -> c.warning; else -> c.textPrimary }, tween(300), label = "findHead")
+    val status = when {
+        noSensor || silent -> null
+        reading == null -> stringResource(R.string.qibla_starting)
+        notFlat -> stringResource(R.string.qibla_hold_flat)
+        poor -> stringResource(R.string.cal_title)
+        else -> null
+    }
+    val upShort = stringResource(R.string.moon_find_up_short, altText, f.wholeDegrees(moon.azimuth))
+    val detail = if (!up) riseLine else if (ok) whereUp else upShort
+    val headColor by animateColorAsState(if (ahead) c.success else c.textPrimary, tween(300), label = "findHead")
+    // (Review) Off now the card stays about now (it finds the real Moon): said in its title, its contents dimmed, and a
+    // way back in it.
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (offNow) 0.6f else 1f, tween(200), label = "findDim")
 
     Column(Modifier.onGloballyPositioned { onScreen = it.boundsInWindow().let { b -> b.width > 0f && b.height > 0f } }) {
-        SettingsSection(stringResource(R.string.moon_find_title)) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (noSensor) {
+        SettingsSection(stringResource(if (offNow) R.string.moon_find_title_now else R.string.moon_find_title)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 18.dp, bottom = if (offNow) 6.dp else 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+              Column(Modifier.fillMaxWidth().graphicsLayer { alpha = dim }, horizontalAlignment = Alignment.CenterHorizontally) {
+                if (noSensor || silent) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         AltitudeGauge(moon.apparentAltitude, up, f, Modifier.width(108.dp))
                         Spacer(Modifier.width(16.dp))
@@ -177,7 +190,7 @@ internal fun FindMoonSection(moon: MoonState, events: MoonSkyEvents?, point: Geo
                             Spacer(Modifier.height(6.dp))
                             if (up && setLine != null) Text(setLine, style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textSecondary)
                             Spacer(Modifier.height(6.dp))
-                            Text(stringResource(R.string.moon_find_no_compass), style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+                            Text(stringResource(if (silent) R.string.moon_find_silent else R.string.moon_find_no_compass), style = MaterialTheme.typography.bodySmall, color = c.textMuted)
                         }
                     }
                 } else {
@@ -190,14 +203,26 @@ internal fun FindMoonSection(moon: MoonState, events: MoonSkyEvents?, point: Geo
                     }
                     Spacer(Modifier.height(14.dp))
                     Text(headline, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = headColor, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
-                            .then(if (poor) Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { calibrate = true } else Modifier))
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
                     Spacer(Modifier.height(4.dp))
                     Text(detail, style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    if (up && setLine != null) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(setLine, style = MaterialTheme.typography.bodySmall.merge(Tabular), color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
+                    if (status != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(status, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = if (poor) c.warning else c.textMuted, textAlign = TextAlign.Center,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                                .then(if (poor) Modifier.clickable(role = Role.Button) { calibrate = true } else Modifier).padding(horizontal = 8.dp, vertical = 2.dp))
+                    }
                 }
-                if (!noSensor && up && setLine != null) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(setLine, style = MaterialTheme.typography.bodySmall.merge(Tabular), color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+              }
+                if (offNow) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.moon_back_now), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = c.goldText,
+                        modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = com.noor.app.ui.components.withTick(onBackToNow))
+                            .padding(horizontal = 16.dp, vertical = 14.dp))
                 }
             }
         }
@@ -242,8 +267,9 @@ private fun MoonDial(heading: Double?, target: Double?, up: Boolean, ahead: Bool
             if (plex != null) typeface = plex else isFakeBoldText = true
         }
     }
-    val glyphR = with(density) { 15.dp.toPx() }
-    val glyph = rememberMoonGlyph(moon, glyphR)
+    val glyphR = with(density) { 14.dp.toPx() }
+    val lit = moon.illuminated.toFloat()
+    val limb = moon.brightLimb
     Canvas(modifier) {
         val h = heading ?: 0.0
         val cx = size.width / 2; val cy = size.height / 2
@@ -253,8 +279,9 @@ private fun MoonDial(heading: Double?, target: Double?, up: Boolean, ahead: Bool
             val a = Math.toRadians(bearing - h)
             return Offset(cx + (radius * sin(a)).toFloat(), cy - (radius * cos(a)).toFloat())
         }
-        drawCircle(c.surface, r + 6.dp.toPx(), centre)
-        drawCircle(c.separator, r + 6.dp.toPx(), centre, style = Stroke(1.dp.toPx()))
+        // (Review: on the light page a white dial vanished into its white card.)
+        drawCircle(if (c.isDark) c.surface else Color(0xFFF7F7F9), r + 6.dp.toPx(), centre)
+        drawCircle(if (c.isDark) c.separator else Color.Black.copy(alpha = 0.08f), r + 6.dp.toPx(), centre, style = Stroke(1.dp.toPx()))
         for (deg in 0 until 360 step 10) {
             val cardinal = deg % 90 == 0; val thirty = deg % 30 == 0
             val len = when { cardinal -> 10.dp.toPx(); thirty -> 7.dp.toPx(); else -> 4.dp.toPx() }
@@ -277,43 +304,59 @@ private fun MoonDial(heading: Double?, target: Double?, up: Boolean, ahead: Bool
         }
         if (target != null) {
             val at = pos(target, r)
-            if (up) drawLine(accent, centre, pos(target, r - glyphR - 4.dp.toPx()), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
-            // The Moon, on a round of night so that it reads on the light page too.
-            drawCircle(Color(0xFF0E1426), glyphR + 2.dp.toPx(), at, alpha = if (up) 1f else 0.6f)
-            if (up) drawCircle(accent, glyphR + 2.dp.toPx(), at, style = Stroke(1.6.dp.toPx()))
-            else drawCircle(c.textSecondary, glyphR + 2.dp.toPx(), at, style = Stroke(1.dp.toPx()))
-            glyph?.let { img ->
-                drawImage(img, Offset(at.x - img.width / 2f, at.y - img.height / 2f), alpha = if (up) 1f else 0.6f)
-            }
+            if (up) drawLine(accent, centre, pos(target, r - glyphR - 3.dp.toPx()), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+            // The Moon as a sign of its phase (review: the picture of a thin crescent read as a dark hole): moonlight
+            // where it is lit, grey where it is not, its lit side turned as it is seen, a thin ring.
+            val a = if (up) 1f else 0.6f
+            drawCircle(MARK_DARK, glyphR, at, alpha = a)
+            rotate(litTurn(limb), pivot = at) { drawPath(litShape(at, glyphR, lit), MARK_LIT, alpha = a) }
+            drawCircle(if (up) accent else c.textSecondary, glyphR + 0.75.dp.toPx(), at, style = Stroke(if (up) 1.5.dp.toPx() else 1.dp.toPx()), alpha = if (up) 1f else 0.8f)
         }
         drawCircle(c.background, 6.dp.toPx(), centre)
         drawCircle(accent, 4.dp.toPx(), centre)
     }
 }
 
-/** The Moon as it looks now, small, for the dial's rim (a few thousand pixels: made at once). */
-@Composable
-private fun rememberMoonGlyph(moon: MoonState, r: Float): ImageBitmap? {
-    val key = "${(moon.brightLimb).roundToInt()} ${(moon.phaseAngle).roundToInt()} ${(moon.axis).roundToInt()} ${MoonFace.version.intValue} ${r.roundToInt()}"
-    return remember(key) {
-        val n = (r * 2).toInt() + 3
-        val px = IntArray(n * n)
-        MoonDisc.render(px, n, r, MoonLook.lightOf(moon), MoonLook.faceOf(moon), night = 1f, low = 0f, illuminated = moon.illuminated.toFloat(), map = MoonFace.map)
-        android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+private val MARK_LIT = Color(0xFFF3EBD8)
+private val MARK_DARK = Color(0xFF595959)
+
+/**
+ * The lit part of a Moon of radius [r] at [c] with lit share [k], its Sun towards +x (turned into place by [litTurn]):
+ * the half disc towards the Sun, bounded on the other side by the terminator, a half ellipse whose half-width is
+ * r·(1 − 2k) (towards the Sun for a crescent, away from it for a gibbous Moon).
+ */
+internal fun litShape(c: Offset, r: Float, k: Float): Path {
+    val e = r * (1f - 2f * k.coerceIn(0f, 1f))
+    return Path().apply {
+        moveTo(c.x, c.y - r)
+        arcTo(Rect(c, r), -90f, 180f, false)
+        val aw = abs(e).coerceAtLeast(0.01f)
+        arcTo(Rect(c.x - aw, c.y - r, c.x + aw, c.y + r), 90f, if (e >= 0f) -180f else 180f, false)
+        close()
     }
 }
 
 /**
+ * The turn (degrees, clockwise on the screen) taking +x to the bright limb's direction: [brightLimb] is from the zenith
+ * (up), counter-clockwise as seen (MoonState), so its direction on the screen (y down) is (−sin θ, −cos θ).
+ */
+internal fun litTurn(brightLimb: Double): Float {
+    val t = Math.toRadians(brightLimb)
+    return Math.toDegrees(kotlin.math.atan2(-cos(t), -sin(t))).toFloat()
+}
+
+/**
  * How high the Moon stands: a quarter circle seen from the side, the horizon at its foot and the zenith at its top, the
- * Moon on it at its apparent altitude, its figure under it ("32°", "Altitude"). Below the horizon, under the line, faint.
+ * Moon on it at its apparent altitude, its figure under it ("32°", "Above the horizon"). Below the horizon, under the line, faint.
  * Mirrored in Arabic (the horizon runs from the right).
  */
 @Composable
 private fun AltitudeGauge(altitude: Double, up: Boolean, f: Formatter, modifier: Modifier) {
     val c = NoorTheme.colors
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val label = stringResource(R.string.moon_find_altitude)
-    val value = wholeDegreesSigned(f, altitude)
+    // (Below the horizon: how far below, so named; never "−23° above the horizon".)
+    val label = stringResource(if (up) R.string.moon_find_altitude else R.string.moon_find_down)
+    val value = wholeDegreesSigned(f, abs(altitude))
     Column(modifier.semantics(mergeDescendants = true) { contentDescription = "$label $value" }, horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(1.05f)) {
             val pad = 8.dp.toPx()
@@ -332,7 +375,6 @@ private fun AltitudeGauge(altitude: Double, up: Boolean, f: Formatter, modifier:
             drawPath(arc, c.textPrimary.copy(alpha = if (c.isDark) 0.06f else 0.05f))
             drawArc(c.separator, if (rtl) 180f else -90f, 90f, false, Offset(ox - r, oy - r), androidx.compose.ui.geometry.Size(2 * r, 2 * r), style = Stroke(1.dp.toPx()))
             drawLine(c.textMuted, Offset(ox, oy), pt(0.0, r + 2.dp.toPx()), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
-            for (a in listOf(30.0, 60.0, 90.0)) drawLine(c.textMuted.copy(alpha = 0.5f), pt(a, r - 4.dp.toPx()), pt(a, r + 3.dp.toPx()), strokeWidth = 1.dp.toPx())
             val alt = altitude.coerceIn(-8.0, 90.0)
             val m = pt(alt, r)
             drawLine(if (up) c.gold else c.textMuted.copy(alpha = 0.5f), Offset(ox, oy), m, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
@@ -342,7 +384,7 @@ private fun AltitudeGauge(altitude: Double, up: Boolean, f: Formatter, modifier:
         }
         Text(value, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 22.sp, fontWeight = FontWeight.Medium),
             color = if (up) c.textPrimary else c.textMuted, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = c.textMuted, maxLines = 1, textAlign = TextAlign.Center)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = c.textMuted, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 
