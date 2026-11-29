@@ -35,8 +35,18 @@ Nothing else differs between the languages (the same template, the same text vie
 
 - `fitTitle` has two more forms for a prayer in Latin letters, tried before the time leaves the line: the AM/PM closed up
   to the time by a hair space ("Asr 3:09 PM", form 4), then the gap after the countdown a single thin space and the AM/PM
-  joined ("Asr 3:09PM", form 5). The name-only forms are now 6 and 7, the countdown alone 8 (`TITLE_TIGHT`,
-  `TITLE_NAME_ONLY`, `TITLE_COUNT_ONLY`). An Arabic prayer keeps exactly the forms it had.
+  joined ("Asr 3:09PM", form 5). An Arabic prayer keeps exactly the forms it had.
+- (Second step, the coordinator's request.) Last, before the time leaves the line: the time **without its AM/PM**
+  ("Maghrib 5:40", thin spacing, form 6, `TITLE_BARE`), for a 12-hour English time only, and only where the prayer's name
+  says which half of the day it is: Fajr and Shuruq AM, Dhuhr, Asr, Maghrib and Isha PM (`impliedMarkerDropped`). A
+  marker the prayer does not imply is kept, and so is any time in the hour after midnight: Isha at 12:30 AM or 1:05 AM
+  (high latitudes), Maghrib after midnight (a polar summer), Dhuhr at 11:58 AM, Fajr at 12:40 AM; there the time leaves
+  the line whole, as before. Dhuhr at 12:05 PM is "Dhuhr 12:05". A 24-hour time and an Arabic prayer never take this
+  form. The name-only forms are now 7 and 8, the countdown alone 9 (`TITLE_NAME_ONLY`, `TITLE_COUNT_ONLY`).
+- The full time is still there for screen readers: the shortened time on the line carries a `TtsSpan` whose text is
+  the full time ("5:40 PM"), and in that form the notification's ticker text (what accessibility services announce) is
+  "Maghrib 5:40 PM". Whether One UI's shade and TalkBack read the `TtsSpan` from a promoted notification is not known
+  without a phone; the ticker text is the fallback.
 - The Live Update's expanded text keeps "1448 AH" (and "هـ") together with a no-break space, as Minhad's own
   notification already did (in a narrow card "AH" could stand alone on a line).
 - `testing/NotificationTests` (the test's descriptions of the forms) lists the new forms.
@@ -50,8 +60,11 @@ Nothing else differs between the languages (the same template, the same text vie
 - Not possible: making the text smaller (Android fixes the title's size and removes size spans) or letting it wrap (the
   title is one line). So it cannot be adaptive in size the way Minhad's own notification is. Where even the narrowest
   English line with the time is wider than the room, the time still opens the second line, whole, never cut. In the
-  test's grid that happens only for **Maghrib** ("Maghrib" is about 35 dp wider than "المغرب"): 36 of 384 layouts
-  (narrow phones or larger text, e.g. One UI 384 dp at the usual size, 411 dp at 1.15x and 1.3x).
+  test's grid that happens only for **Maghrib** ("Maghrib" is about 35 dp wider than "المغرب"): 36 of 384 layouts with
+  the first step; **6 of 384** with the time without its AM/PM, all −1:41:23 to Maghrib, each in both shade directions:
+  One UI 411 dp at 1.3x (Western digits), One UI 360 dp at 1.15x (Arabic-Indic digits), Android's shade 360 dp at 1.3x
+  (Western digits). There "−1:41:23 Maghrib 5:40" is still about 3 dp (at 1.0x) wider than the Arabic line at its
+  narrowest, which just fits. The test holds this as an upper bound (`BEHIND_AT_MOST` = 6) and lists the cases.
 - The only fully adaptive form is Minhad's own notification (text sized to the width at drawing), shown when the
   status-bar chip is off or Android does not promote the Live Update; it has no status-bar chip. Choosing between the two
   is the owner's decision.
@@ -67,12 +80,20 @@ All in Robolectric (Android 14, native graphics, Roboto and its Arabic fallback)
   - New: the Live Update's first line in 768 layouts (One UI's and Android's shades; 360, 384, 411, 448 dp; 1.0x, 1.15x
     and 1.3x; both digit sets; −1:41:23 to Maghrib, −10:59:59, +29:59 and the owner's moment −1:39:35 to Asr; both
     shade directions; English and Arabic): the countdown whole; the time whole or not at all, after the name, with its
-    AM/PM; every line chosen drawn whole in the room measured, its sign before its digits, the countdown at the line's far
-    end; English keeps the time wherever Arabic does unless even its narrowest form with the time is wider than the
-    room; never so for the owner's moment; on One UI at 1.0x the English Asr line always keeps its time.
+    AM/PM, or (50 lines) without it only where the prayer implies it, its full time in the line's `TtsSpan`; every line
+    chosen drawn whole in the room measured, its sign before its digits, the countdown at the line's far end; English
+    keeps the time wherever Arabic does unless even its narrowest form with the time is wider than the room, and that
+    happens in at most 6 layouts (listed); never for the owner's moment; on One UI at 1.0x the English Asr line always
+    keeps its time.
+  - New: which times may lose their AM/PM (the cases above, kept and dropped); Isha at 12:30 AM never shown without it;
+    the Live Update built for Maghrib at 1.15x on One UI's 411 dp: "−1:41:23 Maghrib 5:40" on the line, "5:40 PM" in its
+    `TtsSpan`, ticker "Maghrib 5:40 PM".
   - Renders of the owner's card: `app/build/screenshots/55_status_notification_fit_live_card_{en,ar}_oneui_{360_100,
-    384_115,411_100,411_130}_{rtl,ltr}.png`.
+    384_115,411_100,411_130}_{rtl,ltr}.png`; Maghrib's card now and before the second step (`_before`, the same line
+    chosen without the form that leaves out the AM/PM): `55_status_notification_fit_live_card_maghrib_{en,ar}_oneui_{384_100,
+    411_115,411_130}_{rtl,ltr}[_before].png`.
 - `LiveUpdateTest`, `NotificationTestsTest`, `StatusNotificationTest`: unchanged and passing.
 
 **Not tested on a phone.** One UI's real room for the title and its font (SamsungOne, or the user's own font) are seen
-only there: the change gives the English line about 4 to 7 dp more before the time leaves it, measured in Roboto.
+only there: the two steps give the English line about 4 to 7 dp, then about 24 dp (an implied "PM"), more before the
+time leaves it, measured in Roboto. Whether TalkBack reads the `TtsSpan` in One UI's shade is not tested.

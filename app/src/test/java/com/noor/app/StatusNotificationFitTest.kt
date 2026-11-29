@@ -49,6 +49,11 @@ import java.time.ZonedDateTime
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class StatusNotificationFitTest {
+    private companion object {
+        /** (0.31) Live Update layouts where English still loses its time where Arabic keeps it (an upper bound, listed by the test). */
+        const val BEHIND_AT_MOST = 6
+    }
+
     private val out = File("build/screenshots").apply { mkdirs() }
 
     private fun save(v: View, w: Int, name: String) = runCatching {
@@ -402,6 +407,24 @@ class StatusNotificationFitTest {
             val kept = HashMap<String, Boolean>()
             val impossible = HashMap<String, Boolean>()
             var lines = 0
+            var bare = 0
+            /** The card as the shade shows it: the first line, then the expanded text (what moved, the place, the date). */
+            fun saveCard(ctx: android.content.Context, c: StatusNotification.Content, line: CharSequence, form: Int, rtl: Boolean, screen: Int, name: String): Int {
+                val moved = when { form == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer}  ·  ${c.time}"; form >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
+                val big = listOfNotNull(moved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"))
+                val w = ((screen - 189f) * d.density).toInt()
+                val card = android.widget.LinearLayout(ctx).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                    addView(title(ctx, line, rtl, w))
+                    for (t in big) addView(TextView(ctx).apply {
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setTextColor(0xFF555555.toInt()); this.text = t
+                    })
+                }
+                lay(card, w)
+                save(card, w, name)
+                return 1 + big.size
+            }
             for (samsung in listOf(true, false)) for (screen in listOf(360, 384, 411, 448)) for (scale in listOf(1.0f, 1.15f, 1.3f))
                 for (numerals in listOf(Numerals.WESTERN, Numerals.ARABIC_INDIC)) for ((mname, now) in liveMoments) for (rtl in listOf(false, true))
                     for (arabic in listOf(false, true)) {
@@ -415,7 +438,7 @@ class StatusNotificationFitTest {
                 val cd = c.countdown(now, f)
                 val fits = StatusNotification.titleFits(ctx, (screen * d.density).toInt(), samsung)
                 val tried = ArrayList<CharSequence>()
-                val (line, form) = StatusNotification.fitTitle(c.prayer, c.time, cd, { tried += it; fits(it) }, rtl = rtl)
+                val (line, form) = StatusNotification.fitTitle(c.prayer, c.time, cd, { tried += it; fits(it) }, rtl = rtl, prayer = c.event)
                 val text = line.toString()
                 val key = "${if (samsung) "oneui" else "aosp"} $screen dp ${scale}x $numerals $mname ${if (rtl) "rtl" else "ltr"}"
                 val label = "live $key ${if (arabic) "ar" else "en"}: $text"
@@ -426,7 +449,16 @@ class StatusNotificationFitTest {
                 if (withTime) {
                     assertTrue(label, fits(line))
                     assertTrue("$label: the name after its time", text.indexOf(c.prayer) in 0 until text.indexOf(digits))
-                    assertTrue("$label: the AM/PM left out", c.time.substringAfter(' ', "").let { it.isEmpty() || text.contains(it) })
+                    // (0.31) The AM/PM on the line, but for the form without it, where the prayer implies it; then the full
+                    // time is spoken from the line (a TtsSpan over the shortened time).
+                    if (form == StatusNotification.TITLE_BARE) {
+                        bare++
+                        assertTrue(label, !arabic && c.time.endsWith(if (c.event == com.noor.prayer.Prayer.FAJR || c.event == com.noor.prayer.Prayer.SHURUQ) " AM" else " PM"))
+                        assertEquals(label, c.time.substringBefore(' '), StatusNotification.impliedMarkerDropped(c.time, c.event, false))
+                        val tts = (line as android.text.Spanned).getSpans(0, line.length, android.text.style.TtsSpan::class.java).single()
+                        assertEquals(label, c.time, tts.args.getString(android.text.style.TtsSpan.ARG_TEXT))
+                        assertEquals(label, digits, text.substring(line.getSpanStart(tts), line.getSpanEnd(tts)))
+                    } else assertTrue("$label: the AM/PM left out", c.time.substringAfter(' ', "").let { it.isEmpty() || text.contains(it) })
                 }
                 if (arabic) assertTrue("$label: an Arabic line in a form of its own", form !in StatusNotification.TITLE_TIGHT until StatusNotification.TITLE_NAME_ONLY)
                 // Drawn at the room measured, as the shade's title: one line, nothing cut; the sign before the digits, the
@@ -445,27 +477,23 @@ class StatusNotificationFitTest {
                 }
                 kept["$key ${if (arabic) "ar" else "en"}"] = withTime
                 // English: whether even its narrowest form with the time is wider than the room.
-                if (!arabic) impossible[key] = !fits(tried.getOrElse(StatusNotification.TITLE_NAME_ONLY - 1) {
-                    ArrayList<CharSequence>().also { all -> StatusNotification.fitTitle(c.prayer, c.time, cd, { all += it; false }, rtl = rtl) }[StatusNotification.TITLE_NAME_ONLY - 1]
-                })
+                if (!arabic) impossible[key] = !fits(ArrayList<CharSequence>().also { all ->
+                    StatusNotification.fitTitle(c.prayer, c.time, cd, { all += it; false }, rtl = rtl, prayer = c.event) }.let { it[it.size - 3] })
                 lines++
                 // The card as the shade shows it, for the owner's moment (his photos: these phones and text sizes).
                 if (mname == "asr_photo" && numerals == Numerals.WESTERN && samsung &&
                     (screen to scale) in listOf(360 to 1.0f, 384 to 1.15f, 411 to 1.0f, 411 to 1.3f)) {
-                    val moved = when { form == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer}  ·  ${c.time}"; form >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
-                    val big = listOfNotNull(moved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"))
-                    val w = ((screen - 189f) * d.density).toInt()
-                    val card = android.widget.LinearLayout(ctx).apply {
-                        orientation = android.widget.LinearLayout.VERTICAL
-                        layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-                        addView(title(ctx, line, rtl, w))
-                        for (t in big) addView(TextView(ctx).apply {
-                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setTextColor(0xFF555555.toInt()); this.text = t
-                        })
-                    }
-                    lay(card, w)
-                    save(card, w, "live_card_${if (arabic) "ar" else "en"}_oneui_${screen}_${(scale * 100).toInt()}_${if (rtl) "rtl" else "ltr"}")
-                    println("the owner's card, $key ${if (arabic) "ar" else "en"}: form $form, ${1 + big.size} lines")
+                    val n = saveCard(ctx, c, line, form, rtl, screen, "live_card_${if (arabic) "ar" else "en"}_oneui_${screen}_${(scale * 100).toInt()}_${if (rtl) "rtl" else "ltr"}")
+                    println("the owner's card, $key ${if (arabic) "ar" else "en"}: form $form, $n lines")
+                }
+                // (0.31) Maghrib's card where English lost its time before the AM/PM could be left out: now, and as it was
+                // (the same line chosen without the prayer known, so without that form: _before).
+                if (mname == "maghrib_1h" && numerals == Numerals.WESTERN && samsung && (screen to scale) in listOf(384 to 1.0f, 411 to 1.15f, 411 to 1.3f)) {
+                    val tag = "${if (arabic) "ar" else "en"}_oneui_${screen}_${(scale * 100).toInt()}_${if (rtl) "rtl" else "ltr"}"
+                    val n = saveCard(ctx, c, line, form, rtl, screen, "live_card_maghrib_$tag")
+                    val (old, oldForm) = StatusNotification.fitTitle(c.prayer, c.time, cd, fits, rtl = rtl)
+                    val m = saveCard(ctx, c, old, oldForm, rtl, screen, "live_card_maghrib_${tag}_before")
+                    println("Maghrib's card, $key ${if (arabic) "ar" else "en"}: form $form, $n lines (before: form $oldForm, $m lines)")
                 }
             }
             val behind = kept.keys.filter { it.endsWith(" ar") && kept[it] == true && kept[it.removeSuffix(" ar") + " en"] == false }.map { it.removeSuffix(" ar") }
@@ -474,9 +502,55 @@ class StatusNotificationFitTest {
             // On the owner's Galaxy at the usual text size (as estimated: One UI, 360 to 448 dp), every English line keeps its time.
             assertTrue(kept.filter { (k, v) -> k.startsWith("oneui") && k.contains(" 1.0x ") && k.endsWith(" en") && k.contains("asr_photo") && !v }.keys.toString(),
                 kept.none { (k, v) -> k.startsWith("oneui") && k.contains(" 1.0x ") && k.endsWith(" en") && k.contains("asr_photo") && !v })
-            println("Live Update first lines checked: $lines; English without its time where Arabic has it (its narrowest form with the time " +
+            println("Live Update first lines checked: $lines (the time without its AM/PM in $bare); English without its time where Arabic has it (its narrowest form with the time " +
                 "wider than the room): ${behind.size} of ${kept.size / 2}, by moment ${behind.groupingBy { it.split(' ')[5] }.eachCount()}")
-            behind.filter { it.contains("WESTERN") && it.contains(" ltr") }.forEach { println("  English without its time: $it") }
+            behind.sorted().forEach { println("  English without its time: $it") }
+            // (0.31) With the AM/PM left out where the prayer implies it, at most this many remain (all of them listed above).
+            assertTrue("English without its time where Arabic has it: ${behind.size}: ${behind.sorted()}", behind.size <= BEHIND_AT_MOST)
+        }
+
+        // (0.31) The AM/PM is left out only where the prayer's name says it, never where the time could be read the other way.
+        run {
+            fun drop(t: String, p: com.noor.prayer.Prayer, arabic: Boolean = false) = StatusNotification.impliedMarkerDropped(t, p, arabic)
+            assertEquals("5:17", drop("5:17 AM", com.noor.prayer.Prayer.FAJR))
+            assertEquals("6:33", drop("6:33 AM", com.noor.prayer.Prayer.SHURUQ))
+            assertEquals("12:05", drop("12:05 PM", com.noor.prayer.Prayer.DHUHR))
+            assertEquals("3:09", drop("3:09 PM", com.noor.prayer.Prayer.ASR))
+            assertEquals("5:32", drop("5:32 PM", com.noor.prayer.Prayer.MAGHRIB))
+            assertEquals("11:58", drop("11:58 PM", com.noor.prayer.Prayer.ISHA))
+            assertEquals("٥:٣٢", drop("٥:٣٢ PM", com.noor.prayer.Prayer.MAGHRIB))
+            // Kept: Isha after midnight (high latitudes), Maghrib after midnight (a polar summer), Dhuhr before noon, Fajr in
+            // the hour after midnight, a 24-hour time, an Arabic time, no prayer known.
+            for ((t, p) in listOf("12:30 AM" to com.noor.prayer.Prayer.ISHA, "1:05 AM" to com.noor.prayer.Prayer.ISHA, "12:10 AM" to com.noor.prayer.Prayer.MAGHRIB,
+                    "11:58 AM" to com.noor.prayer.Prayer.DHUHR, "12:40 AM" to com.noor.prayer.Prayer.FAJR, "١٢:٤٠ AM" to com.noor.prayer.Prayer.FAJR,
+                    "17:32" to com.noor.prayer.Prayer.MAGHRIB, "05:17" to com.noor.prayer.Prayer.FAJR))
+                assertEquals("$p $t", null, drop(t, p))
+            assertEquals(null, drop("5:32 م", com.noor.prayer.Prayer.MAGHRIB, arabic = true))
+            assertEquals(null, StatusNotification.impliedMarkerDropped("5:32 PM", null, false))
+            // Isha at 12:30 AM in a room where only the time without its AM/PM would fit: the time leaves the line whole.
+            val cd = "−1:41:23"
+            val all = ArrayList<CharSequence>().also { a -> StatusNotification.fitTitle("Isha", "12:30 AM", cd, { a += it; false }, prayer = com.noor.prayer.Prayer.ISHA) }
+            assertTrue(all.toString(), all.none { it.toString().contains("12:30") && !it.toString().contains("AM") })
+            val (isha, ishaForm) = StatusNotification.fitTitle("Isha", "12:30 AM", cd, { !it.toString().contains("AM") }, prayer = com.noor.prayer.Prayer.ISHA)
+            assertEquals(isha.toString(), StatusNotification.TITLE_NAME_ONLY, ishaForm)
+            // The notification itself (One UI's room on this 411 dp screen at 1.15x, Maghrib): the line without "PM", the full
+            // time spoken from it and in the ticker text; the expanded text keeps the place and the date.
+            val samsung = CountdownFit.samsung
+            try {
+                CountdownFit.samsung = { true }
+                val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = 1.15f })
+                val now = at(4, 15, 58, 37)
+                val c = StatusNotification.content(usual, s, now, false)
+                assertEquals("Maghrib", c.prayer)
+                val n = StatusNotification.buildLive(ctx, app, c, now, Formatter(false, Numerals.WESTERN, s.timeFormat))
+                val title = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)!!
+                assertTrue(title.toString(), title.toString().contains("Maghrib " + c.time.substringBefore(' ')) && !title.toString().contains("PM"))
+                val tts = (title as android.text.Spanned).getSpans(0, title.length, android.text.style.TtsSpan::class.java).single()
+                assertEquals(c.time, tts.args.getString(android.text.style.TtsSpan.ARG_TEXT))
+                assertEquals("Maghrib ${c.time}", n.tickerText.toString())
+                assertTrue(n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString().startsWith(c.place!!))
+                println("Maghrib at 1.15x on One UI's 411 dp: '$title', spoken '${tts.args.getString(android.text.style.TtsSpan.ARG_TEXT)}', ticker '${n.tickerText}'")
+            } finally { CountdownFit.samsung = samsung }
         }
 
         // The same size every second while the text keeps its length; another only when it gains or loses a digit.
