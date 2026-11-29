@@ -85,8 +85,10 @@ class TabReselectTest {
             tab("Settings"); waitGone("The short version"); atRoot("from the privacy policy, pushed from About")
 
             // A page pushed over Settings' first page.
-            tap("Galaxy Watch"); waitFor("Alerts ring on")
-            tab("Settings"); waitGone("Alerts ring on"); atRoot("from Galaxy Watch")
+            // (0.31: the page's last row reads "Prayer alerts   Off" while the alerts are off, as here, and "Prayer
+            // alerts" is also a row of Settings' first page; the Studio card's line is the Galaxy Watch page's own.)
+            tap("Galaxy Watch"); waitFor("Design your own watch face.")
+            tab("Settings"); waitGone("Design your own watch face."); atRoot("from Galaxy Watch")
 
             // Another tab, tapped while one is in it, leaves Settings where it was; Settings' own tab then takes it home.
             tap("About Minhad"); waitFor("Privacy policy")

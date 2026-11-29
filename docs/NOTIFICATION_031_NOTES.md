@@ -65,6 +65,10 @@ Nothing else differs between the languages (the same template, the same text vie
   One UI 411 dp at 1.3x (Western digits), One UI 360 dp at 1.15x (Arabic-Indic digits), Android's shade 360 dp at 1.3x
   (Western digits). There "−1:41:23 Maghrib 5:40" is still about 3 dp (at 1.0x) wider than the Arabic line at its
   narrowest, which just fits. The test holds this as an upper bound (`BEHIND_AT_MOST` = 6) and lists the cases.
+  **Then the review** ("would Apple ship this?"): in a left-to-right shade the form without AM/PM read "Maghrib 5:40
+  −1:41:23", digits on both sides of a thin space, as a subtraction. Its gap from the countdown is now an en space, as
+  in the roomier forms; two more Maghrib layouts at 1.3x text then send the time to the next line: **8 of 384**
+  (One UI 384 dp at 1.3x, Arabic-Indic digits, added), `BEHIND_AT_MOST` = 8.
 - The only fully adaptive form is Minhad's own notification (text sized to the width at drawing), shown when the
   status-bar chip is off or Android does not promote the Live Update; it has no status-bar chip. Choosing between the two
   is the owner's decision.
@@ -83,7 +87,7 @@ All in Robolectric (Android 14, native graphics, Roboto and its Arabic fallback)
     AM/PM, or (50 lines) without it only where the prayer implies it, its full time in the line's `TtsSpan`; every line
     chosen drawn whole in the room measured, its sign before its digits, the countdown at the line's far end; English
     keeps the time wherever Arabic does unless even its narrowest form with the time is wider than the room, and that
-    happens in at most 6 layouts (listed); never for the owner's moment; on One UI at 1.0x the English Asr line always
+    happens in at most 8 layouts (listed; 6 before the review's wider gap); never for the owner's moment; on One UI at 1.0x the English Asr line always
     keeps its time.
   - New: which times may lose their AM/PM (the cases above, kept and dropped); Isha at 12:30 AM never shown without it;
     the Live Update built for Maghrib at 1.15x on One UI's 411 dp: "−1:41:23 Maghrib 5:40" on the line, "5:40 PM" in its

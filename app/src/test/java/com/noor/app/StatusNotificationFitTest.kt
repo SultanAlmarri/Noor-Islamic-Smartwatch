@@ -51,7 +51,10 @@ import java.time.ZonedDateTime
 class StatusNotificationFitTest {
     private companion object {
         /** (0.31) Live Update layouts where English still loses its time where Arabic keeps it (an upper bound, listed by the test). */
-        const val BEHIND_AT_MOST = 6
+        // (8 since the review: the form without AM/PM keeps an en space before the countdown, not a thin one, so that
+        // "Maghrib 5:40 −1:41:23" never reads as a subtraction; two more Maghrib layouts at 1.3x text send the time,
+        // whole, to the next line. Every one of the 8 is Maghrib at 1.15–1.3x text; the owner's Asr case is never one.)
+        const val BEHIND_AT_MOST = 8
     }
 
     private val out = File("build/screenshots").apply { mkdirs() }

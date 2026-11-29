@@ -2452,7 +2452,8 @@ worktree of `main` (`fix/031`); the notification by a helper in another (`fix/03
   shrink). The English line was 0.3 dp too wide on his phone, so the time went to a line of its own. English now tries
   tighter spacings, then the time without the AM/PM its prayer implies ("Maghrib 5:40"; spoken in full through a
   `TtsSpan`, the ticker "Maghrib 5:40 PM"), before the time leaves the line. Of 384 layouts tested (shades 360–448 dp,
-  text 1.0–1.3x, both digit sets, both shade directions), English now loses its time where Arabic keeps it in 6, all
+  text 1.0–1.3x, both digit sets, both shade directions), English now loses its time where Arabic keeps it in 8 (6 before the review widened
+  the gap before the countdown, so that "5:40 −1:41:23" never reads as a subtraction), all
   Maghrib at 1.15–1.3x text (it was 36); in the owner's Asr case, never. Minhad's own notification (no status-bar chip)
   sizes its text to the width; the Live Update cannot.
 

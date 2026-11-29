@@ -498,9 +498,11 @@ object StatusNotification {
             // (0.31) A Latin prayer only: its AM/PM closed up to the time (a hair space), then no space and a thin gap.
             if (arabic) null else line(countdown, "\u2009\u2009", "$name\u2009${time.replace(' ', '\u200A')}"),
             if (arabic) null else line(countdown, "\u2009", "$name\u2009${time.replace(" ", "")}"),
-            // (0.31) The time without the AM/PM its prayer implies, the full time spoken (a TtsSpan over it).
+            // (0.31) The time without the AM/PM its prayer implies, the full time spoken (a TtsSpan over it). (The review:
+            // its gap from the countdown an en space, never a thin one: with digits on both sides, "Maghrib 5:40 \u22121:41:23"
+            // read as a subtraction in a left-to-right shade. Where that does not fit, the time goes to the next line.)
             impliedMarkerDropped(time, prayer, arabic)?.let { bare ->
-                val text = line(countdown, "\u2009", "$name\u2009$bare")
+                val text = line(countdown, "\u2002", "$name\u2009$bare")
                 val at = text.lastIndexOf(bare)
                 android.text.SpannableString(text).apply {
                     setSpan(android.text.style.TtsSpan.TextBuilder(time).build(), at, at + bare.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
