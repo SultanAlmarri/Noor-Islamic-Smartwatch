@@ -320,7 +320,7 @@ fun TodayContent(
     /** The date sheet's button for the month's timetable (ui/timetable); null: the sheet has no such button. */
     onOpenTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
     /** (0.27) The page of the times of du'a (ui/dua): from the sky's sign (0.30: always there; no longer the date sheet). */
-    onOpenDua: (() -> Unit)? = null,
+    onOpenDua: (() -> Unit)? = {},
     /** For tests: an Islamic day's sheet open, or the coming great days. */
     daySheetInitially: com.noor.prayer.calendar.IslamicEvent? = null,
     comingOpenInitially: Boolean = false,

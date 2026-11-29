@@ -419,18 +419,20 @@ fun OpeningVeil(state: OpeningState, modifier: Modifier = Modifier) {
         // of light, gold, fading as it grows. (Filled shapes in plain colours only: see CLAUDE.md on what the emulators'
         // graphics do not survive.)
         if (o > 0f) {
-            drawPath(window(cutPath, ro * 1.05f), Color.Black, alpha = 0.45f * irisIn, blendMode = BlendMode.DstOut)
             drawPath(window(cutPath, ro), Color.Black, alpha = irisIn, blendMode = BlendMode.DstOut)
             // Its edge is light, not shadow: a bright gold rim where the window's soft edge is, and a wider warm glow
             // outside it, both fading as the star fills the screen.
             val rimA = irisIn * (1f - o).pow(0.8f)
             if (rimA > 0.01f) {
+                // (0.30 review: one crisp gold stroke with a soft warm glow, not a wide hazy band.) A thin filled band on the
+                // window's edge, and a fainter one just outside it.
+                val line = (1.6f * density).coerceAtLeast(1f)
                 rimPath.rewind()
-                rimPath.op(window(outerPath, ro * 1.055f), window(cutPath, ro * 0.985f), androidx.compose.ui.graphics.PathOperation.Difference)
+                rimPath.op(window(outerPath, ro + line * 1.4f), window(cutPath, ro - line * 0.4f), androidx.compose.ui.graphics.PathOperation.Difference)
                 drawPath(rimPath, StarRim, alpha = rimA)
                 rimPath.rewind()
-                rimPath.op(window(outerPath, ro * 1.2f), window(cutPath, ro * 1.055f), androidx.compose.ui.graphics.PathOperation.Difference)
-                drawPath(rimPath, GlowEdge, alpha = 0.32f * rimA)
+                rimPath.op(window(outerPath, ro * 1.06f + line * 3f), window(cutPath, ro + line * 1.4f), androidx.compose.ui.graphics.PathOperation.Difference)
+                drawPath(rimPath, GlowEdge, alpha = 0.22f * rimA)
             }
         }
         // The light, over it all: drawn after the dusk has been cut open, so where the day shows through it is lit,
