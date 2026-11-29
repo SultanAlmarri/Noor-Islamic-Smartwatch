@@ -1,36 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">منهاد</string>
-    <string name="tab_prayers">الصلوات</string>
-    <string name="tab_watch">الساعة</string>
     <string name="tab_settings">الإعدادات</string>
 
     <string name="next_prayer">الصلاة القادمة</string>
     <string name="now">الآن</string>
-    <string name="next">القادمة</string>
-    <string name="in_duration">بعد %1$s</string>
     <string name="hours_minutes">%1$s س %2$s د</string>
     <string name="minutes_only">%1$s د</string>
-    <string name="remaining">متبقٍ</string>
-    <string name="less_than_minute">أقل من دقيقة</string>
     <string name="today">اليوم</string>
     <string name="tomorrow">غدًا</string>
     <string name="location_unknown">لم يُحدَّد الموقع</string>
     <string name="set_location">تحديد الموقع</string>
-    <string name="using_gps">الموقع الحالي</string>
-    <string name="last_updated">آخر تحديث %1$s</string>
-    <string name="accuracy_note_title">الدقة</string>
-    <string name="offline_ready">يعمل دون إنترنت. تُحسب الأوقات على هذا الهاتف.</string>
 
     <string name="watch_title">ساعة جالاكسي</string>
-    <string name="watch_editor_title">محرّر واجهة الساعة</string>
-    <string name="watch_editor_body">المرحلة التالية: الخطوط والألوان والأحجام والأرقام والأيقونات والتخطيط والسمات المحفوظة وتصميم منفصل للعرض الدائم، مع معاينة حية، تُرسل إلى الساعة كإصدار جديد من واجهة منهاد.</string>
-    <string name="in_development">قيد التطوير</string>
 
     <string name="settings_location">الموقع</string>
-    <string name="settings_location_mode">طريقة تحديد الموقع</string>
-    <string name="location_auto">تلقائي (GPS)</string>
-    <string name="location_manual">اختيار مدينة</string>
     <string name="background_updates">التحديث في الخلفية</string>
     <string name="refresh_location">تحديث الموقع الآن</string>
     <string name="settings_calculation">أوقات الصلاة</string>
@@ -47,13 +31,11 @@
     <string name="hl_none">بدون</string>
     <string name="adjustments">تعديلات شخصية</string>
     <string name="adjustments_body">إضافة أو طرح دقائق لكل وقت</string>
-    <string name="settings_display">اللغة والمظهر</string>
     <string name="language">اللغة</string>
     <string name="lang_system">لغة النظام</string>
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">الأرقام</string>
-    <string name="numerals_arabic">عربية مشرقية (٠١٢٣)</string>
     <string name="time_format">صيغة الوقت</string>
     <string name="time_12">%1$s ساعة</string>
     <string name="time_24">%1$s ساعة</string>
@@ -62,8 +44,6 @@
     <string name="theme_dark">ليلي</string>
     <string name="theme_light">نهاري</string>
     <string name="hijri_adjust">التاريخ الهجري</string>
-    <string name="hijri_adjust_value">التعديل: %1$s أيام</string>
-    <string name="settings_about">حول التطبيق</string>
     <string name="about_version">الإصدار %1$s</string>
     <string name="about_title">عن منهاد</string>
     <string name="about_version_row">الإصدار</string>
@@ -97,7 +77,6 @@
     </plurals>
     <string name="news_title">الجديد في منهاد</string>
     <string name="news_continue">متابعة</string>
-    <string name="search_city">ابحث عن مدينة</string>
     <string name="done">تم</string>
     <string name="cancel">إلغاء</string>
     <string name="reset">إعادة الضبط</string>
@@ -110,8 +89,6 @@
     <string name="bg_perm_body">يستخدم منهاد موقعك في الخلفية، حتى والتطبيق مغلق أو غير مستخدَم، لتبقى أوقات الصلاة صحيحة أثناء السفر. للسماح بذلك اختر «السماح طوال الوقت».</string>
     <string name="bg_perm_continue">متابعة</string>
     <string name="bg_perm_not_now">ليس الآن</string>
-    <string name="permission_denied">لم يُمنح إذن الموقع. اختر مدينة أو اسمح بالموقع من إعدادات النظام.</string>
-    <string name="watch_sync_title">المزامنة بين الهاتف والساعة</string>
     <string name="watch_checking">جارٍ البحث عن ساعتك…</string>
     <string name="watch_no_wear_os">ثبّت تطبيق Galaxy Wearable واربط ساعتك، ثم عد إلى هنا.</string>
     <string name="watch_not_sent">لم تُرسل الإعدادات بعد</string>
@@ -119,15 +96,12 @@
     <string name="watch_needs_location">اختر الموقع أولاً</string>
     <string name="watch_sync_now">مزامنة الآن</string>
     <string name="watch_syncing">جارٍ المزامنة…</string>
-    <string name="watch_on_watch_body">يحسب تطبيق منهاد على الساعة المواقيت نفسها التي يحسبها هذا الهاتف، بالموقع والجهة والتعديلات نفسها، ويواصل العمل دون الهاتف. ويضيف بطاقة «مواقيت الصلاة» وإضافة «الصلاة القادمة» يمكنك وضعها على أي واجهة.</string>
     <string name="previous">السابق</string>
     <string name="next_page">التالي</string>
     <string name="previous_day">اليوم السابق</string>
     <string name="next_day">اليوم التالي</string>
     <string name="open_calendar">اختيار تاريخ</string>
     <string name="go_to_today">العودة إلى اليوم</string>
-    <string name="calendar_range">التواريخ من %1$s إلى %2$s</string>
-    <string name="at_time">الساعة %1$s</string>
     <string name="loc_label_auto">الموقع الحالي</string>
     <string name="loc_label_manual">اخترتها أنت</string>
     <string name="tab_today">اليوم</string>
@@ -175,12 +149,8 @@
     <string name="step_face_done">قيد الاستخدام.</string>
     <string name="step_face_waiting">أكّد على ساعتك.</string>
     <string name="step_face_installed">أُضيفت إلى واجهات ساعتك.</string>
-    <string name="step_face_button">استخدام واجهة منهاد</string>
     <string name="watch_open_on_watch">فتح منهاد على الساعة</string>
     <string name="step_face_open_first">افتح منهاد على الساعة مرة واحدة.</string>
-    <string name="source_official_badge">جدول رسمي</string>
-    <string name="source_user_adjusted">تشمل تعديلاتك (بالدقائق): %1$s</string>
-    <string name="search_city_world">ابحث عن أي مدينة أو حي</string>
     <string name="geonames_credit">أسماء الأماكن: &#x2066;GeoNames (geonames.org)&#x2069;، برخصة &#x2066;CC&#160;BY&#160;4.0&#x2069;.</string>
     <string name="location_precision">دقة الموقع</string>
 
@@ -189,9 +159,6 @@
     <string name="adhan_title">الأذان والتنبيهات</string>
     <string name="adhan_master">تنبيهات الصلاة</string>
     <string name="adhan_master_off">متوقف</string>
-    <string name="adhan_master_off_short">تنبيهات الصلاة متوقفة؛ فعّلها من تبويب الأذان.</string>
-    <string name="adhan_next">التنبيه التالي على الهاتف: %1$s · %2$s</string>
-    <string name="adhan_hero_next">الأذان التالي</string>
     <string name="adhan_next_none">لا صلاة مفعّلة.</string>
     <string name="adhan_on_watch_only">على ساعتك</string>
     <string name="adhan_no_location">حدّد الموقع أولًا: التنبيهات تحتاج إلى أوقات الصلاة.</string>
@@ -225,23 +192,11 @@
     <string name="adhan_sound_section">الصوت</string>
     <string name="adhan_dnd">التشغيل في الوضع الصامت و«عدم الإزعاج»</string>
     <string name="adhan_dnd_off">إشعار صامت حين يكون الهاتف صامتًا.</string>
-    <string name="adhan_reminder">تذكير قبل كل صلاة</string>
-    <string name="adhan_reminder_off">إيقاف</string>
-    <plurals name="adhan_reminder_value">
-        <item quantity="zero">قبل %1$s دقيقة</item>
-        <item quantity="one">قبل دقيقة واحدة</item>
-        <item quantity="two">قبل دقيقتين</item>
-        <item quantity="few">قبل %1$s دقائق</item>
-        <item quantity="many">قبل %1$s دقيقة</item>
-        <item quantity="other">قبل %1$s دقيقة</item>
-    </plurals>
     <string name="adhan_library">مكتبة الأذان</string>
     <string name="adhan_my_sounds">أصواتي</string>
     <string name="adhan_my_sounds_desc_empty">استورد ملفاتك بصيغة MP3 أو M4A أو AAC أو WAV</string>
     <string name="adhan_my_sounds_desc">المستوردة: %1$s</string>
     <string name="adhan_alert_for">التنبيه عند %1$s</string>
-    <string name="adhan_fajr_note">أذان الفجر يتضمن «الصلاة خير من النوم».</string>
-    <string name="adhan_fajr_warn">ليس فيه «الصلاة خير من النوم». أذان الفجر أنسب للفجر.</string>
     <string name="adhan_badge_fajr">الفجر</string>
     <string name="adhan_opening_only">قصير فقط</string>
     <string name="adhan_volume">مستوى الصوت</string>
@@ -250,17 +205,9 @@
     <string name="adhan_stop_full">حتى النهاية</string>
     <string name="adhan_stop_seconds">%1$s ث</string>
     <string name="adhan_stop_minutes">%1$s د</string>
-    <string name="adhan_test_desc">يأتي بعد %1$s ثوانٍ، تمامًا كما في وقت الصلاة.</string>
     <string name="adhan_test_sent">تنبيه تجريبي بعد %1$s ثوانٍ</string>
     <string name="adhan_test_failed">تعذّر ضبط التنبيه التجريبي.</string>
-    <string name="adhan_notification_desc">إشعار عادي بصوت إشعارات هاتفك، ويتبع «عدم الإزعاج» مثل أي إشعار آخر.</string>
-    <string name="adhan_silent_desc">إشعار على شاشة القفل وفي لوحة الإشعارات، دون صوت أو اهتزاز.</string>
-    <string name="adhan_watch_receives">تستلم الساعة هذا التسجيل من الهاتف عند اتصالهما التالي.</string>
-    <string name="adhan_group_brief">قصيرة جدًا</string>
-    <string name="adhan_group_short">قصيرة</string>
-    <string name="adhan_group_long">أطول</string>
     <string name="adhan_import">استيراد صوت</string>
-    <string name="adhan_manage">إدارة</string>
     <string name="adhan_custom_empty">لا أصوات بعد. استورد ملف MP3 أو M4A أو AAC أو WAV.</string>
     <string name="adhan_custom_privacy">أصواتك تبقى على هذا الهاتف.</string>
     <string name="adhan_preview">استماع</string>
@@ -276,9 +223,6 @@
     <string name="adhan_delete_confirm">حذف «%1$s»؟</string>
     <string name="adhan_name">الاسم</string>
     <string name="adhan_save">حفظ</string>
-    <string name="adhan_cat_renowned">مكة المكرمة والمدينة المنورة</string>
-    <string name="adhan_cat_fajr">لصلاة الفجر</string>
-    <string name="adhan_cat_regional">من أنحاء العالم</string>
     <string name="adhan_cat_sounds">أصوات التنبيه</string>
     <string name="adhan_full_label">كامل · %1$s</string>
     <string name="adhan_short_label">مختصر · %1$s</string>
@@ -296,7 +240,6 @@
     <string name="time_ago">قبل %1$s</string>
     <string name="today_set_location_title">أوقات الصلاة تبدأ من مكانك</string>
     <string name="today_set_location_body">اختر موقعك لترى أوقات اليوم والسماء فوقك واتجاه القبلة.</string>
-    <string name="today_until">حتى %1$s</string>
     <string name="step_sync_own">الساعة تستخدم إعداداتها. أوقف «استخدام إعدادات هذه الساعة» على الساعة لتتبع هذا الهاتف.</string>
     <string name="onboarding_tagline">أوقات الصلاة من السماء فوقك</string>
     <string name="adhan_custom_empty_title">أصواتك الخاصة</string>
@@ -304,8 +247,6 @@
     <string name="today_iftar">الإفطار</string>
     <string name="search_no_results">لا يوجد مكان يطابق «%1$s». جرّب اسم المدينة بالعربية أو الإنجليزية.</string>
     <string name="history_title">سجل التنبيهات</string>
-    <string name="history_row_empty">لم يحن أي تنبيه بعد</string>
-    <string name="history_intro">ما حدث عند كل تنبيه.</string>
     <string name="history_empty">لا شيء بعد. سيظهر هنا كل تنبيه.</string>
     <string name="history_share">مشاركة التقرير</string>
     <string name="history_test_tag">تجربة</string>
@@ -336,14 +277,12 @@
         <item quantity="other">متأخر %1$s دقيقة</item>
     </plurals>
     <string name="adhan_public_domain">ملكية عامة</string>
-    <string name="settings_notification_bar">شريط الإشعارات</string>
     <string name="status_setting">إشعار العدّ التنازلي</string>
     <string name="status_setting_desc">الصلاة التالية مع عدّ تنازلي حيّ، على بُعد سحبة.</string>
     <string name="status_chip_setting">العدّ التنازلي في شريط الحالة</string>
     <string name="status_chip_desc">كالمؤقّت: يبقى الوقت المتبقّي للصلاة التالية أعلى الشاشة.</string>
     <string name="status_chip_needs_16">يتطلّب أندرويد %1$s أو أحدث.</string>
     <string name="status_chip_refused">لم يعرضه هاتفك في شريط الحالة، فبقي إشعار منهاد بعدّه التنازلي الكبير. بعض الهواتف لا تعرضه إلا للتطبيقات التي تختارها.</string>
-    <string name="status_setting_note">صامت، ولا يكاد يستهلك البطارية: أندرويد نفسه يعدّ الثواني، ومنهاد يحدّثه فقط عند كل صلاة وعند منتصف الليل. في أندرويد %1$s وما بعده يمكنك إزاحته، فيعود عند الصلاة التالية.</string>
     <string name="status_channel">أوقات الصلاة (ظاهرة دائمًا)</string>
     <string name="status_channel_desc">الصلاة القادمة وعدّها التنازلي، باقية في شريط الإشعارات. صامتة.</string>
     <string name="acc_calibrate">عايِر أولًا</string>
@@ -353,8 +292,6 @@
     <string name="settings_alerts">تنبيهات الصلاة</string>
     <string name="settings_on">مفعّل</string>
     <string name="settings_off">متوقف</string>
-    <string name="settings_watch">الساعة</string>
-    <string name="settings_watch_row">منهاد على ساعتك</string>
     <string name="settings_results">النتائج</string>
     <string name="settings_search">ابحث في الإعدادات</string>
     <string name="settings_search_clear">مسح البحث</string>
@@ -372,23 +309,12 @@
     <string name="kw_time">ساعة 12 24 ١٢ ٢٤ صباحا مساء</string>
     <string name="kw_theme">داكن فاتح ليلي نهاري مظهر النظام</string>
     <string name="kw_watch">ساعة ذكية واجهة بلاطة جالكسي</string>
-    <string name="lib_search">ابحث بالمكان أو الدولة أو المسجد أو المؤذن</string>
-    <string name="lib_filter_all">الكل</string>
-    <string name="lib_filter_favourites">المفضلة</string>
     <string name="lib_region_haramain">مكة والمدينة</string>
     <string name="lib_region_middle_east">الشرق الأوسط</string>
     <string name="lib_region_africa">أفريقيا</string>
     <string name="lib_region_asia">آسيا</string>
     <string name="lib_region_europe">أوروبا</string>
-    <string name="lib_nothing">لا يوجد تسجيل مطابق.</string>
-    <string name="lib_no_favourites">لا مفضلة بعد. اضغط ♡ على التسجيلات التي تحبها.</string>
-    <string name="lib_favourites_hint">يمكن أن تتناوب مفضلتك: اختر «عشوائي من المفضلة» لأي صلاة.</string>
-    <string name="lib_favourite">أضف إلى المفضلة</string>
-    <string name="lib_unfavourite">أزل من المفضلة</string>
     <string name="lib_credit_title">النسبة والترخيص</string>
-    <string name="adhan_random">عشوائي من المفضلة</string>
-    <string name="adhan_random_detail">أذان مختلف من مفضلتك (%1$s) في كل مرة؛ لا يتكرر أحدها حتى تُسمع كلها.</string>
-    <string name="adhan_random_needs">اختر أذانين على الأقل في المفضلة (♡) من مكتبة الأذان.</string>
     <string name="adhan_screen_stop">إيقاف</string>
     <string name="adhan_screen_close">إخفاء ومتابعة التشغيل</string>
     <string name="since_prayer">الوقت منذ دخول الصلاة</string>
@@ -406,17 +332,14 @@
     <string name="loc_coords_desc">خط العرض وخط الطول، بأي صيغة شائعة</string>
     <string name="loc_browse">التصفح حسب الدولة</string>
     <string name="loc_countries_filter">ابحث عن دولة</string>
-    <string name="loc_cities_filter">ابحث عن مدينة أو بلدة أو قرية</string>
     <string name="loc_areas_title">أحياء %1$s</string>
     <string name="loc_areas_filter">ابحث عن حي</string>
     <string name="loc_city_centre">%1$s، الوسط</string>
     <string name="loc_city_centre_desc">المدينة كلها</string>
     <string name="loc_pin_exact">حدّد مكانك بدقة على الخريطة</string>
-    <string name="loc_no_areas">لا توجد أحياء مسجّلة لـ%1$s. استخدم الوسط، أو حدّد مكانك بدقة على الخريطة.</string>
     <string name="loc_places">الأماكن</string>
     <string name="loc_online_results">أماكن أخرى (عبر الإنترنت)</string>
     <string name="loc_online_searching">جارٍ البحث عبر الإنترنت…</string>
-    <string name="loc_online_none">لم يُعثر على المزيد عبر الإنترنت.</string>
     <string name="loc_use_coords">استخدام هذه الإحداثيات</string>
     <string name="loc_confirm_title">تأكيد الموقع</string>
     <string name="loc_coordinates">الإحداثيات</string>
@@ -454,9 +377,6 @@
     <string name="scenery_title">الشاشة الرئيسية</string>
     <string name="scenery_intro">المشهد الطبيعي تحت سماء الشاشة الرئيسية.</string>
     <string name="scenery_dunes">كثبان</string>
-    <string name="scenery_hills">تلال</string>
-    <string name="scenery_mountains">جبال</string>
-    <string name="scenery_sea">بحر</string>
     <string name="scenery_rainforest">شمال غرب المحيط الهادئ</string>
     <string name="scenery_arctic">القطب الشمالي</string>
     <string name="scenery_ocean">المحيط</string>
@@ -477,7 +397,6 @@
     <string name="sky_graphics_low">منخفضة</string>
     <string name="sky_graphics_low_desc">أبسط سماء: خفيفة جدًا، لأي هاتف.</string>
     <string name="kw_scenery">مشهد طبيعة خلفية كثبان غابة مطيرة قطب جليد محيط بحر سافانا صخور حمراء صحراء جودة السماء رسوم غيوم</string>
-    <string name="face_editor_title">واجهة الساعة</string>
     <string name="face_preview_desc">واجهة منهاد: %1$s</string>
     <string name="face_design_horizon">الأفق</string>
     <string name="face_design_dial">العقارب</string>
@@ -512,10 +431,6 @@
     <string name="widget_strip_desc">صلوات اليوم في صفّ واحد رفيع، والتالية مميّزة مع عدّها التنازلي</string>
     <string name="widget_date_name">التاريخ الهجري</string>
     <string name="widget_date_desc">التاريخ الهجري والميلادي، والأيام الباقية حتى المناسبة الإسلامية التالية</string>
-    <string name="widget_since_adhan">منذ الأذان</string>
-    <string name="widget_since_sunrise">منذ الشروق</string>
-    <string name="widget_then">ثم %1$s  %2$s</string>
-    <string name="widget_after">التالية %1$s  %2$s</string>
     <string name="widget_cd_before">%1$s الساعة %2$s، بعد %3$s</string>
     <string name="widget_cd_after">%1$s الساعة %2$s، منذ %3$s</string>
     <string name="w_section_content">المحتوى</string>
@@ -595,7 +510,6 @@
     <string name="w_shown_white">بالأبيض</string>
     <string name="w_shown_black">بالأسود</string>
     <string name="w_shown_readable">بلون مقروء</string>
-    <string name="w_warn_text">يصعب قراءة لون النص هذا على هذه الخلفية، لذا تستخدم الأداة لونًا مقروءًا.</string>
     <string name="w_warn_accent">يصعب رؤية لون التمييز هذا على هذه الخلفية، لذا تستخدم الأداة لونًا واضحًا.</string>
     <string name="w_widgets_title">الأدوات</string>
     <string name="w_widgets_row_note">خصّص الأدوات على شاشتك الرئيسية</string>
@@ -616,7 +530,6 @@
         <item quantity="many">بعد %1$s يومًا</item>
         <item quantity="other">بعد %1$s يوم</item>
     </plurals>
-    <string name="widget_settings">إعدادات الأداة</string>
     <string name="widget_done">تم</string>
     <string name="widget_section_look">المظهر</string>
     <string name="widget_section_show">المعروض</string>
@@ -626,7 +539,6 @@
     <string name="widget_bg_dark">داكنة</string>
     <string name="widget_bg_light">فاتحة</string>
     <string name="widget_bg_you">ألوان الخلفية</string>
-    <string name="widget_bg_clear">بلا خلفية</string>
     <string name="widget_opt_opacity">العتامة</string>
     <string name="widget_opt_accent">لون التمييز</string>
     <string name="widget_ac_gold">ذهبي</string>
@@ -636,13 +548,8 @@
     <string name="widget_ac_white">أبيض</string>
     <string name="widget_ac_you">من الخلفية</string>
     <string name="widget_opt_text">حجم النص</string>
-    <string name="widget_ts_small">صغير</string>
-    <string name="widget_ts_normal">عادي</string>
-    <string name="widget_ts_large">كبير</string>
     <string name="widget_opt_countdown">العدّ التنازلي</string>
-    <string name="widget_opt_countdown_off">عند إيقافه: الصلاة ووقتها فقط</string>
     <string name="widget_opt_seconds">الثواني في العدّ التنازلي</string>
-    <string name="widget_opt_shuruq">الشروق</string>
     <string name="widget_opt_place">المكان</string>
     <string name="widget_opt_hijri">التاريخ الهجري</string>
     <string name="widget_opt_jumuah">ظهر الجمعة باسم «الجمعة»</string>
@@ -667,8 +574,6 @@
     <string name="increase">زيادة</string>
     <string name="settings_appearance">المظهر</string>
     <string name="settings_language">اللغة والأرقام</string>
-    <string name="adhan_attention">يحتاج إلى انتباهك</string>
-    <string name="adhan_prayers_footer">اضغط على الصلاة لصوتها ونوع تنبيهها وأيامها.</string>
     <string name="today_row_alert">التنبيه: %1$s</string>
     <string name="today_row_open">إعدادات التنبيه</string>
     <string name="opening_skip">تخطٍّ</string>
@@ -686,21 +591,16 @@
     <string name="cd_until">حتى %s</string>
     <string name="cd_since">منذ دخول %s</string>
     <string name="cd_since_sunrise">منذ الشروق</string>
-    <string name="adhan_prayers_footer_off">فعّل صلاة لتسمع أذانها.</string>
     <string name="adhan_hero_blocked">لن يُسمع</string>
-    <string name="adhan_test_footer">اقفل الهاتف بعد الضغط، وتُحفظ النتيجة في السجل.</string>
     <string name="basis_official">أوقاتها المنشورة نفسها، لكل يوم.</string>
     <string name="basis_validated">طريقتها نفسها، بعد مقارنتها بجدولها المنشور.</string>
     <string name="basis_parameters">الطريقة الموثّق أنها تتبعها، ولم تُقارن بجدولها بعد.</string>
     <string name="basis_recognised">طريقة شائعة الاستخدام، ولا يُقصد بها جدول رسمي هنا.</string>
     <string name="basis_manual">الطريقة التي اخترتها.</string>
-    <string name="adhan_plays">يُشغَّل: %s</string>
     <string name="hijri_today_is">اليوم: %s</string>
     <string name="watch_get_wearable">تنزيل Galaxy Wearable</string>
     <string name="watch_how_to">كيف تضع منهاد على ساعتك</string>
     <string name="qibla_figure8">حرّك هاتفك على شكل الرقم 8</string>
-    <string name="adhan_turn_on_all">تشغيل الأذان لكل الصلوات</string>
-    <string name="adhan_off_would">متوقف · سيُشغَّل %s</string>
     <string name="adhan_action_notifications">تفعيل الإشعارات</string>
     <string name="adhan_action_channel">تفعيل فئة الأذان</string>
     <string name="adhan_action_exact">السماح بالمنبّهات الدقيقة</string>
@@ -708,32 +608,19 @@
     <string name="cd_today_now">اليوم، الآن</string>
     <string name="history_fix_dnd">السماح بالمنبّهات في وضع عدم الإزعاج</string>
     <!-- 0.16: the Adhan section redone. -->
-    <string name="adhan_voice">صوت الأذان</string>
     <string name="voice_makkah">مكة</string>
     <string name="voice_madinah">المدينة</string>
     <string name="voice_alquds">القدس</string>
     <string name="voice_egypt">مصر</string>
     <string name="voice_random">متغير</string>
-    <string name="voice_yours">تسجيلك</string>
-    <string name="voice_add">أضف تسجيلًا</string>
-    <string name="voice_more">أصوات أخرى</string>
-    <string name="voice_fajr_note">يبقى للفجر أذان فيه «الصلاة خير من النوم».</string>
     <string name="voice_mixed">مختلفة</string>
-    <string name="when_title">متى</string>
-    <string name="days_title">الأيام</string>
     <string name="days_every">كل يوم</string>
-    <string name="before_title">قبل الأذان</string>
-    <string name="after_title">بعد الأذان</string>
     <string name="minutes_short">%s د</string>
-    <string name="before_all">قبل كل أذان</string>
-    <string name="after_all">بعد كل أذان</string>
-    <string name="days_none">لا أيام</string>
     <!-- 0.17: alarms before and after a prayer, as in the Clock app. -->
     <string name="alarms_title">المنبهات</string>
     <string name="alarm_add">إضافة منبه</string>
     <string name="alarm_full">%1$s منبهًا: أقصى ما يتسع له منهاد</string>
     <string name="alarms_empty_footer">استيقظ قبل الفجر، أو تذكَّر بعد الأذان: مثلًا %1$s دقيقة قبل الفجر.</string>
-    <string name="alarms_footer">ترن المنبهات على هذا الهاتف، حتى إن كان الأذان متوقفًا.</string>
     <string name="alarm_new">منبه جديد</string>
     <string name="alarm_edit">تعديل المنبه</string>
     <string name="alarm_before">%1$s قبل %2$s</string>
@@ -744,12 +631,10 @@
     <string name="alarm_rings_tomorrow">غدًا %1$s</string>
     <string name="alarm_rings_on">%1$s %2$s</string>
     <string name="alarm_none_week">لا يرن في الأسبوع القادم</string>
-    <string name="alarm_repeat">الأيام</string>
     <string name="alarm_label_hint">اسم المنبه</string>
     <string name="alarm_sound">الصوت</string>
     <string name="alarm_sound_phone">صوت منبه الهاتف</string>
     <string name="alarm_sound_notification">إشعار فقط</string>
-    <string name="alarm_sound_footer">لا يُشغِّل المنبه الأذان أبدًا، فلا يُظَنّ أنه نداء الصلاة.</string>
     <string name="alarm_snooze">الغفوة</string>
     <string name="alarm_save">حفظ</string>
     <string name="alarm_delete">حذف المنبه</string>
@@ -770,12 +655,9 @@
     <string name="alarm_prayer">الصلاة</string>
     <string name="alarm_day_today">اليوم</string>
     <string name="alarm_day_tomorrow">غدًا</string>
-    <string name="adhan_section_adhan">الأذان</string>
     <string name="alarms_none">لا منبهات بعد</string>
     <!-- 0.18: the five voices, one volume for every prayer, the alarm's sounds. -->
     <string name="voice_dubai">دبي</string>
-    <string name="voice_all_title">صوت الأذان لكل الصلوات</string>
-    <string name="adhan_sound_title">الصوت</string>
     <string name="alarm_sound_ringtone">نغمة رنين الهاتف</string>
     <string name="alarm_sounds_phone">الهاتف</string>
     <string name="alarm_sounds_effects">أصوات</string>
@@ -934,7 +816,6 @@
     <string name="dua_view">قول آخر</string>
     <string name="dua_translated_by">ترجمة %1$s</string>
     <string name="dua_last_third_short">الثلث الأخير</string>
-    <string name="dua_open">أوقات الإجابة</string>
     <!-- 0.27 adhan -->
     <string name="a027_master_volume">مستوى الصوت الرئيسي</string>
     <string name="a027_master_note">يضبط صوت كل صلاة</string>
