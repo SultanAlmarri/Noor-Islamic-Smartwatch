@@ -179,6 +179,31 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         return if (t < rise) baseRise + depth(t, depRise, kneeMorning) else baseSet + depth(t, depSet, kneeEvening)
     }
 
+    /** (0.31) Whether the Sun really rises (morning) and sets (evening) through the arch's ends that day. */
+    private val risesHere = f[Prayer.SHURUQ]?.let { it < noon } == true
+    private val setsHere = f[Prayer.MAGHRIB]?.let { it > noon } == true
+
+    /**
+     * (0.31) The horizon under the path at [fraction] (px), on the half of the day whose end the Sun really rises or sets
+     * through; null where it does not (a polar day's or night's, the mirrored end of a day the Sun only rises or only
+     * sets). The same line the path's ends stand on ([baseRise], [baseSet]).
+     */
+    fun horizonUnder(fraction: Double): Float? {
+        if (!arch) return null
+        val t = held(fraction)
+        if (if (t < noon) !risesHere else !setsHere) return null
+        if (t < rise) return baseRise
+        if (t > set) return baseSet
+        val u = ((t - rise) / (set - rise)).toFloat()
+        return baseRise + (baseSet - baseRise) * u
+    }
+
+    /** (0.31) Where the centre of a Sun's disc of radius [r] px is drawn at [fraction] of the day ([SunSink]). */
+    fun discY(fraction: Double, r: Float): Float {
+        val y = y(fraction)
+        return horizonUnder(fraction)?.let { SunSink.discY(y, it, r) } ?: y
+    }
+
     companion object {
         /** Degrees of azimuth across half the screen's width: the widest ordinary day fits (Dubai's June, ±117°). */
         const val HALF_SPAN = 135.0
@@ -210,5 +235,34 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
                 (2 * t3 - 3 * t2 + 1) * y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * y[i + 1] + (t3 - t2) * h * m[i + 1]
             }
         }
+    }
+}
+
+/**
+ * (0.31) How the Sun's disc goes down into the horizon and comes up out of it, at every level and over every scenery.
+ * The owner, 29 November 2026: on the ocean "when the Sun starts to set it just vanishes into thin air instead of
+ * sinking ... stay visible as it goes down, slip gradually below the horizon line (partly hidden while it sinks) until
+ * it is fully under, and rise the same way".
+ *
+ * Until 0.30 the disc's centre rode the path, whose end is on the horizon at Maghrib: at the moment of sunset half the
+ * disc still stood over the horizon, and the rule that puts the disc out after sunset (−0.80° to −1.10°, a minute) took
+ * that half away where it stood: it vanished instead of going down. The times are right: at Maghrib the Sun's upper edge
+ * is on the horizon (−0.83°), so the drawn disc must be just under it then, whole.
+ *
+ * So over its last radius the disc goes down a little faster than the path: while the path stands [r] or more over the
+ * horizon the disc is centred on it; as the path comes down the last [r], the disc's centre goes from the path to one
+ * radius under it, smoothly (no change of speed at either end). Its lower edge meets the horizon as the path is [r] over
+ * it, and its upper edge goes under it at the path's end, the moment of Maghrib: the land or the sea in front hides it
+ * as it goes, so the disc slips under the horizon line partly hidden. In the morning the same, the other way: its upper
+ * edge comes over the horizon at Shuruq. The path, the marks and the times are unchanged; only the disc is drawn lower,
+ * by at most its radius, in the minutes round sunrise and sunset. After Maghrib and before Shuruq it stays a radius under
+ * the path, out of sight.
+ */
+internal object SunSink {
+    /** The disc's centre (y, px, downwards) for the path's point at [pathY] over a horizon at [horizonY]: radius [r]. */
+    fun discY(pathY: Float, horizonY: Float, r: Float): Float {
+        if (r <= 0f) return pathY
+        val t = ((horizonY - pathY) / r).coerceIn(0f, 1f)
+        return pathY + r * (1f - t * t * (3f - 2f * t))
     }
 }

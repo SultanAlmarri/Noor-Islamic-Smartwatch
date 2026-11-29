@@ -37,6 +37,21 @@ internal fun bellSign(b: Bell): ImageVector = when (b) {
 }
 
 /**
+ * 0.31 (the owner, 29 November 2026: "a greyed-out bell with a cross through it"): the bell's colour. Silent is again
+ * the look of the bell before 0.27 (0.26's sign for a prayer without a sound, `Icons.Rounded.NotificationsOff` in the
+ * muted text colour at 55 %): solid, struck through, grey. 0.27 to 0.30 drew it in gold, as a bell that rings.
+ * Off stays hollow (another shape) and is fainter still (30 %), so Silent and Off differ in shape and in strength.
+ * Sound and Notification are gold, as before.
+ */
+internal enum class BellTone(val alpha: Float) { GOLD(1f), GREY(0.55f), FAINT(0.3f) }
+
+internal fun bellTone(b: Bell): BellTone = when (b) {
+    Bell.SOUND, Bell.NOTIFICATION -> BellTone.GOLD
+    Bell.SILENT -> BellTone.GREY
+    Bell.OFF -> BellTone.FAINT
+}
+
+/**
  * (0.27) The short line shown once a bell is touched, from the settings as they are after the touch: "Fajr:
  * Notification", "Maghrib: Adhan" (what it plays again, as chosen). Shared by the home screen and its test, so the
  * line that is checked is the line that is shown.

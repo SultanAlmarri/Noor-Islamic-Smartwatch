@@ -1262,7 +1262,9 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             // sound), a struck-through bell (a notice without a sound), in gold; grey and struck through, switched off.
             // (0.27 review: each its own shape, com.noor.app.ui.adhan.bellSign, so colour is never the only difference.
             // 0.30, the owner: silent is the struck-through bell again; off is its hollow outline, in faint grey.)
+            // (0.31, the owner: silent is the grey struck-through bell of 0.26 again; off is hollow and fainter.)
             bell = if (!u.settings.alerts.enabled) null else com.noor.app.ui.adhan.bellSign(u.settings.alerts.bell(p)),
+            bellTone = com.noor.app.ui.adhan.bellTone(u.settings.alerts.bell(p)),
             bellOn = alerting,
             bellText = stringResource(R.string.today_row_alert, stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
             onClick = { onOpenPrayer(p) }, onBell = { on -> onToggleAlert(p, on) },
@@ -1294,6 +1296,7 @@ private fun TimelineRow(
     lineAboveDone: Boolean, lineBelowDone: Boolean, fillAbove: () -> Float, fillBelow: () -> Float, f: Formatter,
     height: Dp = 54.dp, minor: Boolean = false,
     bell: androidx.compose.ui.graphics.vector.ImageVector? = null, bellOn: Boolean = false, bellText: String? = null,
+    bellTone: com.noor.app.ui.adhan.BellTone = if (bellOn) com.noor.app.ui.adhan.BellTone.GOLD else com.noor.app.ui.adhan.BellTone.GREY,
     onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, modifier: Modifier = Modifier,
 ) {
     val c = NoorTheme.colors
@@ -1362,8 +1365,10 @@ private fun TimelineRow(
                 contentAlignment = Alignment.Center,
             ) {
                 // (The sign changes with a short cross-fade, so the touch is seen to have done something.)
-                androidx.compose.animation.Crossfade(bell to bellOn, label = "bell") { (b, on) ->
-                    Icon(b, null, tint = if (on) c.gold.copy(alpha = if (passed) 0.6f else 1f) else c.textMuted.copy(alpha = 0.55f), modifier = Modifier.size(if (minor) 17.dp else 19.dp))
+                // (0.31: the colour from the bell's kind, BellTone: Silent grey as in 0.26, Off fainter.)
+                androidx.compose.animation.Crossfade(bell to bellTone, label = "bell") { (b, tone) ->
+                    val tint = if (tone == com.noor.app.ui.adhan.BellTone.GOLD) c.gold.copy(alpha = if (passed) 0.6f else 1f) else c.textMuted.copy(alpha = tone.alpha)
+                    Icon(b, null, tint = tint, modifier = Modifier.size(if (minor) 17.dp else 19.dp))
                 }
             }
         } else Spacer(Modifier.width(8.dp))

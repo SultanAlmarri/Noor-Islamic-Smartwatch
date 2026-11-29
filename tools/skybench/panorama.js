@@ -142,11 +142,18 @@
       if (t >= rise && t <= set) { const u = (t - rise) / (set - rise), base = baseR + (baseS - baseR) * u; return base - (base - arcTop) * Math.sin(Math.PI * u); }
       if (polarDay) return t < rise ? baseR : baseS;
       return t < rise ? baseR + depth(t, depR, kneeM) : baseS + depth(t, depS, kneeE); };
+    // (0.31, SimpleArch.horizonUnder / discY, SunSink) The disc sinks into the horizon over its last radius r (px):
+    // centred on the path while the path is r or more over the horizon, a radius under it at the path's end (Maghrib).
+    const risesHere = ev.SHURUQ !== undefined && ev.SHURUQ < noon, setsHere = ev.MAGHRIB !== undefined && ev.MAGHRIB > noon;
+    const horizonUnder = (f0) => { if (!arch) return null; const t = held(f0); if (t < noon ? !risesHere : !setsHere) return null;
+      if (t < rise) return baseR; if (t > set) return baseS; return baseR + (baseS - baseR) * (t - rise) / (set - rise); };
+    const discY = (f0, r) => { const y0 = y(0, f0), hb = horizonUnder(f0); if (hb === null || !(r > 0)) return y0;
+      const t = Math.max(0, Math.min(1, (hb - y0) / r)); return y0 + r * (1 - t * t * (3 - 2 * t)); };
     const fractions = []; for (let i = 0; i <= 480; i++) fractions.push(i / 480);
     if (rise >= 0 && rise <= 1) fractions.push(rise); if (set >= 0 && set <= 1) fractions.push(set);
     fractions.sort((a, b) => a - b);
     const points = (f0 = 0, f1 = 1) => { const pts = [[x(f0), y(0, f0)]]; fractions.forEach(f => { if (f > f0 && f < f1) pts.push([x(f), y(0, f)]); }); pts.push([x(f1), y(0, f1)]); return pts; };
-    return { k: kA, kArch, kNight, x, y, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end };
+    return { k: kA, kArch, kNight, x, y, discY, horizonUnder, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end };
   }
 
   /** SkyGeometry: w (px), horizonY, arcTopY, groundY, the seen horizon (rim, or null). Returns { x(f), y(el, f), points, rise, set, ... }. (0.27: the real path is gone.) */

@@ -198,7 +198,9 @@ class ScreenshotTest {
                                 WatchContent(pad, w.state, true, w.lastSent, w.installs, w.faces, false, false, w.fromPlay,
                                     Formatter(arabic, Numerals.WESTERN, TimeFormat.H12),
                                     WatchActions({}, {}, {}, {}, {}, studioDesign = com.noor.prayer.face.FaceTemplates.DEFAULT,
-                                        studioConfig = remember(s) { com.noor.app.data.WearSync.configFor(s, clock.toEpochMilli()) }),
+                                        studioConfig = remember(s) { com.noor.app.data.WearSync.configFor(s, clock.toEpochMilli()) },
+                                        // (0.31) Where the alerts ring, chosen on the row itself.
+                                        alertDevice = com.noor.prayer.alerts.AlertDevice.BOTH),
                                     now = w.now, onBack = {})
                             }
                             Screen.SETTINGS -> SettingsScreen(pad, {})

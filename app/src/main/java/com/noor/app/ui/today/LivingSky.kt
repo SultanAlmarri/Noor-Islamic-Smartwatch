@@ -278,6 +278,17 @@ internal class SkyGeometry(
     @Suppress("UNUSED_PARAMETER")
     fun y(el: Double, fraction: Double): Float = simple.y(fraction)
 
+    /**
+     * (0.31) Where the centre of the Sun's disc (radius [r] px) is drawn at [fraction] of the day: on the path, but over
+     * the last radius before the horizon it sinks under it, so it goes down into the horizon whole and is under it at
+     * Maghrib, and comes up the same way at Shuruq ([SunSink]). Every level draws its disc here; the path and the marks
+     * stay on [y].
+     */
+    fun discY(fraction: Double, r: Float): Float = simple.discY(fraction, r)
+
+    /** (0.31) The horizon under the path at [fraction] where the Sun rises or sets through it (px), else null. */
+    fun horizonUnder(fraction: Double): Float? = simple.horizonUnder(fraction)
+
     /** (0.27) The seen horizon's height over the true one at screen x [x] (px; 0 but where [SkyScene.rim] is given). */
     fun rimAt(x: Float): Float = simple.rimAt(x)
 
@@ -763,7 +774,8 @@ internal fun LivingSky(
                         val shownF = displayNow.value
                         val light = lightNow.value
                         val sunEl = scene.elevationAt(shownF)
-                        val sun = Offset(g.x(shownF), g.y(sunEl, shownF))
+                        // (0.31) The disc sinks into the horizon over its last radius, under it at Maghrib (SunSink).
+                        val sun = Offset(g.x(shownF), g.discY(shownF, (7f + 1.5f * light.golden).dp.toPx()))
                         // The Sun fades as it sinks below the horizon (no sudden switch at sunrise or sunset). (0.30: its
                         // disc whole until the moment of sunset, sunDiscShown; its glow a little longer, sunGlowShown.)
                         val up = sunGlowShown(sunEl)
@@ -881,9 +893,11 @@ internal fun LivingSky(
                         drawPath(passed, light.sunGlow.copy(alpha = 0.24f), style = glowStroke)
                         drawPath(passed, light.sunCore.copy(alpha = 0.95f), style = coreStroke)
                     }
-                    // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on.)
-                    drawCircle(Brush.radialGradient(0f to Color.Black, 0.24f to Color.Black, 0.62f to Color.Transparent, 1f to Color.Transparent, center = sun, radius = reach),
-                        reach, sun, blendMode = BlendMode.DstOut)
+                    // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on. 0.31: round the
+                    // disc where it is drawn, g.discY, a little under the path as it sinks into the horizon.)
+                    val discAt = Offset(sun.x, g.discY(shownF, disc))
+                    drawCircle(Brush.radialGradient(0f to Color.Black, 0.24f to Color.Black, 0.62f to Color.Transparent, 1f to Color.Transparent, center = discAt, radius = reach),
+                        reach, discAt, blendMode = BlendMode.DstOut)
                     drawContext.canvas.restore()
                     // (0.23) Under the horizon, from Fajr to sunrise and from sunset to Isha, the path goes on at the Sun's
                     // real depth, faint and dashed, to the marks of Fajr and Isha.

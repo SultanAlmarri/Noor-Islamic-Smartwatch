@@ -100,6 +100,7 @@ fun WatchScreen(contentPadding: PaddingValues, vm: WatchViewModel = viewModel(),
                 s.alerts.device == com.noor.prayer.alerts.AlertDevice.BOTH -> R.string.adhan_device_both
                 else -> R.string.adhan_device_phone
             }),
+            alertDevice = if (s.alerts.enabled) s.alerts.device else null, setAlertDevice = vm::setAlertDevice,
         ),
         now = clock, onBack = onBack,
     )
@@ -131,6 +132,12 @@ class WatchActions(
     val glow: androidx.compose.ui.graphics.Color? = null,
     /** (0.27) Where the prayer alerts sound (Phone, Watch, Both) or Off: the end of the row that opens the Adhan tab. */
     val alertsOn: String? = null,
+    /**
+     * 0.31: where they ring while the alerts are on (null while they are off), and choosing it here: the row is the
+     * app's segmented row (Phone | Watch | Both, as on the Adhan tab), one touch, nothing opens.
+     */
+    val alertDevice: com.noor.prayer.alerts.AlertDevice? = null,
+    val setAlertDevice: (com.noor.prayer.alerts.AlertDevice) -> Unit = {},
 )
 
 /**
@@ -186,8 +193,18 @@ fun WatchContent(
         // Where the prayer alerts sound, as the Adhan tab has it ("Alert on   Phone ›"), which the row opens. (0.27, the
         // owner: "so much unnecessary text": the list of what Minhad puts on the watch, five rows that went nowhere,
         // and the directions under this row are gone.)
+        // 0.31 (the owner: "tapping it takes me to the Adhan section ... let me choose right there"): while the alerts
+        // are on, the row is the choice itself, Phone | Watch | Both in one touch, saved at once into the same setting
+        // as the Adhan tab's. While they are off altogether it still says Off and opens the Adhan tab, where they are
+        // switched on (with the notification permission and the checks that go with it).
         SettingsSection("") {
-            SettingsItem(Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_device_title), null, actions.openAdhan, detail = actions.alertsOn)
+            val d = actions.alertDevice
+            if (d != null) com.noor.app.ui.settings.SettingsSegmented(Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_device_title),
+                listOf(com.noor.prayer.alerts.AlertDevice.PHONE to stringResource(R.string.adhan_device_phone),
+                    com.noor.prayer.alerts.AlertDevice.WATCH to stringResource(R.string.adhan_device_watch),
+                    com.noor.prayer.alerts.AlertDevice.BOTH to stringResource(R.string.adhan_device_both)),
+                d, actions.setAlertDevice)
+            else SettingsItem(Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_device_title), null, actions.openAdhan, detail = actions.alertsOn)
         }
     }
 }

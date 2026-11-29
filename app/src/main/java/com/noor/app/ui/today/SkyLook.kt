@@ -178,7 +178,12 @@ internal class SkyLook(
     val moonIllumination: Float = 0f,
     /** (0.27) The true Moon of the moment: its face, size and everything else the levels draw ([MoonLook]). */
     val moon: MoonLook? = null,
+    /** (0.31) The horizon under the Sun's path where it rises or sets through it (px), else null ([SkyGeometry.horizonUnder]). */
+    val sunHorizon: Float? = null,
 ) {
+    /** (0.31) Where the centre of a Sun's disc of radius [r] px is drawn: sinking into the horizon ([SunSink]). */
+    fun sunDiscY(r: Float): Float = sunHorizon?.let { SunSink.discY(sunY, it, r) } ?: sunY
+
     companion object {
         fun at(scene: SkyScene, view: SkyView, display: Double): SkyLook {
             val g = view.geometry
@@ -193,7 +198,7 @@ internal class SkyLook(
             val e = el.toFloat()
             val mist = if (!evening) 0.85f * smooth(0f, 1f, 1f - abs(e + 1f) / 13f) + 0.18f * night else 0.22f * night + 0.12f * smooth(0f, 1f, 1f - abs(e - 1f) / 10f)
             return SkyLook(el, sunX, sunY, view.azimuthAt(sunX), drawAlt * PI / 180, night, smooth(0.55f, 1f, night), mist,
-                moon.x, moon.y, moon.visibility, moon.light, moon.illumination, moon)
+                moon.x, moon.y, moon.visibility, moon.light, moon.illumination, moon, g.horizonUnder(display))
         }
 
         fun smooth(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }

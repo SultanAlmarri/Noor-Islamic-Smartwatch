@@ -1,0 +1,111 @@
+package com.noor.app.ui.today
+
+import com.noor.app.sky.HorizonRim
+import com.noor.prayer.GeoPoint
+import com.noor.prayer.HighLatitudeRule
+import com.noor.prayer.Prayer
+import com.noor.prayer.Profiles
+import com.noor.prayer.WatchConfig
+import com.noor.prayer.astro.SunPath
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * (0.31) The Sun goes down into the horizon and comes up out of it (the owner, 29 November 2026: on the ocean "when the
+ * Sun starts to set it just vanishes into thin air instead of sinking ... stay visible as it goes down, slip gradually
+ * below the horizon line (partly hidden while it sinks) until it is fully under, and rise the same way").
+ *
+ * For every level's disc (the real sky's, 0.0135 of the focal length; the Canvas and GPU skies', 7 to 8.5 dp), over the
+ * level horizon and the seen horizons of the dunes and the green hills, in Dubai and London through the year, setting
+ * and rising: the disc is drawn on the path until its last radius; then it is partly under the horizon, less and less of
+ * it showing (more and more, rising), with no jump; its upper edge is on the horizon at Maghrib and at Shuruq exactly
+ * (the times are the engine's, unchanged); and before Shuruq and after Maghrib it stays under. Where the Sun does not
+ * set (a polar day) it does not sink.
+ */
+class SunSinksTest {
+    private fun config(place: GeoPoint, zone: String) = WatchConfig(point = place, zoneId = zone, placeEn = "x", placeAr = null, fromGps = false,
+        profileId = Profiles.MWL.id, asrSchool = null, highLatitudeRule = HighLatitudeRule.ANGLE_BASED, offsets = emptyMap(),
+        hijriAdjust = 0, language = "en", arabicDigits = false, use24h = false, updatedAtEpochMs = 0L)
+
+    private fun scene(place: GeoPoint, zone: String, date: LocalDate, rim: FloatArray?): SkyScene {
+        val day = config(place, zone).day(date)
+        val events = Prayer.entries.mapNotNull { p -> day.instant(p)?.let { p to it } }
+        val path = SunPath.of(date, place, ZoneId.of(zone))
+        return SkyScene(path, events, path.start.plusSeconds(12 * 3600), Prayer.DHUHR, 10, false, Terrain.DUNES, 1L, 7L,
+            latitude = place.latitude, longitude = place.longitude, rim = rim)
+    }
+
+    @Test fun theSunSinksIntoTheHorizonAndRisesOutOfIt() {
+        val d = 2.625f
+        val w = 412 * d; val hy = 318 * d; val arc = 237 * d; val ground = 394 * d
+        val minute = 1.0 / (24 * 60)
+        var cases = 0
+        for (rim in listOf<FloatArray?>(null, HorizonRim.DUNES_HIGH, HorizonRim.MEADOW_HIGH))
+        for ((place, zone) in listOf(GeoPoint(25.2048, 55.2708) to "Asia/Dubai", GeoPoint(51.5072, -0.1276) to "Europe/London"))
+        for (date in listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 6, 21), LocalDate.of(2026, 11, 29), LocalDate.of(2026, 12, 21))) {
+            val s = scene(place, zone, date, rim)
+            val g = SkyGeometry(s, w, hy, arc, ground)
+            for (r in listOf(0.0135f * SunLift.FOCAL * w, 7f * d, 8.5f * d)) for (evening in listOf(true, false)) {
+                val at = s.events.first { it.first == if (evening) Prayer.MAGHRIB else Prayer.SHURUQ }.second
+                val f0 = s.path.fraction(at)
+                val where = "$zone $date rim=${rim != null} r=$r ${if (evening) "Maghrib" else "Shuruq"}"
+                val horizon = g.horizonUnder(f0)!!
+                // The times are unchanged: the path's end stands on the horizon at Maghrib and Shuruq.
+                assertEquals("$where: the path's end", horizon, g.y(0.0, f0), 0.5f)
+                // At that moment the disc's upper edge is on the horizon: all of it under, none of it beyond.
+                assertEquals("$where: the upper edge on the horizon", horizon, g.discY(f0, r) - r, 0.5f)
+                // Shown: how much of the disc's height stands over the horizon (0..2r), from 60 minutes before to 10 after
+                // (the other way in the morning), every 15 seconds.
+                fun shown(f: Double) = (g.horizonUnder(f)!! - (g.discY(f, r) - r)).coerceIn(0f, 2 * r)
+                var last = 2 * r; var partly = 0; var k = -240
+                while (k <= 40) {
+                    val f = f0 + (if (evening) k else -k) * minute / 4
+                    val v = shown(f)
+                    assertTrue("$where at ${k / 4.0} min: it never comes back up (sinking) ($v after $last)", v <= last + 0.01f)
+                    assertTrue("$where at ${k / 4.0} min: no jump (${last - v} px of ${2 * r})", last - v <= 0.08f * 2 * r)
+                    if (k < 0 && v > 0.02f * r && v < 1.98f * r) partly++
+                    if (k > 0) assertEquals("$where at ${k / 4.0} min: under the horizon", 0f, v, 0.01f)
+                    last = v; k++
+                }
+                // It goes down over minutes, partly hidden: not at a stroke.
+                assertTrue("$where: partly under the horizon for at least three minutes ($partly quarter minutes)", partly >= 12)
+                // A minute before Maghrib (after Shuruq) part of it still shows (a sliver where the path is slowest at its
+                // ends: London at midsummer), and five minutes away more of it.
+                assertTrue("$where: a minute away, part of the disc shows", shown(f0 + (if (evening) -1 else 1) * minute) > 0f)
+                assertTrue("$where: five minutes away, a twentieth of the disc shows", shown(f0 + (if (evening) -5 else 5) * minute) > 0.1f * r)
+                // Well up in the sky the disc is on the path.
+                val high = f0 + (if (evening) -90 else 90) * minute
+                assertEquals("$where: an hour and a half away, on the path", g.y(0.0, high), g.discY(high, r), 1e-3f)
+                cases++
+            }
+        }
+        assertEquals(3 * 2 * 4 * 3 * 2, cases)
+    }
+
+    /** No sunset, no sinking: the midnight Sun stays on the horizon where the path holds it. */
+    @Test fun aSunThatDoesNotSetDoesNotSink() {
+        val s = scene(GeoPoint(69.6492, 18.9553), "Europe/Oslo", LocalDate.of(2026, 6, 21), null)
+        val g = SkyGeometry(s, 1081f, 835f, 622f, 1034f)
+        for (i in 0..96) {
+            val f = i / 96.0
+            assertNull("Tromsø in June at $f", g.horizonUnder(f))
+            assertEquals(g.y(0.0, f), g.discY(f, 20f), 1e-3f)
+        }
+    }
+
+    /** The rule itself: on the path from a radius over the horizon up; a radius under the path at and past it; smooth. */
+    @Test fun theRule() {
+        val r = 20f; val h = 500f
+        assertEquals(400f, SunSink.discY(400f, h, r), 0f)
+        assertEquals(h - r, SunSink.discY(h - r, h, r), 0f)
+        assertEquals(h + r, SunSink.discY(h, h, r), 0f)
+        assertEquals(h + 30f + r, SunSink.discY(h + 30f, h, r), 0f)
+        var last = SunSink.discY(h - 2 * r, h, r)
+        var y = h - 2 * r
+        while (y <= h + r) { y += 0.25f; val v = SunSink.discY(y, h, r); assertTrue(v > last); assertTrue(v - last <= 2.5f * 0.25f + 1e-3f); last = v }
+    }
+}

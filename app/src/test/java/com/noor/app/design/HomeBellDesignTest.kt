@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * (0.27) The home screen's bells, each saying what its prayer will do (a ringing bell: its sound; a bell: a
- * notification; struck through in gold: silent; grey: switched off), and one bell touched three times going round
+ * notification; struck through in grey: silent (0.31; gold until 0.30); hollow and fainter: switched off), and one bell touched three times going round
  * Sound → Notification → Silent → Sound. The home screen's own [TodayContent], given a settings holder in place of
  * the app's (the touch's saving is the app's: `TodayScreen`'s `rememberBellCycle`). (0.27 review) Each kind its own
  * shape (0.30, the owner: silent the solid struck-through bell again, as before the review's bell with a "z"; off the
@@ -119,6 +119,13 @@ class HomeBellDesignTest {
         assertEquals(androidx.compose.material.icons.Icons.Rounded.NotificationsNone, com.noor.app.ui.adhan.bellSign(Bell.NOTIFICATION))
         assertEquals(androidx.compose.material.icons.Icons.Rounded.NotificationsActive, com.noor.app.ui.adhan.bellSign(Bell.SOUND))
         assertTrue(Bell.entries.none { com.noor.app.ui.adhan.bellSign(it) == androidx.compose.material.icons.Icons.Rounded.NotificationsPaused })
+        // (0.31, the owner) Silent is grey as in 0.26, not gold; Off fainter still; Sound and Notification gold.
+        val tone = com.noor.app.ui.adhan.BellTone.entries
+        assertEquals(com.noor.app.ui.adhan.BellTone.GREY, com.noor.app.ui.adhan.bellTone(Bell.SILENT))
+        assertEquals(com.noor.app.ui.adhan.BellTone.FAINT, com.noor.app.ui.adhan.bellTone(Bell.OFF))
+        assertEquals(com.noor.app.ui.adhan.BellTone.GOLD, com.noor.app.ui.adhan.bellTone(Bell.SOUND))
+        assertEquals(com.noor.app.ui.adhan.BellTone.GOLD, com.noor.app.ui.adhan.bellTone(Bell.NOTIFICATION))
+        assertTrue("Off fainter than Silent", tone.first { it.name == "FAINT" }.alpha < tone.first { it.name == "GREY" }.alpha)
         assertEquals("its sound comes back as it was", on.alert(Prayer.MAGHRIB), h.settings.alerts.alert(Prayer.MAGHRIB))
     }
 }

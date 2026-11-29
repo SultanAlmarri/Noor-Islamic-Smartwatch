@@ -154,7 +154,7 @@ function chart() {
   const SP = SunPanorama.track(dayStart(), P.lat, P.lon, { FAJR: fajr, SHURUQ: rise, MAGHRIB: set, ISHA: isha });
   const hy = hz() * H, at = P.arcTop * H, gy = P.ground * H;
   const g = SunPanorama.geometry(SP, W, hy, at, gy, P.rim === 'auto' ? autoRim() : P.rim);
-  chartMemo = { key, dayFrom: Math.max(0, Math.min(1, g.rise)), dayTo: Math.max(0, Math.min(1, g.set)), x: g.x, y: (el, f) => g.y(el, f), points: g.points, travel: g.travel, facingNorth: g.facingNorth, noonF: SP.noonF, start: SP.start, end: SP.end, rise, set, fajr, isha, k: g.k };
+  chartMemo = { key, dayFrom: Math.max(0, Math.min(1, g.rise)), dayTo: Math.max(0, Math.min(1, g.set)), x: g.x, y: (el, f) => g.y(el, f), discY: (f, r) => (P.sink === false ? g.y(0, f) : g.discY(f, r)), points: g.points, travel: g.travel, facingNorth: g.facingNorth, noonF: SP.noonF, start: SP.start, end: SP.end, rise, set, fajr, isha, k: g.k };
   return chartMemo;
 }
 function viewRay(px, py) {
@@ -168,7 +168,8 @@ function updateUniforms() {
   const f = ((P.tod % 1) + 1) % 1;
   const el = elevationAt(f);
   const sx = ch.x(f), sy = ch.y(el, f);
-  const drawn = viewRay(sx, sy);
+  // (0.31, RealSkyFrame) The disc sinks into the horizon over its last radius (P.sink = false: as until 0.30).
+  const drawn = viewRay(sx, ch.discY(f, 0.0135 * P.focal * W));
   const az = Math.atan2(drawn[0], drawn[2]);
   const drawnEl = Math.asin(drawn[1]) / DEG;
   const night = 1 - smooth(-14, -1, el);
