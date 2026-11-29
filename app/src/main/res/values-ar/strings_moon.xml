@@ -11,22 +11,14 @@
     <string name="moon_phase_last_quarter">التربيع الأخير</string>
     <string name="moon_phase_waning_crescent">هلال متناقص</string>
     <string name="moon_lit">مضاء %1$s</string>
-    <string name="moon_seen_from">كما يُرى من %1$s الآن</string>
     <string name="moon_group_now">الآن</string>
     <string name="moon_group_today">اليوم</string>
     <string name="moon_group_next">القادم</string>
-    <string name="moon_age">العمر</string>
     <string name="moon_distance">المسافة</string>
     <string name="moon_size">الحجم الظاهري</string>
-    <string name="moon_position">في السماء</string>
-    <string name="moon_position_up">على ارتفاع %1$s، %2$s</string>
-    <string name="moon_position_down">تحت الأفق، %1$s</string>
     <string name="moon_rise">شروق القمر</string>
     <string name="moon_set">غروب القمر</string>
     <string name="moon_none_today">لا يوجد اليوم</string>
-    <string name="moon_next_new">المحاق القادم</string>
-    <string name="moon_next_full">البدر القادم</string>
-    <string name="moon_hijri_month">الشهر الهجري</string>
     <string name="moon_open">افتح صفحة القمر</string>
     <string name="moon_dir_n">جهة الشمال</string>
     <string name="moon_dir_ne">جهة الشمال الشرقي</string>
@@ -57,7 +49,6 @@
     <!-- 0.29: التنقّل عبر الشهر، والعثور على القمر بالبوصلة. -->
     <string name="moon_seen_from_then">كما يُرى من %1$s</string>
     <string name="moon_scrub_label">التنقّل عبر أيام الشهر</string>
-    <string name="moon_scrub_hint">اسحب القمر لتتنقّل بين أيام الشهر</string>
     <string name="moon_day_today">اليوم</string>
     <string name="moon_day_tomorrow">غداً</string>
     <string name="moon_day_yesterday">أمس</string>

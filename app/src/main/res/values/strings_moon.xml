@@ -11,22 +11,14 @@
     <string name="moon_phase_last_quarter">Last Quarter</string>
     <string name="moon_phase_waning_crescent">Waning Crescent</string>
     <string name="moon_lit">%1$s lit</string>
-    <string name="moon_seen_from">As seen from %1$s now</string>
     <string name="moon_group_now">Now</string>
     <string name="moon_group_today">Today</string>
     <string name="moon_group_next">Coming</string>
-    <string name="moon_age">Age</string>
     <string name="moon_distance">Distance</string>
     <string name="moon_size">Apparent size</string>
-    <string name="moon_position">In the sky</string>
-    <string name="moon_position_up">%1$s up, %2$s</string>
-    <string name="moon_position_down">Below the horizon, %1$s</string>
     <string name="moon_rise">Moonrise</string>
     <string name="moon_set">Moonset</string>
     <string name="moon_none_today">None today</string>
-    <string name="moon_next_new">New Moon</string>
-    <string name="moon_next_full">Full Moon</string>
-    <string name="moon_hijri_month">Hijri month</string>
     <string name="moon_open">Open the Moon</string>
     <string name="moon_dir_n">north</string>
     <string name="moon_dir_ne">northeast</string>
@@ -49,7 +41,6 @@
     <!-- 0.29: travelling through the month, and finding the Moon with the compass. -->
     <string name="moon_seen_from_then">As seen from %1$s</string>
     <string name="moon_scrub_label">Travel through the month</string>
-    <string name="moon_scrub_hint">Drag the Moon to travel through the month</string>
     <string name="moon_day_today">Today</string>
     <string name="moon_day_tomorrow">Tomorrow</string>
     <string name="moon_day_yesterday">Yesterday</string>

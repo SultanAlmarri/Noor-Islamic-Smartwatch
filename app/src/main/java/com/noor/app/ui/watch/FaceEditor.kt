@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.noor.app.R
 import com.noor.app.ui.theme.NoorTheme
@@ -60,8 +59,7 @@ fun FaceEditor(choice: WatchFaces.Choice, onChoose: (WatchFaces.Choice) -> Unit,
         }
         Spacer(Modifier.height(10.dp))
         Text(name, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
-        Text(stringResource(designBlurb(choice.design)), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+        // (0.30 text pass: the sentence describing each face is gone: the picture above shows it.)
         Spacer(Modifier.height(12.dp))
         // Designs: each shown in the chosen colour.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -117,12 +115,6 @@ fun faceLabel(choice: WatchFaces.Choice?): String {
     Design.ORIGINAL -> R.string.face_design_original
 }
 
-@StringRes private fun designBlurb(d: Design) = when (d) {
-    Design.HORIZON -> R.string.face_design_horizon_desc
-    Design.DIAL -> R.string.face_design_dial_desc
-    Design.MINIMAL -> R.string.face_design_minimal_desc
-    Design.ORIGINAL -> R.string.face_design_original_desc
-}
 
 @StringRes fun colourName(c: Colour) = when (c) {
     Colour.GOLD -> R.string.face_colour_gold

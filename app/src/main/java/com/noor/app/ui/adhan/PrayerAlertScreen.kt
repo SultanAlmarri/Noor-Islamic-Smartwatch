@@ -305,16 +305,16 @@ internal fun SoundSettings(
     // (0.27, the owner: "it should say that. Like say master volume, like every Salat will follow this.")
     VolumeLine(volumes.average().toFloat(), a.sharedVolume(target) == null, volumes,
         stringResource(if (target == null) R.string.a027_master_volume else R.string.adhan_volume), f,
-        note = if (target == null) stringResource(R.string.a027_master_note) else null) { vm.setVolume(target, it) }
+        note = null) { vm.setVolume(target, it) }
 
     SettingsDivider()
     val soft = a.sharedSoftStart(target)
     TriSwitchRow(Icons.AutoMirrored.Rounded.TrendingUp, stringResource(R.string.a026_start_softly),
         when (soft) {
-            Shared.ON -> stringResource(R.string.a026_soft_on, f.number(counted.maxOf { a.alert(it).gradualSeconds }))
             Shared.MIXED -> some
-            // (0.27 review: nothing under it when it is off: "Full volume from the start" said what the switch says.)
-            Shared.OFF -> null
+            // (0.27 review: nothing under it when it is off: "Full volume from the start" said what the switch says.
+            // 0.30 text pass: nor when it is on: "Rises to full volume over 30 seconds" said it again.)
+            Shared.ON, Shared.OFF -> null
         }, soft, tint = Tints.Purple) { vm.setSoftStart(target, it) }
 
     SettingsDivider()

@@ -78,7 +78,10 @@ class SceneryScreenTest {
         for (gone in listOf("Real sky", "Always the same arc", "Time since each prayer", "Countdown"))
             assertTrue(gone, rule.onAllNodesWithText(gone, substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(runBlocking { app.container.settings.current().sunPathShown })
-        rule.onAllNodesWithText("The Sun's arc over the scenery", substring = true).onFirst().assertExists()
+        rule.onAllNodesWithText("Sun's path").onFirst().assertExists()
+        // (0.30 text pass: the switch's name alone; the line under it, and the page's intro, are gone.)
+        for (gone in listOf("The Sun's arc over the scenery", "The landscape under the home screen"))
+            assertTrue(gone, rule.onAllNodesWithText(gone, substring = true).fetchSemanticsNodes().isEmpty())
         shot("75_scenery_en")
         // 0.10: the six sceneries of the real sky; the 0.9 names still mean something.
         assertEquals(com.noor.app.sky.Biome.RAINFOREST, com.noor.app.sky.Biome.of(Scenery.HILLS))
@@ -100,7 +103,7 @@ class SceneryScreenTest {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(25)
         }
         assertEquals(com.noor.app.data.SkyGraphics.LOW, runBlocking { app.container.settings.current().skyGraphics })
-        rule.onAllNodesWithText("The simplest sky", substring = true).onFirst().assertExists()
+        rule.onAllNodesWithText("The lightest, for any phone", substring = true).onFirst().assertExists()
         shot("76b_scenery_low_en")
         // (0.27) The Sun's path turned off, and kept.
         rule.onAllNodesWithText("Sun's path").onFirst().performScrollTo().performClick()

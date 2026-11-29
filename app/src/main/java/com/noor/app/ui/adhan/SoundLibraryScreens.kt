@@ -229,9 +229,9 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
             // when it has none; it was a grey disc on the bare page, a second style for the same moment).
             EmptyCard(Icons.Rounded.GraphicEq, stringResource(R.string.adhan_custom_empty_title), stringResource(R.string.adhan_custom_empty),
                 stringResource(R.string.adhan_import), { replaceTarget = null; picker.launch(CustomSounds.PICKER_TYPES) })
-            Footnote(stringResource(R.string.adhan_custom_privacy))
         }
-        if (custom.isNotEmpty()) SettingsSection("", footer = stringResource(R.string.adhan_custom_privacy)) {
+        // (0.30 text pass: "Your sounds stay on this phone." under the list is gone.)
+        if (custom.isNotEmpty()) SettingsSection("") {
             custom.forEachIndexed { i, cs ->
                 if (i > 0) SettingsDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {

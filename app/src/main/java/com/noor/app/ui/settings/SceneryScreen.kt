@@ -117,7 +117,6 @@ private fun levelName(l: SkyLevel): Int = when (l) {
 @Composable
 fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
-    val c = NoorTheme.colors
     val chosen = Biome.of(s.scenery)
     // (0.20) The graphics level is chosen here, over the sceneries, and every picture shows the sceneries as that level
     // draws them, at once (until 0.19 the level was at the foot of the page and the pictures were always the high
@@ -136,14 +135,13 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
         SkyGraphics.LOW -> SkyLevel.LOW
     }
     com.noor.app.ui.components.NoorPage(stringResource(R.string.scenery_title), contentPadding, onBack = onBack, spacing = 0.dp) {
-        Text(stringResource(R.string.scenery_intro), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
-            modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 12.dp))
+        // (0.30 text pass: "The landscape under the home screen's sky." over the page is gone: the pictures say it.)
         GraphicsPicker(s.skyGraphics, level, autoLevel) { vm.setSkyGraphics(it) }
         // (0.27) The Sun's path: shown (default) or not, one switch where its Simple / Real sky choice (0.23) was (the
         // owner had that choice removed, and asked for a way to turn the path off, 28 November 2026).
         Spacer(Modifier.height(16.dp))
         SettingsSection("") {
-            SettingsSwitch(Icons.Rounded.LightMode, stringResource(R.string.sun_path_switch), stringResource(R.string.sun_path_switch_note), s.sunPathShown) { on -> vm.setSunPathShown(on) }
+            SettingsSwitch(Icons.Rounded.LightMode, stringResource(R.string.sun_path_switch), null, s.sunPathShown) { on -> vm.setSunPathShown(on) }
         }
         Spacer(Modifier.height(24.dp))
         com.noor.app.ui.settings.SectionHeader(stringResource(R.string.scenery_group))
@@ -167,9 +165,9 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
 
         // The seasons: followed or not (not, unless asked). The stars: where they truly are, or the finest night sky.
         SettingsSection("") {
-            SettingsSwitch(Icons.Rounded.Park, stringResource(R.string.scenery_seasons_title), stringResource(R.string.scenery_seasons_note), s.seasons) { on -> vm.setSeasons(on) }
+            SettingsSwitch(Icons.Rounded.Park, stringResource(R.string.scenery_seasons_title), null, s.seasons) { on -> vm.setSeasons(on) }
             SettingsDivider()
-            SettingsSwitch(Icons.Rounded.AutoAwesome, stringResource(R.string.scenery_stars_title), stringResource(R.string.scenery_stars_note), s.trueStars) { on -> vm.setTrueStars(on) }
+            SettingsSwitch(Icons.Rounded.AutoAwesome, stringResource(R.string.scenery_stars_title), null, s.trueStars) { on -> vm.setTrueStars(on) }
         }
         // (0.27) The countdown's "time since each prayer" (0.15) was chosen here; the owner had it removed (28 November 2026).
         Spacer(Modifier.height(24.dp))

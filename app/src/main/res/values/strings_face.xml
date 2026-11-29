@@ -2,7 +2,7 @@
 <!-- Minhad Studio, the watch-face editor (0.18). Kept apart from strings.xml, which other work edits. -->
 <resources>
     <string name="studio_title">Minhad Studio</string>
-    <string name="studio_card_body">Design your own watch face and send it with one tap.</string>
+    <string name="studio_card_body">Design your own watch face.</string>
     <string name="studio_card_open">Design your watch face</string>
     <string name="studio_card_edit">Edit your design</string>
     <string name="studio_hint">Tap a place to choose what goes there; hold to move it.</string>
@@ -69,7 +69,7 @@
     <string name="studio_tpl_sun">Sun</string>
     <string name="studio_templates">Start from</string>
     <string name="studio_mine">My designs</string>
-    <string name="studio_mine_empty">Designs you save appear here, ready to put on your watch again.</string>
+    <string name="studio_mine_empty">Designs you save appear here.</string>
     <string name="studio_save">Save design</string>
     <string name="studio_save_title">Name this design</string>
     <string name="studio_saved_default">My face %1$d</string>
@@ -112,9 +112,9 @@
     <string name="studio_edge_none">Nothing</string>
     <string name="studio_edge_ring">Prayer ring</string>
     <string name="studio_edge_day">The day’s dial</string>
-    <string name="studio_edge_desc">The prayer ring fills from one prayer to the next. The day’s dial shows the whole day, midnight at the bottom and noon at the top, with the six times and the Sun now.</string>
+    <string name="studio_edge_desc">The ring fills from one prayer to the next; the day’s dial shows the whole day.</string>
     <string name="studio_seconds">Seconds</string>
-    <string name="studio_seconds_desc">A ticking second hand, or seconds beside the time. Uses a little more battery.</string>
+    <string name="studio_seconds_desc">Uses a little more battery.</string>
 
     <string name="studio_aod_style">Always-on look</string>
     <string name="studio_aod_dimmed">Dimmed design</string>
@@ -124,9 +124,9 @@
     <string name="studio_aod_keep">Shown always-on</string>
     <string name="studio_aod_keep_desc">The time always stays.</string>
     <string name="studio_shift">Pixel shift</string>
-    <string name="studio_shift_desc">Moves the always-on picture a little each minute, against screen burn-in.</string>
+    <string name="studio_shift_desc">Against screen burn-in.</string>
     <string name="studio_outline">Outlines</string>
-    <string name="studio_outline_desc">Draws always-on text as outlines: fewer lit pixels, longer battery.</string>
+    <string name="studio_outline_desc">Fewer lit pixels, longer battery.</string>
 
     <string name="studio_language">Language</string>
     <string name="studio_follow_app">As the app</string>
@@ -141,11 +141,11 @@
 
     <string name="studio_send">Set on my watch</string>
     <string name="studio_sending">Sending…</string>
-    <string name="studio_status_none">No watch with Minhad in reach. Your design goes to the watch when it next connects.</string>
+    <string name="studio_status_none">No watch in reach. Your design goes to it when it connects.</string>
     <string name="studio_status_sent">Sent. Waiting for your watch…</string>
     <string name="studio_status_showing">On your watch, showing now.</string>
-    <string name="studio_status_pick">On your watch. To show it, touch and hold your watch face, swipe to Minhad Studio and tap it. Wear OS lets you choose the face, not an app; you do this once.</string>
-    <string name="studio_status_unsupported">Your watch came with Wear OS 6, which runs only faces in the newer format, so Minhad Studio cannot run there. The Minhad faces on the watch page can.</string>
+    <string name="studio_status_pick">On your watch. To show it, touch and hold your watch face, then choose Minhad Studio.</string>
+    <string name="studio_status_unsupported">Minhad Studio cannot run on a watch that came with Wear OS 6. The Minhad faces on the watch page can.</string>
     <string name="studio_status_update">Update Minhad on your watch to use Minhad Studio.</string>
     <string name="studio_status_failed">Could not reach Wear OS on this phone. Try again.</string>
     <string name="studio_status_changed">You changed the design since it was sent.</string>
@@ -154,5 +154,4 @@
     <string name="studio_hue">Colour</string>
     <string name="studio_lightness">Brightness</string>
     <string name="studio_done">Done</string>
-    <string name="studio_classic_title">Minhad faces (Watch Face Push)</string>
 </resources>

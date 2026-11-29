@@ -125,7 +125,7 @@ class StudioEditorTest {
         s = s.copy(selected = null, panel = StudioPanel.DESIGNS, design = FaceTemplates.SUN, saved = listOf(FaceTemplates.TIMETABLE.copy(id = "my_1", name = "واجهتي")))
         shot("97_studio_designs_ar", "تصاميمي", arabic)
         s = s.copy(panel = StudioPanel.AMBIENT, design = FaceTemplates.TIMETABLE); status = StudioStatus.UNSUPPORTED
-        shot("98_studio_aod_unsupported_ar", "الصيغة الحديثة", arabic)
+        shot("98_studio_aod_unsupported_ar", "لا يعمل استوديو منهاد", arabic)
         card = true; status = StudioStatus.SHOWING; arabic = false; s = StudioState(FaceTemplates.HORIZON)
         shot("99_studio_card_en", "Edit your design", arabic)
 
