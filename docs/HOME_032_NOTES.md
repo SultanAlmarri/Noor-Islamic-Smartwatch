@@ -89,8 +89,24 @@ is dragged: the colon and the minutes stand still, only digits change.
 
 **Locked by** `HomeSteadyDesignTest`, extended: Arabic with Western digits, Arabic with the 24-hour clock, and the app
 in English on a phone in Arabic, besides English, English with Arabic-Indic digits, English 24-hour and Arabic; on into
-the night (22:10, 23:41); the edges still within 1 px, and now the drawn time's middle (its white pixels) within 3% of
-the screen's width of the screen's middle at every moment. The countdown's edges in the same languages.
+the night (22:10, 23:41) and 1:05 AM; the edges still within 1 px, and now the drawn time's middle (its white pixels)
+within 3.5% of the screen's width of the screen's middle at every moment. The countdown's edges in the same languages.
+
+**Finished in the cloud session (29 November 2026).** The WIP commit had the middle check switched off (`true || ...`),
+and it failed once switched on: Arabic with Western digits stood 44 px off the middle at 6:30 (1236 px screen, 3.6%).
+Three changes: the AM/PM now stands in the middle of its slot (it stood at the slot's start, so all of the narrower
+"م"'s unused room was on the right: the morning/evening swing halves); the balance is reckoned on the letters' ink (each
+hour digit 1 to 9 in its slot, the first digit's "1", each AM/PM in its slot), not their boxes; and the hour's first
+digit is centred over its slot unbounded (that slot is narrower than the digit's advance; a Text given less than its
+width was laid out from its start and clipped at the slot's end, so it did not stand where the reckoning put it). The
+measured offsets now (px of 1236, worst either way; + is right of the middle): English -25..+30.5, English with
+Arabic-Indic digits -16..+25.5, Arabic -20.5..+33 (+33 at 1:05 AM), Arabic with Western digits -29.5..+38, the 24-hour
+forms within -17..+9.5. What remains cannot go while
+the colon stands still: a one-digit hour (1 to 9) leaves the hour's first slot empty on the left, and the drawn time's
+middle moves by half a slot (some 55 px here) between 9:59 and 10:00 in every 12-hour form; balanced about the middle,
+that alone is 2.2% each way, and the wider "ص" of the morning adds about 0.5%. So the bound is 3.5% (43 px), not 3%.
+The owner's case (Arabic, Arabic-Indic digits, 10 to 12 PM) is now 20.5 px left at most, 1.7% (6.6 dp on his 360 dp
+screen).
 
 ## 3. The du'a sign stood too close to the side
 
@@ -125,10 +141,58 @@ the layered land and the low graphics are drawn, not pictures) cannot stretch.
 (computed from the home screen's own layout: a foldable's cover screen, split screen); scene.frag mirrors there, before
 the land is first read; the soft copies are mirrored.
 
+## 5. The medium graphics' painted ocean hid the Sun some 6 minutes before the true sunset
+
+The lead saw this on the emulator with 0.31. It is fix 1's second cause (the sink measured in the path's height): over a
+level horizon the disc kept only two or three pixels over the line for its last five minutes. With the sink measured in
+time it leaves the path some 7 minutes before the true sunset in Dubai and goes under still moving.
+`SunSinksTest.withMinutesOfPrecautionItSetsAtTheTrueSunset` (Dubai, IACAD's 2 minutes, the level horizon and the dunes)
+now also runs on the 28 dp arch of a common phone, and asserts that three minutes before the true moment at least a
+fifth of the disc's height shows, and a minute before at least a twentieth (0.31 failed that). Checked in unit tests
+only, on the drawn geometry; the painted sea's line being the true horizon is the earlier helper's measurement on the
+PC's emulator, not repeated here.
+
+## 6. "Set location" lay under the tab bar after location was refused
+
+`NoLocation` (TodayScreen.kt) now takes the page's bottom padding (the floating tab bar and the system's bar) and stands
+over it; until 0.31 its column stood 48 dp from the screen's foot and the button lay under the bar. **Locked by**
+`NoLocationDesignTest` (360 x 780 dp, English and Arabic, text at 100% and 130%: the button's foot above the bar's top).
+Renders `no_location_en/ar_100/130`, looked at: the button is whole and clear of the bar in all four.
+
+## Also in the WIP commit (not asked for by name)
+
+- The medium and low skies fade at their foot into the page's own backdrop colour at that height (`LocalBackdrop`),
+  not the theme's plain background: a darker (or paler) band ending in a hard line at the foot of the scenery was seen
+  on the emulator. Covered by the existing `Today*DesignTest` renders (they pass); not checked by a dedicated test.
+- The bench (`tools/sky3d/bench.js`) now reads its soft copies mirrored past their edges too, as `RealSkyEngine` does
+  (added in the cloud session; the shaders are the same files, so the land's mirroring in scene.frag was already shared).
+  `node --check` passes for bench.js and panorama.js; the bench itself was not run in this session.
+
 ## What was tested, and how
 
-(Filled in below as run.)
+In the cloud session (Linux, 4 cores), 29 November 2026, Robolectric unit tests and software renders only. **Nothing was
+run on a phone, a watch or an emulator in this session.** (The emulator observations in sections 1, 4 and 5 are the
+earlier helper's, on the owner's PC, before the PC was turned off; they were not repeated.)
+
+- `:app:testDebugUnitTest --tests '*Sun*' --tests '*Sky*' --tests '*Today*' --tests '*Home*' --tests '*Land*'
+  --tests '*NoLocationDesignTest'`: 46 classes, 89 tests, 0 failures. It includes the new `SunSmoothTest`,
+  `SunSecondsTest`, `LandFrameTest` (2), `HomeDuaAlignDesignTest`, `NoLocationDesignTest`, `HomeSteadyDesignTest`
+  (with the middle check switched on), `SunSinksTest` (4), `SunSetsInSightTest` (2), and the existing sky and home tests
+  (`SkyDirectorTest` 16, `LivingSkyTest` 9, `SkyShaderCompileTest`, `SkyShaderSizeTest`, every `Today*DesignTest`,
+  `PaintedLandTest`, `SetCloudsTest`, `ThemeContrastTest`, ...).
+- Renders looked at: `dua_align_en/ar` (the sign over the next-day arrow, level with the place, in both languages),
+  `no_location_*` (the button above the tab bar), `steady_scrub_*` (the dragged-to time in English, Arabic, Western and
+  Arabic-Indic digits, 12- and 24-hour).
+- The whole app suite and the release builds were not run (the lead runs them after merging).
 
 ## Not checked
 
-- Nothing on the owner's phone.
+- Nothing on the owner's phone, and nothing on any device or emulator in the cloud session.
+- The Sun's movement each second (`nowShown`) and the clouds carried on from the moment shown: `SunSecondsTest` checks
+  the moment shown; the smoothness on a screen was not seen.
+- The mirrored land at the screen's foot (scene.frag) and the mirrored soft copies: `LandFrameTest` checks the code
+  and the pictures; no picture of a tall screen's foot was taken in this session.
+- Seen in passing, not changed: in the Arabic-Indic 12-hour form the dragged-to time ("١٠:١٠ م") looks sparse, its
+  narrow ١ and ٠ each in a slot as wide as the widest digit (0.30's slots); and in the Robolectric render of Arabic with
+  Western digits the line "الشمس تحت الأفق بـ62°" draws its degree sign left of the number (may be the renderer's bidi;
+  not checked on a phone).

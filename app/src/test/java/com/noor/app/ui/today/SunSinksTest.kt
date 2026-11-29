@@ -98,8 +98,11 @@ class SunSinksTest {
      */
     @Test fun withMinutesOfPrecautionItSetsAtTheTrueSunset() {
         val d = 2.625f
-        val w = 412 * d; val hy = 318 * d; val arc = 237 * d; val ground = 394 * d
+        val w = 412 * d; val hy = 318 * d; val ground = 394 * d
         val minute = 1.0 / (24 * 60)
+        // (0.32) Also on the 28 dp arch of a common phone: the case the lead saw on the painted ocean at the medium
+        // graphics (0.31: the disc gone some 6 minutes before the true sunset, its last pixels crawling with the path).
+        for (arc in listOf(237 * d, 290 * d))
         for (date in listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 6, 21), LocalDate.of(2026, 11, 14), LocalDate.of(2026, 12, 21)))
         for (rim in listOf<FloatArray?>(null, HorizonRim.DUNES_HIGH)) {
             val s = scene(GeoPoint(25.2048, 55.2708), "Asia/Dubai", date, rim, Profiles.DUBAI_IACAD.id)
@@ -110,7 +113,7 @@ class SunSinksTest {
                 var lo = prayer - 20 * minute; var hi = prayer + 20 * minute
                 repeat(50) { val m = (lo + hi) / 2; if ((s.elevationAt(m) < -0.8333) == evening) hi = m else lo = m }
                 val truth = (lo + hi) / 2
-                val where = "$date rim=${rim != null} r=$r ${if (evening) "sunset" else "sunrise"}"
+                val where = "arch ${((hy - arc) / d).toInt()} dp $date rim=${rim != null} r=$r ${if (evening) "sunset" else "sunrise"}"
                 // The precaution is there: Maghrib after the true sunset, Shuruq before the true sunrise.
                 assertTrue("$where: the prayer is on the cautious side", if (evening) prayer > truth else prayer < truth)
                 fun shown(f: Double) = (g.horizonUnder(f)!! - (g.discY(f, r) - r)).coerceIn(0f, 2 * r)
@@ -119,6 +122,10 @@ class SunSinksTest {
                 var f = truth; while (if (evening) f <= prayer else f >= prayer) { assertEquals("$where: under", 0f, shown(f), 0.5f); f += if (evening) minute / 4 else -minute / 4 }
                 assertTrue("$where: a minute before the true moment, part of it shows", shown(truth + (if (evening) -1 else 1) * minute) > 0f)
                 assertTrue("$where: three minutes before, more", shown(truth + (if (evening) -3 else 3) * minute) > shown(truth + (if (evening) -1 else 1) * minute))
+                // (0.32) And plainly seen in those minutes: three minutes before the true moment at least a fifth of the disc
+                // shows, a minute before still a twentieth (0.31 left two or three pixels for the last five minutes).
+                assertTrue("$where: three minutes before, a fifth of it shows", shown(truth + (if (evening) -3 else 3) * minute) >= 0.2f * 2 * r)
+                assertTrue("$where: a minute before, a twentieth of it shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.05f * 2 * r)
             }
         }
     }

@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -1087,8 +1088,24 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
         val wa = am?.let { w(it, small) } ?: 0f; val wp = pm?.let { w(it, small) } ?: 0f
         val suffixW = maxOf(wa, wp)
         val gap = if (twelve) w(" ", plain) * 0.6f else 0f
-        // How far off the middle what is drawn stands, for each form: (room unused on the left - on the right) / 2.
-        val off = if (!twelve) listOf(0f) else listOf(tens, 0f).flatMap { l -> listOf(suffixW - wa, suffixW - wp).map { r -> (l - r) / 2f } }
+        // How far off the middle what is drawn stands, for each form: (room unused on the left - on the right) / 2, measured
+        // to the letters' own ink, not their boxes (a glyph's side bearings are room unused too; balanced on the boxes, the
+        // time still stood 3% off the middle in Arabic with Western digits, HomeSteadyDesignTest). On the left: the hour's
+        // first digit (1, in its slot), or the empty slot and the ink of the one digit after it (1 to 9); on the right:
+        // what the AM/PM, in the middle of its slot, leaves of it. (Set at the slot's start, as first written, all of the
+        // narrower "م"'s unused room was on the right: the time stood 3.6% of the screen's width off the middle at 6:30.)
+        fun edges(text: String, st: androidx.compose.ui.text.TextStyle, box: Float): Pair<Float, Float> {
+            val m = measurer.measure(text, st.copy(shadow = null, color = Color.White), maxLines = 1)
+            val b = m.multiParagraph.getPathForRange(0, text.length).getBounds()
+            val start = (box - m.size.width) / 2f
+            return (start + b.left) to (start + b.right)
+        }
+        val off = if (!twelve) listOf(0f) else {
+            val slotPx = with(density) { slot.toPx() }
+            val lefts = listOf(edges((zero + 1).toString(), plain, tens).first) + (1..9).map { d -> tens + edges((zero + d).toString(), plain, slotPx).first }
+            val rights = listOfNotNull(am, pm).map { sfx -> suffixW - edges(sfx, small, suffixW).second }
+            lefts.flatMap { l -> rights.map { r -> (l - r) / 2f } }
+        }
         floatArrayOf(tens, suffixW, gap, -(off.max() + off.min()) / 2f)
     }
     val cut = t.indexOf(':').takeIf { it >= 0 } ?: t.length
@@ -1100,14 +1117,17 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
             @Composable fun ch(c: Char, width: androidx.compose.ui.unit.Dp? = if (isDigitChar(c)) slot else null) =
                 Text(c.toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
                     modifier = Modifier.alignByBaseline().then(if (width != null) Modifier.width(width) else Modifier))
-            if (hour.length >= 2) Text(hour[0].toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
-                modifier = Modifier.alignByBaseline().width(fit[0].toDp()))
+            // (The hour's first slot is narrower than the digit's advance: a Text given less than its width is laid out from
+            // its start and clipped at the slot's end. Centred over the slot, unbounded, its ink stands where `fit` reckons.)
+            if (hour.length >= 2) Box(Modifier.alignByBaseline().width(fit[0].toDp())) {
+                Text(hour[0].toString(), style = style, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).wrapContentWidth(unbounded = true))
+            }
             else Spacer(Modifier.width(fit[0].toDp()))
             hour.lastOrNull()?.let { ch(it) }
             rest.forEach { ch(it) }
             if (suffix != null) {
                 Spacer(Modifier.width(fit[2].toDp()))
-                Text(suffix, style = small, maxLines = 1, softWrap = false, textAlign = TextAlign.Left, modifier = Modifier.alignByBaseline().width(fit[1].toDp()))
+                Text(suffix, style = small, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.alignByBaseline().width(fit[1].toDp()))
             }
         }
     }

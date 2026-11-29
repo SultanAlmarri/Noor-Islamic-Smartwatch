@@ -476,9 +476,11 @@ async function init() {
 function sizeBuffers() {
   const sw = Math.ceil(W * P.sceneScale), sh = Math.ceil(H * P.sceneScale);
   T.tScene = hdr(sw, sh); G.fScene = fbo(T.tScene);
-  G.b4 = hdr(Math.ceil(sw / 4), Math.ceil(sh / 4)); G.fB4 = fbo(G.b4);
-  G.b8a = hdr(Math.ceil(sw / 8), Math.ceil(sh / 8)); G.fB8a = fbo(G.b8a);
-  G.b8b = hdr(Math.ceil(sw / 8), Math.ceil(sh / 8)); G.fB8b = fbo(G.b8b);
+  // (0.32, RealSkyEngine) The soft copies are read mirrored past their edges (not clamped: the screen's foot drawn out).
+  const soft = (w, h) => tex2D(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR, gl.MIRRORED_REPEAT);
+  G.b4 = soft(Math.ceil(sw / 4), Math.ceil(sh / 4)); G.fB4 = fbo(G.b4);
+  G.b8a = soft(Math.ceil(sw / 8), Math.ceil(sh / 8)); G.fB8a = fbo(G.b8a);
+  G.b8b = soft(Math.ceil(sw / 8), Math.ceil(sh / 8)); G.fB8b = fbo(G.b8b);
   T.tBlur = G.b8a;
   G.sized = [P.cloudScale, P.sceneScale].join();
 }
