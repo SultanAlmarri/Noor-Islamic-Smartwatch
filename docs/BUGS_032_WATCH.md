@@ -119,3 +119,20 @@ restart, the alarms armed again; the Prayer times tile (London, "in 1 h 1 min");
 - Always-on: the watch app has no always-on mode of its own (as before); the faces' always-on was not looked at.
 - A whole day with the clock moved through midnight and daylight saving: read in the code (the timelines are built
   with the time zone's rules), not run.
+
+## Tests in the cloud session (29 November 2026, after the pause)
+
+The work was paused mid-way on the owner's PC (commit `eb8c6de`) and finished in a Claude Code cloud session. There
+is no watch or emulator there: what follows is unit tests and builds only, nothing run on a watch.
+
+- **The code of the 12 mends was read again** against this list: each is in place as described, and nothing was
+  missing; no code was changed after the pause.
+- **`:wear:testDebugUnitTest`** (JDK 17, Robolectric): 55 tests in 19 classes, all passed, none skipped; among them
+  `Bugs032ScreensTest` 4/4, `Bugs032SurfacesTest` 2/2, `Bugs032TextTest` 5/5. These are software tests: as said under
+  mend 2, Robolectric's text layout never lost the countdown's figure even before the mend.
+- **`:wear:assembleRelease`**: built. Its `buildPushedFace` step packaged the original face and the 15 generated ones
+  and Google's validator passed all 16.
+- **The 15 generated faces agree with their generator**: `noor_face.py generate`, run on a copy of the checkout,
+  wrote every `watchface.xml` exactly as committed (the Hijri date's box, mend 6). Only the dial's three hand pictures
+  came out different in bytes, from another version of the image library; they were not taken.
+- `:core:prayer:test` was not run: nothing in `core` was changed here.
