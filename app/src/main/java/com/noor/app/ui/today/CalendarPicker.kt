@@ -242,7 +242,8 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 8.dp)) {
             val title = when (mode) {
-                PickerMode.DAYS -> "${monthName(month)} ${f.number(month.year)} $era"
+                // (0.30 review: "Dhu al-Hijjah 1448 AH" was cut; the month's own title needs no era, the year says it.)
+                PickerMode.DAYS -> "${monthName(month)} ${f.number(month.year)}"
                 PickerMode.MONTHS -> "${f.number(month.year)} $era"
                 PickerMode.YEARS -> (first.year + yearPage * 12).let { y -> "${f.number(y)} – ${f.number(minOf(y + 11, last.year))} $era" }
             }
@@ -395,7 +396,8 @@ private fun DayCell(
         !enabled -> c.textMuted.copy(alpha = 0.35f)
         else -> c.textPrimary
     }
-    val hijriLabel = if (hijri.day == 1) (if (f.arabic) hijri.monthNameAr else hijri.monthNameEn).split(' ', '-').first().take(5) else f.number(hijri.day)
+    // (0.30 review) A Hijri month's first day carries its short name, never one two months share ("Dhu", "Rabi'", "Jumad").
+    val hijriLabel = if (hijri.day == 1) hijriShort(hijri.month, f) else f.number(hijri.day)
     // 0.15: the year's great days (Ramadan's first, the two Eids, Arafah, the new year, Ashura) carry a gold dot.
     val occasion = occasionOf(hijri)
     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
@@ -428,11 +430,28 @@ private fun DayCell(
     }
     // (0.30) Each kind of day its own colour (EventLook: the colour of its sign in the line under the days and in its
     // sheet); a day of a span (the last ten nights, the White Days) a smaller dot than a single great day.
-    if (occasion != null) {
-        val mark = if (isSelected) c.onGold else EventLook.mark(occasion)
+    // (0.30 review) Not on the chosen day: its gold disc says enough, and the line under the days names it.
+    if (occasion != null && !isSelected) {
+        val mark = EventLook.mark(occasion)
         Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(if (occasion.span) 5.dp else 7.dp).clip(CircleShape).background(mark))
     }
     }
+}
+
+/** A Hijri month's short name, unambiguous (the two Rabi's, the two Jumadas, Dhu al-Qa'dah and Dhu al-Hijjah). */
+internal fun hijriShort(month: Int, f: Formatter): String = when (month) {
+    1 -> if (f.arabic) "محرّم" else "Muh."
+    2 -> if (f.arabic) "صفر" else "Safar"
+    3 -> if (f.arabic) "ربيع\u00A0" + f.number(1) else "Rab.\u00A0I"
+    4 -> if (f.arabic) "ربيع\u00A0" + f.number(2) else "Rab.\u00A0II"
+    5 -> if (f.arabic) "جمادى\u00A0" + f.number(1) else "Jum.\u00A0I"
+    6 -> if (f.arabic) "جمادى\u00A0" + f.number(2) else "Jum.\u00A0II"
+    7 -> if (f.arabic) "رجب" else "Rajab"
+    8 -> if (f.arabic) "شعبان" else "Sha‘b."
+    9 -> if (f.arabic) "رمضان" else "Ram."
+    10 -> if (f.arabic) "شوّال" else "Shaw."
+    11 -> if (f.arabic) "القعدة" else "Dhul-Q."
+    else -> if (f.arabic) "الحجة" else "Dhul-H."
 }
 
 /** The significant day of the Islamic year a Hijri date is or falls in, if any (0.27: spans and the White Days too). */

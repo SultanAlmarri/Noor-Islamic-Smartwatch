@@ -1125,15 +1125,39 @@ private fun DateBar(
             // (0.15: and the day's name when it is one of the year's great days; 0.30: as its sign, its name and an ⓘ,
             // which open the day's hadith: "1 Shawwal 1448 AH  (sign) Eid al-Fitr ⓘ". The line keeps its height either way.)
             val occasion = occasionOf(hijri)
-            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            androidx.compose.foundation.layout.FlowRow(
-                Modifier.heightIn(min = 20.dp), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center,
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
+            // (0.30 review) On one line always, so that the times below never move from one day to the next: where the
+            // day's name does not fit beside the date, the sign and its ⓘ stand alone (TalkBack still says the name).
+            val hijriText: @Composable () -> Unit = {
                 Text(f.hijri(hijri), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp),
                     // (0.21: two lines if it must, as the date above: with large text one line cut the year, "144...".)
                     color = c.goldText, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                if (occasion != null) EventChip(occasion, f, { onOpenDay(occasion) }, Modifier.padding(start = 2.dp))
+            }
+            // The chip's whole width is worked out from its name (only the chip shown is composed, so TalkBack finds one).
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val chipStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium)
+            androidx.compose.ui.layout.SubcomposeLayout(Modifier.heightIn(min = 20.dp)) { cs ->
+                val loose = cs.copy(minWidth = 0, minHeight = 0)
+                val date = subcompose("date", hijriText).single().measure(loose)
+                val chip = occasion?.let { e ->
+                    // EventChip: padding 2 + 6, the sign 16, a gap 5, the name, a gap 4, the ⓘ 14, padding 6.
+                    val nameW = measurer.measure(EventLook.name(e, f), chipStyle, maxLines = 1, softWrap = false).size.width
+                    val fullW = nameW + (2 + 6 + 16 + 5 + 4 + 14 + 6).dp.roundToPx()
+                    val compact = date.width + fullW > cs.maxWidth
+                    subcompose(if (compact) "compact" else "full") { EventChip(e, f, { onOpenDay(e) }, Modifier.padding(start = 2.dp), compact = compact) }.single().measure(loose)
+                }
+                val w = (date.width + (chip?.width ?: 0)).coerceAtMost(cs.maxWidth)
+                val sideBySide = chip == null || date.width + chip.width <= cs.maxWidth
+                val h = if (sideBySide) maxOf(date.height, chip?.height ?: 0) else date.height + chip!!.height
+                layout(if (sideBySide) w else maxOf(date.width, chip!!.width), maxOf(h, cs.minHeight)) {
+                    if (sideBySide) {
+                        val rowH = maxOf(date.height, chip?.height ?: 0)
+                        date.placeRelative(0, (rowH - date.height) / 2)
+                        chip?.placeRelative(date.width, (rowH - chip.height) / 2)
+                    } else {
+                        date.placeRelative((maxOf(date.width, chip!!.width) - date.width) / 2, 0)
+                        chip.placeRelative((maxOf(date.width, chip.width) - chip.width) / 2, date.height)
+                    }
+                }
             }
         }
         DayArrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.next_day), canNext, onNext)
