@@ -34,7 +34,8 @@ widget countdown, replaced by 0.9.13's). Deleting those needs the owner's yes.
 0.31 was made on the owner's Windows PC (Claude Code desktop; the checkout `C:\Users\SultanAlmarri\ProjectMinhad\Noor`
 holds an old 0.13 branch, `sky/014`, with uncommitted scenery work: leave it alone and work in a worktree of
 `origin/main` under `.claude/worktrees/`). What it needs, besides the notes in HANDOVER.md section 20:
-- Run Gradle with `bash tools/pc/gradle.sh <worktree> <log> <tasks...>`, outside the command sandbox: it sets JDK 17
+- Run Gradle with `bash tools/pc/gradle.sh <worktree> <log> <tasks...>`, outside the command sandbox (since the owner's "use every
+  single processor": parallel projects, 8 GB, 8 test classes at once with `-PtestForks`): it sets JDK 17
   (`~/.jdks/temurin-17`), `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Users\Public` (without both: "Unable to
   establish loopback connection"), the Kotlin compiler in-process, the real Python first on `PATH` (`python3` is
   otherwise the Microsoft Store stub, which does nothing silently: the watch's face packaging fails, and a Python edit
@@ -44,7 +45,9 @@ holds an old 0.13 branch, `sky/014`, with uncommitted scenery work: leave it alo
   (it has WebGL 2): `http://127.0.0.1:8765/tools/sky3d/index.html`.
 - No emulator: the processor's virtualisation is off ("Android Emulator hypervisor driver is not installed"); use
   GitHub's emulator workflows, and `gh run download <run>` for their pictures (gh is signed in here).
-- 16 cores and 32 GB: the small-machine limits below are for the cloud sessions.
+- 16 cores and 32 GB: use them (the owner, 29 November 2026: "fully use my PC ... every single processor"); the
+  small-machine limits below are for the cloud sessions. Releases are built and published from the PC once its tests
+  pass (`gh release upload dev-latest ... --clobber`), and GitHub's `android.yml` run is then checked as well.
 
 ### Working in a cloud session (since 16 November 2026)
 
