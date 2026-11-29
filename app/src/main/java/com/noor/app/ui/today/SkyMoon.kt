@@ -96,16 +96,24 @@ internal object SkyMoon {
         val lx = sun[0] / ln; val ly = sun[1] / ln; val lz = sun[2] / ln
         val n = night.coerceIn(0f, 1f)
         val ex = exposure(n)
-        val warm = (low.coerceIn(0f, 1f) * 0.55f)
-        val tint = FloatArray(3) { TINT[it] + (WARM[it] - TINT[it]) * warm }
-        val gain = 1.2f + 4.2f * n
+        // (0.29 review) Low in the sky the air warms and dims it, as the rising full Moon over a sunset.
+        val lo = low.coerceIn(0f, 1f)
+        val tint = FloatArray(3) { (TINT[it] + (WARM[it] - TINT[it]) * lo * 0.85f) * (1f - 0.3f * lo) }
+        // High's gain, a little lower (0.29 review: the full Moon was blown out to white, its seas gone).
+        val gain = (1.2f + 4.2f * n) * 0.85f
+        // Earthshine only once the sky is dark (at bright dusk the faint disc read as a textured outline).
+        val earth = 0.03f * n * smooth(0.35f, 0.8f, n)
+        // How much of the sky the lit soil hides: some by day (the sky's blue shows through the daytime Moon), all of it
+        // once the twilight deepens (the seas are the Moon's grey, never the sky's purple).
+        val hide = 0.3f + 0.7f * smooth(0.05f, 0.45f, n)
+        val skyShown = disp(sky, ex)
         val mean = map?.mean ?: 0.25f
         for (j in 0 until size) for (i in 0 until size) {
             val k = j * size + i
             val dx = (i + 0.5f - c) / r; val dy = (j + 0.5f - c) / r
             val d2 = dx * dx + dy * dy
             val d = sqrt(d2)
-            // High's soft limb (from 93 % of the radius), and the pixel's own coverage at the edge.
+            // High's soft limb (from 93 % of the radius).
             val edge = smooth(1.0f, 0.93f, d)
             if (edge <= 0.001f) { light[k] = 0xFF000000.toInt(); shade[k] = 0; continue }
             val nz = sqrt(max(0f, 1f - min(d2, 1f)))
@@ -119,16 +127,23 @@ internal object SkyMoon {
                 val f = map.at(atan2(by, bx).toDouble(), asin(bz.coerceIn(-1f, 1f)).toDouble()) * mean
                 alb = ((f - 0.03f) * 3.1f).coerceIn(0f, 1.6f)
             }
-            val e = alb * (lit * gain + 0.03f * n)
-            val rr = (added(sky, e * tint[0], ex) * edge * 255f).roundToInt().coerceIn(0, 255)
-            val gg = (added(sky, e * tint[1], ex) * edge * 255f).roundToInt().coerceIn(0, 255)
-            val bb = (added(sky, e * tint[2], ex) * edge * 255f).roundToInt().coerceIn(0, 255)
-            light[k] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
-            // Behind the disc, at night, the sky and its stars are hidden (High: 0.85 × night × the disc's cover).
-            val a = edge * max(lit, 0.25f * n) * 0.85f * n
-            shade[k] = ((a * 255f).roundToInt().coerceIn(0, 255) shl 24)
+            val e = alb * (lit * gain + earth)
+            // How much of the sky behind is hidden here: by the lit soil as above; by the dark part only as High hides it
+            // (0.85 × night × its cover, 0.25 × night: a faint ashen disc at night, nothing at dusk; never a dark hole).
+            val hidden = (lit * hide + (1f - lit) * 0.2125f * n * n).coerceIn(0f, 1f)
+            // On screen: the sky and the Moon through the filmic curve, eased under white (its seas keep their grey), less
+            // what of the sky still shows; that is added to the sky as it is drawn.
+            fun ch(t: Float) = ((knee(disp(sky + e * t, ex)) - (1f - hidden) * skyShown).coerceIn(0f, 1f) * edge * 255f).roundToInt().coerceIn(0, 255)
+            light[k] = (0xFF shl 24) or (ch(tint[0]) shl 16) or (ch(tint[1]) shl 8) or ch(tint[2])
+            shade[k] = ((edge * hidden * 255f).roundToInt().coerceIn(0, 255) shl 24)
         }
     }
+
+    /** The sky's or the Moon's linear light as shown on screen (0..1). */
+    private fun disp(x: Float, ex: Float): Float = srgb(aces(x * ex))
+
+    /** A soft shoulder under white: up to 0.8 as it is, then eased towards 0.92 (0.29 review: no blown-out disc). */
+    private fun knee(t: Float): Float = if (t <= 0.8f) t else 0.8f + 0.12f * (1f - exp(-(t - 0.8f) / 0.12f))
 
     /**
      * The halo's colour stops (added light, for a radial gradient of radius [HALO_RADII] × the disc's radius): High's three
@@ -179,7 +194,7 @@ internal class SkyMoonPainter {
         val li = lightImg; val si = shadeImg
         if (li != null && si != null && k == key) return li to si
         if (a.size != size * size) { a = IntArray(size * size); b = IntArray(size * size) }
-        SkyMoon.render(a, b, size, r, l, f, night, look.low, MoonFace.map, (sky * 200).roundToInt() / 200f)
+        SkyMoon.render(a, b, size, r, l, f, night, look.low, MoonFace.map?.let(MoonFace::small), (sky * 200).roundToInt() / 200f)
         fun put(old: Bitmap?, px: IntArray): Bitmap =
             (old?.takeIf { it.width == size && !it.isRecycled } ?: Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)).also { it.setPixels(px, 0, size, 0, 0, size, size); it.prepareToDraw() }
         val lb = put(lightBmp, a); val sb = put(shadeBmp, b)

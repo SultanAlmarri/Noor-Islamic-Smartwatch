@@ -48,6 +48,24 @@ internal object MoonFace {
         }
     }
 
+    /**
+     * (0.29 review) The map averaged down by [SMALL] each way, for the sky's Moon (a disc some 40 px across): sampled at
+     * full size it showed the seas speckled, like a print, not as smooth patches.
+     */
+    @Volatile private var smallMap: Map? = null
+    private const val SMALL = 8
+    fun small(m: Map): Map {
+        smallMap?.let { if (it.w == m.w / SMALL) return it }
+        val w = m.w / SMALL; val h = m.h / SMALL
+        val g = FloatArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            var sum = 0f
+            for (yy in 0 until SMALL) for (xx in 0 until SMALL) sum += m.grey[(y * SMALL + yy) * m.w + x * SMALL + xx]
+            g[y * w + x] = sum / (SMALL * SMALL)
+        }
+        return Map(w, h, g, m.mean).also { smallMap = it }
+    }
+
     /** Reads the map (once; off the main thread: about a tenth of a second on a slow phone). */
     fun load(assets: AssetManager): Map? {
         map?.let { return it }
