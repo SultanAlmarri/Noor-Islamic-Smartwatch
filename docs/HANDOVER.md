@@ -2424,3 +2424,5 @@ asked for the original file.
 **Open for the owner**: on the tall sceneries (forest, red rock, Arctic) the Sun still goes behind the land before it
 sets (with a ring on the path), as in life; on the dunes (the default) it is seen to the horizon. His choice whether
 the Sun should never hide behind land.
+
+**Released** 29 November 2026 (`8d9038a`, Android build and tests run 46240914130; the `dev-latest` phone APK reads 0.30.0 / 54 with aapt2, the watch APK 0.27.0 / 38). Local before release: core 197 (4 skipped by design), alerts 24, wear 44, app 222, all passing.
