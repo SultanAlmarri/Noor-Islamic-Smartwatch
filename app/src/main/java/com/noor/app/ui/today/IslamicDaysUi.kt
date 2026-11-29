@@ -1,0 +1,342 @@
+package com.noor.app.ui.today
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Brightness7
+import androidx.compose.material.icons.rounded.Circle
+import androidx.compose.material.icons.rounded.Mosque
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Terrain
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.noor.app.R
+import com.noor.app.ui.components.Hairline
+import com.noor.app.ui.components.TonalColors
+import com.noor.app.ui.components.withTick
+import com.noor.app.ui.settings.IconTileLook
+import com.noor.app.ui.settings.Tints
+import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.theme.Tabular
+import com.noor.app.util.Formatter
+import com.noor.prayer.HijriDate
+import com.noor.prayer.calendar.IslamicCalendar
+import com.noor.prayer.calendar.IslamicEvent
+import com.noor.prayer.calendar.UpcomingEvent
+import com.noor.prayer.calendar.evidence
+import java.time.LocalDate
+
+/**
+ * (0.30) How the Islamic days look, wherever they are shown: each kind has its own sign on a small disc of sky (made as
+ * the app's icon tiles are, IconTileLook) and its own colour, the colour of its mark in the calendar's days. The signs:
+ * the dawn's sun for the days of fasting (as the times of du'a show the fast), the crescent and stars for Ramadan,
+ * sparkles for its last ten nights, the mosque for the two Eids (their prayer), the mountain for Arafah, the sun for the
+ * first ten days and the days of Tashreeq, the full Moon for the White Days.
+ */
+object EventLook {
+    fun icon(e: IslamicEvent): ImageVector = when (e) {
+        IslamicEvent.TASUA, IslamicEvent.ASHURA -> Icons.Rounded.WbTwilight
+        IslamicEvent.RAMADAN -> Icons.Rounded.NightsStay
+        IslamicEvent.LAST_TEN_NIGHTS -> Icons.Rounded.AutoAwesome
+        IslamicEvent.EID_AL_FITR, IslamicEvent.EID_AL_ADHA -> Icons.Rounded.Mosque
+        IslamicEvent.FIRST_TEN_DHUL_HIJJAH -> Icons.Rounded.WbSunny
+        IslamicEvent.DAY_OF_ARAFAH -> Icons.Rounded.Terrain
+        IslamicEvent.DAYS_OF_TASHREEQ -> Icons.Rounded.Brightness7
+        IslamicEvent.WHITE_DAYS -> Icons.Rounded.Circle
+    }
+
+    fun tint(e: IslamicEvent): Color = when (e) {
+        IslamicEvent.TASUA, IslamicEvent.ASHURA -> Tints.Red
+        IslamicEvent.RAMADAN -> Tints.Indigo
+        IslamicEvent.LAST_TEN_NIGHTS -> Tints.Purple
+        IslamicEvent.EID_AL_FITR, IslamicEvent.EID_AL_ADHA -> Tints.Gold
+        IslamicEvent.FIRST_TEN_DHUL_HIJJAH -> Tints.Brown
+        IslamicEvent.DAY_OF_ARAFAH -> Tints.Orange
+        IslamicEvent.DAYS_OF_TASHREEQ -> Tints.Teal
+        IslamicEvent.WHITE_DAYS -> Tints.Blue
+    }
+
+    /** The mark's colour on the page: the kind's colour, lighter by night so that it reads on the dark page. */
+    @Composable
+    fun mark(e: IslamicEvent): Color = tint(e).let { if (NoorTheme.colors.isDark) lerp(it, Color.White, 0.38f) else it }
+
+    /** What the hadith says to do on the day, in a line (the texts in the sheet are its evidence). */
+    @StringRes
+    fun deed(e: IslamicEvent): Int = when (e) {
+        IslamicEvent.TASUA -> R.string.day030_do_tasua
+        IslamicEvent.ASHURA -> R.string.day030_do_ashura
+        IslamicEvent.RAMADAN -> R.string.day030_do_ramadan
+        IslamicEvent.LAST_TEN_NIGHTS -> R.string.day030_do_last_ten
+        IslamicEvent.EID_AL_FITR -> R.string.day030_do_fitr
+        IslamicEvent.FIRST_TEN_DHUL_HIJJAH -> R.string.day030_do_first_ten
+        IslamicEvent.DAY_OF_ARAFAH -> R.string.day030_do_arafah
+        IslamicEvent.EID_AL_ADHA -> R.string.day030_do_adha
+        IslamicEvent.DAYS_OF_TASHREEQ -> R.string.day030_do_tashreeq
+        IslamicEvent.WHITE_DAYS -> R.string.day030_do_white
+    }
+
+    fun name(e: IslamicEvent, f: Formatter): String = if (f.arabic) e.ar else e.en
+}
+
+/** The day's line of what to do; the White Days' three days in the user's numerals. */
+@Composable
+fun eventDeed(e: IslamicEvent, f: Formatter): String =
+    if (e == IslamicEvent.WHITE_DAYS) stringResource(R.string.day030_do_white, f.number(13), f.number(14), f.number(15))
+    else stringResource(EventLook.deed(e))
+
+/** The kind's sign on its disc of sky, [size] across. */
+@Composable
+fun EventDisc(e: IslamicEvent, size: Dp, modifier: Modifier = Modifier) {
+    val look = remember(e) { IconTileLook.of(EventLook.tint(e)) }
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val r = this.size.minDimension / 2f
+            drawCircle(Brush.verticalGradient(0f to look.top, 0.62f to look.middle, 1f to look.bottom, startY = center.y - r, endY = center.y + r), r, center)
+            drawCircle(Color.White.copy(alpha = 0.16f), r, center, style = Stroke(0.8.dp.toPx()))
+        }
+        Icon(EventLook.icon(e), null, tint = look.glyph, modifier = Modifier.size(size * if (e == IslamicEvent.WHITE_DAYS) 0.42f else 0.58f))
+    }
+}
+
+/** "Today", "Tomorrow", "In 23 days". */
+@Composable
+fun daysAway(n: Long, f: Formatter): String =
+    if (n <= 0L) stringResource(R.string.widget_occasion_today)
+    else pluralStringResource(R.plurals.widget_in_days, n.toInt().coerceAtMost(9999), f.number(n.toInt()))
+
+/**
+ * The home screen's way into the day (under the sky, after the Hijri date): the day's sign, its name and a small ⓘ, one
+ * thing to touch, no taller than the line of text it sits in (the date line keeps its height whether a day has one or
+ * not). Touched, it opens the day's sheet ([EventSheetContent]).
+ */
+@Composable
+fun EventChip(e: IslamicEvent, f: Formatter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NoorTheme.colors
+    val desc = stringResource(R.string.day030_open_desc, EventLook.name(e, f))
+    Row(
+        modifier.testTag("day_chip").clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = withTick(onClick))
+            .padding(horizontal = 6.dp, vertical = 1.dp)
+            .clearAndSetSemantics { contentDescription = desc; role = Role.Button },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        EventDisc(e, 16.dp)
+        Spacer(Modifier.width(5.dp))
+        Text(EventLook.name(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Medium), color = c.goldText,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(4.dp))
+        Icon(Icons.Outlined.Info, null, tint = c.goldText, modifier = Modifier.size(14.dp))
+    }
+}
+
+/**
+ * The day's sheet: its sign and name, what to do in a line (only what its hadith says), and its evidence as the times of
+ * du'a show theirs: the Arabic exactly, the published English translation in English, the reference with its grading,
+ * the grader and the translator ([com.noor.app.ui.dua.EvidenceTexts]).
+ */
+@Composable
+fun EventSheetContent(e: IslamicEvent, f: Formatter, modifier: Modifier = Modifier) {
+    val c = NoorTheme.colors
+    Column(modifier.fillMaxWidth().testTag("day_evidence")) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            EventDisc(e, 36.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(EventLook.name(e, f), style = MaterialTheme.typography.titleLarge, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+                Text(eventDeed(e, f), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Hairline()
+        com.noor.app.ui.dua.EvidenceTexts(e.evidence, f)
+    }
+}
+
+/** One run of an Islamic day in a month on show: the event, its first and last day there. */
+data class DayRun(val event: IslamicEvent, val from: LocalDate, val to: LocalDate)
+
+/** The runs of Islamic days among [dates] (a month on show), in order. */
+fun dayRuns(dates: List<LocalDate>, adjust: Int): List<DayRun> {
+    val out = ArrayList<DayRun>()
+    for (d in dates) {
+        val e = occasionOf(HijriDate.of(d, adjust)) ?: continue
+        val last = out.lastOrNull()
+        if (last != null && last.event == e && last.to.plusDays(1) == d) out[out.size - 1] = last.copy(to = d)
+        else out.add(DayRun(e, d, d))
+    }
+    return out
+}
+
+/**
+ * (0.30) The calendar's line of the month's Islamic days, under its days: one line of fixed height, whatever the month
+ * holds (the owner: the list of 0.27 "will just push the calendar up"), each day a small capsule with its sign, its
+ * day(s) and its name, scrolled sideways when there are more than fit. The run that holds the day on show stands out.
+ * Touched, a capsule opens the day's sheet.
+ */
+@Composable
+fun MonthDaysLine(runs: List<DayRun>, selected: LocalDate, adjust: Int, hijriDays: Boolean, f: Formatter, onOpen: (IslamicEvent) -> Unit) {
+    val c = NoorTheme.colors
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val chosen = runs.indexOfFirst { selected in it.from..it.to }
+    // The capsule of the day on show is brought into view.
+    LaunchedEffect(runs, chosen) { list.scrollToItem(chosen.coerceAtLeast(0)) }
+    val h = 40.dp * minOf(LocalDensity.current.fontScale, 1.3f).coerceAtLeast(1f)
+    androidx.compose.foundation.lazy.LazyRow(
+        Modifier.fillMaxWidth().height(h + 8.dp).testTag("month_days"), state = list,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(runs.size) { i -> val run = runs[i]
+            fun day(d: LocalDate) = f.number(if (hijriDays) HijriDate.of(d, adjust).day else d.dayOfMonth)
+            val days = if (run.from == run.to) day(run.from) else "⁦" + day(run.from) + "–" + day(run.to) + "⁩"
+            val name = EventLook.name(run.event, f)
+            val desc = stringResource(R.string.day030_open_desc, "$days, $name")
+            val on = i == chosen
+            val shape = RoundedCornerShape(50)
+            Row(
+                Modifier.testTag("day_capsule").height(h).clip(shape).background(TonalColors.fill(c))
+                    .then(if (on) Modifier.border(1.2.dp, c.gold, shape) else Modifier)
+                    .clickable(role = Role.Button, onClick = withTick { onOpen(run.event) })
+                    .clearAndSetSemantics { contentDescription = desc; role = Role.Button; this.selected = on }
+                    .padding(start = 6.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EventDisc(run.event, 26.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(days, style = MaterialTheme.typography.labelLarge.merge(Tabular), color = c.goldText, maxLines = 1)
+                Spacer(Modifier.width(6.dp))
+                Text(name, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary, maxLines = 1)
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Outlined.Info, null, tint = c.textMuted, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+/**
+ * (0.30) The calendar's way to the year's great days (the owner: "a feature to know when the beginning of Ramadan is,
+ * or when Eid is, or when Arafah is"): the next of them, its sign, name and how soon; touched, the whole list.
+ */
+@Composable
+fun ComingEntry(today: LocalDate, adjust: Int, f: Formatter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NoorTheme.colors
+    val next = remember(today, adjust) { IslamicCalendar.coming(today, adjust).firstOrNull() } ?: return
+    val title = stringResource(R.string.day030_coming)
+    val soon = if (next.daysUntil <= 0L) stringResource(R.string.day030_today_mid)
+        else pluralStringResource(R.plurals.day030_in_days_mid, next.daysUntil.toInt().coerceAtMost(9999), f.number(next.daysUntil.toInt()))
+    val line = EventLook.name(next.event, f) + " · " + soon
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(TonalColors.fill(c))
+            .clickable(role = Role.Button, onClick = withTick(onClick))
+            .semantics(mergeDescendants = true) {}
+            .testTag("coming_entry")
+            .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        EventDisc(next.event, 32.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary)
+            Text(line, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(22.dp))
+    }
+}
+
+/**
+ * (0.30) "Coming days": the start of Ramadan, Eid al-Fitr, the Day of Arafah, Eid al-Adha and Ashura, each with its
+ * date in both calendars and how far away it is, soonest first, by the app's Hijri calendar and the user's adjustment;
+ * and the one line that matters: a month begins when its crescent is seen, so the day may differ by one. Touched, a day
+ * opens its sheet.
+ */
+@Composable
+fun ComingContent(today: LocalDate, adjust: Int, f: Formatter, onOpen: (IslamicEvent) -> Unit, modifier: Modifier = Modifier) {
+    val c = NoorTheme.colors
+    val list = remember(today, adjust) { IslamicCalendar.coming(today, adjust) }
+    Column(modifier.fillMaxWidth().testTag("coming")) {
+        Text(stringResource(R.string.day030_coming), style = MaterialTheme.typography.titleLarge, color = c.textPrimary,
+            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp).semantics { heading() })
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(TonalColors.fill(c))) {
+            list.forEachIndexed { i, u ->
+                if (i > 0) Hairline(inset = 64.dp)
+                ComingRow(u, f) { onOpen(u.event) }
+            }
+        }
+        Text(stringResource(R.string.day030_coming_note), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = c.textMuted,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
+    }
+}
+
+@Composable
+private fun ComingRow(u: UpcomingEvent, f: Formatter, onClick: () -> Unit) {
+    val c = NoorTheme.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = withTick(onClick))
+            .semantics(mergeDescendants = true) {}
+            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        EventDisc(u.event, 32.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(EventLook.name(u.event, f), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+            // The two dates on lines of their own (one line cut "1 Ramadan" in two).
+            val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
+            Text(f.weekdayShort(u.date.dayOfWeek) + " " + f.number(u.date.dayOfMonth) + " " + f.monthShort(u.date.month) + " " + f.digits(u.date.year.toString()),
+                style = small, color = c.textSecondary)
+            Text(f.hijri(u.hijri), style = small, color = c.textMuted)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(daysAway(u.daysUntil, f), style = MaterialTheme.typography.bodyMedium.merge(Tabular).copy(fontWeight = FontWeight.Medium),
+            color = if (u.daysUntil == 0L) c.goldText else c.textSecondary, maxLines = 1)
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.Outlined.Info, null, tint = c.goldText, modifier = Modifier.size(18.dp))
+    }
+}

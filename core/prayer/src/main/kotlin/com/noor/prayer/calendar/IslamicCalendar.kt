@@ -91,6 +91,15 @@ object IslamicCalendar {
         return out.sortedBy { it.date }.take(limit)
     }
 
+    /**
+     * (0.30) The year's great days that people look ahead to (the owner: "when the beginning of Ramadan is, or when Eid
+     * is, or when Arafah is"): the start of Ramadan, Eid al-Fitr, the Day of Arafah, Eid al-Adha and Ashura, each next
+     * one from [today] on (one under way today included), soonest first.
+     */
+    val MAJOR: List<IslamicEvent> = listOf(IslamicEvent.RAMADAN, IslamicEvent.EID_AL_FITR, IslamicEvent.DAY_OF_ARAFAH, IslamicEvent.EID_AL_ADHA, IslamicEvent.ASHURA)
+
+    fun coming(today: LocalDate, adjustDays: Int = 0): List<UpcomingEvent> = upcoming(today, adjustDays).filter { it.event in MAJOR }
+
     private fun nextYearly(e: IslamicEvent, today: LocalDate, year: Int, adjust: Int): UpcomingEvent? {
         for (y in year..year + 1) {
             val d = gregorian(y, e.month, e.day, adjust) ?: continue

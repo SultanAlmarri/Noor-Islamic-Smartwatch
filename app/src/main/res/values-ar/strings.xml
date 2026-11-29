@@ -1001,4 +1001,28 @@
     <string name="r027_asr_standard_short">الجمهور</string>
     <string name="r027_hero_next_day">التالي:&#160;%1$s %2$s&#160;%3$s</string>
     <string name="r027_tomorrow_word">غدًا</string>
+    <!-- 0.30 -->
+    <string name="day030_open_desc">%1$s. عرض الحديث</string>
+    <string name="day030_do_tasua">صيام التاسع</string>
+    <string name="day030_do_ashura">الصيام</string>
+    <string name="day030_do_ramadan">الصيام لرؤية الهلال</string>
+    <string name="day030_do_last_ten">إحياء الليل، وتحرّي ليلة القدر</string>
+    <string name="day030_do_fitr">زكاة الفطر قبل الصلاة · تمرات قبل الخروج · لا صيام</string>
+    <string name="day030_do_first_ten">العمل الصالح · من أراد أن يضحّي فلا يمسّ من شعره وبشره شيئًا</string>
+    <string name="day030_do_arafah">الصيام · الدعاء</string>
+    <string name="day030_do_adha">الصلاة ثم النحر · لا صيام</string>
+    <string name="day030_do_tashreeq">أكل وشرب وذكر لله · لا صيام</string>
+    <string name="day030_do_white">صيام أيام %1$s و%2$s و%3$s</string>
+    <string name="day030_coming">الأيام القادمة</string>
+    <string name="day030_coming_note">بحسب تقويم أم القرى مع تعديلك للتاريخ الهجري. يبدأ الشهر برؤية هلاله، فقد يختلف اليوم الذي تعلنه الجهات المختصة بيوم.</string>
+    <string name="day030_dua_quiet_desc">أوقات الإجابة. التالي: %1$s، بعد %2$s</string>
+    <plurals name="day030_in_days_mid">
+        <item quantity="zero">بعد %1$s يوم</item>
+        <item quantity="one">غدًا</item>
+        <item quantity="two">بعد يومين</item>
+        <item quantity="few">بعد %1$s أيام</item>
+        <item quantity="many">بعد %1$s يومًا</item>
+        <item quantity="other">بعد %1$s يوم</item>
+    </plurals>
+    <string name="day030_today_mid">اليوم</string>
 </resources>

@@ -16,13 +16,16 @@ document and the code together.
 
 ## 1. Where it is in the app
 
-- **Home screen**: nothing is added under the prayer times; the shape is unchanged. While a timed window is under way,
-  and only then, a small disc of gold sky with two raised hands stands in the sky's upper corner (the end opposite the
-  reading start: top right in English, top left in Arabic), level with the place, with a thin ring round it that
-  empties with the time left. It has no words on it; TalkBack reads "Time of du'a: The last third of the night, 1 h 20
-  min left". Touching it opens the page.
-- **The page "Times of du'a" / «أوقات الإجابة»**: opened from the sign, or at any time from the date sheet (touch
-  the date on the home screen: a button "Times of du'a" under "Month's timetable"). From the top: what is under way
+- **Home screen**: nothing is added under the prayer times; the shape is unchanged. A small disc with two raised hands
+  stands in the sky's upper corner (the end opposite the reading start: top right in English, top left in Arabic),
+  level with the place. While a timed window is under way it is lit: gold sky, a soft glow, and a thin ring round it
+  that empties with the time left; TalkBack reads "Time of du'a: The last third of the night, 1 h 20 min left". (0.30)
+  Otherwise it is there all the same, unlit: the hands on a disc of glass like the place's capsule, no ring; TalkBack
+  reads "Times of du'a. Next: The last third of the night, in 5 h 10 min" (the owner, 29 November 2026: "I want that
+  icon to always remain there"). It has no words on it. Touching it opens the page.
+- **The page "Times of du'a" / «أوقات الإجابة»**: opened from the sign. (0.27 also put a button for it in the date
+  sheet; 0.30 took it out, the owner: "when I click on the calendar, I don't want to see the times of dua again on the
+  bottom".) From the top: what is under way
   now with a live countdown of the time left and the hour it ends (or, when nothing is, what comes next and how soon);
   **Tonight**: a bar from Maghrib to Fajr with midnight and the last third marked, and the four moments with their
   times; **The prayer of Dawud** tonight, three spans; **Through the year**: the hour on Friday, the Day of Arafah, the
