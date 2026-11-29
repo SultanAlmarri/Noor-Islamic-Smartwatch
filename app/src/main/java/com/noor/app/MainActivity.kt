@@ -243,6 +243,8 @@ internal object Routes {
     const val WATCH = "watch"
     /** 0.18: Minhad Studio, the watch-face editor (from the Watch page). */
     const val WATCH_STUDIO = "watch/studio"
+    /** 0.32: how to put Minhad on the watch, in the app itself (until 0.31 a page on GitHub, which is private). */
+    const val WATCH_GUIDE = "watch/guide"
     const val QIBLA = "qibla"
     const val SETTINGS = "settings"
     const val CITIES = "cities"
@@ -263,6 +265,8 @@ internal object Routes {
     const val ADHAN_LIBRARY = "adhan/library"
     const val ADHAN_SOUNDS = "adhan/sounds"
     const val ADHAN_HISTORY = "adhan/history"
+    /** 0.32: the Adhan tab's "Devices and silent mode" page by itself, from the Galaxy Watch page's "Alerts ring on". */
+    const val ADHAN_DEVICES = "adhan/devices"
     /** 0.16: the voices, for one prayer ("adhan/voice/FAJR") or every prayer ("adhan/voice/ALL"). */
     const val ADHAN_VOICE = "adhan/voice/{p}"
     fun adhanVoice(p: Prayer?) = "adhan/voice/${p?.name ?: "ALL"}"
@@ -438,7 +442,16 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             composable(Routes.ADHAN_SOUNDS) { MySoundsScreen(page, onBack = { nav.popBackStack() }) }
             composable(Routes.ADHAN_HISTORY) { com.noor.app.ui.adhan.AlertHistoryScreen(page, onBack = { nav.popBackStack() }) }
             composable(Routes.WATCH) {
-                WatchScreen(page, onOpenAdhan = { openTab(Routes.ADHAN) }, onBack = { nav.popBackStack() }, onOpenStudio = { nav.navigate(Routes.WATCH_STUDIO) })
+                WatchScreen(page, onOpenAdhan = { nav.navigate(Routes.ADHAN_DEVICES) { launchSingleTop = true } }, onBack = { nav.popBackStack() },
+                    onOpenStudio = { nav.navigate(Routes.WATCH_STUDIO) }, onOpenGuide = { nav.navigate(Routes.WATCH_GUIDE) { launchSingleTop = true } })
+            }
+            composable(Routes.WATCH_GUIDE) { com.noor.app.ui.watch.WatchGuideScreen(page, onBack = { nav.popBackStack() }) }
+            composable(Routes.ADHAN_DEVICES) {
+                AdhanScreen(page, onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) },
+                    onOpenLibrary = { nav.navigate(Routes.ADHAN_LIBRARY) }, onOpenMySounds = { nav.navigate(Routes.ADHAN_SOUNDS) },
+                    onOpenHistory = { nav.navigate(Routes.ADHAN_HISTORY) }, onOpenLocation = { nav.navigate(Routes.CITIES) },
+                    onOpenVoice = { nav.navigate(Routes.adhanVoice(null)) }, onOpenAlarm = { nav.navigate(Routes.adhanAlarm(it)) },
+                    onLeave = { nav.popBackStack() })
             }
             composable(Routes.WATCH_STUDIO) { com.noor.app.ui.watch.studio.StudioScreen(content, onBack = { nav.popBackStack() }) }
             composable(Routes.SETTINGS) {

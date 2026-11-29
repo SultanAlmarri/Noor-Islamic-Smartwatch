@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32: the editor redrawn (one page of sections under a live preview), the five presets, heart rate
+     and steps. -->
+<resources>
+    <string name="studio_sec_designs">Designs</string>
+    <string name="studio_sec_face">On the face</string>
+    <string name="studio_sec_look">Colours and font</string>
+    <string name="studio_sec_dial">Hands and dial</string>
+    <string name="studio_sec_lang">Language and numbers</string>
+    <string name="studio_face_footer">Or tap the face itself. Touch and hold something on it to move it to another place.</string>
+    <string name="studio_empty">Empty</string>
+    <string name="studio_add">Add</string>
+    <string name="studio_reset">Reset</string>
+    <string name="studio_reset_desc">Back to how this design started</string>
+    <string name="studio_chosen">Chosen</string>
+    <string name="studio_use_named">Use %1$s</string>
+    <string name="studio_page_of">Design %1$s of %2$s</string>
+    <string name="studio_on_watch">On your watch</string>
+    <string name="studio_status_changed2">Your changes are not on your watch yet.</string>
+
+    <string name="studio_tpl_sport">Sport</string>
+    <string name="studio_tpl_classic">Classic</string>
+
+    <string name="studio_tpl_horizon_desc">Minhad’s own: the time and the next prayer over the night dunes</string>
+    <string name="studio_tpl_minimal_desc">Clean and modern: the date, the time, the next prayer</string>
+    <string name="studio_tpl_classic_desc">Elegant hands and numerals in gold, the Hijri date</string>
+    <string name="studio_tpl_sport_desc">Heart rate, steps, a large countdown, high contrast</string>
+    <string name="studio_tpl_timetable_desc">All of today’s prayer times at a glance</string>
+    <string name="studio_mine_desc">Your own design</string>
+
+    <string name="studio_pal_volt">Lime</string>
+    <string name="studio_pal_ember">Ember</string>
+    <string name="studio_pal_ocean">Ocean</string>
+    <string name="studio_pal_mono">White</string>
+
+    <string name="studio_el_heart">Heart rate</string>
+    <string name="studio_el_steps">Steps</string>
+    <string name="studio_health_sample">Heart rate and steps here are samples. Your watch shows your own.</string>
+    <string name="studio_status_update_health">Update Minhad on your watch to show heart rate and steps. The rest of the face shows already.</string>
+    <string name="studio_status_allow_health">On your watch, let the face show Samsung Health’s heart rate and steps: open Minhad, then Settings, then Watch face.</string>
+</resources>

@@ -72,6 +72,12 @@ fun StudioCard(design: FaceDesign, config: WatchConfig?, showing: Boolean, glow:
             modifier = Modifier.widthIn(max = 340.dp).padding(horizontal = 16.dp))
         // (Tonal: the page's one filled button belongs to the set-up step that waits, when one does. [compact], while the
         // watch is set up: the picture and the name; the watch itself opens the editor.)
+        // (0.32) The phone's picture shows sample heart rate and steps; it says so.
+        if (design.usesHealth) Text(stringResource(R.string.studio_health_sample), style = FootnoteStyle, color = c.goldText, textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 340.dp).padding(horizontal = 16.dp, vertical = 2.dp))
+        // (0.32: while the watch is set up, a quiet text button: with none, nothing said that the Studio opened at all;
+        // the picture was the only way in. The set-up step keeps the page's filled button.)
         if (!compact) NoorButton(action, onOpen, Modifier.padding(top = 14.dp), kind = ButtonKind.Tonal, icon = Icons.Rounded.Palette)
+        else NoorButton(action, onOpen, Modifier.padding(top = 4.dp), kind = ButtonKind.Plain, icon = Icons.Rounded.Palette, compact = true)
     }
 }

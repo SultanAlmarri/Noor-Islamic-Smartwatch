@@ -90,6 +90,19 @@ class TabReselectTest {
             tap("Galaxy Watch"); waitFor("Design your own watch face.")
             tab("Settings"); waitGone("Design your own watch face."); atRoot("from Galaxy Watch")
 
+            // (0.32, the owner: "it should take me to the page that says Devices and silent mode ... immediately") The
+            // Galaxy Watch page's alerts row ("Prayer alerts   Off" here) opens the Adhan tab's "Devices and silent mode"
+            // page itself, not the tab's first page; there Phone | Watch | Both and the alerts' switch; Back returns to
+            // the Galaxy Watch page, and Settings' tab still takes it home.
+            tap("Galaxy Watch"); waitFor("Design your own watch face.")
+            tap("Prayer alerts"); waitFor("Play in silent mode")
+            assertTrue("the Adhan tab's first page opened, not Devices and silent mode", !seen("Alert history") && seen("Devices and silent mode"))
+            assertTrue("no Phone | Watch | Both on the page", seen("Phone") && seen("Watch") && seen("Both"))
+            assertTrue("the alerts' own switch is not there", seen("Prayer alerts"))
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Back")).onFirst().performClick(); rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+            waitFor("Design your own watch face."); waitGone("Play in silent mode")
+            tab("Settings"); waitGone("Design your own watch face."); atRoot("from Galaxy Watch, after its alerts page")
+
             // Another tab, tapped while one is in it, leaves Settings where it was; Settings' own tab then takes it home.
             tap("About Minhad"); waitFor("Privacy policy")
             tab("Today"); tab("Today")

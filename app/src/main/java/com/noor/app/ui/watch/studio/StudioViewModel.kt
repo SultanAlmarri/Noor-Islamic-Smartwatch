@@ -21,9 +21,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The editor's panels. */
-enum class StudioPanel { DESIGNS, STYLE, DIAL, AMBIENT, OPTIONS }
-
 /** Everything the editor shows; plain data, so every state can be rendered in tests. */
 data class StudioState(
     val design: FaceDesign,
@@ -32,7 +29,6 @@ data class StudioState(
     val redo: List<FaceDesign> = emptyList(),
     val saved: List<FaceDesign> = emptyList(),
     val ambient: Boolean = false,
-    val panel: StudioPanel = StudioPanel.DESIGNS,
     val sending: Boolean = false,
     val sendFailed: Boolean = false,
     /** When this phone last sent a design, and which. */
@@ -41,23 +37,35 @@ data class StudioState(
 )
 
 /** Where the design stands with the watch, from the watch's own report. */
-enum class StudioStatus { NONE, SENT, SHOWING, PICK, UNSUPPORTED, UPDATE, FAILED }
+enum class StudioStatus {
+    NONE, SENT, SHOWING, PICK, UNSUPPORTED, UPDATE, FAILED,
+    /** 0.32: the design shows heart rate or steps and a watch's Minhad is of 0.31 or earlier (it draws the rest). */
+    UPDATE_HEALTH,
+    /** 0.32: the watch shows the design but its face may not yet receive Samsung Health's heart rate and steps. */
+    ALLOW_HEALTH,
+}
 
 fun studioStatus(s: StudioState, watches: WatchSetupState?): StudioStatus {
     if (s.sendFailed) return StudioStatus.FAILED
     val reports: Collection<WatchReport> = watches?.reports?.values.orEmpty()
     // (Unsupported only when no watch can show it: one older or Wear OS 6-native watch does not speak for the rest.)
     if (reports.isNotEmpty() && reports.all { it.studioSupported == false }) return StudioStatus.UNSUPPORTED
-    val at = s.sentAt ?: return if (reports.any { it.studioActive == true }) StudioStatus.SHOWING else StudioStatus.NONE
+    // (0.32) Heart rate and steps need a watch app that reads the format's level 2: an older one draws the rest.
+    if (s.design.usesHealth && reports.any { it.studioSupported == true && (it.studioLevel ?: 1) < 2 }) return StudioStatus.UPDATE_HEALTH
+    val at = s.sentAt ?: return if (reports.any { it.studioActive == true }) health(s, reports, StudioStatus.SHOWING) else StudioStatus.NONE
     val got = reports.filter { it.studioStamp == at }
-    return when {
+    return health(s, reports, when {
         got.any { it.studioActive == true } -> StudioStatus.SHOWING
         got.isNotEmpty() -> StudioStatus.PICK
         reports.isNotEmpty() && reports.all { it.studioSupported == null } -> StudioStatus.UPDATE
         watches?.connected.isNullOrEmpty() -> StudioStatus.NONE
         else -> StudioStatus.SENT
-    }
+    })
 }
+
+/** Showing heart rate or steps on a watch that has not been allowed to read them: the line says where to allow it. */
+private fun health(s: StudioState, reports: Collection<WatchReport>, status: StudioStatus): StudioStatus =
+    if (status == StudioStatus.SHOWING && s.design.usesHealth && reports.any { it.studioActive == true && it.healthAllowed == false }) StudioStatus.ALLOW_HEALTH else status
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
@@ -98,7 +106,6 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun select(slot: Slot?) = _state.update { it.copy(selected = if (it.selected == slot) null else slot) }
-    fun panel(p: StudioPanel) = _state.update { it.copy(panel = p) }
     fun ambient(on: Boolean) = _state.update { it.copy(ambient = on) }
 
     /** Starts from a template or a saved design (an undo step, so it is never a loss). */

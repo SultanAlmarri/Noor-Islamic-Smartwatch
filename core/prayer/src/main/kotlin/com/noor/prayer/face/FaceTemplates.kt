@@ -3,6 +3,11 @@ package com.noor.prayer.face
 /**
  * The designs the studio starts from, and the theme presets. Three follow the pushed faces (Horizon, Dial, Minimal);
  * the others show what the studio adds: the day as a dial, the whole timetable, Kufi lettering, the Sun's arc.
+ *
+ * 0.32 (the owner: "only 5 presets ... One will have a sports watch, with the heart rate and the footsteps"): the gallery
+ * holds five ([all]); the presets it no longer offers stay here ([retired]) so that a design made from one keeps its
+ * name and its Reset. Sport uses heart rate and steps, format level 2 ([FaceDesign.level]): a watch app of 0.31 or
+ * earlier drops those two places and draws the rest (`FaceDesignTest`); the phone says that watch needs updating.
  */
 object FaceTemplates {
     enum class Palette(val id: String, val accent: Int, val text: Int, val soft: Int, val bg1: Int, val bg2: Int) {
@@ -13,6 +18,11 @@ object FaceTemplates {
         SILVER("silver", 0xFFC9D1DB.toInt(), 0xFFFFFFFF.toInt(), 0xFF9AA4B2.toInt(), 0xFF1A1E25.toInt(), 0xFF000000.toInt()),
         SAND("sand", 0xFFF0B46A.toInt(), 0xFFFFF4E4.toInt(), 0xFFD1B796.toInt(), 0xFF3A2410.toInt(), 0xFF0E0904.toInt()),
         DUSK("dusk", 0xFFB9A3F0.toInt(), 0xFFF4F0FF.toInt(), 0xFFAFA8C9.toInt(), 0xFF1D1638.toInt(), 0xFF05030C.toInt()),
+        // 0.32: a sports watch's high-contrast lime, an ember orange, the open sea's blue, and plain white on black.
+        VOLT("volt", 0xFFD4FF3A.toInt(), 0xFFFFFFFF.toInt(), 0xFFAEB6C2.toInt(), 0xFF141A08.toInt(), 0xFF000000.toInt()),
+        EMBER("ember", 0xFFFF8A3D.toInt(), 0xFFFFF6EE.toInt(), 0xFFCDB5A4.toInt(), 0xFF2B1409.toInt(), 0xFF070302.toInt()),
+        OCEAN("ocean", 0xFF7FB4FF.toInt(), 0xFFF1F6FF.toInt(), 0xFFA9B9D2.toInt(), 0xFF0B1B36.toInt(), 0xFF02050D.toInt()),
+        MONO("mono", 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFF8F97A4.toInt(), 0xFF17191D.toInt(), 0xFF000000.toInt()),
         ;
 
         fun apply(t: FaceTheme): FaceTheme = t.copy(accent = accent, text = text, soft = soft, bg1 = bg1, bg2 = bg2)
@@ -48,9 +58,13 @@ object FaceTemplates {
         theme = FaceTheme(background = Background.GRADIENT), ambient = Ambient.MINIMAL,
     )
 
+    /** (0.32: the clean modern digital face of the five: the date over the time, as on a phone's lock screen.) */
     val MINIMAL = FaceDesign(
         id = "tpl_minimal",
-        slots = mapOf(Slot.CENTER to p(Element.TIME, ElementSize.L), Slot.BOTTOM to p(Element.NEXT_PRAYER, ElementSize.S)),
+        slots = mapOf(
+            Slot.TOP to p(Element.DATE, ElementSize.S, ColorRole.SOFT), Slot.CENTER to p(Element.TIME, ElementSize.L),
+            Slot.BOTTOM to p(Element.NEXT_PRAYER, ElementSize.S),
+        ),
         edge = Edge.PRAYER_RING, theme = FaceTheme(font = FaceFont.LIGHT), ambient = Ambient.TIME_ONLY,
     )
 
@@ -89,10 +103,50 @@ object FaceTemplates {
         theme = FaceTemplates.Palette.DUSK.apply(FaceTheme(font = FaceFont.MEDIUM, background = Background.GRADIENT)), seconds = true,
     )
 
-    val all: List<FaceDesign> = listOf(HORIZON, DIAL, MINIMAL, DAY, TIMETABLE, KUFI, SUN)
+    // ---- 0.32: the five ----
+
+    /**
+     * Sport: read at a glance while moving. The wearer's heart rate at the top and today's steps at the foot (Samsung
+     * Health's, through the face's complications; "--" until there is a number), the next prayer, the time large and heavy with
+     * seconds, the countdown large in a high-contrast lime, the prayer ring; on black.
+     */
+    val SPORT = FaceDesign(
+        id = "tpl_sport",
+        slots = mapOf(
+            // (The heart in a sports watch's red; the steps' sign in the face's lime. Both large: read while moving.)
+            Slot.UPPER to Placement(Element.HEART_RATE, ElementSize.L, ColorRole.CUSTOM, custom = 0xFFFF5A6A.toInt()), Slot.TOP to p(Element.NEXT_PRAYER),
+            Slot.CENTER to p(Element.TIME, ElementSize.L), Slot.BOTTOM to p(Element.COUNTDOWN, ElementSize.L, ColorRole.ACCENT),
+            Slot.LOWER to p(Element.STEPS, ElementSize.L, ColorRole.ACCENT),
+        ),
+        edge = Edge.PRAYER_RING, seconds = true,
+        theme = Palette.VOLT.apply(FaceTheme(font = FaceFont.MEDIUM)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Classic: a dress watch: numerals and classic hands in gold on deep night blue, the Hijri date and the next prayer. */
+    val CLASSIC = FaceDesign(
+        id = "tpl_classic",
+        slots = mapOf(Slot.TOP to p(Element.HIJRI, ElementSize.S), Slot.BOTTOM to p(Element.NEXT_PRAYER, ElementSize.S)),
+        hands = Hands.CLASSIC, marks = Marks.NUMERALS,
+        theme = Palette.GOLD.apply(FaceTheme(font = FaceFont.REGULAR, background = Background.GRADIENT)), ambient = Ambient.MINIMAL,
+    )
+
+    /**
+     * The five presets (0.32, the owner: "only 5 presets ... each one will be very good"), one of each kind, in the
+     * gallery's order: Minhad's signature (Horizon, over the night dunes), a clean modern digital face (Minimal), an
+     * elegant analogue (Classic), Sport (heart rate and steps), and the prayer face with the whole day's times
+     * (Timetable). Each is a start: every place, colour, font, the dial and always-on can be changed in the editor.
+     */
+    val all: List<FaceDesign> = listOf(HORIZON, MINIMAL, CLASSIC, SPORT, TIMETABLE)
+
+    /**
+     * Presets of 0.18 to 0.31 that the gallery no longer offers (Dial, Day dial, Kufi, Sun). A design started from one
+     * of them, saved, or on a watch is a whole design in itself and draws exactly as before; it keeps its name, and
+     * Reset still finds where it started. Nothing is changed for the user.
+     */
+    val retired: List<FaceDesign> = listOf(DIAL, DAY, KUFI, SUN)
 
     /** The design a watch shows before the phone has sent one. */
     val DEFAULT: FaceDesign = HORIZON
 
-    fun byId(id: String): FaceDesign? = all.firstOrNull { it.id == id }
+    fun byId(id: String): FaceDesign? = all.firstOrNull { it.id == id } ?: retired.firstOrNull { it.id == id }
 }

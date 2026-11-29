@@ -21,6 +21,7 @@ import com.noor.prayer.face.FaceData
 import com.noor.prayer.face.FaceDesign
 import com.noor.prayer.face.FaceFont
 import com.noor.prayer.face.FaceGeometry
+import com.noor.prayer.face.FaceHealth
 import com.noor.prayer.face.Hands
 import com.noor.prayer.face.Marks
 import com.noor.prayer.face.Placement
@@ -81,6 +82,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     private val src = Rect()
     private val dst = RectF()
     private val hourHand = Path(); private val minuteHand = Path(); private val qiblaArrow = Path(); private val moon = Path()
+    private val heart = Path(); private val feet = Path()
     private var builtFor = -1f
     private var bgShader: Shader? = null
     private var bgFor: Background? = null
@@ -289,6 +291,16 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         moon.addCircle(0f, 0f, 1f, Path.Direction.CW)
         val cut = Path().apply { addCircle(0.45f, -0.25f, 0.85f, Path.Direction.CW) }
         moon.op(cut, Path.Op.DIFFERENCE)
+        // 0.32: a heart and a pair of footprints, a unit high, for heart rate and steps.
+        heart.reset()
+        heart.moveTo(0f, 0.9f)
+        heart.cubicTo(-1.25f, 0.05f, -0.8f, -1.0f, 0f, -0.38f)
+        heart.cubicTo(0.8f, -1.0f, 1.25f, 0.05f, 0f, 0.9f)
+        heart.close()
+        feet.reset()
+        // Two soles, each a forefoot and a heel, the right a half step ahead.
+        feet.addOval(RectF(-0.95f, -0.7f, -0.2f, 0.32f), Path.Direction.CW); feet.addOval(RectF(-0.86f, 0.42f, -0.3f, 0.95f), Path.Direction.CW)
+        feet.addOval(RectF(0.2f, -1.0f, 0.95f, 0.02f), Path.Direction.CW); feet.addOval(RectF(0.3f, 0.12f, 0.86f, 0.65f), Path.Direction.CW)
     }
 
     private fun hands(canvas: Canvas, f: FaceFrame) {
@@ -369,6 +381,8 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             Element.SUN_ARC -> sunArc(canvas, x, y, w, h, k, color)
             Element.QIBLA -> qibla(canvas, x, y, w, h, k, color, compact)
             Element.BATTERY -> battery(canvas, x, y, w, h, k, color, compact)
+            Element.HEART_RATE -> metric(canvas, heart, data.heartRate, data.heartUnit, x, y, w, h, k, color, compact, rtl)
+            Element.STEPS -> metric(canvas, feet, data.steps, data.stepsUnit, x, y, w, h, k, color, compact, rtl)
         }
     }
 
@@ -618,6 +632,49 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             canvas.drawRect(oval, fill)
         }
         centred(canvas, s, bx + bw * 1.3f + tw / 2f, y)
+    }
+
+    /**
+     * 0.32: heart rate or steps: its sign in the element's colour, the number, and its unit. In a small place, stacked
+     * (sign, number, unit); elsewhere, one line in reading order. A number not known is "--", in the quiet colour.
+     */
+    private fun metric(canvas: Canvas, icon: Path, value: String, unit: String, x: Float, y: Float, w: Float, h: Float, k: Float, color: Int, compact: Boolean, rtl: Boolean) {
+        val known = value != FaceHealth.UNKNOWN
+        val vc = if (known) design.theme.text else design.theme.soft
+        fill.shader = null; fill.style = if (outline) Paint.Style.STROKE else Paint.Style.FILL; fill.strokeWidth = r * 0.006f
+        if (compact) {
+            val a = min(w, h) * 0.12f * k.coerceAtMost(1.15f)
+            fill.color = lit(color)
+            canvas.save(); canvas.translate(x, y - h * 0.25f); canvas.scale(a, a); canvas.drawPath(icon, fill); canvas.restore()
+            textPaint(fonts.strong(design.theme.font), vc)
+            fit(value, h * 0.3f * k, w * 0.94f); centred(canvas, value, x, y + h * 0.05f)
+            textPaint(fonts.body(design.theme.font), design.theme.soft)
+            fit(unit, h * 0.16f * k, w * 0.9f); centred(canvas, unit, x, y + h * 0.31f)
+            fill.style = Paint.Style.FILL
+            return
+        }
+        val size = h * 0.58f * k
+        textPaint(fonts.strong(design.theme.font), vc); text.textSize = size
+        val wv = text.measureText(value)
+        text.typeface = fonts.body(design.theme.font); text.textSize = size * 0.55f
+        val wu = text.measureText(unit)
+        val wi = size * 0.78f; val gap = size * 0.22f
+        val total = wi + gap + wv + gap * 0.7f + wu
+        val sc = if (total > w * 0.94f) w * 0.94f / total else 1f
+        // Left to right: sign, number, unit (mirrored in Arabic).
+        val parts = floatArrayOf(wi, gap, wv, gap * 0.7f, wu)
+        val centres = FloatArray(5)
+        var at = x - total * sc / 2f
+        for (i in 0 until 5) { centres[i] = at + parts[i] * sc / 2f; at += parts[i] * sc }
+        fun cx(i: Int) = if (rtl) 2 * x - centres[i] else centres[i]
+        val a = size * sc * 0.36f
+        fill.color = lit(color)
+        canvas.save(); canvas.translate(cx(0), y); canvas.scale(a, a); canvas.drawPath(icon, fill); canvas.restore()
+        fill.style = Paint.Style.FILL
+        text.typeface = fonts.strong(design.theme.font); text.textSize = size * sc; text.color = lit(vc)
+        centred(canvas, value, cx(2), y)
+        text.typeface = fonts.body(design.theme.font); text.textSize = size * 0.55f * sc; text.color = lit(design.theme.soft)
+        centred(canvas, unit, cx(4), y + size * sc * 0.06f)
     }
 
     private companion object {
