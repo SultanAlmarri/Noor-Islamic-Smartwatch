@@ -299,7 +299,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, wrap)
         return Tex(t[0], w, h)
     }
-    private fun hdr(w: Int, h: Int, filter: Int = GLES30.GL_LINEAR) = tex2D(w, h, GLES30.GL_RGBA16F, GLES30.GL_RGBA, GLES30.GL_HALF_FLOAT, filter, GLES30.GL_CLAMP_TO_EDGE)
+    private fun hdr(w: Int, h: Int, filter: Int = GLES30.GL_LINEAR, wrap: Int = GLES30.GL_CLAMP_TO_EDGE) = tex2D(w, h, GLES30.GL_RGBA16F, GLES30.GL_RGBA, GLES30.GL_HALF_FLOAT, filter, wrap)
     private fun ldr(w: Int, h: Int, filter: Int = GLES30.GL_LINEAR) = tex2D(w, h, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, filter, GLES30.GL_CLAMP_TO_EDGE)
 
     private fun target(vararg texs: Tex): Target {
@@ -452,9 +452,11 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         val fine = min(1f, 2400f / max(h, 1))
         val sw = ceil(w * tier.sceneScale * fine).toInt(); val sh = ceil(h * tier.sceneScale * fine).toInt()
         tex["tScene"] = hdr(sw, sh).also { tScene = target(it) }
-        b4 = hdr(ceil(sw / 4f).toInt(), ceil(sh / 4f).toInt()).also { tB4 = target(it) }
-        b8a = hdr(ceil(sw / 8f).toInt(), ceil(sh / 8f).toInt()).also { tB8a = target(it) }
-        b8b = hdr(ceil(sw / 8f).toInt(), ceil(sh / 8f).toInt()).also { tB8b = target(it) }
+        // (0.32) The soft copies are read mirrored past their edges: the blur reaches some 40 px beyond its texel, and
+        // clamped at the edge it drew the screen's last rows out downwards, under the glass at its very foot.
+        b4 = hdr(ceil(sw / 4f).toInt(), ceil(sh / 4f).toInt(), wrap = GLES30.GL_MIRRORED_REPEAT).also { tB4 = target(it) }
+        b8a = hdr(ceil(sw / 8f).toInt(), ceil(sh / 8f).toInt(), wrap = GLES30.GL_MIRRORED_REPEAT).also { tB8a = target(it) }
+        b8b = hdr(ceil(sw / 8f).toInt(), ceil(sh / 8f).toInt(), wrap = GLES30.GL_MIRRORED_REPEAT).also { tB8b = target(it) }
         tex["tBlur"] = b8a!!
         lightKey = ""
     }
@@ -835,10 +837,13 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         // (0.18) Carried on only as far as the moment shown is now: until 0.17 the clouds were carried on whenever the
         // moment shown lay within two and a half minutes of the clock, so a drag through now, and the Sun's spring
         // back to now when it was let go, threw the low clouds five degrees along at a stroke as it crossed that line.
+        // (0.32) Carried on from the moment shown to the clock's own: the home screen now moves the Sun on each second
+        // (TodayScreen's nowShown), so the moment shown is the clock's to the second, no longer the minute's start, and
+        // the director's places already have the seconds in them. Carried on whole within a minute of the clock, less and
+        // less to three minutes (a drag through now, the Sun's spring back to now): never a jump.
         val lead = if (f.still || f.shownAtMs <= 0L || f.nowMs <= 0L) 0f else {
-            val since = ((System.currentTimeMillis() - f.nowMs) / 1000f).let { if (it in 0f..150f) it else 0f }
-            val away = abs(f.shownAtMs - f.nowMs) / 1000f
-            since * (1f - smoothstepF(0f, 180f, away))
+            val since = (System.currentTimeMillis() - f.shownAtMs) / 1000f
+            since * (1f - smoothstepF(60f, 180f, abs(since)))
         }
         for ((b, leg) in show) {
             if (b.tex["a"] == null) continue

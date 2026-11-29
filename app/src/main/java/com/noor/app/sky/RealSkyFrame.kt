@@ -949,10 +949,17 @@ internal class RealSkyFrame(
             // horizon and half of it was put out where it stood.
             val seen = ray(look.sunX, look.sunDiscY(0.0135f * focalPx), w, h, focalPx, horizon, flip)
             val az = atan2(seen[0].toDouble(), seen[2].toDouble())
-            // Below the horizon the Sun is where it truly is; above it, where the path draws it.
-            // (Over a scenery with a skyline of its own the path stands on the land: there the Sun is still drawn above
-            // the level horizon for a while after its true height has gone under it.)
-            val sunDir = if (el > 0 || seen[1] > sin(el * DEG)) seen else dirAzEl(az, el * DEG)
+            // Where the path draws it; under the horizon, where the Sun truly is if that is higher (a day the Sun does not
+            // set through the arch's end: a polar night's dip). (Over a scenery with a skyline of its own the path stands on
+            // the land: there the Sun is still drawn above the level horizon for a while after its true height has gone
+            // under it.)
+            // (0.32) Where the disc goes down into the horizon (look.sunHorizon: SunSink), always where it is drawn. Until
+            // 0.31 the true direction took over below 0 degrees wherever it stood higher than the drawn disc: since 0.31's
+            // disc sinks under the path before the true sunset, as the true elevation passed 0 the Sun jumped up to it (by
+            // up to a radius on a short arch), ran down with it, faster than the path, for a few minutes, and gave way to
+            // the drawn disc again; at sunrise the same backwards (the owner, 29 November 2026: "When the sun is rising
+            // and setting ... it keeps jittering a little bit and then goes back to normal"). SunSmoothTest.
+            val sunDir = if (el > 0 || look.sunHorizon != null || seen[1] > sin(el * DEG)) seen else dirAzEl(az, el * DEG)
             val moonUp = look.moonVisibility > 0f
             val moonDir = if (moonUp) ray(look.moonX, look.moonY, w, h, focalPx, horizon, flip) else floatArrayOf(0f, -0.2f, 0.98f)
             // By day the light falls from the side of the Sun's half of the sky (where it rose in the morning, where it

@@ -41,9 +41,12 @@ class SunSinksTest {
 
     @Test fun theSunSinksIntoTheHorizonAndRisesOutOfIt() {
         val d = 2.625f
-        val w = 412 * d; val hy = 318 * d; val arc = 237 * d; val ground = 394 * d
+        val w = 412 * d; val hy = 318 * d; val ground = 394 * d
         val minute = 1.0 / (24 * 60)
         var cases = 0
+        // (0.32) Also on the arch of a common phone (28 dp high, where the text above leaves it no more: its ends come
+        // down well under a pixel a minute), where 0.31's sink took most of an hour and its last pixels five minutes.
+        for (arc in listOf(237 * d, 290 * d))
         for (rim in listOf<FloatArray?>(null, HorizonRim.DUNES_HIGH, HorizonRim.MEADOW_HIGH))
         for ((place, zone) in listOf(GeoPoint(25.2048, 55.2708) to "Asia/Dubai", GeoPoint(51.5072, -0.1276) to "Europe/London"))
         for (date in listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 6, 21), LocalDate.of(2026, 11, 29), LocalDate.of(2026, 12, 21))) {
@@ -52,7 +55,7 @@ class SunSinksTest {
             for (r in listOf(0.0135f * SunLift.FOCAL * w, 7f * d, 8.5f * d)) for (evening in listOf(true, false)) {
                 val at = s.events.first { it.first == if (evening) Prayer.MAGHRIB else Prayer.SHURUQ }.second
                 val f0 = s.path.fraction(at)
-                val where = "$zone $date rim=${rim != null} r=$r ${if (evening) "Maghrib" else "Shuruq"}"
+                val where = "arch ${((hy - arc) / d).toInt()} dp $zone $date rim=${rim != null} r=$r ${if (evening) "Maghrib" else "Shuruq"}"
                 val horizon = g.horizonUnder(f0)!!
                 // The times are unchanged: the path's end stands on the horizon at Maghrib and Shuruq.
                 assertEquals("$where: the path's end", horizon, g.y(0.0, f0), 0.5f)
@@ -61,7 +64,9 @@ class SunSinksTest {
                 // Shown: how much of the disc's height stands over the horizon (0..2r), from 60 minutes before to 10 after
                 // (the other way in the morning), every 15 seconds.
                 fun shown(f: Double) = (g.horizonUnder(f)!! - (g.discY(f, r) - r)).coerceIn(0f, 2 * r)
-                var last = 2 * r; var partly = 0; var k = -240
+                // (From what shows an hour away: on the 28 dp arch the path is then less than a radius over the horizon, so the
+                // disc already stands a little into it, on the path; on the tall arch it is whole.)
+                var last = shown(f0 + (if (evening) -240 else 240) * minute / 4); var partly = 0; var k = -240
                 while (k <= 40) {
                     val f = f0 + (if (evening) k else -k) * minute / 4
                     val v = shown(f)
@@ -83,7 +88,7 @@ class SunSinksTest {
                 cases++
             }
         }
-        assertEquals(3 * 2 * 4 * 3 * 2, cases)
+        assertEquals(2 * 3 * 2 * 4 * 3 * 2, cases)
     }
 
     /**
@@ -93,8 +98,11 @@ class SunSinksTest {
      */
     @Test fun withMinutesOfPrecautionItSetsAtTheTrueSunset() {
         val d = 2.625f
-        val w = 412 * d; val hy = 318 * d; val arc = 237 * d; val ground = 394 * d
+        val w = 412 * d; val hy = 318 * d; val ground = 394 * d
         val minute = 1.0 / (24 * 60)
+        // (0.32) Also on the 28 dp arch of a common phone: the case the lead saw on the painted ocean at the medium
+        // graphics (0.31: the disc gone some 6 minutes before the true sunset, its last pixels crawling with the path).
+        for (arc in listOf(237 * d, 290 * d))
         for (date in listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 6, 21), LocalDate.of(2026, 11, 14), LocalDate.of(2026, 12, 21)))
         for (rim in listOf<FloatArray?>(null, HorizonRim.DUNES_HIGH)) {
             val s = scene(GeoPoint(25.2048, 55.2708), "Asia/Dubai", date, rim, Profiles.DUBAI_IACAD.id)
@@ -105,7 +113,7 @@ class SunSinksTest {
                 var lo = prayer - 20 * minute; var hi = prayer + 20 * minute
                 repeat(50) { val m = (lo + hi) / 2; if ((s.elevationAt(m) < -0.8333) == evening) hi = m else lo = m }
                 val truth = (lo + hi) / 2
-                val where = "$date rim=${rim != null} r=$r ${if (evening) "sunset" else "sunrise"}"
+                val where = "arch ${((hy - arc) / d).toInt()} dp $date rim=${rim != null} r=$r ${if (evening) "sunset" else "sunrise"}"
                 // The precaution is there: Maghrib after the true sunset, Shuruq before the true sunrise.
                 assertTrue("$where: the prayer is on the cautious side", if (evening) prayer > truth else prayer < truth)
                 fun shown(f: Double) = (g.horizonUnder(f)!! - (g.discY(f, r) - r)).coerceIn(0f, 2 * r)
@@ -114,6 +122,10 @@ class SunSinksTest {
                 var f = truth; while (if (evening) f <= prayer else f >= prayer) { assertEquals("$where: under", 0f, shown(f), 0.5f); f += if (evening) minute / 4 else -minute / 4 }
                 assertTrue("$where: a minute before the true moment, part of it shows", shown(truth + (if (evening) -1 else 1) * minute) > 0f)
                 assertTrue("$where: three minutes before, more", shown(truth + (if (evening) -3 else 3) * minute) > shown(truth + (if (evening) -1 else 1) * minute))
+                // (0.32) And plainly seen in those minutes: three minutes before the true moment at least a fifth of the disc
+                // shows, a minute before still a twentieth (0.31 left two or three pixels for the last five minutes).
+                assertTrue("$where: three minutes before, a fifth of it shows", shown(truth + (if (evening) -3 else 3) * minute) >= 0.2f * 2 * r)
+                assertTrue("$where: a minute before, a twentieth of it shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.05f * 2 * r)
             }
         }
     }
@@ -129,16 +141,30 @@ class SunSinksTest {
         }
     }
 
-    /** The rule itself: on the path from a radius over the horizon up; a radius under the path at and past it; smooth. */
+    /**
+     * The rule itself (0.32: in time, [SunSink.k]; 0.31 had it in the path's height): on the path while the sink is still
+     * ahead (u 1 or more); a radius and the lead under the path once it is done (u 0 or less), its upper edge then on the
+     * horizon; smooth as it leaves the path, never turning back, and never quicker than twice the even pace (going under
+     * still moving: 0.31's smoothstep came to a crawl there).
+     */
     @Test fun theRule() {
-        val r = 20f; val h = 500f
-        assertEquals(400f, SunSink.discY(400f, h, r), 0f)
-        assertEquals(h - r, SunSink.discY(h - r, h, r), 0f)
-        assertEquals(h + r, SunSink.discY(h, h, r), 0f)
-        assertEquals(h + 30f + r, SunSink.discY(h + 30f, h, r), 0f)
-        var last = SunSink.discY(h - 2 * r, h, r)
-        var y = h - 2 * r
-        while (y <= h + r) { y += 0.25f; val v = SunSink.discY(y, h, r); assertTrue(v > last); assertTrue(v - last <= 2.5f * 0.25f + 1e-3f); last = v }
+        val r = 20f; val lead = 3f; val h = 500f
+        assertEquals(0f, SunSink.k(1.0), 0f); assertEquals(0f, SunSink.k(4.0), 0f)
+        assertEquals(1f, SunSink.k(0.0), 0f); assertEquals(1f, SunSink.k(-2.0), 0f)
+        assertEquals(400f, SunSink.discY(400f, r, lead, SunSink.k(1.5)), 0f)
+        // At the moment the path stands `lead` over the horizon (y 500 - lead): the upper edge is on the horizon.
+        assertEquals(500f, SunSink.discY(500f - lead, r, lead, SunSink.k(0.0)) - r, 1e-4f)
+        var last = SunSink.k(1.0); var u = 1.0
+        while (u > -0.2) {
+            u -= 0.01
+            val v = SunSink.k(u)
+            assertTrue(v >= last)
+            assertTrue("smooth as it leaves the path", if (u > 0.95) v < 0.01f else true)
+            assertTrue("never more than twice the even pace", v - last <= 2 * 0.01f + 1e-5f)
+            last = v
+        }
+        // Going under, still moving: in its last hundredth, nearly twice the even pace.
+        assertTrue(SunSink.k(0.0) - SunSink.k(0.01) > 1.9f * 0.01f)
         // (The review) The glow goes under with the disc: whole while half of it shows, none once it is under.
         assertEquals(1f, SunSink.seen(h - 2 * r, h, r), 0f)
         assertEquals(0f, SunSink.seen(h + r, h, r), 0f)

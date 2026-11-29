@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -336,12 +337,13 @@ fun TodayContent(
     val top = contentPadding.calculateTopPadding()
 
     if (today == null || u.state == null || u.place == null) {
-        NoLocation(top, onOpenLocation)
+        NoLocation(top, contentPadding.calculateBottomPadding(), onOpenLocation)
         return
     }
 
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val home = HomeLayout.of(maxHeight, top, contentPadding.calculateBottomPadding(), LocalDensity.current.fontScale, maxWidth)
+    val pageHeight = maxHeight
     // The real sky (0.10): the whole screen is the window. The scene is drawn behind everything by its own renderer;
     // the day's times lie on frosted glass over its lower part. Where it cannot run, the 0.9 sky fills the header.
     val skyContext = androidx.compose.ui.platform.LocalContext.current
@@ -385,7 +387,12 @@ fun TodayContent(
         val d = LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1.15f))) {
         Box {
-        SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky,
+        // (0.32) The medium and low skies fade at their foot into the page as it is there: the backdrop's colour at that
+        // height (LocalBackdrop, the page's own sky). Until 0.31 they faded into the theme's plain background, darker
+        // (dark theme: 8, 12, 20 against the page's 27, 45, 68 at noon) or paler than the page under it: a dark (or pale)
+        // band across the screen at the foot of the scenery, ending in a hard line (seen on the emulator).
+        val headerFoot = com.noor.app.ui.theme.LocalBackdrop.current.at((home.heroHeight / pageHeight).coerceIn(0f, 1f))
+        SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
             showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh)
         // (0.27; 0.30 always) The sign of the times of du'a in the sky's upper corner, level with the place: lit while a
         // time is under way, unlit otherwise (the owner: "I want that icon to always remain there").
@@ -394,8 +401,14 @@ fun TodayContent(
             val duaNext = remember(u.now, u.place, u.settings, u.profile, u.tablesVersion, dua == null) {
                 if (dua != null) null else com.noor.app.ui.dua.duaWindowNext(u.now, u.place.zone, u.settings.hijriAdjust) { dayFor(it)?.day }
             }
-            com.noor.app.ui.dua.HomeDuaSign(dua, u.now, clock, f, onOpenDua, Modifier.align(Alignment.TopEnd).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp, end = 4.dp)
-                .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) }, next = duaNext)
+            // (0.32) In the column of the day's arrows below (the panel's side, 16 dp in, and the arrows' own 48 dp box and
+            // 36 dp disc, as the sign's): its disc stands over the next-day arrow, 22 dp from the screen's edge, level
+            // with the place. Until 0.31 it stood 4 dp in, its disc 10 dp from the edge (the owner, 29 November 2026:
+            // "The place is good, but the alignment ... it's too close to the side").
+            Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+                com.noor.app.ui.dua.HomeDuaSign(dua, u.now, clock, f, onOpenDua, Modifier.align(Alignment.TopEnd).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
+                    .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) }, next = duaNext)
+            }
         }
         }
         }
@@ -502,6 +515,8 @@ private fun SkyHeader(
     real: RealSkySetup? = null,
     /** (0.19) The low graphics: the simplest sky. */
     simple: Boolean = false,
+    /** (0.32) The page's colour at the header's foot, where the medium and low skies fade into it. */
+    page: Color? = null,
     showScrubHint: Boolean = false, onScrubbed: () -> Unit = {}, viewingToday: Boolean = true,
     clock: () -> java.time.Instant = { u.now },
     fresh: (java.time.Instant) -> Boolean = { true },
@@ -547,7 +562,13 @@ private fun SkyHeader(
     val scope = rememberCoroutineScope()
 
     // The moment shown in the sky: now, or wherever the user's finger has taken the Sun.
-    val shown = remember { Animatable((previewScrub ?: scene.nowFraction).toFloat()) }
+    // (0.32) Now to the second while animations are on: the scene itself changes once a minute, but the Sun moves on with
+    // the clock (`clock`, each second). Told once a minute, the disc stepped a few pixels at each new minute where it
+    // moves fastest on the screen, going down into the horizon at sunset and coming up out of it at sunrise (the owner,
+    // 29 November 2026, "it keeps jittering a little bit"); now a step is a tenth of a pixel. Without animations, the
+    // minute, as before.
+    fun nowShown(): Float = (if (ambient) current.path.fraction(clock()).coerceIn(0.0, 1.0) else current.nowFraction).toFloat()
+    val shown = remember { Animatable((previewScrub ?: (if (ambient) path.fraction(clock()).coerceIn(0.0, 1.0) else scene.nowFraction)).toFloat()) }
     var scrubbing by remember { mutableStateOf(previewScrub != null) }
     var caught by remember { mutableStateOf<Pair<Prayer, java.time.Instant>?>(null) }
     // Opening (0.9.6): the day's sky comes in. The scene fades up from the page while the Sun runs, slow at first and
@@ -573,7 +594,7 @@ private fun SkyHeader(
                 // went away. Until 0.22 the Sun ran to that old moment and stayed there until the next minute, then
                 // jumped: back in the morning after a night away, the sky showed last night for up to a minute.)
                 OpeningSky.awaitFresh { fresh(current.now) }
-                val now = current.nowFraction.toFloat()
+                val now = nowShown()
                 val start = OpeningSky.startFraction(current)
                 val ms = Opening.skyMs(start, now)
                 shown.snapTo(start)
@@ -589,10 +610,10 @@ private fun SkyHeader(
                     // A touch asked for the end: the rest of the way in a quarter of a second, still without a jump.
                     if (app.skipped && !scrubbing) {
                         launch { opening.animateTo(1f, tween(240)) }
-                        shown.animateTo(current.nowFraction.toFloat(), tween(260, easing = OpeningSky.Ease))
-                    } else if (!scrubbing && !shown.isRunning && shown.value != current.nowFraction.toFloat()) {
+                        shown.animateTo(nowShown(), tween(260, easing = OpeningSky.Ease))
+                    } else if (!scrubbing && !shown.isRunning && shown.value != nowShown()) {
                         // (The minute turned while the Sun ran: the rest of the way, which the minute's own step skipped.)
-                        shown.animateTo(current.nowFraction.toFloat(), tween(260, easing = OpeningSky.Ease))
+                        shown.animateTo(nowShown(), tween(260, easing = OpeningSky.Ease))
                     }
                 }
             } finally {
@@ -600,10 +621,12 @@ private fun SkyHeader(
             }
         } else if (opening.value < 1f && !opening.isRunning) opening.snapTo(1f)
     }
-    LaunchedEffect(scene.nowFraction) { if (!scrubbing && !intro && !shown.isRunning) shown.snapTo(scene.nowFraction.toFloat()) }
+    LaunchedEffect(ambient) {
+        androidx.compose.runtime.snapshotFlow { nowShown() }.collect { v -> if (!scrubbing && !intro && !shown.isRunning) shown.snapTo(v) }
+    }
     LaunchedEffect(previewScrub) {
         if (previewScrub != null) { scrubbing = true; shown.snapTo(previewScrub.toFloat()) }
-        else if (scrubbing) { scrubbing = false; shown.snapTo(current.nowFraction.toFloat()) }
+        else if (scrubbing) { scrubbing = false; shown.snapTo(nowShown()) }
     }
     // Dragging the Sun (0.9.6): it follows the finger on a quick, critically damped spring (no jumps, even when the
     // finger lands far from it), and each prayer is a soft detent: near a mark the Sun slows and rests exactly on the
@@ -629,7 +652,7 @@ private fun SkyHeader(
         scrubbing = false
         caught = null
         scope.launch {
-            val now = current.nowFraction.toFloat()
+            val now = nowShown()
             if (ambient) shown.animateTo(now, spring(dampingRatio = 0.9f, stiffness = 90f)) else shown.snapTo(now)
         }
     }
@@ -682,7 +705,7 @@ private fun SkyHeader(
         AtMoment(shown) { display ->
             androidx.compose.runtime.SideEffect { OpeningSky.shownForTests = display }
             LivingSky(
-                scene, layout, display = display, scrubbing = scrubbing || intro, page = c.background, description = desc,
+                scene, layout, display = display, scrubbing = scrubbing || intro, page = page ?: c.background, description = desc,
                 modifier = Modifier.fillMaxSize(), parallax = { scroll.value.toFloat() }, stillTime = previewSkyTime,
                 opening = { opening.value }, real = real, simple = simple,
             )
@@ -1023,12 +1046,23 @@ private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle,
 }
 
 /**
- * (0.30) A clock time ("9:41 AM", "21:41", "٩:٤١ م") whose width never changes: the hour right-aligned in two digit slots,
- * each digit in a slot of the widest digit's width, the AM/PM in a slot as wide as the wider of the two. While the Sun is
- * dragged through the day the readout's time changed width at 10:00, at noon and at 1:00 (a digit more or less, "AM"
- * and "PM" of different widths, and in Arabic "ص" twice as wide as "م"), and, centred, the whole time slid sideways
- * (the owner, 29 November 2026: "when I ... scroll through the day, for some reason the timer shifts to the left").
- * Now only the digits change; the colon and the minutes stand still.
+ * (0.30) A clock time ("9:41 AM", "21:41", "٩:٤١ م") whose width never changes: the hour right-aligned in its two digit
+ * slots, each digit in a slot of its own, the AM/PM in a slot as wide as the wider of the two. While the Sun is dragged
+ * through the day the readout's time changed width at 10:00, at noon and at 1:00 (a digit more or less, "AM" and "PM" of
+ * different widths, and in Arabic "ص" twice as wide as "م"), and, centred, the whole time slid sideways (the owner, 29
+ * November 2026: "when I ... scroll through the day, for some reason the timer shifts to the left"). Only the digits
+ * change; the colon and the minutes stand still.
+ *
+ * (0.32) And it stands in the middle. 0.30 kept it still by keeping room for the widest form at both ends, and centred
+ * that room: what is drawn stood off the middle by half of what was not used. In Arabic "م" (the afternoon and evening)
+ * is less than half as wide as "ص", and drawn as large as the digits it left a third of a digit's width unused on the
+ * right: from noon on the time stood well left of the middle, the most at 10, 11 and 12 PM (the owner, 29 November 2026:
+ * "when I have the phone's or the app's language in Arabic, when I scroll through the day, the timer is shifted to the
+ * left"). Now: the AM/PM is drawn small, on the digits' line (as the day's rows below write it, "5:15 AM"), so the two
+ * differ by little; the hour's first slot is only as wide as the digits that can stand there (a 1 in the 12-hour clock:
+ * the Arabic-Indic ١ is less than half as wide as ٣); and the whole is set off by the one amount that leaves the drawn
+ * time closest to the middle whatever the time (half-way between its two extremes). Still nothing moves while the Sun is
+ * dragged. `HomeSteadyDesignTest` measures both, on the drawn pixels, in every combination of language and digits.
  */
 @Composable
 private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatter, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
@@ -1038,25 +1072,69 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = LocalDensity.current
     val plain = style.copy(shadow = null, color = Color.White)
-    val suffixSlot = remember(plain, density, f.arabic) {
+    val small = style.copy(fontSize = style.fontSize * STEADY_SUFFIX, lineHeight = style.lineHeight * STEADY_SUFFIX, letterSpacing = 0.sp, fontWeight = FontWeight.Normal)
+    val arabicIndic = t.any { it in '٠'..'٩' }
+    val twelve = suffix != null
+    // (The hour's first slot, the AM/PM's slot and the gap before it, and how far the whole is set off: px.)
+    val fit = remember(plain, small, density, f.arabic, arabicIndic, twelve, slot) {
+        fun w(text: String, st: androidx.compose.ui.text.TextStyle) = measurer.measure(text, st.copy(shadow = null, color = Color.White), maxLines = 1).size.width.toFloat()
+        val zero = if (arabicIndic) '٠' else '0'
+        // (As wide as the digit's own ink and a little room either side, not its tabular advance: Plex's 1 is as wide as
+        // its 8 in figures, and the hour's empty first slot, before 1 to 9 o'clock, stood half a digit of nothing to the
+        // left of the time.)
+        fun ink(text: String) = measurer.measure(text, plain, maxLines = 1).multiParagraph.getPathForRange(0, text.length).getBounds().width
+        val tens = (if (twelve) listOf(1) else listOf(0, 1, 2)).maxOf { d -> val c = (zero + d).toString(); minOf(w(c, plain), ink(c) + 0.25f * w(c, plain)) }
         val am = f.time(0).second; val pm = f.time(12 * 60).second
-        if (am == null || pm == null) 0.dp
-        else with(density) { maxOf(measurer.measure(" $am", plain, maxLines = 1).size.width, measurer.measure(" $pm", plain, maxLines = 1).size.width).toDp() }
+        val wa = am?.let { w(it, small) } ?: 0f; val wp = pm?.let { w(it, small) } ?: 0f
+        val suffixW = maxOf(wa, wp)
+        val gap = if (twelve) w(" ", plain) * 0.6f else 0f
+        // How far off the middle what is drawn stands, for each form: (room unused on the left - on the right) / 2, measured
+        // to the letters' own ink, not their boxes (a glyph's side bearings are room unused too; balanced on the boxes, the
+        // time still stood 3% off the middle in Arabic with Western digits, HomeSteadyDesignTest). On the left: the hour's
+        // first digit (1, in its slot), or the empty slot and the ink of the one digit after it (1 to 9); on the right:
+        // what the AM/PM, in the middle of its slot, leaves of it. (Set at the slot's start, as first written, all of the
+        // narrower "م"'s unused room was on the right: the time stood 3.6% of the screen's width off the middle at 6:30.)
+        fun edges(text: String, st: androidx.compose.ui.text.TextStyle, box: Float): Pair<Float, Float> {
+            val m = measurer.measure(text, st.copy(shadow = null, color = Color.White), maxLines = 1)
+            val b = m.multiParagraph.getPathForRange(0, text.length).getBounds()
+            val start = (box - m.size.width) / 2f
+            return (start + b.left) to (start + b.right)
+        }
+        val off = if (!twelve) listOf(0f) else {
+            val slotPx = with(density) { slot.toPx() }
+            val lefts = listOf(edges((zero + 1).toString(), plain, tens).first) + (1..9).map { d -> tens + edges((zero + d).toString(), plain, slotPx).first }
+            val rights = listOfNotNull(am, pm).map { sfx -> suffixW - edges(sfx, small, suffixW).second }
+            lefts.flatMap { l -> rights.map { r -> (l - r) / 2f } }
+        }
+        floatArrayOf(tens, suffixW, gap, -(off.max() + off.min()) / 2f)
     }
     val cut = t.indexOf(':').takeIf { it >= 0 } ?: t.length
     val hour = t.substring(0, cut)
     val rest = t.substring(cut)
-    @Composable fun ch(c: Char) = Box(if (isDigitChar(c)) Modifier.width(slot) else Modifier, contentAlignment = Alignment.BottomCenter) {
-        Text(c.toString(), style = style, maxLines = 1, softWrap = false)
-    }
-    Row(modifier.clearAndSetSemantics { contentDescription = if (suffix == null) t else "$t $suffix"; semanticsTag = "scrub_time" }, verticalAlignment = Alignment.Bottom) {
-        Row(Modifier.width(slot * maxOf(2, hour.length)), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) { hour.forEach { ch(it) } }
-        rest.forEach { ch(it) }
-        if (suffix != null) Box(Modifier.width(suffixSlot), contentAlignment = Alignment.BottomStart) {
-            Text(" $suffix", style = style, maxLines = 1, softWrap = false)
+    with(density) {
+        Row(modifier.offset(x = fit[3].toDp()).clearAndSetSemantics { contentDescription = if (suffix == null) t else "$t $suffix"; semanticsTag = "scrub_time" }) {
+            // (Every part on the digits' line, the small AM/PM too.)
+            @Composable fun ch(c: Char, width: androidx.compose.ui.unit.Dp? = if (isDigitChar(c)) slot else null) =
+                Text(c.toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+                    modifier = Modifier.alignByBaseline().then(if (width != null) Modifier.width(width) else Modifier))
+            // (The hour's first slot is narrower than the digit's advance: a Text given less than its width is laid out from
+            // its start and clipped at the slot's end. Centred over the slot, unbounded, its ink stands where `fit` reckons.)
+            if (hour.length >= 2) Box(Modifier.alignByBaseline().width(fit[0].toDp())) {
+                Text(hour[0].toString(), style = style, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).wrapContentWidth(unbounded = true))
+            }
+            else Spacer(Modifier.width(fit[0].toDp()))
+            hour.lastOrNull()?.let { ch(it) }
+            rest.forEach { ch(it) }
+            if (suffix != null) {
+                Spacer(Modifier.width(fit[2].toDp()))
+                Text(suffix, style = small, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.alignByBaseline().width(fit[1].toDp()))
+            }
         }
     }
 }
+
+/** (0.32) The AM/PM of the dragged-to time, as a share of its digits' size. */
+private const val STEADY_SUFFIX = 0.38f
 
 /** Where the times are for: a small glass capsule on the sky (flag, place, a chevron), and refresh for live location. */
 @Composable
@@ -1067,7 +1145,7 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
     val label = stringResource(if (place.fromGps) R.string.loc_label_auto else R.string.loc_label_manual)
     Box(Modifier.fillMaxWidth().height(if (slim) 40.dp else 48.dp)) {
         Row(
-            Modifier.align(Alignment.Center).padding(horizontal = 52.dp).clip(RoundedCornerShape(50)).background(glass).border(0.5.dp, glassEdge, RoundedCornerShape(50))
+            Modifier.align(Alignment.Center).padding(horizontal = 52.dp).testTag("place_pill").clip(RoundedCornerShape(50)).background(glass).border(0.5.dp, glassEdge, RoundedCornerShape(50))
                 .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.change_location), onClick = onOpenLocation)
                 .heightIn(min = if (slim) 40.dp else 44.dp)
                 .padding(start = 12.dp, end = 10.dp)
@@ -1104,7 +1182,7 @@ private fun DateBar(
     // (0.14: with large text too, where the long form broke the year onto a line of its own.)
     val narrow = maxWidth < 380.dp || LocalDensity.current.fontScale > 1.15f
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        DayArrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.previous_day), canPrev, onPrev)
+        DayArrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.previous_day), canPrev, onPrev, tag = "day_prev")
         // The date itself opens the calendar.
         Column(
             Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = calendarLabel, onClick = onCalendar).padding(vertical = 3.dp),
@@ -1160,7 +1238,7 @@ private fun DateBar(
                 }
             }
         }
-        DayArrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.next_day), canNext, onNext)
+        DayArrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.next_day), canNext, onNext, tag = "day_next")
     }
     }
     // "Today" appears only when another date is shown. 0.14: it floats on the upper edge of the panel, over the foot of
@@ -1186,9 +1264,9 @@ private fun DateBar(
 
 /** Previous/next day: a quiet round button, full-size touch target. */
 @Composable
-private fun DayArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun DayArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, tag: String = "") {
     val c = NoorTheme.colors
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).testTag(tag).clip(CircleShape).clickable(enabled = enabled, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(Modifier.size(36.dp).clip(CircleShape).background(if (enabled) c.surface else Color.Transparent).then(if (enabled && c.isDark) Modifier.border(0.5.dp, c.separator, CircleShape) else Modifier),
             contentAlignment = Alignment.Center) {
             Icon(icon, label, tint = if (enabled) c.textSecondary else c.textMuted.copy(alpha = 0.3f), modifier = Modifier.size(22.dp))
@@ -1388,15 +1466,17 @@ private fun RowStatus(status: @Composable () -> String?, color: Color) {
 
 /** No location yet: a dawn sky and one clear action. */
 @Composable
-private fun NoLocation(top: Dp, onOpenLocation: () -> Unit) {
+private fun NoLocation(top: Dp, bottom: Dp, onOpenLocation: () -> Unit) {
     val sky = Sky.colors(-5.0, false)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(sky.zenith, sky.mid, sky.horizon)))) {
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 28.dp, vertical = 48.dp).padding(top = top)) {
+        // (0.32) Over the page's own foot (its bottom padding: the floating tab bar and the system's bar): until 0.31 the
+        // column stood 48 dp from the screen's foot and its "Set location" button lay under the tab bar.
+        Column(Modifier.align(Alignment.BottomStart).padding(bottom = bottom).padding(horizontal = 28.dp, vertical = 48.dp).padding(top = top).testTag("no_location")) {
             Text(stringResource(R.string.today_set_location_title), style = MaterialTheme.typography.headlineMedium, color = Sky.OnSky)
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.today_set_location_body), style = MaterialTheme.typography.bodyLarge, color = Sky.OnSkySecondary)
             Spacer(Modifier.height(24.dp))
-            Button(onClick = onOpenLocation, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().height(54.dp),
+            Button(onClick = onOpenLocation, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().height(54.dp).testTag("set_location"),
                 colors = ButtonDefaults.buttonColors(containerColor = Sky.OnSky, contentColor = Color(0xFF0C1537))) {
                 Text(stringResource(R.string.set_location), style = MaterialTheme.typography.titleMedium)
             }
