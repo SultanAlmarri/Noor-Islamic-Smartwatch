@@ -199,39 +199,72 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
     }
 
     /**
-     * (0.31) The moment the Sun's upper edge truly crosses the horizon (apparent −0.8333°) near [near] (a fraction of the
-     * day), rising or setting; null if it does not within half an hour. The arch's ends are the prayer times, Shuruq and
-     * Maghrib, and an authority's minutes of precaution move them from the true sunrise and sunset (Dubai's IACAD:
-     * Shuruq 4 minutes before it, Maghrib 2 after; some authorities 7).
+     * (0.32) How the disc goes down into the horizon on one half of the day ([SunSink]): its upper edge goes under the
+     * horizon at [at] (the true sunset, or comes over it at the true sunrise: a fraction of the day), where the path still
+     * stands [lead] px over that horizon (an authority's minutes of precaution put the arch's end a little further on:
+     * Dubai's IACAD, Maghrib 2 minutes after the true sunset and Shuruq 4 before the true sunrise); it leaves the path
+     * [span] (a fraction of the day) before that.
      */
-    private fun trueCrossing(near: Double, rising: Boolean): Double? {
-        val w = 30.0 / (24 * 60)
-        var lo = (near - w).coerceIn(0.0, 1.0); var hi = (near + w).coerceIn(0.0, 1.0)
-        fun under(t: Double) = scene.elevationAt(t) < -0.8333
+    private class Sink(val at: Double, val lead: Float, val span: Double)
+
+    /**
+     * (0.31) The moment the Sun's centre truly crosses the elevation [el] (degrees, refraction-free as the samples are)
+     * within [window] days of [near], rising or setting; null if it does not. At -0.8333 degrees that is the upper edge
+     * on the horizon: the true sunrise and sunset. The arch's ends are the prayer times, and an authority's minutes of
+     * precaution move them from the true sunrise and sunset (Dubai's IACAD: Shuruq 4 minutes before it, Maghrib 2 after;
+     * some authorities 7).
+     */
+    private fun crossing(near: Double, rising: Boolean, el: Double = -0.8333, window: Double = 30.0 / (24 * 60)): Double? {
+        var lo = (near - window).coerceIn(0.0, 1.0); var hi = (near + window).coerceIn(0.0, 1.0)
+        fun under(t: Double) = scene.elevationAt(t) < el
         if (under(lo) != rising || under(hi) == rising) return null
         repeat(40) { val m = (lo + hi) / 2; if (under(m) == rising) lo = m else hi = m }
         return (lo + hi) / 2
     }
 
     /**
-     * (0.31) How high the path stands over its horizon at the true sunrise and sunset (px, never negative): where the
-     * prayer's minutes of precaution put the arch's end after the true sunset (or its start before the true sunrise), the
-     * disc must be under the horizon already there, while the path still has a few pixels to go ([SunSink]). Until this
-     * was taken into account the disc's last sliver was put out by the true sunset's rule two minutes before the path's
-     * end in Dubai (seen on an emulator with a real GPU, 29 November 2026).
+     * (0.32) The sink of one half of the day. Its moment is the true crossing (0.31: until then the disc's last sliver was
+     * put out by the true sunset's rule two minutes before the path's end in Dubai, seen on an emulator with a real GPU);
+     * its length is the time the true Sun takes to go down (or up) through the height of the disc as it is drawn (about
+     * 1.5 degrees: the disc is drawn some three times the real Sun's size): about 7 minutes in Dubai, 10 to 12 in London.
+     * Never under 3 minutes nor over 25 (near the poles the Sun skims the horizon for hours).
      */
-    private val leadRise: Float = if (!risesHere) 0f else trueCrossing(rise, rising = true)?.takeIf { it in rise..noon }
-        ?.let { t -> max(0f, (horizonUnder(t) ?: baseRise) - y(t)) } ?: 0f
-    private val leadSet: Float = if (!setsHere) 0f else trueCrossing(set, rising = false)?.takeIf { it in noon..set }
-        ?.let { t -> max(0f, (horizonUnder(t) ?: baseSet) - y(t)) } ?: 0f
+    private fun sink(end: Double, rising: Boolean): Sink {
+        val at = crossing(end, rising)?.takeIf { if (rising) it in end..noon else it in noon..end } ?: end
+        val lead = max(0f, (horizonUnder(at) ?: y(at)) - y(at))
+        val minute = 1.0 / (24 * 60)
+        val top = -0.8333 + 2 * SunSink.DRAWN_RADIUS_DEG
+        // (Where the Sun's centre stands that high: before the moment while it sets, after it while it rises.)
+        val from = crossing(if (rising) at + 15 * minute else at - 15 * minute, rising, top, 15 * minute)
+        val span = (from?.let { abs(it - at) } ?: (25 * minute)).coerceIn(3 * minute, 25 * minute)
+        return Sink(at, lead, span)
+    }
+    private val sinkRise: Sink? = if (risesHere) sink(rise, rising = true) else null
+    private val sinkSet: Sink? = if (setsHere) sink(set, rising = false) else null
+    private fun sinkOf(fraction: Double): Sink? = if (held(fraction) < noon) sinkRise else sinkSet
 
     /** (0.31) How high the path stands at the true sunrise or sunset of [fraction]'s half of the day (px; [SunSink]). */
-    fun leadAt(fraction: Double): Float = if (held(fraction) < noon) leadRise else leadSet
+    fun leadAt(fraction: Double): Float = if (horizonUnder(fraction) == null) 0f else sinkOf(fraction)?.lead ?: 0f
+
+    /**
+     * (0.32) How far the disc has gone from the path into the horizon at [fraction] ([SunSink.k]): 0 on the path, 1 with
+     * its upper edge on the horizon (at the true sunset; and on, under it, until midnight), the other way in the morning.
+     * Always 0 where the Sun does not rise or set through the arch's end ([horizonUnder] null).
+     */
+    fun sinkAt(fraction: Double): Float {
+        if (horizonUnder(fraction) == null) return 0f
+        val s = sinkOf(fraction) ?: return 0f
+        val t = held(fraction)
+        // (How long before the disc is under, as a share of the sink: 1 or more on the path, 0 or less under.)
+        val before = if (t < noon) t - s.at else s.at - t
+        return SunSink.k(before / s.span)
+    }
 
     /** (0.31) Where the centre of a Sun's disc of radius [r] px is drawn at [fraction] of the day ([SunSink]). */
     fun discY(fraction: Double, r: Float): Float {
         val y = y(fraction)
-        return horizonUnder(fraction)?.let { SunSink.discY(y, it, r, leadAt(fraction)) } ?: y
+        if (horizonUnder(fraction) == null) return y
+        return SunSink.discY(y, r, leadAt(fraction), sinkAt(fraction))
     }
 
     companion object {
@@ -269,40 +302,43 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
 }
 
 /**
- * (0.31) How the Sun's disc goes down into the horizon and comes up out of it, at every level and over every scenery.
- * The owner, 29 November 2026: on the ocean "when the Sun starts to set it just vanishes into thin air instead of
+ * (0.31; 0.32) How the Sun's disc goes down into the horizon and comes up out of it, at every level and over every
+ * scenery. The owner, 29 November 2026: on the ocean "when the Sun starts to set it just vanishes into thin air instead of
  * sinking ... stay visible as it goes down, slip gradually below the horizon line (partly hidden while it sinks) until
  * it is fully under, and rise the same way".
  *
  * Until 0.30 the disc's centre rode the path, whose end is on the horizon at Maghrib: at the moment of sunset half the
- * disc still stood over the horizon, and the rule that puts the disc out after sunset (−0.80° to −1.10°, a minute) took
- * that half away where it stood: it vanished instead of going down. The times are right: at Maghrib the Sun's upper edge
- * is on the horizon (−0.83°), so the drawn disc must be just under it then, whole.
+ * disc still stood over the horizon, and the rule that puts the disc out after sunset (-0.80 to -1.10 degrees, a minute)
+ * took that half away where it stood: it vanished instead of going down. The times are right: at the true sunset the
+ * Sun's upper edge is on the horizon (-0.83 degrees), so the drawn disc must be just under it then, whole.
  *
- * So over its last radius the disc goes down a little faster than the path: while the path stands [r] or more over the
- * horizon the disc is centred on it; as the path comes down the last [r], the disc's centre goes from the path to one
- * radius under it, smoothly (no change of speed at either end). Its lower edge meets the horizon as the path is [r] over
- * it, and its upper edge goes under it at the path's end, the moment of Maghrib: the land or the sea in front hides it
- * as it goes, so the disc slips under the horizon line partly hidden. In the morning the same, the other way: its upper
- * edge comes over the horizon at Shuruq. The path, the marks and the times are unchanged; only the disc is drawn lower,
- * by at most its radius, in the minutes round sunrise and sunset. After Maghrib and before Shuruq it stays a radius under
- * the path, out of sight.
+ * So the disc leaves the path a few minutes before the true sunset and goes down a little faster than it: its centre
+ * goes from the path to [r] + `lead` under it ([k] from 0 to 1), its upper edge reaching the horizon at the true sunset,
+ * where the path then stands `lead` px over the horizon (Maghrib's minutes of precaution, [SimpleArch]); the land or the
+ * sea in front hides it as it goes, so it slips under the horizon line partly hidden. In the morning the same, the other
+ * way. The path, the marks and the times are unchanged; only the disc is drawn lower, by at most its radius and the
+ * lead, in the minutes round sunrise and sunset.
  *
- * The true sunset, not the prayer ([lead]): where an authority's minutes of precaution put Maghrib after the true sunset
- * (Dubai: 2 minutes), the path's end is a few pixels further on than the Sun's true setting. The disc's upper edge goes
- * under the horizon at the true sunset, where the path stands [lead] px over the horizon, and stays under until the
- * path's end; at sunrise it comes up at the true sunrise, after Shuruq where Shuruq is put earlier (Dubai: 4 minutes).
+ * 0.31 measured the sink by the path's own height (over its last radius, with a smoothstep). The path's ends move slowly
+ * (on a phone of 411 x 914 dp the arch is 28 dp high, its end coming down well under a pixel a minute), so the sink took
+ * most of an hour and its last pixels, coming down as slowly as the path, some five minutes: the disc seemed gone well
+ * before the true sunset (seen on an emulator with a real GPU, 29 November 2026). Since 0.32 it is measured in time
+ * ([SimpleArch.sinkAt]): as long as the true Sun takes to go down through the drawn disc's height, its last part as quick
+ * as the rest.
  */
 internal object SunSink {
+    /** The drawn disc's radius as an angle (scene.frag: 0.0135 rad; the medium and low discs are about as large on a phone). */
+    const val DRAWN_RADIUS_DEG = 0.0135 * 180 / Math.PI
+
     /**
-     * The disc's centre (y, px, downwards) for the path's point at [pathY] over a horizon at [horizonY]: radius [r]; its
-     * upper edge on the horizon where the path stands [lead] px over it (the true sunset or sunrise).
+     * How far into its sink the disc is, [u] the time still before its upper edge is under the horizon as a share of the
+     * sink's length (1 or more: on the path; 0 or less: under). (1 - u)^2: it leaves the path without a change of speed and
+     * goes under the horizon still moving (0.31's smoothstep slowed to the path's own crawl there).
      */
-    fun discY(pathY: Float, horizonY: Float, r: Float, lead: Float = 0f): Float {
-        if (r <= 0f) return pathY
-        val t = ((horizonY - pathY - lead) / r).coerceIn(0f, 1f)
-        return pathY + (r + lead) * (1f - t * t * (3f - 2f * t))
-    }
+    fun k(u: Double): Float { val v = 1.0 - u.coerceIn(0.0, 1.0); return (v * v).toFloat() }
+
+    /** The disc's centre (y, px, downwards) for the path's point at [pathY]: radius [r], the path [lead] px over the horizon at the true moment, [k] into the sink. */
+    fun discY(pathY: Float, r: Float, lead: Float, k: Float): Float = if (r <= 0f) pathY else pathY + (r + lead) * k
 
     /** How much of a disc of radius [r] centred at [discY] stands over a horizon at [horizonY]: 0 (under) .. 1 (whole). */
     fun seen(discY: Float, horizonY: Float, r: Float): Float = if (r <= 0f) 1f else ((horizonY - (discY - r)) / (2f * r)).coerceIn(0f, 1f)

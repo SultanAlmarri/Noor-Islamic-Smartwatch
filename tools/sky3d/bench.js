@@ -168,7 +168,7 @@ function updateUniforms() {
   const f = ((P.tod % 1) + 1) % 1;
   const el = elevationAt(f);
   const sx = ch.x(f), sy = ch.y(el, f);
-  // (0.31, RealSkyFrame) The disc sinks into the horizon over its last radius (P.sink = false: as until 0.30).
+  // (0.31, RealSkyFrame) The disc sinks into the horizon (0.32: in time, panorama.js sinkAt; P.sink = false: as until 0.30).
   const drawn = viewRay(sx, ch.discY(f, 0.0135 * P.focal * W));
   const az = Math.atan2(drawn[0], drawn[2]);
   const drawnEl = Math.asin(drawn[1]) / DEG;
