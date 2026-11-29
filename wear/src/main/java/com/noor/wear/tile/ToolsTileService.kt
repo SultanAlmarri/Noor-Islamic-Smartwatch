@@ -106,6 +106,19 @@ class ToolsTileService : TileService() {
             id = dest ?: "home",
         )
 
+        /**
+         * The Hijri date's size: 20 sp (17 on the smallest watches), smaller for the long month names so the date is
+         * whole. (0.32: "19 Jumada al-Akhirah" was cut to "19 Jumada al-Akh…" on a 450 px round screen, the Galaxy
+         * Watch 5 Pro's: seen on a Wear OS 6 emulator.) The tile renderer cannot fit text by itself.
+         */
+        internal fun hijriSize(text: String, small: Boolean): Float {
+            val full = if (small) 17f else 20f
+            return if (text.length <= 15) full else full * (15.5f / text.length).coerceAtLeast(0.72f)
+        }
+
+        private fun hijriLine(text: String, small: Boolean): LayoutElement =
+            PrayerTileService.label(text, hijriSize(text, small), PrayerTileService.INK, LayoutElementBuilders.FONT_WEIGHT_BOLD)
+
         fun layout(base: Context, device: DeviceParameters, config: WatchConfig?, date: LocalDate, tasbihToday: Int, next: Interval? = null): LayoutElement {
             val context = base.localizedFor(config)
             val t = WearText(config)
@@ -142,8 +155,7 @@ class ToolsTileService : TileService() {
                     },
                     mainSlot = {
                         column(
-                            PrayerTileService.label(t.digits(h.day.toString()) + " " + (if (t.arabic) h.monthNameAr else h.monthNameEn),
-                                if (small) 17f else 20f, PrayerTileService.INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
+                            hijriLine(t.digits(h.day.toString()) + " " + (if (t.arabic) h.monthNameAr else h.monthNameEn), small),
                             spacer(height = dp(if (small) 5f else 8f)),
                             buttonGroup {
                                 // Read in the language's direction: Qibla first, on the right in Arabic.

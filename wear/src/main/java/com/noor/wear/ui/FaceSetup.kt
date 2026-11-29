@@ -66,12 +66,13 @@ private class FaceFlow(val push: FacePush) {
 @Composable
 private fun rememberFaceFlow(autoStart: Boolean): Triple<FaceFlow, () -> Unit, (String) -> Unit> {
     val context = LocalContext.current
+    val activity = currentActivity()
     val flow = remember { FaceFlow(FacePush(context)) }
     val scope = rememberCoroutineScope()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         scope.launch {
             if (granted) { flow.busy = true; flow.state = flow.push.activate(); flow.busy = false }
-            else flow.permissionBlocked = (context as? Activity)?.let {
+            else flow.permissionBlocked = activity?.let {
                 !ActivityCompat.shouldShowRequestPermissionRationale(it, FacePush.PERMISSION_ACTIVATE)
             } ?: true
             StatusPublisher.publish(context)

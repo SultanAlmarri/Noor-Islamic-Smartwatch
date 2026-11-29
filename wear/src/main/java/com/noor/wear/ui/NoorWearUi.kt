@@ -47,6 +47,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
+import com.noor.prayer.Countdowns
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
@@ -92,7 +93,9 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
     // Recalculated once per minute at most: the countdown itself only needs the cached state's instants.
     val minuteKey = now.epochSecond / 60
     val st = remember(c, minuteKey) { c.state(now) }
-    val untilNext = Duration.between(now, st.next.at)
+    // (0.32: rounded up to the whole second, as the phone has done since 0.24, so the countdown is the prayer's time less
+    // the clock's: it reaches 0:00 on the Adhan's instant. Rounded down, the watch read a second less than the phone.)
+    val untilNext = Countdowns.timeLeft(now, st.next.at)
     // The ring fills as the interval passes (it does not drain with the countdown): the same reading as the ring on
     // Minhad's watch faces, where gold is the time gone by. One ring that means two things would be worse than either.
     val progress = st.current?.let {
@@ -143,16 +146,16 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
                             isCurrent = isCurrent, isNext = isNext, isPast = !isCurrent && !isNext && at != null && at.isBefore(now))
                     }
                 }
-                item { AlertSection(c, t) }
+                item { AlertSection(c, t, clock) }
                 item {
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val bearing = t.degrees(qibla.bearingDeg)
                         ToolTile(stringResource(R.string.qibla), R.drawable.ic_qibla, Tint.Gold, bearing,
-                            stringResource(R.string.qibla) + ", " + stringResource(R.string.qibla_from_north, bearing), Modifier.weight(1f)) { extras.onOpen(Dest.QIBLA) }
+                            stringResource(R.string.qibla) + t.comma + stringResource(R.string.qibla_from_north, bearing), Modifier.weight(1f)) { extras.onOpen(Dest.QIBLA) }
                         val count = t.count(extras.tasbihToday.toLong())
                         // (Nothing counted yet: no figure. An Arabic-Indic zero alone is a dot.)
                         ToolTile(stringResource(R.string.tasbih), R.drawable.ic_tasbih, Tint.Green, if (extras.tasbihToday > 0) count else "",
-                            stringResource(R.string.tasbih) + ", " + stringResource(R.string.tasbih_today, count), Modifier.weight(1f)) { extras.onOpen(Dest.TASBIH) }
+                            stringResource(R.string.tasbih) + t.comma + stringResource(R.string.tasbih_today, count), Modifier.weight(1f)) { extras.onOpen(Dest.TASBIH) }
                     }
                 }
                 item {

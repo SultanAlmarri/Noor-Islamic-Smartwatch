@@ -119,7 +119,10 @@ def hijri_slot(y, size, color):
     return (f'<ComplicationSlot slotId="1" x="0" y="{y}" width="{W}" height="{size + 12}" displayName="slot_hijri" '
             f'supportedTypes="LONG_TEXT SHORT_TEXT" isCustomizable="FALSE">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" primaryProvider="{HIJRI}" primaryProviderType="LONG_TEXT"/>'
-            f'<BoundingBox x="100" y="0" width="{W - 200}" height="{size + 12}"/>'
+            # (0.32: the box as wide as the text. Wear OS clips what a complication draws to its box, and a box of 250 px
+            # cut a long date at both ends: "Jumada al-Akhirah 1448 A" for "19 Jumada al-Akhirah 1448 AH", seen on a
+            # Wear OS 6 emulator on the Horizon and the Dial.)
+            f'<BoundingBox x="55" y="0" width="{W - 110}" height="{size + 12}"/>'
             f'<Complication type="LONG_TEXT">{text(55, 0, W - 110, size + 12, "%s", ["[COMPLICATION.TEXT]"], size, color, ambient_alpha=170)}</Complication>'
             f'<Complication type="SHORT_TEXT">{text(55, 0, W - 110, size + 12, "%s", ["[COMPLICATION.TEXT]"], size, color, ambient_alpha=170)}</Complication>'
             f'</ComplicationSlot>')

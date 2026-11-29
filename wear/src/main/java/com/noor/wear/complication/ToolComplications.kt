@@ -140,7 +140,8 @@ class QiblaComplicationService : SuspendingTimelineComplicationDataSourceService
             return when (type) {
                 ComplicationType.SHORT_TEXT -> {
                     // Without a place yet the bearing is unknown; the complication still opens the compass.
-                    val bearing = config?.let { t.digits("%.0f°".format(Qibla.from(it.point).bearingDeg)) } ?: "—"
+                    // (0.32: whole degrees round the circle, in any watch language: [wholeDegrees].)
+                    val bearing = config?.let { t.digits(com.noor.wear.wholeDegrees(Qibla.from(it.point).bearingDeg).toString() + "°") } ?: "—"
                     ShortTextComplicationData.Builder(text(bearing), text(ctx.getString(R.string.qibla_from_north, bearing)))
                         .setTitle(text(label))
                         .setMonochromaticImage(icon(context, R.drawable.ic_qibla))
