@@ -797,8 +797,17 @@ internal class RealSkyFrame(
     fun landKey(): String = biome.id
 
     /**
+     * (0.30) The water's uniform: its roughness and its clearness, from the weather and the scenery alone. A touch's
+     * breath of wind ([fill]'s gust) does not reach it: until 0.29 a tap added up to 0.22 to the roughness, and since the
+     * waves' length follows the roughness while their phase runs on the renderer's clock (scene.frag, `waterSlope`:
+     * `k·x − t·√(g·k)`, t in thousands of seconds), the swell raced and tumbled for seconds after every tap (the owner,
+     * 29 November 2026: "When I tap the screen ... the water goes crazy"). `SkyTouchTest` locks it.
+     */
+    private fun water(rough: Float, clear: Float): FloatArray = floatArrayOf(rough.coerceIn(0f, 1f), clear, 0f, 0f)
+
+    /**
      * Writes the uniforms every pass reads; [time] is the renderer's clock, seconds. [gust] (0..1) is a breath of wind
-     * from a touch, fading; [travel] how far (km) such breaths have carried the clouds so far.
+     * from a touch, fading (the clouds, the grass and the rain feel it; the water does not, [water]); [travel] how far (km) such breaths have carried the clouds so far.
      */
     fun fill(u: HashMap<String, FloatArray>, ui: HashMap<String, Int>, w: Float, h: Float, time: Float = 0f, gust: Float = 0f, travel: Float = 0f) {
         val t = if (still) 100f else time + lapse
@@ -845,7 +854,7 @@ internal class RealSkyFrame(
         u["uLand"] = floatArrayOf(biome.ordinal.toFloat(), s.season, s.snow, s.wet)
         u["uAir"] = floatArrayOf(s.mist, s.rain, (s.wind + 0.8f * gust).coerceAtMost(1f), s.dust)
         u["uFog"] = floatArrayOf(fogShown ?: s.fog, 0f, 0f, 0f)
-        u["uWater"] = floatArrayOf((s.waterRough + 0.22f * gust).coerceAtMost(1f), biome.waterClear, 0f, 0f)
+        u["uWater"] = water(s.waterRough, biome.waterClear)
         u["uTouch"] = floatArrayOf(0f, 0f, 1000f, 0f)
         // Life: by day a flock of birds crosses the sky every few minutes (not in rain, nor under a storm); by night
         // a shooting star now and then. Nothing of either when animations are off.
