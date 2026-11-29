@@ -186,7 +186,8 @@ class Adhan027DesignTest {
         each(all) { tag -> open(tab); save("tab_$tag") }
         open(tab)
         // (0.27 review: "Every prayer follows it" contradicted each prayer's own Volume; it sets them, which is true.)
-        assertTrue("the master volume says what it does", shown("Master volume") && shown("Sets every prayer’s volume"))
+        // (0.30 text pass: "Master volume" says it; the line under it, "Sets every prayer’s volume", is gone.)
+        assertTrue("the master volume is named, with no line under it", shown("Master volume") && !shown("Sets every prayer’s volume"))
         assertTrue("the test is in five seconds", shown("Test in 5"))
         assertTrue("no footnote under every prayer", !shown("Sets all prayers at once"))
 

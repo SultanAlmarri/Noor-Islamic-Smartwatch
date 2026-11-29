@@ -69,7 +69,7 @@ class StatusBarSetupDesignTest {
             h.screen = { pad ->
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     SettingsSection(stringResource(R.string.status_chip_group)) {
-                        SettingsSwitch(Icons.Rounded.Timer, stringResource(R.string.status_chip_setting), stringResource(R.string.status_chip_desc), true) {}
+                        SettingsSwitch(Icons.Rounded.Timer, stringResource(R.string.status_chip_setting), null, true) {}
                         StatusBarPicture(h.settings, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
                     }
                 }

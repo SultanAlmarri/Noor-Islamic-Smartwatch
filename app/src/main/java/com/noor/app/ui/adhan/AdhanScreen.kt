@@ -313,11 +313,8 @@ fun AdhanScreen(
                     AlertDevice.BOTH to stringResource(R.string.adhan_device_both)),
                 a.device, vm::setDevice,
             )
-            SectionFooter(stringResource(when (a.device) {
-                AlertDevice.PHONE -> R.string.adhan_device_phone_desc
-                AlertDevice.WATCH -> R.string.adhan_device_watch_desc
-                AlertDevice.BOTH -> R.string.adhan_device_both_desc
-            }))
+            // (0.30 text pass: "Phone" and "Both" say what they do; only the watch's independence needs a line.)
+            if (a.device == AlertDevice.WATCH) SectionFooter(stringResource(R.string.adhan_device_watch_desc))
             // Each watch that will alert, and how many alerts it has set (or that it has not said yet).
             if (watch) watches.filter { watchIssue(it) {} == null }.forEach { w ->
                 val r = w.report
@@ -333,10 +330,10 @@ fun AdhanScreen(
 
         // (0.26: the gradual rise left this page: it is each prayer's "Start softly", on the Adhan tab.)
         // (0.26 review: on, the footnote says what it does; "Plays like an alarm clock" under the switch said it again.
-        // Off, the line says what happens instead.)
+        // Off, the line said what happens instead; 0.30 text pass: the switch alone, the owner's "unnecessary text".)
         SettingsSection("") {
             SettingsSwitch(Icons.Rounded.DoNotDisturbOn, stringResource(R.string.adhan_dnd),
-                if (!a.quietWhenSilent) null else stringResource(R.string.adhan_dnd_off), !a.quietWhenSilent, onChange = vm::setPlayInSilentMode)
+                null, !a.quietWhenSilent, onChange = vm::setPlayInSilentMode)
         }
 
         // (0.26 review: the Adhan library left this page: it is in Settings, under About, with the recordings' credits,
@@ -344,8 +341,7 @@ fun AdhanScreen(
         // is renamed, replaced or deleted, has no other way in; the picker lists and adds them.)
         SettingsSection("") {
             SettingsItem(Icons.Rounded.AudioFile, stringResource(R.string.adhan_my_sounds),
-                if (custom.isEmpty()) stringResource(R.string.adhan_my_sounds_desc_empty) else stringResource(R.string.adhan_my_sounds_desc, f.number(custom.size)),
-                onClick = onOpenMySounds)
+                null, onClick = onOpenMySounds, detail = if (custom.isEmpty()) null else f.number(custom.size))
         }
     }
     }

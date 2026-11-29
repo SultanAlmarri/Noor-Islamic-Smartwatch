@@ -256,7 +256,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         val statusShown = statusOn
         add(SettingRow(R.string.settings_group_prayer, Icons.Rounded.Notifications, stringResource(R.string.status_setting), null, stringResource(R.string.kw_status), { page = statusPage },
             detail = stringResource(if (statusShown) R.string.settings_on else R.string.settings_off)))
-        add(SettingRow(0, Icons.Rounded.Notifications, stringResource(R.string.status_show), stringResource(R.string.status_setting_desc), stringResource(R.string.kw_status) + " " + stringResource(R.string.status_setting), null, page = statusPage,
+        add(SettingRow(0, Icons.Rounded.Notifications, stringResource(R.string.status_show), null, stringResource(R.string.kw_status) + " " + stringResource(R.string.status_setting), null, page = statusPage,
             // (0.22: on by default, but Android shows it only with the notification permission: the switch says what is
             // really there, and turning it on asks for the permission.)
             toggle = (s.statusNotification && (Build.VERSION.SDK_INT < 33 || androidx.core.content.ContextCompat.checkSelfPermission(context,
@@ -273,12 +273,13 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             val seen = com.noor.app.notify.LivePromotion.state.value
             // (0.27, the owner: "include a small image showing them what you're talking about") A drawing of the top of a
             // phone's screen with the countdown beside the clock, under the switch.
+            // (0.30 text pass: the picture under the switch shows what it does; a line only when it cannot work.)
             add(SettingRow(R.string.status_chip_group, Icons.Rounded.Timer, stringResource(R.string.status_chip_setting),
-                stringResource(when {
-                    !newEnough -> R.string.status_chip_needs_16
-                    s.statusBarChip && seen == com.noor.app.notify.LivePromotion.State.REFUSED -> R.string.status_chip_refused
-                    else -> R.string.status_chip_desc
-                }, f.number(16)), stringResource(R.string.kw_status), null,
+                when {
+                    !newEnough -> stringResource(R.string.status_chip_needs_16, f.number(16))
+                    s.statusBarChip && seen == com.noor.app.notify.LivePromotion.State.REFUSED -> stringResource(R.string.status_chip_refused)
+                    else -> null
+                }, stringResource(R.string.kw_status), null,
                 toggle = if (newEnough) s.statusBarChip to { on -> if (on) com.noor.app.notify.LivePromotion.retry(context); vm.setStatusBarChip(on) } else null, page = statusPage,
                 // (0.25: on a phone before Android 16 the row could do nothing and looked as if it could: search still finds it.)
                 listed = newEnough,

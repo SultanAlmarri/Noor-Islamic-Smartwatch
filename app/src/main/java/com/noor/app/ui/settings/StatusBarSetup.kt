@@ -242,8 +242,7 @@ internal fun StatusBarSetupPage(s: AppSettings, contentPadding: PaddingValues, o
     NoorPage(stringResource(R.string.status_chip_setting), contentPadding, onBack = onBack) {
         Column(Modifier.fillMaxWidth()) {
             if (forced != null) StatusBarPicture(f.digits("−1:41:23"), f.digits("3:58")) else StatusBarPicture(s)
-            Text(stringResource(R.string.status027_setup_intro), style = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 20.sp), color = c.textSecondary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            // (0.30 text pass: the picture says what this is for; the sentence under it is gone.)
         }
         SettingsSection(stringResource(R.string.status027_setup_on_phone), footer = stringResource(R.string.status027_setup_footer)) {
             if (!setup.newEnough) Step(f.number(1), stringResource(R.string.status027_step_android), Mark.TODO, stringResource(R.string.status_chip_needs_16, f.number(16)))
@@ -269,7 +268,8 @@ private fun Steps(setup: LiveSetup, f: Formatter, context: Context) {
     Step(f.number(++n), stringResource(R.string.status027_step_allowed), if (setup.allowed) Mark.DONE else Mark.TODO,
         stringResource(if (setup.allowed) R.string.status027_state_on else R.string.status027_state_off)) {
         if (!setup.allowed) {
-            Body(stringResource(R.string.status027_step_allowed_body))
+            // (0.30 text pass: "Android lets you turn this off for each app. Turn it on for Minhad." is gone: the step's
+            // name and its Allow button say it.)
             Action(stringResource(R.string.status027_allow)) { open(context, promotionSettings(context)) }
         }
     }

@@ -44,7 +44,7 @@ class MainFlowTest {
             rule.onAllNodesWithText("Continue").onFirst().performClick()
             rule.waitUntil(30_000) { rule.onAllNodesWithText("Choose a city instead").fetchSemanticsNodes().isNotEmpty() }
             // (The reason is said on the page itself, before Android is asked: Google Play's prominent disclosure.)
-            assertTrue(rule.onAllNodesWithText("Minhad uses your location to work out your prayer times. It has no account and no server of its own: your location is never sent to Minhad.").fetchSemanticsNodes().isNotEmpty())
+            assertTrue(rule.onAllNodesWithText("Minhad uses your location to work out your prayer times. Your location is never sent to Minhad.").fetchSemanticsNodes().isNotEmpty())
             rule.waitForIdle()
             rule.onAllNodesWithText("Choose a city instead").onFirst().performClick()
             // 0.15: the welcome offers the Adhan before the place is chosen; "Not now" leaves the alerts off.

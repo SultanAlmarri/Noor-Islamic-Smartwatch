@@ -309,7 +309,8 @@ fun ComingContent(today: LocalDate, adjust: Int, f: Formatter, onOpen: (IslamicE
                 ComingRow(u, f) { onOpen(u.event) }
             }
         }
-        Text(stringResource(R.string.day030_coming_note), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = c.textMuted,
+        // (0.30 text pass: the calendar's own one line on the moon sighting; it was two sentences here.)
+        Text(stringResource(R.string.calendar_hijri_note), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = c.textMuted,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
     }
 }

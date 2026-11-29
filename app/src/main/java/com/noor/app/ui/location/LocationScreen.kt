@@ -239,15 +239,15 @@ private fun HomePane(
                 }
             }
             GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
-                OptionRow(Icons.Rounded.MyLocation, stringResource(R.string.loc_current), stringResource(R.string.loc_current_desc),
+                OptionRow(Icons.Rounded.MyLocation, stringResource(R.string.loc_current), null,
                     selected = s?.locationMode == LocationMode.AUTO) {
                     if (vm.hasLocationPermission()) vm.useAutomatic(onAutomatic) else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
                 // (0.25: the dividers of every grouped list: from under the text to the card's edge.)
                 com.noor.app.ui.settings.SettingsDivider()
-                OptionRow(Icons.Rounded.Map, stringResource(R.string.loc_map), stringResource(R.string.loc_map_desc)) { onMap(current?.point) }
+                OptionRow(Icons.Rounded.Map, stringResource(R.string.loc_map), null) { onMap(current?.point) }
                 com.noor.app.ui.settings.SettingsDivider()
-                OptionRow(Icons.Rounded.Tune, stringResource(R.string.loc_coords), stringResource(R.string.loc_coords_desc), onClick = onCoords)
+                OptionRow(Icons.Rounded.Tune, stringResource(R.string.loc_coords), null, onClick = onCoords)
                 com.noor.app.ui.settings.SettingsDivider()
                 OptionRow(Icons.Rounded.Public, stringResource(R.string.loc_browse), null, onClick = onCountries)
             }
@@ -458,7 +458,7 @@ private fun AreasPane(contentPadding: PaddingValues, vm: LocationViewModel, city
         SearchField(filter, stringResource(R.string.loc_areas_filter), onChange = { filter = it })
         LazyColumn(Modifier.fillMaxSize()) {
             if (filter.isBlank()) {
-                item { PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_city_centre, cityName), subtitle = stringResource(R.string.loc_city_centre_desc)) { onPick(city) } }
+                item { PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_city_centre, cityName), subtitle = null) { onPick(city) } }
                 item { PlaceRow(icon = Icons.Rounded.Map, title = stringResource(R.string.loc_pin_exact), subtitle = null) { onMap() } }
             }
             // (0.25, second review) One heading over the list, where "District" stood under almost every row (and
@@ -524,8 +524,10 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                 Fact(stringResource(R.string.loc_time_zone), zoneName ?: utc)
                 val dst = zone.rules.isDaylightSavings(now)
                 val changes = zone.rules.nextTransition(now) != null && zone.rules.transitionRules.isNotEmpty()
-                Text(listOfNotNull(utc.takeIf { zoneName != null }, stringResource(when { dst -> R.string.loc_dst_now; changes -> R.string.loc_dst_rule; else -> R.string.loc_dst_none }) +
-                    if (dst) " " + stringResource(R.string.loc_dst_rule) else "").joinToString("  ·  "),
+                // (0.30 text pass: a line on daylight saving only where the clocks change; none where they never do.)
+                val dstLine = when { dst -> stringResource(R.string.loc_dst_now); changes -> stringResource(R.string.loc_dst_rule); else -> null }
+                val small = listOfNotNull(utc.takeIf { zoneName != null }, dstLine).joinToString("  ·  ")
+                if (small.isNotEmpty()) Text(small,
                     style = com.noor.app.ui.settings.FootnoteStyle, color = c.textMuted, modifier = Modifier.padding(top = 2.dp))
             }
             preview.day?.let { day ->

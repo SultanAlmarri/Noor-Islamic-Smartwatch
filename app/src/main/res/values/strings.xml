@@ -30,7 +30,7 @@
     <string name="hl_seventh">One-seventh of the night</string>
     <string name="hl_none">None</string>
     <string name="adjustments">Personal adjustments</string>
-    <string name="adjustments_body">Add or subtract minutes for each time</string>
+    <string name="adjustments_body">In minutes</string>
     <string name="language">Language</string>
     <string name="lang_system">System</string>
     <string name="lang_en">English</string>
@@ -78,7 +78,7 @@
     <string name="reset">Reset</string>
 
     <string name="perm_title">Prayer times for where you are</string>
-    <string name="perm_body">Minhad uses your location to work out your prayer times. It has no account and no server of its own: your location is never sent to Minhad.</string>
+    <string name="perm_body">Minhad uses your location to work out your prayer times. Your location is never sent to Minhad.</string>
     <string name="perm_allow">Use my location</string>
     <string name="perm_manual">Choose a city instead</string>
     <string name="bg_perm_title">Keep times right when you travel</string>
@@ -157,26 +157,24 @@
     <string name="adhan_master_off">Off</string>
     <string name="adhan_next_none">No prayer is on.</string>
     <string name="adhan_on_watch_only">On your watch</string>
-    <string name="adhan_no_location">Set a location first: alerts need prayer times.</string>
-    <string name="adhan_warn_notifications">Notifications are off for Minhad, so no alert can appear or sound.</string>
+    <string name="adhan_no_location">Set a location first.</string>
+    <string name="adhan_warn_notifications">Notifications are off for Minhad: no alert can sound.</string>
     <string name="adhan_action_allow">Allow</string>
     <string name="adhan_action_open">Open</string>
     <string name="adhan_action_open_watch">Open on watch</string>
     <string name="adhan_warn_channel">The Adhan’s notifications are off in Android’s settings.</string>
     <string name="adhan_warn_exact">Alerts may come late. Allow exact alarms.</string>
-    <string name="adhan_warn_volume">Your alarm volume is at zero, so the Adhan will be silent.</string>
+    <string name="adhan_warn_volume">Alarm volume is at zero: the Adhan will be silent.</string>
     <string name="adhan_warn_battery">If an alert comes late, set Minhad’s battery use to “Unrestricted”.</string>
     <string name="adhan_warn_watch_notifications">Notifications are off on %1$s. Open Minhad on the watch to allow them.</string>
     <string name="adhan_warn_watch_exact">Exact alarms are off on %1$s, so alerts there may be a few minutes late.</string>
     <string name="adhan_watch_ready">%1$s · alerts set: %2$s</string>
-    <string name="adhan_watch_unknown">%1$s has not reported its alert status yet. If this stays, update Minhad on the watch.</string>
+    <string name="adhan_watch_unknown">%1$s has not reported yet. If this stays, update Minhad on the watch.</string>
     <string name="adhan_device_title">Alerts ring on</string>
     <string name="adhan_device_phone">Phone</string>
     <string name="adhan_device_watch">Watch</string>
     <string name="adhan_device_both">Both</string>
-    <string name="adhan_device_phone_desc">The phone alerts; the watch stays quiet.</string>
-    <string name="adhan_device_watch_desc">The watch alerts on its own, even away from the phone; the phone stays quiet.</string>
-    <string name="adhan_device_both_desc">Both alert, each on its own.</string>
+    <string name="adhan_device_watch_desc">The watch alerts on its own, even away from the phone.</string>
     <string name="adhan_prayers">Prayers</string>
     <string name="adhan_off">Off</string>
     <string name="adhan_mode_adhan">Adhan</string>
@@ -187,12 +185,9 @@
     <string name="adhan_mode_silent">Silent</string>
     <string name="adhan_sound_section">Sound</string>
     <string name="adhan_dnd">Play in silent mode and Do Not Disturb</string>
-    <string name="adhan_dnd_off">A silent notice while the phone is silent.</string>
     <!-- 0.9.9: reminder before each prayer -->
     <string name="adhan_library">Adhan library</string>
     <string name="adhan_my_sounds">My sounds</string>
-    <string name="adhan_my_sounds_desc_empty">Import your own MP3, M4A, AAC or WAV files</string>
-    <string name="adhan_my_sounds_desc">Imported: %1$s</string>
     <string name="adhan_alert_for">Alert at %1$s</string>
     <string name="adhan_badge_fajr">Fajr</string>
     <string name="adhan_opening_only">short only</string>
@@ -205,8 +200,7 @@
     <string name="adhan_test_sent">Test alert in %1$s seconds</string>
     <string name="adhan_test_failed">The test alert could not be set.</string>
     <string name="adhan_import">Import a sound</string>
-    <string name="adhan_custom_empty">No sounds yet. Import an MP3, M4A, AAC or WAV file.</string>
-    <string name="adhan_custom_privacy">Your sounds stay on this phone.</string>
+    <string name="adhan_custom_empty">No sounds yet.</string>
     <string name="adhan_preview">Preview</string>
     <string name="adhan_more">More</string>
     <string name="adhan_import_ok">Imported “%1$s”</string>
@@ -236,15 +230,15 @@
     <string name="sky_sun_below">Sun %1$s° below the horizon</string>
     <string name="time_ago">%1$s ago</string>
     <string name="today_set_location_title">Prayer times begin with where you are</string>
-    <string name="today_set_location_body">Choose your location to see today’s times, the sky above you and the Qibla.</string>
+    <string name="today_set_location_body">Choose your location to see today’s times.</string>
     <string name="step_sync_own">Using the watch’s own settings. Turn off “Use this watch’s settings” on the watch to follow this phone.</string>
     <string name="onboarding_tagline">Prayer times from the sky above you</string>
     <string name="adhan_custom_empty_title">Your own sounds</string>
     <string name="today_suhoor">Suhoor ends</string>
     <string name="today_iftar">Iftar</string>
-    <string name="search_no_results">No place matches “%1$s”. Try the city’s name in English or Arabic.</string>
+    <string name="search_no_results">No place matches “%1$s”.</string>
     <string name="history_title">Alert history</string>
-    <string name="history_empty">Nothing yet. Each alert will appear here.</string>
+    <string name="history_empty">No alerts yet.</string>
     <string name="history_share">Share report</string>
     <string name="history_test_tag">Test</string>
     <string name="history_today">Today</string>
@@ -271,11 +265,9 @@
     </plurals>
     <string name="adhan_public_domain">Public domain</string>
     <string name="status_setting">Countdown notification</string>
-    <string name="status_setting_desc">The next prayer and a live countdown, one swipe away.</string>
     <string name="status_chip_setting">Status bar countdown</string>
-    <string name="status_chip_desc">Like a timer: the time to the next prayer stays at the top of the screen.</string>
     <string name="status_chip_needs_16">Needs Android %1$s or later.</string>
-    <string name="status_chip_refused">Your phone did not show it in the status bar, so the notification keeps Minhad’s own large countdown. Some phones show it only for the apps they choose.</string>
+    <string name="status_chip_refused">Your phone did not show it in the status bar.</string>
     <string name="status_channel">Prayer times (always shown)</string>
     <string name="status_channel_desc">The next prayer and its countdown, kept in the notification shade. Silent.</string>
     <string name="acc_calibrate">Calibrate first</string>
@@ -318,17 +310,13 @@
     <string name="loc_now_for">Prayer times are for</string>
     <string name="loc_now_auto">Your current location (automatic)</string>
     <string name="loc_current">Use my current location</string>
-    <string name="loc_current_desc">Follows you when you travel</string>
     <string name="loc_map">Choose on the map</string>
-    <string name="loc_map_desc">Satellite view: put the pin exactly where you are</string>
     <string name="loc_coords">Enter coordinates</string>
-    <string name="loc_coords_desc">Latitude and longitude, in any common format</string>
     <string name="loc_browse">Browse by country</string>
     <string name="loc_countries_filter">Find a country</string>
     <string name="loc_areas_title">Areas of %1$s</string>
     <string name="loc_areas_filter">Find an area</string>
     <string name="loc_city_centre">%1$s, centre</string>
-    <string name="loc_city_centre_desc">The city as a whole</string>
     <string name="loc_pin_exact">Pin your exact spot on the map</string>
     <string name="loc_places">Places</string>
     <string name="loc_online_results">More places (online)</string>
@@ -337,9 +325,8 @@
     <string name="loc_confirm_title">Confirm the location</string>
     <string name="loc_coordinates">Coordinates</string>
     <string name="loc_time_zone">Time zone</string>
-    <string name="loc_dst_now">Daylight saving time is in effect now.</string>
-    <string name="loc_dst_rule">Clocks change here for daylight saving; prayer times follow automatically.</string>
-    <string name="loc_dst_none">No daylight saving time here.</string>
+    <string name="loc_dst_now">Daylight saving time now</string>
+    <string name="loc_dst_rule">Clocks change for daylight saving</string>
     <string name="loc_today_times">Today’s prayer times here</string>
     <string name="loc_method">Calculated with %1$s</string>
     <string name="loc_official">Official times published by %1$s</string>
@@ -347,13 +334,13 @@
     <string name="loc_use_this">Use this location</string>
     <string name="loc_map_satellite">Satellite</string>
     <string name="loc_map_streets">Map</string>
-    <string name="loc_map_hint">Move the map to put the pin on your spot</string>
+    <string name="loc_map_hint">Move the map to place the pin</string>
     <string name="loc_map_offline">The map needs the internet. Search or enter coordinates instead.</string>
     <string name="loc_map_search">Search the map</string>
     <string name="loc_my_location">My location</string>
     <string name="loc_coords_lat">Latitude</string>
     <string name="loc_coords_lon">Longitude</string>
-    <string name="loc_coords_example">Or paste them in one line, for example 25.2048, 55.2708 or 25°12′17″N 55°16′15″E. A map link works too.</string>
+    <string name="loc_coords_example">Or paste them in one line, such as 25.2048, 55.2708, or a map link.</string>
     <string name="loc_coords_invalid">These are not valid coordinates.</string>
     <string name="loc_continue">Continue</string>
     <string name="loc_naming">Finding the place’s name…</string>
@@ -368,7 +355,6 @@
     <string name="loc_villages">Villages and small places (%1$s)</string>
     <string name="loc_find_in">Find a place in %1$s</string>
     <string name="scenery_title">Home screen</string>
-    <string name="scenery_intro">The landscape under the home screen’s sky.</string>
     <string name="scenery_dunes">Dunes</string>
     <!-- 0.10: the real sky's six sceneries, and how finely it is drawn -->
     <string name="scenery_rainforest">Pacific Northwest</string>
@@ -376,30 +362,24 @@
     <string name="scenery_ocean">Ocean</string>
     <string name="scenery_canyon">Red rock</string>
     <string name="scenery_meadow">Green hills</string>
-    <string name="scenery_seasons_title">Seasons</string>
-    <string name="scenery_seasons_note">Follow the real season where you are.</string>
+    <string name="scenery_seasons_title">Real seasons</string>
     <string name="scenery_stars_title">Real stars</string>
-    <string name="scenery_stars_note">The stars where they really are tonight.</string>
     <string name="sky_graphics_title">Graphics</string>
     <string name="sky_graphics_auto">Automatic</string>
     <string name="sky_graphics_auto_short">Auto</string>
-    <string name="sky_graphics_auto_now">Automatic chose %1$s for this phone.</string>
+    <string name="sky_graphics_auto_now">Chose %1$s for this phone.</string>
     <string name="sky_graphics_high">High</string>
-    <string name="sky_graphics_high_desc">The realistic sky: rendered sceneries, clouds and water.</string>
+    <string name="sky_graphics_high_desc">The most realistic sky.</string>
     <string name="sky_graphics_medium">Medium</string>
-    <string name="sky_graphics_medium_desc">The layered sky, lighter on your phone.</string>
+    <string name="sky_graphics_medium_desc">Lighter on your phone.</string>
     <string name="sky_graphics_low">Low</string>
-    <string name="sky_graphics_low_desc">The simplest sky: very light, for any phone.</string>
+    <string name="sky_graphics_low_desc">The lightest, for any phone.</string>
     <string name="kw_scenery">scenery landscape background dunes rainforest forest arctic ice ocean sea savanna canyon red rock desert home sky quality graphics clouds</string>
     <string name="face_preview_desc">The Minhad watch face: %1$s</string>
     <string name="face_design_horizon">Horizon</string>
     <string name="face_design_dial">Dial</string>
     <string name="face_design_minimal">Minimal</string>
     <string name="face_design_original">Original</string>
-    <string name="face_design_horizon_desc">The time large, the Hijri date, the next prayer and a ring that fills until it, over the dunes.</string>
-    <string name="face_design_dial_desc">Hands and minute marks, the prayer ring, the Qibla bearing and the battery (both changeable on the watch).</string>
-    <string name="face_design_minimal_desc">The time very large on black, the next prayer in one line. Easy on the battery.</string>
-    <string name="face_design_original_desc">The original face of version 1.3.2, as it was.</string>
     <string name="face_colour_gold">Gold</string>
     <string name="face_colour_emerald">Emerald</string>
     <string name="face_colour_turquoise">Turquoise</string>
@@ -412,19 +392,19 @@
 
     <!-- Home-screen widgets (0.9.10) -->
     <string name="widget_next_name">Next prayer</string>
-    <string name="widget_next_desc">The next prayer, its time and a live countdown, over the sky of the moment</string>
+    <string name="widget_next_desc">The next prayer and a live countdown, over the sky</string>
     <string name="widget_today_name">Today’s prayers</string>
-    <string name="widget_today_desc">All of today’s prayer times, the next one marked, with the place, the Hijri date and the countdown</string>
+    <string name="widget_today_desc">Today’s prayer times, the next one marked</string>
     <string name="widget_sky_name">Minhad sky</string>
-    <string name="widget_sky_desc">The sky over your place now — weather, scenery and the Sun’s path with the prayers — and the next prayer</string>
+    <string name="widget_sky_desc">The sky over your place now, with the next prayer</string>
     <string name="widget_choose_place">Open Minhad to choose your place</string>
     <!-- 0.23: the widgets, their options -->
     <string name="widget_ring_name">Countdown ring</string>
-    <string name="widget_ring_desc">A ring from the last prayer to the next, with the countdown and the next prayer inside</string>
+    <string name="widget_ring_desc">A ring that fills until the next prayer</string>
     <string name="widget_strip_name">Prayer strip</string>
-    <string name="widget_strip_desc">The day’s prayers in one slim row, the next one marked, with its countdown</string>
+    <string name="widget_strip_desc">The day’s prayers in one slim row</string>
     <string name="widget_date_name">Hijri date</string>
-    <string name="widget_date_desc">The Hijri date, the Gregorian date and the days until the next Islamic occasion</string>
+    <string name="widget_date_desc">The Hijri date and the next Islamic occasion</string>
     <string name="widget_cd_before">%1$s at %2$s, in %3$s</string>
     <string name="widget_cd_after">%1$s at %2$s, %3$s ago</string>
     <string name="w_section_content">Content</string>
@@ -504,11 +484,11 @@
     <string name="w_shown_white">white</string>
     <string name="w_shown_black">black</string>
     <string name="w_shown_readable">a readable colour</string>
-    <string name="w_warn_accent">That accent colour would be hard to see on this background, so the widget uses a visible one.</string>
+    <string name="w_warn_accent">Hard to see on this background: shown in a visible colour.</string>
     <string name="w_widgets_title">Widgets</string>
     <string name="w_widgets_row_note">Customise the widgets on your home screen</string>
     <string name="w_widgets_placed">On your home screen</string>
-    <string name="w_widgets_how">Touch and hold an empty part of your home screen, tap Widgets, find Minhad, then drag the widget you want onto the screen. Touch and hold a widget, then tap Settings (or the pencil) to customise it.</string>
+    <string name="w_widgets_how">Touch and hold an empty part of your home screen, tap Widgets, then find Minhad.</string>
     <string name="w_widgets_add">Add to home screen</string>
     <string name="w_kw_widgets">widget widgets home screen</string>
     <string name="widget_later_today">Later today</string>
@@ -569,7 +549,7 @@
     <string name="today_row_open">Alert settings</string>
     <string name="opening_skip">Skip</string>
     <string name="size_megabytes">%1$s MB</string>
-    <string name="adhan_master_off_here">Prayer alerts are off, so this prayer will not alert.</string>
+    <string name="adhan_master_off_here">Prayer alerts are off.</string>
     <string name="adhan_turn_on">Turn on prayer alerts</string>
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">Prayer</string>
@@ -577,7 +557,7 @@
     <string name="settings_found_in">In %s</string>
     <string name="sky_scrub_hint_short">Drag the sky to follow the Sun</string>
     <string name="onb_adhan_title">Hear the Adhan at each prayer</string>
-    <string name="onb_adhan_body">Even with the phone locked. Change it any time on the Adhan tab.</string>
+    <string name="onb_adhan_body">Change it any time on the Adhan tab.</string>
     <string name="onb_adhan_on">Turn on the Adhan</string>
     <string name="cd_until">until %s</string>
     <string name="cd_since">since %s began</string>
@@ -611,7 +591,7 @@
     <string name="alarms_title">Alarms</string>
     <string name="alarm_add">Add alarm</string>
     <string name="alarm_full">%1$s alarms: the most Minhad can hold</string>
-    <string name="alarms_empty_footer">Wake up before Fajr, or be reminded after an Adhan: for example, %1$s minutes before Fajr.</string>
+    <string name="alarms_empty_footer">For example, %1$s minutes before Fajr.</string>
     <string name="alarm_new">New alarm</string>
     <string name="alarm_edit">Edit alarm</string>
     <string name="alarm_before">%1$s before %2$s</string>
@@ -674,7 +654,7 @@
     </plurals>
     <string name="alarms_fix_blocked">Alarms will not ring</string>
     <string name="alarm_warn_fullscreen">The alarm screen cannot show over the lock screen.</string>
-    <string name="alarm_warn_volume">Your alarm volume is at zero, so alarms will be silent.</string>
+    <string name="alarm_warn_volume">Alarm volume is at zero: alarms will be silent.</string>
     <string name="alarm_unit_hours">h</string>
     <string name="alarm_unit_minutes">min</string>
     <!-- The welcome (0.25) -->
@@ -689,7 +669,7 @@
     <string name="welcome_qibla">Qibla and Galaxy Watch</string>
     <string name="welcome_qibla_line">A true compass. Times on your wrist.</string>
     <string name="welcome_exact_title">The Adhan, on the minute</string>
-    <string name="welcome_exact_body">Android lets Minhad sound the Adhan at the exact minute only if you allow “Alarms &amp; reminders”. Without it, the Adhan may come late.</string>
+    <string name="welcome_exact_body">Allow “Alarms &amp; reminders” so the Adhan sounds on the minute. Without it, it may come late.</string>
     <string name="welcome_exact_allow">Allow exact alarms</string>
     <!-- 0.25 review 2: adhan -->
     <string name="voice_add_named">Add the %1$s Adhan</string>
@@ -723,7 +703,6 @@
     <string name="a026_devices">Devices and silent mode</string>
     <string name="a026_some_prayers">On for some prayers</string>
     <string name="a026_start_softly">Start softly</string>
-    <string name="a026_soft_on">Rises to full volume over %1$s&#160;seconds</string>
     <string name="a026_today_at">Today at %1$s</string>
     <string name="a026_sound_for_all">Sound for every prayer</string>
     <string name="a026_sound_for">Sound for %1$s</string>
@@ -753,7 +732,6 @@
     <string name="w027_layout_arc">Arc</string>
     <!-- 0.27 sky -->
     <string name="sun_path_switch">Sun\'s path</string>
-    <string name="sun_path_switch_note">The Sun\'s arc over the scenery, with the prayers on it</string>
     <!-- 0.27 settings -->
     <string name="location_precise_short">Precise</string>
     <string name="location_approximate_short">Approximate</string>
@@ -793,7 +771,6 @@
     <string name="dua_last_third_short">Last third</string>
     <!-- 0.27 adhan -->
     <string name="a027_master_volume">Master volume</string>
-    <string name="a027_master_note">Sets every prayer’s volume</string>
     <string name="a027_random_sound">Random sound</string>
     <string name="a027_edit">Edit</string>
     <string name="a027_done">Done</string>
@@ -818,26 +795,24 @@
     <string name="status027_setup_row">Set it up on this phone</string>
     <string name="status027_setup_ready">Ready</string>
     <string name="status027_setup_todo">Steps left: %1$s</string>
-    <string name="status027_setup_intro">Minhad’s countdown stays at the top of your screen, like a timer. This is what your phone needs for it.</string>
     <string name="status027_setup_on_phone">On this phone</string>
-    <string name="status027_setup_footer">Come back here after each step: this page checks again.</string>
+    <string name="status027_setup_footer">Come back here after each step.</string>
     <string name="status027_step_android">A newer Android</string>
     <string name="status027_step_allowed">Allowed for Minhad</string>
-    <string name="status027_step_allowed_body">Android lets you turn this off for each app. Turn it on for Minhad.</string>
     <string name="status027_allow">Allow</string>
     <string name="status027_step_dev">Developer options</string>
     <string name="status027_step_dev_body">Open About phone, then Software information, and tap Build number %1$s times. Your phone may ask for your PIN.</string>
     <string name="status027_build_number">Build number</string>
     <string name="status027_open_about">Open About phone</string>
     <string name="status027_step_live">Live notifications for all apps</string>
-    <string name="status027_step_live_body">In Developer options, search for “Live notifications” and turn this switch on. Then the countdown shows at the top of your screen.</string>
+    <string name="status027_step_live_body">In Developer options, search for “Live notifications” and turn it on.</string>
     <string name="status027_live_switch">Live notifications for all apps</string>
     <string name="status027_open_dev">Open Developer options</string>
     <string name="status027_state_on">On</string>
     <string name="status027_state_off">Off</string>
-    <string name="status027_state_unknown">Phones don’t let apps check this switch</string>
+    <string name="status027_state_unknown">Minhad cannot check this</string>
     <string name="status027_result_shown">Android shows Minhad’s countdown at the top of your screen.</string>
-    <string name="status027_result_samsung">Android accepted the countdown. If it is not at the top of your screen, check the last step.</string>
+    <string name="status027_result_samsung">If the countdown is not at the top of your screen, check the last step.</string>
     <!-- 0.27 what's new -->
     <string name="news27_dua_title">Times of du\'a</string>
     <string name="news27_dua_body">The last third of the night, Friday\'s hour and more, each with its hadith.</string>
@@ -866,7 +841,6 @@
     <string name="day030_do_tashreeq">Eating, drinking and remembering Allah · no fasting</string>
     <string name="day030_do_white">Fasting days %1$s, %2$s and %3$s</string>
     <string name="day030_coming">Coming days</string>
-    <string name="day030_coming_note">By the Umm al-Qura calendar, with your Hijri adjustment. A month begins when its crescent is sighted, so the day the authorities announce may differ by one.</string>
     <string name="day030_dua_quiet_desc">Times of du’a. Next: %1$s, in %2$s</string>
     <plurals name="day030_in_days_mid">
         <item quantity="one">tomorrow</item>
