@@ -55,7 +55,8 @@ enum class Role {
 /**
  * One text. [chainAr] says whose words they are (a label written by Minhad, not part of the hadith); [arabic] is the
  * text as the checks copied it; [english] the published translation ([translator]), or null where there is none.
- * [excerpt]: only part of the hadith is quoted in Arabic (the app shows "…"); [englishExcerpt]: and in English.
+ * [excerpt]: only part of the hadith is quoted in Arabic, its beginning left out (the app shows "…" before it);
+ * [englishExcerpt]: and in English. (0.30) [trails], [englishTrails]: its end is left out (the app shows "…" after it).
  */
 data class Evidence(
     val sources: List<Source>,
@@ -67,6 +68,8 @@ data class Evidence(
     val role: Role = Role.TEXT,
     val excerpt: Boolean = false,
     val englishExcerpt: Boolean = excerpt,
+    val trails: Boolean = false,
+    val englishTrails: Boolean = trails,
 )
 
 /** What the page shows, each with its evidence. */
