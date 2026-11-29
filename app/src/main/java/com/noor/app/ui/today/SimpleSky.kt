@@ -101,10 +101,12 @@ internal fun SimpleSkyLayer(
                 val pg = pageNow.value
                 val sunEl = day.elevationAt(d)
                 // (0.30) The disc whole until the moment of sunset (sunDiscShown), its glow a little longer (sunGlowShown).
-                val up = sunGlowShown(sunEl)
                 val disc = sunDiscShown(sunEl)
-                // (0.31) The disc sinks into the horizon over its last radius, under it at Maghrib (SunSink).
-                val sunAt = Offset(g.x(d), g.discY(d, (7f + 1.5f * l.golden) * density))
+                // (0.31) The disc sinks into the horizon over its last radius, under it at Maghrib (SunSink); its glow
+                // (and its light on the water) goes under with it (SunSink.glow).
+                val discR = (7f + 1.5f * l.golden) * density
+                val sunAt = Offset(g.x(d), g.discY(d, discR))
+                val up = sunGlowShown(sunEl) * (g.horizonUnder(d)?.let { SunSink.glow(SunSink.seen(sunAt.y, it, discR)) } ?: 1f)
                 if (up > 0f || disc > 0f) sun.draw(this, sunAt, l, up, disc)
                 // The moon's light on the water at night, under where it truly is.
                 val m = MoonLook.at(day, g, d, l.night)

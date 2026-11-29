@@ -107,5 +107,11 @@ class SunSinksTest {
         var last = SunSink.discY(h - 2 * r, h, r)
         var y = h - 2 * r
         while (y <= h + r) { y += 0.25f; val v = SunSink.discY(y, h, r); assertTrue(v > last); assertTrue(v - last <= 2.5f * 0.25f + 1e-3f); last = v }
+        // (The review) The glow goes under with the disc: whole while half of it shows, none once it is under.
+        assertEquals(1f, SunSink.seen(h - 2 * r, h, r), 0f)
+        assertEquals(0f, SunSink.seen(h + r, h, r), 0f)
+        assertEquals(1f, SunSink.glow(1f), 0f); assertEquals(1f, SunSink.glow(0.5f), 0f); assertEquals(0f, SunSink.glow(0f), 0f)
+        var g0 = 0f; var s = 0f
+        while (s <= 1f) { val v = SunSink.glow(s); assertTrue(v >= g0); g0 = v; s += 0.01f }
     }
 }

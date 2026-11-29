@@ -195,7 +195,9 @@ float4 render(float2 fc) {
 
     // Glare round the Sun: a bright core and a wide soft bloom, in front of the clouds (the wide part kept gentle where
     // the text is).
-    float sunVis = smoothstep(-5.0, 0.5, uSunEl);
+    // (0.31) It goes under the horizon with the disc: whole while half the disc shows, gone as it goes under (as
+    // LivingSky's SunSink.glow; under the true horizon, as `above`).
+    float sunVis = smoothstep(-5.0, 0.5, uSunEl) * smoothstep(0.0, 0.5, sat((uHorizon - (uSunPos.y - rd * uDp)) / (2.0 * rd * uDp)));
     if (sunVis > 0.0) {
         float3 gc = tone(uSunGlow);
         float wide = 0.22 * exp(-r / 55.0) * mix(1.0, 0.4, smoothstep(-10.0, 30.0, textAbove));

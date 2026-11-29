@@ -1367,7 +1367,9 @@ private fun TimelineRow(
                 // (The sign changes with a short cross-fade, so the touch is seen to have done something.)
                 // (0.31: the colour from the bell's kind, BellTone: Silent grey as in 0.26, Off fainter.)
                 androidx.compose.animation.Crossfade(bell to bellTone, label = "bell") { (b, tone) ->
-                    val tint = if (tone == com.noor.app.ui.adhan.BellTone.GOLD) c.gold.copy(alpha = if (passed) 0.6f else 1f) else c.textMuted.copy(alpha = tone.alpha)
+                    // (The review: by day, Off's 30 % nearly vanished on the pale glass; 42 %, still under Silent's 55 %.)
+                    val alpha = if (tone == com.noor.app.ui.adhan.BellTone.FAINT && !c.isDark) 0.42f else tone.alpha
+                    val tint = if (tone == com.noor.app.ui.adhan.BellTone.GOLD) c.gold.copy(alpha = if (passed) 0.6f else 1f) else c.textMuted.copy(alpha = alpha)
                     Icon(b, null, tint = tint, modifier = Modifier.size(if (minor) 17.dp else 19.dp))
                 }
             }

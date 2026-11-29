@@ -775,10 +775,12 @@ internal fun LivingSky(
                         val light = lightNow.value
                         val sunEl = scene.elevationAt(shownF)
                         // (0.31) The disc sinks into the horizon over its last radius, under it at Maghrib (SunSink).
-                        val sun = Offset(g.x(shownF), g.discY(shownF, (7f + 1.5f * light.golden).dp.toPx()))
+                        val discR = (7f + 1.5f * light.golden).dp.toPx()
+                        val sun = Offset(g.x(shownF), g.discY(shownF, discR))
                         // The Sun fades as it sinks below the horizon (no sudden switch at sunrise or sunset). (0.30: its
-                        // disc whole until the moment of sunset, sunDiscShown; its glow a little longer, sunGlowShown.)
-                        val up = sunGlowShown(sunEl)
+                        // disc whole until the moment of sunset, sunDiscShown; its glow a little longer, sunGlowShown.
+                        // 0.31: the glow goes under with the disc, SunSink.glow.)
+                        val up = sunGlowShown(sunEl) * (g.horizonUnder(shownF)?.let { SunSink.glow(SunSink.seen(sun.y, it, discR)) } ?: 1f)
                         val disc = sunDiscShown(sunEl)
                         if (up > 0f || disc > 0f) clipRect(0f, 0f, w, hy + 2.dp.toPx()) {
                             // Long, faint rays, turning slowly; longer and warmer when the Sun is low.
@@ -905,7 +907,10 @@ internal fun LivingSky(
                     // The Sun behind the land: a ring where it is, as bright as the land hides it.
                     val top = landTop?.invoke(sun.x)
                     if (top != null && sunEl > -1.0) {
-                        val hidden = sunHidden(sun.y, top, disc, sunEl) * pathAlpha
+                        // (0.31, the review) Not while the Sun goes down into the horizon itself: over the path's last
+                        // radius the disc is seen sinking (SunSink), and a ring hung there under the horizon.
+                        val sinking = g.horizonUnder(shownF)?.let { smoothstep(0f, disc, it - sun.y) } ?: 1f
+                        val hidden = sunHidden(sun.y, top, disc, sunEl) * pathAlpha * sinking
                         if (hidden > 0.01f) {
                             drawCircle(Color.Black.copy(alpha = 0.16f * hidden), disc * 1.9f, sun)
                             drawCircle(light.sunGlow.copy(alpha = 0.30f * hidden), disc * 1.6f, sun)

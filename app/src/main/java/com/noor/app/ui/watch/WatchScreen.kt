@@ -100,7 +100,7 @@ fun WatchScreen(contentPadding: PaddingValues, vm: WatchViewModel = viewModel(),
                 s.alerts.device == com.noor.prayer.alerts.AlertDevice.BOTH -> R.string.adhan_device_both
                 else -> R.string.adhan_device_phone
             }),
-            alertDevice = if (s.alerts.enabled) s.alerts.device else null, setAlertDevice = vm::setAlertDevice,
+            alertDevice = if (s.alerts.enabled) s.alerts.device else null, setAlertDevice = vm::setAlertDevice, alertsEnabled = s.alerts.enabled,
         ),
         now = clock, onBack = onBack,
     )
@@ -138,6 +138,8 @@ class WatchActions(
      */
     val alertDevice: com.noor.prayer.alerts.AlertDevice? = null,
     val setAlertDevice: (com.noor.prayer.alerts.AlertDevice) -> Unit = {},
+    /** Whether the prayer alerts are on at all (off: the row reads "Prayer alerts   Off ›" and opens the Adhan tab). */
+    val alertsEnabled: Boolean = true,
 )
 
 /**
@@ -198,13 +200,16 @@ fun WatchContent(
         // as the Adhan tab's. While they are off altogether it still says Off and opens the Adhan tab, where they are
         // switched on (with the notification permission and the checks that go with it).
         SettingsSection("") {
-            val d = actions.alertDevice
+            // (0.31 review) Only once a watch with Minhad is known: with none, "Watch" would leave every alert silent.
+            // Off altogether, the row says so in its own words ("Prayer alerts   Off ›"), not "Alerts ring on   Off".
+            val d = actions.alertDevice.takeIf { state?.withNoor?.isNotEmpty() == true }
             if (d != null) com.noor.app.ui.settings.SettingsSegmented(Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_device_title),
                 listOf(com.noor.prayer.alerts.AlertDevice.PHONE to stringResource(R.string.adhan_device_phone),
                     com.noor.prayer.alerts.AlertDevice.WATCH to stringResource(R.string.adhan_device_watch),
                     com.noor.prayer.alerts.AlertDevice.BOTH to stringResource(R.string.adhan_device_both)),
                 d, actions.setAlertDevice)
-            else SettingsItem(Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_device_title), null, actions.openAdhan, detail = actions.alertsOn)
+            else SettingsItem(Icons.Rounded.NotificationsActive, stringResource(if (actions.alertsEnabled) R.string.adhan_device_title else R.string.adhan_master),
+                null, actions.openAdhan, detail = actions.alertsOn)
         }
     }
 }

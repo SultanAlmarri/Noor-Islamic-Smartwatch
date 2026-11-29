@@ -265,4 +265,14 @@ internal object SunSink {
         val t = ((horizonY - pathY) / r).coerceIn(0f, 1f)
         return pathY + r * (1f - t * t * (3f - 2f * t))
     }
+
+    /** How much of a disc of radius [r] centred at [discY] stands over a horizon at [horizonY]: 0 (under) .. 1 (whole). */
+    fun seen(discY: Float, horizonY: Float, r: Float): Float = if (r <= 0f) 1f else ((horizonY - (discY - r)) / (2f * r)).coerceIn(0f, 1f)
+
+    /**
+     * (0.31, the review) The glow round the disc (its halo and rays, at the medium and low graphics) goes with the disc:
+     * whole while half of it or more shows, gone as it goes under. Drawn on, a round halo clipped at the horizon stood
+     * there after sunset as a flat-bottomed second Sun.
+     */
+    fun glow(seen: Float): Float { val t = (seen / 0.5f).coerceIn(0f, 1f); return t * t * (3f - 2f * t) }
 }
