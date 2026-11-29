@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
@@ -121,6 +122,11 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
         val minute = now.epochSecond / 60
         val report = computed(minute, point, zone, firstAtOnce = true) { MoonReport.of(Instant.ofEpochSecond(minute * 60), point, zone) }
         val events = computed(minute, point) { MoonSkyEvents.of(Instant.ofEpochSecond(minute * 60), point) }
+        // The next of each principal phase, in date order (the scrubber shows all four).
+        val coming = computed(minute, firstAtOnce = true) {
+            val t = minute * 60.0
+            (0..3).map { k -> k to Instant.ofEpochMilli((Moon.nextPhase(t, k) * 1000).toLong()) }.sortedBy { it.second }
+        }
         // The month is built round the moment the page opened, and again when now has moved half an hour on (while
         // the page shows now).
         var anchor by remember(at, point) { mutableStateOf(now) }
@@ -155,39 +161,44 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
             for (s in stops) withContext(MoonPictures.renderer) { pictures.make(t.state(s), dark, MoonPictures.Res.LOW) }
         }
 
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth()) {
-                MoonPicture(shown, pictures, travel.moving, Modifier.align(Alignment.Center).size(MOON_BOX).moonDrag(travel, rtl)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            // (Review: the Moon's box keeps its size, for the glow round it at night, but takes only a little more than the
+            // disc's height in the page, so the scrubber and Find the Moon come up.)
+            Box(Modifier.fillMaxWidth().height(MOON_ROW), contentAlignment = Alignment.Center) {
+                MoonPicture(shown, pictures, travel.moving, Modifier.requiredSize(MOON_BOX).moonDrag(travel, rtl)
                     .semantics { contentDescription = "$phaseName, $litLine" })
-                androidx.compose.animation.AnimatedVisibility(!onNow, Modifier.align(Alignment.TopEnd),
-                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.85f), exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f)) {
-                    NowPill { travel.backToNow() }
-                }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Text(phaseName, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = 0.sp),
                 color = c.textPrimary, textAlign = TextAlign.Center)
             Text("$litLine  ·  " + stringResource(R.string.moon_age_old, ageText(age, res, f)), style = MaterialTheme.typography.titleMedium.merge(Tabular),
                 color = c.textSecondary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(2.dp))
-            Text(whenText(res, f, shownAt, zone, today) + "  ·  " + f.hijri(HijriDate.of(shownAt.atZone(zone).toLocalDate(), hijriAdjust)),
+            Text(whenText(res, f, shownAt, zone, today) + "  ·  " + hijriUnbroken(f, HijriDate.of(shownAt.atZone(zone).toLocalDate(), hijriAdjust)),
                 style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textMuted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
-            MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), point.latitude < 0, describe = { s ->
+            MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), stringResource(R.string.moon_now),
+                stringResource(R.string.moon_back_now), point.latitude < 0, onBackToNow = { travel.backToNow() },
+                offsetLabel = { d -> res.getQuantityString(if (d > 0) R.plurals.moon_offset_later else R.plurals.moon_offset_earlier, abs(d), f.number(abs(d))) },
+                describe = { s ->
                 val t = travel.timeline ?: return@MoonScrubber ""
                 val st0 = if (s.isNow) report.now else t.state(s)
                 val at0 = if (s.isNow) now else t.moment(s)
                 whenText(res, f, at0, zone, today) + ", " + res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " +
                     res.getString(R.string.moon_lit, percent(f, ar, st0.illuminated))
             })
-            Spacer(Modifier.height(2.dp))
-            Text(if (onNow) stringResource(R.string.moon_seen_from, placeName) else stringResource(R.string.moon_seen_from_then, placeName),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textMuted, textAlign = TextAlign.Center)
-            Text(stringResource(R.string.moon_scrub_hint), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textMuted.copy(alpha = if (onNow) 1f else 0f),
-                textAlign = TextAlign.Center, modifier = if (onNow) Modifier else Modifier.clearAndSetSemantics { })
+            // One line under it (review: two grey lines were one too many): where it is seen from, and at now how to
+            // travel. Both laid out, one shown, so nothing below moves when the page leaves now.
+            Box(contentAlignment = Alignment.TopCenter) {
+                val hint = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
+                Text(stringResource(R.string.moon_seen_from_hint, placeName), style = hint, color = c.textMuted.copy(alpha = if (onNow) 1f else 0f),
+                    textAlign = TextAlign.Center, modifier = if (onNow) Modifier else Modifier.clearAndSetSemantics { })
+                Text(stringResource(R.string.moon_seen_from_then, placeName), style = hint, color = c.textMuted.copy(alpha = if (onNow) 0f else 1f),
+                    textAlign = TextAlign.Center, modifier = if (onNow) Modifier.clearAndSetSemantics { } else Modifier)
+            }
         }
 
-        FindMoonSection(report.now, events, point, zone, now, f, compass)
+        FindMoonSection(report.now, events, point, zone, now, f, compass, offNow = !onNow, onBackToNow = { travel.backToNow() })
 
         val m = report.now
         SettingsSection(stringResource(R.string.moon_group_now)) {
@@ -200,19 +211,23 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
             Divider()
             FactRow(stringResource(R.string.moon_set), report.set?.let { f.timeAt(it, zone) } ?: stringResource(R.string.moon_none_today))
         }
-        SettingsSection(stringResource(R.string.moon_group_next)) {
-            FactRow(stringResource(R.string.moon_next_new), moment(f, report.nextNew, zone))
-            Divider()
-            FactRow(stringResource(R.string.moon_next_full), moment(f, report.nextFull, zone))
-            Divider()
-            val h = HijriDate.of(today, hijriAdjust)
-            FactRow(stringResource(R.string.moon_hijri_month), "${if (ar) h.monthNameAr else h.monthNameEn} ${f.number(h.year)}" + if (ar) " هـ" else " AH")
+        // (Review: in date order, all four principal phases; the Hijri month is in the headline.)
+        if (coming != null) SettingsSection(stringResource(R.string.moon_group_next)) {
+            coming.forEachIndexed { i, (kind, t) ->
+                if (i > 0) Divider()
+                FactRow(stringResource(PHASES[2 * kind]), moment(f, t, zone))
+            }
         }
+        Spacer(Modifier.height(32.dp))
     }
 }
 
-/** The large Moon's box (the disc is [MoonPictures.MOON_SHARE] of it across, from its middle). */
+/** The large Moon's box (the disc is [MoonPictures.MOON_SHARE] of it across, from its middle), and the height it takes in the page. */
 private val MOON_BOX = 244.dp
+private val MOON_ROW = 194.dp
+
+/** The Hijri date as one unit, never broken inside ("1448 AH" or "هـ" alone on a line at large text): no-break spaces. */
+private fun hijriUnbroken(f: Formatter, h: HijriDate): String = f.hijri(h).replace(' ', '\u00A0')
 
 /**
  * A value computed off the main thread (the ephemeris: a moonrise search is a few hundred positions of the Moon), the
@@ -231,21 +246,6 @@ private fun <T> computed(vararg keys: Any?, firstAtOnce: Boolean = false, comput
     return v
 }
 
-/** "Now": back to the present, at the Moon's top corner, only while the page shows another moment. */
-@Composable
-private fun NowPill(onClick: () -> Unit) {
-    val c = NoorTheme.colors
-    val label = stringResource(R.string.moon_back_now)
-    Box(
-        Modifier.padding(top = 4.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClickLabel = label, onClick = withTick(onClick))
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(stringResource(R.string.moon_now), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = c.goldText,
-            modifier = Modifier.clip(RoundedCornerShape(50)).background(c.gold.copy(alpha = if (c.isDark) 0.18f else 0.14f)).padding(horizontal = 16.dp, vertical = 7.dp))
-    }
-}
-
 private val PHASES = intArrayOf(
     R.string.moon_phase_new, R.string.moon_phase_waxing_crescent, R.string.moon_phase_first_quarter, R.string.moon_phase_waxing_gibbous,
     R.string.moon_phase_full, R.string.moon_phase_waning_gibbous, R.string.moon_phase_last_quarter, R.string.moon_phase_waning_crescent,
@@ -259,7 +259,8 @@ private fun arcminutes(f: Formatter, ar: Boolean, m: Double): String {
 }
 private fun moment(f: Formatter, t: Instant, zone: ZoneId): String {
     val d = t.atZone(zone).toLocalDate()
-    return "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}, ${f.timeAt(t, zone)}"
+    // (The time kept whole at large text: "10:59 PM" never broken before "PM".)
+    return "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}, ${f.timeAt(t, zone).replace(' ', '\u00A0')}"
 }
 
 /** "Today, 6:05 PM", "Tomorrow, …", "Yesterday, …", else "Fri 18 Dec, 6:05 PM": the moment shown. */
@@ -330,6 +331,10 @@ private fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolea
     Canvas(modifier) {
         val cx = size.width / 2; val cy = size.height / 2
         val moonR = size.minDimension * MoonPictures.MOON_SHARE
+        // (Review) On the light page the dark part is a faint disc of the page's ink, so a crescent reads as part of a
+        // Moon (as earthshine does on the dark page) rather than an arc floating by itself.
+        if (!dark) drawCircle(Brush.radialGradient(0f to Color(0xFF1C2033).copy(alpha = 0.035f), 1f to Color(0xFF1C2033).copy(alpha = 0.06f),
+            center = Offset(cx, cy), radius = moonR), moonR, Offset(cx, cy))
         if (dark) {
             // Its light in the air round it, as on the home sky at night: faint, and only as much as it is lit.
             val r = moonR * 1.55f

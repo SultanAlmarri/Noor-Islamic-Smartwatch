@@ -27,7 +27,10 @@ been run on a phone or an emulator: not the touch, not the haptics, not the comp
 - **The scrubber**: a thin track, a tick per day (longer every seventh from today), today's in gold with "Today" under it,
   the four phases as small Moons over the track at their exact moments (night-blue and moonlight in both themes; the
   quarters' lit halves as seen from the northern hemisphere, mirrored for a place in the southern), the thumb.
-- **"Now"**: a gold capsule at the Moon's top corner, only while another moment is shown; it glides back.
+- **"Now"**: while another moment is shown, a gold "Now" capsule under today's tick (the track's middle), where "Today" is
+  written at now; it glides back. (Until the review it stood at the Moon's top corner, far from the thumb.) While a finger
+  moves the thumb, the offset from today stands over it ("+3 days", "−2 days"; Arabic "بعد ٣ أيام", "قبل يومين", in its
+  plural forms). A tap on a phase's small Moon goes to that phase.
 - **Haptics**: a light tick (`SegmentFrequentTick`) for each day the finger passes, a firmer one (`SegmentTick`) on a phase
   and on now, a confirmation when the phone points at the Moon; all through `LocalHapticFeedback`, i.e.
   `View.performHapticFeedback`, which follows the phone's own touch-feedback setting.
@@ -67,9 +70,9 @@ A card under the scrubber, about now only:
 
 ## The page now
 
-The Moon (draggable) → phase name → "6% lit · 2 d 13 h old" → "Today, 6:05 PM · 2 Rajab 1448 AH" → the scrubber → "As
-seen from Dubai now" and, at now only, "Drag the Moon to travel through the month" → Find the Moon → Now (distance,
-apparent size) → Today (moonrise, moonset) → Coming (next new and full Moon, the Hijri month). The age moved into the
+The Moon (draggable) → phase name → "6% lit · 2 d 13 h old" → "Today, 6:05 PM · 2 Rajab 1448 AH" → the scrubber, "Today"
+or "Now" under it → "As seen from Dubai now · Drag the Moon to change the day" → Find the Moon → Now (distance, apparent
+size) → Today (moonrise, moonset) → Coming (the next of the four principal phases, in date order; after the review). The age moved into the
 headline (it follows the scrub); "In the sky" is now said by Find the Moon (direction in words and degrees, altitude).
 Nothing about sighting the crescent or the start of a month: "New Moon" is the astronomical conjunction only.
 
@@ -80,7 +83,7 @@ page calls `MoonDisc.render`, `MoonFace` and `MoonLook.lightOf/faceOf` as they a
 
 ## Tests
 
-- `MoonTravelTest` (8, JVM): days and positions (and a 25-hour day across London's clock change); the principal phases
+- `MoonTravelTest` (9, JVM; the ninth, after the review: the dial's Moon sign lit on its true side): days and positions (and a 25-hour day across London's clock change); the principal phases
   in the window are the ephemeris's moments (elongation within 0.01° of 0/90/180/270; the next new and full are
   `MoonReport`'s to a second; the full moon of 24 December 2026 at 12.474 days); the detents (a phase within a quarter
   day, now's own room, clamping, every stop within half a day of the finger); each stop's age, lit share and phase name
@@ -105,3 +108,39 @@ page calls `MoonDisc.render`, `MoonFace` and `MoonLook.lightOf/faceOf` as they a
 - On the light page a crescent's dark part is the page (by day, as the 0.27 review chose), so a thin crescent floats.
 - The tilt shown for another day is the true one at that clock time, even when the Moon is then below the horizon (as
   the page has always shown it).
+
+## The design review's findings, and what was changed (29 November 2026, later)
+
+An independent "would Apple ship this?" review of the renders above. Seen in software renders only (Robolectric).
+
+- **Find the Moon looked like it followed the drag.** It stays about now (it finds the real Moon), and now says so: off now
+  its title is "The Moon right now" ("القمر في هذه اللحظة"), its contents are dimmed to 60%, and it has a "Back to now"
+  button (the same action as the capsule).
+- **"Coming" out of date order** (the new moon of 8 January above the full moon of 24 December). Now the next of each of
+  the four principal phases (first and last quarter too, as the scrubber shows them), in date order; the "Hijri month" row
+  is gone (the headline gives the Hijri date). A design test checks the order.
+- **"Starting the compass…" was the card's largest text.** The direction is the headline ("In the southwest", "Turn right
+  132°", "In front of you"); what the compass is doing ("Starting the compass…", "Hold your phone flat", "Calibrate the
+  compass", tappable) is a small line under it. A compass that sends nothing within 3 seconds is treated as none: the
+  direction in words and degrees, "The compass is not answering."
+- **The Moon on the dial read as a dark hole.** It is now a sign of its phase, 28 dp: moonlight (#F3EBD8) where lit, grey
+  where not, its lit side turned as it is seen (`litShape`, `litTurn`, tested), a thin ring; the same in both themes.
+- **The light dial vanished into its white card**: filled #F7F7F9 with a 1 dp ring at 8% black.
+- **"Altitude" was jargon**: "Above the horizon" ("فوق الأفق"), and below it "Below the horizon" with how far (never
+  "−23° above the horizon"); the gauge's ticks are gone.
+- **The light page's crescent floated by itself**: the unlit disc is now drawn faintly in the page's ink (6% at its edge),
+  as earthshine shows it on the dark page. (The 0.27 review had removed a round window of night as too heavy; this is
+  the lighter of the two choices the review offered.)
+- **Space above the Moon**: its box keeps its size (for the glow) but takes 194 dp of the page instead of 252 dp; the
+  scrubber and the top of Find the Moon come up by about 70 dp.
+- **Two grey hint lines** are one ("As seen from Dubai now · Drag the Moon to change the day"; off now "As seen from Dubai";
+  both laid out so nothing below moves).
+- **Large text**: the Hijri date is one unit (no-break spaces: "1448 AH" and "هـ" never alone on a line); a time in the
+  Coming list is never broken before "PM".
+- **The end of the page**: the renders scrolled only until the last row showed, so the last card looked cut; the page
+  already ends above the tab bar (its padding includes the bars); 32 dp more room was added under the last card, and the
+  design test now scrolls to the very end.
+- Not changed: the terminator's softness (it is `MoonDisc.render`'s, in ui/today, left to the lead); the facts rows
+  (FactRow as it is).
+- New renders: `moonpage_dragging_en_dark`, `moonpage_dragging_ar_light` (the offset over the thumb),
+  `moonpage_find_offnow_en_dark`, `moonpage_coming_en_dark`.

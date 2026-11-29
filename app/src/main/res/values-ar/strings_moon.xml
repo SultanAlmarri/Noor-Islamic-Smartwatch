@@ -77,5 +77,25 @@
     <string name="moon_find_towards">%1$s</string>
     <string name="moon_find_bearing">%1$s من الشمال</string>
     <string name="moon_find_no_compass">لا توجد بوصلة في هذا الهاتف.</string>
-    <string name="moon_find_altitude">الارتفاع</string>
+    <string name="moon_find_altitude">فوق الأفق</string>
+    <string name="moon_find_title_now">القمر في هذه اللحظة</string>
+    <string name="moon_find_up_short">على ارتفاع %1$s، و%2$s من الشمال</string>
+    <string name="moon_find_silent">البوصلة لا تستجيب.</string>
+    <string name="moon_seen_from_hint">كما يُرى من %1$s الآن · اسحب القمر لتغيّر اليوم</string>
+    <plurals name="moon_offset_later">
+        <item quantity="zero">اليوم</item>
+        <item quantity="one">بعد يوم</item>
+        <item quantity="two">بعد يومين</item>
+        <item quantity="few">بعد %s أيام</item>
+        <item quantity="many">بعد %s يومًا</item>
+        <item quantity="other">بعد %s يوم</item>
+    </plurals>
+    <plurals name="moon_offset_earlier">
+        <item quantity="zero">اليوم</item>
+        <item quantity="one">قبل يوم</item>
+        <item quantity="two">قبل يومين</item>
+        <item quantity="few">قبل %s أيام</item>
+        <item quantity="many">قبل %s يومًا</item>
+        <item quantity="other">قبل %s يوم</item>
+    </plurals>
 </resources>
