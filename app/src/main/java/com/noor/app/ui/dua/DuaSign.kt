@@ -1,20 +1,14 @@
 package com.noor.app.ui.dua
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,49 +94,57 @@ fun duaWindowNow(now: Instant, zone: ZoneId, hijriAdjust: Int, dayFor: (LocalDat
     DuaTimes.active(now, zone, hijriAdjust) { d -> dayFor(d) ?: error("no day $d") }.firstOrNull()
 }.getOrNull()
 
+/** (0.30) The next time of du'a to begin after [now] (for the quiet sign's TalkBack); null when none is known. */
+fun duaWindowNext(now: Instant, zone: ZoneId, hijriAdjust: Int, dayFor: (LocalDate) -> PrayerDay?): DuaWindow? = runCatching {
+    DuaTimes.windows(now, zone, hijriAdjust) { d -> dayFor(d) ?: error("no day $d") }.filter { it.start.isAfter(now) }.minByOrNull { it.start }
+}.getOrNull()
+
 /**
- * (0.27) The home screen's sign of a time of du'a: while one is under way, and only then, a small disc of gold sky with
- * the raised hands in it stands in the sky's upper corner, a thin ring round it running down with the time left (read
- * at drawing, from [clock], so the clock never recomposes it). It says nothing; touched, it opens the page. TalkBack
- * reads what is under way and how long is left.
+ * (0.27; 0.30 always there) The home screen's sign of the times of du'a, in the sky's upper corner. While a time is
+ * under way it is lit: a small disc of gold sky with the raised hands in it, a soft glow, and a thin ring round it
+ * running down with the time left (read at drawing, from [clock], so the clock never recomposes it). Otherwise it is the
+ * same sign unlit, the hands on a disc of glass like the place's capsule beside it, with no ring (the owner, 29 November
+ * 2026: "I want that icon to always remain there"). It says nothing; touched, it opens the page. TalkBack reads what is
+ * under way and how long is left, or, unlit, the page's name and what comes next ([next]) and how soon.
  */
 @Composable
-fun HomeDuaSign(window: DuaWindow?, now: Instant, clock: () -> Instant, f: Formatter, onClick: () -> Unit, modifier: Modifier = Modifier, disc: Dp = 36.dp) {
-    AnimatedVisibility(
-        window != null, modifier,
-        enter = fadeIn(tween(600)) + scaleIn(spring(dampingRatio = 0.7f, stiffness = 300f), initialScale = 0.6f),
-        exit = fadeOut(tween(400)) + scaleOut(tween(400), targetScale = 0.8f),
+fun HomeDuaSign(window: DuaWindow?, now: Instant, clock: () -> Instant, f: Formatter, onClick: () -> Unit, modifier: Modifier = Modifier, disc: Dp = 36.dp, next: DuaWindow? = null) {
+    val lit by animateFloatAsState(if (window != null) 1f else 0f, tween(600), label = "dua_lit")
+    val w = remember { arrayOfNulls<DuaWindow>(1) }
+    if (window != null) w[0] = window
+    val shown = w[0]
+    val desc = if (window != null) stringResource(R.string.dua_sign_desc, stringResource(DuaNames.of(window.kind)), duaDuration(window.left(now), f))
+        else if (next != null) stringResource(R.string.day030_dua_quiet_desc, stringResource(DuaNames.of(next.kind)), duaDuration(Duration.between(now, next.start), f))
+        else stringResource(R.string.dua_title)
+    Box(
+        modifier.size(48.dp).testTag(if (window != null) "dua_sign" else "dua_sign_quiet")
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = withTick(onClick))
+            .semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
     ) {
-        val w = remember { arrayOfNulls<DuaWindow>(1) }
-        if (window != null) w[0] = window
-        val shown = w[0] ?: return@AnimatedVisibility
-        val desc = stringResource(R.string.dua_sign_desc, stringResource(DuaNames.of(shown.kind)), duaDuration(shown.left(now), f))
-        Box(
-            Modifier.size(48.dp).testTag("dua_sign")
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = withTick(onClick))
-                .semantics { contentDescription = desc },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(disc + 10.dp)) {
-                val r = (disc / 2).toPx()
+        Canvas(Modifier.size(disc + 10.dp)) {
+            val r = (disc / 2).toPx()
+            val k = lit
+            if (k > 0f) {
                 // A soft glow of gold round the disc, as of light behind it.
-                drawCircle(Brush.radialGradient(listOf(DuaLook.bottom.copy(alpha = 0.55f), Color.Transparent), center, r * 1.45f), r * 1.45f, center)
-                drawCircle(Brush.verticalGradient(0f to DuaLook.top, 0.62f to DuaLook.middle, 1f to DuaLook.bottom, startY = center.y - r, endY = center.y + r), r, center)
-                drawCircle(Color.White.copy(alpha = 0.22f), r, center, style = Stroke(0.8.dp.toPx()))
-                with(DuaHands) { drawHands(center, r * 1.12f, Color.White) }
-                // The time left: a ring that empties clockwise towards the window's end.
+                drawCircle(Brush.radialGradient(listOf(DuaLook.bottom.copy(alpha = 0.55f * k), Color.Transparent), center, r * 1.45f), r * 1.45f, center)
+                drawCircle(Brush.verticalGradient(0f to DuaLook.top.copy(alpha = k), 0.62f to DuaLook.middle.copy(alpha = k), 1f to DuaLook.bottom.copy(alpha = k), startY = center.y - r, endY = center.y + r), r, center)
+            }
+            if (k < 1f) {
+                // Unlit: glass, as the place's capsule (white at 14%, its edge at 22%), a shade under it so it reads on a pale sky.
+                drawCircle(Color.Black.copy(alpha = 0.10f * (1f - k)), r, center)
+                drawCircle(Color.White.copy(alpha = 0.14f * (1f - k)), r, center)
+            }
+            drawCircle(Color.White.copy(alpha = 0.22f), r, center, style = Stroke(0.8.dp.toPx()))
+            with(DuaHands) { drawHands(center, r * 1.12f, Color.White.copy(alpha = 0.92f + 0.08f * k)) }
+            // The time left: a ring that empties clockwise towards the window's end.
+            if (shown != null && k > 0f) {
                 val total = Duration.between(shown.start, shown.end).seconds.coerceAtLeast(1)
                 val left = (shown.left(clock()).seconds.toFloat() / total).coerceIn(0f, 1f)
                 val ring = r + 3.5.dp.toPx(); val sw = 1.6.dp.toPx()
-                drawCircle(Color.White.copy(alpha = 0.22f), ring, center, style = Stroke(sw))
-                drawArc(Color.White.copy(alpha = 0.92f), -90f, 360f * left, false, Offset(center.x - ring, center.y - ring), Size(ring * 2, ring * 2), style = Stroke(sw, cap = StrokeCap.Round))
+                drawCircle(Color.White.copy(alpha = 0.22f * k), ring, center, style = Stroke(sw))
+                drawArc(Color.White.copy(alpha = 0.92f * k), -90f, 360f * left, false, Offset(center.x - ring, center.y - ring), Size(ring * 2, ring * 2), style = Stroke(sw, cap = StrokeCap.Round))
             }
         }
     }
-}
-
-/** (0.27) The quiet way in, under the month's timetable in the date sheet: the page of the times of du'a. */
-@Composable
-fun DuaEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    com.noor.app.ui.components.NoorButton(stringResource(R.string.dua_open), onClick, modifier.fillMaxWidth(), kind = com.noor.app.ui.components.ButtonKind.Tonal)
 }

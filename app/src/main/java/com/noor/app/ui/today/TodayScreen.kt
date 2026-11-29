@@ -318,8 +318,11 @@ fun TodayContent(
     fresh: (java.time.Instant) -> Boolean = { true },
     /** The date sheet's button for the month's timetable (ui/timetable); null: the sheet has no such button. */
     onOpenTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
-    /** (0.27) The page of the times of du'a (ui/dua): from the sky's sign while one is under way, and the date sheet. */
+    /** (0.27) The page of the times of du'a (ui/dua): from the sky's sign (0.30: always there; no longer the date sheet). */
     onOpenDua: (() -> Unit)? = null,
+    /** For tests: an Islamic day's sheet open, or the coming great days. */
+    daySheetInitially: com.noor.prayer.calendar.IslamicEvent? = null,
+    comingOpenInitially: Boolean = false,
 ) {
     val ar = isArabicUi()
     // (Kept between the screen's once-a-second updates: a new formatter each second made every row of the day's
@@ -383,11 +386,15 @@ fun TodayContent(
         Box {
         SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky,
             showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh)
-        // (0.27) While a time of du'a is under way, and only then, its sign in the sky's upper corner, level with the place.
+        // (0.27; 0.30 always) The sign of the times of du'a in the sky's upper corner, level with the place: lit while a
+        // time is under way, unlit otherwise (the owner: "I want that icon to always remain there").
         if (onOpenDua != null) {
             val dua = remember(u.now, u.place, u.settings, u.profile, u.tablesVersion) { com.noor.app.ui.dua.duaWindowNow(u.now, u.place.zone, u.settings.hijriAdjust) { dayFor(it)?.day } }
+            val duaNext = remember(u.now, u.place, u.settings, u.profile, u.tablesVersion, dua == null) {
+                if (dua != null) null else com.noor.app.ui.dua.duaWindowNext(u.now, u.place.zone, u.settings.hijriAdjust) { dayFor(it)?.day }
+            }
             com.noor.app.ui.dua.HomeDuaSign(dua, u.now, clock, f, onOpenDua, Modifier.align(Alignment.TopEnd).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp, end = 4.dp)
-                .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) })
+                .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) }, next = duaNext)
         }
         }
         }
@@ -429,10 +436,14 @@ fun TodayContent(
             }
 
             var calendarOpen by rememberSaveable { mutableStateOf(calendarOpenInitially) }
+            // (0.30) An Islamic day's sheet (its hadith), from the date line or the calendar; the coming great days.
+            var daySheet by rememberSaveable { mutableStateOf(daySheetInitially) }
+            var comingOpen by rememberSaveable { mutableStateOf(comingOpenInitially) }
             DateBar(
                 date = shown, isToday = shown == today, hijri = HijriDate.of(shown, u.settings.hijriAdjust), f = f,
                 canPrev = shown > DateWindow.FIRST, canNext = shown < DateWindow.LAST,
                 onPrev = { step(-1) }, onNext = { step(+1) }, onToday = { go(today) }, onCalendar = { calendarOpen = true },
+                onOpenDay = { daySheet = it },
                 modifier = Modifier.arrives(0, Opening.PANEL_AT),
             )
             HorizontalPager(state = pager, beyondViewportPageCount = 1, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
@@ -455,8 +466,22 @@ fun TodayContent(
                         },
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
                         onTimetable = onOpenTimetable?.let { open -> { month -> calendarOpen = false; open(month) } },
-                        onDua = onOpenDua?.let { open -> { calendarOpen = false; open() } },
+                        onOpenDay = { daySheet = it },
+                        onComing = { scope.launch { sheet.hide() }.invokeOnCompletion { calendarOpen = false; comingOpen = true } },
                     )
+                }
+            }
+            if (comingOpen) {
+                val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                com.noor.app.ui.components.NoorSheet({ comingOpen = false }, sheet) {
+                    ComingContent(today, u.settings.hijriAdjust, f, onOpen = { daySheet = it },
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp))
+                }
+            }
+            daySheet?.let { shownDay ->
+                val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                com.noor.app.ui.components.NoorSheet({ daySheet = null }, sheet) {
+                    EventSheetContent(shownDay, f, Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp))
                 }
             }
         }
@@ -1006,6 +1031,7 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
 private fun DateBar(
     date: LocalDate, isToday: Boolean, hijri: HijriDate, f: Formatter, canPrev: Boolean, canNext: Boolean,
     onPrev: () -> Unit, onNext: () -> Unit, onToday: () -> Unit, onCalendar: () -> Unit, modifier: Modifier = Modifier,
+    onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {},
 ) {
     val c = NoorTheme.colors
     val calendarLabel = stringResource(R.string.open_calendar)
@@ -1033,11 +1059,19 @@ private fun DateBar(
                 Spacer(Modifier.width(2.dp))
                 Icon(Icons.Rounded.KeyboardArrowDown, null, tint = c.textMuted, modifier = Modifier.size(18.dp))
             }
-            // (0.15: and the day's name when it is one of the year's great days: "1 Shawwal 1448 AH · Eid al-Fitr".)
+            // (0.15: and the day's name when it is one of the year's great days; 0.30: as its sign, its name and an ⓘ,
+            // which open the day's hadith: "1 Shawwal 1448 AH  (sign) Eid al-Fitr ⓘ". The line keeps its height either way.)
             val occasion = occasionOf(hijri)
-            Text(f.hijri(hijri) + (occasion?.let { " · " + if (f.arabic) it.ar else it.en } ?: ""), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp),
-                // (0.21: two lines if it must, as the date above: with large text one line cut the year, "144...".)
-                color = c.goldText, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.heightIn(min = 20.dp), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(f.hijri(hijri), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp),
+                    // (0.21: two lines if it must, as the date above: with large text one line cut the year, "144...".)
+                    color = c.goldText, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (occasion != null) EventChip(occasion, f, { onOpenDay(occasion) }, Modifier.padding(start = 2.dp))
+            }
         }
         DayArrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.next_day), canNext, onNext)
     }

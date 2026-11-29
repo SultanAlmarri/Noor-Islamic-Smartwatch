@@ -83,16 +83,20 @@ fun CalendarPicker(
     startHijri: Boolean? = null,
     /** The month's timetable is asked for, for the month on show (ui/timetable); null: no such button. */
     onTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
-    /** (0.27) The times of du'a (ui/dua); null: no such button. */
-    onDua: (() -> Unit)? = null,
+    /** (0.30) An Islamic day's capsule under the days was touched: its sheet (IslamicDaysUi). */
+    onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {},
+    /** (0.30) The coming great days (IslamicDaysUi.ComingContent); null: no such row. */
+    onComing: (() -> Unit)? = null,
 ) {
     // Gregorian or Hijri (0.9.4): browse by either; any day picked opens that day's prayer times.
     var hijri by rememberSaveable { mutableStateOf(startHijri ?: CalendarChoice.hijri) }
     Column(modifier.fillMaxWidth()) {
         CalendarSwitch(hijri, f) { hijri = it; CalendarChoice.hijri = it }
         Spacer(Modifier.height(10.dp))
-        if (hijri) HijriPicker(selected, today, hijriAdjust, f, onPick, onTimetable) else GregorianPicker(selected, today, hijriAdjust, f, onPick, onTimetable = onTimetable)
-        if (onDua != null) com.noor.app.ui.dua.DuaEntry(onDua, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
+        if (hijri) HijriPicker(selected, today, hijriAdjust, f, onPick, onTimetable, onOpenDay) else GregorianPicker(selected, today, hijriAdjust, f, onPick, onTimetable = onTimetable, onOpenDay = onOpenDay)
+        // (0.30: the times of du'a are no longer here, the owner: "I don't want to see the times of dua again on the
+        // bottom"; their sign is always in the sky's corner.)
+        if (onComing != null) ComingEntry(today, hijriAdjust, f, onComing, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
     }
 }
 
@@ -114,6 +118,7 @@ private fun GregorianPicker(
     onPick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     onTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
+    onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {},
 ) {
     val c = NoorTheme.colors
     var month by rememberSaveable(stateSaver = YearMonthSaver) { mutableStateOf(YearMonth.from(selected)) }
@@ -186,7 +191,7 @@ private fun GregorianPicker(
             label = "calendar",
         ) { (m, ym, yp) ->
             when (m) {
-                PickerMode.DAYS -> DaysGrid(ym, selected, today, hijriAdjust, f, onPick)
+                PickerMode.DAYS -> DaysGrid(ym, selected, today, hijriAdjust, f, onPick, onOpenDay)
                 PickerMode.MONTHS -> ChoiceGrid(
                     items = Month.entries.map { YearMonth.of(ym.year, it) },
                     label = { f.monthShort(it.month) },
@@ -223,7 +228,8 @@ private fun yearRange(page: Int): IntRange = (DateWindow.FIRST.year + page * 12)
  * small beneath; the title opens the twelve months, then the years. Only days inside [DateWindow] can be chosen.
  */
 @Composable
-private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: Formatter, onPick: (LocalDate) -> Unit, onTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null) {
+private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: Formatter, onPick: (LocalDate) -> Unit, onTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
+                        onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {}) {
     val c = NoorTheme.colors
     val first = remember(adjust) { com.noor.prayer.HijriMonth.of(DateWindow.FIRST, adjust) }
     val last = remember(adjust) { com.noor.prayer.HijriMonth.of(DateWindow.LAST, adjust) }
@@ -268,7 +274,7 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
         }
         Spacer(Modifier.height(6.dp))
         when (mode) {
-            PickerMode.DAYS -> HijriDaysGrid(month, selected, today, adjust, f, onPick)
+            PickerMode.DAYS -> HijriDaysGrid(month, selected, today, adjust, f, onPick, onOpenDay)
             PickerMode.MONTHS -> ChoiceGrid(
                 items = (1..12).map { com.noor.prayer.HijriMonth(month.year, it) },
                 label = { monthName(it) },
@@ -298,7 +304,8 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
 }
 
 @Composable
-private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate, today: LocalDate, adjust: Int, f: Formatter, onPick: (LocalDate) -> Unit) {
+private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate, today: LocalDate, adjust: Int, f: Formatter, onPick: (LocalDate) -> Unit,
+                          onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {}) {
     val c = NoorTheme.colors
     val firstDow = WeekFields.of(f.locale).firstDayOfWeek
     val dates = remember(month, adjust) { month.days(adjust) }
@@ -313,7 +320,8 @@ private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate
         }
         Spacer(Modifier.height(6.dp))
         val lead = ((dates.first().dayOfWeek.value - firstDow.value) + 7) % 7
-        val rows = (lead + dates.size + 6) / 7
+        // (0.30) Always six rows, so that the calendar keeps its height from month to month.
+        val rows = 6
         for (r in 0 until rows) {
             Row(Modifier.fillMaxWidth()) {
                 for (col in 0 until 7) {
@@ -330,7 +338,7 @@ private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate
                 }
             }
         }
-        MonthOccasions(dates, adjust, f, hijriDays = true, onPick = onPick)
+        MonthDaysLine(remember(dates, adjust) { dayRuns(dates, adjust) }, selected, adjust, hijriDays = true, f = f, onOpen = onOpenDay)
     }
 }
 
@@ -340,6 +348,7 @@ private val HijriMonthSaver = androidx.compose.runtime.saveable.Saver<com.noor.p
 @Composable
 private fun DaysGrid(
     ym: YearMonth, selected: LocalDate, today: LocalDate, hijriAdjust: Int, f: Formatter, onPick: (LocalDate) -> Unit,
+    onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {},
 ) {
     val c = NoorTheme.colors
     val firstDow = WeekFields.of(f.locale).firstDayOfWeek
@@ -355,7 +364,8 @@ private fun DaysGrid(
         Spacer(Modifier.height(6.dp))
         val lead = ((ym.atDay(1).dayOfWeek.value - firstDow.value) + 7) % 7
         val cells = lead + ym.lengthOfMonth()
-        val rows = (cells + 6) / 7
+        // (0.30) Always six rows, so that the calendar keeps its height from month to month.
+        val rows = 6
         for (r in 0 until rows) {
             Row(Modifier.fillMaxWidth()) {
                 for (col in 0 until 7) {
@@ -369,7 +379,8 @@ private fun DaysGrid(
                 }
             }
         }
-        MonthOccasions((1..ym.lengthOfMonth()).map { ym.atDay(it) }, hijriAdjust, f, hijriDays = false, onPick = onPick)
+        val days = remember(ym) { (1..ym.lengthOfMonth()).map { ym.atDay(it) } }
+        MonthDaysLine(remember(days, hijriAdjust) { dayRuns(days, hijriAdjust) }, selected, hijriAdjust, hijriDays = false, f = f, onOpen = onOpenDay)
     }
 }
 
@@ -415,47 +426,12 @@ private fun DayCell(
             color = when { isSelected -> c.onGold.copy(alpha = 0.75f); accent -> c.goldText; else -> c.textMuted },
             maxLines = 1, softWrap = false)
     }
-    // (0.27) A day of a span (the last ten nights, the White Days) has a fainter dot than a single great day.
-    if (occasion != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(6.dp).clip(CircleShape).background((if (isSelected) c.onGold else c.gold).copy(alpha = if (occasion.span) 0.45f else 1f)))
+    // (0.30) Each kind of day its own colour (EventLook: the colour of its sign in the line under the days and in its
+    // sheet); a day of a span (the last ten nights, the White Days) a smaller dot than a single great day.
+    if (occasion != null) {
+        val mark = if (isSelected) c.onGold else EventLook.mark(occasion)
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(if (occasion.span) 5.dp else 7.dp).clip(CircleShape).background(mark))
     }
-}
-
-/**
- * (0.27) The month's significant days by name, under its days: "Thu 9 · Day of Arafah", a span as "1–8 · The first ten
- * days of Dhu al-Hijjah" (the owner: the calendar should tell "when is significant events in Islam ... from a strong
- * hadith"; IslamicEvent holds only those). Days in the calendar on show ([hijriDays]: the Hijri one); a tap opens the
- * first day. Nothing when the month has none.
- */
-@Composable
-private fun MonthOccasions(dates: List<LocalDate>, adjust: Int, f: Formatter, hijriDays: Boolean, onPick: (LocalDate) -> Unit) {
-    val c = NoorTheme.colors
-    val runs = remember(dates, adjust) {
-        val out = ArrayList<Triple<com.noor.prayer.calendar.IslamicEvent, LocalDate, LocalDate>>()
-        for (d in dates) {
-            val e = occasionOf(HijriDate.of(d, adjust)) ?: continue
-            val last = out.lastOrNull()
-            if (last != null && last.first == e && last.third.plusDays(1) == d) out[out.size - 1] = Triple(e, last.second, d)
-            else out.add(Triple(e, d, d))
-        }
-        out
-    }
-    if (runs.isEmpty()) return
-    Spacer(Modifier.height(10.dp))
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for ((e, from, to) in runs) {
-            fun day(d: LocalDate) = f.number(if (hijriDays) HijriDate.of(d, adjust).day else d.dayOfMonth)
-            val days = if (from == to) f.weekdayShort(from.dayOfWeek) + " " + day(from) else "\u2066" + day(from) + "–" + day(to) + "\u2069"
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(from) }.padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(c.gold))
-                Spacer(Modifier.width(10.dp))
-                Text(days, style = MaterialTheme.typography.labelLarge, color = c.goldText, maxLines = 1)
-                Spacer(Modifier.width(10.dp))
-                Text(if (f.arabic) e.ar else e.en, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary, maxLines = 2)
-            }
-        }
     }
 }
 

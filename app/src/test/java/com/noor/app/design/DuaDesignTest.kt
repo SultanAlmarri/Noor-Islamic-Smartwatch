@@ -220,8 +220,9 @@ class DuaEvidenceDesignTest {
 }
 
 /**
- * The home screen's sign (360 × 780 dp): shown while a time of du'a is under way (the last third, a Friday after Asr),
- * and only then; the day's times still fit above the tab bar with it.
+ * The home screen's sign (360 × 780 dp): lit while a time of du'a is under way (the last third, a Friday after Asr),
+ * and only then; (0.30) otherwise there all the same, unlit, and it still opens the page (the owner: "I want that icon
+ * to always remain there"). The day's times still fit above the tab bar with it.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -244,29 +245,48 @@ class DuaSignDesignTest {
             key(h.clock) { TodayContent(u, pad, { cache.resolved(s, place, profile, it) }, {}, {}, {}, onOpenDua = { opened++ }) }
         }
         fun signs() = rule.onAllNodes(hasTestTag("dua_sign"), useUnmergedTree = true).fetchSemanticsNodes().size
+        fun quiet() = rule.onAllNodes(hasTestTag("dua_sign_quiet"), useUnmergedTree = true).fetchSemanticsNodes().size
+        fun quietDesc() = rule.onAllNodes(hasTestTag("dua_sign_quiet"), useUnmergedTree = true).fetchSemanticsNodes().single()
+            .config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
 
-        // 15:29 on a Wednesday: nothing under way, no sign.
+        // 15:29 on a Wednesday: nothing under way: the sign unlit, which says what comes next, and opens the page.
         h.start()
         h.shot("dua_home_none_en", "Maghrib")
         assertEquals(0, signs())
+        assertEquals(1, quiet())
+        assertTrue(quietDesc(), quietDesc().startsWith("Times of du’a. Next: The last third of the night, in "))
+        rule.onNode(hasTestTag("dua_sign_quiet"), useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        assertEquals(1, opened)
+        h.assertPrayersFit(RenderHarness.PRAYERS_EN)
+        h.arabic = true
+        h.shot("dua_home_none_ar", "المغرب")
+        assertEquals(1, quiet())
+        h.arabic = false
+        h.theme = ThemeMode.LIGHT
+        h.shot("dua_home_none_en_day", "Maghrib")
+        assertEquals(1, quiet())
+        h.theme = ThemeMode.DARK
         // 03:30: the last third of the night.
         h.clock = t.at(2026, 11, 29, 3, 30)
         h.shot("dua_home_last_third_en", "Fajr")
         assertEquals(1, signs())
+        assertEquals(0, quiet())
         h.assertPrayersFit(RenderHarness.PRAYERS_EN)
         rule.onNode(hasTestTag("dua_sign"), useUnmergedTree = true).performClick()
         rule.waitForIdle()
-        assertEquals(1, opened)
+        assertEquals(2, opened)
         h.arabic = true
         h.shot("dua_home_last_third_ar", "الفجر")
         assertEquals(1, signs())
         h.assertPrayersFit(RenderHarness.PRAYERS_AR)
         h.arabic = false
-        // Just after Fajr: gone.
+        // Just after Fajr: unlit again.
         val fajr = t.day(LocalDate.of(2026, 11, 29)).instant(com.noor.prayer.Prayer.FAJR)!!
         h.clock = fajr.plusSeconds(60)
         h.shot("dua_home_after_fajr_en", "Shuruq")
         assertEquals(0, signs())
+        assertEquals(1, quiet())
         // A Friday after Asr; and before Asr, none.
         h.clock = t.at(2026, 12, 4, 16, 30)
         h.theme = ThemeMode.LIGHT
@@ -275,5 +295,8 @@ class DuaSignDesignTest {
         h.clock = t.at(2026, 12, 4, 11, 0)
         h.shot("dua_home_friday_morning_en_day", "Asr")
         assertEquals(0, signs())
+        assertEquals(1, quiet())
+        // Friday's hour is what comes next.
+        assertTrue(quietDesc(), quietDesc().startsWith("Times of du’a. Next: The hour on Friday, in "))
     }
 }

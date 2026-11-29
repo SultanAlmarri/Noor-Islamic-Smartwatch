@@ -483,21 +483,32 @@ fun EvidenceSheetContent(item: DuaItem, f: Formatter, modifier: Modifier = Modif
     val c = NoorTheme.colors
     Column(modifier.fillMaxWidth().testTag("dua_evidence"), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Text(stringResource(DuaNames.of(item)), style = MaterialTheme.typography.titleLarge, color = c.textPrimary, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).semantics { heading() })
-        item.evidence.forEachIndexed { i, e ->
-            if (i > 0) { Spacer(Modifier.height(18.dp)); Hairline(); Spacer(Modifier.height(4.dp)) }
-            if (e.role == TextRole.VIEW) Text(stringResource(R.string.dua_view), style = MaterialTheme.typography.labelLarge, color = c.goldText, modifier = Modifier.padding(top = 12.dp))
-            val arabicStyle = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Normal, fontSize = 21.sp, lineHeight = 40.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Start)
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Column(Modifier.fillMaxWidth()) {
-                    Text(e.chainAr, style = arabicStyle.copy(fontSize = 13.sp, lineHeight = 20.sp), color = c.textMuted, modifier = Modifier.fillMaxWidth().padding(top = 14.dp))
-                    Text("«" + (if (e.excerpt) "… " else "") + com.noor.prayer.dua.Typeset.arabic(e.arabic) + "»", style = arabicStyle, color = c.textPrimary, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                }
+        EvidenceTexts(item.evidence, f)
+    }
+}
+
+/**
+ * (0.30: shared with the Islamic days' sheet, ui/today/IslamicDaysUi) The texts of an item: for each, whose words they
+ * are, the Arabic (large, right to left), the published English translation in English, and the reference, grading and
+ * translator on one small line. A text cut at its start or its end shows "…" there.
+ */
+@Composable
+fun EvidenceTexts(evidence: List<Evidence>, f: Formatter) {
+    val c = NoorTheme.colors
+    evidence.forEachIndexed { i, e ->
+        if (i > 0) { Spacer(Modifier.height(18.dp)); Hairline(); Spacer(Modifier.height(4.dp)) }
+        if (e.role == TextRole.VIEW) Text(stringResource(R.string.dua_view), style = MaterialTheme.typography.labelLarge, color = c.goldText, modifier = Modifier.padding(top = 12.dp))
+        val arabicStyle = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Normal, fontSize = 21.sp, lineHeight = 40.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Start)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(e.chainAr, style = arabicStyle.copy(fontSize = 13.sp, lineHeight = 20.sp), color = c.textMuted, modifier = Modifier.fillMaxWidth().padding(top = 14.dp))
+                Text("«" + (if (e.excerpt) "… " else "") + com.noor.prayer.dua.Typeset.arabic(e.arabic) + (if (e.trails) " …" else "") + "»", style = arabicStyle, color = c.textPrimary, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
             }
-            val english = e.english
-            if (!f.arabic && english != null) {
-                Text((if (e.englishExcerpt) "… " else "") + com.noor.prayer.dua.Typeset.english(english), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp), color = c.textSecondary, modifier = Modifier.padding(top = 10.dp))
-            }
-            Text(referenceLine(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = c.textMuted, modifier = Modifier.padding(top = 10.dp))
         }
+        val english = e.english
+        if (!f.arabic && english != null) {
+            Text((if (e.englishExcerpt) "… " else "") + com.noor.prayer.dua.Typeset.english(english) + (if (e.englishTrails) " …" else ""), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp), color = c.textSecondary, modifier = Modifier.padding(top = 10.dp))
+        }
+        Text(referenceLine(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = c.textMuted, modifier = Modifier.padding(top = 10.dp))
     }
 }
