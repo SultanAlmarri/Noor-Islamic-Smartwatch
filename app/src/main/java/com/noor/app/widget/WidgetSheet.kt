@@ -26,6 +26,9 @@ internal class Design(val wDp: Float, val hDp: Float, val back: Bitmap?, val blo
     /** (0.27) The layout it was composed in, and the scale it is shown at (its base size to the widget's). */
     var layout: WidgetLayout = WidgetLayout.AUTO
     var scale: Float = 1f
+    /** (0.32) What the editor needs to know of it ([WidgetOffers]), worked out when asked; null for the invitation to choose a place. */
+    var factsOf: (() -> WidgetFacts)? = null
+    val facts: WidgetFacts? by lazy { factsOf?.invoke() }
 
     /**
      * (0.27) This design, composed at its layout's base size, shown in a widget of [w]×[h] dp at [s] times its size from
@@ -44,7 +47,7 @@ internal class Design(val wDp: Float, val hDp: Float, val back: Bitmap?, val blo
         }
         return Design(w, h, back, blocks.map { Block(t(it.rect), it.bitmap) }, c,
             drawn.map { Drawn(it.role, it.text, it.size * s, t(it.ink), t(it.box), it.color, it.block) })
-            .also { it.looks = looks; it.layout = layout; it.scale = s }
+            .also { it.looks = looks; it.layout = layout; it.scale = s; it.factsOf = factsOf }
     }
 }
 

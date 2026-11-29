@@ -29,8 +29,8 @@ LEGACY_RES = os.path.join(ROOT, 'legacy', 'watchface-v1.3.2', 'NoorWatchFace', '
 APP_ID = 'com.noor.smartwatch'
 FACE_PACKAGE = APP_ID + '.watchfacepush.noor'
 # One build number for every face in this build: the watch app replaces an installed face whose build is older.
-# 1 was 0.9.6-0.9.7 (the original face only).
-FACE_BUILD = 2
+# 1 was 0.9.6-0.9.7 (the original face only); 2 was 0.9.8-0.31; 3 (0.32): the Hijri date's box as wide as its text.
+FACE_BUILD = 3
 KEYSTORE = os.path.join(ROOT, 'signing', 'noor-watchface-dev.keystore')
 FACES = os.path.join(ROOT, 'tools', 'watchface', 'faces')
 # The original face, then every generated one (tools/watchface/noor_face.py: horizon, dial, minimal × five colours).

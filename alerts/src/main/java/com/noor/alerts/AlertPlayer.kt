@@ -39,6 +39,12 @@ class AlertPlayer(context: Context) {
     private var started = false
     private var source: SoundSource? = null
     private var recoveries = 0
+    /**
+     * The play's time limit in seconds (0 = none), as asked of [play]. (0.32 bug hunt: a recovery reopened the player
+     * with no limit and passed that on, so after a second recovery an alarm's 10 minutes, or an Adhan's "Stop after",
+     * no longer applied and it rang until stopped by hand.)
+     */
+    private var limitSeconds = 0
     /** 0.17: an alarm's sound plays over and over until it is stopped (or its time limit). */
     private var loop = false
     private val events = ArrayList<String>()
@@ -100,6 +106,7 @@ class AlertPlayer(context: Context) {
         started = false
         paused = false
         recoveries = 0
+        limitSeconds = maxSeconds.coerceAtLeast(0)
         events.clear()
 
         // Focus is a courtesy between apps, not a permission: an alarm sounds even if another app keeps focus.
@@ -172,10 +179,14 @@ class AlertPlayer(context: Context) {
         if (src == null || recoveries >= MAX_RECOVERIES) { finish(null, reason = "stopped: $why"); return }
         recoveries++
         events += "resumed"
-        // The limit keeps counting from the first start; only what is left of it applies.
-        val left = if (maxSeconds > 0) (maxSeconds - ((SystemClock.elapsedRealtime() - startedAt) / 1000).toInt()).coerceAtLeast(1) else 0
+        // The limit keeps counting from the first start; only what is left of it applies. (The play's own limit, not
+        // the [maxSeconds] the player that failed was opened with, which is 0 after a first recovery; and a fade that
+        // the failure cut short starts again when the limit comes round, instead of being taken as under way.)
+        val max = limitSeconds
+        val left = if (max > 0) (max - ((SystemClock.elapsedRealtime() - startedAt) / 1000).toInt()).coerceAtLeast(1) else 0
         main.removeCallbacks(limit)
-        if (maxSeconds > 0) main.postDelayed(limit, left * 1000L)
+        fadingOut = false
+        if (max > 0) main.postDelayed(limit, left * 1000L)
         open(src, positionMs, maxSeconds = 0)
     }
 

@@ -50,8 +50,10 @@ class TestHookReceiver : BroadcastReceiver() {
                     }
                     "com.noor.smartwatch.debug.WIDGET_OPTIONS" -> {
                         // (0.23) A widget's own options, for the widget host (tools/devicetest/widgets.sh ON_BOUND):
-                        // --ei id <appWidgetId> --es options "bg=GLASS;op=78;ac=TEAL;ts=LARGE;sec=false;cd=true;sh=true;pl=true;hi=true;ju=true;tap=QIBLA"
-                        // (any subset; WidgetOptions.encode's keys), then every widget is rebuilt.
+                        // --ei id <appWidgetId> --es options "'bg=GLASS;op=78;ac=TEAL;ts=LARGE;sec=false;cd=true;sh=true;pl=true;hi=true;ju=true;tap=QIBLA'"
+                        // (any subset; WidgetOptions.encode's keys), then every widget is rebuilt. (0.32) Quoted twice, as here:
+                        // `adb shell am broadcast` passes the line through the device's shell, which ends the command at the
+                        // first unquoted `;` (nothing is saved). tools/widgethost/options.sh does this.
                         val id = intent.getIntExtra("id", -1)
                         val kind = runCatching { android.appwidget.AppWidgetManager.getInstance(app).getAppWidgetInfo(id)?.provider?.className }.getOrNull()
                             ?.let { com.noor.app.widget.WidgetKind.ofClassName(it) }

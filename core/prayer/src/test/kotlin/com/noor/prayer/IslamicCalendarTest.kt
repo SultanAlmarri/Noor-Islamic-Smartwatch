@@ -85,4 +85,23 @@ class IslamicCalendarTest {
         assertEquals(0L, e.daysUntil)
         assertEquals(IslamicCalendar.gregorian(1448, 12, 8), e.endDate)
     }
+
+    /**
+     * (0.32 bug hunt) The last ten nights run to Ramadan's end, as docs/ISLAMIC_DAYS_030.md says: in a month of 30 days
+     * the 30th is one of them (it was left unmarked, and on it the card counted to next year's last ten nights); in a
+     * month of 29 they end on the 29th.
+     */
+    @Test fun theLastTenNightsRunToTheEndOfRamadan() {
+        assertEquals(IslamicEvent.LAST_TEN_NIGHTS, IslamicEvent.on(9, 30))
+        val years = (1446..1470)
+        val long = years.first { IslamicCalendar.monthLength(it, 9) == 30 }
+        val short = years.first { IslamicCalendar.monthLength(it, 9) == 29 }
+        for ((y, last) in listOf(long to 30, short to 29)) {
+            val on = IslamicCalendar.gregorian(y, 9, last)!!
+            val e = IslamicCalendar.upcoming(on).first { it.event == IslamicEvent.LAST_TEN_NIGHTS }
+            assertEquals(0L, e.daysUntil, "$y: still under way on its last day")
+            assertEquals(IslamicCalendar.gregorian(y, 9, 21), e.date, "$y")
+            assertEquals(on, e.endDate, "$y")
+        }
+    }
 }

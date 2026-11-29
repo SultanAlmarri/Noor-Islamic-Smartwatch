@@ -615,6 +615,12 @@ void main() {
     if (bird > 0.0) col = mix(col, mAmbTop() * 0.10 + hazeCol * 0.04, bird * 0.9);
 
     vec2 luv = landUv(vp);
+    // (0.32) Past the picture's last row (a screen taller for its width than the rendered frame reaches: 1.47 widths
+    // under the horizon; a foldable's cover screen, a short sky over a long page, split screen) the rows are read back
+    // up from it, mirrored, as more ground: until 0.31 its last row was read for every row beyond it, a band of the
+    // land stretched down to the foot of the screen under the glass (the owner, 29 November 2026: "on the very bottom
+    // of the screen ... it seems to be vertically stretching the scenery"). LandFrameTest.
+    if (luv.y > 1.0) luv.y = max(2.0 - luv.y, 0.0005);
     // Grass and leaves stir: the picture is looked up a hair's breadth aside, by the wind.
     // (The mask's red: 1 where the land lies under water; less where it is only wet, as sand is near the sea's edge.)
     float water = 0.0;

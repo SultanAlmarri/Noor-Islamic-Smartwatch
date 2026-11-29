@@ -49,9 +49,19 @@ data class FaceDesign(
     /** True when the design has a clock: digital time somewhere, or hands. */
     val showsTime: Boolean get() = hands != Hands.NONE || slots.values.any { it.element == Element.TIME }
 
+    /** 0.32: the design shows the wearer's heart rate or steps. */
+    val usesHealth: Boolean get() = slots.values.any { it.element.health }
+
+    /**
+     * 0.32: the lowest format level a watch must read to draw all of this design: 1 (0.18 to 0.31), or 2 with heart rate,
+     * steps or the extra-large time. Written as `v`, which every watch app accepts; the watch reports the level it reads
+     * ([com.noor.prayer.WatchReport.studioLevel]) and the phone's editor says when a watch needs updating.
+     */
+    val level: Int get() = if (usesHealth || slots.values.any { it.size == ElementSize.XL }) 2 else VERSION
+
     fun encode(): String = buildString {
         fun put(k: String, v: Any?) { if (v != null) append(k).append('=').append(v.toString()).append('\n') }
-        put("v", VERSION)
+        put("v", level)
         put("id", esc(id)); put("name", esc(name))
         put("hands", hands.id); put("marks", marks.id); put("edge", edge.id); put("sec", seconds)
         put("accent", hex(theme.accent)); put("text", hex(theme.text)); put("soft", hex(theme.soft))
@@ -70,6 +80,8 @@ data class FaceDesign(
 
     companion object {
         const val VERSION = 1
+        /** 0.32: the highest format level this build reads and draws (2: heart rate and steps). */
+        const val LEVEL = 2
         /** Data Layer item the phone publishes and the watch's studio face draws. */
         const val PATH = "/noor/studio"
         const val KEY = "design"
@@ -190,7 +202,17 @@ enum class Element(val id: String, val defaultColor: ColorRole, val defaultTap: 
     QIBLA("qibla", ColorRole.ACCENT, TapAction.QIBLA),
     BATTERY("battery", ColorRole.SOFT, TapAction.NONE),
     LABEL("label", ColorRole.ACCENT, TapAction.TASBIH),
+    /**
+     * 0.32: the wearer's heart rate and today's steps, as Samsung Health records them, through its complications on the
+     * watch (Minhad measures nothing; the watch's face editor can change the source). Level 2 of the format: a watch app of 0.31 or earlier drops them (an empty place), never
+     * crashes, and the phone says it needs updating ([FaceDesign.level]).
+     */
+    HEART_RATE("heart", ColorRole.ACCENT, TapAction.NONE),
+    STEPS("steps", ColorRole.TEXT, TapAction.NONE),
     ;
+
+    /** Read from the wearer's body (heart rate, steps): format level 2, and permissions on the watch. */
+    val health: Boolean get() = this == HEART_RATE || this == STEPS
 
     companion object {
         /** The elements the editor offers, in its order. */
@@ -198,7 +220,20 @@ enum class Element(val id: String, val defaultColor: ColorRole, val defaultTap: 
     }
 }
 
-enum class ElementSize(val id: String, val scale: Float) { S("s", 0.8f), M("m", 1f), L("l", 1.25f) }
+enum class ElementSize(val id: String, val scale: Float) {
+    S("s", 0.8f), M("m", 1f), L("l", 1.25f),
+    /**
+     * 0.32: the time alone in the centre, very large, the hours over the minutes (Minimal). Format level 2: a watch
+     * app of 0.31 or earlier does not know it and draws that time at the medium size.
+     */
+    XL("xl", 1.6f),
+    ;
+
+    companion object {
+        /** The sizes the editor offers for [e] in [slot]: extra large only for the time in the centre. */
+        fun offered(e: Element, slot: Slot): List<ElementSize> = if (e == Element.TIME && slot == Slot.CENTER) entries else listOf(S, M, L)
+    }
+}
 
 /** Which of the theme's colours an element takes, or its own. */
 enum class ColorRole(val id: String) { ACCENT("accent"), TEXT("text"), SOFT("soft"), CUSTOM("custom") }

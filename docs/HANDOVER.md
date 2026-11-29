@@ -2486,3 +2486,66 @@ now goes under at the true sunset (`docs/FIXES_031_NOTES.md`).
 **Open for the owner**: on the tall sceneries (forest, red rock, Arctic) the Sun goes behind the trees and peaks one to
 two and a half hours before sunset, gradually, as in life; unchanged. Look at a cloudy sunset at High on the phone (the
 emulator's streaks).
+
+## 48. 0.32 in progress: paused on the owner's PC, to be finished in a cloud session (29 November 2026, ~21:00 Dubai)
+
+**State.** 0.31.0 is released (phone versionCode 55; watch 0.27.0 / 38) and on `main` (`22889bc`); GitHub's
+`android.yml` for it passed. 0.32 was being made on the owner's PC by five helpers in worktrees, each on its own branch
+from `22889bc`, when the owner turned the PC off. Every branch is pushed; the unfinished ones end in a commit titled
+"WIP (paused ...)": their work is incomplete and their tests were NOT all run. Nothing of 0.32 is on `main` or released.
+
+**The owner's list for 0.32** (29 November 2026, on his phone with 0.31): the Sun jitters a little as it rises and sets;
+in Arabic the timer shifts left while the day is dragged; the أوقات الاستجابة (du'a times) sign sits too close to the
+side; the scenery is stretched vertically at the very bottom of the home screen; "Alerts ring on" on the Galaxy Watch
+page must open "Devices and silent mode" directly; no button may open an outside link ("How to put Minhad on your
+watch" went to github.com); the widget editor's Show options must all work (Hijri and Gregorian dates did not show);
+the Watch section and Minhad Studio more intuitive, with exactly FIVE excellent presets, all customisable, one a sports
+watch showing heart rate and steps FROM SAMSUNG HEALTH (its complications; Minhad measures nothing); a thorough bug
+hunt through the phone app and the watch app.
+
+| Branch | State | Notes |
+|---|---|---|
+| `fix/032-phonebugs` | **Done**, tests passed (alerts 27, app 233, core 199/4 skipped) | 23 fixes, 11 left with reasons: `docs/BUGS_032_PHONE.md`. Two decisions for the owner there (USE_EXACT_ALARM; the "·" separator in Arabic) |
+| `fix/032-studio` | Done up to `c7530eb` (tests passed: core 201, app 229, wear 45, `:wear:assembleRelease`); then **WIP** `d86c0f2`: the "would Apple ship this?" review's fixes, unfinished | `docs/STUDIO_032_NOTES.md`. Five presets (Horizon, Minimal, Classic, Sport, Timetable); Sport uses Samsung Health's complications (providers found at run time, unverified without his watch); "Alerts ring on" → `adhan/devices`; the install guide in the app. The review's list (must: Classic always-on has no hour marks; the editor's status line drawn over the chips; the selected card's ring hides the face's ring; the pinned preview too tall. should: Sport's heart rate/steps too small, seconds under "PM"; Minimal too like Horizon; Timetable rows too small; Undo/Redo/Reset unlabeled; section headers inconsistent; two different times on the watch page; Devices page "Both" grey not gold; the watch's pill cut by the round screen and "Minhad measures nothing" → "Minhad only shows what Samsung Health records"; nits) is in the lead's message, and repeated here so it can be finished |
+| `fix/032-home` | **WIP** `8dcf145` | `docs/HOME_032_NOTES.md`; new tests `SunSmoothTest`, `SunSecondsTest`, `LandFrameTest`, `HomeDuaAlignDesignTest`, `NoLocationDesignTest`. Also asked: at Medium on the painted ocean the Sun is fully hidden ~6 minutes before the true sunset (the painting's horizon above the sink's base); the "Set location" button under the tab bar after refusing location (found by the phone bug hunt) |
+| `fix/032-widgets` | **WIP** `611de46` | `docs/WIDGETS_032_NOTES.md`; `WidgetOffer.kt` (options offered only where they can show), `WidgetEveryOptionTest`, `tools/widgethost/options.sh` |
+| `fix/032-wearbugs` | **WIP** `eb8c6de` | `docs/BUGS_032_WATCH.md`; touches `tools/watchface/` (the pushed faces' WFF) and `wear/ui` |
+| `release/032` | `fix/032-studio` (`c7530eb`) and `fix/032-phonebugs` merged, cleanly; tests not yet run on it | Merge the others here when finished; version 0.32.0 (phone 56; watch 0.32.0 / 39: the watch changed) |
+
+**To finish in a cloud session:** set up (`bash tools/cloud/setup.sh`), check out each WIP branch, read its notes file,
+finish it, run its tests (`flock /tmp/noor-gradle.lock ./gradlew --no-parallel -Dorg.gradle.jvmargs=-Xmx3g ...`), merge
+into `release/032` (`fix/032-studio` and `fix/032-wearbugs` both touch `wear/`; merge carefully), run every suite and
+both release builds, an independent "would Apple ship this?" review of the changed screens, then `main`, `android.yml`,
+the APK's version through the API, and the report. Honest limits to state: Samsung Health's data on the Sport face, the
+watch's menus in the guide, and everything else run only on emulators and software renders, not on his phone or watch.
+The PC's emulators and `tools/pc/gradle.sh` are not available in the cloud.
+
+## 49. 0.32.0 finished in a cloud session (phone 0.32.0 / 56, watch 0.32.0 / 39; 29–30 November 2026)
+
+The five branches of section 48 were finished by four helpers in worktrees of one cloud session (4 cores; Gradle through
+`flock /tmp/noor-gradle.lock`), each finishing its WIP commit, running its tests and pushing; the lead merged them into
+`release/032`: `fix/032-wearbugs` (8a89966: the 12 fixes were complete; the wear suite and `:wear:assembleRelease`
+with the faces' validation passed; the 15 generated faces regenerate identically), `fix/032-widgets` (4bc42de: complete;
+`WidgetSettingsDesignTest` now draws the whole editor; every widget test passed, `WidgetEveryOptionTest` 7 618 widgets,
+0 problems), `fix/032-studio` (4e5df7d: every review item; the chosen segment of the shared segmented control is now
+filled with gold, dark text, everywhere in the app; Reset in Arabic is "الأصل"), `fix/032-home` (3f585a6: the Arabic
+timer's check had been switched off in the WIP and failed: finished, see HOME_032_NOTES.md; its limit is 3.5% of the
+width, not the WIP's 3%, which never passed: a one-digit hour leaves its slot empty so the colon stays still).
+Each branch's notes file says what was done and tested.
+
+**Every suite on the merge:** core 203, alerts 27, wear 56, app 243 (130 classes): no failures, none skipped. Both
+release builds.
+
+**Second "would Apple ship this?" review** (an independent reviewer on the renders of every changed screen), acted on:
+always-on faces fill small words instead of outlining them (`FaceRenderer.drawWords`, under a fifth of the radius:
+Arabic outlines were a smudge); the dragged readout says "Sun on the horizon" within half a degree, never "0° below";
+the watch's "Original" face sketch no longer reads as a minus sign; the watch face page's "Minhad Studio · In use" line
+is inset so the round edge does not cut it; "100%" without a space. Not taken: a neutral (not gold) chosen segment (the
+first review asked for gold; gold with dark text passes the contrast test); "Jum I" spelled out (a known short form,
+used only where the full name has no room).
+
+**Not tested anywhere:** the owner's phone and watch: Samsung Health's complications on the Sport face, the five
+presets on the Galaxy Watch 5 Pro, the Sun's per-second motion on his Samsung, One UI's launcher with the widgets.
+
+**For the owner to decide** (docs/BUGS_032_PHONE.md): USE_EXACT_ALARM; the "·" separator in Arabic. Before the Play
+Store: the sunnah.com links, the Adhan licence, the privacy policy's date.

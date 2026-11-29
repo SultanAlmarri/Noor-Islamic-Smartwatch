@@ -292,6 +292,9 @@ internal class SkyGeometry(
     /** (0.31) How high the path stands over that horizon at the true sunrise or sunset (px; [SunSink]). */
     fun sinkLead(fraction: Double): Float = simple.leadAt(fraction)
 
+    /** (0.32) How far the disc has gone from the path into the horizon (0 on the path .. 1 its upper edge on it; [SunSink]). */
+    fun sinkAt(fraction: Double): Float = simple.sinkAt(fraction)
+
     /** (0.27) The seen horizon's height over the true one at screen x [x] (px; 0 but where [SkyScene.rim] is given). */
     fun rimAt(x: Float): Float = simple.rimAt(x)
 
@@ -760,7 +763,9 @@ internal fun LivingSky(
         // (0.27 review) The Moon's disc over them, as it is seen through them (drawMoonOverClouds): under them a thin
         // twilight veil hid a full Moon that the Low graphics drew.
         if (medium) SetCloudLayer(gpuInputs, { skyStateNow.value }, { displayNow.value }, { cloudSeconds.floatValue + OpeningSky.cloudLapse(opening()) }, parallax,
-            intoMinute = { if (scrubbing || !ambient) 0f else ((System.currentTimeMillis() % 60_000L) / 1000f) },
+            // (0.32) The seconds from the moment shown to the clock's: since the Sun moves on each second (TodayScreen's
+            // nowShown), not the seconds into the minute (the moment shown is no longer the minute's start).
+            intoMinute = { if (scrubbing || !ambient) 0f else ((System.currentTimeMillis() - scene.instantAt(displayNow.value).toEpochMilli()) / 1000f).coerceIn(0f, 120f) },
             shared = cloudPainter,
             over = { cover -> moonNow.value?.let { drawMoonOverClouds(it, moonPainter, SkyMoon.radiusPx(size.width), lightNow.value.night, lightNow.value.let { l -> SkyMoon.skyOf(l.zenith, l.mid, l.night) }, cover) } })
 
@@ -912,7 +917,9 @@ internal fun LivingSky(
                     if (top != null && sunEl > -1.0) {
                         // (0.31, the review) Not while the Sun goes down into the horizon itself: over the path's last
                         // radius the disc is seen sinking (SunSink), and a ring hung there under the horizon.
-                        val sinking = g.horizonUnder(shownF)?.let { smoothstep(0f, disc, it - sun.y) } ?: 1f
+                        // (0.32: and while the disc leaves the path for the horizon, SimpleArch.sinkAt, which since 0.32
+                        // is measured in time and may begin before the path is within a radius of the horizon.)
+                        val sinking = minOf(g.horizonUnder(shownF)?.let { smoothstep(0f, disc, it - sun.y) } ?: 1f, 1f - g.sinkAt(shownF))
                         val hidden = sunHidden(sun.y, top, disc, sunEl) * pathAlpha * sinking
                         if (hidden > 0.01f) {
                             drawCircle(Color.Black.copy(alpha = 0.16f * hidden), disc * 1.9f, sun)

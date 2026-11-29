@@ -72,11 +72,7 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         _faces.update { it + (nodeId to Pending(System.currentTimeMillis(), sent || reached)) }
     }
 
-    /**
-     * 0.31 (the owner: "tapping it should let me choose right there"): where the prayer alerts ring, chosen on this
-     * page. The one setting the Adhan tab's "Alerts ring on" sets too (`AlertSettings.device`), saved at once.
-     */
-    fun setAlertDevice(d: com.noor.prayer.alerts.AlertDevice) = viewModelScope.launch { container.settings.updateAlerts { it.copy(device = d) } }
+    // (0.31's setAlertDevice went in 0.32: the row opens the Adhan tab's "Devices and silent mode" page, which sets it.)
     fun syncNow() = viewModelScope.launch {
         _syncing.value = true
         _syncFailed.value = !container.wear.syncNow()

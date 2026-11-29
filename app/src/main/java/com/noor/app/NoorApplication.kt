@@ -37,7 +37,13 @@ class AppContainer(private val app: Application) {
     val timetables = OfficialTimetables(app)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val wear = WearSync(app, settings, timetables)
-    val timetableUpdater = TimetableUpdater(app, timetables, onUpdated = { wear.syncNow(); AlertScheduler.reschedule(app) })
+    // (0.32 bug hunt: a new official timetable changes the times without changing a setting, so the notification and the
+    // widgets, which follow the settings, are rebuilt here too; they kept the calculated times until their next rebuild.)
+    val timetableUpdater = TimetableUpdater(app, timetables, onUpdated = {
+        wear.syncNow(); AlertScheduler.reschedule(app)
+        runCatching { com.noor.app.notify.StatusNotification.refresh(app) }
+        com.noor.app.widget.Widgets.refreshAsync(app)
+    })
     val watchSetup = WatchSetup(app)
     val customSounds = CustomSounds(app)
     val watchSounds = WatchSoundSender(app, customSounds)

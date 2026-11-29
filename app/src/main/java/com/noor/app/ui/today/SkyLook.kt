@@ -3,6 +3,7 @@ package com.noor.app.ui.today
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -182,16 +183,24 @@ internal class SkyLook(
     val sunHorizon: Float? = null,
     /** (0.31) How high the path stands over that horizon at the true sunrise or sunset (px; [SunSink]). */
     val sunLead: Float = 0f,
+    /** (0.32) How far the disc has gone from the path into that horizon (0 .. 1; [SimpleArch.sinkAt]). */
+    val sunSink: Float = 0f,
 ) {
     /** (0.31) Where the centre of a Sun's disc of radius [r] px is drawn: sinking into the horizon ([SunSink]). */
-    fun sunDiscY(r: Float): Float = sunHorizon?.let { SunSink.discY(sunY, it, r, sunLead) } ?: sunY
+    fun sunDiscY(r: Float): Float = if (sunHorizon == null) sunY else SunSink.discY(sunY, r, sunLead, sunSink)
 
     companion object {
         fun at(scene: SkyScene, view: SkyView, display: Double): SkyLook {
             val g = view.geometry
             val el = scene.elevationAt(display)
             val sunX = g.x(display); val sunY = g.y(el, display)
-            val drawAlt = if (el > 0) view.altitudeAt(sunY) else el
+            // (0.32) The glow's direction: where the path draws the Sun, and under the horizon its true depth. Until 0.31
+            // it was the one (path's altitude) above 0° and the other (the true elevation) below: at 0° the path still
+            // stands a few pixels over the horizon (the Sun sets a few minutes later on it, and Maghrib's minutes of
+            // precaution later still), so the glow fell by about half a degree at a stroke, and rose so at sunrise
+            // (`SunSmoothTest`). The sum is the same above 0° and below the path's end, and goes from one to the other
+            // without a jump.
+            val drawAlt = view.altitudeAt(sunY) + min(el, 0.0)
             val night = Atmosphere.night(el).toFloat()
             // (0.27) The true Moon, for the place and the moment, on the Sun's own map (MoonLook, MoonMap). Until 0.26 it
             // rode the Sun's own path, as far behind it as the Hijri day said, its phase from that day too.
@@ -200,7 +209,7 @@ internal class SkyLook(
             val e = el.toFloat()
             val mist = if (!evening) 0.85f * smooth(0f, 1f, 1f - abs(e + 1f) / 13f) + 0.18f * night else 0.22f * night + 0.12f * smooth(0f, 1f, 1f - abs(e - 1f) / 10f)
             return SkyLook(el, sunX, sunY, view.azimuthAt(sunX), drawAlt * PI / 180, night, smooth(0.55f, 1f, night), mist,
-                moon.x, moon.y, moon.visibility, moon.light, moon.illumination, moon, g.horizonUnder(display), g.sinkLead(display))
+                moon.x, moon.y, moon.visibility, moon.light, moon.illumination, moon, g.horizonUnder(display), g.sinkLead(display), g.sinkAt(display))
         }
 
         fun smooth(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }

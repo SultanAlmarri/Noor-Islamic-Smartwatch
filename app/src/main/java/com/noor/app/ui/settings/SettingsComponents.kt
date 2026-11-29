@@ -358,14 +358,23 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T,
 
 /** A value with − and + beside it, as one capsule; each half is a full target and is named for TalkBack. */
 @Composable
-fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, widest: List<String> = emptyList()) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
     val less = stringResource(R.string.decrease)
     val more = stringResource(R.string.increase)
+    val style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(fontWeight = FontWeight.SemiBold)
+    // (0.32 bug hunt) [widest]: every value the stepper can show; the value keeps the room of the widest, so the
+    // buttons after it never move. The Hijri date's went from "0 days" to "+1 day" to "−2 days", and the buttons moved
+    // under the finger: a second tap on + landed on −.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    val room = remember(widest, style, density) {
+        widest.maxOfOrNull { measurer.measure(it, style, maxLines = 1).size.width }?.let { with(density) { it.toDp() } } ?: 0.dp
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(value, style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
-            modifier = Modifier.widthIn(min = 36.dp).padding(end = 10.dp), textAlign = TextAlign.Center, maxLines = 1)
+        Text(value, style = style, color = c.textPrimary,
+            modifier = if (widest.isEmpty()) Modifier.widthIn(min = 36.dp).padding(end = 10.dp) else Modifier.padding(end = 10.dp).widthIn(min = maxOf(26.dp, room)), textAlign = TextAlign.Center, maxLines = 1)
         Row(Modifier.clip(RoundedCornerShape(12.dp)).background(c.textMuted.copy(alpha = if (c.isDark) 0.20f else 0.14f)), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(width = 48.dp, height = 44.dp).clickable(role = Role.Button, onClickLabel = less) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onMinus() }
                 .semantics { contentDescription = less }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Remove, null, tint = c.textPrimary, modifier = Modifier.size(20.dp)) }

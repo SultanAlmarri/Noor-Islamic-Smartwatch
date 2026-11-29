@@ -77,7 +77,8 @@ fun FaceCanvas(
     val data = remember(design, config, minute, deviceArabic) {
         // (The moment the minute changed: the same value, read without making this composition follow every second.)
         val at = Snapshot.withoutReadObservation { live.value }
-        FaceData.build(design, config, at.toInstant(), zone, PREVIEW_BATTERY, deviceArabic = deviceArabic)
+        // (0.32: heart rate and steps are the phone's sample numbers, said to be so beside the preview.)
+        FaceData.build(design, config, at.toInstant(), zone, PREVIEW_BATTERY, deviceArabic = deviceArabic, health = com.noor.prayer.face.FaceHealth.SAMPLE)
     }
     Canvas(modifier.aspectRatio(1f).clip(CircleShape).semantics { if (description != null) contentDescription = description }) {
         val t = live.value

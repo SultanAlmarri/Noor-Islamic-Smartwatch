@@ -147,13 +147,26 @@
     const risesHere = ev.SHURUQ !== undefined && ev.SHURUQ < noon, setsHere = ev.MAGHRIB !== undefined && ev.MAGHRIB > noon;
     const horizonUnder = (f0) => { if (!arch) return null; const t = held(f0); if (t < noon ? !risesHere : !setsHere) return null;
       if (t < rise) return baseR; if (t > set) return baseS; return baseR + (baseS - baseR) * (t - rise) / (set - rise); };
+    // (0.32, SimpleArch.sinkAt) Measured in time: the disc leaves the path as long before the true sunset (the bench's
+    // events are the true crossings, so its lead is 0) as the true Sun takes to go down through the drawn disc's height
+    // (2 x 0.0135 rad; 3 to 25 minutes), and goes from the path to a radius under it, (1 - u)^2, its upper edge on the
+    // horizon at the moment; the other way in the morning.
+    const DRAWN = 0.0135 * 180 / Math.PI, minute = 1 / 1440;
+    const crossing = (near, rising, el, win) => { let lo = Math.max(0, Math.min(1, near - win)), hi = Math.max(0, Math.min(1, near + win));
+      const under = (t) => T.elAt(t) < el; if (under(lo) !== rising || under(hi) === rising) return null;
+      for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (under(m) === rising) lo = m; else hi = m; } return (lo + hi) / 2; };
+    const spanOf = (at, rising) => { const f = crossing(rising ? at + 15 * minute : at - 15 * minute, rising, -0.8333 + 2 * DRAWN, 15 * minute);
+      return Math.max(3 * minute, Math.min(25 * minute, f === null ? 25 * minute : Math.abs(f - at))); };
+    const spanR = risesHere ? spanOf(rise, true) : 0, spanS = setsHere ? spanOf(set, false) : 0;
+    const sinkAt = (f0) => { if (horizonUnder(f0) === null) return 0; const t = held(f0);
+      const u = Math.max(0, Math.min(1, t < noon ? (t - rise) / spanR : (set - t) / spanS)); return (1 - u) * (1 - u); };
     const discY = (f0, r) => { const y0 = y(0, f0), hb = horizonUnder(f0); if (hb === null || !(r > 0)) return y0;
-      const t = Math.max(0, Math.min(1, (hb - y0) / r)); return y0 + r * (1 - t * t * (3 - 2 * t)); };
+      return y0 + r * sinkAt(f0); };
     const fractions = []; for (let i = 0; i <= 480; i++) fractions.push(i / 480);
     if (rise >= 0 && rise <= 1) fractions.push(rise); if (set >= 0 && set <= 1) fractions.push(set);
     fractions.sort((a, b) => a - b);
     const points = (f0 = 0, f1 = 1) => { const pts = [[x(f0), y(0, f0)]]; fractions.forEach(f => { if (f > f0 && f < f1) pts.push([x(f), y(0, f)]); }); pts.push([x(f1), y(0, f1)]); return pts; };
-    return { k: kA, kArch, kNight, x, y, discY, horizonUnder, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end };
+    return { k: kA, kArch, kNight, x, y, discY, sinkAt, horizonUnder, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end };
   }
 
   /** SkyGeometry: w (px), horizonY, arcTopY, groundY, the seen horizon (rim, or null). Returns { x(f), y(el, f), points, rise, set, ... }. (0.27: the real path is gone.) */

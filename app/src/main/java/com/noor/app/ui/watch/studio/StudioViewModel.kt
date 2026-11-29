@@ -21,9 +21,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The editor's panels. */
-enum class StudioPanel { DESIGNS, STYLE, DIAL, AMBIENT, OPTIONS }
-
 /** Everything the editor shows; plain data, so every state can be rendered in tests. */
 data class StudioState(
     val design: FaceDesign,
@@ -32,38 +29,52 @@ data class StudioState(
     val redo: List<FaceDesign> = emptyList(),
     val saved: List<FaceDesign> = emptyList(),
     val ambient: Boolean = false,
-    val panel: StudioPanel = StudioPanel.DESIGNS,
     val sending: Boolean = false,
     val sendFailed: Boolean = false,
     /** When this phone last sent a design, and which. */
     val sentAt: Long? = null,
     val sentDesign: FaceDesign? = null,
+    /** 0.32: the hint under the preview ("Tap a place …"), shown until the first place is opened or anything changed. */
+    val hint: Boolean = true,
 )
 
 /** Where the design stands with the watch, from the watch's own report. */
-enum class StudioStatus { NONE, SENT, SHOWING, PICK, UNSUPPORTED, UPDATE, FAILED }
+enum class StudioStatus {
+    NONE, SENT, SHOWING, PICK, UNSUPPORTED, UPDATE, FAILED,
+    /** 0.32: the design needs format level 2 (heart rate, steps, the extra-large time) and a watch's Minhad reads less. */
+    UPDATE_LEVEL,
+    /** 0.32: the watch shows the design but its face may not yet receive Samsung Health's heart rate and steps. */
+    ALLOW_HEALTH,
+}
 
 fun studioStatus(s: StudioState, watches: WatchSetupState?): StudioStatus {
     if (s.sendFailed) return StudioStatus.FAILED
     val reports: Collection<WatchReport> = watches?.reports?.values.orEmpty()
     // (Unsupported only when no watch can show it: one older or Wear OS 6-native watch does not speak for the rest.)
     if (reports.isNotEmpty() && reports.all { it.studioSupported == false }) return StudioStatus.UNSUPPORTED
-    val at = s.sentAt ?: return if (reports.any { it.studioActive == true }) StudioStatus.SHOWING else StudioStatus.NONE
+    // (0.32) Heart rate, steps and the extra-large time need a watch app that reads the format's level 2: an older one
+    // draws the rest (the time at the medium size).
+    if (s.design.level > 1 && reports.any { it.studioSupported == true && (it.studioLevel ?: 1) < s.design.level }) return StudioStatus.UPDATE_LEVEL
+    val at = s.sentAt ?: return if (reports.any { it.studioActive == true }) health(s, reports, StudioStatus.SHOWING) else StudioStatus.NONE
     val got = reports.filter { it.studioStamp == at }
-    return when {
+    return health(s, reports, when {
         got.any { it.studioActive == true } -> StudioStatus.SHOWING
         got.isNotEmpty() -> StudioStatus.PICK
         reports.isNotEmpty() && reports.all { it.studioSupported == null } -> StudioStatus.UPDATE
         watches?.connected.isNullOrEmpty() -> StudioStatus.NONE
         else -> StudioStatus.SENT
-    }
+    })
 }
+
+/** Showing heart rate or steps on a watch that has not been allowed to read them: the line says where to allow it. */
+private fun health(s: StudioState, reports: Collection<WatchReport>, status: StudioStatus): StudioStatus =
+    if (status == StudioStatus.SHOWING && s.design.usesHealth && reports.any { it.studioActive == true && it.healthAllowed == false }) StudioStatus.ALLOW_HEALTH else status
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
     private val repo = StudioRepository(app)
 
-    private val _state = MutableStateFlow(StudioState(repo.draft, saved = repo.saved(), sentAt = repo.lastSentAt))
+    private val _state = MutableStateFlow(StudioState(repo.draft, saved = repo.saved(), sentAt = repo.lastSentAt, hint = !repo.hinted))
     val state: StateFlow<StudioState> = _state.asStateFlow()
 
     /** The configuration the phone sends the watch: the face's prayer data comes from exactly this. */
@@ -81,7 +92,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val next = change(s.design)
         if (next == s.design) s else {
             repo.draft = next
-            s.copy(design = next, undo = (s.undo + s.design).takeLast(MAX_UNDO), redo = emptyList(), sendFailed = false)
+            if (s.hint) repo.hinted = true
+            s.copy(design = next, undo = (s.undo + s.design).takeLast(MAX_UNDO), redo = emptyList(), sendFailed = false, hint = false)
         }
     }
 
@@ -97,8 +109,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         s.copy(design = next, redo = s.redo.dropLast(1), undo = s.undo + s.design)
     }
 
-    fun select(slot: Slot?) = _state.update { it.copy(selected = if (it.selected == slot) null else slot) }
-    fun panel(p: StudioPanel) = _state.update { it.copy(panel = p) }
+    fun select(slot: Slot?) = _state.update {
+        if (slot != null && it.hint) repo.hinted = true
+        it.copy(selected = if (it.selected == slot) null else slot, hint = it.hint && slot == null)
+    }
     fun ambient(on: Boolean) = _state.update { it.copy(ambient = on) }
 
     /** Starts from a template or a saved design (an undo step, so it is never a loss). */

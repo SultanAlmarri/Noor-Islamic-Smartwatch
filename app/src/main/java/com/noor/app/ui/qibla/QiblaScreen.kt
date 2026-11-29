@@ -271,14 +271,14 @@ private const val LRM = "‎"
  * A direction in whole degrees, "258°" (0.25): what a phone's compass can honestly show. 359.6 reads 0, not 360.
  * Left-to-right marks keep the sign beside its number inside an Arabic sentence, as [Formatter.degrees] does.
  */
-internal fun Formatter.wholeDegrees(d: Double): String = LRM + number(((Math.round(d) % 360 + 360) % 360).toInt()) + "°" + LRM
+internal fun Formatter.wholeDegrees(d: Double): String = LRM + number(((Math.round(d) % 360 + 360) % 360).toInt()) + bidiJoin + "°" + LRM
 
 /** The Qibla's own bearing to a tenth of a degree, "258.3°": it is calculated, not measured by the phone. */
 internal fun Formatter.tenthDegrees(d: Double): String {
     val tenths = (Math.round(d * 10) % 3600 + 3600) % 3600
     val whole = number((tenths / 10).toInt()); val frac = number((tenths % 10).toInt())
     // (The decimal mark of the digits in use: "٫" between Arabic-Indic digits.)
-    return LRM + whole + (if (whole.any { it in '٠'..'٩' }) "٫" else ".") + frac + "°" + LRM
+    return LRM + whole + (if (whole.any { it in '٠'..'٩' }) "٫" else ".") + frac + bidiJoin + "°" + LRM
 }
 
 @Composable

@@ -11,23 +11,30 @@ import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+
 import android.graphics.Typeface
 import com.noor.prayer.face.Ambient
 import com.noor.prayer.face.Background
 import com.noor.prayer.face.ColorRole
 import com.noor.prayer.face.Edge
 import com.noor.prayer.face.Element
+import com.noor.prayer.face.ElementSize
 import com.noor.prayer.face.FaceData
 import com.noor.prayer.face.FaceDesign
 import com.noor.prayer.face.FaceFont
 import com.noor.prayer.face.FaceGeometry
+import com.noor.prayer.face.FaceHealth
 import com.noor.prayer.face.Hands
 import com.noor.prayer.face.Marks
 import com.noor.prayer.face.Placement
 import com.noor.prayer.face.Slot
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+
+/** (0.32) Text under this share of the radius is filled, not outlined, on always-on. */
+private const val SMALL_OUTLINE = 0.2f
 
 /** The typefaces a face may use; each app loads them from its own bundled fonts (the same files in both). */
 class FaceFonts(val light: Typeface, val regular: Typeface, val medium: Typeface, val kufi: Typeface) {
@@ -81,6 +88,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     private val src = Rect()
     private val dst = RectF()
     private val hourHand = Path(); private val minuteHand = Path(); private val qiblaArrow = Path(); private val moon = Path()
+    private val heart = Path(); private val feet = Path()
     private var builtFor = -1f
     private var bgShader: Shader? = null
     private var bgFor: Background? = null
@@ -117,6 +125,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         if (ambient && design.hands == Hands.NONE && !hasTime) {
             element(canvas, Slot.CENTER, AMBIENT_TIME, frame)
         }
+        if (ambient && design.hands != Hands.NONE && design.ambient != Ambient.DIMMED) ambientTicks(canvas)
         if (design.hands != Hands.NONE) hands(canvas, frame)
         canvas.restore()
     }
@@ -148,9 +157,25 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     private fun textPaint(tf: Typeface, color: Int): Paint {
         text.typeface = tf; text.color = lit(color)
         text.style = if (outline) Paint.Style.STROKE else Paint.Style.FILL
-        text.strokeWidth = r * 0.006f
+        // (0.32) Over the night dunes, a soft shadow under every word: the countdown sat on a ridge, hard to read.
+        if (!ambient && design.theme.background == Background.DUNES) text.setShadowLayer(r * 0.03f, 0f, r * 0.004f, 0xE6000000.toInt()) else text.clearShadowLayer()
+        // (0.32: a light face's outline thinner: at the size of Minimal's stacked time the usual outline of a light
+        // figure lit as much as the figure filled, and always-on must light less than the face.)
+        text.strokeWidth = r * (if (design.theme.font == FaceFont.LIGHT) 0.0045f else 0.006f)
         text.textAlign = Paint.Align.CENTER
         return text
+    }
+
+    /**
+     * (0.32 review) Always-on outlines only the large figures: small words drawn as hollow outlines fell apart on a watch
+     * (Arabic's thin strokes became a smudge). Under a fifth of the radius they are filled instead, a little dimmer.
+     */
+    private fun drawWords(canvas: Canvas, s: String, x: Float, y: Float, p: Paint) {
+        if (p.style != Paint.Style.STROKE || p.textSize >= r * SMALL_OUTLINE) { canvas.drawText(s, x, y, p); return }
+        val color = p.color
+        p.style = Paint.Style.FILL; p.color = Color.argb((Color.alpha(color) * 0.62f).toInt(), Color.red(color), Color.green(color), Color.blue(color))
+        canvas.drawText(s, x, y, p)
+        p.style = Paint.Style.STROKE; p.color = color
     }
 
     /** Sets the size so [s] fits [maxW]; returns its width. */
@@ -164,7 +189,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     /** Draws [s] centred on ([x], [y]), with the current paint. */
     private fun centred(canvas: Canvas, s: String, x: Float, y: Float) {
         text.getFontMetrics(fm)
-        canvas.drawText(s, x, y - (fm.ascent + fm.descent) / 2f, text)
+        drawWords(canvas, s, x, y - (fm.ascent + fm.descent) / 2f, text)
     }
 
     // ---- background, edge, marks, hands ----
@@ -289,6 +314,16 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         moon.addCircle(0f, 0f, 1f, Path.Direction.CW)
         val cut = Path().apply { addCircle(0.45f, -0.25f, 0.85f, Path.Direction.CW) }
         moon.op(cut, Path.Op.DIFFERENCE)
+        // 0.32: a heart and a pair of footprints, a unit high, for heart rate and steps.
+        heart.reset()
+        heart.moveTo(0f, 0.9f)
+        heart.cubicTo(-1.25f, 0.05f, -0.8f, -1.0f, 0f, -0.38f)
+        heart.cubicTo(0.8f, -1.0f, 1.25f, 0.05f, 0f, 0.9f)
+        heart.close()
+        feet.reset()
+        // Two soles, each a forefoot and a heel, the right a half step ahead.
+        feet.addOval(RectF(-0.95f, -0.7f, -0.2f, 0.32f), Path.Direction.CW); feet.addOval(RectF(-0.86f, 0.42f, -0.3f, 0.95f), Path.Direction.CW)
+        feet.addOval(RectF(0.2f, -1.0f, 0.95f, 0.02f), Path.Direction.CW); feet.addOval(RectF(0.3f, 0.12f, 0.86f, 0.65f), Path.Direction.CW)
     }
 
     private fun hands(canvas: Canvas, f: FaceFrame) {
@@ -341,14 +376,15 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val b = FaceGeometry.box(slot, design)
         val x = cx + b.cx * r; val y = cy + b.cy * r
         val w = b.hw * 2f * r; val h = b.hh * 2f * r
-        val k = p.size.scale
+        // (Extra large is the stacked time's alone; elsewhere it is drawn large.)
+        val k = p.size.scale.coerceAtMost(ElementSize.L.scale)
         val compact = slot.small || (slot == Slot.CENTER && b.hw < 0.5f)
         val color = colorOf(p)
         val rtl = data.text.arabic
         val next = data.next
         when (p.element) {
             Element.NONE -> Unit
-            Element.TIME -> time(canvas, x, y, w, h, k, color, compact, slot, f)
+            Element.TIME -> if (p.size == ElementSize.XL && slot == Slot.CENTER && !compact) stackedTime(canvas, color) else time(canvas, x, y, w, h, k, color, compact, slot, f)
             Element.DATE -> single(canvas, data.date, x, y, w, h, k, color)
             Element.WEEKDAY -> single(canvas, data.weekday, x, y, w, h, k, color)
             Element.HIJRI -> single(canvas, data.hijri, x, y, w, h, k, color)
@@ -369,6 +405,8 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             Element.SUN_ARC -> sunArc(canvas, x, y, w, h, k, color)
             Element.QIBLA -> qibla(canvas, x, y, w, h, k, color, compact)
             Element.BATTERY -> battery(canvas, x, y, w, h, k, color, compact)
+            Element.HEART_RATE -> metric(canvas, heart, data.heartRate, data.heartUnit, x, y, w, h, k, color, compact, rtl)
+            Element.STEPS -> metric(canvas, feet, data.steps, data.stepsUnit, x, y, w, h, k, color, compact, rtl)
         }
     }
 
@@ -416,32 +454,81 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val wMain = text.measureText(main)
         val sizeSmall = size * 0.3f
         text.textSize = sizeSmall; text.typeface = fonts.body(design.theme.font)
-        val wSec = if (showSec) text.measureText(data.text.twoDigits(f.second)) else 0f
+        val sec = if (showSec) data.text.twoDigits(f.second) else null
+        val wSec = if (sec != null) text.measureText(sec) else 0f
         val wAm = if (small != null) text.measureText(small) else 0f
-        val wSide = maxOf(wSec, wAm)
-        val gap = if (wSide > 0f) size * 0.08f else 0f
-        val total = wMain + gap + wSide
-        val s = if (total > w) w / total else 1f
-        val left = x - total * s / 2f
         val rtl = data.text.arabic
-        // Arabic puts the "ص/م" before the time (its left); the seconds always follow the minutes.
-        val sideLeft = rtl && !showSec
-        val mainX = if (sideLeft) left + (wSide + gap) * s + wMain * s / 2f else left + wMain * s / 2f
-        val sideX = if (sideLeft) left + wSide * s / 2f else left + (wMain + gap) * s + wSide * s / 2f
+        // (0.32) The seconds always follow the minutes, on the line, beside them. AM/PM stands on the other side when
+        // the seconds are shown (until 0.31 it stood over them and read "PM 30"), and in Arabic always (before the time).
+        val amLeft = small != null && (rtl || sec != null)
+        val wLeft = if (amLeft) wAm else 0f
+        val wRight = if (sec != null) wSec else if (!amLeft) wAm else 0f
+        val gap = size * 0.08f
+        val total = wLeft + (if (wLeft > 0f) gap else 0f) + wMain + (if (wRight > 0f) gap else 0f) + wRight
+        val s = if (total > w) w / total else 1f
+        var at = x - total * s / 2f
+        val leftX = at + wLeft * s / 2f
+        if (wLeft > 0f) at += (wLeft + gap) * s
+        val mainX = at + wMain * s / 2f
+        at += wMain * s
+        val rightX = at + gap * s + wRight * s / 2f
         text.typeface = fonts.main(design.theme.font); text.textSize = size * s; text.color = lit(color)
         text.getFontMetrics(fm)
         val baseline = y - (fm.ascent + fm.descent) / 2f
-        canvas.drawText(main, mainX, baseline, text)
-        if (wSide > 0f) {
-            text.typeface = fonts.body(design.theme.font); text.textSize = sizeSmall * s
-            if (showSec && small != null) {
-                text.color = lit(design.theme.soft); canvas.drawText(small, sideX, baseline - size * s * 0.42f, text)
-                text.color = lit(design.theme.accent); canvas.drawText(data.text.twoDigits(f.second), sideX, baseline, text)
-            } else if (showSec) {
-                text.color = lit(design.theme.accent); canvas.drawText(data.text.twoDigits(f.second), sideX, baseline, text)
-            } else if (small != null) {
-                text.color = lit(design.theme.soft); canvas.drawText(small, sideX, baseline, text)
-            }
+        drawWords(canvas, main, mainX, baseline, text)
+        text.typeface = fonts.body(design.theme.font); text.textSize = sizeSmall * s
+        if (small != null) {
+            text.color = lit(design.theme.soft)
+            text.getTextBounds(small, 0, small.length, src)
+            // With the seconds on the other side: raised to the top of the figures. Otherwise on the line, its own ink
+            // resting on it (Kufi's letter hung below the line).
+            if (amLeft && sec != null) drawWords(canvas, small, leftX, baseline - size * s * 0.7f - src.top, text)
+            else drawWords(canvas, small, if (amLeft) leftX else rightX, baseline - src.bottom.coerceAtLeast(0), text)
+        }
+        if (sec != null) { text.color = lit(design.theme.accent); drawWords(canvas, sec, rightX, baseline, text) }
+    }
+
+    /**
+     * 0.32: the time very large, the hours over the minutes (the Minimal preset's own voice), in the centre and the
+     * places above and below it when those are free; the minutes in the accent. AM/PM small beside the hours.
+     */
+    private fun stackedTime(canvas: Canvas, color: Int) {
+        val e = FaceGeometry.extent(Slot.CENTER, design)
+        val x = cx + e.cx * r; val y = cy + e.cy * r
+        val w = e.hw * 2f * r; val h = e.hh * 2f * r
+        val parts = data.time.split(':')
+        val hours = parts.getOrElse(0) { data.time }; val minutes = parts.getOrElse(1) { "" }
+        val lineH = h / 2f
+        textPaint(fonts.main(design.theme.font), color)
+        text.textSize = lineH * 1.02f
+        val widest = maxOf(text.measureText(hours), text.measureText(minutes))
+        if (widest > w * 0.8f) text.textSize *= w * 0.8f / widest
+        text.getFontMetrics(fm)
+        val off = -(fm.ascent + fm.descent) / 2f
+        drawWords(canvas, hours, x, y - lineH * 0.5f + off, text)
+        val hoursW = text.measureText(hours)
+        text.color = lit(design.theme.accent)
+        drawWords(canvas, minutes, x, y + lineH * 0.5f + off, text)
+        val am = data.ampm ?: return
+        val big = text.textSize
+        text.typeface = fonts.body(design.theme.font); text.textSize = big * 0.2f; text.color = lit(design.theme.soft)
+        val rtl = data.text.arabic
+        text.textAlign = if (rtl) Paint.Align.RIGHT else Paint.Align.LEFT
+        val ax = if (rtl) x - hoursW / 2f - big * 0.08f else x + hoursW / 2f + big * 0.08f
+        drawWords(canvas, am, ax, y - lineH * 0.5f + off, text)
+        text.textAlign = Paint.Align.CENTER
+    }
+
+    /** 0.32: always-on keeps the twelve hours of an analogue face, dim (a pair of hands alone said too little). */
+    private fun ambientTicks(canvas: Canvas) {
+        val outer = markOuter
+        for (i in 0 until 12) {
+            val a = Math.toRadians(i * 30.0 - 90.0)
+            val quarter = i % 3 == 0
+            stroke.shader = null; stroke.color = lit(design.theme.soft, if (quarter) 0.75f else 0.45f)
+            stroke.strokeWidth = r * (if (quarter) 0.014f else 0.008f)
+            val inner = outer - r * (if (quarter) 0.08f else 0.045f)
+            canvas.drawLine(cx + inner * cos(a).toFloat(), cy + inner * sin(a).toFloat(), cx + outer * cos(a).toFloat(), cy + outer * sin(a).toFloat(), stroke)
         }
     }
 
@@ -450,8 +537,11 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         if (lines.isEmpty()) { single(canvas, data.setupHint, x, y, w, h0, k * 0.8f, design.theme.soft); return }
         val rtl = data.text.arabic
         if (slot == Slot.CENTER && !compact) {
-            // The whole day: one row per time; it takes the space above and below when those are free.
-            val h = FaceGeometry.extent(slot, design).hh * 2f * r
+            // The whole day: one row per time; it takes the space above and below when those are free (0.32: and the
+            // bottom edge too when that is free, for larger rows).
+            val e = FaceGeometry.extent(slot, design)
+            val h = e.hh * 2f * r
+            val y = cy + e.cy * r
             val rowH = h / lines.size
             val nameX = if (rtl) x + w * 0.36f else x - w * 0.36f
             val timeX = if (rtl) x - w * 0.36f else x + w * 0.36f
@@ -461,19 +551,23 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
                 val hl = l.isNext
                 if (hl && !ambient) {
                     fill.shader = null; fill.color = lit(design.theme.accent, 0.16f)
-                    oval.set(x - w * 0.48f, ry - rowH * 0.46f, x + w * 0.48f, ry + rowH * 0.46f)
+                    // (Never wider than the round screen at that row.)
+                    val dy = abs(ry - cy) + rowH * 0.46f
+                    val room = if (dy < r) kotlin.math.sqrt(r * r - dy * dy) - r * 0.04f else 0f
+                    val half = minOf(w * 0.48f, room)
+                    oval.set(x - half, ry - rowH * 0.46f, x + half, ry + rowH * 0.46f)
                     canvas.drawRoundRect(oval, rowH * 0.46f, rowH * 0.46f, fill)
                 }
                 textPaint(if (hl) fonts.strong(design.theme.font) else fonts.body(design.theme.font), if (hl) design.theme.accent else design.theme.text)
                 text.textAlign = if (rtl) Paint.Align.RIGHT else Paint.Align.LEFT
-                text.textSize = rowH * 0.56f * k.coerceAtMost(1.1f)
+                text.textSize = rowH * 0.62f * k.coerceAtMost(1.1f)
                 text.getFontMetrics(fm)
                 val base = ry - (fm.ascent + fm.descent) / 2f
                 if (!hl) text.color = lit(color)
-                canvas.drawText(l.name, nameX, base, text)
+                drawWords(canvas, l.name, nameX, base, text)
                 text.textAlign = if (rtl) Paint.Align.LEFT else Paint.Align.RIGHT
                 if (!hl) text.color = lit(design.theme.text)
-                canvas.drawText(l.time, timeX, base, text)
+                drawWords(canvas, l.time, timeX, base, text)
                 text.textAlign = Paint.Align.CENTER
             }
             return
@@ -525,10 +619,10 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         text.textAlign = if (rtl) Paint.Align.RIGHT else Paint.Align.LEFT
         text.getFontMetrics(fm)
         val base = y - h * 0.2f - (fm.ascent + fm.descent) / 2f
-        canvas.drawText(cur, if (rtl) x + half else x - half, base, text)
+        drawWords(canvas, cur, if (rtl) x + half else x - half, base, text)
         text.textAlign = if (rtl) Paint.Align.LEFT else Paint.Align.RIGHT
         text.color = lit(design.theme.text); text.typeface = fonts.strong(design.theme.font)
-        canvas.drawText(next.nameAndShort, if (rtl) x - half else x + half, base, text)
+        drawWords(canvas, next.nameAndShort, if (rtl) x - half else x + half, base, text)
         text.textAlign = Paint.Align.CENTER
     }
 
@@ -561,8 +655,8 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             text.textSize = h * 0.24f * k.coerceAtMost(1.1f)
             text.getFontMetrics(fm)
             val base = horizon + h * 0.08f - fm.ascent
-            canvas.drawText(rise, x - half * 0.75f, base, text)
-            canvas.drawText(set, x + half * 0.75f, base, text)
+            drawWords(canvas, rise, x - half * 0.75f, base, text)
+            drawWords(canvas, set, x + half * 0.75f, base, text)
         }
     }
 
@@ -618,6 +712,49 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             canvas.drawRect(oval, fill)
         }
         centred(canvas, s, bx + bw * 1.3f + tw / 2f, y)
+    }
+
+    /**
+     * 0.32: heart rate or steps: its sign in the element's colour, the number, and its unit. In a small place, stacked
+     * (sign, number, unit); elsewhere, one line in reading order. A number not known is "--", in the quiet colour.
+     */
+    private fun metric(canvas: Canvas, icon: Path, value: String, unit: String, x: Float, y: Float, w: Float, h: Float, k: Float, color: Int, compact: Boolean, rtl: Boolean) {
+        val known = value != FaceHealth.UNKNOWN
+        val vc = if (known) design.theme.text else design.theme.soft
+        fill.shader = null; fill.style = if (outline) Paint.Style.STROKE else Paint.Style.FILL; fill.strokeWidth = r * 0.006f
+        if (compact) {
+            val a = min(w, h) * 0.12f * k.coerceAtMost(1.15f)
+            fill.color = lit(color)
+            canvas.save(); canvas.translate(x, y - h * 0.25f); canvas.scale(a, a); canvas.drawPath(icon, fill); canvas.restore()
+            textPaint(fonts.strong(design.theme.font), vc)
+            fit(value, h * 0.3f * k, w * 0.94f); centred(canvas, value, x, y + h * 0.05f)
+            textPaint(fonts.body(design.theme.font), design.theme.soft)
+            fit(unit, h * 0.16f * k, w * 0.9f); centred(canvas, unit, x, y + h * 0.31f)
+            fill.style = Paint.Style.FILL
+            return
+        }
+        val size = h * 0.58f * k
+        textPaint(fonts.strong(design.theme.font), vc); text.textSize = size
+        val wv = text.measureText(value)
+        text.typeface = fonts.body(design.theme.font); text.textSize = size * 0.55f
+        val wu = text.measureText(unit)
+        val wi = size * 0.78f; val gap = size * 0.22f
+        val total = wi + gap + wv + gap * 0.7f + wu
+        val sc = if (total > w * 0.94f) w * 0.94f / total else 1f
+        // Left to right: sign, number, unit (mirrored in Arabic).
+        val parts = floatArrayOf(wi, gap, wv, gap * 0.7f, wu)
+        val centres = FloatArray(5)
+        var at = x - total * sc / 2f
+        for (i in 0 until 5) { centres[i] = at + parts[i] * sc / 2f; at += parts[i] * sc }
+        fun cx(i: Int) = if (rtl) 2 * x - centres[i] else centres[i]
+        val a = size * sc * 0.36f
+        fill.color = lit(color)
+        canvas.save(); canvas.translate(cx(0), y); canvas.scale(a, a); canvas.drawPath(icon, fill); canvas.restore()
+        fill.style = Paint.Style.FILL
+        text.typeface = fonts.strong(design.theme.font); text.textSize = size * sc; text.color = lit(vc)
+        centred(canvas, value, cx(2), y)
+        text.typeface = fonts.body(design.theme.font); text.textSize = size * 0.55f * sc; text.color = lit(design.theme.soft)
+        centred(canvas, unit, cx(4), y + size * sc * 0.06f)
     }
 
     private companion object {

@@ -123,6 +123,11 @@ fun AdhanScreen(
     onOpenVoice: () -> Unit = {},
     /** 0.17: an alarm (0: a new one). */
     onOpenAlarm: (Int) -> Unit = {},
+    /**
+     * 0.32: opened on its "Devices and silent mode" page from another page (Settings → Galaxy Watch, "Alerts ring on"):
+     * [onLeave] is that page's way back, so Back returns there and not to the Adhan tab's first page.
+     */
+    onLeave: (() -> Unit)? = null,
 ) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val a = s.alerts
@@ -150,7 +155,7 @@ fun AdhanScreen(
     // the prayers, the test and the history); what is set once and left (phone or watch, how the sound behaves, the
     // library) one level down (the owner: "the more used features should get the priority"). 0.25: that page is named
     // for what it holds, "Sound and devices" ("More settings" was the name of a drawer).
-    var page by rememberSaveable { mutableStateOf(0) }
+    var page by rememberSaveable { mutableStateOf(if (onLeave != null) 1 else 0) }
     /** 0.17.1: 0 the prayers' Adhan, 1 the alarms. */
     var section by rememberSaveable { mutableStateOf(0) }
     // (0.26 review) The alarms being chosen to delete, held here so that Delete stands in a bar at the page's foot.
@@ -160,7 +165,7 @@ fun AdhanScreen(
     // (0.26 review) "Set for every prayer · Undo", when a change for every prayer overwrote prayers that differed.
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
     EveryPrayerUndo(vm, snackbar)
-    androidx.activity.compose.BackHandler(enabled = page != 0) { page = 0 }
+    androidx.activity.compose.BackHandler(enabled = page != 0 && onLeave == null) { page = 0 }
     val reselect = com.noor.app.LocalTabReselect.current
     var seenReselect by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(reselect) { if (reselect != 0 && reselect != seenReselect) page = 0; seenReselect = reselect }
@@ -305,7 +310,15 @@ fun AdhanScreen(
                 kind = com.noor.app.ui.components.ButtonKind.Plain, compact = true)
         }
     }
-    } else NoorPage(stringResource(R.string.a026_devices), contentPadding, onBack = { page = 0 }) {
+    } else NoorPage(stringResource(R.string.a026_devices), contentPadding, onBack = onLeave ?: { page = 0 }) {
+        // (0.32) Reached from the Galaxy Watch page, the alerts may be off altogether: their one switch is here too, so
+        // the page is never a choice of devices for alerts that will not sound. (On the Adhan tab it is the page before.)
+        if (onLeave != null) SettingsSection("") {
+            SettingsSwitch(Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_master), null, a.enabled) { on ->
+                vm.setEnabled(on)
+                if (on && ready.canRequestNotifications && a.device.includes(AlertDevice.PHONE)) notifPermission()
+            }
+        }
         Column {
             SectionHeader(stringResource(R.string.adhan_device_title))
             Segmented(

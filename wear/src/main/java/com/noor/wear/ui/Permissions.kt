@@ -19,16 +19,25 @@ import androidx.core.app.ActivityCompat
 private tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
 
 /**
+ * The activity a screen is in. 0.32: not from LocalContext, which [NoorWearTheme] replaces with a context in the chosen
+ * language whenever English or Arabic is chosen for Minhad (not an activity, nor wrapping one): then a permission
+ * refused for good never led to the watch's page for the app, and the button did nothing. The view's is the activity's.
+ */
+@Composable
+internal fun currentActivity(): Activity? = androidx.compose.ui.platform.LocalView.current.context.activity() ?: LocalContext.current.activity()
+
+/**
  * 0.18: asks for the notification permission; once Android no longer shows its dialog (refused for good), opens the
  * watch's page for the app instead, so the button never does nothing.
  */
 @Composable
 internal fun rememberNotificationRequest(onResult: (Boolean) -> Unit = {}): () -> Unit {
     val context = LocalContext.current
+    val activity = currentActivity()
     val result by rememberUpdatedState(onResult)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted && Build.VERSION.SDK_INT >= 33) {
-            val a = context.activity()
+            val a = activity
             val prefs = context.getSharedPreferences("minhad_permissions", android.content.Context.MODE_PRIVATE)
             val before = prefs.getBoolean(Manifest.permission.POST_NOTIFICATIONS, false)
             prefs.edit().putBoolean(Manifest.permission.POST_NOTIFICATIONS, true).apply()

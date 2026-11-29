@@ -36,6 +36,14 @@ data class FaceData(
     val setupHint: String,
     /** When the snapshot must be rebuilt at the latest (the next minute, or the next prayer if sooner). */
     val validUntil: Instant,
+    /** 0.32: the heart rate ("72", or "--" while it is not known) and its unit ("bpm", "ن/د"). */
+    val heartRate: String = "--",
+    val heartUnit: String = "bpm",
+    /** 0.32: today's steps ("6,480", or "--") and their unit. */
+    val steps: String = "--",
+    val stepsUnit: String = "steps",
+    /** 0.32: the heart rate and steps are the phone preview's sample numbers, not the wearer's. */
+    val healthSample: Boolean = false,
 ) {
     data class Next(
         val prayer: Prayer, val name: String, val time: String,
@@ -76,6 +84,8 @@ data class FaceData(
         fun build(
             design: FaceDesign, config: WatchConfig?, now: Instant, zone: ZoneId = config?.zone ?: ZoneId.systemDefault(),
             battery: Float? = null, deviceArabic: Boolean = false, device24h: Boolean = false,
+            /** 0.32: the wearer's heart rate and steps as the watch read them; null: none known. */
+            health: FaceHealth? = null,
         ): FaceData {
             val arabic = when (design.language) {
                 FaceLanguage.AR -> true; FaceLanguage.EN -> false
@@ -137,8 +147,26 @@ data class FaceData(
                 appName = if (arabic) "منهاد" else "Minhad",
                 setupHint = if (arabic) "افتح منهاد" else "Open Minhad",
                 validUntil = validUntil,
+                heartRate = health?.heartRate?.takeIf { it in 25..250 }?.let { t.digits(it.toString()) } ?: FaceHealth.UNKNOWN,
+                heartUnit = if (arabic) "ن/د" else "bpm",
+                steps = health?.steps?.takeIf { it >= 0 }?.let(t::grouped) ?: FaceHealth.UNKNOWN,
+                stepsUnit = if (arabic) "خطوة" else "steps",
+                healthSample = health?.sample == true,
             )
         }
+    }
+}
+
+/**
+ * 0.32: the wearer's heart rate (beats a minute) and today's steps, as the face's complications hold them (Samsung
+ * Health's by default; null: not known: no data yet, not allowed, or not a number). [sample]: the phone's preview.
+ */
+data class FaceHealth(val heartRate: Int? = null, val steps: Int? = null, val sample: Boolean = false) {
+    companion object {
+        /** What the face shows while a value is not known. */
+        const val UNKNOWN = "--"
+        /** The phone editor's preview numbers, said to be samples there. */
+        val SAMPLE = FaceHealth(heartRate = 72, steps = 6480, sample = true)
     }
 }
 
@@ -180,7 +208,8 @@ class FaceText(val arabic: Boolean, val arabicDigits: Boolean, val h24: Boolean)
 
     /** "Mon 16 Nov", "الإثنين ١٦ نوفمبر". */
     fun date(d: LocalDate): String = if (arabic) WEEKDAYS_AR[d.dayOfWeek.value - 1] + " " + digits(d.dayOfMonth.toString()) + " " + MONTHS_AR[d.monthValue - 1]
-    else WEEKDAYS_EN[d.dayOfWeek.value - 1].take(3) + " " + d.dayOfMonth + " " + MONTHS_EN[d.monthValue - 1].take(3)
+    // (0.32: the day in the chosen digits in English too; with Arabic-Indic digits an English face wrote "Mon 16 Nov".)
+    else WEEKDAYS_EN[d.dayOfWeek.value - 1].take(3) + " " + digits(d.dayOfMonth.toString()) + " " + MONTHS_EN[d.monthValue - 1].take(3)
 
     /** "25 Jumada al-Ula", "٢٥ جمادى الأولى" (without the year: it fits a watch). */
     fun hijri(h: HijriDate): String = digits(h.day.toString()) + " " + (if (arabic) h.monthNameAr else h.monthNameEn)
@@ -208,6 +237,12 @@ class FaceText(val arabic: Boolean, val arabicDigits: Boolean, val h24: Boolean)
     fun qibla(deg: Double): String = (if (arabic) "القبلة " else "Qibla ") + "⁦" + digits(String.format(java.util.Locale.ROOT, "%.0f", deg)) + "°⁩"
 
     fun qiblaShort(deg: Float): String = "⁦" + digits(String.format(java.util.Locale.ROOT, "%.0f", deg)) + "°⁩"
+
+    /** "6,480", "٦٬٤٨٠" (the Arabic thousands sign with Arabic-Indic digits). */
+    fun grouped(n: Int): String {
+        val s = String.format(java.util.Locale.ROOT, "%,d", n)
+        return if (arabicDigits) digits(s).replace(',', '٬') else s
+    }
 
     fun percent(level: Float): String = digits(String.format(java.util.Locale.ROOT, "%.0f", level * 100)) + if (arabic) "٪" else "%"
 

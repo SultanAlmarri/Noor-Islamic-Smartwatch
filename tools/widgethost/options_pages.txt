@@ -1,0 +1,9 @@
+# (0.32) Pages for tools/widgethost/options.sh: each layout of each kind at its own size, as it is and with the Hijri and
+# Gregorian dates on (docs/WIDGETS_032_NOTES.md), then a few of the editor's other choices.
+next|NextPrayerWidget=176x84+o=ly:COMPACT,176x84+o=ly:COMPACT/hi:true/gr:true,176x176+o=ly:SQUARE,176x176+o=ly:SQUARE/hi:true/gr:true,360x84+o=ly:BANNER,360x84+o=ly:BANNER/hi:true/gr:true,360x176+o=ly:WIDE,360x176+o=ly:WIDE/hi:true/gr:true
+next_tall|NextPrayerWidget=360x372+o=ly:TALL,360x372+o=ly:TALL/hi:true/gr:true
+today|TodayWidget=360x176+o=ly:COLUMNS,360x176+o=ly:COLUMNS/hi:true/gr:true,176x176+o=ly:LIST,176x176+o=ly:LIST/hi:true/gr:true,360x84+o=ly:ROW,360x84+o=ly:ROW/hi:true/gr:true
+today_full|TodayWidget=360x372+o=ly:FULL,360x372+o=ly:FULL/hi:true/gr:true
+sky_ring_strip|SkyWidget=360x176+o=ly:ARC,360x176+o=ly:ARC/hi:true/gr:true;RingWidget=176x176,176x176+o=hi:true/gr:true;StripWidget=360x84,360x84+o=hi:true/gr:true
+small|NextPrayerWidget=116x56+o=ly:COMPACT/hi:true,116x56+o=ly:COMPACT/hi:true/gr:true,150x72+o=ly:COMPACT/gr:true;TodayWidget=312x74+o=ly:ROW/hi:true/gr:true;RingWidget=140x140+o=hi:true/gr:true
+others|SkyWidget=360x176+o=ly:ARC/ac:TEAL,360x176+o=ly:ARC/si:false;NextPrayerWidget=176x176+o=ly:SQUARE/sb:false/ic:MONO/ac:ROSE,360x176+o=ly:WIDE/ic:MONO/ac:TEAL

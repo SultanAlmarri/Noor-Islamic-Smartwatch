@@ -22,7 +22,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.shareIn
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "noor_settings")
+// (0.32 bug hunt) A settings file that cannot be read (damaged on the disk) is replaced by an empty one, the settings back
+// to their defaults; without a handler DataStore's CorruptionException escaped the app's scope and Minhad closed at every
+// start until its data was cleared.
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "noor_settings",
+    corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() })
 
 /** All user settings, persisted on the device with DataStore. */
 class SettingsRepository(

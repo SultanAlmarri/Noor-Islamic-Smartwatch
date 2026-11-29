@@ -99,6 +99,8 @@ object StatusNotification {
     }
 
     private const val REFRESH_AFTER_MS = 500L
+    /** (0.32) How late the next rebuild may come when exact alarms are not allowed ([armRefresh]). */
+    internal const val REFRESH_WINDOW_MS = 60_000L
 
     /** Shows, updates or removes the notification to match the settings now, and arms the next update. */
     suspend fun refresh(context: Context) {
@@ -145,15 +147,19 @@ object StatusNotification {
         // (0.22.4) Minhad writes the countdown: a foreground service keeps it ticking when the app is closed (the owner:
         // it froze once Minhad was swiped away). Android lets it start only at certain moments ([StatusCountdownService]);
         // where it does not, the countdown is written to the minute, so it is never seen frozen on a second.
+        // (0.32 bug hunt) Nothing is ticked or held for a notification Android will not show (notifications refused, or
+        // this category turned off in Android's settings): until then, the service held the process, and the ticker and
+        // the minute alarm ran, for nothing. Allowed again, Android tells the app ([StatusRefreshReceiver]).
+        val visible = canShow(app)
         val kept = when {
-            drawn && nm.areNotificationsEnabled() -> StatusCountdownService.keep(app)
+            drawn && visible -> StatusCountdownService.keep(app)
             else -> { StatusCountdownService.release(app, remove = false); true }
         }
         val seconds = kept || !drawn
         if (!seconds) { n = make(false); latest = n }
         runCatching { nm.notify(ID, n) }
         if (live) LivePromotion.check(app)
-        if (drawn) {
+        if (drawn && visible) {
             // Noor draws the countdown itself: every second while the screen is on (every minute without the service),
             // and at least at each change of its minute otherwise (non-waking: an asleep phone is not woken; the update
             // runs when it wakes). This alarm is also the safety net if Android ends the service.
@@ -693,15 +699,26 @@ object StatusNotification {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         val pi = pending(app, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
         // Non-waking (RTC): delivered at the time if the phone is awake, otherwise as soon as it wakes.
+        // (0.32 bug hunt) Without "Alarms & reminders" (off for a new install since Android 14, and Minhad asks for it
+        // only with the Adhan), a plain set() may come up to three quarters of the wait late: the notification counted
+        // by Android's own timer, rebuilt only at the next prayer, ran on past Maghrib for an hour, never moving to
+        // Isha. A window needs no permission: a minute asked, at most 10 minutes given (Android 12 and later).
         runCatching {
             if (AlertScheduler.canScheduleExact(app)) am.setExact(AlarmManager.RTC, at.toEpochMilli(), pi)
-            else am.set(AlarmManager.RTC, at.toEpochMilli(), pi)
+            else am.setWindow(AlarmManager.RTC, at.toEpochMilli(), REFRESH_WINDOW_MS, pi)
         }.onFailure { am.set(AlarmManager.RTC, at.toEpochMilli(), pi) }
     }
 
     private fun cancelRefresh(app: Context) {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         pending(app, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
+    }
+
+    /** Whether Android shows Minhad's notifications, this category included. */
+    internal fun canShow(context: Context): Boolean {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        val channel = context.getSystemService(NotificationManager::class.java)?.getNotificationChannel(CHANNEL) ?: return true
+        return channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     /** Is the notification showing right now? (For tests and the settings screen.) */

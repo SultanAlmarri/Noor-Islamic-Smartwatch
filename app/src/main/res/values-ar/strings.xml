@@ -70,7 +70,7 @@
     <plurals name="days_signed">
         <item quantity="zero">%s يوم</item>
         <item quantity="one">%s يوم</item>
-        <item quantity="two">%s يومان</item>
+        <item quantity="two">%s يوم</item>
         <item quantity="few">%s أيام</item>
         <item quantity="many">%s يومًا</item>
         <item quantity="other">%s يوم</item>
@@ -231,6 +231,7 @@
     <string name="sky_scrub_hint">اسحب عبر السماء لتتبّع الشمس خلال اليوم.</string>
     <string name="sky_sun_above">الشمس فوق الأفق بـ%1$s°</string>
     <string name="sky_sun_below">الشمس تحت الأفق بـ%1$s°</string>
+    <string name="sky_sun_on_horizon">الشمس على الأفق</string>
     <string name="time_ago">قبل %1$s</string>
     <string name="today_set_location_title">أوقات الصلاة تبدأ من مكانك</string>
     <string name="today_set_location_body">اختر موقعك لترى أوقات اليوم.</string>
@@ -358,7 +359,7 @@
     <!-- 0.9.8 -->
     <string name="loc_largest_cities">أكبر المدن</string>
     <string name="loc_other_places">أماكن أخرى</string>
-    <string name="loc_region_sub">أكبرها: %1$s · %2$s مكانًا</string>
+    <string name="loc_region_sub">أكبرها: %1$s · %2$s</string>
     <string name="loc_villages">القرى والأماكن الصغيرة (%1$s)</string>
     <string name="loc_find_in">ابحث عن مكان في %1$s</string>
     <string name="scenery_title">الشاشة الرئيسية</string>
@@ -880,4 +881,18 @@
         <item quantity="other">بعد&#160;%1$s&#160;يوم</item>
     </plurals>
     <string name="day030_today_mid">اليوم</string>
+    <!-- 0.32 widgets: why a choice waits for another -->
+    <string name="w032_needs_mono">يظهر على الأيقونة حين تكون الأيقونات بلون واحد</string>
+    <string name="w032_needs_icon">فعّل الأيقونة في قسم الإظهار</string>
+    <string name="w032_needs_countdown">فعّل العدّ التنازلي</string>
+    <string name="w032_needs_count_main">فقط حين يكون الرقم الكبير هو العدّ التنازلي</string>
+    <string name="w032_needs_timer">فقط حين يكون العدّ التنازلي مؤقّتًا</string>
+    <string name="w032_needs_later">فعّل الصلوات التالية</string>
+    <string name="w032_needs_name">فعّل اسم الصلاة</string>
+    <string name="w032_needs_time">فعّل وقت الأذان</string>
+    <string name="w032_needs_elapsed">فعّل إظهار الوقت المنقضي بعد الأذان في إعدادات منهاد</string>
+    <string name="w032_jumuah_note">يوم الجمعة</string>
+    <string name="w032_after_note">في الدقائق الثلاثين بعد كل أذان</string>
+    <string name="w032_dates_cut">لا يتّسع هذا الحجم للتاريخين. كبّر الأداة أو أوقف أحدهما.</string>
+    <string name="w032_hidden_note">تظهر هنا الخيارات التي يعرضها هذا التصميم فقط، وتعرض التصاميم الأخرى المزيد.</string>
 </resources>

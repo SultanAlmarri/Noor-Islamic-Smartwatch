@@ -228,6 +228,7 @@
     <string name="sky_scrub_hint">Drag across the sky to follow the Sun through the day.</string>
     <string name="sky_sun_above">Sun %1$s° above the horizon</string>
     <string name="sky_sun_below">Sun %1$s° below the horizon</string>
+    <string name="sky_sun_on_horizon">Sun on the horizon</string>
     <string name="time_ago">%1$s ago</string>
     <string name="today_set_location_title">Prayer times begin with where you are</string>
     <string name="today_set_location_body">Choose your location to see today’s times.</string>
@@ -351,7 +352,7 @@
     <!-- 0.9.8 -->
     <string name="loc_largest_cities">Largest cities</string>
     <string name="loc_other_places">Other places</string>
-    <string name="loc_region_sub">Largest: %1$s · %2$s places</string>
+    <string name="loc_region_sub">Largest: %1$s · %2$s</string>
     <string name="loc_villages">Villages and small places (%1$s)</string>
     <string name="loc_find_in">Find a place in %1$s</string>
     <string name="scenery_title">Home screen</string>
@@ -847,4 +848,18 @@
         <item quantity="other">in&#160;%1$s&#160;days</item>
     </plurals>
     <string name="day030_today_mid">today</string>
+    <!-- 0.32 widgets: why a choice waits for another -->
+    <string name="w032_needs_mono">Shown on the icon when Icons is One colour</string>
+    <string name="w032_needs_icon">Turn on Icon under Show</string>
+    <string name="w032_needs_countdown">Turn on Countdown</string>
+    <string name="w032_needs_count_main">Only when the main number is the countdown</string>
+    <string name="w032_needs_timer">Only with the countdown as a timer</string>
+    <string name="w032_needs_later">Turn on The next prayers</string>
+    <string name="w032_needs_name">Turn on Prayer name</string>
+    <string name="w032_needs_time">Turn on Adhan time</string>
+    <string name="w032_needs_elapsed">Turn on the time since the Adhan in Minhad’s settings</string>
+    <string name="w032_jumuah_note">On Fridays</string>
+    <string name="w032_after_note">For the 30 minutes after each Adhan</string>
+    <string name="w032_dates_cut">No room for both dates at this size. Make the widget larger, or turn one off.</string>
+    <string name="w032_hidden_note">Only what this layout shows is listed here. Other layouts show more.</string>
 </resources>

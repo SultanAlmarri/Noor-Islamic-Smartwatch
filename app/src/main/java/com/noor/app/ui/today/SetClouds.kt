@@ -396,7 +396,8 @@ internal object SetClouds {
         return CloudLight(
             el = el,
             sunAz = ((look.sunX - v.w / 2) / focal).toDouble(),
-            sunElSeen = if (el > 0) Math.toDegrees(atan(((v.horizonY - look.sunY) / focal).toDouble())) else el,
+            // (0.32) As the path draws it, and under the horizon as deep as it truly is, without a jump at 0° (SkyLook.at).
+            sunElSeen = Math.toDegrees(atan((max(0f, v.horizonY - look.sunY) / focal).toDouble())) + kotlin.math.min(el, 0.0),
             side = if (moonLight) ((look.moonX - v.w / 2) / (0.2f * v.w)).toDouble().coerceIn(-1.0, 1.0)
             else ((display - i.scene.noonFraction) / 0.07).coerceIn(-1.0, 1.0) * v.geometry.travel * (if (v.rtl) -1 else 1),
             moonLight = moonLight, moonEl = max(0.7, Math.toDegrees(atan(((v.horizonY - look.moonY) / focal).toDouble()))),

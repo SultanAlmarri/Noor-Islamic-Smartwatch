@@ -57,12 +57,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -180,8 +182,17 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
     var applied by remember { mutableStateOf(false) }
     var looks by remember { mutableStateOf<WidgetLooks?>(null) }
     val size = previewSize(kind, o, if (own) sizeDp else null)
+    // (0.32) What the widget as just drawn says of itself (its layout, language, clock...): which choices change it.
+    var drawn by remember { mutableStateOf<WidgetFacts?>(null) }
+    val rtlPage = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val facts = drawn?.takeIf { d -> o.layout !in kind.layouts || d.layout == o.layout } ?: provisionalFacts(kind, o, size, rtlPage)
+    // The defaults for new widgets with no layout chosen: what any of the kind's layouts would show.
+    fun offer(c: WidgetControl): Offer =
+        if (!own && o.layout !in kind.layouts) kind.layouts.map { WidgetOffers.offer(kind, c, o, facts.copy(layout = it)) }.let { all -> all.firstOrNull { it.works } ?: all.firstOrNull { it.shown } ?: Offer.No }
+        else WidgetOffers.offer(kind, c, o, facts)
+    fun on(c: WidgetControl) = offer(c).shown
     NoorPage(stringResource(kind.nameRes), PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + 16.dp), onBack = onDone) {
-        WidgetPreview(kind, o, size, preview) { looks = it }
+        WidgetPreview(kind, o, size, preview) { l, f -> looks = l; drawn = f }
         // (0.27) The arrangement: kept at every size the widget is made (the defaults: or as the size it is placed at).
         if (kind.layouts.size > 1) {
             val layouts = (if (own) emptyList() else listOf(WidgetLayout.AUTO)) + kind.layouts
@@ -197,19 +208,17 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
                     WidgetBackground.GLASS to R.string.widget_bg_glass, WidgetBackground.YOU to R.string.widget_bg_you, WidgetBackground.CLEAR to R.string.w_bg_clear)
                     .filter { it.first != WidgetBackground.YOU || android.os.Build.VERSION.SDK_INT >= 31 }
                 Chips(bgs.map { it.first to stringResource(it.second) }, o.background) { set(o.copy(background = it)) }
-                when (o.background) {
-                    WidgetBackground.SKY -> Chips(listOf(SkyLight.LIVE to R.string.w_sky_live, SkyLight.DAWN to R.string.w_sky_dawn, SkyLight.DAY to R.string.w_sky_day,
-                        SkyLight.GOLDEN to R.string.w_sky_golden, SkyLight.NIGHT to R.string.w_sky_night).map { it.first to stringResource(it.second) }, o.skyLight) { set(o.copy(skyLight = it)) }
-                    WidgetBackground.SOLID -> ColorChoice(o.color1) { set(o.copy(color1 = it)) }
-                    WidgetBackground.GRADIENT -> {
-                        Label(stringResource(R.string.w_gradient_top)); ColorChoice(o.color1) { set(o.copy(color1 = it)) }
-                        Label(stringResource(R.string.w_gradient_bottom)); ColorChoice(o.color2) { set(o.copy(color2 = it)) }
-                    }
-                    else -> Unit
-                }
-                if (o.background != WidgetBackground.CLEAR) {
+                if (on(WidgetControl.SKY_LIGHT)) Chips(listOf(SkyLight.LIVE to R.string.w_sky_live, SkyLight.DAWN to R.string.w_sky_dawn, SkyLight.DAY to R.string.w_sky_day,
+                    SkyLight.GOLDEN to R.string.w_sky_golden, SkyLight.NIGHT to R.string.w_sky_night).map { it.first to stringResource(it.second) }, o.skyLight) { set(o.copy(skyLight = it)) }
+                if (on(WidgetControl.COLOR2)) {
+                    Label(stringResource(R.string.w_gradient_top)); ColorChoice(o.color1) { set(o.copy(color1 = it)) }
+                    Label(stringResource(R.string.w_gradient_bottom)); ColorChoice(o.color2) { set(o.copy(color2 = it)) }
+                } else if (on(WidgetControl.COLOR1)) ColorChoice(o.color1) { set(o.copy(color1 = it)) }
+                if (on(WidgetControl.OPACITY)) {
+                    // (0.32) From the least the widget honours: under it the text would not read, and it is made more solid.
+                    val least = facts.minOpacity.coerceIn(20, 100) / 100f
                     Label(stringResource(R.string.widget_opt_opacity))
-                    GoldSlider(o.opacity / 100f, 0.2f..1f) { set(o.copy(opacity = (it * 100).toInt())) }
+                    GoldSlider(maxOf(o.opacity / 100f, least), least..1f) { set(o.copy(opacity = (it * 100).toInt().coerceIn(facts.minOpacity, 100))) }
                 }
                 Label(stringResource(R.string.w_text_color))
                 Chips(listOf(TextColor.AUTO to R.string.w_auto, TextColor.WHITE to R.string.w_white, TextColor.BLACK to R.string.w_black, TextColor.CUSTOM to R.string.w_custom)
@@ -220,21 +229,32 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
                     val shown = when (l.ink) { 0xFFFFFFFF.toInt() -> R.string.w_shown_white; 0xFF1C1C1E.toInt() -> R.string.w_shown_black; else -> R.string.w_shown_readable }
                     Warning(stringResource(R.string.w_warn_text_shown, stringResource(shown)))
                 }
-                if (prayers || kind == WidgetKind.DATE) {
+                val accent = offer(WidgetControl.ACCENT)
+                if (accent.shown) {
                     Label(stringResource(R.string.widget_opt_accent))
+                    if (accent is Offer.Needs) Reason(stringResource(accent.why))
                     val accents = WidgetAccent.entries.filter { it != WidgetAccent.YOU || android.os.Build.VERSION.SDK_INT >= 31 }
-                    Swatches(accents, o.accent) { set(o.copy(accent = it)) }
-                    if (o.accent == WidgetAccent.CUSTOM) Hsv(o.accentCustom) { set(o.copy(accentCustom = it)) }
-                    if (looks?.accentFallback == true) Warning(stringResource(R.string.w_warn_accent))
+                    Swatches(accents, o.accent, enabled = accent.works) { set(o.copy(accent = it)) }
+                    if (accent.works && o.accent == WidgetAccent.CUSTOM) Hsv(o.accentCustom) { set(o.copy(accentCustom = it)) }
+                    if (accent.works && (looks?.accentFallback == true || drawn?.accentShown == false)) Warning(stringResource(R.string.w_warn_accent))
                 }
-                if (prayers) {
+                if (offer(WidgetControl.ICON_STYLE).works) {
+                    // (0.32) Colourful or in one colour; whether there are signs at all is the Show section's "Icon".
                     Label(stringResource(R.string.w_icons))
-                    Chips(listOf(IconStyle.COLOR to R.string.w_icons_color, IconStyle.MONO to R.string.w_icons_mono, IconStyle.OFF to R.string.w_off)
-                        .map { it.first to stringResource(it.second) }, o.icons) { set(o.copy(icons = it)) }
+                    Chips(listOf(IconStyle.COLOR to R.string.w_icons_color, IconStyle.MONO to R.string.w_icons_mono)
+                        .map { it.first to stringResource(it.second) }, if (o.icons == IconStyle.MONO) IconStyle.MONO else IconStyle.COLOR) { set(o.copy(icons = it)) }
                 }
-                Label(stringResource(R.string.widget_opt_text) + "  " + "${(o.textScaleFactor * 100).toInt()} %")
-                GoldSlider(o.textScaleFactor, 0.8f..1.3f, steps = 9) { set(o.copy(textScale = ((it * 100 / 5).toInt() * 5).coerceIn(80, 130))) }
-                if (kind == WidgetKind.NEXT || kind == WidgetKind.DATE) {
+                if (on(WidgetControl.TEXT_SIZE)) {
+                    // (0.32) Only the sizes this widget can show: under facts.textMin its text would go under 11 dp, over
+                    // facts.textMax it has no room to grow.
+                    val lo = facts.textMin / 100f; val hi = facts.textMax / 100f
+                    val shownScale = o.textScaleFactor.coerceIn(lo, hi)
+                    Label(stringResource(R.string.widget_opt_text) + "  " + "${(shownScale * 100 + 0.5f).toInt()}%")
+                    GoldSlider(shownScale, lo..hi, steps = ((facts.textMax - facts.textMin) / 5 - 1).coerceAtLeast(0)) {
+                        set(o.copy(textScale = ((it * 100 / 5 + 0.5f).toInt() * 5).coerceIn(facts.textMin, facts.textMax)))
+                    }
+                }
+                if (on(WidgetControl.ALIGN)) {
                     Label(stringResource(R.string.w_align))
                     Chips(listOf(WidgetAlign.START to R.string.w_align_start, WidgetAlign.CENTER to R.string.w_align_center).map { it.first to stringResource(it.second) }, o.align) { set(o.copy(align = it)) }
                 }
@@ -242,52 +262,51 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
         }
 
         // ---- Content ----
-        if (prayers) SettingsSection(stringResource(R.string.w_section_content)) {
+        val content = listOf(WidgetControl.MAIN, WidgetControl.COUNT_STYLE, WidgetControl.PLACE, WidgetControl.PRAYERS, WidgetControl.ORDER,
+            WidgetControl.PAST, WidgetControl.HIGHLIGHT, WidgetControl.AFTER)
+        if (prayers && content.any { on(it) }) SettingsSection(stringResource(R.string.w_section_content)) {
             Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Label(stringResource(R.string.w_main))
-                Chips(listOf(MainNumber.COUNTDOWN to R.string.w_main_count, MainNumber.ADHAN to R.string.w_main_adhan).map { it.first to stringResource(it.second) }, o.main) { set(o.copy(main = it)) }
-                Label(stringResource(R.string.w_count_style))
-                Chips(listOf(CountStyle.TIMER to R.string.w_count_timer, CountStyle.WORDS to R.string.w_count_words).map { it.first to stringResource(it.second) }, o.countStyle) { set(o.copy(countStyle = it)) }
-                Label(stringResource(R.string.widget_opt_place))
-                Chips(listOf(PlaceMode.FULL to R.string.w_place_full, PlaceMode.AREA to R.string.w_place_area, PlaceMode.OFF to R.string.w_off).map { it.first to stringResource(it.second) },
+                Choice(offer(WidgetControl.MAIN), R.string.w_main, listOf(MainNumber.COUNTDOWN to R.string.w_main_count, MainNumber.ADHAN to R.string.w_main_adhan), o.main) { set(o.copy(main = it)) }
+                Choice(offer(WidgetControl.COUNT_STYLE), R.string.w_count_style, listOf(CountStyle.TIMER to R.string.w_count_timer, CountStyle.WORDS to R.string.w_count_words), o.countStyle) { set(o.copy(countStyle = it)) }
+                Choice(offer(WidgetControl.PLACE), R.string.widget_opt_place, listOf(PlaceMode.FULL to R.string.w_place_full, PlaceMode.AREA to R.string.w_place_area, PlaceMode.OFF to R.string.w_off),
                     o.placeShown) { set(o.copy(place = it != PlaceMode.OFF, placeMode = it)) }
-                Label(stringResource(R.string.w_prayers))
-                Chips(listOf(ShuruqChoice.AUTO to R.string.w_prayers_auto, ShuruqChoice.SHOW to R.string.w_prayers_all, ShuruqChoice.HIDE to R.string.w_prayers_five).map { it.first to stringResource(it.second) },
-                    o.shuruqShown) { set(o.copy(shuruq = it != ShuruqChoice.HIDE, shuruqChoice = it)) }
-                if (kind == WidgetKind.TODAY || kind == WidgetKind.STRIP || kind == WidgetKind.SKY) {
-                    Label(stringResource(R.string.w_order))
-                    Chips(listOf(RowOrder.LANGUAGE to R.string.w_order_lang, RowOrder.FAJR_LEFT to R.string.w_order_ltr).map { it.first to stringResource(it.second) }, o.rowOrder) { set(o.copy(rowOrder = it)) }
-                }
-                Label(stringResource(R.string.w_past))
-                Chips(listOf(PastStyle.DIM to R.string.w_past_dim, PastStyle.NORMAL to R.string.w_past_normal, PastStyle.HIDE to R.string.w_past_hide).map { it.first to stringResource(it.second) }, o.past) { set(o.copy(past = it)) }
-                Label(stringResource(R.string.w_highlight))
-                Chips(listOf(HighlightStyle.FILLED to R.string.w_hl_filled, HighlightStyle.OUTLINE to R.string.w_hl_outline, HighlightStyle.COLOR to R.string.w_hl_color).map { it.first to stringResource(it.second) }, o.highlight) { set(o.copy(highlight = it)) }
-                Label(stringResource(R.string.w_after))
-                Chips(listOf(AfterAdhan.SINCE to R.string.w_after_since, AfterAdhan.NEXT to R.string.w_after_next).map { it.first to stringResource(it.second) }, o.after) { set(o.copy(after = it)) }
+                // (0.32) "Shuruq where there is room" drew the same as "With Shuruq" in every layout since 0.27 (each is
+                // composed at its own size, where there is room): two choices.
+                Choice(offer(WidgetControl.PRAYERS), R.string.w_prayers, listOf(ShuruqChoice.SHOW to R.string.w_prayers_all, ShuruqChoice.HIDE to R.string.w_prayers_five),
+                    if (o.shuruqShown == ShuruqChoice.HIDE) ShuruqChoice.HIDE else ShuruqChoice.SHOW) { set(o.copy(shuruq = it != ShuruqChoice.HIDE, shuruqChoice = it)) }
+                Choice(offer(WidgetControl.ORDER), R.string.w_order, listOf(RowOrder.LANGUAGE to R.string.w_order_lang, RowOrder.FAJR_LEFT to R.string.w_order_ltr), o.rowOrder) { set(o.copy(rowOrder = it)) }
+                Choice(offer(WidgetControl.PAST), R.string.w_past, listOf(PastStyle.DIM to R.string.w_past_dim, PastStyle.NORMAL to R.string.w_past_normal, PastStyle.HIDE to R.string.w_past_hide), o.past) { set(o.copy(past = it)) }
+                Choice(offer(WidgetControl.HIGHLIGHT), R.string.w_highlight, listOf(HighlightStyle.FILLED to R.string.w_hl_filled, HighlightStyle.OUTLINE to R.string.w_hl_outline, HighlightStyle.COLOR to R.string.w_hl_color), o.highlight) { set(o.copy(highlight = it)) }
+                Choice(offer(WidgetControl.AFTER), R.string.w_after, listOf(AfterAdhan.SINCE to R.string.w_after_since, AfterAdhan.NEXT to R.string.w_after_next), o.after, note = R.string.w032_after_note) { set(o.copy(after = it)) }
             }
         }
-        if (prayers) SettingsSection(stringResource(R.string.widget_section_show)) {
+        // ---- Show: (0.32) only the switches that change this widget; one waiting for another says which ----
+        val rows = listOf(
+            Sw(WidgetControl.SHOW_ICON, Icons.Rounded.Image, R.string.w_show_icon, WidgetOffers.iconsShown(o)) { o.copy(showIcon = it, icons = if (it && o.icons == IconStyle.OFF) IconStyle.COLOR else o.icons) },
+            Sw(WidgetControl.SHOW_NAME, Icons.Rounded.TextFields, R.string.w_show_name, o.showName) { o.copy(showName = it) },
+            Sw(WidgetControl.SHOW_TIME, Icons.Rounded.Schedule, R.string.w_show_time, o.showTime) { o.copy(showTime = it) },
+            Sw(WidgetControl.COUNTDOWN, Icons.Rounded.Timer, R.string.widget_opt_countdown, o.countdown) { o.copy(countdown = it) },
+            Sw(WidgetControl.SECONDS, Icons.Rounded.AccessTime, R.string.widget_opt_seconds, o.seconds) { o.copy(seconds = it) },
+            Sw(WidgetControl.BAR, Icons.Rounded.LinearScale, R.string.w_show_bar, o.showBar) { o.copy(showBar = it) },
+            Sw(WidgetControl.HIJRI, Icons.Rounded.CalendarMonth, R.string.widget_opt_hijri, o.hijri) { o.copy(hijri = it) },
+            Sw(WidgetControl.GREGORIAN, Icons.Rounded.Event, R.string.w_show_greg, o.gregorian) { o.copy(gregorian = it) },
+            Sw(WidgetControl.LATER, Icons.Rounded.FormatListBulleted, R.string.w_show_later, o.showLater) { o.copy(showLater = it) },
+            Sw(WidgetControl.JUMUAH, Icons.Rounded.LightMode, R.string.widget_opt_jumuah, o.jumuah, note = R.string.w032_jumuah_note) { o.copy(jumuah = it) },
+            Sw(WidgetControl.AMPM, Icons.Rounded.Schedule, R.string.w_ampm, o.ampm) { o.copy(ampm = it) },
+        ).filter { on(it.c) }
+        if (prayers && rows.isNotEmpty()) SettingsSection(stringResource(R.string.widget_section_show)) {
             Column {
-                data class Sw(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: Int, val on: Boolean, val apply: (Boolean) -> WidgetOptions)
-                val rows = listOf(
-                    Sw(Icons.Rounded.Image, R.string.w_show_icon, o.showIcon) { o.copy(showIcon = it) },
-                    Sw(Icons.Rounded.TextFields, R.string.w_show_name, o.showName) { o.copy(showName = it) },
-                    Sw(Icons.Rounded.Schedule, R.string.w_show_time, o.showTime) { o.copy(showTime = it) },
-                    Sw(Icons.Rounded.Timer, R.string.widget_opt_countdown, o.countdown) { o.copy(countdown = it) },
-                    Sw(Icons.Rounded.AccessTime, R.string.widget_opt_seconds, o.seconds) { o.copy(seconds = it) },
-                    Sw(Icons.Rounded.LinearScale, R.string.w_show_bar, o.showBar) { o.copy(showBar = it) },
-                    Sw(Icons.Rounded.CalendarMonth, R.string.widget_opt_hijri, o.hijri) { o.copy(hijri = it) },
-                    Sw(Icons.Rounded.Event, R.string.w_show_greg, o.gregorian) { o.copy(gregorian = it) },
-                    Sw(Icons.Rounded.FormatListBulleted, R.string.w_show_later, o.showLater) { o.copy(showLater = it) },
-                    Sw(Icons.Rounded.LightMode, R.string.widget_opt_jumuah, o.jumuah) { o.copy(jumuah = it) },
-                    Sw(Icons.Rounded.Schedule, R.string.w_ampm, o.ampm) { o.copy(ampm = it) },
-                )
                 rows.forEachIndexed { i, r ->
                     if (i > 0) SettingsDivider()
-                    SettingsSwitch(r.icon, stringResource(r.title), null, r.on) { v -> set(r.apply(v)) }
+                    val f = offer(r.c)
+                    val why = (f as? Offer.Needs)?.let { stringResource(it.why) } ?: r.note?.let { stringResource(it) }
+                    OptionSwitch(r.icon, stringResource(r.title), why, r.on, enabled = f.works) { v -> set(r.apply(v)) }
                 }
+                // The dates asked for, where the widget is made too small for both.
+                if (drawn?.datesCut == true && (o.hijri || o.gregorian)) Warning(stringResource(R.string.w032_dates_cut))
             }
         }
+        if (prayers && own) SectionFooter(stringResource(R.string.w032_hidden_note))
         // ---- As in the app, or this widget's own ----
         SettingsSection(stringResource(R.string.w_language)) {
             Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -326,6 +345,55 @@ private fun Warning(text: String) {
         modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x33FFB14A)).padding(12.dp))
 }
 
+/** (0.32) Why a choice waits for another, under its label. */
+@Composable
+private fun Reason(text: String) {
+    Text(text, style = com.noor.app.ui.settings.FootnoteStyle, color = NoorTheme.colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp))
+}
+
+/** (0.32) One row of the Show section. */
+private class Sw(val c: WidgetControl, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: Int, val on: Boolean, val note: Int? = null, val apply: (Boolean) -> WidgetOptions)
+
+/** (0.32) A choice of the Content section, as [offer] says: shown, shown waiting for another (and why), or not at all. */
+@Composable
+private fun <T> Choice(offer: Offer, label: Int, options: List<Pair<T, Int>>, selected: T, note: Int? = null, onSelect: (T) -> Unit) {
+    if (!offer.shown) return
+    Label(stringResource(label))
+    if (offer is Offer.Needs) Reason(stringResource(offer.why)) else if (note != null) Reason(stringResource(note))
+    Chips(options.map { it.first to stringResource(it.second) }, selected, enabled = offer.works, onSelect = onSelect)
+}
+
+/**
+ * (0.32) A switch of the Show section: as the settings' own ([com.noor.app.ui.settings.SettingsSwitch]), and, while it
+ * waits for another choice ([enabled] false), faint and still, with [why] under its title.
+ */
+@Composable
+private fun OptionSwitch(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, why: String?, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    if (enabled) { com.noor.app.ui.settings.SettingsSwitch(icon, title, why, checked, onChange = onChange); return }
+    val c = NoorTheme.colors
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).alpha(0.45f).semantics { disabled() }.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        com.noor.app.ui.settings.IconTile(icon)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+            if (why != null) Text(why, style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary)
+        }
+        Spacer(Modifier.width(12.dp))
+        com.noor.app.ui.settings.NoorSwitch(checked, null)
+    }
+}
+
+/**
+ * (0.32) The facts of a widget before it is first drawn (a moment after the page opens): its layout as it will be, its
+ * language's direction as the page's, 12 hours, every text size; corrected as soon as the widget is drawn.
+ */
+internal fun provisionalFacts(kind: WidgetKind, o: WidgetOptions, size: Pair<Int, Int>, rtlPage: Boolean) = WidgetFacts(
+    layout = o.layout.takeIf { it in kind.layouts } ?: WidgetRender.autoLayout(kind, size.first, size.second),
+    rtl = when (o.language) { LanguageChoice.ARABIC -> true; LanguageChoice.ENGLISH -> false; LanguageChoice.APP -> rtlPage },
+    h12 = o.timeFormat != TimeChoice.H24, appElapsed = true, wheel = android.os.Build.VERSION.SDK_INT >= 31, minOpacity = 20,
+    textMin = 80, textMax = 130, datesCut = false, markAccent = true, backAccent = true, accentShown = true)
+
 @Composable
 private fun GoldSlider(value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0, onChange: (Float) -> Unit) {
     Slider(value.coerceIn(range.start, range.endInclusive), onChange, valueRange = range, steps = steps,
@@ -336,16 +404,17 @@ private fun GoldSlider(value: Float, range: ClosedFloatingPointRange<Float>, ste
 /** A single choice as chips that wrap onto a second line inside their card (never cut at its edge). */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Chips(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+private fun <T> Chips(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) {
     val c = NoorTheme.colors
-    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    // (0.32) Waiting for another choice: faint, and nothing to tap.
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).then(if (enabled) Modifier else Modifier.alpha(0.45f)),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
             val on = value == selected
             Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), maxLines = 1,
                 color = if (on) c.onGold else c.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) c.gold else c.glassRaised)
-                    .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = com.noor.app.ui.components.withTick { onSelect(value) })
+                    .selectable(on, enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = com.noor.app.ui.components.withTick { onSelect(value) })
                     .heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 10.dp))
         }
     }
@@ -396,10 +465,10 @@ private fun Hsv(value: Int, onChange: (Int) -> Unit) {
 /** The accent colours as round swatches, the chosen one ringed; each is named for TalkBack. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun Swatches(accents: List<WidgetAccent>, selected: WidgetAccent, onSelect: (WidgetAccent) -> Unit) {
+private fun Swatches(accents: List<WidgetAccent>, selected: WidgetAccent, enabled: Boolean = true, onSelect: (WidgetAccent) -> Unit) {
     val c = NoorTheme.colors
     val context = LocalContext.current
-    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).then(if (enabled) Modifier else Modifier.alpha(0.45f)),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         accents.forEach { a ->
             val on = a == selected
@@ -412,7 +481,7 @@ private fun Swatches(accents: List<WidgetAccent>, selected: WidgetAccent, onSele
             }
             Box(Modifier.size(44.dp).clip(CircleShape)
                 .then(if (on) Modifier.border(2.dp, c.textPrimary, CircleShape) else Modifier)
-                .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = com.noor.app.ui.components.withTick { onSelect(a) })
+                .selectable(on, enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = com.noor.app.ui.components.withTick { onSelect(a) })
                 .semantics { contentDescription = name }
                 .padding(if (on) 6.dp else 3.dp).clip(CircleShape).background(fill))
         }
@@ -432,7 +501,7 @@ private fun Label(text: String) {
  */
 @Composable
 internal fun WidgetPreview(kind: WidgetKind, o: WidgetOptions, sizeDp: Pair<Int, Int>, preview: (suspend (Context, WidgetOptions, Pair<Int, Int>) -> RemoteViews?)?,
-                           onLooks: (WidgetLooks?) -> Unit = {}) {
+                           onLooks: (WidgetLooks?, WidgetFacts?) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
     var views by remember { mutableStateOf<RemoteViews?>(null) }
     // Each new minute the widget is built again (its countdown's minutes, the bar and the sky follow the clock).
@@ -443,15 +512,16 @@ internal fun WidgetPreview(kind: WidgetKind, o: WidgetOptions, sizeDp: Pair<Int,
     LaunchedEffect(o, sizeDp, minute) {
         delay(60)
         var looks: WidgetLooks? = null
+        var facts: WidgetFacts? = null
         val built = withContext(Dispatchers.Default) {
             try {
                 // (Built by the page's own route whatever the preview, to know what it is drawn in.)
-                val own = Widgets.previewBuilt(context, kind, o, sizeDp.first, sizeDp.second) { looks = it.design.looks }
+                val own = Widgets.previewBuilt(context, kind, o, sizeDp.first, sizeDp.second) { looks = it.design.looks; facts = it.design.facts }
                 preview?.invoke(context, o, sizeDp) ?: own
             }
             catch (e: Exception) { android.util.Log.w("MinhadWidget", "preview", e); null }
         }
-        onLooks(looks)
+        onLooks(looks, facts)
         if (built != null) views = built
     }
     val wall = Brush.linearGradient(listOf(Color(0xFF2B3550), Color(0xFF6B5A6E), Color(0xFFB08670)))

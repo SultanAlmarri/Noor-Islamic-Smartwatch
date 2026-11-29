@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- استوديو منهاد 0.32: المحرر في صفحة واحدة تحت معاينة حية، والتصاميم الخمسة، ونبض القلب والخطوات. -->
+<resources>
+    <string name="studio_sec_designs">التصاميم</string>
+    <string name="studio_sec_face">على الواجهة</string>
+    <string name="studio_sec_look">الألوان والخط</string>
+    <string name="studio_sec_dial">العقارب والمينا</string>
+    <string name="studio_sec_lang">اللغة والأرقام</string>
+    <string name="studio_face_footer">أو انقر الواجهة نفسها. المس شيئًا فيها مطوّلًا لتنقله إلى مكان آخر.</string>
+    <string name="studio_empty">فارغ</string>
+    <string name="studio_add">إضافة</string>
+    <string name="studio_reset">الأصل</string>
+    <string name="studio_reset_desc">الرجوع إلى ما بدأ به هذا التصميم</string>
+    <string name="studio_chosen">مختار</string>
+    <string name="studio_use_named">استخدام %1$s</string>
+    <string name="studio_page_of">التصميم %1$s من %2$s</string>
+    <string name="studio_on_watch">على ساعتك</string>
+    <string name="studio_status_changed2">تغييراتك ليست على ساعتك بعد.</string>
+
+    <string name="studio_tpl_sport">رياضة</string>
+    <string name="studio_tpl_classic">كلاسيكي</string>
+
+    <string name="studio_tpl_horizon_desc">واجهة منهاد: الوقت والصلاة القادمة فوق كثبان الليل</string>
+    <string name="studio_tpl_minimal_desc">بسيطة وحديثة: التاريخ والوقت والصلاة القادمة</string>
+    <string name="studio_tpl_classic_desc">عقارب وأرقام أنيقة بالذهبي، والتاريخ الهجري</string>
+    <string name="studio_tpl_sport_desc">نبض القلب والخطوات وعدّ تنازلي كبير بتباين عالٍ</string>
+    <string name="studio_tpl_timetable_desc">مواقيت الصلاة اليوم كلها بنظرة</string>
+    <string name="studio_mine_desc">تصميمك الخاص</string>
+
+    <string name="studio_pal_volt">ليموني</string>
+    <string name="studio_pal_ember">جمري</string>
+    <string name="studio_pal_ocean">محيطي</string>
+    <string name="studio_pal_mono">أبيض</string>
+
+    <string name="studio_el_heart">نبض القلب</string>
+    <string name="studio_el_steps">الخطوات</string>
+    <string name="studio_health_sample">نبض القلب والخطوات هنا أمثلة. تعرض ساعتك أرقامك.</string>
+    <string name="studio_status_update_health">حدّث منهاد على ساعتك لتظهر هذه الواجهة كاملة. بقيتها تظهر الآن.</string>
+    <string name="studio_reset_title">إرجاع التصميم إلى أصله؟</string>
+    <string name="studio_reset_body">يعود إلى ما بدأ به. والتراجع يعيد تغييراتك.</string>
+    <string name="studio_reset_confirm">إرجاعه إلى أصله</string>
+    <string name="studio_size_xl">كبير جدًا</string>
+    <string name="studio_status_allow_health">في ساعتك اسمح للواجهة بعرض نبض القلب والخطوات من Samsung Health&#x200F;: افتح منهاد، ثم الإعدادات، ثم واجهة الساعة.</string>
+</resources>

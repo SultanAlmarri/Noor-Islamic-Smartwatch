@@ -48,6 +48,9 @@ object StatusPublisher {
                 studioSupported = com.noor.wear.studio.StudioStore.supported(),
                 studioActive = com.noor.wear.studio.StudioStore.active(context),
                 studioStamp = com.noor.wear.studio.StudioStore.stamp(context),
+                // 0.32: the Studio format this watch draws, and whether its face may show Samsung Health's heart rate and steps.
+                studioLevel = com.noor.prayer.face.FaceDesign.LEVEL,
+                healthAllowed = if (com.noor.wear.studio.StudioStore.design(context).usesHealth) com.noor.wear.studio.HealthSlots.allowed(context) else null,
             )
             val req = PutDataMapRequest.create(WatchReport.PATH).apply { dataMap.putString(WatchReport.KEY, report.encode()) }
                 .asPutDataRequest().setUrgent()

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.32: نبض القلب والخطوات من Samsung Health على واجهة استوديو منهاد. -->
+<resources>
+    <string name="health_allow">إظهار Samsung Health على الواجهة</string>
+    <string name="health_why">لتعرض الواجهة نبض قلبك وخطواتك. منهاد يعرض فقط ما يسجّله Samsung Health&#x200F;.</string>
+    <string name="health_from_samsung">نبض القلب والخطوات من Samsung Health&#x200F;. لتغييرهما المس الواجهة مطوّلًا ثم «تخصيص».</string>
+    <string name="health_slot_heart">نبض القلب</string>
+    <string name="health_slot_steps">الخطوات</string>
+</resources>

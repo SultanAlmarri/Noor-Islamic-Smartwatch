@@ -77,12 +77,16 @@ fun FacesScreen(config: WatchConfig?, studio: StudioUi, design: FaceDesign, onSh
                 item {
                     Text(stringResource(R.string.studio_face_name) + " · " + stringResource(if (studio.active) R.string.studio_in_use else R.string.studio_not_in_use),
                         style = Type.note.copy(fontWeight = FontWeight.Medium), color = if (studio.active) Success else Quiet, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp))
+                        // (0.32 review: full width, the line was cut by the round edge as it scrolled up) Inset, so it wraps instead.
+                        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 4.dp))
                 }
                 if (!studio.active) {
                     item { PrimaryButton(stringResource(R.string.studio_show), { onShowStudio() }) }
                     item { Footnote(stringResource(R.string.studio_pick_hint)) }
                 }
+                // 0.32: heart rate and steps (the Sport face), Samsung Health's: whether the face may show them, and the button that asks.
+                // (Inset: on the round screen a full-width pill lost its corners.)
+                if (design.usesHealth) item { androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 22.dp)) { HealthAccess() } }
                 item { Footnote(stringResource(R.string.studio_design_on_phone)) }
                 if (showClassic) item { FaceSection(autoStart = false) }
             }
@@ -99,7 +103,9 @@ fun StudioPreview(config: WatchConfig?, design: FaceDesign, modifier: Modifier =
     val bounds = remember { Rect() }
     val now by produceState(ZonedDateTime.now()) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); value = ZonedDateTime.now() } }
     val data = remember(design, config, now.minute, now.hour) {
-        FaceData.build(design, config, now.toInstant(), now.zone, deviceArabic = java.util.Locale.getDefault().language == "ar")
+        FaceData.build(design, config, now.toInstant(), now.zone, deviceArabic = java.util.Locale.getDefault().language == "ar",
+            // (0.32: Samsung Health's numbers as the face last showed them; the page cannot read the face's slots.)
+            health = if (design.usesHealth) com.noor.wear.studio.HealthSlots.kept(context) else null)
     }
     val label = stringResource(R.string.studio_face_name)
     Box(modifier.clip(CircleShape).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {

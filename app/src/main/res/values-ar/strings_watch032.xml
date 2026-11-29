@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.32: دليل تثبيت منهاد على الساعة (داخل التطبيق) وزر متجر التطبيقات. -->
+<resources>
+    <string name="watch_no_store">افتح متجر التطبيقات في هاتفك وابحث عن Galaxy Wearable.</string>
+
+    <string name="guide_title">منهاد على ساعتك</string>
+    <string name="guide_lead">منهاد للساعة تطبيق صغير مستقل. إلى أن يصبح في متجر Play، يُثبَّت على الساعة مرة واحدة من حاسوب. يستغرق ذلك نحو عشر دقائق، ولا تعيده إلا لتحديثه.</string>
+    <string name="guide_picture_desc">هاتف وساعة متصلان</string>
+    <string name="guide_steps">خطوة بخطوة</string>
+    <string name="guide_step_of">الخطوة %1$s</string>
+
+    <string name="guide_pair_title">اربط ساعتك بهذا الهاتف</string>
+    <string name="guide_pair_body">افتح تطبيق Galaxy Wearable وصِل ساعتك. أبقِ البلوتوث مُشغَّلًا.</string>
+
+    <string name="guide_dev_title">شغّل وضع المطوّر في الساعة</string>
+    <string name="guide_dev_body">في الساعة افتح الإعدادات، ثم «حول الساعة»، ثم «معلومات البرنامج». اضغط «إصدار البرنامج» خمس مرات حتى تقول الساعة إن وضع المطوّر قد شُغِّل.</string>
+
+    <string name="guide_wifi_title">شغّل تصحيح الأخطاء اللاسلكي</string>
+    <string name="guide_wifi_body">في الساعة افتح الإعدادات، ثم «خيارات المطوّر». شغّل «تصحيح أخطاء ADB» و«تصحيح الأخطاء اللاسلكي». أبقِ الساعة والحاسوب على شبكة Wi-Fi نفسها.</string>
+    <string name="guide_wifi_pair">ثم اضغط «تصحيح الأخطاء اللاسلكي»، ثم «إقران جهاز جديد». تعرض الساعة عنوانًا ورمزًا من ستة أرقام. اترك تلك الشاشة مفتوحة.</string>
+
+    <string name="guide_files_title">ضع شيئين على حاسوبك</string>
+    <string name="guide_files_watch">ملف منهاد للساعة، واسمه Noor-watch.apk&#x200F;: احصل عليه من المكان نفسه الذي حصلت منه على منهاد لهذا الهاتف.</string>
+    <string name="guide_files_tools">أداة Google المجانية «SDK Platform-Tools» لحاسوبك، من موقع Google لمطوّري Android. فُكّ ضغطها.</string>
+
+    <string name="guide_send_title">أرسل منهاد إلى الساعة</string>
+    <string name="guide_send_body">في الحاسوب افتح نافذة الأوامر في مجلد platform-tools واكتب هذه الأسطر الثلاثة، وضع فيها العنوان والمنفذ والرمز التي تعرضها ساعتك.</string>
+    <string name="guide_send_example">الأرقام أدناه مثال فقط: اكتب أرقام ساعتك.</string>
+    <string name="guide_send_note">يستعمل السطر الأول العنوان الظاهر في «إقران جهاز جديد»، ويستعمل الثاني العنوان الظاهر في شاشة «تصحيح الأخطاء اللاسلكي» نفسها: منفذه مختلف.</string>
+
+    <string name="guide_open_title">افتح منهاد في الساعة</string>
+    <string name="guide_open_body">أصبح منهاد بين تطبيقات الساعة. افتحه مرة واحدة. وفي هذا الهاتف تصير كل خطوة في صفحة ساعة جالاكسي خضراء، وتصل إعدادات صلاتك إلى الساعة وحدها.</string>
+
+    <string name="guide_after">عند الانتهاء أوقف «تصحيح الأخطاء اللاسلكي» في الساعة.</string>
+    <string name="guide_play">حين يصبح منهاد في متجر Play يصير كل هذا زرًا واحدًا في صفحة ساعة جالاكسي: «التثبيت على الساعة». بلا حاسوب.</string>
+    <string name="guide_done">تم</string>
+</resources>

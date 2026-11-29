@@ -42,7 +42,12 @@ internal class WidgetCtx(
     val hDp: Int,
     val o: WidgetOptions,
     val pal: WidgetPalette,
+    /** (0.32) The app's own "time since the Adhan" (Settings), whatever this widget chose. */
+    val appElapsed: Boolean = s.elapsedAfterPrayer,
 ) {
+    /** (0.32) The same widget with other options (to know what they would draw). */
+    fun with(o: WidgetOptions) = WidgetCtx(kind, ctx, app, s, f, rtl, c, now, mode, ws, zone, wDp, hDp, o, WidgetPalette.of(ctx, o), appElapsed)
+
     val density: Float = app.resources.displayMetrics.density
     /** The text's scale: the widget's text size over the system's font size (up to 1.3; the layouts fit at 1.3). */
     val k: Float = o.textScaleFactor * ctx.resources.configuration.fontScale.coerceIn(0.85f, 1.3f)
@@ -170,8 +175,16 @@ internal object WidgetRender {
         // Centred, on whole pixels.
         fun px(v: Float) = Math.round(v * r.density) / r.density
         val ox = px((w - bw * s) / 2); val oy = px((h - bh * s) / 2)
-        val sheet = Sheet(r.ctx, bw, bh, r.rtl, r.density * s)
-        val d = WidgetDesigns(r, sheet, minK = minOf(1f, legibleFrom(r.kind, layout) / s))
+        val (sheet, d) = compose(r, layout, s)
+        val composed = sheet.design(null).also { it.looks = d.looks; it.layout = layout; it.factsOf = { facts(r, layout, d, s) } }
+        return composed.placed(w, h, s, ox, oy, WidgetBack.draw(r, w, h, d.looks.opacity), r.app, { leading(r) }, d.secondsShown)
+    }
+
+    /** [r]'s composition in [layout] at its base size, to be shown at [s] times it. */
+    private fun compose(r: WidgetCtx, layout: WidgetLayout, s: Float): Pair<Sheet, WidgetDesigns> {
+        val sheet = Sheet(r.ctx, layout.baseW.toFloat(), layout.baseH.toFloat(), r.rtl, r.density * s)
+        val minK = minOf(1f, legibleFrom(r.kind, layout) / s)
+        val d = WidgetDesigns(r, sheet, minK = minK)
         when (layout) {
             WidgetLayout.COMPACT -> if (r.kind == WidgetKind.DATE) d.date2x1() else d.next2x1()
             WidgetLayout.SQUARE -> if (r.kind == WidgetKind.DATE) d.date2x2() else d.next2x2()
@@ -186,8 +199,41 @@ internal object WidgetRender {
             WidgetLayout.ARC -> d.sky4x2()
             WidgetLayout.AUTO -> d.next2x1()
         }
-        val composed = sheet.design(null).also { it.looks = d.looks; it.layout = layout }
-        return composed.placed(w, h, s, ox, oy, WidgetBack.draw(r, w, h, d.looks.opacity), r.app, { leading(r) }, d.secondsShown)
+        return sheet to d
+    }
+
+    /**
+     * (0.32) What the editor needs to know of [r] as drawn in [layout] by [d], shown at [s] ([WidgetOffers]). Worked
+     * out only when asked (the editor, the tests), never for the home screen. The text sizes it honours are found by
+     * composing it at them: under the smallest the text would go under 11 dp and stays as at it; over the largest it has
+     * no room to grow and stays as at it.
+     */
+    private fun facts(r: WidgetCtx, layout: WidgetLayout, d: WidgetDesigns, s: Float): WidgetFacts {
+        val sigs = HashMap<Int, List<Any?>>()
+        fun sig(v: Int) = sigs.getOrPut(v) {
+            val (sheet, _) = compose(r.with(r.o.copy(textScale = v)), layout, s)
+            val c = sheet.design(null)
+            c.drawn.map { listOf(it.role, it.text, Math.round(it.size * 20), Math.round(it.ink.left * 4), Math.round(it.ink.top * 4), Math.round(it.ink.right * 4)) } +
+                listOf(c.count?.let { listOf(Math.round(it.scale * 400), Math.round(it.left * 4), Math.round(it.top * 4)) }) + c.blocks.map { listOf(it.rect.width(), it.rect.height()) }
+        }
+        val steps = (80..130 step 5).toList()
+        var textMin = 80
+        for (v in steps.drop(1)) { if (sig(v) == sig(80)) textMin = v else break }
+        var textMax = 130
+        for (v in steps.reversed().drop(1)) { if (v <= textMin) break; if (sig(v) == sig(130)) textMax = v else break }
+        val accents = listOf(WidgetAccent.GOLD, WidgetAccent.TEAL, WidgetAccent.ROSE, WidgetAccent.BLUE, WidgetAccent.WHITE)
+        val all = accents.map { WidgetLooks.of(r.with(r.o.copy(accent = it))) }
+        val parts = WidgetOffers.parts(r.kind, layout)
+        val l = d.looks
+        val shown = (WidgetOffers.Part.BAR in parts && r.o.showBar) || WidgetOffers.Part.RING in parts || WidgetOffers.Part.ARC in parts ||
+            (WidgetOffers.Part.ICON in parts && WidgetOffers.iconsShown(r.o) && r.o.icons == IconStyle.MONO) ||
+            (WidgetOffers.Part.LIST in parts && r.o.highlight == HighlightStyle.FILLED && l.markOnCapsule == l.accent) ||
+            (WidgetOffers.Part.LIST in parts && r.o.highlight == HighlightStyle.COLOR && l.accentOnBack == l.accent) ||
+            (WidgetOffers.Part.DATE_ACCENT in parts && l.accentOnBack == l.accent)
+        return WidgetFacts(layout, rtl = r.rtl, h12 = r.s.timeFormat == com.noor.app.data.TimeFormat.H12, appElapsed = r.appElapsed,
+            wheel = r.mode == Widgets.CountMode.WHEEL, minOpacity = WidgetLooks.of(r.with(r.o.copy(opacity = 20))).opacity,
+            textMin = textMin, textMax = textMax, datesCut = d.datesCut,
+            markAccent = all.any { it.markOnCapsule == it.accent && it.accent != it.ink }, backAccent = all.any { it.accentOnBack == it.accent && it.accent != it.ink }, accentShown = shown)
     }
 
     /** Builds the widget at its size; [built] receives what was drawn. */

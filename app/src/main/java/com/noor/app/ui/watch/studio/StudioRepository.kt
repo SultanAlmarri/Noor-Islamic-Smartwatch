@@ -44,6 +44,11 @@ class StudioRepository(context: Context) {
         prefs.edit().remove("d.$id").putString(KEY_IDS, ids.joinToString(",")).apply()
     }
 
+    /** 0.32: the editor's hint has done its work (a place was opened, or something changed): it is not shown again. */
+    var hinted: Boolean
+        get() = prefs.getBoolean(KEY_HINTED, false)
+        set(v) { prefs.edit().putBoolean(KEY_HINTED, v).apply() }
+
     /** When the design now on the watch was sent (the watch reports the same stamp back), or null. */
     val lastSentAt: Long? get() = prefs.getLong(KEY_SENT, 0L).takeIf { it > 0L }
 
@@ -65,6 +70,7 @@ class StudioRepository(context: Context) {
         private const val KEY_DRAFT = "draft"
         private const val KEY_IDS = "ids"
         private const val KEY_SENT = "sent_at"
+        private const val KEY_HINTED = "hinted"
         const val MAX_SAVED = 24
 
         /** The phone's bundled typefaces: the same files the watch draws with. */

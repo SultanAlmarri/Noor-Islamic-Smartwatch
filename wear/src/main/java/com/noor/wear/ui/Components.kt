@@ -217,22 +217,37 @@ internal fun NoorChip(
 /**
  * Large figures (a countdown, a count, a bearing, a date), always left to right, in a box as tall as the figures
  * themselves: Plex Arabic's own line is 1.6 times its size (room for Arabic's marks), which would push everything
- * around a large number far from it. With [softColons] the colons are quieter and closer: in Arabic-Indic digits a
+ * around a large number far from it. With [softColons] the colons are quieter: in Arabic-Indic digits a
  * zero is a dot, and "٢٣:٠٠" otherwise reads as two figures and a row of points.
  */
 @Composable
-internal fun Numeral(text: String, size: TextUnit, modifier: Modifier = Modifier, color: Color = Ink, weight: FontWeight = FontWeight.SemiBold, softColons: Boolean = false) {
+internal fun Numeral(
+    text: String, size: TextUnit, modifier: Modifier = Modifier, color: Color = Ink, weight: FontWeight = FontWeight.SemiBold, softColons: Boolean = false,
+    onTextLayout: (androidx.compose.ui.text.TextLayoutResult) -> Unit = {},
+) {
     val box = with(LocalDensity.current) { (size * 0.94f).toDp() }
-    val shown = if (softColons && ':' in text) buildAnnotatedString {
-        for (ch in text) {
-            if (ch == ':') withStyle(SpanStyle(color = color.copy(alpha = 0.55f), letterSpacing = (-0.10).em, fontWeight = FontWeight.Medium)) { append(ch) } else append(ch)
-        }
-    } else AnnotatedString(text)
+    val shown = numeralText(text, color, softColons)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Text(shown, modifier.height(box).wrapContentHeight(Alignment.CenterVertically, unbounded = true),
-            style = Type.numeral(size, weight), color = color, maxLines = 1, softWrap = false)
+        // (With soft colons, laid out across the whole width and centred: the line is then given all the room there is,
+        // never just the width it was measured at, so no figure can fall to a second line that one line does not show.)
+        Text(shown, modifier.height(box).wrapContentHeight(Alignment.CenterVertically, unbounded = true).let { if (softColons) it.fillMaxWidth() else it },
+            style = Type.numeral(size, weight), color = color, maxLines = 1, softWrap = false, onTextLayout = onTextLayout,
+            textAlign = if (softColons) TextAlign.Center else null)
     }
 }
+
+/**
+ * A [Numeral]'s text: with [softColons], each colon fainter. (0.32: by its colour alone. The colons were also drawn
+ * lighter and closer, in a weight and a letter spacing of their own; on the watch Android then measured the line
+ * narrower than it draws it, and with one line the last figure went to a second line that is not shown: in
+ * Arabic-Indic digits the home screen's countdown read "١٠:٣١:٥" for "١٠:٣١:٥١", seen on a Wear OS 6 emulator.)
+ */
+internal fun numeralText(text: String, color: Color, softColons: Boolean): AnnotatedString =
+    if (softColons && ':' in text) buildAnnotatedString {
+        for (ch in text) {
+            if (ch == ':') withStyle(SpanStyle(color = color.copy(alpha = 0.55f))) { append(ch) } else append(ch)
+        }
+    } else AnnotatedString(text)
 
 /** The one action a page is for: gold, full width. */
 @Composable

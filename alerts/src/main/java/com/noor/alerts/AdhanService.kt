@@ -132,7 +132,19 @@ class AdhanService : Service() {
                 whenForeground(SystemClock.elapsedRealtime()) { if (current === req) start(req, req.source, usingFallback = false) }
             }
             ACTION_STOP -> {
-                if (player.isPlaying) player.stop() else { stopVibration(this); shutdown() }
+                val req = current
+                when {
+                    player.isPlaying -> player.stop()
+                    // (0.32 bug hunt) Stop in the moment before the sound starts (up to a second, [whenForeground]):
+                    // ended as a stop by the user, so the prayer's notification stays in the shade and its history
+                    // entry is closed, as when Stop comes a second later. (It used to be dropped: no notification,
+                    // and the history said "starting" for good.)
+                    req != null -> {
+                        log(req) { it.copy(outcome = AlertOutcome.PLAYED, playedMs = 0, stoppedByUser = true) }
+                        done(req, note = null)
+                    }
+                    else -> { stopVibration(this); shutdown() }
+                }
             }
             // 0.17: an alarm put off for its snooze minutes: armed again, and a note says until when.
             ACTION_SNOOZE -> {
