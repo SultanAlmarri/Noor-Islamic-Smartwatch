@@ -289,6 +289,9 @@ internal class SkyGeometry(
     /** (0.31) The horizon under the path at [fraction] where the Sun rises or sets through it (px), else null. */
     fun horizonUnder(fraction: Double): Float? = simple.horizonUnder(fraction)
 
+    /** (0.31) How high the path stands over that horizon at the true sunrise or sunset (px; [SunSink]). */
+    fun sinkLead(fraction: Double): Float = simple.leadAt(fraction)
+
     /** (0.27) The seen horizon's height over the true one at screen x [x] (px; 0 but where [SkyScene.rim] is given). */
     fun rimAt(x: Float): Float = simple.rimAt(x)
 

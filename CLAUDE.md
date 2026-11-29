@@ -43,8 +43,12 @@ holds an old 0.13 branch, `sky/014`, with uncommitted scenery work: leave it alo
 - For Python, call `%LOCALAPPDATA%\Programs\Python\py312-embed\python.exe` by its path.
 - The design bench: serve with that Python (`tools/sky3d/serve.py`) and open it in the desktop app's own browser pane
   (it has WebGL 2): `http://127.0.0.1:8765/tools/sky3d/index.html`.
-- No emulator: the processor's virtualisation is off ("Android Emulator hypervisor driver is not installed"); use
-  GitHub's emulator workflows, and `gh run download <run>` for their pictures (gh is signed in here).
+- An emulator with the real GPU (since 29 November 2026: SVM on in the BIOS, AEHD 2.2 installed): the AVD `minhad34`
+  (Android 14, 8 cores, 6 GB, `hw.gpu.mode=host`: the Radeon RX 6900 XT), started with
+  `%LOCALAPPDATA%\Android\Sdk\emulator\emulator -avd minhad34 -no-snapshot -no-audio` (boots in about 30 s). The
+  device tests (`tools/devicetest/*.sh`) run on it directly with Git Bash; their waits are sized for GitHub's software
+  GPU and can be cut short here. GitHub's emulator workflows remain for other Android versions (`gh run download <run>`
+  for their pictures; gh is signed in here).
 - 16 cores and 32 GB: use them (the owner, 29 November 2026: "fully use my PC ... every single processor"); the
   small-machine limits below are for the cloud sessions. Releases are built and published from the PC once its tests
   pass (`gh release upload dev-latest ... --clobber`), and GitHub's `android.yml` run is then checked as well.

@@ -198,10 +198,40 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         return baseRise + (baseSet - baseRise) * u
     }
 
+    /**
+     * (0.31) The moment the Sun's upper edge truly crosses the horizon (apparent −0.8333°) near [near] (a fraction of the
+     * day), rising or setting; null if it does not within half an hour. The arch's ends are the prayer times, Shuruq and
+     * Maghrib, and an authority's minutes of precaution move them from the true sunrise and sunset (Dubai's IACAD:
+     * Shuruq 4 minutes before it, Maghrib 2 after; some authorities 7).
+     */
+    private fun trueCrossing(near: Double, rising: Boolean): Double? {
+        val w = 30.0 / (24 * 60)
+        var lo = (near - w).coerceIn(0.0, 1.0); var hi = (near + w).coerceIn(0.0, 1.0)
+        fun under(t: Double) = scene.elevationAt(t) < -0.8333
+        if (under(lo) != rising || under(hi) == rising) return null
+        repeat(40) { val m = (lo + hi) / 2; if (under(m) == rising) lo = m else hi = m }
+        return (lo + hi) / 2
+    }
+
+    /**
+     * (0.31) How high the path stands over its horizon at the true sunrise and sunset (px, never negative): where the
+     * prayer's minutes of precaution put the arch's end after the true sunset (or its start before the true sunrise), the
+     * disc must be under the horizon already there, while the path still has a few pixels to go ([SunSink]). Until this
+     * was taken into account the disc's last sliver was put out by the true sunset's rule two minutes before the path's
+     * end in Dubai (seen on an emulator with a real GPU, 29 November 2026).
+     */
+    private val leadRise: Float = if (!risesHere) 0f else trueCrossing(rise, rising = true)?.takeIf { it in rise..noon }
+        ?.let { t -> max(0f, (horizonUnder(t) ?: baseRise) - y(t)) } ?: 0f
+    private val leadSet: Float = if (!setsHere) 0f else trueCrossing(set, rising = false)?.takeIf { it in noon..set }
+        ?.let { t -> max(0f, (horizonUnder(t) ?: baseSet) - y(t)) } ?: 0f
+
+    /** (0.31) How high the path stands at the true sunrise or sunset of [fraction]'s half of the day (px; [SunSink]). */
+    fun leadAt(fraction: Double): Float = if (held(fraction) < noon) leadRise else leadSet
+
     /** (0.31) Where the centre of a Sun's disc of radius [r] px is drawn at [fraction] of the day ([SunSink]). */
     fun discY(fraction: Double, r: Float): Float {
         val y = y(fraction)
-        return horizonUnder(fraction)?.let { SunSink.discY(y, it, r) } ?: y
+        return horizonUnder(fraction)?.let { SunSink.discY(y, it, r, leadAt(fraction)) } ?: y
     }
 
     companion object {
@@ -257,13 +287,21 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
  * edge comes over the horizon at Shuruq. The path, the marks and the times are unchanged; only the disc is drawn lower,
  * by at most its radius, in the minutes round sunrise and sunset. After Maghrib and before Shuruq it stays a radius under
  * the path, out of sight.
+ *
+ * The true sunset, not the prayer ([lead]): where an authority's minutes of precaution put Maghrib after the true sunset
+ * (Dubai: 2 minutes), the path's end is a few pixels further on than the Sun's true setting. The disc's upper edge goes
+ * under the horizon at the true sunset, where the path stands [lead] px over the horizon, and stays under until the
+ * path's end; at sunrise it comes up at the true sunrise, after Shuruq where Shuruq is put earlier (Dubai: 4 minutes).
  */
 internal object SunSink {
-    /** The disc's centre (y, px, downwards) for the path's point at [pathY] over a horizon at [horizonY]: radius [r]. */
-    fun discY(pathY: Float, horizonY: Float, r: Float): Float {
+    /**
+     * The disc's centre (y, px, downwards) for the path's point at [pathY] over a horizon at [horizonY]: radius [r]; its
+     * upper edge on the horizon where the path stands [lead] px over it (the true sunset or sunrise).
+     */
+    fun discY(pathY: Float, horizonY: Float, r: Float, lead: Float = 0f): Float {
         if (r <= 0f) return pathY
-        val t = ((horizonY - pathY) / r).coerceIn(0f, 1f)
-        return pathY + r * (1f - t * t * (3f - 2f * t))
+        val t = ((horizonY - pathY - lead) / r).coerceIn(0f, 1f)
+        return pathY + (r + lead) * (1f - t * t * (3f - 2f * t))
     }
 
     /** How much of a disc of radius [r] centred at [discY] stands over a horizon at [horizonY]: 0 (under) .. 1 (whole). */

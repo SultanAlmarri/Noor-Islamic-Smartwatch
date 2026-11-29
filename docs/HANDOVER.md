@@ -2475,6 +2475,14 @@ streaks instead of a round disc (a gold cloud bank lay on the horizon; the bench
 clean disc before and after the change); and the ring for a hidden Sun was drawn at the horizon (fixed after that run
 by the review's change, not seen again on an emulator). **Not tested on a phone**: anything here.
 
+**The PC at full power** (the owner, 29 November 2026: "use every single processor ... My PC is fully yours"): tests run
+ten classes at once (`-PtestForks`, `tools/pc/gradle.sh`): every suite and both release builds in 12 minutes (about 50
+before). The owner enabled SVM in the BIOS (ASUS ROG STRIX B450-F, Ryzen 7 5700X); the Android Emulator hypervisor
+driver (AEHD 2.2, from the SDK) was installed with his approval; an Android 14 emulator (`minhad34`, 8 cores, 6 GB) draws
+with his Radeon RX 6900 XT (boots in 30 s; the real sky's frame in about 20 ms). `tools/devicetest/real_sky.sh` runs on it
+directly. It showed the last sliver put out two minutes early in Dubai (Maghrib's minutes of precaution): fixed, the disc
+now goes under at the true sunset (`docs/FIXES_031_NOTES.md`).
+
 **Open for the owner**: on the tall sceneries (forest, red rock, Arctic) the Sun goes behind the trees and peaks one to
 two and a half hours before sunset, gradually, as in life; unchanged. Look at a cloudy sunset at High on the phone (the
 emulator's streaks).

@@ -32,6 +32,16 @@ length), and the bench (`tools/skybench/panorama.js` `discY`, `tools/sky3d/bench
 0.30 did, for comparisons). How long it takes: as long as the path takes to come down one disc radius, about 10 to 20
 minutes in Dubai (the path moves about a pixel a minute near its ends), longer at a London midsummer.
 
+**The true sunset, not Maghrib.** On an emulator drawing with the owner's own graphics card (29 November 2026, after
+SVM was enabled on the PC) the last sliver of the disc was put out two or three minutes before the path's end in Dubai:
+IACAD's Maghrib is 2 minutes after the true sunset (and its Shuruq 4 minutes before the true sunrise; some authorities
+use up to 7), so the path's end is the prayer, a few pixels on from the true sunset, where the old rule (−0.80° to
+−1.10°) already took the disc away. Now the disc's upper edge goes under the horizon at the true sunset (−0.8333°, found
+by `SimpleArch.trueCrossing`), wherever the path then stands (`leadRise`, `leadSet`, `SunSink`'s `lead`), and stays
+under to the prayer; at sunrise it comes up at the true sunrise. Locked by
+`SunSinksTest.withMinutesOfPrecautionItSetsAtTheTrueSunset` (Dubai's own profile, four dates, the level horizon and the
+dunes'; an independent bisection for the true moment). The bench's events are the true crossings, so its lead is 0.
+
 **The tall sceneries.** Over the forest, the Arctic and the red rock the land stands far over the horizon where the Sun
 sets: there the Sun goes behind the trees and the peaks one to two and a half hours before Maghrib, gradually (the land
 hides it pixel by pixel), and the ring shows where it is (`tools/sky3d/out/tall_track.jpg`). Unchanged; the owner's

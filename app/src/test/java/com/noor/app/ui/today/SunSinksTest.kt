@@ -27,12 +27,12 @@ import java.time.ZoneId
  * set (a polar day) it does not sink.
  */
 class SunSinksTest {
-    private fun config(place: GeoPoint, zone: String) = WatchConfig(point = place, zoneId = zone, placeEn = "x", placeAr = null, fromGps = false,
-        profileId = Profiles.MWL.id, asrSchool = null, highLatitudeRule = HighLatitudeRule.ANGLE_BASED, offsets = emptyMap(),
+    private fun config(place: GeoPoint, zone: String, profile: String = Profiles.MWL.id) = WatchConfig(point = place, zoneId = zone, placeEn = "x", placeAr = null, fromGps = false,
+        profileId = profile, asrSchool = null, highLatitudeRule = HighLatitudeRule.ANGLE_BASED, offsets = emptyMap(),
         hijriAdjust = 0, language = "en", arabicDigits = false, use24h = false, updatedAtEpochMs = 0L)
 
-    private fun scene(place: GeoPoint, zone: String, date: LocalDate, rim: FloatArray?): SkyScene {
-        val day = config(place, zone).day(date)
+    private fun scene(place: GeoPoint, zone: String, date: LocalDate, rim: FloatArray?, profile: String = Profiles.MWL.id): SkyScene {
+        val day = config(place, zone, profile).day(date)
         val events = Prayer.entries.mapNotNull { p -> day.instant(p)?.let { p to it } }
         val path = SunPath.of(date, place, ZoneId.of(zone))
         return SkyScene(path, events, path.start.plusSeconds(12 * 3600), Prayer.DHUHR, 10, false, Terrain.DUNES, 1L, 7L,
@@ -84,6 +84,38 @@ class SunSinksTest {
             }
         }
         assertEquals(3 * 2 * 4 * 3 * 2, cases)
+    }
+
+    /**
+     * Where the authority puts Maghrib after the true sunset and Shuruq before the true sunrise (Dubai's IACAD: 2 and 4
+     * minutes), the disc goes under at the true sunset and comes up at the true sunrise, not at the prayers: on a real GPU
+     * (an emulator, 29 November 2026) the last sliver was otherwise put out two minutes before the path's end.
+     */
+    @Test fun withMinutesOfPrecautionItSetsAtTheTrueSunset() {
+        val d = 2.625f
+        val w = 412 * d; val hy = 318 * d; val arc = 237 * d; val ground = 394 * d
+        val minute = 1.0 / (24 * 60)
+        for (date in listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 6, 21), LocalDate.of(2026, 11, 14), LocalDate.of(2026, 12, 21)))
+        for (rim in listOf<FloatArray?>(null, HorizonRim.DUNES_HIGH)) {
+            val s = scene(GeoPoint(25.2048, 55.2708), "Asia/Dubai", date, rim, Profiles.DUBAI_IACAD.id)
+            val g = SkyGeometry(s, w, hy, arc, ground)
+            for (r in listOf(0.0135f * SunLift.FOCAL * w, 8.5f * d)) for (evening in listOf(true, false)) {
+                val prayer = s.path.fraction(s.events.first { it.first == if (evening) Prayer.MAGHRIB else Prayer.SHURUQ }.second)
+                // The true crossing of the upper edge (−0.8333°), found here independently by bisection.
+                var lo = prayer - 20 * minute; var hi = prayer + 20 * minute
+                repeat(50) { val m = (lo + hi) / 2; if ((s.elevationAt(m) < -0.8333) == evening) hi = m else lo = m }
+                val truth = (lo + hi) / 2
+                val where = "$date rim=${rim != null} r=$r ${if (evening) "sunset" else "sunrise"}"
+                // The precaution is there: Maghrib after the true sunset, Shuruq before the true sunrise.
+                assertTrue("$where: the prayer is on the cautious side", if (evening) prayer > truth else prayer < truth)
+                fun shown(f: Double) = (g.horizonUnder(f)!! - (g.discY(f, r) - r)).coerceIn(0f, 2 * r)
+                assertEquals("$where: the upper edge on the horizon at the true moment", 0f, shown(truth), 0.5f)
+                // Between the true moment and the prayer, none of it; before (after, rising) the true moment, some of it.
+                var f = truth; while (if (evening) f <= prayer else f >= prayer) { assertEquals("$where: under", 0f, shown(f), 0.5f); f += if (evening) minute / 4 else -minute / 4 }
+                assertTrue("$where: a minute before the true moment, part of it shows", shown(truth + (if (evening) -1 else 1) * minute) > 0f)
+                assertTrue("$where: three minutes before, more", shown(truth + (if (evening) -3 else 3) * minute) > shown(truth + (if (evening) -1 else 1) * minute))
+            }
+        }
     }
 
     /** No sunset, no sinking: the midnight Sun stays on the horizon where the path holds it. */
