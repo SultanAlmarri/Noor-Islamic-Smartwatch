@@ -11,6 +11,7 @@ import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+
 import android.graphics.Typeface
 import com.noor.prayer.face.Ambient
 import com.noor.prayer.face.Background
@@ -31,6 +32,9 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+
+/** (0.32) Text under this share of the radius is filled, not outlined, on always-on. */
+private const val SMALL_OUTLINE = 0.2f
 
 /** The typefaces a face may use; each app loads them from its own bundled fonts (the same files in both). */
 class FaceFonts(val light: Typeface, val regular: Typeface, val medium: Typeface, val kufi: Typeface) {
@@ -162,6 +166,18 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         return text
     }
 
+    /**
+     * (0.32 review) Always-on outlines only the large figures: small words drawn as hollow outlines fell apart on a watch
+     * (Arabic's thin strokes became a smudge). Under a fifth of the radius they are filled instead, a little dimmer.
+     */
+    private fun drawWords(canvas: Canvas, s: String, x: Float, y: Float, p: Paint) {
+        if (p.style != Paint.Style.STROKE || p.textSize >= r * SMALL_OUTLINE) { canvas.drawText(s, x, y, p); return }
+        val color = p.color
+        p.style = Paint.Style.FILL; p.color = Color.argb((Color.alpha(color) * 0.62f).toInt(), Color.red(color), Color.green(color), Color.blue(color))
+        canvas.drawText(s, x, y, p)
+        p.style = Paint.Style.STROKE; p.color = color
+    }
+
     /** Sets the size so [s] fits [maxW]; returns its width. */
     private fun fit(s: String, size: Float, maxW: Float): Float {
         text.textSize = size
@@ -173,7 +189,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     /** Draws [s] centred on ([x], [y]), with the current paint. */
     private fun centred(canvas: Canvas, s: String, x: Float, y: Float) {
         text.getFontMetrics(fm)
-        canvas.drawText(s, x, y - (fm.ascent + fm.descent) / 2f, text)
+        drawWords(canvas, s, x, y - (fm.ascent + fm.descent) / 2f, text)
     }
 
     // ---- background, edge, marks, hands ----
@@ -459,17 +475,17 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         text.typeface = fonts.main(design.theme.font); text.textSize = size * s; text.color = lit(color)
         text.getFontMetrics(fm)
         val baseline = y - (fm.ascent + fm.descent) / 2f
-        canvas.drawText(main, mainX, baseline, text)
+        drawWords(canvas, main, mainX, baseline, text)
         text.typeface = fonts.body(design.theme.font); text.textSize = sizeSmall * s
         if (small != null) {
             text.color = lit(design.theme.soft)
             text.getTextBounds(small, 0, small.length, src)
             // With the seconds on the other side: raised to the top of the figures. Otherwise on the line, its own ink
             // resting on it (Kufi's letter hung below the line).
-            if (amLeft && sec != null) canvas.drawText(small, leftX, baseline - size * s * 0.7f - src.top, text)
-            else canvas.drawText(small, if (amLeft) leftX else rightX, baseline - src.bottom.coerceAtLeast(0), text)
+            if (amLeft && sec != null) drawWords(canvas, small, leftX, baseline - size * s * 0.7f - src.top, text)
+            else drawWords(canvas, small, if (amLeft) leftX else rightX, baseline - src.bottom.coerceAtLeast(0), text)
         }
-        if (sec != null) { text.color = lit(design.theme.accent); canvas.drawText(sec, rightX, baseline, text) }
+        if (sec != null) { text.color = lit(design.theme.accent); drawWords(canvas, sec, rightX, baseline, text) }
     }
 
     /**
@@ -489,17 +505,17 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         if (widest > w * 0.8f) text.textSize *= w * 0.8f / widest
         text.getFontMetrics(fm)
         val off = -(fm.ascent + fm.descent) / 2f
-        canvas.drawText(hours, x, y - lineH * 0.5f + off, text)
+        drawWords(canvas, hours, x, y - lineH * 0.5f + off, text)
         val hoursW = text.measureText(hours)
         text.color = lit(design.theme.accent)
-        canvas.drawText(minutes, x, y + lineH * 0.5f + off, text)
+        drawWords(canvas, minutes, x, y + lineH * 0.5f + off, text)
         val am = data.ampm ?: return
         val big = text.textSize
         text.typeface = fonts.body(design.theme.font); text.textSize = big * 0.2f; text.color = lit(design.theme.soft)
         val rtl = data.text.arabic
         text.textAlign = if (rtl) Paint.Align.RIGHT else Paint.Align.LEFT
         val ax = if (rtl) x - hoursW / 2f - big * 0.08f else x + hoursW / 2f + big * 0.08f
-        canvas.drawText(am, ax, y - lineH * 0.5f + off, text)
+        drawWords(canvas, am, ax, y - lineH * 0.5f + off, text)
         text.textAlign = Paint.Align.CENTER
     }
 
@@ -548,10 +564,10 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
                 text.getFontMetrics(fm)
                 val base = ry - (fm.ascent + fm.descent) / 2f
                 if (!hl) text.color = lit(color)
-                canvas.drawText(l.name, nameX, base, text)
+                drawWords(canvas, l.name, nameX, base, text)
                 text.textAlign = if (rtl) Paint.Align.LEFT else Paint.Align.RIGHT
                 if (!hl) text.color = lit(design.theme.text)
-                canvas.drawText(l.time, timeX, base, text)
+                drawWords(canvas, l.time, timeX, base, text)
                 text.textAlign = Paint.Align.CENTER
             }
             return
@@ -603,10 +619,10 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         text.textAlign = if (rtl) Paint.Align.RIGHT else Paint.Align.LEFT
         text.getFontMetrics(fm)
         val base = y - h * 0.2f - (fm.ascent + fm.descent) / 2f
-        canvas.drawText(cur, if (rtl) x + half else x - half, base, text)
+        drawWords(canvas, cur, if (rtl) x + half else x - half, base, text)
         text.textAlign = if (rtl) Paint.Align.LEFT else Paint.Align.RIGHT
         text.color = lit(design.theme.text); text.typeface = fonts.strong(design.theme.font)
-        canvas.drawText(next.nameAndShort, if (rtl) x - half else x + half, base, text)
+        drawWords(canvas, next.nameAndShort, if (rtl) x - half else x + half, base, text)
         text.textAlign = Paint.Align.CENTER
     }
 
@@ -639,8 +655,8 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             text.textSize = h * 0.24f * k.coerceAtMost(1.1f)
             text.getFontMetrics(fm)
             val base = horizon + h * 0.08f - fm.ascent
-            canvas.drawText(rise, x - half * 0.75f, base, text)
-            canvas.drawText(set, x + half * 0.75f, base, text)
+            drawWords(canvas, rise, x - half * 0.75f, base, text)
+            drawWords(canvas, set, x + half * 0.75f, base, text)
         }
     }
 

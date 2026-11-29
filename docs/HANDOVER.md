@@ -2519,3 +2519,33 @@ both release builds, an independent "would Apple ship this?" review of the chang
 the APK's version through the API, and the report. Honest limits to state: Samsung Health's data on the Sport face, the
 watch's menus in the guide, and everything else run only on emulators and software renders, not on his phone or watch.
 The PC's emulators and `tools/pc/gradle.sh` are not available in the cloud.
+
+## 49. 0.32.0 finished in a cloud session (phone 0.32.0 / 56, watch 0.32.0 / 39; 29–30 November 2026)
+
+The five branches of section 48 were finished by four helpers in worktrees of one cloud session (4 cores; Gradle through
+`flock /tmp/noor-gradle.lock`), each finishing its WIP commit, running its tests and pushing; the lead merged them into
+`release/032`: `fix/032-wearbugs` (8a89966: the 12 fixes were complete; the wear suite and `:wear:assembleRelease`
+with the faces' validation passed; the 15 generated faces regenerate identically), `fix/032-widgets` (4bc42de: complete;
+`WidgetSettingsDesignTest` now draws the whole editor; every widget test passed, `WidgetEveryOptionTest` 7 618 widgets,
+0 problems), `fix/032-studio` (4e5df7d: every review item; the chosen segment of the shared segmented control is now
+filled with gold, dark text, everywhere in the app; Reset in Arabic is "الأصل"), `fix/032-home` (3f585a6: the Arabic
+timer's check had been switched off in the WIP and failed: finished, see HOME_032_NOTES.md; its limit is 3.5% of the
+width, not the WIP's 3%, which never passed: a one-digit hour leaves its slot empty so the colon stays still).
+Each branch's notes file says what was done and tested.
+
+**Every suite on the merge:** core 203, alerts 27, wear 56, app 243 (130 classes): no failures, none skipped. Both
+release builds.
+
+**Second "would Apple ship this?" review** (an independent reviewer on the renders of every changed screen), acted on:
+always-on faces fill small words instead of outlining them (`FaceRenderer.drawWords`, under a fifth of the radius:
+Arabic outlines were a smudge); the dragged readout says "Sun on the horizon" within half a degree, never "0° below";
+the watch's "Original" face sketch no longer reads as a minus sign; the watch face page's "Minhad Studio · In use" line
+is inset so the round edge does not cut it; "100%" without a space. Not taken: a neutral (not gold) chosen segment (the
+first review asked for gold; gold with dark text passes the contrast test); "Jum I" spelled out (a known short form,
+used only where the full name has no room).
+
+**Not tested anywhere:** the owner's phone and watch: Samsung Health's complications on the Sport face, the five
+presets on the Galaxy Watch 5 Pro, the Sun's per-second motion on his Samsung, One UI's launcher with the widgets.
+
+**For the owner to decide** (docs/BUGS_032_PHONE.md): USE_EXACT_ALARM; the "·" separator in Arabic. Before the Play
+Store: the sunnah.com links, the Adhan licence, the privacy policy's date.

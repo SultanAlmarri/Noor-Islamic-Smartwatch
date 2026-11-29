@@ -869,9 +869,12 @@ private fun ScrubReadout(
         Box(Modifier.height((titleSize * 1.4f).dp), contentAlignment = Alignment.Center) {
             if (prayer != null) PrayerTitle(f.prayerName(prayer, date), f.arabic, titleSize)
             else {
-                val deg = f.number(abs(elevation.roundToInt()))
+                val whole = abs(elevation.roundToInt())
+                val deg = f.number(whole)
+                // (0.32 review) Within half a degree of the horizon it says so, never "0° below the horizon".
                 Text(
-                    (if (elevation >= 0) stringResource(R.string.sky_sun_above, deg) else stringResource(R.string.sky_sun_below, deg)).uppercase(),
+                    (if (whole == 0) stringResource(R.string.sky_sun_on_horizon)
+                    else if (elevation >= 0) stringResource(R.string.sky_sun_above, deg) else stringResource(R.string.sky_sun_below, deg)).uppercase(),
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold, shadow = SkyText.Shadow), color = Sky.OnSkyMuted,
                     maxLines = 1,
                 )

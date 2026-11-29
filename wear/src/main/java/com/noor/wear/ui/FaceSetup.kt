@@ -267,8 +267,11 @@ private fun FaceThumb(design: WatchFaces.Design, colour: Color) {
                 drawLine(colour, Offset(r - 6.dp.toPx(), r + 7.dp.toPx()), Offset(r + 6.dp.toPx(), r + 7.dp.toPx()), 1.8.dp.toPx(), StrokeCap.Round)
             }
             WatchFaces.Design.ORIGINAL -> {
-                drawCircle(Gold, r - 4.dp.toPx(), c, style = Stroke(2.4.dp.toPx()))
-                drawLine(Ink, Offset(r - 6.dp.toPx(), r), Offset(r + 6.dp.toPx(), r), bar, StrokeCap.Round)
+                // (0.32 review: one bar in a ring read as a "remove" sign) The ring, the time and a quieter line under it.
+                drawCircle(Gold, r - 4.dp.toPx(), c, style = Stroke(2.dp.toPx()))
+                drawLine(Ink, Offset(r - 7.dp.toPx(), r - 2.5.dp.toPx()), Offset(r + 7.dp.toPx(), r - 2.5.dp.toPx()), bar, StrokeCap.Round)
+                drawLine(Quiet, Offset(r - 4.dp.toPx(), r + 4.dp.toPx()), Offset(r + 4.dp.toPx(), r + 4.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Round)
+                drawCircle(Gold, 1.4.dp.toPx(), Offset(r, 6.dp.toPx()))
             }
         }
     }

@@ -249,7 +249,7 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
                     // facts.textMax it has no room to grow.
                     val lo = facts.textMin / 100f; val hi = facts.textMax / 100f
                     val shownScale = o.textScaleFactor.coerceIn(lo, hi)
-                    Label(stringResource(R.string.widget_opt_text) + "  " + "${(shownScale * 100 + 0.5f).toInt()} %")
+                    Label(stringResource(R.string.widget_opt_text) + "  " + "${(shownScale * 100 + 0.5f).toInt()}%")
                     GoldSlider(shownScale, lo..hi, steps = ((facts.textMax - facts.textMin) / 5 - 1).coerceAtLeast(0)) {
                         set(o.copy(textScale = ((it * 100 / 5 + 0.5f).toInt() * 5).coerceIn(facts.textMin, facts.textMax)))
                     }

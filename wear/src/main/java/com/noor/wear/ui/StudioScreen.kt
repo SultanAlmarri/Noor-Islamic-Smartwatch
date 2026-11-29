@@ -77,7 +77,8 @@ fun FacesScreen(config: WatchConfig?, studio: StudioUi, design: FaceDesign, onSh
                 item {
                     Text(stringResource(R.string.studio_face_name) + " · " + stringResource(if (studio.active) R.string.studio_in_use else R.string.studio_not_in_use),
                         style = Type.note.copy(fontWeight = FontWeight.Medium), color = if (studio.active) Success else Quiet, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp))
+                        // (0.32 review: full width, the line was cut by the round edge as it scrolled up) Inset, so it wraps instead.
+                        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 4.dp))
                 }
                 if (!studio.active) {
                     item { PrimaryButton(stringResource(R.string.studio_show), { onShowStudio() }) }
