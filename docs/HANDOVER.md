@@ -2395,3 +2395,32 @@ tests pass. An independent "would Apple ship this?" review of the renders; its f
 
 
 **Released** 29 November 2026 (`3063514`, Android build and tests run 46204639310; the `dev-latest` phone APK reads 0.28.0 / 53 with aapt2, the watch APK 0.27.0 / 38).
+
+## 46. The Moon, the opening from the star, the Islamic days, the owner's list (0.30.0, 29 November 2026, phone only)
+
+**The owner** (29 November 2026), in two messages: the Moon at Medium and Low "looks out of place and weird" (High looks
+good), and the Moon page should be "interactive"; then a list: the countdown "shifts to the left" while the sky is
+dragged; remove the Automatic scenery, the dunes the default; his new Egypt Adhan for the normal one; a tap makes "the
+water go crazy"; the opening should "expand from the star ... make the whole screen appear"; the old silent icon back;
+the Sun "just disappears" as it sets or rises; the du'a sign should "always remain there"; no times of du'a under the
+calendar; an icon per Islamic day with its authentic hadith, without pushing the calendar; a way to know when Ramadan,
+Eid and Arafah are; "remove all the unnecessary text". 0.29.0 (the Moon) was never released: it ships in 0.30.0.
+
+**How it was done.** The lead: the sky's Moon (`docs/MOON_029_NOTES.md`), the opening, integration. Helpers in worktrees:
+the Moon page (`docs/MOON_PAGE_029_NOTES.md`), the home's bugs (`docs/SKYBUGS_030_NOTES.md`), the calendar and du'a sign
+with the Islamic days' evidence (`docs/ISLAMIC_DAYS_030.md`: every text checked against two copies of sunnah.com's
+collection; the owner should open the links), settings and sounds (scenery, Egypt, silent bell), and a text pass over
+every screen (`docs/TEXT_030_NOTES.md`). Two independent "would Apple ship this?" reviews (the Moon; then the whole
+release), their findings acted on.
+
+**The opening** (`ui/opening/Opening.kt`): after the star is born, the dusk opens through a window in the shape of the
+logo's star at the star's own place and size, growing (slowly, then faster), turning an eighth of a turn, with a gold
+rim; the veil is gone by 1.44 s as before (`OpeningTest`).
+
+**The Egypt Adhan** is the owner's new file (a normal Adhan, by speech recognition), but it is a 16 kbps MP3 whose
+sound stops at about 5.5 kHz (the old one reached 19 kHz): it sounds duller than the other voices. The owner has been
+asked for the original file.
+
+**Open for the owner**: on the tall sceneries (forest, red rock, Arctic) the Sun still goes behind the land before it
+sets (with a ring on the path), as in life; on the dunes (the default) it is seen to the horizon. His choice whether
+the Sun should never hide behind land.
