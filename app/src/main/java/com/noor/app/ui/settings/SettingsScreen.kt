@@ -209,8 +209,11 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val asrShort = stringResource(if ((s.asrSchool ?: methodAsr) == AsrSchool.HANAFI) R.string.asr_hanafi else R.string.r027_asr_standard_short)
     val adj = s.offsets.entries.joinToString("  ") { (p, m) -> "${f.prayerName(p)} ${f.digits(if (m > 0) "+$m" else "$m")}" }
     // (0.25: "+1 day", "0 days": a bare "0" beside the stepper said nothing.)
-    val hijriValue = androidx.compose.ui.res.pluralStringResource(R.plurals.days_signed, kotlin.math.abs(s.hijriAdjust),
-        f.digits(when { s.hijriAdjust > 0 -> "+${s.hijriAdjust}"; s.hijriAdjust < 0 -> "−${-s.hijriAdjust}"; else -> "0" }))
+    @Composable fun hijriText(d: Int) = androidx.compose.ui.res.pluralStringResource(R.plurals.days_signed, kotlin.math.abs(d),
+        f.digits(when { d > 0 -> "+$d"; d < 0 -> "−${-d}"; else -> "0" }))
+    val hijriValue = hijriText(s.hijriAdjust)
+    // (Every value the stepper can show, so that it keeps the room of the widest and its buttons stay put.)
+    val hijriAll = (-2..2).map { hijriText(it) }
     val kwLocation = stringResource(R.string.kw_location)
 
     val statusOn = s.statusNotification && (Build.VERSION.SDK_INT < 33 || androidx.core.content.ContextCompat.checkSelfPermission(context,
@@ -335,7 +338,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             stringResource(R.string.kw_hijri) + " " + stringResource(R.string.kw_adjust), null, page = times,
             below = {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 12.dp)) {
-                    Stepper(hijriValue, { vm.setHijriAdjust(s.hijriAdjust - 1) }, { vm.setHijriAdjust(s.hijriAdjust + 1) })
+                    Stepper(hijriValue, { vm.setHijriAdjust(s.hijriAdjust - 1) }, { vm.setHijriAdjust(s.hijriAdjust + 1) }, widest = hijriAll)
                 }
             }))
         // (Only where it can matter, 45° and beyond, or once it has been changed; search finds it anywhere.)

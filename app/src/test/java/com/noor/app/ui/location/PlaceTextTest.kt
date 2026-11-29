@@ -53,4 +53,15 @@ class PlaceTextTest {
         val (dubai, _) = zoneText("Asia/Dubai", false, en, Instant.parse("2026-11-22T12:00:00Z"))
         assertTrue(dubai!!, '/' !in dubai && "Dubai" !in dubai)
     }
+
+    /** (0.32 bug hunt) Coordinates in Arabic: with Arabic-Indic digits the Arabic decimal separator, never a point. */
+    @Test fun arabicCoordinatesUseTheArabicDecimalSeparator() {
+        val p = com.noor.prayer.GeoPoint(25.2048, 55.2708)
+        val indic = arabicCoords(p, Numerals.ARABIC_INDIC)
+        assertTrue(indic, "٢٥٫٢٠٤٨٠‎°" in indic && "٥٥٫٢٧٠٨٠‎°" in indic && '.' !in indic)
+        // The degree sign to the right of each number as laid out (a sentence read right to left).
+        assertTrue(com.noor.app.FormatterTest.visualRtl(indic), "٢٥٫٢٠٤٨٠°" in com.noor.app.FormatterTest.visualRtl(indic))
+        val western = arabicCoords(p, Numerals.WESTERN)
+        assertTrue(western, "25.20480°" in western && "55.27080°" in western)
+    }
 }

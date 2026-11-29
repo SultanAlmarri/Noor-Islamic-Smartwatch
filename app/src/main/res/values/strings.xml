@@ -351,7 +351,7 @@
     <!-- 0.9.8 -->
     <string name="loc_largest_cities">Largest cities</string>
     <string name="loc_other_places">Other places</string>
-    <string name="loc_region_sub">Largest: %1$s · %2$s places</string>
+    <string name="loc_region_sub">Largest: %1$s · %2$s</string>
     <string name="loc_villages">Villages and small places (%1$s)</string>
     <string name="loc_find_in">Find a place in %1$s</string>
     <string name="scenery_title">Home screen</string>

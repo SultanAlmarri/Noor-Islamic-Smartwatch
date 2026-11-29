@@ -183,21 +183,27 @@ private fun AdhanCard(e: SoundEntry, f: Formatter, ar: Boolean, preview: Preview
             Spacer(Modifier.height(4.dp))
             // The recordist's name stays as credited (the licence requires it); "Public domain" is translated.
             val licence = if (cr.licence == "Public domain") stringResource(R.string.adhan_public_domain) else cr.licence
-            Text("${cr.author} · $licence", style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                cr.sourceUrl?.let { url -> Link(stringResource(R.string.adhan_source)) { context.open(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-                cr.licenceUrl?.let { url -> Link(stringResource(R.string.adhan_licence)) { context.open(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+            // (0.32, the owner: "I don't want any button in my app to take you to an outside link") The source and the
+            // licence are written out as text that can be selected and copied, never opened in a browser: the
+            // attribution the licences ask for (author, title, licence and its address) is all on the page.
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Column {
+                    Text("${cr.author} · $licence", style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
+                    cr.sourceUrl?.let { url -> CreditAddress(stringResource(R.string.adhan_source), url) }
+                    cr.licenceUrl?.let { url -> CreditAddress(stringResource(R.string.adhan_licence), url) }
+                }
             }
             Text(stringResource(R.string.adhan_changes_generic) + if ("SA" in cr.licence) " " + stringResource(R.string.adhan_sa_note) else "",
-                style = MaterialTheme.typography.labelSmall, color = c.textMuted)
+                style = MaterialTheme.typography.labelSmall, color = c.textMuted, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
 
+/** A credit's address as plain text ("Source: https://…"), the address kept left to right inside an Arabic line. */
 @Composable
-private fun Link(text: String, onClick: () -> Unit) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = NoorTheme.colors.goldText, textDecoration = TextDecoration.Underline,
-        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 6.dp))
+private fun CreditAddress(label: String, url: String) {
+    Text(label + ": " + "\u2066" + url + "\u2069", style = MaterialTheme.typography.bodySmall, color = NoorTheme.colors.textSecondary,
+        modifier = Modifier.padding(top = 4.dp))
 }
 
 /** Imported sounds: import, preview, rename, replace, delete. */

@@ -71,12 +71,22 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
             delay(650)
             val online = runCatching { store.searchOnline(q, arabic) }.getOrDefault(emptyList())
             // Online results that are the same place as an offline one (within 1 km, same name) are not repeated.
-            val fresh = online.filter { o -> offline.none { it.name.equals(o.title, true) && com.noor.prayer.geo.Gazetteer.distanceKm(it.point, o.point) < 1.0 } }
+            // (0.32 bug hunt: in Arabic too. The geocoder then names the place in Arabic, which never equalled the offline
+            // list's English name, and the same city was listed twice.)
+            val fresh = online.filter { o -> offline.none { sameName(it, o.title) && com.noor.prayer.geo.Gazetteer.distanceKm(it.point, o.point) < 1.0 } }
             search.value = search.value.copy(online = fresh, searchingOnline = false)
         }
     }
 
     fun pick(p: WorldPlaces.Place) = resolve(pinned = false) { store.picked(p) }
+
+    internal companion object {
+        /** Whether an online result titled [title] names [p] (its English or Arabic name, folded as the search folds). */
+        fun sameName(p: WorldPlaces.Place, title: String): Boolean {
+            val t = WorldPlaces.fold(title.trim())
+            return WorldPlaces.fold(p.name) == t || p.nameAr?.let { WorldPlaces.fold(it) == t } == true
+        }
+    }
     fun pin(point: GeoPoint, title: String? = null) = resolve(pinned = title == null) { store.pinned(point, title) }
 
     private var resolveJob: Job? = null

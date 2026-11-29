@@ -22,7 +22,10 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
      */
     fun digits(s: String): String = buildString(s.length) {
         for (ch in s) {
-            val d = when (ch) { in '0'..'9' -> ch - '0'; in '\u0660'..'\u0669' -> ch - '\u0660'; in '\u06F0'..'\u06F9' -> ch - '\u06F0'; else -> -1 }
+            // (0.32 bug hunt: any decimal digit, not only Western, Arabic-Indic and Persian: with the phone's language
+            // as Minhad's, a phone in Bengali, Marathi or Burmese had String.format write its own digits, which went
+            // through as they were, whatever digits were chosen in Minhad.)
+            val d = if (Character.isDigit(ch)) Character.digit(ch, 10) else -1
             append(if (d < 0) ch else if (numerals == Numerals.ARABIC_INDIC) '\u0660' + d else '0' + d)
         }
     }
@@ -103,8 +106,16 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     fun degrees(d: Double): String {
         val s = String.format(Locale.US, "%.2f", d)
         // Left-to-right marks keep "°" and any sign beside the number inside Arabic sentences.
-        return LRM + (if (numerals == Numerals.ARABIC_INDIC) digits(s).replace('.', '٫') else s) + "°" + LRM
+        return LRM + (if (numerals == Numerals.ARABIC_INDIC) digits(s).replace('.', '٫') else s) + bidiJoin + "°" + LRM
     }
+
+    /**
+     * (0.32 bug hunt) What goes between a number and the sign or unit beside it ("°", "′", a minus) to keep them in
+     * reading order inside an Arabic line: nothing for Western digits, a left-to-right mark for Arabic-Indic ones. To
+     * Unicode's bidirectional rules Arabic-Indic digits are "Arabic numbers", and a unit after them, even inside
+     * left-to-right marks, went to their left: the Qibla page read "°٢٥٩" for 259° (Western digits were right).
+     */
+    val bidiJoin: String get() = if (numerals == Numerals.ARABIC_INDIC) LRM else ""
 
     /** Signed degrees: "+83.49°" / "−43.09°". */
     fun signedDegrees(d: Double): String = LRM + (if (d > 0) "+" else if (d < 0) "−" else "") + degrees(kotlin.math.abs(d))
