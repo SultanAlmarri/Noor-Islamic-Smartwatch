@@ -117,12 +117,17 @@ fun WarningRow(text: String, action: String?, onAction: (() -> Unit)?, icon: Ima
  * its top: until 0.24 the two had the same luminance (59,70,90 on 49,70,97), and only the label's weight said where one
  * was. (White at 20% on 8% was tried first: on a sheet under a bright morning sky the chosen label fell to 3.98:1.) By
  * day the track is a quiet grey and the chosen segment white, raised by a shadow; there both labels are in the ink of
- * the text (the grey of the others gave 2.5:1 at the foot of a page at night). Gold is not used: it is kept for what acts.
+ * the text (the grey of the others gave 2.5:1 at the foot of a page at night). (0.32: the chosen segment gold; see [thumb].)
  */
 object SegmentedColors {
     fun track(c: NoorColors): Color = if (c.isDark) Color.White.copy(alpha = 0.07f) else c.textMuted.copy(alpha = 0.13f)
-    fun thumb(c: NoorColors): Color = if (c.isDark) Color.White.copy(alpha = 0.15f) else Color.White
-    fun selectedLabel(c: NoorColors): Color = c.textPrimary
+    /**
+     * (0.32 review: "Both" chosen on Devices and silent mode read grey, as if not chosen, while the Studio's own control
+     * was gold. Gold means "this can be acted on, or is chosen" (DESIGN.md): the chosen segment is gold, its label in the
+     * ink made for gold. A gold label on the grey thumb was tried first: 3.3:1 on a sheet under the morning sky.)
+     */
+    fun thumb(c: NoorColors): Color = c.gold
+    fun selectedLabel(c: NoorColors): Color = c.onGold
     fun label(c: NoorColors): Color = if (c.isDark) c.textSecondary else c.textPrimary
 }
 

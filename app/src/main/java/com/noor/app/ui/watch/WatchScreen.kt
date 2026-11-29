@@ -321,7 +321,7 @@ private fun WatchCard(
                 kind = com.noor.app.ui.components.ButtonKind.Tonal)
         } else if (hasNoor && report?.facePushSupported == true) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                FaceEditor(chosen, actions.selectFace)
+                FaceEditor(chosen, actions.selectFace, config = actions.studioConfig)
                 Spacer(Modifier.height(6.dp))
                 if (connected && !showing) PrimaryButton(stringResource(R.string.face_send)) { actions.sendFace(node.id, report) }
             }

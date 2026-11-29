@@ -53,11 +53,11 @@ data class FaceDesign(
     val usesHealth: Boolean get() = slots.values.any { it.element.health }
 
     /**
-     * 0.32: the lowest format level a watch must read to draw all of this design: 1 (0.18 to 0.31), or 2 with heart rate
-     * or steps. Written as `v`, which every watch app accepts; the watch reports the level it reads
+     * 0.32: the lowest format level a watch must read to draw all of this design: 1 (0.18 to 0.31), or 2 with heart rate,
+     * steps or the extra-large time. Written as `v`, which every watch app accepts; the watch reports the level it reads
      * ([com.noor.prayer.WatchReport.studioLevel]) and the phone's editor says when a watch needs updating.
      */
-    val level: Int get() = if (usesHealth) 2 else VERSION
+    val level: Int get() = if (usesHealth || slots.values.any { it.size == ElementSize.XL }) 2 else VERSION
 
     fun encode(): String = buildString {
         fun put(k: String, v: Any?) { if (v != null) append(k).append('=').append(v.toString()).append('\n') }
@@ -220,7 +220,20 @@ enum class Element(val id: String, val defaultColor: ColorRole, val defaultTap: 
     }
 }
 
-enum class ElementSize(val id: String, val scale: Float) { S("s", 0.8f), M("m", 1f), L("l", 1.25f) }
+enum class ElementSize(val id: String, val scale: Float) {
+    S("s", 0.8f), M("m", 1f), L("l", 1.25f),
+    /**
+     * 0.32: the time alone in the centre, very large, the hours over the minutes (Minimal). Format level 2: a watch
+     * app of 0.31 or earlier does not know it and draws that time at the medium size.
+     */
+    XL("xl", 1.6f),
+    ;
+
+    companion object {
+        /** The sizes the editor offers for [e] in [slot]: extra large only for the time in the centre. */
+        fun offered(e: Element, slot: Slot): List<ElementSize> = if (e == Element.TIME && slot == Slot.CENTER) entries else listOf(S, M, L)
+    }
+}
 
 /** Which of the theme's colours an element takes, or its own. */
 enum class ColorRole(val id: String) { ACCENT("accent"), TEXT("text"), SOFT("soft"), CUSTOM("custom") }

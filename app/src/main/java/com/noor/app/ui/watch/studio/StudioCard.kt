@@ -68,8 +68,8 @@ fun StudioCard(design: FaceDesign, config: WatchConfig?, showing: Boolean, glow:
             Box(Modifier.size(7.dp).clip(CircleShape).background(c.success))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.studio_status_showing), style = FootnoteStyle, color = c.textSecondary)
-        } else Text(stringResource(R.string.studio_card_body), style = FootnoteStyle, color = c.textSecondary, textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 340.dp).padding(horizontal = 16.dp))
+        }
+        // (0.32 review: "Design your own watch face." over a button "Design your watch face" said it twice: the button alone.)
         // (Tonal: the page's one filled button belongs to the set-up step that waits, when one does. [compact], while the
         // watch is set up: the picture and the name; the watch itself opens the editor.)
         // (0.32) The phone's picture shows sample heart rate and steps; it says so.

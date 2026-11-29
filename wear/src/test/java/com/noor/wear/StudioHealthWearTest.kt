@@ -113,12 +113,12 @@ class StudioHealthWearTest {
         // A touch reaches the slot only where the design draws its number.
         val screenR = Rect(0, 0, 450, 450)
         fun at(slot: Slot) = FaceGeometry.box(slot, FaceTemplates.SPORT).let { b -> (225 + b.cx * 225).toInt() to (225 + b.cy * 225).toInt() }
-        val (ux, uy) = at(Slot.UPPER); val (lx, ly) = at(Slot.LOWER); val (cx, cy) = at(Slot.CENTER)
+        val (ux, uy) = at(Slot.TOP); val (lx, ly) = at(Slot.BOTTOM); val (cx, cy) = at(Slot.CENTER)
         assertTrue(HealthSlots.hits(FaceTemplates.SPORT, Element.HEART_RATE, screenR, ux, uy))
         assertTrue(HealthSlots.hits(FaceTemplates.SPORT, Element.STEPS, screenR, lx, ly))
         assertFalse(HealthSlots.hits(FaceTemplates.SPORT, Element.HEART_RATE, screenR, cx, cy))
         assertFalse("no heart rate on Horizon: no touch goes to Samsung Health", HealthSlots.hits(FaceTemplates.HORIZON, Element.HEART_RATE, screenR, ux, uy))
-        val moved = FaceTemplates.SPORT.move(Slot.UPPER, Slot.LEFT)
+        val moved = FaceTemplates.SPORT.move(Slot.TOP, Slot.LEFT)
         val (fx, fy) = FaceGeometry.box(Slot.LEFT, moved).let { b -> (225 + b.cx * 225).toInt() to (225 + b.cy * 225).toInt() }
         assertTrue("moved in the editor, the touch area moves with it", HealthSlots.hits(moved, Element.HEART_RATE, screenR, fx, fy))
 

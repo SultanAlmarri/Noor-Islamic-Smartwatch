@@ -129,8 +129,9 @@ eleven presets of the first pass never shipped and are gone. Every place, colour
 of the five can be changed in the editor; the four palettes of the first pass stay as colour choices (Lime, Ember,
 Ocean, White).
 
-**Compatibility with the watch.** Horizon, Minimal, Classic and Timetable use only what the format of 0.18 (`v=1`)
-already has, so any earlier watch app draws them exactly. Sport adds two elements, heart rate (`heart`) and steps
+**Compatibility with the watch.** Horizon, Classic and Timetable use only what the format of 0.18 (`v=1`)
+already has, so any earlier watch app draws them exactly. (Since the review, section 5: Minimal's extra-large stacked time
+is level 2 as well; a watch app of 0.31 draws that time at the medium size, on one line.) Sport adds two elements, heart rate (`heart`) and steps
 (`steps`): format level 2, written as `v=2` (`FaceDesign.level`; every watch app accepts any `v`). A watch app of 0.31
 or earlier drops those two places (its decoder ignores elements it does not know, which `FaceDesignTest` has locked
 since 0.18) and draws the rest; it never fails. Gated: the watch now reports the level it draws (`WatchReport.studioLevel`,
@@ -215,6 +216,73 @@ it does now; Minhad only shows the number it publishes.
 `src/main/java/com/noor/wear/data/StatusPublisher.kt` (two fields of the report), `src/main/res/values/strings_health.xml`
 and `src/main/res/values-ar/strings_health.xml` (new), `src/test/java/com/noor/wear/StudioHealthWearTest.kt` (new).
 In `core/`: `WatchReport.kt` (`studioLevel`, `healthAllowed`), and the face files.
+
+## 5. The "would Apple ship this?" review of the Studio (finished in a cloud session, 29 November 2026)
+
+An independent review of the software renders listed what Apple would not ship. The fixes were started on the PC
+(commit d86c0f2, "WIP (paused)") and finished in a cloud session (worktree `studio`). Each item, and where it stands.
+**Where this section and sections 3 and 4 differ, this section is right**: the preset descriptions above are from before it.
+
+Must:
+- **Classic's always-on had no hour marks** (the hands alone). Fixed: an analogue face's always-on draws the twelve hour
+  marks, dim, the quarters longer (`FaceRenderer.ambientTicks`; not with "Dimmed", which keeps the whole dial).
+  Seen in `studio032/classic_*_aod.png` and `sheet_en_aod.png`.
+- **The editor's status line was drawn over the chips.** Fixed: the bar at the foot (status line and button) is solid
+  sky with a hairline over it, not a gradient over the scrolling controls. Seen in `95_studio_options_sent_en.png`.
+- **The selected gallery card's ring hid the face's own ring.** Fixed: the gold ring goes round the card, not the face.
+  Seen in `90_studio_en.png`.
+- **The pinned preview was too tall** (nearly half the screen with the bar). Fixed: the preview stands beside its tools
+  (name, Active | Always-on, Undo, Redo, Reset), 20 % of the height, 130–210 dp; the hint under it shows until the first
+  change or place opened (`StudioRepository.hinted`).
+
+Should:
+- **Sport: heart rate and steps too small; seconds under "PM".** Heart rate (large, red) just over the time, steps
+  (large, lime) just under it, the next prayer at the top edge and the countdown at the foot. The seconds now always sit
+  on the line after the minutes; AM/PM goes to the other side, raised (`FaceRenderer.time`). The watch's two complication
+  slots moved with them (`HealthSlots`: TOP and BOTTOM). Seen in `sport_en.png`, `sport_ar.png`.
+- **Minimal looked like Horizon.** Minimal now has a voice of its own: the hours over the minutes, very large and light,
+  the minutes in gold, the date above and the next prayer below, small, no ring (`ElementSize.XL`, offered only for the
+  time in the centre, `FaceRenderer.stackedTime`). Format level 2 (above).
+- **Timetable's rows too small.** The Hijri date left the foot, so the six rows take the space (`FaceGeometry`
+  `CENTER_TALLER`), and the next one's highlight never runs past the round screen.
+- **Undo, Redo and Reset need labels; Reset a confirmation.** Each has its name under its sign; Reset asks ("Reset this
+  design?", Cancel / Reset design). In Arabic Redo and Reset were both "إعادة": Reset is now "الأصل" ("the original"),
+  its dialog "إرجاع التصميم إلى أصله؟" (the owner may prefer other words).
+- **Section headers inconsistent.** Two levels, one style each, for the whole page: a section's title (Designs, My
+  designs, On the face, Colours and font, Hands and dial, Always-on, Language and numbers) in the title ink, SemiBold;
+  under it each choice in the app's small capitals (`SectionHeader`), also inside the place's card. (The first try,
+  capitals for both, gave "HANDS AND DIAL" over "HANDS".)
+- **The Galaxy Watch page showed two times** (the page's watch telling the time, the picture of the chosen pushed face
+  10:08 on 8 November). The pushed faces' pictures are drawn live by the face's renderer from the Studio designs they
+  were made as (`FaceEditor.FacePicture`, `pushedDesign`); the gallery cards in the Studio too. The original 1.3.2 face
+  is still its picture (it has no Studio design). Seen in `22_watch_done_night_en.png`.
+- **"Both" on Devices and silent mode was grey, not gold.** The app's one segmented control (`Segmented`,
+  `SegmentedColors`) now fills the chosen segment with gold and writes its label in the ink made for gold (DESIGN.md:
+  gold means "can be acted on, or is chosen"). This changes **every** segmented control of the app, not only this page,
+  and the Studio's Active | Always-on, which had a gold control of its own, is now that same control. A gold label on
+  the old grey thumb was tried first and failed `SegmentedContrastTest` (3.3:1 on a sheet under the morning sky); gold
+  fill with its ink passes it. Seen in `104_adhan_devices_from_watch_en.png`. Worth the lead's eye on the other screens
+  with a segmented control (the screenshots were not all looked at).
+- **The watch's pill button was cut by the round screen.** Inset 22 dp each side. Seen in the watch render
+  `wear/build/screenshots/t12_faces_sport_allow.png`.
+- **The wording "Minhad measures nothing".** Now "Lets the face show your heart rate and steps. Minhad only shows what
+  Samsung Health records." (and the Arabic).
+
+Also:
+- **`FaceText.date` in English with Arabic-Indic digits** wrote the day in Western digits. Already fixed and locked on
+  this branch before the review (`FaceDesignTest.englishWithArabicIndicDigits`: every preset, English with Arabic-Indic
+  digits, no Western digit in any text; "Mon ١٦ Nov").
+- A light face's always-on outline is thinner (`r × 0.0045`, was 0.006): at the size of Minimal's stacked time the usual
+  outline lit as much as the filled figures, and `StudioRenderTest` (always-on lights less than the face) failed.
+- `FaceDesignTest.defaultsAndTolerance` used `size:xl` as its example of an unknown value; "xl" is a size now, so the
+  example is `size:xxl` (same check, still unknown).
+
+**Tested (cloud session, Robolectric software renders and unit tests, nothing on a phone or watch):**
+`:core:prayer:test` 201 (4 skipped by design), 0 failed. `:app:testDebugUnitTest` for `StudioEditorTest`,
+`StudioPresetRenderTest`, `StudioRenderTest`, `SegmentedContrastTest`, `NoWebLinksTest`, `ScreenshotTest`,
+`TabReselectTest`, `WatchGuideTest`: all passed (StudioEditorTest and StudioRenderTest run again after the last
+changes, passed). `:wear:testDebugUnitTest --tests '*Studio*'` (`StudioWearTest`, `StudioHealthWearTest`): passed. I
+looked at the renders named above myself. The whole app suite and the release builds were not run here.
 
 ## The Galaxy Watch page as a whole
 

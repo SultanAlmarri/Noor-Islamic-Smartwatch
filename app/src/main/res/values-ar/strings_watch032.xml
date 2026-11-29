@@ -20,7 +20,7 @@
     <string name="guide_wifi_pair">ثم اضغط «تصحيح الأخطاء اللاسلكي»، ثم «إقران جهاز جديد». تعرض الساعة عنوانًا ورمزًا من ستة أرقام. اترك تلك الشاشة مفتوحة.</string>
 
     <string name="guide_files_title">ضع شيئين على حاسوبك</string>
-    <string name="guide_files_watch">ملف منهاد للساعة Noor-watch.apk، من المكان نفسه الذي حصلت منه على منهاد لهذا الهاتف.</string>
+    <string name="guide_files_watch">ملف منهاد للساعة، واسمه Noor-watch.apk&#x200F;: احصل عليه من المكان نفسه الذي حصلت منه على منهاد لهذا الهاتف.</string>
     <string name="guide_files_tools">أداة Google المجانية «SDK Platform-Tools» لحاسوبك، من موقع Google لمطوّري Android. فُكّ ضغطها.</string>
 
     <string name="guide_send_title">أرسل منهاد إلى الساعة</string>

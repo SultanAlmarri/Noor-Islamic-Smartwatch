@@ -84,7 +84,8 @@ fun FacesScreen(config: WatchConfig?, studio: StudioUi, design: FaceDesign, onSh
                     item { Footnote(stringResource(R.string.studio_pick_hint)) }
                 }
                 // 0.32: heart rate and steps (the Sport face), Samsung Health's: whether the face may show them, and the button that asks.
-                if (design.usesHealth) item { androidx.compose.foundation.layout.Column { HealthAccess() } }
+                // (Inset: on the round screen a full-width pill lost its corners.)
+                if (design.usesHealth) item { androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 22.dp)) { HealthAccess() } }
                 item { Footnote(stringResource(R.string.studio_design_on_phone)) }
                 if (showClassic) item { FaceSection(autoStart = false) }
             }
