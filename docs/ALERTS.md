@@ -55,7 +55,8 @@ wear          AlertSection (permissions on the watch), ReceivedSounds
 - **Never silently failing (0.9).** Every alert ends in one recorded outcome (`AlertLog`, shown as Alert history). If
   the chosen sound cannot be played, Noor's default short Adhan plays instead and the notification says so. If Android
   refuses to let Noor start its player at all (Android 12+ forbids starting it from the background without the
-  "Alarms & reminders" permission), the **backup channel** `noor_adhan_backup` is used: its own sound is the short
+  "Alarms & reminders" permission), the **backup channel** `noor_adhan_backup_2` is used (0.32: `noor_adhan_backup` until
+  0.31, deleted; it named its sound by the resource's number, which later builds gave to other files): its own sound is the short
   Makkah Adhan (`alerts/res/raw/noor_backup_adhan.ogg`, byte-identical to the credited library file, checked by
   `BackupSoundTest`), which Android's notification system plays itself on the alarm stream, so no permission is needed.
   The player no longer gives up when another app keeps audio focus, and a player that is not ready within 8 s counts
