@@ -20,7 +20,7 @@ Minhad, while package ids (`com.noor.smartwatch`), code packages (`com.noor.*`),
   `alerts` (Adhan and alerts), `shared` (compass, offline gazetteer, official timetables).
 - **The original watch face v1.3.2** (`com.noorface.prayer`), frozen in `legacy/`. It still runs on the owner's watch.
 
-Current version: phone **0.30.0** (versionCode 54), watch **0.27.0** (versionCode 38; 0.28.0 and 0.30.0 changed only the phone; 0.29.0 was folded into 0.30.0 and never released); 0.9.7, 0.9.9–0.9.11,
+Current version: phone **0.31.0** (versionCode 55), watch **0.27.0** (versionCode 38; 0.28.0, 0.30.0 and 0.31.0 changed only the phone; 0.29.0 was folded into 0.30.0 and never released); 0.9.7, 0.9.9–0.9.11,
 0.9.13, 0.9.14 and 0.10.0 to 0.15.2 changed only the phone (0.16.0 to 0.24.1 rebuilt the watch with the shared alert
 engine and, in 0.18, its new sounds; the alarms ring on the phone only; 0.25.0 redesigned the watch app; 0.26.0 rebuilt
 it with the new alert sounds and Adhan openings; 0.27.0 with the owner's purchased Adhans and the new alert sounds, full and short). Everything is on `main`. The merged work
@@ -28,6 +28,23 @@ branches were deleted on 15 November 2026 at the owner's word (0.13's `sky/life`
 branches hold work that never reached `main` and were left alone: `probe/emu37` and `adhan/097-repro` (abandoned
 Android 17 emulator experiments: that image does not run reliably on GitHub's machines) and `noor/0912` (a first
 widget countdown, replaced by 0.9.13's). Deleting those needs the owner's yes.
+
+### Working on the owner's PC again (29 November 2026, 0.31)
+
+0.31 was made on the owner's Windows PC (Claude Code desktop; the checkout `C:\Users\SultanAlmarri\ProjectMinhad\Noor`
+holds an old 0.13 branch, `sky/014`, with uncommitted scenery work: leave it alone and work in a worktree of
+`origin/main` under `.claude/worktrees/`). What it needs, besides the notes in HANDOVER.md section 20:
+- Run Gradle with `bash tools/pc/gradle.sh <worktree> <log> <tasks...>`, outside the command sandbox: it sets JDK 17
+  (`~/.jdks/temurin-17`), `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Users\Public` (without both: "Unable to
+  establish loopback connection"), the Kotlin compiler in-process, the real Python first on `PATH` (`python3` is
+  otherwise the Microsoft Store stub, which does nothing silently: the watch's face packaging fails, and a Python edit
+  script "succeeds" without changing anything), and one build at a time (a lock folder in `C:\Users\Public`).
+- For Python, call `%LOCALAPPDATA%\Programs\Python\py312-embed\python.exe` by its path.
+- The design bench: serve with that Python (`tools/sky3d/serve.py`) and open it in the desktop app's own browser pane
+  (it has WebGL 2): `http://127.0.0.1:8765/tools/sky3d/index.html`.
+- No emulator: the processor's virtualisation is off ("Android Emulator hypervisor driver is not installed"); use
+  GitHub's emulator workflows, and `gh run download <run>` for their pictures (gh is signed in here).
+- 16 cores and 32 GB: the small-machine limits below are for the cloud sessions.
 
 ### Working in a cloud session (since 16 November 2026)
 
