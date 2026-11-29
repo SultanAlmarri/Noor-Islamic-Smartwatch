@@ -41,14 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noor.app.R
-import com.noor.app.data.PrayerProvider
 import com.noor.app.data.Scenery
 import com.noor.app.data.SkyGraphics
 import com.noor.app.sky.Biome
 import com.noor.app.sky.SkyLevel
 import com.noor.app.sky.SkyLevels
 import androidx.compose.runtime.getValue
-import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.theme.NoorTheme
 
 /**
@@ -112,19 +110,15 @@ private fun levelName(l: SkyLevel): Int = when (l) {
 }
 
 /**
- * Home scenery (0.9.8; six sceneries since the real sky, 0.10): the landscape under the home screen's sky. "Automatic"
- * chooses it from the place; or the user keeps the one they love, wherever they are. Below, how finely the sky is
- * drawn: automatic by default, or fixed, or the earlier sky.
+ * Home scenery (0.9.8; six sceneries since the real sky, 0.10): the landscape under the home screen's sky, the one the
+ * user chose, wherever they are; the sand dunes by default (0.30: the owner had "Automatic", the scenery chosen for the
+ * place, removed). Above, how finely the sky is drawn: automatic by default, or fixed.
  */
 @Composable
 fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val c = NoorTheme.colors
-    val ar = isArabicUi()
-    val place = PrayerProvider.place(s)
-    val auto = Biome.of(Scenery.AUTO, place?.countryCode, place?.point?.elevationM, place?.point?.latitude)
-    val chosen = Biome.of(s.scenery, place?.countryCode, place?.point?.elevationM, place?.point?.latitude)
-    val placeName = place?.let { if (ar) it.nameAr ?: it.nameEn else it.nameEn }
+    val chosen = Biome.of(s.scenery)
     // (0.20) The graphics level is chosen here, over the sceneries, and every picture shows the sceneries as that level
     // draws them, at once (until 0.19 the level was at the foot of the page and the pictures were always the high
     // graphics': the owner chose Low and saw nothing change).
@@ -153,12 +147,6 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
         }
         Spacer(Modifier.height(24.dp))
         com.noor.app.ui.settings.SectionHeader(stringResource(R.string.scenery_group))
-        SceneryCard(
-            image = sceneryImage(auto, level), title = stringResource(R.string.scenery_auto),
-            subtitle = stringResource(R.string.scenery_auto_now, stringResource(sceneryName(auto)), placeName ?: "—"),
-            selected = s.scenery == Scenery.AUTO, wide = true,
-        ) { vm.setScenery(Scenery.AUTO) }
-        Spacer(Modifier.height(12.dp))
         val choices = listOf(
             Scenery.DUNES to Biome.DUNES, Scenery.RAINFOREST to Biome.RAINFOREST, Scenery.ARCTIC to Biome.ARCTIC,
             Scenery.SEA to Biome.OCEAN, Scenery.SAVANNA to Biome.MEADOW, Scenery.CANYON to Biome.CANYON,
@@ -169,7 +157,7 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(bottom = 12.dp)) {
                 row.forEach { (sc, b) ->
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                        SceneryCard(sceneryImage(b, level), stringResource(sceneryName(b)), null, s.scenery != Scenery.AUTO && chosen == b, wide = false) { vm.setScenery(sc) }
+                        SceneryCard(sceneryImage(b, level), stringResource(sceneryName(b)), chosen == b) { vm.setScenery(sc) }
                     }
                 }
             }
@@ -209,10 +197,10 @@ private fun GraphicsPicker(choice: SkyGraphics, level: SkyLevel, autoLevel: SkyL
 }
 
 @Composable
-private fun SceneryCard(image: Int, title: String, subtitle: String?, selected: Boolean, wide: Boolean, onClick: () -> Unit) {
+private fun SceneryCard(image: Int, title: String, selected: Boolean, onClick: () -> Unit) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(18.dp)
-    Column(Modifier.fillMaxWidth().then(if (wide) Modifier else Modifier.fillMaxHeight()).clip(shape)
+    Column(Modifier.fillMaxWidth().fillMaxHeight().clip(shape)
         .border(if (selected) 2.dp else 0.75.dp, if (selected) c.gold else c.glassEdge.copy(alpha = c.glassEdge.alpha * 0.6f), shape)
         .background(c.glass)
         .semantics { role = Role.RadioButton; this.selected = selected }
@@ -221,7 +209,7 @@ private fun SceneryCard(image: Int, title: String, subtitle: String?, selected: 
             // (0.20) The picture follows the graphics level chosen above: one fades into the other.
             androidx.compose.animation.Crossfade(image, animationSpec = androidx.compose.animation.core.tween(380), label = "scenery") { img ->
                 Image(painterResource(img), null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(if (wide) 2.2f else 1.25f))
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1.25f))
             }
             if (selected) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Check, null, tint = c.onGold, modifier = Modifier.size(18.dp))
@@ -229,7 +217,6 @@ private fun SceneryCard(image: Int, title: String, subtitle: String?, selected: 
         }
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
         }
     }
 }

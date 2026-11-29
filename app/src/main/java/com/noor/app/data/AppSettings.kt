@@ -16,15 +16,26 @@ enum class TimeFormat { H12, H24 }
  * "SUN" now reads as [SYSTEM]. The pages' sky follows the live Sun whichever is chosen: Backdrop.)
  */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-/** The landscape under the home screen's sky (0.9.8): chosen by place, or one the user prefers. */
 /**
- * The home screen's scenery. There are six: [DUNES], [RAINFOREST] (the Pacific Northwest), [ARCTIC], [SEA] (the open
- * ocean), [SAVANNA] (since 0.11 the green hills and oaks that took the savanna's place: the name is what earlier
- * versions stored) and [CANYON]. [HILLS] and [MOUNTAINS] are the 0.9 names, kept so an earlier choice still means
+ * The home screen's scenery, the one the user chose; the sand dunes by default. There are six: [DUNES], [RAINFOREST]
+ * (the Pacific Northwest), [ARCTIC], [SEA] (the open ocean), [SAVANNA] (since 0.11 the green hills and oaks that took
+ * the savanna's place: the name is what earlier versions stored) and [CANYON]. [HILLS] and [MOUNTAINS] are the 0.9 names, kept so an earlier choice still means
  * something (hills show the Pacific Northwest, mountains the red rock); the 0.9 sky, where it is still used, draws
- * the nearest of its own four.
+ * the nearest of its own four. (0.30, the owner, 29 November 2026: "the automatic option, I want you to remove it. The
+ * default scenery should be the sand dunes." Until 0.29 AUTO, the default, chose one for the place: a stored "AUTO" is
+ * no longer a name here, so it reads as the default, the dunes.)
  */
-enum class Scenery { AUTO, DUNES, HILLS, MOUNTAINS, SEA, RAINFOREST, ARCTIC, SAVANNA, CANYON }
+enum class Scenery {
+    DUNES, HILLS, MOUNTAINS, SEA, RAINFOREST, ARCTIC, SAVANNA, CANYON;
+
+    companion object {
+        /** The default, and what nothing stored, "AUTO" (0.9.8-0.29's Automatic) or a damaged value reads as. */
+        val DEFAULT = DUNES
+
+        /** A stored choice: its own name, or [DEFAULT]. */
+        fun fromStored(name: String?): Scenery = entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}
 
 /**
  * How the home sky is drawn (0.19, the owner's three levels): HIGH the real sky (rendered sceneries; its own quality
@@ -118,7 +129,7 @@ data class AppSettings(
     val scrubHintDone: Boolean = false,
     /** (0.25) The newest "What's new" page this phone has shown (its number, [com.noor.app.ui.components.WhatsNew.EDITION]); 0: none yet. */
     val newsSeen: Int = 0,
-    val scenery: Scenery = Scenery.AUTO,
+    val scenery: Scenery = Scenery.DEFAULT,
     val skyGraphics: SkyGraphics = SkyGraphics.AUTO,
     /**
      * (0.27) The Sun's path on the home screen is drawn (default), or not: no arc, no prayer marks on it, no ring for a

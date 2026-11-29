@@ -39,40 +39,17 @@ enum class Biome(val id: String, val eye: Float, val focal: Float, val waterRoug
     CANYON("canyon", 2.0f, 1.15f, 0.12f, 0.32f, 0.35f);
 
     companion object {
-        private val ARID = setOf("AE", "SA", "QA", "KW", "BH", "OM", "YE", "IQ", "JO", "EG", "LY", "DZ", "TN", "MA", "EH", "MR", "ML", "NE", "TD", "SD", "DJ")
-        private val ISLANDS = setOf(
-            "MV", "SG", "MT", "CY", "MU", "SC", "KM", "BS", "BB", "FJ", "TO", "WS", "KI", "MH", "PW", "FM", "NR", "TV", "CV", "ST",
-            "AG", "DM", "GD", "KN", "LC", "VC", "TT", "BM", "KY", "VU", "SB",
-        )
-        private val GRASSLANDS = setOf(
-            "KE", "TZ", "UG", "ET", "SO", "SS", "ZM", "ZW", "BW", "NA", "MZ", "MW", "AO", "NG", "GH", "BF", "SN", "GM", "GN", "TG", "BJ",
-            "CI", "CM", "CF", "ZA", "RW", "BI", "ER", "SZ", "LS",
-        )
-        private val ROCK = setOf("AF", "IR", "TR", "TJ", "KG", "UZ", "TM", "AZ", "AM", "PK", "MN", "PE", "BO", "CL", "MX")
-
         /**
-         * The scenery for a choice in Settings. "Automatic" takes the one that fits the place: the far north and south
-         * the ice, the deserts the dunes, small islands the ocean, grasslands the green hills, high dry country the
-         * red rock, everywhere else the forest.
+         * The scenery for a choice in Settings. (0.30: until 0.29 "Automatic", the default, chose one from the place's
+         * country, latitude and height; the owner had it removed, and the dunes are the default.)
          */
-        fun of(scenery: Scenery, countryCode: String?, elevationM: Double?, latitude: Double?): Biome = when (scenery) {
+        fun of(scenery: Scenery): Biome = when (scenery) {
             Scenery.DUNES -> DUNES
             Scenery.HILLS, Scenery.RAINFOREST -> RAINFOREST
             Scenery.ARCTIC -> ARCTIC
             Scenery.SEA -> OCEAN
             Scenery.SAVANNA -> MEADOW
             Scenery.MOUNTAINS, Scenery.CANYON -> CANYON
-            Scenery.AUTO -> {
-                val cc = countryCode?.uppercase()
-                when {
-                    latitude != null && kotlin.math.abs(latitude) >= 60.0 -> ARCTIC
-                    cc in ARID -> DUNES
-                    cc in ISLANDS -> OCEAN
-                    cc in GRASSLANDS -> MEADOW
-                    cc in ROCK || (elevationM != null && elevationM >= 1400.0) -> CANYON
-                    else -> RAINFOREST
-                }
-            }
         }
     }
 }
@@ -167,7 +144,7 @@ object RealSky {
         runCatching {
             if (SkyLevels.resolve(context, settings.skyGraphics) != SkyLevel.HIGH || !usable(context, settings.skyGraphics)) return
             val place = com.noor.app.data.PrayerProvider.place(settings)
-            val biome = place?.let { Biome.of(settings.scenery, it.countryCode, it.point.elevationM, it.point.latitude) }
+            val biome = place?.let { Biome.of(settings.scenery) }
             engine(context).prewarm(biome)
         }
     }

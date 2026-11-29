@@ -353,7 +353,8 @@ What the owner asked, and what was done:
   fetched nearest the centre first by six workers, old requests dropped as the view moves, the parent tile (up to six
   levels up) or the children shown while a tile loads, and a zoom level that changes with hysteresis.
 - **Home scenery** (Settings → Home scenery): Automatic (by place: high places and alpine countries mountains,
-  islands the sea, arid countries dunes, the rest hills), or Dunes, Hills, Mountains (snow on the summits) or Sea
+  islands the sea, arid countries dunes, the rest hills; removed in 0.30 at the owner's word, the dunes are the
+  default), or Dunes, Hills, Mountains (snow on the summits) or Sea
   (water mirroring the sky, the Sun's glitter and the moon's glade, a beach).
 - **Night** ([DESIGN.md](DESIGN.md#the-home-screen)): the real sky for the user's place and the moment shown, 1,600
   catalogue stars, the Milky Way where it is, moonlight on the sky, clouds and land by the moon's phase, airglow,

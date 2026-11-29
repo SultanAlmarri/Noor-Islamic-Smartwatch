@@ -105,7 +105,8 @@ class SettingsRepository(
             statusBarChip = p[K.statusChip] ?: true,
             scrubHintDone = p[K.scrubHint] ?: false,
             newsSeen = p[K.newsSeen] ?: 0,
-            scenery = p.enum(K.scenery, Scenery.AUTO),
+            // (0.30) "AUTO" (Automatic, until 0.29) is not a name any more: it reads as the dunes, the new default.
+            scenery = Scenery.fromStored(p[K.scenery]),
             skyGraphics = p[K.skyLevel]?.let { v -> SkyGraphics.entries.firstOrNull { it.name == v } } ?: SkyGraphics.fromOld(p[K.skyGraphics]),
             seasons = p[K.seasons] ?: false,
             trueStars = p[K.trueStars] ?: false,

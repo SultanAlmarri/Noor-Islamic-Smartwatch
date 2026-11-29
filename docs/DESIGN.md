@@ -202,7 +202,8 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
 
 **What is seen**
 
-- **Six sceneries** (`Biome`; Settings → Home scenery, or "Automatic" by place), each a rendered place with
+- **Six sceneries** (`Biome`; chosen in Settings → Home scenery; the dunes by default since 0.30, when the owner had
+  "Automatic", the scenery chosen for the place, removed: a stored "AUTO" reads as the dunes, `Scenery.fromStored`), each a rendered place with
   foreground, middle distance and far distance, built from real-world data wherever it exists (elevation models for
   the shape of the land, photogrammetry scans for its surfaces, stones, logs and plants): **Arabian dunes** (ranks of
   dunes with sharp crests and slip faces from a simulated sand sea, ripples underfoot, and since 0.19 nothing but
