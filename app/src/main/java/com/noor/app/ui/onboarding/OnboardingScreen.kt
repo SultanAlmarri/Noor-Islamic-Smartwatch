@@ -195,7 +195,11 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     // not lost if Android rebuilt the activity meanwhile.)
     val exactAlarms = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ -> finish() }
     fun afterAdhan() { if (AlertScheduler.canScheduleExact(context)) finish() else step = MINUTE }
-    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> afterAdhan() }
+    // (0.32 bug hunt: allowed, the countdown notification is shown at once; it is on by default, so no setting changes.)
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) com.noor.app.notify.StatusNotification.refreshAsync(context)
+        afterAdhan()
+    }
     fun adhanOn() {
         vm.setAlertsEnabled(true); adhanChosen = true
         if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else afterAdhan()

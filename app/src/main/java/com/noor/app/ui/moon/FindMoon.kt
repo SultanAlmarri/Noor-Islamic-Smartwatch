@@ -243,7 +243,7 @@ private fun fakeReading(heading: Double) = CompassReading(heading, 0.0, 4.0, 3, 
 private const val LRM = "‎"
 private fun wholeDegreesSigned(f: Formatter, d: Double): String {
     val n = d.roundToInt()
-    return LRM + (if (n < 0) "−" else "") + f.number(abs(n)) + "°" + LRM
+    return LRM + (if (n < 0) "−" + f.bidiJoin else "") + f.number(abs(n)) + f.bidiJoin + "°" + LRM
 }
 
 /**

@@ -14,6 +14,7 @@ import com.noor.prayer.alerts.PrayerAlarm
 import com.noor.prayer.alerts.PlannedAlert
 import com.noor.prayer.alerts.PlannedReminder
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
 
@@ -66,7 +67,16 @@ object AlertScheduler {
         return runCatching { context.alertHost?.alertConfig() }.getOrElse { AlertStore.snapshot(context) }
     }
 
-    suspend fun reschedule(context: Context): ScheduleStatus {
+    /**
+     * (0.32 bug hunt) One re-arming at a time. They run from the settings, the Adhan tab, the alarms and system events,
+     * and two at once could finish in the wrong order: one that had read the settings before a change, finishing last,
+     * armed what the change had replaced (turning the alerts on just as the Adhan tab re-armed could leave none armed).
+     */
+    private val rescheduling = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun reschedule(context: Context): ScheduleStatus = rescheduling.withLock { rescheduleNow(context) }
+
+    private suspend fun rescheduleNow(context: Context): ScheduleStatus {
         val host = context.alertHost
         val unlocked = AlertStore.unlocked(context)
         val config = configFor(context)
@@ -129,7 +139,9 @@ object AlertScheduler {
         // (0.18: kept, so a restart of the phone during the snooze arms it again.)
         snoozes(context).edit().putString(slot.toString(), listOf(req.alarmId, date, at, req.alarmText ?: "").joinToString("|")).apply()
         alertScope.launch {
-            val config = runCatching { context.alertHost?.alertConfig() }.getOrNull() ?: return@launch
+            // (0.32 bug hunt: through configFor, as every other path, so a snooze before the first unlock after a
+            // restart also gets its "Snoozed until … / Dismiss" note; the app's own settings cannot be read then.)
+            val config = runCatching { configFor(context) }.getOrNull() ?: return@launch
             val text = AlertText(context, config)
             AlertNotifications.postSnoozed(context, slot, req.title, text.string(R.string.noor_alarm_snoozed, text.time(Instant.ofEpochMilli(at))),
                 Instant.ofEpochMilli(at), text.string(R.string.noor_alarm_dismiss))

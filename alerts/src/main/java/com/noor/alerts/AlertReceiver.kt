@@ -155,7 +155,9 @@ class SystemEventsReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         val pending = goAsync()
         alertScope.launch {
-            try { AlertScheduler.reschedule(app) } finally { pending.finish() }
+            // (0.32 bug hunt: a failure is caught, as AlertReceiver does: uncaught in this scope it ended the process.)
+            try { runCatching { AlertScheduler.reschedule(app) }.onFailure { android.util.Log.e("NoorAlert", "re-arming after a system event failed", it) } }
+            finally { pending.finish() }
         }
     }
 }

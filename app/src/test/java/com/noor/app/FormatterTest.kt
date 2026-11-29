@@ -44,6 +44,27 @@ class FormatterTest {
         assertEquals("2026", Formatter(false, Numerals.WESTERN, TimeFormat.H12).digits("۲۰۲۶"))
     }
 
+    /**
+     * (0.32 bug hunt) Any phone language's digits become Minhad's: Bengali, Devanagari (Marathi, Nepali) and Myanmar
+     * digits, which String.format writes on such a phone with Minhad following the phone's language, went through.
+     */
+    @Test fun everyScriptsDigitsBecomeMinhads() {
+        val w = Formatter(false, Numerals.WESTERN, TimeFormat.H12)
+        val a = Formatter(true, Numerals.ARABIC_INDIC, TimeFormat.H12)
+        for (s in listOf("১২:০৫", "१२:०५", "၁၂:၀၅", "12:05", "١٢:٠٥")) {
+            assertEquals(s, "12:05", w.digits(s))
+            assertEquals(s, "١٢:٠٥", a.digits(s))
+        }
+        val saved = java.util.Locale.getDefault()
+        try {
+            for (tag in listOf("bn-BD", "mr-IN", "ne-NP", "my-MM")) {
+                java.util.Locale.setDefault(java.util.Locale.forLanguageTag(tag))
+                assertEquals(tag, "1:07:05", w.countdown(Duration.ofSeconds(3600 + 7 * 60 + 5)))
+                assertEquals(tag, "12:05" to "PM", w.time(12 * 60 + 5))
+            }
+        } finally { java.util.Locale.setDefault(saved) }
+    }
+
     @Test fun countdown() {
         val f = Formatter(false, Numerals.WESTERN, TimeFormat.H12)
         assertEquals("1:07:05", f.countdown(Duration.ofSeconds(3600 + 7 * 60 + 5)))
@@ -64,8 +85,35 @@ class FormatterTest {
         assertEquals("\u200E0.05°\u200E", f.degrees(0.049))
         assertEquals("\u200E+\u200E83.49°\u200E", f.signedDegrees(83.49))
         val a = Formatter(true, Numerals.ARABIC_INDIC, TimeFormat.H12)
-        assertEquals("\u200E٢٥٩٫٣٩°\u200E", a.degrees(259.39))
+        // (0.32: a left-to-right mark between Arabic-Indic digits and the unit, see degreesStayBesideArabicIndicNumbers.)
+        assertEquals("\u200E٢٥٩٫٣٩\u200E°\u200E", a.degrees(259.39))
         assertEquals("1,633 km", f.kilometres(1633.169))
+    }
+
+    /**
+     * (0.32 bug hunt) In an Arabic line the degree sign stands to the right of its number with either digits, as
+     * Android lays text out by Unicode's bidirectional rules (java.text.Bidi follows the same rules). With Arabic-Indic
+     * digits it stood to their left: the Qibla page read "°٢٥٩" for 259°, and +83.49° read "°+٨٣٫٤٩".
+     */
+    @Test fun degreesStayBesideArabicIndicNumbers() {
+        val a = Formatter(true, Numerals.ARABIC_INDIC, TimeFormat.H12)
+        val w = Formatter(true, Numerals.WESTERN, TimeFormat.H12)
+        assertEquals("٢٥٩٫٣٩°", visualRtl(a.degrees(259.39)))
+        assertEquals("+٨٣٫٤٩°", visualRtl(a.signedDegrees(83.49)))
+        assertEquals("−٤٣٫٠٩°", visualRtl(a.signedDegrees(-43.09)))
+        assertEquals("259.39°", visualRtl(w.degrees(259.39)))
+        assertEquals("+83.49°", visualRtl(w.signedDegrees(83.49)))
+    }
+
+    companion object {
+        /** [s] as laid out left to right in a right-to-left paragraph, without its invisible marks. */
+        fun visualRtl(s: String): String {
+            val b = java.text.Bidi(s, java.text.Bidi.DIRECTION_RIGHT_TO_LEFT)
+            val levels = ByteArray(s.length) { b.getLevelAt(it).toByte() }
+            val order: Array<Any> = Array(s.length) { it }
+            java.text.Bidi.reorderVisually(levels, 0, order, 0, s.length)
+            return order.map { s[it as Int] }.filter { it != '\u200E' }.joinToString("")
+        }
     }
 
     @Test fun soundLengthsReadNaturally() {

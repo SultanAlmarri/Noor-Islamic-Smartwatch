@@ -31,7 +31,14 @@ object AlertNotifications {
      * Backup Adhan: a short Adhan is the channel's own sound, played by Android itself on the alarm stream. Used only
      * when Android refuses to let Noor start its player (no exact-alarm permission), so the prayer is still heard.
      */
-    const val CHANNEL_BACKUP = "noor_adhan_backup"
+    const val CHANNEL_BACKUP = "noor_adhan_backup_2"
+    /**
+     * (0.32 bug hunt) The first backup channel, from 0.9.0 to 0.31. Its sound was saved as the resource's *number*
+     * ("android.resource://…/2131755011"), and Android keeps a channel's sound as first saved: every raw file added since
+     * renumbered the resources, so on a phone that has had Minhad a while that number names another file (a text file,
+     * a shader) and the backup Adhan could not be played. Deleted; the new channel names the file.
+     */
+    internal const val CHANNEL_BACKUP_OLD = "noor_adhan_backup"
     /** 0.9.9: reminders before a prayer. The system notification sound; follows Do Not Disturb like any notification. */
     const val CHANNEL_REMIND = "noor_reminder"
     private const val ID_REMIND_BASE = 4300
@@ -66,6 +73,7 @@ object AlertNotifications {
             setSound(null, null); enableVibration(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         })
+        runCatching { if (nm.getNotificationChannel(CHANNEL_BACKUP_OLD) != null) nm.deleteNotificationChannel(CHANNEL_BACKUP_OLD) }
         nm.createNotificationChannel(NotificationChannel(CHANNEL_BACKUP, t.getString(R.string.noor_channel_backup), NotificationManager.IMPORTANCE_HIGH).apply {
             description = t.getString(R.string.noor_channel_backup_desc)
             setSound(backupSound(t), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
@@ -105,8 +113,11 @@ object AlertNotifications {
         runCatching { NotificationManagerCompat.from(context).cancel(reminderId(p)) }
     }
 
-    /** The short Adhan bundled as a resource, so that Android's notification system can play it itself. */
-    fun backupSound(context: Context): Uri = Uri.parse("android.resource://${context.packageName}/${R.raw.noor_backup_adhan}")
+    /**
+     * The short Adhan bundled as a resource, so that Android's notification system can play it itself. By its name
+     * (".../raw/noor_backup_adhan"), never its number, which changes from one build to the next ([CHANNEL_BACKUP_OLD]).
+     */
+    fun backupSound(context: Context): Uri = Uri.parse("android.resource://${context.packageName}/raw/noor_backup_adhan")
 
     /** True when Noor may show notifications on [channel] (app-level permission and the channel itself). */
     fun canPost(context: Context, channel: String): Boolean {

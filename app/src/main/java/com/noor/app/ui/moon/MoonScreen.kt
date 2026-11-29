@@ -255,7 +255,7 @@ private const val LRM = "‎"
 private fun percent(f: Formatter, ar: Boolean, share: Double) = f.number((share * 100).roundToInt()) + if (ar) "٪" else "%"
 private fun arcminutes(f: Formatter, ar: Boolean, m: Double): String {
     val s = f.digits(String.format(java.util.Locale.US, "%.1f", m)).let { if (ar && it.any { ch -> ch in '٠'..'٩' }) it.replace('.', '٫') else it }
-    return "$LRM$s′$LRM"
+    return "$LRM$s${f.bidiJoin}′$LRM"
 }
 private fun moment(f: Formatter, t: Instant, zone: ZoneId): String {
     val d = t.atZone(zone).toLocalDate()

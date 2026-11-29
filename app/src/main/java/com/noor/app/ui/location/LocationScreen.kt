@@ -391,7 +391,8 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
                     }
                     val count = pluralStringResource(R.plurals.loc_places_count, r.places, f2.number(r.places))
                     PlaceRow(icon = Icons.Rounded.Public, title = name, chevron = true,
-                        subtitle = if (largestName != null) stringResource(R.string.loc_region_sub, largestName, f2.number(r.places)) else count) { onRegion(r) }
+                        // (0.32 bug hunt: the count as its plural, "1 place", «٥ أماكن»; the line said "1 places" and «٥ مكانًا».)
+                        subtitle = if (largestName != null) stringResource(R.string.loc_region_sub, largestName, count) else count) { onRegion(r) }
                 }
             }
             item { Spacer(Modifier.height(32.dp)) }
@@ -417,7 +418,10 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
     val filtered by produceState<List<WorldPlaces.Place>?>(null, world, filter, cities) {
         val f = filter.trim()
         value = if (f.length < 2) null else world?.let { w -> withContext(Dispatchers.Default) {
-            PlaceText.search(w, f, 300, countryCode).filter { region == null || it.admin1Code == region.code }
+            // (0.32 bug hunt) In a region, the whole country's matches are searched before keeping the region's: the
+            // country's 300 largest matches, taken first, could all lie in other regions ("No place matches").
+            if (region == null) PlaceText.search(w, f, 300, countryCode)
+            else PlaceText.search(w, f, Int.MAX_VALUE, countryCode).filter { it.admin1Code == region.code }.take(300)
         } }
     }
     val regionName = region?.let { PlaceText.of(it, ar).ifBlank { stringResource(R.string.loc_other_places) } }
@@ -739,9 +743,17 @@ internal fun coords(p: GeoPoint): String {
     if (!ar) return Coordinates.format(p)
     val numerals = (androidx.lifecycle.viewmodel.compose.viewModel<LocationViewModel>().settings.collectAsStateWithLifecycle().value?.numerals)
         ?: com.noor.app.data.Numerals.WESTERN
+    return arabicCoords(p, numerals)
+}
+
+/** [coords] in Arabic, with [numerals]. */
+internal fun arabicCoords(p: GeoPoint, numerals: com.noor.app.data.Numerals): String {
     val f = Formatter(true, numerals, com.noor.app.data.TimeFormat.H24)
     // Left-to-right marks around each number keep "31.20180°" whole inside the Arabic sentence (as Formatter.degrees).
-    fun n(v: Double) = "\u200E" + f.digits("%.5f".format(Locale.ROOT, kotlin.math.abs(v))) + "°\u200E"
+    // (0.32 bug hunt: with Arabic-Indic digits the Arabic decimal separator, as Formatter.degrees and the Qibla and Moon
+    // pages write it; it was a Western point between Arabic-Indic digits.)
+    fun sep(s: String) = if (numerals == com.noor.app.data.Numerals.ARABIC_INDIC) s.replace('.', '٫') else s
+    fun n(v: Double) = "\u200E" + sep(f.digits("%.5f".format(Locale.ROOT, kotlin.math.abs(v)))) + f.bidiJoin + "°\u200E"
     return n(p.latitude) + " " + (if (p.latitude >= 0) "ش" else "ج") + "، " + n(p.longitude) + " " + (if (p.longitude >= 0) "ق" else "غ")
 }
 
