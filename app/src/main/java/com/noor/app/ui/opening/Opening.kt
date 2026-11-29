@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -280,6 +281,8 @@ private val DawnRim = Color(0xFFFFF6DC)
 private val EarthTop = Color(0xFF1B1838)
 private val EarthLow = Color(0xFF07081A)
 private val GlowEdge = Color(0xFFF2A65A)
+/** (0.30) The rim of light on the star's window as it opens. */
+private val StarRim = Color(0xFFFFE2A8)
 
 /**
  * A part of the home screen that settles into place during the opening: it fades in and rises [lift], the [order]-th
@@ -309,6 +312,11 @@ fun OpeningVeil(state: OpeningState, modifier: Modifier = Modifier) {
     val skip = stringResource(R.string.opening_skip)
     val ink = remember { MarkStar.Ink() }
     val moment = remember { MarkStar.Moment() }
+    // (0.30) The star's window: the finished star's corners (unit radius), and paths kept from frame to frame.
+    val shape = remember { MarkStar.corners(1f, 1f) }
+    val cutPath = remember { androidx.compose.ui.graphics.Path() }
+    val outerPath = remember { androidx.compose.ui.graphics.Path() }
+    val rimPath = remember { androidx.compose.ui.graphics.Path() }
     Canvas(
         modifier.fillMaxSize()
             // (Its own layer: the opening is cut out of the dusk, not painted over what is behind.)
@@ -344,16 +352,32 @@ fun OpeningVeil(state: OpeningState, modifier: Modifier = Modifier) {
             else -> {}
         }
         drawRect(Dusk)
-        // The dusk opens (below): how far, from where.
-        val to = state.focus ?: Offset(size.width / 2f, size.height * 0.3f)
-        val travel = state.part(Opening.TRAVEL_AT, Opening.TRAVEL_MS, FastOutSlowInEasing)
-        val at = Offset(star.x + (to.x - star.x) * travel, star.y + (to.y - star.y) * travel)
-        val o = state.part(Opening.IRIS_AT, Opening.IRIS_MS, FastOutSlowInEasing)
+        // (0.30, the owner: "the star, the logo ... it should expand from there and make the whole screen appear, expanding
+        // from the star. Make it look very cool.") The dusk opens through the star itself: a window in the shape of the
+        // logo's star, at the star's own place and size, grows (slowly at first, then faster and faster, as if passing
+        // through it) and turns an eighth of a turn as it goes (the star is the same again after an eighth), with a
+        // rim of gold light on its edge, until its inner corners are past every corner of the screen.
+        val at = star
+        val o = state.part(Opening.IRIS_AT, Opening.IRIS_MS, androidx.compose.animation.core.LinearEasing)
         val reach = max(max(hypot(at.x, at.y), hypot(size.width - at.x, at.y)), max(hypot(at.x, size.height - at.y), hypot(size.width - at.x, size.height - at.y)))
-        val irisR = o * reach / 0.45f
-        val irisIn = (o / 0.14f).coerceAtMost(1f)
-        /** How much of the veil the opening has cut away at distance [d] from where it opens (as its gradient below). */
-        fun cut(d: Float): Float = if (o <= 0f) 0f else irisIn * ((irisR - d) / (0.55f * irisR)).coerceIn(0f, 1f)
+        val sharp = MarkStar.RI / MarkStar.RO
+        val r0 = MarkStar.RO * unit
+        val rEnd = reach / sharp * 1.15f
+        val ro = r0 * (rEnd / r0).pow(o.pow(1.7f))
+        val turn = 45f * FastOutSlowInEasing.transform(o)
+        val irisIn = (o / 0.05f).coerceAtMost(1f)
+        /** How much of the veil the star's window has cut away at distance [d] from the star. */
+        fun cut(d: Float): Float = if (o <= 0f) 0f else irisIn * ((ro * sharp * 1.1f - d) / (ro * sharp * 0.5f)).coerceIn(0f, 1f)
+        fun window(p: androidx.compose.ui.graphics.Path, r: Float): androidx.compose.ui.graphics.Path {
+            p.rewind()
+            val a = Math.toRadians(turn.toDouble()); val ca = kotlin.math.cos(a).toFloat(); val sa = kotlin.math.sin(a).toFloat()
+            for (i in 0 until 16) {
+                val x = shape[2 * i] * r; val y = shape[2 * i + 1] * r
+                val px = at.x + x * ca - y * sa; val py = at.y + x * sa + y * ca
+                if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
+            }
+            p.close(); return p
+        }
         // (0.25) Minhad's mark is the crescent over the Earth's edge at first light: as the star is born, the Earth's
         // edge rises into the foot of the screen with the dawn behind it, so the launch is the icon come to life; the
         // dusk then opens over it all.
@@ -378,8 +402,8 @@ fun OpeningVeil(state: OpeningState, modifier: Modifier = Modifier) {
                 0.7f to DawnRim.copy(alpha = 0.7f * dawn), 1f to Color.Transparent, startX = 0f, endX = w))
             drawPath(dome(limb + 1.5.dp.toPx()), Brush.verticalGradient(0f to EarthTop, 1f to EarthLow, startY = limb, endY = h), alpha = dawn)
         }
-        // The star's light gathers round it, then leaves it for the place of the Sun in the sky behind (or, at night,
-        // the middle of the sky), and it is from there that the dusk opens: the evening star's light becomes the day's.
+        // The star's light gathers round it, and the dusk opens from it (0.30: until then the light left the star for the
+        // Sun's place and the dusk opened there, a circle).
         // The mark: the crescent as the launch screen had it, and its star being born; once whole, it dissolves into
         // the light, growing a touch as it goes.
         // (0.27 review) And it is gone before the opening's soft edge has passed over it: what was left of it where the
@@ -391,11 +415,23 @@ fun OpeningVeil(state: OpeningState, modifier: Modifier = Modifier) {
             translate(box.left, box.top) { with(crescent) { draw(box.size, alpha = markAlpha) } }
             with(MarkStar) { drawStar(at(state.starMs, moment), star, unit, markAlpha, ink) }
         }
-        // The dusk opens: a circle of nothing with a soft edge, growing until none of the veil is left.
+        // The dusk opens through the star: its window cut out with a soft edge (two larger copies cut less), then its rim
+        // of light, gold, fading as it grows. (Filled shapes in plain colours only: see CLAUDE.md on what the emulators'
+        // graphics do not survive.)
         if (o > 0f) {
-            drawCircle(Brush.radialGradient(0f to Color.Black, 0.45f to Color.Black, 1f to Color.Transparent, center = at, radius = irisR), irisR, at,
-                // (It comes in rather than punching a small hole while the scene behind is still coming up.)
-                alpha = irisIn, blendMode = BlendMode.DstOut)
+            drawPath(window(cutPath, ro * 1.05f), Color.Black, alpha = 0.45f * irisIn, blendMode = BlendMode.DstOut)
+            drawPath(window(cutPath, ro), Color.Black, alpha = irisIn, blendMode = BlendMode.DstOut)
+            // Its edge is light, not shadow: a bright gold rim where the window's soft edge is, and a wider warm glow
+            // outside it, both fading as the star fills the screen.
+            val rimA = irisIn * (1f - o).pow(0.8f)
+            if (rimA > 0.01f) {
+                rimPath.rewind()
+                rimPath.op(window(outerPath, ro * 1.055f), window(cutPath, ro * 0.985f), androidx.compose.ui.graphics.PathOperation.Difference)
+                drawPath(rimPath, StarRim, alpha = rimA)
+                rimPath.rewind()
+                rimPath.op(window(outerPath, ro * 1.2f), window(cutPath, ro * 1.055f), androidx.compose.ui.graphics.PathOperation.Difference)
+                drawPath(rimPath, GlowEdge, alpha = 0.32f * rimA)
+            }
         }
         // The light, over it all: drawn after the dusk has been cut open, so where the day shows through it is lit,
         // never a dark hole in a bright veil.

@@ -73,7 +73,7 @@ class TodayOpeningDesignTest {
         assertTrue(rule.onAllNodesWithText("3:14 PM", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("+15:21"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         var at = 0
-        for (ms in listOf(250, 450, 650, 850, 1050, 1300, 1700)) {
+        for (ms in listOf(250, 450, 650, 800, 950, 1100, 1250, 1450, 1700)) {
             rule.mainClock.advanceTimeBy((ms - at).toLong()); at = ms
             h.frame("today_opening_%04dms".format(ms))
         }
