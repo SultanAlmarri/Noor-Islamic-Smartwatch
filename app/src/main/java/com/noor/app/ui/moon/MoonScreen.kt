@@ -1,6 +1,24 @@
 package com.noor.app.ui.moon
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.LayoutDirection
+import com.noor.app.ui.components.withTick
+import com.noor.prayer.astro.Moon
+import com.noor.prayer.astro.MoonState
+import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,9 +67,6 @@ import com.noor.app.ui.settings.SettingsSection
 import com.noor.app.ui.settings.SettingsViewModel
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
-import com.noor.app.ui.today.MoonDisc
-import com.noor.app.ui.today.MoonFace
-import com.noor.app.ui.today.MoonLook
 import com.noor.app.util.Formatter
 import com.noor.prayer.HijriDate
 import com.noor.prayer.astro.MoonReport
@@ -77,72 +91,158 @@ val LocalOpenMoon = staticCompositionLocalOf<(() -> Unit)?> { null }
  * large, today's moonrise and moonset, the next new and full moons, and the Hijri month as the app's calendar has it.
  * Nothing about sighting the crescent or the start of a month: that is for the authorities.
  *
- * [at] fixes the moment (tests); otherwise now, kept up to date every half minute.
+ * (0.29) A page to play with (the owner: "make it interactive"): a finger on the Moon, or on the scrubber under it,
+ * travels through the month, fifteen days either way ([MoonTravel], [MoonTimeline]): the Moon is drawn as it will be (or
+ * was) seen from the place at that moment, and its phase, lit share, age, the day and the Hijri date follow; the four
+ * principal phases are marked on the scrubber at their exact moments, with a detent there; "Now" brings it back. Then
+ * "Find the Moon" ([FindMoonSection]) points the phone to the real Moon with the Qibla's compass. The rows below stay on
+ * now.
+ *
+ * [at] fixes the moment (tests); otherwise now, kept up to date every half minute. [compass] stands in for the compass
+ * in tests (the sensors are not started then).
  */
 @Composable
-fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? = null) {
+fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? = null, compass: TestCompass? = null) {
     val ar = isArabicUi()
     val c = NoorTheme.colors
     val st = androidx.lifecycle.viewmodel.compose.viewModel<SettingsViewModel>().settings.collectAsStateWithLifecycle().value
-    val f = Formatter(ar, st?.numerals ?: com.noor.app.data.Numerals.WESTERN, st?.timeFormat ?: com.noor.app.data.TimeFormat.H12)
-    var now by remember { mutableStateOf(at ?: Instant.now()) }
+    val numerals = st?.numerals ?: com.noor.app.data.Numerals.WESTERN
+    val timeFormat = st?.timeFormat ?: com.noor.app.data.TimeFormat.H12
+    val f = remember(ar, numerals, timeFormat) { Formatter(ar, numerals, timeFormat) }
+    var now by remember(at) { mutableStateOf(at ?: Instant.now()) }
     if (at == null) LaunchedEffect(Unit) { while (true) { delay(30_000); now = Instant.now() } }
     val place = st?.let { PrayerProvider.place(it) }
+    val scope = rememberCoroutineScope()
+    val travel = remember(at, place?.point) { MoonTravel(scope) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     NoorPage(stringResource(R.string.moon_title), contentPadding, onBack = onBack) {
         if (place == null) return@NoorPage
+        val point = place.point; val zone = place.zone
         val minute = now.epochSecond / 60
-        val report = remember(minute, place.point, place.zone) { MoonReport.of(Instant.ofEpochSecond(minute * 60), place.point, place.zone) }
-        val m = report.now
-        val placeName = if (ar) place.nameAr ?: place.nameEn else place.nameEn
-        val phaseName = stringResource(PHASES[report.phase])
-        val lit = f.number((m.illuminated * 100).roundToInt()) + if (ar) "٪" else "%"
+        val report = computed(minute, point, zone, firstAtOnce = true) { MoonReport.of(Instant.ofEpochSecond(minute * 60), point, zone) }
+        val events = computed(minute, point) { MoonSkyEvents.of(Instant.ofEpochSecond(minute * 60), point) }
+        // The month is built round the moment the page opened, and again when now has moved half an hour on (while
+        // the page shows now).
+        var anchor by remember(at, point) { mutableStateOf(now) }
+        LaunchedEffect(now) { if (travel.atNow && abs(now.epochSecond - anchor.epochSecond) > 1800) anchor = now }
+        val timeline = computed(anchor, point, zone) { MoonTimeline.build(anchor, zone, point) }
+        SideEffect { if (timeline != null && travel.timeline !== timeline) travel.timeline = timeline }
+        if (report == null) return@NoorPage
 
-        // The Moon itself, large, on a round window of night.
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val litLine = stringResource(R.string.moon_lit, lit)
-            MoonPicture(report, Modifier.size(244.dp).semantics { contentDescription = "$phaseName, $litLine" })
-            Spacer(Modifier.height(18.dp))
-            Text(phaseName, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = 0.sp),
-                color = c.textPrimary, textAlign = TextAlign.Center)
-            Text(stringResource(R.string.moon_lit, lit), style = MaterialTheme.typography.titleMedium.merge(Tabular), color = c.textSecondary, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.moon_seen_from, placeName), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textMuted, textAlign = TextAlign.Center)
+        val stop = travel.stop
+        val tl = travel.timeline
+        val onNow = stop == null || stop.isNow || tl == null
+        val shown = if (onNow) report.now else tl!!.state(stop!!)
+        val shownAt = if (onNow) now else tl!!.moment(stop!!)
+        val age = if (onNow) report.ageSeconds else tl!!.ageSeconds(shownAt)
+        val res = LocalContext.current.resources
+        val today = now.atZone(zone).toLocalDate()
+        val hijriAdjust = st?.hijriAdjust ?: 0
+        val phaseName = stringResource(PHASES[Moon.phaseIndex(shown.elongation)])
+        val lit = percent(f, ar, shown.illuminated)
+        val litLine = stringResource(R.string.moon_lit, lit)
+        val placeName = if (ar) place.nameAr ?: place.nameEn else place.nameEn
+        val dark = c.isDark
+        val sizePx = with(LocalDensity.current) { MOON_BOX.roundToPx() }
+        val assets = LocalContext.current.assets
+        val pictures = remember(sizePx) { MoonPictures(assets, sizePx) }
+        // Every day of the month (and its phases) made ahead in the small size, nearest first, once the page has
+        // settled: travelling through the month then never waits for a picture.
+        if (!com.noor.app.ui.today.SkyCompute.synchronous) LaunchedEffect(tl, dark) {
+            val t = tl ?: return@LaunchedEffect
+            delay(400)
+            val stops = (-t.days..t.days).sortedBy { abs(it) }.map { t.dayStop(it) } + t.phases.map { t.stopAt(it.position) }
+            for (s in stops) withContext(MoonPictures.renderer) { pictures.make(t.state(s), dark, MoonPictures.Res.LOW) }
         }
 
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth()) {
+                MoonPicture(shown, pictures, travel.moving, Modifier.align(Alignment.Center).size(MOON_BOX).moonDrag(travel, rtl)
+                    .semantics { contentDescription = "$phaseName, $litLine" })
+                androidx.compose.animation.AnimatedVisibility(!onNow, Modifier.align(Alignment.TopEnd),
+                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.85f), exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f)) {
+                    NowPill { travel.backToNow() }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(phaseName, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = 0.sp),
+                color = c.textPrimary, textAlign = TextAlign.Center)
+            Text("$litLine  ·  " + stringResource(R.string.moon_age_old, ageText(age, res, f)), style = MaterialTheme.typography.titleMedium.merge(Tabular),
+                color = c.textSecondary, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(2.dp))
+            Text(whenText(res, f, shownAt, zone, today) + "  ·  " + f.hijri(HijriDate.of(shownAt.atZone(zone).toLocalDate(), hijriAdjust)),
+                style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textMuted, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), point.latitude < 0, describe = { s ->
+                val t = travel.timeline ?: return@MoonScrubber ""
+                val st0 = if (s.isNow) report.now else t.state(s)
+                val at0 = if (s.isNow) now else t.moment(s)
+                whenText(res, f, at0, zone, today) + ", " + res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " +
+                    res.getString(R.string.moon_lit, percent(f, ar, st0.illuminated))
+            })
+            Spacer(Modifier.height(2.dp))
+            Text(if (onNow) stringResource(R.string.moon_seen_from, placeName) else stringResource(R.string.moon_seen_from_then, placeName),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textMuted, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.moon_scrub_hint), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textMuted.copy(alpha = if (onNow) 1f else 0f),
+                textAlign = TextAlign.Center, modifier = if (onNow) Modifier else Modifier.clearAndSetSemantics { })
+        }
+
+        FindMoonSection(report.now, events, point, zone, now, f, compass)
+
+        val m = report.now
         SettingsSection(stringResource(R.string.moon_group_now)) {
-            // (Its words kept on one line: "جهة الجنوب الغربي" broke before its last word.)
-            val dir = stringResource(DIRECTIONS[((m.azimuth / 45.0).roundToInt() % 8 + 8) % 8]).replace(' ', '\u00A0')
-            val alt = m.apparentAltitude
-            FactRow(stringResource(R.string.moon_position),
-                if (m.up) stringResource(R.string.moon_position_up, wholeDegrees(f, alt), dir) else stringResource(R.string.moon_position_down, dir))
-            Divider()
             FactRow(stringResource(R.string.moon_distance), f.kilometres(m.distanceKm))
             Divider()
             FactRow(stringResource(R.string.moon_size), arcminutes(f, ar, 2 * m.semidiameter * 60))
-            Divider()
-            val days = floor(report.ageSeconds / 86400).toInt(); val hours = floor((report.ageSeconds % 86400) / 3600).toInt()
-            // (0.27 review: in the language's own forms, "يومان و١٣ ساعة", not "2 يوم 13 ساعة"; a part that is 0 is left out.)
-            val dayPart = androidx.compose.ui.res.pluralStringResource(R.plurals.moon_age_days, days, f.number(days))
-            val hourPart = androidx.compose.ui.res.pluralStringResource(R.plurals.moon_age_hours, hours, f.number(hours))
-            FactRow(stringResource(R.string.moon_age), when {
-                days == 0 -> hourPart
-                hours == 0 -> dayPart
-                else -> stringResource(R.string.moon_age_join, dayPart, hourPart)
-            })
         }
         SettingsSection(stringResource(R.string.moon_group_today)) {
-            FactRow(stringResource(R.string.moon_rise), report.rise?.let { f.timeAt(it, place.zone) } ?: stringResource(R.string.moon_none_today))
+            FactRow(stringResource(R.string.moon_rise), report.rise?.let { f.timeAt(it, zone) } ?: stringResource(R.string.moon_none_today))
             Divider()
-            FactRow(stringResource(R.string.moon_set), report.set?.let { f.timeAt(it, place.zone) } ?: stringResource(R.string.moon_none_today))
+            FactRow(stringResource(R.string.moon_set), report.set?.let { f.timeAt(it, zone) } ?: stringResource(R.string.moon_none_today))
         }
         SettingsSection(stringResource(R.string.moon_group_next)) {
-            FactRow(stringResource(R.string.moon_next_new), moment(f, report.nextNew, place.zone))
+            FactRow(stringResource(R.string.moon_next_new), moment(f, report.nextNew, zone))
             Divider()
-            FactRow(stringResource(R.string.moon_next_full), moment(f, report.nextFull, place.zone))
+            FactRow(stringResource(R.string.moon_next_full), moment(f, report.nextFull, zone))
             Divider()
-            val h = HijriDate.of(now.atZone(place.zone).toLocalDate(), st?.hijriAdjust ?: 0)
+            val h = HijriDate.of(today, hijriAdjust)
             FactRow(stringResource(R.string.moon_hijri_month), "${if (ar) h.monthNameAr else h.monthNameEn} ${f.number(h.year)}" + if (ar) " هـ" else " AH")
         }
+    }
+}
+
+/** The large Moon's box (the disc is [MoonPictures.MOON_SHARE] of it across, from its middle). */
+private val MOON_BOX = 244.dp
+
+/**
+ * A value computed off the main thread (the ephemeris: a moonrise search is a few hundred positions of the Moon), the
+ * last one kept on screen until the next is ready; at once where the sky is computed on the spot (renders in tests).
+ */
+@Composable
+private fun <T> computed(vararg keys: Any?, firstAtOnce: Boolean = false, compute: () -> T): T? {
+    if (com.noor.app.ui.today.SkyCompute.synchronous) return remember(*keys) { compute() }
+    // ([firstAtOnce]: the first value on the spot, so the page opens whole, as until 0.28; the later ones off the main thread.)
+    var v by remember { mutableStateOf<T?>(if (firstAtOnce) compute() else null) }
+    val made = remember { arrayOf<List<Any?>?>(if (firstAtOnce) keys.toList() else null) }
+    LaunchedEffect(*keys) {
+        if (made[0] == keys.toList()) return@LaunchedEffect
+        v = withContext(Dispatchers.Default) { compute() }; made[0] = keys.toList()
+    }
+    return v
+}
+
+/** "Now": back to the present, at the Moon's top corner, only while the page shows another moment. */
+@Composable
+private fun NowPill(onClick: () -> Unit) {
+    val c = NoorTheme.colors
+    val label = stringResource(R.string.moon_back_now)
+    Box(
+        Modifier.padding(top = 4.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClickLabel = label, onClick = withTick(onClick))
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(stringResource(R.string.moon_now), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = c.goldText,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(c.gold.copy(alpha = if (c.isDark) 0.18f else 0.14f)).padding(horizontal = 16.dp, vertical = 7.dp))
     }
 }
 
@@ -150,13 +250,9 @@ private val PHASES = intArrayOf(
     R.string.moon_phase_new, R.string.moon_phase_waxing_crescent, R.string.moon_phase_first_quarter, R.string.moon_phase_waxing_gibbous,
     R.string.moon_phase_full, R.string.moon_phase_waning_gibbous, R.string.moon_phase_last_quarter, R.string.moon_phase_waning_crescent,
 )
-private val DIRECTIONS = intArrayOf(
-    R.string.moon_dir_n, R.string.moon_dir_ne, R.string.moon_dir_e, R.string.moon_dir_se,
-    R.string.moon_dir_s, R.string.moon_dir_sw, R.string.moon_dir_w, R.string.moon_dir_nw,
-)
 
 private const val LRM = "‎"
-private fun wholeDegrees(f: Formatter, d: Double) = LRM + f.number(d.roundToInt()) + "°" + LRM
+private fun percent(f: Formatter, ar: Boolean, share: Double) = f.number((share * 100).roundToInt()) + if (ar) "٪" else "%"
 private fun arcminutes(f: Formatter, ar: Boolean, m: Double): String {
     val s = f.digits(String.format(java.util.Locale.US, "%.1f", m)).let { if (ar && it.any { ch -> ch in '٠'..'٩' }) it.replace('.', '٫') else it }
     return "$LRM$s′$LRM"
@@ -164,6 +260,30 @@ private fun arcminutes(f: Formatter, ar: Boolean, m: Double): String {
 private fun moment(f: Formatter, t: Instant, zone: ZoneId): String {
     val d = t.atZone(zone).toLocalDate()
     return "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}, ${f.timeAt(t, zone)}"
+}
+
+/** "Today, 6:05 PM", "Tomorrow, …", "Yesterday, …", else "Fri 18 Dec, 6:05 PM": the moment shown. */
+private fun whenText(res: android.content.res.Resources, f: Formatter, t: Instant, zone: ZoneId, today: java.time.LocalDate): String {
+    val d = t.atZone(zone).toLocalDate()
+    val day = when (java.time.temporal.ChronoUnit.DAYS.between(today, d)) {
+        0L -> res.getString(R.string.moon_day_today)
+        1L -> res.getString(R.string.moon_day_tomorrow)
+        -1L -> res.getString(R.string.moon_day_yesterday)
+        else -> "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}"
+    }
+    return res.getString(R.string.moon_when, day, f.timeAt(t, zone))
+}
+
+/** The age in the language's own forms (0.27 review): "يومان و١٣ ساعة", "2 d 13 h"; a part that is 0 is left out. */
+private fun ageText(seconds: Double, res: android.content.res.Resources, f: Formatter): String {
+    val days = floor(seconds / 86400).toInt(); val hours = floor((seconds % 86400) / 3600).toInt()
+    val dayPart = res.getQuantityString(R.plurals.moon_age_days, days, f.number(days))
+    val hourPart = res.getQuantityString(R.plurals.moon_age_hours, hours, f.number(hours))
+    return when {
+        days == 0 -> hourPart
+        hours == 0 -> dayPart
+        else -> res.getString(R.string.moon_age_join, dayPart, hourPart)
+    }
 }
 
 @Composable
@@ -180,9 +300,10 @@ private fun FactRow(label: String, value: String) {
 }
 
 /**
- * The Moon as it is seen from the place now, drawn by the home sky's own disc ([MoonDisc]) at the size of the page, off
- * the main thread, floating on the page itself (0.27 review: until then on a round window of night, a heavy black disc
- * on the light page and a dark ring on the dark one). Up on the picture is up in the sky there (the zenith).
+ * The Moon as it is seen from the place at the moment shown, drawn by the home sky's own disc ([MoonDisc]) at the size of
+ * the page, floating on the page itself (0.27 review: until then on a round window of night). Up on the picture is up in
+ * the sky there (the zenith). Pictures come from [MoonPictures], off the main thread: while a finger travels through the
+ * month ([moving]) the small one (made ahead), when it rests the full one; until a picture is ready the last one stays.
  *
  * On the dark page the Moon is as it is at night: its dark part faintly in earthshine, a little of its light in the air
  * round it. On the light page it is as it is by day: the dark part is the page's own colour, and the lit soil is shown in
@@ -190,86 +311,37 @@ private fun FactRow(label: String, value: String) {
  * it does not vanish into a pale page. Its phase, the tilt of its lit side and its face are the same on both.
  */
 @Composable
-private fun MoonPicture(report: MoonReport, modifier: Modifier) {
-    val assets = LocalContext.current.assets
-    val density = LocalDensity.current
+private fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier) {
     val dark = NoorTheme.colors.isDark
-    val state = report.now
-    val key = "${(state.brightLimb * 4).roundToInt()} ${(state.phaseAngle * 8).roundToInt()} ${(state.axis * 4).roundToInt()} ${(state.librationLon * 8).roundToInt()} ${(state.librationLat * 8).roundToInt()} $dark"
-    Box(modifier, contentAlignment = Alignment.Center) {
-        val sizePx = with(density) { 244.dp.roundToPx() }
-        val moonR = sizePx * 0.37f
-        fun paint(map: MoonFace.Map?): Pair<ImageBitmap, ImageBitmap?> {
-            val pad = if (dark) 0 else SHADE_PAD
-            val n = (moonR * 2).toInt() + 4 + 2 * pad
-            val px = IntArray(n * n)
-            MoonDisc.render(px, n, moonR, MoonLook.lightOf(state), MoonLook.faceOf(state), night = if (dark) 1f else 0f, low = 0f,
-                illuminated = state.illuminated.toFloat(), map = map, exposure = if (dark) 1f else LIGHT_PAGE_EXPOSURE)
-            val moon = android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
-            return moon to (if (dark) null else shadeOf(px, n, moonR).asImageBitmap())
-        }
-        // (Off the main thread; at once where the sky is computed on the spot: renders in tests.)
-        val first = remember(key, sizePx) { if (com.noor.app.ui.today.SkyCompute.synchronous) paint(MoonFace.map ?: MoonFace.load(assets)) else null }
-        // (Made again when the Moon or the page's theme changes: produceState keeps its first value across new keys.)
-        val holder = remember(key, sizePx) { mutableStateOf(first) }
-        LaunchedEffect(key, sizePx) {
-            if (holder.value == null) holder.value = withContext(Dispatchers.Default) { paint(MoonFace.map ?: withContext(Dispatchers.IO) { MoonFace.load(assets) }) }
-        }
-        val image = holder.value?.first
-        val shade = holder.value?.second
-        Canvas(Modifier.size(244.dp)) {
-            val cx = size.width / 2; val cy = size.height / 2
-            val lit = state.illuminated.toFloat()
-            if (dark) {
-                // Its light in the air round it, as on the home sky at night: faint, and only as much as it is lit.
-                val r = moonR * 1.55f
-                drawCircle(Brush.radialGradient(0f to Color(0xFFDCE4FF).copy(alpha = 0.10f * lit + 0.02f), 0.62f to Color(0xFFDCE4FF).copy(alpha = 0.04f * lit),
-                    1f to Color.Transparent, center = Offset(cx, cy), radius = r), r, Offset(cx, cy))
-            }
-            image?.let { img ->
-                val at = IntOffset((cx - img.width / 2f).roundToInt(), (cy - img.height / 2f).roundToInt())
-                // On the light page, a soft shade round its lit edge, outside the disc only ([shadeOf]).
-                shade?.let { drawImage(it, srcOffset = IntOffset.Zero, srcSize = IntSize(it.width, it.height), dstOffset = at, dstSize = IntSize(it.width, it.height)) }
-                drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = at, dstSize = IntSize(img.width, img.height))
-            }
+    val key = pictures.key(state, dark)
+    val sync = com.noor.app.ui.today.SkyCompute.synchronous
+    val now = if (sync) remember(key) { pictures.make(state, dark, MoonPictures.Res.FULL) } else null
+    var latest by remember { mutableStateOf<MoonPictures.Picture?>(null) }
+    if (!sync) LaunchedEffect(key, moving) {
+        pictures.cached(key)?.let { latest = it; if (it.res == MoonPictures.Res.FULL || moving) return@LaunchedEffect }
+        if (!pictures.has(key, MoonPictures.Res.LOW)) latest = withContext(MoonPictures.renderer) { pictures.make(state, dark, MoonPictures.Res.LOW) }
+        if (!moving) {
+            delay(60)
+            latest = withContext(MoonPictures.renderer) { pictures.make(state, dark, MoonPictures.Res.FULL) }
         }
     }
-}
-
-/** The lit soil's light on the light page (on the sky it is 1): the Moon in its own greys, not white on a pale page. */
-private const val LIGHT_PAGE_EXPOSURE = 0.62f
-/** Room round the disc for the light page's shade (px), and how far it spreads. */
-private const val SHADE_PAD = 16
-private const val SHADE_SPREAD = 5
-
-/**
- * The light page's shade round the Moon's lit edge: the lit part's opacity, blurred (three box passes, nearly a
- * Gaussian), in the page's ink, faint, and kept outside the disc: never on its dark part, never a disc of its own (by day
- * the dark part is the sky's colour and casts nothing). [px] is [MoonDisc.render]'s picture, [n] square, radius [r].
- */
-private fun shadeOf(px: IntArray, n: Int, r: Float): android.graphics.Bitmap {
-    var a = FloatArray(n * n) { (px[it] ushr 24) / 255f }
-    var b = FloatArray(n * n)
-    repeat(3) {
-        for (pass in 0..1) {
-            for (j in 0 until n) for (i in 0 until n) {
-                var sum = 0f; var cnt = 0
-                for (k in -SHADE_SPREAD..SHADE_SPREAD) {
-                    val x = if (pass == 0) i + k else i; val y = if (pass == 0) j else j + k
-                    if (x in 0 until n && y in 0 until n) { sum += a[y * n + x]; cnt++ }
-                }
-                b[j * n + i] = sum / cnt
-            }
-            val t = a; a = b; b = t
+    val pic = now ?: latest?.takeIf { it.key.endsWith(" $dark") }
+    val lit = state.illuminated.toFloat()
+    Canvas(modifier) {
+        val cx = size.width / 2; val cy = size.height / 2
+        val moonR = size.minDimension * MoonPictures.MOON_SHARE
+        if (dark) {
+            // Its light in the air round it, as on the home sky at night: faint, and only as much as it is lit.
+            val r = moonR * 1.55f
+            drawCircle(Brush.radialGradient(0f to Color(0xFFDCE4FF).copy(alpha = 0.10f * lit + 0.02f), 0.62f to Color(0xFFDCE4FF).copy(alpha = 0.04f * lit),
+                1f to Color.Transparent, center = Offset(cx, cy), radius = r), r, Offset(cx, cy))
+        }
+        pic?.let { p ->
+            val img = p.image
+            val scale = if (p.res == MoonPictures.Res.FULL) 1f else 2f
+            val w = (img.width * scale).roundToInt(); val h = (img.height * scale).roundToInt()
+            drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height),
+                dstOffset = IntOffset((cx - w / 2f).roundToInt(), (cy - h / 2f).roundToInt()), dstSize = IntSize(w, h))
         }
     }
-    val c = n / 2f
-    val out = IntArray(n * n)
-    for (j in 0 until n) for (i in 0 until n) {
-        val d = kotlin.math.hypot(i + 0.5f - c, j + 0.5f - c)
-        val outside = ((d - r) / 1.5f).coerceIn(0f, 1f)
-        val alpha = (0.34f * a[j * n + i] * outside * 255f).roundToInt().coerceIn(0, 255)
-        out[j * n + i] = (alpha shl 24) or 0x1C2033
-    }
-    return android.graphics.Bitmap.createBitmap(out, n, n, android.graphics.Bitmap.Config.ARGB_8888)
 }
