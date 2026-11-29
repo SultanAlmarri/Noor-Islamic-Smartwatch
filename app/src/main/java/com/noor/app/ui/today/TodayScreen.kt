@@ -350,7 +350,7 @@ fun TodayContent(
     SkyText.real = realSky
     // (0.20) The scenery's skyline: only to show where the Sun is while the land stands in front of it (SunLift).
     SunLift.skyline = if (realSky) remember(u.settings.scenery, u.place) {
-        RealSky.skyline(skyContext, Biome.of(u.settings.scenery, u.place.countryCode, u.place.point.elevationM, u.place.point.latitude))
+        RealSky.skyline(skyContext, Biome.of(u.settings.scenery))
     } else null
     val bridge = remember { RealSkyBridge() }
     val pagePx = with(LocalDensity.current) { Triple(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), home.heroHeight.toPx()) }
@@ -358,7 +358,7 @@ fun TodayContent(
     val pageColor = NoorTheme.colors.background
     val realSetup = if (realSky) remember(bridge, u.settings.scenery, u.settings.seasons, u.settings.trueStars, u.place, pagePx, pageColor) {
         RealSkySetup(
-            bridge, Biome.of(u.settings.scenery, u.place.countryCode, u.place.point.elevationM, u.place.point.latitude),
+            bridge, Biome.of(u.settings.scenery),
             pagePx.first, pagePx.second, pagePx.third, glassRadius, pageColor.luminance() > 0.5f, floatArrayOf(pageColor.red, pageColor.green, pageColor.blue),
             seasons = u.settings.seasons, trueStars = u.settings.trueStars,
         )
@@ -494,7 +494,7 @@ private fun SkyHeader(
     val scene = remember(path, events, minute, next, hijriDay, landSeed, u.settings.scenery) {
         SkyScene(
             path, events, minute, next, hijriDay = hijriDay, southernHemisphere = place.point.latitude < 0,
-            terrain = terrainFor(u.settings.scenery, place.countryCode, place.point.elevationM, place.point.latitude), seed = landSeed * 1_000_003L + today.toEpochDay(), landSeed = landSeed,
+            terrain = terrainFor(u.settings.scenery), seed = landSeed * 1_000_003L + today.toEpochDay(), landSeed = landSeed,
             latitude = place.point.latitude, longitude = place.point.longitude,
         )
     }
@@ -916,13 +916,11 @@ private object SkyText {
     val Shadow get() = if (moonBehind.value) halo else if (real) deep else soft
 }
 
-/** The landscape to draw: the user's choice, or the one that fits the place (0.9.8). */
 /**
- * (0.19) The scenery the medium and low graphics draw: the real sky's own choice for the place ([com.noor.app.sky.Biome]),
- * so every level of graphics shows the same scenery (until 0.18 the 0.9 sky chose by rules of its own).
+ * (0.19) The scenery the medium and low graphics draw: the real sky's own ([com.noor.app.sky.Biome]), so every level of
+ * graphics shows the same scenery (until 0.18 the 0.9 sky chose by rules of its own). 0.30: the user's choice alone.
  */
-internal fun terrainFor(s: com.noor.app.data.Scenery, countryCode: String?, elevationM: Double?, latitude: Double?): Terrain =
-    Terrain.of(com.noor.app.sky.Biome.of(s, countryCode, elevationM, latitude))
+internal fun terrainFor(s: com.noor.app.data.Scenery): Terrain = Terrain.of(com.noor.app.sky.Biome.of(s))
 
 /** "−1:10:34" before a prayer, "+04:12" after it (0.9.7): a true minus sign, the same in both languages, as in the notification. */
 internal fun countdownText(c: com.noor.prayer.Countdown, f: Formatter): String = (if (c.elapsed) "+" else "\u2212") + f.timer(c.duration)
@@ -1139,8 +1137,8 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             // 0.27: with the alerts on, each row's bell says what this prayer will do, and a touch moves it round Sound,
             // Notification and Silent: a ringing bell (the Adhan or its sound), a bell (a notification with the phone's
             // sound), a struck-through bell (a notice without a sound), in gold; grey and struck through, switched off.
-            // (0.27 review: each its own shape, com.noor.app.ui.adhan.bellSign: silent is a bell with a "z", off a bell
-            // struck through, so colour is never the only difference.)
+            // (0.27 review: each its own shape, com.noor.app.ui.adhan.bellSign, so colour is never the only difference.
+            // 0.30, the owner: silent is the struck-through bell again; off is its hollow outline, in faint grey.)
             bell = if (!u.settings.alerts.enabled) null else com.noor.app.ui.adhan.bellSign(u.settings.alerts.bell(p)),
             bellOn = alerting,
             bellText = stringResource(R.string.today_row_alert, stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),

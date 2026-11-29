@@ -453,9 +453,6 @@
     <string name="loc_find_in">ابحث عن مكان في %1$s</string>
     <string name="scenery_title">الشاشة الرئيسية</string>
     <string name="scenery_intro">المشهد الطبيعي تحت سماء الشاشة الرئيسية.</string>
-    <string name="scenery_auto">تلقائي</string>
-    <string name="scenery_auto_now">%1$s، لـ%2$s. يتغير حين تسافر.</string>
-    <string name="scenery_auto_short">تلقائي · %1$s</string>
     <string name="scenery_dunes">كثبان</string>
     <string name="scenery_hills">تلال</string>
     <string name="scenery_mountains">جبال</string>

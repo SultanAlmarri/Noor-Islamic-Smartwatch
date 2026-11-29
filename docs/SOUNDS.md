@@ -71,10 +71,10 @@ Minhad bundles the set the owner chose: five Adhan voices (Makkah, Madinah, Al-Q
 - Recording: `tools/sounds/owner/egypt.mp3` (bought by the owner, kept in the private repository)
 - Credit: Licensed to Minhad (purchased by the owner, November 2026)
 - Licence: Owner's rights
-- Provenance: Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.
-- Changes made by Minhad: full version: 0.45–199.03 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.45–13.9 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis.
-- Lengths in Minhad: whole 198.58 s, opening 13.45 s
-- SHA-1 of the original file: `d69f9f243c1182a4755cfc651e7bbde07827ebe2`
+- Provenance: Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 and 29 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's. 0.30: the owner bought this recording and had it replace the first purchased Egypt Adhan (29 November 2026: "take this audio file which I bought and replace it with the normal Egypt Adhan"). As supplied: an MP3 of 184.5 s, mono, 16 kHz, 16 kbit/s, with no tags; its sound stops at about 5.5 kHz (the earlier file, 320 kbit/s, reached about 19 kHz), so it is duller than the other voices. The first purchased file (199 s, 320 kbit/s, SHA-1 d69f9f243c1182a4755cfc651e7bbde07827ebe2) is in the repository's history.
+- Changes made by Minhad: full version: 0.2–182.2 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.2–3.88 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis.
+- Lengths in Minhad: whole 182.0 s, opening 3.68 s
+- SHA-1 of the original file: `3410820693e7fbac8a3813a62a8e32349060c5bb`
 
 ### Egypt — Licensed recording · Fajr
 
@@ -131,7 +131,7 @@ The owner: “the short Adhan is just the same version as the Adhan you chose, b
 - **Madinah (Fajr)**: 0.9–22.05 s of the original. One breath, 1.55-17.95 s, its echo fading until 22.1 s; the recogniser heard "الله أكبر الله أكبر" in it and in the next breath (22.35-40.75 s).
 - **Al-Quds**: 0.0–16.3 s of the original. The voice starts with the recording. One breath, 0.15-13.95 s, its echo fading until 16.3 s; the recogniser heard "الله أكبر الله أكبر" in it and again in the next breath (16.65-32.65 s). The purchased file stops 0.3 s after the last phrase.
 - **Al-Quds (Fajr)**: 0.7–26.3 s of the original. Not certain, for a person to check by ear: the first breath (1.0-5.85 s) is short, and the recogniser heard one "الله أكبر" in it, with a single long vowel on "Allah" and no break inside; the second breath (8.8-25.75 s), with no pause in it, it heard as "الله أكبر الله أكبر". So the first two takbirs end inside the second breath, where the opening cannot be cut; the opening is both breaths and ends in the pause after the second (26.0-29.3 s), before the first shahada.
-- **Egypt**: 0.45–13.9 s of the original. One breath, 0.6-12.8 s, then silence until 14.0 s; the recogniser heard "الله أكبر الله" in it (the last word under the voice's ornament) and "الله أكبر الله" again in the next breath. The purchased file ends as the last phrase does, so the whole Adhan ends with a 0.3 s fade.
+- **Egypt**: 0.2–3.88 s of the original. Egypt sings the first two takbirs quickly, in one short breath (0.3-3.35 s), and draws the next two out over the next (3.95-19.1 s): the recogniser heard "الله أكبر الله أكبر" in the first breath alone (word confidence 0.65-1.0). Between the two the voice's echo falls to about 30 dB below it (3.84-3.94 s), and the opening ends there, 0.08 s before the next breath. The recording, bought by the owner on 29 November 2026 to replace the first Egypt file, is a 16 kbit/s MP3 whose sound stops at about 5.5 kHz.
 - **Egypt (Fajr)**: 1.1–15.6 s of the original. One breath, 1.35-14.4 s, then 10.7 s of quiet before the next (25.15-38.2 s); the recogniser heard "الله أكبر الله أكبر" in each. The opening ends 1.2 s into the quiet.
 - **Dubai**: 0.76–12.8 s of the original. One breath, 0.8-11.3 s, its echo fading until 13.1 s; the recogniser heard "الله أكبر الله أكبر" in it and in the next breath (13.2-23.6 s), then the two shahadas. The opening ends in the echo, 25 dB below the voice.
 - **Dubai (Fajr)**: 0.08–11.85 s of the original. One breath, 0.15-10.3 s, its echo fading until 11.9 s; the recogniser heard "الله أكبر الله أكبر" in it and in the next breath (12.0-20.6 s), then the two shahadas.
@@ -176,7 +176,7 @@ How the set was found (0.27). Commons' search and file host answer this cloud se
 - Recording: [File:Sonido de campana miniatura 2.wav](https://commons.wikimedia.org/wiki/File:Sonido_de_campana_miniatura_2.wav)
 - Author: Luis Alvaz
 - Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
-- Provenance: Luis Alvaz, own work (28 October 2019, Zoom H1n): a miniature bell. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it.
+- Provenance: Luis Alvaz, own work (28 October 2019, Zoom H1n): a miniature bell. 0.27: chosen as an alert sound.
 - Changes made by Minhad: full version 0.35–15.4 s of the original, short version 0.35–3.0 s (the same start); changed: trimmed, levelled (0.02 s fade-in, 0.8 s fade-out on the full version and 0.5 s on the short one, 300 Hz high-pass, loudness to -17 LUFS, each version on its own, a gentle peak limiter), mono Ogg Vorbis.
 - The edited audio in Minhad is shared under the same licence (CC BY-SA 4.0).
 - Note: A small bell rung by hand, “ting-a-ling”, a few times.
@@ -191,7 +191,7 @@ How the set was found (0.27). Commons' search and file host answer this cloud se
 - Recording: [File:Bienenkorbglocke.1133.Hz.ogg](https://commons.wikimedia.org/wiki/File:Bienenkorbglocke.1133.Hz.ogg)
 - Author: Membeth
 - Licence: CC0 (http://creativecommons.org/publicdomain/zero/1.0/deed.en)
-- Provenance: Membeth, own work (28 December 2012): a bee skep bell, principal tone 1133 Hz. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it.
+- Provenance: Membeth, own work (28 December 2012): a bee skep bell, principal tone 1133 Hz. 0.27: chosen as an alert sound.
 - Changes made by Minhad: full version 0.95–13.5 s of the original, short version 0.95–3.2 s (the same start); changed: trimmed, levelled (0.01 s fade-in, 1.5 s fade-out on the full version and 0.8 s on the short one, 300 Hz high-pass, loudness to -17 LUFS, each version on its own, a gentle peak limiter), mono Ogg Vorbis.
 - Note: One soft strike of a bell, left to ring out.
 - Lengths in Minhad: full 12.55 s, short 2.25 s
@@ -205,7 +205,7 @@ How the set was found (0.27). Commons' search and file host answer this cloud se
 - Recording: [File:Alarmclock-bleeps.ogg](https://commons.wikimedia.org/wiki/File:Alarmclock-bleeps.ogg)
 - Author: Geckoerer
 - Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)
-- Provenance: Geckoerer, own work (2020): a typical modern alarm clock beeping. 0.27 candidate, fetched for review (spectrogram, envelope, background): used only if build_library.py's EFFECTS names it.
+- Provenance: Geckoerer, own work (2020): a typical modern alarm clock beeping. 0.27: chosen as an alert sound.
 - Changes made by Minhad: full version 4.6–17.45 s of the original, short version 4.6–6.15 s (the same start); changed: trimmed, levelled (0.01 s fade-in, 0.15 s fade-out on the full version and 0.08 s on the short one, 300 Hz high-pass, loudness to -17 LUFS, each version on its own), mono Ogg Vorbis.
 - The edited audio in Minhad is shared under the same licence (CC BY-SA 4.0).
 - Note: The beeps of a real digital alarm clock: “beep-beep-beep-beep”, twice, then on and on.

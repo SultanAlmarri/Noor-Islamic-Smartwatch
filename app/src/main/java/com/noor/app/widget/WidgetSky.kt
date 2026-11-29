@@ -47,7 +47,7 @@ internal class WidgetScene(val settings: AppSettings, val place: ResolvedPlace, 
         SkyScene(
             SunPath.of(today, place.point, zone), events, now.truncatedTo(ChronoUnit.MINUTES), state.next.prayer.takeIf { state.next.date == today },
             hijriDay = HijriDate.of(today, settings.hijriAdjust).day, southernHemisphere = place.point.latitude < 0,
-            terrain = terrainFor(settings.scenery, place.countryCode, place.point.elevationM, place.point.latitude), seed = landSeed * 1_000_003L + today.toEpochDay(),
+            terrain = terrainFor(settings.scenery), seed = landSeed * 1_000_003L + today.toEpochDay(),
             landSeed = landSeed, latitude = place.point.latitude, longitude = place.point.longitude,
         )
     }

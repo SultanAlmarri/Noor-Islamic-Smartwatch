@@ -27,8 +27,9 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * 0.9.8: home scenery. Automatic follows the place (Dubai: dunes; Sana'a, 2,250 m: mountains; the Maldives: sea; London:
- * hills); a choice made in Settings is kept wherever the user is.
+ * 0.9.8: home scenery; a choice made in Settings is kept wherever the user is. 0.30 (the owner, 29 November 2026): no
+ * "Automatic" any more (until 0.29 it chose the scenery for the place); the dunes are the default, and a stored
+ * "AUTO" reads as the dunes.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -37,24 +38,41 @@ class SceneryScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun chooseScenery() {
-        // (0.19) The medium and low graphics draw the scenery the real sky chooses (Biome.of), for every place and choice.
-        assertEquals(Terrain.DUNES, terrainFor(Scenery.AUTO, "AE", 5.0, 25.2))
-        assertEquals(Terrain.DUNES, terrainFor(Scenery.AUTO, "YE", 2250.0, 15.4))
-        assertEquals(Terrain.SEA, terrainFor(Scenery.AUTO, "MV", 2.0, 4.2))
-        assertEquals(Terrain.FOREST, terrainFor(Scenery.AUTO, "GB", 30.0, 51.5))
-        assertEquals(Terrain.HILLS, terrainFor(Scenery.AUTO, "KE", 1795.0, -1.3))
-        assertEquals(Terrain.CANYON, terrainFor(Scenery.AUTO, "TR", 900.0, 39.9))
-        assertEquals(Terrain.ARCTIC, terrainFor(Scenery.AUTO, "NO", 10.0, 69.6))
-        assertEquals(Terrain.SEA, terrainFor(Scenery.SEA, "AE", 5.0, 25.2))
-        for (sc in Scenery.entries) assertEquals(sc.name, Terrain.of(com.noor.app.sky.Biome.of(sc, "AE", 5.0, 25.2)), terrainFor(sc, "AE", 5.0, 25.2))
+        // (0.30) The default is the dunes; nothing stored, 0.9.8-0.29's "AUTO" and a damaged value read as the dunes,
+        // every other stored name as itself.
+        assertEquals(Scenery.DUNES, com.noor.app.data.AppSettings().scenery)
+        assertEquals(Scenery.DUNES, Scenery.fromStored(null))
+        assertEquals(Scenery.DUNES, Scenery.fromStored("AUTO"))
+        assertEquals(Scenery.DUNES, Scenery.fromStored("auto?"))
+        for (sc in Scenery.entries) assertEquals(sc, Scenery.fromStored(sc.name))
+        assertTrue(Scenery.entries.none { it.name == "AUTO" })
+        // (0.19) The medium and low graphics draw the scenery the real sky draws (Biome.of), for every choice.
+        assertEquals(Terrain.DUNES, terrainFor(Scenery.DUNES))
+        assertEquals(Terrain.SEA, terrainFor(Scenery.SEA))
+        assertEquals(Terrain.FOREST, terrainFor(Scenery.RAINFOREST))
+        assertEquals(Terrain.HILLS, terrainFor(Scenery.SAVANNA))
+        assertEquals(Terrain.CANYON, terrainFor(Scenery.CANYON))
+        assertEquals(Terrain.ARCTIC, terrainFor(Scenery.ARCTIC))
+        for (sc in Scenery.entries) assertEquals(sc.name, Terrain.of(com.noor.app.sky.Biome.of(sc)), terrainFor(sc))
         // Each of the six sceneries has its own terrain.
         assertEquals(6, com.noor.app.sky.Biome.entries.map { Terrain.of(it) }.toSet().size)
 
+        // London, whose Automatic scenery was the forest until 0.29: a phone with nothing chosen shows the dunes.
         val app = RuntimeEnvironment.getApplication() as NoorApplication
-        runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone() }
+        runBlocking { app.container.settings.setManualCity("lon"); app.container.settings.setOnboardingDone() }
+        assertEquals(Scenery.DUNES, runBlocking { app.container.settings.current().scenery })
         rule.setContent { NoorTheme(com.noor.app.data.ThemeMode.DARK) { com.noor.app.ui.components.NoorBackground { SceneryScreen(PaddingValues(), onBack = {}) } } }
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("Automatic").fetchSemanticsNodes().isNotEmpty() }
-        rule.onAllNodesWithText("Dunes, for Dubai", substring = true).onFirst().assertExists()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Dunes").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(androidx.compose.ui.test.hasText("Dunes") and androidx.compose.ui.test.isSelected()).assertExists()
+        // The six sceneries are the only choices: no scenery card says "Automatic" or "Changes when you travel" (the
+        // graphics level above keeps its own Automatic, one segment of four).
+        val radios = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.RadioButton)).fetchSemanticsNodes()
+            .map { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.joinToString(" ") }
+        val sceneries = listOf("Dunes", "Pacific Northwest", "Arctic", "Ocean", "Green hills", "Red rock")
+        assertEquals(radios.toString(), sceneries, radios.filter { it in sceneries })
+        assertEquals(radios.toString(), 4, radios.filterNot { it in sceneries }.size)   // the graphics levels' segments
+        assertTrue(rule.onAllNodesWithText("Changes when you travel", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText(", for ", substring = true).fetchSemanticsNodes().isEmpty())
         // (0.27) No choice of the Sun's path (Simple or Real sky, 0.23) and no countdown option on this page any more:
         // the owner had both removed. In their place one switch: the Sun's path shown, on by default.
         for (gone in listOf("Real sky", "Always the same arc", "Time since each prayer", "Countdown"))
@@ -62,14 +80,9 @@ class SceneryScreenTest {
         assertTrue(runBlocking { app.container.settings.current().sunPathShown })
         rule.onAllNodesWithText("The Sun's arc over the scenery", substring = true).onFirst().assertExists()
         shot("75_scenery_en")
-        // 0.10: the six sceneries of the real sky.
-        assertEquals(com.noor.app.sky.Biome.DUNES, com.noor.app.sky.Biome.of(Scenery.AUTO, "AE", 5.0, 25.2))
-        assertEquals(com.noor.app.sky.Biome.OCEAN, com.noor.app.sky.Biome.of(Scenery.AUTO, "MV", 2.0, 4.2))
-        assertEquals(com.noor.app.sky.Biome.ARCTIC, com.noor.app.sky.Biome.of(Scenery.AUTO, "NO", 10.0, 69.6))
-        assertEquals(com.noor.app.sky.Biome.MEADOW, com.noor.app.sky.Biome.of(Scenery.AUTO, "KE", 1700.0, -1.3))
-        assertEquals(com.noor.app.sky.Biome.RAINFOREST, com.noor.app.sky.Biome.of(Scenery.AUTO, "GB", 30.0, 51.5))
-        assertEquals(com.noor.app.sky.Biome.CANYON, com.noor.app.sky.Biome.of(Scenery.AUTO, "YE".let { "AF" }, 1800.0, 34.5))
-        assertEquals(com.noor.app.sky.Biome.RAINFOREST, com.noor.app.sky.Biome.of(Scenery.HILLS, "AE", 5.0, 25.2))
+        // 0.10: the six sceneries of the real sky; the 0.9 names still mean something.
+        assertEquals(com.noor.app.sky.Biome.RAINFOREST, com.noor.app.sky.Biome.of(Scenery.HILLS))
+        assertEquals(com.noor.app.sky.Biome.CANYON, com.noor.app.sky.Biome.of(Scenery.MOUNTAINS))
         rule.onAllNodesWithText("Red rock").onFirst().performScrollTo().performClick()
         // The choice is saved on the view model's scope (DataStore writes on its own thread): let the main looper run.
         for (i in 0 until 200) {
@@ -77,6 +90,8 @@ class SceneryScreenTest {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(25)
         }
         assertEquals(Scenery.CANYON, runBlocking { app.container.settings.current().scenery })
+        rule.onNode(androidx.compose.ui.test.hasText("Red rock") and androidx.compose.ui.test.isSelected()).assertExists()
+        rule.onNode(androidx.compose.ui.test.hasText("Dunes") and androidx.compose.ui.test.isNotSelected()).assertExists()
         shot("76_scenery_canyon_en")
         // (0.20) The graphics level is chosen at the top of the page, and the pictures show that level at once.
         rule.onAllNodesWithText("Low").onFirst().performScrollTo().performClick()

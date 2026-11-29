@@ -442,9 +442,6 @@
     <string name="loc_find_in">Find a place in %1$s</string>
     <string name="scenery_title">Home screen</string>
     <string name="scenery_intro">The landscape under the home screen’s sky.</string>
-    <string name="scenery_auto">Automatic</string>
-    <string name="scenery_auto_now">%1$s, for %2$s. Changes when you travel.</string>
-    <string name="scenery_auto_short">Automatic · %1$s</string>
     <string name="scenery_dunes">Dunes</string>
     <string name="scenery_hills">Hills</string>
     <string name="scenery_mountains">Mountains</string>

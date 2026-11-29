@@ -228,16 +228,16 @@ class SkyDirectorTest {
     }
 
     @Test fun everySceneryHasAChoiceInSettings() {
-        assertEquals(Biome.DUNES, Biome.of(Scenery.DUNES, null, null, null))
-        assertEquals(Biome.RAINFOREST, Biome.of(Scenery.RAINFOREST, null, null, null))
-        assertEquals(Biome.ARCTIC, Biome.of(Scenery.ARCTIC, null, null, null))
-        assertEquals(Biome.OCEAN, Biome.of(Scenery.SEA, null, null, null))
+        assertEquals(Biome.DUNES, Biome.of(Scenery.DUNES))
+        assertEquals(Biome.RAINFOREST, Biome.of(Scenery.RAINFOREST))
+        assertEquals(Biome.ARCTIC, Biome.of(Scenery.ARCTIC))
+        assertEquals(Biome.OCEAN, Biome.of(Scenery.SEA))
         // (Green hills took the savanna's place in 0.11; a choice stored under the old name shows them.)
-        assertEquals(Biome.MEADOW, Biome.of(Scenery.SAVANNA, null, null, null))
-        assertEquals(Biome.CANYON, Biome.of(Scenery.CANYON, null, null, null))
+        assertEquals(Biome.MEADOW, Biome.of(Scenery.SAVANNA))
+        assertEquals(Biome.CANYON, Biome.of(Scenery.CANYON))
         // The 0.9 choices still mean something.
-        assertEquals(Biome.RAINFOREST, Biome.of(Scenery.HILLS, null, null, null))
-        assertEquals(Biome.CANYON, Biome.of(Scenery.MOUNTAINS, null, null, null))
+        assertEquals(Biome.RAINFOREST, Biome.of(Scenery.HILLS))
+        assertEquals(Biome.CANYON, Biome.of(Scenery.MOUNTAINS))
         assertEquals(6, Biome.entries.map { it.id }.toSet().size)
     }
 

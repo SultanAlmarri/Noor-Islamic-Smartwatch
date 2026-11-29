@@ -300,11 +300,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             choices = { SettingsSegmented(Icons.Rounded.Brightness6, stringResource(R.string.theme), themes, s.theme) { vm.setTheme(it) } }))
         // 0.9.8: the landscape under the home screen's sky; 0.15: the home screen's page (scenery, sky, countdown).
         run {
-            val place = PrayerProvider.place(s)
-            val t = com.noor.app.sky.Biome.of(s.scenery, place?.countryCode, place?.point?.elevationM, place?.point?.latitude)
-            val name = stringResource(sceneryName(t))
+            val name = stringResource(sceneryName(com.noor.app.sky.Biome.of(s.scenery)))
             add(SettingRow(R.string.settings_appearance, Icons.Rounded.Landscape, stringResource(R.string.scenery_title), null,
-                stringResource(R.string.kw_scenery) + " " + stringResource(R.string.scenery_auto_short, name), { onOpenRoute(Routes.SCENERY) }, detail = name))
+                stringResource(R.string.kw_scenery) + " " + name, { onOpenRoute(Routes.SCENERY) }, detail = name))
         }
         // 0.24: the home screen's widgets, each customised from here too.
         add(SettingRow(R.string.settings_appearance, Icons.Rounded.Widgets, stringResource(R.string.w_widgets_title), null,
