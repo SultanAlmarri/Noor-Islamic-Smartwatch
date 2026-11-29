@@ -53,4 +53,15 @@ class GeoNamingTest {
         assertTrue(gaz.search("دب").any { it.countryCode == "AE" && it.admin1Code == "03" })
         assertNotNull(gaz.search("Makkah").firstOrNull() ?: gaz.search("Mecca").firstOrNull())
     }
+
+    /**
+     * (0.32 bug hunt) The watch's own city search folds Arabic as the phone's does: the gazetteer writes Dubai «دبى» and
+     * Abu Dhabi «أبوظبي», and until 0.31 «دبي» (as everyone types it), «ابوظبي» or «دُبي» found nothing.
+     */
+    @Test fun arabicSearchIgnoresHamzaSeatsAlefMaqsuraAndDiacritics() {
+        for (q in listOf("دبي", "دُبي", "دبى")) assertTrue(gaz.search(q).any { it.name == "Dubai" && it.countryCode == "AE" }, q)
+        for (q in listOf("ابوظبي", "أبوظبي", "ابوظ")) assertTrue(gaz.search(q).any { it.name == "Abu Dhabi" }, q)
+        assertTrue(gaz.search("اربيل").any { it.name == "Erbil" })
+        assertTrue(gaz.search("اربد").any { it.name == "Irbid" })
+    }
 }

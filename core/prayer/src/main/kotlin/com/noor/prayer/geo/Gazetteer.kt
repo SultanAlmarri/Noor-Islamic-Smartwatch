@@ -29,6 +29,8 @@ data class GazPlace(
  */
 class Gazetteer(val places: List<GazPlace>) {
     private val folded: List<String> by lazy { places.map { fold(it.name) } }
+    /** (0.32 bug hunt) The Arabic names folded as the phone's search folds them ([WorldPlaces.fold]). */
+    private val foldedAr: List<String?> by lazy { places.map { p -> p.nameAr?.let { WorldPlaces.fold(it) } } }
 
     /**
      * The place that names [p]. Specific (precise location): the nearest place, and among places about as near
@@ -53,13 +55,16 @@ class Gazetteer(val places: List<GazPlace>) {
     fun search(query: String, limit: Int = 30): List<GazPlace> {
         val q = fold(query.trim())
         if (q.length < 2) return emptyList()
+        // (0.32 bug hunt) Arabic folded as on the phone: until 0.31 the watch's search compared the Arabic names as
+        // typed, so «ابوظبي» did not find «أبوظبي», nor «دُبي» «دبي».
+        val qa = WorldPlaces.fold(query.trim())
         val starts = ArrayList<GazPlace>(); val contains = ArrayList<GazPlace>()
         for (i in places.indices) {
             val g = places[i]; val f = folded[i]
-            val ar = g.nameAr
+            val ar = foldedAr[i]
             when {
-                f.startsWith(q) || (ar != null && ar.startsWith(query.trim())) -> starts += g
-                f.contains(q) || (ar != null && ar.contains(query.trim())) -> contains += g
+                f.startsWith(q) || (ar != null && qa.isNotEmpty() && ar.startsWith(qa)) -> starts += g
+                f.contains(q) || (ar != null && qa.isNotEmpty() && ar.contains(qa)) -> contains += g
             }
         }
         return (starts.sortedByDescending { it.population } + contains.sortedByDescending { it.population }).take(limit)

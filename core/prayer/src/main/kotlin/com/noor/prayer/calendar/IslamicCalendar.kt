@@ -20,7 +20,9 @@ enum class IslamicEvent(val month: Int, val day: Int, val en: String, val ar: St
     /** The month of fasting: Qur'an 2:183-185. */
     RAMADAN(9, 1, "Ramadan begins", "بداية رمضان"),
     /** Laylat al-Qadr is sought in the odd nights of the last ten: Sahih al-Bukhari 2017, 2020. */
-    LAST_TEN_NIGHTS(9, 21, "The last ten nights", "العشر الأواخر", lastDay = 29),
+    // (0.32 bug hunt: to the month's end, as docs/ISLAMIC_DAYS_030.md has it: the 30th of a 30-day Ramadan was left out,
+    // and on it the card already counted to next year's. A 29-day month simply has no 30th: [IslamicCalendar] clamps.)
+    LAST_TEN_NIGHTS(9, 21, "The last ten nights", "العشر الأواخر", lastDay = 30),
     /** The two Eids: Sunan Abi Dawud 1134 (sahih); no fasting on them: Sahih al-Bukhari 1990. */
     EID_AL_FITR(10, 1, "Eid al-Fitr", "عيد الفطر"),
     /** No days in which good deeds are more beloved to Allah: Sahih al-Bukhari 969. */
@@ -104,7 +106,7 @@ object IslamicCalendar {
     private fun nextYearly(e: IslamicEvent, today: LocalDate, year: Int, adjust: Int): UpcomingEvent? {
         for (y in year..year + 1) {
             val d = gregorian(y, e.month, e.day, adjust) ?: continue
-            val end = if (e.span) gregorian(y, e.month, e.lastDay, adjust) ?: d else d
+            val end = if (e.span) gregorian(y, e.month, minOf(e.lastDay, monthLength(y, e.month) ?: e.lastDay), adjust) ?: d else d
             // (0.27) A span under way (the last ten nights, the first ten of Dhu al-Hijjah) counts from today, as the White Days do.
             if (!end.isBefore(today)) return UpcomingEvent(e, d, HijriDate(e.day, e.month, y), maxOf(0L, ChronoUnit.DAYS.between(today, d)), endDate = end)
         }
