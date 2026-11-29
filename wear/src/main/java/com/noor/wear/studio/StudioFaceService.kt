@@ -51,13 +51,25 @@ import java.util.Locale
  * second they change, since frames line up with the clock); once a minute always-on, which the system decides.
  */
 class StudioFaceService : WatchFaceService() {
+    /** The design now, for the heart rate and steps slots' touch areas (which follow where the design draws them). */
+    @Volatile private var current: FaceDesign = FaceDesign()
+
+    /**
+     * 0.32: two complication slots, heart rate and steps, fed by Samsung Health's own complications (the system's step
+     * count and heart rate after them): the face measures nothing itself ([HealthSlots]).
+     */
+    override fun createComplicationSlotsManager(currentUserStyleRepository: CurrentUserStyleRepository): ComplicationSlotsManager {
+        current = StudioStore.design(this)
+        return HealthSlots.manager(this, currentUserStyleRepository) { current }
+    }
+
     override suspend fun createWatchFace(
         surfaceHolder: SurfaceHolder,
         watchState: WatchState,
         complicationSlotsManager: ComplicationSlotsManager,
         currentUserStyleRepository: CurrentUserStyleRepository,
     ): WatchFace {
-        val renderer = StudioRenderer(this, surfaceHolder, watchState, currentUserStyleRepository)
+        val renderer = StudioRenderer(this, surfaceHolder, watchState, currentUserStyleRepository, complicationSlotsManager) { current = it }
         return WatchFace(WatchFaceType.DIGITAL, renderer).setTapListener(renderer)
     }
 }
@@ -67,6 +79,8 @@ private class StudioRenderer(
     surfaceHolder: SurfaceHolder,
     watchState: WatchState,
     styles: CurrentUserStyleRepository,
+    private val slots: ComplicationSlotsManager,
+    private val onDesign: (FaceDesign) -> Unit,
 ) : Renderer.CanvasRenderer2<StudioRenderer.Assets>(surfaceHolder, styles, watchState, CanvasType.HARDWARE, 15_000L, false),
     WatchFace.TapListener {
 
@@ -82,6 +96,7 @@ private class StudioRenderer(
     private var battery: Float? = null
     private var data: FaceData? = null
     private var dirty = true
+    private var health: com.noor.prayer.face.FaceHealth? = null
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -95,7 +110,7 @@ private class StudioRenderer(
         context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         scope.launch {
             StudioStore.designs(context).collectLatest { d ->
-                design = d; dirty = true
+                design = d; dirty = true; onDesign(d)
                 interactiveDrawModeUpdateDelayMillis = if (d.seconds) 1_000L else 15_000L
                 invalidate()
             }
@@ -114,9 +129,14 @@ private class StudioRenderer(
         val ambient = renderParameters.drawMode == DrawMode.AMBIENT
         val now = zonedDateTime.toInstant()
         val d = data
+        // 0.32: Samsung Health's numbers, as its complications hold them now ("--" on the face while there are none).
+        if (design.usesHealth) {
+            val h = HealthSlots.read(slots, context.resources, now)
+            if (h != health) { health = h; dirty = true; HealthSlots.keep(context, h) }
+        } else health = null
         if (dirty || d == null || !now.isBefore(d.validUntil)) {
             data = FaceData.build(design, config, now, zonedDateTime.zone, battery,
-                deviceArabic = Locale.getDefault().language == "ar", device24h = DateFormat.is24HourFormat(context))
+                deviceArabic = Locale.getDefault().language == "ar", device24h = DateFormat.is24HourFormat(context), health = health)
             dirty = false
         }
         frame.set(zonedDateTime.hour, zonedDateTime.minute, zonedDateTime.second, ambient)
@@ -134,7 +154,8 @@ private class StudioRenderer(
 
     /** A touch on an element does what the design says (open Minhad, the Qibla, the tasbih, the calendar). */
     override fun onTapEvent(tapType: Int, tapEvent: TapEvent, complicationSlot: ComplicationSlot?) {
-        if (tapType != TapType.UP || lastBounds.isEmpty) return
+        // (A touch on heart rate or steps is the complication's own: Samsung Health opens.)
+        if (tapType != TapType.UP || lastBounds.isEmpty || complicationSlot != null) return
         val r = lastBounds.width() / 2f
         val slot = FaceGeometry.slotAt((tapEvent.xPos - lastBounds.exactCenterX()) / r, (tapEvent.yPos - lastBounds.exactCenterY()) / r, design) ?: return
         val action = design.at(slot)?.tapAction ?: (if (design.hands != Hands.NONE) TapAction.NONE else return)

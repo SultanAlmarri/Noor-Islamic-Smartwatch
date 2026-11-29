@@ -70,7 +70,7 @@ strings included), for the lead, not changed here:
   names the GitHub repository), `ui/location/TileMap.kt:73-76` (map tiles, ArcGIS). `data/WatchSetup.kt:94` opens the
   Play Store app on the watch (`market://`).
 
-## 3. Minhad Studio: more intuitive, a Sport face, many more designs
+## 3. Minhad Studio: more intuitive, five presets, a Sport face
 
 **The owner:** "The section for the watch, I feel like it could be more intuitive. There should be better options, and
 the editor should be fairly improved. Add a sport watch preset as well, and many more designs, and just make it more
@@ -86,7 +86,7 @@ panels behind chips (Designs, Style, Dial, Always-on, "Options"), one shown at a
   under it. Everything below scrolls under it, so every change shows at once where the eye already is.
 - **One page of plainly named sections**, in the order they are used, instead of hidden panels:
   - **Designs:** the presets as large cards, swiped one at a time (a pager with the neighbours peeking, a row of dots,
-    "Design 2 of 18" for TalkBack); each card the face itself, its name and one line saying what it is; the one in use
+    "Design 2 of 5" for TalkBack); each card the face itself, its name and one line saying what it is; the one in use
     marked with a green tick; a touch puts it on the preview (undoable), and the gallery follows the design in use.
     Then **My designs** and "Save design".
   - **On the face:** the seven places as a list in the order they stand on the face, each row the element's sign and
@@ -101,29 +101,43 @@ panels behind chips (Designs, Style, Dial, Always-on, "Options"), one shown at a
   sends it again).
 - Strings in their own files (`values/strings_studio032.xml`, `values-ar/strings_studio032.xml`).
 
-### Presets (`core/.../face/FaceTemplates.kt`): 7 → 18
+### Presets (`core/.../face/FaceTemplates.kt`): five
 
-In the gallery's order (new ones in bold): Horizon, **Sport**, Minimal, Dial, **Sport dial** (`tpl_chrono`),
-**Countdown**, **Classic**, **Traveller**, **Mono**, **Crescent**, **Pilot**, **Desert**, Day dial, **Daylight**,
-Timetable, **Bloom**, Sun, Kufi. Four palettes added: Lime (`volt`), Ember, Ocean, White (`mono`).
-- **Sport:** black, the time large in Plex Bold with seconds, the countdown to the next prayer large in a
-  high-contrast lime, the next prayer and its time above, the date, the battery, the prayer ring; always-on the time
-  and next prayer as outlines. **No heart rate or steps:** the face's renderer has no such data (the watch app reads no
-  body sensors and holds no permission for them; adding them would mean new permissions and sensor code on the watch),
-  so, as asked, it is sporty in layout and contrast with the prayer data. **Sport dial:** bold hands over minute marks,
-  ember orange, the prayer gauge and battery as two sub-dials.
-- Others: Countdown (the time left to the next prayer is the face), Classic (numerals, classic hands, both dates),
-  Traveller (Qibla bearing, the day's dial round the edge), Mono (white on black, heavy figures), Crescent (Hijri date
-  first), Pilot (slim hands, gauge and Qibla), Desert (hands over the night dunes), Daylight (the Sun's arc over the
-  time), Bloom (rose, the next three prayers side by side).
+A first pass of this branch went from 7 presets to 18. The owner then asked (29 November 2026): "For the watch, I want
+only 5 presets ... the 5 presets should be very good ... One will have a sports watch, with the heart rate and the
+footsteps." The gallery now holds exactly five, one of each kind, in this order:
 
-**Compatibility with the watch.** Every new preset is built only from what the format of 0.18 (`v=1`) already has:
-existing elements, hands, marks, edges, backgrounds, fonts and always-on looks, with their own colours (colours travel as
-ARGB). So a watch running any earlier Minhad with the Studio face decodes and draws each preset exactly as this one
-does; the format and `FaceDesign.VERSION` are unchanged, and no new enum value was added. Locked by
-`FaceDesignTest.presetsSpeakTheFirstFormat` (0.31's keys and values written out in the test; a later preset that needs
-something new fails it until it is gated on the watch's version). The watch only uses `FaceTemplates.DEFAULT`
-(Horizon, unchanged) before a design arrives, so **no change in `wear/`** was needed.
+1. **Horizon** (`tpl_horizon`, Minhad's signature, the default): the time, Hijri and Gregorian dates, the next prayer and
+   its countdown over the night dunes, the prayer ring. Unchanged: it is the face most people already have.
+2. **Minimal** (`tpl_minimal`, clean modern digital): the date small and quiet over a large light time, the next prayer
+   under it, the thin prayer ring; always-on the time alone. (The date is new to it; until 0.31 the time and the next
+   prayer were all.)
+3. **Classic** (`tpl_classic`, elegant analogue): numerals and classic hands in gold on deep night blue, the Hijri date
+   over the centre and the next prayer under it; always-on the hands and the next prayer.
+4. **Sport** (`tpl_sport`): heart rate at the top and today's steps at the foot (Samsung Health's, section 4), the next
+   prayer, the time large in Plex Bold with seconds, the countdown large in a high-contrast lime, the prayer ring, on
+   black; always-on the time and the next prayer.
+5. **Timetable** (`tpl_timetable`, the prayer face): the time, all six of today's times with the next one lit, the Hijri
+   date, the prayer ring. Unchanged.
+
+Why these five: each answers a different wish (the face that is Minhad's own, a plain digital, a dress watch, sport,
+the whole prayer day) and they differ at a glance (scenery; type alone; hands; heavy figures in lime; a list). The other
+presets of 0.31 (Dial, Day dial, Kufi, Sun) are still in the code as `FaceTemplates.retired`: not offered, but a design
+made from one (the draft, a saved design, the face on a watch) is a whole design in itself and draws exactly as before,
+keeps its name, and Reset still finds where it started. Nothing is migrated or changed behind the user's back. The
+eleven presets of the first pass never shipped and are gone. Every place, colour, font, the dial and always-on of each
+of the five can be changed in the editor; the four palettes of the first pass stay as colour choices (Lime, Ember,
+Ocean, White).
+
+**Compatibility with the watch.** Horizon, Minimal, Classic and Timetable use only what the format of 0.18 (`v=1`)
+already has, so any earlier watch app draws them exactly. Sport adds two elements, heart rate (`heart`) and steps
+(`steps`): format level 2, written as `v=2` (`FaceDesign.level`; every watch app accepts any `v`). A watch app of 0.31
+or earlier drops those two places (its decoder ignores elements it does not know, which `FaceDesignTest` has locked
+since 0.18) and draws the rest; it never fails. Gated: the watch now reports the level it draws (`WatchReport.studioLevel`,
+2 from this build; absent from older ones), and the phone's editor says "Update Minhad on your watch to show heart rate
+and steps. The rest of the face shows already." when a watch with the Studio face reads less (`StudioStatus.UPDATE_HEALTH`).
+Locked by `FaceDesignTest.presetsSpeakTheFirstFormat` (0.31's keys and values written out; only Sport may be level 2)
+and `anOlderWatchDrawsSportWithoutTheNewPlaces`.
 
 **Bug fixed on the way** (`FaceData.kt`, `FaceText.date`): an English face with Arabic-Indic digits wrote its date in
 Western digits ("Mon 16 Nov"); now "Mon ١٦ Nov". Locked by `FaceDesignTest.englishWithArabicIndicDigits`.
@@ -131,17 +145,76 @@ Western digits ("Mon 16 Nov"); now "Mon ١٦ Nov". Locked by `FaceDesignTest.eng
 ### Checked
 
 - `StudioPresetRenderTest` (new; Robolectric, the shared `face` renderer, 450 px round = the Galaxy Watch 5 Pro, 1.0x):
-  every preset in English and Arabic, each with Western and Arabic-Indic digits, at 14:09 and 02:41, active and
-  always-on (288 pictures). Checked on the texts actually drawn: the language and digit rules; every text's ink inside
+  the five presets and the four retired ones, in English and Arabic, each with Western and Arabic-Indic digits, at 14:09
+  and 02:41, active and always-on, and Sport also without a heart rate or steps ("--" for each, checked) (160 pictures). Checked on the texts actually drawn: the language and digit rules; every text's ink inside
   the round screen (within 98.5 % of the radius); no text drawn over another; the face not blank; always-on lighting
   less than the face and under 15 % of the screen. Pictures: `app/build/design/studio032/` (`<preset>_<en|ar>[_aod].png`,
   contact sheets `sheet_en.png`, `sheet_ar.png`, `sheet_en_aod.png`, `sheet_ar_aod.png`, `sheet_en_night.png`).
-- `StudioRenderTest`, `FaceDesignTest`, `FaceWffTest` cover the new presets too (they iterate `FaceTemplates.all`).
+- `StudioRenderTest`, `FaceDesignTest`, `FaceWffTest` cover the five too (they iterate `FaceTemplates.all`);
+  `FaceDesignTest.heartRateAndSteps` (the texts, "--", digits), `StudioHealthWearTest` (watch: default sources with and
+  without Samsung Health, numbers from each kind of complication data, touch areas following the design, the face
+  page's permission button in English and Arabic, the report's level).
 - `StudioEditorTest` (updated for the new layout, same checks): choosing an element through the "On the face" list,
-  undo, Reset, choosing Sport in the gallery, each section, the send states (and "On your watch" when showing), the
+  undo, Reset, the gallery following the design in use and Sport chosen from it with its "samples" line, each section, the send states (and "On your watch" when showing), the
   language rule on every text and label; renders `app/build/screenshots/90`–`100_studio_*`.
 - I looked at every contact sheet and the editor's renders myself. My judgement of looks is not the owner's: compare on
   the phone.
+
+## 4. Sport: heart rate and steps from Samsung Health
+
+**The owner:** "One will have a sports watch, with the heart rate and the footsteps", then: "for the footsteps and heart
+rate, I wanted to use the Samsung Health app. So it would register everything on Samsung Health."
+
+**How.** Minhad measures nothing. The Studio face (`wear/.../studio/StudioFaceService.kt`, an AndroidX
+`WatchFaceService`) now has two complication slots, heart rate (id 101) and steps (id 102) (`wear/.../studio/HealthSlots.kt`).
+Their data comes from Samsung Health's own complications, so Samsung Health goes on measuring and recording exactly as
+it does now; Minhad only shows the number it publishes.
+- **Default sources** (`DefaultComplicationDataSourcePolicy`): primary, Samsung Health's complication for steps / for
+  heart rate; fallback, the system's step count (`SystemDataSources.DATA_SOURCE_STEP_COUNT`) and, on Wear OS 4 and
+  later, heart rate (`DATA_SOURCE_HEART_RATE`). Type SHORT_TEXT; the slots also take RANGED_VALUE, GOAL_PROGRESS and
+  images.
+- **Which Samsung Health components: not written in, and not verified.** Samsung does not publish its complication
+  sources' names, and I did not download Samsung Health's APK to look (a file from an untrusted source). So the face
+  asks Android, when it starts, which complication sources the package `com.samsung.android.wear.shealth` offers (the
+  services answering `android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST`; a `<queries>` entry
+  for the package in the watch's manifest), and takes the one whose class name contains "step" for steps and "heart"
+  (or an "hr" word) for heart rate. It writes what it found to the watch's log (tag `MinhadStudio`, "Samsung Health
+  complication sources on this watch: …"), so the names can be read off his watch with `adb logcat -s MinhadStudio`.
+  If none matches, the system's sources are the defaults. **Unverified until run on his Galaxy Watch 5 Pro**: no
+  emulator has Samsung Health.
+- **Caveat from Google's documentation** (androidx `SystemDataSources`): since Wear OS 5, the system's step-count and
+  heart-rate sources serve a face that is not built in Watch Face Format with an icon only, not the number. So the
+  fallback may show "--" on his watch; Samsung Health's own complications are the way to the numbers. Whether Samsung
+  Health serves its numbers to an app-drawn face like this one is also unverified.
+- **The user's choice:** both slots can be changed in the watch's own face editor (touch and hold the face →
+  Customise). The default applies only to a slot never set.
+- **Touch:** a touch on the heart rate or steps opens Samsung Health (the complication's own tap action). The slots'
+  touch areas follow where the design draws the two numbers (a `ComplicationTapFilter` reading the current design), so
+  a touch elsewhere, or on a design without them, never goes to Samsung Health. Their bounds for the watch's face
+  editor are the places Sport gives them (top edge, bottom edge).
+- **Permission:** none for body sensors or activity. Only the standard one a watch face needs to receive another app's
+  complication data, `com.google.android.wearable.permission.RECEIVE_COMPLICATION_DATA`, asked on the watch's face page
+  (Settings → Watch face: "Show Samsung Health on the face"; refused for good, the button opens Minhad's page in the
+  watch's settings). The watch reports it (`WatchReport.healthAllowed`) and the phone's editor says where to allow it
+  (`StudioStatus.ALLOW_HEALTH`).
+- **No number yet:** "--" in the quiet colour, for each. The face takes a short text's whole number ("72", "6,480",
+  "٦٬٤٨٠", "72 bpm"), or a range's or goal's value; an icon, no data, a refusal or an abbreviation like "6.4K" shows
+  "--" (an abbreviation is not a number the face can stand behind). A heart rate outside 25–250 is not shown. The
+  numbers are written in the face's digits and language ("bpm"/"ن/د", "steps"/"خطوة").
+- **The phone's preview** has no wrist: it shows sample numbers (72 and 6,480, `FaceHealth.SAMPLE`) and says so under
+  the preview and under the Watch page's watch: "Heart rate and steps here are samples. Your watch shows your own."
+- A first attempt this afternoon read Health Services directly (passive monitoring, body-sensor permissions); it was
+  removed entirely before commit, at the owner's word, in favour of Samsung Health's complications.
+- In the WFF prototype (`FaceWff`), heart rate and steps are `[HEART_RATE]` and `[STEP_COUNT]`, which Watch Face Format
+  reads itself.
+
+**`wear/` files touched (for the lead's merge):** `src/main/AndroidManifest.xml` (the permission, `<queries>`),
+`src/main/java/com/noor/wear/studio/StudioFaceService.kt` (the slots, the numbers, touches),
+`src/main/java/com/noor/wear/studio/HealthSlots.kt` (new), `src/main/java/com/noor/wear/ui/HealthAccess.kt` (new),
+`src/main/java/com/noor/wear/ui/StudioScreen.kt` (one item on the face page; the page's picture shows the last numbers),
+`src/main/java/com/noor/wear/data/StatusPublisher.kt` (two fields of the report), `src/main/res/values/strings_health.xml`
+and `src/main/res/values-ar/strings_health.xml` (new), `src/test/java/com/noor/wear/StudioHealthWearTest.kt` (new).
+In `core/`: `WatchReport.kt` (`studioLevel`, `healthAllowed`), and the face files.
 
 ## The Galaxy Watch page as a whole
 
@@ -162,11 +235,18 @@ Done). "Design your watch face" (the new quiet button) opened the Studio in the 
 card and a touch put that design on the preview. Not exercised there: anything with a real watch (sending, the
 watch's status line), the store button (the emulator image has no Play Store).
 
+No Wear OS emulator was used for section 4: the only Wear OS image on the PC is Wear OS 6, which counts as a watch
+that launched with Wear OS 6, where the Studio face is switched off by design (WATCH.md); and no emulator has Samsung
+Health.
+
 ## Tests
 
-On the PC through `tools/pc/gradle.sh`, final code: `:core:prayer:test` 199 (4 skipped by design), `:app:testDebugUnitTest`
-229, `:wear:testDebugUnitTest` 44; no failures. Release builds were not made (not asked of this branch).
+On the PC through `tools/pc/gradle.sh`, final code: `:core:prayer:test` 201 (4 skipped by design),
+`:app:testDebugUnitTest` 229, `:wear:testDebugUnitTest` 45; no failures. `:wear:assembleRelease` built (with the
+watch faces' validation step). The phone's release build was not made.
 
-**Not tested anywhere:** the owner's phone and watch. In particular: the new presets on the Galaxy Watch 5 Pro's own
-screen and always-on, the Studio's feel on his phone (scrolling under the held preview, swiping the gallery), the
-Samsung menu names in the guide's step 2, and the store button on a phone without Galaxy Wearable.
+**Not tested anywhere:** the owner's phone and watch. In particular: the five presets on the Galaxy Watch 5 Pro's own
+screen and always-on; Samsung Health's complications feeding the Sport face (their discovery, whether they serve
+numbers to this app-drawn face, the touch opening Samsung Health, the RECEIVE_COMPLICATION_DATA dialog on One UI
+Watch); the Studio's feel on his phone; the Samsung menu names in the guide's step 2; the store button on a phone
+without Galaxy Wearable.

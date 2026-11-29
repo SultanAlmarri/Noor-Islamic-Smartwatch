@@ -166,29 +166,35 @@ class FaceDesignTest {
     private fun texts(d: FaceData): List<String> = listOfNotNull(
         d.time, d.ampm, d.date, d.weekday, d.hijri, d.next?.name, d.next?.time, d.next?.countdown, d.next?.countdownShort, d.next?.currentName,
         d.qibla, d.battery, d.appName, d.setupHint, d.next?.detail, d.next?.nameAndShort, d.sun?.sunriseTime, d.sun?.sunsetTime,
+        d.heartRate, d.heartUnit, d.steps, d.stepsUnit,
     ) + d.prayers.flatMap { listOf(it.name, it.time) } + d.text.numerals + (0..59).map(d.text::twoDigits)
 
     /**
-     * 0.32: every preset is written only in the words a watch with the first studio format (0.18 to 0.31, `v=1`)
-     * understands, so a watch with an older Minhad, sent a new preset, draws it whole: no element, hand, edge,
-     * background, font or always-on look it would drop. The lists are 0.31's own, written out here on purpose: a preset
-     * that needs a new value fails this test until it is gated on the watch's version.
+     * 0.32: every preset but Sport is written only in the words a watch with the first studio format (0.18 to 0.31,
+     * `v=1`) understands, so a watch with an older Minhad draws it whole: no element, hand, edge, background, font or
+     * always-on look it would drop. Sport alone adds heart rate and steps (level 2, written as `v=2`), which such a
+     * watch drops while drawing the rest (below); the phone says it needs updating. The lists are 0.31's own, written out
+     * here on purpose: a preset that needs anything else new fails this test until it is gated on the watch's version.
      */
     @Test fun presetsSpeakTheFirstFormat() {
         val keys = setOf("v", "id", "name", "hands", "marks", "edge", "sec", "accent", "text", "soft", "bg", "bg1", "bg2", "font", "aod", "aodSlots",
             "shift", "outline", "lang", "digits", "clock") + listOf("upper", "top", "center", "bottom", "lower", "left", "right").map { "slot.$it" }
         val values = mapOf(
-            "v" to setOf("1"), "hands" to setOf("none", "classic", "slim", "bold"), "marks" to setOf("none", "dots", "minutes", "numerals"),
+            "v" to setOf("1", "2"), "hands" to setOf("none", "classic", "slim", "bold"), "marks" to setOf("none", "dots", "minutes", "numerals"),
             "edge" to setOf("none", "ring", "day"), "bg" to setOf("black", "solid", "gradient", "dunes"), "font" to setOf("light", "regular", "medium", "kufi"),
             "aod" to setOf("dimmed", "minimal", "time", "custom"), "lang" to setOf("follow", "en", "ar"), "digits" to setOf("follow", "western", "arabic"),
             "clock" to setOf("follow", "12", "24"), "sec" to setOf("true", "false"), "shift" to setOf("true", "false"), "outline" to setOf("true", "false"),
         )
         val elements = setOf("time", "date", "weekday", "hijri", "next", "countdown", "times", "gauge", "sun", "qibla", "battery", "label")
         val parts = mapOf("size" to setOf("s", "m", "l"), "color" to setOf("accent", "text", "soft", "custom"), "tap" to setOf("none", "app", "qibla", "tasbih", "calendar"))
-        assertTrue(FaceTemplates.all.size >= 18, "the gallery has its presets")
-        assertEquals(FaceTemplates.all.size, FaceTemplates.all.map { it.id }.toSet().size, "preset ids are unique")
+        assertEquals(5, FaceTemplates.all.size, "the gallery holds five presets")
+        val every = FaceTemplates.all + FaceTemplates.retired
+        assertEquals(every.size, every.map { it.id }.toSet().size, "preset ids are unique")
         assertNotNull(FaceTemplates.byId("tpl_sport"))
-        for (t in FaceTemplates.all) {
+        // The presets of 0.31 the gallery no longer offers are still found (names, Reset).
+        for (id in listOf("tpl_horizon", "tpl_dial", "tpl_minimal", "tpl_day", "tpl_timetable", "tpl_kufi", "tpl_sun")) assertNotNull(FaceTemplates.byId(id), id)
+        assertEquals(listOf(FaceTemplates.SPORT), every.filter { it.level > 1 }, "only Sport needs level 2")
+        for (t in every) {
             assertTrue(t.id.startsWith("tpl_"), t.id)
             assertTrue(t.showsTime, "${t.id} tells the time")
             for (line in t.encode().lines().filter { it.isNotEmpty() }) {
@@ -197,7 +203,7 @@ class FaceDesignTest {
                 values[k]?.let { assertTrue(v in it, "${t.id}: $k=$v is newer than the watch's format") }
                 if (k.startsWith("slot.")) {
                     val ps = v.split('|')
-                    assertTrue(ps[0] in elements, "${t.id}: element ${ps[0]}")
+                    assertTrue(ps[0] in elements || (t.level == 2 && ps[0] in setOf("heart", "steps")), "${t.id}: element ${ps[0]}")
                     for (p in ps.drop(1)) {
                         val pk = p.substringBefore(':')
                         assertTrue(pk in parts.keys + setOf("rgb", "txt"), "${t.id}: $p")
@@ -208,6 +214,38 @@ class FaceDesignTest {
             }
             assertEquals(t, FaceDesign.decode(t.encode()), t.id)
         }
+    }
+
+    /**
+     * 0.32: a watch app of 0.31 or earlier, sent Sport (level 2): its decoder knows no "heart" or "steps" and drops
+     * those two places, keeping everything else; it never fails. (Its decoder is this one but for the two elements: the
+     * new ids are stood in for by ids no decoder knows.) And the level is said: v=2 with them, v=1 without.
+     */
+    @Test fun anOlderWatchDrawsSportWithoutTheNewPlaces() {
+        val sport = FaceTemplates.SPORT
+        assertEquals(2, sport.level); assertEquals("v=2", sport.encode().lines().first())
+        assertEquals(1, FaceTemplates.HORIZON.level); assertEquals("v=1", FaceTemplates.HORIZON.encode().lines().first())
+        val asOld = sport.encode().replace("=heart|", "=pulse2026|").replace("=steps|", "=pedometer2026|")
+        val d = FaceDesign.decode(asOld)!!
+        assertNull(d.at(Slot.UPPER)); assertNull(d.at(Slot.LOWER))
+        assertEquals(sport.copy(slots = sport.slots - Slot.UPPER - Slot.LOWER), d)
+        // And this build reads it whole.
+        assertEquals(sport, FaceDesign.decode(sport.encode()))
+        assertTrue(FaceDesign.LEVEL >= sport.level)
+    }
+
+    /** 0.32: heart rate and steps on the face: the watch's numbers, "--" while unknown, in the face's digits. */
+    @Test fun heartRateAndSteps() {
+        val none = FaceData.build(FaceTemplates.SPORT, dubai, now)
+        assertEquals("--", none.heartRate); assertEquals("--", none.steps); assertFalse(none.healthSample)
+        val en = FaceData.build(FaceTemplates.SPORT, dubai, now, health = com.noor.prayer.face.FaceHealth(heartRate = 64, steps = 12345))
+        assertEquals("64", en.heartRate); assertEquals("bpm", en.heartUnit); assertEquals("12,345", en.steps); assertEquals("steps", en.stepsUnit)
+        val ar = FaceData.build(FaceTemplates.SPORT.copy(language = FaceLanguage.AR, digits = FaceDigits.ARABIC), dubai, now,
+            health = com.noor.prayer.face.FaceHealth(heartRate = 64, steps = 12345))
+        assertEquals("٦٤", ar.heartRate); assertEquals("١٢٬٣٤٥", ar.steps); assertEquals("خطوة", ar.stepsUnit)
+        // A reading out of any human range is not shown.
+        assertEquals("--", FaceData.build(FaceTemplates.SPORT, dubai, now, health = com.noor.prayer.face.FaceHealth(heartRate = 0)).heartRate)
+        assertTrue(FaceData.build(FaceTemplates.SPORT, dubai, now, health = com.noor.prayer.face.FaceHealth.SAMPLE).healthSample)
     }
 
     /** 0.32: an English face with Arabic-Indic digits writes no Western digit (its date wrote "Mon 16 Nov" until 0.31). */

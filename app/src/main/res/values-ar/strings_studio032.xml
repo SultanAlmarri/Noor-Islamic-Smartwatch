@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- استوديو منهاد 0.32: المحرر في صفحة واحدة تحت معاينة حية، ومعرض التصاميم الجاهزة. -->
+<!-- استوديو منهاد 0.32: المحرر في صفحة واحدة تحت معاينة حية، والتصاميم الخمسة، ونبض القلب والخطوات. -->
 <resources>
     <string name="studio_sec_designs">التصاميم</string>
     <string name="studio_sec_face">على الواجهة</string>
@@ -18,39 +18,23 @@
     <string name="studio_status_changed2">تغييراتك ليست على ساعتك بعد.</string>
 
     <string name="studio_tpl_sport">رياضة</string>
-    <string name="studio_tpl_chrono">عقارب رياضية</string>
-    <string name="studio_tpl_countdown">العدّ التنازلي</string>
     <string name="studio_tpl_classic">كلاسيكي</string>
-    <string name="studio_tpl_traveller">المسافر</string>
-    <string name="studio_tpl_crescent">الهلال</string>
-    <string name="studio_tpl_mono">أبيض وأسود</string>
-    <string name="studio_tpl_pilot">الطيّار</string>
-    <string name="studio_tpl_desert">الصحراء</string>
-    <string name="studio_tpl_daylight">ضوء النهار</string>
-    <string name="studio_tpl_bloom">زهر</string>
 
-    <string name="studio_tpl_horizon_desc">الوقت والصلاة القادمة وحلقتها فوق الكثبان</string>
-    <string name="studio_tpl_sport_desc">وقت وعدّ تنازلي كبيران بتباين عالٍ</string>
-    <string name="studio_tpl_minimal_desc">الوقت كبيرًا جدًا والصلاة القادمة</string>
-    <string name="studio_tpl_dial_desc">عقارب والقبلة والبطارية</string>
-    <string name="studio_tpl_chrono_desc">عقارب عريضة ومقياس الصلاة والبطارية</string>
-    <string name="studio_tpl_countdown_desc">الوقت المتبقي للصلاة القادمة كبيرًا</string>
-    <string name="studio_tpl_classic_desc">أرقام وعقارب والتاريخان</string>
-    <string name="studio_tpl_traveller_desc">القبلة، واليوم كله حول الحافة</string>
-    <string name="studio_tpl_mono_desc">أبيض على أسود، الأسهل قراءةً في الشمس</string>
-    <string name="studio_tpl_crescent_desc">التاريخ الهجري أولًا</string>
-    <string name="studio_tpl_pilot_desc">عقارب رفيعة ومقياس الصلاة والقبلة</string>
-    <string name="studio_tpl_desert_desc">عقارب فوق كثبان الليل</string>
-    <string name="studio_tpl_day_desc">اليوم كله قرصًا حول الحافة</string>
-    <string name="studio_tpl_daylight_desc">قوس الشمس فوق الوقت</string>
-    <string name="studio_tpl_timetable_desc">مواقيت اليوم كلها</string>
-    <string name="studio_tpl_bloom_desc">الصلوات الثلاث القادمة جنبًا إلى جنب</string>
-    <string name="studio_tpl_sun_desc">قوس الشمس ومقياس الصلاة والقبلة</string>
-    <string name="studio_tpl_kufi_desc">خط كوفي بالعربية</string>
+    <string name="studio_tpl_horizon_desc">واجهة منهاد: الوقت والصلاة القادمة فوق كثبان الليل</string>
+    <string name="studio_tpl_minimal_desc">بسيطة وحديثة: التاريخ والوقت والصلاة القادمة</string>
+    <string name="studio_tpl_classic_desc">عقارب وأرقام أنيقة بالذهبي، والتاريخ الهجري</string>
+    <string name="studio_tpl_sport_desc">نبض القلب والخطوات وعدّ تنازلي كبير بتباين عالٍ</string>
+    <string name="studio_tpl_timetable_desc">مواقيت الصلاة اليوم كلها بنظرة</string>
     <string name="studio_mine_desc">تصميمك الخاص</string>
 
     <string name="studio_pal_volt">ليموني</string>
     <string name="studio_pal_ember">جمري</string>
     <string name="studio_pal_ocean">محيطي</string>
     <string name="studio_pal_mono">أبيض</string>
+
+    <string name="studio_el_heart">نبض القلب</string>
+    <string name="studio_el_steps">الخطوات</string>
+    <string name="studio_health_sample">نبض القلب والخطوات هنا أمثلة. تعرض ساعتك أرقامك.</string>
+    <string name="studio_status_update_health">حدّث منهاد على ساعتك ليظهر نبض القلب والخطوات. بقية الواجهة تظهر الآن.</string>
+    <string name="studio_status_allow_health">في ساعتك اسمح للواجهة بعرض نبض القلب والخطوات من Samsung Health&#x200F;: افتح منهاد، ثم الإعدادات، ثم واجهة الساعة.</string>
 </resources>

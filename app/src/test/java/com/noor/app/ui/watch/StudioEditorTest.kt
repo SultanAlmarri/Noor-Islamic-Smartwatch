@@ -122,12 +122,14 @@ class StudioEditorTest {
         rule.onNode(hasContentDescription("Back to how this design started")).performClick(); rule.waitForIdle()
         assertEquals(FaceTemplates.HORIZON, s.design)
 
-        // (0.32) The gallery: large cards, swiped; Sport is next to Horizon, and a touch puts it on the face.
-        s = s.copy(selected = null)
-        scrollTo("Large time and countdown")
+        // (0.32) The gallery: five large cards, swiped; it follows the design in use (Classic), and a touch on the card
+        // beside it, Sport, puts Sport on the face, whose heart rate and steps the editor says are samples.
+        s = s.copy(selected = null, design = FaceTemplates.CLASSIC); rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+        scrollTo("Heart rate, steps")
         rule.onAllNodes(hasText("Sport")).onFirst().performClick(); rule.waitForIdle()
         assertEquals(FaceTemplates.SPORT.id, s.design.id)
-        shot("100_studio_gallery_sport_en", "Large time and countdown", arabic)
+        rule.onNodeWithText("Heart rate and steps here are samples. Your watch shows your own.").assertExists()
+        shot("100_studio_gallery_sport_en", "Heart rate, steps", arabic)
 
         s = s.copy(selected = null); scrollTo("Night dunes"); shot("92_studio_style_en", "Night dunes", arabic)
         s = s.copy(design = FaceTemplates.DIAL); scrollTo("Prayer ring"); shot("93_studio_dial_en", "Prayer ring", arabic)

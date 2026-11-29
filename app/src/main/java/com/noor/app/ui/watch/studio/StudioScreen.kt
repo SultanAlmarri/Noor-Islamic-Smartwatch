@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.NightsStay
@@ -249,7 +251,10 @@ private fun Header(s: StudioState, config: WatchConfig?, a: StudioActions, face:
         Text(designName(s.design), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         Text(stringResource(R.string.studio_hint), style = FootnoteStyle, color = c.textSecondary, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+            modifier = Modifier.padding(top = 2.dp, bottom = if (s.design.usesHealth) 2.dp else 10.dp))
+        // (0.32) The phone has no heart to read: its heart rate and steps are samples, and it says so.
+        if (s.design.usesHealth) Text(stringResource(R.string.studio_health_sample), style = FootnoteStyle, color = c.goldText, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 10.dp))
     }
 }
 
@@ -686,6 +691,8 @@ private fun BoxScope.SendBar(s: StudioState, status: StudioStatus, a: StudioActi
                 StudioStatus.PICK -> stringResource(R.string.studio_status_pick)
                 StudioStatus.UNSUPPORTED -> stringResource(R.string.studio_status_unsupported)
                 StudioStatus.UPDATE -> stringResource(R.string.studio_status_update)
+                StudioStatus.UPDATE_HEALTH -> stringResource(R.string.studio_status_update_health)
+                StudioStatus.ALLOW_HEALTH -> stringResource(R.string.studio_status_allow_health)
                 StudioStatus.FAILED -> stringResource(R.string.studio_status_failed)
             }
         }
@@ -749,6 +756,7 @@ private fun ColourSheet(initial: Int, onDismiss: () -> Unit, onDone: (Int) -> Un
     Element.HIJRI -> R.string.studio_el_hijri; Element.NEXT_PRAYER -> R.string.studio_el_next; Element.COUNTDOWN -> R.string.studio_el_countdown
     Element.PRAYER_TIMES -> R.string.studio_el_times; Element.PRAYER_GAUGE -> R.string.studio_el_gauge; Element.SUN_ARC -> R.string.studio_el_sun
     Element.QIBLA -> R.string.studio_el_qibla; Element.BATTERY -> R.string.studio_el_battery
+    Element.HEART_RATE -> R.string.studio_el_heart; Element.STEPS -> R.string.studio_el_steps
 })
 
 fun elementIcon(e: Element): ImageVector = when (e) {
@@ -757,35 +765,24 @@ fun elementIcon(e: Element): ImageVector = when (e) {
     Element.HIJRI -> Icons.Rounded.NightsStay; Element.NEXT_PRAYER -> Icons.Rounded.Mosque; Element.COUNTDOWN -> Icons.Rounded.HourglassBottom
     Element.PRAYER_TIMES -> Icons.AutoMirrored.Rounded.FormatListBulleted; Element.PRAYER_GAUGE -> Icons.Rounded.DonutLarge
     Element.SUN_ARC -> Icons.Rounded.WbTwilight; Element.QIBLA -> Icons.Rounded.Explore; Element.BATTERY -> Icons.Rounded.BatteryFull
+    Element.HEART_RATE -> Icons.Rounded.Favorite; Element.STEPS -> Icons.AutoMirrored.Rounded.DirectionsWalk
 }
 
-/** Every preset's name; `StudioNamesTest` checks that none is left without one. */
+/** Every preset's name, those the gallery offers and those it no longer does (a design made from one keeps its name). */
 internal fun templateNameRes(id: String): Int? = when (id) {
     FaceTemplates.HORIZON.id -> R.string.studio_tpl_horizon; FaceTemplates.DIAL.id -> R.string.studio_tpl_dial
     FaceTemplates.MINIMAL.id -> R.string.studio_tpl_minimal; FaceTemplates.DAY.id -> R.string.studio_tpl_day
     FaceTemplates.TIMETABLE.id -> R.string.studio_tpl_timetable; FaceTemplates.KUFI.id -> R.string.studio_tpl_kufi
     FaceTemplates.SUN.id -> R.string.studio_tpl_sun
-    FaceTemplates.SPORT.id -> R.string.studio_tpl_sport; FaceTemplates.CHRONO.id -> R.string.studio_tpl_chrono
-    FaceTemplates.COUNTDOWN.id -> R.string.studio_tpl_countdown; FaceTemplates.CLASSIC.id -> R.string.studio_tpl_classic
-    FaceTemplates.TRAVELLER.id -> R.string.studio_tpl_traveller; FaceTemplates.CRESCENT.id -> R.string.studio_tpl_crescent
-    FaceTemplates.MONO.id -> R.string.studio_tpl_mono; FaceTemplates.PILOT.id -> R.string.studio_tpl_pilot
-    FaceTemplates.DESERT.id -> R.string.studio_tpl_desert; FaceTemplates.DAYLIGHT.id -> R.string.studio_tpl_daylight
-    FaceTemplates.BLOOM.id -> R.string.studio_tpl_bloom
+    FaceTemplates.SPORT.id -> R.string.studio_tpl_sport; FaceTemplates.CLASSIC.id -> R.string.studio_tpl_classic
     else -> null
 }
 
-/** Every preset's line under its card. */
+/** The line under each of the five presets' cards. */
 internal fun templateDescriptionRes(id: String): Int? = when (id) {
-    FaceTemplates.HORIZON.id -> R.string.studio_tpl_horizon_desc; FaceTemplates.DIAL.id -> R.string.studio_tpl_dial_desc
-    FaceTemplates.MINIMAL.id -> R.string.studio_tpl_minimal_desc; FaceTemplates.DAY.id -> R.string.studio_tpl_day_desc
-    FaceTemplates.TIMETABLE.id -> R.string.studio_tpl_timetable_desc; FaceTemplates.KUFI.id -> R.string.studio_tpl_kufi_desc
-    FaceTemplates.SUN.id -> R.string.studio_tpl_sun_desc
-    FaceTemplates.SPORT.id -> R.string.studio_tpl_sport_desc; FaceTemplates.CHRONO.id -> R.string.studio_tpl_chrono_desc
-    FaceTemplates.COUNTDOWN.id -> R.string.studio_tpl_countdown_desc; FaceTemplates.CLASSIC.id -> R.string.studio_tpl_classic_desc
-    FaceTemplates.TRAVELLER.id -> R.string.studio_tpl_traveller_desc; FaceTemplates.CRESCENT.id -> R.string.studio_tpl_crescent_desc
-    FaceTemplates.MONO.id -> R.string.studio_tpl_mono_desc; FaceTemplates.PILOT.id -> R.string.studio_tpl_pilot_desc
-    FaceTemplates.DESERT.id -> R.string.studio_tpl_desert_desc; FaceTemplates.DAYLIGHT.id -> R.string.studio_tpl_daylight_desc
-    FaceTemplates.BLOOM.id -> R.string.studio_tpl_bloom_desc
+    FaceTemplates.HORIZON.id -> R.string.studio_tpl_horizon_desc; FaceTemplates.MINIMAL.id -> R.string.studio_tpl_minimal_desc
+    FaceTemplates.CLASSIC.id -> R.string.studio_tpl_classic_desc; FaceTemplates.SPORT.id -> R.string.studio_tpl_sport_desc
+    FaceTemplates.TIMETABLE.id -> R.string.studio_tpl_timetable_desc
     else -> null
 }
 

@@ -48,6 +48,13 @@ data class WatchReport(
     val studioActive: Boolean? = null,
     /** The [com.noor.prayer.face.FaceDesign] the watch holds, by its stamp (the time the phone sent it). */
     val studioStamp: Long? = null,
+    /**
+     * 0.32: the highest Minhad Studio format level the watch draws ([com.noor.prayer.face.FaceDesign.LEVEL]; 2 = heart
+     * rate and steps); null = a watch app of 0.31 or earlier, which draws level 1 (and drops what it does not know).
+     */
+    val studioLevel: Int? = null,
+    /** 0.32: the watch may read heart rate and steps for the face (null = not reported, or no design asks for them). */
+    val healthAllowed: Boolean? = null,
 ) {
     fun encode(): String = buildString {
         fun put(k: String, v: Any?) { if (v != null) append(k).append('=').append(v).append('\n') }
@@ -59,6 +66,7 @@ data class WatchReport(
         put("own", usingWatchSettings)
         put("faceVar", faceVariant); put("faceChosen", faceChosen); put("facePick", faceNeedsPick)
         put("studio", studioSupported); put("studioOn", studioActive); put("studioAt", studioStamp)
+        put("studioLevel", studioLevel); put("health", healthAllowed)
     }
 
     companion object {
@@ -93,6 +101,8 @@ data class WatchReport(
                 studioSupported = m["studio"]?.let { it == "true" },
                 studioActive = m["studioOn"]?.let { it == "true" },
                 studioStamp = m["studioAt"]?.toLongOrNull(),
+                studioLevel = m["studioLevel"]?.toIntOrNull(),
+                healthAllowed = m["health"]?.let { it == "true" },
             )
         }.getOrNull()
     }

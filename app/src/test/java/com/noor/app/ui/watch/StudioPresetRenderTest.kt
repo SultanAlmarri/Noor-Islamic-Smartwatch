@@ -16,6 +16,7 @@ import com.noor.prayer.Profiles
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.face.FaceData
 import com.noor.prayer.face.FaceDesign
+import com.noor.prayer.face.FaceHealth
 import com.noor.prayer.face.FaceDigits
 import com.noor.prayer.face.FaceLanguage
 import com.noor.prayer.face.FaceTemplates
@@ -32,9 +33,10 @@ import java.time.ZonedDateTime
 import kotlin.math.hypot
 
 /**
- * Minhad Studio's presets (0.32: eighteen, Sport among them), each drawn by the shared `face` renderer, the code the
- * watch's face draws with, at the Galaxy Watch 5 Pro's size (450 px round, 1.0x), in English and Arabic, each with
- * Western and with Arabic-Indic digits, by day and by night, active and always-on.
+ * Minhad Studio's presets (0.32: the gallery's five, and the four of 0.31 it no longer offers, which a saved design or a
+ * watch may still hold), each drawn by the shared `face` renderer, the code the watch's face draws with, at the Galaxy
+ * Watch 5 Pro's size (450 px round, 1.0x), in English and Arabic, each with Western and with Arabic-Indic digits, by day
+ * and by night, active and always-on. Heart rate and steps (Sport) drawn with a reading, and without one ("--").
  *
  * Checked on every picture, from the texts the renderer actually draws (their ink, measured with the very paint):
  * - the language: no Latin letter on an Arabic face, no Arabic letter on an English one; with Arabic-Indic digits no
@@ -81,7 +83,9 @@ class StudioPresetRenderTest {
         val half = size / 2f
         val bounds = Rect(0, 0, size, size)
         val latin = Regex("[A-Za-z]"); val western = Regex("[0-9]"); val indic = Regex("[٠-٩]")
-        val arabicLetter = Regex("[\\u0600-\\u065F\\u066A-\\u06FF]")
+        // (Arabic letters; not the Arabic-Indic digits nor their decimal and thousands signs, U+066B and U+066C, which
+        // belong to the digit set an English face may choose: "٨٬٤٢١" steps.)
+        val arabicLetter = Regex("[\\u0600-\\u065F\\u066A\\u066D-\\u06FF]")
         val problems = mutableListOf<String>()
         val moments = listOf("day" to ZonedDateTime.of(2026, 11, 16, 14, 9, 30, 0, ZoneId.of("Asia/Dubai")),
             "night" to ZonedDateTime.of(2026, 11, 16, 2, 41, 12, 0, ZoneId.of("Asia/Dubai")))
@@ -91,10 +95,13 @@ class StudioPresetRenderTest {
         )
         val sheets = mutableMapOf<String, MutableList<Bitmap>>()
         var pictures = 0
-        for (base in FaceTemplates.all) for ((lang, ld) in combos) for ((when_, t) in moments) {
-            val name = base.id.removePrefix("tpl_")
+        val presets = FaceTemplates.all + FaceTemplates.retired
+        for (base in presets) for ((lang, ld) in combos) for ((when_, t) in moments) for (read in listOf(true, false)) {
+            if (!read && !base.usesHealth) continue
+            val name = base.id.removePrefix("tpl_") + if (read) "" else "_nodata"
             val d: FaceDesign = base.copy(language = ld.first, digits = ld.second)
-            val data = FaceData.build(d, dubai, t.toInstant(), t.zone, battery = 0.76f)
+            val health = if (read) FaceHealth(heartRate = 64, steps = 8421) else null
+            val data = FaceData.build(d, dubai, t.toInstant(), t.zone, battery = 0.76f, health = health)
             val lit = IntArray(2)
             for ((i, ambient) in listOf(false, true).withIndex()) {
                 val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -127,19 +134,26 @@ class StudioPresetRenderTest {
                         }
                     }
                 }
-                if (when_ == "day" && (lang == "en" || lang == "ar")) {
+                if (when_ == "day" && (lang == "en" || lang == "ar") && (read || !ambient)) {
                     val file = "${name}_${lang}${if (ambient) "_aod" else ""}"
                     File(dir, "$file.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     sheets.getOrPut("${lang}${if (ambient) "_aod" else ""}") { mutableListOf() } += bmp
                 }
-                if (when_ == "night" && lang == "en" && !ambient) sheets.getOrPut("en_night") { mutableListOf() } += bmp
+                if (when_ == "night" && lang == "en" && !ambient && read) sheets.getOrPut("en_night") { mutableListOf() } += bmp
                 assertTrue("$tag: nothing drawn", canvas.drawn.isNotEmpty() || d.hands != Hands.NONE)
+                // Heart rate and steps: the reading, or "--" for each while there is none.
+                if (base.usesHealth && !ambient) {
+                    val texts = canvas.drawn.map { it.text }
+                    if (read) assertTrue("$tag: the reading is not drawn: $texts", texts.contains(data.heartRate) && texts.contains(data.steps) && data.heartRate != "--")
+                    else assertTrue("$tag: no \"--\" for each: $texts", texts.count { it == FaceHealth.UNKNOWN } == 2)
+                }
             }
             assertTrue("$name $lang $when_: the face is blank (${lit[0]} px)", lit[0] > size * size / 200)
             assertTrue("$name $lang $when_: always-on lights ${lit[1]} px against ${lit[0]}", lit[1] < size * size * 0.15 && lit[1] <= lit[0])
         }
         for ((k, list) in sheets) sheet(list, File(dir, "sheet_$k.png"))
-        assertTrue("every preset, four ways, twice a day, active and always-on", pictures == FaceTemplates.all.size * 4 * 2 * 2)
+        assertTrue("every preset, four ways, twice a day, active and always-on (and Sport without a reading)",
+            pictures == (presets.size + presets.count { it.usesHealth }) * 4 * 2 * 2)
         assertTrue("Problems in the presets' pictures:\n" + problems.distinct().joinToString("\n"), problems.isEmpty())
     }
 

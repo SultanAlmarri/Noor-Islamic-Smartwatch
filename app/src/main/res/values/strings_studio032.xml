@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Minhad Studio 0.32: the editor redrawn (one page of sections under a live preview), the gallery and its presets. -->
+<!-- Minhad Studio 0.32: the editor redrawn (one page of sections under a live preview), the five presets, heart rate
+     and steps. -->
 <resources>
     <string name="studio_sec_designs">Designs</string>
     <string name="studio_sec_face">On the face</string>
@@ -18,39 +19,23 @@
     <string name="studio_status_changed2">Your changes are not on your watch yet.</string>
 
     <string name="studio_tpl_sport">Sport</string>
-    <string name="studio_tpl_chrono">Sport dial</string>
-    <string name="studio_tpl_countdown">Countdown</string>
     <string name="studio_tpl_classic">Classic</string>
-    <string name="studio_tpl_traveller">Traveller</string>
-    <string name="studio_tpl_crescent">Crescent</string>
-    <string name="studio_tpl_mono">Mono</string>
-    <string name="studio_tpl_pilot">Pilot</string>
-    <string name="studio_tpl_desert">Desert</string>
-    <string name="studio_tpl_daylight">Daylight</string>
-    <string name="studio_tpl_bloom">Bloom</string>
 
-    <string name="studio_tpl_horizon_desc">The time, the next prayer and its ring, over the dunes</string>
-    <string name="studio_tpl_sport_desc">Large time and countdown, high contrast</string>
-    <string name="studio_tpl_minimal_desc">The time, very large, and the next prayer</string>
-    <string name="studio_tpl_dial_desc">Hands, the Qibla and the battery</string>
-    <string name="studio_tpl_chrono_desc">Bold hands, the prayer gauge and the battery</string>
-    <string name="studio_tpl_countdown_desc">The time left to the next prayer, large</string>
-    <string name="studio_tpl_classic_desc">Numerals, hands and both dates</string>
-    <string name="studio_tpl_traveller_desc">The Qibla, and the whole day round the edge</string>
-    <string name="studio_tpl_mono_desc">White on black, easiest to read in the sun</string>
-    <string name="studio_tpl_crescent_desc">The Hijri date first</string>
-    <string name="studio_tpl_pilot_desc">Slim hands, the prayer gauge and the Qibla</string>
-    <string name="studio_tpl_desert_desc">Hands over the night dunes</string>
-    <string name="studio_tpl_day_desc">The whole day as a dial round the edge</string>
-    <string name="studio_tpl_daylight_desc">The Sun’s arc over the time</string>
-    <string name="studio_tpl_timetable_desc">All of today’s prayer times</string>
-    <string name="studio_tpl_bloom_desc">The next three prayers side by side</string>
-    <string name="studio_tpl_sun_desc">The Sun’s arc, the prayer gauge and the Qibla</string>
-    <string name="studio_tpl_kufi_desc">Kufi lettering, in Arabic</string>
+    <string name="studio_tpl_horizon_desc">Minhad’s own: the time and the next prayer over the night dunes</string>
+    <string name="studio_tpl_minimal_desc">Clean and modern: the date, the time, the next prayer</string>
+    <string name="studio_tpl_classic_desc">Elegant hands and numerals in gold, the Hijri date</string>
+    <string name="studio_tpl_sport_desc">Heart rate, steps, a large countdown, high contrast</string>
+    <string name="studio_tpl_timetable_desc">All of today’s prayer times at a glance</string>
     <string name="studio_mine_desc">Your own design</string>
 
     <string name="studio_pal_volt">Lime</string>
     <string name="studio_pal_ember">Ember</string>
     <string name="studio_pal_ocean">Ocean</string>
     <string name="studio_pal_mono">White</string>
+
+    <string name="studio_el_heart">Heart rate</string>
+    <string name="studio_el_steps">Steps</string>
+    <string name="studio_health_sample">Heart rate and steps here are samples. Your watch shows your own.</string>
+    <string name="studio_status_update_health">Update Minhad on your watch to show heart rate and steps. The rest of the face shows already.</string>
+    <string name="studio_status_allow_health">On your watch, let the face show Samsung Health’s heart rate and steps: open Minhad, then Settings, then Watch face.</string>
 </resources>

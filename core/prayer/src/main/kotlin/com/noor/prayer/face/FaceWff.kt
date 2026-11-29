@@ -78,6 +78,9 @@ object FaceWff {
                 Element.DATE -> text("""%s %s %s<Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY]"/><Parameter expression="[MONTH_S]"/>""")
                 Element.WEEKDAY -> text("""%s<Parameter expression="[DAY_OF_WEEK_F]"/>""")
                 Element.BATTERY -> text("""%s%%<Parameter expression="[BATTERY_PERCENT]"/>""")
+                // (0.32) WFF reads the wearer's heart rate and steps itself (the system's health data sources).
+                Element.HEART_RATE -> text("""%s<Parameter expression="[HEART_RATE]"/>""")
+                Element.STEPS -> text("""%s<Parameter expression="[STEP_COUNT]"/>""")
                 Element.LABEL -> text(xmlEscape(p.text.ifEmpty { if (d.language == FaceLanguage.AR) "منهاد" else "Minhad" }))
                 Element.HIJRI -> complication(HIJRI, "LONG_TEXT", "TEXT")
                 Element.NEXT_PRAYER, Element.COUNTDOWN, Element.PRAYER_GAUGE -> complication(NEXT, "SHORT_TEXT", if (p.element == Element.NEXT_PRAYER) "TITLE" else "TEXT")
