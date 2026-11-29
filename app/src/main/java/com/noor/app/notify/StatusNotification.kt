@@ -377,7 +377,8 @@ object StatusNotification {
             // left; in a left-to-right one the other way round. Then the place and the Hijri date.
             .setContentTitle(first)
             .setContentText(second)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(moved, c.place, c.hijri).joinToString("\n")))
+            // (0.31: "1448 AH" never broken over two lines here either, as in Minhad's own notification.)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(moved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ")).joinToString("\n")))
             .setShowWhen(false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -445,8 +446,20 @@ object StatusNotification {
         fitTitle(name, time, countdown, fits, seconds, rtl).first
 
     /**
-     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap, 2 no dot, 3 narrow spaces; 4 and 5 the name
-     * without its time (a wide gap, a narrow one); 6 the countdown alone (the test of the notifications reports it).
+     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap, 2 no dot, 3 narrow spaces; 4 and 5 (a prayer in
+     * Latin letters only) the AM/PM closed up to the time, then the gap a thin space; 6 and 7 the name without its time (a
+     * wide gap, a narrow one); 8 the countdown alone (the test of the notifications reports it).
+     *
+     * (0.31, the owner, 29 November 2026, two photos of his Galaxy, its system in Arabic: Minhad in Arabic read
+     * "−1:39:09  العصر 3:09 م" on one line, then the place and the date; in English "−1:39:35  Asr", then "3:09 PM" on a
+     * line of its own: "Why do you have to put 3:09 PM under Asr? It should be beside it, just like the Arabic one".) The
+     * English line is a few dp wider than the Arabic one ("PM", two capitals, about 24 dp at 16 sp, where Arabic writes one
+     * letter, "م", 8 dp; "Asr" is only 10 dp narrower than "العصر"), and the room he has is about where the two meet: at
+     * 360 dp, measured as here, "−1:39:35  Asr 3:09 PM" at its narrowest was 0.3 dp too wide, the Arabic 4 dp narrower than
+     * its room. Android draws this line at its own fixed size (it cannot be made smaller: Android removes size spans), so
+     * what Minhad can do is close it up further before the time leaves the line: the AM/PM joined to the time by a hair
+     * space, then the gap a single thin space and the AM/PM joined ("Asr 3:09PM"). An Arabic prayer keeps its forms as they
+     * were (the owner likes it as it is).
      */
     internal fun fitTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false): Pair<CharSequence, Int> {
         val nb = time.replace(' ', '\u202F')
@@ -467,16 +480,20 @@ object StatusNotification {
             line(countdown, "\u2002", "$name · $time"),
             line(countdown, "\u2002", "$name $time"),
             line(countdown, "\u2009\u2009", "$name\u2009$nb"),
+            // (0.31) A Latin prayer only: its AM/PM closed up to the time (a hair space), then no space and a thin gap.
+            if (arabic) null else line(countdown, "\u2009\u2009", "$name\u2009${time.replace(' ', '\u200A')}"),
+            if (arabic) null else line(countdown, "\u2009", "$name\u2009${time.replace(" ", "")}"),
             line(countdown, "\u2003", name),
             line(countdown, "\u2009\u2009", name),
         )
-        forms.indexOfFirst(fits).takeIf { it >= 0 }?.let { return forms[it] to it }
+        forms.indices.firstOrNull { i -> forms[i]?.let(fits) == true }?.let { return forms[it]!! to it }
         return "$mark${ltr(countdown)}" to TITLE_COUNT_ONLY
     }
 
-    /** [fitTitle]'s first form without the prayer's time, and its form with the countdown alone. */
-    internal const val TITLE_NAME_ONLY = 4
-    internal const val TITLE_COUNT_ONLY = 6
+    /** [fitTitle]'s first form with the AM/PM closed up (a Latin prayer), its first without the prayer's time, and the countdown alone. */
+    internal const val TITLE_TIGHT = 4
+    internal const val TITLE_NAME_ONLY = 6
+    internal const val TITLE_COUNT_ONLY = 8
 
     /** Whether [text]'s first letter with a direction is right to left (Arabic). */
     private fun rightToLeft(text: String): Boolean = text.firstNotNullOfOrNull { ch ->
