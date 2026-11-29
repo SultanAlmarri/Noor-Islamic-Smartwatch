@@ -76,8 +76,12 @@ jobs:
           ! grep -q "Sky shaders unavailable" home-sky-api${{ matrix.api }}-${{ matrix.gpu }}/sky_log.txt
 
       - uses: actions/upload-artifact@v4
+        # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
+        # so a refused upload must not stop the run, and the copies are kept days, not 90.
+        continue-on-error: true
         if: always()
         with:
+          retention-days: 3
           name: home-sky-api${{ matrix.api }}-${{ matrix.gpu }}
           path: home-sky-api${{ matrix.api }}-${{ matrix.gpu }}
 

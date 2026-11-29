@@ -61,8 +61,12 @@ jobs:
         run: timeout 1800 bash tools/devicetest/watch_face.sh wear/build/outputs/apk/debug/wear-debug.apk watch-face-wear6 || true
 
       - uses: actions/upload-artifact@v4
+        # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
+        # so a refused upload must not stop the run, and the copies are kept days, not 90.
+        continue-on-error: true
         if: always()
         with:
+          retention-days: 3
           name: watch-face-wear6
           path: |
             watch-face-wear6

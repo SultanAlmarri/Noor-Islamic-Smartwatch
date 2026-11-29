@@ -2424,3 +2424,56 @@ asked for the original file.
 **Open for the owner**: on the tall sceneries (forest, red rock, Arctic) the Sun still goes behind the land before it
 sets (with a ring on the path), as in life; on the dunes (the default) it is seen to the horizon. His choice whether
 the Sun should never hide behind land.
+
+## 47. The Sun into the horizon, the grey silent bell, "Alerts ring on" in place, the English notification (0.31.0, 29 November 2026, phone only)
+
+**The owner** (29 November 2026), three fixes: the Sun "pops in and out at the horizon" (on the ocean it "just vanishes
+into thin air instead of sinking"; it should slip under the horizon line partly hidden, and rise the same way, on every
+scenery and level, the times exact); the silent bell should be "a greyed-out bell with a cross (slash) through it", as
+before 0.27; Settings → Galaxy Watch's "Alerts ring on: Both" took him to the Adhan tab instead of letting him choose
+there. Then, mid-way: the English notification put "3:09 PM" under "Asr" where the Arabic one keeps the time beside the
+name ("keep the same layout as the Arabic one ... adaptive").
+
+**Where.** Made on the owner's PC again (CLAUDE.md, "Working on the owner's PC again"; `tools/pc/gradle.sh`), in a
+worktree of `main` (`fix/031`); the notification by a helper in another (`fix/031-notification`), merged.
+
+**What changed** (details: `docs/FIXES_031_NOTES.md`, `docs/NOTIFICATION_031_NOTES.md`):
+- The Sun: `SunSink`. At Maghrib the path's end is on the horizon; the disc used to be centred there, half over it, and
+  then put out in a minute. Now over its last radius the disc goes down a little faster than the path, its upper edge
+  on the horizon exactly at Maghrib (Shuruq the other way), the land or sea hiding what is under the line. Every level
+  (real sky, GPU sky, Canvas, Low) and the bench. Its glow goes under with it (the review: at medium and low a halo
+  stood on the horizon after sunset like a flat-bottomed second Sun), and the ring for a Sun hidden behind land is not
+  drawn while it sinks into the horizon itself. The path, marks and times are unchanged. `SunSinksTest`.
+- The bell: Silent is 0.26's solid struck bell in grey (55 %); Off the hollow struck bell, fainter (30 %, 42 % by day).
+- The watch page: with a watch that has Minhad and the alerts on, "Alerts ring on" is the segmented Phone | Watch |
+  Both, saved at once to `AlertSettings.device` (the Adhan tab's setting); with no watch, or the alerts off ("Prayer
+  alerts   Off ›"), it opens the Adhan tab as before.
+- The notification in his photos is the Live Update (Android's template: its first line has a fixed size, it cannot
+  shrink). The English line was 0.3 dp too wide on his phone, so the time went to a line of its own. English now tries
+  tighter spacings, then the time without the AM/PM its prayer implies ("Maghrib 5:40"; spoken in full through a
+  `TtsSpan`, the ticker "Maghrib 5:40 PM"), before the time leaves the line. Of 384 layouts tested (shades 360–448 dp,
+  text 1.0–1.3x, both digit sets, both shade directions), English now loses its time where Arabic keeps it in 6, all
+  Maghrib at 1.15–1.3x text (it was 36); in the owner's Asr case, never. Minhad's own notification (no status-bar chip)
+  sizes its text to the width; the Live Update cannot.
+
+**The reviews** ("would Apple ship this?", two independent reviewers: the sky, bell and watch row; then the
+notification). Acted on: the glow and the ring at the horizon, the watch row with no watch, "Prayer alerts  Off", Off's
+bell by day. Not acted on, written down: on the red rock a soft white glare lies over the rock face beside the Sun as
+it goes behind Cathedral Rock (the bright sky's bloom, older than 0.31); over the forest's lake a little of the Sun's
+reflection shows while the trees hide the Sun (older too).
+
+**Tested.** Unit and render tests on the PC: core 197 (4 skipped by design), alerts 24, wear 44, app (see the release
+line below), all passing; both release builds. The design bench (high graphics; with and without clouds; before and
+after: `tools/sky3d/out/sink_*`, `clouds_compare.jpg`, git-ignored). GitHub's emulators (`real-sky.yml`, Android 14,
+software GPU, sea and dunes, every few minutes up to sunset, the first 0.31 commit): at medium the disc sinks whole into
+the horizon (half under about ten minutes before, a sliver about five before, gone at sunset); at high it is gone by
+sunset with no half disc left. The emulator's clock runs on while it waits for the slow renderer, so its pictures'
+names are not their moments: the countdown on each picture is. Two things seen there and not yet explained: at high,
+twelve and five minutes before sunset over the sea and the dunes, the low Sun showed as a cluster of bright vertical
+streaks instead of a round disc (a gold cloud bank lay on the horizon; the bench, on a real GPU with clouds, draws a
+clean disc before and after the change); and the ring for a hidden Sun was drawn at the horizon (fixed after that run
+by the review's change, not seen again on an emulator). **Not tested on a phone**: anything here.
+
+**Open for the owner**: on the tall sceneries (forest, red rock, Arctic) the Sun goes behind the trees and peaks one to
+two and a half hours before sunset, gradually, as in life; unchanged. Look at a cloudy sunset at High on the phone (the
+emulator's streaks).
