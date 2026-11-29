@@ -880,4 +880,18 @@
         <item quantity="other">بعد&#160;%1$s&#160;يوم</item>
     </plurals>
     <string name="day030_today_mid">اليوم</string>
+    <!-- 0.32 widgets: why a choice waits for another -->
+    <string name="w032_needs_mono">يظهر على الأيقونة حين تكون الأيقونات بلون واحد</string>
+    <string name="w032_needs_icon">فعّل الأيقونة في قسم الإظهار</string>
+    <string name="w032_needs_countdown">فعّل العدّ التنازلي</string>
+    <string name="w032_needs_count_main">فقط حين يكون الرقم الكبير هو العدّ التنازلي</string>
+    <string name="w032_needs_timer">فقط حين يكون العدّ التنازلي مؤقّتًا</string>
+    <string name="w032_needs_later">فعّل الصلوات التالية</string>
+    <string name="w032_needs_name">فعّل اسم الصلاة</string>
+    <string name="w032_needs_time">فعّل وقت الأذان</string>
+    <string name="w032_needs_elapsed">فعّل إظهار الوقت المنقضي بعد الأذان في إعدادات منهاد</string>
+    <string name="w032_jumuah_note">يوم الجمعة</string>
+    <string name="w032_after_note">في الدقائق الثلاثين بعد كل أذان</string>
+    <string name="w032_dates_cut">لا يتّسع هذا الحجم للتاريخين. كبّر الأداة أو أوقف أحدهما.</string>
+    <string name="w032_hidden_note">تظهر هنا الخيارات التي يعرضها هذا التصميم فقط، وتعرض التصاميم الأخرى المزيد.</string>
 </resources>

@@ -91,8 +91,14 @@ object Widgets {
 
     fun refreshAsync(context: Context) {
         val app = context.applicationContext
-        scope.launch { runCatching { refresh(app) } }
+        // (0.32) One update waiting at most: the editor asks for one at each change (a slider asks dozens of times a
+        // second), and each rebuilds every widget; the one waiting reads the options as they are when it starts.
+        if (!refreshQueued.compareAndSet(false, true)) return
+        scope.launch { refreshGate.withLock { refreshQueued.set(false); runCatching { refresh(app) } } }
     }
+
+    private val refreshQueued = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val refreshGate = Mutex()
 
     internal fun forget(ids: IntArray) { for (id in ids) built.remove(id) }
 
@@ -129,7 +135,7 @@ object Widgets {
         val opts = o
         // (0.24) The widget's own language, digits, time format, and what follows the Adhan, where it has chosen them.
         if (o.language == LanguageChoice.APP && o.digits == DigitChoice.APP && o.timeFormat == TimeChoice.APP && (o.after == AfterAdhan.SINCE || !fr.s.elapsedAfterPrayer))
-            return WidgetCtx(kind, fr.ctx, fr.app, fr.s, fr.f, fr.rtl, fr.c, fr.now, fr.mode, fr.ws, fr.zone, wDp, hDp, opts, WidgetPalette.of(fr.ctx, opts))
+            return WidgetCtx(kind, fr.ctx, fr.app, fr.s, fr.f, fr.rtl, fr.c, fr.now, fr.mode, fr.ws, fr.zone, wDp, hDp, opts, WidgetPalette.of(fr.ctx, opts), fr.s.elapsedAfterPrayer)
         val s = fr.s.copy(
             language = when (o.language) { LanguageChoice.ENGLISH -> Language.ENGLISH; LanguageChoice.ARABIC -> Language.ARABIC; LanguageChoice.APP -> fr.s.language },
             numerals = when (o.digits) { DigitChoice.WESTERN -> com.noor.app.data.Numerals.WESTERN; DigitChoice.ARABIC_INDIC -> com.noor.app.data.Numerals.ARABIC_INDIC; DigitChoice.APP -> fr.s.numerals },
@@ -141,7 +147,7 @@ object Widgets {
         val rtl = ctx.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val f = Formatter(arabic, s.numerals, s.timeFormat)
         val c = fr.config?.let { cfg -> runCatching { StatusNotification.content(cfg, s, fr.now, arabic) }.getOrNull() } ?: fr.c
-        return WidgetCtx(kind, ctx, fr.app, s, f, rtl, c, fr.now, fr.mode, fr.ws, fr.zone, wDp, hDp, opts, WidgetPalette.of(ctx, opts))
+        return WidgetCtx(kind, ctx, fr.app, s, f, rtl, c, fr.now, fr.mode, fr.ws, fr.zone, wDp, hDp, opts, WidgetPalette.of(ctx, opts), fr.s.elapsedAfterPrayer)
     }
 
     /** One widget, built (for a placed widget, its settings page's preview and the tests). */
@@ -180,7 +186,9 @@ object Widgets {
 
     /** What an update will hand the home screen: each widget's views, built for [now]. */
     internal class Prepared(val now: Instant, val content: StatusNotification.Content?, val views: Map<Int, RemoteViews>,
-                            val built: Map<Int, Built>, val prayers: Boolean, val dates: Boolean, val zone: java.time.ZoneId)
+                            val built: Map<Int, Built>, val prayers: Boolean, val dates: Boolean, val zone: java.time.ZoneId,
+                            /** (0.32) A widget's background follows the time or the phone (the live sky, dark or light as the phone is, the wallpaper's colours). */
+                            val follows: Boolean = false)
 
     private suspend fun prepare(app: NoorApplication, now: Instant): Prepared? {
         val all = WidgetKind.entries.associateWith { ids(app, it.provider) }
@@ -190,14 +198,16 @@ object Widgets {
         val t1 = System.nanoTime()
         val manager = AppWidgetManager.getInstance(app)
         val views = HashMap<Int, RemoteViews>(); val builtNow = HashMap<Int, Built>()
+        var follows = false
         for ((kind, ids) in all) for (id in ids) runCatching {
             val o = withLayout(app, manager, id, kind, WidgetOptionsStore.load(app, id, kind))
+            if ((o.background == WidgetBackground.SKY && o.skyLight == SkyLight.LIVE) || o.background == WidgetBackground.AUTO || o.background == WidgetBackground.YOU) follows = true
             views[id] = viewsFor(fr, kind, o, sizesDp(manager, id, kind)) { builtNow[id] = it }
         }
         lastTimings = "frame ${(t1 - t0) / 1_000_000} ms, views ${(System.nanoTime() - t1) / 1_000_000} ms"
         android.util.Log.i("NoorWidgets", "built: $lastTimings")
         val prayers = all.any { (k, ids) -> k.prayers && ids.isNotEmpty() }
-        return Prepared(now, fr.c, views, builtNow, prayers, all[WidgetKind.DATE]?.isNotEmpty() == true, fr.zone)
+        return Prepared(now, fr.c, views, builtNow, prayers, all[WidgetKind.DATE]?.isNotEmpty() == true, fr.zone, follows)
     }
 
     private fun push(app: Context, p: Prepared) {
@@ -268,6 +278,10 @@ object Widgets {
         val midnight = p.now.atZone(p.zone).toLocalDate().plusDays(1).atStartOfDay(p.zone).toInstant()
         val candidates = ArrayList<Instant>()
         if (p.dates || p.prayers) candidates += midnight
+        // (0.32) A background that follows the time or the phone is redrawn every quarter of an hour. The prayers' widgets
+        // are redrawn each minute anyway; until 0.31 a Hijri date widget over the live sky kept the sky of its last update
+        // (midnight's night sky) all day, and one dark or light as the phone is changed only at midnight.
+        if (p.follows) candidates += Instant.ofEpochMilli((nowMs / QUARTER + 1) * QUARTER)
         if (p.prayers && c != null) {
             candidates += Instant.ofEpochMilli(com.noor.app.notify.StatusTicker.nextChange(c, nowMs, false))
             if (c.refreshAt.isAfter(p.now)) candidates += c.refreshAt
@@ -290,6 +304,9 @@ object Widgets {
             armNext(app, p)
         }
     }
+
+    /** (0.32) A quarter of an hour (ms): a background that follows the time is redrawn on each. */
+    private const val QUARTER = 15 * 60_000L
 
     /** How long before a change its views are built (every widget at every size: a few hundred ms on a slow phone). */
     private const val AHEAD_MS = 800L
