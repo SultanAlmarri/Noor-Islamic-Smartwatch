@@ -70,8 +70,8 @@ internal fun SimpleSkyLayer(
             val hy = h * layout.horizon
             val g = geometry(day, layout, w, h, rtl)
             val stars = SimpleStars(w, hy, density)
-            val moon = MoonPainter()
-            val moonR = 10.dp.toPx()
+            val moon = SkyMoonPainter()
+            val moonR = SkyMoon.radiusPx(w)
             val gradient = BrushMemo()
             onDrawBehind {
                 val l = lightNow.value
@@ -80,7 +80,7 @@ internal fun SimpleSkyLayer(
                 if (l.night > 0.01f) stars.draw(this, l.night)
                 // (0.27) The true Moon for the place and the moment, on the Sun's own map (MoonLook): its phase, the tilt
                 // of its lit side and its face as they are seen there. Until 0.26 it rode the Sun's path by the Hijri day.
-                drawMoon(MoonLook.at(day, g, d, l.night), moon, moonR, l.night)
+                drawMoon(MoonLook.at(day, g, d, l.night), moon, moonR, l.night, SkyMoon.skyOf(l.zenith, l.mid, l.night))
             }
         }
     }

@@ -911,7 +911,7 @@ private object SkyText {
     val dp = androidx.compose.runtime.mutableFloatStateOf(1f)
     /** The Moon's disc reaches up behind the text (derived: its readers are told when it turns, not at every frame of a drag). */
     private val moonBehind = androidx.compose.runtime.derivedStateOf {
-        MoonLook.shown.value?.let { m -> m.y - 10f * dp.floatValue * m.sizeScale < textBottomPx.floatValue } == true
+        MoonLook.shown.value?.let { m -> m.y - m.radius < textBottomPx.floatValue } == true
     }
     val Shadow get() = if (moonBehind.value) halo else if (real) deep else soft
 }

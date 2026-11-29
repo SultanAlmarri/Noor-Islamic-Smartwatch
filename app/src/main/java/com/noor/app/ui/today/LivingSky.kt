@@ -492,7 +492,7 @@ internal fun LivingSky(
     val dust by remember { lazy(LazyThreadSafetyMode.NONE) { dustField(220) } }
     val land by remember(scene.landSeed, scene.terrain) { lazy(LazyThreadSafetyMode.NONE) { landField(scene.landSeed, scene.terrain) } }
     val soils = soilsOf(scene.terrain)
-    val moonPainter = remember { MoonPainter() }
+    val moonPainter = remember { SkyMoonPainter() }
     val appAssets = LocalContext.current.assets
     val cloudPainter = remember { SetCloudPainter(appAssets) }
     if (real == null) LoadMoonFace()
@@ -668,7 +668,7 @@ internal fun LivingSky(
             val m = moonNow.value ?: return@awaitEachGesture
             if (m.visibility <= 0f) return@awaitEachGesture
             val dx = down.position.x - m.x; val dy = down.position.y - (m.y + parallax() * 0.5f)
-            val reach = if (down.position.y < textBottomNow.value) (10.dp.toPx() * m.sizeScale + 4.dp.toPx()) else far
+            val reach = if (down.position.y < textBottomNow.value) (m.radius + 4.dp.toPx()) else far
             if (dx * dx + dy * dy > reach * reach) return@awaitEachGesture
             val up = waitForUpOrCancellation() ?: return@awaitEachGesture
             if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
@@ -723,13 +723,13 @@ internal fun LivingSky(
             // (0.27) The true Moon for the place and the moment (MoonLook): where it stands on the Sun's own map, its
             // phase, the tilt of its lit side and its face. Until 0.26 it rode the Sun's path by the Hijri day.
             // (0.27 review: here only its light in the air; its disc is drawn over the clouds, as seen through them.)
-            drawMoonGlow(look?.moon ?: MoonLook.at(scene, g, display, light.night), 10.dp.toPx(), light.night)
+            drawMoonGlow(look?.moon ?: MoonLook.at(scene, g, display, light.night), moonPainter, SkyMoon.radiusPx(size.width), light.night, SkyMoon.skyOf(light.zenith, light.mid, light.night))
         }
         // (0.27) Over the GPU sky (Android 13+), the same Moon, drawn with the Canvas levels' own disc (its real face,
         // which the shader's procedural one did not have); the shader keeps its glow. Behind the land.
         // (0.27 review: here its light in the air; its disc over the clouds, as seen through them: SetCloudLayer's over.)
         if (real == null && shaders != null && !simple) Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = parallax() * 0.5f }) {
-            look?.moon?.let { drawMoonGlow(it, 10.dp.toPx(), light.night) }
+            look?.moon?.let { drawMoonGlow(it, moonPainter, SkyMoon.radiusPx(size.width), light.night, SkyMoon.skyOf(light.zenith, light.mid, light.night)) }
         }
 
         // 2 · Clouds (0.19.1: the real sky's baked sets, SetClouds): the same on every phone, drifting with the wind
@@ -739,7 +739,7 @@ internal fun LivingSky(
         if (medium) SetCloudLayer(gpuInputs, { skyStateNow.value }, { displayNow.value }, { cloudSeconds.floatValue + OpeningSky.cloudLapse(opening()) }, parallax,
             intoMinute = { if (scrubbing || !ambient) 0f else ((System.currentTimeMillis() % 60_000L) / 1000f) },
             shared = cloudPainter,
-            over = { cover -> moonNow.value?.let { drawMoonOverClouds(it, moonPainter, 10.dp.toPx(), lightNow.value.night, cover) } })
+            over = { cover -> moonNow.value?.let { drawMoonOverClouds(it, moonPainter, SkyMoon.radiusPx(size.width), lightNow.value.night, lightNow.value.let { l -> SkyMoon.skyOf(l.zenith, l.mid, l.night) }, cover) } })
 
         // 3 · The Sun's rays and halo and the Sun, where the renderer does not draw them itself (the Canvas sky): behind
         // the land, as the Sun is. (Built once per scene and size; the moment is read while drawing.)

@@ -33,7 +33,8 @@ internal object MoonFace {
     /** Bumped when the map has been read: what draws the Moon reads it, so it draws again with the face. */
     val version = mutableIntStateOf(0)
 
-    class Map(val w: Int, val h: Int, val grey: FloatArray) {
+    /** [mean]: the map's mean linear grey over the near side (the relative values are against it; 0.29: High's albedo is absolute). */
+    class Map(val w: Int, val h: Int, val grey: FloatArray, val mean: Float = 0.25f) {
         /** The relative albedo (1 on average) at selenographic longitude [lon] and latitude [lat] (radians). */
         fun at(lon: Double, lat: Double): Float {
             val u = (0.5 + lon / (2 * PI)) * w - 0.5
@@ -68,7 +69,7 @@ internal object MoonFace {
         }
         val mean = (sum / max(n, 1)).toFloat().coerceAtLeast(1e-4f)
         for (i in lin.indices) lin[i] /= mean
-        return Map(w, h, lin).also { map = it; version.intValue++ }
+        return Map(w, h, lin, mean).also { map = it; version.intValue++ }
     }
 }
 
@@ -167,36 +168,6 @@ internal class MoonPainter {
 }
 
 /**
- * (0.27) The Moon on the home sky at the Low and Medium levels: its glow at night, then its disc ([MoonPainter]); behind
- * the land, which is drawn after it. [rPx] is the drawn radius at the mean distance (the disc is drawn larger than life,
- * as the eye remembers it and as the Sun is: 10 dp, about twelve times its true size on the arch's scale).
- */
-internal fun DrawScope.drawMoon(look: MoonLook, painter: MoonPainter, rPx: Float, night: Float) {
-    drawMoonGlow(look, rPx, night)
-    drawMoonDisc(look, painter, rPx, night)
-}
-
-/** (0.27) The Moon's light in the air round it at night (behind the clouds, which it lights: [drawMoonOverClouds]). */
-internal fun DrawScope.drawMoonGlow(look: MoonLook, rPx: Float, night: Float) {
-    if (look.visibility <= 0f || MoonLook.hiddenForTests) return
-    val c = Offset(look.x, look.y)
-    val glow = 0.26f * look.visibility * look.illumination * night
-    if (glow > 0.003f) drawCircle(
-        Brush.radialGradient(listOf(com.noor.app.ui.theme.Sky.Moon.copy(alpha = glow), Color.Transparent), center = c, radius = rPx * 5f),
-        rPx * 5f, c,
-    )
-}
-
-/** (0.27) The Moon's disc, at [alpha] of its visibility; [earthshine] 0..1 how much of the night's earthshine shows. */
-internal fun DrawScope.drawMoonDisc(look: MoonLook, painter: MoonPainter, rPx: Float, earthshine: Float, alpha: Float = 1f) {
-    if (look.visibility <= 0f || alpha <= 0f || MoonLook.hiddenForTests) return
-    val img = painter.image(look, rPx, earthshine, MoonFace.version.intValue)
-    val s = img.width
-    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(s, s), dstOffset = IntOffset((look.x - s / 2f).roundToInt(), (look.y - s / 2f).roundToInt()),
-        dstSize = IntSize(s, s), alpha = (look.visibility * alpha).coerceIn(0f, 1f))
-}
-
-/**
  * (0.27 review) The Moon at the medium graphics, drawn over their clouds as it is seen through them. Until then it was
  * drawn under them, as a picture under a picture: a cloud that hid nine tenths of it hid nine tenths of its light, and
  * the full Moon rising over London behind a thin twilight veil was not seen at all, where the Low graphics (no clouds)
@@ -209,7 +180,7 @@ internal fun DrawScope.drawMoonDisc(look: MoonLook, painter: MoonPainter, rPx: F
  * not show through cloud. The cloud round it is lit by it (its aureole), as much as the Moon is full and the night dark.
  * Its place, phase, tilt and face are untouched.
  */
-internal fun DrawScope.drawMoonOverClouds(look: MoonLook, painter: MoonPainter, rPx: Float, night: Float, cover: (Float, Float) -> Float) {
+internal fun DrawScope.drawMoonOverClouds(look: MoonLook, painter: SkyMoonPainter, rPx: Float, night: Float, sky: Float, cover: (Float, Float) -> Float) {
     if (look.visibility <= 0f || MoonLook.hiddenForTests) return
     val r = rPx * look.sizeScale
     val x = look.x; val y = look.y; val h = 0.5f * r
@@ -219,13 +190,9 @@ internal fun DrawScope.drawMoonOverClouds(look: MoonLook, painter: MoonPainter, 
     val n = (night / 0.35f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
     val through = if (c < 0.004f) 1f else ((t * (1f + 5f * n)).coerceAtMost(1f) * (t + (1f - t) * n)).coerceIn(0f, 1f)
     MoonLook.coverForTests = c
-    val aureole = 0.42f * c * look.visibility * look.illumination * (0.3f + 0.7f * n)
-    if (aureole > 0.003f) {
-        val at = Offset(x, y); val ar = r * 4.5f
-        drawCircle(Brush.radialGradient(0f to com.noor.app.ui.theme.Sky.Moon.copy(alpha = aureole), 0.35f to com.noor.app.ui.theme.Sky.Moon.copy(alpha = aureole * 0.35f),
-            1f to Color.Transparent, center = at, radius = ar), ar, at)
-    }
-    drawMoonDisc(look, painter, rPx, night * t, through)
+    // (0.29) The cloud's aureole: High's halo, stronger where the cloud catches the light (and twilight's too).
+    if (c > 0.004f) drawMoonGlow(look, painter, rPx, maxOf(night, 0.3f), sky, strength = 2.0f * c * (0.3f + 0.7f * n))
+    drawMoonDisc(look, painter, rPx, night * t, sky, through)
 }
 
 /** (0.27) Reads the Moon's face once, off the main thread, for whatever draws the Moon on this screen. */

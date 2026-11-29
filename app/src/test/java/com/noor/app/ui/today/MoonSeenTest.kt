@@ -136,7 +136,8 @@ class MoonSeenTest {
                 val cover = MoonLook.coverForTests
                 fun lum(c: Int) = 0.2126f * ((c shr 16) and 255) + 0.7152f * ((c shr 8) and 255) + 0.0722f * (c and 255)
                 // Over the disc (a crescent is lit at its very edge), and round it (out to three radii: its light on a cloud).
-                val r = 10f * 2.625f * look.sizeScale + 1f
+                // (0.29: the disc at its drawn size, High's: MoonLook.radius.)
+                val r = look.radius + 1f
                 var clear = 0; var brighter = 0; var around = 0; var lit = 0
                 val far = 3.75f * r
                 for (y in (look.y - far).toInt()..(look.y + far).toInt()) for (x in (look.x - far).toInt()..(look.x + far).toInt()) {

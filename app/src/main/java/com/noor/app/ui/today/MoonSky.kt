@@ -182,6 +182,8 @@ internal class MoonLook(
     /** How low it is (0 high .. 1 on the horizon): the air reddens and dims it there. */
     val low: Float,
     val state: MoonState,
+    /** (0.29) Its drawn radius (px): High's size on this view ([SkyMoon.radiusPx]) times [sizeScale]. */
+    val radius: Float = 0f,
 ) {
     val illumination: Float get() = state.illuminated.toFloat()
 
@@ -233,7 +235,8 @@ internal class MoonLook(
             // down, was drawn at two thirds and lost in the twilight sky at the medium graphics.)
             val dark = (night / 0.35f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
             val vis = if (up && onScreen) ((0.35f + 0.65f * dark) * (1f - 0.45f * low * low)) else 0f
-            return MoonLook(x, y, vis, lightOf(s), faceOf(s), (s.semidiameter / MEAN_SD).toFloat(), low, s)
+            val size = (s.semidiameter / MEAN_SD).toFloat()
+            return MoonLook(x, y, vis, lightOf(s), faceOf(s), size, low, s, SkyMoon.radiusPx(w) * size)
         }
 
         /** Sunlight on the Moon in the disc's frame (x right, y down, z towards the person): from the true phase angle and bright limb. */
