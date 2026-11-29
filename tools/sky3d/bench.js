@@ -78,7 +78,7 @@ function fbo(...texs) {
 // ---- State -------------------------------------------------------------------------------------------------------
 
 const P = {
-  tod: 0.5, doy: 318, lat: 25.2, lon: 55.27, tz: 4, hijriDay: 5, rtl: false, rim: 'auto',   // rim (0.27): the seen horizon the path stands on: 'auto' (the scenery's, as the app: the green hills), null, or an array   // (0.23) tod is local clock time; the scene is never mirrored in the app (rtl: old benches only)
+  tod: 0.5, doy: 318, lat: 25.2, lon: 55.27, tz: 4, hijriDay: 5, rtl: false, rim: 'auto',   // rim (0.27): the seen horizon the path stands on: 'auto' (the scenery's, as the app: since 0.30 every scenery's but the ocean's), null, or an array   // (0.23) tod is local clock time; the scene is never mirrored in the app (rtl: old benches only)
   cover: 0.42, kind: 0.42, base: 1.4, density: 60, mid: 0.0, midForm: 0.3, cluster: 0.5, anvil: 1.0,
   cirrus: 0.35, veil: 0.0, showers: 0.0, seed: 3.0, haze: 1.0, time: 100, windLow: 0.012, windMid: 0.02,
   biome: 0, season: 0.3, snow: 0.0, wet: 0.0, mist: 0.0, rain: 0.0, windForce: 0.3, dust: 0.0,
@@ -136,16 +136,18 @@ function apparent(el) {
 // mirrored (panorama.js, a port of SunPanorama.kt). Until 0.22: an even arch in time, its height the sine of the elevation.
 let chartMemo = null;
 // (0.27, HorizonRim.kt) The green hills' crest, where the app's path stands: the real sky's skyline (tangents, first strip
-// on the right) times the lens, at 41 steps across, each the mean within 4 % of the width either side (tools/medium/rim.py).
+// on the left) times the lens, at 41 steps across, each the mean within 4 % of the width either side (tools/medium/rim.py).
+// (0.30) The sceneries with a seen horizon of their own, as HorizonRim.of(biome, high = true): the green hills, and the
+// dunes' far crest. (The skyline in the picture's order, its first strip on the left: until 0.29 it was read reversed.)
 function autoRim() {
-  const b = BIOMES[P.biome]; const land = b && b.id === 'meadow' && LAND.meadow;
+  const b = BIOMES[P.biome]; const land = b && (b.id === 'meadow' || b.id === 'dunes') && LAND[b.id];
   if (!land || !land.meta.skyline) return null;
-  const sky = land.meta.skyline.slice().reverse().map(v => Math.max(0, v) * 1.15), n = sky.length;
+  const sky = land.meta.skyline.map(v => Math.max(0, v) * 1.15), n = sky.length;
   return Array.from({ length: 41 }, (_, i) => { const u = i / 40, a = Math.max(0, Math.floor((u - 0.04) * n)), e = Math.min(n, Math.floor((u + 0.04) * n) + 1);
     let t = 0; for (let j = a; j < e; j++) t += sky[j]; return t / (e - a); });
 }
 function chart() {
-  const key = [P.doy, P.lat, P.lon, P.tz, W, H, hz(), P.arcTop, P.ground, P.biome, JSON.stringify(P.rim), !!LAND.meadow].join();
+  const key = [P.doy, P.lat, P.lon, P.tz, W, H, hz(), P.arcTop, P.ground, P.biome, JSON.stringify(P.rim), !!(BIOMES[P.biome] && LAND[BIOMES[P.biome].id])].join();
   if (chartMemo && chartMemo.key === key) return chartMemo;
   const ok = (f, el) => (Math.abs(elevationAt(f) - el) < 0.3 ? f : undefined);
   const rise = ok(crossing(-0.833, true), -0.833), set = ok(crossing(-0.833, false), -0.833), fajr = ok(crossing(-18, true), -18), isha = ok(crossing(-18, false), -18);
@@ -635,8 +637,8 @@ function overlay(g, ox = 0, oy = 0, s = 1) {
     // Where the land stands in front of the Sun, a ring on the path shows where it is (SunLift.skylineY in the app).
     if (sky && el > -1) {
       const n = sky.length, u = Math.min(0.9999, Math.max(0, sx / W)), k = Math.min(n - 1, Math.floor(u * n));
-      const top = Math.min(hy, hy - sky[P.rtl ? k : n - 1 - k] * P.focal * W);
-      const hidden = smooth(-disc * 0.6, disc * 1.2, sy - top) * smooth(-1, -0.4, el);
+      const top = Math.min(hy, hy - sky[P.rtl ? n - 1 - k : k] * P.focal * W);   // (0.30: the picture's order; until 0.29 reversed)
+      const hidden = smooth(-disc * 0.2, disc * 1.4, sy - top) * smooth(-1, -0.4, el);   // (0.30: as LivingSky.sunHidden)
       if (hidden > 0.01) {
         const ring = (r, c, fill, wdt) => { g.beginPath(); g.arc(sx, sy, r, 0, 7); if (fill) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = wdt; g.stroke(); } };
         ring(disc * 1.9, `rgba(0,0,0,${0.16 * hidden})`, true);
@@ -648,12 +650,15 @@ function overlay(g, ox = 0, oy = 0, s = 1) {
   }
   // The prayers on the path (layer 5).
   const marks = prayerFractions();
+  // (0.30, LivingSky's marks) Where the Sun's disc stands on a mark, the mark gives way to it.
+  const sunShown = smooth(-1.10, -0.80, el);
   for (const [p, mf] of Object.entries(marks)) {
     const x = ch.x(mf), y = ch.y(elevationAt(mf), mf);
     const passed = smooth(-1, 1, (f - mf) / (4 / 1440));
-    if (y > hy + 2 * dp) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.arc(x, y, 7 * dp, 0, 7); g.fill(); }
-    if (passed < 1) { g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - passed)})`; g.lineWidth = 1.2 * dp; g.beginPath(); g.arc(x, y, 3.4 * dp, 0, 7); g.stroke(); }
-    if (passed > 0) { g.fillStyle = `rgba(255,255,255,${0.95 * passed})`; g.beginPath(); g.arc(x, y, (3.4 - 0.4 * passed) * dp, 0, 7); g.fill(); }
+    const a = 1 - sunShown * (1 - smooth(9 * dp, 20 * dp, Math.hypot(x - sx, y - sy)));
+    if (y > hy + 2 * dp) { g.fillStyle = `rgba(0,0,0,${0.28 * a})`; g.beginPath(); g.arc(x, y, 7 * dp, 0, 7); g.fill(); }
+    if (passed < 1) { g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - passed) * a})`; g.lineWidth = 1.2 * dp; g.beginPath(); g.arc(x, y, 3.4 * dp, 0, 7); g.stroke(); }
+    if (passed > 0) { g.fillStyle = `rgba(255,255,255,${0.95 * passed * a})`; g.beginPath(); g.arc(x, y, (3.4 - 0.4 * passed) * dp, 0, 7); g.fill(); }
   }
   g.restore();
 }

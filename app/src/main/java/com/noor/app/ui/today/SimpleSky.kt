@@ -100,9 +100,11 @@ internal fun SimpleSkyLayer(
                 val d = displayNow.value
                 val pg = pageNow.value
                 val sunEl = day.elevationAt(d)
-                val up = ss(-2.5f, 0.5f, sunEl.toFloat())
+                // (0.30) The disc whole until the moment of sunset (sunDiscShown), its glow a little longer (sunGlowShown).
+                val up = sunGlowShown(sunEl)
+                val disc = sunDiscShown(sunEl)
                 val sunAt = Offset(g.x(d), g.y(sunEl, d))
-                if (up > 0f) sun.draw(this, sunAt, l, up)
+                if (up > 0f || disc > 0f) sun.draw(this, sunAt, l, up, disc)
                 // The moon's light on the water at night, under where it truly is.
                 val m = MoonLook.at(day, g, d, l.night)
                 val moonOn = if (m.visibility > 0f) l.night * (1f - m.low) * m.illumination else 0f
@@ -188,13 +190,13 @@ private class SimpleSun(private val density: Float) {
     private val dayGlow = Brush.radialGradient(0f to Sky.SunGlow.copy(alpha = 0.60f), 0.35f to Sky.SunGlow.copy(alpha = 0.16f), 1f to Color.Transparent, center = Offset.Zero, radius = glowR)
     private val lowGlow = Brush.radialGradient(0f to Color(0xFFFF9A62).copy(alpha = 0.70f), 0.4f to Color(0xFFFF9A62).copy(alpha = 0.20f), 1f to Color.Transparent, center = Offset.Zero, radius = glowR)
 
-    fun draw(s: DrawScope, at: Offset, l: Light, up: Float) {
+    fun draw(s: DrawScope, at: Offset, l: Light, up: Float, disc: Float) {
         s.translate(at.x, at.y) {
             val warm = l.golden.coerceIn(0f, 1f)
             if (warm < 0.99f) drawCircle(dayGlow, glowR, Offset.Zero, alpha = up * (1f - warm))
             if (warm > 0.01f) drawCircle(lowGlow, glowR, Offset.Zero, alpha = up * warm)
-            drawCircle(l.sunCore.copy(alpha = up), (7f + 1.5f * l.golden) * density, Offset.Zero)
-            drawCircle(Color.White.copy(alpha = 0.92f * up), 3.2f * density, Offset.Zero)
+            drawCircle(l.sunCore.copy(alpha = disc), (7f + 1.5f * l.golden) * density, Offset.Zero)
+            drawCircle(Color.White.copy(alpha = 0.92f * disc), 3.2f * density, Offset.Zero)
         }
     }
 }

@@ -6,7 +6,7 @@ SMOOTH of the width either side (a calm line for the Sun's path to rise and set 
 
 Medium: the painting's skyline (assets/medium/<id>/meta.json: heights over the horizon in picture widths, the picture
 as wide as the screen), less the share of the width the painting is set lower by (PaintedLand.dropOf). High: the real sky's skyline (assets/sky2/land/<id>/land.json: tangents over the horizon, the
-first strip on the right of the screen; times the lens, SunLift.FOCAL, they are screen widths).
+first strip on the left of the screen; times the lens, SunLift.FOCAL, they are screen widths).
 HorizonRimTest recomputes these from the same files and fails if HorizonRim.kt no longer agrees with them."""
 import json, os
 
@@ -33,10 +33,12 @@ def medium(sid):
 
 
 def high(sid):
+    # (0.30) In the picture's order: the renderer draws it as it is, its first strip on the left of the screen (until
+    # 0.29 this was reversed, and the green hills' path stood on their crest mirrored).
     sky = json.load(open(os.path.join(ROOT, "app/src/main/assets/sky2/land", sid, "land.json")))["skyline"]
-    return resample([max(0.0, v) * FOCAL for v in reversed(sky)])
+    return resample([max(0.0, v) * FOCAL for v in sky])
 
 
 if __name__ == "__main__":
-    for name, arr in [("MEADOW_MEDIUM", medium("meadow")), ("MEADOW_HIGH", high("meadow"))]:
+    for name, arr in [("MEADOW_MEDIUM", medium("meadow")), ("MEADOW_HIGH", high("meadow")), ("DUNES_HIGH", high("dunes"))]:
         print(f"    val {name} = floatArrayOf({', '.join(f'{v}f' for v in arr)})")

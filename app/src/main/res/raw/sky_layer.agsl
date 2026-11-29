@@ -183,7 +183,9 @@ float4 render(float2 fc) {
     float r = length(sd);
     float above = smoothstep(uHorizon + 0.5 * uDp, uHorizon - 0.5 * uDp, fc.y);
     float rd = 7.5;
-    float disc = smoothstep(rd + 0.7, rd - 0.7, r) * above;
+    // (0.30) Whole until the moment of sunset (its upper edge on the horizon, -0.83 degrees), gone a minute later, as the
+    // real sky's disc and the Canvas levels' (LivingSky.sunDiscShown): the land in front hides it as it goes.
+    float disc = smoothstep(rd + 0.7, rd - 0.7, r) * above * smoothstep(-1.10, -0.80, uSunEl);
     if (disc > 0.0) {
         // The Sun adds light to the sky behind it: never darker than the sky, so it cannot turn black at the horizon.
         float limb = 1.0 - 0.45 * (1.0 - sqrt(sat(1.0 - (r / rd) * (r / rd))));
