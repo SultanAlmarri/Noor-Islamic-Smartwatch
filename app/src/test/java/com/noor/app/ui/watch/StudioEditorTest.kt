@@ -111,7 +111,8 @@ class StudioEditorTest {
         // (Its row may stand under the button held at the bottom once scrolled to: it is touched by its click action.)
         rule.onAllNodes(hasText("Below the centre")).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle()
         assertEquals(Slot.BOTTOM, s.selected)
-        rule.onNodeWithText("What goes here").assertExists()
+        // (0.32 review: every heading of the page in the app's section-header style, which writes it in capitals.)
+        rule.onNodeWithText("What goes here", ignoreCase = true).assertExists()
         rule.onNodeWithText("Weekday").performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(Element.WEEKDAY, s.design.at(Slot.BOTTOM)!!.element)
         shot("91_studio_inspector_en", "Prayer gauge", arabic)
@@ -120,6 +121,9 @@ class StudioEditorTest {
         // (0.32) Reset: a changed preset goes back to how it started, as one more step (Undo takes it back).
         actions.edit { it.with(Slot.TOP, null) }; rule.waitForIdle()
         rule.onNode(hasContentDescription("Back to how this design started")).performClick(); rule.waitForIdle()
+        // (0.32 review: Reset asks first.)
+        assertTrue("Reset did not ask", s.design != FaceTemplates.HORIZON)
+        rule.onNodeWithText("Reset design").performClick(); rule.waitForIdle()
         assertEquals(FaceTemplates.HORIZON, s.design)
 
         // (0.32) The gallery: five large cards, swiped; it follows the design in use (Classic), and a touch on the card

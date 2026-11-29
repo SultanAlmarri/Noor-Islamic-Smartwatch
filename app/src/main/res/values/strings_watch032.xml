@@ -21,7 +21,7 @@
     <string name="guide_wifi_pair">Then tap Wireless debugging, then Pair new device. The watch shows an address and a code of six digits. Leave that screen open.</string>
 
     <string name="guide_files_title">Get two things onto your computer</string>
-    <string name="guide_files_watch">Minhad’s watch file, Noor-watch.apk, from the same place you got Minhad for this phone.</string>
+    <string name="guide_files_watch">Minhad’s watch file. It is named Noor-watch.apk: get it from the same place you got Minhad for this phone.</string>
     <string name="guide_files_tools">Google’s free “SDK Platform-Tools” for your computer, from Google’s Android developer website. Unzip it.</string>
 
     <string name="guide_send_title">Send Minhad to the watch</string>

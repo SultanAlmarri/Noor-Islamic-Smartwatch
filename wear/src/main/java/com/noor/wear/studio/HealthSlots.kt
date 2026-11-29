@@ -52,7 +52,7 @@ import java.time.Instant
  *
  * The two slots are drawn by Minhad's renderer, where the design puts heart rate and steps ([tapFilter] follows the
  * design, so a touch reaches Samsung Health only where its number is drawn); their bounds are the places the Sport
- * preset gives them, for the watch's face editor.
+ * preset gives them (over and under the time), for the watch's face editor.
  */
 object HealthSlots {
     private const val TAG = "MinhadStudio"
@@ -128,7 +128,7 @@ object HealthSlots {
                 .setNameResourceId(if (id == HEART) com.noor.wear.R.string.health_slot_heart else com.noor.wear.R.string.health_slot_steps)
                 .setScreenReaderNameResourceId(if (id == HEART) com.noor.wear.R.string.health_slot_heart else com.noor.wear.R.string.health_slot_steps)
                 .build()
-        return ComplicationSlotsManager(listOf(slot(HEART, Element.HEART_RATE, Slot.UPPER, heartPolicy), slot(STEPS, Element.STEPS, Slot.LOWER, stepsPolicy)), styles)
+        return ComplicationSlotsManager(listOf(slot(HEART, Element.HEART_RATE, Slot.TOP, heartPolicy), slot(STEPS, Element.STEPS, Slot.BOTTOM, stepsPolicy)), styles)
     }
 
     /** What the two slots hold now, as the face shows it. */

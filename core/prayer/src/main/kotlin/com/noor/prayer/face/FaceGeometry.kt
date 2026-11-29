@@ -20,6 +20,8 @@ object FaceGeometry {
     private val CENTER = Box(0f, 0f, 0.80f, 0.20f)
     private val CENTER_NARROW = Box(0f, 0f, 0.30f, 0.20f)
     private val CENTER_TALL = Box(0f, 0f, 0.80f, 0.46f)
+    /** 0.32: today's times when the bottom edge is free as well: larger rows. */
+    private val CENTER_TALLER = Box(0f, 0.12f, 0.80f, 0.58f)
     private val BOTTOM = Box(0f, 0.335f, 0.66f, 0.125f)
     private val LOWER = Box(0f, 0.60f, 0.40f, 0.12f)
     private val LEFT = Box(-0.53f, 0f, 0.20f, 0.20f)
@@ -42,9 +44,19 @@ object FaceGeometry {
      */
     fun extent(slot: Slot, design: FaceDesign): Box {
         val b = box(slot, design)
-        return if (slot == Slot.CENTER && design.at(Slot.CENTER)?.element == Element.PRAYER_TIMES && b.hw > 0.5f &&
-            design.at(Slot.TOP) == null && design.at(Slot.BOTTOM) == null) CENTER_TALL else b
+        val c = design.at(Slot.CENTER)
+        val open = slot == Slot.CENTER && b.hw > 0.5f && design.at(Slot.TOP) == null && design.at(Slot.BOTTOM) == null
+        return when {
+            open && c?.element == Element.PRAYER_TIMES -> if (design.at(Slot.LOWER) == null) CENTER_TALLER else CENTER_TALL
+            // 0.32: the extra-large time, stacked.
+            open && c?.element == Element.TIME && c.size == ElementSize.XL -> CENTER_TALL
+            slot == Slot.UPPER && design.at(Slot.UPPER)?.element == Element.SUN_ARC -> SUN_ARC_EXTENT
+            else -> b
+        }
     }
+
+    /** The Sun's arc at the top edge writes sunrise and sunset under its horizon, into the place below it. */
+    private val SUN_ARC_EXTENT = Box(0f, -0.52f, 0.40f, 0.20f)
 
     /** The slot under a touch at ([x], [y]) (fractions of the radius), or null. Small slots win over the centre. */
     fun slotAt(x: Float, y: Float, design: FaceDesign? = null, pad: Float = 0.04f): Slot? {

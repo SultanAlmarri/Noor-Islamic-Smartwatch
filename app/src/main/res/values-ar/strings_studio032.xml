@@ -35,6 +35,10 @@
     <string name="studio_el_heart">نبض القلب</string>
     <string name="studio_el_steps">الخطوات</string>
     <string name="studio_health_sample">نبض القلب والخطوات هنا أمثلة. تعرض ساعتك أرقامك.</string>
-    <string name="studio_status_update_health">حدّث منهاد على ساعتك ليظهر نبض القلب والخطوات. بقية الواجهة تظهر الآن.</string>
+    <string name="studio_status_update_health">حدّث منهاد على ساعتك لتظهر هذه الواجهة كاملة. بقيتها تظهر الآن.</string>
+    <string name="studio_reset_title">إعادة هذا التصميم؟</string>
+    <string name="studio_reset_body">يعود إلى ما بدأ به. والتراجع يعيد تغييراتك.</string>
+    <string name="studio_reset_confirm">إعادة التصميم</string>
+    <string name="studio_size_xl">كبير جدًا</string>
     <string name="studio_status_allow_health">في ساعتك اسمح للواجهة بعرض نبض القلب والخطوات من Samsung Health&#x200F;: افتح منهاد، ثم الإعدادات، ثم واجهة الساعة.</string>
 </resources>

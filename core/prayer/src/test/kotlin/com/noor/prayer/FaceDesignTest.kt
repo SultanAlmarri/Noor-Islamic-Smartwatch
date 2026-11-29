@@ -193,7 +193,7 @@ class FaceDesignTest {
         assertNotNull(FaceTemplates.byId("tpl_sport"))
         // The presets of 0.31 the gallery no longer offers are still found (names, Reset).
         for (id in listOf("tpl_horizon", "tpl_dial", "tpl_minimal", "tpl_day", "tpl_timetable", "tpl_kufi", "tpl_sun")) assertNotNull(FaceTemplates.byId(id), id)
-        assertEquals(listOf(FaceTemplates.SPORT), every.filter { it.level > 1 }, "only Sport needs level 2")
+        assertEquals(setOf(FaceTemplates.MINIMAL, FaceTemplates.SPORT), every.filter { it.level > 1 }.toSet(), "only Minimal (the extra-large time) and Sport (heart rate, steps) need level 2")
         for (t in every) {
             assertTrue(t.id.startsWith("tpl_"), t.id)
             assertTrue(t.showsTime, "${t.id} tells the time")
@@ -207,7 +207,7 @@ class FaceDesignTest {
                     for (p in ps.drop(1)) {
                         val pk = p.substringBefore(':')
                         assertTrue(pk in parts.keys + setOf("rgb", "txt"), "${t.id}: $p")
-                        parts[pk]?.let { assertTrue(p.substringAfter(':') in it, "${t.id}: $p") }
+                        parts[pk]?.let { assertTrue(p.substringAfter(':') in it || (t.level == 2 && p == "size:xl"), "${t.id}: $p") }
                     }
                 }
                 if (k in setOf("accent", "text", "soft", "bg1", "bg2")) assertNotNull(v.toLongOrNull(16), "${t.id}: $k=$v")
@@ -227,8 +227,13 @@ class FaceDesignTest {
         assertEquals(1, FaceTemplates.HORIZON.level); assertEquals("v=1", FaceTemplates.HORIZON.encode().lines().first())
         val asOld = sport.encode().replace("=heart|", "=pulse2026|").replace("=steps|", "=pedometer2026|")
         val d = FaceDesign.decode(asOld)!!
-        assertNull(d.at(Slot.UPPER)); assertNull(d.at(Slot.LOWER))
-        assertEquals(sport.copy(slots = sport.slots - Slot.UPPER - Slot.LOWER), d)
+        assertNull(d.at(Slot.TOP)); assertNull(d.at(Slot.BOTTOM))
+        assertEquals(sport.copy(slots = sport.slots - Slot.TOP - Slot.BOTTOM), d)
+        // Minimal's extra-large time: an older decoder keeps the time, at the medium size.
+        val minimal = FaceTemplates.MINIMAL
+        assertEquals(2, minimal.level)
+        val m = FaceDesign.decode(minimal.encode().replace("|size:xl|", "|size:huge2026|"))!!
+        assertEquals(Element.TIME, m.at(Slot.CENTER)!!.element); assertEquals(ElementSize.M, m.at(Slot.CENTER)!!.size)
         // And this build reads it whole.
         assertEquals(sport, FaceDesign.decode(sport.encode()))
         assertTrue(FaceDesign.LEVEL >= sport.level)

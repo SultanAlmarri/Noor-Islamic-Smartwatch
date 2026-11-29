@@ -58,14 +58,17 @@ object FaceTemplates {
         theme = FaceTheme(background = Background.GRADIENT), ambient = Ambient.MINIMAL,
     )
 
-    /** (0.32: the clean modern digital face of the five: the date over the time, as on a phone's lock screen.) */
+    /**
+     * (0.32: the clean modern digital face of the five, with a voice of its own: the hours over the minutes, very large
+     * and light, the minutes in gold; the date above and the next prayer below, small; no ring.)
+     */
     val MINIMAL = FaceDesign(
         id = "tpl_minimal",
         slots = mapOf(
-            Slot.TOP to p(Element.DATE, ElementSize.S, ColorRole.SOFT), Slot.CENTER to p(Element.TIME, ElementSize.L),
-            Slot.BOTTOM to p(Element.NEXT_PRAYER, ElementSize.S),
+            Slot.UPPER to p(Element.DATE, ElementSize.S, ColorRole.SOFT), Slot.CENTER to p(Element.TIME, ElementSize.XL),
+            Slot.LOWER to p(Element.NEXT_PRAYER, ElementSize.S),
         ),
-        edge = Edge.PRAYER_RING, theme = FaceTheme(font = FaceFont.LIGHT), ambient = Ambient.TIME_ONLY,
+        theme = FaceTheme(font = FaceFont.LIGHT), ambient = Ambient.TIME_ONLY,
     )
 
     val DAY = FaceDesign(
@@ -77,9 +80,10 @@ object FaceTemplates {
         edge = Edge.DAY_DIAL, theme = FaceTemplates.Palette.TURQUOISE.apply(FaceTheme(background = Background.GRADIENT)),
     )
 
+    /** (0.32: without the Hijri date at the foot, so the six rows are larger: read at arm's length.) */
     val TIMETABLE = FaceDesign(
         id = "tpl_timetable",
-        slots = mapOf(Slot.UPPER to p(Element.TIME), Slot.CENTER to p(Element.PRAYER_TIMES, ElementSize.L), Slot.LOWER to p(Element.HIJRI, ElementSize.S)),
+        slots = mapOf(Slot.UPPER to p(Element.TIME), Slot.CENTER to p(Element.PRAYER_TIMES, ElementSize.L)),
         edge = Edge.PRAYER_RING, theme = FaceTemplates.Palette.EMERALD.apply(FaceTheme(font = FaceFont.REGULAR)), ambient = Ambient.CUSTOM,
         ambientSlots = setOf(Slot.UPPER, Slot.CENTER),
     )
@@ -113,10 +117,13 @@ object FaceTemplates {
     val SPORT = FaceDesign(
         id = "tpl_sport",
         slots = mapOf(
-            // (The heart in a sports watch's red; the steps' sign in the face's lime. Both large: read while moving.)
-            Slot.UPPER to Placement(Element.HEART_RATE, ElementSize.L, ColorRole.CUSTOM, custom = 0xFFFF5A6A.toInt()), Slot.TOP to p(Element.NEXT_PRAYER),
-            Slot.CENTER to p(Element.TIME, ElementSize.L), Slot.BOTTOM to p(Element.COUNTDOWN, ElementSize.L, ColorRole.ACCENT),
-            Slot.LOWER to p(Element.STEPS, ElementSize.L, ColorRole.ACCENT),
+            // (0.32 review: a sports watch's order: heart rate and steps large, just over and under the time; the heart in
+            // a sports watch's red, the steps' sign in the face's lime; the next prayer and its countdown at the edges.)
+            Slot.UPPER to p(Element.NEXT_PRAYER, ElementSize.S),
+            Slot.TOP to Placement(Element.HEART_RATE, ElementSize.L, ColorRole.CUSTOM, custom = 0xFFFF5A6A.toInt()),
+            Slot.CENTER to p(Element.TIME, ElementSize.L),
+            Slot.BOTTOM to p(Element.STEPS, ElementSize.L, ColorRole.ACCENT),
+            Slot.LOWER to p(Element.COUNTDOWN, ElementSize.S, ColorRole.ACCENT),
         ),
         edge = Edge.PRAYER_RING, seconds = true,
         theme = Palette.VOLT.apply(FaceTheme(font = FaceFont.MEDIUM)), ambient = Ambient.MINIMAL,

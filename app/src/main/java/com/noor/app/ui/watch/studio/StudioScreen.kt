@@ -50,7 +50,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Timer
@@ -191,8 +191,9 @@ fun StudioContent(
     val top = contentPadding.calculateTopPadding()
     val sky = com.noor.app.ui.theme.LocalBackdrop.current.top
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // The preview's size: under a quarter of the screen's height, so the controls have the rest.
-        val face = (maxHeight * 0.235f).coerceIn(140.dp, 250.dp).coerceAtMost(maxWidth * 0.6f)
+        // (0.32 review) The preview beside its tools, not over them: the header takes about a third of the screen with
+        // the bar (it took nearly half), and the face stays in view while everything under it is edited.
+        val face = (maxHeight * 0.2f).coerceAtMost(maxWidth * 0.44f).coerceIn(130.dp, 210.dp)
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.height(top + Page.BarHeight))
             Column(Modifier.fillMaxWidth().background(sky), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -228,33 +229,65 @@ fun StudioContent(
     }
 }
 
-/** The preview and its tools: Undo, Redo, Reset; Active | Always-on; the design's name. */
+/**
+ * The preview and, beside it, the design's name, Active | Always-on, and Undo, Redo and Reset with their names (0.32
+ * review: bare signs, and Reset's looked like "refresh"); Reset asks first. Under them, once, the hint; and, while the
+ * design shows heart rate or steps, that the phone's numbers are samples.
+ */
 @Composable
 private fun Header(s: StudioState, config: WatchConfig?, a: StudioActions, face: androidx.compose.ui.unit.Dp, arabic: Boolean) {
     val c = NoorTheme.colors
     // Reset: back to the preset (or the saved design) this one started from, as one more step that Undo takes back.
     val origin = FaceTemplates.byId(s.design.id) ?: s.saved.firstOrNull { it.id == s.design.id }
     val canReset = origin != null && origin != s.design
-    Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().padding(horizontal = Page.Margin), horizontalAlignment = Alignment.CenterHorizontally) {
+    var confirmReset by remember { mutableStateOf(false) }
+    Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().padding(horizontal = Page.Margin).padding(top = 6.dp, bottom = 10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ToolButton(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.studio_undo), s.undo.isNotEmpty(), a.undo)
-            ToolButton(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.studio_redo), s.redo.isNotEmpty(), a.redo)
-            ToolButton(Icons.Rounded.RestartAlt, stringResource(R.string.studio_reset_desc), canReset) { origin?.let { o -> a.use(o) } }
-            Spacer(Modifier.weight(1f))
-            ModeSwitch(s.ambient, a.ambient)
+            StudioPreview(
+                s.design, config, s.ambient, s.selected, c.gold, onTap = a.select, onMove = { from, to -> a.edit { it.move(from, to) }; a.select(to) },
+                modifier = Modifier.size(face), deviceArabic = arabic,
+                description = stringResource(R.string.studio_preview_desc),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(designName(s.design), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(10.dp))
+                ModeSwitch(s.ambient, a.ambient, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    ToolLabel(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.studio_undo), null, s.undo.isNotEmpty(), Modifier.weight(1f), a.undo)
+                    ToolLabel(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.studio_redo), null, s.redo.isNotEmpty(), Modifier.weight(1f), a.redo)
+                    ToolLabel(Icons.Rounded.SettingsBackupRestore, stringResource(R.string.studio_reset), stringResource(R.string.studio_reset_desc), canReset, Modifier.weight(1f)) { confirmReset = true }
+                }
+            }
         }
-        StudioPreview(
-            s.design, config, s.ambient, s.selected, c.gold, onTap = a.select, onMove = { from, to -> a.edit { it.move(from, to) }; a.select(to) },
-            modifier = Modifier.padding(top = 4.dp).size(face), deviceArabic = arabic,
-            description = stringResource(R.string.studio_preview_desc),
-        )
-        Text(designName(s.design), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-        Text(stringResource(R.string.studio_hint), style = FootnoteStyle, color = c.textSecondary, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 2.dp, bottom = if (s.design.usesHealth) 2.dp else 10.dp))
+        if (s.hint) Text(stringResource(R.string.studio_hint), style = FootnoteStyle, color = c.textSecondary, modifier = Modifier.padding(top = 8.dp))
         // (0.32) The phone has no heart to read: its heart rate and steps are samples, and it says so.
-        if (s.design.usesHealth) Text(stringResource(R.string.studio_health_sample), style = FootnoteStyle, color = c.goldText, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(bottom = 10.dp))
+        if (s.design.usesHealth) Text(stringResource(R.string.studio_health_sample), style = FootnoteStyle, color = c.goldText, modifier = Modifier.padding(top = 4.dp))
+    }
+    if (confirmReset && origin != null) AlertDialog(
+        onDismissRequest = { confirmReset = false },
+        title = { Text(stringResource(R.string.studio_reset_title)) },
+        text = { Text(stringResource(R.string.studio_reset_body)) },
+        confirmButton = { TextButton({ a.use(origin); confirmReset = false }) { Text(stringResource(R.string.studio_reset_confirm)) } },
+        dismissButton = { TextButton({ confirmReset = false }) { Text(stringResource(R.string.studio_cancel)) } },
+        containerColor = c.glassRaised.copy(alpha = 1f),
+    )
+}
+
+/** A tool with its name under its sign (Undo, Redo, Reset): 48 dp to touch at least. */
+@Composable
+private fun ToolLabel(icon: ImageVector, label: String, description: String?, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = NoorTheme.colors
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, role = Role.Button, onClickLabel = description ?: label, onClick = onClick)
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.35f }.heightIn(min = 52.dp).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, tint = c.goldText, modifier = Modifier.size(22.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -272,19 +305,18 @@ private fun ToolButton(icon: ImageVector, label: String, enabled: Boolean, onCli
 }
 
 @Composable
-private fun ModeSwitch(ambient: Boolean, onChange: (Boolean) -> Unit) {
+private fun ModeSwitch(ambient: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
-    Row(Modifier.clip(RoundedCornerShape(50)).background(c.glassRaised).padding(3.dp)) {
+    Row(modifier.clip(RoundedCornerShape(50)).background(c.glassRaised).padding(3.dp)) {
         for ((on, label) in listOf(false to stringResource(R.string.studio_active), true to stringResource(R.string.studio_aod))) {
             val sel = on == ambient
             Row(
-                Modifier.clip(RoundedCornerShape(50)).background(if (sel) c.gold else Color.Transparent)
+                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (sel) c.gold else Color.Transparent)
                     .clickable(role = Role.RadioButton) { if (!sel) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChange(on) }
-                    .semantics { selected = sel }.heightIn(min = 40.dp).padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .semantics { selected = sel }.heightIn(min = 40.dp).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
-                if (on) { Icon(Icons.Rounded.DarkMode, null, tint = if (sel) c.onGold else c.textSecondary, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)) }
                 // (0.21: on one line, up to 15% larger with the phone's text size: larger, "Always-on" broke in two.)
                 val grow = com.noor.app.ui.components.limitedGrowth()
                 Text(label, style = MaterialTheme.typography.labelLarge.let { it.copy(fontSize = it.fontSize * grow) }, color = if (sel) c.onGold else c.textSecondary, maxLines = 1, softWrap = false)
@@ -328,7 +360,7 @@ private fun Inspector(slot: Slot, d: FaceDesign, a: StudioActions, pick: (Colour
         }
         if (p != null) {
             Label(stringResource(R.string.studio_size))
-            ChoiceChips(ElementSize.entries.map { it to sizeName(it) }, p.size, { z -> a.edit { it.with(slot, p.copy(size = z)) } })
+            ChoiceChips(ElementSize.offered(p.element, slot).map { it to sizeName(it) }, p.size, { z -> a.edit { it.with(slot, p.copy(size = z)) } })
             Label(stringResource(R.string.studio_colour))
             ColourRow(d, p, { role, argb -> a.edit { it.with(slot, p.copy(color = role, custom = argb)) } }) {
                 pick(ColourTarget(p.custom ?: d.theme.accent) { dd, argb -> dd.with(slot, p.copy(color = ColorRole.CUSTOM, custom = argb)) })
@@ -345,7 +377,8 @@ private fun Inspector(slot: Slot, d: FaceDesign, a: StudioActions, pick: (Colour
 
 @Composable
 private fun Label(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = NoorTheme.colors.textSecondary, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+    // (0.32 review: one style and one indent for every heading of the page, the app's own section header.)
+    SectionHeader(text, Modifier.padding(top = 14.dp))
 }
 
 @Composable
@@ -372,7 +405,7 @@ private fun ColourRow(d: FaceDesign, p: Placement, onPick: (ColorRole, Int?) -> 
         Swatch(Color(d.theme.soft), stringResource(R.string.studio_colour_soft), p.color == ColorRole.SOFT) { onPick(ColorRole.SOFT, null) }
         val other = stringResource(R.string.studio_colour)
         val f = rememberAppFormatter()
-        FaceTemplates.swatches.forEachIndexed { i, argb ->
+        FaceTemplates.swatches.filter { it != d.theme.accent && it != d.theme.text && it != d.theme.soft }.forEachIndexed { i, argb ->
             Swatch(Color(argb), "$other ${f.number(i + 1)}", p.color == ColorRole.CUSTOM && p.custom == argb) { onPick(ColorRole.CUSTOM, argb) }
         }
         RainbowSwatch(stringResource(R.string.studio_colour_custom), onCustom)
@@ -443,12 +476,13 @@ private fun DesignsSection(s: StudioState, config: WatchConfig?, a: StudioAction
                 val chosen = d.id == s.design.id
                 val use = stringResource(R.string.studio_use_named, name)
                 GlassCard(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = use) { a.use(d) }.semantics { selected = chosen },
+                    Modifier.fillMaxWidth().border(if (chosen) 2.dp else 0.dp, if (chosen) c.gold else Color.Transparent, RoundedCornerShape(28.dp))
+                        .clickable(role = Role.Button, onClickLabel = use) { a.use(d) }.semantics { selected = chosen },
                     corner = 28.dp, padding = 14.dp, highlighted = chosen,
                 ) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        FaceCanvas(d, config, false, Modifier.fillMaxWidth(0.86f).border(if (chosen) 2.5.dp else 0.dp, if (chosen) c.gold else Color.Transparent, CircleShape),
-                            clock = moment, deviceArabic = arabic, description = name)
+                        // (The cards tell the same time and date as the preview over them.)
+                        FaceCanvas(d, config, false, Modifier.fillMaxWidth(0.86f), deviceArabic = arabic, description = name)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -513,7 +547,7 @@ private fun DesignRow(list: List<FaceDesign>, config: WatchConfig?, current: Str
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp)) {
                 Box {
                     FaceCanvas(d, config, false, Modifier.size(88.dp).border(if (sel) 2.5.dp else 0.dp, if (sel) c.gold else Color.Transparent, CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = label) { onUse(d) }, clock = moment, deviceArabic = arabic, description = label)
+                        .clickable(role = Role.Button, onClickLabel = label) { onUse(d) }, deviceArabic = arabic, description = label)
                     if (onDelete != null) {
                         val del = stringResource(R.string.studio_delete_named, label)
                         Box(Modifier.align(Alignment.TopEnd).size(26.dp).clip(CircleShape).background(c.glassRaised)
@@ -675,10 +709,11 @@ private fun BoxScope.SendBar(s: StudioState, status: StudioStatus, a: StudioActi
     val sky = com.noor.app.ui.theme.LocalBackdrop.current.at(1f)
     val changed = s.sentDesign != null && s.sentDesign != s.design
     val showing = status == StudioStatus.SHOWING && !changed && !s.sending
+    // (0.32 review: solid, with a hairline over it: its line was drawn over the controls scrolling under it.)
+    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(sky)) {
+    Hairline()
     Column(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .background(Brush.verticalGradient(0f to sky.copy(alpha = 0f), 0.22f to sky.copy(alpha = 0.97f), 1f to sky))
-            .navigationBarsPadding().padding(start = Page.Margin, end = Page.Margin, top = 24.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = Page.Margin, end = Page.Margin, top = 12.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val line = when {
@@ -691,24 +726,26 @@ private fun BoxScope.SendBar(s: StudioState, status: StudioStatus, a: StudioActi
                 StudioStatus.PICK -> stringResource(R.string.studio_status_pick)
                 StudioStatus.UNSUPPORTED -> stringResource(R.string.studio_status_unsupported)
                 StudioStatus.UPDATE -> stringResource(R.string.studio_status_update)
-                StudioStatus.UPDATE_HEALTH -> stringResource(R.string.studio_status_update_health)
+                StudioStatus.UPDATE_LEVEL -> stringResource(R.string.studio_status_update_health)
                 StudioStatus.ALLOW_HEALTH -> stringResource(R.string.studio_status_allow_health)
                 StudioStatus.FAILED -> stringResource(R.string.studio_status_failed)
             }
         }
         if (line != null) Row(Modifier.padding(bottom = 8.dp).widthIn(max = Page.MaxWidth), verticalAlignment = Alignment.CenterVertically) {
+            // Green: the watch shows this very design. Red: it failed, or cannot. Gold: something is waiting (sent,
+            // to choose on the watch, changed, to update or allow).
             val dot = when {
-                changed -> c.gold
                 showing -> c.success
                 status == StudioStatus.FAILED || status == StudioStatus.UNSUPPORTED -> c.danger
-                else -> null
+                else -> c.gold
             }
-            if (dot != null) { Box(Modifier.size(7.dp).clip(CircleShape).background(dot)); Spacer(Modifier.width(8.dp)) }
-            Text(line, style = FootnoteStyle, color = c.textSecondary, textAlign = TextAlign.Center)
+            Box(Modifier.size(8.dp).clip(CircleShape).background(dot)); Spacer(Modifier.width(8.dp))
+            Text(line, style = FootnoteStyle, color = c.textSecondary, textAlign = TextAlign.Start)
         }
         NoorButton(stringResource(when { s.sending -> R.string.studio_sending; showing -> R.string.studio_on_watch; else -> R.string.studio_send }), a.send,
             Modifier.fillMaxWidth().widthIn(max = Page.MaxWidth), enabled = !s.sending && status != StudioStatus.UNSUPPORTED,
             kind = if (showing) ButtonKind.Tonal else ButtonKind.Filled, icon = if (showing) Icons.Rounded.Check else null)
+    }
     }
 }
 
@@ -793,7 +830,9 @@ internal fun templateDescriptionRes(id: String): Int? = when (id) {
 /** A design's name: the user's, or its template's. */
 @Composable fun designName(d: FaceDesign) = d.name.ifBlank { templateName(d.id) }
 
-@Composable private fun sizeName(z: ElementSize) = stringResource(when (z) { ElementSize.S -> R.string.studio_size_s; ElementSize.M -> R.string.studio_size_m; ElementSize.L -> R.string.studio_size_l })
+@Composable private fun sizeName(z: ElementSize) = stringResource(when (z) {
+    ElementSize.S -> R.string.studio_size_s; ElementSize.M -> R.string.studio_size_m; ElementSize.L -> R.string.studio_size_l; ElementSize.XL -> R.string.studio_size_xl
+})
 @Composable private fun tapName(t: TapAction) = stringResource(when (t) {
     TapAction.NONE -> R.string.studio_tap_none; TapAction.APP -> R.string.studio_tap_app; TapAction.QIBLA -> R.string.studio_tap_qibla
     TapAction.TASBIH -> R.string.studio_tap_tasbih; TapAction.CALENDAR -> R.string.studio_tap_calendar

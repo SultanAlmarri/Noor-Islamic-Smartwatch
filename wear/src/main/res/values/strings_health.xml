@@ -2,7 +2,7 @@
 <!-- 0.32: Samsung Health's heart rate and steps on Minhad Studio's face (complications). -->
 <resources>
     <string name="health_allow">Show Samsung Health on the face</string>
-    <string name="health_why">Lets the face show the heart rate and steps Samsung Health records. Minhad measures nothing.</string>
+    <string name="health_why">Lets the face show your heart rate and steps. Minhad only shows what Samsung Health records.</string>
     <string name="health_from_samsung">Heart rate and steps come from Samsung Health. To change, touch and hold the face, then Customise.</string>
     <string name="health_slot_heart">Heart rate</string>
     <string name="health_slot_steps">Steps</string>
