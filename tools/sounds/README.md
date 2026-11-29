@@ -34,7 +34,9 @@ use in an app that may become commercial (public domain, CC0, CC BY, CC BY-SA; n
    (`alerts/src/main/res/raw/noor_backup_adhan.ogg`, a byte copy of the Makkah opening) and `docs/SOUNDS.md`.
    `--keep-whole` leaves the whole Adhans already in the repository as they are (0.26 re-cut only the openings);
    `--keep-adhans` leaves every Adhan file and the backup sound as they are, byte for byte (0.27 replaced only the
-   alert sounds). Each alert sound is written twice, `fx_<id>.ogg` (full) and `fx_<id>_short.ogg` (short), on both
+   alert sounds). `--only=<id>` renders only that voice (whole and opening) and keeps every other file and the alert
+   sounds' library entries as they are (0.30 replaced the Egypt recording this way: its FLAC from `fetch_commons.py`,
+   the other recordings' attribution from the `sound-sources` pre-release's `sources.json`). Each alert sound is written twice, `fx_<id>.ogg` (full) and `fx_<id>_short.ogg` (short), on both
    devices, each levelled on its own; `library.json` gives the short one as the entry's `short`, as for the Adhans.
 
 `synthesize.py` (Noor's own generated alert sounds up to 0.16) is no longer used: the owner wants no generated sounds.

@@ -200,18 +200,18 @@
    "country_en": "Egypt",
    "country_ar": "مصر",
    "file": "sounds/adhan_egypt.ogg",
-   "seconds": 198.58,
+   "seconds": 182.0,
    "short": {
     "file": "sounds/adhan_egypt_short.ogg",
-    "seconds": 13.45
+    "seconds": 3.68
    },
    "credit": {
     "author": "Licensed to Minhad (purchased by the owner, November 2026)",
     "licence": "Owner's rights",
     "licence_url": "",
     "source": "owner:tools/sounds/owner/egypt.mp3",
-    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
-    "changes": "full version: 0.45–199.03 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.45–13.9 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
+    "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 and 29 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's. 0.30: the owner bought this recording and had it replace the first purchased Egypt Adhan (29 November 2026: \"take this audio file which I bought and replace it with the normal Egypt Adhan\"). As supplied: an MP3 of 184.5 s, mono, 16 kHz, 16 kbit/s, with no tags; its sound stops at about 5.5 kHz (the earlier file, 320 kbit/s, reached about 19 kHz), so it is duller than the other voices. The first purchased file (199 s, 320 kbit/s, SHA-1 d69f9f243c1182a4755cfc651e7bbde07827ebe2) is in the repository's history.",
+    "changes": "full version: 0.2–182.2 s of the original; opening (“Allahu Akbar, Allahu Akbar”, the first two takbirs, cut in the pause after the second): 0.2–3.88 s; fade in/out, 70 Hz high-pass, loudness normalised to -16 LUFS (less where the peak limit, -1.5 dBTP, requires), mono Ogg Vorbis."
    }
   },
   {

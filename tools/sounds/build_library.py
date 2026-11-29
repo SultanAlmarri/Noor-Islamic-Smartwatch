@@ -23,13 +23,18 @@ gain to the target loudness, mono, Ogg Vorbis; for the alert sounds only, where 
 the limit, a gentle peak limiter. Nothing is pitch-shifted, sped up, looped, spliced or denoised. Cut points were found
 from each recording's band energy, spectrograms and, for the Adhan openings, a speech recogniser (tools/sounds/README.md).
 
-usage: build_library.py <sources_dir> <repo_root> [--keep-whole | --keep-adhans]
+usage: build_library.py <sources_dir> <repo_root> [--keep-whole | --keep-adhans | --only=<id>[,<id>...]]
   --keep-whole   do not render the whole Adhans again: keep the files already in the repository (their lengths are
                  read from them). Used in 0.26, which re-cut only the openings and replaced the alert sounds.
   --keep-adhans  keep every Adhan file already in the repository, whole and opening, on the phone and the watch, and
                  the backup sound, byte for byte (Ogg Vorbis encoding is not byte-identical between runs): only the
                  alert sounds, library.json and docs/SOUNDS.md are written. Used in 0.27, which replaced the alert
                  sounds alone.
+  --only=<ids>   render only these Adhans (ids as in ADHANS, e.g. --only=egypt), whole and opening; every other file
+                 stays byte for byte: the other Adhans, the backup sound (unless the default Adhan is listed) and the
+                 alert sounds, whose library entries are read from the library.json already in the repository. The
+                 sources directory then needs the listed recordings' FLAC files and a sources.json naming every
+                 recording (the alert sounds' credits come from it). Used in 0.30, which replaced the Egypt recording.
 """
 import json
 import os
@@ -106,10 +111,17 @@ ADHANS = [
     dict(id="egypt", src="egypt", fajr=False, owner=True, purchased=True,
          title_en="Egypt", title_ar="مصر", place_en="Licensed recording", place_ar="تسجيل مرخّص",
          region="africa", country_en="Egypt", country_ar="مصر", year=None,
-         full=(0.45, 199.03), full_fade=(0.05, 0.3), short=(0.45, 13.9), short_fade=(0.05, 0.3),
-         how=("One breath, 0.6-12.8 s, then silence until 14.0 s; the recogniser heard \"الله أكبر الله\" in it "
-              "(the last word under the voice's ornament) and \"الله أكبر الله\" again in the next breath. The "
-              "purchased file ends as the last phrase does, so the whole Adhan ends with a 0.3 s fade."),
+         # 0.30 (29 November 2026): the owner's newly bought recording replaced the first one (0.27: 0.45-199.03 s,
+         # opening 0.45-13.9 s). The recogniser heard the twelve phrases of the usual Adhan and no "الصلاة خير من
+         # النوم": the four takbirs in two breaths, the first two quickly (0.3-3.35 s), the next two drawn out
+         # (3.95-19.1 s), and twelve breaths in all to "لا إله إلا الله" (163.6-179.55 s); digital silence from 182.25 s.
+         full=(0.2, 182.2), full_fade=(0.05, 1.0), short=(0.2, 3.88), short_fade=(0.05, 0.25),
+         how=("Egypt sings the first two takbirs quickly, in one short breath (0.3-3.35 s), and draws the next two "
+              "out over the next (3.95-19.1 s): the recogniser heard \"الله أكبر الله أكبر\" in the first breath "
+              "alone (word confidence 0.65-1.0). Between the two the voice's echo falls to about 30 dB below it "
+              "(3.84-3.94 s), and the opening ends there, 0.08 s before the next breath. The recording, bought by "
+              "the owner on 29 November 2026 to replace the first Egypt file, is a 16 kbit/s MP3 whose sound stops at "
+              "about 5.5 kHz."),
          note_en=None, note_ar=None),
     dict(id="egypt_fajr", src="egypt_fajr", fajr=True, owner=True, purchased=True,
          title_en="Egypt", title_ar="مصر", place_en="Licensed recording · Fajr", place_ar="تسجيل مرخّص · الفجر",
@@ -336,7 +348,7 @@ def fmt(t):
     return f"{t:.2f}".rstrip("0").rstrip(".") if t != int(t) else f"{t:.1f}"
 
 
-def main(sources_dir, root, keep_whole=False, keep_adhans=False):
+def main(sources_dir, root, keep_whole=False, keep_adhans=False, only=None):
     meta = {m["id"]: m for m in json.load(open(os.path.join(sources_dir, "sources.json"), encoding="utf-8"))["fetched"]}
     manifest = {m["id"]: m for m in json.load(open(os.path.join(root, "tools/sounds/adhan_sources.json"),
                                                    encoding="utf-8"))["files"]}
@@ -345,9 +357,18 @@ def main(sources_dir, root, keep_whole=False, keep_adhans=False):
             m["path"] = manifest[k]["path"]
     phone = os.path.join(root, "app/src/main/assets/sounds")
     watch = os.path.join(root, "wear/src/main/assets/sounds")
-    kept = [a for a in ADHANS if a.get("keep") or keep_adhans]   # (0.27: Dubai's files stay byte for byte)
+    if only:
+        unknown = set(only) - {a["id"] for a in ADHANS}
+        assert not unknown, f"--only: no such Adhan: {sorted(unknown)}"
+    kept = [a for a in ADHANS if a.get("keep") or keep_adhans or (only and a["id"] not in only)]   # (0.27: Dubai's)
     keep = {f"adhan_{a['id']}.ogg" for a in (ADHANS if keep_whole else kept) if a["full"]}
     keep_short = {f"adhan_{a['id']}_short.ogg" for a in kept}
+    # (0.30) With --only, the alert sounds stay as they are, files and library entries.
+    old_fx = {}
+    if only:
+        old = json.load(open(os.path.join(phone, "library.json"), encoding="utf-8"))["sounds"]
+        old_fx = {e["id"]: e for e in old if e["kind"] != "adhan"}
+        keep_short |= {f for x in EFFECTS for f in (f"fx_{x['id']}.ogg", f"fx_{x['id']}_short.ogg")}
     for d in (phone, watch):
         os.makedirs(d, exist_ok=True)
         for f in os.listdir(d):
@@ -400,6 +421,12 @@ def main(sources_dir, root, keep_whole=False, keep_adhans=False):
         src = os.path.join(sources_dir, x["src"] + ".flac")
         assert x["short"][0] == x["full"][0] and x["short"][1] < x["full"][1], x["id"]
         name, sname = f"fx_{x['id']}.ogg", f"fx_{x['id']}_short.ogg"
+        if only:   # (kept as they are: see --only)
+            e = old_fx["fx." + x["id"]]
+            effects.append(e)
+            fxdoc.append((e, m, e["credit"]["changes"], x,
+                          (measured(os.path.join(phone, name)), measured(os.path.join(phone, sname)))))
+            continue
         # Each version levelled to the same loudness on its own (a short cut can hold a softer call than the
         # full one's average): an alert must not be quieter for being short.
         _, limited = render(src, *x["full"], os.path.join(phone, name), *x["fade"], x["highpass"], 5,
@@ -584,4 +611,5 @@ CONSIDERED_FX = [
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    main(args[0], args[1], keep_whole="--keep-whole" in sys.argv, keep_adhans="--keep-adhans" in sys.argv)
+    only = next((a.split("=", 1)[1].split(",") for a in sys.argv[1:] if a.startswith("--only=")), None)
+    main(args[0], args[1], keep_whole="--keep-whole" in sys.argv, keep_adhans="--keep-adhans" in sys.argv, only=only)

@@ -88,8 +88,8 @@
       "name": "Egypt Adhan (purchased by the owner)",
       "artist": "Licensed to Minhad (purchased by the owner, November 2026)",
       "licence": "Owner's rights",
-      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's; the file's Arabic name was lost in transfer.",
-      "sha1": "d69f9f243c1182a4755cfc651e7bbde07827ebe2"
+      "provenance": "Bought by the app's owner in November 2026 together with the rights to use it in Minhad (the owner's statement, 28 and 29 November 2026; the purchase record is the owner's to keep with the project's records). The city is the owner's. 0.30: the owner bought this recording and had it replace the first purchased Egypt Adhan (29 November 2026: \"take this audio file which I bought and replace it with the normal Egypt Adhan\"). As supplied: an MP3 of 184.5 s, mono, 16 kHz, 16 kbit/s, with no tags; its sound stops at about 5.5 kHz (the earlier file, 320 kbit/s, reached about 19 kHz), so it is duller than the other voices. The first purchased file (199 s, 320 kbit/s, SHA-1 d69f9f243c1182a4755cfc651e7bbde07827ebe2) is in the repository's history.",
+      "sha1": "3410820693e7fbac8a3813a62a8e32349060c5bb"
     },
     {
       "id": "egypt_fajr",
