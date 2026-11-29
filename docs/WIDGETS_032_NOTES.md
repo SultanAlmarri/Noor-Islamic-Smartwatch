@@ -4,7 +4,7 @@ The owner, 29 November 2026, on his phone with 0.31.0: "the widget editor. I lik
 some of the options don't even work. Like when I turn on Hijri date or Gregorian date, it doesn't show up ... In the
 Show section, everything should work in the options. I don't want anything to be broken. Fix everything."
 
-Made by a helper on `fix/032-widgets` (from `main` 22889bc, 0.31.0), on the owner's PC. Nothing here was run on the
+Made by a helper on `fix/032-widgets` (from `main` 22889bc, 0.31.0), on the owner's PC, and finished in a cloud session (section 5). Nothing here was run on the
 owner's phone. What was checked, and how, is under each part and at the end.
 
 ## 1. What was broken, and why (one cause under most of it)
@@ -123,15 +123,40 @@ Dubai. "Before" is a debug build of `main` (0.31.0's widget code, unchanged); "a
 
 (These folders are git-ignored; the script makes them again.) Found on the way: the debug app's `WIDGET_OPTIONS` hook
 needs its options quoted for the device's shell (`--es options "'bg=DARK;hi=true'"`): unquoted, the device's shell cut
-the command at the first `;` and nothing was saved. `options.sh` quotes them; the comment in `TestHookReceiver` and the
-`on_bound` example in `widgets.yml`'s description still show them unquoted (outside this branch's files).
+the command at the first `;` and nothing was saved. `options.sh` quotes them, and so (since the finishing pass) do the comment
+in `TestHookReceiver` and the `on_bound` description in `widgets.yml`.
 
-## 5. Tests run (on the PC, `tools/pc/gradle.sh`)
+## 5. Tests run
 
-See the commit message for the totals of the last full `:app:testDebugUnitTest`. Widget tests: `WidgetEveryOptionTest`
-(new), `WidgetGalleryTest` (every option, mixed options, contrast, overlaps, floors: passes with the dates on),
-`WidgetScaleTest`, `WidgetsTest`, `WidgetsChangeTest`, `WidgetOptionsTest`, `WidgetPreviewDrawTest`,
-`WidgetSettingsDesignTest` (the editor in both languages: `app/build/widgets/settings_*.png`).
+The helper on the owner's PC paused (the PC was turned off) before its tests were all run: its commit 611de46 is
+marked WIP. A second helper finished the branch in a cloud session (29 November 2026; 4 cores, no emulator, no phone):
+it checked that the work was complete (no part left half-done) and that the app and its tests compile, then ran, one
+class at a time through the shared Gradle lock (`:app:testDebugUnitTest --tests ...`, Robolectric, software renders):
+
+| Test class | Methods | Result |
+|---|---|---|
+| `WidgetEveryOptionTest` | 1 | passed: 7 618 widgets drawn, 0 problems (`app/build/widgets032/report.txt`) |
+| `WidgetGalleryTest` | 1 | passed |
+| `WidgetScaleTest` | 1 | passed |
+| `WidgetsTest` | 1 | passed |
+| `WidgetsChangeTest` | 1 | passed |
+| `WidgetOptionsTest` | 7 | passed |
+| `WidgetPreviewDrawTest` | 1 | passed |
+| `WidgetSettingsDesignTest` | 1 | passed |
+
+These are all the test classes that touch the widgets. The whole `:app:testDebugUnitTest` suite was not run on this
+branch (the lead runs it after merging).
+
+Looked at (software renders, Read as pictures): the widgets with both dates on (`app/build/widgets/opt_*_dates.png`:
+Next prayer Wide, Today's Columns and List, the Strip, the Ring, the Sky's arc): the dates are drawn, nothing overlaps
+or is cut. The editor (`app/build/widgets/settings_*.png`): its renders were 1 700 dp tall and stopped before the Show
+section; `WidgetSettingsDesignTest` now draws the page 2 800 dp tall (the whole page) and adds one page, Next prayer in
+the Wide layout with both dates on (`settings_next_dates_en/ar.png`): the preview shows "Dubai · 24 Jum I · 4 Nov"
+(Arabic: "دبي · 24 جمادى الأولى · 4 نوفمبر"), the two switches are on, the Show section lists only what Wide draws, the
+footer under it reads in both languages.
+
+Also fixed: the comment in `TestHookReceiver` and the `on_bound` description in `widgets.yml` now show the options
+quoted twice (`--es options "'bg=DARK;hi=true'"`), as `options.sh` does.
 
 ## 6. Not checked
 

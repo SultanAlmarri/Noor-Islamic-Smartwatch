@@ -46,11 +46,11 @@ import java.util.Locale
 
 /**
  * (0.23) A widget's settings page, whole, with its live preview at the top (the widget itself, built as the home screen
- * gets it), in English and Arabic, for a few kinds and options, into build/widgets/settings_*.png. Software renders.
+ * gets it; 0.32: tall enough for the whole page, its Show section included), in English and Arabic, for a few kinds and options, into build/widgets/settings_*.png. Software renders.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w360dp-h1700dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w360dp-h2800dp-xxhdpi")
 class WidgetSettingsDesignTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -99,6 +99,8 @@ class WidgetSettingsDesignTest {
             Triple(WidgetKind.RING, WidgetKind.RING.defaults, 170 to 170),
             // (0.24) A colour of one's own that would not read: the page says so beside it.
             Triple(WidgetKind.TODAY, WidgetOptions(background = WidgetBackground.DARK, opacity = 100, textColor = com.noor.app.widget.TextColor.CUSTOM, textCustom = 0xFFE5484D.toInt()), 340 to 190),
+            // (0.32) The owner: "When I turn on Hijri date or Gregorian date, it doesn't show up." Both on, in the Wide layout.
+            Triple(WidgetKind.NEXT, WidgetKind.NEXT.defaults.copy(layout = com.noor.app.widget.WidgetLayout.WIDE, hijri = true, gregorian = true), 360 to 176),
         )
         for (lang in listOf("en", "ar")) {
             arabic = lang == "ar"
@@ -107,7 +109,7 @@ class WidgetSettingsDesignTest {
                 val before = built.get()
                 page = { WidgetSettings(kind, o, size, {}, {}, preview = { _, opts, sz -> Widgets.preview(app, kind, opts, sz.first, sz.second, at).also { built.incrementAndGet() } }) }
                 fresh++
-                shot("${kind.name.lowercase()}_${if (o.textColor == com.noor.app.widget.TextColor.CUSTOM) "warning_" else ""}$lang", before + 1)
+                shot("${kind.name.lowercase()}_${if (o.textColor == com.noor.app.widget.TextColor.CUSTOM) "warning_" else ""}${if (o.hijri && o.gregorian) "dates_" else ""}$lang", before + 1)
             }
         }
         // (0.24) Settings → Widgets: the widgets placed (two here), the defaults for new ones, how to add one.
