@@ -2392,3 +2392,5 @@ tests pass. An independent "would Apple ship this?" review of the renders; its f
 
 **The watch** is unchanged (0.27.0, versionCode 38): no need to reinstall it.
 
+
+**Released** 29 November 2026 (`3063514`, Android build and tests run 46204639310; the `dev-latest` phone APK reads 0.28.0 / 53 with aapt2, the watch APK 0.27.0 / 38).
