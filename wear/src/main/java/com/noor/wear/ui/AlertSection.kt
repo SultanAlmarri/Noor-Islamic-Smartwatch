@@ -34,7 +34,10 @@ import com.noor.prayer.alerts.AlertPlanner
 import com.noor.wear.R
 import com.noor.wear.WearText
 import com.noor.wear.data.StatusPublisher
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -42,7 +45,7 @@ import java.time.Instant
  * exact alarms) in plain words, and otherwise shows the next alert.
  */
 @Composable
-fun AlertSection(c: WatchConfig, t: WearText) {
+fun AlertSection(c: WatchConfig, t: WearText, clock: () -> Instant = Instant::now) {
     val alerts = c.alerts ?: return
     if (!alerts.enabled || !alerts.device.includes(AlertDevice.WATCH)) return
     val ctx = LocalContext.current
@@ -81,7 +84,15 @@ fun AlertSection(c: WatchConfig, t: WearText) {
                 })
             }
             else -> {
-                val next = remember(c, tick) { AlertPlanner.plan(c, alerts, AlertDevice.WATCH, Instant.now()).firstOrNull() }
+                val next = remember(c, tick) { AlertPlanner.plan(c, alerts, AlertDevice.WATCH, clock()).firstOrNull() }
+                // (0.32: once that alert's time has come, the next one. Until then the line kept saying "Next: Isha 6:50 PM"
+                // after Isha had been called, for as long as the app stayed open: seen on a Wear OS 6 emulator.)
+                LaunchedEffect(next?.at) {
+                    val at = next?.at ?: return@LaunchedEffect
+                    // (Looked at again at least every half minute, so a clock set forward or back is followed too.)
+                    while (!clock().isAfter(at)) delay((Duration.between(clock(), at).toMillis() + 1_000L).coerceIn(1_000L, 30_000L))
+                    tick++
+                }
                 Text(
                     if (next != null) stringResource(R.string.alerts_next, t.name(next.prayer), t.time(next.at, c.zone)) else stringResource(R.string.alerts_none),
                     style = Type.detail, color = if (next != null) Gold else Quiet, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp),

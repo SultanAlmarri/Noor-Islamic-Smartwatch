@@ -39,7 +39,9 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
     private fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
     /** True when the watch has its own GPS (most Galaxy and Pixel watches). Without it, the phone's position is used. */
-    val hasGps: Boolean get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS)
+    // (0.32: or the system has a GPS provider: the Wear OS 6 emulator has one without declaring the feature.)
+    val hasGps: Boolean get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS) ||
+        runCatching { context.getSystemService(LocationManager::class.java)?.allProviders?.contains(LocationManager.GPS_PROVIDER) == true }.getOrDefault(false)
 
     @SuppressLint("MissingPermission")
     suspend fun locate(): Result {
@@ -51,17 +53,35 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
     @SuppressLint("MissingPermission")
     private suspend fun fused(): Location? = runCatching {
         val client = LocationServices.getFusedLocationProviderClient(context)
-        val cts = CancellationTokenSource()
-        val request = CurrentLocationRequest.Builder()
-            // City-level accuracy is plenty for prayer times (a minute is roughly 25 km east–west) and saves battery.
-            .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
-            .setMaxUpdateAgeMillis(10 * 60_000L)
-            .setDurationMillis(45_000L)
-            .build()
-        try {
-            withTimeoutOrNull(50_000) { client.getCurrentLocation(request, cts.token).await() } ?: client.lastLocation.await()
-        } finally { cts.cancel() }
+        var fix: Location? = null
+        for ((priority, seconds) in attempts(hasGps)) {
+            val cts = CancellationTokenSource()
+            val request = CurrentLocationRequest.Builder()
+                .setPriority(priority)
+                .setMaxUpdateAgeMillis(10 * 60_000L)
+                .setDurationMillis(seconds * 1000L)
+                .build()
+            fix = try {
+                withTimeoutOrNull(seconds * 1000L + 5_000L) { runCatching { client.getCurrentLocation(request, cts.token).await() }.getOrNull() }
+            } finally { cts.cancel() }
+            if (fix != null) break
+        }
+        fix ?: client.lastLocation.await()
     }.getOrNull()
+
+    companion object {
+        /**
+         * What is asked of the fused provider, in turn: (priority, seconds). City-level accuracy is plenty for prayer
+         * times (a minute is roughly 25 km east–west) and saves battery, so the balanced request comes first: it
+         * answers at once with a recent position or the phone's. 0.32: a balanced request does not turn the watch's
+         * own GPS on: on a Wear OS 6 emulator with no phone, "Use my location" always ended in "No location yet", and
+         * found its place the moment GPS was asked for (a watch away from its phone and Wi-Fi is in the same position).
+         * Where the watch has GPS, it is then asked for once, for at most 45 s.
+         */
+        internal fun attempts(hasGps: Boolean): List<Pair<Int, Long>> =
+            if (hasGps) listOf(Priority.PRIORITY_BALANCED_POWER_ACCURACY to 15L, Priority.PRIORITY_HIGH_ACCURACY to 45L)
+            else listOf(Priority.PRIORITY_BALANCED_POWER_ACCURACY to 45L)
+    }
 
     /** Fallback for watches without Google's location service. */
     @SuppressLint("MissingPermission")

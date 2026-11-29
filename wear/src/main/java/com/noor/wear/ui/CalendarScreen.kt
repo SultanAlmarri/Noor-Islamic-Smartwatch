@@ -45,7 +45,7 @@ fun CalendarScreen(c: WatchConfig, t: WearText, today: LocalDate) {
     PageScaffold(list) {
         NoorList(list) {
             item {
-                val spoken = t.hijri(h) + ", " + t.longDate(today)
+                val spoken = t.hijri(h) + t.comma + t.longDate(today)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) { contentDescription = spoken }) {
                     // The day of the Hijri month, as large as a date on a calendar's page.
                     val size = Screen.sp(52f, 62f)
@@ -85,7 +85,7 @@ private fun EventRow(e: UpcomingEvent, t: WearText, today: LocalDate) {
         modifier = Modifier.fillMaxWidth()
             .background(if (soon) PlatterHigh else Platter, PlatterShape)
             .padding(start = 14.dp, end = 12.dp, top = 9.dp, bottom = 9.dp)
-            .semantics(mergeDescendants = true) { contentDescription = t.eventName(e.event) + ", " + until + ", " + dates + ", " + hijri },
+            .semantics(mergeDescendants = true) { contentDescription = listOf(t.eventName(e.event), until, dates, hijri).joinToString(t.comma) },
     ) {
         Column(Modifier.weight(1f)) {
             Text(t.eventName(e.event), style = Type.row, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)

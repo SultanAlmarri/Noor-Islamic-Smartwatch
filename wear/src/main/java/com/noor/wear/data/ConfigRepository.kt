@@ -18,6 +18,7 @@ import com.noor.prayer.WatchConfig
 import com.noor.shared.geo.OfficialTimetables
 import com.noor.wear.complication.HijriComplicationService
 import com.noor.wear.complication.NextPrayerComplicationService
+import com.noor.wear.complication.QiblaComplicationService
 import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.tile.PrayerTileService
 import com.noor.wear.tile.ToolsTileService
@@ -172,9 +173,19 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         const val KEY_CONFIG = "config"
         private const val TAG = "NoorConfig"
 
+        /**
+         * Every complication the app provides. (0.32: the Qibla's was missing, and it is never refreshed on a schedule,
+         * so after the place changed (another city, the phone's new location, travel) the watch face went on showing
+         * the old place's bearing until the face itself was changed: seen on a Wear OS 6 emulator, Dubai's 258° in London.)
+         */
+        internal val COMPLICATIONS: List<Class<*>> = listOf(
+            NextPrayerComplicationService::class.java, HijriComplicationService::class.java,
+            TasbihComplicationService::class.java, QiblaComplicationService::class.java,
+        )
+
         /** Asks the complications and the tiles to redraw with fresh data. */
         fun refreshSurfaces(context: Context) {
-            for (c in listOf(NextPrayerComplicationService::class.java, HijriComplicationService::class.java, TasbihComplicationService::class.java)) {
+            for (c in COMPLICATIONS) {
                 runCatching { ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, c)).requestUpdateAll() }
             }
             runCatching { TileService.getUpdater(context).requestUpdate(PrayerTileService::class.java) }
