@@ -30,7 +30,7 @@ on:
         description: Widgets and sizes (auto, or Provider=WxH,WxH;Provider=WxH in dp)
         default: auto
       on_bound:
-        description: A shell command run for each bound widget ($ID $PROVIDER $SIZE $OPTIONS), e.g. a debug broadcast that saves its options
+        description: A shell command run for each bound widget ($ID $PROVIDER $SIZE $OPTIONS), e.g. a debug broadcast that saves its options (quote the options twice, as in --es options "'$OPTIONS'", since the device's shell cuts an unquoted list at its first ;)
         default: ''
 
 permissions:
