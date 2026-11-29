@@ -1,10 +1,10 @@
 package com.noor.app.ui.adhan
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.NotificationsPaused
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -19,14 +19,21 @@ import com.noor.prayer.alerts.Bell
 /**
  * (0.27 review) The home screen's bell, one shape for each thing it can say, so that colour is never the only
  * difference (the review: "Silent notice" and "Off" were the same struck-through bell, gold or grey, which a colour-blind
- * eye cannot tell apart): a ringing bell (its sound), an outlined bell (a notification with the phone's sound), a bell
- * with a "z" (a notice without a sound), a bell struck through (switched off). The colour still says on (gold) or off.
+ * eye cannot tell apart): a ringing bell (its sound), an outlined bell (a notification with the phone's sound), a solid
+ * bell struck through (a notice without a sound), and a hollow bell struck through (switched off). The colour still says
+ * on (gold) or off (grey, faint).
+ *
+ * 0.30 (the owner, 29 November 2026: "I like the older icon for the silent ... Bring back the old icon"): Silent is again
+ * 0.27's solid struck-through bell; the review's bell with a "z" is gone. Off, which shared that bell until the review,
+ * is its outline: the same stroke through it (nothing will sound), but hollow, as the bell of a notification is hollow,
+ * and in faint grey, so it reads as the bell set aside. Each pair differs in shape: Silent and Off by the fill,
+ * Notification and Off by the stroke.
  */
 internal fun bellSign(b: Bell): ImageVector = when (b) {
     Bell.SOUND -> Icons.Rounded.NotificationsActive
     Bell.NOTIFICATION -> Icons.Rounded.NotificationsNone
-    Bell.SILENT -> Icons.Rounded.NotificationsPaused
-    Bell.OFF -> Icons.Rounded.NotificationsOff
+    Bell.SILENT -> Icons.Rounded.NotificationsOff
+    Bell.OFF -> Icons.Outlined.NotificationsOff
 }
 
 /**

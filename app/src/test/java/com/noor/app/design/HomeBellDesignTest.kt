@@ -22,6 +22,12 @@ import com.noor.prayer.Schedule
 import com.noor.prayer.alerts.AlertMode
 import com.noor.prayer.alerts.Bell
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.NotificationsPaused
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +41,8 @@ import org.robolectric.annotation.GraphicsMode
  * notification; struck through in gold: silent; grey: switched off), and one bell touched three times going round
  * Sound → Notification → Silent → Sound. The home screen's own [TodayContent], given a settings holder in place of
  * the app's (the touch's saving is the app's: `TodayScreen`'s `rememberBellCycle`). (0.27 review) Each kind its own
- * shape (silent a bell with a "z", off a bell struck through), and the line said after each touch, in the words the app
+ * shape (0.30, the owner: silent the solid struck-through bell again, as before the review's bell with a "z"; off the
+ * hollow struck-through bell, in faint grey: Isha here), and the line said after each touch, in the words the app
  * shows (`rememberBellLine`), drawn here as a stand-in for Android's toast at the screen's foot (the toast itself is
  * a window of the system's, which a render does not hold). Software renders (build/design/bell027_*), not photos of a
  * phone.
@@ -52,7 +59,10 @@ class HomeBellDesignTest {
         val on = h.settings.alerts.copy(enabled = true)
         h.settings = h.settings.copy(alerts = on
             .with(Prayer.DHUHR, on.alert(Prayer.DHUHR).copy(mode = AlertMode.NOTIFICATION))
-            .with(Prayer.ASR, on.alert(Prayer.ASR).copy(mode = AlertMode.SILENT)))
+            .with(Prayer.ASR, on.alert(Prayer.ASR).copy(mode = AlertMode.SILENT))
+            .with(Prayer.ISHA, on.alert(Prayer.ISHA).copy(enabled = false)))
+        assertEquals(listOf(Bell.SOUND, Bell.NOTIFICATION, Bell.SILENT, Bell.SOUND, Bell.OFF),
+            listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA).map { h.settings.alerts.bell(it) })
         h.tabRoute = com.noor.app.Routes.PRAYERS
         var line by androidx.compose.runtime.mutableStateOf<String?>(null)
         h.screen = { pad ->
@@ -101,8 +111,14 @@ class HomeBellDesignTest {
         }
         assertEquals(listOf(Bell.NOTIFICATION, Bell.SILENT, Bell.SOUND), seen)
         assertEquals("the line after each touch", listOf("Maghrib: Notification", "Maghrib: Silent", "Maghrib: Adhan"), said)
-        // Four kinds, four shapes (colour is not the only difference).
+        // Four kinds, four shapes (colour is not the only difference). (0.30) Silent is the struck-through bell of 0.27
+        // (the owner's choice), Off its outline; no bell with a "z".
         assertEquals(4, Bell.entries.map { com.noor.app.ui.adhan.bellSign(it) }.toSet().size)
+        assertEquals(androidx.compose.material.icons.Icons.Rounded.NotificationsOff, com.noor.app.ui.adhan.bellSign(Bell.SILENT))
+        assertEquals(androidx.compose.material.icons.Icons.Outlined.NotificationsOff, com.noor.app.ui.adhan.bellSign(Bell.OFF))
+        assertEquals(androidx.compose.material.icons.Icons.Rounded.NotificationsNone, com.noor.app.ui.adhan.bellSign(Bell.NOTIFICATION))
+        assertEquals(androidx.compose.material.icons.Icons.Rounded.NotificationsActive, com.noor.app.ui.adhan.bellSign(Bell.SOUND))
+        assertTrue(Bell.entries.none { com.noor.app.ui.adhan.bellSign(it) == androidx.compose.material.icons.Icons.Rounded.NotificationsPaused })
         assertEquals("its sound comes back as it was", on.alert(Prayer.MAGHRIB), h.settings.alerts.alert(Prayer.MAGHRIB))
     }
 }

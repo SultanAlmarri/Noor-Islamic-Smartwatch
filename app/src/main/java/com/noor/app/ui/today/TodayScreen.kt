@@ -1137,8 +1137,8 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             // 0.27: with the alerts on, each row's bell says what this prayer will do, and a touch moves it round Sound,
             // Notification and Silent: a ringing bell (the Adhan or its sound), a bell (a notification with the phone's
             // sound), a struck-through bell (a notice without a sound), in gold; grey and struck through, switched off.
-            // (0.27 review: each its own shape, com.noor.app.ui.adhan.bellSign: silent is a bell with a "z", off a bell
-            // struck through, so colour is never the only difference.)
+            // (0.27 review: each its own shape, com.noor.app.ui.adhan.bellSign, so colour is never the only difference.
+            // 0.30, the owner: silent is the struck-through bell again; off is its hollow outline, in faint grey.)
             bell = if (!u.settings.alerts.enabled) null else com.noor.app.ui.adhan.bellSign(u.settings.alerts.bell(p)),
             bellOn = alerting,
             bellText = stringResource(R.string.today_row_alert, stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
