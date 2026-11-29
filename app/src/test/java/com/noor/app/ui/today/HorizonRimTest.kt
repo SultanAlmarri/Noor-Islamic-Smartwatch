@@ -44,14 +44,21 @@ class HorizonRimTest {
 
     @Test fun theRimsAreTheSceneriesOwnSkylines() {
         val medium = resample(skyline("src/main/assets/medium/meadow/meta.json").map { maxOf(0.0, it - PaintedLand.dropOf("meadow")) })
-        val high = resample(skyline("src/main/assets/sky2/land/meadow/land.json").reversed().map { maxOf(0.0, it) * SunLift.FOCAL })
+        // (0.30) The real sky's skyline in the picture's order (its first strip on the left, as the renderer draws it:
+        // SunSkylineTest); until 0.29 it was reversed here and in rim.py, and MEADOW_HIGH stood mirrored.
+        val high = resample(skyline("src/main/assets/sky2/land/meadow/land.json").map { maxOf(0.0, it) * SunLift.FOCAL })
+        val dunes = resample(skyline("src/main/assets/sky2/land/dunes/land.json").map { maxOf(0.0, it) * SunLift.FOCAL })
         for (i in 0 until 41) {
             assertEquals("medium $i", medium[i], HorizonRim.MEADOW_MEDIUM[i], 1e-4f)
             assertEquals("high $i", high[i], HorizonRim.MEADOW_HIGH[i], 1e-4f)
+            assertEquals("dunes high $i", dunes[i], HorizonRim.DUNES_HIGH[i], 1e-4f)
         }
         assertEquals(HorizonRim.MEADOW_HIGH, HorizonRim.of(Biome.MEADOW, high = true))
         assertEquals(HorizonRim.MEADOW_MEDIUM, HorizonRim.of(Biome.MEADOW, high = false))
-        for (b in Biome.entries) if (b != Biome.MEADOW) { assertNull(b.name, HorizonRim.of(b, true)); assertNull(b.name, HorizonRim.of(b, false)) }
+        // (0.30) The dunes' far crest at the high graphics (the medium graphics' dunes are drawn from their own ridges).
+        assertEquals(HorizonRim.DUNES_HIGH, HorizonRim.of(Biome.DUNES, high = true))
+        assertNull(HorizonRim.of(Biome.DUNES, high = false))
+        for (b in Biome.entries) if (b != Biome.MEADOW && b != Biome.DUNES) { assertNull(b.name, HorizonRim.of(b, true)); assertNull(b.name, HorizonRim.of(b, false)) }
         // Between its steps, a straight line.
         assertEquals((HorizonRim.MEADOW_HIGH[20] + HorizonRim.MEADOW_HIGH[21]) / 2, HorizonRim.at(HorizonRim.MEADOW_HIGH, 20.5f / 40), 1e-6f)
     }
@@ -60,7 +67,7 @@ class HorizonRimTest {
         val report = StringBuilder()
         for ((place, zone) in listOf(GeoPoint(25.2048, 55.2708) to "Asia/Dubai", GeoPoint(51.5072, -0.1276) to "Europe/London"))
         for (date in listOf(LocalDate.of(2026, 6, 21), LocalDate.of(2026, 11, 18), LocalDate.of(2026, 12, 21)))
-        for (rim in listOf(HorizonRim.MEADOW_MEDIUM, HorizonRim.MEADOW_HIGH)) {
+        for (rim in listOf(HorizonRim.MEADOW_MEDIUM, HorizonRim.MEADOW_HIGH, HorizonRim.DUNES_HIGH)) {
             val config = WatchConfig(point = place, zoneId = zone, placeEn = "x", placeAr = null, fromGps = false,
                 profileId = Profiles.MWL.id, asrSchool = null, highLatitudeRule = HighLatitudeRule.ANGLE_BASED, offsets = emptyMap(),
                 hijriAdjust = 0, language = "en", arabicDigits = false, use24h = false, updatedAtEpochMs = 0L)
@@ -94,7 +101,7 @@ class HorizonRimTest {
             // Fajr and Isha under the ends, as deep under them as the Sun is (the night's own test checks how deep).
             assertTrue(prayerMark(scene, g, path.fraction(events.toMap().getValue(Prayer.ISHA))).y > g.y(0.0, s))
             report.append(String.format("%s %s %s: ends %.0f and %.0f dp over the true horizon, the arch %.0f dp tall\n", zone, date,
-                if (rim === HorizonRim.MEADOW_HIGH) "high  " else "medium", (hy - g.y(0.0, r)) / d, (hy - g.y(0.0, s)) / d, (minOf(g.y(0.0, r), g.y(0.0, s)) - arc) / d))
+                if (rim === HorizonRim.MEADOW_HIGH) "high  " else if (rim === HorizonRim.DUNES_HIGH) "dunes " else "medium", (hy - g.y(0.0, r)) / d, (hy - g.y(0.0, s)) / d, (minOf(g.y(0.0, r), g.y(0.0, s)) - arc) / d))
         }
         println(report)
     }

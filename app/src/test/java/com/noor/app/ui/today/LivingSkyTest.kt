@@ -85,14 +85,18 @@ class LivingSkyTest {
         }
     }
 
-    /** (0.20) The real sky's skyline gives the top of the land at a point of the screen, mirrored as the renderer draws it. */
+    /**
+     * (0.20) The real sky's skyline gives the top of the land at a point of the screen, as the renderer draws it. (0.30:
+     * the picture as it is, its first strip on the left; until 0.29 this test held the reversed reading, and the ring for
+     * a hidden Sun stood on the wrong side: SunSkylineTest checks the reading against the pictures themselves.)
+     */
     @Test fun theSkylineGivesTheTopOfTheLand() {
         val sky = FloatArray(360) { if (it < 180) 0.1f else 0.0f }   // land on the picture's first half only
-        // Left to right, the picture's first strip is on the right of the screen: land on the right.
-        assertEquals(500f - 0.1f * SunLift.FOCAL * 1000f, SunLift.skylineY(sky, 900f, 1000f, 500f, rtl = false), 0.01f)
-        assertEquals(500f, SunLift.skylineY(sky, 100f, 1000f, 500f, rtl = false), 0.01f)
-        // In Arabic it is not mirrored: land on the left.
-        assertEquals(500f - 0.1f * SunLift.FOCAL * 1000f, SunLift.skylineY(sky, 100f, 1000f, 500f, rtl = true), 0.01f)
+        // Left to right, the picture's first strip is on the left of the screen: land on the left.
+        assertEquals(500f - 0.1f * SunLift.FOCAL * 1000f, SunLift.skylineY(sky, 100f, 1000f, 500f, rtl = false), 0.01f)
+        assertEquals(500f, SunLift.skylineY(sky, 900f, 1000f, 500f, rtl = false), 0.01f)
+        // A mirrored scene (none since 0.23): land on the right.
+        assertEquals(500f - 0.1f * SunLift.FOCAL * 1000f, SunLift.skylineY(sky, 900f, 1000f, 500f, rtl = true), 0.01f)
         // No skyline: the level horizon.
         assertEquals(500f, SunLift.skylineY(null, 300f, 1000f, 500f, rtl = false), 0f)
     }

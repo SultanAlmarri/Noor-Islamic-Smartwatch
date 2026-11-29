@@ -97,7 +97,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
     val version = mutableIntStateOf(0)
     /** True when the scenery's pictures cannot be read: the layered land is drawn instead. */
     val failed = mutableStateOf(false)
-    /** The skyline in the real sky's form ([SunLift.skyline]: tangents, first strip on the right), for the Sun's ring. */
+    /** The skyline in the real sky's form ([SunLift.skyline]: tangents, in the picture's order), for the Sun's ring. */
     @Volatile var skyline: FloatArray? = null
         private set
     /** (0.27) The Ocean's waves, drawn over its painting ([PaintedSea]); null for the other sceneries. */
@@ -119,7 +119,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
             main.post {
                 if (m == null) failed.value = true
                 else {
-                    skyline = FloatArray(m.skyline.size) { (m.skyline[m.skyline.size - 1 - it] - PaintedLand.dropOf(id)) / SunLift.FOCAL }
+                    skyline = FloatArray(m.skyline.size) { (m.skyline[it] - PaintedLand.dropOf(id)) / SunLift.FOCAL }
                     sea = m.sea?.let { PaintedSea(it) }
                 }
                 version.intValue++

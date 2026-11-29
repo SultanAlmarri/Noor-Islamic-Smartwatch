@@ -108,7 +108,7 @@ object RealSky {
     @Volatile internal var gustAt = 0L
     @Volatile internal var gusts = 0
 
-    /** A touch on the sky: a breath of wind. The clouds slide on, the grass bends, the water ruffles; then it settles. */
+    /** A touch on the sky: a breath of wind. The clouds slide on, the grass bends; then it settles. (0.30: not the water, RealSkyFrame.water.) */
     fun gust() {
         gustAt = android.os.SystemClock.uptimeMillis()
         gusts++

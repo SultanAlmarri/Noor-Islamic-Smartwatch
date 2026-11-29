@@ -108,6 +108,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag as semanticsTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -855,8 +856,9 @@ private fun ScrubReadout(
         }
         val size = (countdownMax * if (tight) 0.64f else 0.86f).sp
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(f.timeAt(at, zone), style = MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size, lineHeight = size * 1.1f, letterSpacing = (-2).sp,
-                fontWeight = FontWeight.Light, shadow = SkyText.Shadow), color = Sky.OnSky, maxLines = 1)
+            // (0.30) Of one width whatever the time, so it does not slide sideways as the Sun is dragged (SteadyTime).
+            SteadyTime(at, zone, f, MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size, lineHeight = size * 1.1f, letterSpacing = (-2).sp,
+                fontWeight = FontWeight.Light, shadow = SkyText.Shadow, color = Sky.OnSky))
         }
         val d = Duration.between(now, at)
         Text(
@@ -973,22 +975,85 @@ private fun Countdown(text: String, maxSp: Float) {
         // Numbers read left to right in Arabic too; only the block's position follows the layout direction.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             // (One thing for TalkBack, read as a time: its digits are drawn one by one only so that they can roll.)
-            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.clearAndSetSemantics { contentDescription = text }) {
-                RollingText(main, style.copy(color = Sky.OnSky))
-                RollingText(secs, style.copy(color = Sky.OnSky.copy(alpha = 0.5f)))
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.clearAndSetSemantics { contentDescription = text; semanticsTag = "countdown" }) {
+                // (0.30) Every digit in a slot of one width (the widest digit's), so the block never changes width as
+                // the digits change: the Arabic-Indic digits are not tabular in Plex (from 254 to 617 units wide), and
+                // the countdown slid sideways at every tick (the owner, 29 November 2026: "the timer shifts to the left").
+                val slot = digitSlot(style, text)
+                RollingText(main, style.copy(color = Sky.OnSky), slot)
+                RollingText(secs, style.copy(color = Sky.OnSky.copy(alpha = 0.5f)), slot)
             }
         }
     }
 }
 
+/**
+ * (0.30) The width of the widest digit in [style] (its own numerals: Western or Arabic-Indic), for slots of one width.
+ * Plex's Western digits are all 600 units; its Arabic-Indic ones run from 254 (١) to 617 (٣).
+ */
 @Composable
-private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle) {
+private fun digitSlot(style: androidx.compose.ui.text.TextStyle, text: String): androidx.compose.ui.unit.Dp {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    val plain = style.copy(shadow = null, color = Color.White)
+    val arabicIndic = text.any { it in '\u0660'..'\u0669' }
+    return remember(plain, density, arabicIndic) {
+        val digits = if (arabicIndic) "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669" else "0123456789"
+        with(density) { digits.maxOf { measurer.measure(it.toString(), plain, maxLines = 1).size.width }.toDp() }
+    }
+}
+
+/** Whether [ch] is a digit the app writes (Western or Arabic-Indic). */
+private fun isDigitChar(ch: Char) = ch in '0'..'9' || ch in '\u0660'..'\u0669' || ch in '\u06F0'..'\u06F9'
+
+@Composable
+private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle, slot: androidx.compose.ui.unit.Dp) {
     Row {
         text.forEachIndexed { i, ch ->
-            AnimatedContent(ch, transitionSpec = {
-                (slideInVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { -it / 3 } + fadeIn(tween(NoorMotion.Standard))) togetherWith
-                    (slideOutVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { it / 3 } + fadeOut(tween(NoorMotion.Quick))) using SizeTransform(clip = false)
-            }, label = "digit$i") { d -> Text(d.toString(), style = style) }
+            // (0.30) A digit stands in the middle of its slot, so the block's width depends only on how many characters
+            // it has (and those change only at a whole hour), never on which digits they are.
+            Box(if (isDigitChar(ch)) Modifier.width(slot) else Modifier, contentAlignment = Alignment.BottomCenter) {
+                AnimatedContent(ch, contentAlignment = Alignment.BottomCenter, transitionSpec = {
+                    (slideInVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { -it / 3 } + fadeIn(tween(NoorMotion.Standard))) togetherWith
+                        (slideOutVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { it / 3 } + fadeOut(tween(NoorMotion.Quick))) using SizeTransform(clip = false)
+                }, label = "digit$i") { d -> Text(d.toString(), style = style, maxLines = 1, softWrap = false) }
+            }
+        }
+    }
+}
+
+/**
+ * (0.30) A clock time ("9:41 AM", "21:41", "٩:٤١ م") whose width never changes: the hour right-aligned in two digit slots,
+ * each digit in a slot of the widest digit's width, the AM/PM in a slot as wide as the wider of the two. While the Sun is
+ * dragged through the day the readout's time changed width at 10:00, at noon and at 1:00 (a digit more or less, "AM"
+ * and "PM" of different widths, and in Arabic "ص" twice as wide as "م"), and, centred, the whole time slid sideways
+ * (the owner, 29 November 2026: "when I ... scroll through the day, for some reason the timer shifts to the left").
+ * Now only the digits change; the colon and the minutes stand still.
+ */
+@Composable
+private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatter, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+    val z = at.atZone(zone)
+    val (t, suffix) = f.time(z.hour * 60 + z.minute)
+    val slot = digitSlot(style, t)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    val plain = style.copy(shadow = null, color = Color.White)
+    val suffixSlot = remember(plain, density, f.arabic) {
+        val am = f.time(0).second; val pm = f.time(12 * 60).second
+        if (am == null || pm == null) 0.dp
+        else with(density) { maxOf(measurer.measure(" $am", plain, maxLines = 1).size.width, measurer.measure(" $pm", plain, maxLines = 1).size.width).toDp() }
+    }
+    val cut = t.indexOf(':').takeIf { it >= 0 } ?: t.length
+    val hour = t.substring(0, cut)
+    val rest = t.substring(cut)
+    @Composable fun ch(c: Char) = Box(if (isDigitChar(c)) Modifier.width(slot) else Modifier, contentAlignment = Alignment.BottomCenter) {
+        Text(c.toString(), style = style, maxLines = 1, softWrap = false)
+    }
+    Row(modifier.clearAndSetSemantics { contentDescription = if (suffix == null) t else "$t $suffix"; semanticsTag = "scrub_time" }, verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.width(slot * maxOf(2, hour.length)), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) { hour.forEach { ch(it) } }
+        rest.forEach { ch(it) }
+        if (suffix != null) Box(Modifier.width(suffixSlot), contentAlignment = Alignment.BottomStart) {
+            Text(" $suffix", style = style, maxLines = 1, softWrap = false)
         }
     }
 }

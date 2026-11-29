@@ -213,20 +213,29 @@ data class SceneLayout(
 internal object SunLift {
     /**
      * The scenery's whole skyline (RealSky.skyline): tangents over the horizon, in equal strips across the unmirrored
-     * picture; null on a level horizon or where the real sky is not drawn.
+     * picture, its first strip on the picture's left; null on a level horizon or where the real sky is not drawn.
      */
     @Volatile var skyline: FloatArray? = null
     /** The lens of the real sky (focal length in screen widths): a tangent times this times the width is pixels. */
     const val FOCAL = 1.15f
 
-    /** The top of the land at screen x [x] (px), from [sky] (as [skyline]); [horizonY] where there is none. */
+    /**
+     * The top of the land at screen x [x] (px), from [sky] (as [skyline]); [horizonY] where there is none. [rtl]: the
+     * scene is drawn mirrored (it never is since 0.23: the scene has no language).
+     *
+     * (0.30) The picture is drawn as it is, its first strip on the left of the screen (common.glsl, `landUv`: u = x / w
+     * unless mirrored; PaintedLandPainter likewise). Until 0.29 this read the skyline the other way round (a reading
+     * left from the days the scene was mirrored), so over every scenery with land in front of the Sun the ring stood
+     * where nothing hid the Sun and was missing where the land did: over the red rock, the Sun went behind Cathedral Rock
+     * mid-afternoon and simply vanished, no ring (the owner, 29 November 2026: "when it starts setting or rising, it
+     * just disappears"). `SunSkylineTest` checks the reading against the pictures themselves.
+     */
     fun skylineY(sky: FloatArray?, x: Float, w: Float, horizonY: Float, rtl: Boolean): Float {
         if (sky == null || sky.isEmpty() || w <= 0f) return horizonY
         val n = sky.size
-        // (Mirrored: the picture's first strip is on the right of the screen, as the renderer draws it.)
         val u = (x / w).coerceIn(0f, 0.9999f)
         val k = (u * n).toInt().coerceIn(0, n - 1)
-        val v = sky[if (rtl) k else n - 1 - k]
+        val v = sky[if (rtl) n - 1 - k else k]
         return if (v.isFinite()) minOf(horizonY, horizonY - v * FOCAL * w) else horizonY
     }
 }
@@ -755,9 +764,11 @@ internal fun LivingSky(
                         val light = lightNow.value
                         val sunEl = scene.elevationAt(shownF)
                         val sun = Offset(g.x(shownF), g.y(sunEl, shownF))
-                        // The Sun fades as it sinks below the horizon (no sudden switch at sunrise or sunset).
-                        val up = smoothstep(-2.5f, 0.5f, sunEl.toFloat())
-                        if (up > 0f) clipRect(0f, 0f, w, hy + 2.dp.toPx()) {
+                        // The Sun fades as it sinks below the horizon (no sudden switch at sunrise or sunset). (0.30: its
+                        // disc whole until the moment of sunset, sunDiscShown; its glow a little longer, sunGlowShown.)
+                        val up = sunGlowShown(sunEl)
+                        val disc = sunDiscShown(sunEl)
+                        if (up > 0f || disc > 0f) clipRect(0f, 0f, w, hy + 2.dp.toPx()) {
                             // Long, faint rays, turning slowly; longer and warmer when the Sun is low.
                             val rays = 14
                             val len = w * (0.20f + 0.24f * light.golden)
@@ -771,8 +782,8 @@ internal fun LivingSky(
                             }
                             val halo = (52 + 18 * light.golden).dp.toPx()
                             drawCircle(Brush.radialGradient(listOf(light.sunGlow.copy(alpha = 0.62f * up), light.sunGlow.copy(alpha = 0.14f * up), Color.Transparent), center = sun, radius = halo), halo, sun)
-                            drawCircle(light.sunCore.copy(alpha = up), (7f + 1.5f * light.golden).dp.toPx(), sun)
-                            drawCircle(Color.White.copy(alpha = 0.92f * up), 3.2.dp.toPx(), sun)
+                            drawCircle(light.sunCore.copy(alpha = disc), (7f + 1.5f * light.golden).dp.toPx(), sun)
+                            drawCircle(Color.White.copy(alpha = 0.92f * disc), 3.2.dp.toPx(), sun)
                         }
                     }
                 }
@@ -908,11 +919,20 @@ internal fun LivingSky(
                 }
                 onDrawBehind {
                     val shownF = displayNow.value
-                    val markAlpha = marksInNow.value()
+                    val marksIn = marksInNow.value()
                     val zenithNow = zenithState.value
                     // A mark fills as the Sun passes it, over a few minutes of the day, rather than switching.
                     val soft = 4.0 / (24 * 60)
+                    // (0.30) Where the Sun's disc stands on a mark (Shuruq and Maghrib at the arch's ends, a prayer the
+                    // Sun is dragged to), the mark gives way to it: drawn over it, the next prayer's gold ring turned
+                    // the setting Sun into a ring, and it seemed to vanish as it reached the horizon (the owner, 29
+                    // November 2026: "when it sets ... it just disappears"). Not where the Sun is not drawn (night).
+                    val sunEl = scene.elevationAt(shownF)
+                    val sunAt = Offset(g.x(shownF), g.y(sunEl, shownF))
+                    val sunShown = sunDiscShown(sunEl)
+                    val near = 9.dp.toPx(); val clear = 20.dp.toPx()
                     if (showPath) marks.forEach { (p, f, pt) ->
+                        val markAlpha = marksIn * (1f - sunShown * (1f - smoothstep(near, clear, (pt - sunAt).getDistance())))
                         val passed = smoothstep(-1f, 1f, ((shownF - f) / soft).toFloat())
                         val dot = Color.White
                         // Below the horizon a mark sits on the land: a soft shadow keeps it readable there.
@@ -961,7 +981,25 @@ private const val CYCLE_SECONDS = 240.0
  * shows where it is: softly, over a little more than the disc's height as it goes behind the skyline, never at a stroke.
  */
 internal fun sunHidden(sunY: Float, landTop: Float, disc: Float, el: Double): Float =
-    smoothstep(-disc * 0.6f, disc * 1.2f, sunY - landTop) * smoothstep(-1.0f, -0.4f, el.toFloat())
+    // (0.30: from a fifth of the disc over the land, not three fifths: while most of the disc still shows over the land,
+    // a ring drawn on it made the setting Sun look like a ring.)
+    smoothstep(-disc * 0.2f, disc * 1.4f, sunY - landTop) * smoothstep(-1.0f, -0.4f, el.toFloat())
+
+/**
+ * (0.30) How much of the Sun's disc the medium and the low graphics draw, for its true elevation [el] (degrees): all of
+ * it until the moment of sunset (−0.83°: Maghrib, its upper edge on the horizon), gone a minute or so later (−1.10°),
+ * and the same at sunrise the other way; as the real sky's disc (scene.frag, `sunLight`). The land in front of it hides
+ * it as it goes. Until 0.29 the disc faded with its glow from 0.5° up (some three minutes before Maghrib) and was at half
+ * strength at the moment of sunset: the Sun seemed to go as soon as it began to set (the owner, 29 November 2026: "when
+ * it starts setting or rising, it just disappears ... It should be visible all the way down until it fully sets").
+ */
+internal fun sunDiscShown(el: Double): Float = smoothstep(-1.10f, -0.80f, el.toFloat())
+
+/**
+ * (0.30) How much of the Sun's glow (its halo and rays) is drawn: all of it until the Sun is half a degree from setting,
+ * then fading with the light of the air to nothing at 2.5° below (it lingers a little after the disc, as the glow does).
+ */
+internal fun sunGlowShown(el: Double): Float = smoothstep(-2.5f, -0.5f, el.toFloat())
 
 internal fun horizonLift(el: Double): Double {
     val r0 = Atmosphere.refraction(-0.8333)
