@@ -934,7 +934,7 @@ decisions the owner may want otherwise, is in [ADHAN_025_NOTES.md](ADHAN_025_NOT
   colour of its hour; then the test, the history, and **Sound and devices** (what is set once).
 - **What hangs on a switch that is off looks off** (`OffWhen`: 38%, no touch, not read out) and keeps its place.
 - **A kind of alert is a row of a list** with a check, not a tile of a grid.
-- **One segmented control** for the whole app (`Segmented`), the home screen's settings included; its fills and inks
+- **One segmented control** for the whole app (`Segmented`), the home screen's settings included; its fills and inks (0.32: the chosen segment gold, its label in the ink for gold: "is chosen")
   are measured by `SegmentedContrastTest` (4.5:1 for both labels wherever it stands, at every height of the Sun).
 - **An alarm's editor** has Cancel and Save in its bar and no other way out; its wheels carry their units in the band
   ("0 h  25 min  before  Fajr"). A clock time is written with its AM or PM at half size (`ClockText`), in the alarms'

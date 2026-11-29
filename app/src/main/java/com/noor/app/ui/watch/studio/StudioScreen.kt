@@ -43,7 +43,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Favorite
@@ -84,6 +83,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -133,7 +133,6 @@ import com.noor.prayer.face.Placement
 import com.noor.prayer.face.Slot
 import com.noor.prayer.face.TapAction
 import kotlinx.coroutines.launch
-import java.time.ZoneId
 
 /** What the editor can do; the screen itself holds no state, so every state renders in tests. */
 class StudioActions(
@@ -304,25 +303,13 @@ private fun ToolButton(icon: ImageVector, label: String, enabled: Boolean, onCli
     ) { Icon(icon, null, tint = c.goldText, modifier = Modifier.size(24.dp)) }
 }
 
+/**
+ * Active | Always-on: the app's one segmented control (0.32 review: the Studio had a gold-filled one of its own, unlike
+ * every other choice of the app, the Devices page's Phone | Watch | Both among them).
+ */
 @Composable
 private fun ModeSwitch(ambient: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val c = NoorTheme.colors
-    val haptics = LocalHapticFeedback.current
-    Row(modifier.clip(RoundedCornerShape(50)).background(c.glassRaised).padding(3.dp)) {
-        for ((on, label) in listOf(false to stringResource(R.string.studio_active), true to stringResource(R.string.studio_aod))) {
-            val sel = on == ambient
-            Row(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (sel) c.gold else Color.Transparent)
-                    .clickable(role = Role.RadioButton) { if (!sel) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChange(on) }
-                    .semantics { selected = sel }.heightIn(min = 40.dp).padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-            ) {
-                // (0.21: on one line, up to 15% larger with the phone's text size: larger, "Always-on" broke in two.)
-                val grow = com.noor.app.ui.components.limitedGrowth()
-                Text(label, style = MaterialTheme.typography.labelLarge.let { it.copy(fontSize = it.fontSize * grow) }, color = if (sel) c.onGold else c.textSecondary, maxLines = 1, softWrap = false)
-            }
-        }
-    }
+    com.noor.app.ui.adhan.Segmented(listOf(false to stringResource(R.string.studio_active), true to stringResource(R.string.studio_aod)), ambient, onChange, modifier)
 }
 
 // ---- the selected place ----
@@ -435,11 +422,16 @@ private fun RainbowSwatch(label: String, onClick: () -> Unit) {
 
 // ---- sections ----
 
-/** A section's title, and what it holds under it. */
+/**
+ * A section's title, and what it holds under it. (0.32 review: two levels, each in one style for the whole page: a
+ * section's title in the page's title ink, and under it the app's small capitals for each choice ([Label]); with both
+ * in capitals, "HANDS AND DIAL" over "HANDS" read as two headings of one rank.)
+ */
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        SectionHeader(title)
+        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = NoorTheme.colors.textPrimary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp).semantics { heading() })
         content()
     }
 }
@@ -455,8 +447,6 @@ private fun DesignsSection(s: StudioState, config: WatchConfig?, a: StudioAction
     var confirmDelete by remember { mutableStateOf<FaceDesign?>(null) }
     val arabic = isArabicUi()
     val f = rememberAppFormatter()
-    val zone = config?.zone ?: ZoneId.systemDefault()
-    val moment = remember(zone) { fixedMoment(zone) }
     val list = FaceTemplates.all
     val start = list.indexOfFirst { it.id == s.design.id }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = start) { list.size }
@@ -533,13 +523,11 @@ private fun DesignsSection(s: StudioState, config: WatchConfig?, a: StudioAction
     }
 }
 
-/** A row of designs as small faces (still, at 10:09, so a row of them costs nothing to draw). */
+/** A row of designs as small faces, telling the same time as the preview. */
 @Composable
 private fun DesignRow(list: List<FaceDesign>, config: WatchConfig?, current: String, name: @Composable (FaceDesign) -> String, onUse: (FaceDesign) -> Unit, onDelete: ((FaceDesign) -> Unit)?) {
     val c = NoorTheme.colors
     val arabic = isArabicUi()
-    val zone = config?.zone ?: ZoneId.systemDefault()
-    val moment = remember(zone) { fixedMoment(zone) }
     Row(Modifier.bleed().fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Page.Margin), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for (d in list) {
             val sel = d.id == current
@@ -568,7 +556,9 @@ private val FACE_ORDER = listOf(Slot.UPPER, Slot.TOP, Slot.LEFT, Slot.CENTER, Sl
 
 @Composable
 private fun FaceSection(d: FaceDesign, selected: Slot?, open: (Slot) -> Unit) {
-    SettingsSection(stringResource(R.string.studio_sec_face), footer = stringResource(R.string.studio_face_footer)) {
+    Section(stringResource(R.string.studio_sec_face)) {
+    Spacer(Modifier.height(8.dp))
+    SettingsSection("", footer = stringResource(R.string.studio_face_footer)) {
         FACE_ORDER.forEachIndexed { i, slot ->
             if (i > 0) SettingsDivider()
             val p = d.at(slot)
@@ -580,6 +570,7 @@ private fun FaceSection(d: FaceDesign, selected: Slot?, open: (Slot) -> Unit) {
                 trailing = if (slot == selected) ({ Icon(Icons.Rounded.Check, null, tint = NoorTheme.colors.goldText, modifier = Modifier.size(22.dp)) }) else null,
             )
         }
+    }
     }
 }
 

@@ -155,7 +155,9 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         text.style = if (outline) Paint.Style.STROKE else Paint.Style.FILL
         // (0.32) Over the night dunes, a soft shadow under every word: the countdown sat on a ridge, hard to read.
         if (!ambient && design.theme.background == Background.DUNES) text.setShadowLayer(r * 0.03f, 0f, r * 0.004f, 0xE6000000.toInt()) else text.clearShadowLayer()
-        text.strokeWidth = r * 0.006f
+        // (0.32: a light face's outline thinner: at the size of Minimal's stacked time the usual outline of a light
+        // figure lit as much as the figure filled, and always-on must light less than the face.)
+        text.strokeWidth = r * (if (design.theme.font == FaceFont.LIGHT) 0.0045f else 0.006f)
         text.textAlign = Paint.Align.CENTER
         return text
     }
