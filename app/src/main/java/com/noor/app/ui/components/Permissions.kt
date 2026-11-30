@@ -16,6 +16,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 
+/**
+ * (0.33) Opens another app's screen for a result (Android's file picker), and says whether it could be opened. A few
+ * phones have no such screen (the maker removed Android's "Files"): the plain call throws there, and Minhad closed.
+ */
+fun <I> androidx.activity.result.ActivityResultLauncher<I>.launchSafely(input: I): Boolean = runCatching { launch(input) }.isSuccess
+
 /** The activity behind a Compose context, if any. */
 tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this

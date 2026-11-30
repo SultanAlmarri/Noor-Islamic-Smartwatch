@@ -57,6 +57,8 @@ class StudioRepository(context: Context) {
      * makes sending the same design again a change the watch receives.
      */
     suspend fun send(d: FaceDesign): Long? = runCatching {
+        // (0.33) A phone without Google Play services has no watch to send to.
+        if (!com.noor.app.data.PlayServices.available(app)) return null
         val at = System.currentTimeMillis()
         val req = PutDataMapRequest.create(FaceDesign.PATH).apply {
             dataMap.putString(FaceDesign.KEY, d.encode()); dataMap.putLong(FaceDesign.KEY_AT, at)

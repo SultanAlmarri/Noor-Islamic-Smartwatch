@@ -2,6 +2,7 @@ package com.noor.app.ui.adhan
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.noor.app.ui.components.launchSafely
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -245,7 +246,7 @@ internal fun SoundPicker(
         missing.forEach { v ->
             if (!first) SettingsDivider()
             SettingsItem(Icons.Rounded.Add, stringResource(R.string.voice_add_named, stringResource(v.label)), null,
-                onClick = { adding = v.names[0]; picker.launch(CustomSounds.PICKER_TYPES) })
+                onClick = { adding = v.names[0]; picker.launchSafely(CustomSounds.PICKER_TYPES) })
             gap()
         }
         mine.forEach { cs ->
@@ -259,7 +260,7 @@ internal fun SoundPicker(
         }
         if (!editing) {
             if (!first) SettingsDivider()
-            SettingsItem(Icons.Rounded.Add, stringResource(R.string.adhan_import), null, onClick = { adding = ""; picker.launch(CustomSounds.PICKER_TYPES) })
+            SettingsItem(Icons.Rounded.Add, stringResource(R.string.adhan_import), null, onClick = { adding = ""; picker.launchSafely(CustomSounds.PICKER_TYPES) })
         }
     }
 
