@@ -13,73 +13,94 @@ each item: unit tests on the geometry every level draws with, and software drawi
 horizon, its upper edge on it at the true sunset (`SimpleArch.sinkAt`, `SunSink`; docs/HOME_032_NOTES.md section 1). It
 went down along a curve.
 
-**Cause.** The disc keeps moving across the screen with the path, at the path's even pace, and 0.32 took it straight
-down from the path (`SunSink.k`, along (1 − u)² of the sink's time). The arch is a stylised path, far flatter at its
-ends than the sky: on a common phone (411 dp wide, the arch 28 dp high) it comes down at 23° from the horizontal in
-Dubai (29 November) and 29° in London (21 December). Going down a radius and more in a few minutes while creeping across
-at the path's pace, the disc turned from that to a dive of 76° to 82°: a hook at the end of the path (Dubai: 6 px across,
-23 px down in 7 minutes, the medium disc of 7.5 dp). The same at every level (High, Medium, Low all draw the disc at
-`SkyGeometry.discY`, the real sky through `SkyLook.sunDiscY` and `RealSkyFrame`), over every scenery, and the other way
-at sunrise. (Since 0.27 there is one Sun's path, the arch; the "Real sky" path mode was removed, so there is no second
-mode.)
+**Where he sees it** (the lead's reading, which I share): while dragging the Sun through sunset or sunrise. In real time
+the disc creeps about 0.3 dp a minute and no one sees a track; in a drag the screen's x is time, and 0.32's sink (the
+few minutes the true Sun takes to go down through the drawn disc's height: 7 minutes in Dubai) is 6 px of the path's
+travel across on a common phone, a third of the disc's radius. In that room the disc dropped its whole diameter: a hook
+at the end of the path, from the arch's 23° to 78° (Dubai), turning 8° to 47° per dp of travel across.
 
-**What a real Sun does.** It goes down along a straight line slanted at about 90° less the latitude at the equinoxes (65°
-in Dubai, 38.5° in London, nearly upright at the equator; the exact angle depends on the day): it does not dive
-vertically, and it does not bend.
+**First attempt, not kept: a straight line at the real Sun's angle.** In this session I first made the last 60% of the
+sink one straight line at the real Sun's angle to the horizon (65° in Dubai, 32° to 38° in London), moving the disc a
+little across. It is principled but does not answer the complaint: the bend is still made in the same few pixels (Dubai
+23° to 63°; near the equator worse than 0.32, the real Sun being nearly upright there). The lead rejected it; its track
+is kept in the pictures (gold) for comparison.
 
-**What cannot be had.** A disc that never leaves the path's line: it would have to go on along the arch's own 23° past
-the path's end until its upper edge is under, setting 15 to 35 dp beyond the Maghrib mark (35 dp in London in June, where
-the arch ends at 12°), and glide across up to eight times faster than the path in its last minutes; the 0.32 tests
-(`SunSmoothTest`: no jump of the high graphics' azimuth; `SunSinksTest`: plainly visible a minute before the true sunset)
-forbid that, rightly. So the disc has to turn from the arch's direction; what can be chosen is where to and how.
+**Fix (the lead's rule): the sink is a window in space** (`SimpleArch.sink`, `SunSink`; `tools/skybench/panorama.js`
+the same). The same (1 − u)², u even in time and so in x: the disc leaves the path tangent to it, its slope growing
+evenly from the path's m to m + 2·depth/W, still going down at the end; its upper edge on the horizon at the true sunset
+(and sunrise) exactly, as 0.31 and 0.32 locked; after it, nothing changes. Every level draws its disc at
+`SkyGeometry.discY` (the real sky's Sun direction follows it, 0.32), so High, Medium and Low all change. The window W is
+the narrowest of:
+- 8 reference radii (the real sky's disc, 0.0155 of the width, 6.4 dp on a 411 dp phone) of the path's travel across;
+- a sixth of the arch's width (a third of its half: Tromsø's short days);
+- the widest that still lets the disc go down at the end by a reference radius in 16 minutes (one pixel of a 3x screen a
+  minute), so its last pixel goes under within a minute of the true sunset, never lingering (0.31's last pixels crawled
+  for five minutes, the lead's "hidden 6 minutes early" report).
 
-**Fix** (`SunSink.k`, `SimpleArch.discX` and `Sink.across`, SimpleArch.kt; `SkyGeometry.discX`, `SkyLook.sunDiscX`;
-every level's disc: LivingSky's Canvas Sun and the path's fade round it, SimpleSky, ShaderSky's `uSunPos`,
-`RealSkyFrame.of`; the bench's `panorama.js` the same). The same sink, at the same moments: in its first 40%
-(`SunSink.TURN`) the disc's pace into the horizon grows smoothly from nothing (it leaves the path along it: no corner, no
-jerk); from there on it goes down into the horizon along one straight line, at an even pace, still moving as it goes
-under, at the real Sun's angle to the horizon (from the engine's exact positions a minute either side of the true
-crossing), or along the path's own direction where that is steeper (a tall arch far north: no turn at all, never
-outwards). To meet that angle the disc moves a little across as well as down, at most its own depth (radius and lead,
-`SunSink.MAX_ACROSS`): it goes under within about its radius of the path's end, by the Maghrib mark (Dubai 2 to 2.5 dp
-on, Singapore 1.3 dp back, Sydney 3 to 4 dp; London and Oslo 7 dp on, where the cap makes the line steeper than the
-Sun's, still straight). Its upper edge is on the horizon at the true sunset exactly, as 0.32 locked. The path, the marks,
-the times and the sink's moments are unchanged.
+**Where I depart from the brief: W is about 2.5 radii on a common phone, not 5 to 8.** On the 28 dp arch the path's end
+comes down only 0.3 to 0.5 px a minute; with W = 6 radii the disc's last pace into the horizon is 0.6 to 0.7 px a minute,
+and its last pixel (of a 3x screen) lingers 1.5 to 2 minutes: the lead's own invariant 4 then fails. The third bound is
+what holds W there to 2 to 3 radii (40 to 60 minutes of the path's travel); on a tall arch, where the path's end comes
+down fast, it does not bind and W is 4 to 8 radii (80 to 130 minutes). Matching the arch's own curvature, or ending along
+the faint night line, would want W wider still on the common phone (the night line starts at 22° to 59° under the
+horizon, `sun_gently.txt` "night"); the final directions are 45° to 57° on the 28 dp arch, 54° to 73° on the tall one.
 
-Measured (`app/build/sun_straight.txt`, 28 dp arch, 7 dp disc, level horizon, setting; the path's angle at its end,
-0.32's dive, 0.33's line, the real Sun's): Dubai 29 November 23°, 78.5°, 63°, 63°; Dubai 21 June 14°, 73.5°, 62°, 62°;
-London 21 December 29°, 71°, 40.6° (the cap), 32°; London 21 June 13°, 65.5°, 36° (the cap), 31°; Oslo 21 December
-36°, 65°, 41° (the cap), 20.5°; Singapore 23°, 80°, 89°, 89°; Sydney (right to left) 14°, 72°, 53°, 53°. Rising the
-same, mirrored. The turn left is the line's angle less the path's, spread over the first 40% of the sink: in London in
-winter 11° (0.32: 42°), in Dubai 40° (0.32: 55°); in the tropics larger than 0.32's (the real Sun goes down nearly
-upright there, and so does the disc now). 588 of the 720 cases are at the real Sun's angle (or the path's) within a
-degree; the rest are held by the cap, steeper, never shallower.
+**Measured** (`app/build/sun_gently.txt`; turning per dp of travel across, the most along the track; 7 dp disc, level
+horizon, setting; rising the same):
 
-**Locked by** `SunSetsStraightTest` (new): every level's disc (the real sky's, 7 dp, 8.5 dp), over the level horizon,
-the dunes' and the green hills' seen horizons, on the 28 dp arch and a tall one, in Dubai, London, Singapore, Sydney (the
-Sun right to left) and Oslo, four dates, setting and rising: from the end of the turn to the moment it is under, the
-disc's centre stays within half a pixel of one straight line (the worst of the 720 cases: 0.009 px); that line is at
-the real Sun's angle (or the path's, where that is steeper) within a degree, computed in the test from the engine's
-azimuth and elevation, or, where the cap holds it, steeper, never shallower; the direction turns one way only, never
-more than 8° between samples a hundredth of the sink apart (the turn, 10° to 70°, is spread over 40 hundredths; a corner
-would take it at once); it goes under within its depth across of the path; and its turn is never larger than 0.32's
-(worked back in the test from the drawn track) except in the tropics, where the real Sun goes down steeper than 0.32's
-dive. It writes `app/build/sun_straight.txt`: for each case the path's angle, 0.32's, 0.33's and the
-real Sun's. `SunSinksTest.theRule` keeps every rule it had but one, rewritten as strictly for the new rule: 0.32's "goes
-under at nearly twice the even pace" is now "after its turn, one even pace, a quarter over the even pace of the whole".
-`SunSinksTest`, `SunSmoothTest`, `SunSetsInSightTest` pass unchanged (with the rest of `com.noor.app.ui.today.*` and
-`com.noor.app.sky.*`: 35 classes, 88 tests, no failure, in this session).
+| | window | final angle | 0.33 | 0.32 | straight line (first attempt) | the arch's own top |
+|---|---|---|---|---|---|---|
+| Dubai 29 Nov, 28 dp arch | 2.6 r, 52 min | 53° | 2.7° | 38.6° | 33.6° | 0.4° |
+| Dubai 21 Jun, 28 dp | 3.0 r, 45 min | 45° | 2.0° | 26.4° | 27.3° | 0.1° |
+| London 21 Dec, 28 dp | 3.1 r, 60 min | 51° | 1.7° | 16.6° | 7.0° | 0.6° |
+| Singapore 21 Dec, 28 dp | 2.0 r, 46 min | 56° | 3.9° | 43.1° | 58.2° | 0.4° |
+| Sydney 21 Dec, 28 dp | 2.8 r, 42 min | 45° | 2.3° | 30.3° | 23.4° | 0.1° |
+| Dubai 29 Nov, tall arch | 5.3 r, 108 min | 69° | 0.7° | 11.5° | 0.7° | 1.9° |
+| London 21 Dec, tall | 4.1 r, 78 min | 73° | 1.1° | 3.3° | 1.1° | 3.1° |
+| Tromsø 25 Nov, 28 dp (an hour's day) | 0.8 r, 15 min | 79° | 13.2° | 13.2° | 13.2° | 13.7° |
 
-**Pictures** (`app/build/design/sun_straight_{dxb,lon}_{set,rise}.png`, written by the test): the horizon, the dashed
-path, the disc every half minute, 0.32's centre track in red and 0.33's in gold, four times larger. Software drawings of
-the geometry, not screenshots.
+So the hook is 10 to 15 times gentler than 0.32's on a common phone and spread over 40 to 60 minutes of the path; on a
+tall arch gentler than the arch's own top. Over the seen horizons of the dunes and the green hills (the High graphics;
+the hills also at Medium), which raise the arch's ends and flatten it further, the window is narrower and the turn up to
+8.5° a dp (Singapore, the 8.5 dp disc): the last-pixel bound is what holds it there. On Tromsø's shortest days the whole arch is a narrow hump and every rule is
+the same.
+
+**What it costs, seen in the renders (please judge).** Starting the sink 50 minutes early lowers the disc under the path
+long before the sunset. On the Low graphics (a pale disc on dark land) that reads well: the disc slips into the land
+gradually and a cap of it shows until the last minute. On the Medium graphics over the dunes (Canvas renderer) the disc
+itself is a soft orange close to the sky's colour and what reads as "the Sun" is its small white core (3.2 dp): with the
+new rule that core goes under the land some 10 minutes before the true sunset (from about −11 minutes only the glow's
+cap shows); with 0.32 it stayed over the land until about −3 minutes. That is the look the owner and the lead disliked
+in 0.31 ("gone six minutes early"), for a different reason. Options, not taken here: keep the white core's top (not the
+7 dp disc's) on the horizon until the true sunset (deepen the window's end, steeper again), or start the window later on
+the common arch (more of a hook). The film strips show both rules side by side.
+
+**Locked by** `SunSetsGentlyTest` (new; replaces this session's `SunSetsStraightTest`): every level's disc (the real
+sky's, 7 dp, 8.5 dp), over the level horizon and the dunes' and the green hills' seen horizons, on the 28 dp arch and a
+tall one, in Dubai, London, Singapore, Sydney, Oslo and Tromsø (two short days before the polar night, January, March),
+setting and rising, 1,000+ cases: its upper edge on the horizon at the true moment within half a pixel; one way only; a
+minute before the true moment at least one pixel of a 3x screen shows; and nowhere along its track does its direction
+turn more than 9° over one dp of travel across, or than the arch's own top does where that is more (Tromsø) — the lock
+against any future hook (0.32 broke it in nearly every case; the test asserts so). `SunSinksTest`: two of its
+time-based assertions rewritten for the new rule, as strictly as the rule allows: "three minutes before, a fifth of the
+disc; a minute before, a twentieth" (0.32's quick end) is now "a minute before, a pixel of a 3x screen; three minutes
+before, more than twice that"; "an hour and a half away, on the path" is now four hours (on the tall arch the window is
+some two hours). `theRule` is unchanged (the rule's shape, (1 − u)², is 0.32's). `SunSmoothTest`, `SunSecondsTest`,
+`SunSetsInSightTest` unchanged and passing. A timetable that rounds Maghrib a few seconds before the true sunset (MWL in
+London) puts the disc under at Maghrib, as 0.32 did (`SunSinksTest` locks Maghrib); the minute's check then counts from
+Maghrib.
+
+**Pictures** (build outputs, not committed): `app/build/design/sun_gently_{dxb,lon}_{28dp,tall}_{set,rise}.png`: the
+horizon, the path solid and its night part dotted, the disc every minute (0.33), the centre's track of 0.32 (red), the
+straight line (gold) and 0.33 (white), four times larger. `app/build/design/strip_{033,032}_{medium_dunes,low}_{set,rise}.png`:
+real home-screen renders (Robolectric, Canvas renderer), Dubai 29 November 2026, every minute from 30 before the true
+sunset to 3 after (3 before the true sunrise to 30 after), cropped round where the Sun sets at three times
+(`TodaySunsetStripDesignTest`, new).
 
 **Another reading, not changed.** The drawn path itself has a corner where it meets the horizon: the arch comes down at
-its own angle (23° in Dubai on a common phone) and the faint night part under the horizon (Maghrib to Isha, at the Sun's
-real depth) starts off at another (about 45° to 50° in Dubai; see the pictures: the white line bends at the horizon). If
-"its path seems to be a bit curved just as it rises and sets" means that line, it is a separate change to the path's
-drawn shape under the horizon (its night part would start along the arch's direction), which these notes leave to the
-owner: the path's shape is his ("the shape should not change").
+its own angle (23° in Dubai on a common phone) and its faint night part under the horizon starts off at another (49° in
+Dubai in November; 22° to 59° across the cases, `sun_gently.txt` "night"). If "its path seems to be a bit curved" means
+that line, it is a change to the path's drawn shape, left to the owner ("the shape should not change").
 
 ## 2. The dragged-to time's "ago" was a minute off, and the next minute read "Now"
 
@@ -111,6 +132,8 @@ already. A time to come reads as before; a time gone reads one minute less; the 
 
 ## 4. Not tested
 
-No device, no emulator: the straight line was checked on the geometry all levels draw with, and drawn in software. The
-owner's eye on his phone is the test that matters: the disc should now leave the path, turn, and go down into the sea or
-the land along a straight line.
+No device, no emulator: the new sink was checked on the geometry all levels draw with, drawn in software, and rendered
+in Robolectric's Canvas renderer (the medium graphics as phones below Android 13 draw them; not the GPU shaders, not the
+real sky). The owner's eye on his phone, dragging the Sun through a sunset, is the test that matters; and the Medium
+graphics' white core going under some 10 minutes early (section 1, "What it costs") wants a look on a device before
+this ships.
