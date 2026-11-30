@@ -1,0 +1,8 @@
+sweep: 21426 widgets in 372 s; random: 4000 in 63 s; under the floor: 3
+
+2  col_name | SOLID
+1  date | GRADIENT
+
+solid-000000 TODAY/COLUMNS op60 text-C8C8CC gold FILLED DIM day: col_name "Fajr" 4.5:1  [bg=SOLID;op=60;ac=GOLD;ts=NORMAL;sec=true;cd=true;sh=true;pl=true;hi=true;tap=HOME;sl=LIVE;c1=FF000000;c2=FF8A6AA0;tc=CUSTOM;tx=FFC8C8CC;ax=FFFFD36B;ic=COLOR;tsp=0;al=START;mn=COUNTDOWN;si=true;sn=true;st=true;sb=true;pm=FULL;gr=false;sl2=true;cs=TIMER;tf=APP;ap=true;dg=APP;lg=APP;pa=DIM;hl=FILLED;af=SINCE;sc=AUTO;ly=COLUMNS]
+solid-000000 TODAY/COLUMNS op60 text-C8C8CC gold OUTLINE DIM day: col_name "Fajr" 4.5:1  [bg=SOLID;op=60;ac=GOLD;ts=NORMAL;sec=true;cd=true;sh=true;pl=true;hi=true;tap=HOME;sl=LIVE;c1=FF000000;c2=FF8A6AA0;tc=CUSTOM;tx=FFC8C8CC;ax=FFFFD36B;ic=COLOR;tsp=0;al=START;mn=COUNTDOWN;si=true;sn=true;st=true;sb=true;pm=FULL;gr=false;sl2=true;cs=TIMER;tf=APP;ap=true;dg=APP;lg=APP;pa=DIM;hl=OUTLINE;af=SINCE;sc=AUTO;ly=COLUMNS]
+mix 31.1 SKY/BANNER 449x105 noon: date "4 نوفمبر" 4.5:1  [bg=GRADIENT;op=40;ac=CUSTOM;ts=NORMAL;sec=false;cd=true;sh=true;pl=true;hi=false;tap=HOME;sl=DAWN;c1=FF3EB0F7;c2=FFDB5F43;tc=AUTO;tx=FF20273B;ax=FF3845C0;ic=MONO;tsp=0;al=START;mn=COUNTDOWN;si=false;sn=true;st=false;sb=true;pm=OFF;gr=true;sl2=true;cs=TIMER;tf=H12;ap=true;dg=WESTERN;lg=APP;pa=DIM;hl=FILLED;af=SINCE;sc=SHOW;ly=BANNER]

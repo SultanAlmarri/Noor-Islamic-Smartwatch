@@ -1,0 +1,70 @@
+screen 1233×2673 px, density 3.0; Android allows 19311 KB of pictures for one widget's update
+
+NEXT   COMPACT  own        176×84  + 316×56  dp:    717 KB ( 3.7 % of what is allowed), built in  46.4 ms
+NEXT   COMPACT  full width 380×181 + 684×108 dp:   3020 KB (15.6 % of what is allowed), built in  79.0 ms
+NEXT   COMPACT  tall       380×700 + 684×420 dp:   9330 KB (48.3 % of what is allowed), built in 118.2 ms
+NEXT   SQUARE   own        176×176 + 316×105 dp:   1281 KB ( 6.6 % of what is allowed), built in  31.3 ms
+NEXT   SQUARE   full width 380×380 + 684×228 dp:   5906 KB (30.6 % of what is allowed), built in  83.8 ms
+NEXT   SQUARE   tall       380×700 + 684×420 dp:   9445 KB (48.9 % of what is allowed), built in  66.5 ms
+NEXT   BANNER   own        360×84  + 648×56  dp:   1595 KB ( 8.3 % of what is allowed), built in  30.2 ms
+NEXT   BANNER   full width 380×88  + 684×56  dp:   1704 KB ( 8.8 % of what is allowed), built in  47.8 ms
+NEXT   BANNER   tall       380×700 + 684×420 dp:   6798 KB (35.2 % of what is allowed), built in  62.5 ms
+NEXT   WIDE     own        360×176 + 648×105 dp:   3041 KB (15.7 % of what is allowed), built in  45.3 ms
+NEXT   WIDE     full width 380×185 + 684×111 dp:   3372 KB (17.5 % of what is allowed), built in  47.9 ms
+NEXT   WIDE     tall       380×700 + 684×420 dp:   9006 KB (46.6 % of what is allowed), built in  49.9 ms
+NEXT   TALL     own        360×372 + 648×223 dp:   8196 KB (42.4 % of what is allowed), built in  48.1 ms
+NEXT   TALL     full width 380×392 + 684×235 dp:   9210 KB (47.7 % of what is allowed), built in  66.6 ms
+NEXT   TALL     tall       380×700 + 684×420 dp:  13064 KB (67.7 % of what is allowed), built in  59.4 ms
+TODAY  COLUMNS  own        360×176 + 648×105 dp:   3774 KB (19.5 % of what is allowed), built in  36.2 ms
+TODAY  COLUMNS  full width 380×185 + 684×111 dp:   4192 KB (21.7 % of what is allowed), built in  48.2 ms
+TODAY  COLUMNS  tall       380×700 + 684×420 dp:  10029 KB (51.9 % of what is allowed), built in  55.8 ms
+TODAY  COMPACT  own        176×84  + 316×56  dp:    717 KB ( 3.7 % of what is allowed), built in  16.8 ms
+TODAY  COMPACT  full width 380×181 + 684×108 dp:   3020 KB (15.6 % of what is allowed), built in  24.6 ms
+TODAY  COMPACT  tall       380×700 + 684×420 dp:   9330 KB (48.3 % of what is allowed), built in  57.3 ms
+TODAY  LIST     own        176×176 + 316×105 dp:   2296 KB (11.9 % of what is allowed), built in  22.1 ms
+TODAY  LIST     full width 380×380 + 684×228 dp:  10864 KB (56.3 % of what is allowed), built in  55.2 ms
+        (1 of its sizes left out to stay within three quarters)
+TODAY  LIST     tall       380×700 + 684×420 dp:  11374 KB (58.9 % of what is allowed), built in  53.3 ms
+TODAY  ROW      own        360×84  + 648×56  dp:   2118 KB (11.0 % of what is allowed), built in  20.1 ms
+TODAY  ROW      full width 380×88  + 684×56  dp:   2257 KB (11.7 % of what is allowed), built in  18.6 ms
+TODAY  ROW      tall       380×700 + 684×420 dp:   7148 KB (37.0 % of what is allowed), built in  57.6 ms
+TODAY  FULL     own        360×372 + 648×223 dp:   9003 KB (46.6 % of what is allowed), built in  65.7 ms
+TODAY  FULL     full width 380×392 + 684×235 dp:  10007 KB (51.8 % of what is allowed), built in  46.5 ms
+TODAY  FULL     tall       380×700 + 684×420 dp:  14168 KB (73.4 % of what is allowed), built in  67.5 ms
+SKY    ARC      own        360×176 + 648×105 dp:   6413 KB (33.2 % of what is allowed), built in  43.7 ms
+SKY    ARC      full width 380×185 + 684×111 dp:   7122 KB (36.9 % of what is allowed), built in  38.3 ms
+        (1 of its sizes left out to stay within three quarters)
+SKY    ARC      tall       380×700 + 684×420 dp:  14330 KB (74.2 % of what is allowed), built in  82.5 ms
+SKY    COMPACT  own        176×84  + 316×56  dp:    717 KB ( 3.7 % of what is allowed), built in  21.5 ms
+SKY    COMPACT  full width 380×181 + 684×108 dp:   3020 KB (15.6 % of what is allowed), built in  30.0 ms
+SKY    COMPACT  tall       380×700 + 684×420 dp:   9330 KB (48.3 % of what is allowed), built in  55.6 ms
+SKY    SQUARE   own        176×176 + 316×105 dp:   1281 KB ( 6.6 % of what is allowed), built in  22.3 ms
+SKY    SQUARE   full width 380×380 + 684×228 dp:   5906 KB (30.6 % of what is allowed), built in  41.6 ms
+SKY    SQUARE   tall       380×700 + 684×420 dp:   9445 KB (48.9 % of what is allowed), built in  61.3 ms
+SKY    BANNER   own        360×84  + 648×56  dp:   1595 KB ( 8.3 % of what is allowed), built in  24.6 ms
+SKY    BANNER   full width 380×88  + 684×56  dp:   1704 KB ( 8.8 % of what is allowed), built in  17.1 ms
+SKY    BANNER   tall       380×700 + 684×420 dp:   6798 KB (35.2 % of what is allowed), built in  57.5 ms
+RING   RING     own        176×176 + 316×105 dp:   2710 KB (14.0 % of what is allowed), built in  26.6 ms
+RING   RING     full width 380×380 + 684×228 dp:  13044 KB (67.5 % of what is allowed), built in  50.8 ms
+        (1 of its sizes left out to stay within three quarters)
+RING   RING     tall       380×700 + 684×420 dp:  13780 KB (71.4 % of what is allowed), built in  74.2 ms
+STRIP  ROW      own        360×84  + 648×56  dp:   2093 KB (10.8 % of what is allowed), built in  23.2 ms
+STRIP  ROW      full width 380×88  + 684×56  dp:   2231 KB (11.6 % of what is allowed), built in  24.7 ms
+STRIP  ROW      tall       380×700 + 684×420 dp:   7101 KB (36.8 % of what is allowed), built in  45.7 ms
+STRIP  LIST     own        176×176 + 316×105 dp:   2296 KB (11.9 % of what is allowed), built in  24.6 ms
+STRIP  LIST     full width 380×380 + 684×228 dp:  10864 KB (56.3 % of what is allowed), built in  55.1 ms
+        (1 of its sizes left out to stay within three quarters)
+STRIP  LIST     tall       380×700 + 684×420 dp:  11374 KB (58.9 % of what is allowed), built in  70.6 ms
+DATE   COMPACT  own        176×84  + 316×56  dp:    617 KB ( 3.2 % of what is allowed), built in  12.5 ms
+DATE   COMPACT  full width 380×181 + 684×108 dp:   2698 KB (14.0 % of what is allowed), built in  19.4 ms
+DATE   COMPACT  tall       380×700 + 684×420 dp:   7046 KB (36.5 % of what is allowed), built in  52.7 ms
+DATE   SQUARE   own        176×176 + 316×105 dp:   2126 KB (11.0 % of what is allowed), built in  15.1 ms
+DATE   SQUARE   full width 380×380 + 684×228 dp:   9958 KB (51.6 % of what is allowed), built in  37.2 ms
+DATE   SQUARE   tall       380×700 + 684×420 dp:  14326 KB (74.2 % of what is allowed), built in  49.5 ms
+DATE   BANNER   own        360×84  + 648×56  dp:   1464 KB ( 7.6 % of what is allowed), built in  13.5 ms
+DATE   BANNER   full width 380×88  + 684×56  dp:   1563 KB ( 8.1 % of what is allowed), built in  13.5 ms
+DATE   BANNER   tall       380×700 + 684×420 dp:   5867 KB (30.4 % of what is allowed), built in  40.4 ms
+
+the most: 74.2 % of what Android allows
+sixteen large sizes asked for: 11561 KB handed over (60 %), 12 sizes left out
+
