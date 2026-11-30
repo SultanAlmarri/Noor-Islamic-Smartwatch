@@ -73,10 +73,28 @@ Nothing here changes a prayer time, a picture, a word or a layout. Every figure 
    "Refresh location" too, if the page was left); the home screen then started a new one from nothing, a wait of up to
    25 s more. It now runs in the app's scope, as the location page's "Use my current location" already did. (By
    reading; no test can hold Google's location service here.)
+9. **A full Adhan sent to the watch and cut short was kept by the watch as whole, and never sent again**
+   (`data/WatchSoundSender.kt`; found by the watch's helper). The stream to the watch was closed however the copy
+   ended, and closing it is what tells the watch the file is complete: a send stopped by its 120 s limit, or by an
+   error part way, ended the file there; the watch stored the part, reported having the sound, and the phone (which
+   sends only what a watch lacks) never sent it again, so that Adhan stopped part way at the prayer. Now (a) the stream
+   is closed only after every byte has gone; cut short, the channel is closed with an error code instead and the
+   stream is left unended; (b) each send is remembered on the phone ("noor_watch_sounds") from before its first byte
+   until it has gone whole, and a remembered send is made again at the next sync (Minhad's start, a change of the
+   alert settings, the Adhan tab) whatever the watch reports; the new whole file replaces the part on the watch (the
+   watch keeps one file per sound). `WatchSoundTransferTest` (whole: every byte and the end; an error part way and
+   the limit passed: no end, the channel closed; a remembered send is sent again although the watch reports the sound,
+   per watch, and kept across a restart). By reading and that test: the Data Layer itself cannot run here.
+   **Watch side, for fix/033-wear** (not changed here): the watch reads until the stream ends and cannot tell a closed
+   channel from an ended file. Two ways it could refuse a part by itself: register a `ChannelClient.ChannelCallback`
+   and, for `onChannelClosed`/`onInputClosed` with a non-zero `appSpecificErrorCode` (the phone now closes with 1), or
+   any close reason other than a normal close, delete the `.part` instead of renaming it; and for Ogg files (every
+   bundled Adhan), keep the file only if its last Ogg page has the end-of-stream flag (byte 5 of the page header,
+   `0x04`). With (b) above the phone repairs it either way, at the next sync.
 
 ## Optimisations (no visible change)
 
-9. **The eight weeks of times were worked out four times over at every start and every change of a setting**
+10. **The eight weeks of times were worked out four times over at every start and every change of a setting**
    (`NoorApplication`): the alerts' follower, the countdown notification's, the widgets' and the watch's each called
    `WearSync.configFor` itself (58 days of the solar-position algorithm, or an official table's window), and the
    Studio page once more. The alerts', notification's and widgets' followers, Minhad Studio, `alertConfig()` (asked
@@ -88,7 +106,7 @@ Nothing here changes a prayer time, a picture, a word or a layout. Every figure 
    chosen by hand, automatic), and that the stamped copy equals `configFor(s, now)`. Measured (desktop JVM, not a
    phone): see "Measured" below. Left as they were, in other helpers' files: `StatusNotification.refresh` and
    `Widgets` still call `configFor(s, now)` themselves (each could take `DailyConfig.get(s, tables)?.copy(updatedAtEpochMs = now)`).
-10. **Naming a place waited for the English and the Arabic name in turn** (`WorldStore.pinned`, the map and typed
+11. **Naming a place waited for the English and the Arabic name in turn** (`WorldStore.pinned`, the map and typed
    coordinates; `LocationRepository.describe`, automatic location): each asks the phone's geocoder with a limit of 6 s
    (8 s), so offline or on a slow network the confirmation, or the new place on the home screen, could wait twice
    that. Both are asked at once now: the same two answers, used the same way, in at most one wait. (By reading: the
@@ -148,10 +166,35 @@ The Galaxy Watch link (Wear OS Data Layer) uses Bluetooth, not the internet. No 
 - **Settings → Home scenery decodes its six pictures on the main thread** as the page opens (small WebP files: a few
   milliseconds each on a slow phone). Could be decoded beforehand off the main thread.
 - For the lead (other helpers' files): `StatusNotification.refresh` and `Widgets` still work out the eight weeks
-  themselves (item 9); and four drawables are unused (`scenery_dunes`, `scenery_hills`, `scenery_mountains`,
+  themselves (item 10); and four drawables are unused (`scenery_dunes`, `scenery_hills`, `scenery_mountains`,
   `scenery_sea`, 65 KB; the release's resource shrinking should already drop them).
 
 ## What was tested, and what was not
 
-See "Tests" at the foot (filled in when the runs finish). Not tested: anything on a phone or a watch. No emulator in
-this session; Robolectric renders and unit tests only.
+Phone unit and Robolectric tests, on this branch, through the machine-wide Gradle lock (`:app:testDebugUnitTest`
+with `--tests` filters; the full suite was not run here, to leave the machine to the other helpers):
+
+- Run 1 (with every fix of items 1-3, 6-8, 10-11): 24 classes, 28 tests, **all passed**: `DoubleTapNavigationTest`,
+  `TileCacheOfflineTest`, `CompassAvailabilityTest`, `DailyConfigShareTest`, `MapMyLocationTest`,
+  `LocationStepsRestoreTest` (new) and `TabReselectTest`, `MainFlowTest`, `AdhanMigrationTest`, every test in
+  `ui/location` (`LocationFlowTest`, `LocationSmallScreenTest`, `LocationWideScreenTest`, `TileMapTest`,
+  `OnlineDuplicateTest`, `PlaceTextTest`), in `data` (`WearSyncTest`, `WatchSoundSenderTest`, `CountryNamesTest`) and in
+  `ui/watch` (Studio and Galaxy Watch page renders, `NoWebLinksTest`).
+- Run 2 (items 4, 5, 9 and the location page's double tap): 12 classes, 21 tests, **all passed**:
+  `AlarmDoubleSaveTest`, `MapMyLocationTest`, `LocationStepsRestoreTest`, `WatchSoundTransferTest` (new),
+  `WatchSoundSenderTest`, `AlarmsDesignTest`, `StatusNotificationTest`, `WidgetsChangeTest`, `NoOutsideLinksTest`,
+  and every test in `ui/adhan`.
+- **Seen to fail on the code before the fix**: `DoubleTapNavigationTest` ("two taps on Back left About Minhad
+  (Settings) as well"), `AlarmDoubleSaveTest` ("expected 1 alarm but was 2"), `MapMyLocationTest` ("the saved fix was
+  not used"), `LocationStepsRestoreTest`'s double tap ("a second confirmation was left after Back"). The others need
+  hooks the fix adds (`TileCacheOfflineTest`, `WatchSoundTransferTest`) or test a rule directly
+  (`CompassAvailabilityTest`).
+- Measured (`DailyConfigShareTest`, a desktop JVM, London's 58 calculated days): three followers each working the
+  weeks out, 108.5 ms; sharing one result, 34.0 ms (one calculation; the other two are kept). On a slow phone the
+  share is the same, the milliseconds larger: about two thirds of that work saved at every start and every change of
+  a setting, and every alert's own calculation saved when the result is kept.
+
+**Not tested**: anything on a phone or a watch (no emulator in this session: no KVM). Robolectric renders and unit
+tests are not device tests. Not run here: the release builds (`:app:assembleRelease`, R8), the full unit-test suite,
+`smooth.yml`. The geocoder's parallel naming (item 11), the location fix's scope (item 8) and the Data Layer itself
+(item 9's channel) were changed by reading only.
