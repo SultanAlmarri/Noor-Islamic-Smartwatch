@@ -165,7 +165,12 @@ class WidgetsHandOverTest {
             putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 300); putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 90)
         })
         assertEquals(listOf(180 to 110, 300 to 90), Widgets.sizesDp(manager, next, WidgetKind.NEXT))
-        manager.updateAppWidgetOptions(next, Bundle().apply { putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(0f, 0f))) })
+        // (Android adds a widget's new options to those it has: the four sizes are put back to nought.)
+        manager.updateAppWidgetOptions(next, Bundle().apply {
+            putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(0f, 0f)))
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0); putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0); putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        })
         assertEquals(listOf(WidgetKind.NEXT.previewDp), Widgets.sizesDp(manager, next, WidgetKind.NEXT))
         Thread.sleep(600)
     }

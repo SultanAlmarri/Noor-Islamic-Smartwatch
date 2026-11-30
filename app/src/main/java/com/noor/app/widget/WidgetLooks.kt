@@ -210,13 +210,37 @@ internal class WidgetLooks(
             // As 0.32 chose them; then held against the widget as it is really drawn.
             val was = choose(r, r.o.opacity.coerceIn(0, 100), null, 0.0)
             val on = real(r, was.opacity) ?: return was
-            // A see-through background is laid over what is behind it with a rounding the sums here cannot follow to
-            // the last level (one level is 0.065 of contrast at the floor): judged and chosen with that much more.
-            val through = was.opacity < 100 && r.pal.background != WidgetBackground.YOU
             val floor = if (r.pal.background == WidgetBackground.SKY) 3.0 else 4.5
-            val slack = if (through) 0.07 else 0.01
-            val goal = floor + if (through) 0.12 else 0.05
-            return was.onto(on, floor, slack, goal) { choose(r, was.opacity, on, goal).onto(on, floor, slack, goal, null) }
+            val (slack, goal) = margins(r, was.opacity, floor)
+            return was.onto(on, floor, slack, goal) { again(r, was.opacity, floor) }
+        }
+
+        /**
+         * What is allowed for rounding where a colour is judged on the widget as drawn, and the contrast a colour chosen
+         * anew is given. A see-through background is laid over what is behind it ([laid]: looked at as it is laid), a
+         * little more is allowed there. Kept small: 0.32 gives a quieter text the least strength that reads (4.55:1),
+         * and a wide margin here would change every such text that reads.
+         */
+        private fun margins(r: WidgetCtx, opacity: Int, floor: Double): Pair<Double, Double> {
+            val through = opacity < 100 && r.pal.background != WidgetBackground.YOU
+            return (if (through) 0.02 else 0.01) to floor + (if (through) 0.08 else 0.05)
+        }
+
+        /**
+         * (0.33) The colours where the text 0.32 chose does not read on the widget as it is really drawn: chosen for the
+         * real ground ([choose] with it given). A see-through background on which neither white nor the ink then reads
+         * (a gradient of one's own whose middle, laid over what is behind it, is darker than the three places 0.32
+         * looked at) is made more solid still, 5 % at a time, as 0.32 does for the places it looks at.
+         */
+        private fun again(r: WidgetCtx, from: Int, floor: Double): WidgetLooks {
+            var opacity = from
+            while (true) {
+                val on = real(r, opacity) ?: return choose(r, opacity, null, 0.0)
+                val (slack, goal) = margins(r, opacity, floor)
+                val looks = choose(r, opacity, on, goal)
+                if (opacity >= 100 || r.pal.background == WidgetBackground.YOU || on.all { g -> contrast(looks.ink, g) >= floor + slack }) return looks.onto(on, floor, slack, goal, null)
+                opacity = minOf(100, opacity + 5)
+            }
         }
 
         /**
@@ -229,7 +253,8 @@ internal class WidgetLooks(
             // wallpaper (4.5:1), in steps of 5 %.
             var opacity = chosenOpacity
             var backs = backs(r, opacity)
-            while (backs != null && opacity < 100 && r.pal.background != WidgetBackground.CLEAR) {
+            // (With the real ground [given], the opacity is the caller's: [again].)
+            while (given == null && backs != null && opacity < 100 && r.pal.background != WidgetBackground.CLEAR) {
                 val best = maxOf(worst(WHITE, backs), worst(INK, backs), if (r.pal.light) worst(INK, backs) else worst(r.pal.text, backs))
                 if (best >= 4.6) break
                 opacity = minOf(100, opacity + 5); backs = backs(r, opacity)

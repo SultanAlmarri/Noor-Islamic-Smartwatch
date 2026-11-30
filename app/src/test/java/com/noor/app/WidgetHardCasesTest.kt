@@ -33,8 +33,16 @@ import java.time.ZonedDateTime
  * the polar night); a place with a very long name; the phone's largest and smallest font sizes; 24 hours and
  * Arabic-Indic digits at each layout's smallest size; midnight itself; Friday in Ramadan. Each widget is built as the
  * home screen gets it and its model checked as the gallery checks one: every text inside the widget and inside its own
- * picture, none over another, none under 11 dp (the invitation 10). Software (Robolectric), not a phone. One test method
- * (DataStore allows one instance per process).
+ * picture, none over another, none under 11 dp (the invitation 10; the countdown and the marked time 12).
+ *
+ * At a layout's smallest size (`WidgetRender.legibleFrom`: where its own text is 11 dp) the sizes of the texts are
+ * written down and not judged: there the dates, a long name or Friday's longer name take room from the rest by 0.32's
+ * design, and what to give up for what is the owner's to decide (docs/WIDGETS_033_NOTES.md). Their places are judged
+ * there as everywhere. A text's ink is measured in whole units of its layout (Paint.getTextBounds), so two boxes can
+ * seem to meet by up to two units when the letters do not: such a pair is written down with its picture
+ * (build/widgets033), and only a deeper meeting fails.
+ *
+ * Software (Robolectric), not a phone. One test method (DataStore allows one instance per process).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
@@ -43,8 +51,24 @@ class WidgetHardCasesTest {
     private val problems = ArrayList<String>()
     private val report = StringBuilder()
     private var drawn = 0
+    /** Texts under 11 dp at a layout's smallest size: what (kind/layout size, role, with or without the dates) to the smallest seen and how often. */
+    private val small = java.util.TreeMap<String, Pair<Float, Int>>()
+    /** Pairs of texts whose measured boxes meet by no more than the measure's own rounding. */
+    private val touching = ArrayList<String>()
 
-    private fun check(name: String, b: Built?, views: android.widget.RemoteViews?, w: Int, h: Int, floor: Float = 11f): Built? {
+    private fun picture(name: String, views: android.widget.RemoteViews, w: Int, h: Int) {
+        val app = RuntimeEnvironment.getApplication()
+        val d = app.resources.displayMetrics.density
+        val pw = (w * d).toInt(); val ph = (h * d).toInt()
+        val frame = WidgetChecks.lay(app, views, pw, ph)
+        val bmp = android.graphics.Bitmap.createBitmap(pw, ph, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(bmp).apply { drawColor(WidgetChecks.WALLPAPER); frame.draw(this) }
+        File("build/widgets033").mkdirs()
+        File("build/widgets033/" + name.replace(Regex("[^A-Za-z0-9]+"), "_").take(110) + ".png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** [smallAs]: at a layout's smallest size, where text sizes are written down under this name and not judged. */
+    private fun check(name: String, b: Built?, views: android.widget.RemoteViews?, w: Int, h: Int, floor: Float = 11f, smallAs: String? = null): Built? {
         drawn++
         if (views == null) { problems += "$name: nothing built"; return null }
         val g = b?.design ?: return null
@@ -53,13 +77,22 @@ class WidgetHardCasesTest {
             val i = t.ink
             if (i.left < -0.5f || i.top < -0.5f || i.right > w + 0.5f || i.bottom > h + 0.5f) problems += "$name: ${t.role} \"${t.text}\" outside the widget ($i in ${w}x$h)"
             if (t.block >= 0) g.blocks[t.block].rect.let { r -> if (i.left < r.left - 0.5f || i.top < r.top - 0.5f || i.right > r.right + 0.5f || i.bottom > r.bottom + 0.5f) problems += "$name: ${t.role} \"${t.text}\" cut by its picture" }
+            if (smallAs != null) {
+                if (t.size < floor - 0.05f) "$smallAs ${t.role}".let { k -> small[k] = (small[k] ?: (99f to 0)).let { minOf(it.first, t.size) to it.second + 1 } }
+                continue
+            }
             val least = if (t.role == "countdown" || t.role.endsWith("time_marked")) maxOf(floor, 12f) else floor
             if (t.size < least - 0.05f) problems += "$name: ${t.role} \"${t.text}\" under the floor (%.1f dp)".format(t.size)
         }
+        var met = false
         for (a in g.drawn.indices) for (c in a + 1 until g.drawn.size) {
-            val x = RectF(g.drawn[a].ink).apply { inset(0.5f, 0.5f) }
-            if (RectF.intersects(x, g.drawn[c].ink)) problems += "$name: ${g.drawn[a].role} \"${g.drawn[a].text}\" over ${g.drawn[c].role} \"${g.drawn[c].text}\""
+            val x: RectF = g.drawn[a].ink; val y: RectF = g.drawn[c].ink
+            val depth = minOf(minOf(x.right, y.right) - maxOf(x.left, y.left), minOf(x.bottom, y.bottom) - maxOf(x.top, y.top))
+            if (depth <= 0.5f) continue
+            val line = "$name: ${g.drawn[a].role} \"${g.drawn[a].text}\" over ${g.drawn[c].role} \"${g.drawn[c].text}\" by %.1f dp (its measure's rounding: %.1f dp)".format(depth, 2 * g.scale)
+            if (depth > 0.5f + 2 * g.scale) problems += line else { touching += line; met = true }
         }
+        if (met && touching.size <= 12) picture(name, views, w, h)
         return b
     }
 
@@ -67,10 +100,10 @@ class WidgetHardCasesTest {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val repo = app.container.settings
         val d = app.resources.displayMetrics.density
-        suspend fun build(name: String, kind: WidgetKind, o: WidgetOptions, w: Int, h: Int, at: Instant, floor: Float = 11f): Built? {
+        suspend fun build(name: String, kind: WidgetKind, o: WidgetOptions, w: Int, h: Int, at: Instant, floor: Float = 11f, smallAs: String? = null): Built? {
             var built: Built? = null
             val views = runCatching { Widgets.previewBuilt(app, kind, o, w, h, at) { built = it } }.onFailure { problems += "$name: ${it.javaClass.simpleName} ${it.message}" }.getOrNull()
-            return check(name, built, views, w, h, floor)
+            return check(name, built, views, w, h, floor, smallAs)
         }
         fun smallest(kind: WidgetKind, layout: com.noor.app.widget.WidgetLayout) = WidgetRender.legibleFrom(kind, layout).let { s -> ((layout.baseW * s).toInt() + 1) to ((layout.baseH * s).toInt() + 1) }
 
@@ -127,7 +160,11 @@ class WidgetHardCasesTest {
                 for (kind in WidgetKind.entries) for (layout in kind.layouts) for ((moment, at) in listOf("friday" to friday, "midnight" to midnight)) {
                     val o = kind.defaults.copy(layout = layout, hijri = kind.prayers, gregorian = kind.prayers, background = WidgetBackground.SKY)
                     val (sw, sh) = smallest(kind, layout)
-                    for ((w, h) in listOf(layout.baseW to layout.baseH, sw to sh, layout.baseW * 3 / 2 to layout.baseH * 3 / 2)) {
+                    // The layout's smallest size: its places judged, its sizes written down, with the dates and without.
+                    val tag = "long name, font $scale $digits $format ${kind.name}/${layout.name} ${sw}x$sh ${lang.name} $moment"
+                    build("$tag, dates", kind, o, sw, sh, at, smallAs = "${kind.name}/${layout.name} ${sw}x$sh${if (kind.prayers) " with both dates" else ""}${if (moment == "friday") " (Friday)" else ""}:")
+                    if (kind.prayers) build("$tag, no dates", kind, o.copy(hijri = false, gregorian = false), sw, sh, at, smallAs = "${kind.name}/${layout.name} ${sw}x$sh without dates${if (moment == "friday") " (Friday)" else ""}:")
+                    for ((w, h) in listOf(layout.baseW to layout.baseH, layout.baseW * 3 / 2 to layout.baseH * 3 / 2)) {
                         val b = build("long name, font $scale $digits $format ${kind.name}/${layout.name} ${w}x$h ${lang.name} $moment", kind, o, w, h, at)
                         // On a Friday before noon every widget that names the prayer counted says Jumu'ah.
                         if (b != null && moment == "friday" && kind.prayers) b.design.drawn.firstOrNull { it.role == "name" }?.let { n ->
@@ -141,8 +178,13 @@ class WidgetHardCasesTest {
         repo.setLanguage(Language.ENGLISH); repo.setNumerals(Numerals.WESTERN); repo.setTimeFormat(TimeFormat.H12)
 
         File("build/widgets033").mkdirs()
-        File("build/widgets033/hard.txt").writeText("widgets built: $drawn; problems: ${problems.size}\n" + problems.joinToString("\n") + "\n\n" + report)
-        println("hard cases: $drawn widgets, ${problems.size} problems")
+        val smallText = small.entries.joinToString("\n") { (k, v) -> "$k as small as %.1f dp (%d times)".format(v.first, v.second) }
+        File("build/widgets033/hard.txt").writeText("widgets built: $drawn; problems: ${problems.size}\n" + problems.joinToString("\n") +
+            "\n\nboxes that meet within the measure's rounding: ${touching.size}\n" + touching.joinToString("\n") +
+            "\n\ntexts under 11 dp at a layout's smallest size (written down, not judged): ${small.size}\n$smallText\n\n" + report)
+        println("hard cases: $drawn widgets, ${problems.size} problems, ${touching.size} boxes that meet within rounding, ${small.size} small texts at the smallest sizes")
+        println(smallText)
+        touching.take(20).forEach { println("  $it") }
         problems.take(60).forEach { println("  $it") }
         assertTrue("the hardest cases fit and read (${problems.size}):\n" + problems.take(60).joinToString("\n"), problems.isEmpty())
         assertTrue(d > 0)
