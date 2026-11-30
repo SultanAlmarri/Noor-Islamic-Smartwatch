@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -148,7 +149,7 @@ internal fun EditorBar(m: EditorModel, title: String, onDone: () -> Unit) {
         }
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = withTick(onDone)).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.widget_done), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp * limitedGrowth(1.3f)), color = c.goldText, maxLines = 1)
+            Text(stringResource(R.string.widget_done), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp * limitedGrowth(1.3f)), color = pageInk(c.goldText), maxLines = 1)
         }
     }
 }
@@ -171,14 +172,34 @@ private fun BarIcon(icon: ImageVector, label: String, enabled: Boolean, onClick:
 @Composable
 internal fun EditorHint(m: EditorModel) {
     val c = NoorTheme.colors
+    val ink = pageInk(c.textSecondary)
     if (!m.kind.prayers) { Spacer(Modifier.height(12.dp)); return }
     val grow = limitedGrowth(1.3f)
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = Page.Margin + 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Rounded.TouchApp, null, tint = c.textSecondary, modifier = Modifier.size(16.dp))
+        Icon(Icons.Rounded.TouchApp, null, tint = ink, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.w033_hint), style = FootnoteStyle.let { it.copy(fontSize = it.fontSize * grow, lineHeight = it.lineHeight * grow) }, color = c.textSecondary,
+        Text(stringResource(R.string.w033_hint), style = FootnoteStyle.let { it.copy(fontSize = it.fontSize * grow, lineHeight = it.lineHeight * grow) }, color = ink,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/**
+ * An ink for words that stand on the page's sky itself (not on glass): [preferred] where it reads at 4.5:1 on the whole
+ * page, else the primary ink a little softened, which always does. The light theme's sky at night is a mid grey blue on
+ * which the secondary and gold inks fall to about 3.7:1 (on glass they read; ThemeContrastTest checks only glass), so
+ * there, and only there, the editor's quiet words are darker. `WidgetEditorModelTest` holds it at every hour.
+ */
+internal fun inkOn(c: com.noor.app.ui.theme.NoorColors, b: com.noor.app.ui.theme.Backdrop, preferred: Color): Color {
+    if (c.isDark) return preferred
+    val reads = (0..10).all { k -> val bg = b.at(k / 10f); com.noor.app.ui.theme.Sky.contrast(preferred.compositeOver(bg), bg) >= 4.5 }
+    return if (reads) preferred else c.textPrimary.copy(alpha = 0.82f)
+}
+
+@Composable
+internal fun pageInk(preferred: Color): Color {
+    val b = com.noor.app.ui.theme.LocalBackdrop.current
+    val c = NoorTheme.colors
+    return androidx.compose.runtime.remember(c, b, preferred) { inkOn(c, b, preferred) }
 }
 
 /** Under the tabs: the tab chosen, or the panel of the part chosen; it alone scrolls (where it must), the widget stays. */

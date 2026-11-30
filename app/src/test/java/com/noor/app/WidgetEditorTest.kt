@@ -323,8 +323,11 @@ class WidgetEditorTest {
                     val l = layouts.firstOrNull() ?: continue
                     if (!cut(l)) continue
                     // At 200 % the names under the small pictures and the bar's title may end in "…" (they are made to); nothing else, ever.
-                    val small = l.layoutInput.maxLines == 1 && l.layoutInput.overflow == androidx.compose.ui.text.style.TextOverflow.Ellipsis && font > 1.5f
-                    if (!small) problems += "$lang ${w}×$h font ${font} $page: cut: \"$text\""
+                    val small = l.layoutInput.maxLines <= 2 && l.layoutInput.overflow == androidx.compose.ui.text.style.TextOverflow.Ellipsis && font > 1.5f
+                    val mp = l.multiParagraph
+                    val why = "lines ${l.lineCount}, exceeded ${mp.didExceedMaxLines}, ellipsized ${(0 until l.lineCount).any { l.isLineEllipsized(it) }}, " +
+                        "height ${mp.height}/${l.size.height}, widest ${(0 until l.lineCount).maxOfOrNull { l.getLineRight(it) - l.getLineLeft(it) }}/${l.size.width}"
+                    if (!small) problems += "$lang ${w}×$h font ${font} $page: cut: \"$text\" ($why)"
                     else report.append("   ($lang ${w}×$h font $font $page: shortened: \"$text\")\n")
                 }
             }

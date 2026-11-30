@@ -85,16 +85,16 @@ internal const val WAITING = 0.42f
 @Composable
 internal fun GroupLabel(text: String, modifier: Modifier = Modifier, trailing: String? = null) {
     Row(modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = NoorTheme.colors.textMuted,
+        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = pageInk(NoorTheme.colors.textMuted),
             modifier = Modifier.weight(1f).semantics { heading() })
-        if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = NoorTheme.colors.textSecondary)
+        if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = pageInk(NoorTheme.colors.textSecondary))
     }
 }
 
 /** Why a choice waits for another, or a line of help, under it. */
 @Composable
 internal fun Reason(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = FootnoteStyle, color = NoorTheme.colors.textSecondary, modifier = modifier)
+    Text(text, style = FootnoteStyle, color = pageInk(NoorTheme.colors.textSecondary), modifier = modifier)
 }
 
 /** The page says a colour gave way to one that reads. */
@@ -293,9 +293,10 @@ internal fun PictureTile(name: String, selected: Boolean, boxW: Dp, boxH: Dp, on
                 Icon(Icons.Rounded.Check, null, tint = c.onGold, modifier = Modifier.size(14.dp))
             }
         }
-        Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp * grow, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = if (selected) c.textPrimary else c.textSecondary, modifier = Modifier.padding(top = 2.dp, bottom = 2.dp))
+        // (Two lines where a name needs them: "Like the phone" under a 60 dp picture was "Like the p…".)
+        Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp * grow, lineHeight = 15.sp * grow, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+            color = if (selected) c.textPrimary else pageInk(c.textSecondary), modifier = Modifier.padding(top = 2.dp, bottom = 2.dp))
     }
 }
 

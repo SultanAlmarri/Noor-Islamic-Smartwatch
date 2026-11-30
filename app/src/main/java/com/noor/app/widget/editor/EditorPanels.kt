@@ -193,7 +193,7 @@ internal fun ShowTab(m: EditorModel) {
             val t = EditorToggles.of(c)!!
             val f = m.offer(c)
             val part = EditorMap.partOfRow(c)?.takeIf { hasMore(m, it) }
-            Tagged(c) { SwitchRow(stringResource(t.title), t.get(o), enabled = f.works, note = (f as? Offer.Needs)?.let { stringResource(it.why) }, icon = rowIcon(c),
+            Tagged(c) { SwitchRow(stringResource(t.title), t.get(o), enabled = f.works, note = (f as? Offer.Needs)?.let { stringResource(it.why) } ?: part?.let { summary(m, it) }, icon = rowIcon(c),
                 onOpen = part?.let { p -> { m.choose(p) } }, openTag = "part:" + (part?.name ?: "")) { v -> m.set(t.put(o, v)) } }
         }
         plain.forEach { p ->
@@ -204,6 +204,32 @@ internal fun ShowTab(m: EditorModel) {
     // The dates asked for, where the widget is made too small for both.
     if (m.drawn?.datesCut == true && (o.hijri || o.gregorian)) Notice(stringResource(R.string.w032_dates_cut))
     if (m.own && m.kind.layouts.size > 1) Reason(stringResource(R.string.w032_hidden_note), Modifier.padding(horizontal = 16.dp))
+}
+
+/**
+ * What a part's panel has chosen, under its row in Show ("As a clock · Seconds"), as a phone's own settings write a
+ * choice under its name: the row says what is behind it before it is opened. Nothing while the part is hidden.
+ */
+@Composable
+internal fun summary(m: EditorModel, p: EditorPart): String? {
+    val o = m.o
+    val master = p.master?.let { EditorToggles.of(it) }
+    if (master != null && !master.get(o)) return null
+    fun works(c: WidgetControl) = m.offer(c).works
+    val bits = ArrayList<String>()
+    when (p) {
+        EditorPart.COUNT -> {
+            if (works(WidgetControl.MAIN) && o.main == MainNumber.ADHAN) bits += stringResource(R.string.w_main_adhan)
+            if (works(WidgetControl.COUNT_STYLE)) bits += stringResource(if (o.countStyle == CountStyle.WORDS) R.string.w_count_words else R.string.w033_left_clock)
+            if (works(WidgetControl.SECONDS) && o.seconds) bits += stringResource(R.string.w033_seconds)
+        }
+        EditorPart.ICON -> if (works(WidgetControl.ICON_STYLE)) bits += stringResource(if (o.icons == IconStyle.MONO) R.string.w_icons_mono else R.string.w_icons_color)
+        EditorPart.TIME -> if (works(WidgetControl.AMPM) && o.ampm) bits += stringResource(R.string.w_ampm)
+        EditorPart.PLACE -> bits += stringResource(if (o.placeMode == PlaceMode.AREA) R.string.w_place_area else R.string.w_place_full)
+        EditorPart.LATER -> if (works(WidgetControl.PRAYERS) && o.shuruqShown != com.noor.app.widget.ShuruqChoice.HIDE) bits += stringResource(R.string.w033_shuruq)
+        else -> Unit
+    }
+    return bits.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
 
 /** Whether a part's panel holds more than its own switch. */

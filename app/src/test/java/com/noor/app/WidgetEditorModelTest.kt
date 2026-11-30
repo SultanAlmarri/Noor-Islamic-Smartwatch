@@ -228,9 +228,13 @@ class WidgetEditorModelTest {
                 val name = com.noor.app.ui.adhan.SegmentedColors.label(c)
                 assertTrue("a tab's name, e=$e: ${Sky.contrast(name.compositeOver(track), track)}", Sky.contrast(name.compositeOver(track), track) >= 4.5)
                 assertTrue("the chosen tab's name", Sky.contrast(com.noor.app.ui.adhan.SegmentedColors.selectedLabel(c), com.noor.app.ui.adhan.SegmentedColors.thumb(c)) >= 4.5)
-                assertTrue("the hint, e=$e: ${Sky.contrast(c.textSecondary.compositeOver(page), page)}", Sky.contrast(c.textSecondary.compositeOver(page), page) >= 4.5)
-                assertTrue("Done, e=$e", Sky.contrast(c.goldText, page) >= 4.5)
-                assertTrue("Undo, e=$e", Sky.contrast(c.textPrimary, page) >= 4.5)
+                // Words on the page's sky itself (the hint, the groups' names, Done, the names under the pictures): their ink.
+                for ((name, preferred) in listOf("the hint" to c.textSecondary, "a group's name" to c.textMuted, "Done" to c.goldText)) {
+                    val ink = com.noor.app.widget.editor.inkOn(c, sky, preferred)
+                    val r = Sky.contrast(ink.compositeOver(page), page)
+                    assertTrue("$name, ${if (c.isDark) "dark" else "light"} e=$e evening=$evening at=${k / 10f}: $r", r >= 4.5)
+                }
+                assertTrue("Undo, ${c.isDark} e=$e at=${k / 10f}", Sky.contrast(c.textPrimary, page) >= 4.5)
             }
         }
     }
