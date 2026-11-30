@@ -183,8 +183,7 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
     val size = previewSize(kind, o, if (own) sizeDp else null)
     // (0.32) What the widget as just drawn says of itself (its layout, language, clock...): which choices change it.
     var drawn by remember { mutableStateOf<WidgetFacts?>(null) }
-    val rtlPage = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val facts = drawn?.takeIf { d -> o.layout !in kind.layouts || d.layout == o.layout } ?: provisionalFacts(kind, o, size, rtlPage)
+    val facts = drawn?.takeIf { d -> o.layout !in kind.layouts || d.layout == o.layout } ?: provisionalFacts(kind, o, size)
     // The defaults for new widgets with no layout chosen: what any of the kind's layouts would show.
     fun offer(c: WidgetControl): Offer =
         if (!own && o.layout !in kind.layouts) kind.layouts.map { WidgetOffers.offer(kind, c, o, facts.copy(layout = it)) }.let { all -> all.firstOrNull { it.works } ?: all.firstOrNull { it.shown } ?: Offer.No }
@@ -261,7 +260,7 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
         }
 
         // ---- Content ----
-        val content = listOf(WidgetControl.MAIN, WidgetControl.COUNT_STYLE, WidgetControl.PLACE, WidgetControl.PRAYERS, WidgetControl.ORDER,
+        val content = listOf(WidgetControl.MAIN, WidgetControl.COUNT_STYLE, WidgetControl.PLACE, WidgetControl.PRAYERS,
             WidgetControl.PAST, WidgetControl.HIGHLIGHT, WidgetControl.AFTER)
         if (prayers && content.any { on(it) }) SettingsSection(stringResource(R.string.w_section_content)) {
             Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -273,7 +272,6 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
                 // composed at its own size, where there is room): two choices.
                 Choice(offer(WidgetControl.PRAYERS), R.string.w_prayers, listOf(ShuruqChoice.SHOW to R.string.w_prayers_all, ShuruqChoice.HIDE to R.string.w_prayers_five),
                     if (o.shuruqShown == ShuruqChoice.HIDE) ShuruqChoice.HIDE else ShuruqChoice.SHOW) { set(o.copy(shuruq = it != ShuruqChoice.HIDE, shuruqChoice = it)) }
-                Choice(offer(WidgetControl.ORDER), R.string.w_order, listOf(RowOrder.LANGUAGE to R.string.w_order_lang, RowOrder.FAJR_LEFT to R.string.w_order_ltr), o.rowOrder) { set(o.copy(rowOrder = it)) }
                 Choice(offer(WidgetControl.PAST), R.string.w_past, listOf(PastStyle.DIM to R.string.w_past_dim, PastStyle.NORMAL to R.string.w_past_normal, PastStyle.HIDE to R.string.w_past_hide), o.past) { set(o.copy(past = it)) }
                 Choice(offer(WidgetControl.HIGHLIGHT), R.string.w_highlight, listOf(HighlightStyle.FILLED to R.string.w_hl_filled, HighlightStyle.OUTLINE to R.string.w_hl_outline, HighlightStyle.COLOR to R.string.w_hl_color), o.highlight) { set(o.copy(highlight = it)) }
                 Choice(offer(WidgetControl.AFTER), R.string.w_after, listOf(AfterAdhan.SINCE to R.string.w_after_since, AfterAdhan.NEXT to R.string.w_after_next), o.after, note = R.string.w032_after_note) { set(o.copy(after = it)) }
@@ -383,12 +381,11 @@ private fun OptionSwitch(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 /**
- * (0.32) The facts of a widget before it is first drawn (a moment after the page opens): its layout as it will be, its
- * language's direction as the page's, 12 hours, every text size; corrected as soon as the widget is drawn.
+ * (0.32) The facts of a widget before it is first drawn (a moment after the page opens): its layout as it will be,
+ * 12 hours, every text size; corrected as soon as the widget is drawn.
  */
-internal fun provisionalFacts(kind: WidgetKind, o: WidgetOptions, size: Pair<Int, Int>, rtlPage: Boolean) = WidgetFacts(
+internal fun provisionalFacts(kind: WidgetKind, o: WidgetOptions, size: Pair<Int, Int>) = WidgetFacts(
     layout = o.layout.takeIf { it in kind.layouts } ?: WidgetRender.autoLayout(kind, size.first, size.second),
-    rtl = when (o.language) { LanguageChoice.ARABIC -> true; LanguageChoice.ENGLISH -> false; LanguageChoice.APP -> rtlPage },
     h12 = o.timeFormat != TimeChoice.H24, appElapsed = true, wheel = android.os.Build.VERSION.SDK_INT >= 31, minOpacity = 20,
     textMin = 80, textMax = 130, datesCut = false, markAccent = true, backAccent = true, accentShown = true)
 

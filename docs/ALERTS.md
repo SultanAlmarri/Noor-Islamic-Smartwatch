@@ -132,12 +132,22 @@ that is Android's rule.
   that prayer and its date are remembered (`AlertStore`, the last four days per prayer). A remembered prayer is never
   planned or called again, so putting the clock back, or an alarm that came within the 90 s early tolerance, cannot
   call the same Adhan twice.
+  (0.33) The mark keeps the prayer's time as well: it holds for that time and for any within 30 minutes of it. A
+  time later than that on the same date is another prayer time (the phone carried west: London's Dhuhr four hours
+  after Dubai's) and is called. Two deliveries of one alarm at the same moment are looked at one after the other.
 - **An armed alarm is never silently replaced.** The alarm armed for each prayer is remembered too. If the alarms are
   re-armed after a prayer's time but before Android delivered that prayer's alarm (an inexact alarm running late, the
   app starting or a setting saved at that moment, a restart at the prayer time), the alarm is armed again at its own
   time instead of the next day's: Android delivers it at once and the usual rules decide (within 10 minutes the
   alert, up to 3 hours the quiet "late" note, later nothing). An alarm being delivered at that moment is marked as it
   arrives, so it is not armed again.
+  (0.33) The same now holds for the user's own alarms (`AlertScheduler.keepDue`): one whose time has come within
+  ten minutes and was not delivered keeps its ring instead of being planned for the next day, and a ring is claimed
+  as it is delivered, so one delivered twice rings once.
+- **(0.33) In the service, an Adhan sounding is never cut short by an alarm.** An alarm due in the same minute as a
+  prayer reaches the service a moment after the Adhan began: the Adhan goes on and the alarm is posted as a
+  notification. An Adhan replaced by the next prayer's alert is closed in the history as what was heard of it.
+  Snooze snoozes only an alarm that can be snoozed.
 - **Before the first unlock after a restart (Direct Boot, phone).** Android keeps an app's own files locked until the
   phone is first unlocked after a restart, and Samsung phones restart themselves at night by default; until 0.21 the
   alarms were armed again only after the unlock (`BOOT_COMPLETED`), so Fajr could be missed. Now the boot receiver also

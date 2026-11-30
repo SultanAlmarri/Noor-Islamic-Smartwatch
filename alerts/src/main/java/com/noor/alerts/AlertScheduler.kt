@@ -82,19 +82,44 @@ object AlertScheduler {
         val config = configFor(context)
         // (Kept for Direct Boot: what the alarms need, outside the app's credential-protected files.)
         if (unlocked && host != null) runCatching { AlertStore.saveSnapshot(context, config) }
-        val now = Instant.now()
+        val now = AlertClock.now()
         val alerts = config?.alerts
         // (0.22: a prayer of a day already dealt with is never planned again; one armed and due but not yet delivered is
         // kept, not replaced by the next day's.)
         val plan = if (host != null && alerts != null) AlertPlanner.plan(config, alerts, host.alertDevice, now,
-            AlertStore.handled(context), AlertStore.pending(context)) else emptyList()
+            AlertStore.handled(context, config), AlertStore.pending(context)) else emptyList()
         val reminders = if (host != null && alerts != null) AlertPlanner.reminders(config, alerts, host.alertDevice, now) +
             AlertPlanner.afterReminders(config, alerts, host.alertDevice, now) else emptyList()
         // (0.17: the alarms ring on the phone only, whichever device the Adhan is on, and whether or not it is on.)
-        val alarms = if (host?.ringsAlarms == true && config != null && alerts != null) AlarmPlanner.plan(config, alerts, now) else emptyList()
+        val alarms = if (host?.ringsAlarms == true && config != null && alerts != null) keepDue(context, config, alerts, AlarmPlanner.plan(config, alerts, now), now) else emptyList()
         applyAlarms(context, alarms)
+        runCatching { AlertStore.setArmedAlarms(context, alarms) }
         if (host?.ringsAlarms == true) runCatching { rearmSnoozes(context) }
         return apply(context, config, plan, reminders)
+    }
+
+    /**
+     * (0.33 bug hunt) [planned] (each alarm's next ring strictly after [now]), but an alarm armed whose time has come and
+     * which Android has not delivered yet keeps that ring: armed again at its own time, it is delivered at once and the
+     * firing rule decides (it rings up to ten minutes late). Until 0.32 anything that re-armed the alarms in that moment
+     * (the app opened, a setting saved, a prayer's own alarm, a restart of the phone a few minutes after the alarm's
+     * time; a moment that lasts minutes where Android may only set inexact alarms) put the next day's ring in its place,
+     * and the alarm never rang that day. The prayers' own alarms have been kept this way since 0.22 ([AlertPlanner.plan]).
+     */
+    private fun keepDue(context: Context, config: WatchConfig, alerts: com.noor.prayer.alerts.AlertSettings, planned: List<PlannedAlarm>, now: Instant): List<PlannedAlarm> {
+        val armed = runCatching { AlertStore.armedAlarms(context) }.getOrDefault(emptyMap())
+        if (armed.isEmpty()) return planned
+        val due = alerts.alarms.filter { it.enabled }.mapNotNull { a ->
+            val was = armed[a.id] ?: return@mapNotNull null
+            if (was.at.isAfter(now) || java.time.Duration.between(was.at, now) > AlarmPlanner.MAX_LATENESS) return@mapNotNull null
+            // (Still the same alarm at the same time: one changed since, or whose prayer moved, is planned afresh.)
+            val prayerAt = config.day(was.date).instant(a.prayer) ?: return@mapNotNull null
+            if (!a.on(was.date.dayOfWeek) || java.time.Duration.between(prayerAt.plus(a.offset), was.at).abs() > AlertPlanner.TOLERANCE) return@mapNotNull null
+            PlannedAlarm(a, was.date, prayerAt, was.at)
+        }
+        if (due.isEmpty()) return planned
+        val ids = due.map { it.alarm.id }.toSet()
+        return (planned.filterNot { it.alarm.id in ids } + due).sortedBy { it.at }
     }
 
     /**
@@ -132,7 +157,7 @@ object AlertScheduler {
     /** 0.17: the alarm that was ringing ([req]) rings again in its snooze minutes; a note says until when. */
     internal fun snooze(context: Context, req: PlayRequest) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        val at = System.currentTimeMillis() + req.snoozeMinutes * 60_000L
+        val at = AlertClock.nowMs() + req.snoozeMinutes * 60_000L
         val slot = if (req.alarmText != null) 0 else req.alarmId
         val date = req.alarmDate ?: LocalDate.now().toString()
         armSnooze(context, am, slot, req.alarmId, date, at, req.alarmText)
@@ -173,7 +198,7 @@ object AlertScheduler {
     /** 0.18: the snoozes still to come, armed again (after a restart, alarms set before it are gone). */
     private fun rearmSnoozes(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        val now = System.currentTimeMillis()
+        val now = AlertClock.nowMs()
         for ((key, v) in snoozes(context).all) {
             val f = (v as? String)?.split('|', limit = 4) ?: continue
             val slot = key.toIntOrNull() ?: continue
@@ -196,7 +221,7 @@ object AlertScheduler {
      */
     fun tryAlarm(context: Context, alarm: PrayerAlarm, seconds: Int = 5): Boolean {
         val am = context.getSystemService(AlarmManager::class.java) ?: return false
-        val at = System.currentTimeMillis() + seconds * 1000L
+        val at = AlertClock.nowMs() + seconds * 1000L
         val a = if (alarm.id in 1..PrayerAlarm.MAX) alarm else alarm.copy(id = PrayerAlarm.MAX)
         val intent = Intent(context, AlertReceiver::class.java).setAction(ACTION_ALARM).putExtra(EXTRA_ALARM, a.id)
             .putExtra(EXTRA_DATE, LocalDate.now().toString()).putExtra(EXTRA_AT, at).putExtra(EXTRA_ALARM_TEXT, a.normalized().encode())
@@ -220,7 +245,7 @@ object AlertScheduler {
         }
         runCatching { AlertStore.setArmed(context, plan) }
         if (config != null) AlertNotifications.ensureChannels(context)
-        return ScheduleStatus(plan.minByOrNull { it.at }, plan.size, exact, System.currentTimeMillis()).also { lastStatus = it }
+        return ScheduleStatus(plan.minByOrNull { it.at }, plan.size, exact, AlertClock.nowMs()).also { lastStatus = it }
     }
 
     /**
@@ -285,7 +310,7 @@ object AlertScheduler {
      */
     fun scheduleTest(context: Context, prayer: Prayer, seconds: Int = 10): Boolean {
         val am = context.getSystemService(AlarmManager::class.java) ?: return false
-        val at = System.currentTimeMillis() + seconds * 1000L
+        val at = AlertClock.nowMs() + seconds * 1000L
         val intent = Intent(context, AlertReceiver::class.java).setAction(ACTION_TEST).putExtra(EXTRA_PRAYER, prayer.name)
             .putExtra(EXTRA_DATE, LocalDate.now().toString()).putExtra(EXTRA_AT, at)
         val pi = PendingIntent.getBroadcast(context, REQUEST_BASE + 50, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

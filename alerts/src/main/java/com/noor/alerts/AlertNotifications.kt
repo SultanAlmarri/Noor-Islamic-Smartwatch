@@ -98,7 +98,7 @@ object AlertNotifications {
         if (!canPost(context, CHANNEL_REMIND)) return
         val text = AlertText(context, config)
         // (A reminder before goes when the prayer begins; one after it, in a quarter of an hour.)
-        val untilPrayer = if (due.after) 15 * 60_000L else (due.at.toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(60_000L)
+        val untilPrayer = if (due.after) 15 * 60_000L else (due.at.toEpochMilli() - AlertClock.nowMs()).coerceAtLeast(60_000L)
         val title = if (due.after) text.afterTitle(due.prayer, due.date, due.minutesLeft) else text.reminderTitle(due.prayer, due.date, due.minutesLeft)
         val n = base(context, CHANNEL_REMIND, title, text.body(due.prayer, due.at), due.at)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -208,7 +208,7 @@ object AlertNotifications {
      * Maghrib's "Time for Maghrib" was still in the shade when Isha had come (about 80 minutes later), and Fajr's after
      * sunrise, when Fajr's time had ended.
      */
-    internal fun prayerNoteStays(nextAtMs: Long, nowMs: Long = System.currentTimeMillis()): Long =
+    internal fun prayerNoteStays(nextAtMs: Long, nowMs: Long = AlertClock.nowMs()): Long =
         (if (nextAtMs > 0) minOf(PRAYER_NOTE_MS, nextAtMs - nowMs) else PRAYER_NOTE_MS).coerceAtLeast(60_000L)
 
     internal fun idFor(p: Prayer) = ID_PRAYER_BASE + p.ordinal

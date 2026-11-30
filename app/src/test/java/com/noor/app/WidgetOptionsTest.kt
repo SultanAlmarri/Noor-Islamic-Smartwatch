@@ -51,7 +51,7 @@ class WidgetOptionsTest {
             placeMode = com.noor.app.widget.PlaceMode.AREA, gregorian = true, showLater = false, countStyle = com.noor.app.widget.CountStyle.WORDS,
             timeFormat = com.noor.app.widget.TimeChoice.H24, ampm = false, digits = com.noor.app.widget.DigitChoice.ARABIC_INDIC,
             language = com.noor.app.widget.LanguageChoice.ARABIC, past = com.noor.app.widget.PastStyle.HIDE, highlight = com.noor.app.widget.HighlightStyle.OUTLINE,
-            after = com.noor.app.widget.AfterAdhan.NEXT, rowOrder = com.noor.app.widget.RowOrder.FAJR_LEFT, shuruqChoice = com.noor.app.widget.ShuruqChoice.SHOW,
+            after = com.noor.app.widget.AfterAdhan.NEXT, shuruqChoice = com.noor.app.widget.ShuruqChoice.SHOW,
             layout = com.noor.app.widget.WidgetLayout.WIDE)
         assertEquals(a, WidgetOptions.decode(a.encode(), WidgetOptions()))
         // (0.27) A widget saved before 0.27 has no layout: it takes the one for its size (Widgets.withLayout).
@@ -60,6 +60,13 @@ class WidgetOptionsTest {
             shuruq = false, hijri = true, tap = WidgetTap.QIBLA), old)
         assertEquals(com.noor.app.widget.ShuruqChoice.HIDE, old.shuruqShown)
         assertEquals(1.12f, old.textScaleFactor, 0.001f)
+        // (0.33) The options that are gone ("ju": Friday's Dhuhr as Jumu'ah; "ro": an Arabic row with Fajr on the left) are
+        // read from a widget saved by 0.23 to 0.32 and ignored, whatever they say, and are not written again.
+        assertEquals(a, WidgetOptions.decode(a.encode() + ";ro=FAJR_LEFT;ju=false", WidgetOptions()))
+        assertEquals(a, WidgetOptions.decode("ro=FAJR_LEFT;ju=false;" + a.encode(), WidgetOptions()))
+        assertEquals(WidgetOptions(), WidgetOptions.decode("ro=FAJR_LEFT", WidgetOptions()))
+        assertEquals(WidgetOptions(), WidgetOptions.decode("ro=;ju", WidgetOptions()))
+        assertFalse(a.encode().split(';').any { it.startsWith("ro=") || it.startsWith("ju=") })
         // A size outside the slider's is not taken.
         assertEquals(0, WidgetOptions.decode("tsp=300", WidgetOptions()).textScale)
         // The defaults for new widgets: kept per kind, and back to the kind's own on reset.

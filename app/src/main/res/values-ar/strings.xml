@@ -456,9 +456,6 @@
     <string name="w_prayers_auto">الشروق حين يتّسع المكان</string>
     <string name="w_prayers_all">مع الشروق</string>
     <string name="w_prayers_five">الصلوات الخمس</string>
-    <string name="w_order">ترتيب الصف</string>
-    <string name="w_order_lang">حسب اتجاه اللغة</string>
-    <string name="w_order_ltr">الفجر على اليسار</string>
     <string name="w_count_style">شكل العدّ</string>
     <string name="w_count_timer">مؤقّت</string>
     <string name="w_count_words">بالكلمات</string>
