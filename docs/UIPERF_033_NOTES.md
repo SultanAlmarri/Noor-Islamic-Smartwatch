@@ -63,7 +63,25 @@ own from the launch to the home screen with its opening played.
 **The Compose compiler's own count** (debug build): classes it takes as stable 102 → 114 of 284; arguments it cannot
 know to be stable 667 → 577.
 
-PIXELS_SECTION
+**The same pixels** (`tools/perf/same_pictures.py`): the render tests (55 classes: `ScreenshotTest`, every
+`*DesignTest`, the widgets' gallery, the status notification's, the Studio's, the scenery cards', the Moon's) run on the
+base and on this branch, every PNG compared pixel by pixel.
+
+- With the real clock: **2,291 pictures, 1,602 the same bytes, 689 different.** Every one of the 689 comes from the 12
+  classes that draw the moment they run at (the widgets' countdowns, the watch's face, "in 1 h 8 min", the status
+  bar's countdown): the two builds were rendered about two hours apart.
+- So those 12 classes again, on both builds, with the test processes' wall clock frozen at one moment (libfaketime,
+  `FAKETIME="2026-11-30 10:00:00"`, the monotonic clock left running; a Gradle init script outside the repository):
+  **1,444 pictures, 1,443 the same bytes.** The one left (`design/adhan027/alarm_24h_en.png`) showed another alarm in
+  the base's frozen run: with the clock frozen, the test's alarms are made in the same millisecond and which one the
+  page opens is a race; with the real clock that picture was the same bytes in both builds (above).
+- Two of them (`WidgetsTest`, `WidgetSettingsDesignTest`) need a clock that moves (they wait on it); run with the clock
+  started at the same moment in both builds (`@2026-11-30 10:00:00`): 19 pictures, 3 the same bytes, 16 different
+  only in the seconds of a countdown (":27" and ":29") and, in two, the Sun's place on its arc and a ring's end for
+  those two seconds: every differing pixel was located and looked at.
+
+These are Robolectric's software renders (the tab bar, every page, the widgets): they show the drawing code draws the
+same, not how a phone's GPU shows it.
 
 
 ## What was done
@@ -118,7 +136,13 @@ PIXELS_SECTION
    notification and the widgets (rebuilt at every start and each minute), and the alarm's own path (the alerts'
    receiver, planner and service, the Adhan screen, the sound library, the official timetables) were left to Android's
    interpreter the first times they ran: a tab's first opening, a cold alarm. They are in the profile now.
-   PROFILE_NUMBERS
+   Measured in the release APKs' own compiled profile (`assets/dexopt/baseline.prof`, read with the SDK's `profgen
+   dumpProfile`): 0.32's (the published APK) names 10,687 methods in 3,063 classes; this branch's (merged with
+   `release/033`) 14,061 methods in 3,989 classes, 3,106 of the methods the app's own (by R8's map; R8 inlines most
+   small ones). The libraries' own profiles are the same. The profile file itself is 6 KB. The cost: Android compiles
+   about a third more methods ahead, on the phone's storage (how much there was not measured), not in the APK (67.97 MB here, 70.00 MB for 0.32,
+   the size helper's work). Whether a cold tab or a cold alarm is then faster is for the emulator (`smooth.sh`'s
+   `p_` round), not measured here.
 8. **Classes of Java and of the prayer engine the Compose compiler may take as stable** (`app/compose-stability.conf`:
    `java.time`'s dates and moments, `GeoPoint`, `HijriDate`, a place of the offline list). The compiler cannot see into
    them, so it compared them by identity: a date worked out again, or a place found again by the next search, made its
@@ -249,6 +273,18 @@ PIXELS_SECTION
   and let go. `largeHeap` is not asked for and nothing needs it. In the walk, the home activity, after every tab and
   page had been opened in it, was let go once closed (a weak reference, Robolectric).
 
+## Tests run (30 November 2026)
+
+- Before the merge: 78 classes, 112 tests (the 55 render classes above, the four perf locks, the formatter, place text,
+  navigation, timetable, location, tile cache, privacy, method search, atmosphere, day cache, return sweep, migration,
+  widgets-change tests, and the alerts' `SoundLibraryTest` for `CustomSounds`): 110 passed; the two that failed were
+  this branch's own new locks (the tab bar composed 5 times: fixed, item 19; the search test's hook told of a search as
+  it began, so the test looked at the list before the search had ended: the hook now tells of it as it ends) and both
+  pass since. The frozen-clock re-runs (both builds, 12 classes): all passed but `WidgetsTest` under the frozen clock
+  (it waits on the clock), which passed with the running one.
+- After the merge with `release/033`: 17 classes, 47 tests, all passed; `:app:assembleRelease` built (R8, the profile).
+- Not run: the whole unit-test suite (141 classes) on the merged branch; `:wear` (nothing of the watch changed here).
+
 ## Not tested, honestly
 
 - **Nothing here ran on a phone, a watch or an emulator** (no KVM in this session). Counts of compositions and of the
@@ -260,6 +296,10 @@ PIXELS_SECTION
   here: the median, the text field's place from Android's description of the screen, the CPU reading across a restart).
 - WorkManager on demand: tested in Robolectric (ready within seconds, off the main thread, its entry gone from the
   start-up provider); a job started by Android in a process that is not running was not tried.
+- The pictures were compared before `release/033` was merged in (the base was the branch's own starting point,
+  `862e4922`). After the merge: the four perf locks, the formatter, place-text, navigation, timetable, location flow,
+  privacy, migration, widgets-change and day-cache tests (17 classes, 47 tests) and the release build, all passing;
+  the render tests were not run again on the merged code.
 - The typefaces made ready ahead: the same objects are handed out (AndroidX keeps them by resource); the pictures
   compared are Robolectric's, which draws text with its own fonts' metrics as before.
 
@@ -275,7 +315,7 @@ PIXELS_SECTION
   `CloudField` are still the widgets'. The composable itself can go (the renderer's file).
 - **A start-up profile** (R8 orders the DEX file's classes by the start) and a **generated** baseline profile
   (Macrobenchmark on an emulator in CI, instead of rules written by hand): both need a device run; the hand-written
-  rules name whole packages, which compiles more than is strictly hot (larger compiled code on the phone, a few MB).
+  rules name whole packages, which compiles more than is strictly hot (more compiled code on the phone; not measured).
 - **What follows the settings at every start** (the alarms armed again, the status notification and the widgets
   rebuilt, the watch sent the times) runs 0.3 to 0.5 s after the start on background threads, while the opening
   plays. On a phone with four slow cores it competes with the first frames. Holding it until the first screen is up
@@ -283,6 +323,12 @@ PIXELS_SECTION
   `WidgetsTest`, `WidgetsSleepTest`), so it was left for a pass that can also run the emulator.
 - **The Galaxy Watch page** reads two small preference files on the main thread as it opens (`WatchSetup`,
   `StudioRepository`): a page seldom opened; `fix/033-screens` was in those files.
-- **`tools/devicetest/smooth.sh`**: `fix/033-render` adds a block after the rounds too; the two edits touch the same
-  lines and need both kept when merged.
+- **Settings → Widgets** asks Android for the widgets placed (`AppWidgetManager`, a call to another process) while
+  the page is first composed, and whether the launcher can place one at every composition of the page: small, and the
+  widget editor's redesign (`design/033-wedit`) is in that page; moving the first off the main thread would show the
+  page a frame without its placed widgets (visible), so it was left.
+- **The month's timetable's scroll lock** (`RecompositionLocksTest` part 3) counted 0 rows on a scroll on its tall test
+  screen (the whole month already composed): it holds nothing until it runs on a shorter screen.
+- `release/033` was merged into this branch (30 November, evening; `smooth.sh`: the renderer's High drag block and this
+  branch's profile round both kept, the drag first).
 
