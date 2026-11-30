@@ -137,10 +137,15 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     // (0.27: up to 24 hours; at 24 the minutes are 0.)
     val total = if (hours >= 24) PrayerAlarm.MAX_MINUTES else hours * 60 + mins
     fun minutesOf(h: Int, m: Int) { val t = if (h >= 24) PrayerAlarm.MAX_MINUTES else h * 60 + m; if (t > 0) set { it.copy(minutes = t) } }
+    // (0.33 bug hunt) Once: a new alarm has no number until it is saved, so a second tap before the page had gone saved
+    // the draft as a second alarm, and both rang.
+    val saved1 = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val save = {
-        vm.saveAlarm(draft.copy(id = if (isNew) 0 else id, enabled = true))
-        // (An alarm can only ring with notifications allowed: asked here, where it is wanted.)
-        if (ready.canRequestNotifications) notifPermission() else onBack()
+        if (saved1.compareAndSet(false, true)) {
+            vm.saveAlarm(draft.copy(id = if (isNew) 0 else id, enabled = true))
+            // (An alarm can only ring with notifications allowed: asked here, where it is wanted.)
+            if (ready.canRequestNotifications) notifPermission() else onBack()
+        }
     }
 
     // 0.18: the sound is a page of its own (the phone's sounds, Noor's sounds full or short, the Adhan, the user's own).

@@ -135,6 +135,63 @@ sealed interface LocStep {
 }
 
 /**
+ * The steps on the way, as text, so that they outlive the screen (0.33). A step that names places is brought back from
+ * the world list, by their rows, when it is loaded (it is while the page's ViewModel lives: a rebuilt screen); after the
+ * app was ended it is not yet, and the way is kept up to the step before. The confirmation comes back only while its
+ * place is still there (or being named).
+ */
+internal object LocSteps {
+    fun encode(step: LocStep): String = when (step) {
+        LocStep.Home -> "H"
+        LocStep.Countries -> "N"
+        LocStep.Confirm -> "F"
+        is LocStep.Regions -> "R\t" + step.countryCode
+        is LocStep.Cities -> "C\t" + step.countryCode + (step.region?.let { r ->
+            listOf(r.index, r.code, r.name, r.nameAr ?: "", r.places, r.largest?.row ?: -1).joinToString("\t", prefix = "\t")
+        } ?: "")
+        is LocStep.Areas -> "A\t" + step.city.row + "\t" + step.areas.joinToString(",") { it.row.toString() }
+        is LocStep.MapPick -> "M\t" + (step.start?.let { "${it.latitude}\t${it.longitude}" } ?: "\t") + "\t" + step.zoom
+    }
+
+    /** The step [text] was, or null if it cannot be brought back now ([world] not loaded, or not readable). */
+    fun decode(text: String, world: WorldPlaces?): LocStep? = runCatching {
+        val f = text.split('\t')
+        when (f[0]) {
+            "H" -> LocStep.Home
+            "N" -> LocStep.Countries
+            "F" -> LocStep.Confirm
+            "R" -> LocStep.Regions(f[1])
+            "C" -> if (f.size == 2) LocStep.Cities(f[1]) else {
+                val largest = f[7].toInt()
+                if (largest >= 0 && world == null) null
+                else LocStep.Cities(f[1], WorldPlaces.Region(f[2].toInt(), f[1], f[3], f[4], f[5].ifEmpty { null }, f[6].toInt(),
+                    if (largest >= 0) world!!.place(largest) else null))
+            }
+            "A" -> world?.let { w -> LocStep.Areas(w.place(f[1].toInt()), f[2].split(',').filter { it.isNotEmpty() }.map { w.place(it.toInt()) }) }
+            "M" -> LocStep.MapPick(if (f[1].isEmpty()) null else GeoPoint(f[1].toDouble(), f[2].toDouble()), f[3].toDouble())
+            else -> null
+        }
+    }.getOrNull()
+
+    /** The steps, brought back up to the first that cannot be (always at least the first list). */
+    fun restore(saved: List<String>, world: WorldPlaces?, confirmable: Boolean): List<LocStep> {
+        val out = ArrayList<LocStep>()
+        for (t in saved) {
+            val step = decode(t, world) ?: break
+            if (step == LocStep.Confirm && !confirmable) break
+            out += step
+        }
+        if (out.firstOrNull() != LocStep.Home) return listOf(LocStep.Home)
+        return out
+    }
+
+    fun saver(vm: LocationViewModel) = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<LocStep>, String>(
+        save = { list -> list.map(::encode) },
+        restore = { saved -> mutableStateListOf<LocStep>().apply { addAll(restore(saved, vm.world.value, vm.preview.value != null || vm.resolving.value)) } },
+    )
+}
+
+/**
  * Choosing where prayer times are for (0.9.7): one search box for everything (cities, towns, villages, districts,
  * addresses, coordinates and map links); the phone's own location; a satellite map with a pin; coordinates typed by
  * hand; and country → city → area browsing. Every way ends on one confirmation, which shows the exact point, its time
@@ -142,8 +199,13 @@ sealed interface LocStep {
  */
 @Composable
 fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: LocationViewModel = viewModel()) {
-    val stack = remember { mutableStateListOf<LocStep>(LocStep.Home) }
-    fun push(s: LocStep) { stack += s }
+    // (0.33 bug hunt: kept when Android rebuilds the screen, a language changed in Android's settings or the app ended in
+    // the background; until 0.32 it started again at its first list. [LocSteps].)
+    val stack = rememberSaveable(saver = LocSteps.saver(vm)) { mutableStateListOf<LocStep>(LocStep.Home) }
+    // (0.33 bug hunt) Never the same step twice in a row: two quick taps on a place, on "Use these coordinates" or on
+    // the map's button pushed the confirmation twice, and Back then left a second one waiting for ever ("Finding the
+    // place's name…": the place had been let go with the first).
+    fun push(s: LocStep) { if (stack.last() != s) stack += s }
     fun pop() { if (stack.size > 1) { if (stack.last() == LocStep.Confirm) vm.clearPreview(); stack.removeAt(stack.lastIndex) } else onDone() }
     BackHandler(enabled = stack.size > 1) { pop() }
     var coordsDialog by rememberSaveable { mutableStateOf(false) }

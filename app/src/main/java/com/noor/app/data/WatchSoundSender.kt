@@ -25,6 +25,8 @@ import java.io.InputStream
  */
 class WatchSoundSender(private val context: Context, private val custom: CustomSounds) {
     private val mutex = Mutex()
+    /** (0.33) Sends begun and not finished, per watch: sent again whatever the watch reports. */
+    internal val pending by lazy { Pending(context.getSharedPreferences("noor_watch_sounds", Context.MODE_PRIVATE)) }
 
     /** Sound ids the watch needs and cannot have bundled. */
     fun needed(alerts: AlertSettings?): Set<String> {
@@ -59,7 +61,14 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
                     .getCapability(com.noor.prayer.WatchConfig.CAPABILITY_WATCH, com.google.android.gms.wearable.CapabilityClient.FILTER_REACHABLE)
                     .await().nodes
                 val reports = reports()
-                for (node in nodes) for (id in toSend(want, reports[node.id]?.sounds.orEmpty(), resend)) send(node.id, id)
+                for (node in nodes) for (id in toSend(want, reports[node.id]?.sounds.orEmpty(), resend + pending.of(node.id))) {
+                    // (0.33) Marked before the first byte and cleared only once the whole file has gone: a send cut short
+                    // (the 120 s limit, the watch out of reach, Minhad ended) is sent again next time, even though the
+                    // watch may hold, and report, the part it got.
+                    pending.add(node.id, id)
+                    send(node.id, id)
+                    pending.remove(node.id, id)
+                }
             }.onFailure { Log.i(TAG, "Sounds not sent to the watch now: ${it.message}") }
         }
     }
@@ -80,15 +89,23 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
         val channels = Wearable.getChannelClient(context)
         val channel = channels.openChannel(nodeId, "$PATH_PREFIX$id/$ext").await()
         try {
+            val out = channels.getOutputStream(channel).await()
             // Closing the stream marks the end of the file; the watch closes the channel once it has stored it.
-            withTimeout(120_000) {
-                channels.getOutputStream(channel).await().use { out -> open().use { it.copyTo(out, 64 * 1024) } }
-            }
+            transfer(open, out, SEND_LIMIT_MS) { runCatching { channels.close(channel, ABORTED) } }
             Log.i(TAG, "Sent $id to $nodeId")
         } catch (e: Exception) {
-            runCatching { channels.close(channel).await() }
+            runCatching { channels.close(channel, ABORTED).await() }
             throw e
         }
+    }
+
+    /** Sends begun and not finished ("node|id"), kept on the phone. */
+    internal class Pending(private val prefs: android.content.SharedPreferences) {
+        @Synchronized fun of(node: String): Set<String> = all().filter { it.startsWith("$node|") }.map { it.substringAfter('|') }.toSet()
+        @Synchronized fun add(node: String, id: String) { prefs.edit().putStringSet(KEY, all() + "$node|$id").commit() }
+        @Synchronized fun remove(node: String, id: String) { prefs.edit().putStringSet(KEY, all() - "$node|$id").commit() }
+        private fun all(): Set<String> = prefs.getStringSet(KEY, null).orEmpty().toSet()
+        private companion object { const val KEY = "pending" }
     }
 
     private fun source(id: String): Pair<String, () -> InputStream>? {
@@ -103,6 +120,30 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
     }
 
     companion object {
+        private const val SEND_LIMIT_MS = 120_000L
+        /** The code a send cut short closes its channel with. */
+        private const val ABORTED = 1
+
+        /**
+         * Copies the file into [out] and only then closes [out], which tells the watch the file is whole. (0.33 bug hunt:
+         * until 0.32 the stream was closed however the copy ended, so a send stopped by its 120 s limit, or by an error
+         * part way, ended the file there, and the watch kept the part as the whole Adhan, which then stopped part way at
+         * the prayer.) Cut short ([limitMs] passed, or an error), the stream is left open and [abort] is called (the
+         * channel is closed, not the file ended), and the error is thrown.
+         */
+        internal suspend fun transfer(open: () -> InputStream, out: java.io.OutputStream, limitMs: Long, abort: () -> Unit) {
+            var whole = false
+            try {
+                withTimeout(limitMs) {
+                    kotlinx.coroutines.runInterruptible { open().use { it.copyTo(out, 64 * 1024) }; out.flush() }
+                }
+                whole = true
+            } finally {
+                if (!whole) abort()
+            }
+            out.close()
+        }
+
         /** Channel path: /noor/sound/<id>/<extension>. */
         const val PATH_PREFIX = "/noor/sound/"
         private const val TAG = "NoorWatchSounds"

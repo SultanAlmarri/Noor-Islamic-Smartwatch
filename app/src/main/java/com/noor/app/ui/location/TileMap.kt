@@ -177,6 +177,12 @@ class TileCache private constructor(context: Context) {
     var version by mutableIntStateOf(0)
     /** True while tiles cannot be fetched (no network): the screen says so. */
     var offline by mutableStateOf(false)
+    /** How many maps are on screen (a failed tile is tried again only while one is). */
+    private val users = java.util.concurrent.atomic.AtomicInteger(0)
+    private val retryArmed = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** A map on screen uses the cache ([shown] true) or has gone (false). */
+    internal fun shown(shown: Boolean) { if (shown) users.incrementAndGet() else users.decrementAndGet() }
 
     init {
         repeat(WORKERS) { scope.launch { work() } }
@@ -209,30 +215,52 @@ class TileCache private constructor(context: Context) {
                     .minByOrNull { it.value }?.key?.also { loading += it }
             }
             if (url == null || paused) { if (url != null) synchronized(lock) { loading -= url }; wake.receive(); continue }
-            val bmp = runCatching { load(url) }.getOrNull()
+            val got = runCatching { load(url) }.getOrNull()
+            val bmp = got?.image
             synchronized(lock) { loading -= url; if (bmp == null) failedAt[url] = System.currentTimeMillis() else failedAt.remove(url) }
-            if (bmp != null) { memory.put(url, bmp); offline = false } else offline = true
-            withContext(Dispatchers.Main) { version++ }
-            if (bmp == null) { kotlinx.coroutines.delay(400); wake.trySend(Unit) }
+            if (bmp != null) memory.put(url, bmp)
+            offline = got == null || !got.reached
+            // (0.33) Redrawn only when a tile came: a tile that failed changes nothing on screen (the offline note
+            // follows [offline] by itself). Offline, every failure redrew the map, several times a second for as long
+            // as it stayed open, and each redraw asked for the same tiles again.
+            if (bmp != null) withContext(Dispatchers.Main) { version++ }
+            if (bmp == null) {
+                kotlinx.coroutines.delay(400); wake.trySend(Unit)
+                // The failed tiles are tried again once their wait is over, while a map is on screen (the redraws used
+                // to wake the workers for that).
+                if (retryArmed.compareAndSet(false, true)) scope.launch {
+                    kotlinx.coroutines.delay(RETRY_MS + 100)
+                    retryArmed.set(false)
+                    if (users.get() > 0) wake.trySend(Unit)
+                }
+            }
         }
     }
 
-    private fun load(url: String): ImageBitmap? {
-        val f = File(dir, url.substringAfter("/services/").replace('/', '_'))
+    /** A tile as loaded; [reached]: from the network or the fresh cache (false: an old tile kept, the network failing). */
+    private class Loaded(val image: ImageBitmap, val reached: Boolean)
+
+    private fun load(url: String): Loaded? {
+        val f = fileFor(url)
         val opaque = !url.contains("/Reference/")
         val opts = BitmapFactory.Options().apply { inPreferredConfig = if (opaque) android.graphics.Bitmap.Config.RGB_565 else android.graphics.Bitmap.Config.ARGB_8888 }
-        if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30L * 24 * 3600 * 1000) {
-            BitmapFactory.decodeFile(f.path, opts)?.let { it.prepareToDraw(); return it.asImageBitmap() }
-        }
+        fun fromDisk() = BitmapFactory.decodeFile(f.path, opts)?.let { it.prepareToDraw(); it.asImageBitmap() }
+        if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30L * 24 * 3600 * 1000) fromDisk()?.let { return Loaded(it, true) }
+        val fetched = runCatching { (fetcher ?: ::fetch)(url) }.getOrNull()
+        // (0.33, offline) A tile kept from more than 30 days ago is still the place: shown when a fresh one cannot be had,
+        // rather than nothing. (Fetched again, and replaced, when the network is back and the map is next opened.)
+        if (fetched == null) return if (f.exists()) fromDisk()?.let { Loaded(it, false) } else null
+        val bmp = BitmapFactory.decodeByteArray(fetched, 0, fetched.size, opts) ?: return null
+        bmp.prepareToDraw()
+        runCatching { dir.mkdirs(); f.writeBytes(fetched) }
+        return Loaded(bmp.asImageBitmap(), true)
+    }
+
+    private fun fetch(url: String): ByteArray? {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000; readTimeout = 10_000; setRequestProperty("User-Agent", WorldStore.USER_AGENT)
         }
-        if (c.responseCode != 200) return null
-        val bytes = c.inputStream.use { it.readBytes() }
-        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return null
-        bmp.prepareToDraw()
-        runCatching { dir.mkdirs(); f.writeBytes(bytes) }
-        return bmp.asImageBitmap()
+        return if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }
     }
 
     /** Keeps the disk cache under about 150 MB, removing the oldest tiles. */
@@ -248,8 +276,11 @@ class TileCache private constructor(context: Context) {
     /** For tests: what is wanted now, most wanted first. */
     internal fun wantedNow(): List<String> = synchronized(lock) { wanted.entries.sortedBy { it.value }.map { it.key } }
 
-    /** Lets go of the tiles in memory (the location screens are closed). */
-    fun release() = memory.evictAll()
+    /** Lets go of the tiles in memory (the location screens are closed), and of the tiles they wanted. */
+    fun release() { memory.evictAll(); synchronized(lock) { wanted = HashMap() } }
+
+    /** For tests: the folder the tiles are kept in, and how a tile's file is named. */
+    internal fun fileFor(url: String) = File(dir, url.substringAfter("/services/").replace('/', '_'))
 
     companion object {
         private const val WORKERS = 6
@@ -258,6 +289,8 @@ class TileCache private constructor(context: Context) {
         @Volatile var networkAllowed = true
         /** In tests: tiles are wanted (and listed) but not fetched. */
         @Volatile internal var paused = false
+        /** In tests: what the network answers for a tile (null: the network itself). */
+        @Volatile internal var fetcher: ((String) -> ByteArray?)? = null
         @Volatile private var instance: TileCache? = null
         fun get(context: Context): TileCache = instance ?: synchronized(this) { instance ?: TileCache(context.applicationContext).also { instance = it } }
     }
@@ -273,6 +306,7 @@ fun TileMap(state: MapState, layer: MapLayer, cache: TileCache, modifier: Modifi
     state.tilePx = 256f * (density / 1.5f).coerceAtLeast(1f)
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { cache.trim() }
+    androidx.compose.runtime.DisposableEffect(cache) { cache.shown(true); onDispose { cache.shown(false) } }
     Box(modifier
         .pointerInput(state) {
             detectTapGestures(onDoubleTap = { p -> scope.launch {
