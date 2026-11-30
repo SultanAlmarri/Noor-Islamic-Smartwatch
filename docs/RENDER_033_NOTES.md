@@ -225,3 +225,12 @@ Two background threads are busy for the whole drag at Medium: the sky's table (`
 and the clouds' lighting (`SetClouds.compose`, per set, every moment). Making them faster would only make the clouds
 follow the finger more closely, not use less CPU (each starts again as soon as it ends); using less would mean lighting
 them less often, which is visible. Left as it is; noted for the owner.
+
+## Round 2: tests run
+
+`com.noor.app.sky.*` (with the new `FrameStatsTest`, `DragPathBenchmark`), `SkyGeometryCacheTest`, the home sky's Sun
+tests (`com.noor.app.ui.today.*Sun*`) and `TodayMediumSceneriesDesignTest`: all pass (JVM and Robolectric). After the
+change a drag's move of the finger reuses the geometry (a lookup among four: no allocation) instead of 33 µs and 57 KB.
+**Not tested on a device or emulator**: the pacing, the staged uploads and the land read ahead are render-thread changes
+that only a GPU can show. smooth.yml (now with the High drag and its `drag` lines) and real-sky.yml should be run; on
+the owner's phone, `adb logcat -s NoorRealSky` while dragging shows the same account.
