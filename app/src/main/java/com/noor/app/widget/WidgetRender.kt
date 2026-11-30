@@ -69,14 +69,14 @@ internal class WidgetCtx(
     val otherPrayer: String get() {
         val c = c ?: return ""
         val p = c.event ?: return c.prayer
-        return if (o.jumuah) other.prayerName(p, c.eventDate ?: today) else other.prayerName(p)
+        return other.prayerName(p, c.eventDate ?: today)
     }
 
-    /** The prayer counted to or from, named with Jumu'ah on Fridays when the widget's option says so. */
+    /** The prayer counted to or from, named with Jumu'ah on Fridays, as the app names it (0.33: always; no longer an option). */
     val prayer: String get() {
         val c = c ?: return ""
         val p = c.event ?: return c.prayer
-        return if (o.jumuah) f.prayerName(p, c.eventDate ?: today) else f.prayerName(p)
+        return f.prayerName(p, c.eventDate ?: today)
     }
 
     /** The prayer counted to or from, when it is one of today's (its mark in rows and grids). */
@@ -85,7 +85,7 @@ internal class WidgetCtx(
     /** 0..1 from the last prayer to the next. */
     val progress: Float get() = ws?.state?.progress ?: 0f
 
-    fun name(p: Prayer): String = if (o.jumuah) f.prayerName(p, today) else f.prayerName(p)
+    fun name(p: Prayer): String = f.prayerName(p, today)
 }
 
 /** What a full update built for one widget (0.24: the countdown's scale, for the tests and the seconds wheel). */

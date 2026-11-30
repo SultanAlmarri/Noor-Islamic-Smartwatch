@@ -73,7 +73,7 @@ class WidgetOptionsTest {
 
     @Test fun optionsAreKeptPerWidgetAndGoWithIt() {
         val a = WidgetOptions(background = WidgetBackground.LIGHT, opacity = 55, accent = WidgetAccent.TEAL, textSize = WidgetTextSize.LARGE,
-            seconds = false, countdown = true, shuruq = false, place = false, hijri = false, jumuah = false, tap = WidgetTap.QIBLA)
+            seconds = false, countdown = true, shuruq = false, place = false, hijri = false, tap = WidgetTap.QIBLA)
         assertEquals(a, WidgetOptions.decode(a.encode(), WidgetOptions()))
         // Unknown or missing values keep the base's; nothing throws on rubbish.
         assertEquals(WidgetOptions(accent = WidgetAccent.ROSE), WidgetOptions.decode("ac=ROSE;bg=PURPLE;op=x;zz", WidgetOptions()))
@@ -88,7 +88,7 @@ class WidgetOptionsTest {
             assertEquals(k.defaults, WidgetOptionsStore.load(app, 99, k))
             assertEquals(WidgetBackground.SKY, k.defaults.background)
             // (0.24: the Hijri date is no longer on the information line unless asked for; the Date widget has it.)
-            assertTrue(k.defaults.countdown && k.defaults.seconds && k.defaults.place && !k.defaults.hijri && k.defaults.jumuah)
+            assertTrue(k.defaults.countdown && k.defaults.seconds && k.defaults.place && !k.defaults.hijri)
         }
         assertFalse(WidgetKind.STRIP.defaults.shuruq)
         // Removed with its widget; the other stays.

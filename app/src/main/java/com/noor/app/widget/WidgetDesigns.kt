@@ -80,7 +80,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     val counted: Prayer? = c?.event
     val countedAt: Instant? = c?.countAt
 
-    fun name(p: Prayer, date: LocalDate = r.today) = if (r.o.jumuah) r.f.prayerName(p, date) else r.f.prayerName(p)
+    fun name(p: Prayer, date: LocalDate = r.today) = r.f.prayerName(p, date)
     val countedName: String get() = if (o.showName) r.prayer else ""
 
     fun run(text: String, size: Float, weight: Weight, color: Int, gap: Float = 0f) = Run(text, size, weight, color, gap)

@@ -92,8 +92,6 @@ data class WidgetOptions(
     val place: Boolean = true,
     /** The Hijri date, where the widget has an information line. */
     val hijri: Boolean = false,
-    /** Friday's Dhuhr named Jumu'ah, as in the app. */
-    val jumuah: Boolean = true,
     val tap: WidgetTap = WidgetTap.HOME,
     // ---- 0.24 ----
     val skyLight: SkyLight = SkyLight.LIVE,
@@ -143,7 +141,7 @@ data class WidgetOptions(
     /** The options as one line of text, to be kept ([decode] reads it back; unknown or missing values keep [base]'s). */
     fun encode(): String = listOf(
         "bg=${background.name}", "op=$opacity", "ac=${accent.name}", "ts=${textSize.name}", "sec=$seconds", "cd=$countdown",
-        "sh=$shuruq", "pl=$place", "hi=$hijri", "ju=$jumuah", "tap=${tap.name}",
+        "sh=$shuruq", "pl=$place", "hi=$hijri", "tap=${tap.name}",
         "sl=${skyLight.name}", "c1=${hex(color1)}", "c2=${hex(color2)}", "tc=${textColor.name}", "tx=${hex(textCustom)}", "ax=${hex(accentCustom)}",
         "ic=${icons.name}", "tsp=$textScale", "al=${align.name}", "mn=${main.name}", "si=$showIcon", "sn=$showName", "st=$showTime", "sb=$showBar",
         "pm=${placeMode.name}", "gr=$gregorian", "sl2=$showLater", "cs=${countStyle.name}", "tf=${timeFormat.name}", "ap=$ampm", "dg=${digits.name}",
@@ -155,6 +153,9 @@ data class WidgetOptions(
         private fun hex(c: Int) = "%08X".format(c)
 
         fun decode(text: String?, base: WidgetOptions): WidgetOptions {
+            // (0.33, the owner: "display ظهر as جمعة on Fridays ... goes without saying ... don't add these weird options")
+            // The 0.23-0.32 option "ju" (Friday's Dhuhr as Jumu'ah) is gone: a saved "ju=false" is read and ignored, and
+            // every widget names Friday's Dhuhr Jumu'ah, as the app does.
             if (text.isNullOrBlank()) return base
             val m = text.split(';').mapNotNull { kv -> kv.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
             fun bool(k: String, d: Boolean) = m[k]?.toBooleanStrictOrNull() ?: d
@@ -167,7 +168,7 @@ data class WidgetOptions(
                 accent = enum("ac", WidgetAccent.values(), base.accent),
                 textSize = enum("ts", WidgetTextSize.values(), base.textSize),
                 seconds = bool("sec", base.seconds), countdown = bool("cd", base.countdown), shuruq = bool("sh", base.shuruq),
-                place = bool("pl", base.place), hijri = bool("hi", base.hijri), jumuah = bool("ju", base.jumuah),
+                place = bool("pl", base.place), hijri = bool("hi", base.hijri),
                 tap = enum("tap", WidgetTap.values(), base.tap),
                 skyLight = enum("sl", SkyLight.values(), base.skyLight),
                 color1 = color("c1", base.color1), color2 = color("c2", base.color2),

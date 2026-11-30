@@ -37,7 +37,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TextFields
@@ -291,7 +290,6 @@ internal fun WidgetSettings(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pa
             Sw(WidgetControl.HIJRI, Icons.Rounded.CalendarMonth, R.string.widget_opt_hijri, o.hijri) { o.copy(hijri = it) },
             Sw(WidgetControl.GREGORIAN, Icons.Rounded.Event, R.string.w_show_greg, o.gregorian) { o.copy(gregorian = it) },
             Sw(WidgetControl.LATER, Icons.Rounded.FormatListBulleted, R.string.w_show_later, o.showLater) { o.copy(showLater = it) },
-            Sw(WidgetControl.JUMUAH, Icons.Rounded.LightMode, R.string.widget_opt_jumuah, o.jumuah, note = R.string.w032_jumuah_note) { o.copy(jumuah = it) },
             Sw(WidgetControl.AMPM, Icons.Rounded.Schedule, R.string.w_ampm, o.ampm) { o.copy(ampm = it) },
         ).filter { on(it.c) }
         if (prayers && rows.isNotEmpty()) SettingsSection(stringResource(R.string.widget_section_show)) {

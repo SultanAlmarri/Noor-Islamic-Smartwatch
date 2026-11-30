@@ -206,7 +206,7 @@ class WidgetGalleryTest {
             val (w, h) = sizes[kind]!!.let { it[rnd.nextInt(it.size)] }
             val o = WidgetOptions(
                 background = pick(WidgetBackground.values()), opacity = listOf(100, 85, 60)[rnd.nextInt(3)], accent = pick(WidgetAccent.values()),
-                seconds = rnd.nextBoolean(), countdown = rnd.nextInt(4) != 0, place = rnd.nextBoolean(), hijri = rnd.nextBoolean(), jumuah = rnd.nextBoolean(),
+                seconds = rnd.nextBoolean(), countdown = rnd.nextInt(4) != 0, place = rnd.nextBoolean(), hijri = rnd.nextBoolean().also { rnd.nextBoolean() /* (0.33: the Jumu'ah option, gone; its draw kept so the sample is the same) */ },
                 skyLight = pick(com.noor.app.widget.SkyLight.values()), color1 = colours[rnd.nextInt(colours.size)], color2 = colours[rnd.nextInt(colours.size)],
                 textColor = pick(com.noor.app.widget.TextColor.values()), textCustom = colours[rnd.nextInt(colours.size)], accentCustom = colours[rnd.nextInt(colours.size)],
                 icons = pick(com.noor.app.widget.IconStyle.values()), textScale = listOf(0, 80, 100, 115, 130)[rnd.nextInt(5)], align = pick(com.noor.app.widget.WidgetAlign.values()),

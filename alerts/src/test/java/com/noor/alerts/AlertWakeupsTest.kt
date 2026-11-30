@@ -1,0 +1,95 @@
+package com.noor.alerts
+
+import android.app.AlarmManager
+import com.noor.prayer.GeoPoint
+import com.noor.prayer.HighLatitudeRule
+import com.noor.prayer.Prayer
+import com.noor.prayer.Profiles
+import com.noor.prayer.WatchConfig
+import com.noor.prayer.alerts.AlertDevice
+import com.noor.prayer.alerts.AlertPlanner
+import com.noor.prayer.alerts.AlertSettings
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZonedDateTime
+
+/**
+ * (0.33, battery) How often the prayer alerts wake the phone in a day: once per alert the user has on, once per
+ * reminder, nothing else. Each alarm, as it fires, re-arms the rest at the same times (no extra wakeup); nothing is
+ * armed while the alerts are off. Robolectric's AlarmManager, and the planner walked through a whole day.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = TestHostApp::class, sdk = [34])
+class AlertWakeupsTest {
+    private val app get() = org.robolectric.RuntimeEnvironment.getApplication() as TestHostApp
+    private val dubai = WatchConfig(
+        point = GeoPoint(25.2048, 55.2708, 5.0), zoneId = "Asia/Dubai", placeEn = "Dubai", placeAr = "دبي", fromGps = false,
+        profileId = Profiles.DUBAI_IACAD.id, asrSchool = null, highLatitudeRule = HighLatitudeRule.ANGLE_BASED,
+        offsets = emptyMap(), hijriAdjust = 0, language = "en", arabicDigits = false, use24h = false, updatedAtEpochMs = 0L,
+    )
+
+    /** The alarms the planner fires in the 24 hours from [from], each delivered on its time and then re-planned. */
+    private fun day(config: WatchConfig, alerts: AlertSettings, from: Instant): List<Pair<Instant, String>> {
+        val handled = HashSet<Pair<Prayer, LocalDate>>()
+        val reminded = HashSet<Pair<Instant, Boolean>>()
+        val fired = ArrayList<Pair<Instant, String>>()
+        var now = from
+        val end = from.plusSeconds(86_400)
+        while (true) {
+            val plan = AlertPlanner.plan(config, alerts, AlertDevice.PHONE, now, { p, d -> (p to d) in handled })
+            val rem = (AlertPlanner.reminders(config, alerts, AlertDevice.PHONE, now) + AlertPlanner.afterReminders(config, alerts, AlertDevice.PHONE, now))
+                .filter { (it.remindAt to it.after) !in reminded && !it.remindAt.isBefore(now) }
+            val a = plan.minByOrNull { it.at }
+            val r = rem.minByOrNull { it.remindAt }
+            val next = listOfNotNull(a?.at, r?.remindAt).minOrNull() ?: break
+            if (next.isAfter(end)) break
+            if (a != null && a.at == next) { handled += a.prayer to a.date; fired += next to a.prayer.name }
+            else { reminded += r!!.remindAt to r.after; fired += next to "reminder ${r.prayer}${if (r.after) " after" else ""}" }
+            now = next.plusSeconds(1)
+        }
+        return fired
+    }
+
+    @Test fun onePerAlertAndReminderAndNothingElse() = runBlocking {
+        app.alarmClock = true
+        val am = shadowOf(app.getSystemService(AlarmManager::class.java))
+        val midnight = ZonedDateTime.of(2026, 12, 1, 0, 0, 0, 0, java.time.ZoneId.of("Asia/Dubai")).toInstant()
+
+        // The defaults: the five prayers, Shuruq off.
+        val on = AlertSettings(enabled = true)
+        assertEquals(5, day(dubai, on, midnight).size)
+        app.config = dubai.copy(alerts = on)
+        AlertScheduler.reschedule(app)
+        assertEquals(5, am.scheduledAlarms.size)
+        // All of them alarm-clock alarms (they wake the phone; Robolectric records them as RTC_WAKEUP).
+        assertTrue(am.scheduledAlarms.all { it.type == AlarmManager.RTC_WAKEUP })
+        // Re-arming again (each alarm re-arms the rest as it fires) adds none.
+        AlertScheduler.reschedule(app)
+        assertEquals(5, am.scheduledAlarms.size)
+
+        // A reminder 15 minutes before each: ten wakeups a day.
+        val reminders = on.copy(reminderMinutes = 15)
+        assertEquals(10, day(dubai, reminders, midnight).size)
+        app.config = dubai.copy(alerts = reminders)
+        AlertScheduler.reschedule(app)
+        assertEquals(10, am.scheduledAlarms.size)
+
+        // Shuruq too: six, and its reminder.
+        val shuruq = reminders.with(Prayer.SHURUQ, reminders.alert(Prayer.SHURUQ).copy(enabled = true))
+        assertEquals(12, day(dubai, shuruq, midnight).size)
+
+        // Off: nothing armed, nothing wakes the phone.
+        app.config = dubai.copy(alerts = on.copy(enabled = false))
+        AlertScheduler.reschedule(app)
+        assertEquals(0, am.scheduledAlarms.size)
+        assertEquals(0, day(dubai, on.copy(enabled = false), midnight).size)
+    }
+}
