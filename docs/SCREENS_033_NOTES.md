@@ -326,4 +326,6 @@ On this branch, through the machine's Gradle lock:
   on the screen, which differ by a pixel's rounding; at one place they are equal).
 - `:wear`: `ReceivedWholeTest`, `ReceivedSoundsTest`, `Wear033Test`: pass. `:alerts`: every test, `PreviewYieldsTest`
   among them: pass.
+- A last run on the final code: `WeeksCacheTest`, `DailyConfigShareTest`, `LocationFlowTest`, `TabReselectTest` and
+  every test in `ui/watch`: 10 classes, all pass.
 - Not run: the release builds (R8), the full suites, `smooth.yml`, anything on a phone or a watch.
