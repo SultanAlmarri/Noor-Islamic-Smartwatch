@@ -177,7 +177,7 @@ internal fun GpuSkyLayer(shaders: SkyShaders, inputs: () -> GpuSkyInputs?, time:
         sh.u("uFov", v.fov.toFloat())
         sh.u("uLutSize", Atmosphere.NX.toFloat(), Atmosphere.NY.toFloat()); sh.u("uLutPow", Atmosphere.LUT_POW.toFloat())
         // (0.31) The disc (7.5 dp, sky_layer.agsl) sinks into the horizon over its last radius (SunSink).
-        sh.u("uSunPos", look.sunX * s, look.sunDiscY(7.5f * v.density) * s)
+        sh.u("uSunPos", look.sunDiscX(7.5f * v.density) * s, look.sunDiscY(7.5f * v.density) * s)
         val ca = cos(look.drawAltitude); val az = look.sunAzimuth
         sh.u("uSunDir", (ca * sin(az)).toFloat(), sin(look.drawAltitude).toFloat(), (ca * cos(az)).toFloat())
         sh.u("uSunEl", look.elevation.toFloat())

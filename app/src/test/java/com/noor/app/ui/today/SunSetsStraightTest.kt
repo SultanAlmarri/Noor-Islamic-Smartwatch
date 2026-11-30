@@ -26,21 +26,26 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 
 /**
- * (0.33) The Sun goes down into the horizon along a straight line, and comes up out of it the same way (the owner, 30
- * November 2026, of 0.32: "when the sun is rising and setting, there has been an improvement, it is visible, but there's a
- * weird bug where its path seems to be a bit curved just as it rises and sets").
+ * (0.33) The Sun goes down into the horizon along a straight line at the real Sun's angle, and comes up out of it the same
+ * way (the owner, 30 November 2026, of 0.32: "when the sun is rising and setting, there has been an improvement, it is
+ * visible, but there's a weird bug where its path seems to be a bit curved just as it rises and sets").
  *
- * 0.32 took the disc from the path into the horizon along (1 − u)² ([SunSink.k]) while it kept moving across at the path's
- * even pace: a parabola, the disc bending away from the path more and more steeply, falling nearly straight down as it
- * went under (in Dubai from the path's 23° to some 82°). Since 0.33 it leaves the path smoothly, turns in the first part
- * of its sink, and then goes down into the horizon along one straight, slanted line, at an even speed, to the same place
- * at the same moment (its upper edge on the horizon at the true sunset, [SunSinksTest]).
+ * 0.32 took the disc straight down from the path ([SunSink.k], (1 − u)²) while it kept moving across at the path's even
+ * pace: on a common phone the arch comes down at 23° (Dubai) to 29° (London), and the disc turned from that to a dive of
+ * 76° to 82°, a hook at the end of the path. A real Sun goes down along a straight line at about 90° less the latitude
+ * (65° in Dubai, 38.5° in London; steeper still near the equator). Since 0.33 the disc leaves the path smoothly, turns in
+ * the first part of its sink ([SunSink.TURN]) and goes down into the horizon along one straight line at the real Sun's
+ * angle, moving a few pixels across as well as down ([SimpleArch.discX]), to its upper edge on the horizon at the true
+ * sunset as before ([SunSinksTest]). The turn is what the stylised arch makes unavoidable (it is far flatter at its ends
+ * than the sky), and it is now the real Sun's angle less the path's: in London in December 10° where it was 40°.
  *
  * For every level's disc, over the level horizon and the seen horizons of the dunes and the green hills, on the arch of a
- * common phone (28 dp high) and a tall one, in Dubai, London, Singapore, Sydney (the Sun moving right to left) and Oslo at
- * midsummer, setting and rising: from where its turn is done to the moment it is under, the disc's centre stays within
- * half a pixel of one straight line; through the whole sink its direction turns one way only, a little at a time (no
- * corner), from the path's own direction as it leaves it.
+ * common phone (28 dp high) and a tall one, in Dubai, London, Singapore, Sydney (the Sun moving right to left) and Oslo,
+ * four dates, setting and rising: from where its turn is done to the moment it is under, the disc's centre stays within
+ * half a pixel of one straight line, at the real Sun's angle within a degree (where that is not shallower than the cap,
+ * [SunSink.MAX_ACROSS], lets it go: far north in summer it is steeper than the Sun's, never shallower); through the whole
+ * sink its direction turns one way only, a little at a time (no corner); it ends under the horizon within two radii of
+ * the path's end; and the turn is never larger than 0.32's but where the real Sun is steeper than 0.32's dive.
  */
 class SunSetsStraightTest {
     private fun config(place: GeoPoint, zone: String, profile: String) = WatchConfig(point = place, zoneId = zone, placeEn = "x", placeAr = null, fromGps = false,
@@ -94,10 +99,23 @@ class SunSetsStraightTest {
         return off
     }
 
+    /** The real Sun's angle to the horizon (degrees) as it crosses it at [f], from the engine's exact positions. */
+    private fun realAngle(sc: SkyScene, f: Double): Double {
+        val t0 = sc.instantAt(f - 1.0 / 1440); val t1 = sc.instantAt(f + 1.0 / 1440)
+        val dEl = sc.path.elevationAt(t1) - sc.path.elevationAt(t0)
+        var dAz = sc.path.azimuthAt(t1) - sc.path.azimuthAt(t0)
+        if (dAz > 180) dAz -= 360.0; if (dAz < -180) dAz += 360.0
+        return Math.toDegrees(kotlin.math.atan2(abs(dEl), abs(dAz) * kotlin.math.cos(Math.toRadians(sc.path.elevationAt(sc.instantAt(f))))))
+    }
+
+    /** The direction (degrees from the horizontal, 0..90) of the step from [a] to [b] (x, y). */
+    private fun angleOf(a: DoubleArray, b: DoubleArray) = atan2(abs(b[1] - a[1]), abs(b[0] - a[0])) * 180 / PI
+
     @Test fun theSunGoesDownAlongAStraightLine() {
         val d = 2.625f
-        var cases = 0
-        var worst = 0.0; var oldBest = Double.MAX_VALUE
+        var cases = 0; var atAngle = 0
+        var worst = 0.0
+        val report = StringBuilder()
         for (s in screens)
         for (rim in listOf<FloatArray?>(null, HorizonRim.DUNES_HIGH, HorizonRim.MEADOW_HIGH))
         for (p in places)
@@ -109,53 +127,67 @@ class SunSetsStraightTest {
                 val f0 = sc.path.fraction(at)
                 if (g.horizonUnder(f0) == null) continue
                 val where = "${p.name} $date arch ${((s[1] - s[2]) / d).toInt()} dp rim=${rim != null} r=$r ${if (evening) "setting" else "rising"}"
-                // The whole sink, in the order the Sun moves (evening: towards Maghrib; morning: from Shuruq), every 3 s.
-                val step = 3.0 / 86400
-                val pts = ArrayList<DoubleArray>()      // x, y, sink, 0.32's y
-                var k = -60 * 20
+                // The whole sink, every second, from where the disc is on the path towards the horizon (towards Maghrib in
+                // the evening; in the morning back in time from an hour after Shuruq: the same line, followed downwards).
+                val step = 1.0 / 86400
+                val pts = ArrayList<DoubleArray>()      // x, y, sink, 0.32's x and y, the fraction of the day
+                var k = -60 * 60
                 while (k <= 0) {
                     val f = if (evening) f0 + k * step else f0 - k * step
                     val sink = g.sinkAt(f)
-                    if (sink > 0f && sink < 1f) pts += doubleArrayOf(g.x(f).toDouble(), g.discY(f, r).toDouble(), sink.toDouble(), oldDiscY(g, f, r).toDouble())
+                    if (sink > 0f && sink < 1f) pts += doubleArrayOf(g.discX(f, r).toDouble(), g.discY(f, r).toDouble(), sink.toDouble(),
+                        g.x(f).toDouble(), oldDiscY(g, f, r).toDouble(), f)
                     k++
                 }
                 assertTrue("$where: the sink is sampled (${pts.size})", pts.size >= 40)
-                // 1. From the end of its turn to the moment it is under: one straight line (the turn is the first part of
-                // the sink, SunSink.STRAIGHT_FROM).
+                // 1. From the end of its turn to the moment it is under: one straight line.
                 val line = pts.filter { it[2] >= SunSink.STRAIGHT_FROM }
                 assertTrue("$where: a straight part (${line.size})", line.size >= 20)
                 val a = line.first(); val b = line.last()
                 val len = hypot(b[0] - a[0], b[1] - a[1])
                 val off = offLine(line)
                 worst = maxOf(worst, off)
-                // (0.32's track over the same minutes: a curve, several pixels off any one line.)
-                oldBest = minOf(oldBest, offLine(line.map { doubleArrayOf(it[0], it[3]) }))
                 assertTrue("$where: within half a pixel of one line ($off px off it, over ${"%.1f".format(len)} px)", off <= 0.5)
-                // Going down (evening) or up (morning) along it, and towards the way the Sun goes.
-                assertTrue("$where: going ${if (evening) "down" else "up"}", if (evening) b[1] > a[1] else b[1] < a[1])
-                // 2. Through the whole sink its direction turns one way only, never more than a degree and a half between
-                // samples a hundredth of the sink apart (no corner), starting from the path's own direction.
+                // Down into the horizon along it (rising: up out of it, followed back in time), the way the Sun goes across.
+                assertTrue("$where: into the horizon", b[1] > a[1])
+                // 2. At the real Sun's angle (within a degree), or where the cap holds it, steeper (never shallower).
+                val real = realAngle(sc, b[5])
+                val drawn = angleOf(a, b)
+                val pathAngle = angleOf(doubleArrayOf(pts.first()[3], g.y(0.0, pts.first()[5]).toDouble()), doubleArrayOf(pts.last()[3], g.y(0.0, pts.last()[5]).toDouble()))
+                val old = angleOf(doubleArrayOf(line.first()[3], line.first()[4]), doubleArrayOf(line.last()[3], line.last()[4]))
+                if (abs(drawn - real) <= 1.0) atAngle++
+                else assertTrue("$where: at ${"%.1f".format(drawn)}°, the real Sun's ${"%.1f".format(real)}°", drawn > real && drawn <= old + 0.5)
+                // The turn from the path's direction is never larger than 0.32's (but in the tropics, where the real Sun
+                // goes down steeper than 0.32's dive: there it follows the Sun).
+                if (real <= old) assertTrue("$where: a turn of ${"%.1f".format(drawn - pathAngle)}° (0.32: ${"%.1f".format(old - pathAngle)}°)", abs(drawn - pathAngle) <= abs(old - pathAngle) + 0.5)
+                // It goes under close to the path's end: within two radii across of where the path is then.
+                assertTrue("$where: ${b[0] - b[3]} px across from the path", abs(b[0] - b[3]) <= 2 * r)
+                if (r == 7f * d && rim == null) report.append("$where: path ${"%.1f".format(pathAngle)}°, 0.32 ${"%.1f".format(old)}°, now ${"%.1f".format(drawn)}°, real ${"%.1f".format(real)}°, across ${"%.1f".format(b[0] - b[3])} px\n")
+                // 3. Through the whole sink its direction turns one way only, never more than 5° between samples a
+                // hundredth of the sink apart (its turn is spread over 40 hundredths: a corner would take it at once).
                 val n = pts.size
                 val pick = (0..100).map { pts[(it * (n - 1)) / 100] }.distinct()
-                var lastAngle = Double.NaN; var turn = 0.0
+                val angles = ArrayList<Pair<Double, Double>>()   // (share of the sink, direction in degrees)
                 for (i in 1 until pick.size) {
                     val dx = pick[i][0] - pick[i - 1][0]; val dy = pick[i][1] - pick[i - 1][1]
                     if (hypot(dx, dy) < 1e-6) continue
-                    val angle = atan2(dy, abs(dx)) * 180 / PI
-                    if (!lastAngle.isNaN()) {
-                        val dA = angle - lastAngle
-                        assertTrue("$where: a corner of ${"%.2f".format(dA)}° at ${"%.2f".format(pick[i][2])}", abs(dA) <= 1.5)
-                        if (turn != 0.0 && dA != 0.0) assertTrue("$where: it turns back (${dA}° after $turn°)", dA * turn >= -1e-3)
-                        if (abs(dA) > 1e-6) turn = dA
-                    }
-                    lastAngle = angle
+                    angles += pick[i][2] to atan2(dy, abs(dx)) * 180 / PI
+                }
+                val way = kotlin.math.sign(angles.last().second - angles.first().second)
+                for (i in 1 until angles.size) {
+                    val dA = angles[i].second - angles[i - 1].second
+                    assertTrue("$where: a corner of ${"%.2f".format(dA)}° at ${"%.2f".format(angles[i].first)}", abs(dA) <= 5.0)
+                    // (A tenth of a degree for the float rounding of steps a fraction of a pixel long.)
+                    assertTrue("$where: it turns back (${"%.3f".format(dA)}° at ${"%.2f".format(angles[i].first)})", dA * way >= -0.1)
                 }
                 cases++
             }
         }
-        println("SunSetsStraightTest: $cases cases, the worst ${"%.3f".format(worst)} px off the line; 0.32's track at least ${"%.2f".format(oldBest)} px off")
-        assertTrue("0.32's track was curved (at least ${oldBest} px off a line)", oldBest > 0.6)
+        val out = listOf(File("build"), File("app/build")).first { it.isDirectory }
+        File(out, "sun_straight.txt").writeText(report.toString())
+        println("SunSetsStraightTest: $cases cases, $atAngle at the real Sun's angle, the worst ${"%.3f".format(worst)} px off the line")
         assertTrue("$cases cases", cases >= 600)
+        assertTrue("most at the real Sun's angle ($atAngle of $cases)", atAngle >= cases * 3 / 4)
     }
 
     /**
@@ -194,7 +226,7 @@ class SunSetsStraightTest {
             gr.stroke = BasicStroke(1f)
             for (i in -50..6) {
                 val t = f0 + (if (evening) i else -i) * minute / 2
-                val x = px(g.x(t)); val y = py(g.discY(t, r)); val rr = (r * scale).toDouble()
+                val x = px(g.discX(t, r)); val y = py(g.discY(t, r)); val rr = (r * scale).toDouble()
                 gr.color = Color(255, 210, 120, 70)
                 gr.draw(Ellipse2D.Double(x - rr, y - rr, 2 * rr, 2 * rr))
             }
@@ -207,7 +239,7 @@ class SunSetsStraightTest {
             gr.color = Color(255, 196, 64)
             for (i in -500..60) {
                 val t = f0 + (if (evening) i else -i) * minute / 20; val t2 = f0 + (if (evening) i + 1 else -i - 1) * minute / 20
-                gr.draw(Line2D.Double(px(g.x(t)), py(g.discY(t, r)), px(g.x(t2)), py(g.discY(t2, r))))
+                gr.draw(Line2D.Double(px(g.discX(t, r)), py(g.discY(t, r)), px(g.discX(t2, r)), py(g.discY(t2, r))))
             }
             gr.dispose()
             ImageIO.write(img, "png", File(out, "sun_straight_${p.name}_${if (evening) "set" else "rise"}.png"))
