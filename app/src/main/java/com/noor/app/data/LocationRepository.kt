@@ -21,6 +21,7 @@ import com.noor.prayer.geo.Gazetteer
 import com.noor.prayer.geo.PlaceNaming
 import com.noor.prayer.geo.ZoneCountries
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -129,8 +130,13 @@ class LocationRepository(
         ) return previous.copy(point = point, zoneId = ZoneId.systemDefault().id, fixedAtEpochMs = now,
             countryCode = previous.countryCode ?: offlineCountry(point))
 
-        val en = reverseGeocode(point, Locale.ENGLISH)
-        val ar = reverseGeocode(point, Locale.forLanguageTag("ar"))
+        // (0.33) The two names at once, not one after the other: the same answers, in half the wait (each may wait up to
+        // 8 s for the geocoder; offline or on a slow network a new place waited for both in turn).
+        val (en, ar) = kotlinx.coroutines.coroutineScope {
+            val enAsk = async { reverseGeocode(point, Locale.ENGLISH) }
+            val arAsk = async { reverseGeocode(point, Locale.forLanguageTag("ar")) }
+            enAsk.await() to arAsk.await()
+        }
         var label = en?.let { PlaceNaming.label(it.parts(), precise) }
         var labelAr = ar?.let { PlaceNaming.label(it.parts(), precise) }
         val gaz = runCatching { gazetteer.get().nearest(point, 30.0, specific = precise) }.getOrNull()

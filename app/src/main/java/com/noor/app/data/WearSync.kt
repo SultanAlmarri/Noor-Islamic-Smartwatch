@@ -42,7 +42,7 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
     }
 
     /** Sends the current settings now (the "Sync now" button). */
-    suspend fun syncNow(): Boolean = configFor(settings.current(), System.currentTimeMillis(), tables)?.let { push(it) } ?: false
+    suspend fun syncNow(): Boolean = DailyConfig.get(settings.current(), tables)?.copy(updatedAtEpochMs = System.currentTimeMillis())?.let { push(it) } ?: false
 
     private suspend fun push(c: WatchConfig): Boolean = runCatching {
         val req = PutDataMapRequest.create(WatchConfig.PATH).apply {

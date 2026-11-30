@@ -62,7 +62,16 @@ class CompassSensor(private val context: Context, private val samplingUs: Int = 
     private val magnetic: Sensor? = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
     private val accel: Sensor? = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
-    val availability: CompassAvailability = if (magnetic == null && rotation == null) CompassAvailability.NoSensor else CompassAvailability.Available
+    // (0.33 bug hunt) A heading needs the rotation-vector sensor, or a magnetometer together with an accelerometer (the
+    // fallback below). A magnetometer alone gives none: until 0.32 such a phone was "Available" and the Qibla page said
+    // "Starting the compass" for ever, instead of saying there is no compass.
+    val availability: CompassAvailability = availabilityOf(rotation != null, magnetic != null, accel != null)
+
+    companion object {
+        /** Whether a heading can be made from the sensors there are. */
+        fun availabilityOf(rotationVector: Boolean, magnetometer: Boolean, accelerometer: Boolean): CompassAvailability =
+            if (rotationVector || (magnetometer && accelerometer)) CompassAvailability.Available else CompassAvailability.NoSensor
+    }
 
     fun readings(at: GeoPoint): Flow<CompassReading> = callbackFlow {
         val geo = GeomagneticField(at.latitude.toFloat(), at.longitude.toFloat(), at.elevationM.toFloat(), System.currentTimeMillis())

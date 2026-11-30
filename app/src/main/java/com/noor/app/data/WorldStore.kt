@@ -14,6 +14,7 @@ import com.noor.prayer.geo.PlaceNaming
 import com.noor.prayer.geo.TimeZoneMap
 import com.noor.prayer.geo.WorldPlaces
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -102,9 +103,13 @@ class WorldStore(private val context: Context) {
      * neighbourhood when it knows one), else by the nearest place in the offline list, else by its coordinates.
      */
     suspend fun pinned(p: GeoPoint, title: String? = null): PickedPlace = withContext(Dispatchers.Default) {
+        // (0.33) The two names are asked for at once, not one after the other: the same answers, in half the wait (each
+        // may wait up to 6 s for the geocoder; offline or on a slow network the confirmation waited for both in turn).
+        val enAsk = async { reverse(p, Locale.ENGLISH) }
+        val arAsk = async { reverse(p, Locale.forLanguageTag("ar")) }
         val zone = zoneAt(p)
-        val en = reverse(p, Locale.ENGLISH)
-        val ar = reverse(p, Locale.forLanguageTag("ar"))
+        val en = enAsk.await()
+        val ar = arAsk.await()
         val label = en?.let { PlaceNaming.label(it.parts(), precise = true) }
         val labelAr = ar?.let { PlaceNaming.label(it.parts(), precise = true) }
         val near = places().nearest(p, 25.0)
