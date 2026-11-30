@@ -66,7 +66,8 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
             } finally { cts.cancel() }
             if (fix != null) break
         }
-        fix ?: client.lastLocation.await()
+        // (0.33: bounded like the requests above: the page says "Finding your location…" for as long as this waits.)
+        fix ?: withTimeoutOrNull(5_000L) { client.lastLocation.await() }
     }.getOrNull()
 
     companion object {

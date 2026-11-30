@@ -25,6 +25,7 @@ object StudioStore {
     private const val KEY_DESIGN = "design"
     private const val KEY_STAMP = "stamp"
     private const val KEY_GUIDED = "guided"
+    private const val KEY_FIRST_API = "first_api_level"
 
     private fun prefs(context: Context): SharedPreferences = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -95,7 +96,11 @@ object StudioStore {
 
     /** On a watch that cannot run it, the studio face is taken out of the list of faces rather than failing there. */
     fun enableForDevice(context: Context) = Thread {
-        firstApiLevel = readFirstApiLevel()
+        // (0.33: read from the system once and kept: the app's process starts for every tile, complication, alarm and
+        // face, and each start ran a `getprop` process for a number that never changes.)
+        val p = prefs(context)
+        firstApiLevel = p.getInt(KEY_FIRST_API, 0).takeIf { it > 0 }
+            ?: readFirstApiLevel()?.also { p.edit().putInt(KEY_FIRST_API, it).apply() }
         val want = if (supported()) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         runCatching {
             if (context.packageManager.getComponentEnabledSetting(component(context)) != want)

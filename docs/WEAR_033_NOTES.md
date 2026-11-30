@@ -38,9 +38,69 @@ face validator.
 | The watch's configuration flow emits only when it changed (`distinctUntilChanged`) | no redraw of the face and screens when something else in the store is written | Equal configurations draw the same. |
 | The default watch face is carried once (`default_watchface.apk`), not also as `faces/horizon_gold.apk` | 117 KB off the APK (123 393 bytes on the watch) | The same bytes, read from the other name (`FacePush.Catalogue.assetOf`); `Wear033AssetsTest` opens every face and checks no file is carried twice. |
 | The screens' clocks stop while the app is not shown | no wake-up every second in the background | See bug 2. |
+| The home screen reads the second only in the countdown and the ring (`HeroCountdown`, `HomeRing`); the rest of the page and its list follow the minute; the ring is drawn in a layer of its own | the page and its list composed once a minute instead of every second; the sky no longer drawn again with each step of the ring | The same composables with the same values: the day's state, the sky, "Now" and the rows gone by change only at the minute (prayer times are whole minutes); the existing screenshot tests draw the same screens. |
+| The watch's first Android level (whether Minhad Studio's face can run) read once and kept | a `getprop` process no longer started each time the app's process starts (every tile, complication, alarm and face start) | The number never changes on a watch. |
 
 ## Looked at and found fine
 
+- **The Studio face's frames.** Interactive: once a second only when the design shows seconds, every 15 s otherwise
+  (frames line up with the clock, so the minute changes on time); always-on: once a minute, as the system decides.
+  Always-on draws no background, no progress arcs and no seconds, outlines large figures, dims by 0.72 and walks the
+  pixel shift. Per frame the renderer allocates almost nothing (paints, paths and shaders are made once; the seconds'
+  figures are made once per face); the snapshot of words and figures is built once a minute. Kept as it is: the 15 s
+  interactive step (at 60 s the prayer ring's head would move in visible steps of up to ~5° on short intervals).
+  Not done: a bitmap cache of the face's still parts. On a hardware canvas the bitmap would be drawn by software and
+  scaled back in, and its antialiasing would not be the same pixels; the GPU draws these few shapes cheaply anyway.
+- **Tiles and complications.** Both tiles carry two days of entries and ask to be refreshed every 6 h; the next-prayer
+  complication two days of entries (refresh every 6 h only to extend them), the Hijri date three midnights, the tasbih
+  count a reset at midnight and no schedule, the Qibla none (refreshed when the place changes, 0.32's mend). Countdowns
+  are drawn by the watch face itself (no update per minute from the app).
+- **Alerts on the watch**: exact alarms (`setExactAndAllowWhileIdle`) only for the alerts the user turned on, re-armed
+  after a restart, a change of clock or zone, and an update (`alerts` module's receiver). No periodic alarm.
+- **Sensors**: the Qibla compass is collected with the screen's lifecycle (`collectAsStateWithLifecycle`): the
+  sensors stop when the screen goes; the screen is kept on for at most 3 minutes.
+- **Location (0.32's GPS fallback)**: at most 15 s balanced + 45 s GPS (each with 5 s of slack), cancelled when the
+  page goes away; asked only on "Use my location". The last-known position it falls back to was the one wait without
+  a limit: now 5 s (a fault of Google's location service would have left "Finding your location…" on screen for good).
+- **Data Layer**: the watch reads the phone's item when the app opens and when the phone publishes (the listener
+  service); it reports to the phone when something changed. "Sync now" polls for 8 s at most. No periodic sync.
+- **Wakelocks and foreground services**: none of the watch app's own; the Adhan's playback service is the `alerts`
+  module's, running only while it plays.
+- **Midnight, daylight saving, zones**: the home screen's state follows the minute; the tiles' and complications'
+  timelines are built with the zone's rules; `WatchConfigDaysTest` runs London's schedule minute by minute across both
+  changes of clock.
+- **The pushed WFF faces** (`tools/watchface`): always-on hides the backgrounds, the dunes and the ring's head and dims
+  the rest; the time stays lit (as every face does). Not changed (it would be visible).
+
 ## Not tested
 
+- Nothing was run on a watch or an emulator (none in this session). Battery and frame times were not measured on a
+  device: the gains above are counted (work no longer done) or measured on this computer's JVM, not in milliamperes.
+  `smooth.yml` measures the phone only; there is no watch workflow that measures frames.
+- The clocks after sleep (bug 2) are reasoned from how Android's `delay` counts time and Wear OS stops the app's
+  screen, not seen on a watch.
+- Samsung Health's complications on the Studio face (as in 0.32: no emulator has Samsung Health).
+
 ## For the owner or the lead
+
+- **A sound from the phone cut short is kept as if whole** (phone side, `app/.../data/WatchSoundSender.kt`). When
+  sending a full Adhan takes longer than its 120 s limit (a slow Bluetooth link), the phone's `use { }` closes the
+  output stream normally as the timeout unwinds, so the watch reads an ordinary end of file, stores the part it got as
+  the sound, and reports it present: the phone never sends it again, and that Adhan stops part way on the watch. The
+  watch cannot tell (no length is sent). A phone-side mend: on failure close the channel before the stream (or send
+  the length in the channel's path and let the watch check it). Not changed here: it is the phone's file and changes
+  the conversation between the two.
+- **Size candidates** (watch APK 11.4 MB in 0.32; not done here):
+  - `assets/faces/original.apk`, 1.73 MB compressed: the frozen v1.3.2 face packaged for Watch Face Push. Its
+    `watchface.xml` is 1 MB (26 KB compressed) and it carries ten fonts twice (`t08_v7` and `t08i_v7`, 309 KB each, and
+    so on). The resources come from `legacy/` and must not change: left as it is.
+  - `resources.arsc`, 632 KB stored: the libraries' strings in about ninety languages. Keeping only English and
+    Arabic (`androidResources.localeFilters`) would save several hundred KB, but on a watch set to another language the
+    libraries' few words (system dialogs of Play services, accessibility labels) would then be English, and the
+    system's per-app language list would offer two languages instead of ninety (it offers ninety today, though Minhad
+    speaks two). A visible change: the owner's decision.
+  - The four IBM Plex Sans Arabic weights and Reem Kufi (1.1 MB of fonts, 474 KB compressed) are all used; subsetting
+    them is the size helper's (shared with the phone).
+  - `studio_preview.png` (73 KB) and `face_dunes.png` (17 KB) are already optimally compressed (PIL's optimiser gains
+    nothing).
+- The tasbih day on the Minhad tile with a city in another time zone (0.32's list) is still as it was.

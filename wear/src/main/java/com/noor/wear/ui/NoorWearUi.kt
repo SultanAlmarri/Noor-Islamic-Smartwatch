@@ -180,8 +180,9 @@ private fun HomeRing(clock: State<Instant>, st: ScheduleState) {
         val total = Duration.between(it.at, st.next.at).seconds.toFloat()
         (Duration.between(it.at, now).seconds / total).coerceIn(0f, 1f)
     } ?: 0f
-    // The interval to the next prayer, drawn around the edge of the screen (gap at the top for the clock).
-    Ring(progress, Modifier.fillMaxSize().padding(4.dp), track = Color.White.copy(alpha = 0.20f), animate = false)
+    // The interval to the next prayer, drawn around the edge of the screen (gap at the top for the clock). (0.33: in a
+    // layer of its own, so its step each second draws the ring again and not the sky under it as well.)
+    Ring(progress, Modifier.fillMaxSize().padding(4.dp).graphicsLayer(), track = Color.White.copy(alpha = 0.20f), animate = false)
 }
 
 /** The first screenful: the next prayer over the sky, and the place and date on the dunes. */
