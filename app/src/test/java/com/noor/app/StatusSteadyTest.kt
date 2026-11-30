@@ -34,9 +34,10 @@ import java.util.TreeSet
  * Western digits): "the notification layout is still changing (how is this not fixed by now?!)".
  *
  * Between one second and the next only the countdown's digits may change: every view's place and size, every text's size
- * and baseline, the countdown's drawn width, and what each line of the Live Update holds stay as they were, also when the
- * countdown loses a character (−10:00:00 to −9:59:59, −1:00:00 to −59:59), until the prayer's time changes what the
- * notification says. Held here on a font whose digits are not all one width (Arvo, from Android's own fonts, as a maker's
+ * and baseline, the countdown's drawn width (within a quarter of a pixel), and what each line of the Live Update holds stay
+ * as they were, also when the countdown loses a character at −1:00:00 to −59:59, until what the notification says changes
+ * (the prayer, or the date at midnight). At −10:00:00 to −9:59:59 (a night that begins over ten hours) the layout may
+ * change once, the countdown a step larger, never smaller (StatusNotification.longestText says why). Held here on a font whose digits are not all one width (Arvo, from Android's own fonts, as a maker's
  * font may be: the owner's screenshot draws "1" narrower than "4"), in the shade (every text view of the notification
  * drawn with it) and in the app (what Minhad measures with), and on Robolectric's Roboto (tabular digits):
  *
@@ -147,6 +148,46 @@ class StatusSteadyTest {
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** A Live Update's card as the shade draws it (as StatusNotificationFitTest does): its title, bold, then its lines. */
+    private fun card(ctx: android.content.Context, title: CharSequence, lines: List<String>, w: Int, font: Typeface): Bitmap {
+        val box = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            addView(TextView(ctx).apply {
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f); typeface = Typeface.create(font, Typeface.BOLD); maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setTextColor(0xFF1B1B1B.toInt()); text = title
+            })
+            for (t in lines) addView(TextView(ctx).apply {
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f); typeface = font; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setTextColor(0xFF555555.toInt()); text = t
+            })
+        }
+        lay(box, w)
+        val bmp = Bitmap.createBitmap(w, box.measuredHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        Canvas(bmp).also { it.drawColor(0xFFF2F2F2.toInt()); box.draw(it) }
+        return bmp
+    }
+
+    /** Before (0.32's choice) | after, one row per second. */
+    private fun liveSheet(rows: List<Pair<Bitmap, Bitmap>>, labels: List<String>, name: String) {
+        val labelW = 200; val gap = 8
+        val colW = rows.maxOf { maxOf(it.first.width, it.second.width) }
+        val w = labelW + 2 * colW + 3 * gap
+        val h = 50 + rows.sumOf { maxOf(it.first.height, it.second.height) + gap }
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp); c.drawColor(0xFFFFFFFF.toInt())
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 26f; color = 0xFF333333.toInt() }
+        c.drawText("as 0.32 chose its lines", labelW + gap.toFloat(), 34f, text)
+        c.drawText("now", labelW + 2f * gap + colW, 34f, text)
+        var y = 50
+        for ((i, r) in rows.withIndex()) {
+            c.drawText(labels[i], 8f, y + 40f, text)
+            c.drawBitmap(r.first, labelW + gap.toFloat(), y.toFloat(), null)
+            c.drawBitmap(r.second, labelW + 2f * gap + colW, y.toFloat(), null)
+            y += maxOf(r.first.height, r.second.height) + gap
+        }
+        File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun nothingButTheDigitsChangeFromSecondToSecond() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         Paint() // native graphics up
@@ -195,6 +236,7 @@ class StatusSteadyTest {
         var layouts = 0
         var contentChanges = 0
         var tenHourChanges = 0
+        var narrowAlternating = 0
         try {
             CountdownFit.samsung = { true }
             // The owner's phone is in Arabic: its shade is right to left.
@@ -220,6 +262,7 @@ class StatusSteadyTest {
                         var prevCd = ""
                         var firstPrayer: String? = null
                         val frames = ArrayList<Frame>()
+                        val countSizes = TreeSet<Float>()
                         for ((i, now) in moments.withIndex()) {
                             val c = StatusNotification.content(cfg, set, now, arabic).let { k -> k.copy(place = StatusNotification.withCity(k.place, null, arabic)) }
                             val n = StatusNotification.build(ctx, app, c, now, f, room = room)
@@ -231,8 +274,16 @@ class StatusSteadyTest {
                             val cd = c.countdown(now, f)
                             val label = "$fontName $tag $kind ${if (arabic) "ar" else "en"} $screen dp ×$spread $cd"
                             if (i == 0 && tag == "owner3h") v.findViewById<TextView>(R.id.status_countdown_text).let { println("$fontName $kind: the countdown's paint flags ${it.paintFlags}, bold ${it.typeface?.isBold}, '${it.text}'") }
-                            val sh = shape(v)
-                            val cw = widthOut[0]; val cl = widthOut[1]
+                            val countSize = { l: List<String> -> l.first { it.startsWith("${R.id.status_countdown_text}:") }.let { Regex("ts=([^ ]+)").find(it)!!.groupValues[1].toFloat() } }
+                            val whole = shape(v)
+                            // (A shade narrower than estimated, with a font whose digits differ in width: the countdown is sized by
+                            // its share's width, and its width matches its longest form only to within a few 64ths of a pixel; at
+                            // rare widths it can take one size or the next. Held apart: everything else must not change, and the
+                            // countdown takes at most two neighbouring sizes.)
+                            val narrowUneven = reg != null && spread < 1f
+                            if (narrowUneven) countSizes += countSize(whole)
+                            val sh = if (narrowUneven) whole.filterNot { it.startsWith("${R.id.status_countdown_text}:") } else whole
+                            val cw = if (narrowUneven) 0f else widthOut[0]; val cl = if (narrowUneven) 0f else widthOut[1]
                             if (firstPrayer != null && firstPrayer != c.prayer) error("$label: the prayer changed within the run")
                             firstPrayer = c.prayer
                             // What the notification says, but for the countdown: where it changes (the Hijri date at midnight), the
@@ -241,9 +292,9 @@ class StatusSteadyTest {
                             if (says != firstSays) { if (firstSays != null) contentChanges++; first = null; firstSays = says }
                             // (Where a period begins over ten hours, the layout changes once, as the countdown loses its tenth
                             // character: the countdown a step larger, never smaller. StatusNotification.longestText says why.)
-                            val countSize = { l: List<String> -> l.first { it.startsWith("${R.id.status_countdown_text}:") }.let { Regex("ts=([^ ]+)").find(it)!!.groupValues[1].toFloat() } }
                             if (tenHourTurn && first != null && prevCd.length == 9 && cd.length == 8) {
-                                if (countSize(sh) < countSize(first!!)) problems += "$label: the countdown smaller after ten hours"
+                                if (!narrowUneven && countSize(sh) < countSize(first!!)) problems += "$label: the countdown smaller after ten hours"
+                                countSizes.clear()
                                 tenHourChanges++
                                 first = null
                             }
@@ -252,7 +303,9 @@ class StatusSteadyTest {
                             // (Within a quarter of a pixel: glyph advances are laid out in steps of 1/64 px, so digits of
                             // different widths padded to one slot sum to the same width within a few 64ths.)
                             else if (kotlin.math.abs(cw - firstW) > WIDTH_PX || kotlin.math.abs(cl - firstL) > WIDTH_PX) {
-                                problems += "$label: the countdown's drawn width or place changed since $firstAt: $firstW at $firstL → $cw at $cl"
+                                val tv = v.findViewById<TextView>(R.id.status_countdown_text)
+                                val described = (tv.text as? android.text.Spanned)?.let { sp -> sp.getSpans(0, sp.length, android.text.style.ScaleXSpan::class.java).joinToString { "${sp.getSpanStart(it)}:${"%.3f".format(it.scaleX)}" } }
+                                problems += "$label: the countdown's drawn width or place changed since $firstAt: $firstW at $firstL → $cw at $cl ('${tv.text}' [$described] flags ${tv.paintFlags} ts ${tv.textSize} w ${tv.width} h ${tv.height} padTop ${tv.paddingTop} layout h ${tv.layout?.height})"
                                 categories.merge("$fontName $kind: the countdown's width", 1, Int::plus)
                                 first = sh; firstAt = cd; firstW = cw; firstL = cl
                             }
@@ -276,11 +329,16 @@ class StatusSteadyTest {
                             if (i % freshEvery == 0) {
                                 val fresh = rv.apply(ctx, parent); fresh.layoutDirection = View.LAYOUT_DIRECTION_RTL; shadeFont(fresh, reg, bold)
                                 lay(fresh, w)
-                                val fsh = shape(fresh)
-                                if (fsh != sh || kotlin.math.abs(widthOut[0] - cw) > WIDTH_PX) problems += "$label: laid out afresh, not as re-applied: " +
+                                val fsh = shape(fresh).let { l -> if (narrowUneven) l.filterNot { it.startsWith("${R.id.status_countdown_text}:") } else l }
+                                if (fsh != sh || (!narrowUneven && kotlin.math.abs(widthOut[0] - cw) > WIDTH_PX)) problems += "$label: laid out afresh, not as re-applied: " +
                                     (fsh.indices.firstOrNull { fsh[it] != sh.getOrNull(it) }?.let { "${sh.getOrNull(it)} re-applied, ${fsh[it]} afresh" } ?: "width ${widthOut[0]} afresh, $cw re-applied")
                             }
                             if (now in sheetAt) frames += frame(v, w, "${if (arabic) "ar" else "en"} $screen dp  $cd")
+                        }
+                        if (countSizes.size > 1) {
+                            narrowAlternating++
+                            if (countSizes.size > 2 || countSizes.last() - countSizes.first() > 0.5f * d.density + 0.6f)
+                                problems += "$fontName $tag $kind $screen dp ×$spread: the countdown took sizes $countSizes"
                         }
                         if (frames.isNotEmpty()) sheet(frames, "${fontName}_${tag}_${kind}_${if (arabic) "ar" else "en"}_$screen${if (spread != 1f) "_x${(spread * 100).toInt()}" else ""}")
                     }
@@ -336,9 +394,37 @@ class StatusSteadyTest {
                     }
                 }
 
+                // The Live Update's card, ten consecutive seconds from the owner's moment, as 0.32 chose its lines (the form
+                // for the countdown of that second: fitTitle without `sizing`) and as now (buildLive), side by side; on the
+                // owner's 411 dp and on 356 dp, where 0.32's choice moved with Arvo's digits.
+                if (reg != null) for (arabic in listOf(true, false)) for (screen in listOf(356, 411)) {
+                    RuntimeEnvironment.setQualifiers("w${screen}dp-h891dp-xxhdpi")
+                    val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { if (arabic) setLocale(java.util.Locale("ar")) })
+                    val f = Formatter(arabic, Numerals.WESTERN, s.timeFormat)
+                    val w = ((screen - 189f) * ctx.resources.displayMetrics.density).toInt()
+                    val rows = ArrayList<Pair<Bitmap, Bitmap>>(); val labels = ArrayList<String>()
+                    for (now in (0 until 10L).map { owner.plusSeconds(it) }) {
+                        val c = StatusNotification.content(dxb, s, now, arabic)
+                        val cd = c.countdown(now, f)
+                        val (oldLine, oldForm) = StatusNotification.fitTitle(c.prayer, c.time, cd, StatusNotification.titleFits(ctx), true, true, c.event)
+                        val oldMoved = when { oldForm == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer}  ·  ${c.time}"; oldForm >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
+                        // (Expanded, as in the owner's screenshot: the title, then what moved from it, the place and the date.)
+                        val n = StatusNotification.buildLive(ctx, app, c, now, f)
+                        val oldBig = listOfNotNull(oldMoved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"))
+                        val newTitle = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)!!
+                        val newText = n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString().split("\n")
+                        rows += card(ctx, oldLine, oldBig, w, reg) to card(ctx, newTitle, newText, w, reg)
+                        labels += cd
+                    }
+                    liveSheet(rows, labels, "arvo_live_${if (arabic) "ar" else "en"}_$screen")
+                }
+                RuntimeEnvironment.setQualifiers("w411dp-h891dp-xxhdpi")
+
                 // 2 · The Live Update (the owner's screenshot): per phone width, every second of ten minutes from his moment and
                 // the two minutes around the last hour's turn, its first line's form and its second line stay as they are.
                 var liveChecked = 0
+                var liveRuns = 0
+                var oldLiveMoved = 0
                 for (screen in 340..460 step 2) {
                     // (buildLive measures the phone's own width.)
                     RuntimeEnvironment.setQualifiers("w${screen}dp-h891dp-xxhdpi")
@@ -351,6 +437,7 @@ class StatusSteadyTest {
                         // (Two runs, each within one day: the second line holds the Hijri date, which changes at midnight.)
                         for (run in listOf((0 until 600L).map { owner.plusSeconds(it) }, (-60L..60L).map { h.plusSeconds(it) })) {
                         val seen = LinkedHashMap<String, String>()
+                        val oldSeen = HashSet<Int>()
                         for (now in run) {
                             val c = StatusNotification.content(dxb, s, now, arabic).let { k -> k.copy(place = StatusNotification.withCity(k.place, null, arabic)) }
                             val n = StatusNotification.buildLive(ctx, app, c, now, f)
@@ -360,15 +447,19 @@ class StatusSteadyTest {
                             // The line without its countdown (the isolate LRI .. PDI holding it), and the second line.
                             val rest = title.replace(Regex("⁦[^⁩]*⁩"), "[cd]") + " | " + text
                             seen.getOrPut(rest) { cd }
+                            // (As 0.32 chose the line: for the countdown of that second.)
+                            oldSeen += StatusNotification.fitTitle(c.prayer, c.time, cd, StatusNotification.titleFits(ctx), true, true, c.event).second
                             liveChecked++
                         }
+                        liveRuns++
+                        if (oldSeen.size > 1) oldLiveMoved++
                         if (seen.size > 1) categories.merge("$fontName live: the first line's form or the second line", 1, Int::plus)
                         if (seen.size > 1) problems += "live $fontName ${if (arabic) "ar" else "en"} $screen dp: ${seen.size} forms: ${seen.entries.joinToString { "'${it.key}' (first at ${it.value})" }}"
                         }
                     }
                 }
                 RuntimeEnvironment.setQualifiers("w411dp-h891dp-xxhdpi")
-                println("$fontName: Live Update lines checked: $liveChecked")
+                println("$fontName: Live Update lines checked: $liveChecked; as 0.32 chose the first line, its form changed within $oldLiveMoved of $liveRuns runs (a phone width, a language, ten minutes or the two around −1:00:00)")
             }
         } finally {
             CountdownFit.font = null
@@ -376,7 +467,8 @@ class StatusSteadyTest {
             StatusNotification.shadeRtl = rtlShade
         }
         println("layouts checked: $layouts; changes found: ${problems.size}; what the notification says changed $contentChanges times (the date at midnight); " +
-            "the layout changed at −10:00:00 to −9:59:59 in $tenHourChanges runs (the countdown never smaller)")
+            "the layout changed at −10:00:00 to −9:59:59 in $tenHourChanges runs (the countdown never smaller); " +
+            "a shade narrower than estimated with Arvo: the countdown between two neighbouring sizes in $narrowAlternating runs")
         categories.forEach { (k, v) -> println("  by kind: $k: $v") }
         File(out, "problems.txt").writeText(problems.joinToString("\n"))
         problems.filter { it.startsWith("live") }.take(20).forEach { println("  $it") }

@@ -216,13 +216,14 @@ internal object CountdownFit {
     }
 
     private fun collapsed(p: Paints, d: Float, sd: Float, text: String, prayer: String, roomPx: Float): Plan {
+        val cp = measuring(p.count, text)
         val gap = COLLAPSED_GAP_DP * d
         var max = tallest(text, p.count, COLLAPSED_MAX_DP * d, COLLAPSED_MIN_DP * d, ROW_DP * d, d)
-        max = capped(roomPx, max, COLLAPSED_MIN_DP * d, d) { width(text, p.count, it) + gap }
+        max = capped(roomPx, max, COLLAPSED_MIN_DP * d, d) { width(text, cp, it) + gap }
         val pMax = tallest(prayer, p.prayer, PRAYER_SP * sd, PRAYER_MIN_SP * sd, ROW_DP * d, d)
         val (c, pr) = shrink(roomPx, max, COLLAPSED_MIN_DP * d, pMax, minOf(pMax, PRAYER_MIN_SP * sd),
-            { width(text, p.count, it) + gap }, { width(prayer, p.prayer, it) })
-        return plan(roomPx, gap, c, pr, width(text, p.count, c), width(prayer, p.prayer, pr))
+            { width(text, cp, it) + gap }, { width(prayer, p.prayer, it) })
+        return plan(roomPx, gap, c, pr, width(text, cp, c), width(prayer, p.prayer, pr))
     }
 
     /**
@@ -238,13 +239,14 @@ internal object CountdownFit {
     }
 
     private fun expanded(p: Paints, d: Float, sd: Float, text: String, prayer: String, roomPx: Float): Plan {
+        val cp = measuring(p.bigCount, text)
         val gap = EXPANDED_GAP_DP * d
         var max = tallest(text, p.bigCount, EXPANDED_MAX_DP * d, EXPANDED_MIN_DP * d, BIG_ROW_DP * d, d)
-        max = capped(roomPx, max, EXPANDED_MIN_DP * d, d) { width(text, p.bigCount, it) + gap }
+        max = capped(roomPx, max, EXPANDED_MIN_DP * d, d) { width(text, cp, it) + gap }
         val pMax = tallest(prayer, p.bigPrayer, EXPANDED_PRAYER_SP * sd, EXPANDED_PRAYER_MIN_SP * sd, BIG_ROW_DP * d, d)
         val (c, pr) = shrink(roomPx, max, EXPANDED_MIN_DP * d, pMax, minOf(pMax, EXPANDED_PRAYER_MIN_SP * sd),
-            { width(text, p.bigCount, it) + gap }, { width(prayer, p.bigPrayer, it) })
-        return plan(roomPx, gap, c, pr, width(text, p.bigCount, c), width(prayer, p.bigPrayer, pr))
+            { width(text, cp, it) + gap }, { width(prayer, p.bigPrayer, it) })
+        return plan(roomPx, gap, c, pr, width(text, cp, c), width(prayer, p.bigPrayer, pr))
     }
 
     /** The collapsed second line: its text, and its share of the row (0..1). */
@@ -313,6 +315,16 @@ internal object CountdownFit {
 
     /** [paint] at [STEADY_PX] with its advances unhinted and unrounded (so that they scale exactly with the size). */
     private fun linear(paint: TextPaint) = TextPaint(paint).apply { textSize = STEADY_PX; flags = flags or LINEAR }
+
+    /**
+     * (0.33) The paint the countdown's width is planned with: its own, or where the font's digits in [text] differ in width,
+     * as [steady] has the view lay it out (linear text), so that the plan is made for the width drawn.
+     */
+    private fun measuring(paint: TextPaint, text: String): TextPaint {
+        val l = linear(paint)
+        val sets = text.mapNotNull { ch -> when (ch) { in '0'..'9' -> '0'; in '\u0660'..'\u0669' -> '\u0660'; else -> null } }.toSet()
+        return if (sets.all { even(l, it) }) paint else TextPaint(paint).apply { flags = flags or LINEAR }
+    }
 
     /** [text]'s advance in [paint], unrounded (Paint.measureText rounds up to the whole pixel). */
     private fun adv(text: CharSequence, paint: TextPaint): Float = Layout.getDesiredWidth(text, paint)
@@ -393,6 +405,21 @@ internal object CountdownFit {
         fill.setSpan(android.text.style.ForegroundColorSpan(0), 0, fill.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return if (rtl) android.text.SpannableStringBuilder(text).append(fill) else android.text.SpannableStringBuilder(fill).append(text)
     }
+
+    /**
+     * (0.33) The padding above the countdown that holds its autosized size to [HEIGHT_CAP] of the size planned for it
+     * ([plan]), for a font whose digits differ in width ([steady]): the row's height less the countdown's line at that size.
+     */
+    @Synchronized fun heightCap(ctx: Context, plan: Plan, expanded: Boolean): Int {
+        val p = paints(ctx)
+        val d = ctx.resources.displayMetrics.density
+        val row = (if (expanded) BIG_ROW_DP else ROW_DP) * d
+        val line = height("0", TextPaint(if (expanded) p.bigCount else p.count), plan.countPx * HEIGHT_CAP)
+        return maxOf(0, (row - line).toInt())
+    }
+
+    /** [heightCap]'s share of the planned size: under it by more than the widths' rounding and a kerning hair. */
+    const val HEIGHT_CAP = 0.97f
 
     /** The size [steady] measures at (the advances scale with the size). */
     private const val STEADY_PX = 200f

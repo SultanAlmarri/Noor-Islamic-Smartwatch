@@ -335,7 +335,7 @@ object StatusNotification {
         val line = CountdownFit.line(ctx, c.hijri.removeSuffix(" AH").removeSuffix(" هـ"), c.place, c.place?.let(::shortPlace), room.collapsedPx, planSmall.prayerPx)
         small.setTextViewText(R.id.status_line, line.text)
         weigh(small, R.id.status_line_box, 1f / line.share)
-        countdown(ctx, app, small, c, now, drawn, seconds, expanded = false)
+        countdown(ctx, app, small, c, now, drawn, seconds, planSmall, expanded = false)
         val big = RemoteViews(app.packageName, R.layout.notification_status_big)
         // Expanded, beside the large countdown: the prayer's name over its time.
         big.setTextViewText(R.id.status_prayer, "${c.prayer}\n${c.time}")
@@ -344,7 +344,7 @@ object StatusNotification {
         big.setTextViewText(R.id.status_place, c.place ?: "")
         big.setViewVisibility(R.id.status_place, if (c.place == null) android.view.View.GONE else android.view.View.VISIBLE)
         big.setTextViewText(R.id.status_hijri, hijri)
-        countdown(ctx, app, big, c, now, drawn, seconds, expanded = true)
+        countdown(ctx, app, big, c, now, drawn, seconds, planBig, expanded = true)
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(app, CHANNEL)
@@ -752,7 +752,8 @@ object StatusNotification {
         v.setInt(box, "setMinimumWidth", 0)
     }
 
-    private fun countdown(ctx: Context, app: Context, v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean, expanded: Boolean) {
+    private fun countdown(ctx: Context, app: Context, v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean,
+                          plan: CountdownFit.Plan, expanded: Boolean) {
         if (drawn != null) {
             v.setViewVisibility(R.id.status_countdown, android.view.View.GONE)
             v.setViewVisibility(R.id.status_countdown_text, android.view.View.VISIBLE)
@@ -761,7 +762,15 @@ object StatusNotification {
             val text = countText(c, now, drawn, seconds)
             val steady = CountdownFit.steady(ctx, text, longestText(c, now, drawn, seconds), expanded, shadeRtl(app))
             v.setTextViewText(R.id.status_countdown_text, steady.text)
-            steady.paintFlags?.let { v.setInt(R.id.status_countdown_text, "setPaintFlags", it) }
+            steady.paintFlags?.let {
+                v.setInt(R.id.status_countdown_text, "setPaintFlags", it)
+                // With such a font, the countdown's width matches its longest form to within a few 64ths of a pixel (glyph
+                // advances are laid out in such steps); where its share of the row is within that of a size step, the
+                // shade's autosizing could still take one size and then the next. Its height is held to its planned size
+                // (a padding above it, its text at the row's foot), a little under it, so the row's width is never what
+                // decides its size where the shade is as wide as estimated or wider.
+                v.setViewPadding(R.id.status_countdown_text, 0, CountdownFit.heightCap(ctx, plan, expanded), 0, 0)
+            }
             v.setContentDescription(R.id.status_countdown_text, text)
             return
         }
