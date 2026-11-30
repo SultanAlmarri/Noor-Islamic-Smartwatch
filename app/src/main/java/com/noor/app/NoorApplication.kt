@@ -24,6 +24,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -47,6 +48,12 @@ class AppContainer(private val app: Application) {
     val watchSetup = WatchSetup(app)
     val customSounds = CustomSounds(app)
     val watchSounds = WatchSoundSender(app, customSounds)
+    /**
+     * (0.33) The small preference files the first screen reads, being loaded off the main thread (started by
+     * [NoorApplication]); the first screen waits for it behind the launch screen (MainActivity), so that its first
+     * frame never asks the disk for them.
+     */
+    @Volatile var firstScreenFiles: kotlinx.coroutines.Job = kotlinx.coroutines.Job().apply { complete() }
 
     /** Times and alert choices exactly as the screens show them (and as the watch receives them). */
     // (0.33: the result the pages and the followers share, [com.noor.app.data.DailyConfig], stamped with the moment;
@@ -54,8 +61,17 @@ class AppContainer(private val app: Application) {
     suspend fun alertConfig(): WatchConfig? = com.noor.app.data.DailyConfig.get(settings.current(), timetables)?.copy(updatedAtEpochMs = System.currentTimeMillis())
 }
 
-class NoorApplication : Application(), AlertHost {
+class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Provider {
     @Volatile private var started: AppContainer? = null
+
+    /**
+     * (0.33) WorkManager (the six-hourly location refresh) is made ready when it is first asked for, which is a moment
+     * after the start, off the main thread ([LocationWorker.sync] below), or when Android starts one of its jobs. Until
+     * 0.32 its own start-up provider made it ready on the main thread before [onCreate], with its database and
+     * schedulers, at every start of the process: also for an alarm, a widget's update or the boot. The same default
+     * configuration either way (AndroidManifest.xml takes its start-up entry out).
+     */
+    override val workManagerConfiguration: androidx.work.Configuration get() = androidx.work.Configuration.Builder().build()
 
     /**
      * The app's parts, made on first use once the phone is unlocked (0.22: before the first unlock after a restart only
@@ -117,9 +133,17 @@ class NoorApplication : Application(), AlertHost {
         container.scope.launch { AlertNotifications.ensureChannels(this@NoorApplication) }
         // (0.18.2) The small preference files the first screen reads, loaded in the background now, so that the first
         // frame does not wait for the disk (StrictMode found the home sky's quality read there).
-        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        container.firstScreenFiles = container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             for (n in arrayOf("noor_ui", "minhad_permissions")) runCatching { getSharedPreferences(n, MODE_PRIVATE).all }
         }
+        // (0.33) What the first screen waits for, begun at once and side by side, instead of one after the other when
+        // each is first asked for: the sound library's list (the settings cannot be read without it: sounds no longer
+        // in it are replaced), and, once the settings are read, the home screen's own day: the place, its authority's
+        // official timetable (a file read and parsed), yesterday's, today's and tomorrow's times and today's Sun path.
+        // All of these are kept by the code that works them out (SoundLibrary, OfficialTimetables, the engine's days,
+        // the Sun paths), so the home screen finds them already there: the same values, sooner.
+        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.noor.alerts.SoundLibrary.get(this@NoorApplication) } }
+        container.scope.launch { runCatching { warmFirstDay(container) } }
         // The home sky's tables (a fraction of a second), built in the background before the first screen needs them.
         container.scope.launch(kotlinx.coroutines.Dispatchers.Default) { com.noor.app.ui.today.CloudAtlas.preload(resources); com.noor.app.ui.today.Atmosphere.warmUp() }
         // (Testing only) A tester's demo the app was closed during gives the user's own scenery back.
@@ -177,6 +201,16 @@ class NoorApplication : Application(), AlertHost {
         }
         container
     }
+}
+
+/** (0.33) Works out ahead what the home screen's first state is made of ([com.noor.app.ui.today.TodayViewModel]'s own calls). */
+internal suspend fun warmFirstDay(container: AppContainer) {
+    val s = container.settings.settings.first()
+    val place = com.noor.app.data.PrayerProvider.place(s) ?: return
+    val profile = com.noor.app.data.PrayerProvider.profile(s, place)
+    val today = java.time.Instant.now().atZone(place.zone).toLocalDate()
+    for (d in longArrayOf(0, -1, 1)) com.noor.app.data.PrayerProvider.resolve(today.plusDays(d), place, profile, s, container.timetables)
+    com.noor.app.ui.today.SunPaths.of(today, place.point, place.zone)
 }
 
 /**

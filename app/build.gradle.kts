@@ -27,8 +27,11 @@ android {
     }
 
     buildTypes {
-        debug { signingConfig = signingConfigs.getByName("dev") }
+        // (TEST_ROUTES: a page opened directly from the command line, `--es noor.route cities`, for the device tests
+        // and the smoothness measurements; never in the release build.)
+        debug { signingConfig = signingConfigs.getByName("dev"); buildConfigField("boolean", "TEST_ROUTES", "true") }
         release {
+            buildConfigField("boolean", "TEST_ROUTES", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -44,6 +47,8 @@ android {
             matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.getByName("dev")
             proguardFiles("bench-rules.pro")
+            // (0.33) So that smooth.sh can open each page by itself, as the debug build's tests do.
+            buildConfigField("boolean", "TEST_ROUTES", "true")
         }
     }
     sourceSets {
@@ -75,6 +80,15 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
+
+// (0.33) The Compose compiler's own account of the app (which classes it takes as stable, which composables it can
+// skip), written to app/build/compose_compiler when asked for: -PcomposeReports=1. Changes nothing in the build.
+composeCompiler {
+    if (providers.gradleProperty("composeReports").isPresent) {
+        reportsDestination = layout.buildDirectory.dir("compose_compiler")
+        metricsDestination = layout.buildDirectory.dir("compose_compiler")
+    }
+}
 
 /**
  * (0.27) The privacy policy the app shows (Settings → About Minhad → Privacy policy) is docs/PRIVACY.md itself, put into

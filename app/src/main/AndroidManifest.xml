@@ -175,6 +175,16 @@
             </intent-filter>
         </service>
 
+        <!-- (0.33) WorkManager is made ready when first asked for (NoorApplication.workManagerConfiguration), not by its
+             start-up provider on the main thread at every start of the process. The other libraries' entries stay. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup" tools:node="remove" />
+        </provider>
+
         <!-- Per-app language on Android 12 and below (AppCompat stores the choice). -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

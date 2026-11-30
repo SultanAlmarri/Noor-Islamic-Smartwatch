@@ -167,8 +167,24 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val s = settingsFlow.first()
             val home = s.onboardingDone && startRoute() == null
-            // (0.18) The home screen's sky gets ready behind the launch screen.
-            if (home) com.noor.app.sky.RealSky.prewarm(applicationContext, s)
+            // (0.33) What the first frame would otherwise ask the disk and Android for on the main thread, asked here
+            // behind the launch screen, off the main thread: the first screen's preference files (loaded since the
+            // app's start), and what the home sky keeps for good once it knows it (the graphics level for this phone,
+            // whether the real sky can run, the drawn sky's quality, the scenery's skyline). The same answers, kept
+            // by the same code; the first frame finds them already there.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                container.firstScreenFiles.join()
+                if (home) runCatching {
+                    val app = applicationContext
+                    com.noor.app.ui.today.SkyQuality.load(app)
+                    val level = com.noor.app.sky.SkyLevels.resolve(app, s.skyGraphics)
+                    if (level == com.noor.app.sky.SkyLevel.HIGH && com.noor.app.sky.RealSky.usable(app, s.skyGraphics) && PrayerProvider.place(s) != null) {
+                        com.noor.app.sky.RealSky.skyline(app, com.noor.app.sky.Biome.of(s.scenery))
+                    }
+                    // (0.18) The home screen's sky gets ready behind the launch screen.
+                    com.noor.app.sky.RealSky.prewarm(app, s)
+                }
+            }
             // (0.27) A start while Minhad was running gets the brief opening; a rebuild (language, theme) none.
             opening.begin(Opening.modeAtStart(animationsOn(this@MainActivity), home = home, restored = restored))
             first = s
@@ -189,8 +205,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Debug builds only: a page to open directly (`adb shell am start ... --es noor.route cities`), for the device tests. */
-    private fun startRoute(): String? = if (BuildConfig.DEBUG) intent?.getStringExtra("noor.route") else null
+    /**
+     * Debug builds only (0.33: and the bench build, which measures; never the release build): a page to open directly
+     * (`adb shell am start ... --es noor.route cities`), for the device tests.
+     */
+    private fun startRoute(): String? = if (BuildConfig.TEST_ROUTES) intent?.getStringExtra("noor.route") else null
 
     override fun onStop() {
         super.onStop()

@@ -452,7 +452,10 @@ private fun MonthPage(
     val nextWord = stringResource(R.string.next_prayer)
 
     LazyColumn(Modifier.fillMaxSize().testTag("timetable/" + month.arg), state = list, contentPadding = PaddingValues(top = 4.dp, bottom = bottom + 64.dp)) {
-        items(rows.size, key = { i -> when (val it = rows[i]) { is TableItem.Section -> "s" + it.text; is TableItem.Day -> days[it.index].date.toEpochDay() } }) { i ->
+        // (0.33: each kind of row named, so a day's row scrolled out of sight is used again for a day, never taken apart
+        // to make a heading.)
+        items(rows.size, key = { i -> when (val it = rows[i]) { is TableItem.Section -> "s" + it.text; is TableItem.Day -> days[it.index].date.toEpochDay() } },
+            contentType = { i -> if (rows[i] is TableItem.Section) "section" else "day" }) { i ->
             when (val item = rows[i]) {
                 is TableItem.Section -> CompositionLocalProvider(LocalDensity provides phone) {
                     Text(
