@@ -1,0 +1,195 @@
+package com.noor.app.widget.editor
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.noor.app.R
+import com.noor.app.ui.components.LocalAmbientMotion
+import com.noor.app.ui.components.Page
+import com.noor.app.ui.components.limitedGrowth
+import com.noor.app.ui.components.withTick
+import com.noor.app.ui.settings.FootnoteStyle
+import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.widget.WidgetKind
+import com.noor.app.widget.WidgetOptions
+import java.time.Instant
+
+/** The editor's state, kept across a turn of the phone and the end of its process: the tab, the part, what can be undone. */
+@Composable
+internal fun rememberEditorModel(kind: WidgetKind, own: Boolean, sizeDp: Pair<Int, Int>, initial: WidgetOptions): EditorModel {
+    fun lines(s: String) = s.split('\n').filter { it.isNotBlank() }
+    return rememberSaveable(kind, own, saver = Saver<EditorModel, ArrayList<String>>(
+        save = { arrayListOf(it.tab.name, it.part?.name ?: "", it.past.joinToString("\n"), it.ahead.joinToString("\n")) },
+        restore = { s -> EditorModel(kind, own, sizeDp, initial, lines(s[2]), lines(s[3]), EditorTab.entries.firstOrNull { it.name == s[0] } ?: EditorTab.STYLE, EditorPart.entries.firstOrNull { it.name == s[1] }) },
+    )) { EditorModel(kind, own, sizeDp, initial) }
+}
+
+/** The tabs a kind has: the Hijri date widget has no parts to show or hide. */
+internal fun tabsOf(kind: WidgetKind): List<EditorTab> = if (kind.prayers) EditorTab.entries else EditorTab.entries - EditorTab.SHOW
+
+/**
+ * The widget editor (0.33): the widget itself at the top, always in view and touchable ([EditorStage]); under it the
+ * four tabs, or the panel of the part touched. Each change is kept and shown at once; Undo and Redo step through the
+ * visit's changes; Done (or the phone's Back) leaves: there is nothing to save and nothing to lose. On a screen wider
+ * than tall and short (a phone on its side) the widget stands beside the choices.
+ *
+ * [at], [onBuilt], [wall] and [model] are the tests': a fixed moment, a count of previews built, a wallpaper, the state.
+ */
+@Composable
+internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair<Int, Int>, onChange: (WidgetOptions) -> Unit, onDone: () -> Unit,
+                          onApplyAll: ((WidgetOptions) -> Unit)? = null, own: Boolean = true, onAdd: (() -> Unit)? = null,
+                          at: Instant? = null, onBuilt: (() -> Unit)? = null, wall: List<Color>? = null, model: ((EditorModel) -> Unit)? = null) {
+    val m = rememberEditorModel(kind, own, sizeDp, initial)
+    m.onChange = onChange
+    m.rtlPage = LocalLayoutDirection.current == LayoutDirection.Rtl
+    model?.invoke(m)
+    val tabs = tabsOf(kind)
+    // Back closes the innermost thing: first the part's panel, then the page.
+    BackHandler(enabled = m.part != null) { m.choose(null) }
+    val bars = WindowInsets.safeDrawing.asPaddingValues()
+    BoxWithConstraints(Modifier.fillMaxSize().padding(bars), contentAlignment = Alignment.TopCenter) {
+        val side = maxWidth > maxHeight && maxHeight < 520.dp
+        if (!side) Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxSize()) {
+            EditorBar(m, stringResource(kind.nameRes), onDone)
+            EditorStage(m, (maxHeight * 0.30f).coerceIn(84.dp, 260.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall)
+            EditorHint(m)
+            EditorTabs(tabs, m.tab, { m.part = null; m.tab = it }, Modifier.padding(horizontal = Page.Margin))
+            EditorBody(m, at, onApplyAll, onAdd)
+        } else Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                EditorBar(m, stringResource(kind.nameRes), onDone)
+                EditorStage(m, (maxHeight - 48.dp - 40.dp - 36.dp).coerceAtLeast(84.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall)
+                EditorHint(m)
+            }
+            Column(Modifier.weight(1f).fillMaxHeight().padding(top = 8.dp)) {
+                EditorTabs(tabs, m.tab, { m.part = null; m.tab = it }, Modifier.padding(horizontal = Page.Margin))
+                EditorBody(m, at, onApplyAll, onAdd)
+            }
+        }
+    }
+}
+
+/** The bar: Undo and Redo at the start, the widget's name, Done at the end. */
+@Composable
+internal fun EditorBar(m: EditorModel, title: String, onDone: () -> Unit) {
+    val c = NoorTheme.colors
+    Box(Modifier.fillMaxWidth().height(Page.BarHeight), contentAlignment = Alignment.Center) {
+        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp * limitedGrowth(1.3f)), color = c.textPrimary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 104.dp).semantics { heading() })
+        Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
+            BarIcon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.r026_undo), m.canUndo) { m.undo() }
+            BarIcon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.w033_redo), m.canRedo) { m.redo() }
+        }
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = withTick(onDone)).padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.widget_done), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp * limitedGrowth(1.3f)), color = c.goldText, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun BarIcon(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val c = NoorTheme.colors
+    Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = withTick(onClick)).semantics { contentDescription = label; if (!enabled) disabled() },
+        contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = c.textPrimary, modifier = Modifier.size(24.dp).alpha(if (enabled) 1f else 0.32f))
+    }
+}
+
+/** The one instruction of the page, under the widget: that it can be touched. Gone once a part is chosen (its panel speaks then). */
+@Composable
+internal fun EditorHint(m: EditorModel) {
+    val c = NoorTheme.colors
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = Page.Margin + 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        if (m.kind.prayers && m.part == null) {
+            Icon(Icons.Rounded.TouchApp, null, tint = c.textMuted, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.w033_hint), style = FootnoteStyle, color = c.textMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Under the tabs: the tab chosen, or the panel of the part chosen; it alone scrolls (where it must), the widget stays. */
+@Composable
+internal fun ColumnScope.EditorBody(m: EditorModel, at: Instant?, onApplyAll: ((WidgetOptions) -> Unit)?, onAdd: (() -> Unit)?) {
+    val motion = LocalAmbientMotion.current
+    AnimatedContent(m.part to m.tab, Modifier.weight(1f).fillMaxWidth(), label = "body", transitionSpec = {
+        if (!motion) EnterTransition.None togetherWith ExitTransition.None
+        else (fadeIn(tween(200, delayMillis = 50)) + slideInVertically(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)) { it / 28 }) togetherWith fadeOut(tween(90))
+    }) { (part, tab) ->
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Page.Margin).padding(top = 14.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(BodyGap)) {
+            if (part != null) PartPanel(m, part) else when (tab) {
+                EditorTab.STYLE -> StyleTab(m, at)
+                EditorTab.COLOURS -> ColoursTab(m)
+                EditorTab.SHOW -> ShowTab(m)
+                EditorTab.MORE -> MoreTab(m, onApplyAll, onAdd)
+            }
+        }
+    }
+}
+
+internal val BodyGap: Dp = 16.dp

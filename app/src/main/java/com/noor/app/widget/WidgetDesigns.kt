@@ -235,7 +235,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     fun bar(x: Float, top: Float, w: Float, h: Float) {
         if (!o.showBar) return
         val p = r.progress
-        sheet.shape(x, top, w, h) { cv, b -> WidgetInk.bar(cv, b, p, rtl, track, if (light) gold else gold) }
+        sheet.shape(x, top, w, h, role = "bar") { cv, b -> WidgetInk.bar(cv, b, p, rtl, track, if (light) gold else gold) }
     }
 
     // =====================================================================================================
@@ -782,7 +782,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val cx = W / 2; val cy = if (dates.isEmpty()) H / 2 else (H - d - dh) / 2 + d / 2
         if (dates.isNotEmpty()) sheet.block { drawLines(dates, 16f * s, cy + d / 2 + 5f * s, W - 32f * s, Align.CENTER) }
         val rad = (d - sw) / 2
-        sheet.block { sheet.shape(cx - d / 2, cy - d / 2, d, d) { cv, b -> WidgetInk.ring(cv, b.centerX(), b.centerY(), rad, sw, r.progress, if (light) 0x1A000000 else 0x2BFFFFFF, gold) } }
+        sheet.block { sheet.shape(cx - d / 2, cy - d / 2, d, d, role = "ring") { cv, b -> WidgetInk.ring(cv, b.centerX(), b.centerY(), rad, sw, r.progress, if (light) 0x1A000000 else 0x2BFFFFFF, gold) } }
         val innerW = rad * 2 - sw - 16f * s
         val cs = if (bigShown) countFit(29f * t, innerW) else 0f
         val ch = if (bigShown) countHeight(cs) else 0f
@@ -821,6 +821,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         // The sky is never mirrored in Arabic (the owner, 18 November 2026): sunrise on the left, sunset on the right.
         sheet.mirror = false
         sheet.block {
+            sheet.spot("arc", x0, top - 10f * s, x1 - x0, yH - top + 14f * s)
             sheet.shape(0f, 0f, W, H) { cv, _ ->
                 val pt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND }
                 pt.color = if (light) 0x40000000 else 0x40FFFFFF; pt.strokeWidth = 1f
