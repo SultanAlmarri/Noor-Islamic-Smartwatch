@@ -171,9 +171,10 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
     val grow = limitedGrowth(1.2f)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 8.dp
-        // (68 dp at least, so that no name breaks inside a word: round 3, "Countdow-n" on a 320 dp phone.)
+        // (74 dp at least, so that no name breaks inside a word: round 3, "Countdow-n" on a 320 dp phone and on the
+        // owner's at five across. Four across on a phone: the pictures larger too.)
         val wider = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.2f)
-        val columns = ((maxWidth + gap) / (68.dp * wider + gap)).toInt().coerceIn(3, 8)
+        val columns = ((maxWidth + gap) / (74.dp * wider + gap)).toInt().coerceIn(3, 8)
         val cells: List<Element?> = listOf<Element?>(null) + Element.offered
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             for (row in cells.chunked(columns)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {

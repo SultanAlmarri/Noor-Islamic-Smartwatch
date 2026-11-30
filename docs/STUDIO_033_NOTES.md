@@ -274,6 +274,18 @@ and as a designer at Apple who has to sign it off. What each round found, and wh
    lower (0.6 of the free height above it, was 0.4): the eye goes from the face to its name to the buttons without a
    gap in the middle.
 
+**Round 3** (the small phone, and the two questions).
+1. *"Countdow-n"*: on a 320 dp phone the place sheet's grid had four columns and one-word names broke inside the word.
+   **Now** a cell is at least 68 dp (growing with large type), three columns there, five on the owner's phone; and
+   `StudioFitTest` fails on any one-word name that takes two lines.
+2. *The two questions were Material dialogs*, in a window of their own: the system's grey card, not the page's glass,
+   invisible to the renders that are judged (a window capture cannot see another window), and, with a text field in
+   them, impossible to run under Robolectric (see section 8). **Now** "Name this design" and "Reset this design?" are
+   asked on the page itself (`StudioAlert`): the page dimmed, a pane of its own glass in the middle, raised over the
+   keyboard, the answers at its foot, Back or a touch beside it for Cancel, the page hidden from TalkBack while it is
+   asked; the name's field takes the focus as it opens, so the keyboard comes with it, as on iOS. Rendered:
+   `edit_save_en/ar.png`, `edit_reset_en/ar.png`.
+
 ## 8. Tests
 
 (Filled in below.)

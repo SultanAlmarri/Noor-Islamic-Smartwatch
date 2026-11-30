@@ -32,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -213,7 +214,15 @@ class StudioEditorTest {
         // ("Qibla" is also one of the pictures above: the second is what a tap opens.)
         println("StudioEditorTest: tap opens Qibla"); rule.onAllNodes(hasText("Qibla"))[1].performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(com.noor.prayer.face.TapAction.QIBLA, s.design.at(Slot.UPPER)!!.tapAction)
-        println("StudioEditorTest: Move to Bottom"); said("Move to Bottom").performScrollTo().performClick(); rule.waitForIdle()
+        // (Its chip is the last of a row that scrolls sideways and bleeds to the screen's edges: touched by its action.
+        // The clock by hand, counting what is composed, frame by frame.)
+        println("StudioEditorTest: Move to Bottom")
+        rule.mainClock.autoAdvance = false
+        val h0 = com.noor.app.ui.watch.studio.StudioPerf.home; val g0 = com.noor.app.ui.watch.studio.StudioPerf.stage
+        said("Move to Bottom").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        repeat(6) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle(); println("StudioEditorTest:   frame, page ${com.noor.app.ui.watch.studio.StudioPerf.home - h0}, watch ${com.noor.app.ui.watch.studio.StudioPerf.stage - g0}") }
+        rule.mainClock.autoAdvance = true; rule.waitForIdle()
+        println("StudioEditorTest: moved")
         assertEquals(Element.HIJRI, s.design.at(Slot.LOWER)!!.element); assertEquals(Element.COUNTDOWN, s.design.at(Slot.UPPER)!!.element)
         assertEquals("the sheet follows what was moved", Slot.LOWER, s.selected)
         // "Nothing" clears the place; words can be written.
