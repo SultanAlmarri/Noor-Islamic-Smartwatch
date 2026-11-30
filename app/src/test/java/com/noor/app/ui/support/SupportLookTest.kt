@@ -37,8 +37,9 @@ class SupportLookTest {
                     note("$name small print on the sky", SupportInk.quiet(c), sky)
                     // The prices: on plain glass, and on the pane with the gold wash (as Tile draws it).
                     note("$name price on glass", c.textPrimary, c.glass.compositeOver(sky))
-                    val washed = c.gold.copy(alpha = if (c.isDark) 0.14f else 0.16f).compositeOver(c.glassRaised).compositeOver(sky)
-                    note("$name price on the suggested pane", c.textPrimary, washed)
+                    note("$name the money's name on glass", c.textSecondary, c.glass.compositeOver(sky))
+                    note("$name price on the pane whose sheet is open", c.textPrimary, c.glassRaised.compositeOver(sky))
+                    note("$name the money's name on the pane whose sheet is open", c.textSecondary, c.glassRaised.compositeOver(sky))
                     // The card and the notices: raised glass.
                     val raised = c.glassRaised.compositeOver(sky)
                     note("$name card title", c.textPrimary, raised)
@@ -83,6 +84,17 @@ class SupportLookTest {
         assertEquals("1,599.00 ر.س.", SupportPrice.shown("١٬٥٩٩٫٠٠ ر.س.", Numerals.WESTERN))
         // The dots of an abbreviation are untouched.
         assertEquals("د.إ. ٧.٤٩", SupportPrice.shown("د.إ. 7.49", Numerals.ARABIC_INDIC))
+        // For the eye, the figure is strong and the money's name quiet; the characters are the same, in the same order.
+        val quiet = androidx.compose.ui.text.SpanStyle(color = Color.Gray)
+        fun quietParts(p: String) = SupportPrice.written(p, quiet).let { a -> assertEquals(p, a.text); a.spanStyles.map { p.substring(it.start, it.end) } }
+        assertEquals(listOf("AED"), quietParts("AED 18.99"))
+        assertEquals(listOf("$"), quietParts("$4.99"))
+        assertEquals(listOf("US$"), quietParts("US$99.99"))
+        assertEquals(listOf("Rp"), quietParts("Rp 1.599.000"))
+        assertEquals(listOf("€"), quietParts("1 234,50 €"))
+        assertEquals(listOf("د.إ.\u200F"), quietParts("18.99 د.إ.\u200F"))
+        assertEquals(listOf("د.إ."), quietParts("د.إ. ٧.٤٩"))
+        assertEquals(emptyList<String>(), quietParts("1599"))
         // Nothing but the digits ever changes: the same amount, the same money, there and back.
         for (p in listOf("AED 369.99", "US$99.99", "₹ 8,900.00", "¥15,000", "CHF 89.00", "R$ 549,90")) {
             val indic = SupportPrice.shown(p, Numerals.ARABIC_INDIC)

@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
 import com.noor.app.support.FakeSupportStore
@@ -44,9 +43,10 @@ class SupportDesignTest {
     private var ui by mutableStateOf(SupportUi())
     private var numerals by mutableStateOf(Numerals.WESTERN)
     private var momentAt by mutableStateOf<Float?>(null)
+    private lateinit var render: SupportRender
 
     @Test fun support() {
-        val r = SupportRender(rule)
+        val r = SupportRender(rule); render = r
         val page: @Composable (PaddingValues) -> Unit = { pad -> SupportPage(ui, numerals, pad, {}, {}, {}, momentAt) }
         val ready = SupportUi(SupportUi.Phase.READY, FakeSupportStore.aed())
         val readyAr = SupportUi(SupportUi.Phase.READY, FakeSupportStore.aedArabic())
@@ -141,6 +141,7 @@ class SupportDesignTest {
         val start = SupportProbe.pageCompositions
         rule.mainClock.autoAdvance = false
         ui = ready; r.page = page; r.fresh++
+        rule.waitForIdle()
         at = 0
         for (stop in listOf(64, 160, 320, 700)) {
             while (at < stop) { rule.mainClock.advanceTimeByFrame(); at += 16 }
@@ -154,8 +155,9 @@ class SupportDesignTest {
         assertTrue("Layout:\n" + check.problems.joinToString("\n"), check.problems.isEmpty())
     }
 
+    /** Read on the page, or said by TalkBack (a price is said by its pane: "Give AED 18.99"). */
     private fun present(text: String) {
-        assertTrue("\"$text\" is not on the page", rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("\"$text\" is not on the page", render.words().any { text in it })
     }
 }
 

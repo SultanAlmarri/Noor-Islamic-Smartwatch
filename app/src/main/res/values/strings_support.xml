@@ -4,8 +4,8 @@
     <string name="support_title">Support Minhad</string>
     <string name="support_kw">donate donation tip contribute give pay thank</string>
     <string name="support_headline">Minhad is free</string>
-    <string name="support_body">No ads and no subscriptions. Everything in it is yours to use. If Minhad has become part of your day, you can support its development.</string>
-    <string name="support_note">A one-time payment through Google Play. It unlocks nothing, and it is not a charitable donation.</string>
+    <string name="support_body">No ads and no subscriptions. If Minhad has become part of your day, you can support its development.</string>
+    <string name="support_note">A one-time payment through Google Play.\nIt unlocks nothing, and it is not a charitable donation.</string>
     <string name="support_give">Give %1$s</string>
     <string name="support_thanks_title">Thank you</string>
     <string name="support_thanks_body">Your support helps keep Minhad free for everyone, and getting better.</string>

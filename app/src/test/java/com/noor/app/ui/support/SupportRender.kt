@@ -65,6 +65,8 @@ class SupportRender(private val rule: AndroidComposeTestRule<ActivityScenarioRul
                 LocalConfiguration provides config,
                 LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 LocalActivityResultRegistryOwner provides rule.activity,
+                // (The page's context here is one made for the language; the activity is given by name, as the app's own is found.)
+                androidx.activity.compose.LocalActivity provides rule.activity,
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
             ) {
                 NoorTheme(theme, sun) {

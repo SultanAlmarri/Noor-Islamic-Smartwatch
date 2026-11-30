@@ -3,8 +3,8 @@
     <string name="support_title">دعم منهاد</string>
     <string name="support_kw">تبرع تبرعات إكرامية مساهمة دفع شكر ادعم</string>
     <string name="support_headline">منهاد مجاني</string>
-    <string name="support_body">بلا إعلانات ولا اشتراكات، وكل ما فيه متاح لك. إن أصبح منهاد جزءًا من يومك، يمكنك أن تدعم تطويره.</string>
-    <string name="support_note">دفعة واحدة عبر Google Play. لا تفتح أي ميزة، وليست تبرعًا خيريًا.</string>
+    <string name="support_body">بلا إعلانات ولا اشتراكات. إن أصبح منهاد جزءًا من يومك، يمكنك أن تدعم تطويره.</string>
+    <string name="support_note">دفعة واحدة عبر Google Play.\nلا تفتح أي ميزة، وليست تبرعًا خيريًا.</string>
     <string name="support_give">ادعم بمبلغ %1$s</string>
     <string name="support_thanks_title">شكرًا لك</string>
     <string name="support_thanks_body">دعمك يساعد على بقاء منهاد مجانيًا للجميع، وعلى تطويره.</string>

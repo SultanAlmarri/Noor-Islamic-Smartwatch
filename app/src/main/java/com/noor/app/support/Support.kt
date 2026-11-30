@@ -119,10 +119,12 @@ object Support {
      */
     fun cardDue(context: Context, s: AppSettings, tables: OfficialTimetables?, now: Instant = this.now(), busy: Boolean = false): Boolean {
         val record = recordNow ?: return false
+        // What costs nothing first: the record and the calendar. Then the phone (is there a store, did this build come
+        // from it). The day's times are worked out only when everything else says yes.
         val facts = SupportAsk.Facts(today = today(), installedDay = installedDay(context), onboardingDone = s.onboardingDone, record = record,
-            storeReady = storeOnPhone(context) && fromStore(context), minutesFromPrayer = null, busy = busy)
-        // (The day's times are worked out only when everything else says yes.)
+            storeReady = true, minutesFromPrayer = null, busy = busy)
         if (!SupportAsk.due(facts)) return false
+        if (!(storeOnPhone(context) && fromStore(context))) return false
         return SupportAsk.due(facts.copy(minutesFromPrayer = minutesFromPrayer(s, tables, now)))
     }
 

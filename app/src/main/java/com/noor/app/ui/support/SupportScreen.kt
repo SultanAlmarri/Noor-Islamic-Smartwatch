@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -176,13 +175,18 @@ fun SupportPage(
     val thanked = ui.thanks > 0 || ui.supporter
     androidx.compose.runtime.SideEffect { SupportProbe.pageCompositions++ }
     NoorPage(stringResource(R.string.support_title), contentPadding, onBack = onBack, spacing = 28.dp) {
-        Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            SupportHeart(lit = thanked, moment = { moment.value }, pulse = { pulse.value }, modifier = Modifier.arrives(0))
-            Spacer(Modifier.height(20.dp))
+        // (Room over the sign: the light of the thank-you moment goes out from it and must stay clear of the bar's title.
+        // On a short screen the sign is smaller and closer, so the first amounts are in sight without scrolling.)
+        val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 640
+        Column(Modifier.fillMaxWidth().padding(top = if (short) 14.dp else 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            SupportHeart(lit = thanked, moment = { moment.value }, pulse = { pulse.value }, modifier = Modifier.arrives(0), side = if (short) 68.dp else 88.dp)
+            Spacer(Modifier.height(if (short) 14.dp else 20.dp))
             AnimatedContent(thanked, Modifier.arrives(1), label = "supportWords",
                 transitionSpec = { fadeIn(tween(if (motion) 420 else 0, delayMillis = if (motion) 120 else 0)) togetherWith fadeOut(tween(if (motion) 160 else 0)) }) { said ->
+                // (The thanks are said to TalkBack when they come.)
                 Words(stringResource(if (said) R.string.support_thanks_title else R.string.support_headline),
-                    stringResource(if (said) R.string.support_thanks_body else R.string.support_body))
+                    stringResource(if (said) R.string.support_thanks_body else R.string.support_body),
+                    if (said) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier)
             }
         }
 
@@ -201,23 +205,23 @@ fun SupportPage(
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
 
-        if (ui.phase != SupportUi.Phase.UNAVAILABLE) Text(stringResource(R.string.support_note), style = FootnoteStyle, color = SupportInk.quiet(NoorTheme.colors), textAlign = TextAlign.Center,
+        if (ui.phase != SupportUi.Phase.UNAVAILABLE) Text(stringResource(R.string.support_note), style = FootnoteStyle.copy(lineBreak = Balanced), color = SupportInk.quiet(NoorTheme.colors), textAlign = TextAlign.Center,
             modifier = Modifier.arrives(3).fillMaxWidth().padding(horizontal = 12.dp))
     }
 }
 
 /** The page's few words: what it is in a line, and one sentence. Centred, a readable width. */
 @Composable
-private fun Words(headline: String, body: String) {
+private fun Words(headline: String, body: String, modifier: Modifier = Modifier) {
     val c = NoorTheme.colors
     val arabic = headline.any { it in '؀'..'ۿ' }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(headline, color = c.textPrimary, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp * limitedGrowth(1.3f), lineHeight = 38.sp * limitedGrowth(1.3f), fontWeight = FontWeight.Bold,
-                letterSpacing = if (arabic) 0.sp else (-0.5).sp),
+                letterSpacing = if (arabic) 0.sp else (-0.5).sp, lineBreak = Balanced),
             modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(10.dp))
-        Text(body, color = SupportInk.sentence(c), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = if (arabic) 28.sp else 24.sp),
+        Text(body, color = SupportInk.sentence(c), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = if (arabic) 28.sp else 24.sp, lineBreak = Balanced),
             modifier = Modifier.widthIn(max = 340.dp).padding(horizontal = 8.dp))
     }
 }
@@ -230,11 +234,15 @@ private fun Words(headline: String, body: String) {
 @Composable
 private fun Amounts(ui: SupportUi, numerals: Numerals, onBuy: (SupportProduct) -> Unit) {
     val loading = ui.phase == SupportUi.Phase.LOADING
+    val c = NoorTheme.colors
     val prices = ui.products.map { SupportPrice.shown(it.price, numerals) }
-    val style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    val style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = c.textPrimary)
+    // The figure is what is read; the money's name beside it is said more quietly (six "AED"s in a grid were noise).
+    val quiet = remember(c) { androidx.compose.ui.text.SpanStyle(color = c.textSecondary, fontWeight = FontWeight.Normal, fontSize = 15.sp) }
+    val written = remember(prices, quiet) { prices.map { SupportPrice.written(it, quiet) } }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val widest = remember(prices, style, density) { prices.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0 }
+    val widest = remember(written, style, density) { written.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0 }
     val loadingLabel = stringResource(R.string.support_loading)
     BoxWithConstraints(Modifier.fillMaxWidth().then(if (loading) Modifier.clearAndSetSemantics { contentDescription = loadingLabel } else Modifier)) {
         val gap = 12.dp
@@ -255,7 +263,7 @@ private fun Amounts(ui: SupportUi, numerals: Numerals, onBuy: (SupportProduct) -
                             Tile(Modifier.weight(1f).semantics { contentDescription = label }, suggested = p.id == SupportTiers.SUGGESTED,
                                 look = when (ui.buying) { null -> TileLook.OPEN; p.id -> TileLook.CHOSEN; else -> TileLook.BACK },
                                 onClick = { onBuy(p) }) {
-                                Text(prices[i], style = style, color = NoorTheme.colors.textPrimary, maxLines = 1, softWrap = false,
+                                Text(written[i], style = style, maxLines = 1, softWrap = false,
                                     // (The pane says "Give AED 18.99" itself; the tag is for the layout tests.)
                                     modifier = Modifier.clearAndSetSemantics { testTag = PRICE_TAG })
                             }
@@ -268,6 +276,8 @@ private fun Amounts(ui: SupportUi, numerals: Numerals, onBuy: (SupportProduct) -
 }
 
 private val TilePad = 14.dp
+/** Lines of centred text of even length: never one word alone on the last line. */
+private val Balanced = androidx.compose.ui.text.style.LineBreak.Heading
 internal const val PRICE_TAG = "supportPrice"
 private enum class TileLook { OPEN, CHOSEN, BACK, WAITING }
 
@@ -280,8 +290,10 @@ private fun Tile(modifier: Modifier, suggested: Boolean, look: TileLook, onClick
     val back by androidx.compose.animation.core.animateFloatAsState(if (look == TileLook.BACK) 0.38f else 1f, tween(if (LocalAmbientMotion.current) 220 else 0), label = "tileBack")
     Box(
         modifier.pressScale(source).graphicsLayer { alpha = back }.heightIn(min = 72.dp).clip(shape)
-            .background(if (gold) c.gold.copy(alpha = if (c.isDark) 0.14f else 0.16f).compositeOver(c.glassRaised) else c.glass)
-            .then(if (gold) Modifier.border(1.25.dp, c.gold.copy(alpha = if (look == TileLook.CHOSEN) 0.95f else 0.70f), shape) else Modifier.glassEdge(shape, c.glassEdge, c.glassEdgeLow))
+            // (The suggested amount: the same glass with a gold edge, nothing more. A fill of its own read as "chosen".
+            // The amount whose sheet is open is on lighter glass with a full gold edge, while the others stand back.)
+            .background(if (look == TileLook.CHOSEN) c.glassRaised else c.glass)
+            .then(if (gold) Modifier.border(1.25.dp, c.gold.copy(alpha = if (look == TileLook.CHOSEN) 0.95f else 0.72f), shape) else Modifier.glassEdge(shape, c.glassEdge, c.glassEdgeLow))
             .then(if (onClick != null) Modifier.clickable(interactionSource = source, indication = ripple(color = c.gold), enabled = look == TileLook.OPEN, role = Role.Button, onClick = withTick(onClick)) else Modifier)
             .padding(horizontal = TilePad, vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -307,7 +319,7 @@ private fun Unavailable(onRetry: () -> Unit) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             IconTile(Icons.Rounded.CloudOff)
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.support_unavailable_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.support_unavailable_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineBreak = Balanced), color = c.textPrimary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.support_unavailable_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
@@ -335,6 +347,27 @@ private fun Notice(icon: androidx.compose.ui.graphics.vector.ImageVector, text: 
  * Arabic decimal and thousands marks mean one thing only, and become "." and "," beside Western digits.)
  */
 object SupportPrice {
+    /**
+     * A price for the eye: the figure (its digits and the marks and spaces between them) in the text's own style, and
+     * whatever else the store wrote (the money's sign or name) in [quiet]. Not a character is changed or moved.
+     */
+    fun written(price: String, quiet: androidx.compose.ui.text.SpanStyle): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+        append(price)
+        fun figure(i: Int): Boolean {
+            val ch = price[i]
+            if (Character.isDigit(ch)) return true
+            // A mark or a space is part of the figure only between two digits ("1,599.00", "1 234,50").
+            return i > 0 && i < price.length - 1 && Character.isDigit(price[i - 1]) && Character.isDigit(price[i + 1]) && (ch in ".,\u066B\u066C'" || ch == ' ' || ch == '\u00A0' || ch == '\u202F')
+        }
+        var start = -1
+        for (i in price.indices) {
+            val q = !figure(i) && !price[i].isWhitespace()
+            if (q && start < 0) start = i
+            if (!q && start >= 0) { addStyle(quiet, start, i); start = -1 }
+        }
+        if (start >= 0) addStyle(quiet, start, price.length)
+    }
+
     fun shown(price: String, numerals: Numerals): String {
         val indic = numerals == Numerals.ARABIC_INDIC
         val out = StringBuilder(price.length)

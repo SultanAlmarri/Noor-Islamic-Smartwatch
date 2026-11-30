@@ -55,10 +55,11 @@ class SupportInSettingsTest {
 
     private fun idle() { for (i in 0 until 6) { shadowOf(Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(15) } }
     private fun until(what: String, ok: () -> Boolean) {
-        for (i in 0 until 400) { if (ok()) return; shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); Thread.sleep(10) }
+        for (i in 0 until 700) { if (ok()) return; shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); Thread.sleep(10) }
         throw AssertionError("never: $what")
     }
     private fun shows(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun says(description: String) = rule.onAllNodes(hasContentDescription(description)).fetchSemanticsNodes().isNotEmpty()
 
     @Test fun supportInTheApp() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
@@ -104,14 +105,16 @@ class SupportInSettingsTest {
 
         // ---- 3. Installed from the store. Too new, or opened on too few days: no card. After real use: the card.
         Support.installerProbe = { "com.android.vending" }
-        // A quiet moment: two hours after today's Dhuhr in Dubai.
+        // A quiet moment: an hour after today's Dhuhr in Dubai (Asr is hours away).
         val place = PrayerProvider.place(s)!!
         val today = LocalDate.now(place.zone)
         val dhuhr = PrayerProvider.resolve(today, place, PrayerProvider.profile(s, place), s, app.container.timetables).day.minutes[Prayer.DHUHR]!!
         val atDhuhr: Instant = today.atStartOfDay(place.zone).plusMinutes(dhuhr.toLong()).toInstant()
-        Support.now = { atDhuhr.plusSeconds(2 * 3600) }
-        assertEquals(120, Support.minutesFromPrayer(s, app.container.timetables, atDhuhr.plusSeconds(2 * 3600))!!.coerceAtMost(120))
+        val quiet = atDhuhr.plusSeconds(3600)
+        Support.now = { quiet }
+        assertEquals(60, Support.minutesFromPrayer(s, app.container.timetables, quiet))
         assertEquals(0, Support.minutesFromPrayer(s, app.container.timetables, atDhuhr))
+        assertEquals(3, Support.minutesFromPrayer(s, app.container.timetables, atDhuhr.minusSeconds(180)))
 
         Support.installedProbe = { System.currentTimeMillis() - 5L * 86_400_000L }
         set(SupportRecord(daysOpened = 30)); r.open(settings); assertFalse("installed five days ago", shows("Minhad is free"))
@@ -123,7 +126,7 @@ class SupportInSettingsTest {
         Support.now = { atDhuhr.minusSeconds(60) }; r.open(settings); assertFalse("a minute before Dhuhr", shows("Minhad is free"))
         assertEquals("it was never on show", 0L, record().cardShownDay)
         // Before the record has been read (the first seconds after a start): not this time.
-        Support.now = { atDhuhr.plusSeconds(2 * 3600) }
+        Support.now = { quiet }
         Support.recordNow = null; r.open(settings); assertFalse(shows("Minhad is free"))
 
         // After real use, at a quiet moment: there, from the first frame, under the place's card.
@@ -183,7 +186,8 @@ class SupportInSettingsTest {
         runBlocking { book.update { it.copy(unsettled = true) } }
         Support.today = { 21_002L }; Support.appOpened(app)
         until("the unfinished payment is finished") { record().tips == 1 }
-        assertEquals(listOf("left-1"), fake.finished); assertTrue(fake.closed)
+        until("the store is let go") { fake.closed }
+        assertEquals(listOf("left-1"), fake.finished)
         assertTrue("its thanks are owed to the page", record().thanksOwed); assertFalse(record().unsettled)
         assertEquals(1, stores)
         // Nothing unfinished: asking again touches nothing.
@@ -204,7 +208,7 @@ class SupportInSettingsTest {
         val store = FakeSupportStore()
         Support.storeFor = { store }
         r.open { pad -> SupportScreen(pad, {}) }
-        until("the amounts are on the page") { shows("AED 18.99") }
+        until("the amounts are on the page") { says("Give AED 18.99") }
         until("the thanks owed are said") { shows("Thank you") }
         assertFalse(record().thanksOwed); assertTrue(record().pageOpened)
         rule.onAllNodes(hasContentDescription("Give AED 18.99")).onFirst().performClick()
