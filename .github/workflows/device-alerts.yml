@@ -71,7 +71,13 @@ jobs:
           disk-size: 8G
           emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
-          script: E2E_LOG=alert-e2e-api${{ matrix.image }}.txt bash tools/devicetest/alert_e2e.sh app/build/outputs/apk/debug/app-debug.apk all
+          # (0.33) Then the ringing screen itself (tools/devicetest/ring_screen.sh): photographed while the Adhan plays and once
+          # it has played to its end; a touch on "Slide to stop" must not stop it, the knob drawn to the end must, Done must
+          # close the ended screen. Not yet a gate (`|| true`): its first runs are also the test of the script; read
+          # ring-screen-api*/steps.txt for its PASS and FAIL lines.
+          script: |
+            E2E_LOG=alert-e2e-api${{ matrix.image }}.txt bash tools/devicetest/alert_e2e.sh app/build/outputs/apk/debug/app-debug.apk all
+            bash tools/devicetest/ring_screen.sh app/build/outputs/apk/debug/app-debug.apk ring-screen-api${{ matrix.image }} || true
 
       - uses: actions/upload-artifact@v4
         # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
@@ -81,4 +87,6 @@ jobs:
         with:
           retention-days: 3
           name: alert-e2e-api${{ matrix.image }}
-          path: alert-e2e-api${{ matrix.image }}.txt
+          path: |
+            alert-e2e-api${{ matrix.image }}.txt
+            ring-screen-api${{ matrix.image }}/

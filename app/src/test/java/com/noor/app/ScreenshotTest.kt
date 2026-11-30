@@ -92,7 +92,7 @@ import java.util.Locale
 class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, WATCH, QIBLA, CALIBRATION, WATCH_STATE, ADHAN, ADHAN_FAJR, ADHAN_SHURUQ, ADHAN_LIBRARY, ADHAN_SOUNDS, ONBOARDING, CITIES, SHELL, ADHAN_HISTORY, SCENERY, ADHAN_VOICE, ALARM_EDIT, ALARM_RING, PRIVACY, ADHAN_DEVICES }
+    private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, WATCH, QIBLA, CALIBRATION, WATCH_STATE, ADHAN, ADHAN_FAJR, ADHAN_SHURUQ, ADHAN_LIBRARY, ADHAN_SOUNDS, ONBOARDING, CITIES, SHELL, ADHAN_HISTORY, SCENERY, ADHAN_VOICE, ALARM_EDIT, ALARM_RING, ADHAN_RING, PRIVACY, ADHAN_DEVICES }
 
     /** Wednesday 4 November 2026, 15:29:21 in Dubai: Asr is in progress, Maghrib is next. */
     private val now = ZonedDateTime.of(2026, 11, 4, 15, 29, 21, 0, ZoneId.of("Asia/Dubai")).toInstant()
@@ -221,8 +221,14 @@ class ScreenshotTest {
                             // when they are chosen. The time at the top is 25 minutes before that Fajr.)
                             Screen.ALARM_RING -> com.noor.app.adhan.AdhanScreen(com.noor.alerts.AdhanService.Playing(
                                 if (arabic) "25 دقيقة قبل الفجر" else "25 minutes before Fajr", if (arabic) "الفجر 5:12 ص · دبي" else "Fajr 5:12 AM · Dubai",
-                                clock.toEpochMilli(), 2, if (arabic) "غفوة 10 د" else "Snooze 10 min"), {}, {}, {},
-                                clock = Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).time(4 * 60 + 47))
+                                clock.toEpochMilli(), 2, if (arabic) "غفوة 10 د" else "Snooze 10 min", loop = true, snoozeMinutes = 10), {}, {}, {},
+                                // (0.33: under the sky of its moment over Dubai, deep night, the Sun 23° under the horizon.)
+                                clock = Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).time(4 * 60 + 47), sun = -23.5 to false)
+                            // (0.33) The Adhan of Maghrib on the same screen, as it begins: the Sun on the Earth's edge.
+                            Screen.ADHAN_RING -> com.noor.app.adhan.AdhanScreen(com.noor.alerts.AdhanService.Playing(
+                                if (arabic) "حان وقت صلاة المغرب" else "Time for Maghrib", if (arabic) "5:40 م · دبي" else "5:40 PM · Dubai",
+                                clock.toEpochMilli(), prayer = com.noor.prayer.Prayer.MAGHRIB), {}, {}, {},
+                                clock = Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).time(17 * 60 + 40), sun = -1.0 to true)
                             Screen.ONBOARDING -> com.noor.app.ui.onboarding.OnboardingScreen(pad, {}, {})
                             Screen.CITIES -> com.noor.app.ui.location.LocationScreen(pad, {})
                             Screen.SCENERY -> com.noor.app.ui.settings.SceneryScreen(pad, {})
@@ -447,6 +453,8 @@ class ScreenshotTest {
         theme = ThemeMode.LIGHT; shot("91_alarm_edit_day_en", "Edit alarm"); theme = ThemeMode.DARK
         screen = Screen.ALARM_RING; shot("92_alarm_ringing_night_en", "Snooze 10 min")
         arabic = true; shot("93_alarm_ringing_night_ar", "غفوة"); arabic = false
+        screen = Screen.ADHAN_RING; shot("105_adhan_ringing_maghrib_en", "Hide and keep playing")
+        arabic = true; shot("106_adhan_ringing_maghrib_ar", "إخفاء"); arabic = false
         // 0.16: the voices, named as on the owner's clock.
         screen = Screen.ADHAN_VOICE; shot("85_adhan_voice_night_en", "Al-Quds")
         arabic = true; shot("86_adhan_voice_night_ar", "القدس"); arabic = false

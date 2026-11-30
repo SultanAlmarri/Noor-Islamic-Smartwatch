@@ -81,7 +81,7 @@ every scheduled Adhan as "played 0 s" while tests played. Since 0.9.7:
 - Prayer alarms are **alarm-clock alarms** (`AlarmManager.setAlarmClock`, `AlertHost.alarmClockAlarms`, phone): shown to
   the user as the next alarm, exempt from Doze and from the background-start limits.
 - The Adhan notification has a **full-screen alert** (`AdhanAlertActivity`: over the lock screen, turns the screen on,
-  large Stop) where Android allows it (`USE_FULL_SCREEN_INTENT`; on Android 14+ the user can turn this off). The
+  Stop; 0.33: redesigned, "The ringing screen (0.33)" below) where Android allows it (`USE_FULL_SCREEN_INTENT`; on Android 14+ the user can turn this off). The
   playing notification must not use `setSilent()`: that makes it a "silent" group child, for which Android suppresses
   heads-up and full-screen alerts (the Adhan channel has no sound of its own; `setOnlyAlertOnce` is used instead).
 - `AdhanService` starts the sound only once Android reports it in the foreground (it waits up to 1 s).
@@ -109,6 +109,26 @@ like the Adhan (same quiet rules, same foreground service and full-screen screen
 Snooze. An alarm never plays the Adhan, and never falls back to the backup Adhan. A notification-only alarm posts on
 the reminder channel. Snooze arms a one-off alarm (request code 7100 + 200 + id) and posts "Snoozed until …" with
 Dismiss. "Try it" arms a one-off alarm in 5 seconds that carries the alarm itself.
+
+## The ringing screen (0.33)
+
+The full-screen alert of the Adhan and of the alarms (`app/.../adhan/AdhanAlertActivity.kt`, `RingScreen.kt`,
+`RingSky.kt`; the design is in DESIGN.md, "The ringing screen (0.33)", and RING_033_NOTES.md). What it does to the
+sound is what it always did; what changed is how it looks and how it is touched:
+
+| On the screen | What it does |
+| --- | --- |
+| **Slide to stop** (the knob drawn to the end of its track; a screen reader's click on "Stop") | `AdhanService.stop`, as the old Stop button; the screen dissolves |
+| **Snooze** (an alarm with Snooze) | `AdhanService.snooze`, as before; "Snoozed until …" shows for two seconds, then the screen goes |
+| **Hide and keep playing** (the Adhan and the prayers' other alerts; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
+| the sound plays to its end | the screen stays, with what sounded and **Done**, for at most half a minute, no longer holding the phone's screen on; it closes when the screen goes off. (Until 0.32 it vanished at once.) |
+| the sound is stopped elsewhere (the notification's Stop, a call, an alarm nobody stopped in its ten minutes) | the screen goes, as before |
+
+The screen only reads the service: `AdhanService.nowPlaying` (0.33: also the prayer, what was asked to play, the rise,
+the limit, the alarm's Snooze minutes) and `AdhanService.progress` (where the player is in the sound; read four times
+a second while the screen is in sight, for the line of light and the time left). `RingScreenFeedTest` holds both.
+The window's flags (over the lock screen, turn the screen on, keep it on while ringing), the full-screen intent and
+the heads-up fallback are unchanged.
 
 ## Permissions
 

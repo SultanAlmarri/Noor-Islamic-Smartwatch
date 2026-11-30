@@ -310,6 +310,9 @@
     <string name="lib_credit_title">النسبة والترخيص</string>
     <string name="adhan_screen_stop">إيقاف</string>
     <string name="adhan_screen_close">إخفاء ومتابعة التشغيل</string>
+    <string name="ring_slide_stop">اسحب للإيقاف</string>
+    <string name="ring_left">بقي %1$s</string>
+    <string name="ring_snoozed_until">مؤجل حتى %1$s</string>
     <string name="since_prayer">الوقت منذ دخول الصلاة</string>
     <string name="since_sunrise">الوقت منذ الشروق</string>
     <!-- 0.9.7: choosing a location (search, country → city → area, coordinates, satellite map) -->

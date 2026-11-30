@@ -1,0 +1,177 @@
+package com.noor.app.adhan
+
+import com.noor.alerts.AdhanService.Playing
+import com.noor.alerts.AdhanService.Progress
+import com.noor.prayer.Prayer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/**
+ * (0.33) What the ringing screen decides from what the service tells it: how far the sound has come and how long it has
+ * left, whether a sound that is over played to its end (it stays, with Done) or was stopped (the screen goes), an
+ * alarm's Snooze, the rise of "Start softly"; and what words it shows for each kind of alert.
+ */
+class RingStateTest {
+    private val dubai = ZoneId.of("Asia/Dubai")
+    private val fajr = Playing("Time for Fajr", "5:12 AM · Dubai", at(2026, 11, 4, 5, 12), prayer = Prayer.FAJR, asset = "sounds/makkah.ogg")
+    private val alarm = Playing("25 minutes before Fajr", "Fajr 5:12 AM · Dubai", at(2026, 11, 4, 4, 47), 2, "Snooze 10 min", loop = true, maxSeconds = 600, snoozeMinutes = 10)
+    private fun at(y: Int, m: Int, d: Int, h: Int, min: Int) = ZonedDateTime.of(y, m, d, h, min, 0, 0, dubai).toInstant().toEpochMilli()
+
+    @Test fun nothingSoundingMeansNothingToShow() {
+        assertFalse(RingState().onNow(null, 0L, 0L))
+    }
+
+    @Test fun theSoundsPlaceAndWhatIsLeft() {
+        val r = RingState()
+        assertTrue(r.onNow(fajr, 1_000L, 222_000L))
+        assertEquals(RingPhase.RINGING, r.phase)
+        assertEquals(-1f, r.progress.floatValue, 0f)
+        r.sample(null, 1_200L)
+        assertEquals(-1, r.remainingSeconds)
+        r.sample(Progress(55_500, 222_000), 57_000L)
+        assertEquals(0.25f, r.progress.floatValue, 1e-4f)
+        assertEquals(167, r.remainingSeconds)       // 166.5 s left: the whole seconds still to come
+        assertEquals(1f, r.level.floatValue, 0f)
+        assertTrue(r.soundIsTheChosen)
+    }
+
+    @Test fun playedToItsEndItStaysAndStoppedItGoes() {
+        // To its end (the last place seen within three seconds of it).
+        var r = RingState()
+        r.onNow(fajr, 0L, 222_000L); r.sample(Progress(220_400, 222_000), 221_000L)
+        assertTrue(r.onNow(null, 222_500L, 222_000L))
+        assertEquals(RingPhase.ENDED, r.phase)
+        assertEquals(1f, r.progress.floatValue, 0f)
+        assertEquals(-1, r.remainingSeconds)
+        assertEquals(fajr, r.playing)
+        // Stopped half-way (from the notification, or by a call).
+        r = RingState()
+        r.onNow(fajr, 0L, 222_000L); r.sample(Progress(90_000, 222_000), 91_000L)
+        r.onNow(null, 91_300L, 222_000L)
+        assertEquals(RingPhase.LEAVING, r.phase)
+        // A second "nothing" changes nothing.
+        r.onNow(null, 95_000L, 222_000L)
+        assertEquals(RingPhase.LEAVING, r.phase)
+    }
+
+    @Test fun stopAfterIsItsEnd() {
+        val limited = fajr.copy(maxSeconds = 30)
+        val r = RingState()
+        r.onNow(limited, 0L, 222_000L)
+        r.sample(Progress(15_000, 222_000), 15_500L)
+        assertEquals(0.5f, r.progress.floatValue, 1e-4f)
+        assertEquals(15, r.remainingSeconds)
+        r.sample(Progress(30_900, 222_000), 31_400L)
+        assertEquals(1f, r.progress.floatValue, 0f)
+        r.onNow(null, 32_000L, 222_000L)
+        assertEquals(RingPhase.ENDED, r.phase)
+    }
+
+    @Test fun aSoundTooShortToCatch() {
+        val birds = Playing("Sunrise · Fajr time has ended", "6:25 AM · Dubai", 0L, prayer = Prayer.SHURUQ, asset = "sounds/birds.ogg")
+        var r = RingState()
+        r.onNow(birds, 0L, 2_400L)
+        r.onNow(null, 2_600L, 2_400L)
+        assertEquals(RingPhase.ENDED, r.phase)
+        r = RingState()
+        r.onNow(birds, 0L, 2_400L)
+        r.onNow(null, 400L, 2_400L)
+        assertEquals(RingPhase.LEAVING, r.phase)
+    }
+
+    @Test fun anAlarmHasNoEndOfItsOwn() {
+        val r = RingState()
+        r.onNow(alarm, 0L, 0L)
+        r.sample(Progress(4_000, 9_000), 4_100L)
+        assertEquals("an alarm rings over and over: how far it has come cannot be said", -1f, r.progress.floatValue, 0f)
+        assertEquals(-1, r.remainingSeconds)
+        r.sample(Progress(8_900, 9_000), 599_900L)
+        r.onNow(null, 600_500L, 0L)
+        assertEquals("nobody stopped it in its ten minutes: it was missed, and the screen goes", RingPhase.LEAVING, r.phase)
+    }
+
+    @Test fun snooze() {
+        var r = RingState()
+        r.onNow(alarm, 0L, 0L)
+        r.snoozed(60_000L)
+        assertEquals(RingPhase.SNOOZED, r.phase)
+        assertEquals(60_000L + 10 * 60_000L, r.snoozedUntilMs)
+        // The service then says nothing sounds: the screen keeps saying until when.
+        r.onNow(null, 60_200L, 0L)
+        assertEquals(RingPhase.SNOOZED, r.phase)
+        r.leave()
+        assertEquals(RingPhase.LEAVING, r.phase)
+        r = RingState()
+        r.onNow(alarm.copy(snoozeMinutes = 0), 0L, 0L)
+        r.snoozed(1L)
+        assertEquals(RingPhase.LEAVING, r.phase)
+    }
+
+    @Test fun startSoftlyRisesAsThePlayerDoes() {
+        val soft = fajr.copy(gradualSeconds = 10)
+        val r = RingState()
+        r.onNow(soft, 0L, 222_000L)
+        assertEquals(RingState.RISE_FROM, r.level.floatValue, 0f)
+        r.sample(Progress(100, 222_000), 1_100L)       // heard from 1 000
+        assertEquals(RingState.RISE_FROM + 0.95f * 0.01f * 0.01f, r.level.floatValue, 1e-3f)
+        r.sample(Progress(5_100, 222_000), 6_000L)
+        assertEquals(RingState.RISE_FROM + 0.95f * 0.25f, r.level.floatValue, 1e-3f)
+        r.sample(Progress(12_000, 222_000), 13_000L)
+        assertEquals(1f, r.level.floatValue, 0f)
+    }
+
+    @Test fun anotherAlertAfterTheEndRingsAfresh() {
+        val r = RingState()
+        r.onNow(fajr, 0L, 222_000L); r.sample(Progress(221_000, 222_000), 221_500L); r.onNow(null, 222_100L, 222_000L)
+        assertEquals(RingPhase.ENDED, r.phase)
+        r.onNow(alarm, 300_000L, 0L)
+        assertEquals(RingPhase.RINGING, r.phase)
+        assertEquals(alarm, r.playing)
+        assertEquals(-1f, r.progress.floatValue, 0f)
+    }
+
+    @Test fun theDefaultSoundPlayedInsteadIsNotGivenTheChosenName() {
+        val r = RingState()
+        r.onNow(fajr, 0L, 222_000L)
+        r.sample(Progress(2_000, 32_000), 2_100L)     // the default short Adhan, 32 s, not the 3:42 chosen
+        assertFalse(r.soundIsTheChosen)
+        assertEquals(2_000f / 32_000f, r.progress.floatValue, 1e-4f)
+    }
+
+    @Test fun theWords() {
+        val sky = RingSky.Unknown
+        var ui = ringUi(fajr, false, dubai, sky, "Makkah")
+        assertFalse(ui.alarm)
+        assertEquals("Fajr", ui.title)
+        assertEquals("Time for Fajr", ui.spoken)
+        assertEquals(listOf("Dubai"), ui.facts)
+        assertEquals("Makkah", ui.sound)
+        assertNull(ui.snoozeLabel)
+        // Once the clock has moved on from the prayer's time, that time is said too.
+        assertEquals(listOf("5:12 AM", "Dubai"), ringUi(fajr, false, dubai, sky, parted = true).facts)
+        // Arabic, and Friday's Dhuhr.
+        assertEquals("الفجر", ringUi(fajr.copy(title = "حان وقت صلاة الفجر", body = "5:12 ص · دبي"), true, dubai, sky).title)
+        val friday = Playing("Time for Jumu’ah", "12:05 PM · Dubai", at(2026, 11, 6, 12, 5), prayer = Prayer.DHUHR)
+        assertEquals("Jumu’ah", ringUi(friday, false, dubai, sky).title)
+        assertEquals("الجمعة", ringUi(friday, true, dubai, sky).title)
+        assertEquals("Dhuhr", ringUi(friday.copy(atMs = at(2026, 11, 4, 12, 5)), false, dubai, sky).title)
+        // Sunrise keeps the alert's own words.
+        ui = ringUi(Playing("Sunrise · Fajr time has ended", "6:25 AM · Dubai", 0L, prayer = Prayer.SHURUQ), false, dubai, sky)
+        assertEquals("Sunrise", ui.title)
+        assertEquals(listOf("Fajr time has ended", "Dubai"), ui.facts)
+        // An alarm: its name, and the alert's whole line.
+        ui = ringUi(alarm, false, dubai, sky, "Makkah")
+        assertTrue(ui.alarm)
+        assertEquals("25 minutes before Fajr", ui.title)
+        assertEquals(listOf("Fajr 5:12 AM", "Dubai"), ui.facts)
+        assertEquals("Snooze 10 min", ui.snoozeLabel)
+        assertNull("an alarm's sound is not named: it has no end to count to", ui.sound)
+        // No place known: nothing under the clock.
+        assertEquals(emptyList<String>(), ringUi(fajr.copy(body = "5:12 AM"), false, dubai, sky).facts)
+    }
+}

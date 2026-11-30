@@ -1,147 +1,324 @@
 package com.noor.app.adhan
 
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Alarm
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.noor.alerts.AdhanService
+import com.noor.alerts.CustomSounds
+import com.noor.alerts.SoundLibrary
 import com.noor.app.NoorApplication
 import com.noor.app.R
+import com.noor.app.data.Numerals
+import com.noor.app.data.PrayerProvider
 import com.noor.app.data.ThemeMode
-import com.noor.app.ui.adhan.ClockText
-import com.noor.app.ui.adhan.FactsLine
+import com.noor.app.data.TimeFormat
+import com.noor.app.rememberSun
+import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.systemAllowsAmbientMotion
 import com.noor.app.ui.theme.NoorTheme
-import com.noor.app.ui.theme.Sky
-import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
+import com.noor.prayer.Prayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
 
 /**
- * The Adhan screen (0.9.7): shown over the lock screen while the Adhan plays, as an alarm clock shows its ringing
- * screen, with the prayer and a large Stop. It closes by itself when the Adhan ends. Being on screen also satisfies
- * Android 17's rule that only apps the user can see (or that are properly in the foreground) may play sound.
+ * The Adhan screen (0.9.7): shown over the lock screen while the Adhan plays, or one of the user's alarms rings, as an
+ * alarm clock shows its ringing screen. Being on screen also satisfies Android 17's rule that only apps the user can
+ * see (or that are properly in the foreground) may play sound.
+ *
+ * 0.33: redesigned ([RingScreen]; docs/RING_033_NOTES.md). What the buttons do to the sound is what they did (Stop:
+ * [AdhanService.stop]; Snooze: [AdhanService.snooze]; Hide: the screen goes and the sound plays on), and so are the
+ * window's flags. New: when a sound has played to its end the screen says so calmly, with Done, for half a minute at
+ * most and without holding the screen on (it used to vanish, in the middle of a glance, and after a three-second alert
+ * sound almost as soon as it had come); and it leaves by dissolving, not at a stroke.
  */
 class AdhanAlertActivity : AppCompatActivity() {
+    private val ring = RingState()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // (0.33) The sky reaches under the status bar and the navigation bar on every Android (15 does it by itself), as
+        // the app's own pages do; the bars' signs are the light ones, for the page is dark at every hour.
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         val settings = (application as NoorApplication).container.settings.settings
         setContent {
             val now by AdhanService.nowPlaying.collectAsState()
-            LaunchedEffect(now) { if (now == null) finish() }
-            // (0.25) The time of day, as the phone's own clock tells it, in the digits and the 12 or 24 hours chosen in
-            // Minhad: looked at again each second, so it turns with the minute.
+            val context = LocalContext.current
             val s by settings.collectAsState(initial = null)
-            var at by remember { mutableStateOf(java.time.ZonedDateTime.now()) }
-            LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000 - System.currentTimeMillis() % 1000); at = java.time.ZonedDateTime.now() } }
+            // (The settings are read in a few milliseconds. Until then the window's own dark stays, rather than a sky of
+            // the wrong hour and a page without its clock that then change at a stroke; if they were ever slow, after a
+            // moment the screen shows what it can.)
+            var waited by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { delay(400); waited = true }
             val arabic = isArabicUi()
-            val clock = s?.let { Formatter(arabic, it.numerals, it.timeFormat).time(at.hour * 60 + at.minute) }
-            NoorTheme(ThemeMode.DARK) {
-                AdhanScreen(now, onStop = { AdhanService.stop(this); finish() }, onClose = { finish() },
-                    onSnooze = { AdhanService.snooze(this); finish() }, clock = clock)
-            }
-        }
-    }
-}
+            val motion = systemAllowsAmbientMotion()
+            // (0.25) The time of day, as the phone's own clock tells it, in the digits and the 12 or 24 hours chosen in
+            // Minhad: looked at again each second, so it turns with the minute. (0.33: only what shows the time is
+            // composed again, and only when its minute turns.)
+            var at by remember { mutableLongStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(Unit) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); at = System.currentTimeMillis() } }
+            val formatter = remember(s, arabic) { s?.let { Formatter(arabic, it.numerals, it.timeFormat) } }
+            val zone = remember(s) { s?.let { runCatching { PrayerProvider.place(it)?.zone }.getOrNull() } ?: ZoneId.systemDefault() }
+            val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(at).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
+            val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12)).countdown(Duration.ofSeconds(it.toLong())) } } }
 
-/**
- * The facts under what is sounding. The alert's line is "time · place" for the Adhan (`AlertText.body`) and "[relation
- * ·] prayer time · place" for an alarm (`AlertText.alarmBody`), written for the notification; here, under the clock, the
- * Adhan's own time would say the time twice, so its first fact is left out.
- */
-internal fun ringingFacts(p: AdhanService.Playing): List<String> {
-    val facts = p.body.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
-    return if (p.alarmId == 0) facts.drop(1) else facts
-}
-
-/**
- * What the screen shows (0.25, as a clock's ringing screen is laid out): at the top the time it is now, large and
- * light, and under it what is sounding (the prayer, or the alarm and the prayer it belongs to); in the lower third,
- * where the thumb is, Stop, an alarm's Snooze, and a quiet third way that says what it does ("Hide and keep playing":
- * it was "Keep playing"). Until 0.24 no time was shown anywhere, and everything stood in the middle over an empty
- * lower half. [clock]: the time and its AM or PM; null leaves it out.
- */
-@Composable
-internal fun AdhanScreen(now: AdhanService.Playing?, onStop: () -> Unit, onClose: () -> Unit, onSnooze: () -> Unit = {}, clock: Pair<String, String?>? = null) {
-    val sky = Sky.colors(-6.0, true)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(sky.zenith, sky.mid, sky.horizon))).systemBarsPadding()) {
-        // (The time stands at one height, an alarm or the Adhan; the actions stand on the foot of the screen.)
-        Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            // (0.17: one of the user's alarms wears an alarm clock, so it is never taken for the Adhan.)
-            if ((now?.alarmId ?: 0) != 0) Icon(Icons.Rounded.Alarm, null, tint = Sky.GoldOnSky, modifier = Modifier.size(32.dp))
-            else Icon(painterResource(R.drawable.ic_notification), null, tint = Sky.GoldOnSky, modifier = Modifier.size(32.dp))
-            Spacer(Modifier.height(10.dp))
-            if (clock != null) ClockText(clock, MaterialTheme.typography.displaySmall.merge(Tabular).copy(fontSize = 64.sp, lineHeight = 72.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp),
-                Sky.OnSky, markerColor = Sky.OnSkySecondary)
-            Spacer(Modifier.height(6.dp))
-            Text(now?.title ?: "", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp), color = Sky.OnSky, textAlign = TextAlign.Center,
-                maxLines = 3, overflow = TextOverflow.Ellipsis)
-            // (Second review) The line under it: for the Adhan the place only ("Dubai"): the alert's line, "5:33 PM · Dubai",
-            // repeated the time standing large above it; for an alarm, its prayer's time and the place. Facts break
-            // between them, never after a dot.
-            val facts = now?.let { ringingFacts(it) }.orEmpty()
-            if (facts.isNotEmpty()) FactsLine(facts, MaterialTheme.typography.bodyLarge, Sky.OnSkySecondary, Modifier.padding(top = 4.dp), center = true)
-            Spacer(Modifier.weight(1f).heightIn(min = 24.dp))
-            Button(onClick = onStop, shape = CircleShape, modifier = Modifier.size(132.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Sky.GoldOnSky, contentColor = Color(0xFF14110A))) {
-                Text(stringResource(R.string.adhan_screen_stop), fontSize = 22.sp, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            // What is sounding, or was: kept when the sound ends, for the screen's last state.
+            val playing = ring.playing
+            val sound by produceState<RingSound?>(null, playing?.asset, playing?.file, arabic) {
+                val p = playing
+                value = if (p == null) null else withContext(Dispatchers.Default) { ringSound(context, p.asset, p.file, arabic) }
             }
-            // 0.17: an alarm's Snooze ("Snooze 10 min"), wide and easy to hit half asleep. (Second review: 28 dp under
-            // Stop and 52 dp high, so a half-awake thumb does not take one for the other.)
-            now?.snoozeLabel?.let { label ->
-                Spacer(Modifier.height(28.dp))
-                OutlinedButton(onClick = onSnooze, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp),
-                    border = BorderStroke(1.5.dp, Sky.GoldOnSky), colors = ButtonDefaults.outlinedButtonColors(contentColor = Sky.GoldOnSky)) {
-                    Text(label, style = MaterialTheme.typography.titleMedium)
+            LaunchedEffect(now, sound) { if (!ring.onNow(now, System.currentTimeMillis(), ((sound?.seconds ?: 0.0) * 1000).toLong())) finish() }
+            // Where the sound is, four times a second while the screen is in sight (a read of the player's position: no drawing).
+            val owner = LocalLifecycleOwner.current
+            LaunchedEffect(owner) {
+                owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    while (true) { ring.sample(AdhanService.progress, System.currentTimeMillis()); delay(250) }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            TextButton(onClick = onClose) {
-                Text(stringResource(R.string.adhan_screen_close), color = Sky.OnSkySecondary, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, letterSpacing = 0.sp))
+            // The phases' own ends: a snoozed alarm says until when and goes; an ended sound stays half a minute, no
+            // longer holding the screen on; leaving dissolves and closes.
+            LaunchedEffect(ring.phase) {
+                when (ring.phase) {
+                    RingPhase.RINGING -> window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    RingPhase.SNOOZED -> { delay(1800); ring.leave() }
+                    RingPhase.ENDED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave() }
+                    RingPhase.LEAVING -> { if (motion) delay(280); close() }
+                }
+            }
+
+            // The sky of this moment at the user's place (the pages' own, [rememberSun]); before the settings are read
+            // (a frame or two, while the screen is still coming out of the dark) the blue hour.
+            val sun = s?.let { rememberSun(it) }
+            val sky = remember(sun) { sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown }
+            val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
+            val ui = remember(playing, arabic, zone, sky, sound, parted, ring.soundIsTheChosen) {
+                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted) }
+            }
+            val until = ring.snoozedUntilMs.takeIf { it > 0 }?.let { ms ->
+                stringResource(R.string.ring_snoozed_until, (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12)).timeAt(Instant.ofEpochMilli(ms), zone))
+            }
+            NoorTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalAmbientMotion provides motion) {
+                    if (ui != null && (s != null || waited)) RingScreen(
+                        ui, ring.phase, clock = { clock },
+                        onStop = { AdhanService.stop(this); ring.leave() },
+                        onSnooze = { AdhanService.snooze(this); ring.snoozed(System.currentTimeMillis()) },
+                        onHide = { ring.leave() }, onDone = { ring.leave() },
+                        progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
+                        snoozedUntil = until,
+                    )
+                }
             }
         }
     }
+
+    /** Out of sight after the sound has ended (the screen timed out, or the user went elsewhere): nothing is left to show. */
+    override fun onStop() {
+        super.onStop()
+        if (ring.phase != RingPhase.RINGING && !isFinishing) finish()
+    }
+
+    private fun close() {
+        // (The page has dissolved to the sky; the sky fades to what is behind it, the lock screen or the app.)
+        if (Build.VERSION.SDK_INT >= 34) { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, android.R.anim.fade_out); finish() }
+        else { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out) }
+    }
+
+    private companion object { const val ENDED_STAYS_MS = 30_000L }
+}
+
+/**
+ * What the ringing screen knows of the sound as it goes (0.33): kept apart from the screen so its decisions can be
+ * tested without a phone. All of it is read from [AdhanService] (what plays, where the player is); nothing is told to it
+ * but through the service's own Stop and Snooze.
+ */
+internal class RingState {
+    /** What is sounding, or what sounded last. */
+    var playing by mutableStateOf<AdhanService.Playing?>(null)
+        private set
+    var phase by mutableStateOf(RingPhase.RINGING)
+        private set
+    /** How far the sound has come, 0..1; below 0 when it cannot be said. */
+    val progress = mutableFloatStateOf(-1f)
+    /** The whole seconds it has left; below 0 when that cannot be said. */
+    var remainingSeconds by mutableIntStateOf(-1)
+        private set
+    /** "Start softly": the sound's loudness against what it rises to, 0..1. */
+    val level = mutableFloatStateOf(1f)
+    /** Until when the alarm is snoozed (0: it is not). */
+    var snoozedUntilMs by mutableLongStateOf(0L)
+        private set
+    /** False once the player is heard to play something of another length than what was chosen (the default sound, played because the chosen one could not be): its name is then not shown. */
+    var soundIsTheChosen by mutableStateOf(true)
+        private set
+
+    private var seenAtMs = 0L
+    private var heardAtMs = 0L
+    private var lastPositionMs = 0
+    private var lastDurationMs = 0
+    private var knownMs = 0L
+
+    /**
+     * What the service says is sounding ([now]; null: nothing any more), with the length the library gives for it
+     * ([knownDurationMs], 0 if unknown). False: there is nothing to show at all, and the screen closes at once.
+     */
+    fun onNow(now: AdhanService.Playing?, nowMs: Long, knownDurationMs: Long): Boolean {
+        knownMs = knownDurationMs
+        if (now != null) {
+            if (playing != now || phase != RingPhase.RINGING) {
+                seenAtMs = nowMs; heardAtMs = 0L; lastPositionMs = 0; lastDurationMs = 0
+                progress.floatValue = -1f; remainingSeconds = -1; soundIsTheChosen = true; snoozedUntilMs = 0L
+                level.floatValue = if (now.gradualSeconds > 0) RISE_FROM else 1f
+            }
+            playing = now
+            phase = RingPhase.RINGING
+            return true
+        }
+        val was = playing ?: return false
+        // The sound is over. Played to its end, it stays in sight; stopped (from the notification, by a call, an alarm
+        // nobody stopped in its ten minutes), the screen goes, as it always did.
+        if (phase == RingPhase.RINGING) {
+            if (endedByItself(was, lastPositionMs, lastDurationMs, knownMs, if (heardAtMs > 0) nowMs - heardAtMs else 0L, nowMs - seenAtMs)) {
+                progress.floatValue = if (was.loop) -1f else 1f
+                remainingSeconds = -1
+                phase = RingPhase.ENDED
+            } else phase = RingPhase.LEAVING
+        }
+        return true
+    }
+
+    /** The player's place in the sound ([p]; null while nothing plays yet), read now and then. */
+    fun sample(p: AdhanService.Progress?, nowMs: Long) {
+        val now = playing ?: return
+        if (phase != RingPhase.RINGING || p == null) return
+        if (heardAtMs == 0L && p.positionMs > 0) heardAtMs = nowMs - p.positionMs
+        if (now.gradualSeconds > 0 && heardAtMs > 0) {
+            // (The player's own rise: from a twentieth to the whole, as the square of the time.)
+            val f = ((nowMs - heardAtMs) / (now.gradualSeconds * 1000f)).coerceIn(0f, 1f)
+            level.floatValue = RISE_FROM + (1f - RISE_FROM) * f * f
+        } else if (heardAtMs > 0) level.floatValue = 1f
+        if (now.loop) return
+        val duration = if (p.durationMs > 0) p.durationMs.toLong() else knownMs
+        if (duration <= 0) return
+        if (p.durationMs > 0) {
+            lastPositionMs = p.positionMs; lastDurationMs = p.durationMs
+            if (knownMs > 0) soundIsTheChosen = kotlin.math.abs(p.durationMs - knownMs) < 3000
+        }
+        // (With "Stop after", the end is the limit's, not the recording's.)
+        val whole = if (now.maxSeconds > 0) minOf(duration, now.maxSeconds * 1000L) else duration
+        val at = p.positionMs.toLong().coerceIn(0L, whole)
+        progress.floatValue = at.toFloat() / whole
+        remainingSeconds = ((whole - at + 999) / 1000).toInt()
+    }
+
+    /** Snooze was pressed at [nowMs]: until when is shown for a moment. Without minutes to say, the screen just leaves. */
+    fun snoozed(nowMs: Long) {
+        val minutes = playing?.snoozeMinutes ?: 0
+        if (minutes > 0) { snoozedUntilMs = nowMs + minutes * 60_000L; phase = RingPhase.SNOOZED } else phase = RingPhase.LEAVING
+    }
+
+    fun leave() { phase = RingPhase.LEAVING }
+
+    companion object {
+        /** The player's `START_GAIN`. */
+        const val RISE_FROM = 0.05f
+
+        /**
+         * Whether a sound that is over played to its own end (or to its "Stop after"), rather than being stopped: its
+         * last known place was within three seconds of its end (the player itself takes an end 2.5 s early for an end),
+         * or its limit has passed, or, for a sound too short to have been caught playing, its whole length has passed
+         * since the screen first saw it. An alarm ([AdhanService.Playing.loop]) never ends by itself: after its ten
+         * minutes it was missed.
+         */
+        fun endedByItself(p: AdhanService.Playing, positionMs: Int, durationMs: Int, knownMs: Long, heardForMs: Long, seenForMs: Long): Boolean = when {
+            p.loop -> false
+            durationMs > 0 && positionMs >= durationMs - 3000 -> true
+            p.maxSeconds > 0 && heardForMs >= p.maxSeconds * 1000L - 500 -> true
+            durationMs == 0 && knownMs > 0 && seenForMs >= knownMs - 1000 -> true
+            else -> false
+        }
+    }
+}
+
+/** A sound's name as the library or the user gave it, and its length in seconds. */
+internal data class RingSound(val name: String?, val seconds: Double)
+
+/** What the library (a bundled file, [asset]) or the user's own sounds ([file]) say of what is asked to play; null if neither knows it. */
+internal fun ringSound(context: Context, asset: String?, file: String?, arabic: Boolean): RingSound? = runCatching {
+    when {
+        asset != null -> SoundLibrary.get(context).entries.firstNotNullOfOrNull { e ->
+            when (asset) {
+                e.file -> RingSound(e.title(arabic), e.seconds)
+                e.shortFile -> RingSound(e.title(arabic), e.shortSeconds ?: 0.0)
+                else -> null
+            }
+        }
+        file != null -> CustomSounds(context).let { c -> c.list().firstOrNull { c.file(it)?.absolutePath == file }?.let { RingSound(it.name, it.seconds) } }
+        else -> null
+    }
+}.getOrNull()
+
+/**
+ * What the screen says for what is sounding ([p]). An alarm: its name, and under the clock its prayer, that prayer's time
+ * and the place (the alert's own line, `AlertText.alarmBody`). A prayer's alert: the prayer's name alone as the largest
+ * word (the alert's sentence, "Time for Fajr", is what a screen reader says), and under the clock the place; the
+ * prayer's own time joins it once the clock has moved on from it ([parted]), and not before, when the two would say the
+ * same time twice. Sunrise keeps the alert's own words: "Sunrise", and "Fajr time has ended" under the clock.
+ */
+internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false): RingUi {
+    val body = p.body.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
+    if (p.alarmId != 0) return RingUi(true, null, p.title, p.title, body, null, p.snoozeLabel, sky)
+    val parts = p.title.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
+    val prayer = p.prayer
+    val name = when (prayer) {
+        null, Prayer.SHURUQ -> parts.firstOrNull() ?: p.title
+        else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
+    }
+    val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + (if (parted) body.take(1) else emptyList()) + body.drop(1)
+    return RingUi(false, prayer, name, p.title, facts, sound, null, sky)
+}
+
+/**
+ * The ringing screen for [now] as it stands while the sound plays, with the time [clock] and the sky for the Sun at
+ * [sun] (its height in degrees, and whether it is after noon): for the renders and the tests of the app's screens.
+ */
+@Composable
+internal fun AdhanScreen(now: AdhanService.Playing?, onStop: () -> Unit, onClose: () -> Unit, onSnooze: () -> Unit = {}, clock: Pair<String, String?>? = null,
+                         sun: Pair<Double, Boolean>? = null, zone: ZoneId = ZoneId.systemDefault()) {
+    now ?: return
+    val arabic = isArabicUi()
+    val ui = remember(now, arabic, sun) { ringUi(now, arabic, zone, sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown) }
+    RingScreen(ui, RingPhase.RINGING, { clock }, onStop, onSnooze, onClose, onClose)
 }

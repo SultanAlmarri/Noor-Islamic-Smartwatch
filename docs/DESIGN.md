@@ -969,7 +969,7 @@ decisions the owner may want otherwise, is in [ADHAN_025_NOTES.md](ADHAN_025_NOT
   ("0 h  25 min  before  Fajr"). A clock time is written with its AM or PM at half size (`ClockText`), in the alarms'
   list, the editor and the ringing screen.
 - **The ringing screen** shows the time at the top, what is sounding under it, and Stop, Snooze and "Hide and keep
-  playing" on the foot of the screen.
+  playing" on the foot of the screen. (0.33: redesigned, "The ringing screen (0.33)" below.)
 
 ### The prayers' part of the Adhan tab (0.26)
 
@@ -996,6 +996,37 @@ short:
   "No Fajr version"; Random), **Alert sounds** (from the library), **Notification only** (the phone's sound, or a silent
   notice), **My sounds**. A touch chooses and plays; the stored modes are unchanged underneath.
 - "Sound and devices" is **Devices and silent mode** (the rise left it).
+
+### The ringing screen (0.33)
+
+The owner (30 November 2026): "the alarm screen, when an alarm rings, that screen should be absolutely professional and
+Apple-like and top-notch ... maybe animations or interactive stuff". The critique of the old screen, the three concepts
+that were drawn, every state's render and what was tested are in [RING_033_NOTES.md](RING_033_NOTES.md). In short:
+
+- **The picture is Minhad's mark come alive.** The mark is the crescent over the Earth's edge at first light; the
+  ringing screen is the Earth's edge under the sky of the very moment the alert sounds, in the app's sky colours for
+  the Sun's height at the user's place (`adhan/RingSky.kt`): stars and a thread of light at Fajr, the Sun on the edge
+  at sunrise and at Maghrib, the blue of noon. A handful of gradient fills, no pictures and no GPU program: it is there
+  in the first frame on any phone. Nature only; never mirrored.
+- **Words on the sky, hands on the Earth.** What sounds leads (the prayer's name, the page's largest word, in Kufi in
+  Arabic; an alarm's name as a heading in balanced lines), the time now under it in the home screen's light figures,
+  and one quiet line (the place; for an alarm its
+  prayer and that prayer's time). The upper sky is deepened by day just enough for white text, measured at every
+  height of the Sun (`RingContrastTest`); the controls stand on the Earth, which is dark at every hour.
+- **The sound is seen.** The light over the Earth's edge breathes with the Adhan (in an alarm's own beat for an
+  alarm) and rises with "Start softly"; a line of gold runs out along the edge from its middle as the Adhan goes on
+  (it has no reading direction to mirror); under it, three small bars, the recording's name and the time left
+  ("Makkah · −2:41").
+- **What each touch costs decides its form.** An alarm's Snooze is the large gold target: touched by mistake, the
+  alarm rings again. Stop is slid (a white knob along a track of glass, as a locked iPhone is answered): a pocket or
+  a hand half asleep cannot silence a wake-up for Fajr. The Adhan, left alone, plays to its end; Stop is slid; "Hide
+  and keep playing" is a quiet line. A touch on the track makes the knob start and spring back, which teaches the
+  gesture. A screen reader gets plain buttons.
+- **It ends as it began.** Each part arrives after the one before (the sky out of the dark, the words, the controls);
+  Stop dissolves the page into the sky and the sky into the lock screen; a sound that plays to its end leaves what it
+  was and one button, Done, for half a minute.
+- With Android's "Remove animations" nothing moves but the knob under the finger and the line of gold (which is
+  information); out of sight nothing runs at all.
 
 ## The interface of 0.14: one system, and an opening
 

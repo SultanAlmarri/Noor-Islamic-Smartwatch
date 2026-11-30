@@ -159,9 +159,15 @@ adb shell input keyevent KEYCODE_SLEEP
 for _ in $(seq 1 40); do adb shell dumpsys activity activities | grep -q "AdhanAlertActivity" && break; sleep 1; done
 adb shell dumpsys activity activities | grep -m3 "AdhanAlertActivity" | tee -a "$OUT/steps.txt"
 sleep 3
+# (0.33: the ringing screen's picture is alive while the sound plays, so shot's look for an "isn't responding" dialog
+# waits out uiautomator's ten seconds first: the picture is taken some 13 s into the 30 s of this test Adhan.)
 shot adhan_full_screen
 adb shell dumpsys audio | grep -E "USAGE_ALARM" | grep -m2 "state:started" | tee -a "$OUT/steps.txt"
-sleep 30
+# (0.33) Played to its end (the test's 30 s), the screen stays for half a minute with what it was and Done.
+for _ in $(seq 1 40); do adb shell dumpsys audio | grep -E "USAGE_ALARM" | grep -q "state:started" || break; sleep 1; done
+sleep 3
+adb shell dumpsys activity activities | grep -m1 "AdhanAlertActivity" | tee -a "$OUT/steps.txt"
+shot adhan_full_screen_ended
 adb shell input keyevent KEYCODE_WAKEUP; sleep 2
 
 adb logcat -d | grep -E "AndroidRuntime|FATAL|NoorE2E" > "$OUT/app_log.txt" || true

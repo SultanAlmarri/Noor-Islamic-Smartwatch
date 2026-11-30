@@ -106,6 +106,7 @@ class AdhanService : Service() {
     override fun onCreate() {
         super.onCreate()
         player = AlertPlayer(this)
+        live = this
         AlertNotifications.ensureChannels(this)
     }
 
@@ -145,7 +146,11 @@ class AdhanService : Service() {
                 stopVibration(this)
                 current = req
                 currentFallback = false
-                playing.value = Playing(req.title, req.body, req.atMs, req.alarmId, snooze(req))
+                playing.value = Playing(req.title, req.body, req.atMs, req.alarmId, snooze(req),
+                    // (0.33, for the ringing screen to read: nothing here changes what is played or when.)
+                    prayer = if (req.alarmId == 0) com.noor.prayer.Prayer.entries.firstOrNull { AlertNotifications.idFor(it) == req.notificationId } else null,
+                    asset = (req.source as? SoundSource.Asset)?.path, file = (req.source as? SoundSource.LocalFile)?.file?.absolutePath,
+                    gradualSeconds = req.gradualSeconds, maxSeconds = req.maxSeconds, loop = req.loop, snoozeMinutes = if (req.alarmId != 0) req.snoozeMinutes else 0)
                 // (An alarm vibrates until it is stopped, as an alarm clock does.)
                 // (0.33: and on a device with no speaker and no headphones, a watch say, whatever the setting: the sound
                 // cannot be heard there, and the prayer would pass without a sign.)
@@ -254,8 +259,18 @@ class AdhanService : Service() {
         shutdown()
     }
 
-    /** What is playing now, for the Adhan screen. */
-    data class Playing(val title: String, val body: String, val atMs: Long, val alarmId: Int = 0, val snoozeLabel: String? = null)
+    /**
+     * What is playing now, for the Adhan screen. 0.33: the ringing screen also reads which prayer it is ([prayer], null
+     * for an alarm), what was asked to sound ([asset]: a bundled file's path, [file]: a recording of the user's; both null
+     * for the phone's own alarm sound), the rise ([gradualSeconds]), the limit ([maxSeconds], 0 = none), whether it is
+     * played over and over ([loop]) and an alarm's Snooze in minutes ([snoozeMinutes], 0 = none).
+     */
+    data class Playing(val title: String, val body: String, val atMs: Long, val alarmId: Int = 0, val snoozeLabel: String? = null,
+        val prayer: com.noor.prayer.Prayer? = null, val asset: String? = null, val file: String? = null,
+        val gradualSeconds: Int = 0, val maxSeconds: Int = 0, val loop: Boolean = false, val snoozeMinutes: Int = 0)
+
+    /** 0.33: where the sound is and how long it is, in milliseconds (0 until it has started, or for an unknown length). */
+    data class Progress(val positionMs: Int, val durationMs: Int)
 
     /** The Snooze button's label for [req] ("Snooze 10 min"), or null for none. */
     private fun snooze(req: PlayRequest): String? = if (req.alarmId != 0 && req.snoozeMinutes > 0) req.snoozeLabel else null
@@ -278,6 +293,7 @@ class AdhanService : Service() {
         player.stop(notify = false)
         stopVibration(this)
         playing.value = null
+        if (live === this) live = null
         super.onDestroy()
     }
 
@@ -290,6 +306,13 @@ class AdhanService : Service() {
         private val playing = MutableStateFlow<Playing?>(null)
         /** The alert sounding now (null when none), for the Adhan screen. */
         val nowPlaying: StateFlow<Playing?> get() = playing
+
+        private var live: AdhanService? = null
+        /**
+         * 0.33, read only, for the ringing screen: where the sound playing now is (null when none is). Call it on the
+         * main thread, as everything of the service is.
+         */
+        val progress: Progress? get() = live?.player?.takeIf { it.isPlaying }?.let { Progress(it.positionMs, it.durationMs) }
 
         internal fun start(context: Context, req: PlayRequest) =
             ContextCompat.startForegroundService(context, req.toIntent(context))
