@@ -17,7 +17,54 @@ run: `tools/devicetest/smooth.sh` now measures more (below).
 
 Nothing here changes a pixel, a word, a sound, a time or what a tap does.
 
-MEASURED_SECTION
+## What was measured (before: the 0.33 base `862e4922`; after: this branch)
+
+**A walk through the whole app** (`AppWalkPerfTest`, Robolectric, the same machine, one run each; `app/build/perf/walk.txt`).
+"Composed" counts every composable function whose body ran (the app's own in brackets); "files" the app's own files the
+main thread touched. The CPU times are a desktop JVM's, loaded by other builds at the same time: they say which build
+does less, not a phone's milliseconds; the counts are exact and are the same on a phone.
+
+| Step | main-thread CPU ms | composed (the app's own) | files on the main thread |
+|---|---|---|---|
+| The app starts (`Application.onCreate`) | 0 → 0 | 0 → 0 | **8 → 0** |
+| The home screen, from the launch to its first frame | 3575 → 3431 | 8214 (924) → 7658 (812) | 0 → 0 |
+| A second on the home screen (each of three) | 32 → 26–32 | 294 (30) → 284 (26) | 0 → 0 |
+| The next day (the arrow) | 152 → 144 | 1398 (237) → **970 (107)** | 0 → 0 |
+| Back to today (the arrow) | 101 → 64 | 1992 (341) → **640 (79)** | 0 → 0 |
+| Tab Qibla, first opening | 187 → 163 | 1698 (153) → **756 (65)** | 0 → 0 |
+| Tab Adhan, first opening | 357 → 332 | 3144 (389) → 2198 (301) | 0 → 0 |
+| Tab Settings, first opening | 383 → 349 | 2714 (302) → **1474 (171)** | 0 → 0 |
+| Tab Today, first opening | 177 → 139 | 4193 (466) → **2436 (243)** | 0 → 0 |
+| Tab Qibla, second opening | 63 → 49 | 1689 (153) → 743 (65) | 0 → 0 |
+| Tab Adhan, second opening | 106 → 105 | 2945 (332) → 1999 (244) | 0 → 0 |
+| Tab Settings, second opening | 107 → 75 | 2701 (301) → 1463 (170) | 0 → 0 |
+| Tab Today, second opening | 154 → 125 | 4426 (481) → 2436 (243) | 0 → 0 |
+| The location page opens | 178 → 193 | 1247 → 1235 | **9 → 0** |
+| The timetable opens | 322 → 287 | 4525 → 4547 | 0 → 0 |
+| The Moon's page opens | 230 → 165 | 1728 → 1535 | 0 → 0 |
+| The times of du'a open | 184 → 109 | 1666 → 1623 | 0 → 0 |
+| The Galaxy Watch page opens | 239 → 167 | 1374 → 1362 | 2 → 2 (left, below) |
+| The search: "du" typed | 144 → 113 | 686 → 686 | 0 → 0 |
+
+(The tab bar's own change of item 19 came after this walk: a change of tab composes 2 tabs fewer than counted here.)
+The other pages (the sound library, the history, the Adhan's pages, the scenery, the widgets, the privacy policy, the
+watch's guide and Studio) compose the same or a dozen fewer, with less CPU in all but the sound library (120 → 135 ms,
+within the run-to-run noise of this loaded machine: nothing there changed).
+
+**The locks** (`RecompositionLocksTest`, `app/build/perf/recomposition-locks.txt`): the home screen arriving composes
+the 18 rows of its three days once each (0.32: 54); two seconds on it compose the countdown once a second, the sky's
+moment (the renderer's, left below) and nothing else of the page; a tab opened again composes its page once (the Qibla
+twice: its place arrives a moment after it) and the tab bar's tabs 3 times; nothing is composed while a page rests; the
+countries scrolled compose the 34 rows that came into sight. `SearchTypingTest`: one search per letter, off the main
+thread, the last of three letters typed at once only, and no row composed again for a letter that changes nothing.
+`ColdStartMainThreadTest`: no file touched on the main thread during `Application.onCreate`, and none of the app's
+own from the launch to the home screen with its opening played.
+
+**The Compose compiler's own count** (debug build): classes it takes as stable 102 → 114 of 284; arguments it cannot
+know to be stable 667 → 577.
+
+PIXELS_SECTION
+
 
 ## What was done
 
@@ -77,7 +124,10 @@ MEASURED_SECTION
    them, so it compared them by identity: a date worked out again, or a place found again by the next search, made its
    row be composed again although it showed the same. Each is immutable with every field in its `equals`.
 9. `-PcomposeReports=1` writes the Compose compiler's own account of the app (`app/build/compose_compiler`): what it
-   takes as stable, what it can skip. (Strong skipping is on: Kotlin 2.1.21.) COMPOSE_REPORT_NUMBERS
+   takes as stable, what it can skip. (Strong skipping is on: Kotlin 2.1.21.) Its counts for the app's debug build, before
+   (the 0.33 base) and after item 8: classes it takes as stable 102 → 114 of 284; arguments it cannot know to be stable
+   667 → 577 of some 17 300; parameters it lists as unstable in the composables' signatures 258 → 198. (With strong
+   skipping an "unstable" argument still lets a composable be skipped, but only when it is the very same object.)
 
 ### The pages
 
@@ -97,7 +147,8 @@ MEASURED_SECTION
     and the typed filter is folded once for the list. A region's towns and villages (thousands of names folded and
     sorted in a large region) were worked out again at every recomposition of the page (each letter of the filter,
     each tap, the villages opened): kept until the list changes. The place chosen now was worked out again at every
-    recomposition of the location page (twice for each letter typed in the search): kept for the settings in force.
+    recomposition of the location page (twice for each letter typed in the search), and the country of that place at
+    every recomposition of the countries' list (each letter of its filter): both kept for the settings in force.
     **Test**: `PlaceTextTest.theFiltersAnswerAs032Did` (0.32's code written out again: 3,584 comparisons of names of
     every kind against filters of every kind, the same answers).
 13. **The privacy page's parser** made three of its patterns again for every line of the policy as the page opened:
@@ -132,8 +183,13 @@ MEASURED_SECTION
 19. **A change of tab composes the two tabs that changed, once.** The tab bar's two colours (the icon's and the name's)
     glided in a value read while composing, so at each change of tab the tab left and the tab chosen were composed
     again at every frame of the glide: 27 compositions of a tab for one change (counted), in the very frames in which
-    the new page is being made. The glide is read where it is drawn: Material's own `Icon` that takes its tint when it
-    draws, and the text Material's `Text` is made of, its colour given when it draws. The same pixels.
+    the new page is being made. The glide is read where it is drawn: the icon drawn as Material's `Icon` draws it (its
+    painter over the icon's 24 dp box, tinted; every tab's icon is a square 24 dp vector, so Material's "fit" is the
+    whole box), and the text Material's `Text` is made of, its colour given when it draws. And each tab's action was
+    made again with the tab on show at every change of tab, so all four tabs looked changed and were composed: one
+    action now, for good, that reads the tab on show when it is tapped (the same tick, the same navigation). Counted:
+    a change of tab composes the tabs 3 times, not 5, and not 27 times over the frames of the glide. The same pixels
+    (above).
 20. **The map's cache folder** was asked of the disk on the main thread as the location page was first composed
     (`TileCache.<init>`, found by the walk): now by the first tile's worker.
 

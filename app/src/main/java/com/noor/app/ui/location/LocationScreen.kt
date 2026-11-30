@@ -360,7 +360,8 @@ private fun CountriesPane(contentPadding: PaddingValues, vm: LocationViewModel, 
     val world = vm.world.collectAsStateWithLifecycle().value
     val s = vm.settings.collectAsStateWithLifecycle().value
     var filter by rememberSaveable { mutableStateOf("") }
-    val here = s?.let { com.noor.app.data.PrayerProvider.place(it)?.countryCode }
+    // (0.33: kept for the settings in force, as on the location page; it was worked out again for each letter typed.)
+    val here = s?.let { st -> remember(st) { com.noor.app.data.PrayerProvider.place(st)?.countryCode } }
     val all = remember(world, ar) {
         val collator = Collator.getInstance(if (ar) Locale.forLanguageTag("ar") else Locale.ENGLISH)
         world?.countries()?.map { it to WorldStore.countryName(it, ar) }?.sortedWith { a, b -> collator.compare(a.second, b.second) }.orEmpty()

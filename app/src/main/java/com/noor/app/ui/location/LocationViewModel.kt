@@ -65,7 +65,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         searchJob = viewModelScope.launch {
             delay(120)
             val w = world.value ?: store.places().also { world.value = it }
-            val offline = withContext(Dispatchers.Default) { onOfflineSearch?.invoke(q); w.search(q, 60) }
+            val offline = withContext(Dispatchers.Default) { w.search(q, 60).also { onOfflineSearch?.invoke(q) } }
             search.value = search.value.copy(offline = offline, online = emptyList(), searchingOnline = q.trim().length >= 3 && search.value.coordinates == null)
             if (q.trim().length < 3 || search.value.coordinates != null) return@launch
             delay(650)
@@ -81,7 +81,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     fun pick(p: WorldPlaces.Place) = resolve(pinned = false) { store.picked(p) }
 
     internal companion object {
-        /** For tests (0.33): told of each search of the offline list as it begins, on the thread that runs it. */
+        /** For tests (0.33): told of each search of the offline list as it ends, on the thread that ran it. */
         @Volatile var onOfflineSearch: ((String) -> Unit)? = null
 
         /** Whether an online result titled [title] names [p] (its English or Arabic name, folded as the search folds). */

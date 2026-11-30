@@ -69,6 +69,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -570,10 +571,14 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
     val fading by animateFloatAsState(if (fade) 1f else 0f, tween(NoorMotion.Quick), label = "tabFade")
     val view = LocalView.current
     val opening = LocalOpening.current
-    fun go(r: String) {
-        if (r != route) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        onSelect(r)
-    }
+    // (0.33) One action for good, which reads the tab on show when it is tapped: until 0.32 each tab's action was made
+    // again with the route at every change of tab, so all four tabs looked changed and were composed again.
+    val routeNow = rememberUpdatedState(route)
+    val selectNow = rememberUpdatedState(onSelect)
+    val go: (String) -> Unit = remember(view) { { r ->
+        if (r != routeNow.value) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        selectNow.value(r)
+    } }
     val index = Routes.tabs.indexOf(route).coerceAtLeast(0)
     val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f), label = "tabLens")
     val shape = RoundedCornerShape(50)

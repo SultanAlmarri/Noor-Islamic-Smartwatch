@@ -2,6 +2,10 @@ package com.noor.app.perf
 
 import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -44,6 +48,12 @@ class SearchTypingTest {
     @get:Rule(order = 1) val rule = createEmptyComposeRule()
 
     private fun seen(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    /** Every text on the screen (for a failure's message). */
+    private fun shownTexts(): List<String> {
+        fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { all(it) }
+        return rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().flatMap { all(it) }
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString("|") }
+    }
     private fun settle(ms: Long = 600) { rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
 
     @Test fun aLetterTypedSearchesOnceOffTheMainThreadAndComposesOnlyWhatChanged() {
@@ -79,7 +89,7 @@ class SearchTypingTest {
                 }
                 // A letter at a time.
                 type("d", "d"); type("u", "du"); type("b", "dub"); type("a", "duba"); type("i", "dubai")
-                assertTrue("the list shows what was found", seen("Dubai"))
+                assertTrue("the list shows what was found; the screen shows: " + shownTexts(), seen("Dubai"))
                 // A letter that changes nothing in what is found: the same places, found again.
                 val same = type(" ", "dubai ")
                 val rows = same.filterKeys { Compositions.name(it).endsWith(".PlaceItem") }
