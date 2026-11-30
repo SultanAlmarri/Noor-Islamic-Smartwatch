@@ -267,3 +267,15 @@ slid. Looked at again as a demanding designer would, across every state:
 7. *Snoozed said it in words alone*: the line now carries the snooze sign in gold beside "Snoozed until 4:57 AM".
 
 **Round 2** (on the renders of round 1)
+8. *The words sat high.* With the smaller block of round 1 the words' middle came to about a third of the screen,
+   leaving a hole between the place and the light over the edge. They now stand at 0.46 of the room under the
+   status bar (it was 0.42 in round 1), nearer the optical middle of the sky; still never under `TEXT_FLOOR`.
+9. *A named alarm's quiet line broke where it filled* ("25 minutes before Fajr · Fajr 5:12 AM" / "Dubai"). With a
+   name of its own, an alarm's line about the prayer is now on a line of its own, and the prayer's time and the place
+   under it.
+10. *On a small phone at 200% the alarm's name broke into three short lines* inside 28 dp margins; the margins are
+    20 dp on a short screen.
+11. *Lying down, an alarm's name was smaller than everything around it* (20 sp beside a 40 sp time): it is drawn at
+    three quarters of its upright size there (24 sp), so it still leads the line.
+12. Locked by tests: `RingScreenTest` now also checks that the prayer's name is larger than the time and stands over it,
+    and that an alarm's name stands over its time.

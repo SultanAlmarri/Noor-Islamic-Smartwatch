@@ -979,8 +979,9 @@ that were drawn, every state's render and what was tested are in [RING_033_NOTES
   the Sun's height at the user's place (`adhan/RingSky.kt`): stars and a thread of light at Fajr, the Sun on the edge
   at sunrise and at Maghrib, the blue of noon. A handful of gradient fills, no pictures and no GPU program: it is there
   in the first frame on any phone. Nature only; never mirrored.
-- **Words on the sky, hands on the Earth.** What sounds (the prayer's name, large, in Kufi in Arabic; an alarm's name
-  as a sentence), the time now in the home screen's light figures, and one quiet line (the place; for an alarm its
+- **Words on the sky, hands on the Earth.** What sounds leads (the prayer's name, the page's largest word, in Kufi in
+  Arabic; an alarm's name as a heading in balanced lines), the time now under it in the home screen's light figures,
+  and one quiet line (the place; for an alarm its
   prayer and that prayer's time). The upper sky is deepened by day just enough for white text, measured at every
   height of the Sun (`RingContrastTest`); the controls stand on the Earth, which is dark at every hour.
 - **The sound is seen.** The light over the Earth's edge breathes with the Adhan (in an alarm's own beat for an

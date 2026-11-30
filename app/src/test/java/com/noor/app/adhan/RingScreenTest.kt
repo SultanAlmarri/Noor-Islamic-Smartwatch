@@ -133,6 +133,11 @@ class RingScreenTest {
         val title = rule.onNodeWithContentDescription("Time for Fajr").fetchSemanticsNode()
         assertTrue("the prayer's name is the page's heading", title.config.contains(SemanticsProperties.Heading))
         rule.onNodeWithText("Makkah").assertIsDisplayed()
+        // What sounds leads: the prayer's name is larger than the time under it.
+        val nameH = rule.onNodeWithText("Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().let { it.bottom - it.top }
+        val timeBox = rule.onNodeWithText("5:12", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("the prayer's name leads ($nameH against the time's ${timeBox.bottom - timeBox.top})", nameH > timeBox.bottom - timeBox.top)
+        assertTrue("the name stands over the time", rule.onNodeWithText("Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <= timeBox.top + 0.5.dp)
         rule.onNodeWithContentDescription("3:20 left").assertIsDisplayed()
         assertTrue("the Adhan has no Snooze", rule.onAllNodes(SemanticsMatcher("snooze") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Snooze" in it.text } }).fetchSemanticsNodes().isEmpty())
         rule.onNodeWithText("Hide and keep playing").assertHasClickAction().performClick(); rule.waitForIdle()
@@ -145,6 +150,8 @@ class RingScreenTest {
         // ---- An alarm ----
         ui = alarm; rule.waitForIdle()
         rule.onNodeWithText("25 minutes before Fajr").assertIsDisplayed()
+        assertTrue("an alarm's name stands over its time", rule.onNodeWithText("25 minutes before Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <=
+            rule.onNodeWithText("5:12", useUnmergedTree = true).getUnclippedBoundsInRoot().top + 0.5.dp)
         assertTrue("an alarm has no Hide", rule.onAllNodes(SemanticsMatcher("hide") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Hide" in it.text } }).fetchSemanticsNodes().isEmpty())
         assertTrue("Snooze is 64 dp high", rule.onNodeWithText("Snooze 10 min").getUnclippedBoundsInRoot().let { it.bottom - it.top } >= 64.dp)
         rule.onNodeWithText("Snooze 10 min").assertHasClickAction().performClick(); rule.waitForIdle()

@@ -316,7 +316,7 @@ internal fun RingScreen(
             val room = (limbY * RingSky.TEXT_FLOOR - top).coerceAtLeast(1f)
             val fit = if (words.height > room) (room / words.height).coerceAtLeast(0.66f) else 1f
             val tall = words.height * fit
-            val y = (top + (limbY - top - tall) * 0.42f).coerceAtMost(limbY * RingSky.TEXT_FLOOR - tall).coerceAtLeast(top).roundToInt()
+            val y = (top + (limbY - top - tall) * 0.46f).coerceAtMost(limbY * RingSky.TEXT_FLOOR - tall).coerceAtLeast(top).roundToInt()
             limb.floatValue = limbY.toFloat()
             layout(constraints.maxWidth, constraints.maxHeight) {
                 if (fit < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, y) { scaleX = fit; scaleY = fit; transformOrigin = TransformOrigin(0.5f, 0f) }
@@ -342,7 +342,8 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean
         val style = when {
             hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, fontWeight = FontWeight.Normal, fontSize = grown(type.nameAr * k, 1.15f), lineHeight = grown(type.nameAr * k * 1.36f, 1.15f))
             hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontSize = grown(type.name * k, 1.15f), lineHeight = grown(type.name * k * 1.14f, 1.15f), letterSpacing = (-0.02).em)
-            else -> MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(type.label * k), lineHeight = grown(type.label * k * (if (arabic) 1.5f else 1.18f)),
+            // (Lying down, an alarm's name stands beside its time: a little larger than the rest is drawn there, so it still leads.)
+            else -> MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(type.label * (if (wide) 0.75f else k)), lineHeight = grown(type.label * (if (wide) 0.75f else k) * (if (arabic) 1.5f else 1.18f)),
                 letterSpacing = (-0.01).em, lineBreak = LineBreak.Heading)
         }
         Text(ui.title, style = style, color = Sky.OnSky, textAlign = if (wide) TextAlign.Start else TextAlign.Center, maxLines = if (hero) 1 else if (wide) 2 else 3, overflow = TextOverflow.Ellipsis,
@@ -360,7 +361,13 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean
         }
     }
     val facts: @Composable (Modifier) -> Unit = { m ->
-        if (ui.facts.isNotEmpty()) FactsLine(ui.facts, MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 28f else 24f)), Sky.OnSkySecondary, m.arrives(3), center = true)
+        val style = MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 28f else 24f))
+        // (An alarm with a name of its own also says what it is to the prayer: that on a line of its own, the prayer's time
+        // and the place under it, rather than the line breaking wherever it fills.)
+        if (ui.alarm && ui.facts.size >= 3) Column(m.arrives(3).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
+            FactsLine(ui.facts.take(1), style, Sky.OnSkySecondary, center = true)
+            FactsLine(ui.facts.drop(1), style, Sky.OnSkySecondary, center = true)
+        } else if (ui.facts.isNotEmpty()) FactsLine(ui.facts, style, Sky.OnSkySecondary, m.arrives(3), center = true)
     }
     if (wide) Column(modifier.padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row {
@@ -369,7 +376,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean
             time(Modifier.alignByBaseline())
         }
         facts(Modifier.padding(top = 2.dp))
-    } else Column(modifier.padding(horizontal = 28.dp).padding(top = if (short) 8.dp else 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    } else Column(modifier.padding(horizontal = if (short) 20.dp else 28.dp).padding(top = if (short) 8.dp else 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!short) {
             Box(Modifier.arrives(1)) {
                 if (ui.alarm) Icon(Icons.Rounded.Alarm, null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
