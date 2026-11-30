@@ -104,6 +104,10 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
     }
 
     override fun onTrimMemory(level: Int) {
+        // (0.33) Android is running short of memory while Minhad is in the background: the map's tiles held in memory
+        // (up to a sixth of the app's memory, 24 to 96 MB once the map has been used) are let go. They are on the
+        // disk: a map still open reads them again when Minhad comes back.
+        if (level >= TRIM_MEMORY_BACKGROUND) com.noor.app.ui.location.TileCache.trimMemory()
         super.onTrimMemory(level)
         // (0.18: the sky's pooled picture buffers; the pictures on the GPU stay.)
         if (level >= TRIM_MEMORY_UI_HIDDEN) com.noor.app.sky.RealSky.trimMemory()
@@ -144,8 +148,38 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         // the Sun paths), so the home screen finds them already there: the same values, sooner.
         container.scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.noor.alerts.SoundLibrary.get(this@NoorApplication) } }
         container.scope.launch { runCatching { warmFirstDay(container) } }
+        // (0.33) The app's own type (IBM Plex Sans Arabic's five weights, Reem Kufi), read and made ready here, off the
+        // main thread. Until 0.32 each was made the first time a text in it was measured, on the main thread, most of
+        // them while the first frame was laid out. Android keeps a typeface once made (androidx's TypefaceCompat, by
+        // the font's resource): the pages, the widgets and the notification are handed these same ones.
+        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            for (id in intArrayOf(R.font.plex_arabic_medium, R.font.plex_arabic_regular, R.font.plex_arabic_semibold, R.font.plex_arabic_light, R.font.reem_kufi, R.font.plex_arabic_bold)) {
+                runCatching { androidx.core.content.res.ResourcesCompat.getFont(this@NoorApplication, id) }
+            }
+        }
         // The home sky's tables (a fraction of a second), built in the background before the first screen needs them.
-        container.scope.launch(kotlinx.coroutines.Dispatchers.Default) { com.noor.app.ui.today.CloudAtlas.preload(resources); com.noor.app.ui.today.Atmosphere.warmUp() }
+        // (0.33) Begun when a screen is about to be made, a few milliseconds after the app's start, not at every start
+        // of the process: started for an alarm, a widget's update, the boot or the watch, the app has no screen, and
+        // built them (a fraction of a second of the processor each time) for nothing; a widget that draws the sky
+        // builds what it needs itself, as it always did when it came first. And without the 0.9.9 cloud pictures,
+        // which were decoded here too (a picture of 2048 x 832, 7 MB of memory kept for as long as the app ran): since
+        // 0.22 the home sky draws the clouds of the real sceneries (SetClouds) and no longer draws those; only the
+        // widgets do, and they read the picture themselves when their options ask for clouds (WidgetSky).
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            private val warmed = java.util.concurrent.atomic.AtomicBoolean(false)
+            private fun warm() {
+                if (warmed.compareAndSet(false, true)) container.scope.launch(kotlinx.coroutines.Dispatchers.Default) { com.noor.app.ui.today.Atmosphere.warmUp() }
+            }
+            override fun onActivityPreCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) = warm()
+            // (Android 8 and 9 do not say "about to be made": there, as its making begins.)
+            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) = warm()
+            override fun onActivityStarted(activity: android.app.Activity) {}
+            override fun onActivityResumed(activity: android.app.Activity) {}
+            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: android.app.Activity) {}
+        })
         // (Testing only) A tester's demo the app was closed during gives the user's own scenery back.
         container.scope.launch { runCatching { com.noor.app.testing.Tester.restoreAfterDemo(this@NoorApplication) { container.settings.setScenery(it) } } }
         container.scope.launch { runCatching { adhanMigrations(this@NoorApplication, container.settings) } }

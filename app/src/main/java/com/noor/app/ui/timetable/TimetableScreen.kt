@@ -253,7 +253,10 @@ fun TimetableContent(
                         // (Each calendar has its own pages: a month's place in the list is kept per page, and page 72
                         // of one calendar is not page 72 of the other.)
                         key(hijri) {
-                            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { page ->
+                            // (0.33) The months either side of the one on show are composed in the frame after the first,
+                            // not in it: out of sight, they were two thirds of what the page's first frame had to make.
+                            val neighbours by androidx.compose.runtime.produceState(0) { androidx.compose.runtime.withFrameNanos { }; value = 1 }
+                            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = neighbours, key = { it }) { page ->
                                 MonthPage(
                                     pages.at(page), source, adjust, f, today, next, m, phone,
                                     bottom = contentPadding.calculateBottomPadding(), placeLine = "$placeName · $method", authority = authority,

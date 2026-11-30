@@ -84,6 +84,8 @@ kotlin { jvmToolchain(17) }
 // (0.33) The Compose compiler's own account of the app (which classes it takes as stable, which composables it can
 // skip), written to app/build/compose_compiler when asked for: -PcomposeReports=1. Changes nothing in the build.
 composeCompiler {
+    // (0.33) Immutable classes of Java and of the prayer engine that the compiler may take as stable (see the file).
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
     if (providers.gradleProperty("composeReports").isPresent) {
         reportsDestination = layout.buildDirectory.dir("compose_compiler")
         metricsDestination = layout.buildDirectory.dir("compose_compiler")

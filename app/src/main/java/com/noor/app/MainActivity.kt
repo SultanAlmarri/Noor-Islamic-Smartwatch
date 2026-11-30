@@ -174,6 +174,8 @@ class MainActivity : AppCompatActivity() {
             // by the same code; the first frame finds them already there.
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 container.firstScreenFiles.join()
+                // (The place: its first working out loads the list of cities; the first frame asks for it again.)
+                runCatching { PrayerProvider.place(s) }
                 if (home) runCatching {
                     val app = applicationContext
                     com.noor.app.ui.today.SkyQuality.load(app)

@@ -460,7 +460,11 @@ fun TodayContent(
                 onOpenDay = { daySheet = it },
                 modifier = Modifier.arrives(0, Opening.PANEL_AT),
             )
-            HorizontalPager(state = pager, beyondViewportPageCount = 1, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
+            // (0.33) Yesterday's and tomorrow's lists, which stand ready either side of the one on show, are composed in
+            // the frame after the first, not in it: they are out of sight, and were two thirds of the rows the first
+            // frame of the home screen had to make. From the second frame on, exactly as before.
+            val neighbours by androidx.compose.runtime.produceState(0) { androidx.compose.runtime.withFrameNanos { }; value = 1 }
+            HorizontalPager(state = pager, beyondViewportPageCount = neighbours, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
                 val date = DateWindow.dateOf(page)
                 val day = remember(date, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(date) }
                 if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock)

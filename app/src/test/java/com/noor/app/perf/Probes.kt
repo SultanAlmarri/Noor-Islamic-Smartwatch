@@ -49,6 +49,8 @@ data class FileTouch(
     val by: String,
     /** Android's or Java's call it went through ("android.app.ContextImpl.getSharedPreferences"). */
     val through: String,
+    /** Every class on the way, from the disk outwards (to ask "did WorkManager do this?"). */
+    val trace: String = "",
 ) {
     override fun toString() = "${if (write) "write" else "read"} [$kind] $by → $through  ($path)"
 }
@@ -63,6 +65,12 @@ data class FileTouch(
 object MainThreadFiles : SecurityManager() {
     @Volatile private var main: Thread? = null
     @Volatile var watching = false
+    /**
+     * Whether [com.noor.app.NoorApplication.onCreate] was seen at work (it loads its classes, which a desktop JVM reads
+     * from files): the proof that the watch was in place before the app started, not after.
+     */
+    @Volatile var sawTheAppStart = false
+        private set
     private val busy = ThreadLocal<Boolean>()
     private val seen = ArrayList<FileTouch>()
 
@@ -102,6 +110,7 @@ object MainThreadFiles : SecurityManager() {
         busy.set(true)
         try {
             val stack = Throwable().stackTrace
+            if (!sawTheAppStart && stack.any { it.className == "com.noor.app.NoorApplication" && it.methodName == "onCreate" }) sawTheAppStart = true
             var through: String? = null
             var by: String? = null
             var library: String? = null
@@ -124,7 +133,8 @@ object MainThreadFiles : SecurityManager() {
                 if (c.startsWith("org.junit.") || c.startsWith("org.robolectric.internal.") || c.startsWith("org.robolectric.RobolectricTestRunner")) break
             }
             if (by == null && library == null) return
-            val t = FileTouch(if (by == null) "library" else if (asset) "asset" else "file", write, path, by ?: library!!, through ?: "java.io")
+            val t = FileTouch(if (by == null) "library" else if (asset) "asset" else "file", write, path, by ?: library!!, through ?: "java.io",
+                stack.asSequence().map { it.className }.distinct().take(60).joinToString(" "))
             synchronized(seen) { seen += t }
         } finally {
             busy.set(false)

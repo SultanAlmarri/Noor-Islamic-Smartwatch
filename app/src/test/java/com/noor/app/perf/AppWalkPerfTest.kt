@@ -68,6 +68,16 @@ class AppWalkPerfTest {
     private fun tab(name: String) = rule.onAllNodes(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).onFirst()
 
     @Test fun walk() {
+        // (What was measured is written even if a step fails: the steps before it stand.)
+        try { walkThrough() } finally { PerfReport.write("walk", out.toString()) }
+    }
+
+    /** A step that may fail without ending the walk (a page that changed, a list that does not scroll): noted, and on. */
+    private fun attempt(name: String, block: () -> Unit) {
+        try { block() } catch (e: Throwable) { out.append("!! $name: ${e.javaClass.simpleName}: ${e.message?.lineSequence()?.firstOrNull()}\n") }
+    }
+
+    private fun walkThrough() {
         com.noor.app.sky.RealSky.forceOff = true
         Opening.playedInThisProcess = false
         val app = step("the app starts (Application.onCreate)") { RuntimeEnvironment.getApplication() as NoorApplication }
@@ -80,14 +90,16 @@ class AppWalkPerfTest {
             }
         }
         step("the home screen settles (the opening, 4 s of frames)") { settle(4_000) }
+        attempt("the home screen's moves") {
         for (i in 1..3) step("a second passes on the home screen ($i)", detail = true) { Thread.sleep(1_100); rule.waitForIdle() }
         step("the home screen: 1 s of frames, nothing touched", detail = true) { settle(1_000) }
         step("the home page scrolled up", detail = true) { rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.3f, durationMillis = 300) }; settle(600) }
         step("the home page scrolled back", detail = true) { rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.8f, durationMillis = 300) }; settle(600) }
         step("the next day (the arrow)", detail = true) { rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Next day")).onFirst().performClick(); settle(800) }
         step("back to today (the arrow)") { rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Previous day")).onFirst().performClick(); settle(800) }
+        }
 
-        for (round in 1..2) for (t in listOf("Qibla", "Adhan", "Settings", "Today")) {
+        for (round in 1..2) for (t in listOf("Qibla", "Adhan", "Settings", "Today")) attempt("tab $t") {
             step("tab $t (${if (round == 1) "first" else "second"} opening)", detail = round == 2) { tab(t).performClick(); settle(700) }
             if (round == 2 && t != "Today") {
                 step("  $t: 1 s of frames, nothing touched", detail = true) { settle(1_000) }
@@ -100,22 +112,26 @@ class AppWalkPerfTest {
 
         // Each page by itself (the debug builds' direct route): its first opening in a process already warm.
         for (route in listOf("cities", "adhan/library", "adhan/history", "adhan/sounds", "adhan/prayer/FAJR", "adhan/voice/ALL", "adhan/alarm/0", "timetable/now",
-            "dua", "moon", "scenery", "widgets", "settings/privacy", "watch", "watch/guide", "watch/studio")) {
+            "dua", "moon", "scenery", "widgets", "settings/privacy", "watch", "watch/guide", "watch/studio")) attempt("page $route") {
             val s = step("page $route opens") {
                 ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java).putExtra("noor.route", route)).also { settle(1_500) }
             }
-            step("  $route scrolled", detail = route == "timetable/now") {
-                runCatching { rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(durationMillis = 300) } }; settle(600)
+            try {
+                step("  $route scrolled", detail = route == "timetable/now") {
+                    runCatching { rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(durationMillis = 300) } }; settle(600)
+                }
+                if (route == "cities") attempt("the countries") {
+                    step("  cities: Browse by country opens") { rule.onAllNodes(hasText("Browse by country")).onFirst().performClick(); rule.waitUntil(60_000) { seen("Afghanistan") }; settle(600) }
+                    step("  the countries scrolled", detail = true) { rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(durationMillis = 300) }; settle(600) }
+                    step("  the countries scrolled again") { rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(durationMillis = 300) }; settle(600) }
+                }
+            } finally {
+                s.close()
             }
-            if (route == "cities") {
-                step("  cities: Browse by country opens") { rule.onAllNodes(hasText("Browse by country")).onFirst().performClick(); rule.waitUntil(60_000) { seen("Afghanistan") }; settle(600) }
-                step("  the countries scrolled", detail = true) { rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(durationMillis = 300) }; settle(600) }
-                step("  the countries scrolled again") { rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(durationMillis = 300) }; settle(600) }
-            }
-            s.close()
         }
 
         // The search: one letter at a time, as it is typed.
+        attempt("the search") {
         val search = ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java).putExtra("noor.route", "cities")).also { settle(1_500) }
         var typed = ""
         for (ch in "dubai") {
@@ -128,7 +144,6 @@ class AppWalkPerfTest {
             }
         }
         search.close()
-
-        PerfReport.write("walk", out.toString())
+        }
     }
 }

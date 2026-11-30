@@ -293,6 +293,8 @@ class TileCache private constructor(context: Context) {
         @Volatile internal var fetcher: ((String) -> ByteArray?)? = null
         @Volatile private var instance: TileCache? = null
         fun get(context: Context): TileCache = instance ?: synchronized(this) { instance ?: TileCache(context.applicationContext).also { instance = it } }
+        /** (0.33) Android is short of memory and the app is in the background: the tiles in memory go (if a map was ever opened). */
+        fun trimMemory() { instance?.let { it.memory.evictAll() } }
     }
 }
 

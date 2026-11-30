@@ -64,4 +64,48 @@ class PlaceTextTest {
         val western = arabicCoords(p, Numerals.WESTERN)
         assertTrue(western, "25.20480°" in western && "55.27080°" in western)
     }
+    /**
+     * (0.33) The lists' filters make their patterns once and fold the typed filter once for a list, instead of at every
+     * call: the same answers as 0.32's code, which is written out here again, for names of every kind (Arabic script,
+     * romanised Arabic, other languages' letters, apostrophes of every sort, runs of spaces) against filters of every
+     * kind.
+     */
+    @Test fun theFiltersAnswerAs032Did() {
+        fun oldEn(name: String, countryCode: String?): String {
+            val romanised = setOf("AE", "SA", "QA", "BH", "KW", "OM", "YE", "IQ", "SY", "JO", "LB", "PS", "IL", "EG", "LY", "TN", "DZ", "MA", "MR", "SD", "SO", "DJ", "KM", "IR", "AF")
+            if (countryCode?.uppercase() !in romanised || name.all { it.code < 128 }) return name
+            val marks = charArrayOf('‘', '’', 'ʿ', 'ʾ', 'ʼ', 'ʻ', '`', '´')
+            val plain = Regex("\\p{M}+").replace(java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD), "")
+                .filterNot { it in marks }.replace(Regex(" {2,}"), " ").trim()
+            return java.text.Normalizer.normalize(plain, java.text.Normalizer.Form.NFC).ifBlank { name }
+        }
+        fun oldKey(t: String): String = com.noor.prayer.geo.WorldPlaces.fold(t).replace("'", "").replace(Regex(" {2,}"), " ")
+        fun oldMatches(p: com.noor.prayer.geo.WorldPlaces.Place, filter: String): Boolean {
+            val f = oldKey(filter.trim())
+            if (f.isEmpty()) return true
+            return oldKey(p.name).contains(f) || oldKey(oldEn(p.name, p.countryCode)).contains(f) || p.nameAr?.let { oldKey(it).contains(f) } == true
+        }
+        val names = listOf(
+            "Ḩārat al Bāb wa ash Shāmīyah" to "حارة الباب والشامية", "Abū Hayl" to "أبو هيل", "Al ‘Usbij" to "العصبج", "Ra’s al Khaymah" to "رأس الخيمة",
+            "Dubai  Marina" to "مرسى دبي", "Al Bada'a" to "البدع", "São Paulo" to null, "Zürich" to null, "İstanbul" to "إسطنبول", "Mar’yanovka" to null,
+            "Al  ‘Ayn   al Fāyḑah" to "العين الفايضة", "Makkah al Mukarramah" to "مكة المكرمة", "‘Ajmān" to "عجمان", "Umm al Qaywayn" to "أمّ القيوين", "A" to "ا", "" to null,
+        )
+        val countries = listOf("AE", "SA", "BR", "CH", "TR", "RU", "ae", "XX")
+        val filters = listOf("", " ", "al", "Al Usbij", "al ‘usbij", "al 'usbij", "ras al", "Ra’s", "abu  hayl", "ABU HAYL", "sao", "são", "zur", "ist", "مكه", "مكة", "أبو", "ابو هيل",
+            "العين", "al ayn al", "al  ayn", "x", "'", "  marina ", "ajman", "‘ajmān", "qaywayn", "القيوين")
+        var compared = 0
+        for ((i, n) in names.withIndex()) for (cc in countries) {
+            val (name, ar) = n
+            assertEquals("en($name, $cc)", oldEn(name, cc), PlaceText.en(name, cc))
+            assertEquals("key($name)", oldKey(name), PlaceText.key(name))
+            val place = com.noor.prayer.geo.WorldPlaces.Place(i, name, ar, com.noor.prayer.GeoPoint(0.0, 0.0), cc, "01", "", null, 0, "UTC", false)
+            for (f in filters) {
+                assertEquals("matches($name, $cc, \"$f\")", oldMatches(place, f), PlaceText.matches(place, f))
+                // (As the areas' list now asks: the filter folded once for the whole list.)
+                if (f.isNotBlank()) assertEquals("matchesKey($name, $cc, \"$f\")", oldMatches(place, f), PlaceText.matchesKey(place, PlaceText.key(f.trim())))
+                compared++
+            }
+        }
+        assertTrue(compared > 3000)
+    }
 }

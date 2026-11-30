@@ -275,7 +275,9 @@ private fun HomePane(
             com.noor.app.ui.components.markRefused(context, perm)
         }
     }
-    val current = s?.let { com.noor.app.data.PrayerProvider.place(it) }
+    // (0.33: kept for the settings in force. It was worked out again at every recomposition, twice for each letter typed
+    // in the search; with the automatic location that is the nearest of the built-in cities each time.)
+    val current = s?.let { st -> remember(st, java.util.TimeZone.getDefault().id) { com.noor.app.data.PrayerProvider.place(st) } }
     Pane(contentPadding, stringResource(R.string.loc_title), onBack) {
         SearchField(search.query, stringResource(R.string.loc_search_hint), onChange = { vm.setQuery(it, ar) })
         if (search.query.isNotBlank()) {
