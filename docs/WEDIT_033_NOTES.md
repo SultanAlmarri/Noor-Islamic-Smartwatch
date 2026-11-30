@@ -225,12 +225,79 @@ Sum of the six: 0.32 **15**, 0.33 **9**; and every 0.33 task is done without lea
 
 ## 5. Tests
 
-TESTS_SECTION
+All Robolectric (software rendering, the JVM), one test method per class (DataStore). Run on this branch after
+merging `release/033` (with `fix/033-widgets`: "Row order" gone, the transparency slider not offered for the
+wallpaper's colours, options written in the background), through the build lock:
+
+- `WidgetEditorTest` — the real page driven as a hand would: (1) for every kind and layout, in English and Arabic, and
+  with the choices others wait for made, the choices on the page (every tab, every panel a row leads to) are exactly
+  those `WidgetOffers.offer` offers, no more and no fewer; the defaults for new widgets likewise; (2) the tasks above,
+  touches and swipes counted, the options checked after each; a touch on the background leads to Colours, a second
+  touch on the chosen part lets it go; Undo, Redo, the original look and its Undo; (3) no Arabic on the English page
+  and no English on the Arabic one (words, labels, states); everything that can be touched is named and at least
+  48×44 dp; (4) on 320×568 and 360×760 dp, in both languages, at 100 %, 130 % and 200 % text, no words cut on any tab,
+  panel or opened line of More (at 200 % the names under the small pictures and the bar's title may end in "…").
+  Report: build/widgets033/editor.txt.
+- `WidgetEditorModelTest` — every choice has a home (`EditorMap`) and is reachable without pointing (a screen reader
+  cannot point); Undo/Redo (a slider's drag is one step; 40 steps kept; survives being written down); the looks (each
+  worn after it is put on, only one at a time, never changes what is shown, the shape or the text size, and every kind's
+  own defaults wear one); the switches; the parts under a finger on every layout as really drawn in both languages
+  (every part found is offered, found again at its centre, its outline inside the widget, the corner is the
+  background); and the editor's inks at every height of the Sun, both themes, every point of the page: the tabs, the
+  hint, the groups' names, Done, Undo at 4.5:1; the chosen part's outline at 3:1 on any colour.
+- `WidgetEditorRestoreTest` — the page made again from its saved state (a turn of the phone, the process ended)
+  keeps the options, the tab, the part chosen and what can be undone and redone; the real activity for a placed widget
+  returns OK with the widget's id from its first moment (Back never takes a widget away) and reads its options again.
+- `WidgetEveryOptionTest` (the widgets' own, unchanged here) — every choice offered changes the widget, none other
+  does: the offer logic the editor follows.
+- `WidgetPreviewDrawTest`, `WidgetOptionsTest` (saved options of 0.23 to 0.32 still load), `ThemeContrastTest`.
+- Renders: `WidgetEditorDesignTest` (build/design/wedit/, below), `WidgetEditorConceptsDesignTest`
+  (build/design/wedit/concepts/), `WidgetSettingsDesignTest` (Settings → Widgets, build/widgets/settings_widgets_page_*).
+
+Results: RESULTS_RUN
+
+### Every render (app/build/design/wedit/)
+
+- The first moment's glow, held at half and full: `next_wide_open_glow50_{en,ar}`, `next_wide_open_glow100_{en,ar}`,
+  `today_open_glow100_{en,ar}`, `next_tall_open_glow100_en`.
+- Next prayer, Wide, the four tabs: `next_wide_{style,colours,show,more}_{en,ar}`; its parts touched:
+  `next_wide_part_{countdown,icon,place,later}_{en,ar}`, the dates on: `next_wide_part_place_dates_{en,ar}`.
+- Today's prayers: `today_style_{en,ar}`, `today_show_{en,ar}`, `today_part_list_{en,ar}`.
+- The small widget: `next_compact_{style,show}_{en,ar}`; the tall one: `next_tall_{style,show}_en`.
+- A small phone (320×568): `small_next_wide_{style,show,colours}_{en,ar}`.
+- 200 % text: `font200_next_wide_{style,show,more,part_countdown}_{en,ar}`.
+- Other kinds: `sky_style_en`, `sky_part_arc_en`, `ring_style_en`, `ring_part_ring_en`, `strip_{style,show}_en`,
+  `date_{style,colours}_en`; the defaults for new widgets: `defaults_today_{style,more}_en`.
+- Colours: `today_colours_warning_en` (a colour that would not read, said in place), `next_wide_colours_gradient_en`
+  (two colours, the chosen picture brought into view), `next_wide_colours_glass_lightwall_en` (glass on a light
+  wallpaper).
+- The light theme: `light_next_wide_{style,show,colours}_en`. A phone on its side: `side_next_wide_{style,show}_en`.
+  A foldable's inner screen: `fold_today_style_en`.
+- The three concepts: `concepts/side_by_side_{en,ar}` and each one's `a_/b_/c_{open,countdown}_{en,ar}`.
 
 ## 6. Not tested, honestly
 
-NOT_TESTED
+- **Nothing here ran on a phone.** There is no emulator in this session. Every picture is a Robolectric software render
+  and every check a JVM test. In particular not seen: the real feel of the touch on the widget (a finger is wider than
+  Robolectric's click; the parts are found within 8 dp of a touch), the glow's and the outline's motion at 60/120 fps,
+  the wallpaper's colours as Android 8.1+ reports them, haptics, and how a real launcher shows the page's result.
+- **A widget left by Back before Android 12** is now drawn at once by the page (`Widgets.refreshAsync` on open); the
+  tests cannot hold this, as Robolectric's widget manager draws a widget itself when it creates one. The result being
+  OK from the start (so the widget is never removed) is tested.
+- TalkBack was not run; the page's semantics are checked by the tests (every touchable named, tabs as tabs, switches
+  with their state, the widget as one sentence, the colours by name).
+- Smoothness was not measured (`smooth.yml` does not cover this page; an emulator run would be the next step): the
+  glow and the outline animate in the draw phase only, the widget's pictures are built off the main thread, and the
+  options are written in the background (fix/033-widgets).
 
 ## 7. What I would still improve
 
-IMPROVE
+- **The light theme's sky at night, app-wide**: words standing on the page's sky itself (Settings' section names,
+  footnotes, gold actions) read at about 3.6–3.8:1 there; `ThemeContrastTest` checks only glass. The editor works
+  round it (`inkOn`); the right fix is in `Backdrop` or a test for words on the sky, for the lead to decide (it would
+  change other screens).
+- A finger-sized check on a device of what the touch on a small widget (the Compact shape, 176×84 dp shown at about
+  1.15×) finds: the parts there are close together.
+- The ready-made looks could be previewed live on the stage while a finger rests on one (press and hold), as Apple's
+  wallpaper picker does; left out to keep one meaning per touch.
+- "Show Shuruq on the strip" takes 2 touches either way; on the strip a touch on the list leads to its panel too.
