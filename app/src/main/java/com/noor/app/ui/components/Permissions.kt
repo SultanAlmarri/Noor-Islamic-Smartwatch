@@ -93,7 +93,7 @@ class SingleLauncher<I> internal constructor(private val launcher: androidx.acti
         try { launcher.launch(input) } catch (e: RuntimeException) { busy.set(false); throw e }
     }
 
-    /** As [launch], on a phone that may have nothing to answer the request (no file picker): false then, never a crash. */
+    /** As [launchSafely] for a plain launcher: false where no app answers the request (a phone with no file picker). */
     fun launchSafely(input: I): Boolean = runCatching { launch(input) }.isSuccess
 }
 
