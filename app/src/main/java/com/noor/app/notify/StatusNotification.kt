@@ -73,6 +73,12 @@ object StatusNotification {
         val place: String?, val hijri: String, val elapsed: Boolean, val countAt: Instant, val sunrise: Boolean = false,
         /** (0.23) The prayer counted to or from, and its day (the widgets name it with or without Jumu'ah). */
         val event: com.noor.prayer.Prayer? = null, val eventDate: java.time.LocalDate? = null,
+        /**
+         * (0.33) When this countdown began (before a prayer: the end of the last one's "since" period, or the last prayer)
+         * and when it ends (the prayer's time, or the end of its "since" period): what the countdown reads at its longest
+         * in between is what the notification is laid out for ([longestText]), so its layout stays the same all through.
+         */
+        val periodFrom: Instant? = null, val periodTo: Instant? = null,
     ) {
         /** The countdown as the home screen writes it at [now] ("−1:10:34", "+04:12"). */
         fun countdown(now: Instant, f: Formatter): String =
@@ -96,8 +102,38 @@ object StatusNotification {
         val refresh = minOf(cd.changesAt.plusMillis(REFRESH_AFTER_MS), midnight.plusSeconds(1))
         return Content(f.prayerName(cd.event.prayer, cd.event.date), f.timeAt(cd.event.at, config.zone), listOfNotNull(place, hijri).joinToString("  ·  "),
             st.next.at, refresh, place, hijri, cd.elapsed, cd.event.at, cd.event.prayer == com.noor.prayer.Prayer.SHURUQ,
-            cd.event.prayer, cd.event.date)
+            cd.event.prayer, cd.event.date, periodFrom = periodStart(st, cd, s.elapsedAfterPrayer), periodTo = cd.changesAt)
     }
+
+    /** (0.33) When the countdown [cd] began counting (see [Content.periodFrom]); null where nothing is known before it. */
+    private fun periodStart(st: com.noor.prayer.ScheduleState, cd: com.noor.prayer.Countdown, showElapsed: Boolean): Instant? {
+        if (cd.elapsed) return cd.event.at
+        val cur = st.current ?: return null
+        return if (showElapsed) minOf(cur.at.plus(Countdowns.sinceWindow(cur.prayer)), st.next.at) else cur.at
+    }
+
+    /**
+     * (0.33) The countdown as it reads at its longest in its period ([Content.periodFrom] .. [Content.periodTo]): before a
+     * prayer, as it began (the time left only gets shorter); after it, at the end of its "since" period (the time since only
+     * gets longer); at least as long as now. The notification is laid out for this text, so that it stays the same when the
+     * countdown loses a character (−1:00:00 to −59:59): the owner, 30 November 2026, "the notification layout is still
+     * changing".
+     *
+     * Before a prayer, not longer than 9:59:59 once the countdown is under ten hours: a night that begins with ten hours or
+     * more to Fajr (Dubai's winter nights begin at about 10:00:00, after Isha's half hour) would otherwise be laid out all
+     * night for a tenth character it showed for its first minutes, its countdown a step smaller until Fajr. So where a
+     * period begins over ten hours, the layout changes once, at −10:00:00 to −9:59:59, the countdown a step larger.
+     */
+    internal fun longestText(c: Content, now: Instant, f: Formatter, seconds: Boolean): String {
+        val at = if (c.elapsed) c.periodTo?.minusMillis(1)?.takeIf { it.isAfter(now) }
+            else c.periodFrom?.let { maxOf(it, c.countAt.minusSeconds(UNDER_TEN_HOURS)) }?.takeIf { it.isBefore(now) }
+        val a = countText(c, now, f, seconds)
+        val b = at?.let { countText(c, it, f, seconds) } ?: return a
+        return if (b.length >= a.length) b else a
+    }
+
+    /** 9:59:59, in seconds: the longest a countdown under ten hours reads ([longestText]). */
+    private const val UNDER_TEN_HOURS = 10 * 3600L - 1
 
     private const val REFRESH_AFTER_MS = 500L
     /** (0.32) How late the next rebuild may come when exact alarms are not allowed ([armRefresh]). */
@@ -154,7 +190,9 @@ object StatusNotification {
         val nm = NotificationManagerCompat.from(app)
         ensureChannel(ctx)
         // (A Live Update's countdown is always Minhad's: 0.27 took out the timer counted by Android, at the owner's word.)
-        val drawn = live || !systemDigitsMatch(app, numerals)
+        // (0.33) Also where the phone's font draws its digits at different widths: Android's Chronometer, autosized in its
+        // share of the row, would then be drawn at another size as its digits change; Minhad's countdown keeps one width.
+        val drawn = live || !systemDigitsMatch(app, numerals) || !CountdownFit.tabular(ctx, systemZeroDigit(app))
         android.util.Log.d("NoorStatus", "countdown digits: phone ${systemLocale(app).toLanguageTag()}, Noor $numerals: ${if (drawn) "drawn by Noor" else "Android's Chronometer"}; live $live")
         val make = { seconds: Boolean -> if (live) buildLive(ctx, app, c, now, f, seconds) else build(ctx, app, c, now, if (drawn) f else null, seconds) }
         var n = make(true)
@@ -184,7 +222,7 @@ object StatusNotification {
             armRefresh(app, c.refreshAt)
             StatusTicker.stop()
         }
-        shown?.invoke(Shown(n, live, drawn, kept && drawn, seconds, fitTitle(c.prayer, c.time, countText(c, now, f, seconds), titleFits(ctx), seconds, shadeRtl(app), c.event).second))
+        shown?.invoke(Shown(n, live, drawn, kept && drawn, seconds, liveTitle(ctx, app, c, now, f, seconds).second))
     }
 
     /** What [show] posted, for the tester's page. [form]: the first line's spacing ([fitTitle]); [held]: by the service. */
@@ -296,8 +334,8 @@ object StatusNotification {
         // (Collapsed, the year without "AH": the month names a Hijri date, and the place keeps its room; expanded, whole.)
         val line = CountdownFit.line(ctx, c.hijri.removeSuffix(" AH").removeSuffix(" هـ"), c.place, c.place?.let(::shortPlace), room.collapsedPx, planSmall.prayerPx)
         small.setTextViewText(R.id.status_line, line.text)
-        small.setFloat(R.id.status_line_box, "setWeightSum", 1f / line.share)
-        countdown(small, c, now, drawn, seconds)
+        weigh(small, R.id.status_line_box, 1f / line.share)
+        countdown(ctx, app, small, c, now, drawn, seconds, expanded = false)
         val big = RemoteViews(app.packageName, R.layout.notification_status_big)
         // Expanded, beside the large countdown: the prayer's name over its time.
         big.setTextViewText(R.id.status_prayer, "${c.prayer}\n${c.time}")
@@ -306,7 +344,7 @@ object StatusNotification {
         big.setTextViewText(R.id.status_place, c.place ?: "")
         big.setViewVisibility(R.id.status_place, if (c.place == null) android.view.View.GONE else android.view.View.VISIBLE)
         big.setTextViewText(R.id.status_hijri, hijri)
-        countdown(big, c, now, drawn, seconds)
+        countdown(ctx, app, big, c, now, drawn, seconds, expanded = true)
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(app, CHANNEL)
@@ -339,12 +377,14 @@ object StatusNotification {
      * prayer (the time left only gets shorter), just before the rebuild after it (the time since only gets longer).
      */
     internal fun sizingText(app: Context, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean): String {
-        if (drawn != null) return countText(c, now, drawn, seconds)
+        // (0.33) The longest of the whole period ([longestText]), so the plan does not change when the countdown loses a
+        // character.
+        if (drawn != null) return longestText(c, now, drawn, seconds)
         val f = Formatter(false, if (systemZeroDigit(app) == '\u0660') com.noor.app.data.Numerals.ARABIC_INDIC else com.noor.app.data.Numerals.WESTERN,
             com.noor.app.data.TimeFormat.H12)
         val last = c.refreshAt.minusSeconds(1).takeIf { it.isAfter(now) } ?: now
-        val a = c.countdown(now, f); val b = c.countdown(last, f)
-        return if (b.length >= a.length) b else a
+        val a = longestText(c, now, f, true); val b = c.countdown(last, f)
+        return if (b.length > a.length) b else a
     }
 
     /** The countdown as written by Minhad: with its seconds ("−1:10:34"), or to the minute ("−1:10", h:mm). */
@@ -374,10 +414,9 @@ object StatusNotification {
      */
     internal fun buildLive(ctx: Context, app: Context, c: Content, now: Instant, f: Formatter, seconds: Boolean = true): android.app.Notification {
         val count = countText(c, now, f, seconds)
-        val fits = titleFits(ctx)
         // (0.27 review) What the first line leaves out whole (never cut) opens the second: the prayer's time, or the
         // prayer and its time where the countdown has the first line to itself.
-        val (first, form) = fitTitle(c.prayer, c.time, count, fits, seconds, shadeRtl(app), c.event)
+        val (first, form) = liveTitle(ctx, app, c, now, f, seconds)
         val moved = when {
             form == TITLE_COUNT_ONLY -> "${c.prayer}  ·  ${c.time}"
             form >= TITLE_NAME_ONLY -> c.time
@@ -429,6 +468,21 @@ object StatusNotification {
         }
         return n
     }
+
+    /**
+     * (0.33) The Live Update's first line and its form ([fitTitle]), the form chosen for the countdown as it reads at its
+     * longest in its period with every digit the widest of its set in the line's font ([titleSizing]), so it is the same
+     * every second whatever the phone's digits measure. Until 0.32 it was chosen for the countdown of that second: with a
+     * font whose digits differ in width (the owner's screenshot draws "1" narrower than "4"), a line at the edge of its
+     * room fitted with some digits and not with others, and the prayer's time moved between the first line and the second
+     * from one second to the next (the owner, 30 November 2026: "the notification layout is still changing").
+     */
+    internal fun liveTitle(ctx: Context, app: Context, c: Content, now: Instant, f: Formatter, seconds: Boolean): Pair<CharSequence, Int> =
+        fitTitle(c.prayer, c.time, countText(c, now, f, seconds), titleFits(ctx), seconds, shadeRtl(app), c.event,
+            sizing = titleSizing(ctx, longestText(c, now, f, seconds)))
+
+    /** (0.33) [countdown] with every digit the widest of its set in the title's font ([titlePaint]). */
+    internal fun titleSizing(ctx: Context, countdown: String): String = CountdownFit.widest(countdown, titlePaint(ctx))
 
     /**
      * The chip's text: the countdown with its sign, "−1:03:32" before a prayer and "+15:21" after it (0.22.2, the owner:
@@ -497,7 +551,17 @@ object StatusNotification {
      * countdown alone 9.
      */
     internal fun fitTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false,
-                          prayer: com.noor.prayer.Prayer? = null): Pair<CharSequence, Int> {
+                          prayer: com.noor.prayer.Prayer? = null, sizing: String = countdown): Pair<CharSequence, Int> {
+        // (0.33) The form is chosen with [sizing] in the countdown's place (as long as the countdown ever reads in its period,
+        // its digits the widest), so it does not change with the digits; the line shown holds the countdown itself.
+        val shown = titleForms(name, time, countdown, rtl, prayer)
+        val measured = if (sizing == countdown) shown else titleForms(name, time, sizing, rtl, prayer)
+        val i = (0 until TITLE_COUNT_ONLY).firstOrNull { measured[it]?.let(fits) == true } ?: TITLE_COUNT_ONLY
+        return shown[i]!! to i
+    }
+
+    /** [fitTitle]'s forms, by number (null: a form that does not apply); the last, [TITLE_COUNT_ONLY], the countdown alone. */
+    private fun titleForms(name: String, time: String, countdown: String, rtl: Boolean, prayer: com.noor.prayer.Prayer?): List<CharSequence?> {
         val nb = time.replace(' ', '\u202F')
         // A prayer in Latin letters: the paragraph's direction is the other way from the shade's, so the countdown, first
         // in the text, is drawn at the line's far end (LRM in a right-to-left shade, RLM in a left-to-right one), the same
@@ -511,7 +575,7 @@ object StatusNotification {
         val line = { cd: String, gap: String, prayer: String ->
             if (arabic) "$mark${ltr(cd)}$mark$gap$prayer" else "$mark${ltr(cd)}$mark$gap\u202A$prayer\u202C"
         }
-        val forms = listOf(
+        return listOf(
             line(countdown, "\u2003", "$name · $time"),
             line(countdown, "\u2002", "$name · $time"),
             line(countdown, "\u2002", "$name $time"),
@@ -531,9 +595,8 @@ object StatusNotification {
             },
             line(countdown, "\u2003", name),
             line(countdown, "\u2009\u2009", name),
+            "$mark${ltr(countdown)}",
         )
-        forms.indices.firstOrNull { i -> forms[i]?.let(fits) == true }?.let { return forms[it]!! to it }
-        return "$mark${ltr(countdown)}" to TITLE_COUNT_ONLY
     }
 
     /**
@@ -592,14 +655,20 @@ object StatusNotification {
     internal fun titleFits(ctx: Context, screenWidthPx: Int = ctx.resources.displayMetrics.widthPixels,
                            samsung: Boolean = CountdownFit.samsung()): (CharSequence) -> Boolean {
         val dm = ctx.resources.displayMetrics
+        val paint = titlePaint(ctx)
+        val avail = (screenWidthPx - (if (samsung) 189f else 140f) * dm.density) * LIVE_MARGIN
+        return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
+    }
+
+    /** The paint a Live Update's title is measured with ([titleFits]): the template's size (16 sp at least), bold. */
+    internal fun titlePaint(ctx: Context): android.text.TextPaint {
+        val dm = ctx.resources.displayMetrics
         val a = ctx.obtainStyledAttributes(android.R.style.TextAppearance_Material_Notification_Title, intArrayOf(android.R.attr.textSize))
         val size = a.getDimension(0, 16f * dm.scaledDensity).let { maxOf(it, 16f * dm.scaledDensity) }
         a.recycle()
-        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size; typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+        return android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size; typeface = CountdownFit.font ?: android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
         }
-        val avail = (screenWidthPx - (if (samsung) 189f else 140f) * dm.density) * LIVE_MARGIN
-        return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
     }
 
     /**
@@ -628,7 +697,7 @@ object StatusNotification {
         val a = ctx.obtainStyledAttributes(android.R.style.TextAppearance_Material_Notification, intArrayOf(android.R.attr.textSize))
         val size = a.getDimension(0, 14f * dm.scaledDensity).let { maxOf(it, 14f * dm.scaledDensity) }
         a.recycle()
-        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = size }
+        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = size; CountdownFit.font?.let { typeface = it } }
         val avail = (screenWidthPx - (if (samsung) 189f else 140f) * dm.density) * LIVE_MARGIN
         return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
     }
@@ -667,15 +736,33 @@ object StatusNotification {
      * 1/weightSum of it (LinearLayout.setWeightSum may be called through RemoteViews), its leftover towards the other box.
      */
     private fun share(v: RemoteViews, plan: CountdownFit.Plan) {
-        v.setFloat(R.id.status_prayer_box, "setWeightSum", 1f / plan.prayerShare)
-        v.setFloat(R.id.status_count_box, "setWeightSum", 1f / plan.countShare)
+        weigh(v, R.id.status_prayer_box, 1f / plan.prayerShare)
+        weigh(v, R.id.status_count_box, 1f / plan.countShare)
     }
 
-    private fun countdown(v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean) {
+    /**
+     * Sets a box's weight sum, and has it laid out again. (0.33) LinearLayout.setWeightSum does not ask for a new layout,
+     * and where the shade updates the notification by applying the new views onto those it shows (each second), a text
+     * view of fixed size whose text changes does not either: the box kept the share it was first laid out with (at
+     * midnight the date line kept yesterday's share until the shade inflated the notification again, and was drawn
+     * smaller meanwhile). Its minimum width set to its default, 0, asks for one (View.setMinimumWidth always does).
+     */
+    private fun weigh(v: RemoteViews, box: Int, sum: Float) {
+        v.setFloat(box, "setWeightSum", sum)
+        v.setInt(box, "setMinimumWidth", 0)
+    }
+
+    private fun countdown(ctx: Context, app: Context, v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean, expanded: Boolean) {
         if (drawn != null) {
             v.setViewVisibility(R.id.status_countdown, android.view.View.GONE)
             v.setViewVisibility(R.id.status_countdown_text, android.view.View.VISIBLE)
-            v.setTextViewText(R.id.status_countdown_text, countText(c, now, drawn, seconds))
+            // (0.33) Written so that it is as wide every second, whatever the font's digits (CountdownFit.steady): its
+            // autosized size, and so the whole row, stays as it is. Spoken as the plain countdown.
+            val text = countText(c, now, drawn, seconds)
+            val steady = CountdownFit.steady(ctx, text, longestText(c, now, drawn, seconds), expanded, shadeRtl(app))
+            v.setTextViewText(R.id.status_countdown_text, steady.text)
+            steady.paintFlags?.let { v.setInt(R.id.status_countdown_text, "setPaintFlags", it) }
+            v.setContentDescription(R.id.status_countdown_text, text)
             return
         }
         v.setViewVisibility(R.id.status_countdown_text, android.view.View.GONE)
