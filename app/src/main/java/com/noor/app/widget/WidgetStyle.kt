@@ -62,7 +62,7 @@ internal class WidgetPalette(
             // (0.24) A colour of one's own is light where dark text reads better on it than white.
             fun pale(c: Int) = com.noor.prayer.sky.SkyPalette.contrast(c or 0xFF000000.toInt(), INK) > com.noor.prayer.sky.SkyPalette.contrast(c or 0xFF000000.toInt(), WHITE)
             val light = bg == WidgetBackground.LIGHT || youLight || (bg == WidgetBackground.AUTO && !night(context)) ||
-                ((bg == WidgetBackground.SOLID || bg == WidgetBackground.GRADIENT) && !WidgetLooks.needsDarkening(WidgetLooks.customColors(o)) &&
+                ((bg == WidgetBackground.SOLID || bg == WidgetBackground.GRADIENT) && !WidgetLooks.needsDarkening(o) &&
                     WidgetLooks.customColors(o).all { pale(it) })
             val a = (o.opacity.coerceIn(0, 100) * 255 + 50) / 100
             val (fill, alpha) = when (bg) {

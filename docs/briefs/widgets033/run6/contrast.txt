@@ -1,0 +1,4 @@
+sweep: 21426 widgets in 339 s; random: 4000 in 60 s; under the floor: 0
+
+
+

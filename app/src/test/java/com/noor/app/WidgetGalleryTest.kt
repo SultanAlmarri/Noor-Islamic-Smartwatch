@@ -182,7 +182,6 @@ class WidgetGalleryTest {
             "dates" to { o -> o.copy(hijri = true, gregorian = true) },
             "shuruqon" to { o -> o.copy(shuruq = true, shuruqChoice = com.noor.app.widget.ShuruqChoice.SHOW) },
             "shuruqoff" to { o -> o.copy(shuruqChoice = com.noor.app.widget.ShuruqChoice.HIDE) },
-            "fajrleft" to { o -> o.copy(rowOrder = com.noor.app.widget.RowOrder.FAJR_LEFT, language = com.noor.app.widget.LanguageChoice.ARABIC) },
             "h24" to { o -> o.copy(timeFormat = com.noor.app.widget.TimeChoice.H24) },
             "noampm" to { o -> o.copy(ampm = false) },
             "indic" to { o -> o.copy(digits = com.noor.app.widget.DigitChoice.ARABIC_INDIC) },
@@ -214,7 +213,7 @@ class WidgetGalleryTest {
                 showBar = rnd.nextBoolean(), placeMode = pick(com.noor.app.widget.PlaceMode.values()), gregorian = rnd.nextBoolean(), showLater = rnd.nextBoolean(),
                 countStyle = pick(com.noor.app.widget.CountStyle.values()), timeFormat = pick(com.noor.app.widget.TimeChoice.values()), ampm = rnd.nextBoolean(),
                 digits = pick(com.noor.app.widget.DigitChoice.values()), language = pick(com.noor.app.widget.LanguageChoice.values()), past = pick(com.noor.app.widget.PastStyle.values()),
-                highlight = pick(com.noor.app.widget.HighlightStyle.values()), after = pick(com.noor.app.widget.AfterAdhan.values()), rowOrder = pick(com.noor.app.widget.RowOrder.values()),
+                highlight = pick(com.noor.app.widget.HighlightStyle.values()), after = pick(com.noor.app.widget.AfterAdhan.values()).also { rnd.nextInt(2) /* (0.33: the row order, gone; its draw kept as the Jumu'ah's) */ },
                 shuruqChoice = pick(com.noor.app.widget.ShuruqChoice.values()),
             )
             shoot("mix_${i}_${kind.name.lowercase()}_${w}x${h}", kind, o, w, h, moments[rnd.nextInt(3)].second, o.digits == com.noor.app.widget.DigitChoice.ARABIC_INDIC)
@@ -278,22 +277,7 @@ class WidgetGalleryTest {
         assertTrue("every text reads:\n" + lowContrast.joinToString("\n"), lowContrast.isEmpty())
     }
 
-    /** The views applied and laid out at [pw]×[ph] px (at [size], the layout a home screen picks for it from a map). */
-    private fun lay(app: Context, views: RemoteViews, pw: Int, ph: Int, size: SizeF? = null): FrameLayout {
-        val frame = FrameLayout(app)
-        val v = if (size == null) views.apply(app, frame) else applyAt(views, app, frame, size)
-        frame.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        frame.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ph, View.MeasureSpec.EXACTLY))
-        frame.layout(0, 0, pw, ph)
-        return frame
-    }
-
-    /** As AppWidgetHostView applies a map of layouts: the one RemoteViews itself picks for [size] (a hidden method). */
-    private fun applyAt(views: RemoteViews, app: Context, parent: ViewGroup, size: SizeF): View {
-        val m = RemoteViews::class.java.declaredMethods.first { it.name == "getRemoteViewsToApply" && it.parameterTypes.size == 2 && it.parameterTypes[1] == SizeF::class.java }
-        m.isAccessible = true
-        return (m.invoke(views, app, size) as RemoteViews).apply(app, parent)
-    }
+    private fun lay(app: Context, views: RemoteViews, pw: Int, ph: Int, size: SizeF? = null): FrameLayout = WidgetChecks.lay(app, views, pw, ph, size)
 
     private fun save(name: String, frame: View, pw: Int, ph: Int, d: Float) {
         val m = (12 * d).toInt()
@@ -387,37 +371,9 @@ class WidgetGalleryTest {
         return out
     }
 
-    /** Texts whose colour is below 4.5:1 (or 3:1 over the sky or the wallpaper) against the pixels drawn under them. */
+    /** Texts whose colour is below 4.5:1 (or 3:1 over the sky or the wallpaper) against the pixels drawn under them ([WidgetChecks]). */
     private fun contrast(name: String, b: Built, bareRoot: ViewGroup, w: Int, h: Int, sky: Boolean) {
-        val bg = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        // Over the gallery's wallpaper, as drawn.
-        Canvas(bg).apply { drawColor(0xFF7A6A72.toInt()); bareRoot.draw(this) }
-        val d = bareRoot.resources.displayMetrics.density
-        for (t in b.design.drawn) {
-            val rr = Rect((t.ink.left * d).toInt(), (t.ink.top * d).toInt(), (t.ink.right * d).toInt(), (t.ink.bottom * d).toInt())
-            if (!rr.intersect(0, 0, w, h)) continue
-            var rs = 0.0; var gs = 0.0; var bs = 0.0; var n = 0
-            for (y in rr.top until rr.bottom step 2) for (x in rr.left until rr.right step 2) {
-                val p = bg.getPixel(x, y); rs += (p shr 16 and 255); gs += (p shr 8 and 255); bs += (p and 255); n++
-            }
-            if (n == 0) continue
-            val under = android.graphics.Color.rgb((rs / n).toInt(), (gs / n).toInt(), (bs / n).toInt())
-            val color = t.color
-            val a = (color ushr 24) / 255f
-            fun mix(c: Int, u: Int) = (c * a + u * (1 - a)).toInt()
-            val fg = android.graphics.Color.rgb(mix(color shr 16 and 255, under shr 16 and 255), mix(color shr 8 and 255, under shr 8 and 255), mix(color and 255, under and 255))
-            val k = ratio(fg, under)
-            if (k < (if (sky) 3.0 else 4.5)) lowContrast += "$name: ${t.role} \"${t.text}\" %.1f:1".format(k)
-        }
-    }
-
-    private fun ratio(a: Int, b: Int): Double {
-        fun lum(c: Int): Double {
-            fun ch(v: Int) = (v / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
-            return 0.2126 * ch(c shr 16 and 255) + 0.7152 * ch(c shr 8 and 255) + 0.0722 * ch(c and 255)
-        }
-        val l1 = lum(a); val l2 = lum(b)
-        return (maxOf(l1, l2) + 0.05) / (minOf(l1, l2) + 0.05)
+        for (low in WidgetChecks.lowContrast(b, bareRoot, w, h, sky)) lowContrast += "$name: $low"
     }
 
     @After fun restore() { RuntimeEnvironment.setFontScale(1f); WidgetInk.hideText = false }

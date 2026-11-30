@@ -38,21 +38,43 @@ internal object AlertStore {
 
     // ---- handled prayers ----
 
-    private fun handledDates(context: Context, p: Prayer): List<String> =
+    /**
+     * (0.33) A prayer of a day counts as dealt with while its time is the one it was dealt with at, or within this of it
+     * (an alarm a little early, the clock put back, the user's minutes nudged). A time more than this later is another
+     * prayer time: the same prayer of the same date at a place further west (a traveller landing in London on the day
+     * Dubai's Dhuhr was called is called for London's, four hours later). Until 0.32 the date alone counted, and
+     * every prayer already called that day at the place left was silent at the place arrived at.
+     */
+    internal const val SAME_PRAYER_MS = 30 * 60_000L
+
+    /** The days [p] was dealt with on: each its date and (since 0.33) the prayer's time then, or null where an older version wrote it. */
+    private fun handledDays(context: Context, p: Prayer): Map<String, Long?> =
         prefs(context).getString("h." + p.name, null)?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+            .associate { e -> e.substringBefore('@') to e.substringAfter('@', "").toLongOrNull() }
 
-    fun isHandled(context: Context, p: Prayer, date: LocalDate): Boolean = date.toString() in handledDates(context, p)
+    private fun same(dealtAtMs: Long?, at: Instant?): Boolean = dealtAtMs == null || at == null || at.toEpochMilli() <= dealtAtMs + SAME_PRAYER_MS
 
-    /** [p] of [date] has been dealt with: it is never planned or called again. Only the latest few days are kept. */
-    fun markHandled(context: Context, p: Prayer, date: LocalDate) = synchronized(this) {
-        val dates = (handledDates(context, p) + date.toString()).distinct()
-            .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.sortedDescending().take(KEEP)
-        prefs(context).edit().putString("h." + p.name, dates.joinToString(",")).apply()
+    /** Whether [p] of [date], now at [at] (null: whenever), has been dealt with. */
+    fun isHandled(context: Context, p: Prayer, date: LocalDate, at: Instant? = null): Boolean =
+        handledDays(context, p).let { h -> date.toString() in h && same(h[date.toString()], at) }
+
+    /**
+     * [p] of [date] (at [at]) has been dealt with: it is never planned or called again, unless its time becomes a much
+     * later one ([SAME_PRAYER_MS]). Only the latest few days are kept.
+     */
+    fun markHandled(context: Context, p: Prayer, date: LocalDate, at: Instant? = null) = synchronized(this) {
+        val days = handledDays(context, p) + (date.toString() to at?.toEpochMilli())
+        val kept = days.keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.sortedDescending().take(KEEP)
+        prefs(context).edit().putString("h." + p.name, kept.joinToString(",") { d -> d.toString() + (days[d.toString()]?.let { "@$it" } ?: "") }).apply()
     }
 
-    fun handled(context: Context): (Prayer, LocalDate) -> Boolean {
-        val all = Prayer.entries.associateWith { handledDates(context, it).toSet() }
-        return { p, d -> d.toString() in all[p].orEmpty() }
+    /** As [isHandled], for planning: each prayer at the time [config] gives it now. */
+    fun handled(context: Context, config: WatchConfig? = null): (Prayer, LocalDate) -> Boolean {
+        val all = Prayer.entries.associateWith { handledDays(context, it) }
+        return { p, d ->
+            val h = all[p].orEmpty()
+            d.toString() in h && same(h[d.toString()], h[d.toString()]?.let { config?.day(d)?.instant(p) })
+        }
     }
 
     // ---- what is armed ----
@@ -77,6 +99,35 @@ internal object AlertStore {
     /** [p]'s alarm of [date] has been delivered and needs nothing more (nothing was due). */
     fun clearArmed(context: Context, p: Prayer, date: LocalDate) = synchronized(this) {
         if (armed(context)[p]?.date == date) prefs(context).edit().remove("a." + p.name).apply()
+    }
+
+    // ---- (0.33) the user's alarms as armed ----
+
+    /** Each of the user's alarms armed now, by its id: its prayer's date and the time it rings. */
+    fun armedAlarms(context: Context): Map<Int, Armed> = prefs(context).all.mapNotNull { (k, v) ->
+        if (!k.startsWith("am.")) return@mapNotNull null
+        val f = (v as? String)?.split('|') ?: return@mapNotNull null
+        runCatching { k.removePrefix("am.").toInt() to Armed(LocalDate.parse(f[0]), Instant.ofEpochMilli(f[1].toLong())) }.getOrNull()
+    }.toMap()
+
+    fun setArmedAlarms(context: Context, alarms: List<com.noor.prayer.alerts.PlannedAlarm>) = synchronized(this) {
+        val p = prefs(context)
+        val e = p.edit()
+        for (k in p.all.keys) if (k.startsWith("am.")) e.remove(k)
+        for (a in alarms) e.putString("am." + a.alarm.id, a.date.toString() + "|" + a.at.toEpochMilli())
+        e.apply()
+    }
+
+    /**
+     * The alarm [id] of [date] at [atMs] is being delivered: it is no longer waiting to be (a re-arming plans its next
+     * ring). False when this very ring was delivered before (armed twice in the moment it was due): it rings once.
+     */
+    fun claimAlarm(context: Context, id: Int, date: String?, atMs: Long): Boolean = synchronized(this) {
+        val p = prefs(context)
+        val ring = "$date|$atMs"
+        val again = p.getString("ar.$id", null) == ring
+        p.edit().remove("am.$id").putString("ar.$id", ring).apply()
+        !again
     }
 
     // ---- alarms being delivered now (this process) ----
