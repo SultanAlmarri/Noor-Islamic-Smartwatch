@@ -644,7 +644,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         if (bottom - cellH() < minTop && icons && iconSz > 0f) iconSz = maxOf(16f * s, iconSz - (minTop - (bottom - cellH())))
         val cellH = cellH()
         val top = bottom - cellH
-        sheet.mirror = o.rowOrder == RowOrder.LANGUAGE
+        // (0.33) A row of prayers reads as its language does (Arabic: Fajr first, on the right), always: the 0.24 option
+        // to lay an Arabic row out with Fajr on the left is gone (the owner: no such options).
         sheet.block {
             list.forEachIndexed { i, p ->
                 val cx = x + i * (cw + gap)
@@ -659,7 +660,6 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 sheet.text(fit(tl, cw - 2f, 11f) ?: tl, cx, y + ts * 0.86f, cw, Align.CENTER, if (on) "col_time_marked" else "col_time")
             }
         }
-        sheet.mirror = true
     }
 
     /** Today 4×4 (360×372) and 2×4 (176×372): header, countdown, bar, six rows with signs. */
@@ -748,7 +748,6 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         if (namesToo) ns = maxOf(11f, ns)
         val iconSz = iconSize(minOf(26f * s, cw * 0.5f))
         val icons = namesToo && cellH >= ns * 1.1f + 2f * s + ts * 1.05f + iconSz + ig(6f * s) + 16f
-        sheet.mirror = o.rowOrder == RowOrder.LANGUAGE
         sheet.block {
             list.forEachIndexed { i, q ->
                 val cx = p + i * (cw + gap)
@@ -765,7 +764,6 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 sheet.text(tl, cx, y + ts * 0.86f, cw, Align.CENTER, if (on) "col_time_marked" else "col_time")
             }
         }
-        sheet.mirror = true
     }
 
     // =====================================================================================================

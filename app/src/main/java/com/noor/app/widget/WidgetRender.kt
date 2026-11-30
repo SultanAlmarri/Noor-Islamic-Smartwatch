@@ -230,7 +230,7 @@ internal object WidgetRender {
             (WidgetOffers.Part.LIST in parts && r.o.highlight == HighlightStyle.FILLED && l.markOnCapsule == l.accent) ||
             (WidgetOffers.Part.LIST in parts && r.o.highlight == HighlightStyle.COLOR && l.accentOnBack == l.accent) ||
             (WidgetOffers.Part.DATE_ACCENT in parts && l.accentOnBack == l.accent)
-        return WidgetFacts(layout, rtl = r.rtl, h12 = r.s.timeFormat == com.noor.app.data.TimeFormat.H12, appElapsed = r.appElapsed,
+        return WidgetFacts(layout, h12 = r.s.timeFormat == com.noor.app.data.TimeFormat.H12, appElapsed = r.appElapsed,
             wheel = r.mode == Widgets.CountMode.WHEEL, minOpacity = WidgetLooks.of(r.with(r.o.copy(opacity = 20))).opacity,
             textMin = textMin, textMax = textMax, datesCut = d.datesCut,
             markAccent = all.any { it.markOnCapsule == it.accent && it.accent != it.ink }, backAccent = all.any { it.accentOnBack == it.accent && it.accent != it.ink }, accentShown = shown)

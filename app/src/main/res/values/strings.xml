@@ -450,9 +450,6 @@
     <string name="w_prayers_auto">Shuruq where there is room</string>
     <string name="w_prayers_all">With Shuruq</string>
     <string name="w_prayers_five">The five prayers</string>
-    <string name="w_order">Row order</string>
-    <string name="w_order_lang">As the language reads</string>
-    <string name="w_order_ltr">Fajr on the left</string>
     <string name="w_count_style">Countdown style</string>
     <string name="w_count_timer">Timer</string>
     <string name="w_count_words">In words</string>

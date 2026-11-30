@@ -592,8 +592,8 @@ Dark; Light; as the phone; Glass; Wallpaper colours; Transparent) and opacity; t
 one's own); accent (the six, or one's own); signs (colourful, one colour, off); text size 80–130 %; alignment (Next and
 Date); the main number (countdown or Adhan time); the countdown as a timer or in words; each part shown or hidden (sign,
 name, Adhan time, countdown, seconds, bar, the next prayers, Hijri and Gregorian dates on the information line,
-Jumu'ah, AM/PM); the place (area and city, area only, off); the prayers shown (Shuruq where there is room, always,
-never); row order (as the language reads, or Fajr on the left); time format, digits and language (as in the app, or the
+AM/PM; 0.33 removed "Jumu'ah" and the Arabic "row order", which go without saying); the place (area and city, area
+only, off); the prayers shown (Shuruq where there is room, always, never); time format, digits and language (as in the app, or the
 widget's own); past prayers (dimmed, normal, hidden); the next prayer's highlight (filled, outline, colour only); after
 the Adhan (the time since, or straight to the next prayer); what a tap opens. Defaults for new widgets are kept per
 kind (`WidgetOptionsStore.defaults`). The page (`WidgetConfigActivity`, in the 0.15 design system) shows the widget on

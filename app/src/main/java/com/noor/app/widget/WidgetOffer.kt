@@ -15,7 +15,7 @@ enum class WidgetControl {
     // Look
     BACKGROUND, SKY_LIGHT, COLOR1, COLOR2, OPACITY, TEXT_COLOR, ACCENT, ICON_STYLE, TEXT_SIZE, ALIGN,
     // Content
-    MAIN, COUNT_STYLE, PLACE, PRAYERS, ORDER, PAST, HIGHLIGHT, AFTER,
+    MAIN, COUNT_STYLE, PLACE, PRAYERS, PAST, HIGHLIGHT, AFTER,
     // Show
     SHOW_ICON, SHOW_NAME, SHOW_TIME, COUNTDOWN, SECONDS, BAR, HIJRI, GREGORIAN, LATER, AMPM,
     // Language, tap
@@ -36,14 +36,11 @@ internal sealed class Offer {
 }
 
 /**
- * (0.32) What the editor needs to know of a widget as it was just drawn, beyond its options: its language's direction,
- * its clock, the app's "time since the Adhan", whether the seconds wheel exists here, the lowest opacity and the text
+ * (0.32) What the editor needs to know of a widget as it was just drawn, beyond its options: its clock, the app's "time since the Adhan", whether the seconds wheel exists here, the lowest opacity and the text
  * sizes it honours, whether its dates all found room, and where its accent can show.
  */
 internal data class WidgetFacts(
     val layout: WidgetLayout,
-    /** The widget reads right to left (Arabic): a row of prayers then has an order to choose. */
-    val rtl: Boolean,
     /** Its times in 12 hours (AM/PM to show or not). */
     val h12: Boolean,
     /** The app shows the time since the Adhan for a while after it (Settings): "Just after the Adhan" has a choice. */
@@ -135,7 +132,6 @@ internal object WidgetOffers {
                 Part.LATER in p -> if (o.showLater) Offer.Yes else Offer.Needs(R.string.w032_needs_later)
                 else -> Offer.No
             }
-            WidgetControl.ORDER -> yes(prayers && Part.COLUMNS in p && f.rtl)
             WidgetControl.PAST, WidgetControl.HIGHLIGHT -> yes(prayers && Part.LIST in p)
             WidgetControl.AFTER -> if (!prayers) Offer.No else if (f.appElapsed) Offer.Yes else Offer.Needs(R.string.w032_needs_elapsed)
             WidgetControl.SHOW_ICON -> yes(prayers && (Part.ICON in p || Part.SUN_SIGNS in p))
