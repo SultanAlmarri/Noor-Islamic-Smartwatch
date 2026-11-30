@@ -2,10 +2,10 @@ package com.noor.app.design
 
 import android.Manifest
 import android.app.Activity
-import android.provider.Settings
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.background
@@ -29,35 +29,50 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.NoorApplication
+import com.noor.app.data.KnownLocation
 import com.noor.app.data.LocationMode
+import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
+import com.noor.app.data.TimeFormat
 import com.noor.app.ui.components.LocalAmbientMotion
-import com.noor.app.ui.onboarding.ButtonGold
-import com.noor.app.ui.onboarding.ButtonInk
-import com.noor.app.ui.onboarding.Dawn
-import com.noor.app.ui.onboarding.DawnSky
+import com.noor.app.ui.onboarding.ADHAN
+import com.noor.app.ui.onboarding.COVER
+import com.noor.app.ui.onboarding.LocalWelcomeBare
 import com.noor.app.ui.onboarding.OnboardingScreen
-import com.noor.app.ui.onboarding.WELCOME_BAR
-import com.noor.app.ui.onboarding.WelcomeText
-import com.noor.app.ui.onboarding.WelcomeTextQuiet
+import com.noor.app.ui.onboarding.PLACE
+import com.noor.app.ui.onboarding.WELCOME_LISTEN
+import com.noor.app.ui.onboarding.WELCOME_SKY
+import com.noor.app.ui.onboarding.Voice
+import com.noor.app.ui.onboarding.WelcomeDay
+import com.noor.app.ui.onboarding.voiceForTests
+import com.noor.app.ui.onboarding.composedForTests
+import com.noor.app.ui.onboarding.shownForTests
 import com.noor.app.ui.opening.LocalOpening
 import com.noor.app.ui.opening.OpeningMode
 import com.noor.app.ui.opening.OpeningState
+import com.noor.app.ui.theme.DayColors
+import com.noor.app.ui.theme.NightColors
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Sky
+import com.noor.prayer.GeoPoint
+import com.noor.prayer.Prayer
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,31 +85,42 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAlarmManager
+import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.util.DataSource
 import java.io.File
+import java.time.Instant
 import java.util.Locale
+import java.util.TimeZone
 
 /**
- * The welcome (0.25): every page of it drawn, in English and Arabic, on a phone (412 x 915 dp, also with text at
- * 1.5), a small phone (360 x 640, also with text at 1.3), an unfolded Fold (673 x 841, and turned: 841 x 673) and a
- * phone on its side (915 x 412), to build/design/welcome; and what must hold of it, checked:
+ * The welcome (0.33: three moments on the home screen's own sky): every state of it drawn, in English and Arabic, on
+ * a phone (412 x 915 dp; also with text at 1.5 and at 2), a small phone (360 x 640; also with text at 1.3), the
+ * smallest (320 x 568), an unfolded Fold (673 x 841, and turned: 841 x 673), a phone on its side (915 x 412) and a
+ * tablet (800 x 1280, and on its side), in the dark theme and (the phone) the light one, to build/design/welcome; and
+ * what must hold of it, checked:
  *
- * - the words on the sky meet 4.5:1 against the sky's own drawn pixels, at every stage of the dawn (the whole part of
- *   the sky that can hold words, and under every text of every page drawn here);
- * - no button is cut off, on any size, in either language; on the pages that ask for something every word is on
- *   the screen without scrolling; each page has one heading; each language shows its own script only;
- * - the welcome asks what it asked before and does what it did: the three answers are recorded, "Not now" and
- *   "Choose a city instead" lead where they led, and the way back returns to the page before;
- * - the exact alarms' page (0.25) is met only when the Adhan was turned on and Android does not allow exact alarms;
- *   its button opens Android's page for this app, and either answer ends the welcome;
- * - with ambient motion off nothing moves.
+ * - every word is read against what is really drawn under it (the same frame drawn again without its words): 4.5:1,
+ *   or 3:1 for the large ones written on the sky itself; on the cover, at every hour of the day the sky passes through;
+ * - no button is cut off, on any size, in either language; no two texts overlap; where the text is not made larger
+ *   than 1.3 every word is whole on the screen without scrolling, and at any size every word can be reached; each
+ *   moment has one heading; each language shows its own script only;
+ * - what the welcome asks and records: the location (allowed: the place follows the phone, its name and next prayer
+ *   are shown, and the welcome goes on by itself; refused, or "Choose a city instead": the location page is opened),
+ *   the Adhan (on, with Android's notification permission; then, only where exact alarms are not allowed, the same
+ *   moment says why and opens Android's page for this app), "Not now", the way back, and that the background location
+ *   is no longer asked for here;
+ * - a button tapped twice acts once (0.33: two quick taps on the cover's button used to answer the place's question);
+ * - the Adhan's preview plays and stops, and stops when the moment is left;
+ * - with ambient motion off nothing moves; with it on, the day's own motion recomposes nothing but the sky's picture.
  *
  * Robolectric: software renders and the app's real code, not a phone. Android's own permission dialogs do not exist
- * here: the permissions are granted beforehand, so each request answers at once.
+ * here: the permissions are granted (or refused) beforehand, so each request answers at once. No sound is heard:
+ * Robolectric's media player stands in for the phone's.
  * One test method: DataStore is one instance per process.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w960dp-h950dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w1300dp-h1300dp-xhdpi")
 class WelcomeDesignTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -104,22 +130,52 @@ class WelcomeDesignTest {
     private var frameH by mutableIntStateOf(915)
     private var ambient by mutableStateOf(false)
     private var fresh by mutableIntStateOf(0)
-    /** When set, the sky alone is drawn: (light, the Earth's edge in px), with [skyBand]. */
-    private var skyOnly by mutableStateOf<Pair<Float, Float>?>(null)
-    private var skyBand by mutableStateOf(Dawn.Band)
+    private var bare by mutableStateOf(false)
+    private var theme by mutableStateOf(ThemeMode.DARK)
     private var opening by mutableStateOf(OpeningState.None)
+    /** Android answers every permission request with no (Robolectric shows no dialog, and so never says no by itself). */
+    private var refusing by mutableStateOf(false)
+    private val refuser = object : androidx.activity.result.ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : androidx.activity.result.ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: androidx.activity.result.contract.ActivityResultContract<I, O>, input: I, options: androidx.core.app.ActivityOptionsCompat?) {
+                @Suppress("UNCHECKED_CAST")
+                when (input) {
+                    is Array<*> -> dispatchResult(requestCode, (input as Array<String>).associateWith { false } as O)
+                    is String -> dispatchResult(requestCode, false as O)
+                    else -> {}
+                }
+            }
+        }
+    }
     private var finished = 0
     private var city = 0
     private val problems = mutableListOf<String>()
     private val dir = File("build/design/welcome")
+    private val colors get() = if (theme == ThemeMode.LIGHT) DayColors else NightColors
+
+    private data class Frame(val tag: String, val w: Int, val h: Int, val scale: Float)
 
     @Test fun theWelcome() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Dubai"))
+        // A Monday afternoon in Dubai: the next prayer is Asr.
+        WelcomeDay.clockForTests = { Instant.parse("2026-11-30T09:20:00Z") }
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val repo = app.container.settings
         dir.deleteRecursively(); dir.mkdirs()
-        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.ACCESS_BACKGROUND_LOCATION, Manifest.permission.POST_NOTIFICATIONS)
+        val location = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        Shadows.shadowOf(app).grantPermissions(*location, Manifest.permission.POST_NOTIFICATIONS)
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        // (Robolectric's media player plays any sound as fifteen silent seconds; its alarm volume starts at nothing.)
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(15_000, 0) }
+        val audio = app.getSystemService(android.media.AudioManager::class.java)
+        audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 5, 0)
+        // The preview's sound: a stand-in that counts (nothing can be heard here); the app's own player has a part of its own below.
+        val voice = object : Voice {
+            var playing: String? = null; var plays = 0; var stops = 0; var percent = 0
+            override fun play(file: String, percent: Int, onEnd: () -> Unit) { playing = file; plays++; this.percent = percent }
+            override fun stop() { playing = null; stops++ }
+        }
+        voiceForTests = voice
         rule.setContent {
             val base = LocalContext.current
             val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
@@ -130,17 +186,16 @@ class WelcomeDesignTest {
                 LocalConfiguration provides config,
                 // (The frame stands at the window's left in both languages; the page inside it has its own direction.)
                 LocalLayoutDirection provides LayoutDirection.Ltr,
-                LocalActivityResultRegistryOwner provides rule.activity,
+                LocalActivityResultRegistryOwner provides if (refusing) refuser else rule.activity,
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
                 LocalOpening provides opening,
+                LocalWelcomeBare provides bare,
             ) {
-                NoorTheme(ThemeMode.DARK) {
+                NoorTheme(theme) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF202020))) {
                         Box(Modifier.size(frameW.dp, frameH.dp).clipToBounds()) {
                             CompositionLocalProvider(LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                                 key(fresh) { OnboardingScreen(PaddingValues(top = 28.dp, bottom = 16.dp), onChooseCity = { city++ }, onFinished = { finished++ }) }
-                                // (Over the page, which stays as it is underneath: the sky covers all of it.)
-                                skyOnly?.let { sky -> DawnSky({ sky.first }, { sky.second }, Modifier.fillMaxSize(), skyBand, stars = false) }
                             }
                         }
                     }
@@ -148,162 +203,335 @@ class WelcomeDesignTest {
             }
         }
 
-        // ---- The pages, drawn and checked, in each size and language --------------------------------------------
-        data class Frame(val tag: String, val w: Int, val h: Int, val scale: Float)
-        val frames = listOf(Frame("phone", 412, 915, 1f), Frame("small", 360, 640, 1f), Frame("small_130", 360, 640, 1.3f), Frame("fold", 673, 841, 1f), Frame("phone_150", 412, 915, 1.5f),
-            Frame("landscape", 915, 412, 1f), Frame("fold_turned", 841, 673, 1f))
-        for (f in frames) for (ar in listOf(false, true)) {
-            frameW = f.w; frameH = f.h; fontScale = f.scale; arabic = ar
-            val tag = "${f.tag}_${if (ar) "ar" else "en"}"
-            open()
-            page("0_cover_$tag", 0, primary = t("Continue", "متابعة"), secondary = null)
-            click("Continue", "متابعة")
-            page("1_place_$tag", 1, primary = t("Use my location", "استخدام موقعي"), secondary = t("Choose a city instead", "اختيار مدينة بدلًا من ذلك"))
-            click("Use my location", "استخدام موقعي")
-            page("2_travel_$tag", 2, primary = t("Continue", "متابعة"), secondary = t("Not now", "ليس الآن"))
-            click("Continue", "متابعة")
-            page("3_adhan_$tag", 3, primary = t("Turn on the Adhan", "تشغيل الأذان"), secondary = t("Not now", "ليس الآن"))
-            // The page that is only met when Android does not yet let Minhad ring at an exact time.
-            ShadowAlarmManager.setCanScheduleExactAlarms(false)
-            click("Turn on the Adhan", "تشغيل الأذان")
-            page("4_minute_$tag", 4, primary = t("Allow exact alarms", "السماح بالمنبّهات الدقيقة"), secondary = t("Not now", "ليس الآن"))
-            ShadowAlarmManager.setCanScheduleExactAlarms(true)
-        }
-        frameW = 412; frameH = 915; fontScale = 1f; arabic = false
-        // (Those pages turned the Adhan on without ending the welcome: off again, as on a first run.)
-        runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
+        val frames = listOf(Frame("phone", 412, 915, 1f), Frame("small", 360, 640, 1f), Frame("small_130", 360, 640, 1.3f), Frame("tiny", 320, 568, 1f), Frame("fold", 673, 841, 1f),
+            Frame("phone_150", 412, 915, 1.5f), Frame("phone_200", 412, 915, 2f), Frame("landscape", 915, 412, 1f), Frame("fold_turned", 841, 673, 1f),
+            Frame("tablet", 800, 1280, 1f), Frame("tablet_turned", 1280, 800, 1f))
 
-        // ---- Every stage of the dawn: the part of the sky that can hold words ------------------------------------
-        val density = rule.activity.resources.displayMetrics.density
-        // (An upright phone, with the band of first light at its full height; a phone on its side, with the thin one.)
-        for ((w, h, edge) in listOf(Triple(412, 915, 700f), Triple(915, 412, 260f))) {
-            frameW = w; frameH = h; skyBand = Dawn.band(h.dp)
-            val band = skyBand.value * density
-            val crest = edge * density
-            var light = Dawn.BEFORE
-            while (light <= Dawn.LAST + 0.001f) {
-                skyOnly = light to crest; settle()
-                val sky = capture()
-                if (h > w && light == light.toInt().toFloat()) save(sky, "sky_light_${light.toInt()}")
-                val words = Rect(0f, 0f, sky.width.toFloat(), crest - band)
-                val white = worst(sky, words, WelcomeText); val quiet = worst(sky, words, WelcomeTextQuiet)
-                if (white < 4.5) problems += "$w x $h, light $light: white on the sky is $white:1"
-                if (quiet < 4.5) problems += "$w x $h, light $light: the quiet text on the sky is $quiet:1"
-                if (light <= 0.5f) worst(sky, words, Sky.GoldOnSky).let { if (it < 4.5) problems += "$w x $h, light $light: the gold name on the sky is $it:1" }
-                println("welcome sky $w x $h, light ${"%.2f".format(light)}: white ${"%.2f".format(white)}:1, quiet ${"%.2f".format(quiet)}:1 at the least")
-                light += 0.25f
+        // ---- Before the place is known: the cover and the place's question, in each size and language -------------
+        for (f in frames) for (ar in listOf(false, true)) scenario("the cover and the place, ${f.tag} ${if (ar) "ar" else "en"}") {
+            set(f, ar); open()
+            page("0_cover_${tag(f)}", f, t("Continue", "متابعة"), null)
+            click("Continue", "متابعة")
+            page("1_place_${tag(f)}", f, t("Use my location", "استخدام موقعي"), t("Choose a city instead", "اختيار مدينة بدلًا من ذلك"))
+        }
+        set(frames[0], false)
+
+        // ---- The cover's sky through the day: its words against it at every hour ---------------------------------------
+        for (f in listOf(frames[0], frames[1], frames[7])) for (ar in listOf(false, true)) scenario("the cover's day, ${f.tag} ${if (ar) "ar" else "en"}") {
+            set(f, ar); open()
+            for (i in 0 until 48) {
+                moveDay(i / 48f)
+                val name = "day ${"%02d".format(i / 2)}:${if (i % 2 == 0) "00" else "30"} ${tag(f)}"
+                words(name, f, wholeOnly = false, primary = t("Continue", "متابعة"))
+                if (f.tag == "phone" && !ar && i % 4 == 2) save(capture(), "0_cover_day_${"%02d".format(i / 2)}h")
             }
-            if (h > w) { skyOnly = Dawn.SUNRISE to crest; settle(); save(capture(), "sky_light_4_sunrise") }
         }
-        skyOnly = null; frameW = 412; frameH = 915; skyBand = Dawn.Band
-        // The main button's own colours.
-        ButtonGold.forEach { g -> Sky.contrast(ButtonInk, g).let { if (it < 4.5) problems += "the main button's words are $it:1 on its gold" } }
+        set(frames[0], false)
 
-        // ---- What the welcome does --------------------------------------------------------------------------------
-        // Every answer yes (the pages above already gave the first two): the place follows the phone, the background
-        // check is on, the Adhan is on, the welcome is done, and the home screen is opened.
-        finished = 0; city = 0
-        open(); click("Continue", "متابعة"); click("Use my location", "استخدام موقعي"); click("Continue", "متابعة")
-        assertTrue("Before the Adhan's answer the alerts are off", !runBlocking { repo.current() }.alerts.enabled)
-        assertTrue("The welcome is not done before its last answer", !runBlocking { repo.current() }.onboardingDone)
-        click("Turn on the Adhan", "تشغيل الأذان")
-        wait("the answers recorded") { runBlocking { repo.current() }.let { it.onboardingDone && it.alerts.enabled && it.backgroundUpdates && it.locationMode == LocationMode.AUTO } }
-        wait("the home screen opened") { finished == 1 }
-        assertEquals(0, city)
+        // ---- What the welcome does, while no place is known ------------------------------------------------------------
+        // Every answer yes. The place is looked for and not found here (no location service): after three seconds the
+        // welcome goes on by itself. Then the Adhan, with Android's notification permission; exact alarms are allowed.
+        scenario("every answer yes") {
+            finished = 0; city = 0
+            open(); click("Continue", "")
+            assertEquals(PLACE, shownForTests?.step)
+            tap("Use my location")
+            assertTrue("The place is being looked for", shownForTests?.seeking == true)
+            wait("the place follows the phone") { runBlocking { repo.current() }.locationMode == LocationMode.AUTO }
+            settle(); settle(2000)
+            assertEquals("After three seconds the welcome goes on", ADHAN, shownForTests?.step)
+            has("Hear the Adhan at each prayer")
+            page("2_adhan_noplace_phone_en", frames[0], "Turn on the Adhan", "Not now")
+            assertTrue("Before the Adhan's answer the alerts are off", !runBlocking { repo.current() }.alerts.enabled)
+            assertTrue("The welcome is not done before its last answer", !runBlocking { repo.current() }.onboardingDone)
+            click("Turn on the Adhan", "")
+            wait("the answers recorded") { runBlocking { repo.current() }.let { it.onboardingDone && it.alerts.enabled && it.locationMode == LocationMode.AUTO } }
+            wait("the home screen opened") { finished == 1 }
+            assertEquals(0, city)
+            assertTrue("The background location is not asked for in the welcome (Settings has it)", !runBlocking { repo.current() }.backgroundUpdates)
+        }
 
-        // Exact alarms (0.25). Allowed already (above): the Adhan's answer ended the welcome, no page more. Not allowed:
-        // one page more, which opens Android's own page for this app; coming back from it ends the welcome.
-        ShadowAlarmManager.setCanScheduleExactAlarms(false)
-        finished = 0; city = 0
-        open(); click("Continue", ""); click("Use my location", ""); click("Continue", ""); click("Turn on the Adhan", "")
-        has("The Adhan, on the minute")
-        assertEquals("The welcome waits for the answer", 0, finished)
-        val shadow = Shadows.shadowOf(rule.activity)
-        while (shadow.nextStartedActivityForResult != null) { /* (what was started before) */ }
-        click("Allow exact alarms", "")
-        val asked = shadow.nextStartedActivityForResult
-        assertEquals(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, asked?.intent?.action)
-        assertEquals("package:" + rule.activity.packageName, asked?.intent?.dataString)
-        assertEquals("The welcome waits while Android's page is open", 0, finished)
-        rule.runOnUiThread { shadow.receiveResult(asked!!.intent, Activity.RESULT_CANCELED, null) }
-        settle()
-        wait("the home screen opened after Android's page") { finished == 1 }
-        assertTrue("The Adhan stays on", runBlocking { repo.current() }.alerts.enabled)
-        // "Not now" there: the welcome ends, the Adhan stays on (the Adhan tab says what is missing).
-        finished = 0
-        open(); click("Continue", ""); click("Use my location", ""); click("Continue", ""); click("Turn on the Adhan", ""); click("Not now", "")
-        wait("the home screen opened") { finished == 1 }
-        assertTrue("The Adhan stays on", runBlocking { repo.current() }.alerts.enabled)
-        // Back from there to the Adhan's page, and "Not now" on it: the Adhan is off again.
-        finished = 0
-        open(); click("Continue", ""); click("Use my location", ""); click("Continue", ""); click("Turn on the Adhan", "")
-        has("The Adhan, on the minute"); back(); has("Hear the Adhan at each prayer"); click("Not now", "")
-        wait("the home screen opened") { finished == 1 }
-        wait("the Adhan off again") { !runBlocking { repo.current() }.alerts.enabled }
+        // Exact alarms (0.25). Not allowed: the Adhan's moment itself says why, and its button opens Android's own
+        // page for this app; coming back from it ends the welcome.
+        scenario("exact alarms") {
+            ShadowAlarmManager.setCanScheduleExactAlarms(false)
+            finished = 0; city = 0
+            open(); toAdhan(); click("Turn on the Adhan", "")
+            has("The Adhan, on the minute")
+            assertEquals("Still the Adhan's moment", ADHAN, shownForTests?.step)
+            assertEquals("The welcome waits for the answer", 0, finished)
+            val shadow = Shadows.shadowOf(rule.activity)
+            while (shadow.nextStartedActivityForResult != null) { /* (what was started before) */ }
+            click("Allow exact alarms", "")
+            val asked = shadow.nextStartedActivityForResult
+            assertEquals(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, asked?.intent?.action)
+            assertEquals("package:" + rule.activity.packageName, asked?.intent?.dataString)
+            assertEquals("The welcome waits while Android's page is open", 0, finished)
+            rule.runOnUiThread { shadow.receiveResult(asked!!.intent, Activity.RESULT_CANCELED, null) }
+            settle()
+            wait("the home screen opened after Android's page") { finished == 1 }
+            assertTrue("The Adhan stays on", runBlocking { repo.current() }.alerts.enabled)
+            // "Not now" there: the welcome ends, the Adhan stays on (the Adhan tab says what is missing).
+            finished = 0
+            open(); toAdhan(); click("Turn on the Adhan", ""); click("Not now", "")
+            wait("the home screen opened") { finished == 1 }
+            assertTrue("The Adhan stays on", runBlocking { repo.current() }.alerts.enabled)
+            // Back from there to the Adhan's question, and "Not now" on it: the Adhan is off again.
+            finished = 0
+            open(); toAdhan(); click("Turn on the Adhan", "")
+            has("The Adhan, on the minute"); back(); has("Hear the Adhan at each prayer"); click("Not now", "")
+            wait("the home screen opened") { finished == 1 }
+            wait("the Adhan off again") { !runBlocking { repo.current() }.alerts.enabled }
+        }
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
 
-        // The way back: each page returns to the one before, and from the cover nothing holds the back gesture.
-        open(); click("Continue", "متابعة"); click("Choose a city instead", "")
-        has("Hear the Adhan at each prayer"); back(); has("Use my location")
-        click("Use my location", ""); has("Keep times right when you travel"); back(); has("Use my location"); back(); has("Prayer times from the sky above you")
-        assertTrue("On the cover the back gesture is Android's own (it leaves the app)", !rule.activity.onBackPressedDispatcher.hasEnabledCallbacks())
-        // "Choose a city instead", then "Not now": the location page is opened, not the home screen.
-        finished = 0; city = 0
-        click("Continue", "متابعة"); click("Choose a city instead", ""); click("Not now", "")
-        wait("the location page opened") { city == 1 }
-        assertEquals(0, finished)
-        // "Use my location" after having gone back from "Choose a city instead": the home screen, not the location page.
-        finished = 0; city = 0
-        open(); click("Continue", ""); click("Choose a city instead", ""); back(); click("Use my location", ""); click("Not now", ""); click("Not now", "")
-        wait("the home screen opened") { finished == 1 }
-        assertEquals(0, city)
+        // The way back: each moment returns to the one before, and from the cover nothing holds the back gesture.
+        scenario("the way back, and a city instead") {
+            open(); toAdhan(); back(); has("Use my location"); back(); has("Prayer times from the sky above you")
+            assertTrue("On the cover the back gesture is Android's own (it leaves the app)", !rule.activity.onBackPressedDispatcher.hasEnabledCallbacks())
+            // "Choose a city instead": the location page is opened (over the welcome, which is not done yet).
+            finished = 0; city = 0
+            click("Continue", ""); click("Choose a city instead", "")
+            assertEquals("The location page opened", 1, city)
+            assertEquals(0, finished)
+            assertTrue("The welcome is not done while the city is chosen", shownForTests?.leaving == false)
+        }
+        // The location refused: the same.
+        scenario("the location refused") {
+            runBlocking { repo.setLocationMode(LocationMode.MANUAL) }
+            refusing = true
+            finished = 0; city = 0
+            open(); click("Continue", ""); click("Use my location", "")
+            assertEquals("Refused: the location page opened", 1, city)
+            assertTrue("Nothing is looked for", shownForTests?.seeking == false)
+            assertEquals("…and the place does not follow the phone", LocationMode.MANUAL, runBlocking { repo.current() }.locationMode)
+            assertEquals(0, finished)
+        }
+        refusing = false
+
+        // A button tapped twice acts once. The cover's: the place's question is on show, and has not been answered.
+        scenario("a button tapped twice") {
+            runBlocking { repo.setLocationMode(LocationMode.MANUAL) }
+            open()
+            rule.onAllNodes(hasText("Continue")).onFirst().performClick()
+            rule.onAllNodes(hasText("Continue") or hasText("Use my location")).onFirst().performClick()
+            settle()
+            assertEquals("Two taps on the cover's button: the place's question", PLACE, shownForTests?.step)
+            assertTrue("…and it has not been answered", shownForTests?.seeking == false && runBlocking { repo.current() }.locationMode == LocationMode.MANUAL)
+            // The place's: asked once.
+            tap("Use my location"); rule.onAllNodes(hasText("Use my location")).onFirst().performClick(); settle(); settle(2000)
+            assertEquals(ADHAN, shownForTests?.step)
+            assertTrue("Two taps on the place's button did not answer the Adhan's question", !runBlocking { repo.current() }.alerts.enabled)
+            // The last: the welcome ends once.
+            finished = 0
+            rule.onAllNodes(hasText("Not now")).onFirst().performClick(); rule.onAllNodes(hasText("Not now")).onFirst().performClick(); settle()
+            wait("the home screen opened") { finished >= 1 }
+            settle()
+            assertEquals("Two taps on Not now end the welcome once", 1, finished)
+            assertTrue(!runBlocking { repo.current() }.alerts.enabled)
+        }
+        runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
+
+        // ---- The Adhan's preview ----------------------------------------------------------------------------------------
+        scenario("the Adhan's preview") {
+            fun says() = rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
+            // What it plays is the opening of the default voice, a recording that is in the app.
+            val entry = com.noor.alerts.SoundLibrary.get(app).byId(com.noor.prayer.alerts.SoundIds.DEFAULT_ADHAN)
+            assertTrue("The default voice has an opening of a few seconds", entry?.shortFile != null && (entry.shortSeconds ?: 0.0) in 5.0..20.0)
+            app.assets.open(entry!!.shortFile!!).use { assertTrue(it.read() >= 0) }
+            open(); toAdhan()
+            assertEquals("Listen to the Adhan", says())
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertEquals("While it plays the button stops it", "Stop", says())
+            assertEquals("The opening of the default voice, not at full voice", entry.shortFile to 70, voice.playing to voice.percent)
+            page("2_adhan_playing_phone_en", frames[0], "Turn on the Adhan", "Not now")
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertEquals("Listen to the Adhan", says())
+            assertTrue("Stopped", voice.playing == null)
+            // Left while it plays: it stops (the way back; the way on; the answer).
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle(); assertTrue(voice.playing != null)
+            back(); assertTrue("Back: it stops", voice.playing == null)
+            click("Use my location", ""); settle(2000)
+            assertEquals("Here again: nothing plays", "Listen to the Adhan", says())
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle(); assertTrue(voice.playing != null)
+            click("Not now", "")
+            assertTrue("The welcome left: it stops", voice.playing == null)
+            // A phone set to silent: softly.
+            open(); toAdhan()
+            audio.ringerMode = android.media.AudioManager.RINGER_MODE_SILENT
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertEquals("On a phone set to silent the preview is soft", 35, voice.percent)
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+            // The alarm volume at nothing: it says so and plays nothing.
+            val plays = voice.plays
+            audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 0, 0)
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            has("Alarm volume is off")
+            assertEquals("Listen to the Adhan", says())
+            assertEquals("Nothing was played", plays, voice.plays)
+            page("2_adhan_volume_off_phone_en", frames[0], "Turn on the Adhan", "Not now")
+        }
+        audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+        audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 5, 0)
+        // The same button with the app's own player behind it (Robolectric's media player standing in for the phone's).
+        scenario("the app's own player") {
+            voiceForTests = null
+            open(); toAdhan()
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertEquals("The app's own player took the opening and plays", "Stop", rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first())
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+        }
+        voiceForTests = voice
+        runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
+
+        // ---- The place known: its name and its next prayer in the sky, and the Adhan's moment --------------------------
+        runBlocking {
+            repo.saveLocation(KnownLocation(GeoPoint(25.2048, 55.2708), "Asia/Dubai", "Dubai", "AE", null, System.currentTimeMillis(), placeNameAr = "دبي"))
+            repo.setLocationMode(LocationMode.AUTO)
+        }
+        wait("the place known") { runBlocking { repo.current() }.lastLocation != null }
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        for (f in frames) for (ar in listOf(false, true)) scenario("the place found and the Adhan, ${f.tag} ${if (ar) "ar" else "en"}") {
+            set(f, ar); open(); click("Continue", "متابعة")
+            wait("the place's name on show") { settle(100); shownForTests?.found?.prayer != null }
+            tap(t("Use my location", "استخدام موقعي"))
+            assertTrue("The place is shown before the welcome goes on", shownForTests?.let { it.step == PLACE && it.seeking && it.found != null } == true)
+            // (Its buttons are not on show while the place is: nothing is asked.)
+            page("1_place_found_${tag(f)}", f, null, null, ignore = setOf(t("Use my location", "استخدام موقعي"), t("Choose a city instead", "اختيار مدينة بدلًا من ذلك")))
+            settle()
+            assertEquals("…and then it goes on by itself", ADHAN, shownForTests?.step)
+            page("2_adhan_${tag(f)}", f, t("Turn on the Adhan", "تشغيل الأذان"), t("Not now", "ليس الآن"))
+            click("Turn on the Adhan", "تشغيل الأذان")
+            page("3_adhan_exact_${tag(f)}", f, t("Allow exact alarms", "السماح بالمنبّهات الدقيقة"), t("Not now", "ليس الآن"))
+            runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
+        }
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
+        set(frames[0], false)
+        scenario("the place and its next prayer, said") {
+            open(); click("Continue", ""); wait("the place") { settle(100); shownForTests?.found?.prayer != null }
+            tap("Use my location")
+            val said = rule.onAllNodes(SemanticsMatcher("said") { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()?.startsWith("Dubai. Next prayer: Asr, 3:") == true }).fetchSemanticsNodes()
+            assertTrue("The place and its next prayer are said as one to TalkBack", said.isNotEmpty())
+        }
+
+        // The light theme, and the other digits with the 24-hour clock.
+        theme = ThemeMode.LIGHT
+        for (ar in listOf(false, true)) scenario("the light theme ${if (ar) "ar" else "en"}") {
+            set(frames[0], ar); open()
+            page("light_0_cover_${tag(frames[0])}", frames[0], t("Continue", "متابعة"), null)
+            click("Continue", "متابعة"); wait("the place") { settle(100); shownForTests?.found?.prayer != null }
+            page("light_1_place_${tag(frames[0])}", frames[0], t("Use my location", "استخدام موقعي"), t("Choose a city instead", "اختيار مدينة بدلًا من ذلك"))
+            click("Use my location", "استخدام موقعي"); settle()
+            page("light_2_adhan_${tag(frames[0])}", frames[0], t("Turn on the Adhan", "تشغيل الأذان"), t("Not now", "ليس الآن"))
+        }
+        theme = ThemeMode.DARK
+        scenario("the other digits and the 24-hour clock") {
+            runBlocking { repo.setNumerals(Numerals.ARABIC_INDIC); repo.setTimeFormat(TimeFormat.H24) }
+            set(frames[0], true); open(); click("", "متابعة")
+            wait("the other digits") { settle(100); shownForTests?.found?.time?.first?.any { it in '٠'..'٩' } == true }
+            // (The place's question is asked under an empty sky, whatever was known before.)
+            assertTrue("No place over the place's question", rule.onAllNodesWithTag(com.noor.app.ui.onboarding.WELCOME_PLACE).fetchSemanticsNodes().isEmpty())
+            tap("استخدام موقعي")
+            page("1_place_found_digits_24h_phone_ar", frames[0], null, null, ignore = setOf("استخدام موقعي", "اختيار مدينة بدلًا من ذلك"))
+        }
+        runBlocking { repo.setNumerals(Numerals.WESTERN); repo.setTimeFormat(TimeFormat.H12) }
+        set(frames[0], false)
 
         // ---- With ambient motion off nothing moves ----------------------------------------------------------------
-        open()
-        rule.mainClock.autoAdvance = false
-        rule.onAllNodes(hasText("Continue")).onFirst().performClick()
-        repeat(3) { rule.mainClock.advanceTimeByFrame() }
-        val soon = capture()
-        rule.mainClock.advanceTimeBy(4000)
-        val later = capture()
-        save(soon, "still_soon"); save(later, "still_later")
-        assertTrue("With ambient motion off the next page is there at once and nothing moves after", same(soon, later))
+        scenario("nothing moves without motion") {
+            open()
+            // The next moment is there within a few frames (the tap, the composition, the drawing: the test's clock runs
+            // only as long as something is still to be done), and from then on nothing changes.
+            val t0 = rule.mainClock.currentTime
+            rule.onAllNodes(hasText("Continue")).onFirst().performClick()
+            rule.waitForIdle()
+            val took = rule.mainClock.currentTime - t0
+            assertEquals("The next moment is on show", PLACE, shownForTests?.step)
+            assertTrue("The next moment took $took ms to come and settle", took <= 6 * 16)
+            rule.mainClock.autoAdvance = false
+            repeat(3) { rule.mainClock.advanceTimeByFrame() }
+            val soon = capture()
+            rule.mainClock.advanceTimeBy(4000)
+            val later = capture()
+            save(soon, "still_soon"); save(later, "still_later")
+            assertTrue("With ambient motion off the next moment is there at once and nothing moves after", same(soon, later))
+        }
 
-        // ---- With motion on: frames of the way in, of a page turning, and of the way out (to look at) ------------
-        val d = density
-        opening = OpeningState(OpeningMode.NONE).apply { mark = Rect((412 - 288) / 2f * d, (915 - 288) / 2f * d, (412 + 288) / 2f * d, (915 + 288) / 2f * d) }
-        ambient = true; fresh++
-        rule.mainClock.advanceTimeByFrame(); rule.mainClock.advanceTimeByFrame()
-        var at = 0
-        for (ms in listOf(0, 200, 500, 800, 1200, 1700, 2600)) { rule.mainClock.advanceTimeBy((ms - at).toLong()); at = ms; save(capture(), "motion_in_${"%04d".format(ms)}") }
-        rule.mainClock.advanceTimeBy(1500)
-        rule.onAllNodes(hasText("Continue")).onFirst().performClick()
-        at = 0
-        for (ms in listOf(60, 160, 320, 700, 1600)) { rule.mainClock.advanceTimeBy((ms - at).toLong()); at = ms; save(capture(), "motion_turn_${"%04d".format(ms)}") }
-        rule.onAllNodes(hasText("Choose a city instead")).onFirst().performClick()
-        rule.mainClock.advanceTimeBy(2500)
-        rule.onAllNodes(hasText("Not now")).onFirst().performClick()
-        at = 0
-        for (ms in listOf(100, 250, 450, 600)) { rule.mainClock.advanceTimeBy((ms - at).toLong()); at = ms; save(capture(), "motion_out_${"%04d".format(ms)}") }
+        // ---- With motion on: frames of the way in, of the day passing, of a finger on the sky, of each change of
+        // moment and of the way out (to look at), and what the day's motion costs --------------------------------------
+        scenario("motion") {
+            rule.mainClock.autoAdvance = false
+            val d = rule.activity.resources.displayMetrics.density
+            opening = OpeningState(OpeningMode.NONE).apply { mark = Rect((412 - 288) / 2f * d, (915 - 288) / 2f * d, (412 + 288) / 2f * d, (915 + 288) / 2f * d) }
+            ambient = true; fresh++
+            // (The first frames are the composing of the new welcome.)
+            repeat(4) { rule.mainClock.advanceTimeByFrame() }
+            film("motion_in", listOf(0, 200, 500, 800, 1200, 1700, 2600))
+            // The day, passing by itself: nothing is composed again but the sky's own picture (and the tag when the prayer changes).
+            val before = composedForTests
+            film("motion_day", listOf(1000, 3000, 5000, 7000, 9000, 11000, 13000, 15000, 17000))
+            assertTrue("Seventeen seconds of the day passing composed the welcome again ${composedForTests - before} times", composedForTests - before <= 2)
+            // A finger on the sky takes the Sun.
+            rule.onNodeWithTag(WELCOME_SKY).performTouchInput { down(androidx.compose.ui.geometry.Offset(width * 0.75f, height * 0.5f)); moveBy(androidx.compose.ui.geometry.Offset(-40f, 0f)) }
+            rule.mainClock.advanceTimeBy(100)
+            rule.onNodeWithTag(WELCOME_SKY).performTouchInput { moveTo(androidx.compose.ui.geometry.Offset(width * 0.52f, height * 0.5f)) }
+            film("motion_drag", listOf(100, 400, 900))
+            assertTrue("Under the finger a little past the middle of the sky it is just after noon: ${dayShown()}", (dayShown() - WelcomeDay.at(Prayer.DHUHR)).let { it > 0.0 && it < 0.04 })
+            has("Dhuhr")
+            rule.onNodeWithTag(WELCOME_SKY).performTouchInput { up() }
+            rule.mainClock.advanceTimeBy(600)
+            rule.onAllNodes(hasText("Continue")).onFirst().performClick()
+            film("motion_to_place", listOf(60, 160, 320, 700, 1600))
+            rule.onAllNodes(hasText("Use my location")).onFirst().performClick()
+            film("motion_found", listOf(100, 400, 900, 1400))
+            film("motion_to_adhan", listOf(200, 500, 1000, 2000))
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick()
+            film("motion_listen", listOf(300, 2000, 6000))
+            rule.onAllNodes(hasText("Not now")).onFirst().performClick()
+            film("motion_out", listOf(100, 250, 450, 700, 900))
+        }
         rule.mainClock.autoAdvance = true
 
+        WelcomeDay.clockForTests = null; voiceForTests = null
         assertTrue("The welcome:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
-    private fun t(en: String, ar: String) = if (arabic) ar else en
+    /** One part of the test: what fails in it is written down, and the parts after it are still drawn and checked. */
+    private fun scenario(name: String, body: () -> Unit) {
+        try { body() } catch (t: Throwable) {
+            problems += "$name: ${t.message ?: t.toString()}"
+            runCatching { rule.mainClock.autoAdvance = true }
+        }
+    }
 
-    private fun settle() {
-        for (i in 0 until 12) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(5) }
-        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+    private fun t(en: String, ar: String) = if (arabic) ar else en
+    private fun tag(f: Frame) = "${f.tag}_${if (arabic) "ar" else "en"}"
+    private fun set(f: Frame, ar: Boolean) { frameW = f.w; frameH = f.h; fontScale = f.scale; arabic = ar }
+
+    private fun settle(ms: Long = 1700) {
+        for (i in 0 until 8) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(4) }
+        rule.mainClock.advanceTimeBy(ms); rule.waitForIdle()
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle()
     }
 
     private fun open() { fresh++; settle() }
+
+    /** Taps the button that says [text] and lets a third of a second pass (not enough for the welcome to go on by itself). */
+    private fun tap(text: String) {
+        assertTrue("\"$text\" is on the page", rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty())
+        rule.onAllNodes(hasText(text)).onFirst().performClick(); settle(300)
+    }
 
     private fun click(en: String, ar: String) {
         val text = if (arabic) ar else en
         assertTrue("\"$text\" is on the page", rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty())
         rule.onAllNodes(hasText(text)).onFirst().performClick(); settle()
     }
+
+    /** From the cover to the Adhan's moment, the location allowed (the place found at once, or given up after three seconds). */
+    private fun toAdhan() { click("Continue", "متابعة"); click("Use my location", "استخدام موقعي"); settle(2000) }
 
     private fun has(text: String) = assertTrue("\"$text\" is on the page", rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty())
 
@@ -314,12 +542,25 @@ class WelcomeDesignTest {
         assertTrue(what, ok())
     }
 
+    /** The cover's day put at [fraction], as TalkBack's own action on the sky does it. */
+    private fun moveDay(fraction: Float) {
+        rule.onNodeWithTag(WELCOME_SKY).performSemanticsAction(SemanticsActions.SetProgress) { it(fraction) }
+        rule.mainClock.advanceTimeBy(50); rule.waitForIdle()
+    }
+
+    private fun dayShown(): Double = rule.onNodeWithTag(WELCOME_SKY).fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current.toDouble()
+
+    private fun film(name: String, at: List<Int>) {
+        var t = 0
+        for (ms in at) { rule.mainClock.advanceTimeBy((ms - t).toLong()); t = ms; save(capture(), "${name}_${"%05d".format(ms)}") }
+    }
+
     private fun capture(): Bitmap {
         val root = rule.activity.window.decorView
         val d = root.resources.displayMetrics.density
-        val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap((frameW * d).toInt().coerceAtMost(root.width), (frameH * d).toInt().coerceAtMost(root.height), Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
-        return Bitmap.createBitmap(bmp, 0, 0, (frameW * d).toInt().coerceAtMost(bmp.width), (frameH * d).toInt().coerceAtMost(bmp.height))
+        return bmp
     }
 
     private fun save(bmp: Bitmap, name: String) = File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -331,16 +572,16 @@ class WelcomeDesignTest {
         return pa.contentEquals(pb)
     }
 
-    /** The least contrast of [text] (as it is laid over the sky) against the pixels of [sky] in [area]. */
-    private fun worst(sky: Bitmap, area: Rect, text: Color): Double {
+    /** The least contrast of [text] (as it is laid over what is drawn) against the pixels of [under] in [area]. */
+    private fun worst(under: Bitmap, area: Rect, text: Color): Double {
         var least = Double.MAX_VALUE
-        val x0 = area.left.toInt().coerceIn(0, sky.width - 1); val x1 = area.right.toInt().coerceIn(0, sky.width)
-        val y0 = area.top.toInt().coerceIn(0, sky.height - 1); val y1 = area.bottom.toInt().coerceIn(0, sky.height)
+        val x0 = area.left.toInt().coerceIn(0, under.width - 1); val x1 = area.right.toInt().coerceIn(0, under.width)
+        val y0 = area.top.toInt().coerceIn(0, under.height - 1); val y1 = area.bottom.toInt().coerceIn(0, under.height)
         var y = y0
         while (y < y1) {
             var x = x0
             while (x < x1) {
-                val px = Color(sky.getPixel(x, y))
+                val px = Color(under.getPixel(x, y))
                 val c = Sky.contrast(text.compositeOver(px), px)
                 if (c < least) least = c
                 x += 3
@@ -350,58 +591,76 @@ class WelcomeDesignTest {
         return least
     }
 
-    /** Draws the page that is open, saves it, and checks it: its words against its sky, its buttons whole, its language. */
-    private fun page(name: String, step: Int, primary: String, secondary: String?) {
-        val d = rule.activity.resources.displayMetrics.density
-        val shot = capture()
-        save(shot, name)
-        val barTop = rule.onNodeWithTag(WELCOME_BAR).fetchSemanticsNode().boundsInRoot.top
-        val band = Dawn.band(frameH.dp)
-        val crest = barTop + band.value * d
-        val nodes = rule.onAllNodes(SemanticsMatcher("text") { it.config.getOrNull(SemanticsProperties.Text) != null }, useUnmergedTree = true).fetchSemanticsNodes()
-        val texts = nodes.map { it.config[SemanticsProperties.Text].joinToString(" ") { t -> t.text } to it.boundsInRoot }
-        // A page that asks for something says why in full, without scrolling, before Android is asked (on every size here).
-        if (step > 0) nodes.forEach { n ->
-            if (n.boundsInRoot.height < n.size.height - 1f || n.boundsInRoot.width < n.size.width - 1f)
-                problems += "$name: \"${n.config[SemanticsProperties.Text].joinToString(" ") { t -> t.text }}\" is not whole on the screen"
-        }
-        // The sky alone, as this page has it (the same light, the same edge), without its stars.
-        skyBand = band; skyOnly = Dawn.lightFor(step) to crest; settle()
-        val sky = capture()
-        skyOnly = null; settle()
-        // (That it is this page's sky: one point of the band of first light at the screen's side, where nothing else is drawn.)
-        val probeY = (crest - band.value * d * 0.5f).toInt()
-        val a = Color(shot.getPixel(2, probeY)); val b = Color(sky.getPixel(2, probeY))
-        if (maxOf(kotlin.math.abs(a.red - b.red), kotlin.math.abs(a.green - b.green), kotlin.math.abs(a.blue - b.blue)) > 0.012f) problems += "$name: the sky drawn alone is not the page's sky ($a, $b)"
+    /** A string of the app in the language on show. */
+    private fun string(id: Int): String {
+        val base = rule.activity
+        val config = Configuration(base.resources.configuration).apply { setLocale(if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH) }
+        return base.createConfigurationContext(config).getString(id)
+    }
 
-        val frame = Rect(0f, 0f, frameW * d, frameH * d)
-        for ((text, bounds) in texts) {
-            if (bounds.width <= 0f || bounds.height <= 0f) continue
-            when {
-                text == primary -> {
-                    if (bounds.bottom > frame.bottom || bounds.left < 0f || bounds.right > frame.right) problems += "$name: the main button is cut off"
-                }
-                bounds.top >= crest -> {
-                    // On the Earth: the quiet button.
-                    if (text != secondary) problems += "$name: \"$text\" is below the Earth's edge"
-                    if (bounds.bottom > frame.bottom) problems += "$name: \"$text\" is cut off"
-                    worst(sky, bounds, Sky.GoldOnSky).let { if (it < 4.5) problems += "$name: \"$text\" is $it:1 on the Earth" }
-                }
-                else -> {
-                    if (bounds.bottom > barTop + 1f) problems += "$name: \"$text\" reaches into the band of first light"
-                    val colour = if (text == "منهاد") Sky.GoldOnSky else WelcomeTextQuiet
-                    worst(sky, bounds, colour).let { if (it < 4.5) problems += "$name: \"$text\" is $it:1 on its sky" }
-                }
+    private class Word(val text: String, val bounds: Rect, val whole: Boolean)
+
+    private fun texts(): List<Word> = rule.onAllNodes(SemanticsMatcher("text") { it.config.getOrNull(SemanticsProperties.Text) != null }, useUnmergedTree = true).fetchSemanticsNodes()
+        .map { n -> Word(n.config[SemanticsProperties.Text].joinToString(" ") { t -> t.text }, n.boundsInRoot, n.boundsInRoot.height >= n.size.height - 1f && n.boundsInRoot.width >= n.size.width - 1f) }
+        .filter { it.bounds.width > 0f && it.bounds.height > 0f }
+
+    /**
+     * Every word on show against what is drawn under it (the same frame without its words), and its language. Returns the words.
+     * [wholeOnly]: also that each is whole on the screen (not at the largest text, where the words may scroll).
+     */
+    private fun words(name: String, f: Frame, wholeOnly: Boolean, primary: String? = null, secondary: String? = null, ignore: Set<String> = emptySet()): List<Word> {
+        val c = colors
+        val all = texts().filter { it.text !in ignore }
+        bare = true; rule.mainClock.advanceTimeBy(32); rule.waitForIdle()
+        val under = capture()
+        bare = false; rule.mainClock.advanceTimeBy(32); rule.waitForIdle()
+        val titles = setOf("Prayer times from the sky above you", "Prayer times for where you are", "Hear the Adhan at each prayer", "The Adhan, on the minute",
+            "أوقات الصلاة من السماء فوقك", "مواقيت الصلاة حيث تكون", "استمع إلى الأذان عند كل صلاة", "الأذان في دقيقته")
+        val hints = setOf(string(com.noor.app.R.string.sky_scrub_hint_short))
+        val bodies = setOf(string(com.noor.app.R.string.perm_body), string(com.noor.app.R.string.onb_adhan_body), string(com.noor.app.R.string.welcome_exact_body))
+        val d = rule.activity.resources.displayMetrics.density
+        for (w in all) {
+            val (colour, least) = when {
+                w.text == primary -> c.onGold to 4.5
+                w.text == secondary -> c.goldText to 4.5
+                w.text == "منهاد" -> Sky.GoldOnSky to 3.0
+                w.text in titles -> c.textPrimary to 4.5
+                w.text in hints -> c.textMuted to 4.5
+                w.text in bodies -> c.textSecondary to 4.5
+                // The rest is written in the sky: the mark's Latin name, the prayer of the moment and the place on their
+                // glass, the place's next prayer (its large words need 3:1).
+                else -> Sky.OnSky to (if (w.bounds.height > 30 * f.scale * d) 3.0 else 4.5)
             }
+            worst(under, w.bounds, colour).let { if (it < least) problems += "$name: \"${w.text}\" is ${"%.2f".format(it)}:1 on what is under it (at least $least)" }
+            if (wholeOnly && !w.whole) problems += "$name: \"${w.text}\" is not whole on the screen"
+            if (arabic) { if (Regex("[A-Za-z]").containsMatchIn(w.text)) problems += "$name (Arabic): \"${w.text}\"" }
+            else if (Regex("[\\u0600-\\u06FF]").containsMatchIn(w.text.replace("منهاد", ""))) problems += "$name (English): \"${w.text}\""
         }
-        if (texts.none { it.first == primary }) problems += "$name: no main button \"$primary\""
-        if (secondary != null && texts.none { it.first == secondary }) problems += "$name: no second button \"$secondary\""
+        // No two texts on top of each other.
+        for (i in all.indices) for (j in i + 1 until all.size) {
+            val a = all[i].bounds; val b = all[j].bounds
+            if (a.overlaps(b) && a.intersect(b).let { it.width > 2f && it.height > 2f }) problems += "$name: \"${all[i].text}\" and \"${all[j].text}\" overlap"
+        }
+        return all
+    }
+
+    /** Draws the moment that is on show, saves it, and checks it: its words against what is under them, its buttons whole, its language. */
+    private fun page(name: String, f: Frame, primary: String?, secondary: String?, ignore: Set<String> = emptySet()) {
+        val d = rule.activity.resources.displayMetrics.density
+        save(capture(), name)
+        // (Larger than 1.3 the words may scroll under their fading edge; they must still all be there to reach.)
+        val all = words(name, f, wholeOnly = f.scale <= 1.3f, primary, secondary, ignore)
+        val frame = Rect(0f, 0f, frameW * d, frameH * d)
+        for (w in all) if (w.text == primary || w.text == secondary) {
+            if (w.bounds.bottom > frame.bottom || w.bounds.left < 0f || w.bounds.right > frame.right || !w.whole) problems += "$name: the button \"${w.text}\" is cut off"
+        }
+        if (primary != null && all.none { it.text == primary }) problems += "$name: no main button \"$primary\""
+        if (secondary != null && all.none { it.text == secondary }) problems += "$name: no second button \"$secondary\""
         val headings = rule.onAllNodes(SemanticsMatcher("heading") { it.config.getOrNull(SemanticsProperties.Heading) != null }, useUnmergedTree = true).fetchSemanticsNodes().size
         if (headings != 1) problems += "$name: $headings headings"
-        // Each language its own script (the Kufi wordmark is artwork; a watch's own name is a name).
-        texts.forEach { (text, _) ->
-            if (arabic) { if (Regex("[A-Za-z]").containsMatchIn(text.replace("Galaxy Watch", ""))) problems += "$name (Arabic): \"$text\"" }
-            else if (Regex("[\\u0600-\\u06FF]").containsMatchIn(text.replace("منهاد", ""))) problems += "$name (English): \"$text\""
+        // The buttons are where a thumb finds them: 48 dp and more.
+        rule.onAllNodes(SemanticsMatcher("button") { it.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.Button }).fetchSemanticsNodes().forEach { n ->
+            if (n.size.height < 48 * d - 1 || n.size.width < 48 * d - 1) problems += "$name: a button of ${n.size.width / d} x ${n.size.height / d} dp"
         }
     }
 }
