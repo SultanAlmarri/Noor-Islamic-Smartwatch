@@ -133,11 +133,12 @@ test caught the mistake.
 and nothing is unlocked, so there is nothing to steal by faking a purchase on one's own phone: the worst case is
 a thank-you nobody paid for.
 
-**What the dependency adds** (to be measured on a release build when the Gradle queue allows; see section 7):
+**What the dependency adds** (measured on a release build; section 7):
 `com.android.vending.BILLING` (a normal permission, no prompt), two transparent proxy activities, and through
 `datatransport` a job service and a receiver for the library's own diagnostics to Google.
 `ACCESS_NETWORK_STATE` and `INTERNET` are in its manifest too; the app already has both (WorkManager, the
-Singapore timetable). The library's POM also asks for `play-services-location` 19.0.0; the app already carries
+Singapore timetable): the merged manifest of this branch was compared with a build of the branch point, and
+`com.android.vending.BILLING` is the one permission added. The library's POM also asks for `play-services-location` 19.0.0; the app already carries
 21.3.0, so nothing new comes in for that. The Java artifact alone is used, not `billing-ktx`, which is built
 with a newer Kotlin than the project's 2.1.21.
 
@@ -289,10 +290,84 @@ New, all in `app/src/test/java/com/noor/app/support/` and `.../ui/support/`:
 | `SupportConceptsDesignTest` (1) | Draws the three concepts. |
 | `SupportInSettingsTest` (1) | With the app's own storage, in the app's frame: Google's real library on a phone with no Play Store answers "no" and breaks nothing; no row and no card there; the row where the store exists, and that it opens the page; the card only after real use, not round a prayer, not before the record is read; its first day written down; a week, then gone; closed for good by its cross; followed; never for someone who gave; the day counted once at the app's start with no store touched; an unfinished payment settled at the next start and the store let go; the week's watch after a closed sheet; then the real page and view model on the stand-in store from a touch to the thanks. |
 
-*(Counts of the Gradle run, and of the app's other tests run for regressions, are in section 7.)*
-
 ---
 
 ## 7. Runs, measurements, and what is left
 
-*(Below.)*
+**Through Gradle, under the machine's lock** (30 November 2026, 12:48 to 12:58, one run, `BUILD SUCCESSFUL`):
+59 tests in 32 classes, 0 failures.
+- The feature's own: 31 tests in 8 classes (the table above).
+- The app's existing tests that these changes could have touched, unchanged and passing: `ScreenshotTest`,
+  `PagesDesignTest` (every page, with their language checks: Settings is as it was, since Robolectric's Android
+  has no Play Store and so no row), `PrivacyPolicyTest` (the policy's new section in both halves),
+  `MainFlowTest`, `TabReselectTest`, `DoubleTapNavigationTest`, `NoOutsideLinksTest`, `NumeralsInStringsTest`,
+  `ThemeContrastTest` (5), `IconTileContrastTest`, and all of `compat.*` (14 classes: Android 8 to 15, no Play
+  services, tablet, landscape, device kinds from the merged manifest).
+- `:app:assembleRelease` (R8, shrunk): built.
+
+Not run: the rest of the app's suite, the watch's, `:core:prayer:test`. Nothing of theirs is touched, but the
+lead should run the whole suite at the merge as for any branch.
+
+**How the renders were iterated, said plainly.** The Gradle lock was queued for 40 minutes and more at a time
+(eleven jobs waiting at one point), so between the two Gradle runs the feature's files were compiled with the
+project's own Kotlin compiler (2.1.21, with the Compose plugin) and its Robolectric tests run with JUnit
+directly, one small JVM at a time, against the classes of an untouched build of the same commit (the
+`uiperf-base` worktree). That gave a one-minute loop for the three design rounds. Those runs are not the
+record: every number above is from Gradle, and the final pictures in `app/build/design/support` are whichever
+run wrote them last (the private loop draws the same code with the strings read from the XML by a stand-in, so
+the lead's own Gradle run of `com.noor.app.ui.support.*` is the way to regenerate them: about a minute and a
+half of test time).
+
+**Size.** Release APK of this branch: 70,194,735 bytes. A release build of `release/033` made the same morning
+(the `compat` worktree, 10:53): 70,003,071. **+191,664 bytes (0.19 MB, 0.27%).** By part: `classes.dex`
++352 KB before compression, +171 KB in the APK (5,811,992 against 5,459,820; of the new code, apkanalyzer
+attributes about 105 KB to Google's `play_billing` internals and about 100 KB more to Play services' base
+classes the library keeps alive); `resources.arsc` +8 KB; the manifest +0.5 KB. (The `compat` build is not
+exactly this branch's base, so read the figure as "about 0.2 MB".) For 0.33's size work: this is the cost of
+the feature, all of it code.
+
+**Could not be tested here, and why.**
+- A real purchase, Google's payment sheet, a pending payment, a refund: these need the owner's Play Console
+  account, the six products, and a build installed from Play. SUPPORT_SETUP.md section 6 is the test script,
+  nine steps, with what should be seen at each.
+- `PlaySupportStore` against the real Play Store app. On Robolectric (no Play Store) it answers "no store" and
+  nothing breaks; that is all that is proven of it. Its use of the library was checked against the 9.1.0
+  classes themselves, not against behaviour.
+- The thank-you moment as motion, the haptic, the page's arrival at 60/120 Hz, TalkBack actually speaking
+  (the semantics are asserted: each amount is one button saying "Give AED 18.99"; the loading panes say
+  "Loading the amounts"; the thanks, the waiting notice and the failed line are polite live regions; the card's
+  cross says "Not now"). No phone and no emulator in this session.
+- R8 keeping what the library needs: the release build succeeded with the library's own rules; whether billing
+  works in that build is the same untested real purchase.
+- The frame cost on a phone (`smooth.yml`): not run. The page animates only layers' transform and alpha and
+  draws the moment in one Canvas; the tests count compositions, not milliseconds.
+
+**For the lead at the merge.**
+- Files outside the two new packages: `MainActivity.kt` (the route, its `composable`, one call in `onStart`),
+  `SettingsScreen.kt` (the row; a `Column` round the place's card with the card's slot under it; one import),
+  `app/build.gradle.kts` and `gradle/libs.versions.toml` (the library), `docs/PRIVACY.md` (a section in each
+  language). New: `res/values/strings_support.xml`, `res/values-ar/strings_support.xml`, the two packages, their
+  tests, this file and `SUPPORT_SETUP.md`.
+- Not written, on purpose (they belong to the release): the version numbers; README, ARCHITECTURE, HANDOVER and
+  DESIGN entries (section 3 here is the text for DESIGN.md); a row in "What's New" (section 2 argues for one).
+- The contrast finding of round 2 (section 4) is a candidate for 0.33's bug hunt in someone else's area: with
+  the light theme kept on at night, `SectionHeader`/`SectionFooter` text on the sky at the foot of a long page
+  is about 2.7:1.
+- `docs/PRIVACY.md`'s new paragraph on what Google tells a publisher about an order is marked `[CHECK]`: it is
+  from memory of Play's order reports.
+- Play's Data safety form and the store listing's "in-app purchases" line change with this feature
+  (SUPPORT_SETUP.md, the checklist).
+
+**Open questions for the owner.**
+1. The words. English: "Minhad is free" / "No ads and no subscriptions. If Minhad has become part of your day,
+   you can support its development." / "Thank you" / "Your support helps keep Minhad free for everyone, and
+   getting better." Arabic: «منهاد مجاني» / «بلا إعلانات ولا اشتراكات. إن أصبح منهاد جزءًا من يومك، يمكنك أن
+   تدعم تطويره.» / «شكرًا لك» / «دعمك يساعد على بقاء منهاد مجانيًا للجميع، وعلى تطويره.» Does he want it in his
+   own voice ("I"), or signed with his name? It is written without either so that nothing is claimed for him.
+2. Row and page named «دعم منهاد» (a noun, as every row) rather than «ادعم منهاد» (an order): agreed?
+3. The six amounts (US$1.99 to US$99.99) and the suggested one (US$4.99): his to set in the Play Console.
+4. The card lives at the top of Settings, once, for a week. Is that visible enough, or does he also want one
+   line in the next "What's New"?
+5. On a phone with no Google Play the row is hidden. Agreed?
+6. The UAE questions in SUPPORT_SETUP.md section 8 (a licence for receiving this income; never the word
+   "donation") are his to settle before the first payout.
