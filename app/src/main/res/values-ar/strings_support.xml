@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">دعم منهاد</string>
+    <string name="support_kw">تبرع تبرعات إكرامية مساهمة دفع شكر ادعم</string>
+    <string name="support_headline">منهاد مجاني</string>
+    <string name="support_body">بلا إعلانات ولا اشتراكات، وكل ما فيه متاح لك. إن أصبح منهاد جزءًا من يومك، يمكنك أن تدعم تطويره.</string>
+    <string name="support_note">دفعة واحدة عبر Google Play. لا تفتح أي ميزة، وليست تبرعًا خيريًا.</string>
+    <string name="support_give">ادعم بمبلغ %1$s</string>
+    <string name="support_thanks_title">شكرًا لك</string>
+    <string name="support_thanks_body">دعمك يساعد على بقاء منهاد مجانيًا للجميع، وعلى تطويره.</string>
+    <string name="support_again">ادعم مرة أخرى</string>
+    <string name="support_unavailable_title">يحتاج الدعم إلى الإنترنت ومتجر Google Play</string>
+    <string name="support_unavailable_body">كل ما سواه في منهاد يعمل بدونهما.</string>
+    <string name="support_retry">حاول مجددًا</string>
+    <string name="support_pending">دفعتك قيد المعالجة. سيُكملها Google Play، ولا شيء مطلوب منك.</string>
+    <string name="support_failed">لم تكتمل العملية. حاول مرة أخرى لاحقًا.</string>
+    <string name="support_loading">جارٍ تحميل المبالغ</string>
+    <string name="support_card_title">منهاد مجاني وبلا إعلانات</string>
+    <string name="support_card_body">إن كان يفيدك، يمكنك أن تدعم تطويره.</string>
+    <string name="support_card_dismiss">ليس الآن</string>
+</resources>
