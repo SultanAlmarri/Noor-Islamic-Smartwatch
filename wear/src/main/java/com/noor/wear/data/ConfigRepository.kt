@@ -160,6 +160,8 @@ class ConfigRepository(private val context: Context, private val timetables: Off
      * was not running when the item arrived (first install, app update).
      */
     suspend fun pullFromDataLayer() {
+        // (0.33) A watch without Google Play services (those sold in China) has no phone link: it works on its own.
+        if (!PlayServices.available(context)) return
         runCatching {
             val items = Wearable.getDataClient(context).dataItems.await()
             try {

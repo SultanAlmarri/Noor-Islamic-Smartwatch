@@ -152,18 +152,14 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     @Suppress("MissingPermission")
     suspend fun lastPosition(): GeoPoint? {
         if (!container.location.hasForegroundPermission()) return null
-        val fused = runCatching {
+        val app = getApplication<Application>()
+        // (0.33) Google's service only where it is there (a phone without Google Play services: Android's own).
+        val fused = if (com.noor.app.data.PlayServices.available(app)) runCatching {
             kotlinx.coroutines.withTimeoutOrNull(3_000) {
-                com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(getApplication<Application>()).lastLocation.await()
+                com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(app).lastLocation.await()
             }
-        }.getOrNull()
-        val l = fused ?: withContext(Dispatchers.IO) { platformLast() }
+        }.getOrNull() else null
+        val l = fused ?: withContext(Dispatchers.IO) { com.noor.shared.location.PlatformLocation.lastKnown(app) }
         return l?.let { GeoPoint(it.latitude, it.longitude) } ?: container.settings.current().lastLocation?.point
     }
-
-    @Suppress("MissingPermission")
-    private fun platformLast(): android.location.Location? = runCatching {
-        val lm = getApplication<Application>().getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager ?: return null
-        lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-    }.getOrNull()
 }

@@ -2,6 +2,7 @@ package com.noor.app.ui.adhan
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.noor.app.ui.components.launchSafely
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -117,7 +118,7 @@ internal fun SoundPicker(
     val fajrPicks = remember { mutableStateMapOf<String, Boolean>() }
     fun fajrOf(voice: String): Boolean = (current as? Plays.Adhan)?.takeIf { it.voice == voice }?.fajr ?: fajrPicks[voice] ?: fajrDefault
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    val picker = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val name = adding
         if (uris.isNotEmpty() && name != null) onImport(uris, name.ifEmpty { null })
         adding = null
@@ -245,7 +246,7 @@ internal fun SoundPicker(
         missing.forEach { v ->
             if (!first) SettingsDivider()
             SettingsItem(Icons.Rounded.Add, stringResource(R.string.voice_add_named, stringResource(v.label)), null,
-                onClick = { adding = v.names[0]; picker.launch(CustomSounds.PICKER_TYPES) })
+                onClick = { adding = v.names[0]; picker.launchSafely(CustomSounds.PICKER_TYPES) })
             gap()
         }
         mine.forEach { cs ->
@@ -259,7 +260,7 @@ internal fun SoundPicker(
         }
         if (!editing) {
             if (!first) SettingsDivider()
-            SettingsItem(Icons.Rounded.Add, stringResource(R.string.adhan_import), null, onClick = { adding = ""; picker.launch(CustomSounds.PICKER_TYPES) })
+            SettingsItem(Icons.Rounded.Add, stringResource(R.string.adhan_import), null, onClick = { adding = ""; picker.launchSafely(CustomSounds.PICKER_TYPES) })
         }
     }
 
