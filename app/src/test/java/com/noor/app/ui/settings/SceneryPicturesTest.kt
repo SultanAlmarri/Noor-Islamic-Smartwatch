@@ -53,16 +53,17 @@ class SceneryPicturesTest {
         val ids = SkyLevel.entries.flatMap { l -> Biome.entries.map { sceneryImage(it, l) } }
         ids.forEach { assertNotNull(SceneryPictures.get(it)) }
         var shown by androidx.compose.runtime.mutableIntStateOf(ids.first())
+        var warm by androidx.compose.runtime.mutableStateOf(false)
         rule.setContent {
-            Column {
-                Image(painterResource(shown), null, contentScale = ContentScale.Crop, modifier = Modifier.size(140.dp, 112.dp).testTag("old"))
-                Image(sceneryPainter(shown), null, contentScale = ContentScale.Crop, modifier = Modifier.size(140.dp, 112.dp).testTag("new"))
-            }
+            // One place on the screen for both, so that nothing but the painter differs.
+            Image(if (warm) sceneryPainter(shown) else painterResource(shown), null, contentScale = ContentScale.Crop,
+                modifier = Modifier.size(140.dp, 112.dp).testTag("picture"))
         }
         for (id in ids) {
-            rule.runOnIdle { shown = id }
-            rule.waitForIdle()
-            assertArrayEquals("picture $id", px("old"), px("new"))
+            rule.runOnIdle { shown = id; warm = false }
+            val old = px("picture")
+            rule.runOnIdle { warm = true }
+            assertArrayEquals("picture $id", old, px("picture"))
         }
     }
 }

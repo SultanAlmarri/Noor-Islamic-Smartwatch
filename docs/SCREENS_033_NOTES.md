@@ -282,3 +282,48 @@ merged code. Since `configFor` no longer recomputes the weeks, moving `StatusNot
     give way (`AlertPlayer(yields = true)`, the Adhan tab's player only); a notification's short duck stops neither; the
     alerts themselves are unchanged. `PreviewYieldsTest`. Also looked at, fine: a preview stops when its page is left
     (`StopPreviewOnLeave` on every page that plays one) and one page plays one sound at a time.
+20. **Dialogs with typed text came back closed when Android rebuilt the screen** (a language changed in Android's
+    settings, the app ended in the background): My sounds' rename (with the name typed) and delete questions, and Minhad
+    Studio's "Save design" (with its name). Kept now (`rememberSaveable`, the sound by its id). By reading; the
+    Studio and sound pages' tests pass.
+
+## Hunted in round 2, found fine
+
+- Sound previews: one sound at a time per page; every page that plays one stops it when left or when the app is
+  stopped (`StopPreviewOnLeave`); now also when another sound takes the audio (item 19). Audio focus is asked for each
+  preview and given back when it ends.
+- The alarm editor: the draft, the wheels and the dialogs survive a rebuilt screen (`rememberSaveable`, the draft as
+  text); Save once (item 4); Delete idempotent; "Try it in 5 seconds" is one alarm, replaced.
+- The tasbih (on the watch): every tap is saved; the day's total is the day's (`TasbihState.todayOn`, `TasbihTest`), so
+  midnight starts a new day's count; after the app ends, the saved state comes back.
+- The month's timetable: the pages of each calendar are counted from the date window's first month to its last, the
+  page shown is kept by the pager (saved), a Hijri adjustment shifts the Hijri months and keeps the page on the same
+  days (`TimetableTest`: the months that can be turned to, routes, the words over a month).
+- Minhad Studio: undo/redo (an edit that changes nothing adds no step; redo is cleared by an edit; 60 steps), sending
+  with no watch in reach (`send` gives no time → "Not sent", the button back), sending twice (item 14).
+- Settings applied at once everywhere: the notification and the widgets follow the language, the digits and the time
+  format (`NoorApplication`'s followers are keyed on them), the pages read the settings' flow; the app's own language
+  through Android's "App languages" is followed (`MainActivity.onResume`).
+- Pages with input after a rebuilt screen: Settings' search, the location page (item 6), the coordinates dialog, the
+  alarm editor, the map's search: kept; the two dialogs of item 20 now too.
+
+## Covered only lightly (both rounds)
+
+- The du'a page and the Moon page beyond Find the Moon (read, no change; their design tests pass).
+- The Galaxy Watch guide page and the privacy page (read: static text).
+- What's new (read: shown once, `WhatsNew.due`).
+- The widgets' settings page (Settings → Widgets): another helper's widgets; only its picture loading was read.
+
+## Round 2 tests
+
+On this branch, through the machine's Gradle lock:
+- `:app` (classes passed / run): Qibla (`QiblaLiveDialTest`, `QiblaAccuracyTest`, `QiblaDegreesTest`,
+  `QiblaKaabaContrastTest`, `QiblaFitDesignTest`, `QiblaCalibrateDesignTest`), Moon (`MoonRiseDayTest`,
+  `MoonTravelTest`, `MoonDesignTest`, `MoonPageDesignTest`), `SceneryPicturesTest` and every test in `ui/settings`,
+  `DoubleTapOnceTest`, `DoubleTapNavigationTest`, `MainFlowTest`, `WelcomeDesignTest`, `DailyConfigShareTest`,
+  `NumeralsInStringsTest`, every test in `ui/adhan` and `ui/watch`: all pass (49 tests in the first run, 18 in the
+  second, `SceneryPicturesTest` again after its test was corrected: it first compared the two pictures at two places
+  on the screen, which differ by a pixel's rounding; at one place they are equal).
+- `:wear`: `ReceivedWholeTest`, `ReceivedSoundsTest`, `Wear033Test`: pass. `:alerts`: every test, `PreviewYieldsTest`
+  among them: pass.
+- Not run: the release builds (R8), the full suites, `smooth.yml`, anything on a phone or a watch.
