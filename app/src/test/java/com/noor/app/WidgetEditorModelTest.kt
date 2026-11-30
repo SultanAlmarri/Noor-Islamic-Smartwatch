@@ -58,8 +58,7 @@ class WidgetEditorModelTest {
     }
 
     private fun everyChoiceHasAHome() {
-        // (ORDER, the Arabic "row order", is leaving in 0.33: a row reads as its language does.)
-        for (c in WidgetControl.entries.filter { it.name != "ORDER" }) {
+        for (c in WidgetControl.entries) {
             val (tabs, parts) = EditorMap.homes(c)
             assertTrue("${c.name} has no place in the editor", tabs.isNotEmpty() || parts.isNotEmpty())
         }
@@ -71,7 +70,7 @@ class WidgetEditorModelTest {
         }
         for (c in EditorMap.tabs.getValue(EditorTab.SHOW)) assertTrue("${c.name} in Show is a switch", EditorToggles.of(c) != null)
         // What only a panel holds is reached from a row of Show (not only by touching the widget, which a screen reader cannot).
-        for (c in WidgetControl.entries.filter { it.name != "ORDER" }) {
+        for (c in WidgetControl.entries) {
             val (tabs, parts) = EditorMap.homes(c)
             if (tabs.isEmpty()) assertTrue("${c.name} is only in panels no row leads to: $parts", parts.any { it.master != null || it in EditorMap.plainRows })
         }

@@ -235,7 +235,6 @@ internal class EditorModel(
     part: EditorPart? = null,
 ) {
     var onChange: (WidgetOptions) -> Unit = {}
-    var rtlPage: Boolean = false
 
     var o by mutableStateOf(initial)
         private set
@@ -258,7 +257,7 @@ internal class EditorModel(
     /** The size the widget is shown at: a placed widget's own, or its layout's base size. */
     val size: Pair<Int, Int> get() = previewSize(kind, o, if (own) sizeDp else null)
 
-    val facts: WidgetFacts get() = drawn?.takeIf { d -> o.layout !in kind.layouts || d.layout == o.layout } ?: provisionalFacts(kind, o, size, rtlPage)
+    val facts: WidgetFacts get() = drawn?.takeIf { d -> o.layout !in kind.layouts || d.layout == o.layout } ?: provisionalFacts(kind, o, size)
 
     /** The layout the widget is drawn in. */
     val layout: WidgetLayout get() = o.layout.takeIf { it in kind.layouts } ?: WidgetRender.autoLayout(kind, size.first, size.second)

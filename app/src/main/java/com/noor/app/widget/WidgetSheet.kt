@@ -69,6 +69,8 @@ internal class Sheet(val context: Context, val wDp: Float, val hDp: Float, val r
     private val blocks = ArrayList<Block>()
     private val drawn = ArrayList<Drawn>()
     private val spots = ArrayList<Spot>()
+    /** What has been written so far (each text's place and colour). */
+    val texts: List<Drawn> get() = drawn
     private var ops: ArrayList<Op>? = null
     var count: CountSpot? = null
 

@@ -507,8 +507,7 @@ private fun ControlBody(m: EditorModel, c: WidgetControl) {
         // The switches.
         WidgetControl.SHOW_ICON, WidgetControl.SHOW_NAME, WidgetControl.SHOW_TIME, WidgetControl.COUNTDOWN, WidgetControl.SECONDS, WidgetControl.BAR, WidgetControl.HIJRI,
         WidgetControl.GREGORIAN, WidgetControl.LATER, WidgetControl.AMPM, WidgetControl.PRAYERS, WidgetControl.PLACE -> ToggleBlock(m, c)
-        // (Named by its text until the other branch of 0.33 takes it away: a row reads as its language does.)
-        else -> Unit
+        // (No else: a choice added to WidgetControl must be given its place here, or this does not compile.)
     }
 }
 

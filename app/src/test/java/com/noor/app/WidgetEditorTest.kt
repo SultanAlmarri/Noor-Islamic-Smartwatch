@@ -153,7 +153,7 @@ class WidgetEditorTest {
             for (kind in WidgetKind.entries) for (layout in kind.layouts) for ((bn, base) in if (lang == "en") bases else bases.take(1)) {
                 val o = base(kind.defaults.copy(layout = layout))
                 open(kind, o, layout.baseW to layout.baseH)
-                val offered = WidgetControl.entries.filter { m!!.offer(it).shown && it.name != "ORDER" }.map { it.name }.toSet()
+                val offered = WidgetControl.entries.filter { m!!.offer(it).shown }.map { it.name }.toSet()
                 val shown = shownChoices(kind)
                 cases++
                 report.append("$lang ${kind.name} ${layout.name} ($bn): ${shown.sorted().joinToString(" ")}\n")
@@ -162,7 +162,7 @@ class WidgetEditorTest {
             // The defaults for new widgets, no shape chosen: what any of the kind's layouts would show.
             for (kind in WidgetKind.entries) {
                 open(kind, kind.defaults, kind.previewDp, own = false)
-                val offered = WidgetControl.entries.filter { m!!.offer(it).shown && it.name != "ORDER" }.map { it.name }.toSet()
+                val offered = WidgetControl.entries.filter { m!!.offer(it).shown }.map { it.name }.toSet()
                 val shown = shownChoices(kind)
                 cases++
                 if (shown != offered) problems += "$lang defaults ${kind.name}: offered but not on the page ${(offered - shown).sorted()}, on the page but not offered ${(shown - offered).sorted()}"

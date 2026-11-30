@@ -32,6 +32,9 @@ class TestHostApp : Application(), AlertHost {
     var config: WatchConfig? = null
     var alarmClock = false
     override val alarmClockAlarms: Boolean get() = alarmClock
+    /** (0.33) Whether this host rings the user's alarms (the phone does). */
+    var rings = false
+    override val ringsAlarms: Boolean get() = rings
     override val alertDevice = AlertDevice.PHONE
     override val notificationIcon = android.R.drawable.ic_lock_idle_alarm
     override suspend fun alertConfig(): WatchConfig? = config

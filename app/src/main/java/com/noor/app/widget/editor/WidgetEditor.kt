@@ -54,7 +54,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -65,7 +64,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
@@ -107,7 +105,6 @@ internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair
                           at: Instant? = null, onBuilt: (() -> Unit)? = null, wall: List<Color>? = null, model: ((EditorModel) -> Unit)? = null, glow: Float? = null) {
     val m = rememberEditorModel(kind, own, sizeDp, initial)
     m.onChange = onChange
-    m.rtlPage = LocalLayoutDirection.current == LayoutDirection.Rtl
     model?.invoke(m)
     val tabs = tabsOf(kind)
     // Back closes the innermost thing: first the part's panel, then the page.

@@ -114,12 +114,11 @@ internal fun previewSize(kind: WidgetKind, o: WidgetOptions, own: Pair<Int, Int>
 }
 
 /**
- * (0.32) The facts of a widget before it is first drawn (a moment after the page opens): its layout as it will be, its
- * language's direction as the page's, 12 hours, every text size; corrected as soon as the widget is drawn.
+ * (0.32) The facts of a widget before it is first drawn (a moment after the page opens): its layout as it will be,
+ * 12 hours, every text size; corrected as soon as the widget is drawn.
  */
-internal fun provisionalFacts(kind: WidgetKind, o: WidgetOptions, size: Pair<Int, Int>, rtlPage: Boolean) = WidgetFacts(
+internal fun provisionalFacts(kind: WidgetKind, o: WidgetOptions, size: Pair<Int, Int>) = WidgetFacts(
     layout = o.layout.takeIf { it in kind.layouts } ?: WidgetRender.autoLayout(kind, size.first, size.second),
-    rtl = when (o.language) { LanguageChoice.ARABIC -> true; LanguageChoice.ENGLISH -> false; LanguageChoice.APP -> rtlPage },
     h12 = o.timeFormat != TimeChoice.H24, appElapsed = true, wheel = android.os.Build.VERSION.SDK_INT >= 31, minOpacity = 20,
     textMin = 80, textMax = 130, datesCut = false, markAccent = true, backAccent = true, accentShown = true)
 
