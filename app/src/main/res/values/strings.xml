@@ -303,6 +303,10 @@
     <string name="lib_credit_title">Credit and licence</string>
     <string name="adhan_screen_stop">Stop</string>
     <string name="adhan_screen_close">Hide and keep playing</string>
+    <!-- 0.33, the ringing screen: Stop is slid; the time the sound has left (read out by a screen reader); a snoozed alarm. -->
+    <string name="ring_slide_stop">Slide to stop</string>
+    <string name="ring_left">%1$s left</string>
+    <string name="ring_snoozed_until">Snoozed until %1$s</string>
     <string name="since_prayer">Time since the prayer began</string>
     <string name="since_sunrise">Time since sunrise</string>
     <!-- 0.9.7: choosing a location (search, country → city → area, coordinates, satellite map) -->
