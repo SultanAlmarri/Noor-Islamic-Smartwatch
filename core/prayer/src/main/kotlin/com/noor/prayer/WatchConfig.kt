@@ -81,7 +81,9 @@ data class WatchConfig(
 
         fun decode(text: String): WatchConfig? = runCatching {
             val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
-            val offs = m["offsets"]?.split(',')?.mapNotNull { it.trim().toIntOrNull() }.orEmpty()
+            // (0.33 bug hunt: each value keeps its place. Until 0.32 a value that could not be read was dropped, and every
+            // prayer after it took its neighbour's offset.)
+            val offs = m["offsets"]?.split(',')?.map { it.trim().toIntOrNull() }.orEmpty()
             WatchConfig(
                 point = GeoPoint(m.getValue("lat").toDouble(), m.getValue("lon").toDouble(), m["elev"]?.toDoubleOrNull() ?: 0.0),
                 zoneId = m["zone"]?.takeIf { runCatching { ZoneId.of(it) }.isSuccess } ?: "UTC",
