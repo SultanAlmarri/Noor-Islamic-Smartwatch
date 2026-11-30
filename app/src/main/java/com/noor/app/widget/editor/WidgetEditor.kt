@@ -112,16 +112,17 @@ internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair
     val bars = WindowInsets.safeDrawing.asPaddingValues()
     BoxWithConstraints(Modifier.fillMaxSize().padding(bars), contentAlignment = Alignment.TopCenter) {
         val side = maxWidth > maxHeight && maxHeight < 520.dp
+        val tall = maxHeight
         if (!side) Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxSize()) {
             EditorBar(m, stringResource(kind.nameRes), onDone)
-            EditorStage(m, (maxHeight * 0.30f).coerceIn(84.dp, 260.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall)
+            EditorStage(m, (tall * 0.30f).coerceIn(84.dp, 260.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall)
             EditorHint(m)
             EditorTabs(tabs, m.tab, { m.part = null; m.tab = it }, Modifier.padding(horizontal = Page.Margin))
             EditorBody(m, at, onApplyAll, onAdd)
         } else Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 EditorBar(m, stringResource(kind.nameRes), onDone)
-                EditorStage(m, (maxHeight - 48.dp - 40.dp - 36.dp).coerceAtLeast(84.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall)
+                EditorStage(m, (tall - 48.dp - 40.dp - 36.dp).coerceAtLeast(84.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall)
                 EditorHint(m)
             }
             Column(Modifier.weight(1f).fillMaxHeight().padding(top = 8.dp)) {

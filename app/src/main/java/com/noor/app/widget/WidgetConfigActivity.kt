@@ -50,6 +50,10 @@ class WidgetConfigActivity : AppCompatActivity() {
         // (0.27) A placed widget shows the layout it has (one not yet settled: the one for its size).
         val start = if (editingDefaults) WidgetOptionsStore.defaults(this, kind)
             else WidgetOptionsStore.load(this, id, kind).let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second)) }
+        // (0.33) A widget just placed is drawn at once, with what it has: before Android 12 the home screen does not
+        // update a widget whose settings page it opens (that is the page's work), so one left by Back before any change
+        // stood empty until the next minute's update.
+        if (!editingDefaults && savedInstanceState == null) Widgets.refreshAsync(this)
         setContent {
             val settings by container.settings.settings.collectAsState(initial = null)
             val s = settings ?: AppSettings()
