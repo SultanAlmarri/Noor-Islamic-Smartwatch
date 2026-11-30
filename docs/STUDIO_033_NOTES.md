@@ -262,6 +262,18 @@ and as a designer at Apple who has to sign it off. What each round found, and wh
 10. A fault found on the way: Undo after deleting one's own design brought it back with the changes it had been left
     with, as if they had been saved. **Now** it comes back as it was saved (`StudioEditorTest` holds it).
 
+**Round 2** (the renders after round 1, and the fit test's first honest run).
+1. *The pictures were whole but of every size*: "Minhad" filled its tile and shouted, "Today's times" was a speck.
+   **Now** a picture is fitted, but never drawn larger than a face 2.4 tiles wide would draw it.
+2. *Names cut on small phones*: "Night dunes" at 360 dp, "Time and next prayer" and "Everything, dimmed" at 320 dp
+   (`StudioFitTest`). **Now** a picture's name may take a second line and every tile of its row takes the same height;
+   the four always-on pictures stand two by two wherever four in a row would not leave each its two lines.
+3. *"Save" in the bar was clipped at large type* (360 dp, text at 130%): a 50 dp button in a 56 dp bar. **Now** the
+   app's compact text button (36 dp to see, 48 dp to touch), as a bar's action is on iOS.
+4. *The gallery's watch and its words sat high*, an empty band under them, over the buttons. **Now** the group stands
+   lower (0.6 of the free height above it, was 0.4): the eye goes from the face to its name to the buttons without a
+   gap in the middle.
+
 ## 8. Tests
 
 (Filled in below.)

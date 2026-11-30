@@ -51,6 +51,9 @@ class StudioRestoreTest {
         var s by mutableStateOf(StudioState(FaceTemplates.CLASSIC))
         var savedAs: String? = null
         val actions = StudioActions(ambient = { s = s.copy(ambient = it) }, select = { s = s.copy(selected = it) }, save = { savedAs = it })
+        // (A phone is touched: in touch mode a tap does not hand the focus to what it touched, and a text field takes
+        // it only when it is touched itself. Robolectric's window starts out of touch mode.)
+        runCatching { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true) }
         val tester = StateRestorationTester(rule)
         tester.setContent {
             CompositionLocalProvider(LocalAmbientMotion provides false) {

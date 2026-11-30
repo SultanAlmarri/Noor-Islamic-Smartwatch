@@ -125,6 +125,9 @@ class StudioEditorTest {
     )
 
     @Test fun editInBothLanguages() {
+        // (A phone is touched: in touch mode a tap does not hand the focus to what it touched, and a text field takes
+        // it only when it is touched itself. Robolectric's window starts out of touch mode.)
+        runCatching { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true) }
         rule.setContent {
             val base = LocalContext.current
             val conf = Configuration(base.resources.configuration).apply {
