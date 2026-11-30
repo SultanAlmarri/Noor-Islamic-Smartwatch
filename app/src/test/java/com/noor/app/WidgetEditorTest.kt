@@ -298,14 +298,15 @@ class WidgetEditorTest {
     // ---- 4 ----
 
     /**
-     * Words that do not all show: a line ended in "…", lines beyond the last allowed, or a paragraph taller or wider
-     * than the room it was given by more than a pixel (TextLayoutResult.hasVisualOverflow alone counts the rounding of
-     * a line's height to whole pixels, and called every word of the page cut).
+     * Words that do not all show: a line ended in "…", or more lines than allowed (a text too wide for its room wraps,
+     * so a width overflow shows as one of these), or a paragraph taller than the room it was given by more than a pixel.
+     * (TextLayoutResult.hasVisualOverflow alone counts the rounding of a line's height to whole pixels, and called every
+     * word of the page cut; and Robolectric's native text gives an Arabic line's left and right in steps of 128 px, so a
+     * line's own width cannot be compared with its room.)
      */
     private fun cut(l: TextLayoutResult): Boolean {
         val p = l.multiParagraph
-        val widest = (0 until l.lineCount).maxOfOrNull { l.getLineRight(it) - l.getLineLeft(it) } ?: 0f
-        return p.didExceedMaxLines || (0 until l.lineCount).any { l.isLineEllipsized(it) } || p.height > l.size.height + 1.5f || widest > l.size.width + 1.5f
+        return p.didExceedMaxLines || (0 until l.lineCount).any { l.isLineEllipsized(it) } || p.height > l.size.height + 1.5f
     }
 
     private fun room() {
@@ -326,7 +327,7 @@ class WidgetEditorTest {
                     val small = l.layoutInput.maxLines <= 2 && l.layoutInput.overflow == androidx.compose.ui.text.style.TextOverflow.Ellipsis && font > 1.5f
                     val mp = l.multiParagraph
                     val why = "lines ${l.lineCount}, exceeded ${mp.didExceedMaxLines}, ellipsized ${(0 until l.lineCount).any { l.isLineEllipsized(it) }}, " +
-                        "height ${mp.height}/${l.size.height}, widest ${(0 until l.lineCount).maxOfOrNull { l.getLineRight(it) - l.getLineLeft(it) }}/${l.size.width}"
+                        "height ${mp.height}/${l.size.height}"
                     if (!small) problems += "$lang ${w}×$h font ${font} $page: cut: \"$text\" ($why)"
                     else report.append("   ($lang ${w}×$h font $font $page: shortened: \"$text\")\n")
                 }
