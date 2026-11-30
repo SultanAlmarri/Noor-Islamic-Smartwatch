@@ -633,6 +633,35 @@ a widget drew, `Widgets.builtFor(id).design.drawn`). From a shell
 (debug builds): `adb shell am broadcast -a com.noor.smartwatch.debug.WIDGET_OPTIONS --ei id <appWidgetId> --es options
 "bg=GLASS;ac=TEAL;sec=false" -n com.noor.smartwatch/com.noor.app.debug.TestHookReceiver` (keys as `WidgetOptions.encode`).
 
+### The widget editor (0.33): the widget is the editor
+
+The owner, 30 November 2026: "the widget editor ... not really intuitive ... Make it very intuitive and easy to use."
+Until 0.32 the page above was one scroll three and a half screens long under a preview that scrolled away. Since 0.33
+(`widget/editor/`, docs/WEDIT_033_NOTES.md; the options, their keeping and what a widget draws are unchanged):
+
+- **The widget stays at the top, live, and is touched to edit it** (`EditorStage`): a touch on its name, time,
+  countdown, icon, bar, place, dates, list, ring or arc chooses that part (an outline springs round it; where the
+  parts are comes from what the widget drew, `Design.drawn` and `Design.spots`) and opens the part's panel; a touch on
+  its background leads to Colours. Its backdrop is the phone's wallpaper colours where Android gives them. As the
+  page opens, every part that can be touched glows once and fades (not with animations off), so the hand learns it.
+- Show's rows that lead on to a part's panel say under their name what is chosen there ("As a clock · Seconds").
+- Words that stand on the page's sky itself take their usual ink where it reads (4.5:1) on the whole page, else the
+  primary ink softened (`inkOn`: the light theme's sky at night is a mid grey blue on which the secondary and gold
+  inks fall to about 3.7:1).
+- **Four tabs** under it (the app's segmented control with a sign over each word, as Minhad Studio's): **Style**
+  (seven ready-made looks and the shapes, each a small picture of this very widget; text size; text position),
+  **Colours** (the background as pictures, transparency, text and highlight colours), **Show** (a row and a switch for
+  each part this shape has; a row leads on to the part's panel), **More** (language, numbers, clock, after the Adhan,
+  what a tap opens, the page's few actions). The Hijri date widget has no Show.
+- **A ready-made look sets every colour choice and nothing else** (`WidgetStyles`): what is shown, the shape and the
+  text's size stay the person's own.
+- **Undo and Redo** in the bar (the visit's changes; a slider's drag is one step); **Done** is the one way out (every
+  change is kept at once; the phone's Back does the same; a part's panel closes first).
+- Where every choice lives is `EditorMap`; which are offered is still `WidgetOffers.offer`. `WidgetEditorTest` walks
+  the real page for every kind and layout and fails if the choices on it are not exactly the choices offered.
+- Rules for anything added here: a choice is a picture where it is a look or a shape, a switch where it is yes or no,
+  plain words otherwise; rare choices go to More as one line; nothing may push the widget off the screen.
+
 ## Appearance
 
 Night (ink and gold), Day (warm paper, ink, deeper gold), System, and **Follow the sun** (the default): light from
