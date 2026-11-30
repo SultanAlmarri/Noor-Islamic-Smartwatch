@@ -44,16 +44,14 @@ class AudioOutputsTest {
 
         // Through Android's audio service, and the Adhan's service itself.
         val audio = shadowOf(app.getSystemService(AudioManager::class.java))
-        val real = app.getSystemService(Vibrator::class.java)
-        val vibrator = shadowOf(real)
+        val vibrator = shadowOf(app.getSystemService(Vibrator::class.java))
         fun play(vibrate: Boolean): Boolean {
-            real.cancel()
-            // (Robolectric keeps the last vibration's parts: a new list means the vibrator was asked again.)
-            val before = runCatching { vibrator.vibrationEffectSegments }.getOrNull()
+            // (Robolectric's vibrator forgets what it was last asked; whatever it holds afterwards was asked for now.)
+            org.robolectric.shadows.ShadowVibrator.reset()
             val req = PlayRequest(notificationId = 31, title = "Asr", body = "3:24 PM", atMs = System.currentTimeMillis(), detail = null, stopLabel = "Stop",
                 source = SoundSource.LocalFile(java.io.File("/data/ok/adhan.ogg")), volumePercent = 80, gradualSeconds = 0, maxSeconds = 0, vibrate = vibrate, keepNotification = true, logId = 0L, fallback = null)
             val service = org.robolectric.Robolectric.buildService(AdhanService::class.java, req.toIntent(app)).create().startCommand(0, 1)
-            val buzzing = vibrator.isVibrating || runCatching { vibrator.vibrationEffectSegments }.getOrNull().let { it != null && it !== before }
+            val buzzing = vibrator.isVibrating || vibrator.pattern != null || vibrator.vibrationAttributesFromLastVibration != null
             service.destroy()
             return buzzing
         }
