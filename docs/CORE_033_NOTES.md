@@ -115,4 +115,6 @@ accuracy tests (IACAD 527/588, Dulook 39/42, MUIS, the research reference to < 0
 ## Tests run
 
 - `:core:prayer:test`: 206 tests, all passed (including the 7 new ones in `Engine033Test`).
-- See the lead's report for `:alerts`, `:wear` and the app's sky tests run on this branch.
+- `:alerts:testDebugUnitTest` (27 tests) and `:wear:testDebugUnitTest` (56), all passed; the app's tests that use
+  `SunPath` and the engine (`*SunPath*`, `SunSmoothTest`, `SunSecondsTest`, `SunSinksTest`, `LivingSkyTest`,
+  `TodaySunsetDesignTest`: 19), all passed. The full app suite was not run here.
