@@ -109,7 +109,11 @@ the home screen, and no pixel changes: `WidgetEveryOptionTest` and the gallery c
   background leads to Colours. A second touch on the chosen part lets it go. (The widget's own touch, which opens
   Minhad, no longer leaves the editor.) Where the parts are comes from what the widget really drew (`Design.drawn`
   and `Design.spots`), so the outline is never beside the thing.
-- **One line under it**: "Tap anything on the widget to change it." (not for the Hijri date widget, which has no parts).
+- **The first moment teaches it**: a moment after the page opens, every part that can be touched glows once (a faint
+  gold wash in a light outline, 0.4 s in, 0.5 s held, 0.65 s out), then the widget is plain again. Once a visit; not
+  with animations off; gone at the first touch. Drawn in the draw phase only (the page is not composed again for it).
+- **One line under it**: "Tap anything on the widget to change it." It stays while a part is chosen (round 1: it used
+  to go, leaving a 40 dp hole and moving the tabs). The Hijri date widget, which has no parts, has 12 dp of air instead.
 - **Four tabs** (three for the Hijri date widget):
   - **Style**: *Ready-made* (Sky, Dark, Light, Glass, Sunset, Night, Text only: each a small picture of this very
     widget in that look; the one worn is ringed and ticked), *Shape* (the layouts as small pictures of this widget in
@@ -121,7 +125,9 @@ the home screen, and no pixel changes: `WidgetEveryOptionTest` and the gallery c
     text still reads); *Text colour*; *Highlight colour*. A colour that would not read is said in place, as before.
   - **Show**: one row for each part this shape has, with its switch, in the order the widget reads: Icon, Prayer name,
     Adhan time, Countdown, Progress bar, Place, Hijri date, Gregorian date, The next prayers, Shuruq; and "Prayer list".
-    A row whose part has more to choose leads on to its panel (a chevron after its name; the switch still turns it).
+    A row whose part has more to choose leads on to its panel (a chevron after its name; the switch still turns it),
+    and says under its name what is chosen there ("As a clock · Seconds", "Colourful", "Area and city"), as a phone's
+    own settings write a choice under its name (round 2).
   - **More**: Language, Numbers, Clock, AM/PM, Right after the Adhan, A tap opens; then "Add to home screen" (defaults),
     "Make all my widgets like this" (a placed widget), "Back to the original look" (which Undo takes back).
 - **A part's panel**: its name, its switch, and its own choices: the countdown's (The large number: Time left / Adhan
@@ -158,13 +164,64 @@ the home screen, and no pixel changes: `WidgetEveryOptionTest` and the gallery c
 | "Turn on Icon under Show", "Only when the main number is the countdown" … | "Turn on Icon first", "Only when the large number is the time left" … |
 | a colour read as "#2F7FD8" | "Blue", "Deep blue", "Navy" … |
 
+## 3b. The critique rounds on the renders (this session)
+
+The first renders came out of the first build of this branch (the previous helper had written it all but never compiled
+it: two errors, a `maxHeight` read outside its scope). Looked at as a first-time user and as a demanding designer:
+
+**Round 1** (`next_wide_*`, `today_*`, `small_*`, `font200_*`, `light_*`, `side_*`, `fold_*`, the other kinds):
+1. *The outline of a list was eighteen little boxes* (one round each sign, name and time). Now one outline round the
+   whole part, whatever it is made of (`PartSpots.outlines`).
+2. *The hint vanished when a part was chosen*, leaving a hole between the widget and the tabs, and the tabs jumped. It
+   stays (it is as true then).
+3. *Nothing said the widget could be touched except one grey line.* Added the first moment's glow (above): the hand
+   sees what it can touch before it reads anything.
+4. *A page opened on "Two colours" showed five backgrounds, none ticked*: the one worn was off the edge of its row.
+   The chosen picture now brings itself into view (rows of looks, shapes, backgrounds).
+5. *The list's panel offered "Highlight colour — Shows when the icon is in one colour" with no way to make it so*: the
+   list's signs are the list's, so its panel now holds "Icon colours" too.
+6. At 200 % text the hint took two large lines from the choices: it grows to 130 % at most.
+7. "تم" (Done in Arabic) was 40 dp wide to touch: 48 dp at least now.
+
+**Round 2**:
+1. *Show's rows that lead on said nothing of what is behind them* ("Countdown ›"): each now says what is chosen there,
+   under its name.
+2. *Words on the page's own sky did not read in the light theme at night.* Measured (WidgetEditorModelTest, every
+   height of the Sun, every point of the page): the light theme's night sky is a mid grey blue on which the app's
+   secondary ink falls to 3.8:1, its muted ink (the groups' names) to 3.6:1 and its gold (Done) to 3.7:1. (On glass
+   they read: `ThemeContrastTest` checks glass only. The same holds on every page of the app where words stand on the
+   sky itself, e.g. Settings' section names: reported to the lead, not changed here, as it is outside this screen.)
+   In the editor, words on the sky take their usual ink where it reads on the whole page and the primary ink, a little
+   softened, where it does not (`inkOn`): nothing changes in the dark theme or by day.
+3. *"Like the phone" under its picture was "Like the p…"*: names under the pictures take two lines where they need them.
+
+What was looked at and kept: the bar (Undo, Redo, the name, Done: one way out, no back arrow), the four tabs with a
+sign over each word (the Studio's), the order of the tabs, the stage's height (30 % of the screen at most), the
+panel's header (chevron, name, the part's own switch), the side-by-side layout on a phone turned, the Arabic page
+(mirrored throughout; the widget mirrors itself; the stage is never mirrored).
+
 ## 4. Six things a person would try: touches, old and new
 
-On a common phone (360×760 dp), a placed Next prayer widget in the Wide shape (the strip for Shuruq), a first-time user.
-"Old" is counted on 0.32's page from its render (2 800 dp tall: a swipe moves about one screen). "New" is done by
-`WidgetEditorTest` on the real page with the touches counted, and the widget's options checked after each.
+On a common phone (360×760 dp), a placed Next prayer widget in the Wide shape, a first-time user, from the page as it
+opens. "New" is counted by `WidgetEditorTest` on the real page: every touch, and a swipe wherever what is to be touched
+was not on the screen; the widget's options are checked after each task (build/widgets033/editor.txt). "Old" is
+counted on 0.32's page from its render (`app/build/widgets/settings_next_dates_en.png`, the same widget: 2 800 dp tall;
+where each control stood, and a swipe taken as moving about 600 dp).
 
-RESULTS_TABLE
+| Task | 0.32 (where it was) | 0.33 | How, in 0.33 |
+|---|---|---|---|
+| 1. Make it dark | 1 (Background, 550 dp: on the first screen) | **1** | Style is open: touch "Dark" |
+| 2. Show the Hijri date | 4 (Show, 2 290 dp: 3 swipes, 1 touch) | **2** | Show, Hijri date |
+| 3. Make the text bigger | 2 (Text size, 1 320 dp: 1 swipe, 1 drag) | **1** | Style is open: drag the slider |
+| 4. Switch to the small shape | 1 (the shapes, 360 dp) | **1** | Style is open: touch "Compact" |
+| 5. Hide the countdown's seconds | 4 (Show, 2 230 dp: 3 swipes, 1 touch) | **2** | touch the countdown on the widget, Seconds |
+| 6. The next prayers without Shuruq | 3 (Content, 1 720 dp: 2 swipes, 1 touch) | **2** | touch the next prayers on the widget, Shuruq |
+| Put back two changes | 5, and it is not possible: Reset (2 700 dp, 4 swipes) throws away everything, not the last two changes | **2** | Undo, Undo (Redo brings them back) |
+| Everything back to the kind's own look | 5 (4 swipes, Reset) | **2** | More, Back to the original look (Undo takes it back) |
+| (Show Shuruq on the strip) | (not measured: 0.32's strip page was not rendered) | **2** | Show, Shuruq |
+
+Sum of the six: 0.32 **15**, 0.33 **9**; and every 0.33 task is done without leaving the widget's sight, where four of
+0.32's six were done with the widget scrolled off the screen (one could not see that it had worked).
 
 ## 5. Tests
 

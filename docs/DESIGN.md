@@ -642,7 +642,12 @@ Until 0.32 the page above was one scroll three and a half screens long under a p
 - **The widget stays at the top, live, and is touched to edit it** (`EditorStage`): a touch on its name, time,
   countdown, icon, bar, place, dates, list, ring or arc chooses that part (an outline springs round it; where the
   parts are comes from what the widget drew, `Design.drawn` and `Design.spots`) and opens the part's panel; a touch on
-  its background leads to Colours. Its backdrop is the phone's wallpaper colours where Android gives them.
+  its background leads to Colours. Its backdrop is the phone's wallpaper colours where Android gives them. As the
+  page opens, every part that can be touched glows once and fades (not with animations off), so the hand learns it.
+- Show's rows that lead on to a part's panel say under their name what is chosen there ("As a clock · Seconds").
+- Words that stand on the page's sky itself take their usual ink where it reads (4.5:1) on the whole page, else the
+  primary ink softened (`inkOn`: the light theme's sky at night is a mid grey blue on which the secondary and gold
+  inks fall to about 3.7:1).
 - **Four tabs** under it (the app's segmented control with a sign over each word, as Minhad Studio's): **Style**
   (seven ready-made looks and the shapes, each a small picture of this very widget; text size; text position),
   **Colours** (the background as pictures, transparency, text and highlight colours), **Show** (a row and a switch for
