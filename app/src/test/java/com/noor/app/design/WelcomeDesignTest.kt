@@ -58,7 +58,9 @@ import com.noor.app.ui.onboarding.OnboardingScreen
 import com.noor.app.ui.onboarding.PLACE
 import com.noor.app.ui.onboarding.WELCOME_LISTEN
 import com.noor.app.ui.onboarding.WELCOME_SKY
+import com.noor.app.ui.onboarding.Voice
 import com.noor.app.ui.onboarding.WelcomeDay
+import com.noor.app.ui.onboarding.voiceForTests
 import com.noor.app.ui.onboarding.composedForTests
 import com.noor.app.ui.onboarding.shownForTests
 import com.noor.app.ui.opening.LocalOpening
@@ -93,7 +95,8 @@ import java.util.TimeZone
  * The welcome (0.33: three moments on the home screen's own sky): every state of it drawn, in English and Arabic, on
  * a phone (412 x 915 dp; also with text at 1.5 and at 2), a small phone (360 x 640; also with text at 1.3), the
  * smallest (320 x 568), an unfolded Fold (673 x 841, and turned: 841 x 673), a phone on its side (915 x 412) and a
- * tablet (800 x 1280, and on its side), to build/design/welcome; and what must hold of it, checked:
+ * tablet (800 x 1280, and on its side), in the dark theme and (the phone) the light one, to build/design/welcome; and
+ * what must hold of it, checked:
  *
  * - every word is read against what is really drawn under it (the same frame drawn again without its words): 4.5:1,
  *   or 3:1 for the large ones written on the sky itself; on the cover, at every hour of the day the sky passes through;
@@ -129,6 +132,20 @@ class WelcomeDesignTest {
     private var bare by mutableStateOf(false)
     private var theme by mutableStateOf(ThemeMode.DARK)
     private var opening by mutableStateOf(OpeningState.None)
+    /** Android answers every permission request with no (Robolectric shows no dialog, and so never says no by itself). */
+    private var refusing by mutableStateOf(false)
+    private val refuser = object : androidx.activity.result.ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : androidx.activity.result.ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: androidx.activity.result.contract.ActivityResultContract<I, O>, input: I, options: androidx.core.app.ActivityOptionsCompat?) {
+                @Suppress("UNCHECKED_CAST")
+                when (input) {
+                    is Array<*> -> dispatchResult(requestCode, (input as Array<String>).associateWith { false } as O)
+                    is String -> dispatchResult(requestCode, false as O)
+                    else -> {}
+                }
+            }
+        }
+    }
     private var finished = 0
     private var city = 0
     private val problems = mutableListOf<String>()
@@ -147,8 +164,17 @@ class WelcomeDesignTest {
         val location = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         Shadows.shadowOf(app).grantPermissions(*location, Manifest.permission.POST_NOTIFICATIONS)
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
-        // (Robolectric's media player plays any sound as fifteen silent seconds.)
+        // (Robolectric's media player plays any sound as fifteen silent seconds; its alarm volume starts at nothing.)
         ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(15_000, 0) }
+        val audio = app.getSystemService(android.media.AudioManager::class.java)
+        audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 5, 0)
+        // The preview's sound: a stand-in that counts (nothing can be heard here); the app's own player has a part of its own below.
+        val voice = object : Voice {
+            var playing: String? = null; var plays = 0; var stops = 0; var percent = 0
+            override fun play(file: String, percent: Int, onEnd: () -> Unit) { playing = file; plays++; this.percent = percent }
+            override fun stop() { playing = null; stops++ }
+        }
+        voiceForTests = voice
         rule.setContent {
             val base = LocalContext.current
             val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
@@ -159,7 +185,7 @@ class WelcomeDesignTest {
                 LocalConfiguration provides config,
                 // (The frame stands at the window's left in both languages; the page inside it has its own direction.)
                 LocalLayoutDirection provides LayoutDirection.Ltr,
-                LocalActivityResultRegistryOwner provides rule.activity,
+                LocalActivityResultRegistryOwner provides if (refusing) refuser else rule.activity,
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
                 LocalOpening provides opening,
                 LocalWelcomeBare provides bare,
@@ -195,7 +221,7 @@ class WelcomeDesignTest {
             for (i in 0 until 48) {
                 moveDay(i / 48f)
                 val name = "day ${"%02d".format(i / 2)}:${if (i % 2 == 0) "00" else "30"} ${tag(f)}"
-                words(name, f, wholeOnly = false)
+                words(name, f, wholeOnly = false, primary = t("Continue", "متابعة"))
                 if (f.tag == "phone" && !ar && i % 4 == 2) save(capture(), "0_cover_day_${"%02d".format(i / 2)}h")
             }
         }
@@ -271,13 +297,16 @@ class WelcomeDesignTest {
         }
         // The location refused: the same.
         scenario("the location refused") {
-            Shadows.shadowOf(app).denyPermissions(*location)
+            runBlocking { repo.setLocationMode(LocationMode.MANUAL) }
+            refusing = true
             finished = 0; city = 0
             open(); click("Continue", ""); click("Use my location", "")
             assertEquals("Refused: the location page opened", 1, city)
             assertTrue("Nothing is looked for", shownForTests?.seeking == false)
+            assertEquals("…and the place does not follow the phone", LocationMode.MANUAL, runBlocking { repo.current() }.locationMode)
+            assertEquals(0, finished)
         }
-        Shadows.shadowOf(app).grantPermissions(*location)
+        refusing = false
 
         // A button tapped twice acts once. The cover's: the place's question is on show, and has not been answered.
         scenario("a button tapped twice") {
@@ -305,26 +334,54 @@ class WelcomeDesignTest {
         // ---- The Adhan's preview ----------------------------------------------------------------------------------------
         scenario("the Adhan's preview") {
             fun says() = rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
+            // What it plays is the opening of the default voice, a recording that is in the app.
+            val entry = com.noor.alerts.SoundLibrary.get(app).byId(com.noor.prayer.alerts.SoundIds.DEFAULT_ADHAN)
+            assertTrue("The default voice has an opening of a few seconds", entry?.shortFile != null && (entry.shortSeconds ?: 0.0) in 5.0..20.0)
+            app.assets.open(entry!!.shortFile!!).use { assertTrue(it.read() >= 0) }
             open(); toAdhan()
             assertEquals("Listen to the Adhan", says())
             rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
             assertEquals("While it plays the button stops it", "Stop", says())
+            assertEquals("The opening of the default voice, not at full voice", entry.shortFile to 70, voice.playing to voice.percent)
             page("2_adhan_playing_phone_en", frames[0], "Turn on the Adhan", "Not now")
             rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
             assertEquals("Listen to the Adhan", says())
-            // Left while it plays: it stops (the way back, and the way on).
-            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle(); back(); click("Use my location", ""); settle(2000)
-            assertEquals("Back and here again: nothing plays", "Listen to the Adhan", says())
+            assertTrue("Stopped", voice.playing == null)
+            // Left while it plays: it stops (the way back; the way on; the answer).
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle(); assertTrue(voice.playing != null)
+            back(); assertTrue("Back: it stops", voice.playing == null)
+            click("Use my location", ""); settle(2000)
+            assertEquals("Here again: nothing plays", "Listen to the Adhan", says())
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle(); assertTrue(voice.playing != null)
+            click("Not now", "")
+            assertTrue("The welcome left: it stops", voice.playing == null)
+            // A phone set to silent: softly.
+            open(); toAdhan()
+            audio.ringerMode = android.media.AudioManager.RINGER_MODE_SILENT
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertEquals("On a phone set to silent the preview is soft", 35, voice.percent)
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
             // The alarm volume at nothing: it says so and plays nothing.
-            val audio = rule.activity.getSystemService(android.media.AudioManager::class.java)
-            val was = audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM)
+            val plays = voice.plays
             audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 0, 0)
             rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
             has("Alarm volume is off")
             assertEquals("Listen to the Adhan", says())
+            assertEquals("Nothing was played", plays, voice.plays)
             page("2_adhan_volume_off_phone_en", frames[0], "Turn on the Adhan", "Not now")
-            audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, was.coerceAtLeast(3), 0)
         }
+        audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+        audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 5, 0)
+        // The same button with the app's own player behind it (Robolectric's media player standing in for the phone's).
+        scenario("the app's own player") {
+            voiceForTests = null
+            open(); toAdhan()
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertEquals("The app's own player took the opening and plays", "Stop", rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first())
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+        }
+        voiceForTests = voice
         runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
 
         // ---- The place known: its name and its next prayer in the sky, and the Adhan's moment --------------------------
@@ -382,6 +439,10 @@ class WelcomeDesignTest {
             open()
             rule.mainClock.autoAdvance = false
             rule.onAllNodes(hasText("Continue")).onFirst().performClick()
+            // The next moment is there within a few frames (the tap, the composition, the drawing), and from then on nothing changes.
+            var frames = 0
+            while (frames < 12 && shownForTests?.step != PLACE) { rule.mainClock.advanceTimeByFrame(); frames++ }
+            assertTrue("The next moment took $frames frames to come", frames <= 4)
             repeat(3) { rule.mainClock.advanceTimeByFrame() }
             val soon = capture()
             rule.mainClock.advanceTimeBy(4000)
@@ -397,7 +458,8 @@ class WelcomeDesignTest {
             val d = rule.activity.resources.displayMetrics.density
             opening = OpeningState(OpeningMode.NONE).apply { mark = Rect((412 - 288) / 2f * d, (915 - 288) / 2f * d, (412 + 288) / 2f * d, (915 + 288) / 2f * d) }
             ambient = true; fresh++
-            rule.mainClock.advanceTimeByFrame(); rule.mainClock.advanceTimeByFrame()
+            // (The first frames are the composing of the new welcome.)
+            repeat(4) { rule.mainClock.advanceTimeByFrame() }
             film("motion_in", listOf(0, 200, 500, 800, 1200, 1700, 2600))
             // The day, passing by itself: nothing is composed again but the sky's own picture (and the tag when the prayer changes).
             val before = composedForTests
@@ -424,7 +486,7 @@ class WelcomeDesignTest {
         }
         rule.mainClock.autoAdvance = true
 
-        WelcomeDay.clockForTests = null
+        WelcomeDay.clockForTests = null; voiceForTests = null
         assertTrue("The welcome:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 

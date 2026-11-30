@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -68,14 +69,15 @@ import kotlin.math.sqrt
  * (the home screen's own gesture); on the pages after it the Sun stands at a moment of its own (the morning for the
  * place, the hour before sunset for the Adhan), and on the way out it goes to the hour it really is.
  *
- * The day shown is a model day, worked out by the app's own engine: Makkah at the spring equinox (the Sun rises due
- * east and sets due west, so the arch has its middle width; that evening a two-day-old crescent hangs over the
- * sunset). It never shows a time of day in figures, so it claims nothing about the user's own times.
+ * The day shown is a model day, worked out by the app's own engine: Makkah on 19 April 2026 (a spring day: the Sun
+ * rises a little north of east, so the arch is broad, three quarters of the screen across; that evening a two-day-old
+ * crescent hangs over the sunset). It never shows a time of day in figures, so it claims nothing about the user's
+ * own times.
  */
 internal object WelcomeDay {
     val scene: SkyScene by lazy(LazyThreadSafetyMode.PUBLICATION) {
         val zone = ZoneId.of("Asia/Riyadh")
-        val date = LocalDate.of(2026, 3, 21)
+        val date = LocalDate.of(2026, 4, 19)
         val point = GeoPoint(21.4225, 39.8262)
         val config = WatchConfig(point = point, zoneId = zone.id, placeEn = "", placeAr = null, fromGps = false, profileId = Profiles.MWL.id, asrSchool = null,
             highLatitudeRule = HighLatitudeRule.ANGLE_BASED, offsets = emptyMap(), hijriAdjust = 0, language = "en", arabicDigits = false, use24h = false, updatedAtEpochMs = 0L)
@@ -270,6 +272,7 @@ internal fun WelcomeSky(
     val geometry = remember { arrayOfNulls<SkyGeometry>(1) }
     Box(
         modifier
+            .clipToBounds()
             .semantics(mergeDescendants = true) {
                 contentDescription = description
                 stateDescription = prayerName(WelcomeDay.prayerAt(clock.shown))
@@ -296,20 +299,22 @@ internal fun WelcomeSky(
             val arch = Path()
             var first = true
             for (f in g.pathFractions) if (f >= g.rise && f <= g.set) { val p = at(f); if (first) { arch.moveTo(p.x, p.y); first = false } else arch.lineTo(p.x, p.y) }
-            val dots = ArrayList<Offset>()
+            // (The night's part: from Fajr up to the sunrise and from the sunset down to Isha, and a few fainter dots
+            // beyond each, where the path goes on down into the night.)
+            val dots = ArrayList<Offset>(); val tails = ArrayList<Offset>()
             val gap = 7.dp.toPx()
-            fun dotted(fs: List<Double>) {
+            val fajr = WelcomeDay.at(Prayer.FAJR); val isha = WelcomeDay.at(Prayer.ISHA)
+            fun dotted(fs: List<Double>, tail: (Double) -> Boolean) {
                 var prev: Offset? = null; var run = gap / 2
                 for (f in fs) {
                     val p = at(f)
-                    prev?.let { q -> run += (p - q).getDistance(); if (run >= gap) { dots += p; run = 0f } }
+                    prev?.let { q -> run += (p - q).getDistance(); if (run >= gap) { (if (tail(f)) tails else dots) += p; run = 0f } }
                     prev = p
                 }
             }
-            dotted(g.pathFractions.filter { it <= g.rise }.reversed())
-            dotted(g.pathFractions.filter { it >= g.set })
+            dotted(g.pathFractions.filter { it <= g.rise && it >= fajr - 0.016 }.reversed()) { it < fajr }
+            dotted(g.pathFractions.filter { it >= g.set && it <= isha + 0.016 }) { it > isha }
             val marks = WelcomeDay.events.map { (p, f) -> Triple(p, f, at(f)) }
-            val isha = WelcomeDay.at(Prayer.ISHA)
             onDrawBehind {
                 val shown = pathShown()
                 if (shown <= 0f) return@onDrawBehind
@@ -319,7 +324,8 @@ internal fun WelcomeSky(
                 val sun = at(f)
                 // (What the Sun has travelled is forgotten through the night: at midnight the path is plain again.)
                 val gold = (1f - ((f - isha - 0.02) / (0.97 - isha - 0.02)).toFloat().coerceIn(0f, 1f)).let { it * it * (3 - 2 * it) }
-                drawPoints(dots, PointMode.Points, PathLine.copy(alpha = 0.34f * shown), 2.dp.toPx(), StrokeCap.Round)
+                drawPoints(dots, PointMode.Points, PathLine.copy(alpha = 0.36f * shown), 2.dp.toPx(), StrokeCap.Round)
+                drawPoints(tails, PointMode.Points, PathLine.copy(alpha = 0.16f * shown), 2.dp.toPx(), StrokeCap.Round)
                 drawPath(arch, PathLine.copy(alpha = 0.40f * shown), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 if (gold > 0.01f) clipRect(right = sun.x) {
                     drawPoints(dots, PointMode.Points, PathGold.copy(alpha = 0.80f * shown * gold), 2.dp.toPx(), StrokeCap.Round)
@@ -370,16 +376,16 @@ private fun DrawScope.beacon(at: Offset, presence: Float, found: Float, phase: F
         drawOval(Color.White.copy(alpha = alpha.coerceIn(0f, 1f)), Offset(at.x - r, at.y - r * flat), Size(2 * r, 2 * r * flat), style = Stroke(width))
     }
     val hair = 1.25.dp.toPx()
-    ground(30.dp.toPx(), 0.26f * presence, hair)
-    ground(54.dp.toPx(), 0.13f * presence, hair)
-    if (phase >= 0f) ground((14f + 62f * phase).dp.toPx(), 0.5f * sin(phase * PI.toFloat()) * presence, hair * 1.3f)
-    if (found > 0f && found < 1f) ground((14f + 110f * found).dp.toPx(), 0.9f * (1f - found) * presence, hair * 2f)
-    val lift = 9.dp.toPx()
+    ground(34.dp.toPx(), 0.30f * presence, hair)
+    ground(62.dp.toPx(), 0.15f * presence, hair)
+    if (phase >= 0f) ground((16f + 70f * phase).dp.toPx(), 0.55f * sin(phase * PI.toFloat()) * presence, hair * 1.3f)
+    if (found > 0f && found < 1f) ground((16f + 130f * found).dp.toPx(), 0.9f * (1f - found) * presence, hair * 2f)
+    val lift = 10.dp.toPx()
     val head = Offset(at.x, at.y - lift)
     drawOval(Color.Black.copy(alpha = 0.22f * presence), Offset(at.x - 7.dp.toPx(), at.y - 2.dp.toPx()), Size(14.dp.toPx(), 4.dp.toPx()))
-    drawCircle(Color.White.copy(alpha = 0.20f * presence), 15.dp.toPx() * (0.6f + 0.4f * presence), head)
-    drawCircle(Color.White.copy(alpha = presence), 8.dp.toPx() * (0.6f + 0.4f * presence), head)
-    drawCircle(Color(0xFFDDA450).copy(alpha = presence), 5.25.dp.toPx() * (0.6f + 0.4f * presence), head)
+    drawCircle(Color.White.copy(alpha = 0.20f * presence), 17.dp.toPx() * (0.6f + 0.4f * presence), head)
+    drawCircle(Color.White.copy(alpha = presence), 9.dp.toPx() * (0.6f + 0.4f * presence), head)
+    drawCircle(Color(0xFFDDA450).copy(alpha = presence), 6.dp.toPx() * (0.6f + 0.4f * presence), head)
 }
 
 /** For tests: the part of the sky's box that never holds the land or the path's night (above the horizon). */

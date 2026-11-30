@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -157,6 +156,7 @@ import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.pressScale
 import com.noor.app.ui.components.rememberAppFormatter
+import com.noor.app.ui.components.rememberSingleLauncher
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.opening.LocalOpening
 import com.noor.app.ui.opening.OpeningMode
@@ -291,7 +291,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     }
 
     fun toCity() { cityAsked = true; listen.stop(); chooseCity() }
-    val foreground = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+    val foreground = rememberSingleLauncher(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         // Allowed (precise or approximate: Minhad works with either): the place follows the phone, and is shown.
         // Refused: a city is chosen by hand.
         if (result.values.any { it }) { vm.setLocationMode(LocationMode.AUTO); seeking = true } else toCity()
@@ -300,11 +300,12 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     // Android 14 that is off for a new install. So, only when the Adhan was turned on and exact alarms are not
     // allowed, the Adhan's moment says why and opens Android's page for it; either answer ends the welcome.
     // (Coming back from Android's page, whatever was chosen there, ends the welcome. A launcher, so that the moment is
-    // not lost if Android rebuilt the activity meanwhile.)
-    val exactAlarms = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ -> finish() }
+    // not lost if Android rebuilt the activity meanwhile. Each of the three asks one thing at a time: a second tap
+    // while Android's dialog is on its way does nothing, `rememberSingleLauncher`.)
+    val exactAlarms = rememberSingleLauncher(ActivityResultContracts.StartActivityForResult()) { _ -> finish() }
     fun afterAdhan() { if (AlertScheduler.canScheduleExact(context)) finish() else exact = true }
     // (0.32 bug hunt: allowed, the countdown notification is shown at once; it is on by default, so no setting changes.)
-    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val notifications = rememberSingleLauncher(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) com.noor.app.notify.StatusNotification.refreshAsync(context)
         afterAdhan()
     }
@@ -409,87 +410,60 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         val bodies = listOf(R.string.sky_scrub_hint_short, R.string.perm_body, R.string.onb_adhan_body, R.string.welcome_exact_body).map { stringResource(it) }
         val spec = rememberSpec(maxWidth, maxHeight, contentPadding, titles, bodies)
         val which = if (step == ADHAN && exact) 3 else step
+        val corner = if (spec.row) Alignment.TopStart else Alignment.TopCenter
 
         // ---- The sky -------------------------------------------------------------------------------------------------
-        Box(Modifier.align(Alignment.TopStart).size(spec.skyWidth, spec.skyHeight)) {
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(spec.skyHeight)) {
             WelcomeSky(
                 clock, spec.scene, page, stringResource(R.string.welcome_sky_desc), { f.prayerName(it) }, Modifier.fillMaxSize().testTag(WELCOME_SKY),
                 interactive = step == COVER && !leaving,
                 pathShown = { part(enter.value, 1, 5) }, beacon = { beacon.value * (1f - leave()) }, found = { foundPulse.value }, breath = { breath?.value ?: -1f },
             )
             // Minhad's mark and name (the cover).
-            if (brandOn) Brand(spec, { carry.value }, { enter.value }, Modifier.align(Alignment.TopCenter).padding(top = spec.brandTop).graphicsLayer {
+            if (brandOn) Brand(spec, { carry.value }, { enter.value }, Modifier.align(corner).padding(top = spec.brandTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
                 val b = brand.value
-                alpha = b; val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 16.dp.toPx()
+                alpha = b; val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 12.dp.toPx()
             })
             // Whose time it is in the sky, under the arch (the cover).
             if (brandOn) MomentTag(clock, f::prayerName, Modifier.align(Alignment.TopCenter).offset(y = spec.slot - 18.dp).graphicsLayer {
                 val p = brand.value * part(enter.value, 2, 5)
                 alpha = p; val k = 0.86f + 0.14f * p; scaleX = k; scaleY = k
             })
-            // The place and its next prayer, where the home screen has them.
-            if (headerOn) PlaceHeader(found, spec, Modifier.align(Alignment.TopCenter).padding(top = spec.headerTop).graphicsLayer {
-                val v = header.value
-                alpha = v; translationY = (1f - v) * 14.dp.toPx(); val k = 0.94f + 0.06f * v; scaleX = k; scaleY = k
+            // The place and its next prayer, where the home screen has them (in once the mark has gone: never one through the other).
+            if (headerOn) PlaceHeader(found, spec, Modifier.align(corner).padding(top = spec.headerTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
+                val v = header.value * (1f - brand.value).let { it * it }
+                alpha = v; translationY = (1f - v) * 12.dp.toPx(); val k = 0.94f + 0.06f * v; scaleX = k; scaleY = k
             })
             // The Adhan, to be heard.
             if (discOn) ListenButton(listen, { breath?.value ?: -1f }, spec.discSize, Modifier.align(Alignment.TopCenter).offset(y = spec.slot - spec.discSize / 2 - ListenHalo).graphicsLayer {
                 val v = disc.value
                 alpha = v; val k = 0.7f + 0.3f * v; scaleX = k; scaleY = k
             })
-            // Beside the words on a wide screen the sky runs out into the page.
-            if (spec.twoPane) Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(spec.seam).drawBehind {
-                val to = if (rtl) 0f else size.width
-                drawRect(Brush.horizontalGradient(0f to page.copy(alpha = 0f), 1f to page, startX = size.width - to, endX = to))
-            })
         }
 
         // ---- The words and the buttons ---------------------------------------------------------------------------------
-        Column(
-            Modifier.align(if (spec.twoPane) Alignment.CenterEnd else Alignment.BottomCenter)
-                .then(if (spec.twoPane) Modifier.fillMaxHeight().width(spec.wordsWidth) else Modifier.fillMaxWidth().height(spec.wordsHeight))
-                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-                .padding(top = if (spec.twoPane) contentPadding.calculateTopPadding() else 0.dp, bottom = contentPadding.calculateBottomPadding() + spec.foot)
-                .graphicsLayer { alpha = 1f - leave() }
-                // A swipe across the words: back to the moment before; on the cover, forward.
-                .pointerInput(rtl) {
-                    var run = 0f
-                    detectHorizontalDragGestures(onDragStart = { run = 0f }, onDragEnd = {
-                        val way = (if (rtl) -run else run) / 64.dp.toPx()
-                        if (way > 1f && step > COVER) back() else if (way < -1f && step == COVER) primary()
-                    }) { _, dx -> run += dx }
-                },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = if (spec.grouped) Arrangement.Center else Arrangement.Top,
-        ) {
-            // A phone: the words under the land, the buttons at the foot, within the thumb's reach. A screen with room
-            // to spare (a tablet, an unfolded phone, the words' side of a wide one): the words and the buttons as one
-            // group in the middle of their part, the words' height that of the longest, so the buttons never move.
-            val words = Modifier.then(if (spec.grouped) Modifier.heightIn(min = spec.wordsMin).wrapContentHeight(Alignment.Top) else Modifier.weight(1f)).fillMaxWidth()
-            val block: @Composable (Int) -> Unit = { w ->
-                WordsBlock(titles[w], bodies[w], spec, quietBody = w == COVER, bodyShown = { if (w == COVER && clock.touched) 0f else 1f }, enter = { if (w == COVER) enter.value else 1f })
-            }
+        val block: @Composable (Int) -> Unit = { w ->
+            WordsBlock(titles[w], bodies[w], spec, quietBody = w == COVER, bodyShown = { if (w == COVER && clock.touched) 0f else 1f }, enter = { if (w == COVER) enter.value else 1f })
+        }
+        val words: @Composable (Modifier) -> Unit = { m ->
             if (ambient) AnimatedContent(
-                targetState = which, modifier = words,
+                targetState = which, modifier = m,
                 transitionSpec = {
-                    // Forward, the next words come from where reading goes; back, from where it came.
+                    // Forward, the next words come from where reading goes; back, from where it came. The words before
+                    // are gone before these are in: never two lines through each other.
                     val way = (if (targetState > initialState) 1 else -1) * (if (rtl) -1 else 1)
-                    (fadeIn(tween(NoorMotion.Standard, delayMillis = 90)) + slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = 260f)) { way * it / 7 }) togetherWith
-                        (fadeOut(tween(NoorMotion.Quick)) + slideOutHorizontally(spring(dampingRatio = 1f, stiffness = 300f)) { -way * it / 12 })
+                    (fadeIn(tween(240, delayMillis = 130, easing = NoorMotion.Ease)) + slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = 220f)) { way * it / 9 }) togetherWith
+                        (fadeOut(tween(130)) + slideOutHorizontally(spring(dampingRatio = 1f, stiffness = 300f)) { -way * it / 14 })
                 },
-                contentAlignment = Alignment.TopCenter, label = "welcomeWords",
+                contentAlignment = if (spec.row) Alignment.CenterStart else Alignment.TopCenter, label = "welcomeWords",
             ) { w -> block(w) }
             // (With ambient motion off the next words are simply there: an animated holder keeps the words before for a
             // few frames even when told not to animate, WelcomeDesignTest.)
-            else Box(words, contentAlignment = Alignment.TopCenter) { block(which) }
-            if (spec.grouped) Spacer(Modifier.height(28.dp))
-
-            // The buttons, always in the same place.
-            Column(
-                Modifier.testTag(WELCOME_BAR).padding(horizontal = Spec.Side).wrapContentWidth().widthIn(max = spec.column)
-                    .graphicsLayer { alpha = part(enter.value, 4, 5) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            else Box(m, contentAlignment = if (spec.row) Alignment.CenterStart else Alignment.TopCenter) { block(which) }
+        }
+        // The buttons, always in the same place.
+        val buttons: @Composable (Modifier) -> Unit = { m ->
+            Column(m.testTag(WELCOME_BAR).graphicsLayer { alpha = part(enter.value, 4, 5) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 val busy = seeking
                 val still by animateFloatAsState(if (busy) 0f else 1f, if (ambient) tween(NoorMotion.Standard) else snap(), label = "buttons")
                 Box(Modifier.graphicsLayer { alpha = still }) {
@@ -508,6 +482,33 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
                     }
                 }
             }
+        }
+        // A swipe across the words: back to the moment before; on the cover, forward.
+        val swipe = Modifier.pointerInput(rtl) {
+            var run = 0f
+            detectHorizontalDragGestures(onDragStart = { run = 0f }, onDragEnd = {
+                val way = (if (rtl) -run else run) / 64.dp.toPx()
+                if (way > 1f && step > COVER) back() else if (way < -1f && step == COVER) primary()
+            }) { _, dx -> run += dx }
+        }
+        val under = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(spec.wordsHeight)
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+            .padding(bottom = contentPadding.calculateBottomPadding() + spec.foot)
+            .graphicsLayer { alpha = 1f - leave() }.then(swipe)
+        if (spec.row) {
+            // A phone on its side: the words beside the buttons, under the whole width of the sky.
+            Row(under.padding(horizontal = Spec.Side).wrapContentWidth().widthIn(max = 880.dp), verticalAlignment = Alignment.CenterVertically) {
+                words(Modifier.weight(1f).fillMaxHeight())
+                Spacer(Modifier.width(32.dp))
+                buttons(Modifier.width(spec.column))
+            }
+        } else Column(under, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (spec.grouped) Arrangement.Center else Arrangement.Top) {
+            // A phone: the words under the land, the buttons at the foot, within the thumb's reach. A screen with room
+            // to spare (a tablet, an unfolded phone): the words and the buttons as one group in the middle of their
+            // part, the words' height that of the longest, so the buttons never move.
+            words((if (spec.grouped) Modifier.heightIn(min = spec.wordsMin).wrapContentHeight(Alignment.Top) else Modifier.weight(1f)).fillMaxWidth())
+            if (spec.grouped) Spacer(Modifier.height(28.dp))
+            buttons(Modifier.padding(horizontal = Spec.Side).wrapContentWidth().widthIn(max = spec.column))
         }
     }
     // (For tests: what is on show, and how often the welcome itself was composed.)
@@ -563,28 +564,33 @@ private fun Modifier.arrives(enter: () -> Float, order: Int, of: Int, lift: Dp =
 }
 
 /**
- * Where everything stands, for a screen of one size, one language and one size of text. The sky's horizon is as low
- * as the words allow (the longest of the welcome's four texts, so that it never moves from one moment to the next),
- * between a little over a third and a little over half of the height.
+ * Where everything stands, for a screen of one size, one language and one size of text. One build for every screen: the
+ * sky above at the whole width, the land flowing into the page, the words and the buttons on the page.
  *
- * A wide screen that is not tall (a phone on its side, an unfolded phone turned, a tablet): the sky on the side where
- * reading starts, at the whole height, and the words beside it ([twoPane]).
+ * - The horizon is as low as the words allow (the longest of the welcome's four texts, so that it never moves from
+ *   one moment to the next), between a quarter and a little over half of the height.
+ * - The arch is as high as the room under the mark allows, and never higher than two fifths of the width (higher, it is
+ *   a spire). The mark stands over its name where that leaves the arch most of its height, else beside it.
+ * - [grouped] (a tablet, an unfolded phone): the words and the buttons stand together in the middle of their part.
+ * - [row] (a phone on its side): the mark in the corner where reading starts, so the arch has the sky's whole
+ *   height; under it the words on the side where reading starts and the buttons beside them.
  */
 @Immutable
 internal class Spec(
-    val twoPane: Boolean, val compact: Boolean, val wide: Boolean,
-    val skyWidth: Dp, val skyHeight: Dp, val scene: SceneLayout,
+    val row: Boolean, val compact: Boolean, val wide: Boolean,
+    val skyHeight: Dp, val scene: SceneLayout,
     /** In the sky's box, from its top: the mark, the place's header, and the middle of what stands under the arch. */
     val brandTop: Dp, val headerTop: Dp, val slot: Dp, val discSize: Dp,
     /** The mark over its name (else beside it), and the place over its next prayer (else on one capsule): by the room over the arch. */
     val brandStacked: Boolean, val headerStacked: Boolean,
-    /** One pane: the height of the words and buttons, from the foot, and the air over the words. Two panes: their width, and the seam's. */
-    val wordsHeight: Dp, val wordsTop: Dp, val wordsWidth: Dp, val wordsMin: Dp, val seam: Dp,
+    /** The height of the words and buttons, from the foot; the air over the words; the least height of the words' part. */
+    val wordsHeight: Dp, val wordsTop: Dp, val wordsMin: Dp,
     val column: Dp, val button: Dp, val foot: Dp,
     val title: TextStyle, val body: TextStyle, val hint: TextStyle, val label: TextStyle,
 ) {
-    /** The words and the buttons stand together in the middle of their part (a screen with room to spare). */
-    val grouped: Boolean get() = twoPane || wide
+    val grouped: Boolean get() = wide
+    /** What stands in the sky's corner (a phone on its side) keeps this far from the screen's side. */
+    val cornerSide: Dp get() = if (row) Side else 0.dp
 
     companion object {
         val Side = 24.dp
@@ -599,58 +605,55 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
     val type = MaterialTheme.typography
     val top = pad.calculateTopPadding(); val bottom = pad.calculateBottomPadding()
     return remember(width, height, top, bottom, titles, bodies, density, type) {
-        val twoPane = width >= 600.dp && width > height * 1.15f
-        val wide = width >= 600.dp && !twoPane || twoPane && height >= 600.dp
-        val compact = if (twoPane) height < 500.dp else height < 700.dp
-        val tiny = !twoPane && height < 600.dp
+        val row = height < 520.dp && width > height
+        val wide = width >= 600.dp && !row
+        val large = wide && minOf(width, height) >= 720.dp
+        val compact = row || height < 700.dp
+        val tiny = !row && height < 600.dp
         // Text made larger in Android's settings: the lines one reads grow all the way; what is large already (the
         // titles, the buttons' words) grows a part of it, as large titles do on an iPhone.
         fun grown(most: Float) = density.fontScale.let { if (it > most) most / it else 1f }
-        val title = type.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = (if (wide) 34.sp else if (tiny) 24.sp else if (compact) 26.sp else 30.sp) * grown(1.2f),
-            lineHeight = (if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp) * grown(1.2f), lineBreak = LineBreak.Heading, textAlign = TextAlign.Center)
-        val body = type.bodyLarge.copy(fontSize = if (wide) 18.sp else if (tiny) 16.sp else 17.sp, lineHeight = if (wide) 28.sp else if (tiny) 24.sp else 26.sp,
-            lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced), textAlign = TextAlign.Center)
-        val hint = type.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
-        val label = type.titleMedium.copy(fontSize = 17.sp * grown(1.3f), textAlign = TextAlign.Center)
-        val button = if (compact) 52.dp else 56.dp
+        val align = if (row) TextAlign.Start else TextAlign.Center
+        val title = type.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = (if (large) 40.sp else if (wide) 34.sp else if (tiny) 24.sp else if (compact) 26.sp else 30.sp) * grown(1.2f),
+            lineHeight = (if (large) 48.sp else if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp) * grown(1.2f), lineBreak = LineBreak.Heading, textAlign = align)
+        val body = type.bodyLarge.copy(fontSize = if (large) 20.sp else if (wide) 18.sp else if (tiny) 16.sp else 17.sp, lineHeight = if (large) 30.sp else if (wide) 28.sp else if (tiny) 24.sp else 26.sp,
+            lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced), textAlign = align)
+        val hint = type.bodyMedium.copy(fontSize = if (large) 17.sp else 15.sp, lineHeight = if (large) 24.sp else 22.sp, textAlign = align)
+        val label = type.titleMedium.copy(fontSize = (if (large) 18.sp else 17.sp) * grown(1.3f), textAlign = TextAlign.Center)
+        val button = if (large) 60.dp else if (compact) 52.dp else 56.dp
         val foot = if (compact) 8.dp else 12.dp
-        val column = if (wide) 480.dp else 520.dp
+        val column = if (row) 320.dp else if (large) 520.dp else if (wide) 480.dp else 520.dp
         val buttons = button + 4.dp + Spec.Second
-        val disc = if (compact) 64.dp else 76.dp
+        val disc = if (large) 88.dp else if (compact) 64.dp else 76.dp
         with(density) {
-            fun wordsIn(columnWidth: Dp): Dp {
-                val px = columnWidth.roundToPx().coerceAtLeast(1)
-                return titles.indices.maxOf { i ->
-                    measurer.measure(titles[i], title, constraints = Constraints(maxWidth = px)).size.height +
-                        measurer.measure(bodies[i], if (i == COVER) hint else body, constraints = Constraints(maxWidth = px)).size.height
-                }.toDp() + WordsGap
-            }
-            val skyWidth = if (twoPane) width * (if (compact) 0.62f else 0.58f) else width
-            val words = wordsIn(minOf((if (twoPane) width - skyWidth else width) - Spec.Side * 2, column))
-            val land = if (twoPane) minOf(56.dp, height * 0.17f) else if (tiny) 44.dp else 52.dp
-            // One pane, from the foot: the nav bar, the buttons, a breath, the words, and the land they stand on.
-            // Two panes: the horizon two thirds down.
-            val horizon = if (twoPane) height * 0.66f
-                else (height - (bottom + foot + buttons + 16.dp + words) - land).coerceIn(height * 0.30f, height * (if (wide) 0.54f else 0.53f))
-            // The arch: as high as two fifths of the sky's width at most (higher, it is a spire), and as the room
-            // under the mark allows. The mark stands over its name where that leaves the arch most of its height.
-            val archMost = minOf(if (wide) 240.dp else 172.dp, skyWidth * 0.40f)
+            val wordsWidth = if (row) minOf(width - Spec.Side * 2, 880.dp) - 32.dp - column else minOf(width - Spec.Side * 2, column)
+            val px = wordsWidth.roundToPx().coerceAtLeast(1)
+            val words = titles.indices.maxOf { i ->
+                measurer.measure(titles[i], title, constraints = Constraints(maxWidth = px)).size.height +
+                    measurer.measure(bodies[i], if (i == COVER) hint else body, constraints = Constraints(maxWidth = px)).size.height
+            }.toDp() + WordsGap
+            // The land between the horizon and the words (the night's part of the Sun's path is drawn on it).
+            val land = if (row) 40.dp else if (tiny || density.fontScale > 1.15f) 56.dp else 72.dp
+            // From the foot: the nav bar, the buttons, a breath, the words, a little air, and the land.
+            val horizon = if (row) (height - (bottom + foot + maxOf(buttons, words + 8.dp)) - land).coerceIn(height * 0.36f, height * 0.52f)
+                else (height - (bottom + foot + buttons + 16.dp + words + 12.dp) - land).coerceIn(height * 0.26f, height * (if (wide) 0.54f else 0.53f))
+            val archMost = minOf(if (large) 260.dp else if (wide) 220.dp else 172.dp, width * 0.40f)
             val stackedHeight = if (wide) 148.dp else 136.dp
             val archUnderStack = horizon - top - stackedHeight - 56.dp
-            val brandStacked = archUnderStack >= archMost * 0.7f
-            val arch = (if (brandStacked) archUnderStack else horizon - top - 80.dp).coerceIn(72.dp, archMost)
+            val brandStacked = !row && archUnderStack >= archMost * 0.7f
+            val arch = (if (row) horizon - top - 20.dp else if (brandStacked) archUnderStack else horizon - top - 80.dp).coerceIn(64.dp, archMost)
             val arcTop = horizon - arch
             val room = arcTop - top
             val brandHeight = if (brandStacked) stackedHeight else 44.dp
-            val headerStacked = room >= 104.dp
+            val headerStacked = !row && room >= 104.dp
             val headerHeight = if (headerStacked) 86.dp else 40.dp
-            val skyHeight = if (twoPane) height else horizon + land + 36.dp
-            val wordsHeight = if (twoPane) height else height - horizon - land
-            Spec(twoPane, compact, wide, skyWidth, skyHeight, stageLayout(arcTop / skyHeight, horizon / skyHeight, (horizon + land - 8.dp) / skyHeight),
-                brandTop = top + ((room - brandHeight) / 2).coerceAtLeast(6.dp), headerTop = top + ((room - headerHeight) / 2).coerceAtLeast(6.dp),
-                slot = arcTop + arch * 0.58f, discSize = minOf(disc, arch * 0.5f), brandStacked = brandStacked, headerStacked = headerStacked,
-                wordsHeight = wordsHeight, wordsTop = if (twoPane) 0.dp else ((wordsHeight - bottom - foot - buttons - words) / 2).coerceIn(0.dp, 40.dp),
-                wordsWidth = if (twoPane) width - skyWidth + 16.dp else width, wordsMin = words, seam = skyWidth * 0.10f,
+            val skyHeight = horizon + land + 8.dp
+            val wordsHeight = height - horizon - land
+            Spec(row, compact, wide, skyHeight, stageLayout(arcTop / skyHeight, horizon / skyHeight, (horizon + land * 0.74f) / skyHeight),
+                brandTop = if (row) top + 8.dp else top + ((room - brandHeight) / 2).coerceAtLeast(6.dp),
+                headerTop = if (row) top + 10.dp else top + ((room - headerHeight) / 2).coerceAtLeast(6.dp),
+                slot = arcTop + arch * 0.58f, discSize = minOf(disc, arch * 0.56f).coerceAtLeast(48.dp), brandStacked = brandStacked, headerStacked = headerStacked,
+                wordsHeight = wordsHeight, wordsTop = if (row || wide) 0.dp else ((wordsHeight - bottom - foot - buttons - words) / 2).coerceIn(12.dp, 44.dp), wordsMin = words,
                 column = column, button = button, foot = foot, title = title, body = body, hint = hint, label = label)
         }
     }
@@ -659,9 +662,8 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
 private val WordsGap = 10.dp
 
 /**
- * The words of one moment: what it is for in a few large words, and one quiet line. In the middle of their part of the
- * screen when they fit; scrolling, with their last lines fading, when they do not (a small screen with large text:
- * the buttons stay where they are).
+ * The words of one moment: what it is for in a few large words, and one quiet line. Scrolling, with their last lines
+ * fading, when they do not fit (a small screen with large text: the buttons stay where they are).
  */
 @Composable
 private fun WordsBlock(title: String, body: String, spec: Spec, quietBody: Boolean, bodyShown: () -> Float, enter: () -> Float) {
@@ -669,8 +671,9 @@ private fun WordsBlock(title: String, body: String, spec: Spec, quietBody: Boole
     val scroll = rememberScrollState()
     val shown by animateFloatAsState(bodyShown(), if (LocalAmbientMotion.current) tween(NoorMotion.Entrance) else snap(), label = "hint")
     Column(
-        Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll).padding(start = Spec.Side, end = Spec.Side, top = if (spec.grouped) 0.dp else spec.wordsTop).wrapContentWidth().widthIn(max = spec.column),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        if (spec.row) Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll)
+        else Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll).padding(start = Spec.Side, end = Spec.Side, top = spec.wordsTop).wrapContentWidth().widthIn(max = spec.column),
+        horizontalAlignment = if (spec.row) Alignment.Start else Alignment.CenterHorizontally,
     ) {
         // (A moment of its own to TalkBack too: its title is said when it comes.)
         Ink(title, style = spec.title, color = c.textPrimary, modifier = Modifier.arrives(enter, 3, 5).semantics { heading(); paneTitle = title })
@@ -797,17 +800,33 @@ private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Mod
     }
 }
 
+/** What makes the preview's sound: the app's own alert player on a phone; a stand-in in tests, where nothing can be heard. */
+internal interface Voice {
+    /** Plays the asset [file] at [percent] of the alarm volume; [onEnd] when it has ended by itself. */
+    fun play(file: String, percent: Int, onEnd: () -> Unit)
+    fun stop()
+}
+
+@Volatile internal var voiceForTests: Voice? = null
+
+private class PlayerVoice(app: android.content.Context) : Voice {
+    private val player = AlertPlayer(app)
+    // (It rises over a second, so it never starts at full voice, and is never longer than twenty seconds.)
+    override fun play(file: String, percent: Int, onEnd: () -> Unit) = player.play(SoundSource.Asset(file), percent, gradualSeconds = 1, maxSeconds = 20) { onEnd() }
+    override fun stop() = player.stop(notify = false)
+}
+
 /**
- * The Adhan's preview and what plays it: the opening of the default voice (its first two takbirs, some fifteen
- * seconds), through the app's own alert player, so it sounds as the Adhan will. It never plays on after the page is
- * left or the app goes to the background.
+ * The Adhan's preview: the opening of the default voice (its first two takbirs, some fifteen seconds), through the
+ * app's own alert player, so it sounds as the Adhan will. It never plays on after the moment is left or the app goes
+ * to the background.
  */
 @Stable
 internal class Listening(private val app: android.content.Context) {
-    private var player: AlertPlayer? = null
+    private val voice: Voice by lazy { voiceForTests ?: PlayerVoice(app) }
     var playing by mutableStateOf(false)
         private set
-    /** The length of what plays (ms), and when it began (the frame clock's nanoseconds; 0 until the first frame). */
+    /** The length of what plays (ms). */
     var lengthMs by mutableFloatStateOf(0f)
         private set
     /** The alarm volume is at nothing: there is nothing to hear. */
@@ -822,22 +841,19 @@ internal class Listening(private val app: android.content.Context) {
         silent = false
         val entry = runCatching { SoundLibrary.get(app).byId(SoundIds.DEFAULT_ADHAN) }.getOrNull() ?: return
         val file = entry.shortFile ?: entry.file ?: return
-        val seconds = (if (entry.shortFile != null) entry.shortSeconds else null) ?: minOf(entry.seconds, MAX_SECONDS.toDouble())
+        val seconds = (if (entry.shortFile != null) entry.shortSeconds else null) ?: minOf(entry.seconds, 20.0)
         // A phone set to silent or to vibrate still plays what a finger asked for, but softly.
         val quiet = audio != null && runCatching { audio.ringerMode }.getOrDefault(android.media.AudioManager.RINGER_MODE_NORMAL) != android.media.AudioManager.RINGER_MODE_NORMAL
-        val p = player ?: AlertPlayer(app).also { player = it }
         lengthMs = (seconds * 1000).toFloat()
         playing = true
-        p.play(SoundSource.Asset(file), if (quiet) 35 else 70, gradualSeconds = 1, maxSeconds = MAX_SECONDS) { playing = false }
+        runCatching { voice.play(file, if (quiet) 35 else 70) { playing = false } }.onFailure { playing = false }
     }
 
     fun stop() {
         if (!playing) return
         playing = false
-        player?.stop(notify = false)
+        runCatching { voice.stop() }
     }
-
-    private companion object { const val MAX_SECONDS = 20 }
 }
 
 /**
