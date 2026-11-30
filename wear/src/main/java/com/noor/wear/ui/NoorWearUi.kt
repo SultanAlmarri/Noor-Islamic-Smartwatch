@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +50,7 @@ import androidx.wear.compose.material3.Text
 import com.noor.prayer.Countdowns
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
+import com.noor.prayer.ScheduleState
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.astro.SunPath
 import com.noor.prayer.calendar.IslamicCalendar
@@ -57,7 +58,6 @@ import com.noor.prayer.qibla.Qibla
 import com.noor.wear.R
 import com.noor.wear.WearText
 import com.noor.wear.complication.ComplicationBuilder
-import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
 
@@ -87,21 +87,13 @@ fun NoorWearContent(config: WatchConfig?, clock: () -> Instant = Instant::now, e
  */
 @Composable
 internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extras: HomeExtras) {
-    val now by produceState(clock()) {
-        while (true) { value = clock(); delay(1000L - System.currentTimeMillis() % 1000L) }
-    }
+    // (0.33: the second is read only by what changes with it, the countdown and the ring ([HeroCountdown], [HomeRing]);
+    // the rest of the page follows the minute, so the list is not composed again every second.)
+    val clockState = ticking(1000L) { clock() }
     // Recalculated once per minute at most: the countdown itself only needs the cached state's instants.
-    val minuteKey = now.epochSecond / 60
+    val minuteKey by remember { derivedStateOf { clockState.value.epochSecond / 60 } }
+    val now = remember(c, minuteKey) { clockState.value }
     val st = remember(c, minuteKey) { c.state(now) }
-    // (0.32: rounded up to the whole second, as the phone has done since 0.24, so the countdown is the prayer's time less
-    // the clock's: it reaches 0:00 on the Adhan's instant. Rounded down, the watch read a second less than the phone.)
-    val untilNext = Countdowns.timeLeft(now, st.next.at)
-    // The ring fills as the interval passes (it does not drain with the countdown): the same reading as the ring on
-    // Minhad's watch faces, where gold is the time gone by. One ring that means two things would be worse than either.
-    val progress = st.current?.let {
-        val total = Duration.between(it.at, st.next.at).seconds.toFloat()
-        (Duration.between(it.at, now).seconds / total).coerceIn(0f, 1f)
-    } ?: 0f
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
 
     // The sky of the moment: the phone's own sky colours for the Sun's height here and now.
@@ -126,7 +118,7 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
             Box(Modifier.fillMaxSize().graphicsLayer { translationY = (heroOffset ?: 0).toFloat(); alpha = heroAlpha() }) {
                 SkyBackdrop(sky, Modifier.fillMaxSize())
                 // The interval to the next prayer, drawn around the edge of the screen (gap at the top for the clock).
-                Ring(progress, Modifier.fillMaxSize().padding(4.dp), track = Color.White.copy(alpha = 0.20f), animate = false)
+                HomeRing(clockState, st)
             }
             ScalingLazyColumn(
                 state = listState, modifier = Modifier.fillMaxSize(),
@@ -135,7 +127,7 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
                 scalingParams = ScalingLazyColumnDefaults.scalingParams(edgeScale = 1f, edgeAlpha = 1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Top),
             ) {
-                item { Hero(Modifier.fillParentMaxSize(), c, t, st.next.prayer, st.next.at, untilNext, t.name(st.next), HijriDate.of(st.today.date, c.hijriAdjust)) }
+                item { Hero(Modifier.fillParentMaxSize(), c, t, st.next.prayer, st.next.at, clockState, t.name(st.next), HijriDate.of(st.today.date, c.hijriAdjust)) }
                 item { Caption(stringResource(R.string.today), t, Modifier.padding(bottom = 2.dp)) }
                 Prayer.entries.forEach { p ->
                     item {
@@ -176,30 +168,28 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
     }
 }
 
+/**
+ * The ring round the edge: the interval to the next prayer, filling as it passes (it does not drain with the countdown):
+ * the same reading as the ring on Minhad's watch faces, where gold is the time gone by. One ring that means two things
+ * would be worse than either. (0.33: its own scope, the only part of the page besides the countdown read every second.)
+ */
+@Composable
+private fun HomeRing(clock: State<Instant>, st: ScheduleState) {
+    val now = clock.value
+    val progress = st.current?.let {
+        val total = Duration.between(it.at, st.next.at).seconds.toFloat()
+        (Duration.between(it.at, now).seconds / total).coerceIn(0f, 1f)
+    } ?: 0f
+    // The interval to the next prayer, drawn around the edge of the screen (gap at the top for the clock).
+    Ring(progress, Modifier.fillMaxSize().padding(4.dp), track = Color.White.copy(alpha = 0.20f), animate = false)
+}
+
 /** The first screenful: the next prayer over the sky, and the place and date on the dunes. */
 @Composable
-private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, until: Duration, name: String, hijri: HijriDate) {
-    // Same order as the phone: the prayer, the countdown, the time.
-    val spoken = stringResource(R.string.a11y_next_prayer, name, t.remaining(until), t.time(at, c.zone))
+private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String, hijri: HijriDate) {
     val h = Screen.height()
-    val countdown = t.countdown(until)
     Box(modifier) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.align(Alignment.Center).offset(y = -h * 0.06f).semantics(mergeDescendants = true) { contentDescription = spoken }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(ComplicationBuilder.iconRes(next)), null, Modifier.size(Screen.dp(20f, 22f)), tint = GoldSoft)
-                Spacer(Modifier.width(6.dp))
-                Text(name, style = if (t.arabic) Type.kufi(Screen.sp(21f, 24f)) else Type.title.copy(fontSize = Screen.sp(18f, 21f)), color = Ink, maxLines = 1)
-            }
-            // The owner's format: no leading zero on the hours, "1:07:35", "7:35"; the shorter it is, the larger.
-            val size = when {
-                countdown.length <= 5 -> Screen.sp(48f, 58f)
-                countdown.length <= 7 -> Screen.sp(40f, 48f)
-                else -> Screen.sp(35f, 42f)
-            }
-            Numeral(countdown, size, softColons = c.arabicDigits)
-            Text(stringResource(R.string.at_time_watch, t.time(at, c.zone)), style = Type.body.copy(fontWeight = FontWeight.SemiBold), color = Ink, maxLines = 1)
-        }
+        HeroCountdown(Modifier.align(Alignment.Center).offset(y = -h * 0.06f), c, t, next, at, clock, name)
         // On the dunes: the Hijri date, and the place below it where the round screen is narrowest (it is the shorter).
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = h * 0.07f)) {
             Text(t.hijri(hijri), style = Type.detail.copy(fontSize = Screen.sp(11f, 12.5f)), color = Ink, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -207,6 +197,33 @@ private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, 
             Text(t.placeWithFlag(c), style = Type.note.copy(fontWeight = FontWeight.Medium), color = Mist, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 46.dp))
         }
+    }
+}
+
+/** The next prayer, the countdown very large, and the time it is at (read every second). */
+@Composable
+private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String) {
+    // (0.32: rounded up to the whole second, as the phone has done since 0.24, so the countdown is the prayer's time less
+    // the clock's: it reaches 0:00 on the Adhan's instant. Rounded down, the watch read a second less than the phone.)
+    val until = Countdowns.timeLeft(clock.value, at)
+    // Same order as the phone: the prayer, the countdown, the time.
+    val spoken = stringResource(R.string.a11y_next_prayer, name, t.remaining(until), t.time(at, c.zone))
+    val countdown = t.countdown(until)
+    Column(horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(ComplicationBuilder.iconRes(next)), null, Modifier.size(Screen.dp(20f, 22f)), tint = GoldSoft)
+            Spacer(Modifier.width(6.dp))
+            Text(name, style = if (t.arabic) Type.kufi(Screen.sp(21f, 24f)) else Type.title.copy(fontSize = Screen.sp(18f, 21f)), color = Ink, maxLines = 1)
+        }
+        // The owner's format: no leading zero on the hours, "1:07:35", "7:35"; the shorter it is, the larger.
+        val size = when {
+            countdown.length <= 5 -> Screen.sp(48f, 58f)
+            countdown.length <= 7 -> Screen.sp(40f, 48f)
+            else -> Screen.sp(35f, 42f)
+        }
+        Numeral(countdown, size, softColons = c.arabicDigits)
+        Text(stringResource(R.string.at_time_watch, t.time(at, c.zone)), style = Type.body.copy(fontWeight = FontWeight.SemiBold), color = Ink, maxLines = 1)
     }
 }
 

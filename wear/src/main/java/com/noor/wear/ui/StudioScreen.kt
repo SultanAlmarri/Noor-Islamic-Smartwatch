@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,7 +40,6 @@ import com.noor.prayer.face.FaceData
 import com.noor.prayer.face.FaceDesign
 import com.noor.wear.R
 import com.noor.wear.studio.StudioStore
-import kotlinx.coroutines.delay
 import java.time.ZonedDateTime
 
 /** What the watch knows about Minhad Studio, for the face page and the settings row. */
@@ -101,7 +99,7 @@ fun StudioPreview(config: WatchConfig?, design: FaceDesign, modifier: Modifier =
     val renderer = remember { FaceRenderer(context, StudioStore.fonts(context)) }
     val frame = remember { FaceFrame() }
     val bounds = remember { Rect() }
-    val now by produceState(ZonedDateTime.now()) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); value = ZonedDateTime.now() } }
+    val now by ticking(1000L) { ZonedDateTime.now() }
     val data = remember(design, config, now.minute, now.hour) {
         FaceData.build(design, config, now.toInstant(), now.zone, deviceArabic = java.util.Locale.getDefault().language == "ar",
             // (0.32: Samsung Health's numbers as the face last showed them; the page cannot read the face's slots.)

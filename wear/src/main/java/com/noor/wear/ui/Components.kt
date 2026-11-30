@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -58,6 +59,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -118,10 +122,25 @@ internal fun WatchClock(visible: Boolean = true, modifier: Modifier = Modifier) 
 private class ClockSource(private val t: WearText) : TimeSource {
     @Composable
     override fun currentTime(): String {
-        val now by produceState(System.currentTimeMillis()) {
-            while (true) { delay(60_000L - System.currentTimeMillis() % 60_000L); value = System.currentTimeMillis() }
-        }
+        val now by ticking(60_000L) { System.currentTimeMillis() }
         return t.timeShort(Instant.ofEpochMilli(now), ZoneId.systemDefault())
+    }
+}
+
+/**
+ * 0.33: a value read from the clock at every [periodMs] boundary of the clock (a second, a minute), while the screen is
+ * shown, and read again at once each time it is shown again. Until 0.32 each screen's clock ran its own loop on the
+ * system's uptime, which stops while the watch sleeps: after the screen had been off, the watch app came back with the
+ * time it went to sleep at, and the clock at its top kept it for up to a minute; and the loops went on waking the app
+ * every second while it was not shown.
+ */
+@Composable
+internal fun <T> ticking(periodMs: Long, key: Any? = null, read: () -> T): State<T> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    return produceState(read(), lifecycle, key) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) { value = read(); delay(periodMs - System.currentTimeMillis() % periodMs) }
+        }
     }
 }
 
