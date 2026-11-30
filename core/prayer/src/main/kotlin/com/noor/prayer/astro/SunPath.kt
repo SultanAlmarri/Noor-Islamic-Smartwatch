@@ -64,8 +64,27 @@ class SunPath private constructor(
     }
 
     companion object {
-        /** Samples every [stepMinutes] from local midnight to the next. */
+        private data class Key(val date: LocalDate, val point: GeoPoint, val zone: ZoneId, val stepMinutes: Int)
+        private const val KEEP = 8
+        /** (0.33) The paths made last: a path depends on nothing but its key, and is never changed once made. */
+        private val recent = object : LinkedHashMap<Key, SunPath>(KEEP * 2, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, SunPath>?) = size > KEEP
+        }
+
+        /**
+         * Samples every [stepMinutes] from local midnight to the next. (0.33: the same path is handed out again while it
+         * is among the last few asked for: the widgets ask for today's at each update.)
+         */
         fun of(date: LocalDate, point: GeoPoint, zone: ZoneId, stepMinutes: Int = 6): SunPath {
+            val key = Key(date, point, zone, stepMinutes)
+            synchronized(recent) { recent[key] }?.let { return it }
+            val path = make(date, point, zone, stepMinutes)
+            synchronized(recent) { recent[key] = path }
+            return path
+        }
+
+        /** [of] without the cache (the tests compare the two). */
+        internal fun make(date: LocalDate, point: GeoPoint, zone: ZoneId, stepMinutes: Int): SunPath {
             val start = date.atStartOfDay(zone).toInstant()
             val end = date.plusDays(1).atStartOfDay(zone).toInstant()
             val total = Duration.between(start, end).seconds
