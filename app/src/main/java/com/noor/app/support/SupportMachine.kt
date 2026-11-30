@@ -71,7 +71,8 @@ internal class SupportSettling(private val store: SupportStore, private val book
             // (Thanks said before the store could be told: one of the purchases finished now is that one.)
             val ahead = r.thankedAhead && fresh > 0
             toThank = if (ahead) fresh - 1 else fresh
-            r.copy(tips = r.tips + finished, unsettled = waiting || left,
+            // (A payment finished: nothing of that sheet is left to watch for.)
+            r.copy(tips = r.tips + finished, unsettled = waiting || left, watchUntilDay = if (finished > 0 && !waiting && !left) 0L else r.watchUntilDay,
                 thankedAhead = if (ahead) false else r.thankedAhead,
                 thanksOwed = if (onPage) r.thanksOwed else r.thanksOwed || toThank > 0)
         }
@@ -84,7 +85,11 @@ internal class SupportSettling(private val store: SupportStore, private val book
  * store: reading the amounts, opening the store's sheet, what comes back from it (paid, waiting, closed, failed, already
  * owned), and settling what an earlier visit left unfinished.
  */
-class SupportMachine(private val store: SupportStore, private val book: SupportBook, private val resumeGraceMs: Long = RESUME_GRACE_MS) {
+class SupportMachine(
+    private val store: SupportStore, private val book: SupportBook, private val resumeGraceMs: Long = RESUME_GRACE_MS,
+    /** Today as an epoch day (the clock, given). */
+    private val today: () -> Long = { Support.today() },
+) {
     private val state = MutableStateFlow(SupportUi())
     val ui: StateFlow<SupportUi> = state.asStateFlow()
 
@@ -123,7 +128,9 @@ class SupportMachine(private val store: SupportStore, private val book: SupportB
         if (now.phase != SupportUi.Phase.READY || now.buying != null) return
         state.update { it.copy(buying = product.id, failed = false) }
         // (From here until the store has been heard, something may be left unfinished: the next start asks.)
-        book.update { it.copy(unsettled = true) }
+        // (And for a week the store is asked at each start: a sheet closed here can still be completed from the Play Store.)
+        val until = today() + WATCH_DAYS
+        book.update { it.copy(unsettled = true, watchUntilDay = until) }
         when (val a = store.buy(activity, product)) {
             is StoreAnswer.Ok -> Unit
             is StoreAnswer.No -> onUpdate(StoreUpdate.Stopped(a.why))
@@ -172,5 +179,7 @@ class SupportMachine(private val store: SupportStore, private val book: SupportB
 
     companion object {
         const val RESUME_GRACE_MS = 1500L
+        /** For how many days after the store's sheet was opened the store is asked at the app's start. */
+        const val WATCH_DAYS = 7L
     }
 }

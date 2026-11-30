@@ -21,13 +21,14 @@ import org.junit.Test
  */
 class SupportMachineTest {
     private val activity = Activity()
+    private companion object { const val DAY = 21_000L }
     private val tier2 get() = FakeSupportStore.aed()[1]
     private val tier4 get() = FakeSupportStore.aed()[3]
 
     /** A page opened on [store]: the machine runs as it does under the page, every step taken at once. */
     private class Page(val store: FakeSupportStore, val book: MemorySupportBook) {
         val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-        val machine = SupportMachine(store, book, resumeGraceMs = 0L)
+        val machine = SupportMachine(store, book, resumeGraceMs = 0L, today = { DAY })
         val ui get() = machine.ui.value
         init { scope.launch { machine.run() } }
         fun close() { scope.cancel(); store.close() }
@@ -162,9 +163,27 @@ class SupportMachineTest {
         assertNull(page.ui.buying)
         assertFalse("closing the sheet is not a failure", page.ui.failed)
         assertEquals(0, page.ui.thanks); assertFalse(page.ui.supporter); assertFalse(page.ui.pending)
-        assertEquals(SupportRecord(), page.book.now)
+        // Nothing is unfinished; only, for a week, the store is asked at each start (see the next test).
+        assertEquals(SupportRecord(watchUntilDay = DAY + SupportMachine.WATCH_DAYS), page.book.now)
         assertEquals(SupportUi.Phase.READY, page.ui.phase)
         page.close()
+    }
+
+    @Test fun aSheetClosedHereAndCompletedFromThePlayStoreIsNotLost() = runBlocking {
+        // Google Play can remind a person of a purchase they left unfinished and let them complete it in the Play Store.
+        // The app is not told. Unconfirmed, Google would refund it after three days.
+        val store = FakeSupportStore()
+        val book = MemorySupportBook()
+        val page = open(store, book)
+        page.machine.buy(activity, tier2); store.cancels(); page.close()
+        assertFalse(book.now.unsettled)
+        assertEquals("for a week the start asks the store", DAY + 7, book.now.watchUntilDay)
+        // Two days later it is completed from the Play Store; the next start's pass finds it and finishes it.
+        store.held += StorePurchase("outside-1", listOf(tier2.id), paid = true)
+        val r = SupportSettling(store, book).run(onPage = false)
+        assertEquals(1, r.finished)
+        assertEquals(listOf("outside-1"), store.finished)
+        assertEquals("counted, its thanks owed to the page, and nothing left to watch for", SupportRecord(tips = 1, thanksOwed = true), book.now)
     }
 
     @Test fun failedSaysOneCalmLine() = runBlocking {
@@ -239,7 +258,7 @@ class SupportMachineTest {
         // The person has paid: the thanks are said, though the store could not be told yet.
         assertEquals(1, page.ui.thanks); assertTrue(page.ui.supporter)
         assertTrue(store.finished.isEmpty())
-        assertEquals(SupportRecord(tips = 0, unsettled = true, thankedAhead = true), book.now)
+        assertEquals(SupportRecord(tips = 0, unsettled = true, thankedAhead = true, watchUntilDay = DAY + 7), book.now)
         page.close()
 
         // The next start tells the store; the tip is counted, and no second thanks are owed.

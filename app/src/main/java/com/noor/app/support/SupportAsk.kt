@@ -13,6 +13,12 @@ data class SupportRecord(
     val thanksOwed: Boolean = false,
     /** The thanks were said when the payment was seen, before the store could be told it was received. */
     val thankedAhead: Boolean = false,
+    /**
+     * The store's sheet was opened lately: until this day (an epoch day; 0: not) the store is asked at each start whether
+     * a payment came of it after all. Google Play can let a person finish, from the Play Store itself, a purchase they
+     * left unfinished in the app; the app is not told, and a purchase it never confirms is refunded after three days.
+     */
+    val watchUntilDay: Long = 0L,
     /** On how many different days Minhad was opened, and the last of them (epoch day; 0: none). */
     val daysOpened: Int = 0,
     val lastOpenedDay: Long = 0L,

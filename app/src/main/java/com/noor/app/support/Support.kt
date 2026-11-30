@@ -64,7 +64,7 @@ object Support {
                 countedDay = day
                 recordNow = r
                 if (!following) { following = true; launch { book.record.collect { recordNow = it } } }
-                if (r.unsettled) SupportSettler.run(app)
+                if (r.unsettled || day <= r.watchUntilDay) SupportSettler.run(app)
             }
         }
     }
@@ -148,7 +148,9 @@ object Support {
  * Finishes a payment that an earlier visit left unfinished, without the page: one that was waiting for its money (cash
  * at a shop can take days) and has arrived, or one whose answer was lost when the app was closed. Google refunds a
  * purchase it is not told about within three days, so this cannot wait for the person to open the Support page again.
- * It runs only while the record says something is unsettled; the store is connected, asked once, and let go.
+ * It runs only while the record says something is unsettled, or for a week after the store's sheet was last opened (a
+ * purchase left unfinished there can be completed from the Play Store itself); the store is connected, asked once, and
+ * let go. Someone who never opened the sheet never has the store touched at the app's start.
  */
 object SupportSettler {
     private val one = Mutex()
@@ -157,7 +159,8 @@ object SupportSettler {
         if (!one.tryLock()) return
         try {
             val book = Support.book(context)
-            if (!book.read().unsettled) return
+            val r = book.read()
+            if (!r.unsettled && Support.today() > r.watchUntilDay) return
             val store = Support.storeFor(context)
             try {
                 SupportSettling(store, book).run(onPage = false)

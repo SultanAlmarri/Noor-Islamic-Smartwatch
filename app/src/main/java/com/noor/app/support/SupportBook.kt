@@ -34,6 +34,7 @@ class StoredSupportBook(context: Context) : SupportBook {
         val unsettled = booleanPreferencesKey("unsettled")
         val thanksOwed = booleanPreferencesKey("thanks_owed")
         val thankedAhead = booleanPreferencesKey("thanked_ahead")
+        val watchUntilDay = longPreferencesKey("watch_until_day")
         val daysOpened = intPreferencesKey("days_opened")
         val lastOpenedDay = longPreferencesKey("last_opened_day")
         val cardShownDay = longPreferencesKey("card_shown_day")
@@ -43,6 +44,7 @@ class StoredSupportBook(context: Context) : SupportBook {
 
     private fun decode(p: Preferences) = SupportRecord(
         tips = p[K.tips] ?: 0, unsettled = p[K.unsettled] ?: false, thanksOwed = p[K.thanksOwed] ?: false, thankedAhead = p[K.thankedAhead] ?: false,
+        watchUntilDay = p[K.watchUntilDay] ?: 0L,
         daysOpened = p[K.daysOpened] ?: 0, lastOpenedDay = p[K.lastOpenedDay] ?: 0L,
         cardShownDay = p[K.cardShownDay] ?: 0L, cardClosed = p[K.cardClosed] ?: false, pageOpened = p[K.pageOpened] ?: false,
     )
@@ -54,6 +56,7 @@ class StoredSupportBook(context: Context) : SupportBook {
         data.edit { p ->
             val r = change(decode(p)); after = r
             p[K.tips] = r.tips; p[K.unsettled] = r.unsettled; p[K.thanksOwed] = r.thanksOwed; p[K.thankedAhead] = r.thankedAhead
+            p[K.watchUntilDay] = r.watchUntilDay
             p[K.daysOpened] = r.daysOpened; p[K.lastOpenedDay] = r.lastOpenedDay
             p[K.cardShownDay] = r.cardShownDay; p[K.cardClosed] = r.cardClosed; p[K.pageOpened] = r.pageOpened
         }

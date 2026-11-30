@@ -136,6 +136,13 @@ For each one:
 6. If it asks for a **tax category**: "Digital app sales" or the default for digital goods (from memory).
 7. **Save**, then **Activate**. A product that is not active is not shown.
 
+**One more thing to switch off: Google's own reminders.** Google Play has a feature called "Cart Abandonment
+Reminder" which is **on by default**: if someone opens Google's payment window in your app and closes it without
+paying, Google may later remind them in the Play Store to complete the purchase (checked: Play Console Help,
+"Create an in-app product"). That is a nudge to pay, which is the one thing this feature promises never to do.
+The same help page links a **form to opt your app out**: please submit it. (If it stays on, nothing breaks: Minhad
+notices a payment completed that way and thanks the person the next time the Support page is opened.)
+
 You do not have to create all six. The page shows whichever exist. But six give a person a comfortable choice,
 and the second one (US$4.99) is the one the page quietly suggests with a gold edge.
 
@@ -272,6 +279,7 @@ simply shows "Support needs the internet and Google Play" on the Support page, a
 - [ ] Asked an accountant or the licensing authority about receiving this income in the UAE (section 8)
 - [ ] A 0.34 build uploaded to internal testing
 - [ ] Six products created with the exact IDs, Arabic translations added, all **Active**
+- [ ] Opted out of Google's "Cart Abandonment Reminder" for Minhad (section 5)
 - [ ] Yourself added as a licence tester and to the internal testers list; Minhad installed from the Play link
 - [ ] Test purchase tried: approves, declines, slow, cancelled, aeroplane mode (section 6)
 - [ ] The words on the page read and changed to your liking

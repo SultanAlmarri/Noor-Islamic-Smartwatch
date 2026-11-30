@@ -189,6 +189,16 @@ class SupportInSettingsTest {
         // Nothing unfinished: asking again touches nothing.
         runBlocking { SupportSettler.run(app) }
         assertEquals(1, stores)
+        // For a week after the store's sheet was opened and closed, a start asks the store once (a purchase left there
+        // can be completed from the Play Store); after the week, never.
+        runBlocking { book.update { it.copy(watchUntilDay = 21_005L) } }
+        Support.today = { 21_003L }; Support.appOpened(app)
+        until("the store is asked within the week") { stores == 2 }
+        until("the day is counted") { record().lastOpenedDay == 21_003L }
+        Support.today = { 21_006L }; Support.appOpened(app)
+        until("the day is counted") { record().lastOpenedDay == 21_006L }
+        Thread.sleep(200); idle()
+        assertEquals("after the week the store is left alone", 2, stores)
 
         // ---- 5. The real page on the fake store: the thanks it owes, then a touch, the store's sheet, the thanks.
         val store = FakeSupportStore()
