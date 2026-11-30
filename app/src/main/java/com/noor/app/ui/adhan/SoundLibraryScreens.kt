@@ -219,11 +219,15 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
     val c = NoorTheme.colors
     val snackbar = remember { SnackbarHostState() }
     var replaceTarget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
-    var renaming by remember { mutableStateOf<CustomSound?>(null) }
-    var deleting by remember { mutableStateOf<CustomSound?>(null) }
+    // (0.33: kept by id when Android rebuilds the screen, a language changed or the app ended in the background: the
+    // rename dialog and the name being typed came back closed.)
+    var renamingId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val renaming = renamingId?.let { id -> custom.firstOrNull { it.id == id } }
+    val deleting = deletingId?.let { id -> custom.firstOrNull { it.id == id } }
 
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.consumeMessage() } }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val picker = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importSound(uri, replaceTarget)
         replaceTarget = null
     }
@@ -250,11 +254,11 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.adhan_more), tint = c.textSecondary) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surfaceRaised) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.adhan_rename), color = c.textPrimary) }, onClick = { menu = false; renaming = cs })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.adhan_rename), color = c.textPrimary) }, onClick = { menu = false; renamingId = cs.id })
                             DropdownMenuItem(text = { Text(stringResource(R.string.adhan_replace), color = c.textPrimary) }, onClick = {
                                 menu = false; replaceTarget = cs.id; picker.launchSafely(CustomSounds.PICKER_TYPES)
                             })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.adhan_delete), color = c.danger) }, onClick = { menu = false; deleting = cs })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.adhan_delete), color = c.danger) }, onClick = { menu = false; deletingId = cs.id })
                         }
                     }
                 }
@@ -265,15 +269,15 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
     }
 
     renaming?.let { cs ->
-        var name by remember(cs.id) { mutableStateOf(cs.name) }
+        var name by androidx.compose.runtime.saveable.rememberSaveable(cs.id) { mutableStateOf(cs.name) }
         AlertDialog(
-            onDismissRequest = { renaming = null }, containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
+            onDismissRequest = { renamingId = null }, containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
             title = { Text(stringResource(R.string.adhan_rename)) },
             text = { OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.adhan_name)) }, singleLine = true) },
-            confirmButton = { TextButton(onClick = { vm.renameSound(cs.id, name); renaming = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.adhan_save), color = c.goldText) } },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.cancel), color = c.textSecondary) } },
+            confirmButton = { TextButton(onClick = { vm.renameSound(cs.id, name); renamingId = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.adhan_save), color = c.goldText) } },
+            dismissButton = { TextButton(onClick = { renamingId = null }) { Text(stringResource(R.string.cancel), color = c.textSecondary) } },
         )
     }
     // (0.27: the same question as the sound picker's, saying what the prayers and the alarms that use it will do.)
-    deleting?.let { cs -> DeleteSoundDialog(cs, vm, f, ar, onDone = { deleting = null }) }
+    deleting?.let { cs -> DeleteSoundDialog(cs, vm, f, ar, onDone = { deletingId = null }) }
 }

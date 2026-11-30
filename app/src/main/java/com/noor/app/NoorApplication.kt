@@ -90,7 +90,7 @@ class NoorApplication : Application(), AlertHost {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         // (0.18: the sky's pooled picture buffers; the pictures on the GPU stay.)
-        if (level >= TRIM_MEMORY_UI_HIDDEN) com.noor.app.sky.RealSky.trimMemory()
+        if (level >= TRIM_MEMORY_UI_HIDDEN) { com.noor.app.sky.RealSky.trimMemory(); com.noor.app.ui.settings.SceneryPictures.trim() }
     }
 
     @OptIn(FlowPreview::class)

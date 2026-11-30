@@ -160,6 +160,14 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         seenReselect = reselect
     }
 
+    // (0.33) The Home scenery page's six pictures, decoded in the background while Settings is open, so that page does
+    // not decode them on the main thread as it opens ([SceneryPictures]).
+    val warmContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(s.skyGraphics) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching { SceneryPictures.warm(warmContext.resources, listOf(sceneryLevel(warmContext, s))) }
+        }
+    }
     val background = com.noor.app.ui.components.rememberPermissionRequest(Manifest.permission.ACCESS_BACKGROUND_LOCATION,
         { com.noor.app.ui.components.appDetailsSettings(it) }) { granted -> vm.setBackgroundUpdates(granted) }
     // The persistent notification needs the notification permission (Android 13+); it turns on only once granted.

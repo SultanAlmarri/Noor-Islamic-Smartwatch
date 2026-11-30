@@ -226,7 +226,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     private val _undo = MutableStateFlow<EveryUndo?>(null)
     internal val undo: StateFlow<EveryUndo?> = _undo.asStateFlow()
 
-    private val player = AlertPlayer(app)
+    // (0.33: a preview gives way to another sound, a prayer's Adhan above all: AlertPlayer.yields.)
+    private val player = AlertPlayer(app, yields = true)
 
     init {
         refresh()
