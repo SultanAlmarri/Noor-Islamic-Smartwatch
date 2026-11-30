@@ -523,7 +523,6 @@
     <string name="widget_opt_seconds">Seconds in the countdown</string>
     <string name="widget_opt_place">Place</string>
     <string name="widget_opt_hijri">Hijri date</string>
-    <string name="widget_opt_jumuah">Friday’s Dhuhr as Jumu’ah</string>
     <string name="widget_opt_tap">When tapped, open</string>
     <string name="widget_tap_home">Today</string>
     <string name="widget_tap_qibla">Qibla</string>
@@ -855,10 +854,8 @@
     <string name="w032_needs_count_main">Only when the main number is the countdown</string>
     <string name="w032_needs_timer">Only with the countdown as a timer</string>
     <string name="w032_needs_later">Turn on The next prayers</string>
-    <string name="w032_needs_name">Turn on Prayer name</string>
     <string name="w032_needs_time">Turn on Adhan time</string>
     <string name="w032_needs_elapsed">Turn on the time since the Adhan in Minhad’s settings</string>
-    <string name="w032_jumuah_note">On Fridays</string>
     <string name="w032_after_note">For the 30 minutes after each Adhan</string>
     <string name="w032_dates_cut">No room for both dates at this size. Make the widget larger, or turn one off.</string>
     <string name="w032_hidden_note">Only what this layout shows is listed here. Other layouts show more.</string>

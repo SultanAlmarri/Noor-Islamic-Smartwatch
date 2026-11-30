@@ -94,22 +94,7 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
             val profile = PrayerProvider.profile(s, place)
             // When the authority's own times are available, the watch gets the next eight weeks of them as published.
             val today = dateAt(place.zone)
-            val published = PrayerProvider.authority(s, place)?.takeIf { it.profile.id == profile.id && PrayerEngine.referencePointFor(profile, place.point) != null }
-                ?.timetableId?.let { tables?.get(it) }?.window(today.minusDays(1), today.plusDays(56))?.takeIf { it.size > 0 }
-            // 0.18: otherwise the phone's own calculated minutes for the same weeks, so a watch on an older version (which
-            // may not know a new authority, or knows an older form of one: it would fall back to another method)
-            // shows exactly the phone's times. The user's minute offsets are left out: the watch adds them, as to a
-            // published table. Days the engine cannot give in full (polar) are left to the watch's own calculation.
-            val official = published ?: runCatching {
-                val plain = s.copy(offsets = emptyMap())
-                val days = (-1L..56L).mapNotNull { k ->
-                    val d = today.plusDays(k)
-                    val m = PrayerProvider.resolve(d, place, profile, plain, tables).day.minutes
-                    val all = com.noor.prayer.Prayer.entries.map { m[it] }
-                    if (all.any { it == null }) null else d to all.map { it!! }.toIntArray()
-                }.toMap()
-                com.noor.prayer.authority.Timetable("calc_" + profile.id, days).takeIf { it.size > 0 }
-            }.getOrNull()
+            val official = weeksFor(s, place, today, tables) { weeks(s, place, profile, today, tables) }
             return WatchConfig(
                 point = place.point,
                 zoneId = place.zone.id,
@@ -129,6 +114,51 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
                 official = official,
                 alerts = s.alerts,
             )
+        }
+
+        /**
+         * (0.33) The weeks of times last worked out, and what they were worked out from: the settings (without the minute
+         * offsets, which the weeks leave out), the place as resolved (its time zone may be the phone's), the date at the place and the official tables (the object and its version).
+         * [configFor] runs at every rebuild of the notification and of the widgets (each minute while the screen is on),
+         * at every alarm and at every change of a setting, and the weeks (58 days of the engine's times) were worked out
+         * afresh each time though they change at most once a day. The same inputs give the same weeks: a pure function's
+         * result kept (WeeksCacheTest compares it with a fresh calculation).
+         */
+        private class Weeks(val key: List<Any?>, val table: com.noor.prayer.authority.Timetable?)
+        @Volatile private var lastWeeks: Weeks? = null
+        /** (Tests) Off: every call works the weeks out afresh, as before 0.33. */
+        @Volatile internal var cacheWeeks = true
+        /** (Tests) How many times the weeks were worked out. */
+        @Volatile internal var weeksWorkedOut = 0
+
+        private fun weeksFor(s: AppSettings, place: ResolvedPlace, today: java.time.LocalDate, tables: OfficialTimetables?,
+                             work: () -> com.noor.prayer.authority.Timetable?): com.noor.prayer.authority.Timetable? {
+            if (!cacheWeeks) { weeksWorkedOut++; return work() }
+            val key = listOf(s.copy(offsets = emptyMap()), place, today, tables, tables?.version)
+            lastWeeks?.let { w -> if (w.key == key) return w.table }
+            weeksWorkedOut++
+            return work().also { lastWeeks = Weeks(key, it) }
+        }
+
+        private fun weeks(s: AppSettings, place: ResolvedPlace, profile: com.noor.prayer.CalculationProfile, today: java.time.LocalDate,
+                          tables: OfficialTimetables?): com.noor.prayer.authority.Timetable? {
+            val published = PrayerProvider.authority(s, place)?.takeIf { it.profile.id == profile.id && PrayerEngine.referencePointFor(profile, place.point) != null }
+                ?.timetableId?.let { tables?.get(it) }?.window(today.minusDays(1), today.plusDays(56))?.takeIf { it.size > 0 }
+            // 0.18: otherwise the phone's own calculated minutes for the same weeks, so a watch on an older version (which
+            // may not know a new authority, or knows an older form of one: it would fall back to another method)
+            // shows exactly the phone's times. The user's minute offsets are left out: the watch adds them, as to a
+            // published table. Days the engine cannot give in full (polar) are left to the watch's own calculation.
+            val official = published ?: runCatching {
+                val plain = s.copy(offsets = emptyMap())
+                val days = (-1L..56L).mapNotNull { k ->
+                    val d = today.plusDays(k)
+                    val m = PrayerProvider.resolve(d, place, profile, plain, tables).day.minutes
+                    val all = com.noor.prayer.Prayer.entries.map { m[it] }
+                    if (all.any { it == null }) null else d to all.map { it!! }.toIntArray()
+                }.toMap()
+                com.noor.prayer.authority.Timetable("calc_" + profile.id, days).takeIf { it.size > 0 }
+            }.getOrNull()
+            return official
         }
     }
 }

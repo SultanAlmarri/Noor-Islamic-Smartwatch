@@ -262,6 +262,14 @@ object Widgets {
     }
 
     private var timer: kotlinx.coroutines.Job? = null
+
+    /** Whether the screen is on (replaceable in tests). */
+    internal var interactive: (Context) -> Boolean = { c -> c.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false }
+    /** (0.33) An update was left out while the screen was off: the next screen-on brings it. */
+    @Volatile internal var skipped = false
+
+    /** (0.33) The screen came on: the update left out while it was off, now (the app's screen receiver). */
+    fun screenOn(context: Context) { if (skipped) { skipped = false; refreshAsync(context) } }
     /** Whether the process times the next change itself (a test may leave it to the alarm, to step through changes). */
     internal var inProcess = true
     /** The in-process timer's last failure (for the tests and the log). */
@@ -297,7 +305,18 @@ object Widgets {
         val app = context.applicationContext as? NoorApplication ?: return
         lock.withLock {
             if ((pushed?.toEpochMilli() ?: 0L) >= at) return@withLock
-            val p = prepare(app, Instant.ofEpochMilli(at + JUST_AFTER_MS)) ?: return@withLock
+            val nowMs = clock().toEpochMilli()
+            // (0.33) The screen is off: nothing can see a widget. Nothing is built; the update comes when the screen comes
+            // on (the app's screen receiver, [screenOn]; or this alarm, kept armed: Android holds a non-waking alarm while
+            // the screen is off and delivers it as the screen comes on). Until 0.32 every widget was rebuilt each minute
+            // whenever the phone happened to be awake with its screen off (music playing, a download, navigation).
+            if (!interactive(app)) { skipped = true; armRefresh(app, Instant.ofEpochMilli(maxOf(at, nowMs) + 60_000L - ALARM_AHEAD_MS), at); return@withLock }
+            // (0.33 bug hunt) A change already past (the phone slept through it: its alarm, which does not wake the phone,
+            // and the process's timer, which stops in deep sleep, both came when it woke): built for now. Until 0.32 it
+            // was built for the change itself, and the next from that one: after a night asleep the widgets showed the
+            // countdown of hours before, and then caught up one minute at a time, every widget rebuilt for each minute
+            // slept (480 rebuilds after eight hours).
+            val p = prepare(app, Instant.ofEpochMilli(maxOf(at + JUST_AFTER_MS, nowMs))) ?: return@withLock
             val wait = at - EARLY_MS - clock().toEpochMilli()
             if (wait > 0) kotlinx.coroutines.delay(wait)
             push(app, p)

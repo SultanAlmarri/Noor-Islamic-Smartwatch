@@ -17,7 +17,7 @@ enum class WidgetControl {
     // Content
     MAIN, COUNT_STYLE, PLACE, PRAYERS, ORDER, PAST, HIGHLIGHT, AFTER,
     // Show
-    SHOW_ICON, SHOW_NAME, SHOW_TIME, COUNTDOWN, SECONDS, BAR, HIJRI, GREGORIAN, LATER, JUMUAH, AMPM,
+    SHOW_ICON, SHOW_NAME, SHOW_TIME, COUNTDOWN, SECONDS, BAR, HIJRI, GREGORIAN, LATER, AMPM,
     // Language, tap
     LANGUAGE, DIGITS, TIME_FORMAT, TAP,
 }
@@ -156,12 +156,6 @@ internal object WidgetOffers {
             WidgetControl.BAR -> yes(prayers && Part.BAR in p)
             WidgetControl.HIJRI, WidgetControl.GREGORIAN -> yes(prayers && Part.DATES in p)
             WidgetControl.LATER -> yes(prayers && Part.LATER in p)
-            WidgetControl.JUMUAH -> when {
-                !prayers -> Offer.No
-                Part.LIST in p || (Part.LATER in p && o.showLater) || (Part.NAME in p && o.showName) -> Offer.Yes
-                Part.NAME in p -> Offer.Needs(R.string.w032_needs_name)
-                else -> Offer.No
-            }
             WidgetControl.AMPM -> {
                 // Where a time is written with its AM/PM: the Adhan's time beside the name or as the large number, the
                 // rows of a list, the prayers after it in the tall layout.

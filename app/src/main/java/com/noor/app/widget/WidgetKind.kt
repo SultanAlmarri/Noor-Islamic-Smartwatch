@@ -3,7 +3,7 @@ package com.noor.app.widget
 import com.noor.app.R
 
 /** An option a widget's settings page can show (0.23). */
-enum class WidgetOption { BACKGROUND, ACCENT, TEXT_SIZE, COUNTDOWN, SECONDS, SHURUQ, PLACE, HIJRI, JUMUAH, TAP }
+enum class WidgetOption { BACKGROUND, ACCENT, TEXT_SIZE, COUNTDOWN, SECONDS, SHURUQ, PLACE, HIJRI, TAP }
 
 /**
  * The kinds of Minhad widget (0.23). Each has its receiver ([provider], whose class name a placed widget is bound to:
@@ -26,18 +26,18 @@ enum class WidgetKind(
 ) {
     NEXT(NextPrayerWidget::class.java, R.string.widget_next_name, WidgetOptions(background = WidgetBackground.SKY),
         listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.COUNTDOWN, WidgetOption.SECONDS,
-            WidgetOption.PLACE, WidgetOption.JUMUAH, WidgetOption.TAP), 176 to 84),
+            WidgetOption.PLACE, WidgetOption.TAP), 176 to 84),
     TODAY(TodayWidget::class.java, R.string.widget_today_name, WidgetOptions(background = WidgetBackground.SKY),
         WidgetOption.entries.toList(), 360 to 176),
     SKY(SkyWidget::class.java, R.string.widget_sky_name, WidgetOptions(background = WidgetBackground.SKY),
         listOf(WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.COUNTDOWN, WidgetOption.SECONDS, WidgetOption.PLACE,
-            WidgetOption.HIJRI, WidgetOption.JUMUAH, WidgetOption.TAP), 360 to 176),
+            WidgetOption.HIJRI, WidgetOption.TAP), 360 to 176),
     RING(RingWidget::class.java, R.string.widget_ring_name, WidgetOptions(background = WidgetBackground.SKY),
         listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.COUNTDOWN, WidgetOption.SECONDS,
-            WidgetOption.JUMUAH, WidgetOption.TAP), 176 to 176),
+            WidgetOption.TAP), 176 to 176),
     STRIP(StripWidget::class.java, R.string.widget_strip_name, WidgetOptions(background = WidgetBackground.DARK, opacity = 100, shuruq = false),
         listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.COUNTDOWN, WidgetOption.SECONDS,
-            WidgetOption.SHURUQ, WidgetOption.JUMUAH, WidgetOption.TAP), 360 to 84),
+            WidgetOption.SHURUQ, WidgetOption.TAP), 360 to 84),
     DATE(DateWidget::class.java, R.string.widget_date_name, WidgetOptions(background = WidgetBackground.SKY),
         listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.TAP), 176 to 84, prayers = false);
 

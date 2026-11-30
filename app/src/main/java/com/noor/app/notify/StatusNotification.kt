@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
@@ -102,12 +103,26 @@ object StatusNotification {
     /** (0.32) How late the next rebuild may come when exact alarms are not allowed ([armRefresh]). */
     internal const val REFRESH_WINDOW_MS = 60_000L
 
+    /**
+     * (0.33 bug hunt) One rebuild at a time. They come from the settings, the minute alarm, the screen coming on, the
+     * prayer alarms and the ticker, each on its own thread; two at once could finish in the wrong order: one that had read
+     * the settings before the notification was turned off, finishing last, posted it again (and held the service and
+     * armed the next update), so it stayed until its next rebuild, up to the next prayer.
+     */
+    private val rebuilding = kotlinx.coroutines.sync.Mutex()
+
+    /** (Tests) Runs between reading the settings and showing what they say (to stand for a slow rebuild). */
+    @Volatile internal var afterRead: (suspend () -> Unit)? = null
+
     /** Shows, updates or removes the notification to match the settings now, and arms the next update. */
-    suspend fun refresh(context: Context) {
+    suspend fun refresh(context: Context) = rebuilding.withLock { refreshNow(context) }
+
+    private suspend fun refreshNow(context: Context) {
         val app = context.applicationContext as? NoorApplication ?: return
         // (Testing only) The tester's notification test, through the same builders, in place of the real one.
         test?.let { t -> val now = Instant.now(); show(app, t.context(app), t.content(now), t.formatter(), t.live(app), t.numerals, now, t.onShown); return }
         val s = app.container.settings.current()
+        afterRead?.invoke()
         val nm = NotificationManagerCompat.from(app)
         val config = if (s.statusNotification) WearSync.configFor(s, System.currentTimeMillis(), app.container.timetables) else null
         if (config == null) {
@@ -776,7 +791,17 @@ internal object LivePromotion {
     }
 
     /** Forgets a refusal (the user turned the switch on again): the next update tries a Live Update again. */
-    fun retry(app: Context) { app.getSharedPreferences(PREFS, 0).edit().clear().apply(); state.value = null }
+    fun retry(app: Context) { forget(app); state.value = null }
+
+    /**
+     * (0.33 bug hunt) Forgets a refusal only: the file also keeps the ticker's timing ([StatusTicker.loadTiming],
+     * "early_ms", fine-tuned on the phone), which clear() wiped each time a Live Update was promoted or the switch turned
+     * on again.
+     */
+    private fun forget(app: Context) {
+        val p = app.getSharedPreferences(PREFS, 0)
+        if (p.contains(K_AT) || p.contains(K_KEY)) p.edit().remove(K_AT).remove(K_KEY).apply()
+    }
 
     /** A moment after a Live Update was posted: was it promoted? If not, Minhad's own notification comes back. */
     fun check(app: Context) {
@@ -788,7 +813,7 @@ internal object LivePromotion {
             val promoted = n.flags and android.app.Notification.FLAG_PROMOTED_ONGOING != 0
             android.util.Log.i("NoorStatus", "Live Update promoted: $promoted (allowed for Minhad: ${StatusNotification.promotedAllowed(app)}, " +
                 "promotable: ${runCatching { n.hasPromotableCharacteristics() }.getOrNull()})")
-            if (promoted) { state.value = State.PROMOTED; app.getSharedPreferences(PREFS, 0).edit().clear().apply(); return@postDelayed }
+            if (promoted) { state.value = State.PROMOTED; forget(app); return@postDelayed }
             state.value = if (StatusNotification.promotedAllowed(app)) State.REFUSED else State.NOT_ALLOWED
             app.getSharedPreferences(PREFS, 0).edit().putLong(K_AT, System.currentTimeMillis()).putString(K_KEY, key(app)).apply()
             StatusNotification.refreshAsync(app)
