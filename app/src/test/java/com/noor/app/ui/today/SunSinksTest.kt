@@ -52,7 +52,8 @@ class SunSinksTest {
         for (date in listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 6, 21), LocalDate.of(2026, 11, 29), LocalDate.of(2026, 12, 21))) {
             val s = scene(place, zone, date, rim)
             val g = SkyGeometry(s, w, hy, arc, ground)
-            for (r in listOf(0.0135f * SunLift.FOCAL * w, 7f * d, 8.5f * d)) for (evening in listOf(true, false)) {
+            // (0.33 round 3: and the Sun as each level shows it, SunSink: the Canvas sky's white core, the GPU sky's disc.)
+            for (r in listOf(0.0135f * SunLift.FOCAL * w, 7f * d, 8.5f * d, SunSink.CORE_DP * d, SunSink.GPU_DISC_DP * d)) for (evening in listOf(true, false)) {
                 val at = s.events.first { it.first == if (evening) Prayer.MAGHRIB else Prayer.SHURUQ }.second
                 val f0 = s.path.fraction(at)
                 val where = "arch ${((hy - arc) / d).toInt()} dp $zone $date rim=${rim != null} r=$r ${if (evening) "Maghrib" else "Shuruq"}"
@@ -89,7 +90,7 @@ class SunSinksTest {
                 cases++
             }
         }
-        assertEquals(2 * 3 * 2 * 4 * 3 * 2, cases)
+        assertEquals(2 * 3 * 2 * 4 * 5 * 2, cases)
     }
 
     /**

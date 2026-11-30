@@ -64,22 +64,32 @@ class TodaySunsetStripDesignTest {
         val date = LocalDate.of(2026, 11, 29)
         h.clock = date.atTime(12, 0).atZone(java.time.ZoneId.of("Asia/Dubai")).toInstant()
         h.start()
-        val s0 = h.settings
-        val place = PrayerProvider.place(s0)!!
-        val profile = PrayerProvider.profile(s0, place)
-        val day = DayCache(tables).get(s0, place, profile, date)
-        val events = Prayer.entries.mapNotNull { p -> day.instant(p)?.let { p to it } }
-        val path = SunPath.of(date, place.point, place.zone)
-        fun crossing(morning: Boolean): Instant {
-            var lo = path.start.epochSecond + if (morning) 0 else 12 * 3600L; var hi = lo + 12 * 3600L
-            repeat(50) { val m = (lo + hi) / 2; if ((path.elevationAt(Instant.ofEpochSecond(m)) < -0.8333) == morning) lo = m else hi = m }
-            return Instant.ofEpochSecond((lo + hi) / 2)
-        }
         val dir = File("build/design").apply { mkdirs() }
-        for ((level, lv) in listOf(SkyGraphics.MEDIUM to "medium_dunes", SkyGraphics.LOW to "low")) for (morning in listOf(false, true)) for (old in listOf(false, true)) {
-            SunSink.timedForTests = old
+        // (0.33 round 3) The sheets: the visible Sun's rule (033b) in Dubai, setting and rising, at the medium and low
+        // graphics; and London's sunset under all three rules (0.32, round 2, round 3). Dubai's 0.32 and round 2 sheets
+        // are strip_032_* and strip_033_* (made by this test before round 3).
+        class Sheet(val city: String, val cityName: String, val zone: String, val morning: Boolean, val rule: SunSink.Rule)
+        val sheets = listOf(
+            Sheet("dxb", "Dubai", "Asia/Dubai", false, SunSink.Rule.VISIBLE), Sheet("dxb", "Dubai", "Asia/Dubai", true, SunSink.Rule.VISIBLE),
+            Sheet("lon", "London", "Europe/London", false, SunSink.Rule.VISIBLE), Sheet("lon", "London", "Europe/London", false, SunSink.Rule.WINDOW_033A),
+            Sheet("lon", "London", "Europe/London", false, SunSink.Rule.TIMED_032),
+        )
+        for (sh in sheets) for ((level, lv) in listOf(SkyGraphics.MEDIUM to "medium_dunes", SkyGraphics.LOW to "low")) {
+            val morning = sh.morning
+            h.settings = RenderHarness.DUBAI.copy(manualCityId = sh.city, skyGraphics = level, scenery = Scenery.DUNES)
+            val s0 = h.settings
+            val place = PrayerProvider.place(s0)!!
+            val profile = PrayerProvider.profile(s0, place)
+            val day = DayCache(tables).get(s0, place, profile, date)
+            val events = Prayer.entries.mapNotNull { p -> day.instant(p)?.let { p to it } }
+            val path = SunPath.of(date, place.point, place.zone)
+            fun crossing(morning: Boolean): Instant {
+                var lo = path.start.epochSecond + if (morning) 0 else 12 * 3600L; var hi = lo + 12 * 3600L
+                repeat(50) { val m = (lo + hi) / 2; if ((path.elevationAt(Instant.ofEpochSecond(m)) < -0.8333) == morning) lo = m else hi = m }
+                return Instant.ofEpochSecond((lo + hi) / 2)
+            }
+            SunSink.ruleForTests = sh.rule
             try {
-                h.settings = s0.copy(skyGraphics = level)
                 val truth = crossing(morning)
                 val minutes = if (morning) (-3..30) else (-30..3)
                 val frames = ArrayList<Pair<Int, Bitmap>>()
@@ -106,14 +116,15 @@ class TodaySunsetStripDesignTest {
                 val sheet = Bitmap.createBitmap(cols * (fw + gap) + gap, rows * (fh + gap) + gap + 60, Bitmap.Config.ARGB_8888)
                 val c = Canvas(sheet); c.drawColor(Color.rgb(20, 20, 24))
                 val paint = Paint().apply { color = Color.WHITE; textSize = 34f; isAntiAlias = true }
-                c.drawText("${if (old) "0.32 (a few minutes' dive)" else "0.33 (a window in space)"} · $lv · Dubai 29 Nov 2026 · ${if (morning) "sunrise" else "sunset"} · minutes from the true ${if (morning) "sunrise" else "sunset"}", 12f, 44f, paint)
+                val ruleName = when (sh.rule) { SunSink.Rule.TIMED_032 -> "0.32 (a few minutes' dive)"; SunSink.Rule.WINDOW_033A -> "0.33 round 2 (a window in space)"; SunSink.Rule.VISIBLE -> "0.33 round 3 (the visible Sun)" }
+                c.drawText("$ruleName · $lv · ${sh.cityName} 29 Nov 2026 · ${if (morning) "sunrise" else "sunset"} · minutes from the true ${if (morning) "sunrise" else "sunset"}", 12f, 44f, paint)
                 for ((i, f) in frames.withIndex()) {
                     val x = gap + (i % cols) * (fw + gap); val y = 60 + gap + (i / cols) * (fh + gap)
                     c.drawBitmap(f.second, x.toFloat(), y.toFloat(), null)
                     c.drawText((if (f.first > 0) "+" else "") + f.first, x + 10f, y + 38f, paint)
                 }
-                File(dir, "strip_${if (old) "032" else "033"}_${lv}_${if (morning) "rise" else "set"}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            } finally { SunSink.timedForTests = false }
+                File(dir, "strip_${when (sh.rule) { SunSink.Rule.TIMED_032 -> "032"; SunSink.Rule.WINDOW_033A -> "033"; SunSink.Rule.VISIBLE -> "033b" }}_${if (sh.city == "dxb") "" else "${sh.city}_"}${lv}_${if (morning) "rise" else "set"}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            } finally { SunSink.ruleForTests = SunSink.Rule.VISIBLE }
         }
     }
 }
