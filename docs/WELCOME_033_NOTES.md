@@ -1,0 +1,181 @@
+# The welcome of 0.33: notes
+
+30 November 2026. The first-run welcome of the phone app, redesigned. The owner's words: "the first time you install
+and open the app, the intro screens ... the welcoming screens should be professional like Apple, and brief, not too
+long, not too short ... I really care about the design of them and the appearance. Maybe animations or interactive
+stuff. Do what you see fit. Ask yourself if Apple would ship this."
+
+Everything here was judged on software renders (Robolectric, the app's real code). **Nothing was run on a phone or an
+emulator** (this session has neither): Android's own permission dialogs, the sound of the Adhan's preview, the feel
+of the finger on the sky, the haptics and all the motion are untested there. See "What was tested" at the end.
+
+## 1. What was wrong with the welcome of 0.25 to 0.32 (as a designer at Apple would say it)
+
+Renders studied: `app/build/design/welcome/0_cover … 4_minute` of 0.32, and the motion frames.
+
+1. **It asks four times before it has shown anything.** Five pages, four of them requests. The one page that gives
+   something, the cover, gives a list.
+2. **The cover is a brochure.** Four rows of sign, bold words and a quiet line ("Exact prayer times / For the very
+   place you are") tell what could be shown. Four tiles in four colours (gold, blue, purple, indigo) compete with
+   the one gold the app owns. A first screen should be one picture one remembers; this is a features table.
+3. **The app's identity is absent.** Minhad is the sky of the moment with the Sun on its path. The welcome had a
+   picture of its own (the Earth's edge from orbit) that the app shows nowhere else, and nothing of the home screen:
+   no path, no Sun, no prayer on it. Somebody who finishes the welcome meets the home screen as a stranger.
+4. **The symbols are stock.** A map pin in a ring, a clock in a ring: any app's permission pages. Their "signals"
+   (rings going out, dots stepping) move without meaning anything.
+5. **Nothing can be touched but the buttons.** The home screen's signature (the Sun follows the finger) is learnt
+   later, by a hint.
+6. **The composition has a hole in it.** Symbol, title and paragraph float in the upper half; the buttons stand on the
+   Earth at the foot; between them a third of the screen is empty sky. The question and its answers are a hand apart.
+7. **Paragraphs.** Three and four centred lines of 17 sp to say why. The background location's page carries a
+   sentence written for a policy reviewer ("even when the app is closed or not in use ... choose “Allow all the time”").
+8. **It asks for more than a first minute should.** "Allow all the time" before the first prayer time has been seen.
+   Apple asks for the least it can at the start and for the rest where it is used.
+9. **A whole page for a system switch** (exact alarms), and it is a fifth page under four dots.
+10. **Pages that slide like any pager.** The motion says "next slide", not "the same place, a little later".
+11. **A phone on its side is the upright layout squeezed** (the rows two by two, the buttons side by side under them).
+12. **The way out is a cut.** The welcome's sunrise, then the home screen with another sky in another style.
+
+## 2. Three ideas, drawn, and the one chosen
+
+The three were drawn side by side: A by `WelcomeDesignTest` (it is the one built), B and C as sketches by
+`WelcomeConceptsTest` (`app/build/design/welcome_concepts/`).
+
+- **A. "The day's own sky"** (chosen). The welcome is built as the home screen is: its own low sky above (one
+  gradient, the Sun, the Moon, the stars, the dunes; the Sun's path and the prayers over it), the land flowing into
+  the page, the words and the buttons on the page. What is asked and what answers it are together, at the foot, on
+  the page's plain colour; the sky is a picture and nothing but what belongs to it is written on it.
+- **B. "The Earth's edge"** (`B_edge_*.png`). 0.25's picture kept, the Sun's path added over the planet's edge, the
+  words in the sky as before. Least work, and continuity with the icon. But the picture stays one the app shows
+  nowhere else; a planet from orbit has no day to pass through (it would have to be the dawn for ever, or a planet
+  lit at noon, which reads as a billiard ball); the words stay far from the buttons; and the sky can only be dark,
+  because the words are written on it.
+- **C. "Written on the sky"** (`C_onsky_*.png`). The home screen's sky filling the screen and the words written on
+  it above the arch, as the home screen's header is. The most immersive of the three. But a title above the picture
+  and its buttons below it splits the question from its answers; the paragraph on a noon or a sunset sky needs a
+  shade or a plate to be read (white on the palest blue is under 4.5:1), and the cover's sky passes through every
+  hour; and large text on a busy picture is what makes a screen look like a poster rather than a product.
+
+Why A: it is the only one where the picture is the app (the same code draws the home screen at its lowest
+graphics level, so it costs nothing at a first launch and looks the same on any phone), where the day can really
+pass, where every word keeps its contrast whatever the sky does, and where leaving is not a change of place: the
+home screen has the same sky, the same arch, the same land, the place and the prayer written where the welcome
+wrote them.
+
+## 3. What it is now
+
+Three moments on one sky.
+
+1. **The cover.** Minhad's mark and name at the top of the sky. Under them the day passes by itself: the Sun comes
+   up on the left, crosses its arch and sets on the right; the part of the path it has travelled turns gold; each
+   prayer's mark turns gold as the Sun reaches it and a ring of light leaves it; a small capsule of glass under the
+   arch names whose time it is (with the prayer's own little sky, as in the home screen's list). The sky's colours,
+   the dunes' light, the stars and the Moon are the home screen's. The night passes quickly, and it begins again.
+   A finger dragged across the sky takes the Sun along its path, with a tick at each prayer, as on the home screen;
+   let go, the day goes on from there. On the page: "Prayer times from the sky above you", the home screen's own
+   hint under it ("Drag the sky to follow the Sun", which goes once the sky has been dragged), and one button.
+2. **The place.** The Sun stands in the middle of the morning. On the land, "you are here": a point of light with
+   rings lying on the ground round it. "Prayer times for where you are", the reason in two short sentences (the
+   words of 0.25, which say truthfully where the location goes), "Use my location", "Choose a city instead".
+   - Allowed: the buttons go; at the top of the sky, where the home screen has them, the place's name appears on
+     glass ("Finding your place…" until it is known) and under it its next prayer and time ("Asr · 3:09 PM"); a
+     ring of light goes out from the point on the land, the phone gives a tap, and a second and a half later the
+     welcome goes on by itself. If the place is not found within three seconds it goes on anyway, and the name
+     appears when it comes.
+   - Refused, or "Choose a city instead": the location page opens over the welcome. Closing it (a city chosen or
+     not) comes back to the welcome, at the Adhan; a chosen city's name and next prayer are then in the sky.
+3. **The Adhan.** The hour before sunset. Under the arch a round button of glass: it plays the opening of the
+   default voice (Makkah: the first two takbirs, about fifteen seconds), with its sound going out in rings and a
+   line of gold round the button for how far it has come; touched again, it stops. "Hear the Adhan at each prayer",
+   "Change it any time on the Adhan tab.", "Turn on the Adhan", "Not now".
+   - "Turn on the Adhan" turns the alerts on and Android asks for notifications (13 and later). Then, only where
+     Android does not yet let Minhad ring at an exact time, the words of this same moment change ("The Adhan, on the
+     minute"; "Allow “Alarms & reminders” so the Adhan sounds on the minute. Without it, it may come late.") and
+     the button opens Android's page for it. No page of its own.
+4. **The way out.** The words and the buttons go, the Sun goes round its path (the shorter way) to the start of the
+   prayer time it really is, and the home screen comes in with its own opening (the one it plays when Minhad
+   returns after a long while: its sky runs on from there to this moment, the place, the prayer and the countdown
+   settle, the day's times come up). The place and the prayer are where the welcome had written them.
+
+**Progress** is the Sun: the morning, the evening, now. There are no dots.
+
+**Sizes.** Upright: the horizon stands as low as the longest of the welcome's texts allows (never above 36 % or
+below 53 % of the height), so it does not move between moments, and the buttons are always in the same place. A
+wide screen that is not tall (a phone on its side, an unfolded phone turned, a tablet on its side): the sky on the
+side where reading starts, at the whole height, running out into the page at its inner edge; the words and the
+buttons beside it, in the middle of their side. The sky itself is never mirrored (the Sun rises on the left in
+Arabic too).
+
+**Both themes.** The page under the sky is the theme's own colour, as the home screen's.
+
+**Motion** (when Android's "Remove animations" is off):
+- The way in: the mark is drawn where the launch screen had it and settles to its place on a spring; the name, the
+  Sun's path, the capsule, the line and the button follow one after another while the night turns to dawn.
+- The day on the cover: one value (the fraction of the day shown) moved by one clock (`DayClock`): by itself, to a
+  moment, or after the finger; always as a weight on a critically damped spring, so a change of mind keeps its speed
+  and nothing bounces or cuts. Every move takes the shorter way round the day.
+- From one moment to the next: the Sun travels to its new hour (about a second); what stands in the sky (the mark,
+  the capsule, the point on the land, the place's header, the round button) comes and goes on springs; the words
+  change in the reading direction on a spring and the buttons' words cross-fade in place.
+- What is alive while a moment rests: the Sun's ring breathes (cover), the rings round the place go out, the
+  Adhan's rings go out while it plays.
+- What it costs: the moment shown is read while drawing. As the day passes nothing is composed again but the sky's
+  own small holder (which hands the moment to the home screen's sky layer) and, six times a day, the capsule; the
+  test counts it. At rest (the place, the Adhan) the clock asks for no frames at all.
+- With "Remove animations" on nothing moves: the cover stands at a morning just after sunrise, each moment is simply
+  there, the finger still takes the Sun (at once), and the test compares two frames four seconds apart, pixel for pixel.
+- Haptics: the app's tick on every button; a tick at each prayer passed under the finger; a firmer tap when the
+  place is found.
+
+**TalkBack.** The sky is one thing: "The sky through a day, with the five prayers on the Sun's path. Drag to move
+the Sun.", its state the prayer whose time it is, adjustable as a slider. Each moment's title is a heading and a
+pane title (said when it comes). The place and its next prayer are said as one sentence when they appear ("Dubai.
+Next prayer: Asr, 3:09 PM."), and "Finding your place…" before. The round button says "Listen to the Adhan" or "Stop".
+
+## 4. What changed in what the welcome does
+
+What each answer records is as it was: `setLocationMode(AUTO)` when the location is allowed (and the place is
+looked for in the app's own scope); `setAlertsEnabled(true)` on "Turn on the Adhan" (off again on "Not now" after
+going back from the exact alarms' words); Android's notification permission, then exact alarms where needed, as in
+0.25; `completeOnboarding` at the end, and the welcome is left only once that is written. The differences:
+
+1. **Background location is not asked on the way in.** It lives where it always did: Settings → Location →
+   "Background updates" (shown while the location follows the phone), with the same disclosure in a dialog before
+   Android asks. Nothing new was needed there. Until the user turns it on, the place is refreshed whenever Minhad is
+   opened (as it always was for whoever said "Not now").
+2. **A city is chosen in the middle, not at the end.** Until 0.32 "Choose a city instead" (or a refusal) went on to
+   the Adhan's page and opened the location page after the welcome was done; the welcome then ended in a list. Now
+   the location page opens at once, over the welcome (`MainActivity`: it is no longer put in the welcome's place),
+   and closing it returns to the welcome. So everyone leaves through the home screen, a chosen city gets the same
+   moment of recognition, and a refusal leads straight to the other way of giving a place. Nobody is held: closing
+   the location page without a city goes on to the Adhan, and the welcome ends on a home screen that says "Set
+   location", as before.
+3. **A refusal of the location** opens the location page at once (it used to go on silently to the Adhan first).
+4. **A button tapped twice acts once.** From a tap until the next moment has settled (0.42 s) nothing else is taken.
+   The helper of the phone's screens had found that two quick taps on the cover's button answered the place's
+   question too (with the permission already given, it skipped that page). The buttons also keep their place from
+   one moment to the next now, which is what made that possible, so the guard matters more.
+5. **The exact alarms' words** are part of the Adhan's moment, not a page.
+6. **The status bar's and the navigation bar's signs**: the navigation bar's are dark in the light theme on the
+   welcome too (its foot is the page's colour now, not the Earth's night).
+
+## 5. Honest wording
+
+- The location's reason is 0.25's audited text, unchanged: "Minhad uses your location to work out your prayer
+  times. Your location is never sent to Minhad." (Not "it stays on this phone": Android's geocoder, the map when it
+  is open, the user's own watch and Android's backup can receive it.)
+- The sky of the cover is a model day (Makkah at the spring equinox, by the app's own engine): it shows no time in
+  figures and claims nothing about the user's times. The first real figures are the user's own place and next
+  prayer, from the engine, for their place.
+- No religious text was added. The words under the arch are the prayers' names.
+
+## 6. The files
+
+- `app/src/main/java/com/noor/app/ui/onboarding/OnboardingScreen.kt`: the three moments, what each answer does,
+  the layout for every size (`Spec`), the pieces written in the sky.
+- `.../onboarding/WelcomeSky.kt`: the model day (`WelcomeDay`), the clock (`DayClock`), the sky with the path, the
+  marks and the point on the land (`WelcomeSky`, over the home screen's `SimpleSkyLayer`).
+- `.../onboarding/WelcomeArt.kt`: the mark, and What's New's sign tile (the four symbols of 0.25 are gone).
+- `MainActivity.kt`: the location page opens over the welcome; the navigation bar's signs.
+- Strings: six new (`welcome_sky_desc`, `welcome_finding`, `welcome_place_next`, `welcome_listen`, `welcome_stop`,
+  `welcome_volume_off`), eight gone (the cover's four rows), in both languages.

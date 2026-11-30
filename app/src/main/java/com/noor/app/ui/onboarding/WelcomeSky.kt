@@ -1,178 +1,386 @@
 package com.noor.app.ui.onboarding
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.noor.app.ui.today.SceneLayout
+import com.noor.app.ui.today.SimpleSkyLayer
+import com.noor.app.ui.today.SkyGeometry
+import com.noor.app.ui.today.SkyScene
+import com.noor.app.ui.today.Terrain
+import com.noor.app.ui.today.sunDiscShown
 import com.noor.app.ui.theme.Sky
+import com.noor.prayer.GeoPoint
+import com.noor.prayer.HighLatitudeRule
+import com.noor.prayer.HijriDate
+import com.noor.prayer.Prayer
+import com.noor.prayer.Profiles
+import com.noor.prayer.WatchConfig
+import com.noor.prayer.astro.SunPath
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The welcome's own dawn (0.25): the sky of Minhad's icon, the Earth's edge at first light, as a place one stands in.
- * It is one picture for the whole welcome; each page lets in more light ([lightFor]), and the way out is the sunrise.
+ * The welcome's sky (0.33): the home screen's own sky, alive. Until 0.32 the welcome stood on a picture of its own
+ * (the Earth's edge at first light) and told in words what Minhad is; now it shows it: the sky of a day as the home
+ * screen draws it (its low graphics, [SimpleSkyLayer]: one gradient, the Sun, the Moon, the stars and the dunes as
+ * flat silhouettes; no shader, no picture to load, so it is there in the first frame on any phone), with the Sun's
+ * path across it and the day's prayers on the path. On the cover the day passes by itself, and follows the finger
+ * (the home screen's own gesture); on the pages after it the Sun stands at a moment of its own (the morning for the
+ * place, the hour before sunset for the Adhan), and on the way out it goes to the hour it really is.
  *
- * What is written on it stays readable by construction: the words live above [Band], in the part of the sky that
- * never grows brighter than [Look.low]; the band of first light under them holds no words; the buttons stand on the
- * Earth. `WelcomeDesignTest` measures it on the drawn pixels, at every stage.
+ * The day shown is a model day, worked out by the app's own engine: Makkah at the spring equinox (the Sun rises due
+ * east and sets due west, so the arch has its middle width; that evening a two-day-old crescent hangs over the
+ * sunset). It never shows a time of day in figures, so it claims nothing about the user's own times.
  */
-internal object Dawn {
-    /** The band of first light over the Earth's edge. Nothing is written in it. */
-    val Band = 64.dp
-    /** A screen lower than this (a phone on its side) has a thinner band, and its buttons side by side. */
-    val Short = 480.dp
-    fun band(screenHeight: Dp): Dp = if (screenHeight < Short) 30.dp else Band
-    /** The light of the last page, and of the Sun's first edge (the way out). */
-    const val LAST = 3f
-    const val SUNRISE = 4f
-    /** The night the welcome comes out of (its first second). */
-    const val BEFORE = -1f
+internal object WelcomeDay {
+    val scene: SkyScene by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val zone = ZoneId.of("Asia/Riyadh")
+        val date = LocalDate.of(2026, 3, 21)
+        val point = GeoPoint(21.4225, 39.8262)
+        val config = WatchConfig(point = point, zoneId = zone.id, placeEn = "", placeAr = null, fromGps = false, profileId = Profiles.MWL.id, asrSchool = null,
+            highLatitudeRule = HighLatitudeRule.ANGLE_BASED, offsets = emptyMap(), hijriAdjust = 0, language = "en", arabicDigits = false, use24h = false, updatedAtEpochMs = 0L)
+        val day = config.day(date)
+        val events = Prayer.entries.mapNotNull { p -> day.instant(p)?.let { p to it } }
+        val path = SunPath.of(date, point, zone)
+        SkyScene(path, events, path.start.plusSeconds(12 * 3600L), Prayer.DHUHR, hijriDay = HijriDate.of(date, 0).day, southernHemisphere = false,
+            terrain = Terrain.DUNES, seed = 1L, landSeed = LAND, latitude = point.latitude, longitude = point.longitude)
+    }
 
-    /** How much light each page has: 0 the cover (deep twilight) … 3 the Adhan's page (minutes before sunrise). */
-    fun lightFor(step: Int): Float = step.coerceIn(0, 3).toFloat()
+    /** For tests: what time it is (the place's next prayer, and where the way out takes the day). */
+    @Volatile var clockForTests: (() -> java.time.Instant)? = null
+    fun now(): java.time.Instant = clockForTests?.invoke() ?: java.time.Instant.now()
 
-    /** The Earth below its edge: night's side, a shade of the sky it turns under. */
-    val EarthTop = Color(0xFF14143A)
-    val EarthLow = Color(0xFF05061A)
+    /** The lie of the welcome's dunes (chosen on the renders: a long quiet line, lower in the middle). */
+    private const val LAND = 41L
 
-    @Immutable
-    class Look(
-        val zenith: Color, val mid: Color,
-        /** The sky where the words end, just above the band of first light. */
-        val low: Color,
-        val warm: Color, val bright: Color,
-        /** 0..1: the light gathering where the Sun will rise. */
-        val glow: Float,
-        val stars: Float,
-    )
+    /** The day's events as fractions of the day, in order. */
+    val events: List<Pair<Prayer, Double>> by lazy(LazyThreadSafetyMode.PUBLICATION) { scene.events.map { it.first to scene.path.fraction(it.second) } }
 
-    private val keys = listOf(
-        Look(Color(0xFF040716), Color(0xFF0A1136), Color(0xFF141C52), Color(0xFF2C2A70), Color(0xFF51407F), 0.20f, 1.00f),
-        Look(Color(0xFF050920), Color(0xFF0D1746), Color(0xFF1C2668), Color(0xFF4B4089), Color(0xFFA06A8C), 0.36f, 0.85f),
-        Look(Color(0xFF07102E), Color(0xFF122058), Color(0xFF28307E), Color(0xFF75548F), Color(0xFFDB8E70), 0.62f, 0.62f),
-        Look(Color(0xFF0A163C), Color(0xFF182968), Color(0xFF33378A), Color(0xFFA26888), Color(0xFFF8C078), 0.86f, 0.38f),
-        Look(Color(0xFF10224E), Color(0xFF243A7C), Color(0xFF4A4690), Color(0xFFD98C78), Color(0xFFFFDCA0), 1.00f, 0.12f),
-    )
+    fun at(p: Prayer): Double = events.first { it.first == p }.second
 
-    fun look(light: Float): Look {
-        if (light <= 0f) {
-            // Before the cover's own light: the same sky, deeper in the night.
-            val k = keys[0]; val d = (-light).coerceIn(0f, 1f)
-            fun dim(c: Color) = Sky.mix(c, Color(0xFF02030A), d * 0.7f)
-            return Look(dim(k.zenith), dim(k.mid), dim(k.low), dim(k.warm), dim(k.bright), k.glow * (1f - d), 1f)
-        }
-        val i = floor(light).toInt().coerceIn(0, keys.size - 2)
-        val t = (light - i).coerceIn(0f, 1f)
-        val a = keys[i]; val b = keys[i + 1]
-        return Look(Sky.mix(a.zenith, b.zenith, t), Sky.mix(a.mid, b.mid, t), Sky.mix(a.low, b.low, t), Sky.mix(a.warm, b.warm, t), Sky.mix(a.bright, b.bright, t),
-            a.glow + (b.glow - a.glow) * t, a.stars + (b.stars - a.stars) * t)
+    /** Whose time it is at [fraction] of the day (before Fajr: still the night's Isha). */
+    fun prayerAt(fraction: Double): Prayer = events.lastOrNull { it.second <= fraction }?.first ?: Prayer.ISHA
+
+    /** Where the day begins on the cover: the last of the night, a little before Fajr. */
+    val dawn: Double get() = at(Prayer.FAJR) - 0.022
+    /** The cover without motion: a morning, the Sun just up. */
+    val still: Double get() = at(Prayer.SHURUQ) + 0.016
+    /** The place's page: the middle of the morning. */
+    val morning: Double get() = at(Prayer.SHURUQ) + 0.46 * (at(Prayer.DHUHR) - at(Prayer.SHURUQ))
+    /** The Adhan's page: the hour before sunset. */
+    val evening: Double get() = at(Prayer.MAGHRIB) - 0.017
+
+    /**
+     * Where the day goes on the way out: the start of the time it really is, so that the home screen's own sweep
+     * (from the start of the current prayer's time to this moment, `OpeningSky.startFraction`) goes on from there.
+     * [clock] is the fraction of the day it is on the user's clock.
+     */
+    fun handOver(clock: Double): Double {
+        val now = clock.coerceIn(0.0, 1.0)
+        val prev = events.map { it.second }.filter { it < now }.maxOrNull() ?: (now - 3.0 / 24)
+        return prev.coerceIn(now - 6.0 / 24, now - 50.0 / 1440).coerceAtLeast(0.0)
+    }
+
+    /** How fast the day passes on the cover (days a second): the day in about fourteen seconds, the night in four. */
+    fun pace(fraction: Double): Double {
+        val el = scene.elevationAt(fraction)
+        val night = ((-6.0 - el) / 10.0).coerceIn(0.0, 1.0)
+        return 0.044 * (1.0 + 2.4 * night * night * (3 - 2 * night))
     }
 }
-
-private val BandSteps = floatArrayOf(0.14f, 0.28f, 0.42f, 0.56f, 0.70f, 0.82f, 0.92f, 1f)
-private val GlowCore = Color(0xFFFFEFCF)
-private val GlowWarm = Color(0xFFFAAA6C)
-private val GlowRose = Color(0xFFE07C8C)
-private val Rim = Color(0xFFFFE9C4)
-private val Air = Color(0xFF8FA8FF)
 
 /**
- * The sky. [light] is the stage of the dawn ([Dawn.lightFor]); [crest] the height (px from the top) of the Earth's
- * edge at its highest point, 0 until the page knows where its buttons are. Both are read while drawing, so the dawn
- * and the Earth move without recomposing anything. [twinkle] 0..1 turns endlessly when ambient motion is allowed; below 0 the stars are still.
+ * The moment the welcome's sky shows, and what moves it: by itself round the day ([loop]), to a moment and at rest
+ * there ([rest]), or after the finger ([grab], [dragTo], [release]). One value, read while drawing; nothing is
+ * recomposed by it but the sky's own picture.
+ *
+ * It moves as a weight on a spring (critically damped: it arrives, it does not bounce), so a change of mind in the
+ * middle of a move (back, forward, the finger) carries its speed on. The day is a circle: every move takes the
+ * shorter way round. At rest nothing asks for a frame.
  */
-@Composable
-internal fun DawnSky(light: () -> Float, crest: () -> Float, modifier: Modifier = Modifier, bandHeight: Dp = Dawn.Band, stars: Boolean = true, twinkle: () -> Float = { -1f }) {
-    val field = remember {
-        // (Neighbouring seeds give java.util.Random nearly the same first numbers: one generator, run on.)
-        val r = java.util.Random(0x5DEECE66DL)
-        List(96) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.25f + 0.75f * r.nextFloat() * r.nextFloat(), r.nextFloat()) }
+@Stable
+internal class DayClock(start: Double) {
+    /** The day unwound: 3.25 is a quarter into the fourth day. */
+    private val turns = mutableDoubleStateOf(start)
+    private var looping by mutableStateOf(false)
+    private var target by mutableDoubleStateOf(start)
+    private var fingerAt by mutableDoubleStateOf(start)
+    private var speed = 0.0
+
+    /** The fraction of the day shown, 0..1. */
+    val shown: Double get() = turns.doubleValue.let { it - floor(it) }
+    /** The finger has the Sun. */
+    var held by mutableStateOf(false)
+        private set
+    /** The Sun has been moved by hand at least once. */
+    var touched by mutableStateOf(false)
+        private set
+    /** Where the clock is going when it is not looping (a fraction of the day). */
+    val goal: Double get() = target - floor(target)
+
+    private fun near(fraction: Double): Double {
+        val x = turns.doubleValue
+        var d = (fraction - x) % 1.0
+        if (d > 0.5) d -= 1.0
+        if (d < -0.5) d += 1.0
+        return x + d
     }
-    Canvas(modifier) {
-        val w = size.width; val h = size.height
-        val l = light()
-        val look = Dawn.look(l)
-        val band = bandHeight.toPx()
-        val cy = crest().takeIf { it > band * 2f } ?: (h * 0.74f)
-        val wordsEnd = cy - band
 
-        // Down to where the words end the sky is night's own blue; under it the band of first light begins softly (no
-        // line where it starts) and gathers toward the Earth's edge.
-        val stops = ArrayList<Pair<Float, Color>>(11)
-        stops += 0f to look.zenith
-        stops += (wordsEnd * 0.5f) / cy to look.mid
-        stops += wordsEnd / cy to look.low
-        for (u in BandSteps) {
-            val v = u * u * (0.4f + 0.6f * u)
-            val c = if (v < 0.5f) Sky.mix(look.low, look.warm, v / 0.5f) else Sky.mix(look.warm, look.bright, (v - 0.5f) / 0.5f)
-            stops += (wordsEnd + band * u) / cy to c
-        }
-        drawRect(Brush.verticalGradient(*stops.toTypedArray(), startY = 0f, endY = cy))
+    fun loop() { looping = true }
+    fun rest(at: Double) { target = near(at); looping = false }
+    fun snap(at: Double) { turns.doubleValue = near(at); target = turns.doubleValue; speed = 0.0 }
+    fun grab(at: Double) { fingerAt = near(at); held = true; touched = true }
+    fun dragTo(at: Double) { if (held) fingerAt = near(at) }
+    fun release() { if (held) { held = false; if (!looping) target = turns.doubleValue } }
 
-        // The stars, thinning toward the light.
-        if (stars && look.stars > 0.01f) {
-            val turn = twinkle()
-            field.forEach { s ->
-                val y = s[1] * wordsEnd
-                val low = (y / wordsEnd).let { (1f - it * kotlin.math.sqrt(it)).coerceAtLeast(0f) }
-                val wink = if (turn >= 0f) 0.72f + 0.28f * sin((turn + s[3]) * 2f * PI.toFloat()) else 1f
-                drawCircle(Color.White, (0.45f + 0.9f * s[2]) * density, Offset(s[0] * w, y), alpha = (look.stars * s[2] * low * wink).coerceIn(0f, 1f))
+    /**
+     * Runs the clock for as long as the caller lives. [motion] false ("Remove animations"): every move is made at
+     * once and nothing loops. [onPass]: a prayer's mark was passed under the finger.
+     */
+    suspend fun run(motion: Boolean, onPass: (Prayer) -> Unit = {}) {
+        if (!motion) {
+            snapshotFlow { if (held) fingerAt else target }.collect { to ->
+                val from = shown
+                turns.doubleValue = to; speed = 0.0
+                if (held) passed(from, shown)?.let(onPass)
             }
+            return
         }
-
-        // The Earth is a very large circle; its edge crosses the screen as a shallow arc (on a wide screen a larger
-        // circle, so that the edge falls no more than 34 dp toward the sides and the buttons stay on the Earth).
-        val earthR = maxOf(w * 1.7f, w * w / (8f * 34.dp.toPx()))
-        val earth = Offset(w / 2f, cy + earthR)
-
-        // First light gathers behind the edge, where the Sun will rise.
-        val reach = minOf(w, 520.dp.toPx())
-        val g = look.glow
-        val sunrise = (l - Dawn.LAST).coerceIn(0f, 1f)
-        // (Wide and low, as light lies along a horizon: a circle of light drawn wider than it is high. Its height
-        // goes by the band's, so that it reaches no further into the words where the band is thin.)
-        val gr = band * (2.0f + 0.8f * g + 1.6f * sunrise)
-        val gc = Offset(w / 2f, cy + band * 0.2f)
-        scale(reach * (0.63f + 0.29f * g + 0.46f * sunrise) / gr, 1f, gc) {
-            drawCircle(Brush.radialGradient(
-                0f to GlowCore.copy(alpha = 0.90f * g), 0.2f to GlowWarm.copy(alpha = 0.46f * g), 0.5f to GlowRose.copy(alpha = 0.14f * g), 1f to Color.Transparent,
-                center = gc, radius = gr,
-            ), gr, gc)
-        }
-        // The Sun's own edge, on the way out.
-        if (sunrise > 0f) {
-            val sr = 20.dp.toPx()
-            val sc = Offset(w / 2f, cy + sr * (1.05f - 1.3f * sunrise))
-            scale(1.7f, 1f, sc) {
-                drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.85f * sunrise), 0.3f to GlowCore.copy(alpha = 0.5f * sunrise), 1f to Color.Transparent, center = sc, radius = sr * 4.5f), sr * 4.5f, sc)
+        var last = -1L
+        while (true) {
+            if (!held && !looping && abs(turns.doubleValue - target) < 2e-4 && abs(speed) < 2e-3) {
+                turns.doubleValue = target; speed = 0.0
+                val was = target
+                snapshotFlow { held || looping || target != was }.first { it }
+                last = -1L
             }
-            drawCircle(Brush.radialGradient(0f to Color.White, 0.7f to Color(0xFFFFF7E2), 1f to Sky.SunCore, center = sc, radius = sr), sr, sc, alpha = sunrise)
+            // (Going round by itself is an endless animation, and is asked for as one: where those are not allowed,
+            // a test that waits for stillness, the day stands until it is taken somewhere.)
+            val now = if (looping && !held) frameOfEndless() else withFrameNanos { it }
+            if (now == null) { snapshotFlow { held || !looping }.first { it }; last = -1L; continue }
+            // (A long frame does not throw the Sun across the sky: at most 34 ms a frame, as the opening's clock.)
+            val dt = if (last < 0L) 0.016 else ((now - last) / 1e9).coerceIn(0.0, 0.034)
+            last = now
+            val from = shown
+            when {
+                held -> pull(fingerAt, 520.0, dt)
+                looping -> {
+                    speed += (WelcomeDay.pace(shown) - speed) * min(1.0, dt * 3.5)
+                    turns.doubleValue += speed * dt
+                }
+                else -> pull(target, 30.0, dt)
+            }
+            if (held) passed(from, shown)?.let(onPass)
         }
+    }
 
-        // The air along the edge: a thin blue line of atmosphere, then the lit rim, brightest where the light gathers.
-        val air = 14.dp.toPx()
-        drawCircle(Brush.radialGradient(
-            0f to Color.Transparent, earthR / (earthR + air) to Air.copy(alpha = 0.10f + 0.20f * g), 1f to Color.Transparent,
-            center = earth, radius = earthR + air,
-        ), earthR + air, earth)
-        val rim = 1.5.dp.toPx()
-        drawCircle(Brush.horizontalGradient(
-            0f to Rim.copy(alpha = 0f), 0.5f to Rim.copy(alpha = (0.25f + 0.75f * g).coerceAtMost(1f)), 1f to Rim.copy(alpha = 0f),
-            startX = w / 2f - reach * 0.46f, endX = w / 2f + reach * 0.46f,
-        ), earthR + rim, earth)
+    private fun pull(to: Double, stiffness: Double, dt: Double) {
+        val x = turns.doubleValue
+        speed += (-stiffness * (x - to) - 2.0 * sqrt(stiffness) * speed) * dt
+        turns.doubleValue = x + speed * dt
+    }
 
-        drawCircle(Brush.verticalGradient(0f to Dawn.EarthTop, 1f to Dawn.EarthLow, startY = cy, endY = cy + 200.dp.toPx()), earthR, earth)
-        // (Below the arc's ends, on a very tall screen, the Earth goes on.)
-        val sag = earthR - sqrt(earthR * earthR - (w / 2f) * (w / 2f))
-        if (cy + sag < h) drawRect(Brush.verticalGradient(0f to Dawn.EarthTop, 1f to Dawn.EarthLow, startY = cy, endY = cy + 200.dp.toPx()), Offset(0f, cy + sag), androidx.compose.ui.geometry.Size(w, h - cy - sag))
+    private fun passed(from: Double, to: Double): Prayer? {
+        if (abs(to - from) > 0.5) return null
+        val lo = min(from, to); val hi = maxOf(from, to)
+        return WelcomeDay.events.firstOrNull { it.second > lo && it.second <= hi }?.first
     }
 }
+
+/** The next frame of an endless animation, or null where endless animations are not allowed (and the caller lives on). */
+internal suspend fun frameOfEndless(): Long? = try { withInfiniteAnimationFrameNanos { it } } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+    kotlin.coroutines.coroutineContext.ensureActive(); null
+}
+
+/** Where the sky's parts stand in its box, in fractions of its height (as the home screen's [SceneLayout]). */
+internal fun stageLayout(arcTop: Float, horizon: Float, ground: Float) = SceneLayout(cloudTop = arcTop, arcTop = arcTop, horizon = horizon, ground = ground)
+
+private val PathLine = Color.White
+private val PathGold = Sky.SunGlow
+private val MarkRim = Color(0xFF0B1020)
+
+/**
+ * The sky of the welcome in its box: the home screen's low sky at the clock's moment (the Sun, the Moon, the stars,
+ * the dunes flowing into [page] at its foot) and, over it, the Sun's path with the day's prayers.
+ *
+ * - The part of the path the Sun has travelled is gold; each prayer's mark turns gold as the Sun passes it, and a
+ *   ring of light leaves it (drawn from the moment shown itself, so it plays the same under the finger, forward
+ *   and back).
+ * - [interactive]: a finger dragged across the sky takes the Sun along its path, as on the home screen.
+ * - [beacon] 0..1: "you are here" on the land (the place's page); [found] 0..1 a ring of light going out from it once,
+ *   when the place is known. [breath] 0..1 turns endlessly while ambient motion is allowed (the Sun's ring breathes,
+ *   the beacon's rings go out); below 0 they are still.
+ * - Never mirrored: the Sun rises on the left in every language (the owner, 18 November 2026).
+ */
+@Composable
+internal fun WelcomeSky(
+    clock: DayClock,
+    layout: SceneLayout,
+    page: Color,
+    description: String,
+    prayerName: (Prayer) -> String,
+    modifier: Modifier = Modifier,
+    interactive: Boolean = false,
+    pathShown: () -> Float = { 1f },
+    beacon: () -> Float = { 0f },
+    found: () -> Float = { 0f },
+    breath: () -> Float = { -1f },
+) {
+    val scene = remember { WelcomeDay.scene }
+    val geometry = remember { arrayOfNulls<SkyGeometry>(1) }
+    Box(
+        modifier
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                stateDescription = prayerName(WelcomeDay.prayerAt(clock.shown))
+                if (interactive) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(clock.shown.toFloat(), 0f..1f)
+                    setProgress { v -> clock.snap(v.toDouble().coerceIn(0.0, 0.999)); true }
+                }
+            }
+            .then(if (interactive) Modifier.pointerInput(clock) {
+                detectHorizontalDragGestures(
+                    onDragStart = { at -> geometry[0]?.let { clock.grab(it.fractionAt(at.x)) } },
+                    onDragEnd = { clock.release() }, onDragCancel = { clock.release() },
+                ) { change, _ -> geometry[0]?.let { clock.dragTo(it.fractionAt(change.position.x)) } }
+            } else Modifier),
+    ) {
+        Picture(clock, scene, layout, page)
+        Box(Modifier.fillMaxSize().drawWithCache {
+            val w = size.width; val h = size.height
+            val g = SkyGeometry(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
+            geometry[0] = g
+            val horizonY = h * layout.horizon
+            fun at(f: Double) = Offset(g.x(f), g.y(scene.elevationAt(f), f))
+            // The arch (sunrise to sunset) as one line; the night's part of the path as dots, every 7 dp along it.
+            val arch = Path()
+            var first = true
+            for (f in g.pathFractions) if (f >= g.rise && f <= g.set) { val p = at(f); if (first) { arch.moveTo(p.x, p.y); first = false } else arch.lineTo(p.x, p.y) }
+            val dots = ArrayList<Offset>()
+            val gap = 7.dp.toPx()
+            fun dotted(fs: List<Double>) {
+                var prev: Offset? = null; var run = gap / 2
+                for (f in fs) {
+                    val p = at(f)
+                    prev?.let { q -> run += (p - q).getDistance(); if (run >= gap) { dots += p; run = 0f } }
+                    prev = p
+                }
+            }
+            dotted(g.pathFractions.filter { it <= g.rise }.reversed())
+            dotted(g.pathFractions.filter { it >= g.set })
+            val marks = WelcomeDay.events.map { (p, f) -> Triple(p, f, at(f)) }
+            val isha = WelcomeDay.at(Prayer.ISHA)
+            onDrawBehind {
+                val shown = pathShown()
+                if (shown <= 0f) return@onDrawBehind
+                val f = clock.shown
+                val el = scene.elevationAt(f)
+                val up = sunDiscShown(el)
+                val sun = at(f)
+                // (What the Sun has travelled is forgotten through the night: at midnight the path is plain again.)
+                val gold = (1f - ((f - isha - 0.02) / (0.97 - isha - 0.02)).toFloat().coerceIn(0f, 1f)).let { it * it * (3 - 2 * it) }
+                drawPoints(dots, PointMode.Points, PathLine.copy(alpha = 0.34f * shown), 2.dp.toPx(), StrokeCap.Round)
+                drawPath(arch, PathLine.copy(alpha = 0.40f * shown), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                if (gold > 0.01f) clipRect(right = sun.x) {
+                    drawPoints(dots, PointMode.Points, PathGold.copy(alpha = 0.80f * shown * gold), 2.dp.toPx(), StrokeCap.Round)
+                    drawPath(arch, PathGold.copy(alpha = 0.20f * shown * gold), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(arch, PathGold.copy(alpha = shown * gold), style = Stroke(2.25.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                for ((_, mf, at) in marks) {
+                    val since = (f - mf).toFloat()
+                    val passed = if (since >= 0f) gold else 0f
+                    // The ring of light: out from the mark over the first half hour after the Sun has reached it.
+                    val ring = since / 0.024f
+                    if (ring in 0f..1f) drawCircle(PathGold.copy(alpha = 0.75f * (1f - ring) * (1f - ring) * shown), (4f + 16f * ring).dp.toPx(), at, style = Stroke(1.5.dp.toPx()))
+                    val swell = if (ring in 0f..1f) 1f + 0.5f * sin(ring * PI.toFloat()) else 1f
+                    drawCircle(MarkRim.copy(alpha = 0.28f * shown), 4.75.dp.toPx() * swell, at)
+                    drawCircle(Sky.mix(Color.White, PathGold, passed).copy(alpha = shown), 3.25.dp.toPx() * swell, at)
+                }
+                // The Sun's ring: round the disc while it is up (it breathes: it can be taken), and alone where the
+                // Sun is under the horizon, so the path always shows where the Sun is.
+                val b = breath().let { if (it < 0f) 0.5f else 0.5f - 0.5f * kotlin.math.cos(it * 2f * PI.toFloat()) }
+                val discR = 7.5.dp.toPx()
+                if (up > 0f && interactive) drawCircle(Color.White.copy(alpha = (0.50f - 0.26f * b) * up * shown), (12.5f + 3.5f * b).dp.toPx(), Offset(sun.x, g.discY(f, discR)), style = Stroke(1.5.dp.toPx()))
+                if (up < 1f) {
+                    drawCircle(MarkRim.copy(alpha = 0.30f * (1f - up) * shown), 8.dp.toPx(), sun)
+                    drawCircle(PathGold.copy(alpha = (1f - up) * shown), 6.dp.toPx(), sun, style = Stroke(2.dp.toPx()))
+                    drawCircle(PathGold.copy(alpha = 0.9f * (1f - up) * shown), 2.dp.toPx(), sun)
+                }
+                val here = beacon()
+                if (here > 0f) beacon(Offset(w / 2f, horizonY + min(30.dp.toPx(), (h - horizonY) * 0.36f)), here, found(), breath())
+            }
+        })
+    }
+}
+
+/** The sky's own picture: the one part that is composed again as the moment changes (it hands the moment on to the draw). */
+@Composable
+private fun Picture(clock: DayClock, scene: SkyScene, layout: SceneLayout, page: Color) {
+    SimpleSkyLayer(scene, layout, clock.shown, page, rtl = false, parallax = { 0f }, modifier = Modifier.fillMaxSize())
+}
+
+/**
+ * "You are here": a point of light on the land, with rings lying on the ground round it (drawn flat, as seen from
+ * where one stands). [presence] 0..1 brings it in; [found] 0..1 sends one bright ring out; [phase] as [WelcomeSky]'s breath.
+ */
+private fun DrawScope.beacon(at: Offset, presence: Float, found: Float, phase: Float) {
+    val flat = 0.34f
+    fun ground(r: Float, alpha: Float, width: Float) {
+        if (alpha <= 0.003f) return
+        drawOval(Color.White.copy(alpha = alpha.coerceIn(0f, 1f)), Offset(at.x - r, at.y - r * flat), Size(2 * r, 2 * r * flat), style = Stroke(width))
+    }
+    val hair = 1.25.dp.toPx()
+    ground(30.dp.toPx(), 0.26f * presence, hair)
+    ground(54.dp.toPx(), 0.13f * presence, hair)
+    if (phase >= 0f) ground((14f + 62f * phase).dp.toPx(), 0.5f * sin(phase * PI.toFloat()) * presence, hair * 1.3f)
+    if (found > 0f && found < 1f) ground((14f + 110f * found).dp.toPx(), 0.9f * (1f - found) * presence, hair * 2f)
+    val lift = 9.dp.toPx()
+    val head = Offset(at.x, at.y - lift)
+    drawOval(Color.Black.copy(alpha = 0.22f * presence), Offset(at.x - 7.dp.toPx(), at.y - 2.dp.toPx()), Size(14.dp.toPx(), 4.dp.toPx()))
+    drawCircle(Color.White.copy(alpha = 0.20f * presence), 15.dp.toPx() * (0.6f + 0.4f * presence), head)
+    drawCircle(Color.White.copy(alpha = presence), 8.dp.toPx() * (0.6f + 0.4f * presence), head)
+    drawCircle(Color(0xFFDDA450).copy(alpha = presence), 5.25.dp.toPx() * (0.6f + 0.4f * presence), head)
+}
+
+/** For tests: the part of the sky's box that never holds the land or the path's night (above the horizon). */
+internal fun skyPart(box: Rect, layout: SceneLayout) = Rect(box.left, box.top, box.right, box.top + box.height * layout.horizon)

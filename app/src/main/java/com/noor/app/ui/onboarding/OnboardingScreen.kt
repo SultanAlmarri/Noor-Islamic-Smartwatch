@@ -9,11 +9,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -21,64 +19,82 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Mosque
-import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.NearMe
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -88,159 +104,274 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.noor.alerts.AlertPlayer
 import com.noor.alerts.AlertScheduler
+import com.noor.alerts.SoundLibrary
+import com.noor.alerts.SoundSource
+import com.noor.app.NoorApplication
 import com.noor.app.R
+import com.noor.app.data.DailyConfig
 import com.noor.app.data.LocationMode
+import com.noor.app.data.PrayerProvider
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.pressScale
+import com.noor.app.ui.components.rememberAppFormatter
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.opening.LocalOpening
+import com.noor.app.ui.opening.OpeningMode
+import com.noor.app.ui.opening.OpeningState
 import com.noor.app.ui.settings.SettingsViewModel
 import com.noor.app.ui.theme.Kufi
+import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Sky
+import com.noor.app.ui.today.SceneLayout
+import com.noor.app.ui.today.SkyDisc
+import com.noor.prayer.Prayer
+import com.noor.prayer.alerts.SoundIds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.ZoneId
 
 /**
- * First run (0.25: redesigned as a welcome of four pages on one dawn).
+ * First run (0.33: three moments on the home screen's own sky; docs/WELCOME_033_NOTES.md).
  *
- * The cover says what Minhad is (its mark, its name, one line, four things it gives) with one button. Then each
- * thing Minhad needs has a page of its own, with its reason said before Android asks (Google Play's "prominent
- * disclosure"): the place ("Use my location" or "Choose a city instead"), keeping it right on the way (background
- * location), and the Adhan (with Android's notification permission, and then, only if Android does not yet let
- * Minhad ring at an exact time, a page for that). The sky is one picture for all of it ([DawnSky]): each page lets
- * in more light, and the way out is the sunrise.
+ * Until 0.32 the welcome told what Minhad is (a cover with four rows of features) and then had a page for each thing
+ * it asks for, four of them. Now it shows it, and asks for less:
  *
- * What is asked, when, and what each answer does is as it was in 0.15 to 0.24, but for three things: the cover, the
- * exact alarms' page, and the way back (Android's back gesture returns to the page before; on the cover it leaves
- * the app, as it always did).
+ * 1. **The cover** is the sky of a day as the home screen draws it ([WelcomeSky]): the Sun goes along its path from
+ *    dawn to night, each prayer's mark lights as it passes and its name stands under the arch; a finger dragged across
+ *    the sky takes the Sun with it (the home screen's own gesture). Minhad's mark, one line, one button.
+ * 2. **The place**: "Use my location" or "Choose a city instead", with the reason in one line before Android asks.
+ *    Allowed: the place's name and its next prayer appear in the sky, where the home screen has them, and the
+ *    welcome goes on by itself. Refused, or a city instead: the location page opens, and closing it comes back here.
+ * 3. **The Adhan**: a round button in the sky plays the first seconds of the Adhan's default voice; "Turn on the
+ *    Adhan" asks for what Android needs for it, one after another in this same moment (notifications on Android 13
+ *    and later; then, only where Android does not yet let Minhad ring at an exact time, the words change to say why
+ *    and the button opens Android's page for it). "Not now" always ends the welcome.
+ *
+ * The way out: the words go, the Sun goes round to the hour it really is, and the home screen comes in over the same
+ * sky with its own opening ([OpeningState.begin]).
+ *
+ * What each answer records is as it was (0.15 to 0.32): `setLocationMode(AUTO)` when the location is allowed,
+ * `setAlertsEnabled(true)` on "Turn on the Adhan" (off again on "Not now" after going back), `completeOnboarding`
+ * at the end. Two things are different. Background location ("Keep times right when you travel") is no longer asked
+ * here: it is in Settings → Location, where it always was, with the same words. And a city is chosen before the
+ * Adhan's moment, not after the welcome, so that everyone leaves through the home screen.
  */
 @Composable
 fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, onFinished: () -> Unit, vm: SettingsViewModel = viewModel()) {
-    // (Saved: Android's permission dialog can outlive the activity, and the next page must still be there after it.)
+    // (Saved: Android's permission dialog and the location page can outlive this page, and the moment must still be there after.)
     var step by rememberSaveable { mutableIntStateOf(COVER) }
-    // (After the Adhan's page: the location page, when the place is to be chosen by hand, or the home screen.)
-    var thenCity by rememberSaveable { mutableStateOf(false) }
-    // (The welcome comes in once: not again when the screen is turned.)
+    /** The Adhan's second ask (exact alarms) is on show. */
+    var exact by rememberSaveable { mutableStateOf(false) }
+    /** The Adhan was turned on here, so "Not now" after going back turns it off again. */
+    var adhanChosen by rememberSaveable { mutableStateOf(false) }
+    /** The location page was opened from here: coming back from it goes on to the Adhan. */
+    var cityAsked by rememberSaveable { mutableStateOf(false) }
+    /** The location was allowed just now: the place is being found, and shown for a moment before going on. */
+    var seeking by rememberSaveable { mutableStateOf(false) }
+    /** The welcome comes in once: not again when the screen is turned. */
     var arrived by rememberSaveable { mutableStateOf(false) }
     val ambient = LocalAmbientMotion.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val opening = LocalOpening.current
     val chooseCity by rememberUpdatedState(onChooseCity)
     val finished by rememberUpdatedState(onFinished)
+    val settings by vm.settings.collectAsState()
 
-    // The way out: the welcome is recorded as done at once; with motion allowed the words then leave and the Sun's
-    // edge comes over the Earth's (0.6 s) before the next page is opened.
+    // ---- The day -------------------------------------------------------------------------------------------------
+    val clock = remember { DayClock(if (ambient && !arrived) WelcomeDay.dawn else momentOf(step, ambient)) }
+    LaunchedEffect(ambient) { clock.run(ambient) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
+
+    // ---- The place, once it is known: its name and its next prayer -------------------------------------------------
+    val f = rememberAppFormatter()
+    val found by produceState<PlaceFound?>(null, settings, f) {
+        val s = settings
+        val place = s?.let { PrayerProvider.place(it) }
+        value = if (s == null || place == null) null else {
+            val app = context.applicationContext as? NoorApplication
+            val next = runCatching { DailyConfig.get(s, app?.container?.timetables)?.state(WelcomeDay.now())?.next }.getOrNull()
+            PlaceFound(
+                name = if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn, fromPhone = place.fromGps,
+                prayer = next?.let { f.prayerName(it.prayer, it.date) },
+                time = next?.let { n -> n.at.atZone(place.zone).toLocalTime().let { f.time(it.hour * 60 + it.minute) } },
+                zone = place.zone,
+            )
+        }
+    }
+    val foundNow by rememberUpdatedState(found)
+
+    // ---- The Adhan's preview ---------------------------------------------------------------------------------------
+    val listen = remember { Listening(context.applicationContext) }
+    DisposableEffect(listen) { onDispose { listen.stop() } }
+    // (Never on after the app has gone to the background.)
+    LifecycleStartEffect(listen) { onStopOrDispose { listen.stop() } }
+
+    // ---- The way out -----------------------------------------------------------------------------------------------
     var leaving by remember { mutableStateOf(false) }
     val out = remember { Animatable(0f) }
     fun finish() {
         if (leaving) return
         leaving = true
+        listen.stop()
+        // The welcome is recorded as done at once; with motion allowed the words then leave and the day goes round
+        // to the hour it is before the home screen is opened.
         val recorded = vm.completeOnboarding()
         scope.launch {
-            if (ambient) out.animateTo(1f, tween(LEAVE_MS, easing = LinearEasing))
+            if (ambient) {
+                val zone = foundNow?.zone ?: ZoneId.systemDefault()
+                clock.rest(WelcomeDay.handOver(WelcomeDay.now().atZone(zone).toLocalTime().toSecondOfDay() / 86400.0))
+                out.animateTo(1f, tween(LEAVE_MS, easing = LinearEasing))
+            }
             // (Not before the record is written: it is written in this page's own scope, which ends when the page
             // is left. MainFlowTest caught the welcome left unrecorded.)
             recorded.join()
-            if (thenCity) chooseCity() else finished()
+            // The home screen comes in as it does after a long while away: its sky runs on to this moment and its
+            // parts settle, with no veil. (Never on the state that stands for "no opening": it is shared.)
+            if (ambient && opening !== OpeningState.None) opening.begin(OpeningMode.FULL, veil = false, now = true)
+            finished()
         }
     }
 
-    val background = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        vm.setBackgroundUpdates(granted); step = ADHAN
+    // ---- What the buttons do -----------------------------------------------------------------------------------------
+    // A tap acts once: from the tap until the next moment has settled nothing else is taken (0.33: two quick taps on
+    // the cover's button used to answer the next page's question too).
+    var armed by remember { mutableStateOf(arrived || !ambient) }
+    var acts by remember { mutableIntStateOf(0) }
+    LaunchedEffect(acts) { delay(if (acts == 0 && !armed) ENTER_ARM_MS else ARM_MS); armed = true }
+    fun act(what: () -> Unit) {
+        if (!armed || leaving || seeking) return
+        armed = false; acts++
+        what()
     }
+
+    fun toCity() { cityAsked = true; listen.stop(); chooseCity() }
     val foreground = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        val granted = result.values.any { it }
-        if (granted) { vm.setLocationMode(LocationMode.AUTO); thenCity = false; step = TRAVEL } else { thenCity = true; step = ADHAN }
+        // Allowed (precise or approximate: Minhad works with either): the place follows the phone, and is shown.
+        // Refused: a city is chosen by hand.
+        if (result.values.any { it }) { vm.setLocationMode(LocationMode.AUTO); seeking = true } else toCity()
     }
-    // 0.15: the Adhan is Noor's heart, and it starts off: the welcome offers it, once, with Android's notification
-    // permission (13+) asked right after the user said yes. (The alarm volume is checked on the Adhan tab.)
     // 0.25: since Android 12 an app may ring at an exact time only if the user allows "Alarms & reminders", and since
-    // Android 14 that is off for a new install: whoever turned the Adhan on here got it late until they found the
-    // warning on the Adhan tab. So, only when the Adhan was turned on and exact alarms are not allowed, one more
-    // page says why and opens Android's page for it; either answer ends the welcome as before.
-    val context = LocalContext.current
-    // (Saved: the Adhan was turned on here, so "Not now" after going back to its page turns it off again.)
-    var adhanChosen by rememberSaveable { mutableStateOf(false) }
-    // (Coming back from Android's page, whatever was chosen there, ends the welcome. A launcher, so that the step is
+    // Android 14 that is off for a new install. So, only when the Adhan was turned on and exact alarms are not
+    // allowed, the Adhan's moment says why and opens Android's page for it; either answer ends the welcome.
+    // (Coming back from Android's page, whatever was chosen there, ends the welcome. A launcher, so that the moment is
     // not lost if Android rebuilt the activity meanwhile.)
     val exactAlarms = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ -> finish() }
-    fun afterAdhan() { if (AlertScheduler.canScheduleExact(context)) finish() else step = MINUTE }
+    fun afterAdhan() { if (AlertScheduler.canScheduleExact(context)) finish() else exact = true }
     // (0.32 bug hunt: allowed, the countdown notification is shown at once; it is on by default, so no setting changes.)
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) com.noor.app.notify.StatusNotification.refreshAsync(context)
         afterAdhan()
     }
-    fun adhanOn() {
-        vm.setAlertsEnabled(true); adhanChosen = true
-        if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else afterAdhan()
-    }
-    fun primary() {
-        when (step) {
-            COVER -> step = PLACE
-            // Android shows its precise/approximate choice; Noor works with either.
-            PLACE -> foreground.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-            TRAVEL -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                else { vm.setBackgroundUpdates(true); step = ADHAN }
-            ADHAN -> adhanOn()
-            // (The page is only met on Android 12 and later. A phone without that page: the Adhan tab says what to do.)
+    fun primary() = act {
+        when {
+            step == COVER -> step = PLACE
+            // Android shows its precise/approximate choice; Minhad works with either.
+            step == PLACE -> foreground.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            !exact -> {
+                listen.stop()
+                vm.setAlertsEnabled(true); adhanChosen = true
+                if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else afterAdhan()
+            }
+            // (Only met on Android 12 and later. A phone without that page: the Adhan tab says what to do.)
             else -> runCatching {
                 exactAlarms.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName)))
             }.onFailure { finish() }
         }
     }
-    fun secondary() {
-        when (step) {
-            PLACE -> { thenCity = true; step = ADHAN }
-            TRAVEL -> step = ADHAN
-            ADHAN -> { if (adhanChosen) { vm.setAlertsEnabled(false); adhanChosen = false }; finish() }
-            MINUTE -> finish()
+    fun secondary() = act {
+        when {
+            step == PLACE -> toCity()
+            step == ADHAN && !exact -> { if (adhanChosen) { vm.setAlertsEnabled(false); adhanChosen = false }; finish() }
+            step == ADHAN -> finish()
         }
     }
-    // The way back: to the page one came from (the travel page is only met when the location was allowed).
-    BackHandler(enabled = step > COVER && !leaving) {
-        step = when (step) { PLACE -> COVER; TRAVEL -> PLACE; ADHAN -> if (thenCity) PLACE else TRAVEL; else -> ADHAN }
-        if (step == PLACE) thenCity = false
+    fun back() {
+        if (leaving) return
+        listen.stop()
+        when {
+            seeking -> seeking = false
+            exact -> exact = false
+            step == ADHAN -> step = PLACE
+            step == PLACE -> step = COVER
+        }
+    }
+    // The way back: to the moment before (on the cover Android's own: it leaves the app, as it always did).
+    BackHandler(enabled = step > COVER && !leaving) { back() }
+
+    // Back from the location page (a city chosen or not): on to the Adhan.
+    LaunchedEffect(Unit) { if (cityAsked) { cityAsked = false; step = ADHAN } }
+
+    // The location was allowed: the place is looked for (in the app's own scope), shown for a moment when it is
+    // found, and the welcome goes on; after three seconds without it, it goes on anyway (the name appears when it comes).
+    val foundPulse = remember { Animatable(0f) }
+    LaunchedEffect(seeking) {
+        if (!seeking) return@LaunchedEffect
+        val place = withTimeoutOrNull(SEEK_MS) { snapshotFlow { foundNow }.first { it != null } }
+        if (place != null) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (ambient) launch { foundPulse.snapTo(0f); foundPulse.animateTo(1f, tween(1100, easing = NoorMotion.Ease)) }
+            delay(FOUND_MS)
+        }
+        seeking = false; step = ADHAN
     }
 
-    // The dawn: out of the night once, then a little more light with each page.
-    val light = remember { Animatable(if (ambient && !arrived) Dawn.BEFORE else Dawn.lightFor(step)) }
-    LaunchedEffect(step, leaving, ambient) {
-        val to = if (leaving && ambient) Dawn.SUNRISE else Dawn.lightFor(step)
-        if (!ambient) light.snapTo(to)
-        else light.animateTo(to, tween(when { leaving -> LEAVE_MS + 200; !arrived -> 2600; else -> 1500 }, easing = NoorMotion.Ease))
+    // ---- The sky's moment for each step -------------------------------------------------------------------------------
+    LaunchedEffect(step, ambient) {
+        if (leaving) return@LaunchedEffect
+        if (step == COVER && ambient) {
+            // (On a first start the day waits for the launch screen to go and the mark to settle.)
+            if (!arrived) delay(900)
+            clock.loop()
+        } else clock.rest(momentOf(step, ambient))
     }
+
     // The cover comes in behind the launch screen's dissolving veil: the mark from where the launch screen had it,
-    // then the name, the line, what Minhad gives, the button, one after another.
+    // then the name, the Sun's path, the line and the button, one after another.
     val carry = remember { Animatable(if (ambient && !arrived) 0f else 1f) }
     val enter = remember { Animatable(if (ambient && !arrived) 0f else 1f) }
     LaunchedEffect(Unit) {
@@ -248,117 +379,173 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             delay(160)
             launch { carry.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 62f)) }
             // (The name and the rest wait until the mark has gone up past their place.)
-            launch { enter.animateTo(1f, tween(1250, delayMillis = 400, easing = LinearEasing)) }
+            launch { enter.animateTo(1f, tween(1400, delayMillis = 380, easing = LinearEasing)) }
         }
         arrived = true
     }
-    // What keeps the sky alive (the stars, each symbol's signal): only while ambient motion is allowed.
-    val turn = if (ambient) rememberInfiniteTransition(label = "welcomeSky").animateFloat(0f, 1f, infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart), label = "turn") else null
-    val phase = if (ambient) rememberInfiniteTransition(label = "welcomeSignal").animateFloat(0f, 1f, infiniteRepeatable(tween(2800, easing = LinearEasing), RepeatMode.Restart), label = "phase") else null
+    // What keeps the sky alive (the Sun's ring, the rings round the place, the Adhan's sound): only with ambient motion.
+    val breath = if (ambient) rememberInfiniteTransition(label = "welcomeBreath").animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "breath") else null
 
-    // The Earth's edge stands just above the buttons, wherever they are (one button on the cover, two after it; a
-    // short screen, large text): the sky is told where the buttons begin.
-    val places = remember { Places() }
-    val crest = remember { mutableFloatStateOf(0f) }
-    fun place() {
-        val b = places.box; val r = places.bar
-        if (b != null && r != null && b.isAttached && r.isAttached) crest.floatValue = b.localPositionOf(r, Offset.Zero).y + places.band
-    }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val density = LocalDensity.current
+    val c = NoorTheme.colors
+    val page = c.background
+    val state = Shown(step = step, exact = exact, seeking = seeking, found = found, leaving = leaving)
 
-    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { places.box = it; place() }) {
-        // A phone on its side: little height, so the band of first light is thinner and the buttons stand side by side.
-        val short = maxHeight < Dawn.Short
-        val band = Dawn.band(maxHeight)
-        places.band = with(density) { band.toPx() }
-        DawnSky({ light.value }, { crest.floatValue }, Modifier.fillMaxSize(), band, twinkle = { turn?.value ?: -1f })
-        Column(Modifier.fillMaxSize().padding(contentPadding)) {
-            val pages = Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = (1f - out.value * 2.5f).coerceIn(0f, 1f) }
-            val page: @Composable (Int) -> Unit = { s ->
-                PageFrame { size ->
-                    if (s == COVER) Cover(size, { enter.value }, { carry.value })
-                    else {
-                        // (Each page's own pieces settle as it comes in.)
-                        val settle = remember { Animatable(if (ambient) 0f else 1f) }
-                        LaunchedEffect(Unit) { if (ambient) settle.animateTo(1f, tween(820, delayMillis = 60, easing = LinearEasing)) }
-                        Ask(s, size, { settle.value }, { phase?.value ?: -1f })
-                    }
-                }
+    // What is in the sky comes and goes on springs (read in layers: nothing is recomposed by them).
+    val motion = if (ambient) spring<Float>(dampingRatio = 0.82f, stiffness = 170f) else snap()
+    val brand = animateFloatAsState(if (step == COVER) 1f else 0f, motion, label = "brand")
+    val beacon = animateFloatAsState(if (step == PLACE && !leaving) 1f else 0f, motion, label = "beacon")
+    val disc = animateFloatAsState(if (step == ADHAN && !leaving) 1f else 0f, motion, label = "disc")
+    val header = animateFloatAsState(if (step > COVER && (found != null || seeking)) 1f else 0f, motion, label = "header")
+    // (Whether each is there at all: composed again only when that turns, not at every frame of its spring.)
+    val brandOn by remember { derivedStateOf { brand.value > 0.01f } }
+    val discOn by remember { derivedStateOf { disc.value > 0.01f } }
+    val headerOn by remember { derivedStateOf { header.value > 0.01f } }
+    val leave: () -> Float = { (out.value * 3f).coerceIn(0f, 1f) }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(page)) {
+        val titles = listOf(R.string.onboarding_tagline, R.string.perm_title, R.string.onb_adhan_title, R.string.welcome_exact_title).map { stringResource(it) }
+        val bodies = listOf(R.string.sky_scrub_hint_short, R.string.perm_body, R.string.onb_adhan_body, R.string.welcome_exact_body).map { stringResource(it) }
+        val spec = rememberSpec(maxWidth, maxHeight, contentPadding, titles, bodies)
+        val which = if (step == ADHAN && exact) 3 else step
+
+        // ---- The sky -------------------------------------------------------------------------------------------------
+        Box(Modifier.align(Alignment.TopStart).size(spec.skyWidth, spec.skyHeight)) {
+            WelcomeSky(
+                clock, spec.scene, page, stringResource(R.string.welcome_sky_desc), { f.prayerName(it) }, Modifier.fillMaxSize().testTag(WELCOME_SKY),
+                interactive = step == COVER && !leaving,
+                pathShown = { part(enter.value, 1, 5) }, beacon = { beacon.value * (1f - leave()) }, found = { foundPulse.value }, breath = { breath?.value ?: -1f },
+            )
+            // Minhad's mark and name (the cover).
+            if (brandOn) Brand(spec, { carry.value }, { enter.value }, Modifier.align(Alignment.TopCenter).padding(top = spec.brandTop).graphicsLayer {
+                val b = brand.value
+                alpha = b; val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 16.dp.toPx()
+            })
+            // Whose time it is in the sky, under the arch (the cover).
+            if (brandOn) MomentTag(clock, f::prayerName, Modifier.align(Alignment.TopCenter).offset(y = spec.slot - 18.dp).graphicsLayer {
+                val p = brand.value * part(enter.value, 2, 5)
+                alpha = p; val k = 0.86f + 0.14f * p; scaleX = k; scaleY = k
+            })
+            // The place and its next prayer, where the home screen has them.
+            if (headerOn) PlaceHeader(found, spec, Modifier.align(Alignment.TopCenter).padding(top = spec.headerTop).graphicsLayer {
+                val v = header.value
+                alpha = v; translationY = (1f - v) * 14.dp.toPx(); val k = 0.94f + 0.06f * v; scaleX = k; scaleY = k
+            })
+            // The Adhan, to be heard.
+            if (discOn) ListenButton(listen, { breath?.value ?: -1f }, spec.discSize, Modifier.align(Alignment.TopCenter).offset(y = spec.slot - spec.discSize / 2 - ListenHalo).graphicsLayer {
+                val v = disc.value
+                alpha = v; val k = 0.7f + 0.3f * v; scaleX = k; scaleY = k
+            })
+            // Beside the words on a wide screen the sky runs out into the page.
+            if (spec.twoPane) Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(spec.seam).drawBehind {
+                val to = if (rtl) 0f else size.width
+                drawRect(Brush.horizontalGradient(0f to page.copy(alpha = 0f), 1f to page, startX = size.width - to, endX = to))
+            })
+        }
+
+        // ---- The words and the buttons ---------------------------------------------------------------------------------
+        Column(
+            Modifier.align(if (spec.twoPane) Alignment.CenterEnd else Alignment.BottomCenter)
+                .then(if (spec.twoPane) Modifier.fillMaxHeight().width(spec.wordsWidth) else Modifier.fillMaxWidth().height(spec.wordsHeight))
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                .padding(top = if (spec.twoPane) contentPadding.calculateTopPadding() else 0.dp, bottom = contentPadding.calculateBottomPadding() + spec.foot)
+                .graphicsLayer { alpha = 1f - leave() }
+                // A swipe across the words: back to the moment before; on the cover, forward.
+                .pointerInput(rtl) {
+                    var run = 0f
+                    detectHorizontalDragGestures(onDragStart = { run = 0f }, onDragEnd = {
+                        val way = (if (rtl) -run else run) / 64.dp.toPx()
+                        if (way > 1f && step > COVER) back() else if (way < -1f && step == COVER) primary()
+                    }) { _, dx -> run += dx }
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (spec.grouped) Arrangement.Center else Arrangement.Top,
+        ) {
+            // A phone: the words under the land, the buttons at the foot, within the thumb's reach. A screen with room
+            // to spare (a tablet, an unfolded phone, the words' side of a wide one): the words and the buttons as one
+            // group in the middle of their part, the words' height that of the longest, so the buttons never move.
+            val words = Modifier.then(if (spec.grouped) Modifier.heightIn(min = spec.wordsMin).wrapContentHeight(Alignment.Top) else Modifier.weight(1f)).fillMaxWidth()
+            val block: @Composable (Int) -> Unit = { w ->
+                WordsBlock(titles[w], bodies[w], spec, quietBody = w == COVER, bodyShown = { if (w == COVER && clock.touched) 0f else 1f }, enter = { if (w == COVER) enter.value else 1f })
             }
             if (ambient) AnimatedContent(
-                targetState = step, modifier = pages,
+                targetState = which, modifier = words,
                 transitionSpec = {
-                    // Forward, the next page comes from where reading goes; back, from where it came.
+                    // Forward, the next words come from where reading goes; back, from where it came.
                     val way = (if (targetState > initialState) 1 else -1) * (if (rtl) -1 else 1)
-                    (fadeIn(tween(NoorMotion.Standard, delayMillis = 80)) + slideInHorizontally(spring(dampingRatio = 0.84f, stiffness = 240f)) { way * it / 5 }) togetherWith
-                        (fadeOut(tween(NoorMotion.Quick)) + slideOutHorizontally(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { -way * it / 9 })
+                    (fadeIn(tween(NoorMotion.Standard, delayMillis = 90)) + slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = 260f)) { way * it / 7 }) togetherWith
+                        (fadeOut(tween(NoorMotion.Quick)) + slideOutHorizontally(spring(dampingRatio = 1f, stiffness = 300f)) { -way * it / 12 })
                 },
-                label = "welcomePage",
-            ) { s -> page(s) }
-            // (With ambient motion off the next page is simply there: an animated holder keeps the page before for a
+                contentAlignment = Alignment.TopCenter, label = "welcomeWords",
+            ) { w -> block(w) }
+            // (With ambient motion off the next words are simply there: an animated holder keeps the words before for a
             // few frames even when told not to animate, WelcomeDesignTest.)
-            else Box(pages) { key(step) { page(step) } }
-            // The buttons, on the Earth, within the thumb's reach. (The band of first light is the top of this part.)
+            else Box(words, contentAlignment = Alignment.TopCenter) { block(which) }
+            if (spec.grouped) Spacer(Modifier.height(28.dp))
+
+            // The buttons, always in the same place.
             Column(
-                Modifier.fillMaxWidth().onGloballyPositioned { places.bar = it; place() }.testTag(WELCOME_BAR)
-                    .graphicsLayer { alpha = part(enter.value, 6, 7) * (1f - out.value * 2.5f).coerceIn(0f, 1f) }
-                    .padding(horizontal = 24.dp).wrapContentWidth().widthIn(max = if (short) 640.dp else 520.dp)
-                    .padding(top = band + (if (short) 10.dp else 20.dp), bottom = 4.dp),
+                Modifier.testTag(WELCOME_BAR).padding(horizontal = Spec.Side).wrapContentWidth().widthIn(max = spec.column)
+                    .graphicsLayer { alpha = part(enter.value, 4, 5) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Dots(step.coerceAtMost(ADHAN), ambient)
-                Spacer(Modifier.height(if (short) 10.dp else 18.dp))
-                val main: @Composable () -> Unit = {
-                    GoldButton(stringResource(when (step) {
-                        COVER, TRAVEL -> R.string.welcome_continue; PLACE -> R.string.perm_allow; ADHAN -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
-                    }), ambient, if (short) 50.dp else 58.dp) { primary() }
+                val busy = seeking
+                val still by animateFloatAsState(if (busy) 0f else 1f, if (ambient) tween(NoorMotion.Standard) else snap(), label = "buttons")
+                Box(Modifier.graphicsLayer { alpha = still }) {
+                    GoldButton(stringResource(when {
+                        step == COVER -> R.string.welcome_continue; step == PLACE -> R.string.perm_allow; !exact -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
+                    }), ambient, spec.button, enabled = !busy) { primary() }
                 }
-                // The other way: quiet, but a button (0.15: as plain text on the dawn it was easy to miss).
-                val other: @Composable (Modifier) -> Unit = { m ->
-                    TextButton(onClick = withTick { secondary() }, modifier = m.fillMaxWidth().heightIn(min = 52.dp), shape = ButtonShape) {
-                        Words(stringResource(if (step == PLACE) R.string.perm_manual else R.string.welcome_not_now), ambient) {
-                            Text(it, color = Sky.GoldOnSky, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                // The other way: quiet, but a button, and always there to be taken.
+                val second = step > COVER
+                val other by animateFloatAsState(if (second && !busy) 1f else 0f, if (ambient) tween(NoorMotion.Standard) else snap(), label = "second")
+                Box(Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(min = Spec.Second).graphicsLayer { alpha = other }) {
+                    if (second) TextButton(onClick = withTick { secondary() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Spec.Second), shape = ButtonShape) {
+                        Label(stringResource(if (step == PLACE) R.string.perm_manual else R.string.welcome_not_now), ambient) {
+                            Ink(it, color = c.goldText, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                         }
                     }
-                }
-                if (short) Row(Modifier.widthIn(max = if (step > COVER) 640.dp else 340.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // (Side by side: the main one where reading ends.)
-                    if (step > COVER) Box(Modifier.weight(1f)) { other(Modifier) }
-                    Box(Modifier.weight(1f)) { main() }
-                } else {
-                    main()
-                    if (ambient) AnimatedVisibility(
-                        step > COVER,
-                        enter = expandVertically(spring(dampingRatio = 0.86f, stiffness = 300f)) + fadeIn(tween(NoorMotion.Standard)),
-                        exit = shrinkVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) + fadeOut(tween(NoorMotion.Quick)),
-                    ) { other(Modifier.padding(top = 4.dp)) }
-                    else if (step > COVER) other(Modifier.padding(top = 4.dp))
                 }
             }
         }
     }
+    // (For tests: what is on show, and how often the welcome itself was composed.)
+    androidx.compose.runtime.SideEffect { shownForTests = state; composedForTests++ }
 }
 
-private const val COVER = 0
-private const val PLACE = 1
-private const val TRAVEL = 2
-private const val ADHAN = 3
-/** Only when the Adhan was turned on and Android does not let Minhad ring at an exact time yet (Android 12 and later). */
-private const val MINUTE = 4
-private const val LEAVE_MS = 620
+internal const val COVER = 0
+internal const val PLACE = 1
+internal const val ADHAN = 2
+/** The way out: the words go in the first third, the day turns to the hour it is. */
+private const val LEAVE_MS = 900
+/** After a tap, nothing else is taken for this long (the next moment's words are in by then). */
+private const val ARM_MS = 420L
+private const val ENTER_ARM_MS = 1200L
+/** How long the place is looked for before the welcome goes on without its name, and how long the name is shown. */
+private const val SEEK_MS = 3000L
+private const val FOUND_MS = 1500L
 internal const val WELCOME_BAR = "welcomeBar"
+internal const val WELCOME_SKY = "welcomeSky"
+internal const val WELCOME_PLACE = "welcomePlace"
+internal const val WELCOME_LISTEN = "welcomeListen"
 
-/** The words on the welcome's sky. `WelcomeDesignTest` checks both against the sky's drawn pixels. */
-internal val WelcomeText = Sky.OnSky
-internal val WelcomeTextQuiet = Color(0xE0FFFFFF)
-/** The main button: gold, with ink on it. */
-// (0.25, second review) The main button's gold is the app's one (`NoorColors.goldFill` by night), flat as everywhere else.
-internal val ButtonGold = listOf(Color(0xFFE3C27E), Color(0xFFE3C27E))
-internal val ButtonInk = Color(0xFF1B1407)
+/** What the welcome shows (for tests). */
+internal data class Shown(val step: Int, val exact: Boolean, val seeking: Boolean, val found: PlaceFound?, val leaving: Boolean)
+@Volatile internal var shownForTests: Shown? = null
+@Volatile internal var composedForTests = 0
+
+/** The place the times are for, and its next prayer, as the welcome writes them. */
+@Immutable
+internal data class PlaceFound(val name: String, val fromPhone: Boolean, val prayer: String?, val time: Pair<String, String?>?, val zone: ZoneId)
+
+private fun momentOf(step: Int, ambient: Boolean): Double = when (step) { COVER -> if (ambient) WelcomeDay.dawn else WelcomeDay.still; PLACE -> WelcomeDay.morning; else -> WelcomeDay.evening }
+
+/** Glass over the sky that white words can be read on whatever the sky's hour (the home screen's hint has the same). */
+internal val SmokedGlass = Color(0x800B1020)
+private val GlassEdge = Color(0x2EFFFFFF)
 private val ButtonShape = RoundedCornerShape(28.dp)
-
-private class Places { var box: LayoutCoordinates? = null; var bar: LayoutCoordinates? = null; var band = 0f }
+/** A soft shade round words written on the sky itself, so white stays crisp on the palest sky (as the home screen's). */
+private val SkyShade = Shadow(Color(0x66000820), Offset(0f, 1f), 10f)
 
 /** How far the [order]-th of [of] pieces has come in, when the whole entrance is at [t] (0..1). */
 private fun part(t: Float, order: Int, of: Int): Float {
@@ -368,16 +555,124 @@ private fun part(t: Float, order: Int, of: Int): Float {
     return NoorMotion.Ease.transform(((t - start) / span).coerceIn(0f, 1f))
 }
 
-private fun Modifier.arrives(enter: () -> Float, order: Int, of: Int, lift: Dp = 22.dp): Modifier = graphicsLayer {
+private fun Modifier.arrives(enter: () -> Float, order: Int, of: Int, lift: Dp = 18.dp): Modifier = graphicsLayer {
     val p = part(enter(), order, of)
     alpha = p
     translationY = (1f - p) * lift.toPx()
 }
 
 /**
- * The page's part of the screen, when the page is longer than it (a short screen, large text): where there is more
- * to scroll to, the words fade away over the last lines, so that a page cut between two lines does not look whole.
+ * Where everything stands, for a screen of one size, one language and one size of text. The sky's horizon is as low
+ * as the words allow (the longest of the welcome's four texts, so that it never moves from one moment to the next),
+ * between a little over a third and a little over half of the height.
+ *
+ * A wide screen that is not tall (a phone on its side, an unfolded phone turned, a tablet): the sky on the side where
+ * reading starts, at the whole height, and the words beside it ([twoPane]).
  */
+@Immutable
+internal class Spec(
+    val twoPane: Boolean, val compact: Boolean, val wide: Boolean,
+    val skyWidth: Dp, val skyHeight: Dp, val scene: SceneLayout,
+    /** In the sky's box, from its top: the mark, the place's header, and the middle of what stands under the arch. */
+    val brandTop: Dp, val headerTop: Dp, val slot: Dp, val discSize: Dp,
+    /** One pane: the height of the words and buttons, from the foot. Two panes: their width, and the seam's. */
+    val wordsHeight: Dp, val wordsWidth: Dp, val wordsMin: Dp, val seam: Dp,
+    val column: Dp, val button: Dp, val foot: Dp,
+    val title: TextStyle, val body: TextStyle, val hint: TextStyle,
+) {
+    /** The words and the buttons stand together in the middle of their part (a screen with room to spare). */
+    val grouped: Boolean get() = twoPane || wide
+
+    companion object {
+        val Side = 24.dp
+        val Second = 48.dp
+    }
+}
+
+@Composable
+private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List<String>, bodies: List<String>): Spec {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val type = MaterialTheme.typography
+    val top = pad.calculateTopPadding(); val bottom = pad.calculateBottomPadding()
+    return remember(width, height, top, bottom, titles, bodies, density, type) {
+        val twoPane = width >= 600.dp && width > height * 1.15f
+        val wide = width >= 600.dp && !twoPane || twoPane && height >= 600.dp
+        val compact = if (twoPane) height < 500.dp else height < 700.dp
+        val tiny = !twoPane && height < 600.dp
+        val title = type.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = if (wide) 34.sp else if (tiny) 24.sp else if (compact) 26.sp else 30.sp,
+            lineHeight = if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp, lineBreak = LineBreak.Heading, textAlign = TextAlign.Center)
+        val body = type.bodyLarge.copy(fontSize = if (wide) 18.sp else if (tiny) 16.sp else 17.sp, lineHeight = if (wide) 28.sp else if (tiny) 24.sp else 26.sp,
+            lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced), textAlign = TextAlign.Center)
+        val hint = type.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
+        val button = if (compact) 52.dp else 56.dp
+        val foot = if (compact) 8.dp else 12.dp
+        val column = if (wide) 480.dp else 520.dp
+        val buttons = button + 4.dp + Spec.Second
+        with(density) {
+            fun wordsIn(columnWidth: Dp): Dp {
+                val px = columnWidth.roundToPx().coerceAtLeast(1)
+                return titles.indices.maxOf { i ->
+                    measurer.measure(titles[i], title, constraints = Constraints(maxWidth = px)).size.height +
+                        measurer.measure(bodies[i], if (i == COVER) hint else body, constraints = Constraints(maxWidth = px)).size.height
+                }.toDp() + WordsGap
+            }
+            if (twoPane) {
+                // The sky takes a little over half; its horizon stands two thirds down, the arch as wide as it comes.
+                val skyWidth = (width * 0.56f).coerceAtLeast(360.dp)
+                val seam = 96.dp
+                val wordsWidth = width - skyWidth + 24.dp
+                val horizon = height * 0.66f
+                val arch = (horizon - top - (if (compact) 52.dp else 150.dp)).coerceIn(96.dp, 230.dp)
+                val arcTop = horizon - arch
+                Spec(true, compact, wide, skyWidth, height, stageLayout(arcTop / height, horizon / height, (horizon + minOf(48.dp, (height - horizon) * 0.5f)) / height),
+                    brandTop = top + (if (compact) 8.dp else 28.dp), headerTop = top + (if (compact) 6.dp else 28.dp), slot = arcTop + arch * 0.60f, discSize = if (compact) 64.dp else 76.dp,
+                    wordsHeight = height, wordsWidth = wordsWidth, wordsMin = wordsIn(minOf(wordsWidth - Spec.Side * 2, column)), seam = seam,
+                    column = column, button = button, foot = foot, title = title, body = body, hint = hint)
+            } else {
+                val words = wordsIn(minOf(width - Spec.Side * 2, column))
+                // From the foot: the nav bar, the buttons, a breath, the words, and the land they stand on.
+                val land = if (tiny) 44.dp else 52.dp
+                val need = bottom + foot + buttons + 16.dp + words
+                val horizon = (height - need - land).coerceIn(height * 0.36f, height * (if (wide) 0.54f else 0.53f))
+                val brand = if (compact) 44.dp else if (wide) 148.dp else 136.dp
+                val arch = (horizon - top - brand - (if (compact) 28.dp else 44.dp)).coerceIn(84.dp, if (wide) 210.dp else 172.dp)
+                val arcTop = horizon - arch
+                val skyHeight = horizon + land + 36.dp
+                Spec(false, compact, wide, width, skyHeight, stageLayout(arcTop / skyHeight, horizon / skyHeight, (horizon + land - 8.dp) / skyHeight),
+                    brandTop = top + (if (compact) 10.dp else 20.dp), headerTop = top + (if (compact) 8.dp else 24.dp), slot = arcTop + arch * 0.60f, discSize = if (compact) 64.dp else 76.dp,
+                    wordsHeight = height - horizon - land, wordsWidth = width, wordsMin = words, seam = 0.dp,
+                    column = column, button = button, foot = foot, title = title, body = body, hint = hint)
+            }
+        }
+    }
+}
+
+private val WordsGap = 10.dp
+
+/**
+ * The words of one moment: what it is for in a few large words, and one quiet line. In the middle of their part of the
+ * screen when they fit; scrolling, with their last lines fading, when they do not (a small screen with large text:
+ * the buttons stay where they are).
+ */
+@Composable
+private fun WordsBlock(title: String, body: String, spec: Spec, quietBody: Boolean, bodyShown: () -> Float, enter: () -> Float) {
+    val c = NoorTheme.colors
+    val scroll = rememberScrollState()
+    val shown by animateFloatAsState(bodyShown(), if (LocalAmbientMotion.current) tween(NoorMotion.Entrance) else snap(), label = "hint")
+    Column(
+        Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll).padding(horizontal = Spec.Side).wrapContentWidth().widthIn(max = spec.column),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // (A moment of its own to TalkBack too: its title is said when it comes.)
+        Ink(title, style = spec.title, color = c.textPrimary, modifier = Modifier.arrives(enter, 3, 5).semantics { heading(); paneTitle = title })
+        Spacer(Modifier.height(WordsGap))
+        Ink(body, style = if (quietBody) spec.hint else spec.body, color = if (quietBody) c.textMuted else c.textSecondary,
+            modifier = Modifier.graphicsLayer { alpha = shown * part(enter(), 4, 5) })
+    }
+}
+
+/** Where there is more to scroll to, the words fade away over the last lines, so that words cut between two lines do not look whole. */
 private fun Modifier.fadedEdges(scroll: ScrollState): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
@@ -386,105 +681,32 @@ private fun Modifier.fadedEdges(scroll: ScrollState): Modifier = graphicsLayer {
             drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = e), size = Size(size.width, e), blendMode = BlendMode.DstIn)
         }
         if (scroll.canScrollForward) {
-            val e = 44.dp.toPx()
+            val e = 40.dp.toPx()
             drawRect(Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - e, endY = size.height), Offset(0f, size.height - e), Size(size.width, e), blendMode = BlendMode.DstIn)
         }
     }
 
 /**
- * One page: in the middle of its part of the screen when it fits, scrolling when it does not (a short screen, large
- * text: the buttons stay where they are), at a readable width on a wide screen.
+ * Minhad's mark and its name, at the top of the cover's sky. On a first start the mark is drawn where the launch
+ * screen drew it (behind the launch screen's dissolving veil, so nothing jumps) and settles from there into its
+ * place: [carry] 0 → 1. A short screen has them side by side.
  */
 @Composable
-private fun PageFrame(content: @Composable ColumnScope.(size: PageSize) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // (A short screen has less of everything but words; an unfolded phone or a tablet has more; a phone on its
-        // side is short and wide.)
-        val size = PageSize(compact = maxHeight < 500.dp, broad = maxWidth >= 600.dp, height = maxHeight, width = maxWidth)
-        val scroll = rememberScrollState()
-        Column(
-            Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll).heightIn(min = maxHeight)
-                .padding(horizontal = PageSize.Side, vertical = size.edge).wrapContentWidth().widthIn(max = size.column),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) { content(size) }
-    }
-}
-
-/** The page's part of the screen ([width] by [height]), and what kind of screen that makes it. */
-private class PageSize(val compact: Boolean, broad: Boolean, val height: Dp, val width: Dp) {
-    /** Room to be larger: an unfolded phone, a tablet. */
-    val wide = broad && !compact
-    /** Short and wide: a phone on its side. */
-    val low = broad && compact
-    /** The space kept above and below the page's content, and the most its column of words may be wide. */
-    val edge = if (low) 6.dp else 14.dp
-    val column = if (low) 720.dp else 520.dp
-    companion object { val Side = 24.dp }
-}
-
-/** The cover: the mark, the name, what Minhad is in one line, and four things it gives. */
-@Composable
-private fun ColumnScope.Cover(size: PageSize, enter: () -> Float, carry: () -> Float) {
-    val of = 7
-    val compact = size.compact; val wide = size.wide
-    Spacer(Modifier.weight(0.5f))
+private fun Brand(spec: Spec, carry: () -> Float, enter: () -> Float, modifier: Modifier = Modifier) {
     // Wordmark: منهاد in Kufi is Minhad's logo (shown in both languages, like the icon); the Latin name beneath only in English.
-    val name = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi, fontSize = if (compact) 36.sp else if (wide) 54.sp else 50.sp, fontWeight = FontWeight.Normal)
-    if (compact) {
-        // (A short screen: the mark and the name side by side, so that all Minhad gives is seen without scrolling.)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LaunchMark(38.dp, carry)
-            Spacer(Modifier.width(10.dp))
-            Text("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, of))
-        }
-    } else {
-        LaunchMark(if (wide) 84.dp else 76.dp, carry)
-        Text("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, of))
-    }
-    if (!isArabicUi()) Text("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 7.sp, fontSize = 12.sp), color = WelcomeTextQuiet,
-        modifier = Modifier.padding(start = 7.dp).arrives(enter, 0, of))
-    Spacer(Modifier.height(if (size.low) 4.dp else if (compact) 10.dp else 22.dp))
-    Text(stringResource(R.string.onboarding_tagline),
-        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = if (size.low) 22.sp else if (compact) 24.sp else if (wide) 30.sp else 28.sp,
-            lineHeight = if (size.low) 28.sp else if (compact) 30.sp else if (wide) 38.sp else 35.sp, lineBreak = LineBreak.Heading),
-        color = WelcomeText, textAlign = TextAlign.Center, modifier = Modifier.arrives(enter, 1, of).semantics { heading() })
-    Spacer(Modifier.height(if (size.low) 10.dp else if (compact) 16.dp else if (wide) 30.dp else 34.dp))
-    val gift: @Composable (Int, Modifier) -> Unit = { i, m ->
-        when (i) {
-            0 -> Gift(rememberVectorPainter(Icons.Rounded.Schedule), com.noor.app.ui.settings.Tints.Gold, R.string.welcome_times, R.string.welcome_times_line, wide, m.arrives(enter, 2, of))
-            1 -> Gift(painterResource(R.drawable.ic_tab_today), com.noor.app.ui.settings.Tints.Blue, R.string.welcome_sky, R.string.welcome_sky_line, wide, m.arrives(enter, 3, of))
-            2 -> Gift(rememberVectorPainter(Icons.Rounded.Mosque), com.noor.app.ui.settings.Tints.Purple, R.string.welcome_adhan, R.string.welcome_adhan_line, wide, m.arrives(enter, 4, of))
-            else -> Gift(painterResource(R.drawable.ic_kaaba), com.noor.app.ui.settings.Tints.Indigo, R.string.welcome_qibla, R.string.welcome_qibla_line, wide, m.arrives(enter, 5, of))
-        }
-    }
-    if (size.low) {
-        // (A phone on its side: two and two.)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (row in 0..1) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { gift(row * 2, Modifier.weight(1f)); gift(row * 2 + 1, Modifier.weight(1f)) }
-        }
-    } else Column(Modifier.widthIn(max = if (wide) 420.dp else 380.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 20.dp)) {
-        for (i in 0..3) gift(i, Modifier)
-    }
-    Spacer(Modifier.weight(1f))
-}
-
-/** One thing Minhad gives: a sign, a few bold words, one quiet line. */
-@Composable
-private fun Gift(sign: Painter, tint: Color, title: Int, line: Int, wide: Boolean, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-        SignTile(sign, tint, if (wide) 50.dp else 46.dp)
-        Spacer(Modifier.width(if (wide) 18.dp else 16.dp))
-        Column {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = if (wide) 18.sp else 17.sp), color = WelcomeText)
-            Text(stringResource(line), style = MaterialTheme.typography.bodyLarge.copy(fontSize = if (wide) 16.sp else 15.sp, lineHeight = if (wide) 22.sp else 21.sp), color = WelcomeTextQuiet)
-        }
+    val name = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi, fontSize = if (spec.compact) 30.sp else if (spec.wide) 48.sp else 44.sp, fontWeight = FontWeight.Normal, shadow = SkyShade)
+    if (spec.compact) Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        LaunchMark(30.dp, carry)
+        Spacer(Modifier.width(8.dp))
+        Ink("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, 5))
+    } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        LaunchMark(if (spec.wide) 60.dp else 54.dp, carry)
+        Ink("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, 5))
+        if (!isArabicUi()) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 6.sp, fontSize = 11.sp, shadow = SkyShade), color = Sky.OnSky,
+            modifier = Modifier.padding(start = 6.dp).arrives(enter, 0, 5))
     }
 }
 
-/**
- * The mark on the cover. On a first start it is drawn where the launch screen drew it (behind the launch screen's
- * dissolving veil, so nothing jumps) and settles from there into its place: [carry] 0 → 1.
- */
 @Composable
 private fun LaunchMark(crescent: Dp, carry: () -> Float) {
     val opening = LocalOpening.current
@@ -506,84 +728,174 @@ private fun LaunchMark(crescent: Dp, carry: () -> Float) {
     }
 }
 
-/** A page that asks for one thing: its symbol, what it is for in a few large words, and the honest reason. */
+/** Whose time it is at the moment the sky shows: the prayer's own small sky and its name, on glass under the arch. */
 @Composable
-private fun ColumnScope.Ask(step: Int, size: PageSize, settle: () -> Float, phase: () -> Float) {
-    val compact = size.compact; val wide = size.wide
-    val symbol = when (step) { PLACE -> Symbol.PLACE; TRAVEL -> Symbol.TRAVEL; ADHAN -> Symbol.ADHAN; else -> Symbol.MINUTE }
-    val titleStyle = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = if (wide) 36.sp else if (compact) 26.sp else 30.sp,
-        lineHeight = if (wide) 45.sp else if (compact) 33.sp else 38.sp, lineBreak = LineBreak.Heading, textAlign = TextAlign.Center)
-    val bodyStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = if (wide) 19.sp else 17.sp, lineHeight = if (wide) 29.sp else 26.sp,
-        lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced), textAlign = TextAlign.Center)
-    val bodyWidth = if (size.low) 600.dp else if (wide) 480.dp else 400.dp
-    val gap = if (compact) 8.dp else 20.dp
-    val titles = listOf(R.string.perm_title, R.string.bg_perm_title, R.string.onb_adhan_title, R.string.welcome_exact_title).map { stringResource(it) }
-    val bodies = listOf(R.string.perm_body, R.string.bg_perm_body, R.string.onb_adhan_body, R.string.welcome_exact_body).map { stringResource(it) }
-    // The words come first, and the picture is the same on every page: the symbol has the size, and stands at the
-    // height, that the page with the most words leaves it (so it neither grows nor moves from page to page). Where
-    // the words need all the room (a short screen with large text) there is no symbol, so that the reason is read
-    // whole before Android is asked.
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val (symbolSize, above) = remember(titles, bodies, size.height, size.width, density, titleStyle, bodyStyle) {
-        with(density) {
-            val column = min(size.width - PageSize.Side * 2, size.column).roundToPx().coerceAtLeast(1)
-            val words = titles.indices.maxOf { i ->
-                measurer.measure(titles[i], titleStyle, constraints = Constraints(maxWidth = column)).size.height +
-                    measurer.measure(bodies[i], bodyStyle, constraints = Constraints(maxWidth = minOf(column, bodyWidth.roundToPx()))).size.height
+private fun MomentTag(clock: DayClock, name: (Prayer) -> String, modifier: Modifier = Modifier) {
+    val prayer by remember(clock) { derivedStateOf { WelcomeDay.prayerAt(clock.shown) } }
+    val ambient = LocalAmbientMotion.current
+    Row(
+        modifier.height(36.dp).clip(CircleShape).background(SmokedGlass).border(1.dp, GlassEdge, CircleShape).padding(start = 6.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(prayer, ambient) { p ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SkyDisc(p, 24.dp)
+                Spacer(Modifier.width(8.dp))
+                Ink(name(p), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1)
             }
-            val room = (size.height - size.edge * 2 - 12.dp - gap).toPx() - words
-            val most = (if (compact) 150.dp else if (wide) 240.dp else 232.dp).toPx()
-            val shown = (room * 0.86f).coerceAtMost(most).takeIf { it >= 96.dp.toPx() } ?: 0f
-            val top = ((room - shown) * (if (shown > 0f) 0.45f else 0.35f)).coerceAtLeast(0f)
-            shown.toDp() to top.toDp()
         }
     }
-    Spacer(Modifier.height(above))
-    if (symbolSize > 0.dp) {
-        SymbolArt(symbol, Modifier.size(symbolSize).graphicsLayer {
-            val p = part(settle(), 0, 3)
-            alpha = p; scaleX = 0.84f + 0.16f * p; scaleY = scaleX
-        }, phase)
-        Spacer(Modifier.height(gap))
-    }
-    // (A page of its own to TalkBack too: its title is said when it comes.)
-    val title = titles[(step - PLACE).coerceIn(0, 3)]
-    Text(title, style = titleStyle, color = WelcomeText, modifier = Modifier.arrives(settle, 1, 3).semantics { heading(); paneTitle = title })
-    Spacer(Modifier.height(12.dp))
-    Text(bodies[(step - PLACE).coerceIn(0, 3)], style = bodyStyle, color = WelcomeTextQuiet, modifier = Modifier.widthIn(max = bodyWidth).arrives(settle, 2, 3))
 }
 
-/** Where one is in the welcome: four pages, this one lit. (The exact alarms' page is the second half of the Adhan's.) */
+/**
+ * The place and its next prayer, written in the sky where the home screen writes them: the place on a capsule of
+ * glass, the prayer and its time under it. While the place is being found, the capsule says so.
+ */
 @Composable
-private fun Dots(step: Int, ambient: Boolean) {
-    Row(Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(4) { i ->
-            val w by animateDpAsState(if (i == step) 24.dp else 7.dp, if (ambient) spring(dampingRatio = 0.7f, stiffness = 380f) else snap(), label = "dot")
-            val a by animateFloatAsState(if (i == step) 1f else 0.38f, if (ambient) tween(NoorMotion.Standard) else snap(), label = "dotLight")
-            Box(Modifier.size(width = w, height = 7.dp).clip(CircleShape).background(if (i == step) Sky.GoldOnSky else Color.White.copy(alpha = a)))
+private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Modifier) {
+    val ambient = LocalAmbientMotion.current
+    val finding = stringResource(R.string.welcome_finding)
+    // (TalkBack hears the place and its next prayer as one sentence.)
+    val said = found?.let { p -> if (p.prayer != null && p.time != null) stringResource(R.string.welcome_place_next, p.name, p.prayer, p.time.first + (p.time.second?.let { " $it" } ?: "")) else p.name } ?: finding
+    Column(modifier.padding(horizontal = Spec.Side).testTag(WELCOME_PLACE).semantics(mergeDescendants = true) { contentDescription = said; liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.height(40.dp).clip(CircleShape).background(SmokedGlass).border(1.dp, GlassEdge, CircleShape).padding(start = 12.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (found?.fromPhone == false) Icons.Rounded.Place else Icons.Rounded.NearMe, null, tint = Sky.GoldOnSky, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(7.dp))
+            Label(found?.name ?: finding, ambient) {
+                Ink(it, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 220.dp))
+            }
+        }
+        if (found?.prayer != null && found.time != null && !spec.compact) {
+            Spacer(Modifier.height(10.dp))
+            // (Never mirrored piece by piece: the prayer, a dot, its time, in the reading order of the language.)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Ink(found.prayer, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.SemiBold, shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
+                Ink("  ·  ", style = MaterialTheme.typography.titleLarge.copy(shadow = SkyShade), color = Sky.OnSky)
+                Ink(found.time.first, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum", shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
+                found.time.second?.let { Ink(" $it", style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, shadow = SkyShade), color = Sky.OnSky, modifier = Modifier.padding(top = 5.dp)) }
+            }
         }
     }
 }
+
+/**
+ * The Adhan's preview and what plays it: the opening of the default voice (its first two takbirs, some fifteen
+ * seconds), through the app's own alert player, so it sounds as the Adhan will. It never plays on after the page is
+ * left or the app goes to the background.
+ */
+@Stable
+internal class Listening(private val app: android.content.Context) {
+    private var player: AlertPlayer? = null
+    var playing by mutableStateOf(false)
+        private set
+    /** The length of what plays (ms), and when it began (the frame clock's nanoseconds; 0 until the first frame). */
+    var lengthMs by mutableFloatStateOf(0f)
+        private set
+    /** The alarm volume is at nothing: there is nothing to hear. */
+    var silent by mutableStateOf(false)
+        private set
+
+    fun toggle() { if (playing) stop() else play() }
+
+    fun play() {
+        val audio = app.getSystemService(android.media.AudioManager::class.java)
+        if (audio != null && runCatching { audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM) }.getOrDefault(1) == 0) { silent = true; return }
+        silent = false
+        val entry = runCatching { SoundLibrary.get(app).byId(SoundIds.DEFAULT_ADHAN) }.getOrNull() ?: return
+        val file = entry.shortFile ?: entry.file ?: return
+        val seconds = (if (entry.shortFile != null) entry.shortSeconds else null) ?: minOf(entry.seconds, MAX_SECONDS.toDouble())
+        // A phone set to silent or to vibrate still plays what a finger asked for, but softly.
+        val quiet = audio != null && runCatching { audio.ringerMode }.getOrDefault(android.media.AudioManager.RINGER_MODE_NORMAL) != android.media.AudioManager.RINGER_MODE_NORMAL
+        val p = player ?: AlertPlayer(app).also { player = it }
+        lengthMs = (seconds * 1000).toFloat()
+        playing = true
+        p.play(SoundSource.Asset(file), if (quiet) 35 else 70, gradualSeconds = 1, maxSeconds = MAX_SECONDS) { playing = false }
+    }
+
+    fun stop() {
+        if (!playing) return
+        playing = false
+        player?.stop(notify = false)
+    }
+
+    private companion object { const val MAX_SECONDS = 20 }
+}
+
+/**
+ * The round button that plays the Adhan's opening: a disc of glass with the sign to play (or to stop), its sound
+ * going out in rings while it plays, and a line of gold round it for how far it has come.
+ */
+@Composable
+private fun ListenButton(listen: Listening, breath: () -> Float, disc: Dp, modifier: Modifier = Modifier) {
+    val ambient = LocalAmbientMotion.current
+    val play = stringResource(R.string.welcome_listen); val stop = stringResource(R.string.welcome_stop)
+    // How far the sound has come, 0..1: counted on the frame clock while it plays.
+    val progress = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(listen.playing) {
+        progress.floatValue = 0f
+        if (!listen.playing || !ambient) return@LaunchedEffect
+        val start = withFrameNanos { it }
+        while (progress.floatValue < 1f) { val t = frameOfEndless() ?: break; progress.floatValue = ((t - start) / 1e6f / listen.lengthMs.coerceAtLeast(1f)).coerceIn(0f, 1f) }
+    }
+    val on by animateFloatAsState(if (listen.playing) 1f else 0f, if (ambient) spring(dampingRatio = 0.8f, stiffness = 300f) else snap(), label = "playing")
+    val touch = remember { MutableInteractionSource() }
+    Box(modifier.size(disc + ListenHalo * 2), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(disc + ListenHalo * 2).clearAndSetSemantics { }) {
+            val r = disc.toPx() / 2f
+            val t = breath()
+            // The sound, going out: two rings, one after the other.
+            if (on > 0.01f) for (i in 0..1) {
+                val u = if (t < 0f) 0.35f + 0.4f * i else (t * 2f + i * 0.5f) % 1f
+                drawCircle(Color.White.copy(alpha = 0.42f * on * (1f - u)), r + 6.dp.toPx() + 30.dp.toPx() * u, center, style = Stroke(1.5.dp.toPx()))
+            }
+            drawCircle(Color.White.copy(alpha = 0.10f), r + 7.dp.toPx(), center)
+            if (on > 0.01f && progress.floatValue > 0f) drawArc(Sky.GoldOnSky.copy(alpha = on), -90f, 360f * progress.floatValue, false,
+                Offset(center.x - r - 3.5.dp.toPx(), center.y - r - 3.5.dp.toPx()), Size(2 * r + 7.dp.toPx(), 2 * r + 7.dp.toPx()), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+        }
+        Box(
+            Modifier.size(disc).testTag(WELCOME_LISTEN).clip(CircleShape).background(SmokedGlass).border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)
+                .clickable(interactionSource = touch, indication = ripple(color = Color.White), role = Role.Button, onClick = withTick { listen.toggle() })
+                .semantics { contentDescription = if (listen.playing) stop else play },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (listen.playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = Sky.OnSky, modifier = Modifier.size(disc * 0.46f).offset(x = if (listen.playing) 0.dp else 1.5.dp))
+        }
+        if (listen.silent) Ink(stringResource(R.string.welcome_volume_off), style = MaterialTheme.typography.labelLarge, color = Sky.OnSky,
+            maxLines = 1, modifier = Modifier.align(Alignment.BottomCenter).wrapContentWidth(unbounded = true).clip(CircleShape).background(SmokedGlass).padding(horizontal = 12.dp, vertical = 5.dp).semantics { liveRegion = LiveRegionMode.Polite })
+    }
+}
+
+private val ListenHalo = 36.dp
+
+/** For tests: the welcome drawn without its words (what is left is what the words are read against). */
+internal val LocalWelcomeBare = staticCompositionLocalOf { false }
+
+/** The welcome's words: every one of them is written through here ([LocalWelcomeBare]). */
+@Composable
+private fun Ink(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified, maxLines: Int = Int.MAX_VALUE,
+                overflow: TextOverflow = TextOverflow.Clip, textAlign: TextAlign? = null) =
+    Text(text, modifier = if (LocalWelcomeBare.current) modifier.graphicsLayer { alpha = 0f } else modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, textAlign = textAlign)
 
 /** The main button: a capsule of gold that gives a little under the finger. */
 @Composable
-private fun GoldButton(text: String, ambient: Boolean, height: Dp, onClick: () -> Unit) {
+private fun GoldButton(text: String, ambient: Boolean, height: Dp, enabled: Boolean = true, onClick: () -> Unit) {
+    val c = NoorTheme.colors
     val touch = remember { MutableInteractionSource() }
-    val pressed by touch.collectIsPressedAsState()
-    val give by animateFloatAsState(if (pressed && ambient) 0.97f else 1f, spring(dampingRatio = 0.6f, stiffness = 700f), label = "press")
     Button(
-        onClick = withTick(onClick), interactionSource = touch, shape = ButtonShape, elevation = null,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = ButtonInk),
+        onClick = withTick(onClick), enabled = enabled, interactionSource = touch, shape = ButtonShape, elevation = null,
+        colors = ButtonDefaults.buttonColors(containerColor = c.goldFill, contentColor = c.onGold, disabledContainerColor = c.goldFill, disabledContentColor = c.onGold),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-        modifier = Modifier.fillMaxWidth().graphicsLayer { scaleX = give; scaleY = give }.heightIn(min = height).background(Brush.verticalGradient(ButtonGold), ButtonShape),
-    ) { Words(text, ambient) { Text(it, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp), textAlign = TextAlign.Center) } }
+        modifier = Modifier.fillMaxWidth().pressScale(touch).heightIn(min = height),
+    ) { Label(text, ambient) { Ink(it, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp), textAlign = TextAlign.Center) } }
 }
 
-/** A button's words: when they change with the page, the new ones come as the old ones go (at once without ambient motion). */
+/** Words that change in place: the new ones come as the old ones go (at once without ambient motion). */
 @Composable
-private fun Words(text: String, ambient: Boolean, content: @Composable (String) -> Unit) {
-    if (ambient) AnimatedContent(text, transitionSpec = { fadeIn(tween(NoorMotion.Standard, delayMillis = 70)) togetherWith fadeOut(tween(NoorMotion.Quick)) },
-        contentAlignment = Alignment.Center, label = "buttonWords") { content(it) }
-    else content(text)
+private fun <T> Label(value: T, ambient: Boolean, content: @Composable (T) -> Unit) {
+    if (ambient) AnimatedContent(value, transitionSpec = { fadeIn(tween(NoorMotion.Standard, delayMillis = 70)) togetherWith fadeOut(tween(NoorMotion.Quick)) },
+        contentAlignment = Alignment.Center, label = "label") { content(it) }
+    else content(value)
 }
