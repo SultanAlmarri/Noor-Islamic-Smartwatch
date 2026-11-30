@@ -621,8 +621,8 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
     val c = NoorTheme.colors
     // (0.33) The two colours' glide is read where it is drawn, not here. Read here, every frame of it composed the tab
     // again (the tab left and the tab chosen, some twenty times in all at each change of tab, in the very frames in which
-    // the new page is being made). The icon is Material's own Icon that takes its tint when it draws, and the name the
-    // text Material's Text is made of, its colour given when it draws: the same drawing, at 24 dp as before.
+    // the new page is being made). The icon is drawn as Material's Icon draws it, with the tint of the moment, and the
+    // name is the text Material's Text is made of, its colour given when it draws: the same drawing as before.
     val tint = animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
     val text = animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
     val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
@@ -633,7 +633,9 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
             .semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(painter = icon, tint = { tint.value }, contentDescription = null, modifier = Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k })
+        // (As Material's Icon draws its painter, in a box of the icon's own 24 dp: the painter over the whole box, tinted.)
+        Box(Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k }
+            .drawBehind { with(icon) { draw(size, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint.value)) } })
         Spacer(Modifier.height(2.dp))
         androidx.compose.foundation.text.BasicText(label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
