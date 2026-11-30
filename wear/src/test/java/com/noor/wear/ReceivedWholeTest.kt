@@ -35,7 +35,8 @@ class ReceivedWholeTest {
             assertTrue("$n whole", ReceivedSounds.whole(f, "ogg", normal))
             assertTrue("$n whole, end not said", ReceivedSounds.whole(f, "ogg", null))
             // Closed by the phone rather than ended: refused, whole or not.
-            assertFalse("$n closed by the phone", ReceivedSounds.whole(f, "ogg", ChannelClient.ChannelCallback.CLOSE_REASON_REMOTE_CLOSE))
+            assertTrue("$n closed by the phone after the whole file", ReceivedSounds.whole(f, "ogg", ChannelClient.ChannelCallback.CLOSE_REASON_REMOTE_CLOSE))
+            assertFalse("$n cut short by the phone (its error code)", ReceivedSounds.whole(f, "ogg", ReceivedSounds.CUT_SHORT_FOR_TEST))
             assertFalse("$n disconnected", ReceivedSounds.whole(f, "ogg", ChannelClient.ChannelCallback.CLOSE_REASON_DISCONNECTED))
             // Cut at a third, at a half, nine tenths, and one byte short: refused, even when ended as if whole.
             for (k in listOf(bytes.size / 3, bytes.size / 2, bytes.size * 9 / 10, bytes.size - 1)) {
@@ -47,7 +48,9 @@ class ReceivedWholeTest {
         val mp3 = File(dir, "x.mp3").apply { writeBytes(ByteArray(5000) { 1 }) }
         assertTrue(ReceivedSounds.whole(mp3, "mp3", normal))
         assertTrue(ReceivedSounds.whole(mp3, "mp3", null))
-        assertFalse(ReceivedSounds.whole(mp3, "mp3", ChannelClient.ChannelCallback.CLOSE_REASON_REMOTE_CLOSE))
+        assertTrue(ReceivedSounds.whole(mp3, "mp3", ChannelClient.ChannelCallback.CLOSE_REASON_REMOTE_CLOSE))
+        assertFalse(ReceivedSounds.whole(mp3, "mp3", ReceivedSounds.CUT_SHORT_FOR_TEST))
+        assertFalse(ReceivedSounds.whole(mp3, "mp3", ChannelClient.ChannelCallback.CLOSE_REASON_DISCONNECTED))
         dir.deleteRecursively()
     }
 }

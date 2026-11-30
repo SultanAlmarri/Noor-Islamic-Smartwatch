@@ -391,7 +391,11 @@ object Widgets {
             // on (the app's screen receiver, [screenOn]; or this alarm, kept armed: Android holds a non-waking alarm while
             // the screen is off and delivers it as the screen comes on). Until 0.32 every widget was rebuilt each minute
             // whenever the phone happened to be awake with its screen off (music playing, a download, navigation).
-            if (!interactive(app)) { skipped = true; armRefresh(app, Instant.ofEpochMilli(maxOf(at, nowMs) + 60_000L - ALARM_AHEAD_MS), at); return@withLock }
+            // (0.33 review) The mark is set before the screen is asked, so a screen coming on between the two still finds
+            // it ([screenOn]); at worst both build, never neither.
+            skipped = true
+            if (!interactive(app)) { armRefresh(app, Instant.ofEpochMilli(maxOf(at, nowMs) + 60_000L - ALARM_AHEAD_MS), at); return@withLock }
+            skipped = false
             // (0.33 bug hunt) A change already past (the phone slept through it: its alarm, which does not wake the phone,
             // and the process's timer, which stops in deep sleep, both came when it woke): built for now. Until 0.32 it
             // was built for the change itself, and the next from that one: after a night asleep the widgets showed the

@@ -82,17 +82,21 @@ object ReceivedSounds {
 
     private const val NOT_SAID = -1
     private const val CUT_SHORT = -2
+    internal const val CUT_SHORT_FOR_TEST = CUT_SHORT
 
     /**
      * (0.33 bug hunt) Whether a received file is whole. Until 0.32 whatever came before the stream ended was kept as the
      * sound: a send the phone cut short (its 120 s limit, an error part way) left the watch a part of the Adhan, kept as
      * the whole and reported as held, so the phone never sent it again, and the Adhan stopped part way at the prayer.
-     * Refused: a file whose channel was closed rather than ended ([endReason] other than a normal close, or with the
-     * phone's error code); and an Ogg file (every recording Minhad sends) whose last page is not complete and marked as
+     * Refused: a file whose send the phone ended with its error code, or whose connection was lost; and an Ogg file (every recording Minhad sends) whose last page is not complete and marked as
      * the end of the stream. [endReason] null: not said in time (accepted on the Ogg check, as an older phone's files).
      */
     internal fun whole(file: File, ext: String, endReason: Int?): Boolean {
-        if (endReason != null && endReason != ChannelClient.ChannelCallback.CLOSE_REASON_NORMAL) return false
+        // (0.33 review) Refused only on what certainly means "not whole": the phone's own error code (a send it cut
+        // short) or a lost connection. A remote close is how a phone may end a whole send on some watches (Play
+        // services does not document which reason a normal end reports): refusing it could refuse every sound for
+        // good, the phone resending for ever. The Ogg check below still catches a cut Ogg file whatever the reason.
+        if (endReason == CUT_SHORT || endReason == ChannelClient.ChannelCallback.CLOSE_REASON_DISCONNECTED) return false
         if (ext !in oggExt) return true
         return oggEnds(file)
     }
