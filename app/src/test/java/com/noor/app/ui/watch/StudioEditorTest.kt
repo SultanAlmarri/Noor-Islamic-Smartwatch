@@ -146,6 +146,14 @@ class StudioEditorTest {
         }
         fun text(t: String) = rule.onAllNodes(hasText(t)).onFirst()
         fun tap(t: String) { text(t).performClick(); rule.waitForIdle() }
+        /**
+         * The clock driven by hand while a text field is shown: Robolectric's window is not in touch mode, so a field
+         * takes the focus as it appears, and its cursor blinks for as long as it is there; a clock that runs by itself
+         * would never find the page at rest (and the test's process ran out of memory waiting).
+         */
+        fun pump() = repeat(8) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
+        fun typing(block: () -> Unit) { rule.mainClock.autoAdvance = false; try { block() } finally { pump(); rule.mainClock.autoAdvance = true; rule.waitForIdle() } }
+        fun tapNow(t: String) { text(t).performClick(); pump() }
         fun said(d: String) = rule.onAllNodes(hasContentDescription(d)).onFirst()
         /** One of the four tabs under the watch (the tool beside the watch has the same word, "Always-on"). */
         fun tab(t: String) { rule.onNode(hasText(t) and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).performClick(); rule.waitForIdle() }
@@ -212,8 +220,10 @@ class StudioEditorTest {
         assertEquals(Element.HIJRI, s.design.at(Slot.LOWER)!!.element); assertEquals(Element.COUNTDOWN, s.design.at(Slot.UPPER)!!.element)
         assertEquals("the sheet follows what was moved", Slot.LOWER, s.selected)
         // "Nothing" clears the place; words can be written.
-        tap("Words"); assertEquals(Element.LABEL, s.design.at(Slot.LOWER)!!.element)
-        text("Nothing").performScrollTo().performClick(); rule.waitForIdle(); assertNull(s.design.at(Slot.LOWER))
+        typing {
+            tapNow("Words"); assertEquals(Element.LABEL, s.design.at(Slot.LOWER)!!.element)
+            text("Nothing").performScrollTo().performClick(); pump(); assertNull(s.design.at(Slot.LOWER))
+        }
         tap("Done")
         s = s.copy(design = FaceTemplates.HORIZON, undo = emptyList(), redo = emptyList()); rule.waitForIdle()
 
@@ -286,9 +296,11 @@ class StudioEditorTest {
         tap("Undo"); assertTrue(s.design != FaceTemplates.HORIZON)
 
         // Saving: a name is suggested.
-        said("Save as my design").performClick(); rule.waitForIdle()
-        text("Name this design").assertExists(); text("My face 1").assertExists()
-        rule.onNode(hasText("Save") and !hasContentDescription("Save as my design")).performClick(); rule.waitForIdle()
+        typing {
+            said("Save as my design").performClick(); pump()
+            text("Name this design").assertExists(); text("My face 1").assertExists()
+            rule.onNode(hasText("Save") and !hasContentDescription("Save as my design")).performClick(); pump()
+        }
         assertEquals(1, s.saved.size); assertEquals("My face 1", s.design.name)
         text("Saved to your designs").assertExists()
 
@@ -300,7 +312,7 @@ class StudioEditorTest {
         val asSaved = s.saved[0]
         s = s.copy(design = s.design.copy(seconds = !s.design.seconds)); rule.waitForIdle()
         text("My design · Edited").assertExists()
-        tap("Rename"); text("Rename this design").assertExists(); tap("Cancel")
+        typing { tapNow("Rename"); text("Rename this design").assertExists(); tapNow("Cancel") }
         tap("Delete"); assertTrue(s.saved.isEmpty())
         text("Deleted “My face 1”").assertExists()
         tap("Undo"); assertEquals(1, s.saved.size); assertEquals(asSaved, s.saved[0])
@@ -361,6 +373,7 @@ class StudioEditorTest {
     }
 
     private fun shot(name: String, waitFor: String) {
+        println("StudioEditorTest: $name")
         checkLanguage(name, waitFor)
         val root = rule.activity.window.decorView
         val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)

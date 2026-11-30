@@ -148,7 +148,6 @@ internal fun galleryItems(s: StudioState): List<GalleryItem> {
  */
 internal object StudioPerf { var home = 0; var stage = 0 }
 
-/** A short word above the bar at the foot: something done, and for a deletion the way to take it back. */
 /**
  * The tab's screen fades out over its last 20 dp and its first 8 (round 1 of the critique: the list was cut hard by the
  * bar at the foot, a row's words halved). A mask on one layer: no blur, nothing drawn twice.
@@ -161,6 +160,7 @@ private fun Modifier.fadedEdges(): Modifier = graphicsLayer { compositingStrateg
     drawRect(Brush.verticalGradient(0f to Color.Transparent, top to Color.Black, 1f - foot to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
 }
 
+/** A short word above the bar at the foot: something done, and for a deletion the way to take it back. */
 private class Notice(val text: String, val undo: (() -> Unit)? = null)
 
 /**
@@ -271,7 +271,8 @@ internal fun StudioHome(
             val text = 132.dp * type; val foot = 176.dp * type
             caseC = minOf(column * 0.82f, maxHeight - head - text - foot).coerceIn(150.dp, 360.dp)
             caseE = minOf(column - 124.dp, (maxHeight - top) * 0.285f).coerceIn(132.dp, 300.dp)
-            yC = head + ((maxHeight - head - text - foot - caseC) * 0.4f).coerceAtLeast(0.dp)
+            // (0.6 of the room above: round 2, the watch and its words sat high, an empty band under them.)
+            yC = head + ((maxHeight - head - text - foot - caseC) * 0.6f).coerceAtLeast(0.dp)
             yE = head
         }
         val k = caseE / caseC
@@ -399,7 +400,7 @@ internal fun StudioHome(
             if (customising) {
                 val save = stringResource(R.string.studio_save_desc)
                 NoorButton(stringResource(R.string.studio_save_short), { naming = true }, Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).semantics { contentDescription = save },
-                    kind = ButtonKind.Plain)
+                    kind = ButtonKind.Plain, compact = true)
             }
         }
 

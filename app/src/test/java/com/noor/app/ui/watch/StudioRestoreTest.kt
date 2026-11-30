@@ -61,20 +61,21 @@ class StudioRestoreTest {
         // The gallery opens on the design in use; swipe-free: Customise, the Dial tab, Save, a name half typed.
         rule.onAllNodes(hasText("Customise")).onFirst().performClick(); rule.waitForIdle()
         tab("Dial").performClick(); rule.waitForIdle()
-        // (From here the test's clock moves only when told: the dialog's field, once it holds the cursor, blinks it for
-        // as long as it is open, and a clock that runs by itself would never find the page at rest.)
+        // (From here the test's clock moves only when told. A text field that holds the focus blinks its cursor for as
+        // long as it is shown, and Robolectric's window is not in touch mode, so the dialog's field takes the focus as
+        // it opens: a clock that runs by itself would never find the page at rest.)
         rule.mainClock.autoAdvance = false
-        val before = com.noor.app.ui.watch.studio.StudioPerf.home
+        fun pump() = repeat(8) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
         rule.onNode(hasContentDescription("Save as my design")).performClick()
-        repeat(10) { rule.mainClock.advanceTimeByFrame() }; rule.waitForIdle()
-        println("StudioRestoreTest: the page was composed ${com.noor.app.ui.watch.studio.StudioPerf.home - before} times in the 10 frames after Save")
-        rule.onNode(hasSetTextAction()).performTextReplacement("Friday dre"); rule.waitForIdle()
+        pump()
+        println("StudioRestoreTest: after Save, fields ${rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size}, title ${rule.onAllNodes(hasText("Name this design")).fetchSemanticsNodes().size}")
+        rule.onNode(hasSetTextAction()).performTextReplacement("Friday dre"); pump()
 
-        tester.emulateSavedInstanceStateRestore(); rule.waitForIdle()
+        tester.emulateSavedInstanceStateRestore(); pump()
 
         rule.onAllNodes(hasText("Name this design")).onFirst().assertExists()
         rule.onNode(hasSetTextAction() and hasText("Friday dre")).assertExists()
-        rule.onNode(hasText("Save") and !hasContentDescription("Save as my design")).performClick(); rule.waitForIdle()
+        rule.onNode(hasText("Save") and !hasContentDescription("Save as my design")).performClick(); pump()
         assertEquals("Friday dre", savedAs)
         tab("Dial").assertIsSelected()
         rule.onAllNodes(hasText("HOUR MARKS")).onFirst().assertExists()
