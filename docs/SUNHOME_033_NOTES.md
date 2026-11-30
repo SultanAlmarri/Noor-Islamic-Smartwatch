@@ -37,31 +37,49 @@ forbid that, rightly. So the disc has to turn from the arch's direction; what ca
 every level's disc: LivingSky's Canvas Sun and the path's fade round it, SimpleSky, ShaderSky's `uSunPos`,
 `RealSkyFrame.of`; the bench's `panorama.js` the same). The same sink, at the same moments: in its first 40%
 (`SunSink.TURN`) the disc's pace into the horizon grows smoothly from nothing (it leaves the path along it: no corner, no
-jerk); from there on it goes down into the horizon along one straight line at the real Sun's angle to the horizon (from
-the engine's exact positions a minute either side of the true crossing), at an even pace, still moving as it goes
-under. To meet that angle it moves a few pixels across as well as down (in Dubai about 2 dp further on, in London in
-December 8 dp; at most 1.5 times its depth: far north in summer, where the Sun sets at a shallow angle, the line is
-steeper than the Sun's, never shallower). Its upper edge is on the horizon at the true sunset exactly, as 0.32 locked.
-The path, the marks, the times and the sink's moments are unchanged. The turn that is left is the real Sun's angle less
-the path's (Dubai 42° instead of 53° to 59°; London in December about 10° instead of 40° to 50°), spread over the first
-40% of the sink.
+jerk); from there on it goes down into the horizon along one straight line, at an even pace, still moving as it goes
+under, at the real Sun's angle to the horizon (from the engine's exact positions a minute either side of the true
+crossing), or along the path's own direction where that is steeper (a tall arch far north: no turn at all, never
+outwards). To meet that angle the disc moves a little across as well as down, at most its own depth (radius and lead,
+`SunSink.MAX_ACROSS`): it goes under within about its radius of the path's end, by the Maghrib mark (Dubai 2 to 2.5 dp
+on, Singapore 1.3 dp back, Sydney 3 to 4 dp; London and Oslo 7 dp on, where the cap makes the line steeper than the
+Sun's, still straight). Its upper edge is on the horizon at the true sunset exactly, as 0.32 locked. The path, the marks,
+the times and the sink's moments are unchanged.
+
+Measured (`app/build/sun_straight.txt`, 28 dp arch, 7 dp disc, level horizon, setting; the path's angle at its end,
+0.32's dive, 0.33's line, the real Sun's): Dubai 29 November 23°, 78.5°, 63°, 63°; Dubai 21 June 14°, 73.5°, 62°, 62°;
+London 21 December 29°, 71°, 40.6° (the cap), 32°; London 21 June 13°, 65.5°, 36° (the cap), 31°; Oslo 21 December
+36°, 65°, 41° (the cap), 20.5°; Singapore 23°, 80°, 89°, 89°; Sydney (right to left) 14°, 72°, 53°, 53°. Rising the
+same, mirrored. The turn left is the line's angle less the path's, spread over the first 40% of the sink: in London in
+winter 11° (0.32: 42°), in Dubai 40° (0.32: 55°); in the tropics larger than 0.32's (the real Sun goes down nearly
+upright there, and so does the disc now). 588 of the 720 cases are at the real Sun's angle (or the path's) within a
+degree; the rest are held by the cap, steeper, never shallower.
 
 **Locked by** `SunSetsStraightTest` (new): every level's disc (the real sky's, 7 dp, 8.5 dp), over the level horizon,
 the dunes' and the green hills' seen horizons, on the 28 dp arch and a tall one, in Dubai, London, Singapore, Sydney (the
 Sun right to left) and Oslo, four dates, setting and rising: from the end of the turn to the moment it is under, the
-disc's centre stays within half a pixel of one straight line; that line is at the real Sun's angle within a degree
-(computed in the test from the engine's azimuth and elevation) or, where the cap holds it, steeper, never shallower; the
-direction turns one way only, never more than 5° between samples a hundredth of the sink apart (the turn is spread over
-40 hundredths; a corner would take it at once); it goes under within two radii across of the path; and its turn is never
-larger than 0.32's (worked back in the test from the drawn track) except in the tropics, where the real Sun goes down
-steeper than 0.32's dive. It writes `app/build/sun_straight.txt`: for each case the path's angle, 0.32's, 0.33's and the
+disc's centre stays within half a pixel of one straight line (the worst of the 720 cases: 0.009 px); that line is at
+the real Sun's angle (or the path's, where that is steeper) within a degree, computed in the test from the engine's
+azimuth and elevation, or, where the cap holds it, steeper, never shallower; the direction turns one way only, never
+more than 8° between samples a hundredth of the sink apart (the turn, 10° to 70°, is spread over 40 hundredths; a corner
+would take it at once); it goes under within its depth across of the path; and its turn is never larger than 0.32's
+(worked back in the test from the drawn track) except in the tropics, where the real Sun goes down steeper than 0.32's
+dive. It writes `app/build/sun_straight.txt`: for each case the path's angle, 0.32's, 0.33's and the
 real Sun's. `SunSinksTest.theRule` keeps every rule it had but one, rewritten as strictly for the new rule: 0.32's "goes
 under at nearly twice the even pace" is now "after its turn, one even pace, a quarter over the even pace of the whole".
-`SunSinksTest`, `SunSmoothTest`, `SunSetsInSightTest` pass unchanged.
+`SunSinksTest`, `SunSmoothTest`, `SunSetsInSightTest` pass unchanged (with the rest of `com.noor.app.ui.today.*` and
+`com.noor.app.sky.*`: 35 classes, 88 tests, no failure, in this session).
 
 **Pictures** (`app/build/design/sun_straight_{dxb,lon}_{set,rise}.png`, written by the test): the horizon, the dashed
 path, the disc every half minute, 0.32's centre track in red and 0.33's in gold, four times larger. Software drawings of
 the geometry, not screenshots.
+
+**Another reading, not changed.** The drawn path itself has a corner where it meets the horizon: the arch comes down at
+its own angle (23° in Dubai on a common phone) and the faint night part under the horizon (Maghrib to Isha, at the Sun's
+real depth) starts off at another (about 45° to 50° in Dubai; see the pictures: the white line bends at the horizon). If
+"its path seems to be a bit curved just as it rises and sets" means that line, it is a separate change to the path's
+drawn shape under the horizon (its night part would start along the arch's direction), which these notes leave to the
+owner: the path's shape is his ("the shape should not change").
 
 ## 2. The dragged-to time's "ago" was a minute off, and the next minute read "Now"
 

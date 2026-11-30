@@ -167,14 +167,14 @@
     const discY = (f0, r) => { const y0 = y(0, f0), hb = horizonUnder(f0); if (hb === null || !(r > 0)) return y0;
       return y0 + r * sinkAt(f0); };
     // (0.33, SimpleArch.discX / Sink.across) Across: the straight part of the sink goes into the horizon at the real Sun's
-    // angle (its change of height over its change of azimuth as it crosses), at most 1.5 times the depth from the path.
+    // angle (its change of height over its change of azimuth as it crosses), at most its depth across from the path.
     const angleTan = (at) => { const dEl = T.elAt(at + minute) - T.elAt(at - minute), dAz = T.acrossAt(at + minute) - T.acrossAt(at - minute);
       return Math.abs(dEl) / Math.max(Math.abs(dAz) * Math.cos(T.elAt(at) * Math.PI / 180), 1e-9); };
     const acrossOf = (rising, at, span, r) => { const a0 = rising ? at : at - minute, a1 = a0 + minute;
-      const px = (x(a1) - x(a0)) / minute, py = (y(0, a1) - y(0, a0)) / minute, tn = angleTan(at);
+      const px = (x(a1) - x(a0)) / minute, py = (y(0, a1) - y(0, a0)) / minute, tn = Math.abs(px) < 1e-9 ? angleTan(at) : Math.max(angleTan(at), Math.abs(py) / Math.abs(px));
       if (!(tn > 0) || !isFinite(tn)) return 0; const k = PACE / span, way = px >= 0 ? 1 : -1;
       const v = !rising ? (way * (py + k * r) / tn - px) / k : (px - way * Math.abs(py - k * r) / tn) / k;
-      return Math.max(-1.5 * r, Math.min(1.5 * r, v)); };
+      return Math.max(-r, Math.min(r, v)); };
     const discX = (f0, r) => { const x0 = x(f0); if (horizonUnder(f0) === null || !(r > 0)) return x0; const rising = held(f0) < noon;
       return x0 + acrossOf(rising, rising ? rise : set, rising ? spanR : spanS, r) * sinkAt(f0); };
     const fractions = []; for (let i = 0; i <= 480; i++) fractions.push(i / 480);

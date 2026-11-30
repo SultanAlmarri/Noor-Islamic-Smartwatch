@@ -209,16 +209,20 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         /**
          * (0.33) How far across (px, along the screen's x) the disc of radius [r] has gone from the path once it is under
          * ([SunSink.k] = 1): so that, with its depth ([r] + [lead]), the straight part of its sink goes into the horizon at
-         * the real Sun's angle ([tanAngle], its tangent). The path moves [px], [py] px per day-fraction there; the straight
-         * part adds [SunSink.PACE] / [span] of the offset per day-fraction. At most [SunSink.MAX_ACROSS] of the depth.
+         * the real Sun's angle ([tanAngle], its tangent), or along the path's own direction where that is steeper. The
+         * path moves [px], [py] px per day-fraction there; the straight part adds [SunSink.PACE] / [span] of the offset
+         * per day-fraction. At most [SunSink.MAX_ACROSS] of the depth.
          */
         fun across(r: Float): Float {
             if (!tanAngle.isFinite() || tanAngle <= 0.0) return 0f
+            // (Where the path itself comes down more steeply than the real Sun, a tall arch far north: on along the path's
+            // own direction, with no turn at all, never out from it.)
+            val tan = if (abs(px) < 1e-9) tanAngle else max(tanAngle, abs(py) / abs(px))
             val depth = (r + lead).toDouble()
             val k = SunSink.PACE / span
             val way = if (px >= 0) 1.0 else -1.0
-            val v = if (!rising) (way * (py + k * depth) / tanAngle - px) / k
-                else (px - way * abs(py - k * depth) / tanAngle) / k
+            val v = if (!rising) (way * (py + k * depth) / tan - px) / k
+                else (px - way * abs(py - k * depth) / tan) / k
             val cap = SunSink.MAX_ACROSS * depth
             return v.coerceIn(-cap, cap).toFloat()
         }
@@ -375,10 +379,11 @@ internal object SunSink {
     /** (0.33) The even pace of the straight part, so that the whole sink is still done in its time. */
     const val PACE = 1.0 / (1.0 - TURN / 2)
     /**
-     * (0.33) The disc goes across from the path, to meet the real Sun's angle, by at most this share of its depth (far
-     * north in summer the Sun sets at a shallow angle: there the line is steeper than the Sun's, and still straight).
+     * (0.33) The disc goes across from the path, to meet the real Sun's angle, by at most its depth (its radius and the
+     * lead): it goes under within that of the path's end, by the prayer's mark. Far north, where the Sun sets at a shallow
+     * angle (London in winter, Oslo), the line is then a little steeper than the Sun's, and still straight.
      */
-    const val MAX_ACROSS = 1.5
+    const val MAX_ACROSS = 1.0
     /** (0.33) How far into its sink ([k]) the disc is when its turn is done: from there to the horizon, one straight line. */
     const val STRAIGHT_FROM = (PACE * TURN / 2).toFloat()
 
