@@ -76,4 +76,7 @@
     <string name="studio_st_failed_t">تعذّر الإرسال</string>
     <string name="studio_st_failed_d">لم يستجب Wear OS على هذا الهاتف.</string>
     <string name="studio_try_again">حاول مرة أخرى</string>
+    <!-- The tool beside the watch that puts it to sleep (round 1: it was called "Always-on", as the tab is). -->
+    <string name="studio_asleep">السكون</string>
+    <string name="studio_asleep_desc">اعرض شكلها في وضع السكون</string>
 </resources>

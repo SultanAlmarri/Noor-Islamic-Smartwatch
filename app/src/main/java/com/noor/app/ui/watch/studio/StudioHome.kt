@@ -72,7 +72,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -144,6 +149,18 @@ internal fun galleryItems(s: StudioState): List<GalleryItem> {
 internal object StudioPerf { var home = 0; var stage = 0 }
 
 /** A short word above the bar at the foot: something done, and for a deletion the way to take it back. */
+/**
+ * The tab's screen fades out over its last 20 dp and its first 8 (round 1 of the critique: the list was cut hard by the
+ * bar at the foot, a row's words halved). A mask on one layer: no blur, nothing drawn twice.
+ */
+private fun Modifier.fadedEdges(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val h = size.height
+    if (h <= 0f) return@drawWithContent
+    val top = (8.dp.toPx() / h).coerceAtMost(0.2f); val foot = (20.dp.toPx() / h).coerceAtMost(0.3f)
+    drawRect(Brush.verticalGradient(0f to Color.Transparent, top to Color.Black, 1f - foot to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+}
+
 private class Notice(val text: String, val undo: (() -> Unit)? = null)
 
 /**
@@ -252,7 +269,7 @@ internal fun StudioHome(
             caseE = caseC; yC = head + (maxHeight - head - caseC) / 2; yE = yC
         } else {
             val text = 132.dp * type; val foot = 176.dp * type
-            caseC = minOf(column * 0.74f, maxHeight - head - text - foot).coerceIn(150.dp, 360.dp)
+            caseC = minOf(column * 0.82f, maxHeight - head - text - foot).coerceIn(150.dp, 360.dp)
             caseE = minOf(column - 124.dp, (maxHeight - top) * 0.285f).coerceIn(132.dp, 300.dp)
             yC = head + ((maxHeight - head - text - foot - caseC) * 0.4f).coerceAtLeast(0.dp)
             yE = head
@@ -329,7 +346,7 @@ internal fun StudioHome(
                     StageTool(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.studio_undo), s.undo.isNotEmpty(), onClick = a.undo)
                     StageTool(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.studio_redo), s.redo.isNotEmpty(), onClick = a.redo)
                 } else {
-                    StageTool(Icons.Rounded.Bedtime, stringResource(R.string.studio_aod), true, on = s.ambient) { a.ambient(!s.ambient) }
+                    StageTool(Icons.Rounded.Bedtime, stringResource(R.string.studio_asleep), true, on = s.ambient, description = stringResource(R.string.studio_asleep_desc)) { a.ambient(!s.ambient) }
                     StageTool(Icons.Rounded.SettingsBackupRestore, stringResource(R.string.studio_reset), canReset, description = stringResource(R.string.studio_reset_desc)) { confirmReset = true }
                 }
             }
@@ -354,10 +371,10 @@ internal fun StudioHome(
                     else -> ""
                 }
                 if (!wide || caption.isNotEmpty()) Box(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().heightIn(min = 34.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    Text(caption, style = FootnoteStyle, color = c.textSecondary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(caption, style = FootnoteStyle, color = onSky(c.textSecondary), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 StudioTabs(tab, { tab = it }, Modifier.widthIn(max = Page.MaxWidth).padding(horizontal = Page.Margin))
-                Crossfade(tab, Modifier.weight(1f).fillMaxWidth(), animationSpec = if (motion) tween(160) else snap(), label = "tab") { shown ->
+                Crossfade(tab, Modifier.weight(1f).fillMaxWidth().fadedEdges(), animationSpec = if (motion) tween(160) else snap(), label = "tab") { shown ->
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                         Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().padding(horizontal = Page.Margin).padding(top = 14.dp, bottom = 16.dp)) {
                             when (shown) {
@@ -399,7 +416,7 @@ internal fun StudioHome(
                 if (said != null) NoticeBar(said)
             }
             Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = Page.Margin).padding(top = 8.dp, bottom = 12.dp)) {
-                StudioSendBar(state, link, {
+                StudioSendBar(state, link, quiet = customising, onSend = {
                     if (shown != s.design) a.use(shown)
                     a.send()
                 }) {
@@ -483,10 +500,10 @@ private fun GalleryWords(
             item.edited -> stringResource(R.string.studio_tag_edited)
             else -> null
         }
-        if (tag != null) Text(tag, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.4.sp), color = c.goldText, modifier = Modifier.padding(bottom = 2.dp))
-        if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 21.sp), color = c.textSecondary, textAlign = TextAlign.Center,
+        if (tag != null) Text(tag, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.4.sp), color = onSky(c.goldText), modifier = Modifier.padding(bottom = 2.dp))
+        if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 21.sp), color = onSky(c.textSecondary), textAlign = TextAlign.Center,
             maxLines = 2, minLines = if (tag == null) 2 else 1, overflow = TextOverflow.Ellipsis)
-        if (d.usesHealth) Text(stringResource(R.string.studio_health_sample), style = FootnoteStyle, color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        if (d.usesHealth) Text(stringResource(R.string.studio_health_sample), style = FootnoteStyle, color = onSky(c.textMuted), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
         if (item.kind == GalleryKind.MINE) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val deleted = stringResource(R.string.studio_deleted, name)
             NoorButton(stringResource(R.string.studio_rename), onRename, kind = ButtonKind.Plain, icon = Icons.Rounded.Edit, compact = true)
@@ -500,7 +517,7 @@ private fun GalleryWords(
                 if (i == FaceTemplates.all.size) Spacer(Modifier.width(4.dp))
                 Box(Modifier.size(if (i == page) 7.dp else 6.dp).clip(CircleShape).background(if (i == page) c.textPrimary else c.textMuted.copy(alpha = 0.4f)))
             }
-        } else Text(stringResource(R.string.studio_count, pageNumber, countNumber), style = FootnoteStyle, color = c.textMuted, modifier = Modifier.semantics { contentDescription = where })
+        } else Text(stringResource(R.string.studio_count, pageNumber, countNumber), style = FootnoteStyle, color = onSky(c.textMuted), modifier = Modifier.semantics { contentDescription = where })
     }
 }
 
@@ -526,7 +543,7 @@ private fun StageTool(icon: ImageVector, label: String, enabled: Boolean, on: Bo
             Icon(icon, null, tint = if (on == true) c.onGold else c.textPrimary, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(3.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp * limitedGrowth(1.2f)), color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp * limitedGrowth(1.2f)), color = onSky(c.textSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

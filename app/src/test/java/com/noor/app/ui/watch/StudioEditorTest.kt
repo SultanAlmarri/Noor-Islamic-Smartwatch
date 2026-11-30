@@ -151,7 +151,9 @@ class StudioEditorTest {
         fun tab(t: String) { rule.onNode(hasText(t) and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).performClick(); rule.waitForIdle() }
         val stage = "Your watch face. The list under it changes each place."
         /** A touch on the watch, at a point of its face in the face's own measures (the centre 0,0; the rim at 1). */
-        fun face(x: Float, y: Float): Offset = rule.onNodeWithContentDescription(stage).fetchSemanticsNode().size
+        // (In the watch's bounds as they are seen: customising, the watch is scaled by a layer, and a touch is placed in
+        // what is seen, not in the size it was laid out at.)
+        fun face(x: Float, y: Float): Offset = rule.onNodeWithContentDescription(stage).fetchSemanticsNode().boundsInRoot
             .let { Offset(it.width / 2f * (1f + x), it.height / 2f * (1f + y)) }
         fun touchFace(slot: Slot) {
             val at = FaceGeometry.box(slot, s.design).let { face(it.cx, it.cy) }

@@ -194,7 +194,7 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
                         else ElementPicture(e, d, config, clock, picture, arabic)
                         Spacer(Modifier.height(4.dp))
                         Text(if (e == null) stringResource(R.string.studio_nothing) else elementName(e),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp * grow, lineHeight = 14.sp), color = if (sel) c.textPrimary else c.textSecondary,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp * grow, lineHeight = 14.sp), color = c.textPrimary,
                             textAlign = TextAlign.Center, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }

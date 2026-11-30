@@ -76,4 +76,7 @@
     <string name="studio_st_failed_t">Could not send</string>
     <string name="studio_st_failed_d">Wear OS did not answer on this phone.</string>
     <string name="studio_try_again">Try again</string>
+    <!-- The tool beside the watch that puts it to sleep (round 1: it was called "Always-on", as the tab is). -->
+    <string name="studio_asleep">Asleep</string>
+    <string name="studio_asleep_desc">Show how it looks while your watch sleeps</string>
 </resources>

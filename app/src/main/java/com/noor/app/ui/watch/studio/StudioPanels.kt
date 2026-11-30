@@ -49,17 +49,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -72,7 +70,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -188,34 +185,53 @@ internal fun FaceThumb(design: FaceDesign, config: WatchConfig?, clock: ZonedDat
 }
 
 /**
- * A part of a face, enlarged to fill a picture: [window] (in the face's own measures, [FaceGeometry.Box]) is what
- * shows. For the pictures of what a place can hold: each is the watch's own drawing of it, not a sign standing for it.
+ * What [e] looks like on this face (its colours, font, language and digits), drawn by the watch's renderer, whole.
+ *
+ * (Round 1 of 0.33's critique: a fixed window onto the face cut the wider elements at both sides, "un 29 No",
+ * "6,480 step". Now the element is drawn once on its own, on black, the picture is cropped to what was drawn, and that
+ * is fitted into the tile: every element is seen whole, as large as the tile allows. Drawn once per element and look,
+ * not per frame.)
  */
 @Composable
-internal fun FaceWindow(design: FaceDesign, config: WatchConfig?, window: FaceGeometry.Box, clock: ZonedDateTime, modifier: Modifier = Modifier, arabic: Boolean = false) {
-    Box(modifier.clipToBounds()) {
-        FaceCanvas(design, config, false, Modifier.layout { m, c ->
-            val pw = c.maxWidth; val ph = c.maxHeight
-            val r = minOf(pw / (2f * window.hw), ph / (2f * window.hh))
-            val d = (2f * r).roundToInt().coerceIn(1, 4000)
-            val p = m.measure(Constraints.fixed(d, d))
-            layout(pw, ph) { p.place((pw / 2f - r - window.cx * r).roundToInt(), (ph / 2f - r - window.cy * r).roundToInt()) }
-        }, clock = clock, deviceArabic = arabic)
+internal fun ElementPicture(e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier = Modifier, arabic: Boolean = false) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val minute = clock.toEpochSecond() / 60
+    val picture = remember(e, d.theme, d.language, d.digits, d.clock, config, minute, arabic) { elementPicture(context, e, d, config, clock, arabic) }
+    Canvas(modifier) {
+        val (image, crop) = picture ?: return@Canvas
+        val pad = 4.dp.toPx()
+        val k = minOf((size.width - 2 * pad) / crop.width, (size.height - 2 * pad) / crop.height).coerceAtLeast(0.01f)
+        val w = crop.width * k; val h = crop.height * k
+        drawImage(
+            image, srcOffset = androidx.compose.ui.unit.IntOffset(crop.left, crop.top), srcSize = androidx.compose.ui.unit.IntSize(crop.width, crop.height),
+            dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - w) / 2f).roundToInt(), ((size.height - h) / 2f).roundToInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+        )
     }
 }
 
-/** What [e] looks like on this face (its colours, font, language and digits), drawn by the watch's renderer. */
-@Composable
-internal fun ElementPicture(e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier = Modifier, arabic: Boolean = false) {
-    val (design, window) = remember(e, d.theme, d.language, d.digits, d.clock) {
-        val slot = pictureSlot(e)
-        val pd = FaceDesign(
-            slots = mapOf(slot to Placement(e, ElementSize.L)), theme = d.theme.copy(background = Background.BLACK),
-            language = d.language, digits = d.digits, clock = d.clock,
-        )
-        pd to FaceGeometry.extent(slot, pd).let { if (slot == Slot.CENTER && it.hh < 0.3f) it.copy(hw = 0.62f) else it }
+/** [e] alone on a black face, drawn by the watch's renderer, and the part of the picture it covers (null: nothing drawn). */
+private fun elementPicture(
+    context: android.content.Context, e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean,
+): Pair<androidx.compose.ui.graphics.ImageBitmap, android.graphics.Rect>? {
+    val slot = pictureSlot(e)
+    val pd = FaceDesign(slots = mapOf(slot to Placement(e, ElementSize.L)), theme = d.theme.copy(background = Background.BLACK), language = d.language, digits = d.digits, clock = d.clock)
+    val px = 360
+    val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+    val data = com.noor.prayer.face.FaceData.build(pd, config, clock.toInstant(), java.time.ZoneId.systemDefault(), PREVIEW_BATTERY, deviceArabic = arabic, health = com.noor.prayer.face.FaceHealth.SAMPLE)
+    val frame = com.noor.face.FaceFrame().apply { set(clock.hour, clock.minute, clock.second, false) }
+    com.noor.face.FaceRenderer(context, StudioRepository.fonts(context)).draw(android.graphics.Canvas(bmp), android.graphics.Rect(0, 0, px, px), pd, data, frame)
+    val pixels = IntArray(px * px).also { bmp.getPixels(it, 0, px, 0, 0, px, px) }
+    var l = px; var t = px; var r = -1; var b = -1
+    for (y in 0 until px) for (x in 0 until px) {
+        val c = pixels[y * px + x]
+        // (Anything drawn: a little brighter than the black ground.)
+        if ((c shr 16 and 0xFF) + (c shr 8 and 0xFF) + (c and 0xFF) > 36) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y }
     }
-    FaceWindow(design, config, window, clock, modifier, arabic)
+    if (r < l || b < t) return null
+    val m = 3
+    return bmp.asImageBitmap() to android.graphics.Rect((l - m).coerceAtLeast(0), (t - m).coerceAtLeast(0), (r + 1 + m).coerceAtMost(px), (b + 1 + m).coerceAtMost(px))
 }
 
 /** The place an element is pictured in: the small round ones where they are drawn as a dial, the rest in the middle. */
@@ -224,6 +240,12 @@ private fun pictureSlot(e: Element): Slot = when (e) {
     Element.SUN_ARC -> Slot.UPPER
     else -> Slot.CENTER
 }
+
+/**
+ * The size of a small face in a [PictureTile]: as wide as the tile allows (round 1 of the critique: at 48 dp the hour
+ * marks and the rings could not be told apart), up to 76 dp.
+ */
+private val PictureSize = Modifier.fillMaxWidth(0.86f).widthIn(max = 76.dp).aspectRatio(1f)
 
 /** One choice as a picture with its name under it; the chosen one in gold. */
 @Composable
@@ -250,9 +272,9 @@ internal fun RowScope.PictureTile(label: String, selected: Boolean, onClick: () 
 internal fun PanelHeader(title: String, value: String? = null) {
     val c = NoorTheme.colors
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = c.textMuted,
+        Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = onSky(c.textMuted),
             modifier = Modifier.weight(1f).semantics { heading() })
-        if (value != null) Text(value, style = FootnoteStyle, color = c.textSecondary, maxLines = 1)
+        if (value != null) Text(value, style = FootnoteStyle, color = onSky(c.textSecondary), maxLines = 1)
     }
 }
 
@@ -289,7 +311,6 @@ internal fun LayoutPanel(d: FaceDesign, selected: Slot?, open: (Slot) -> Unit, m
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(place, style = FootnoteStyle, color = c.textSecondary, maxLines = 1)
                 }
-                if (p != null) Icon(elementIcon(p.element), null, tint = c.textMuted, modifier = Modifier.size(20.dp))
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp).size(22.dp))
             }
         }
@@ -321,7 +342,7 @@ internal fun ColoursPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateT
     PanelHeader(stringResource(R.string.studio_background))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (b in Background.entries) PictureTile(backgroundName(b), t.background == b, { a.edit { it.copy(theme = it.theme.copy(background = b)) } }) {
-            FaceThumb(remember(t, b) { FaceDesign(theme = t.copy(background = b)) }, config, clock, Modifier.size(44.dp), arabic = arabic)
+            FaceThumb(remember(t, b) { FaceDesign(theme = t.copy(background = b)) }, config, clock, PictureSize, arabic = arabic)
         }
     }
     Spacer(Modifier.height(16.dp))
@@ -350,7 +371,7 @@ internal fun Swatch(color: Color, label: String, selected: Boolean, modifier: Mo
             .semantics { contentDescription = label }.padding(5.dp).clip(CircleShape).background(color).border(1.dp, c.glassEdge, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Icon(Icons.Rounded.Check, null, tint = if (color.luminance() > 0.45f) Color(0xFF16181D) else Color.White, modifier = Modifier.fillMaxWidth(0.55f).aspectRatio(1f))
+        if (selected) Icon(Icons.Rounded.Check, null, tint = tickInk(color), modifier = Modifier.fillMaxWidth(0.55f).aspectRatio(1f))
     }
 }
 
@@ -378,24 +399,24 @@ internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime
     PanelHeader(stringResource(R.string.studio_hands))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (h in Hands.entries) PictureTile(handsName(h), d.hands == h, { a.edit { it.copy(hands = h) } }) {
-            FaceThumb(remember(bare, h) { bare.copy(hands = h) }, config, shown, Modifier.size(48.dp), arabic = arabic)
+            FaceThumb(remember(bare, h) { bare.copy(hands = h) }, config, shown, PictureSize, arabic = arabic)
         }
     }
     Spacer(Modifier.height(14.dp))
     PanelHeader(stringResource(R.string.studio_marks2))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (m in Marks.entries) PictureTile(marksName(m), d.marks == m, { a.edit { it.copy(marks = m) } }) {
-            FaceThumb(remember(bare, m) { bare.copy(marks = m) }, config, shown, Modifier.size(48.dp), arabic = arabic)
+            FaceThumb(remember(bare, m) { bare.copy(marks = m) }, config, shown, PictureSize, arabic = arabic)
         }
     }
     Spacer(Modifier.height(14.dp))
     PanelHeader(stringResource(R.string.studio_ring))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (e in Edge.entries) PictureTile(ringName(e), d.edge == e, { a.edit { it.copy(edge = e) } }) {
-            FaceThumb(remember(bare, e) { bare.copy(edge = e) }, config, shown, Modifier.size(48.dp), arabic = arabic)
+            FaceThumb(remember(bare, e) { bare.copy(edge = e) }, config, shown, PictureSize, arabic = arabic)
         }
     }
-    Text(stringResource(R.string.studio_ring_desc), style = FootnoteStyle, color = c.textMuted, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+    Text(stringResource(R.string.studio_ring_desc), style = FootnoteStyle, color = onSky(c.textMuted), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
     Spacer(Modifier.height(14.dp))
     GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
         SettingsSwitch(Icons.Rounded.Timer, stringResource(R.string.studio_seconds_hand), stringResource(R.string.studio_seconds_desc), d.seconds) { on -> a.edit { it.copy(seconds = on) } }
@@ -414,7 +435,7 @@ internal fun AodPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime,
     PanelHeader(stringResource(R.string.studio_aod_when))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (m in Ambient.entries) PictureTile(ambientName(m), d.ambient == m, { a.edit { it.copy(ambient = m) } }, lines = 2) {
-            FaceThumb(remember(d, m) { d.copy(ambient = m, pixelShift = false) }, config, clock, Modifier.size(52.dp), ambient = true, arabic = arabic)
+            FaceThumb(remember(d, m) { d.copy(ambient = m, pixelShift = false) }, config, clock, PictureSize, ambient = true, arabic = arabic)
         }
     }
     if (d.ambient == Ambient.CUSTOM) {

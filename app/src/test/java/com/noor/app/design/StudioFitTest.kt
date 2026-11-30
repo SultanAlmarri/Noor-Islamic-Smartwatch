@@ -103,7 +103,11 @@ class StudioFitTest {
             n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
             val t = results.firstOrNull() ?: continue
             // (A design's own name may be longer than any line; it ends in an ellipsis by design.)
-            if (t.hasVisualOverflow && "Friday" !in t.layoutInput.text.text && "الجمعة" !in t.layoutInput.text.text) problems += "$name: \"${t.layoutInput.text.text}\" is cut"
+            // (Cut: a line ended in an ellipsis, more lines than allowed, or lines below the text's own height. Not
+            // hasVisualOverflow: the result a test reads is made again from the paragraph laid out at the width it was
+            // offered, so a short word in a wide place reads as "overflowing" the width it did not fill.)
+            val cut = t.multiParagraph.didExceedMaxLines || (0 until t.lineCount).any { t.isLineEllipsized(it) } || t.multiParagraph.height > t.size.height + 1f
+            if (cut && "Friday" !in t.layoutInput.text.text && "الجمعة" !in t.layoutInput.text.text) problems += "$name: \"${t.layoutInput.text.text}\" is cut"
         }
         // 4. The parts of the page do not lie over each other.
         fun byText(vararg options: String) = nodes.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text in options } == true }?.let(::shown)

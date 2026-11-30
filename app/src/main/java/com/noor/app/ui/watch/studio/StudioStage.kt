@@ -59,7 +59,7 @@ import java.time.ZonedDateTime
 import kotlin.math.roundToInt
 
 /** How strongly the places show when nothing may move (animations off, tests): there, and quiet. */
-private const val PLACES_AT_REST = 0.6f
+private const val PLACES_AT_REST = 0.5f
 
 /**
  * The watch one edits on (0.33): the face as the watch draws it, and over it the places that can hold something.

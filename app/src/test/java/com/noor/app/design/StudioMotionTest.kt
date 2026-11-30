@@ -71,7 +71,8 @@ class StudioMotionTest {
 
         // ---- A drag: the Hijri date (upper) to where the next prayer is (lower) ----
         val stage = rule.onNodeWithContentDescription("Your watch face. The list under it changes each place.")
-        val size = stage.fetchSemanticsNode().size
+        // (The watch as it is seen: scaled by a layer while customising. A touch is placed in what is seen.)
+        val size = stage.fetchSemanticsNode().boundsInRoot.size
         fun at(s: Slot): Offset = FaceGeometry.box(s, b.s.design).let { Offset(size.width / 2f * (1f + it.cx), size.height / 2f * (1f + it.cy)) }
         val from = at(Slot.TOP); val to = at(Slot.BOTTOM)
         val drag = mutableListOf<Pair<String, Bitmap>>()

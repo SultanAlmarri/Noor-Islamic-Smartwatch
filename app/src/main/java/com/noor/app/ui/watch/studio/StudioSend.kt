@@ -104,10 +104,14 @@ fun sendState(s: StudioState, shown: FaceDesign, status: StudioStatus, link: Wat
  * [above]: the gallery's second button ("Customise"), over the main one.
  */
 @Composable
-internal fun StudioSendBar(state: SendState, link: WatchLink, onSend: () -> Unit, modifier: Modifier = Modifier, above: (@Composable () -> Unit)? = null) {
+internal fun StudioSendBar(
+    state: SendState, link: WatchLink, onSend: () -> Unit, modifier: Modifier = Modifier,
+    /** Customising: "connected" is not said (nothing is wrong; the room is the tab's). */
+    quiet: Boolean = false, above: (@Composable () -> Unit)? = null,
+) {
     val c = NoorTheme.colors
     val (title, detail) = when (state) {
-        SendState.READY -> (if (link.connected == true && !link.name.isNullOrBlank()) stringResource(R.string.studio_st_connected, link.name) else null) to null
+        SendState.READY -> (if (!quiet && link.connected == true && !link.name.isNullOrBlank()) stringResource(R.string.studio_st_connected, link.name) else null) to null
         SendState.NO_WATCH -> stringResource(R.string.studio_st_none_t) to stringResource(R.string.studio_st_none_d)
         SendState.CHANGED -> stringResource(R.string.studio_status_changed2) to null
         SendState.SENDING -> null to null
@@ -130,11 +134,13 @@ internal fun StudioSendBar(state: SendState, link: WatchLink, onSend: () -> Unit
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (title != null) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
             // (The dot sits on the headline's first line; colour is never the only sign: the words say it.)
-            Box(Modifier.padding(top = 6.dp).size(8.dp).clip(CircleShape).background(dot))
+            Box(Modifier.padding(top = if (state == SendState.READY) 5.dp else 6.dp).size(if (state == SendState.READY) 7.dp else 8.dp).clip(CircleShape).background(dot))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = FootnoteStyle.copy(fontWeight = FontWeight.Medium, fontSize = MaterialTheme.typography.bodyMedium.fontSize), color = c.textPrimary)
-                if (detail != null) Text(detail, style = FootnoteStyle, color = c.textSecondary)
+                // (A watch in reach is good news, said quietly; anything to do is said in the ink of the text.)
+                if (state == SendState.READY) Text(title, style = FootnoteStyle, color = onSky(c.textSecondary))
+                else Text(title, style = FootnoteStyle.copy(fontWeight = FontWeight.Medium, fontSize = MaterialTheme.typography.bodyMedium.fontSize), color = c.textPrimary)
+                if (detail != null) Text(detail, style = FootnoteStyle, color = onSky(c.textSecondary))
             }
         }
         if (above != null) { above(); Spacer(Modifier.height(10.dp)) }

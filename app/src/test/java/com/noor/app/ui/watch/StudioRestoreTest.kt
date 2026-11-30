@@ -61,7 +61,13 @@ class StudioRestoreTest {
         // The gallery opens on the design in use; swipe-free: Customise, the Dial tab, Save, a name half typed.
         rule.onAllNodes(hasText("Customise")).onFirst().performClick(); rule.waitForIdle()
         tab("Dial").performClick(); rule.waitForIdle()
-        rule.onNode(hasContentDescription("Save as my design")).performClick(); rule.waitForIdle()
+        // (From here the test's clock moves only when told: the dialog's field, once it holds the cursor, blinks it for
+        // as long as it is open, and a clock that runs by itself would never find the page at rest.)
+        rule.mainClock.autoAdvance = false
+        val before = com.noor.app.ui.watch.studio.StudioPerf.home
+        rule.onNode(hasContentDescription("Save as my design")).performClick()
+        repeat(10) { rule.mainClock.advanceTimeByFrame() }; rule.waitForIdle()
+        println("StudioRestoreTest: the page was composed ${com.noor.app.ui.watch.studio.StudioPerf.home - before} times in the 10 frames after Save")
         rule.onNode(hasSetTextAction()).performTextReplacement("Friday dre"); rule.waitForIdle()
 
         tester.emulateSavedInstanceStateRestore(); rule.waitForIdle()

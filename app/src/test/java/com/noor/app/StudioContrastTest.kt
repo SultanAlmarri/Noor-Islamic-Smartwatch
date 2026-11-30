@@ -2,8 +2,9 @@ package com.noor.app
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import com.noor.app.ui.components.TonalColors
+import com.noor.app.ui.watch.studio.skyInk
+import com.noor.app.ui.watch.studio.tickInk
 import com.noor.app.ui.theme.Backdrop
 import com.noor.app.ui.theme.DayColors
 import com.noor.app.ui.theme.NightColors
@@ -34,11 +35,13 @@ class StudioContrastTest {
                     val sky = b.at(k / 10f)
                     val at = "e=$e evening=$evening at=${k / 10f}"
                     fun on(ground: Color, ink: Color) = Sky.contrast(ink.compositeOver(ground), ground)
-                    // On the sky itself.
+                    // On the sky itself, in the inks the page gives words there (skyInk: as they are, or darker where the
+                    // light theme's night page is too dusky for its greys).
+                    fun page(ink: Color) = skyInk(ink, c.textPrimary, b)
                     note("$name large name on sky", on(sky, c.textPrimary), at)
-                    note("$name line on sky", on(sky, c.textSecondary), at)
-                    note("$name tag on sky", on(sky, c.goldText), at)
-                    note("$name heading on sky", on(sky, c.textMuted), at)
+                    note("$name line on sky", on(sky, page(c.textSecondary)), at)
+                    note("$name tag on sky", on(sky, page(c.goldText)), at)
+                    note("$name heading on sky", on(sky, page(c.textMuted)), at)
                     // A chosen picture: gold at 16% over glass; its name in the ink of the text.
                     val tile = c.gold.copy(alpha = 0.16f).compositeOver(c.glass.compositeOver(sky))
                     note("$name chosen picture's name", on(tile, c.textPrimary), at)
@@ -46,7 +49,9 @@ class StudioContrastTest {
                     val sheet = c.glassRaised.compositeOver(b.at(0.5f))
                     for ((tn, ink) in mapOf("textPrimary" to c.textPrimary, "textSecondary" to c.textSecondary, "textMuted" to c.textMuted, "goldText" to c.goldText))
                         note("$name $tn on the sheet", on(sheet, ink), at)
-                    note("$name picture's name on the sheet", on(c.glass.compositeOver(sheet), c.textSecondary), at)
+                    // (What a place can hold: each picture's name in the ink of the text, round 1 of the critique: the
+                    // grey read at 4.4:1 there at dawn.)
+                    note("$name picture's name on the sheet", on(c.glass.compositeOver(sheet), c.textPrimary), at)
                     note("$name chosen picture's name on the sheet", on(c.gold.copy(alpha = 0.16f).compositeOver(c.glass.compositeOver(sheet)), c.textPrimary), at)
                     // A tool: its sign on a round of glass on the sky (a sign: 3:1).
                     note("$name tool sign", on(TonalColors.fill(c).compositeOver(sky), c.textPrimary), at)
@@ -64,7 +69,7 @@ class StudioContrastTest {
         val colours = FaceTemplates.Palette.entries.flatMap { listOf(it.accent, it.text, it.soft) } + FaceTemplates.swatches
         for (argb in colours) {
             val colour = Color(argb)
-            val tick = if (colour.luminance() > 0.45f) Color(0xFF16181D) else Color.White
+            val tick = tickInk(colour)
             val r = Sky.contrast(tick, colour)
             assertTrue("the tick on %08X: %.2f".format(argb, r), r >= 3.0)
         }

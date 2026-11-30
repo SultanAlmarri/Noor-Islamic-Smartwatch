@@ -225,7 +225,42 @@ All in `ui/watch/studio/`; no change to `face/`, `core/`, `wear/`, `app/.../widg
 
 ## 7. Critique rounds on the renders
 
-(Filled in below as each round was done.)
+The first renders of the built page (`sheet_en.png`, `sheet_ar.png`, `sheet_states.png`, `sheet_light.png`, every
+picture alone beside them) were looked at twice: as someone who opens the Studio for the first time and reads nothing,
+and as a designer at Apple who has to sign it off. What each round found, and what was done.
+
+**Round 1** (the first complete set of renders).
+1. *The pictures of what a place can hold were cut*: "un 29 No", "Jumada al-Akhir", "6,480 step", the next prayer's
+   line cut at both ends, the fonts' "PM" cut. A fixed window onto the face, narrower than the wider elements. A picture
+   that is cut looks broken, and it is the first thing one sees in a place's sheet. **Now** each element is drawn once,
+   alone on black, by the watch's renderer, the picture is cropped to what was drawn and fitted into its tile: every
+   element whole (`ElementPicture`, drawn once per element and look, never per frame).
+2. *The dial's pictures said nothing*: hands, hour marks and the ring were 48 dp faces in which "Dots", "Lines" and
+   "Numbers", or "None", "Next prayer" and "Whole day", could not be told apart. **Now** every small face fills its tile
+   (up to 76 dp), in Dial, Colours (background) and Always-on.
+3. *"Galaxy Watch5 Pro is connected" stood over the button in every tab*, in the ink of the headings, taking the room
+   the tab's list needed (the Dial tab's last row was under it). Nothing is wrong when a watch is connected. **Now** it
+   is said quietly (smaller, secondary ink) in the gallery, and not at all while customising; anything the watch needs
+   is still said, in full, in both modes.
+4. *Two controls called "Always-on"*: the tab, and the switch beside the watch. Which is which? **Now** the switch is
+   "Asleep" (Arabic السكون, as the line under the watch says "while your watch sleeps"), and TalkBack reads "Show how it
+   looks while your watch sleeps".
+5. *The list under the watch was cut hard by the bar at the foot*, a row's words halved. **Now** the tab's screen fades
+   out over its last 20 dp (and its first 8, under the tabs): a mask on one layer, no blur.
+6. *Each row of Layout carried three signs*: where the place is (the small watch), a sign for what it holds, and the
+   chevron. The middle one repeated the words beside it. **Removed.**
+7. *The places' outlines, with animations off, stood at 60%*: the face looked caged. **Now** 50%: still there (nothing
+   is said by motion alone), quieter.
+8. *The gallery's watch was smaller than the page allowed*, with an empty band between its words and the buttons.
+   **Now** 82% of the column (was 74%).
+9. *Contrast*: by day (the light theme) at night the page's sky is a dusky blue, and the greys of the words that stand
+   on it read at 2.7–2.8:1 at its foot (`StudioContrastTest` found it). **Now** words on the sky use `onSky`: the ink as
+   it is wherever it reads at 4.5:1, else the nearest colour towards the main text that does (the dark theme, and the
+   light theme by day, are unchanged). The names of the pictures in a place's sheet are in the main text's ink (the
+   grey read 4.4:1 at dawn). The tick on a chosen swatch is dark or white, whichever stands out more (white on the pink
+   swatch read 2.1:1).
+10. A fault found on the way: Undo after deleting one's own design brought it back with the changes it had been left
+    with, as if they had been saved. **Now** it comes back as it was saved (`StudioEditorTest` holds it).
 
 ## 8. Tests
 

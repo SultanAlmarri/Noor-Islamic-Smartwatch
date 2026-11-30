@@ -30,7 +30,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /** The watch's battery is not known on the phone: the preview shows a typical level. */
-private const val PREVIEW_BATTERY = 0.76f
+internal const val PREVIEW_BATTERY = 0.76f
 
 /**
  * The face exactly as the watch draws it: the same [FaceRenderer] with the same [FaceData], built from the very
