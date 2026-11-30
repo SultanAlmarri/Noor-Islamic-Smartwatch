@@ -451,12 +451,15 @@ internal class SetCloudPainter(private val assets: AssetManager) {
                 val job = Runnable {
                     val pics = CloudSets.load(assets, leg.set)
                     val lit = pics?.let { runCatching { SetClouds.compose(it, l, leg, offset, view) }.onFailure { e -> Log.w("NoorSky", "Clouds not lit", e) }.getOrNull() }
+                    // (0.33) The picture made here, on the lighting thread: until 0.32 the main thread copied each newly
+                    // lit set (about a megabyte) into its bitmap, every few seconds while the Sun moves on.
+                    val made = lit?.let { Bitmap.createBitmap(it.px, it.w, it.h, Bitmap.Config.ARGB_8888) }
                     val done = Runnable {
                         slot.busy = false; slot.key = key
-                        if (lit != null) {
+                        if (lit != null && made != null) {
                             if (slot.lit == null) slot.shownAt = android.os.SystemClock.uptimeMillis()
                             slot.lit = lit
-                            slot.bitmap = Bitmap.createBitmap(lit.px, lit.w, lit.h, Bitmap.Config.ARGB_8888)
+                            slot.bitmap = made
                         }
                         version.intValue++
                     }

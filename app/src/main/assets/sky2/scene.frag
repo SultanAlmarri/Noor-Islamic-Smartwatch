@@ -28,7 +28,7 @@ uniform sampler2D tLandA2;    // the land's colours in the season the year is tu
 uniform sampler2D tLandK2;    // again where a scenery has no other season), and
 uniform vec4 uSeason;         // how far it has turned, 0..1; how much of its own snow the renderer lays (0: the pictures carry it)
 uniform vec4 uAir;            // mist near the ground, rain here, wind strength, dust
-uniform vec4 uFog;            // fog lying on the ground or the water (0.14): how much, 0..1; -, -, -
+uniform vec4 uFog;            // fog lying on the ground or the water (0.14): how much, 0..1; the wind without a touch's breath (0.33); -, -
 uniform vec4 uWater;          // roughness of the water (0 glass .. 1 storm), its clearness, -, -
 uniform vec4 uTouch;          // where the scene was last touched (px), seconds since, strength
 uniform vec4 uBirds;          // a flock crossing the sky: how far across (0..1; below 0 = none), its height (of the
@@ -914,7 +914,7 @@ void main() {
             float fi = float(i);
             if (snowing) {
                 float sc = 11.0 + fi * fi * 5.5;
-                vec2 q = vec2(rp.x * sc + 0.8 * sin(rp.y * 5.0 + uTime * 0.45 + fi * 2.1) + uTime * (0.12 + 0.5 * uAir.z), rp.y * sc - uTime * (1.5 - fi * 0.18));
+                vec2 q = vec2(rp.x * sc + 0.8 * sin(rp.y * 5.0 + uTime * 0.45 + fi * 2.1) + uTime * (0.12 + 0.5 * uFog.y), rp.y * sc - uTime * (1.5 - fi * 0.18));
                 vec2 cell = floor(q);
                 vec2 f = fract(q) - 0.5 - (hash22(cell + fi * 9.1) - 0.5) * 0.6;
                 float size = mix(0.10, 0.19, hash12(cell + fi * 3.7));
