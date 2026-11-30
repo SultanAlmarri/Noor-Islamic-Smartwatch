@@ -25,7 +25,15 @@ data class PlayResult(
  * chosen volume, stops after an optional limit with a short fade, and always releases everything when done.
  * Used by the Adhan service and by the previews in the app, so a preview sounds exactly like the real alert.
  */
-class AlertPlayer(context: Context) {
+class AlertPlayer(
+    context: Context,
+    /**
+     * (0.33 bug hunt) The app's previews: they stop when another sound takes the audio (a prayer's Adhan coming while a
+     * preview played was heard twice over, the preview going on under it; and music started meanwhile played over a
+     * preview). The alerts themselves keep sounding, as before ([requestFocus]).
+     */
+    private val yields: Boolean = false,
+) {
     private val app = context.applicationContext
     private val audio = app.getSystemService(AudioManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -259,6 +267,7 @@ class AlertPlayer(context: Context) {
                     AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                         events += "focus lost ($change) at ${elapsedS()} s"
                         if (inCall()) finish(null, reason = "a call started")
+                        else if (yields && change != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && player != null) finish(null, reason = "another sound took over")
                     }
                     AudioManager.AUDIOFOCUS_GAIN -> events += "focus regained at ${elapsedS()} s"
                 }

@@ -198,3 +198,87 @@ with `--tests` filters; the full suite was not run here, to leave the machine to
 tests are not device tests. Not run here: the release builds (`:app:assembleRelease`, R8), the full unit-test suite,
 `smooth.yml`. The geocoder's parallel naming (item 11), the location fix's scope (item 8) and the Data Layer itself
 (item 9's channel) were changed by reading only.
+
+# Round 2 (30 November 2026, after release/033 merged this branch with the watch's and the background helper's work)
+
+## The two caches of the weeks of times (`WearSync.configFor`'s kept weeks and `DailyConfig`)
+
+The background helper's `configFor` keeps the last eight weeks it worked out (keyed by the settings without the
+offsets, the resolved place, the date there and the timetables with their version); `DailyConfig` keeps the last whole
+configuration `configFor(s, 0L)` gave (keyed by the settings, the timetables' version, the place's zone and date).
+They cannot disagree: `DailyConfig` stores `configFor`'s own result, and its key holds every input `configFor` reads
+(the place is the settings' place, its zone in automatic mode the phone's, both in the key; the date; the tables'
+version), so a change that makes `configFor` work the weeks out again also misses `DailyConfig`. `DailyConfigShareTest`
+(equality with a fresh `configFor`, five setting sets) and the background helper's `WeeksCacheTest` both pass on the
+merged code. Since `configFor` no longer recomputes the weeks, moving `StatusNotification.refresh` and `Widgets` onto
+`DailyConfig` would save only the building of one small object: not worth a change to their files, left as they are.
+
+## Fixed in round 2
+
+12. **The Qibla page was composed again with every compass reading** (up to 50 a second: the whole page, its texts,
+    its cards). The reading is now read where it is shown: the page's words take what they show from `QiblaShown`
+    (whole degrees, which way to turn, facing the Qibla or not, how sure the compass is), equal for readings that show
+    the same, so the page is composed again only when a word or figure changes; the dial reads the fine heading and the
+    uncertainty in its drawing only (`CompassDial(heading: () -> Double?, …)`). The same for Find the Moon (`MoonShown`,
+    `MoonDial`'s heading read in its drawing; its "no reading yet" check no longer reads every reading). Pixels: the same
+    code draws the same things from the same values. `QiblaLiveDialTest`: readings a fraction of a degree apart give
+    equal `QiblaShown`; facing the Qibla is still decided on the fine heading (2.9° yes, 3.1° no); after a run of live
+    readings the dial's pixels equal the page drawn afresh by value for the last reading; a sub-degree reading changes
+    the dial's pixels (it follows). The existing Qibla and Moon renders (`QiblaFitDesignTest`, `QiblaCalibrateDesignTest`,
+    `QiblaAccuracyTest`, `MoonDesignTest`, `MoonPageDesignTest`) pass unchanged.
+    **The sensor rate** stays at `SENSOR_DELAY_GAME` (about 50 a second): the heading is smoothed over time
+    (`HeadingFilter`) and drawn at the screen's 60-120 frames a second; `SENSOR_DELAY_UI` (about 16 a second) would make
+    the needle step visibly. **Registered only while visible** (by reading): the Qibla page collects the readings with
+    `collectAsStateWithLifecycle` (stopped below STARTED: the app in the background, the screen off) and the page leaves
+    the composition when another tab is shown, which closes the sensor flow (`awaitClose` unregisters); Find the Moon
+    registers only while its card is on screen and the app started.
+13. **"Rises tomorrow" for a moonrise two days away** (Find the Moon). Any later day was "tomorrow". Now today, tomorrow,
+    or the weekday ("Rises on Saturday at 12:40 AM in the east (88°)", «يطلع يوم السبت الساعة …»), the same for the
+    set (two new strings in English and Arabic). `MoonRiseDayTest` (the day counted at the place, around midnight; the
+    strings in both languages).
+14. **Double actions, swept across the app**:
+    - **"Import a sound" tapped twice opened the file picker twice** (My sounds, the sound pickers), and the same for
+      every request to Android outside the welcome: the location, notification and background-location permissions.
+      Every such launcher now starts one request at a time (`rememberSingleLauncher`).
+    - **Two quick taps on the welcome's "Continue" ask for the location before its page can be read**: not changed here
+      (the welcome is being redesigned on design/033-welcome, whose designer makes the new flow immune and tests it; its
+      launchers can use `rememberSingleLauncher` too).
+    - **Galaxy Watch page**: Install, Use Minhad's face, Open, Send the face and Sync now, tapped twice, sent the watch two
+      requests (two store pages opened on the watch). One of each at a time (`WatchViewModel.once`).
+    - **Minhad Studio's "Set on my watch"** tapped twice in one frame sent the design twice and opened the watch's face
+      page twice; it now does nothing while a send is under way.
+    - Looked at and fine: dialogs' confirm buttons (Studio's reset and save are idempotent; delete and rename too; the
+      coordinates dialog is guarded by item 3's "same step"), alarm delete (idempotent; Back guarded by item 1), the
+      tests "in 5 seconds" (one alarm each, replaced), the tasbih (on the watch: each tap is meant to count; its count is
+      saved with every tap and its day total is the day's, `TasbihState.todayOn`).
+    `DoubleTapOnceTest` (the app itself: "Import a sound" twice opens one picker).
+15. **The Galaxy Watch page logged a warning with its stack every 15 s on a phone without Google Play services.** Said
+    once now, until the watch link answers again. The 15 s look (three calls to the Wear OS services) is needed: a watch
+    coming into reach or one without Minhad has no other signal, and it runs only while the page (or Minhad Studio) is
+    visible (`WhileSubscribed` and `collectAsStateWithLifecycle`). By reading.
+16. **Settings → Home scenery decoded its six pictures (560 by 420) on the main thread as it opened**, and six more when
+    the level was changed. They are now decoded in the background while Settings is open (the current level's) and as the
+    page opens (the other levels'), and drawn from there; a picture not yet decoded is decoded as before, so nothing is
+    ever empty. They are the very bitmaps `painterResource` made (`ImageBitmap.imageResource`); let go when the app is
+    hidden. `SceneryPicturesTest`: all eighteen pictures, drawn as the page draws them, pixel for pixel equal to
+    `painterResource`'s.
+17. **Four unused scenery pictures were in the release APK** (`scenery_dunes`, `scenery_hills`, `scenery_mountains`,
+    `scenery_sea`, 64,816 bytes): the resource shrinker kept them (seen in the size helper's release build: `aapt2 dump
+    resources` lists them, as `res/qI.webp`, `res/wU.webp`, `res/3L.webp`, `res/SU.webp`). Nothing refers to them (no
+    `R.drawable`, no `@drawable`, no name looked up: searched the app, the watch, the shared modules and the tools; the
+    string `scenery_dunes` is another resource). Deleted.
+18. **The watch side of a cut-short sound** (`wear/.../ReceivedSounds.kt`). The watch now refuses a file whose channel
+    the phone closed instead of ending it (a `ChannelCallback`: any close other than a normal end, or with the phone's
+    error code, which a phone from 0.33 on sends when a send is cut short), and an Ogg file (every recording Minhad
+    sends) whose last page is not whole or not marked as the end of the stream. An older phone (0.32) ends a cut-short
+    file as if whole: the Ogg check catches that. A file in another format from an older phone cannot be checked and is
+    kept as before; the new phone re-sends it anyway (item 9). If the end is not said within 3 s of the stream ending,
+    the Ogg check alone decides. `ReceivedWholeTest`: every Ogg recording the watch carries is kept whole (all 20, with
+    the end said or not); cut at a third, a half, nine tenths, and one byte short, each refused; closed by the phone or
+    disconnected, refused; an mp3 kept when ended normally. (Checked first: all 50 Ogg files the phone and the watch carry
+    end with a complete end-of-stream page.)
+19. **A sound preview went on under a prayer's Adhan** (and under music started meanwhile): the previews use the
+    alerts' player, which keeps sounding when another sound takes the audio (only a call stops an alert). Previews now
+    give way (`AlertPlayer(yields = true)`, the Adhan tab's player only); a notification's short duck stops neither; the
+    alerts themselves are unchanged. `PreviewYieldsTest`. Also looked at, fine: a preview stops when its page is left
+    (`StopPreviewOnLeave` on every page that plays one) and one page plays one sound at a time.

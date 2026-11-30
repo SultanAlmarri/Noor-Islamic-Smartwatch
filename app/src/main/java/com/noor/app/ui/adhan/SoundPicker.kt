@@ -117,7 +117,7 @@ internal fun SoundPicker(
     val fajrPicks = remember { mutableStateMapOf<String, Boolean>() }
     fun fajrOf(voice: String): Boolean = (current as? Plays.Adhan)?.takeIf { it.voice == voice }?.fajr ?: fajrPicks[voice] ?: fajrDefault
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    val picker = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val name = adding
         if (uris.isNotEmpty() && name != null) onImport(uris, name.ifEmpty { null })
         adding = null

@@ -67,13 +67,16 @@ class WatchSetup(private val context: Context) {
         }
         runCatching { capability.addListener(capListener, WatchConfig.CAPABILITY_WATCH); data.addListener(dataListener) }
         launch { while (true) { trigger.send(Unit); delay(15_000) } }
-        launch { for (t in trigger) send(snapshot()) }
+        // (0.33) The failure said once a time the page is open, not every 15 s (a phone without Google Play services
+        // logged the same warning and its stack for as long as the page stayed open).
+        var warned = false
+        launch { for (t in trigger) send(snapshot(quiet = warned).also { warned = it.wearUnavailable }) }
         awaitClose {
             runCatching { capability.removeListener(capListener); data.removeListener(dataListener) }
         }
     }
 
-    suspend fun snapshot(): WatchSetupState = runCatching {
+    suspend fun snapshot(quiet: Boolean = false): WatchSetupState = runCatching {
         val nodes = Wearable.getNodeClient(context).connectedNodes.await().map { WatchNode(it.id, it.displayName) }
         val noor = Wearable.getCapabilityClient(context)
             .getCapability(WatchConfig.CAPABILITY_WATCH, CapabilityClient.FILTER_ALL).await().nodes.map { it.id }.toSet()
@@ -86,7 +89,7 @@ class WatchSetup(private val context: Context) {
         } finally { items.release() }
         WatchSetupState(false, nodes, noor, reports)
     }.getOrElse {
-        Log.w(TAG, "Wear OS services unavailable", it)
+        if (!quiet) Log.w(TAG, "Wear OS services unavailable", it)
         WatchSetupState(true, emptyList(), emptySet(), emptyMap())
     }
 

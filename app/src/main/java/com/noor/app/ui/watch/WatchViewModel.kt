@@ -44,17 +44,25 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     private val _syncFailed = MutableStateFlow(false)
     val syncFailed: StateFlow<Boolean> = _syncFailed.asStateFlow()
 
-    fun installOnWatch(nodeId: String) = viewModelScope.launch {
+    /**
+     * (0.33 bug hunt) One of each request to a watch at a time: two quick taps on "Install", "Use Minhad's face", "Open"
+     * or "Sync now" sent the watch two requests (two store pages opened on the watch, two faces sent).
+     */
+    private val inFlight: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+    private fun once(key: String, block: suspend () -> Unit) =
+        if (!inFlight.add(key)) null else viewModelScope.launch { try { block() } finally { inFlight.remove(key) } }
+
+    fun installOnWatch(nodeId: String) = once("install $nodeId") {
         val reached = setup.openPlayStoreOnWatch(nodeId)
         _installs.update { it + (nodeId to Pending(System.currentTimeMillis(), reached)) }
     }
 
-    fun useNoorFace(nodeId: String) = viewModelScope.launch {
+    fun useNoorFace(nodeId: String) = once("face $nodeId") {
         val reached = setup.openFaceSetupOnWatch(nodeId)
         _faces.update { it + (nodeId to Pending(System.currentTimeMillis(), reached)) }
     }
 
-    fun openOnWatch(nodeId: String) = viewModelScope.launch { setup.openNoorOnWatch(nodeId) }
+    fun openOnWatch(nodeId: String) = once("open $nodeId") { setup.openNoorOnWatch(nodeId) }
 
     /** The face being chosen in the editor (0.9.8). */
     private val _faceChoice = MutableStateFlow(setup.faceChoice)
@@ -66,14 +74,14 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
      * Puts the chosen face on the watch. If Noor's face is not yet the active one and the watch app may still make
      * it so (Wear OS allows that once, with a confirmation on the watch), its face screen is opened on the watch too.
      */
-    fun sendFace(nodeId: String, report: com.noor.prayer.WatchReport?) = viewModelScope.launch {
+    fun sendFace(nodeId: String, report: com.noor.prayer.WatchReport?) = once("send $nodeId") {
         val sent = setup.sendFace(_faceChoice.value)
         val reached = if (report != null && !report.faceActive && report.faceNeedsPick != true) setup.openFaceSetupOnWatch(nodeId) else sent
         _faces.update { it + (nodeId to Pending(System.currentTimeMillis(), sent || reached)) }
     }
 
     // (0.31's setAlertDevice went in 0.32: the row opens the Adhan tab's "Devices and silent mode" page, which sets it.)
-    fun syncNow() = viewModelScope.launch {
+    fun syncNow() = once("sync") {
         _syncing.value = true
         _syncFailed.value = !container.wear.syncNow()
         _syncing.value = false
