@@ -22,8 +22,9 @@ import org.robolectric.annotation.GraphicsMode
  * page, which stays. (Before 0.14 the navigation was rebuilt on the home screen the moment the welcome was recorded as
  * done, so that button could never reach the list of ways to choose a place.)
  *
- * 0.33: the location page opens over the welcome, which is not done yet; closing it comes back to the welcome at the
- * Adhan's moment, with the chosen city's name in its sky; and "Not now" there ends the welcome on the home screen,
+ * 0.33: the location page opens over the welcome, which is not done yet; Back from it with nothing chosen comes back
+ * to the place's question; closing it with a city chosen comes back to the welcome at the Adhan's moment, with the
+ * chosen city's name in its sky; and "Not now" there ends the welcome on the home screen,
  * recorded as done, with the alerts off. Robolectric: the app's real code and navigation, no phone.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -57,6 +58,17 @@ class MainFlowTest {
             idle(); rule.waitForIdle()
             assertTrue("The location page is still on show", rule.onAllNodesWithText("Browse by country").fetchSemanticsNodes().isNotEmpty())
             assertTrue("The welcome is not done while a city is chosen", !runBlocking { app.container.settings.current().onboardingDone })
+            // (0.33 code review) Back from the location page with nothing chosen: the welcome is back at the place's
+            // question, still asking (it used to go on to the Adhan, and could end with no place at all).
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            rule.waitUntil(30_000) { idle(2); rule.onAllNodesWithText("Use my location").fetchSemanticsNodes().isNotEmpty() }
+            idle(); rule.waitForIdle()
+            assertTrue("Back without a city: the place's question again", rule.onAllNodesWithText("Choose a city instead").fetchSemanticsNodes().isNotEmpty())
+            assertTrue("…not the Adhan's moment", rule.onAllNodesWithText("Hear the Adhan at each prayer").fetchSemanticsNodes().isEmpty())
+            assertTrue("…and the welcome is not done", !runBlocking { app.container.settings.current().onboardingDone })
+            rule.onAllNodesWithText("Choose a city instead").onFirst().performClick()
+            rule.waitUntil(30_000) { rule.onAllNodesWithText("Browse by country").fetchSemanticsNodes().isNotEmpty() }
+            idle(); rule.waitForIdle()
             // A city chosen (as the location page records it), and the page closed: the welcome is back, at the Adhan's
             // moment, with the city's name in its sky.
             runBlocking { app.container.settings.setManualCity("dxb") }

@@ -308,3 +308,71 @@ Not tested, because there is no phone or emulator here:
   phone.
 - **Motion was judged in stills.** The springs' stiffness and the order of the way in were chosen on frames, not on a
   screen in the hand.
+
+## 11. The review round (`fix/033-review-welcome`, 30 November 2026)
+
+The independent review ("would Apple ship this?", `docs/briefs/033_DESIGN_REVIEW.md`, section 1) said: ship after
+fixes. Every point of it was acted on, and one more from the lead's code review.
+
+**MUST**
+1. *The Sun said another hour than the place's header.* "Asr · 3:09 PM" stood over a Sun low in the morning (the
+   place's moment) and then over a Sun near sunset (the Adhan's): the sky contradicted the time it showed. Now, once a
+   place is known and shown (found, or on the Adhan's moment), the Sun goes to where the hour is there: between the
+   marks of the prayer whose time it is and of the next (the one the header names), as far along as the place is
+   between those two prayers (`WelcomeDay.between`, `PlaceFound.sky`). The model day's clock times are not the
+   place's, so the Sun is placed by the prayers, not by the clock: the next mark ahead of the Sun is always the prayer
+   the header names, at any hour, through midnight too. When the place is found the Sun travels from the morning to
+   that hour, and stays there on the Adhan's moment; the way out goes from there to the start of that prayer's time,
+   where the home screen's own sweep begins. Without a place, the morning and the evening as before.
+   Locks: `WelcomeDayTest.aPlacesHourIsBetweenItsPrayersMarks` (every pair of prayers, every point between),
+   `WelcomeDesignTest` (`sunWhereTheHourIs`: on every `1_place_found_*` and `2_adhan_*` the Sun is in the time of the
+   prayer before the header's and the next mark ahead of it is the header's).
+2. *An empty foot of the screen while the place is shown.* Both buttons went and nothing replaced them. Now the gold
+   button stays where it is and says "Continue" (the welcome still goes on by itself a moment later; a tap goes at
+   once); "Choose a city instead" goes, and is hidden from TalkBack too. Lock: `1_place_found_*` must show a whole
+   "Continue" button (`page`), and a scenario that "Continue" there goes on at once.
+
+**SHOULD**
+3. *"Shuruq" floating in the middle of the sky*, far from the Sun rising at the arch's foot (worst on a phone on its
+   side). The cover's tag now stands beside the Sun, on the inside of its arch (`SunTag`, placed by `BesideSun` in
+   the layer at each frame: nothing is composed or measured again as it moves, the composition count of the day's
+   seventeen seconds is still held). It follows the Sun through the day and under the finger; deep in the night,
+   where the Sun is far under the land, it goes back to the middle of the arch, smoothly. Locks:
+   `WelcomeDayTest.theTagStandsBesideTheSun` (on a phone, a small phone and a phone on its side, at 2001 moments of
+   the day: inside the sky over the land, clear of the Sun's ring, within 60 dp of the Sun while it is up, at rest in
+   the arch's middle at night, never a jump of more than 12 dp between neighbouring moments; Shuruq's tag on the
+   rising side, Asr's on the setting side), `WelcomeDesignTest` (the still cover's tag on the rising side at every
+   size and language; no text overlapping it at any half hour of the cover's day).
+4. *"Alarm volume is off", a small capsule on the horizon.* The note is now in the moment's words, in place of the
+   line under the title: a plate with the sign of a muted speaker, the Adhan tab's own sentence ("Alarm volume is at
+   zero: the Adhan will be silent.") and a gold "Turn up". It is said as soon as the Adhan's moment comes (the Adhan
+   rings at the alarm volume, so it matters before anything is played), and again when Minhad comes back to the front.
+   "Turn up" is the user's own tap: the alarm volume is set to six tenths of its range with Android's own volume panel
+   shown (`AudioManager.setStreamVolume(STREAM_ALARM, …, FLAG_SHOW_UI)`, an ordinary call that needs no permission),
+   and the opening plays at it; where Android does not let it be changed (Do Not Disturb on some phones), Android's
+   sound settings open instead, as the Adhan tab's "Open sound settings" does. The horizon counts the note's height,
+   so nothing moves when it comes. Lock: the volume scenario (said at once, "Turn up" raises the volume, plays, and
+   the note goes) and its renders at five sizes in both languages.
+5. *Two Arabic words for prayer times.* The cover said «أوقات الصلاة», the place «مواقيت الصلاة». The app says
+   «أوقات الصلاة» everywhere else (eight strings against one), so the place's title is «أوقات الصلاة حيث تكون».
+   (Outside the welcome, two strings still say «مواقيت»: Studio's `studio_tpl_timetable_desc` and the watch's
+   `settings_times`; they belong to other helpers' areas and were left for the lead.)
+
+**NIT**
+6. *"م3:09".* The AM/PM's space was written into its own text (" م"), and in Arabic a space at the start of a
+   right-to-left text is lost. Now the header's large time and its marker stand a thin space apart (a Spacer of 0.6
+   of the digits' own space, as the home screen sets its times), and the capsule's one-line form uses a narrow
+   no-break space. Lock: `thinSpace` on every `1_place_found_*` (between 2 and 8 dp, on the side where reading ends).
+7. *A tablet's column was a phone's.* On a tablet (and a large unfolded screen) everything is a size larger: title
+   48 sp (was 40), the reason 23 sp (20), the hint 19 sp (17), the buttons' words 20 sp and the button 64 dp, the
+   column 600 dp, the round button 100 dp, the mark 68 dp and its name 56 sp, the place's header and the moment's tag
+   a size up, a 40 dp gap between the words and the buttons.
+
+**The lead's code review: Back from the location page.** Opening the location page from the welcome and pressing
+Back without choosing a city went on to the Adhan's moment, and the welcome could end with no place at all. Now
+coming back from the location page goes on to the Adhan only where a place is known (read from the settings store
+itself, which the location page has just written); otherwise the place's question is asked again. There is no way to
+skip the place: the question always offers "Choose a city instead". The one way on without a place's name is the
+location allowed and not found within three seconds: the place follows the phone and comes by itself, and until it
+does the home screen shows its "Set location" state (`NoLocation`). Lock: `MainFlowTest` (Back from the location page
+with nothing chosen: the place's question again, not the Adhan's, the welcome not done; then a city chosen: the Adhan).

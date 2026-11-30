@@ -629,7 +629,7 @@
     <string name="welcome_place_next">%1$s. Next prayer: %2$s, %3$s.</string>
     <string name="welcome_listen">Listen to the Adhan</string>
     <string name="welcome_stop">Stop</string>
-    <string name="welcome_volume_off">Alarm volume is off</string>
+    <string name="welcome_volume_up">Turn up</string>
     <string name="welcome_exact_title">The Adhan, on the minute</string>
     <string name="welcome_exact_body">Allow “Alarms &amp; reminders” so the Adhan sounds on the minute. Without it, it may come late.</string>
     <string name="welcome_exact_allow">Allow exact alarms</string>

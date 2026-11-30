@@ -211,6 +211,12 @@ class WelcomeDesignTest {
         for (f in frames) for (ar in listOf(false, true)) scenario("the cover and the place, ${f.tag} ${if (ar) "ar" else "en"}") {
             set(f, ar); open()
             page("0_cover_${tag(f)}", f, t("Continue", "متابعة"), null)
+            // (0.33 review) The still cover is just after sunrise: "Shuruq" stands by the rising Sun, on its side of the
+            // sky (it stood in the middle, far from it; the sky is never mirrored, so the left in both languages).
+            rule.onAllNodesWithTag(com.noor.app.ui.onboarding.WELCOME_TAG).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.let { b ->
+                val d = rule.activity.resources.displayMetrics.density
+                if (b.center.x > 0.42f * f.w * d) problems += "0_cover_${tag(f)}: the moment's tag is not by the rising Sun (${b.center.x / d} dp of ${f.w})"
+            } ?: run { problems += "0_cover_${tag(f)}: no tag" }
             click("Continue", "متابعة")
             page("1_place_${tag(f)}", f, t("Use my location", "استخدام موقعي"), t("Choose a city instead", "اختيار مدينة بدلًا من ذلك"))
         }
@@ -319,7 +325,8 @@ class WelcomeDesignTest {
             assertEquals("Two taps on the cover's button: the place's question", PLACE, shownForTests?.step)
             assertTrue("…and it has not been answered", shownForTests?.seeking == false && runBlocking { repo.current() }.locationMode == LocationMode.MANUAL)
             // The place's: asked once.
-            tap("Use my location"); rule.onAllNodes(hasText("Use my location")).onFirst().performClick(); settle(); settle(2000)
+            // (While the place is looked for the same button says "Continue": a second tap there is the same tap again.)
+            tap("Use my location"); rule.onAllNodes(hasText("Use my location") or hasText("Continue")).onFirst().performClick(); settle(); settle(2000)
             assertEquals(ADHAN, shownForTests?.step)
             assertTrue("Two taps on the place's button did not answer the Adhan's question", !runBlocking { repo.current() }.alerts.enabled)
             // The last: the welcome ends once.
@@ -367,10 +374,25 @@ class WelcomeDesignTest {
             val plays = voice.plays
             audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 0, 0)
             rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
-            has("Alarm volume is off")
+            has(volumeOff)
             assertEquals("Listen to the Adhan", says())
             assertEquals("Nothing was played", plays, voice.plays)
             page("2_adhan_volume_off_phone_en", frames[0], "Turn on the Adhan", "Not now")
+            // (0.33 review) "Turn up": the alarm volume goes up (Android's own panel shows it) and the opening plays.
+            click("Turn up", "رفع الصوت")
+            assertTrue("The alarm volume is up", audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM) > 0)
+            assertEquals("…and the opening plays", plays + 1, voice.plays)
+            assertTrue("…and the note is gone", rule.onAllNodesWithText(volumeOff).fetchSemanticsNodes().isEmpty())
+            has("Change it any time on the Adhan tab.")
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            // Said as soon as the Adhan's moment comes, before anything is played (the Adhan rings at that volume).
+            audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 0, 0)
+            for (f in listOf(frames[0], frames[3], frames[6], frames[7], frames[9])) for (ar in listOf(false, true)) {
+                set(f, ar); open(); toAdhan()
+                has(t(volumeOff, "صوت المنبّه صفر: لن يُسمع الأذان."))
+                page("2_adhan_volume_off_${tag(f)}", f, t("Turn on the Adhan", "تشغيل الأذان"), t("Not now", "ليس الآن"))
+            }
+            set(frames[0], false)
         }
         audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
         audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 5, 0)
@@ -397,11 +419,14 @@ class WelcomeDesignTest {
             wait("the place's name on show") { settle(100); shownForTests?.found?.prayer != null }
             tap(t("Use my location", "استخدام موقعي"))
             assertTrue("The place is shown before the welcome goes on", shownForTests?.let { it.step == PLACE && it.seeking && it.found != null } == true)
-            // (Its buttons are not on show while the place is: nothing is asked.)
-            page("1_place_found_${tag(f)}", f, null, null, ignore = setOf(t("Use my location", "استخدام موقعي"), t("Choose a city instead", "اختيار مدينة بدلًا من ذلك")))
+            // (0.33 review: nothing is asked while the place is shown, but the way on is: "Continue", where the buttons were.)
+            page("1_place_found_${tag(f)}", f, t("Continue", "متابعة"), null, ignore = setOf(t("Choose a city instead", "اختيار مدينة بدلًا من ذلك")))
+            sunWhereTheHourIs("1_place_found_${tag(f)}")
+            thinSpace("1_place_found_${tag(f)}")
             settle()
             assertEquals("…and then it goes on by itself", ADHAN, shownForTests?.step)
             page("2_adhan_${tag(f)}", f, t("Turn on the Adhan", "تشغيل الأذان"), t("Not now", "ليس الآن"))
+            sunWhereTheHourIs("2_adhan_${tag(f)}")
             click("Turn on the Adhan", "تشغيل الأذان")
             page("3_adhan_exact_${tag(f)}", f, t("Allow exact alarms", "السماح بالمنبّهات الدقيقة"), t("Not now", "ليس الآن"))
             runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
@@ -409,6 +434,16 @@ class WelcomeDesignTest {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
         runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
         set(frames[0], false)
+        // "Continue" while the place is shown: on to the Adhan at once.
+        scenario("Continue while the place is shown") {
+            open(); click("Continue", ""); wait("the place") { settle(100); shownForTests?.found?.prayer != null }
+            tap("Use my location")
+            assertTrue(shownForTests?.seeking == true)
+            settle(450)
+            rule.onAllNodes(hasText("Continue")).onFirst().performClick(); settle(100)
+            assertEquals("Continue goes on at once", ADHAN, shownForTests?.step)
+        }
+        runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
         scenario("the place and its next prayer, said") {
             open(); click("Continue", ""); wait("the place") { settle(100); shownForTests?.found?.prayer != null }
             tap("Use my location")
@@ -434,7 +469,8 @@ class WelcomeDesignTest {
             // (The place's question is asked under an empty sky, whatever was known before.)
             assertTrue("No place over the place's question", rule.onAllNodesWithTag(com.noor.app.ui.onboarding.WELCOME_PLACE).fetchSemanticsNodes().isEmpty())
             tap("استخدام موقعي")
-            page("1_place_found_digits_24h_phone_ar", frames[0], null, null, ignore = setOf("استخدام موقعي", "اختيار مدينة بدلًا من ذلك"))
+            page("1_place_found_digits_24h_phone_ar", frames[0], "متابعة", null, ignore = setOf("اختيار مدينة بدلًا من ذلك"))
+            thinSpace("1_place_found_digits_24h_phone_ar")
         }
         runBlocking { repo.setNumerals(Numerals.WESTERN); repo.setTimeFormat(TimeFormat.H12) }
         set(frames[0], false)
@@ -533,6 +569,32 @@ class WelcomeDesignTest {
     /** From the cover to the Adhan's moment, the location allowed (the place found at once, or given up after three seconds). */
     private fun toAdhan() { click("Continue", "متابعة"); click("Use my location", "استخدام موقعي"); settle(2000) }
 
+    private val volumeOff = "Alarm volume is at zero: the Adhan will be silent."
+
+    /**
+     * (0.33 review) The Sun stands where the hour is at the place shown: between the marks of the prayer whose time it
+     * is and of the next, the one the header names (it stood low in the morning under "Asr · 3:09 PM").
+     */
+    private fun sunWhereTheHourIs(name: String) {
+        val found = shownForTests?.found ?: return run { problems += "$name: no place" }
+        val since = found.since?.prayer; val next = found.upcoming?.prayer
+        val f = com.noor.app.ui.onboarding.dayForTests?.goal ?: return run { problems += "$name: no day" }
+        val shown = com.noor.app.ui.onboarding.dayForTests!!.shown
+        if (kotlin.math.abs(shown - f) > 1e-3) problems += "$name: the Sun is still on its way ($shown, to $f)"
+        if (WelcomeDay.prayerAt(shown) != since) problems += "$name: the Sun is in ${WelcomeDay.prayerAt(shown)}'s time, the place in $since's"
+        val ahead = WelcomeDay.events.minByOrNull { (_, m) -> ((m - shown) % 1.0 + 1.0) % 1.0 }?.first
+        if (ahead != next) problems += "$name: the next mark ahead of the Sun is $ahead's, the header names $next"
+    }
+
+    /** (0.33 review) A thin space between the time and its AM/PM, on the side where reading ends ("م3:09" had none). */
+    private fun thinSpace(name: String) {
+        val d = rule.activity.resources.displayMetrics.density
+        val time = rule.onAllNodesWithTag(com.noor.app.ui.onboarding.WELCOME_TIME, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return
+        val marker = rule.onAllNodesWithTag(com.noor.app.ui.onboarding.WELCOME_MARKER, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return
+        val gap = if (arabic) time.left - marker.right else marker.left - time.right
+        if (gap < 2f * d || gap > 8f * d) problems += "$name: ${"%.1f".format(gap / d)} dp between the time and its AM/PM"
+    }
+
     private fun has(text: String) = assertTrue("\"$text\" is on the page", rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty())
 
     private fun back() { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; settle() }
@@ -615,7 +677,7 @@ class WelcomeDesignTest {
         val under = capture()
         bare = false; rule.mainClock.advanceTimeBy(32); rule.waitForIdle()
         val titles = setOf("Prayer times from the sky above you", "Prayer times for where you are", "Hear the Adhan at each prayer", "The Adhan, on the minute",
-            "أوقات الصلاة من السماء فوقك", "مواقيت الصلاة حيث تكون", "استمع إلى الأذان عند كل صلاة", "الأذان في دقيقته")
+            "أوقات الصلاة من السماء فوقك", "أوقات الصلاة حيث تكون", "استمع إلى الأذان عند كل صلاة", "الأذان في دقيقته")
         val hints = setOf(string(com.noor.app.R.string.sky_scrub_hint_short))
         val bodies = setOf(string(com.noor.app.R.string.perm_body), string(com.noor.app.R.string.onb_adhan_body), string(com.noor.app.R.string.welcome_exact_body))
         val d = rule.activity.resources.displayMetrics.density
@@ -627,6 +689,8 @@ class WelcomeDesignTest {
                 w.text in titles -> c.textPrimary to 4.5
                 w.text in hints -> c.textMuted to 4.5
                 w.text in bodies -> c.textSecondary to 4.5
+                w.text == string(com.noor.app.R.string.adhan_warn_volume) -> c.textPrimary to 4.5
+                w.text == string(com.noor.app.R.string.welcome_volume_up) -> c.goldText to 4.5
                 // The rest is written in the sky: the mark's Latin name, the prayer of the moment and the place on their
                 // glass, the place's next prayer (its large words need 3:1).
                 else -> Sky.OnSky to (if (w.bounds.height > 30 * f.scale * d) 3.0 else 4.5)

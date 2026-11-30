@@ -81,7 +81,7 @@
     <string name="cancel">إلغاء</string>
     <string name="reset">إعادة الضبط</string>
 
-    <string name="perm_title">مواقيت الصلاة حيث تكون</string>
+    <string name="perm_title">أوقات الصلاة حيث تكون</string>
     <string name="perm_body">يستخدم منهاد موقعك لحساب أوقات صلاتك. موقعك لا يُرسَل إلى منهاد أبدًا.</string>
     <string name="perm_allow">استخدام موقعي</string>
     <string name="perm_manual">اختيار مدينة بدلًا من ذلك</string>
@@ -645,7 +645,7 @@
     <string name="welcome_place_next">%1$s. الصلاة القادمة: %2$s، %3$s.</string>
     <string name="welcome_listen">استمع إلى الأذان</string>
     <string name="welcome_stop">إيقاف</string>
-    <string name="welcome_volume_off">صوت المنبّه مغلق</string>
+    <string name="welcome_volume_up">رفع الصوت</string>
     <string name="welcome_exact_title">الأذان في دقيقته</string>
     <string name="welcome_exact_body">اسمح بـ«المنبّهات والتذكيرات» ليُرفع الأذان في دقيقته. من دون ذلك قد يتأخر.</string>
     <string name="welcome_exact_allow">السماح بالمنبّهات الدقيقة</string>
