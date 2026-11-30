@@ -90,7 +90,8 @@ faces. To show it, touch and hold your watch face, then choose Noor." That is a 
 **Keeping it current.** After the watch app is updated (`MY_PACKAGE_REPLACED`), a Noor face from an older build is
 replaced in place with this build's: 0.9.7's face (the original design) becomes the Horizon face in gold, unless the
 user chooses otherwise. The Horizon face in gold is also the face Wear OS adds by itself when the watch app is first
-installed (`assets/default_watchface.apk`).
+installed (`assets/default_watchface.apk`); since 0.33 that file is also where the watch app reads the Horizon face in
+gold from (`FacePush.Catalogue.assetOf`): it is carried once, not a second time in `assets/faces/`.
 
 **Checked on Wear OS 6.0** (an emulator in CI, `watch-face.yml` and `tools/devicetest/watch_face.sh`, photographs in
 the `watch-face-preview` pre-release): Wear OS adds the Horizon face by itself when the watch app is installed; the

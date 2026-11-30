@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,7 +17,6 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import androidx.wear.input.RemoteInputIntentHelper
 import com.noor.prayer.dhikr.TasbihState
 import com.noor.wear.R
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 
@@ -59,7 +57,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
     val nav = rememberSwipeDismissableNavController()
 
     // A minute clock for things that only change by the day (calendar, totals).
-    val today by produceState(LocalDate.now()) { while (true) { delay(60_000L); value = LocalDate.now() } }
+    val today by ticking(60_000L) { LocalDate.now() }
 
     LaunchedEffect(pending, state != null) {
         val dest = pending ?: return@LaunchedEffect
@@ -116,7 +114,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                     config?.let { c ->
                         // 0.25: the place's own date, as on the home screen and the tile (the watch's date can be another
                         // day for some hours when the place chosen is in another time zone).
-                        val placeToday by produceState(LocalDate.now(c.zone), c.zone) { while (true) { delay(30_000L); value = LocalDate.now(c.zone) } }
+                        val placeToday by ticking(60_000L, c.zone) { LocalDate.now(c.zone) }
                         CalendarScreen(c, t, placeToday)
                     }
                 }
