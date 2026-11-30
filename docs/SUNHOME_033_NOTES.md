@@ -62,7 +62,8 @@ horizon, setting; rising the same):
 So the hook is 10 to 15 times gentler than 0.32's on a common phone and spread over 40 to 60 minutes of the path; on a
 tall arch gentler than the arch's own top. Over the seen horizons of the dunes and the green hills (the High graphics;
 the hills also at Medium), which raise the arch's ends and flatten it further, the window is narrower and the turn up to
-8.5° a dp (Singapore, the 8.5 dp disc): the last-pixel bound is what holds it there. On Tromsø's shortest days the whole arch is a narrow hump and every rule is
+8.5° a dp (Singapore, the 8.5 dp disc; on Tromsø's shortest days over those horizons up to 12°, the arch itself
+there a hump turning 5.5° a dp): the last-pixel bound and the sixth of the arch are what hold it there. On Tromsø's shortest days the whole arch is a narrow hump and every rule is
 the same.
 
 **What it costs, seen in the renders (please judge).** Starting the sink 50 minutes early lowers the disc under the path
@@ -78,10 +79,10 @@ the common arch (more of a hook). The film strips show both rules side by side.
 **Locked by** `SunSetsGentlyTest` (new; replaces this session's `SunSetsStraightTest`): every level's disc (the real
 sky's, 7 dp, 8.5 dp), over the level horizon and the dunes' and the green hills' seen horizons, on the 28 dp arch and a
 tall one, in Dubai, London, Singapore, Sydney, Oslo and Tromsø (two short days before the polar night, January, March),
-setting and rising, 1,000+ cases: its upper edge on the horizon at the true moment within half a pixel; one way only; a
+setting and rising, 864 cases: its upper edge on the horizon at the true moment within half a pixel; one way only; a
 minute before the true moment at least one pixel of a 3x screen shows; and nowhere along its track does its direction
-turn more than 9° over one dp of travel across, or than the arch's own top does where that is more (Tromsø) — the lock
-against any future hook (0.32 broke it in nearly every case; the test asserts so). `SunSinksTest`: two of its
+turn more than 12° over one dp of travel across, or than the arch's own top does where that is more (Tromsø) — the lock
+against any future hook (0.32 broke it in every case on the common phone's arch over the level horizon; the test asserts so). `SunSinksTest`: two of its
 time-based assertions rewritten for the new rule, as strictly as the rule allows: "three minutes before, a fifth of the
 disc; a minute before, a twentieth" (0.32's quick end) is now "a minute before, a pixel of a 3x screen; three minutes
 before, more than twice that"; "an hour and a half away, on the path" is now four hours (on the tall arch the window is
