@@ -100,8 +100,9 @@ class ColourTarget(val current: Int, val apply: (FaceDesign, Int) -> FaceDesign)
  * the watch stays whole and lit, the place ringed in gold, and every touch here shows there at once.
  *
  * What it holds, in the order one needs it: **Show here** (every element as the watch itself draws it in this face's
- * colours, and "Nothing" to clear the place); for words, the words; **Size**; for the time, **Show seconds**; **Colour**; what **a tap on the watch opens**; and **Move to**, each other place by name (the plain way to move something,
- * without a drag). Done, the system's Back, or a tap on the same place closes it.
+ * colours, and "Nothing" to clear the place); for words, the words; **Size**; for the time, **Show seconds**;
+ * **Colour**; what **a tap on the watch opens**; and **Move to**, each other place by name (the plain way to move
+ * something, without a drag). Done, the system's Back, or a tap on the same place closes it.
  */
 @Composable
 internal fun PlaceSheet(
@@ -124,7 +125,7 @@ internal fun PlaceSheet(
             NoorButton(stringResource(R.string.studio_done), { a.select(null) }, kind = ButtonKind.Plain)
         }
         Column(
-Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
+            Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = Page.Margin).padding(top = 4.dp, bottom = 20.dp),
         ) {
             PanelHeader(stringResource(R.string.studio_show_here))
