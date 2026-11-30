@@ -461,7 +461,8 @@ internal fun StudioHome(
         if (language) LanguageSheet(s.design, a) { language = false }
         if (confirmReset && origin != null) StudioAlert(stringResource(R.string.studio_reset_title), { confirmReset = false }, {
             NoorButton(stringResource(R.string.studio_cancel), { confirmReset = false }, kind = ButtonKind.Plain, compact = true)
-            NoorButton(stringResource(R.string.studio_reset_confirm), { a.use(origin); confirmReset = false }, kind = ButtonKind.Plain, compact = true, danger = true)
+            // (In the gold of an answer, not the red of a loss: Undo brings the changes back. Red read at 3.7:1 on the pane.)
+            NoorButton(stringResource(R.string.studio_reset_confirm), { a.use(origin); confirmReset = false }, kind = ButtonKind.Plain, compact = true)
         }) {
             Text(stringResource(R.string.studio_reset_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }

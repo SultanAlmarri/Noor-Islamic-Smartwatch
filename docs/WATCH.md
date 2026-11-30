@@ -154,7 +154,8 @@ through (the five presets, then one's own), with a name, one line and two button
 themselves and fade, a tap opens a place as a sheet that rises to just under the watch and never over it (what can go
 there as the watch's own drawings of each thing, then size, colour, what a tap opens, "Move to"), and a drag moves what a
 place holds to another (the piece lifts and settles with a spring; ticks under the finger). Beside the watch: Undo, Redo,
-Always-on, Reset. Under it four tabs, each one screen: Layout, Colours, Dial, Always-on (the watch sleeps while that tab
+Asleep (how the face looks while the watch sleeps), Reset. Naming a design and Reset ask on the page itself
+(`StudioAlert`), not in a dialog window. Under it four tabs, each one screen: Layout, Colours, Dial, Always-on (the watch sleeps while that tab
 is open). The watch's answer is one state at the button (`StudioSend.kt`, `sendState`): connected, no watch, sending,
 sent, on your watch, changed since, one step left on the watch, an update needed, heart rate to allow, cannot run,
 could not send. Each face keeps its own unsaved changes when another is chosen (`StudioState.kept`); saved designs can

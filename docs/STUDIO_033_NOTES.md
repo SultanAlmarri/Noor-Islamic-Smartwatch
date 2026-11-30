@@ -103,7 +103,7 @@ Studio as before: its watch and its button).
     own picture of that place, cut out, so it cannot look different from what the watch will draw.
   - Without a drag: every sheet has **Move to** with each other place (a small watch with that place lit, and its name),
     and for TalkBack every row of the list has the actions "Move to Top", "Move to Upper" …
-- **Beside the watch**: Undo and Redo on one side, Always-on (a switch: how the face looks while the watch sleeps) and
+- **Beside the watch**: Undo and Redo on one side, Asleep (a switch: how the face looks while the watch sleeps) and
   Reset (asks first) on the other, each a sign in a round of glass with its name under it.
 - **One line under the watch**: on Layout, "Tap anything on the watch to change it. Drag to move it."; on a face with
   heart rate or steps, that the phone's numbers are samples (said once, where the numbers are); asleep, "This is how it
@@ -121,7 +121,8 @@ Studio as before: its watch and its button).
   font, language and digits, all fifteen in sight in a grid ("Nothing" clears the place); for words, the words; **Size**;
   for the time, **Show seconds**; **Colour** (the face's three, ten more, one's own); **A tap on the watch opens**;
   **Move to**. Done, Back, or a tap on the same place closes it.
-- **Save** in the bar: "Name this design" with a name already in the field ("My face 3", or the design's own).
+- **Save** in the bar: "Name this design", asked on the page (`StudioAlert`), with a name already in the field ("My
+  face 3", or the design's own) and the keyboard up. Reset asks the same way.
 
 ### The watch's answer, at the button (`StudioSend.kt`)
 One state, always, made from what the watch reported and what the phone knows (`sendState`, a plain function with a test
@@ -274,7 +275,8 @@ and as a designer at Apple who has to sign it off. What each round found, and wh
    lower (0.6 of the free height above it, was 0.4): the eye goes from the face to its name to the buttons without a
    gap in the middle.
 
-**Round 3** (the small phone, and the two questions).
+**Round 3** (the small phone, and the two questions; also: Reset's answer is gold, not red, since Undo takes it back, and
+red read 3.7:1 on the question's pane).
 1. *"Countdow-n"*: on a 320 dp phone the place sheet's grid had four columns and one-word names broke inside the word.
    **Now** a cell is at least 68 dp (growing with large type), three columns there, five on the owner's phone; and
    `StudioFitTest` fails on any one-word name that takes two lines.
@@ -288,8 +290,80 @@ and as a designer at Apple who has to sign it off. What each round found, and wh
 
 ## 8. Tests
 
-(Filled in below.)
+All Robolectric (software rendering, JVM), run on this branch with `--tests '*Studio*'` plus the app's contrast and
+wording checks; results at the end of this section. Every class has one `@Test` (the app's rule: one DataStore per
+process), except `StudioContrastTest` (two, no DataStore).
+
+| Test | What it holds |
+|---|---|
+| `StudioLogicTest` (new) | The view model: nothing is lost (a left design keeps its changes on its page, across closing the app; Undo/Redo across designs; Reset; save, rename everywhere, delete and restore; the design in hand deleted keeps a page; an 0.31 preset in hand has a page); the design last sent survives closing the app, so a design changed since is not said to be on the watch (the bug of section 6, fails without the fix); `sendState` for every combination of what the watch reported, a watch in reach or not, a send under way, changes since, another page of the gallery. |
+| `StudioEditorTest` (rewritten) | The page used as a person uses it, English and Arabic: the six tasks of section 5 by their counted touches (swipes, the watch touched at a place, the sheet, the tabs), and everything 0.32 could do reached once (size, colour, a tap's action, Move to, Words, Nothing, a drag that swaps two places, Undo/Redo, the list's rows, palettes, background, font, own colours, language/digits/clock, hands, marks, ring, seconds, the always-on looks and "You choose", Protect the screen, Outlined numbers, Reset with its question, saving with a suggested name, rename, delete and its Undo (as saved: round 1's fault), every state at the button); no text of the other language on any screen; the page composed at most twice for a move. Writes the Studio's shots in `build/screenshots` (section 10). |
+| `StudioRestoreTest` (new) | After Android rebuilds the screen (`StateRestorationTester`): still customising, on the same tab, and the name being typed is still in its field and is what is saved (the screens helper's fix, kept). |
+| `StudioFitTest` (new) | Ten screen sizes and text sizes (320×568 to a tablet, a foldable's inner screen, two phones on their side; text at 100%, 130%, 200%), both languages, the gallery and every tab and a place's sheet: nothing off the screen, every control at least 48×42 dp, no word cut and no one-word name broken over two lines (to 130%), and the parts of the page never over each other (the watch, its tools, the tabs, the bar, the gallery's name and buttons). |
+| `StudioContrastTest` (new) | Every word the page sets on the bare sky (in its `onSky` ink), on a chosen picture, on a place's sheet and on a question's pane, at every height of the Sun, morning and evening, both themes: 4.5:1 (3:1 for the 28 sp name and the tools' signs); the tick on every swatch 3:1. |
+| `StudioMotionTest` (new) | Stills of the change of mode, the places fading, a drag and a sheet rising (section 4); the page composed at most 6 times for the whole change of mode (measured: 2), not at all during a drag, the watch at most 8 times in 16 moves. |
+| `StudioDesignTest` (new) | Every mode, tab, place, question and state at the button, both languages, both themes: the renders of section 10. |
+| `StudioConceptsTest` (new) | The three concepts of section 2. |
+| `StudioRenderTest`, `StudioPresetRenderTest` (unchanged) | The face's renderer and the five presets, as before: the face itself is not changed by this branch. |
+| `ThemeContrastTest`, `SegmentedContrastTest`, `NumeralsInStringsTest`, `NoOutsideLinksTest`, `NoWebLinksTest` | Run again for the new words and colours. |
+
+**Results** (30 November 2026, this branch after merging release/033 at 02f921d5): `--tests '*Studio*'` plus
+`ThemeContrastTest`, `SegmentedContrastTest`, `NumeralsInStringsTest`, `NoOutsideLinksTest`, `NoWebLinksTest`: 20 tests,
+20 passing (the last change, Reset's answer in gold, re-run with `StudioContrastTest`, `StudioDesignTest` and
+`StudioEditorTest`: 4 of 4). Not run here: the whole suite, the release builds, the emulator workflows (`smooth.yml`
+would measure the change of mode and the drag on an emulator: worth running before release).
+
+**Two things the test harness could not do, and how they were met** (no change to what is tested):
+- A text field inside a dialog *window* never lets Robolectric's clock come to rest (a probe with nothing but Material's
+  `AlertDialog` and a field, in this session, timed out the same way; a field on the page was fine). This is one of the
+  reasons the questions moved onto the page (round 3); they are now driven by the tests like the rest.
+- `performScrollTo` on the last chip of "Move to" (a row that scrolls sideways inside a sheet that scrolls down) never
+  returned under Robolectric; the chip is touched by its accessibility action instead, which is what TalkBack does.
+  Counted frame by frame, the page is composed once for the move (no loop in the page).
 
 ## 9. Not tested, and what I would still improve
 
-(Filled in below.)
+**Not tested** (no phone, watch or emulator in this session; every picture is a software render):
+- On a phone: the feel of the drag (the lift, the springs, the haptic ticks: Robolectric has no vibrator), the change of
+  mode at 60/120 fps, the keyboard rising under a question (`imePadding`), TalkBack reading the page and its actions,
+  the system's Back and predictive back, three-button navigation, display cutouts. The motion was judged from stills.
+- On the watch: nothing here changes what the watch receives (the design format and the sending are 0.32's), but "Set
+  on my watch" was not pressed against a real watch.
+- Light theme at night: the page's words take a darker ink there (`onSky`); judged on the contrast numbers and one
+  render set by day (`light_*`), not at night.
+- A design test of a phone on its side exists in the fit sheets (`sheet_fit_side*.png`), but the side layout had no
+  critique round of its own.
+
+**What I would still improve**
+1. The gallery could show the design in use first and the others greyed until swiped, as Apple's watch face gallery
+   does; and a long press on a gallery face could offer Rename/Delete without the buttons under the name.
+2. "Move to" by drag only reaches the five centred places and the two side places when they are free; a side place
+   under a wide time is reached from the list. A drag onto a covered place could make room (shrink the time).
+3. The colour picker (one's own colour) is 0.32's three sliders; a wheel or a grid of tones would be nicer.
+4. The element pictures are drawn on the main thread when a sheet opens (fifteen 360-px pictures, a few ms each on a
+   phone, measured nowhere): they could be drawn ahead, off the main thread.
+5. The owner may prefer other words anywhere (all in `strings_studio033.xml`, both languages).
+
+## 10. The renders (app/build/design/studio033, and the shots in app/build/screenshots)
+
+Each alone, and on sheets (`sheet_en`, `sheet_ar`, `sheet_states`, `sheet_light`, `sheet_fit_<size>`,
+`sheet_motion_*`, `concepts`):
+- Choose, both languages: `choose_horizon|minimal|classic|sport|timetable|mine|edited|on_watch_<en|ar>`.
+- Customise: `edit_layout`, `edit_place` (Upper), `edit_place_time` (Sport's time, with Show seconds), `edit_place_empty`,
+  `edit_place_words`, `edit_colours`, `edit_dial`, `edit_aod`, `edit_aod_custom`, `edit_sport`, `edit_save`,
+  `edit_reset`, each `_en` and `_ar`.
+- The state at the button: `state_ready|no_watch|sending|sent|pick|showing|changed|update|health|unsupported|failed|
+  gallery_pick_<en|ar>`.
+- By day: `light_choose`, `light_edit_layout|place|colours|dial|aod`.
+- Sizes: `fit_<small|short|short_130|phone|phone_200|small_200|tablet|fold|side|side_small>_<en|ar>_<choose|mine|layout|
+  place|colours|dial|aod>`.
+- Motion: `motion_mode_<0|80|160|260|400|700>`, `motion_places_<shown|fading_start|fading|gone>`,
+  `motion_drag_<0_touched..6_done>`, `motion_sheet_<60|140|260|600>`.
+- Concepts: `concept_a_choose|customise|place`, `concept_b_one_page`, `concept_c_watch_alone`.
+- The app's screenshots (CI's `screenshots.zip`), written by `StudioEditorTest`: `90_studio_en` (the gallery),
+  `100_studio_gallery_sport_en`, `91_studio_customise_en`, `92_studio_place_en`, `93_studio_colours_en`,
+  `94_studio_dial_en`, `95_studio_aod_en`, `96_studio_mine_en`, `97_studio_one_step_en`, `98_studio_ar`,
+  `101_studio_customise_ar`, `102_studio_place_ar`, `103_studio_aod_unsupported_ar`, `99_studio_card_en` (the Galaxy
+  Watch page's card, unchanged). 0.32's `91_studio_inspector_en`, `92_studio_style_en`, `93_studio_dial_en`,
+  `94_studio_aod_en`, `95_studio_options_sent_en`, `96_studio_ar`, `97_studio_designs_ar`, `98_studio_aod_unsupported_ar`
+  are gone with the page they showed.

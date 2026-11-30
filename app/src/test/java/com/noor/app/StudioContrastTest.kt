@@ -55,7 +55,8 @@ class StudioContrastTest {
                     note("$name chosen picture's name on the sheet", on(c.gold.copy(alpha = 0.16f).compositeOver(c.glass.compositeOver(sheet)), c.textPrimary), at)
                     // A question (StudioAlert): its pane, a shade lighter than the sheet by night, over the page dimmed by half.
                     val pane = Color.White.copy(alpha = if (c.isDark) 0.07f else 0f).compositeOver(c.glassRaised.compositeOver(b.at(0.4f)))
-                    for ((tn, ink) in mapOf("textPrimary" to c.textPrimary, "textSecondary" to c.textSecondary, "goldText" to c.goldText, "danger" to c.danger))
+                    // (Its words and its answers; no red on it: Reset's answer is gold, as Undo takes it back.)
+                    for ((tn, ink) in mapOf("textPrimary" to c.textPrimary, "textSecondary" to c.textSecondary, "goldText" to c.goldText))
                         note("$name $tn on a question's pane", on(pane, ink), at)
                     // A tool: its sign on a round of glass on the sky (a sign: 3:1).
                     note("$name tool sign", on(TonalColors.fill(c).compositeOver(sky), c.textPrimary), at)
