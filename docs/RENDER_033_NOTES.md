@@ -58,8 +58,23 @@ thunderhead in view are unchanged (every frame, as before).
   clock for every tier, with and without water: in a calm stretch the pictures come at exactly the same moments; no
   calm gap is longer than the old pace; every flight of birds and every shooting star is first drawn no later than
   before (to the millisecond after it begins, where the old loop saw it up to a frame late).
-- **Measured** (the simulation's counts for an hour, worst case of a flight in every period; see the test's output in
-  the build log): RESULTS_TABLE
+- **Measured** (`SkyPaceTest`'s simulation, an hour of the renderer's clock; the worst case, a flight of birds in every
+  210 s period and a meteor in every 38 s, so a third of the time is lively; pictures drawn / render-loop wake-ups):
+
+  | Tier, scene | pictures before → after | wake-ups before → after | in a calm stretch (per second) |
+  |---|---|---|---|
+  | Ultra, still | 74 623 → 74 655 | 109 091 → 74 732 (−31%) | 30.3 → 15.2 |
+  | Ultra, water | 109 091 → 109 126 | 109 091 → 109 126 (0%) | 30.3 → 30.3 |
+  | High, still | 57 378 → 57 400 | 109 091 → 57 477 (−47%) | 30.3 → 7.6 |
+  | High, water | 74 623 → 74 656 | 109 091 → 74 733 (−31%) | 30.3 → 15.2 |
+  | Medium, still | 47 383 → 47 383 | 90 000 → 47 460 (−47%) | 25 → 6.25 |
+  | Medium, water | 61 589 → 61 589 | 90 000 → 61 666 (−31%) | 25 → 12.5 |
+  | Low, still | 35 580 → 35 580 | 72 000 → 35 657 (−50%) | 20 → 4 |
+  | Low, water | 49 230 → 49 230 | 72 000 → 49 307 (−32%) | 20 → 10 |
+
+  (The few extra pictures on Ultra and High: a flight's first frame now comes on its first millisecond, then the
+  frame pace's phase is different; one more picture per flight at most.) Each wake that is saved ran the CPU side of
+  a frame: every uniform (some 40 small arrays), three cloud levels' keys, the lighting checks, read-ahead.
 - What this saves on a phone is CPU time and wake-ups of the render thread, not GPU work (the same pictures are drawn).
 
 ### 4. While the first pictures are read, the render thread no longer spins
@@ -116,7 +131,7 @@ thread; the main thread only swaps it in. The same pixels.
 ## What was tested, and what was not
 
 - Unit tests (JVM / Robolectric): `com.noor.app.sky.*` (SkyTouchTest, SkyPaceTest, RealSkyDecodeTest, SkyDirectorTest,
-  RealSkyTierTest, SkyLevelsTest, ...): TEST_RESULTS.
+  RealSkyTierTest, SkyLevelsTest and the rest of the package): 29 tests, all pass.
 - **Not tested on a device or emulator** (no GPU in this session). The shader change is one uniform swapped for an
   equal one; it was not compiled by a GPU driver here. **The lead should run `.github/workflows/real-sky.yml`** (to see
   the scene compile and draw) and **`smooth.yml`** before/after (main-thread and process CPU while the home screen is

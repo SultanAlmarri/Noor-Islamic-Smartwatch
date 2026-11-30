@@ -897,9 +897,9 @@ internal class RealSkyFrame(
          * until the next picture is due ([scenePace]: [interval] ms after the last, as the frame pace found it, [sinceScene]
          * ms ago), but not past the moment a
          * flock of birds or a shooting star may set out ([time]: the renderer's clock as [fill] reads it, seconds;
-         * negative with animations off, when neither comes), and never less than the tier's frame pace ([frameMs]),
-         * as before. Each of those moments is a whole number of [BIRDS_EVERY] or [METEOR_EVERY] seconds: the frame just
-         * after it sees the flight begun, as the frame pace saw it before, to within a frame.
+         * negative with animations off, when neither comes). A calm picture never comes sooner than the tier's frame pace
+         * ([frameMs]) after the last, as before. Each moment a flight may set out is a whole number of [BIRDS_EVERY] or
+         * [METEOR_EVERY] seconds: the frame just after it sees the flight begun (the frame pace saw it up to a frame late).
          */
         /**
          * (0.33) How often a calm scene is drawn: until 0.32 the loop looked at the tier's frame pace ([frameMs]) whether
@@ -909,12 +909,12 @@ internal class RealSkyFrame(
         fun scenePace(frameMs: Long, interval: Long): Long = ((interval + frameMs - 1) / frameMs) * frameMs
 
         fun calmWait(frameMs: Long, interval: Long, sinceScene: Long, time: Float): Long {
-            var wait = scenePace(frameMs, interval) - sinceScene
+            var wait = max(scenePace(frameMs, interval) - sinceScene, frameMs - sinceScene.coerceAtLeast(0L))
             if (time >= 0f) {
                 fun toNext(every: Float): Long = ceil(((kotlin.math.floor(time / every) + 1f) * every - time) * 1000f).toLong() + 1L
                 wait = min(wait, min(toNext(BIRDS_EVERY), toNext(METEOR_EVERY)))
             }
-            return max(wait, frameMs - sinceScene.coerceAtLeast(0L)).coerceAtLeast(1L)
+            return wait.coerceAtLeast(1L)
         }
 
         /**
