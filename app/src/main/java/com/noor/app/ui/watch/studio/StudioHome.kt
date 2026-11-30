@@ -215,6 +215,12 @@ internal fun StudioHome(
     val origin = FaceTemplates.byId(s.design.id) ?: s.saved.firstOrNull { it.id == s.design.id }
     val canReset = origin != null && origin != s.design
 
+    /** Deletes one's own design; the word that says so takes it back as it was saved (not with changes it was left with). */
+    fun remove(item: GalleryItem, said: String) {
+        val asSaved = s.saved.firstOrNull { it.id == item.design.id } ?: item.design
+        a.delete(item.design.id); notice = Notice(said) { a.restore(asSaved) }
+    }
+
     fun customise(item: GalleryItem) {
         if (item.design.id != s.design.id) a.use(item.design)
         customising = true
@@ -305,11 +311,11 @@ internal fun StudioHome(
             }.then(if (customising) Modifier.clearAndSetSemantics { } else Modifier)
             if (wide) Box(Modifier.padding(start = pane, top = head).fillMaxSize().then(aboveBar).then(words), contentAlignment = Alignment.Center) {
                 GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
-                    a.delete(item.design.id); notice = Notice(it) { a.restore(item.design) }
+                    remove(item, it)
                 }
             } else Box(Modifier.padding(top = yC + caseC + 4.dp).fillMaxWidth().then(words), contentAlignment = Alignment.TopCenter) {
                 GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
-                    a.delete(item.design.id); notice = Notice(it) { a.restore(item.design) }
+                    remove(item, it)
                 }
             }
         }

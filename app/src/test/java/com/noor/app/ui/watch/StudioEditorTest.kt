@@ -294,10 +294,14 @@ class StudioEditorTest {
         said("Back").performClick(); rule.waitForIdle()
         text("My design").assertExists(); text("Customise").assertExists()
         shot("96_studio_mine_en", "My design")
+        // (Changed after it was saved: its page shows the changes, but Undo of a deletion brings back what was saved.)
+        val asSaved = s.saved[0]
+        s = s.copy(design = s.design.copy(seconds = !s.design.seconds)); rule.waitForIdle()
+        text("My design · Edited").assertExists()
         tap("Rename"); text("Rename this design").assertExists(); tap("Cancel")
         tap("Delete"); assertTrue(s.saved.isEmpty())
         text("Deleted “My face 1”").assertExists()
-        tap("Undo"); assertEquals(1, s.saved.size)
+        tap("Undo"); assertEquals(1, s.saved.size); assertEquals(asSaved, s.saved[0])
 
         // ---- The watch's answer, each state at the button ----
         s = StudioState(FaceTemplates.HORIZON, sentAt = 5L); fresh++; rule.waitForIdle()
