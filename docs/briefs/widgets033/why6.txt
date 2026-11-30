@@ -1,0 +1,61 @@
+changed though ok: 1346  same options under the floor at another moment: 100
+62 solid-2E7D5B TODAY/COLUMNS
+62 solid-E5484D TODAY/COLUMNS
+62 solid-808080 TODAY/COLUMNS
+62 gradient-2F7FD8-E0896A TODAY/COLUMNS
+62 gradient-FFD36B-2E7D5B TODAY/COLUMNS
+62 gradient-E5484D-FFFFFF TODAY/COLUMNS
+40 gradient-F2F2F7-1C1C1E SKY/ARC
+38 solid-E5484D DATE/SQUARE
+38 solid-808080 DATE/SQUARE
+38 gradient-2F7FD8-E0896A DATE/SQUARE
+38 gradient-FFD36B-2E7D5B DATE/SQUARE
+38 gradient-E5484D-FFFFFF DATE/SQUARE
+24 glass SKY/ARC
+22 gradient-6A4C9C-FFD36B TODAY/COLUMNS
+18 mix RING/RING
+17 solid-E5484D TODAY/LIST
+17 solid-E5484D TODAY/FULL
+17 solid-E5484D STRIP/ROW
+17 solid-808080 TODAY/LIST
+17 solid-808080 TODAY/FULL
+17 solid-808080 STRIP/ROW
+17 gradient-2F7FD8-E0896A TODAY/LIST
+17 gradient-2F7FD8-E0896A TODAY/FULL
+17 gradient-2F7FD8-E0896A STRIP/ROW
+17 gradient-FFD36B-2E7D5B TODAY/LIST
+17 gradient-FFD36B-2E7D5B TODAY/FULL
+17 gradient-FFD36B-2E7D5B STRIP/ROW
+17 gradient-E5484D-FFFFFF TODAY/LIST
+17 gradient-E5484D-FFFFFF TODAY/FULL
+17 gradient-E5484D-FFFFFF STRIP/ROW
+   glass RING/RING op20 auto accent-6BFFB0 FILLED DIM day
+   glass RING/RING op20 white accent-6BFFB0 FILLED DIM day
+   glass RING/RING op20 black accent-6BFFB0 FILLED DIM day
+   glass RING/RING op20 text-2E7D5B accent-6BFFB0 FILLED DIM day
+   glass SKY/ARC op100 text-FFD36B gold FILLED DIM sunup
+   glass SKY/ARC op100 text-FFD36B gold FILLED DIM golden
+   glass SKY/ARC op100 text-C8C8CC gold FILLED DIM sunup
+   glass SKY/ARC op100 text-C8C8CC gold FILLED DIM golden
+   glass SKY/ARC op60 auto gold FILLED DIM sunup
+   glass SKY/ARC op60 auto gold FILLED DIM golden
+   glass SKY/ARC op60 white gold FILLED DIM sunup
+   glass SKY/ARC op60 white gold FILLED DIM golden
+   glass SKY/ARC op60 black gold FILLED DIM sunup
+   glass SKY/ARC op60 black gold FILLED DIM golden
+   glass SKY/ARC op60 text-2E7D5B gold FILLED DIM sunup
+   glass SKY/ARC op60 text-2E7D5B gold FILLED DIM golden
+   glass SKY/ARC op60 text-FFD36B gold FILLED DIM sunup
+   glass SKY/ARC op60 text-FFD36B gold FILLED DIM golden
+   glass SKY/ARC op60 text-808080 gold FILLED DIM sunup
+   glass SKY/ARC op60 text-808080 gold FILLED DIM golden
+   glass SKY/ARC op60 text-2F7FD8 gold FILLED DIM sunup
+   glass SKY/ARC op60 text-2F7FD8 gold FILLED DIM golden
+   glass SKY/ARC op60 text-E5484D gold FILLED DIM sunup
+   glass SKY/ARC op60 text-E5484D gold FILLED DIM golden
+   glass SKY/ARC op60 text-3A3A3C gold FILLED DIM sunup
+   glass SKY/ARC op60 text-3A3A3C gold FILLED DIM golden
+   glass SKY/ARC op60 text-C8C8CC gold FILLED DIM sunup
+   glass SKY/ARC op60 text-C8C8CC gold FILLED DIM golden
+   dark TODAY/COLUMNS op20 text-FFD36B gold FILLED DIM day
+   dark TODAY/COLUMNS op20 text-FFD36B gold OUTLINE DIM day

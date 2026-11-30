@@ -637,14 +637,12 @@
     <!-- الترحيب (0.25) -->
     <string name="welcome_continue">متابعة</string>
     <string name="welcome_not_now">ليس الآن</string>
-    <string name="welcome_times">أوقات صلاة دقيقة</string>
-    <string name="welcome_times_line">محسوبة للمكان الذي أنت فيه.</string>
-    <string name="welcome_sky">السماء ساعتك</string>
-    <string name="welcome_sky_line">سماء مكانك، من الفجر إلى الليل.</string>
-    <string name="welcome_adhan">الأذان في وقته</string>
-    <string name="welcome_adhan_line">عند كل صلاة، إن شئت.</string>
-    <string name="welcome_qibla">القبلة وساعة Galaxy Watch</string>
-    <string name="welcome_qibla_line">بوصلة دقيقة، والأوقات على معصمك.</string>
+    <string name="welcome_sky_desc">السماء على مدار يوم، والصلوات الخمس على مسار الشمس. اسحب لتحريك الشمس.</string>
+    <string name="welcome_finding">جارٍ تحديد مكانك…</string>
+    <string name="welcome_place_next">%1$s. الصلاة القادمة: %2$s، %3$s.</string>
+    <string name="welcome_listen">استمع إلى الأذان</string>
+    <string name="welcome_stop">إيقاف</string>
+    <string name="welcome_volume_off">صوت المنبّه مغلق</string>
     <string name="welcome_exact_title">الأذان في دقيقته</string>
     <string name="welcome_exact_body">اسمح بـ«المنبّهات والتذكيرات» ليُرفع الأذان في دقيقته. من دون ذلك قد يتأخر.</string>
     <string name="welcome_exact_allow">السماح بالمنبّهات الدقيقة</string>

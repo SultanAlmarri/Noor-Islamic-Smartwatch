@@ -687,6 +687,30 @@ letters of the other script, apart from names that are not language (devices, li
 Every text colour meets WCAG AA (4.5:1) on every surface in both themes, white on the sky meets 7:1 at every solar
 elevation, and gold on the sky 4.5:1 (`ThemeContrastTest`, `SkyPaletteTest`).
 
+## The welcome of 0.33: three moments on the home screen's own sky
+
+The owner (30 November 2026): "the welcoming screens should be professional like Apple, and brief, not too long, not too
+short ... Maybe animations or interactive stuff." The whole account, with the critique of what was there, the three
+ideas it was chosen from and every render's name, is in WELCOME_033_NOTES.md. In short:
+
+- **It shows Minhad instead of describing it.** The welcome stands on the home screen's own low sky (`WelcomeSky`, on
+  `SimpleSkyLayer`: drawn, no shader, no picture to load) with the Sun's path and the day's prayers over it, built as
+  the home screen is: the sky above, the land flowing into the page, the words and the buttons on the page (so every
+  word is read on the page's own colour, whatever the sky's hour; what is written in the sky itself is the mark and,
+  later, the place and its next prayer, where the home screen has them).
+- **Three moments, not five pages.** The cover: the day passes by itself, each prayer's mark lights as the Sun
+  reaches it and its name stands under the arch; a finger takes the Sun along its path (the home screen's gesture,
+  with its own words under the line: "Drag the sky to follow the Sun"). The place: one question; allowed, the
+  place's name and next prayer appear in the sky and the welcome goes on by itself. The Adhan: a round button plays
+  the opening of the default voice; "Turn on the Adhan" asks Android for what it needs in that same moment.
+  Background location is no longer asked on the way in (Settings → Location has it).
+- **One sky, one Sun.** The Sun's place is the progress: the morning for the place, the hour before sunset for the
+  Adhan, and on the way out the hour it really is, where the home screen's opening goes on. No dots.
+- **One build for every screen**: a tablet or an unfolded phone has larger type and the words and buttons as one
+  group under a panorama of the sky; a phone on its side has the mark in the sky's corner and the words beside the
+  buttons. The sky itself is never mirrored.
+- Both themes (the page under the sky is the theme's own, as the home screen's).
+
 ## The interface of 0.26: signs of the sky, Qibla on one screen, the Adhan tab and alarms redone
 
 The owner after using 0.25 (27 November 2026, HANDOVER.md section 43): the modern Apple aesthetic as inspiration, not a
@@ -1077,8 +1101,9 @@ short:
 Every animation has one of three jobs: show where something came from, confirm a change, or keep the sky alive.
 
 - Entrances: the day's path draws itself from midnight to now and the sun travels into place (1.2 s); the welcome
-  (0.25, WELCOME_025_NOTES.md) is one picture, the Earth's edge at first light, that lets in more light page by page
-  and leaves on the sunrise.
+  (0.33, WELCOME_033_NOTES.md) is the home screen's own sky: on its cover the day passes by itself and follows the
+  finger, each moment after it has its own hour, and it leaves by turning to the hour it is, where the home screen's
+  own opening takes over. (0.25 to 0.32: one picture, the Earth's edge at first light, WELCOME_025_NOTES.md.)
 - State: countdown digits roll; the next prayer's name slides in when it changes; tabs cross-fade; pages slide in from
   the reading direction; the "Today" pill appears only when another date is shown.
 - Ambient (home screen): clouds drift, stars twinkle, the sun's rays turn, the next prayer's ring breathes, birds and
