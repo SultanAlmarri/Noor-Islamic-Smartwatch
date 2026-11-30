@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Persistent prayer notification, expanded: the prayer's name over its time beside the large live countdown, then the
-     place and the Hijri date, each on its own lines and wrapped, so a long neighbourhood or month name is read in full.
+<!-- Persistent prayer notification, expanded: the prayer and its time on one line beside the large live countdown, then
+     the place and the Hijri date, each on its own lines and wrapped, so a long neighbourhood or month name is read in full.
+     (0.33, the owner: the prayer's name beside its time, then the place, then the date, "always"; until 0.32 the name
+     stood over its time and the date came before the place.)
      What the countdown means (time left, or time since the prayer began) is said by its sign.
 
      (0.28) Adaptive where it is drawn, as the collapsed view (notification_status.xml): the first row is shared out in
      proportions (weight sums set by notify/CountdownFit), and in its share each text sizes itself to the width it really
      has. The row is 48dp: the countdown's ceiling is its height; the prayer's time and the countdown stand on one baseline
-     at the row's foot. Then the date and the place, in the collapsed line's order. -->
+     at the row's foot. Then the place and the date. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/status_big_root"
     android:layout_width="match_parent"
@@ -14,9 +16,11 @@
     android:orientation="vertical"
     android:paddingBottom="4dp">
 
+    <!-- (4dp under the row, and 2dp above each line: 6dp before the first, the place or, where there is none, the date.) -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp">
+        android:layout_height="48dp"
+        android:layout_marginBottom="4dp">
 
         <LinearLayout
             android:id="@+id/status_prayer_box"
@@ -25,7 +29,7 @@
             android:gravity="start|bottom"
             android:orientation="horizontal">
 
-            <!-- The name over the time (two lines, both whole: the text is "name\ntime"). -->
+            <!-- The name and its time on one line, whole ("Asr 3:09 PM", «العصر 3:09 م»). -->
             <TextView
                 android:id="@+id/status_prayer"
                 style="@style/TextAppearance.Compat.Notification.Title"
@@ -39,7 +43,7 @@
                 android:ellipsize="end"
                 android:gravity="bottom"
                 android:includeFontPadding="false"
-                android:maxLines="2"
+                android:maxLines="1"
                 android:textAlignment="viewStart" />
         </LinearLayout>
 
@@ -91,20 +95,20 @@
     </FrameLayout>
 
     <TextView
-        android:id="@+id/status_hijri"
-        style="@style/TextAppearance.Compat.Notification.Line2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:maxLines="3"
-        android:textAlignment="viewStart" />
-    <TextView
         android:id="@+id/status_place"
         style="@style/TextAppearance.Compat.Notification.Line2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:maxLines="4"
+        android:textAlignment="viewStart" />
+    <TextView
+        android:id="@+id/status_hijri"
+        style="@style/TextAppearance.Compat.Notification.Line2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:maxLines="3"
         android:textAlignment="viewStart" />
 
 </LinearLayout>

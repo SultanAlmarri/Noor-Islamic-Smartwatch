@@ -117,7 +117,7 @@ object NotificationTests {
     }
 
     private val FORMS = listOf("roomy (two gaps)", "one gap", "no dot between the prayer and its time", "narrow spaces",
-        "the AM/PM closed up to the time", "the AM/PM joined, a thin gap", "the time without the AM/PM its prayer implies", "the prayer without its time (on the second line)", "the prayer without its time, narrow spaces", "the countdown alone (the prayer on the second line)")
+        "the AM/PM closed up to the time", "the AM/PM joined, a thin gap", "the time without the AM/PM its prayer implies", "the time without its AM/PM, narrow gaps", "the prayer without its time (on the second line)", "the prayer without its time, narrow spaces", "the countdown alone (the prayer on the second line)")
 
     internal fun describe(s: StatusNotification.Shown): String = buildString {
         append(if (s.live) "Posted as a Live Update (status-bar chip)" else "Posted as Minhad's own notification")
