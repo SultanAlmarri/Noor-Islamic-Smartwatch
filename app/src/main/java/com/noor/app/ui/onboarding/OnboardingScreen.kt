@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -398,7 +399,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     val brand = animateFloatAsState(if (step == COVER) 1f else 0f, motion, label = "brand")
     val beacon = animateFloatAsState(if (step == PLACE && !leaving) 1f else 0f, motion, label = "beacon")
     val disc = animateFloatAsState(if (step == ADHAN && !leaving) 1f else 0f, motion, label = "disc")
-    val header = animateFloatAsState(if (step > COVER && (found != null || seeking)) 1f else 0f, motion, label = "header")
+    // (The place's question is asked under an empty sky, whatever was known before: its answer is what appears there.)
+    val header = animateFloatAsState(if ((step == PLACE && seeking) || (step == ADHAN && found != null)) 1f else 0f, motion, label = "header")
     // (Whether each is there at all: composed again only when that turns, not at every frame of its spring.)
     val brandOn by remember { derivedStateOf { brand.value > 0.01f } }
     val discOn by remember { derivedStateOf { disc.value > 0.01f } }
@@ -422,7 +424,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             // Minhad's mark and name (the cover).
             if (brandOn) Brand(spec, { carry.value }, { enter.value }, Modifier.align(corner).padding(top = spec.brandTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
                 val b = brand.value
-                alpha = b; val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 12.dp.toPx()
+                // (It fades in the first part of its spring, so the place can come in sooner.)
+                alpha = ((b - 0.25f) / 0.75f).coerceIn(0f, 1f); val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 12.dp.toPx()
             })
             // Whose time it is in the sky, under the arch (the cover).
             if (brandOn) MomentTag(clock, f::prayerName, Modifier.align(Alignment.TopCenter).offset(y = spec.slot - 18.dp).graphicsLayer {
@@ -431,7 +434,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             })
             // The place and its next prayer, where the home screen has them (in once the mark has gone: never one through the other).
             if (headerOn) PlaceHeader(found, spec, Modifier.align(corner).padding(top = spec.headerTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
-                val v = header.value * (1f - brand.value).let { it * it }
+                // (Not before the mark is all but gone: never one through the other, as the first motion frames had it.)
+                val v = header.value * ((0.3f - brand.value) / 0.3f).coerceIn(0f, 1f).let { it * it }
                 alpha = v; translationY = (1f - v) * 12.dp.toPx(); val k = 0.94f + 0.06f * v; scaleX = k; scaleY = k
             })
             // The Adhan, to be heard.
@@ -507,7 +511,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             // to spare (a tablet, an unfolded phone): the words and the buttons as one group in the middle of their
             // part, the words' height that of the longest, so the buttons never move.
             words((if (spec.grouped) Modifier.heightIn(min = spec.wordsMin).wrapContentHeight(Alignment.Top) else Modifier.weight(1f)).fillMaxWidth())
-            if (spec.grouped) Spacer(Modifier.height(28.dp))
+            // (Never closer than a breath, even where the largest text fills the words' part to its foot.)
+            Spacer(Modifier.height(if (spec.grouped) Spec.GroupGap else Spec.Breath))
             buttons(Modifier.padding(horizontal = Spec.Side).wrapContentWidth().widthIn(max = spec.column))
         }
     }
@@ -597,6 +602,9 @@ internal class Spec(
     companion object {
         val Side = 24.dp
         val Second = 48.dp
+        /** Between the words and the buttons: at least a breath on a phone; a group's own gap on a large screen. */
+        val Breath = 8.dp
+        val GroupGap = 28.dp
     }
 }
 
@@ -606,7 +614,8 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
     val density = LocalDensity.current
     val type = MaterialTheme.typography
     val top = pad.calculateTopPadding(); val bottom = pad.calculateBottomPadding()
-    return remember(width, height, top, bottom, titles, bodies, density, type) {
+    val arabic = isArabicUi()
+    return remember(width, height, top, bottom, titles, bodies, density, type, arabic) {
         val row = height < 520.dp && width > height
         val wide = width >= 600.dp && !row
         val large = wide && minOf(width, height) >= 720.dp
@@ -618,9 +627,13 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
         val align = if (row) TextAlign.Start else TextAlign.Center
         val title = type.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = (if (large) 40.sp else if (wide) 34.sp else if (tiny) 24.sp else if (compact) 26.sp else 30.sp) * grown(1.2f),
             lineHeight = (if (large) 48.sp else if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp) * grown(1.2f), lineBreak = LineBreak.Heading, textAlign = align)
-        val body = type.bodyLarge.copy(fontSize = if (large) 20.sp else if (wide) 18.sp else if (tiny) 16.sp else 17.sp, lineHeight = if (large) 30.sp else if (wide) 28.sp else if (tiny) 24.sp else 26.sp,
+        // Arabic: a point larger and its lines a little taller. Plex Sans Arabic at the Latin's size reads a size smaller
+        // (its letters sit low in the line), and the marks over and under the letters need the room.
+        val ar = if (arabic) 1 else 0
+        val body = type.bodyLarge.copy(fontSize = ((if (large) 20 else if (wide) 18 else if (tiny) 16 else 17) + ar).sp,
+            lineHeight = ((if (large) 30 else if (wide) 28 else if (tiny) 24 else 26) + 2 * ar).sp,
             lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced), textAlign = align)
-        val hint = type.bodyMedium.copy(fontSize = if (large) 17.sp else 15.sp, lineHeight = if (large) 24.sp else 22.sp, textAlign = align)
+        val hint = type.bodyMedium.copy(fontSize = ((if (large) 17 else 15) + ar).sp, lineHeight = ((if (large) 24 else 22) + 2 * ar).sp, textAlign = align)
         val label = type.titleMedium.copy(fontSize = (if (large) 18.sp else 17.sp) * grown(1.3f), textAlign = TextAlign.Center)
         val button = if (large) 60.dp else if (compact) 52.dp else 56.dp
         val foot = if (compact) 8.dp else 12.dp
@@ -638,12 +651,12 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
             val land = if (row) 40.dp else if (tiny || density.fontScale > 1.15f) 56.dp else 72.dp
             // From the foot: the nav bar, the buttons, a breath, the words, a little air, and the land.
             val horizon = if (row) (height - (bottom + foot + maxOf(buttons, words + 8.dp)) - land).coerceIn(height * 0.36f, height * 0.52f)
-                else (height - (bottom + foot + buttons + 16.dp + words + 12.dp) - land).coerceIn(height * 0.26f, height * (if (wide) 0.54f else 0.53f))
+                else (height - (bottom + foot + buttons + (if (wide) Spec.GroupGap else Spec.Breath + 16.dp) + words + 12.dp) - land).coerceIn(height * 0.26f, height * (if (wide) 0.54f else 0.53f))
             val archMost = minOf(if (large) 260.dp else if (wide) 220.dp else 172.dp, width * 0.40f)
             val stackedHeight = if (wide) 148.dp else 136.dp
             val archUnderStack = horizon - top - stackedHeight - 56.dp
             val brandStacked = !row && archUnderStack >= archMost * 0.7f
-            val arch = (if (row) horizon - top - 20.dp else if (brandStacked) archUnderStack else horizon - top - 80.dp).coerceIn(64.dp, archMost)
+            val arch = (if (row) horizon - top - 20.dp else if (brandStacked) archUnderStack else horizon - top - 92.dp).coerceIn(64.dp, archMost)
             val arcTop = horizon - arch
             val room = arcTop - top
             val brandHeight = if (brandStacked) stackedHeight else 44.dp
@@ -655,7 +668,7 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
                 brandTop = if (row) top + 8.dp else top + ((room - brandHeight) / 2).coerceAtLeast(6.dp),
                 headerTop = if (row) top + 10.dp else top + ((room - headerHeight) / 2).coerceAtLeast(6.dp),
                 slot = arcTop + arch * 0.58f, discSize = minOf(disc, arch * 0.56f).coerceAtLeast(48.dp), brandStacked = brandStacked, headerStacked = headerStacked,
-                wordsHeight = wordsHeight, wordsTop = if (row || wide) 0.dp else ((wordsHeight - bottom - foot - buttons - words) / 2).coerceIn(12.dp, 44.dp), wordsMin = words,
+                wordsHeight = wordsHeight, wordsTop = if (row || wide) 0.dp else ((wordsHeight - bottom - foot - buttons - Spec.Breath - words) / 2).coerceIn(6.dp, 44.dp), wordsMin = words,
                 column = column, button = button, foot = foot, title = title, body = body, hint = hint, label = label)
         }
     }
@@ -715,7 +728,7 @@ private fun Brand(spec: Spec, carry: () -> Float, enter: () -> Float, modifier: 
     } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         LaunchMark(if (spec.wide) 60.dp else 54.dp, carry)
         Ink("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, 5))
-        if (!isArabicUi()) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 6.sp, fontSize = 11.sp * limitedGrowth(1f), shadow = SkyShade), color = Sky.OnSky,
+        if (!isArabicUi()) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 6.sp * limitedGrowth(1f), fontSize = 11.sp * limitedGrowth(1f), shadow = SkyShade), color = Sky.OnSky,
             modifier = Modifier.padding(start = 6.dp).arrives(enter, 0, 5))
     }
 }
@@ -898,7 +911,7 @@ private fun ListenButton(listen: Listening, breath: () -> Float, disc: Dp, modif
             Icon(if (listen.playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = Sky.OnSky, modifier = Modifier.size(disc * 0.46f).offset(x = if (listen.playing) 0.dp else 1.5.dp))
         }
         if (listen.silent) Ink(stringResource(R.string.welcome_volume_off), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp * limitedGrowth(1.3f)), color = Sky.OnSky,
-            maxLines = 1, modifier = Modifier.align(Alignment.BottomCenter).wrapContentWidth(unbounded = true).clip(CircleShape).background(SmokedGlass).padding(horizontal = 12.dp, vertical = 5.dp).semantics { liveRegion = LiveRegionMode.Polite })
+            maxLines = 1, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 10.dp).wrapContentWidth(unbounded = true).clip(CircleShape).background(SmokedGlass).padding(horizontal = 12.dp, vertical = 5.dp).semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
@@ -929,7 +942,9 @@ private fun GoldButton(text: String, ambient: Boolean, height: Dp, label: TextSt
 /** Words that change in place: the new ones come as the old ones go (at once without ambient motion). */
 @Composable
 private fun <T> Label(value: T, ambient: Boolean, content: @Composable (T) -> Unit) {
-    if (ambient) AnimatedContent(value, transitionSpec = { fadeIn(tween(NoorMotion.Standard, delayMillis = 70)) togetherWith fadeOut(tween(NoorMotion.Quick)) },
+    // (Never clipped while the size changes: the new words are drawn whole from their first frame, never cut by the
+    // old words' box, "Jse my locatior" in the first renders.)
+    if (ambient) AnimatedContent(value, transitionSpec = { (fadeIn(tween(NoorMotion.Standard, delayMillis = 70)) togetherWith fadeOut(tween(NoorMotion.Quick))).using(SizeTransform(clip = false)) },
         contentAlignment = Alignment.Center, label = "label") { content(it) }
     else content(value)
 }

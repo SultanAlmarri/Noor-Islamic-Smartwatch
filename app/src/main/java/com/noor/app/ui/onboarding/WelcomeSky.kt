@@ -241,7 +241,7 @@ internal fun stageLayout(arcTop: Float, horizon: Float, ground: Float) = SceneLa
 private val PathLine = Color.White
 private val PathGold = Sky.SunGlow
 private val MarkRim = Color(0xFF0B1020)
-private val Deep = Color(0x38000A24)
+private val Deep = Color(0x40000A24)
 
 /**
  * The sky of the welcome in its box: the home screen's low sky at the clock's moment (the Sun, the Moon, the stars,
@@ -319,7 +319,9 @@ internal fun WelcomeSky(
             val marks = WelcomeDay.events.map { (p, f) -> Triple(p, f, at(f)) }
             // The sky a little deeper overhead than the home screen's (most at the top, nothing at the horizon), so that
             // the small words written on it keep their contrast at noon (WelcomeDesignTest measures it at every hour).
-            val deep = Brush.verticalGradient(0f to Deep, 1f to Deep.copy(alpha = 0f), startY = 0f, endY = horizonY)
+            // (Held through the upper half, where the mark's small Latin name stands: 4.5:1 at the brightest hours, the
+            // sunrise's and the sunset's pale tops, which the first measure missed by a little.)
+            val deep = Brush.verticalGradient(0f to Deep, 0.5f to Deep, 1f to Deep.copy(alpha = 0f), startY = 0f, endY = horizonY)
             onDrawBehind {
                 drawRect(deep, size = Size(w, horizonY))
                 val shown = pathShown()
@@ -353,10 +355,14 @@ internal fun WelcomeSky(
                 val b = breath().let { if (it < 0f) 0.5f else 0.5f - 0.5f * kotlin.math.cos(it * 2f * PI.toFloat()) }
                 val discR = 7.5.dp.toPx()
                 if (up > 0f && interactive) drawCircle(Color.White.copy(alpha = (0.50f - 0.26f * b) * up * shown), (12.5f + 3.5f * b).dp.toPx(), Offset(sun.x, g.discY(f, discR)), style = Stroke(1.5.dp.toPx()))
-                if (up < 1f) {
-                    drawCircle(MarkRim.copy(alpha = 0.30f * (1f - up) * shown), 8.dp.toPx(), sun)
-                    drawCircle(PathGold.copy(alpha = (1f - up) * shown), 6.dp.toPx(), sun, style = Stroke(2.dp.toPx()))
-                    drawCircle(PathGold.copy(alpha = 0.9f * (1f - up) * shown), 2.dp.toPx(), sun)
+                // (Deep in the night, where the path runs off the screen's side, it fades out before it reaches the
+                // edge: never a ring cut in half by the frame, as the first renders had it at one in the morning.)
+                val inside = ((minOf(sun.x, w - sun.x) - 10.dp.toPx()) / 22.dp.toPx()).coerceIn(0f, 1f)
+                val under = (1f - up) * inside * shown
+                if (under > 0f) {
+                    drawCircle(MarkRim.copy(alpha = 0.30f * under), 8.dp.toPx(), sun)
+                    drawCircle(PathGold.copy(alpha = under), 6.dp.toPx(), sun, style = Stroke(2.dp.toPx()))
+                    drawCircle(PathGold.copy(alpha = 0.9f * under), 2.dp.toPx(), sun)
                 }
                 val here = beacon()
                 if (here > 0f) beacon(Offset(w / 2f, horizonY + min(30.dp.toPx(), (h - horizonY) * 0.36f)), here, found(), breath())

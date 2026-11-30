@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -410,6 +411,7 @@ class WelcomeDesignTest {
         set(frames[0], false)
         scenario("the place and its next prayer, said") {
             open(); click("Continue", ""); wait("the place") { settle(100); shownForTests?.found?.prayer != null }
+            tap("Use my location")
             val said = rule.onAllNodes(SemanticsMatcher("said") { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()?.startsWith("Dubai. Next prayer: Asr, 3:") == true }).fetchSemanticsNodes()
             assertTrue("The place and its next prayer are said as one to TalkBack", said.isNotEmpty())
         }
@@ -429,7 +431,10 @@ class WelcomeDesignTest {
             runBlocking { repo.setNumerals(Numerals.ARABIC_INDIC); repo.setTimeFormat(TimeFormat.H24) }
             set(frames[0], true); open(); click("", "متابعة")
             wait("the other digits") { settle(100); shownForTests?.found?.time?.first?.any { it in '٠'..'٩' } == true }
-            page("1_place_digits_24h_phone_ar", frames[0], "استخدام موقعي", "اختيار مدينة بدلًا من ذلك")
+            // (The place's question is asked under an empty sky, whatever was known before.)
+            assertTrue("No place over the place's question", rule.onAllNodesWithTag(com.noor.app.ui.onboarding.WELCOME_PLACE).fetchSemanticsNodes().isEmpty())
+            tap("استخدام موقعي")
+            page("1_place_found_digits_24h_phone_ar", frames[0], null, null, ignore = setOf("استخدام موقعي", "اختيار مدينة بدلًا من ذلك"))
         }
         runBlocking { repo.setNumerals(Numerals.WESTERN); repo.setTimeFormat(TimeFormat.H12) }
         set(frames[0], false)
@@ -437,12 +442,15 @@ class WelcomeDesignTest {
         // ---- With ambient motion off nothing moves ----------------------------------------------------------------
         scenario("nothing moves without motion") {
             open()
-            rule.mainClock.autoAdvance = false
+            // The next moment is there within a few frames (the tap, the composition, the drawing: the test's clock runs
+            // only as long as something is still to be done), and from then on nothing changes.
+            val t0 = rule.mainClock.currentTime
             rule.onAllNodes(hasText("Continue")).onFirst().performClick()
-            // The next moment is there within a few frames (the tap, the composition, the drawing), and from then on nothing changes.
-            var frames = 0
-            while (frames < 12 && shownForTests?.step != PLACE) { rule.mainClock.advanceTimeByFrame(); frames++ }
-            assertTrue("The next moment took $frames frames to come", frames <= 4)
+            rule.waitForIdle()
+            val took = rule.mainClock.currentTime - t0
+            assertEquals("The next moment is on show", PLACE, shownForTests?.step)
+            assertTrue("The next moment took $took ms to come and settle", took <= 6 * 16)
+            rule.mainClock.autoAdvance = false
             repeat(3) { rule.mainClock.advanceTimeByFrame() }
             val soon = capture()
             rule.mainClock.advanceTimeBy(4000)

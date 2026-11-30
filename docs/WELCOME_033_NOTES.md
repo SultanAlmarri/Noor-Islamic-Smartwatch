@@ -178,7 +178,7 @@ going back from the exact alarms' words); Android's notification permission, the
 - The location's reason is 0.25's audited text, unchanged: "Minhad uses your location to work out your prayer
   times. Your location is never sent to Minhad." (Not "it stays on this phone": Android's geocoder, the map when it
   is open, the user's own watch and Android's backup can receive it.)
-- The sky of the cover is a model day (Makkah at the spring equinox, by the app's own engine): it shows no time in
+- The sky of the cover is a model day (Makkah on 19 April 2026, a spring day, by the app's own engine): it shows no time in
   figures and claims nothing about the user's times. The first real figures are the user's own place and next
   prayer, from the engine, for their place.
 - No religious text was added. The words under the arch are the prayers' names.
@@ -193,3 +193,42 @@ going back from the exact alarms' words); Android's notification permission, the
 - `MainActivity.kt`: the location page opens over the welcome; the navigation bar's signs.
 - Strings: six new (`welcome_sky_desc`, `welcome_finding`, `welcome_place_next`, `welcome_listen`, `welcome_stop`,
   `welcome_volume_off`), eight gone (the cover's four rows), in both languages.
+
+## 7. The critique rounds after the build (a second helper, 30 November 2026)
+
+The first helper was stopped by a usage limit in the middle of its critique rounds; a second one went on from its
+branch. Every round: the renders read one by one (English and Arabic, every size, the motion frames as stills) as a
+designer at Apple would read them, what is not yet right written down, fixed, drawn again.
+
+**Round 1** (on the renders the first helper left):
+1. *A word cut in half while it changes.* In the motion frames the gold button's words, changing from "Continue" to
+   "Use my location", were drawn in the old words' box for a moment ("Jse my locatior"). Words that change in place
+   are never clipped now (`Label`: `SizeTransform(clip = false)`).
+2. *Two things through each other.* Going from the cover to the place, the place's name and next prayer came in at
+   the top of the sky while the mark was still leaving the same place: "Asr" through "منهاد". The mark now fades in
+   the first part of its spring, and the place's header comes in only once the mark is all but gone.
+3. *The place's question under its own answer.* Where a place was already known (a second pass through the welcome,
+   a restored backup), the place's name stood in the sky over "Prayer times for where you are · Use my location":
+   the answer shown before the question. The question is now asked under an empty sky; the place appears there when
+   it is given (found, or a city chosen) and on the Adhan's moment.
+4. *A ring cut by the screen's side.* Deep in the night the Sun's mark under the horizon runs along the path off the
+   screen's side, and at one in the morning it was a half ring at the edge. It now fades out before it reaches the side.
+5. *Arabic a size too small.* Plex Sans Arabic at the Latin's size reads a size smaller (its letters sit low in the
+   line, with marks above and below): the Arabic reason and hint are a point larger, their lines two points taller.
+6. *The Latin name's letter spacing grew with the text size* while its letters did not ("M  I  N  H  A  D" at 200 %).
+7. *Words touching the button* at the largest text: a breath (8 dp) is always kept between the words and the buttons
+   (the words scroll under their fading edge before they would touch).
+8. *The mark crowding the arch* on a short wide screen (an unfolded phone on its side): 12 dp more air over the arch
+   where the mark stands beside its name.
+9. *The volume's note on the disc's ring*: it now stands just under it.
+
+**Round 2** (on the renders of round 1, and what the design test measured on them):
+1. *"MINHAD" at 4.2 to 4.5:1* on the pale tops of the sky just after sunrise and before sunset (the test's every
+   half hour; the first helper's deeper sky had not been measured yet). The shade from the top of the sky is a little
+   deeper and held through the upper half (where the mark stands) before it fades out at the horizon: 4.5:1 at every
+   half hour, and the gold name in a landscape corner over 3:1.
+2. *A button squeezed under 48 dp* (45 dp) on an unfolded phone on its side: the room the horizon leaves for the
+   words and buttons now counts the gap that is really drawn between them (28 dp on a large screen, the breath on a
+   phone).
+3. *The reason not whole at 130 % text on a small phone* once the breath was added: the air over the words gives way
+   first (at least 6 dp), so the breath costs the words nothing.
