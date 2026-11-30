@@ -26,7 +26,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -152,6 +151,7 @@ import com.noor.app.data.LocationMode
 import com.noor.app.data.PrayerProvider
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorMotion
+import com.noor.app.ui.components.glassEdge
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.pressScale
@@ -544,7 +544,9 @@ private fun momentOf(step: Int, ambient: Boolean): Double = when (step) { COVER 
 
 /** Glass over the sky that white words can be read on whatever the sky's hour (the home screen's hint has the same). */
 internal val SmokedGlass = Color(0x800B1020)
-private val GlassEdge = Color(0x2EFFFFFF)
+/** Its edge, lit from above (the app's own glass edge, `glassEdge`). */
+private val GlassTop = Color(0x52FFFFFF)
+private val GlassLow = Color(0x14FFFFFF)
 private val ButtonShape = RoundedCornerShape(28.dp)
 /** A soft shade round words written on the sky itself, so white stays crisp on the palest sky (as the home screen's). */
 private val SkyShade = Shadow(Color(0x66000820), Offset(0f, 1f), 10f)
@@ -646,7 +648,7 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
             val room = arcTop - top
             val brandHeight = if (brandStacked) stackedHeight else 44.dp
             val headerStacked = !row && room >= 104.dp
-            val headerHeight = if (headerStacked) 86.dp else 40.dp
+            val headerHeight = if (headerStacked) 82.dp else 36.dp
             val skyHeight = horizon + land + 8.dp
             val wordsHeight = height - horizon - land
             Spec(row, compact, wide, skyHeight, stageLayout(arcTop / skyHeight, horizon / skyHeight, (horizon + land * 0.74f) / skyHeight),
@@ -745,7 +747,7 @@ private fun MomentTag(clock: DayClock, name: (Prayer) -> String, modifier: Modif
     val prayer by remember(clock) { derivedStateOf { WelcomeDay.prayerAt(clock.shown) } }
     val ambient = LocalAmbientMotion.current
     Row(
-        modifier.heightIn(min = 36.dp).clip(CircleShape).background(SmokedGlass).border(1.dp, GlassEdge, CircleShape).padding(start = 6.dp, end = 14.dp),
+        modifier.heightIn(min = 36.dp).clip(CircleShape).background(SmokedGlass).glassEdge(CircleShape, GlassTop, GlassLow).padding(start = 6.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Label(prayer, ambient) { p ->
@@ -772,7 +774,7 @@ private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Mod
     val small = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * limitedGrowth(1.3f), fontWeight = FontWeight.SemiBold)
     Column(modifier.padding(horizontal = Spec.Side).testTag(WELCOME_PLACE).semantics(mergeDescendants = true) { contentDescription = said; liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.heightIn(min = 40.dp).clip(CircleShape).background(SmokedGlass).border(1.dp, GlassEdge, CircleShape).padding(start = 12.dp, end = 16.dp),
+        Row(Modifier.heightIn(min = 36.dp).clip(CircleShape).background(SmokedGlass).glassEdge(CircleShape, GlassTop, GlassLow).padding(start = 12.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(if (found?.fromPhone == false) Icons.Rounded.Place else Icons.Rounded.NearMe, null, tint = Sky.GoldOnSky, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(7.dp))
@@ -888,7 +890,7 @@ private fun ListenButton(listen: Listening, breath: () -> Float, disc: Dp, modif
                 Offset(center.x - r - 3.5.dp.toPx(), center.y - r - 3.5.dp.toPx()), Size(2 * r + 7.dp.toPx(), 2 * r + 7.dp.toPx()), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
         }
         Box(
-            Modifier.size(disc).testTag(WELCOME_LISTEN).clip(CircleShape).background(SmokedGlass).border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)
+            Modifier.size(disc).testTag(WELCOME_LISTEN).clip(CircleShape).background(SmokedGlass).glassEdge(CircleShape, Color.White.copy(alpha = 0.55f), GlassLow, 1.dp)
                 .clickable(interactionSource = touch, indication = ripple(color = Color.White), role = Role.Button, onClick = withTick { listen.toggle() })
                 .semantics { contentDescription = if (listen.playing) stop else play },
             contentAlignment = Alignment.Center,
