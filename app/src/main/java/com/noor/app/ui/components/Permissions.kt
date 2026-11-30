@@ -92,6 +92,9 @@ class SingleLauncher<I> internal constructor(private val launcher: androidx.acti
         if (!busy.compareAndSet(false, true)) return
         try { launcher.launch(input) } catch (e: RuntimeException) { busy.set(false); throw e }
     }
+
+    /** As [launchSafely] for a plain launcher: false where no app answers the request (a phone with no file picker). */
+    fun launchSafely(input: I): Boolean = runCatching { launch(input) }.isSuccess
 }
 
 @Composable
