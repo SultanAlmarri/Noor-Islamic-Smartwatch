@@ -409,7 +409,9 @@ private fun Controls(
         Box(contentAlignment = Alignment.Center) {
             // (Out of sight they are out of reach too: not touched, not read out.)
             val live = phase == RingPhase.RINGING
-            val ringers = Modifier.graphicsLayer { alpha = shown }.then(if (live) Modifier else Modifier.clearAndSetSemantics { })
+            // (One after the other, never both half there: what goes is gone by the half-way point, what comes begins there,
+            // rising the last few dp into its place.)
+            val ringers = Modifier.graphicsLayer { alpha = ((shown - 0.5f) * 2f).coerceIn(0f, 1f) }.then(if (live) Modifier else Modifier.clearAndSetSemantics { })
             val snooze: (@Composable (Modifier) -> Unit)? = ui.snoozeLabel?.let { label -> { m -> SnoozeButton(label, onSnooze, live, m) } }
             val stop: @Composable (Modifier) -> Unit = { m ->
                 SlideToStop(stringResource(R.string.ring_slide_stop), stringResource(R.string.adhan_screen_stop), onStop, m, enabled = live, time = { time.floatValue })
@@ -423,14 +425,21 @@ private fun Controls(
                 stop(Modifier.fillMaxWidth())
                 if (!ui.alarm) { Spacer(Modifier.height(6.dp)); HideButton(onHide, live) } else Spacer(Modifier.height(6.dp))
             }
-            if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { alpha = 1f - shown })
-            if (phase == RingPhase.SNOOZED && snoozedUntil != null) Row(Modifier.graphicsLayer { alpha = 1f - shown }.semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+            if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { comes(shown) })
+            if (phase == RingPhase.SNOOZED && snoozedUntil != null) Row(Modifier.graphicsLayer { comes(shown) }.semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Snooze, null, tint = Sky.GoldOnSky, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(snoozedUntil, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(20f)), color = Sky.OnSky, textAlign = TextAlign.Center)
             }
         }
     }
+}
+
+/** What takes the controls' place (Done, "Snoozed until"), as the controls go ([shown] 1 to 0): it begins once they are gone. */
+private fun androidx.compose.ui.graphics.GraphicsLayerScope.comes(shown: Float) {
+    val f = ((0.5f - shown) * 2f).coerceIn(0f, 1f)
+    alpha = f
+    translationY = (1f - f) * 6.dp.toPx()
 }
 
 /** "Makkah · −2:41" with three small bars that move while it sounds: that something plays, what, and for how much longer. */

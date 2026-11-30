@@ -279,3 +279,57 @@ slid. Looked at again as a demanding designer would, across every state:
     three quarters of its upright size there (24 sp), so it still leads the line.
 12. Locked by tests: `RingScreenTest` now also checks that the prayer's name is larger than the time and stands over it,
     and that an alarm's name stands over its time.
+
+**Round 3** (every state again, at full size, and the motion strips)
+13. *The ending's middle frame showed two controls at once* (`motion_ending_0100`: "Slide to stop" and "Done" each half
+    there, on top of each other). Now they take turns: the slide and Hide are gone by the half-way point and Done
+    (or "Snoozed until") begins there, rising the last 6 dp into place. No frame holds both.
+14. Looked at and kept: the entrance (sky out of the dark, then the name, the time, the line, the controls); the slide
+    (the light filling behind the knob; the knob springs back short of 68%); "Start softly" (the light over the edge
+    rises with the sound); Arabic in every size (Kufi name, the knob from the right, the sky not mirrored);
+    Arabic-Indic digits and 24 hours; noon's bright sky (white text measured at 4.5:1 down to `TEXT_FLOOR` at every
+    height of the Sun by `RingContrastTest`); the alarm by day; the foldable and the tall phone (the controls hold
+    440 dp at most, so they do not stretch).
+
+## 8. What was tested (all software: Robolectric on this machine, no device)
+
+Run on 30 November 2026, all passing:
+- `:alerts` `RingScreenFeedTest` (1): what the service tells the screen, and that it is gone after the sound.
+- `:app` `RingStateTest` (11): when the screen stays (played to its end) and when it goes (stopped elsewhere, a
+  call, an alarm nobody answered), "Stop after", a sound too short to catch, an alarm never ending by itself,
+  Snooze's minutes, "Start softly" following the player's curve, a new alert after the end, the default sound not
+  given the chosen name, the words for each kind of alert.
+- `RingScreenTest` (1 method, many checks): a touch, a short pull and a pull off the knob do not stop; the knob
+  drawn to the end stops, once; right to left in Arabic; a screen reader's click ("Stop", role Button) stops; an
+  alarm has Snooze (64 dp) and no Hide, the Adhan Hide (48 dp) and no Snooze; snoozed and ended screens offer nothing
+  that has gone, to touch or to read out; Done closes; the prayer's name is larger than the time and over it, an
+  alarm's name over its time; the page is not composed again as time passes (only the clock and the time left are);
+  the picture's clock stops when the screen is out of sight.
+- `RingContrastTest` (3): words on the sky and controls on the Earth at every Sun height from -90° to 90°, morning
+  and evening.
+- `RingDesignTest` (1, about 140 pictures with the concepts): fails if any screen shows text of the other language, if any words leave the
+  screen, or if the words reach the light over the edge.
+- `RingConceptsDesignTest`, `AdhanDesignTest`, `Adhan027DesignTest`, `AlarmsDesignTest`, `ScreenshotTest` (64
+  pictures; 92/93 the alarm, 105/106 the Adhan of Maghrib).
+
+## 9. What was not tested (needs an emulator or a phone)
+
+- Anything on a device: how the screen looks over a real lock screen (and a phone maker's), the status bar and
+  cutouts as a real phone gives them, the haptics, the spring of the knob under a real finger, 120 Hz, how the
+  breathing light looks on an OLED at 4 a.m. `device-alerts.yml` now runs `ring_screen.sh` (section 6) on Android
+  14/15/17 emulators: the screen up with the screen off, a touch not stopping, the slide stopping, the ended screen
+  staying with Done, Done closing it, with pictures. **It has never run.**
+- TalkBack itself: the semantics are tested (labels, roles, the click action, nothing hidden is read), not TalkBack's
+  speech or its order on a device.
+- The 0.4 s wait for the settings (the window's dark until then): in the activity, not covered by a unit test.
+- Frame times: the design keeps the page out of recomposition and moves only layers (tested), but no frame was
+  measured; `smooth.yml` does not cover this screen.
+
+## 10. What I would still improve
+
+- The Arabic alarm name uses Plex Sans Arabic SemiBold, not Kufi (Kufi is kept for the prayers' names, as on the
+  home screen); a label typed by the user in Kufi could be tried.
+- A real device's first look may ask for the words a little lower on very tall phones (20:9 and longer), where the
+  sky above them is large.
+- The serifed 4 and 7 of IBM Plex Sans Arabic in times that stand alone elsewhere in the app (section 5): the
+  lead's or the owner's call, since it changes other screens.
