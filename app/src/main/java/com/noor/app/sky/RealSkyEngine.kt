@@ -66,14 +66,14 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
 
     init { thread.start() }
 
-    fun submit(frame: RealSkyFrame) { pending.set(frame); synchronized(lock) { lock.notifyAll() } }
+    fun submit(frame: RealSkyFrame) { pending.set(frame); synchronized(lock) { kicked = true; lock.notifyAll() } }
 
     fun attach(st: SurfaceTexture, w: Int, h: Int) {
-        synchronized(lock) { surface = st; surfaceW = w; surfaceH = h; surfaceChanged = true; visible = true; lock.notifyAll() }
+        synchronized(lock) { surface = st; surfaceW = w; surfaceH = h; surfaceChanged = true; visible = true; kicked = true; lock.notifyAll() }
         if (!shown) RealSky.waiting(true)
     }
 
-    fun resize(w: Int, h: Int) { synchronized(lock) { surfaceW = w; surfaceH = h; lock.notifyAll() } }
+    fun resize(w: Int, h: Int) { synchronized(lock) { surfaceW = w; surfaceH = h; kicked = true; lock.notifyAll() } }
 
     /**
      * The view's surface is going away. From here on this engine owns [st] (the view's listener returns false): if
@@ -92,7 +92,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             }
             // (The render thread reads [surface] and sets [boundTo] to a texture only while it holds the lock.)
             if (exited || boundTo !== st) runCatching { st.release() } else retired += st
-            lock.notifyAll()
+            kicked = true; lock.notifyAll()
         }
     }
 
@@ -110,7 +110,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         while (each.hasNext()) { val st = each.next(); if (st !== boundTo) { runCatching { st.release() }; each.remove() } }
     }
 
-    fun setVisible(v: Boolean) { synchronized(lock) { visible = v; lock.notifyAll() } }
+    fun setVisible(v: Boolean) { synchronized(lock) { visible = v; kicked = true; lock.notifyAll() } }
 
     @Volatile private var warm = false
     @Volatile private var warmBiome: Biome? = null
@@ -121,7 +121,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
      * shader programs and starts reading the scenery's own pictures, so that the opening opens onto the scene. Until
      * 0.17 all of it began only once the home screen's view was laid out, and the opening ran over that work.
      */
-    fun prewarm(biome: Biome?) { synchronized(lock) { warmBiome = biome; warm = true; lock.notifyAll() } }
+    fun prewarm(biome: Biome?) { synchronized(lock) { warmBiome = biome; warm = true; kicked = true; lock.notifyAll() } }
 
     private fun warmUp() {
         warm = false
@@ -138,7 +138,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         Log.i(TAG, "Made ready ahead of the home screen: ${SystemClock.uptimeMillis() - began} ms")
     }
 
-    fun wake() { synchronized(lock) { lock.notifyAll() } }
+    fun wake() { synchronized(lock) { kicked = true; lock.notifyAll() } }
 
     // ---- EGL ---------------------------------------------------------------------------------------------------
 
@@ -501,7 +501,12 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         val asked = HashSet<String>()
         val missing = HashSet<String>()
         val used = HashMap<String, Long>()
-        var lit: Tex? = null; var litT: Target? = null; var litKey = ""
+        var lit: Tex? = null; var litT: Target? = null
+        /**
+         * (0.33) What [lit] was last mixed for: the pictures' names and the weights as [light] rounds them (until 0.32 a
+         * string made anew at every frame for every set), and a count of its mixes, which only grows.
+         */
+        var litNames: Array<String>? = null; val litQ = IntArray(10); var litGen = 0
         var lastUsed = 0L
         /** (0.18) When it first came on show (0 = not yet), and whether it was wanted in the sky before its pictures were at hand. */
         var appeared = 0L; var late = false
@@ -562,7 +567,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
     /** 0.18: the pooled buffers let go (Android is short of memory, or the sky is out of sight). */
     fun trimMemory() { synchronized(buffers) { buffers.clear(); pooledBytes = 0 } }
     /** Each reading thread's own bitmap and scratch row of bytes, used again from picture to picture. */
-    private class Scratch { var bitmap: Bitmap? = null }
+    private class Scratch { var bitmap: Bitmap? = null; var rgba = ByteArray(0) }
     private val scratch = ThreadLocal.withInitial { Scratch() }
 
     /** Reads a picture of the APK's assets: RGBA (or one channel, [grey]) in a buffer ready for the GPU. */
@@ -584,15 +589,17 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             bmp.copyPixelsToBuffer(out); out.position(0)
             return Triple(w, h, out)
         }
-        // One channel of four: through a buffer of the pool (given back at once), into one the size of the picture.
-        val rgba = buffer(w * h * 4)
-        try {
-            bmp.copyPixelsToBuffer(rgba); rgba.position(0)
-            val out = buffer(w * h)
-            for (i in 0 until w * h) out.put(i, rgba.get(i * 4))
-            out.position(0)
-            return Triple(w, h, out)
-        } finally { giveBack(rgba) }
+        // One channel of four: through this thread's own array, kept to its red bytes in place, into a buffer the size of
+        // the picture. (0.33: until 0.32 through a buffer of the pool and a million reads and writes of single bytes of
+        // direct buffers for a picture of a set; the same bytes, RealSkyDecodeTest.)
+        val n = w * h
+        if (s.rgba.size < n * 4) s.rgba = ByteArray(n * 4)
+        bmp.copyPixelsToBuffer(ByteBuffer.wrap(s.rgba))
+        redChannel(s.rgba, n)
+        val out = buffer(n)
+        out.put(s.rgba, 0, n)
+        out.position(0)
+        return Triple(w, h, out)
     }
 
     private fun bakedSet(dir: String, land: Boolean, turned: Boolean = false): Baked? {
@@ -719,6 +726,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
      * Mixes a set's shading under the light of the moment into its `lit` picture (lit.frag). True when every picture
      * the moment asks for was at hand; until then the mix is made of those that are (so a dragged Sun never waits).
      */
+    private val litQ = IntArray(10)
     private fun light(b: Baked, lw: LightWeights, mirror: Boolean, now: Long): Boolean {
         val t = Array(5) { if (lw.w[it] > 0.004f) want(b, lw.names[it], now) else null }
         val g0 = if (lw.glow[0] > 0.004f) want(b, "gl", now) else null
@@ -735,8 +743,11 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         if (have <= 1e-4f && total > 1e-3f && b.lit != null) return false      // none of the Suns yet: the last mix stays
         val k = if (have > 1e-4f) total / have else 0f
         val w = FloatArray(5) { if (t[it] != null) lw.w[it] * k else 0f }
-        val key = lw.names.joinToString() + w.joinToString { (it * 400).toInt().toString() } + " ${(lw.glow[0] * 200).toInt()} ${(lw.glow[1] * 200).toInt()} ${g0 != null} ${g1 != null} $mirror"
-        if (key == b.litKey && b.lit != null) return all
+        val q = litQ
+        for (i in 0 until 5) q[i] = (w[i] * 400).toInt()
+        q[5] = (lw.glow[0] * 200).toInt(); q[6] = (lw.glow[1] * 200).toInt()
+        q[7] = if (g0 != null) 1 else 0; q[8] = if (g1 != null) 1 else 0; q[9] = if (mirror) 1 else 0
+        if (b.lit != null && b.litNames.contentEquals(lw.names) && q.contentEquals(b.litQ)) return all
         if (b.lit == null || b.lit!!.w != first.w || b.lit!!.h != first.h) {
             delete(b.litT); delete(b.lit)
             b.lit = tex2D(first.w, first.h, GLES30.GL_RG8, GLES30.GL_RG, GLES30.GL_UNSIGNED_BYTE, GLES30.GL_LINEAR, GLES30.GL_CLAMP_TO_EDGE).also { b.litT = target(it) }
@@ -748,7 +759,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             "uLitV" to floatArrayOf(w[4], if (g0 != null) lw.glow[0] else 0f, if (g1 != null) lw.glow[1] else 0f, if (mirror) 1f else 0f),
         ))
         draw()
-        b.litKey = key
+        b.litNames = lw.names; q.copyInto(b.litQ); b.litGen++
         return all
     }
 
@@ -825,7 +836,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         // The clouds move by less than a pixel a second: a level's window is drawn again five times a second, not at
         // every frame; and at once when something else has changed (the light, the sets on show, their amounts), and at
         // every frame while the Sun is dragged or a breath of wind runs through.
-        val key = show.joinToString("|") { (b, leg) -> "${b.key} ${b.litKey} ${(leg.weight * appear(b, now) * 200).toInt()}" } + " $w ${f.flip}"
+        val key = show.joinToString("|") { (b, leg) -> "${b.key} ${b.litGen} ${(leg.weight * appear(b, now) * 200).toInt()}" } + " $w ${f.flip}"
         if (slot.drawnKey == key && !busyNow && now - slot.drawnAt < 200) return !waiting
         slot.drawnKey = key; slot.drawnAt = now
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, slot.outT!!.fbo)
@@ -841,21 +852,20 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         // (TodayScreen's nowShown), so the moment shown is the clock's to the second, no longer the minute's start, and
         // the director's places already have the seconds in them. Carried on whole within a minute of the clock, less and
         // less to three minutes (a drag through now, the Sun's spring back to now): never a jump.
-        val lead = if (f.still || f.shownAtMs <= 0L || f.nowMs <= 0L) 0f else {
-            val since = (System.currentTimeMillis() - f.shownAtMs) / 1000f
-            since * (1f - smoothstepF(60f, 180f, abs(since)))
-        }
+        val clockMs = System.currentTimeMillis()
         for ((b, leg) in show) {
             if (b.tex["a"] == null) continue
-            // (A breath of wind from a touch carries the clouds a little further along.)
-            drawSet(b, slot, i, leg, leg.offset + leg.speed * lead + travelNow * 6f, f.flip, now)
+            drawSet(b, slot, i, leg, cloudPlace(leg, f, clockMs), f.flip, now)
         }
         GLES30.glDisable(GLES30.GL_BLEND)
         return !waiting
     }
-    private fun smoothstepF(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }
     private var coverNow = 0f
-    private var travelNow = 0f
+    /** (0.33) The last frame's: whether something lively is on show (every frame counts), and the calm scene's pace (ms). */
+    private var livelyNow = false
+    private var intervalNow = 100L
+    /** (0.33) Something new was handed over since the loop last looked (guarded by [lock]): a wait does not begin. */
+    private var kicked = false
     private var appearing = false
 
     /**
@@ -918,7 +928,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
     private fun free(b: Baked) {
         b.tex.values.forEach { delete(it) }
         b.tex.clear(); b.asked.clear(); b.used.clear()
-        delete(b.litT); delete(b.lit); b.lit = null; b.litT = null; b.litKey = ""
+        delete(b.litT); delete(b.lit); b.lit = null; b.litT = null; b.litNames = null
         b.appeared = 0L; b.late = false
     }
 
@@ -927,16 +937,15 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
     /** Draws what is due; returns true if a new picture went to the screen. */
     private fun frame(f: RealSkyFrame, now: Long): Boolean {
         sizeBuffers(surfaceW, surfaceH)
-        // A touch's breath of wind: strong at once, gone in a few seconds; the clouds keep the ground it gave them.
+        // A touch's breath of wind: strong at once, gone in a few seconds (the grass and the rain; never the clouds: cloudPlace).
         val gusts = RealSky.gusts
         val age = (now - RealSky.gustAt) / 1000f
         val gust = if (gusts > 0 && age < 8f && !f.still) kotlin.math.exp(-age / 1.4f) else 0f
-        travelNow = if (gusts > 0 && !f.still) 0.06f * (gusts - 1) + 0.06f * (1f - kotlin.math.exp(-age / 1.4f)) else 0f
         busyNow = f.busy || gust > 0.02f
         drain(shown && (busyNow || fade < 1f))
         val dt = if (lastFrame == 0L) 0f else min(1f, (now - lastFrame) / 1000f)
         lastFrame = now
-        f.fill(u, ui, viewW.toFloat(), viewH.toFloat(), (now - epoch) / 1000f, gust, travelNow)
+        f.fill(u, ui, viewW.toFloat(), viewH.toFloat(), (now - epoch) / 1000f, gust)
 
         if (f.haze != lastHaze) { lastHaze = f.haze; use(progs.getValue("trans"), tTrans); draw(); lightKey = "" }
         val lk = f.lightKey()
@@ -1004,7 +1013,9 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         if (!ready && !shown) return false
         // (While birds cross or a star falls, or a set of clouds comes in, every frame counts.)
         val lively = (u["uBirds"]?.get(0) ?: -1f) >= 0f || (u["uMeteor"]?.get(0) ?: 0f) > 0f || (u["uThunder"]?.get(0) ?: 0f) > 0f || appearing
-        val sceneDue = busyNow || lively || !shown || fade < 1f || now - lastScene >= (if (water) tier.waterMs else tier.stillMs)
+        livelyNow = lively
+        intervalNow = if (water) tier.waterMs else tier.stillMs
+        val sceneDue = busyNow || lively || !shown || fade < 1f || now - lastScene >= intervalNow
         if (!sceneDue) return false
         lastScene = now
         if (!shown) { shown = true; RealSky.waiting(false); Log.i(TAG, "Pictures read: ${f.biome.id}, ${now - landBegan} ms") }
@@ -1093,8 +1104,12 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             synchronized(lock) {
                 if (surfaceChanged) { surfaceChanged = false; runCatching { bindSurface() }; lock.notifyAll() }
                 releaseRetired()
-                while (running && !surfaceChanged && !warmDue(failed) && (surface == null || !visible || pending.get() == null || eglSurface == EGL14.EGL_NO_SURFACE)) runCatching { lock.wait(500) }
+                // (0.33) Asleep until told something (each of these changes under the lock, and is told): until 0.32 it
+                // looked twice a second, for as long as the app lived, with the home screen away or the app in the
+                // background. A long timeout is kept only as a safety net.
+                while (running && !surfaceChanged && !warmDue(failed) && (surface == null || !visible || pending.get() == null || eglSurface == EGL14.EGL_NO_SURFACE)) runCatching { lock.wait(IDLE_WAIT_MS) }
                 f = pending.get()
+                kicked = false
             }
             if (!running) break
             if (warmDue(failed)) {
@@ -1112,11 +1127,13 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
                 if (!glReady || (!firstShown && !attempting)) { attempting = true; RealSky.beginAttempt(app) }
                 if (!glReady) initGl()
                 if (f.still && f === stillDrawn && sizedFor == "$surfaceW x $surfaceH ${tier.name}") {
-                    synchronized(lock) { runCatching { lock.wait(250) } }
+                    // (0.33: until told something new, not four times a second.)
+                    synchronized(lock) { if (!kicked) runCatching { lock.wait(IDLE_WAIT_MS) } }
                     continue
                 }
                 val t0 = SystemClock.uptimeMillis()
-                if (frame(f, t0)) {
+                val drew = frame(f, t0)
+                if (drew) {
                     // Now and then, how long a picture really takes (the GPU finished): a phone that cannot keep up
                     // steps down a tier by itself.
                     val measure = timedFrames++ % 20 == 5
@@ -1151,8 +1168,20 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
                     lastSwap = swapped
                 }
                 // Pace: as fast as the screen while something is being dragged or built, otherwise at the tier's rate.
-                val wait = if (busyNow || !shown || fade < 1f) 4L else tier.frameMs - (SystemClock.uptimeMillis() - t0)
-                if (wait > 0) synchronized(lock) { runCatching { lock.wait(wait) } }
+                // (0.33) And between the pictures of a calm scene, nothing: the thread sleeps until the next one is due
+                // (the tier's still or water pace), or a flock of birds or a shooting star may set out, or it is told
+                // something new (a moment, a picture read, a touch, the surface). Until 0.32 it woke at the tier's
+                // frame pace, 20 to 30 times a second, to find three times in four that no picture was due; and while the
+                // first pictures were being read it went round every 4 ms, taking a core from the threads reading them.
+                // The pictures, and when each is drawn, are the same: SkyPaceTest.
+                val elapsed = SystemClock.uptimeMillis() - t0
+                val wait = when {
+                    !shown && !drew -> NOT_READY_WAIT_MS
+                    busyNow || !shown || fade < 1f -> 4L
+                    livelyNow -> tier.frameMs - elapsed
+                    else -> RealSkyFrame.calmWait(tier.frameMs, intervalNow, SystemClock.uptimeMillis() - lastScene, if (f.still) -1f else (t0 - epoch) / 1000f + f.lapse)
+                }
+                if (wait > 0) synchronized(lock) { if (!kicked) runCatching { lock.wait(wait) } }
             } catch (e: Throwable) {
                 Log.w(TAG, "Real sky failed; the 0.9 sky takes over", e)
                 failed = true
@@ -1169,6 +1198,30 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
     private val epoch = SystemClock.uptimeMillis()
 
     companion object {
+        /** The first byte of each of [n] four-byte pixels of [rgba], moved to its first [n] bytes (in place: i ≤ 4i). */
+        internal fun redChannel(rgba: ByteArray, n: Int) { for (i in 0 until n) rgba[i] = rgba[i * 4] }
+
+        /**
+         * Where a set of clouds on show is drawn (degrees right of the set's middle): where the director puts it for the
+         * moment shown, carried on at its own speed from that moment to the clock's own ([clockMs], ms), whole within a
+         * minute of the clock, less and less to three minutes (a drag through now, the Sun's spring back to now: never a
+         * jump); not at all with animations off.
+         *
+         * (0.33) Real time alone moves the clouds. Until 0.32 every touch on the sky ([RealSky.gust]) also carried them
+         * on by a third of a degree, at once, for good: a low set passes at a thirtieth of a degree a second, so each tap
+         * was some ten seconds of drift, and a few quick taps sent the clouds racing (the owner, 30 November 2026: "when
+         * I repeatedly keep tapping the screen, the clouds seem to move quickly"). A touch still bends the grass and
+         * stirs the rain (`uAir`), not the clouds. SkyTouchTest.tapsNeverMoveTheClouds.
+         */
+        internal fun cloudPlace(leg: CloudLeg, f: RealSkyFrame, clockMs: Long): Float {
+            val lead = if (f.still || f.shownAtMs <= 0L || f.nowMs <= 0L) 0f else {
+                val since = (clockMs - f.shownAtMs) / 1000f
+                val t = ((abs(since) - 60f) / 120f).coerceIn(0f, 1f)
+                since * (1f - t * t * (3 - 2 * t))
+            }
+            return leg.offset + leg.speed * lead
+        }
+
         private const val TAG = "NoorRealSky"
         /** The whole of a blur's source holds the picture. */
         private val WHOLE = floatArrayOf(1f, 1f)
@@ -1176,6 +1229,10 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         private const val POOL_BYTES = 24L * 1024 * 1024
         /** (0.18) How long a set of clouds takes to come in when its pictures were not at hand in time (ms). */
         private const val APPEAR_MS = 700L
+        /** (0.33) While the first pictures are read and nothing can be drawn: until a picture comes in (it wakes the loop), at most this long. */
+        private const val NOT_READY_WAIT_MS = 100L
+        /** (0.33) With nothing to draw (no surface, out of sight, no moment yet): asleep until told, looking at most this often. */
+        private const val IDLE_WAIT_MS = 30_000L
         /** (0.18) At most this many bytes of pictures go to the GPU in one frame while the scene moves (the first always). */
         private const val UPLOAD_BYTES_MOVING = 6_000_000L
         private val CLOUD_PICTURES = arrayOf("a", "f", "k", "g")

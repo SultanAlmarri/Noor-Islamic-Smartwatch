@@ -29,7 +29,9 @@ class CompassAvailabilityTest {
         assertEquals(none, CompassSensor.availabilityOf(rotationVector = false, magnetometer = false, accelerometer = true))
         assertEquals(none, CompassSensor.availabilityOf(rotationVector = false, magnetometer = true, accelerometer = false))
         assertEquals(a, CompassSensor.availabilityOf(rotationVector = false, magnetometer = true, accelerometer = true))
-        assertEquals(a, CompassSensor.availabilityOf(rotationVector = true, magnetometer = false, accelerometer = false))
+        // (Merged with the compatibility audit's rule: a rotation vector without any magnetometer is not a compass.)
+        assertEquals(none, CompassSensor.availabilityOf(rotationVector = true, magnetometer = false, accelerometer = false))
+        assertEquals(a, CompassSensor.availabilityOf(rotationVector = true, magnetometer = true, accelerometer = false))
         assertEquals(a, CompassSensor.availabilityOf(rotationVector = true, magnetometer = true, accelerometer = true))
 
         // A phone with a magnetometer only, as Android describes it.

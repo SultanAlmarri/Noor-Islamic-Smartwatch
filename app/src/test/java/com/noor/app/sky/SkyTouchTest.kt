@@ -47,7 +47,7 @@ class SkyTouchTest {
 
     private fun uniforms(f: RealSkyFrame, gust: Float): HashMap<String, FloatArray> {
         val u = HashMap<String, FloatArray>(); val ui = HashMap<String, Int>()
-        f.fill(u, ui, 1080f, 2340f, time = 5000f, gust = gust, travel = 0f)
+        f.fill(u, ui, 1080f, 2340f, time = 5000f, gust = gust)
         return u
     }
 
@@ -60,6 +60,51 @@ class SkyTouchTest {
                 assertNotEquals("$biome, gust $gust: the wind", uniforms(f, 0f).getValue("uAir")[2], uniforms(f, gust).getValue("uAir")[2])
             }
         }
+    }
+
+    /**
+     * (0.33) A tap does not sweep the snow: its drift runs with the renderer's clock times the wind, so it reads the wind
+     * without the touch's breath (uFog.y), the same as uAir.z when nothing is touched. Nothing that runs with the clock
+     * reads the touched wind.
+     */
+    @Test fun aTapDoesNotSweepTheSnow() {
+        for (biome in Biome.entries) {
+            val f = frame(biome)
+            assertArrayEquals("$biome: untouched, the drift's wind is the wind", floatArrayOf(uniforms(f, 0f).getValue("uAir")[2]), floatArrayOf(uniforms(f, 0f).getValue("uFog")[1]), 0f)
+            for (gust in listOf(0.3f, 1f)) assertArrayEquals("$biome, gust $gust: uFog", uniforms(f, 0f).getValue("uFog"), uniforms(f, gust).getValue("uFog"), 0f)
+        }
+        val src = listOf(File("src/main/assets/sky2/scene.frag"), File("app/src/main/assets/sky2/scene.frag")).first { it.isFile }.readText()
+        org.junit.Assert.assertFalse("no phase of the clock times the touched wind", Regex("uTime\\s*\\*\\s*\\([^;]*uAir\\.z").containsMatchIn(src))
+        org.junit.Assert.assertTrue("the snow drifts with the untouched wind", src.contains("uTime * (0.12 + 0.5 * uFog.y)"))
+    }
+
+    /**
+     * (0.33) Taps never move the clouds (the owner, 30 November 2026: "when I repeatedly keep tapping the screen, the
+     * clouds seem to move quickly"): until 0.32 each touch carried every set on by a third of a degree for good, ten
+     * seconds of a low set's drift. Ten taps in a second: every set stands where it stands with none, at every moment
+     * of the seconds after them; and the clouds still glide with the clock.
+     */
+    @Test fun tapsNeverMoveTheClouds() {
+        val f = frame(Biome.OCEAN)
+        val legs = f.state.clouds.flatten()
+        check(legs.isNotEmpty()) { "the test's sky has clouds" }
+        val t0 = f.shownAtMs
+        fun places(clock: Long) = legs.map { RealSkyEngine.cloudPlace(it, f, clock) }.toFloatArray()
+        val calm = (0..80).map { places(t0 + it * 100L) }
+        RealSky.gustAt = 0L; RealSky.gusts = 0
+        for (i in 1..10) { RealSky.gustAt = i * 100L; RealSky.gusts++ }
+        val tapped = (0..80).map { places(t0 + it * 100L) }
+        for (i in calm.indices) assertArrayEquals("${i * 100} ms after ten taps", calm[i], tapped[i], 0f)
+        // (Real time still moves them: a low set a thirtieth of a degree a second.)
+        val low = legs.indices.filter { legs[it] in f.state.clouds[2] }
+        for (k in low) assertNotEquals("the low clouds glide", calm[0][k], calm[80][k])
+        RealSky.gustAt = 0L; RealSky.gusts = 0
+        // (And the renderer draws every set where cloudPlace puts it, with nothing of a touch added.)
+        val engine = listOf(File("src/main/java/com/noor/app/sky/RealSkyEngine.kt"), File("app/src/main/java/com/noor/app/sky/RealSkyEngine.kt")).first { it.isFile }.readText()
+        val calls = Regex("drawSet\\(b, slot, i, leg, ([^\\n]*), f\\.flip, now\\)").findAll(engine).map { it.groupValues[1] }.toList()
+        org.junit.Assert.assertEquals("the sets' place", listOf("cloudPlace(leg, f, clockMs)"), calls)
+        val body = engine.substringAfter("internal fun cloudPlace(").substringBefore("\n        }\n")
+        org.junit.Assert.assertFalse("cloudPlace reads no touch", Regex("gust|RealSky\\.").containsMatchIn(body))
     }
 
     /** No uniform for a touch reaches the scene's shader at all: `uTouch` is declared and never read. */

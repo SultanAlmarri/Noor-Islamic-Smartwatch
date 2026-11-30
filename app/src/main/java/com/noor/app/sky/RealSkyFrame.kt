@@ -12,6 +12,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -807,9 +808,9 @@ internal class RealSkyFrame(
 
     /**
      * Writes the uniforms every pass reads; [time] is the renderer's clock, seconds. [gust] (0..1) is a breath of wind
-     * from a touch, fading (the clouds, the grass and the rain feel it; the water does not, [water]); [travel] how far (km) such breaths have carried the clouds so far.
+     * from a touch, fading (the grass and the rain feel it; the water does not, [water]; nor, since 0.33, do the clouds: RealSkyEngine.cloudPlace).
      */
-    fun fill(u: HashMap<String, FloatArray>, ui: HashMap<String, Int>, w: Float, h: Float, time: Float = 0f, gust: Float = 0f, travel: Float = 0f) {
+    fun fill(u: HashMap<String, FloatArray>, ui: HashMap<String, Int>, w: Float, h: Float, time: Float = 0f, gust: Float = 0f) {
         val t = if (still) 100f else time + lapse
         val s = state
         u["uView"] = floatArrayOf(w, h)
@@ -853,7 +854,11 @@ internal class RealSkyFrame(
         u["uFlash"] = floatArrayOf(strike[0], strike[1], strike[2], flash)
         u["uLand"] = floatArrayOf(biome.ordinal.toFloat(), s.season, s.snow, s.wet)
         u["uAir"] = floatArrayOf(s.mist, s.rain, (s.wind + 0.8f * gust).coerceAtMost(1f), s.dust)
-        u["uFog"] = floatArrayOf(fogShown ?: s.fog, 0f, 0f, 0f)
+        // (0.33) The snow's drift runs with the renderer's clock (scene.frag: x + t·(0.12 + 0.5·wind), t in thousands of
+        // seconds): it reads the wind without a touch's breath, uFog.y. Until 0.32 it read uAir.z, so each tap on a snowy
+        // scene swept the flakes sideways by hundreds of their own widths and raced them on while the breath died away,
+        // as the water did until 0.30. SkyTouchTest.aTapDoesNotSweepTheSnow.
+        u["uFog"] = floatArrayOf(fogShown ?: s.fog, s.wind, 0f, 0f)
         u["uWater"] = water(s.waterRough, biome.waterClear)
         u["uTouch"] = floatArrayOf(0f, 0f, 1000f, 0f)
         // Life: by day a flock of birds crosses the sky every few minutes (not in rain, nor under a storm); by night
@@ -886,6 +891,31 @@ internal class RealSkyFrame(
         private const val BIRDS_EVERY = 210f
         private const val BIRDS_CROSS = 75f
         private const val METEOR_EVERY = 38f
+
+        /**
+         * (0.33) How long the renderer may sleep after a frame of a calm scene (nothing dragged, nothing lively on show):
+         * until the next picture is due ([scenePace]: [interval] ms after the last, as the frame pace found it, [sinceScene]
+         * ms ago), but not past the moment a
+         * flock of birds or a shooting star may set out ([time]: the renderer's clock as [fill] reads it, seconds;
+         * negative with animations off, when neither comes). A calm picture never comes sooner than the tier's frame pace
+         * ([frameMs]) after the last, as before. Each moment a flight may set out is a whole number of [BIRDS_EVERY] or
+         * [METEOR_EVERY] seconds: the frame just after it sees the flight begun (the frame pace saw it up to a frame late).
+         */
+        /**
+         * (0.33) How often a calm scene is drawn: until 0.32 the loop looked at the tier's frame pace ([frameMs]) whether
+         * [interval] ms had passed, so a picture came at the first whole number of frames past it (High: 100 ms → 132).
+         * Kept so: the same pictures, as often.
+         */
+        fun scenePace(frameMs: Long, interval: Long): Long = ((interval + frameMs - 1) / frameMs) * frameMs
+
+        fun calmWait(frameMs: Long, interval: Long, sinceScene: Long, time: Float): Long {
+            var wait = max(scenePace(frameMs, interval) - sinceScene, frameMs - sinceScene.coerceAtLeast(0L))
+            if (time >= 0f) {
+                fun toNext(every: Float): Long = ceil(((kotlin.math.floor(time / every) + 1f) * every - time) * 1000f).toLong() + 1L
+                wait = min(wait, min(toNext(BIRDS_EVERY), toNext(METEOR_EVERY)))
+            }
+            return wait.coerceAtLeast(1L)
+        }
 
         /**
          * The direction seen at a point of the layer (px from its top-left corner). Mirrors `viewRay` in common.glsl:

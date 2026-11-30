@@ -16,6 +16,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Tells the phone what is on this watch (app version, Wear OS level, Noor face), through the Data Layer. */
 object StatusPublisher {
     suspend fun publish(context: Context) {
+        // (0.33) Without Google Play services there is no phone to tell.
+        if (!PlayServices.available(context)) return
         // Never hold up the caller (alarms, set-up) on the phone connection: give up after a few seconds.
         withTimeoutOrNull(8_000) { send(context) }
     }

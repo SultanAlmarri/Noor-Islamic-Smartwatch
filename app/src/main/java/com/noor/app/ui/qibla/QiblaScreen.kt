@@ -100,9 +100,11 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
 import com.noor.prayer.geo.Flags
+import com.noor.prayer.qibla.CompassAssessment
 import com.noor.prayer.qibla.CompassIssue
 import com.noor.prayer.qibla.CompassQuality
 import com.noor.prayer.qibla.Qibla
+import com.noor.prayer.qibla.QiblaResult
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -114,20 +116,52 @@ const val ALIGNED_DEG = 3.0
 @Composable
 fun QiblaScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, vm: QiblaViewModel = viewModel()) {
     val place by vm.place.collectAsStateWithLifecycle(initialValue = null)
-    val reading by vm.readings.collectAsStateWithLifecycle(initialValue = null)
+    // (0.33) The reading as a state, read where it is shown: the page is composed again only when a word or a figure on
+    // it changes, and the dial redraws with each reading (up to 50 a second) without composing anything.
+    val reading = vm.readings.collectAsStateWithLifecycle(initialValue = null)
     val p = place ?: return
     QiblaContent(
-        contentPadding, p, reading, vm.sensor.availability == CompassAvailability.NoSensor, onOpenLocation,
+        contentPadding, p, { reading.value }, vm.sensor.availability == CompassAvailability.NoSensor, onOpenLocation,
     )
 }
 
+/**
+ * What the page's words and figures take from a compass reading (0.33): whole degrees, which way to turn, whether the
+ * phone faces the Qibla, how sure the compass is. Equal for readings that would show the same, so the page is composed
+ * again only when something on it changes; the dial follows the fine heading in its drawing.
+ */
+internal data class QiblaShown(val headingWhole: Long, val turnWhole: Long?, val turnRight: Boolean, val aligned: Boolean, val assessment: CompassAssessment) {
+    companion object {
+        fun of(r: CompassReading, qibla: QiblaResult?): QiblaShown {
+            val turn = if (qibla != null) Qibla.turn(r.trueHeadingDeg, qibla.bearingDeg) else null
+            val aligned = turn != null && abs(turn) <= ALIGNED_DEG && r.assessment.quality != CompassQuality.POOR &&
+                CompassIssue.NOT_FLAT !in r.assessment.issues
+            return QiblaShown(Math.round(r.trueHeadingDeg), turn?.let { Math.round(abs(it)) }, turn != null && turn > 0, aligned, r.assessment)
+        }
+    }
+}
+
 /** Stateless Qibla screen for any place and reading, so it can be previewed and tested without sensors. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QiblaContent(
     contentPadding: PaddingValues,
     p: QiblaPlace,
     reading: CompassReading?,
+    noSensor: Boolean,
+    onOpenLocation: () -> Unit,
+    calibrationOpenInitially: Boolean = false,
+) {
+    val now = androidx.compose.runtime.rememberUpdatedState(reading)
+    QiblaContent(contentPadding, p, { now.value }, noSensor, onOpenLocation, calibrationOpenInitially)
+}
+
+/** Stateless Qibla screen for any place and reading, so it can be previewed and tested without sensors. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun QiblaContent(
+    contentPadding: PaddingValues,
+    p: QiblaPlace,
+    live: () -> CompassReading?,
     noSensor: Boolean,
     onOpenLocation: () -> Unit,
     calibrationOpenInitially: Boolean = false,
@@ -140,9 +174,11 @@ fun QiblaContent(
     var showCalibration by rememberSaveable { mutableStateOf(calibrationOpenInitially) }
     val haptics = LocalHapticFeedback.current
 
-    val turn = if (q != null && reading != null) Qibla.turn(reading.trueHeadingDeg, q.bearingDeg) else null
-    val aligned = turn != null && abs(turn) <= ALIGNED_DEG && reading?.assessment?.quality != CompassQuality.POOR &&
-        CompassIssue.NOT_FLAT !in reading!!.assessment.issues
+    val liveNow = androidx.compose.runtime.rememberUpdatedState(live)
+    val shownState = remember(q) { androidx.compose.runtime.derivedStateOf { liveNow.value()?.let { QiblaShown.of(it, q) } } }
+    val reading = shownState.value
+    val turn = reading?.turnWhole
+    val aligned = reading?.aligned == true
     LaunchedEffect(aligned) { if (aligned) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
     // 0.26: the whole page on one screen (the owner: "make the compass tab fit all in the screen, like I don't have to
@@ -178,8 +214,8 @@ fun QiblaContent(
             // 0.15: an unsure compass is not followed: the first thing said is what to do.
             reading.assessment.quality == CompassQuality.POOR -> stringResource(R.string.cal_title)
             aligned -> stringResource(R.string.qibla_aligned)
-            turn!! > 0 -> stringResource(R.string.qibla_turn_right, f.wholeDegrees(abs(turn)))
-            else -> stringResource(R.string.qibla_turn_left, f.wholeDegrees(abs(turn)))
+            reading.turnRight -> stringResource(R.string.qibla_turn_right, f.wholeDegrees(turn!!.toDouble()))
+            else -> stringResource(R.string.qibla_turn_left, f.wholeDegrees(turn!!.toDouble()))
         }
         val unsure = !noSensor && reading != null && reading.assessment.quality == CompassQuality.POOR && !notFlat
         val statusColor by animateColorAsState(if (aligned) c.success else if (unsure) c.warning else c.textPrimary, label = "statusColor")
@@ -193,8 +229,8 @@ fun QiblaContent(
             }
             // 2. The dial, as large as the screen allows (QiblaFit gives it its size).
             Box(Modifier.testTag("qiblaDial"), contentAlignment = Alignment.Center) {
-                CompassDial(heading = reading?.trueHeadingDeg, qibla = q.bearingDeg, aligned = aligned, f = f, modifier = Modifier.fillMaxSize(),
-                    uncertaintyDeg = reading?.headingAccuracyDeg)
+                CompassDial(heading = { liveNow.value()?.trueHeadingDeg }, qibla = q.bearingDeg, aligned = aligned, f = f, modifier = Modifier.fillMaxSize(),
+                    uncertaintyDeg = { liveNow.value()?.headingAccuracyDeg })
                 if (notFlat) FlatWarning()
             }
             // 3. What to do: "Turn right 83°" with the way to turn drawn beside it, or "Facing the Qibla"; while the
@@ -207,7 +243,7 @@ fun QiblaContent(
                     else Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         if (aligned) Icon(Icons.Rounded.CheckCircle, null, tint = c.success, modifier = Modifier.padding(end = 8.dp).size(24.dp))
                         if (turning) Icon(
-                            if (turn!! > 0) Icons.Rounded.RotateRight else Icons.Rounded.RotateLeft, null, tint = c.goldText,
+                            if (reading!!.turnRight) Icons.Rounded.RotateRight else Icons.Rounded.RotateLeft, null, tint = c.goldText,
                             modifier = Modifier.padding(end = 8.dp).size(24.dp),
                         )
                         if (status != null) Text(status, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = statusColor, textAlign = TextAlign.Center)
@@ -223,9 +259,9 @@ fun QiblaContent(
                     // (0.25, second review: a phone without a compass has no heading and no accuracy.)
                     if (!noSensor) {
                         VerticalHairline()
-                        Readout(stringResource(R.string.qibla_cell_phone), reading?.let { f.wholeDegrees(it.trueHeadingDeg) } ?: "—", if (aligned) c.success else c.textPrimary, Modifier.weight(1f))
+                        Readout(stringResource(R.string.qibla_cell_phone), reading?.let { f.wholeDegrees(it.headingWhole.toDouble()) } ?: "—", if (aligned) c.success else c.textPrimary, Modifier.weight(1f))
                         VerticalHairline()
-                        AccuracyReadout(reading, Modifier.weight(1f)) { showCalibration = true }
+                        AccuracyReadout(reading?.assessment, Modifier.weight(1f)) { showCalibration = true }
                     }
                 }
             }
@@ -238,7 +274,7 @@ fun QiblaContent(
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val scope = rememberCoroutineScope()
         NoorSheet(onDismiss = { showCalibration = false }, state = sheet) {
-            CalibrationGuide(reading, onDone = { scope.launch { sheet.hide() }.invokeOnCompletion { showCalibration = false } }, f = f)
+            CalibrationGuide(reading?.assessment, onDone = { scope.launch { sheet.hide() }.invokeOnCompletion { showCalibration = false } }, f = f)
         }
     }
 }
@@ -301,10 +337,15 @@ private fun Readout(label: String, value: String, color: Color, modifier: Modifi
  * it flicker, and the meter never moves when the word changes (here it stands centred over the word).
  */
 @Composable
-internal fun AccuracyReadout(reading: CompassReading?, modifier: Modifier, onCalibrate: () -> Unit) {
+internal fun AccuracyReadout(reading: CompassReading?, modifier: Modifier, onCalibrate: () -> Unit) = AccuracyReadout(reading?.assessment, modifier, onCalibrate)
+
+/** The same, from the reading's assessment only (0.33: all it shows; the page passes no more, so it is not composed again with every reading). */
+@Composable
+internal fun AccuracyReadout(assessment: CompassAssessment?, modifier: Modifier, onCalibrate: () -> Unit) {
     val c = NoorTheme.colors
     val label = stringResource(R.string.qibla_cell_accuracy)
-    val word = reading?.let { accuracyLabel(it.assessment) }
+    val reading = assessment
+    val word = reading?.let { accuracyLabel(it) }
     Column(
         modifier.fillMaxHeight().clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.cal_title), onClick = onCalibrate)
             .semantics(mergeDescendants = true) {}.padding(horizontal = 6.dp, vertical = 14.dp),
@@ -317,9 +358,9 @@ internal fun AccuracyReadout(reading: CompassReading?, modifier: Modifier, onCal
         Spacer(Modifier.height(6.dp))
         if (reading == null) Text("—", style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 22.sp), color = c.textPrimary)
         else {
-            AccuracyMeter(reading.assessment, small = true, modifier = Modifier.testTag("accuracyMeter"))
+            AccuracyMeter(reading, small = true, modifier = Modifier.testTag("accuracyMeter"))
             Spacer(Modifier.height(5.dp))
-            Text(word!!, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = accuracyColor(reading.assessment),
+            Text(word!!, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = accuracyColor(reading),
                 maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
@@ -450,14 +491,21 @@ internal fun AccuracyMeter(a: com.noor.prayer.qibla.CompassAssessment, small: Bo
  * honestly says "somewhere in here". The fixed mark at the top is where the phone points.
  */
 @Composable
-fun CompassDial(heading: Double?, qibla: Double, aligned: Boolean, f: Formatter, modifier: Modifier = Modifier, uncertaintyDeg: Double? = null) {
+fun CompassDial(heading: Double?, qibla: Double, aligned: Boolean, f: Formatter, modifier: Modifier = Modifier, uncertaintyDeg: Double? = null) =
+    CompassDial({ heading }, qibla, aligned, f, modifier, { uncertaintyDeg })
+
+/**
+ * The same, with the heading and its uncertainty read only where the dial is drawn (0.33): a new reading redraws the
+ * dial and composes nothing.
+ */
+@Composable
+fun CompassDial(heading: () -> Double?, qibla: Double, aligned: Boolean, f: Formatter, modifier: Modifier = Modifier, uncertaintyDeg: () -> Double? = { null }) {
     val c = NoorTheme.colors
     val kaaba = painterResource(R.drawable.ic_kaaba)
     val density = LocalDensity.current
     val labels = if (f.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
     val accent by animateColorAsState(if (aligned) c.success else c.gold, tween(400), label = "dialAccent")
     val glow by androidx.compose.animation.core.animateFloatAsState(if (aligned) 1f else 0f, tween(500), label = "alignedGlow")
-    val halfBeam = (uncertaintyDeg ?: 8.0).coerceIn(3.0, 30.0)
     val qiblaLabel = stringResource(R.string.qibla_title) + " " + f.wholeDegrees(qibla)
     // Made once, not with every frame (the dial is drawn again with each compass reading): the paints of the letters
     // and numbers, the numbers' text, and the two gradients (kept until their colours or the dial's size change).
@@ -482,7 +530,8 @@ fun CompassDial(heading: Double?, qibla: Double, aligned: Boolean, f: Formatter,
     val glowBrush = remember { RadialCache() }
     val beamBrush = remember { RadialCache() }
     Canvas(modifier.semantics { contentDescription = qiblaLabel }) {
-        val h = heading ?: 0.0
+        val h = heading() ?: 0.0
+        val halfBeam = (uncertaintyDeg() ?: 8.0).coerceIn(3.0, 30.0)
         val cx = size.width / 2; val cy = size.height / 2
         val r = size.minDimension / 2 * 0.80f
         val centre = Offset(cx, cy)
@@ -577,7 +626,11 @@ private class RadialCache {
  * digits the user chose.
  */
 @Composable
-internal fun CalibrationGuide(reading: CompassReading?, onDone: () -> Unit = {}, f: Formatter? = null) {
+internal fun CalibrationGuide(reading: CompassReading?, onDone: () -> Unit = {}, f: Formatter? = null) = CalibrationGuide(reading?.assessment, onDone, f)
+
+/** The same, from the reading's assessment only (0.33: all it shows). */
+@Composable
+internal fun CalibrationGuide(assessment: CompassAssessment?, onDone: () -> Unit = {}, f: Formatter? = null) {
     val c = NoorTheme.colors
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 6.dp, bottom = 24.dp)) {
@@ -602,8 +655,8 @@ internal fun CalibrationGuide(reading: CompassReading?, onDone: () -> Unit = {},
             }
         }
         // Live, while calibrating: the same meter, small, so the user sees it improve as they move the phone.
-        if (reading != null) {
-            val shown = reading.assessment
+        if (assessment != null) {
+            val shown = assessment
             val label = accuracyLabel(shown)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 20.dp).semantics(mergeDescendants = true) {}) {
                 Text(stringResource(R.string.cal_live, ""), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary)
