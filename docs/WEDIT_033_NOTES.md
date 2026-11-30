@@ -254,7 +254,10 @@ wallpaper's colours, options written in the background), through the build lock:
 - Renders: `WidgetEditorDesignTest` (build/design/wedit/, below), `WidgetEditorConceptsDesignTest`
   (build/design/wedit/concepts/), `WidgetSettingsDesignTest` (Settings → Widgets, build/widgets/settings_widgets_page_*).
 
-Results: RESULTS_RUN
+Results (30 November 2026, on the branch after merging release/033 at e7cf1ed6): **20 tests in 10 classes, all
+passing** (WidgetEditorTest 1, WidgetEditorModelTest 1, WidgetEditorRestoreTest 1, WidgetEveryOptionTest 1,
+WidgetPreviewDrawTest 1, WidgetOptionsTest 7, ThemeContrastTest 5, and the three render classes). WidgetEditorTest
+walked 92 widgets for (1) and looked at 192 pages for (4).
 
 ### Every render (app/build/design/wedit/)
 
