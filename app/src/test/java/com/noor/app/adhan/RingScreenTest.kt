@@ -167,14 +167,14 @@ class RingScreenTest {
         assertEquals("the slide that has gone cannot be pulled", before, stops)
 
         // ---- Time passing composes only the words that change ----
-        phase = RingPhase.RINGING; motion = true
         rule.mainClock.autoAdvance = false
-        rule.mainClock.advanceTimeBy(3000); rule.waitForIdle()
+        phase = RingPhase.RINGING; motion = true
+        rule.waitForIdle(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle()
         val pages = RingDebug.pageCompositions
         val ticks = RingDebug.ticks
         repeat(6) { i ->
             progress.floatValue = 0.1f + i * 0.01f; remaining = "3:${19 - i}"; if (i == 3) clock = "5:13" to "AM"
-            rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
+            rule.waitForIdle(); rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
         }
         assertEquals("the page was composed again as time passed", pages, RingDebug.pageCompositions)
         assertTrue("the picture is alive while in sight (${RingDebug.ticks - ticks} steps in 6 s)", RingDebug.ticks - ticks in 60..200)

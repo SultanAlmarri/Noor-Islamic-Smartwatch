@@ -78,7 +78,8 @@ class RingShots(private val rule: AndroidComposeTestRule<ActivityScenarioRule<Co
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
             ) {
                 NoorTheme(ThemeMode.DARK) {
-                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    // (At the window's left corner whatever the language: the picture is cut from there.)
+                    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = androidx.compose.ui.AbsoluteAlignment.TopLeft) {
                         Box(Modifier.size(widthDp.dp, heightDp.dp)) {
                             key(generation) { screen?.invoke() }
                             if (bars) Bars()
@@ -91,7 +92,12 @@ class RingShots(private val rule: AndroidComposeTestRule<ActivityScenarioRule<Co
     }
 
     /** Lets [ms] of the test's time pass. */
-    fun advance(ms: Long) { rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
+    fun advance(ms: Long) {
+        // (What the test has just changed is told to the screen first; then time passes, a frame at the least.)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(ms.coerceAtLeast(16))
+        rule.waitForIdle()
+    }
 
     fun size(w: Int, h: Int) { widthDp = w; heightDp = h }
 

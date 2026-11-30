@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -92,7 +94,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -101,7 +104,6 @@ import com.noor.app.ui.adhan.ClockText
 import com.noor.app.ui.adhan.FactsLine
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.isArabicUi
-import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.prayerIcon
 import com.noor.app.ui.components.pressScale
 import com.noor.app.ui.components.withTick
@@ -149,7 +151,8 @@ internal data class RingUi(
 /** What the controls stand on and are drawn in. */
 internal object RingInk {
     val Night = Color(0xFF070D18)
-    val Knob = Color(0xFFFFFFFF)
+    /** The knob: the white of paper by lamplight, not of a torch at 4 a.m. */
+    val Knob = Color(0xFFF4F1EA)
     val KnobSign = Color(0xFF141824)
     val Track = Color(0x1FFFFFFF)
     val TrackEdge = Color(0x38FFFFFF)
@@ -159,6 +162,23 @@ internal object RingInk {
     val GoldFoot = Color(0xFFE3C27E)
     val OnGold = Color(0xFF1C1407)
 }
+
+/**
+ * A text size: [base] sp at the phone's usual text size, growing with the user's own text size up to [max] times and no
+ * further (the screen must hold on a small phone at 200%). Worked out in dp: since Android 14 large type grows by a
+ * curve of its own, under which "a size divided by the scale" comes out smaller at 200% than at 100%.
+ */
+@Composable
+private fun grown(base: Float, max: Float = 1.3f): TextUnit = with(LocalDensity.current) { (base * fontScale.coerceAtMost(max)).dp.toSp() }
+
+/**
+ * Figures that stand alone (the clock, the time left). IBM Plex Sans Arabic has forms of 4 and 7 with small serifs for
+ * Arabic text (its `locl` feature), and a run of nothing but digits is not Latin text to the shaper, so it gets them:
+ * "4:47" alone was set with those, beside a Latin "Fajr 5:12 AM" with the plain ones. In English the plain forms are
+ * asked for; in Arabic the font's own choice for Arabic stands.
+ */
+private val LatinFigures = TextStyle(fontFeatureSettings = "tnum, locl=0")
+private fun figures(arabic: Boolean): TextStyle = if (arabic) Tabular else LatinFigures
 
 /** For tests: how many times the page's own body has been composed (it must not be once a frame, nor once a second). */
 internal object RingDebug {
@@ -229,7 +249,7 @@ internal fun RingScreen(
             // The light breathes with the sound: slowly for the Adhan, in an alarm's own beat for an alarm; still once it has ended.
             val breath = when {
                 t < 0f -> 1f
-                alarm -> 0.70f + 0.30f * sin(PI.toFloat() * t / 1.3f).let { it * it }
+                alarm -> 0.70f + 0.30f * sin(PI.toFloat() * t / ALARM_BEAT).let { it * it }
                 else -> 0.86f + 0.14f * sin(2f * PI.toFloat() * t / 4.8f)
             }
             val alive = 0.80f + (breath - 0.80f) * ringing
@@ -240,12 +260,23 @@ internal fun RingScreen(
         }) { drawRingGlow(sky, limb.floatValue) }
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(0) }) { drawRingEarth(sky, limb.floatValue) }
         if (!alarm) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(3) * (1f - leave) }) { drawRingArc(progress(), limb.floatValue) }
+        // An alarm rings: two rings of light leave the Earth's edge in its beat, one half a beat after the other, and
+        // fade as they rise. Each is one line drawn once; only its layer's size and strength change.
+        else if (motion) for (k in 0..1) Canvas(Modifier.fillMaxSize().graphicsLayer {
+            val t = time.floatValue
+            if (t < 0f || size.height <= 0f) { alpha = 0f; return@graphicsLayer }
+            val p = (t / ALARM_BEAT + k * 0.5f) % 1f
+            transformOrigin = TransformOrigin(0.5f, (limb.floatValue + size.width * RingSky.EARTH_R) / size.height)
+            val s = 1f + 0.09f * p
+            scaleX = s; scaleY = s
+            alpha = entered(2) * ringing * (1f - leave) * (1f - p) * 0.75f
+        }) { drawRingRipple(limb.floatValue) }
 
         Layout(
             content = {
                 Words(ui, clock, wide, short, Modifier.testTag("ring_words").windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) { arrives(it) }
                 Box(Modifier.testTag("ring_foot").windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = if (short) 14.dp else 22.dp).widthIn(max = if (wide) 640.dp else 440.dp).arrives(4)) {
+                    .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp).arrives(4)) {
                     Controls(ui, phase, wide, time, remaining, onStop, onSnooze, onHide, onDone, snoozedUntil)
                 }
             },
@@ -255,9 +286,9 @@ internal fun RingScreen(
             val foot = measurables[1].measure(loose)
             val limbY = constraints.maxHeight - foot.height
             val words = measurables[0].measure(loose.copy(maxHeight = limbY.coerceAtLeast(0)))
-            // The words stand a little above the middle of the sky (0.38 of the room), and never so low that they
+            // The words stand a little above the middle of the sky (0.46 of the room), and never so low that they
             // reach the light over the edge ([RingSky.TEXT_FLOOR], where their contrast is measured to).
-            val y = ((limbY - words.height) * 0.38f).coerceAtMost(limbY * RingSky.TEXT_FLOOR - words.height).coerceAtLeast(0f).roundToInt()
+            val y = ((limbY - words.height) * 0.46f).coerceAtMost(limbY * RingSky.TEXT_FLOOR - words.height).coerceAtLeast(0f).roundToInt()
             limb.floatValue = limbY.toFloat()
             layout(constraints.maxWidth, constraints.maxHeight) {
                 words.place((constraints.maxWidth - words.width) / 2, y)
@@ -278,25 +309,26 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean
     }
     val title: @Composable (TextAlign) -> Unit = { align ->
         // The prayer's name is the page's largest word (Kufi in Arabic, as on the home screen); an alarm's name is a sentence.
-        val g = limitedGrowth(1.3f)
+        val small = wide || short
         val style = when {
-            hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, fontWeight = FontWeight.Normal, fontSize = (if (wide || short) 36 else 44).sp * g, lineHeight = (if (wide || short) 50 else 60).sp * g)
-            hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = (if (wide || short) 32 else 40).sp * g, lineHeight = (if (wide || short) 38 else 46).sp * g, letterSpacing = (-0.4).sp)
-            else -> MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp * g, lineHeight = (if (arabic) 32 else 28).sp * g)
+            hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, fontWeight = FontWeight.Normal, fontSize = grown(if (small) 36f else 48f), lineHeight = grown(if (small) 50f else 64f))
+            hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(if (small) 32f else 44f), lineHeight = grown(if (small) 38f else 50f), letterSpacing = (-0.012).em)
+            else -> MaterialTheme.typography.titleLarge.copy(fontSize = grown(22f), lineHeight = grown(if (arabic) 32f else 28f))
         }
         Text(ui.title, style = style, color = Sky.OnSky, textAlign = align, maxLines = if (hero) 1 else 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading(); contentDescription = ui.spoken })
     }
     val time: @Composable () -> Unit = {
-        val size = if (wide) 60 else if (short) 64 else 80
+        val size = if (wide) 60 else if (short) 64 else 88
         clock()?.let {
-            ClockText(it, MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size.sp * limitedGrowth(1f), lineHeight = (size * 1.08f).sp * limitedGrowth(1f), fontWeight = FontWeight.Light, letterSpacing = (-2).sp),
-                Sky.OnSky, markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = (size * 0.3f).sp * limitedGrowth(1f), fontWeight = FontWeight.Medium), markerColor = Sky.OnSkySecondary)
+            // (The figures are already as large as the screen allows: they do not grow with the text size, and are set in dp
+            // so that no curve of Android's for large text makes them smaller instead.)
+            ClockText(it, MaterialTheme.typography.displayLarge.merge(figures(arabic)).copy(fontSize = grown(size.toFloat(), 1f), lineHeight = grown(size * 1.04f, 1f), fontWeight = FontWeight.Light, letterSpacing = (-0.025).em),
+                Sky.OnSky, markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = grown(size * 0.28f, 1f), fontWeight = FontWeight.Normal), markerColor = Sky.OnSkySecondary)
         }
     }
     val facts: @Composable (Boolean) -> Unit = { center ->
-        val g = limitedGrowth(1.4f)
-        if (ui.facts.isNotEmpty()) FactsLine(ui.facts, MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp * g, lineHeight = (if (arabic) 28 else 24).sp * g), Sky.OnSkySecondary, center = center)
+        if (ui.facts.isNotEmpty()) FactsLine(ui.facts, MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 28f else 24f)), Sky.OnSkySecondary, center = center)
     }
     if (wide) Row(modifier.padding(horizontal = 32.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.arrives(2)) { time() }
@@ -306,10 +338,10 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean
             Box(Modifier.arrives(3)) { facts(false) }
         }
     } else Column(modifier.padding(horizontal = 28.dp).padding(top = if (short) 4.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!short) { Box(Modifier.arrives(1)) { sign(30.dp) }; Spacer(Modifier.height(10.dp)) }
+        if (!short) { Box(Modifier.arrives(1)) { sign(30.dp) }; Spacer(Modifier.height(if (hero) 8.dp else 12.dp)) }
         Box(Modifier.arrives(1)) { title(TextAlign.Center) }
-        Box(Modifier.arrives(2)) { time() }
-        Box(Modifier.arrives(3).padding(top = 2.dp)) { facts(true) }
+        Box(Modifier.arrives(2).padding(top = if (hero) 0.dp else 4.dp)) { time() }
+        Box(Modifier.arrives(3).padding(top = 6.dp)) { facts(true) }
     }
 }
 
@@ -326,8 +358,9 @@ private fun Controls(
     val ringing = phase == RingPhase.RINGING || phase == RingPhase.LEAVING
     val shown by animateFloatAsState(if (ringing) 1f else 0f, tween(if (motion) 260 else 0), label = "controls")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // (An alarm has no line of its own: it has no end to count to. The room is the Earth's edge's, which falls away to the sides.)
         SoundLine(ui, phase, time, remaining)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(if (ui.alarm && wide) 30.dp else if (ui.alarm) 18.dp else 16.dp))
         Box(contentAlignment = Alignment.Center) {
             // (Out of sight they are out of reach too: not touched, not read out.)
             val live = phase == RingPhase.RINGING
@@ -336,20 +369,18 @@ private fun Controls(
             val stop: @Composable (Modifier) -> Unit = { m ->
                 SlideToStop(stringResource(R.string.ring_slide_stop), stringResource(R.string.adhan_screen_stop), onStop, m, enabled = live, time = { time.floatValue })
             }
-            if (wide) Column(ringers, horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    snooze?.let { it(Modifier.weight(1f)); Spacer(Modifier.width(16.dp)) }
-                    stop(if (snooze != null) Modifier.weight(1f) else Modifier.widthIn(max = 420.dp))
-                }
-                if (!ui.alarm) HideButton(onHide, live)
+            if (wide) Row(ringers, verticalAlignment = Alignment.CenterVertically) {
+                snooze?.let { it(Modifier.weight(1f)); Spacer(Modifier.width(16.dp)) }
+                stop(if (snooze != null) Modifier.weight(1f) else Modifier.width(340.dp))
+                if (!ui.alarm) { Spacer(Modifier.width(8.dp)); HideButton(onHide, live) }
             } else Column(ringers, horizontalAlignment = Alignment.CenterHorizontally) {
                 snooze?.let { it(Modifier.fillMaxWidth()); Spacer(Modifier.height(16.dp)) }
                 stop(Modifier.fillMaxWidth())
-                if (!ui.alarm) { Spacer(Modifier.height(4.dp)); HideButton(onHide, live) } else Spacer(Modifier.height(10.dp))
+                if (!ui.alarm) { Spacer(Modifier.height(6.dp)); HideButton(onHide, live) } else Spacer(Modifier.height(6.dp))
             }
-            if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, Modifier.fillMaxWidth().widthIn(max = 420.dp).graphicsLayer { alpha = 1f - shown })
+            if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { alpha = 1f - shown })
             if (phase == RingPhase.SNOOZED && snoozedUntil != null) Text(snoozedUntil,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp * limitedGrowth(1.3f)), color = Sky.OnSky, textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(20f)), color = Sky.OnSky, textAlign = TextAlign.Center,
                 modifier = Modifier.graphicsLayer { alpha = 1f - shown })
         }
     }
@@ -358,11 +389,15 @@ private fun Controls(
 /** "Makkah · −2:41" with three small bars that move while it sounds: that something plays, what, and for how much longer. */
 @Composable
 private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runtime.FloatState, remaining: () -> String?) {
-    val g = limitedGrowth(1.3f)
-    val style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * g, lineHeight = 22.sp * g).merge(Tabular)
+    val style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(15f), lineHeight = grown(22f)).merge(figures(isArabicUi()))
     val playing = phase == RingPhase.RINGING
-    Row(Modifier.heightIn(min = 30.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        if (ui.alarm || (ui.sound == null && !playing)) return@Row
+    // (Whether there is a time left to write changes once or twice in a sound's life; the time itself is read further in.)
+    val left by rememberUpdatedState(remaining)
+    val counting by remember { derivedStateOf { left() != null } }
+    Row(Modifier.heightIn(min = if (ui.alarm) 0.dp else 30.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        if (ui.alarm) return@Row
+        // (Until the player says where it is, and for a sound without a name, there is nothing to write: then no bars either.)
+        if (ui.sound == null && !(playing && counting)) return@Row
         if (playing) {
             Canvas(Modifier.size(width = 14.dp, height = 14.dp).clearAndSetSemantics { }) {
                 val t = time.floatValue
@@ -399,7 +434,7 @@ private fun SnoozeButton(label: String, onClick: () -> Unit, enabled: Boolean, m
         .background(Brush.verticalGradient(listOf(RingInk.GoldTop, RingInk.GoldFoot)))
         .clickable(source, androidx.compose.material3.ripple(color = Color.White), enabled = enabled, role = Role.Button, onClick = withTick(onClick))
         .padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp * limitedGrowth(1.3f)), color = RingInk.OnGold, maxLines = 1, softWrap = false)
+        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(20f)), color = RingInk.OnGold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -410,7 +445,7 @@ private fun GlassButton(label: String, onClick: () -> Unit, modifier: Modifier =
     Box(modifier.heightIn(min = 60.dp).pressScale(source).clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
         .clickable(source, androidx.compose.material3.ripple(color = Color.White), role = Role.Button, onClick = withTick(onClick)).padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center) {
-        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp * limitedGrowth(1.3f)), color = Sky.OnSky, maxLines = 1, softWrap = false)
+        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f)), color = Sky.OnSky, maxLines = 1, softWrap = false)
     }
 }
 
@@ -418,7 +453,7 @@ private fun GlassButton(label: String, onClick: () -> Unit, modifier: Modifier =
 @Composable
 private fun HideButton(onClick: () -> Unit, enabled: Boolean) {
     Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = withTick(onClick)).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.adhan_screen_close), style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp * limitedGrowth(1.3f)), color = RingInk.Quiet, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.adhan_screen_close), style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(16f)), color = RingInk.Quiet, textAlign = TextAlign.Center)
     }
 }
 
@@ -455,6 +490,8 @@ internal fun SlideToStop(label: String, action: String, onStop: () -> Unit, modi
     val drag = rememberDraggableState { d -> if (!done) scope.launch { offset.snapTo((offset.value + d).coerceIn(0f, travel())) } }
     Box(
         modifier.height(knob + pad * 2).onSizeChanged { width = it.width }
+            // (The knob starts beside the screen's edge, where Android takes a sideways pull for Back: not on this track.)
+            .systemGestureExclusion()
             .clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
             .drawBehind {
                 // What the knob has passed over fills with light.
@@ -467,9 +504,9 @@ internal fun SlideToStop(label: String, action: String, onStop: () -> Unit, modi
             .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = action; onClick(action) { commit(); true } }
             .testTag("slide_to_stop"),
     ) {
-        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp * limitedGrowth(1.3f)), color = RingInk.Label, maxLines = 1, softWrap = false,
+        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = grown(17f)), color = RingInk.Label, maxLines = 1, softWrap = false,
             modifier = Modifier.align(Alignment.Center).padding(start = knob + pad + 8.dp, end = 20.dp).clearAndSetSemantics { }
-                .graphicsLayer { alpha = (1f - 2.6f * offset.value / travel()).coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.Offscreen }
+                .graphicsLayer { alpha = (1f - 4.5f * offset.value / travel()).coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
                     // A light runs through the words, towards where the knob is to go, once every few seconds.
@@ -499,10 +536,13 @@ internal fun SlideToStop(label: String, action: String, onStop: () -> Unit, modi
             contentAlignment = Alignment.Center,
         ) {
             // The sign for stopping a sound: a square with soft corners.
-            Canvas(Modifier.size(18.dp)) { drawRoundRect(RingInk.KnobSign, cornerRadius = CornerRadius(4.5.dp.toPx())) }
+            Canvas(Modifier.size(16.dp)) { drawRoundRect(RingInk.KnobSign, cornerRadius = CornerRadius(4.dp.toPx())) }
         }
     }
 }
+
+/** An alarm's beat in seconds: the service's vibration is 0.7 s on and 0.6 s off (`AdhanService.ALARM_PATTERN`). */
+private const val ALARM_BEAT = 1.3f
 
 /** How far along its track the knob must be let go for Stop to be meant. */
 internal const val COMMIT = 0.68f

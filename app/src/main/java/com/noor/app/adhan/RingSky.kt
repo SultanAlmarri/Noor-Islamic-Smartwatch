@@ -32,8 +32,10 @@ import kotlin.math.sqrt
  */
 @Immutable
 internal data class RingSky(
-    /** The sky from the top of the screen ([top]) through [mid] (at [MID_AT]) and [lowMid] (at [LOW_AT]) to the Earth's edge ([low]). */
-    val top: Color, val mid: Color, val lowMid: Color, val low: Color,
+    /** The sky at the top of the screen, in its middle, and at the Earth's edge. */
+    val top: Color, val mid: Color, val low: Color,
+    /** The sky itself, from the top of the screen to the Earth's edge in [STEPS] even steps: a smooth run between the three, with no line where one gives way to the next. */
+    val stops: List<Color>,
     /** The light over the Earth's edge, with its full strength as its alpha. */
     val glow: Color,
     /** The lit edge itself. */
@@ -46,12 +48,10 @@ internal data class RingSky(
     val sunDeg: Float, val sunAlpha: Float,
 ) {
     /** The sky's own colour at [f] of the way from the top of the screen (0) to the Earth's edge (1). */
-    fun skyAt(f: Float): Color = when {
-        f <= 0f -> top
-        f < MID_AT -> Sky.mix(top, mid, f / MID_AT)
-        f < LOW_AT -> Sky.mix(mid, lowMid, (f - MID_AT) / (LOW_AT - MID_AT))
-        f < 1f -> Sky.mix(lowMid, low, (f - LOW_AT) / (1f - LOW_AT))
-        else -> low
+    fun skyAt(f: Float): Color {
+        val x = f.coerceIn(0f, 1f) * STEPS
+        val i = x.toInt().coerceAtMost(STEPS - 1)
+        return Sky.mix(stops[i], stops[i + 1], x - i)
     }
 
     /** What text stands on at [f], up the middle of the screen where the light is strongest: the sky with the glow over it. */
@@ -66,8 +66,7 @@ internal data class RingSky(
     }
 
     companion object {
-        const val MID_AT = 0.56f
-        const val LOW_AT = 0.82f
+        const val STEPS = 16
         /** The Earth's radius, in screen widths (the icon's is 150 on a field of 108). */
         const val EARTH_R = 1.5f
         /** How high the glow reaches, as a part of the sky's height; how far under the edge its centre is, as a part of that. */
@@ -83,6 +82,14 @@ internal data class RingSky(
         /** The Sun's light at [d] of its reach from the Sun's middle. */
         fun sunFall(d: Float): Float = when { d <= 0f -> 0.55f; d < 0.35f -> 0.55f - 0.35f * d / 0.35f; d < 1f -> 0.20f * (1f - (d - 0.35f) / 0.65f); else -> 0f }
         private val Ink = Color(0xFF060A13)
+        private val FirstLight = Color(0xFFC9D8FF)
+
+        /** [c], deepened until the screen's quiet text reads on it at [min]:1 (the sky is never lightened). */
+        private fun readable(c: Color, min: Double): Color {
+            var x = c
+            repeat(48) { if (Sky.contrast(Sky.OnSkySecondary.compositeOver(x), x) >= min) return x; x = Sky.mix(x, Ink, 0.04f) }
+            return x
+        }
         private val GlowStops = arrayOf(0f to 1f, 0.16f to 0.74f, 0.42f to 0.30f, 0.72f to 0.08f, 1f to 0f)
 
         /** The glow's strength at [r] of its reach from its centre (1 at the centre, 0 at and past its reach). */
@@ -103,25 +110,41 @@ internal data class RingSky(
             val s = Sky.colors(elevationDeg, evening)
             val twilight = (1.0 - kotlin.math.abs(elevationDeg + 1.5) / 10.5).coerceIn(0.0, 1.0).toFloat()
             val day = ((elevationDeg - 2.0) / 14.0).coerceIn(0.0, 1.0).toFloat()
+            // The first light of the true dawn lies along the horizon from the hour of Fajr (the Sun some 18 degrees
+            // under it); in the evening that light is gone by Isha. The app's palette is the same for both at that depth,
+            // so the morning's edge is given a little of it here.
+            val dawn = if (evening) 0f else ((elevationDeg + 20.5) / 3.5).coerceIn(0.0, 1.0).toFloat() * (1f - twilight)
             val low = Sky.mix(s.horizon, s.mid, 0.30f * day)
-            val mid = Sky.mix(s.mid, Ink, 0.10f + 0.34f * day)
+            val mid = readable(Sky.mix(s.mid, Ink, 0.10f + 0.20f * day), 5.0)
             val sun = when {
                 elevationDeg < -2.2 || elevationDeg > 11.0 -> 0f
                 elevationDeg > 7.0 -> ((11.0 - elevationDeg) / 4.0).toFloat()
                 else -> 1f
             }
-            return RingSky(
-                top = Sky.mix(s.zenith, Ink, 0.14f + 0.26f * day),
-                mid = mid,
-                lowMid = Sky.mix(mid, low, 0.36f),
-                low = low,
-                glow = Sky.mix(s.horizon, Color.White, 0.30f + 0.12f * twilight).copy(alpha = 0.20f + 0.46f * twilight + 0.12f * day),
-                rim = Sky.mix(Sky.mix(s.horizon, Color(0xFFC9D8FF), 0.40f * s.night), Color.White, 0.45f + 0.30f * twilight),
+            val top = readable(Sky.mix(s.zenith, Ink, 0.14f + 0.22f * day), 5.0)
+            // (The upper sky eases from the top's colour into the middle's; the horizon's colour comes in below, slowly at
+            // first: the higher [power], the lower it stays.)
+            fun sky(power: Float) = RingSky(
+                top = top, mid = mid, low = low,
+                stops = List(STEPS + 1) { i ->
+                    val f = i / STEPS.toFloat()
+                    val a = (f / 0.62f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+                    val b = Math.pow(((f - 0.40f) / 0.60f).coerceIn(0f, 1f).toDouble(), power.toDouble()).toFloat()
+                    Sky.mix(Sky.mix(top, mid, a), low, b)
+                },
+                glow = Sky.mix(Sky.mix(s.horizon, FirstLight, 0.45f * dawn), Color.White, 0.30f + 0.12f * twilight).copy(alpha = 0.20f + 0.46f * twilight + 0.12f * day + 0.16f * dawn),
+                rim = Sky.mix(Sky.mix(s.horizon, FirstLight, 0.40f * s.night), Color.White, 0.45f + 0.30f * twilight),
                 earthTop = Sky.mix(Sky.mix(s.horizon, s.mid, 0.5f), Ink, 0.80f - 0.06f * day),
                 earthFoot = Sky.mix(s.mid, Ink, 0.92f),
                 night = s.night,
                 sunDeg = elevationDeg.toFloat(), sunAlpha = sun,
             )
+            // The horizon's own colour comes up the sky as far as the words allow: where they may still stand
+            // ([TEXT_FLOOR]) the quiet text must read with the light over the edge at its strongest.
+            var power = 2.2f
+            var out = sky(power)
+            while (power < 12f && Sky.contrast(Sky.OnSkySecondary.compositeOver(out.at(TEXT_FLOOR)), out.at(TEXT_FLOOR)) < 4.6) { power += 0.6f; out = sky(power) }
+            return out
         }
 
         /** Before the place is known (it never is unknown when an alert has been planned, but a screen must never fail): the blue hour. */
@@ -133,16 +156,16 @@ internal data class RingSky(
 private val RingStars: List<Triple<Float, Float, Float>> = run {
     var seed = 0x51A7C0DEL
     fun next(): Float { seed = (seed * 6364136223846793005L + 1442695040888963407L); return ((seed ushr 33) and 0xFFFFFF).toFloat() / 0xFFFFFF }
-    List(96) { Triple(next(), next(), 0.16f + 0.62f * next() * next()) }
+    List(150) { Triple(next(), next(), 0.20f + 0.75f * next() * next() * next()) }
 }
 
 /** The sky and its stars, down to the Earth's edge whose highest point is at [limbY]. Never mirrored: it is the sky. */
 internal fun DrawScope.drawRingSky(sky: RingSky, limbY: Float) {
-    drawRect(Brush.verticalGradient(0f to sky.top, RingSky.MID_AT to sky.mid, RingSky.LOW_AT to sky.lowMid, 1f to sky.low, startY = 0f, endY = limbY))
+    drawRect(Brush.verticalGradient(sky.stops, startY = 0f, endY = limbY))
     if (sky.night > 0.05f) for ((x, y, b) in RingStars) {
         // (Fewer and fainter towards the edge, where the air is thick.)
         val a = sky.night * b * (1f - y * y)
-        drawCircle(Color.White.copy(alpha = a), radius = (0.55f + 0.9f * b) * density, center = Offset(x * size.width, y * limbY * 0.96f))
+        drawCircle(Color.White.copy(alpha = a.coerceAtMost(1f)), radius = (0.5f + 1.1f * b) * density, center = Offset(x * size.width, y * limbY * 0.96f))
     }
 }
 
@@ -189,8 +212,16 @@ internal fun DrawScope.drawRingArc(progress: Float, limbY: Float, alpha: Float =
     val p = progress.coerceIn(0f, 1f)
     if (p <= 0f) return
     val sweep = half * 2f * p
-    drawArc(Sky.GoldOnSky.copy(alpha = 0.22f * alpha), 270f - sweep / 2f, sweep, false, topLeft, box, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
+    // (A little of its own light round it.)
+    drawArc(Sky.GoldOnSky.copy(alpha = 0.12f * alpha), 270f - sweep / 2f, sweep, false, topLeft, box, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
     drawArc(Sky.GoldOnSky.copy(alpha = alpha), 270f - sweep / 2f, sweep, false, topLeft, box, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+}
+
+/** One ring of light on the Earth's edge, from side to side (an alarm's; its layer makes it rise and fade). A plain colour. */
+internal fun DrawScope.drawRingRipple(limbY: Float) {
+    val r = size.width * RingSky.EARTH_R
+    val half = Math.toDegrees(asin(0.5 / RingSky.EARTH_R)).toFloat() * 1.05f
+    drawArc(Sky.GoldOnSky, 270f - half, half * 2f, false, Offset(size.width / 2f - r, limbY), Size(r * 2f, r * 2f), style = Stroke(1.75.dp.toPx()))
 }
 
 /** How far the Earth's edge has dropped at the sides of a screen [width] wide. */
