@@ -108,6 +108,7 @@ import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.Page
 import com.noor.app.ui.components.TonalColors
+import com.noor.app.ui.components.glassEdge
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.pressScale
@@ -607,7 +608,11 @@ internal fun StudioAlert(title: String, onDismiss: () -> Unit, answers: @Composa
         Column(
             Modifier.widthIn(max = 360.dp).fillMaxWidth()
                 .graphicsLayer { alpha = shown.value; val k = 0.94f + 0.06f * shown.value; scaleX = k; scaleY = k }
-                .clip(shape).background(c.glassRaised.compositeOver(LocalBackdrop.current.at(0.4f)))
+                .clip(shape)
+                // (A shade lighter than the page's cards, with their lit edge: round 3, the pane hardly stood out from the
+                // dimmed page behind it.)
+                .background(Color.White.copy(alpha = if (c.isDark) 0.07f else 0f).compositeOver(c.glassRaised.compositeOver(LocalBackdrop.current.at(0.4f))))
+                .glassEdge(shape, c.glassEdge, Color.Transparent)
                 // (A touch on the pane is the pane's, not the dimmed page's.)
                 .clickable(interactionSource = null, indication = null) {}
                 .semantics { paneTitle = title }.padding(start = 24.dp, end = 12.dp, top = 22.dp, bottom = 8.dp),

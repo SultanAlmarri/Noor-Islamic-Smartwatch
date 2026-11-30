@@ -214,15 +214,15 @@ class StudioEditorTest {
         // ("Qibla" is also one of the pictures above: the second is what a tap opens.)
         println("StudioEditorTest: tap opens Qibla"); rule.onAllNodes(hasText("Qibla"))[1].performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(com.noor.prayer.face.TapAction.QIBLA, s.design.at(Slot.UPPER)!!.tapAction)
-        // (Its chip is the last of a row that scrolls sideways and bleeds to the screen's edges: touched by its action.
-        // The clock by hand, counting what is composed, frame by frame.)
-        println("StudioEditorTest: Move to Bottom")
+        // (Its chip is the last of a row that scrolls sideways inside the sheet that scrolls down: touched by its action.
+        // performScrollTo on it never came back under Robolectric. The page is composed once for the move, not again
+        // and again: counted frame by frame with the clock by hand.)
         rule.mainClock.autoAdvance = false
-        val h0 = com.noor.app.ui.watch.studio.StudioPerf.home; val g0 = com.noor.app.ui.watch.studio.StudioPerf.stage
+        val h0 = com.noor.app.ui.watch.studio.StudioPerf.home
         said("Move to Bottom").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        repeat(6) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle(); println("StudioEditorTest:   frame, page ${com.noor.app.ui.watch.studio.StudioPerf.home - h0}, watch ${com.noor.app.ui.watch.studio.StudioPerf.stage - g0}") }
+        repeat(6) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
+        assertTrue("the page was composed ${com.noor.app.ui.watch.studio.StudioPerf.home - h0} times for one move", com.noor.app.ui.watch.studio.StudioPerf.home - h0 <= 2)
         rule.mainClock.autoAdvance = true; rule.waitForIdle()
-        println("StudioEditorTest: moved")
         assertEquals(Element.HIJRI, s.design.at(Slot.LOWER)!!.element); assertEquals(Element.COUNTDOWN, s.design.at(Slot.UPPER)!!.element)
         assertEquals("the sheet follows what was moved", Slot.LOWER, s.selected)
         // "Nothing" clears the place; words can be written.
