@@ -42,12 +42,17 @@ internal object CountdownFit {
     const val PRAYER_SP = 16f
     const val PRAYER_MIN_SP = 11f
     const val COLLAPSED_GAP_DP = 10f
-    /** The expanded first row: the countdown's height, beside the prayer's name over its time. */
+    /** The expanded first row: the countdown's height, beside the prayer and its time. */
     const val BIG_ROW_DP = 48f
     const val EXPANDED_MAX_DP = 44f
-    const val EXPANDED_MIN_DP = 20f
+    /**
+     * (0.33) The least planned sizes expanded: the collapsed view's ([COLLAPSED_MIN_DP], [PRAYER_MIN_SP]), now that the
+     * prayer and its time stand on one line here too (until 0.32 the name over its time: 20 dp and 13 sp), so that the
+     * expanded row holds them wherever the collapsed one does (the same room on One UI, more on Android's own shade).
+     */
+    const val EXPANDED_MIN_DP = COLLAPSED_MIN_DP
     const val EXPANDED_PRAYER_SP = 18f
-    const val EXPANDED_PRAYER_MIN_SP = 13f
+    const val EXPANDED_PRAYER_MIN_SP = PRAYER_MIN_SP
     const val EXPANDED_GAP_DP = 14f
     /** The date and place line's planned size: the place is written whole when it fits at this size, else by its own name. */
     const val LINE_SP = 12.5f
@@ -227,15 +232,15 @@ internal object CountdownFit {
     }
 
     /**
-     * The expanded row's plan: the countdown beside the prayer's [name] over its [time] (two lines, the wider of them
-     * measured), in [roomPx].
+     * The expanded row's plan: the countdown beside [prayer] (its name and time on one line; 0.33: until 0.32 the name over
+     * its time), in [roomPx].
      */
-    @Synchronized fun expanded(ctx: Context, countdown: String, name: String, time: String, roomPx: Float): Plan {
+    @Synchronized fun expanded(ctx: Context, countdown: String, prayer: String, roomPx: Float): Plan {
         val p = paints(ctx)
         val d = ctx.resources.displayMetrics.density
         val sd = ctx.resources.displayMetrics.scaledDensity
         val text = widest(countdown, p.bigCount)
-        return memo("e|${cached?.first}|$text|$name|$time|$roomPx") { expanded(p, d, sd, text, "$name\n$time", roomPx) } as Plan
+        return memo("e|${cached?.first}|$text|$prayer|$roomPx") { expanded(p, d, sd, text, prayer, roomPx) } as Plan
     }
 
     private fun expanded(p: Paints, d: Float, sd: Float, text: String, prayer: String, roomPx: Float): Plan {
@@ -317,14 +322,10 @@ internal object CountdownFit {
     private fun linear(paint: TextPaint) = TextPaint(paint).apply { textSize = STEADY_PX; flags = flags or LINEAR }
 
     /**
-     * (0.33) The paint the countdown's width is planned with: its own, or where the font's digits in [text] differ in width,
-     * as [steady] has the view lay it out (linear text), so that the plan is made for the width drawn.
+     * (0.33) The paint the countdown's width is planned with: as [steady] has the view lay it out (linear text, in every
+     * font since the second session), so that the plan is made for the width drawn.
      */
-    private fun measuring(paint: TextPaint, text: String): TextPaint {
-        val l = linear(paint)
-        val sets = text.mapNotNull { ch -> when (ch) { in '0'..'9' -> '0'; in '\u0660'..'\u0669' -> '\u0660'; else -> null } }.toSet()
-        return if (sets.all { even(l, it) }) paint else TextPaint(paint).apply { flags = flags or LINEAR }
-    }
+    private fun measuring(paint: TextPaint, @Suppress("UNUSED_PARAMETER") text: String): TextPaint = TextPaint(paint).apply { flags = flags or LINEAR }
 
     /** [text]'s advance in [paint], unrounded (Paint.measureText rounds up to the whole pixel). */
     private fun adv(text: CharSequence, paint: TextPaint): Float = Layout.getDesiredWidth(text, paint)
@@ -339,7 +340,7 @@ internal object CountdownFit {
      * How Minhad's own notification writes its countdown ([steady]): the text, and the paint flags to set on its view
      * (null: the view's own).
      */
-    class Steady(val text: CharSequence, val paintFlags: Int?)
+    class Steady(val text: CharSequence, val paintFlags: Int?, val uneven: Boolean = false)
 
     /**
      * (0.33) The countdown as Minhad's own notification draws it, made as wide every second as the longest it reads in its
@@ -359,14 +360,20 @@ internal object CountdownFit {
      *   unrounded advances ([Steady.paintFlags]: linear text with subpixel positions), which scale with its size.
      *
      * Measured in the countdown view's own paint ([expanded]: the expanded view's), the shade's font as this process sees
-     * it. Plain where nothing needs doing (a font with digits of one width, the countdown at its longest): as before.
+     * it. The text plain where nothing needs doing (a font with digits of one width, the countdown at its longest), laid out
+     * linear (second session: hinted, Roboto's "−7:47:59" and "−7:48:06" differed by a pixel at 80 px).
      */
     @Synchronized fun steady(ctx: Context, text: String, longest: String, expanded: Boolean, rtl: Boolean): Steady {
         val p = paints(ctx)
         val base = if (expanded) p.bigCount else p.count
         val paint = linear(base)
         val sets = (text + longest).mapNotNull { ch -> when (ch) { in '0'..'9' -> '0'; in '\u0660'..'\u0669' -> '\u0660'; else -> null } }.toSet()
-        if (sets.all { even(paint, it) }) return Steady(filled(text, longest, rtl), null)
+        // (0.33, second session) Laid out linear even here: with hinted advances the shade's text engine nudges glyph pairs by
+        // whole pixels (device kerning from the hinted outlines), so "−7:47:59" in Roboto at 80 px was 312 px wide and
+        // "−7:48:06" 313 px (StatusSteadyTest, the expanded row): the countdown's edge moved by a pixel from second to second,
+        // and in a share of the row at the edge of a size step its autosized size could too. Unhinted, the digits of such a
+        // font are one width whatever their neighbours.
+        if (sets.all { even(paint, it) }) return Steady(filled(text, longest, rtl), base.flags or LINEAR)
         // The padding: a zero of the countdown's own digits, transparent and stretched to the width wanted (a glyph of the
         // font the digits are drawn in: a space may come from another font, at another width, depending on its neighbours).
         val zero = if (text.any { it in '\u0660'..'\u0669' }) '\u0660' else '0'
@@ -389,7 +396,7 @@ internal object CountdownFit {
         val target = Layout.getDesiredWidth(widest(longest, paint), paint) + KERN_EM * STEADY_PX
         val rest = target - Layout.getDesiredWidth(sb, paint)
         if (rest > 0.001f) { if (rtl) sb.append(pad(rest)) else sb.insert(0, pad(rest)) }
-        return Steady(sb, base.flags or LINEAR)
+        return Steady(sb, base.flags or LINEAR, uneven = true)
     }
 
     /**

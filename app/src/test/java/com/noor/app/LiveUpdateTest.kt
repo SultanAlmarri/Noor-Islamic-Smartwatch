@@ -51,7 +51,8 @@ class LiveUpdateTest {
         // the countdown, written by Minhad in the app's digits; no chronometer of Android's, no "Next prayer".
         // (0.27) The countdown first in the text, after a right-to-left mark that draws it at the line's end in a
         // left-to-right shade (where Android shortens a long title, the prayer's time is cut, not the countdown).
-        assertEquals("\u200F\u2066\u200E\u22122:27:44\u2069\u200F\u2003\u202ADhuhr · 12:05 PM\u202C", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        // (0.33, the owner's screenshot: an en space after the countdown, no dot between the prayer and its time.)
+        assertEquals("\u200F\u2066\u200E\u22122:27:44\u2069\u200F\u2002\u202ADhuhr 12:05 PM\u202C", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertTrue(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Jumada"))
         assertFalse(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
         assertNull(n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))

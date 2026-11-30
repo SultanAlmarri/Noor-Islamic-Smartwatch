@@ -401,7 +401,7 @@ class StatusSteadyTest {
                     RuntimeEnvironment.setQualifiers("w${screen}dp-h891dp-xxhdpi")
                     val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { if (arabic) setLocale(java.util.Locale("ar")) })
                     val f = Formatter(arabic, Numerals.WESTERN, s.timeFormat)
-                    val w = ((screen - 189f) * ctx.resources.displayMetrics.density).toInt()
+                    val w = ((screen - StatusNotification.ONE_UI_LIVE_DP) * ctx.resources.displayMetrics.density).toInt()
                     val rows = ArrayList<Pair<Bitmap, Bitmap>>(); val labels = ArrayList<String>()
                     for (now in (0 until 10L).map { owner.plusSeconds(it) }) {
                         val c = StatusNotification.content(dxb, s, now, arabic)
