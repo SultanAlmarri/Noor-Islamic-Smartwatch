@@ -28,6 +28,20 @@ class WorldPlaces private constructor(
 ) {
     val size: Int get() = lat.size
 
+    /**
+     * (0.33) A CRC-32 of everything read, in a fixed order (tools/geo/world_digest.py computes the same from a world.bin):
+     * a test holds it to the value of the 0.32 file, so a re-encoding of world.bin cannot change a single place.
+     */
+    internal fun digest(): Long {
+        val c = java.util.zip.CRC32()
+        for (l in arrayOf(zones, adminKeys, adminNames, adminNamesAr)) c.update(l.joinToString("\n").toByteArray(Charsets.UTF_8))
+        c.update(names); c.update(namesAr)
+        val b = java.nio.ByteBuffer.allocate(size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        fun put(get: (Int) -> Int) { b.clear(); for (i in 0 until size) b.putInt(get(i)); c.update(b.array(), 0, size * 4) }
+        put { lat[it] }; put { lon[it] }; put { admin[it].toInt() }; put { pop[it] }; put { zone[it].toInt() }; put { elev[it].toInt() }; put { kind[it].toInt() }
+        return c.value
+    }
+
     /** A place, by its row. */
     data class Place(
         val row: Int, val name: String, val nameAr: String?, val point: GeoPoint, val countryCode: String,
@@ -264,11 +278,16 @@ class WorldPlaces private constructor(
             t
         }
 
-        /** Reads world.bin (gzip), as written by tools/geo/build_world.py. */
+        /**
+         * Reads world.bin (gzip), as written by tools/geo/build_world.py. (0.33) "NWP2" holds the same columns as "NWP1",
+         * the large number columns as byte planes rather than varints (lowest bytes of every row, then the next ...), which
+         * deflate packs about 0.9 MB smaller; the places read are the same ([digest] is locked by a test).
+         */
         fun read(input: InputStream): WorldPlaces {
             val d = DataInputStream(GZIPInputStream(input, 1 shl 16).buffered(1 shl 16))
-            val magic = ByteArray(4).also { d.readFully(it) }
-            require(String(magic, Charsets.US_ASCII) == "NWP1") { "not Noor world places" }
+            val magic = String(ByteArray(4).also { d.readFully(it) }, Charsets.US_ASCII)
+            require(magic == "NWP1" || magic == "NWP2") { "not Noor world places" }
+            val planes = magic == "NWP2"
             fun block(): ByteArray = ByteArray(TimeZoneMap.varint(d)).also { d.readFully(it) }
             fun list(): Array<String> = block().toString(Charsets.UTF_8).split('\n').toTypedArray()
             val zones = list(); val adminKeys = list(); val adminNames = list(); val adminNamesAr = list()
@@ -280,19 +299,24 @@ class WorldPlaces private constructor(
                 for (i in b.indices) if (b[i] == '\n'.code.toByte() && k <= n) st[k++] = i + 1
                 return st
             }
-            fun ints(delta: Boolean, signed: Boolean): IntArray {
-                val a = IntArray(n); var prev = 0
+            fun ints(delta: Boolean, signed: Boolean, bytes: Int = 0): IntArray {
+                val a = IntArray(n)
+                if (planes && bytes > 0) {
+                    // n values of [bytes] bytes, stored plane by plane (all the lowest bytes first).
+                    val raw = ByteArray(n * bytes).also { d.readFully(it) }
+                    for (k in 0 until bytes) { val o = k * n; val sh = 8 * k; for (i in 0 until n) a[i] = a[i] or ((raw[o + i].toInt() and 255) shl sh) }
+                } else for (i in 0 until n) a[i] = TimeZoneMap.varint(d)
+                var prev = 0
                 for (i in 0 until n) {
-                    val raw = TimeZoneMap.varint(d)
-                    val v = if (delta || signed) TimeZoneMap.unzig(raw) else raw
+                    val v = if (delta || signed) TimeZoneMap.unzig(a[i]) else a[i]
                     a[i] = if (delta) { prev += v; prev } else v
                 }
                 return a
             }
             fun IntArray.short() = ShortArray(size) { this[it].coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort() }
-            val lat = ints(true, true); val lon = ints(true, true)
-            val admin = ints(true, true).short(); val pop = ints(false, false); val zone = ints(false, false).short(); val elev = ints(false, true).short()
-            val kind = ByteArray(n) { TimeZoneMap.varint(d).toByte() }
+            val lat = ints(true, true, 3); val lon = ints(true, true, 3)
+            val admin = ints(true, true).short(); val pop = ints(false, false, 4); val zone = ints(false, false).short(); val elev = ints(false, true, 2).short()
+            val kind = if (planes) ByteArray(n).also { d.readFully(it) } else ByteArray(n) { TimeZoneMap.varint(d).toByte() }
             return WorldPlaces(zones, adminKeys, adminNames, adminNamesAr, names, starts(names), namesAr, starts(namesAr), lat, lon, admin, pop, zone, elev, kind)
         }
     }

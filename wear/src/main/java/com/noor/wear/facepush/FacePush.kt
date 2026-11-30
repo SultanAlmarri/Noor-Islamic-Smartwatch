@@ -83,8 +83,14 @@ class FacePush internal constructor(
                 val ids = id("noor_face_ids", "array").takeIf { it != 0 }?.let { r.getStringArray(it).toList() }.orEmpty()
                 val tokens = id("noor_face_tokens", "array").takeIf { it != 0 }?.let { r.getStringArray(it).toList() }.orEmpty()
                 val build = id("noor_face_version_code", "integer").takeIf { it != 0 }?.let { r.getInteger(it).toLong() } ?: 0L
-                return Catalogue(ids, tokens, build) { v -> runCatching { context.assets.open("faces/$v.apk") }.getOrNull() }
+                return Catalogue(ids, tokens, build) { v -> runCatching { context.assets.open(assetPath(v)) }.getOrNull() }
             }
+
+            /**
+             * Where a face's APK is in the assets (tools/watchface/build_pushed_face.py). (0.33) The default face is the one
+             * Wear OS installs by itself, assets/default_watchface.apk, and is kept only there (it was in faces/ too).
+             */
+            fun assetPath(id: String): String = if (id == WatchFaces.DEFAULT.id) "default_watchface.apk" else "faces/$id.apk"
         }
     }
 

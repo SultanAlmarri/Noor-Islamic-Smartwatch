@@ -140,8 +140,9 @@ def main(sdk, out, validator):
         results = list(pool.map(lambda v: build_one(v, bt, platform, assets, validator), VARIANTS))
     tokens = {v: t for v, t, _, _ in results}
     # The face Wear OS adds to the watch's faces by itself when the watch app is installed (assets/default_watchface.apk
-    # and its token in the manifest): the Horizon face in gold, the default the watch app also chooses.
-    shutil.copy(os.path.join(assets, f'{DEFAULT}.apk'), os.path.join(out, 'assets', 'default_watchface.apk'))
+    # and its token in the manifest): the Horizon face in gold, the default the watch app also chooses. (0.33) Moved
+    # there, not copied: the watch app reads that face from there too (FacePush.Catalogue.assetPath), one copy, 117 KB.
+    os.replace(os.path.join(assets, f'{DEFAULT}.apk'), os.path.join(out, 'assets', 'default_watchface.apk'))
     open(os.path.join(out, 'validation.txt'), 'w').write('\n\n'.join(f'== {v}\n{r}' for v, _, _, r in results))
     items = lambda xs: ''.join(f'        <item>{x}</item>\n' for x in xs)
     open(os.path.join(res_out, 'noor_face.xml'), 'w').write(
