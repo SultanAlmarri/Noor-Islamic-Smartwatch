@@ -108,6 +108,9 @@ class StudioFitTest {
             // offered, so a short word in a wide place reads as "overflowing" the width it did not fill.)
             val cut = t.multiParagraph.didExceedMaxLines || (0 until t.lineCount).any { t.isLineEllipsized(it) } || t.multiParagraph.height > t.size.height + 1f
             if (cut && "Friday" !in t.layoutInput.text.text && "الجمعة" !in t.layoutInput.text.text) problems += "$name: \"${t.layoutInput.text.text}\" is cut"
+            // (A word broken across two lines: a name of one word on more than one line.)
+            val words = t.layoutInput.text.text.trim()
+            if (' ' !in words && words.isNotEmpty() && t.lineCount > 1) problems += "$name: \"$words\" breaks inside the word"
         }
         // 4. The parts of the page do not lie over each other.
         fun byText(vararg options: String) = nodes.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text in options } == true }?.let(::shown)

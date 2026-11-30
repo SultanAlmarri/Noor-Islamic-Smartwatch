@@ -125,9 +125,6 @@ class StudioEditorTest {
     )
 
     @Test fun editInBothLanguages() {
-        // (A phone is touched: in touch mode a tap does not hand the focus to what it touched, and a text field takes
-        // it only when it is touched itself. Robolectric's window starts out of touch mode.)
-        runCatching { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true) }
         rule.setContent {
             val base = LocalContext.current
             val conf = Configuration(base.resources.configuration).apply {
@@ -148,18 +145,14 @@ class StudioEditorTest {
             }
         }
         fun text(t: String) = rule.onAllNodes(hasText(t)).onFirst()
-        fun tap(t: String) { text(t).performClick(); rule.waitForIdle() }
-        /**
-         * The clock driven by hand while a text field is shown: Robolectric's window is not in touch mode, so a field
-         * takes the focus as it appears, and its cursor blinks for as long as it is there; a clock that runs by itself
-         * would never find the page at rest (and the test's process ran out of memory waiting).
-         */
+        fun tap(t: String) { println("StudioEditorTest: tap $t"); text(t).performClick(); rule.waitForIdle() }
+        /** The clock driven by hand while words are typed (the field holds the focus and its cursor blinks). */
         fun pump() = repeat(8) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
         fun typing(block: () -> Unit) { rule.mainClock.autoAdvance = false; try { block() } finally { pump(); rule.mainClock.autoAdvance = true; rule.waitForIdle() } }
-        fun tapNow(t: String) { text(t).performClick(); pump() }
+        fun tapNow(t: String) { println("StudioEditorTest: tap $t (clock by hand)"); text(t).performClick(); pump() }
         fun said(d: String) = rule.onAllNodes(hasContentDescription(d)).onFirst()
         /** One of the four tabs under the watch (the tool beside the watch has the same word, "Always-on"). */
-        fun tab(t: String) { rule.onNode(hasText(t) and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).performClick(); rule.waitForIdle() }
+        fun tab(t: String) { println("StudioEditorTest: tab $t"); rule.onNode(hasText(t) and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).performClick(); rule.waitForIdle() }
         val stage = "Your watch face. The list under it changes each place."
         /** A touch on the watch, at a point of its face in the face's own measures (the centre 0,0; the rim at 1). */
         // (In the watch's bounds as they are seen: customising, the watch is scaled by a layer, and a touch is placed in
@@ -167,6 +160,7 @@ class StudioEditorTest {
         fun face(x: Float, y: Float): Offset = rule.onNodeWithContentDescription(stage).fetchSemanticsNode().boundsInRoot
             .let { Offset(it.width / 2f * (1f + x), it.height / 2f * (1f + y)) }
         fun touchFace(slot: Slot) {
+            println("StudioEditorTest: touch the watch at $slot")
             val at = FaceGeometry.box(slot, s.design).let { face(it.cx, it.cy) }
             rule.onNodeWithContentDescription(stage).performTouchInput { click(at) }; rule.waitForIdle()
         }
@@ -214,12 +208,12 @@ class StudioEditorTest {
         assertEquals(Element.HIJRI, s.design.at(Slot.UPPER)!!.element)
         // The same sheet: size, colour, what a tap opens, and moving without a drag.
         tap("Large"); assertEquals(ElementSize.L, s.design.at(Slot.UPPER)!!.size)
-        said("Main text").performScrollTo().performClick(); rule.waitForIdle()
+        println("StudioEditorTest: colour Main text"); said("Main text").performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(com.noor.prayer.face.ColorRole.TEXT, s.design.at(Slot.UPPER)!!.color)
         // ("Qibla" is also one of the pictures above: the second is what a tap opens.)
-        rule.onAllNodes(hasText("Qibla"))[1].performScrollTo().performClick(); rule.waitForIdle()
+        println("StudioEditorTest: tap opens Qibla"); rule.onAllNodes(hasText("Qibla"))[1].performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(com.noor.prayer.face.TapAction.QIBLA, s.design.at(Slot.UPPER)!!.tapAction)
-        said("Move to Bottom").performScrollTo().performClick(); rule.waitForIdle()
+        println("StudioEditorTest: Move to Bottom"); said("Move to Bottom").performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(Element.HIJRI, s.design.at(Slot.LOWER)!!.element); assertEquals(Element.COUNTDOWN, s.design.at(Slot.UPPER)!!.element)
         assertEquals("the sheet follows what was moved", Slot.LOWER, s.selected)
         // "Nothing" clears the place; words can be written.
@@ -233,7 +227,7 @@ class StudioEditorTest {
         // Moving by hand: drag the Hijri date (upper) down onto the next prayer (lower); the two swap.
         val from = FaceGeometry.box(Slot.TOP, s.design).let { face(it.cx, it.cy) }; val to = FaceGeometry.box(Slot.BOTTOM, s.design).let { face(it.cx, it.cy) }
         val mid = face(0f, 0f)
-        rule.onNodeWithContentDescription(stage).performTouchInput { down(from); moveTo(mid); moveTo(to); up() }
+        println("StudioEditorTest: drag"); rule.onNodeWithContentDescription(stage).performTouchInput { down(from); moveTo(mid); moveTo(to); up() }
         rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
         assertEquals(Element.HIJRI, s.design.at(Slot.BOTTOM)!!.element); assertEquals(Element.NEXT_PRAYER, s.design.at(Slot.TOP)!!.element)
         tap("Undo"); assertEquals(FaceTemplates.HORIZON, s.design)
@@ -241,7 +235,7 @@ class StudioEditorTest {
         tap("Undo")
 
         // The list under the watch says the same in words, and opens the same sheet.
-        said("Lower: Next prayer").performScrollTo().performClick(); rule.waitForIdle()
+        println("StudioEditorTest: list row"); said("Lower: Next prayer").performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(Slot.BOTTOM, s.selected); tap("Done")
 
         // Task 3, "make the time bigger": tap the time, tap a size.

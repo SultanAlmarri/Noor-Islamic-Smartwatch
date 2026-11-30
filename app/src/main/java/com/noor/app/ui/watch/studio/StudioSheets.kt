@@ -171,7 +171,9 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
     val grow = limitedGrowth(1.2f)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 8.dp
-        val columns = ((maxWidth + gap) / (66.dp + gap)).toInt().coerceIn(3, 8)
+        // (68 dp at least, so that no name breaks inside a word: round 3, "Countdow-n" on a 320 dp phone.)
+        val wider = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.2f)
+        val columns = ((maxWidth + gap) / (68.dp * wider + gap)).toInt().coerceIn(3, 8)
         val cells: List<Element?> = listOf<Element?>(null) + Element.offered
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             for (row in cells.chunked(columns)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -246,11 +248,11 @@ private fun MoveRow(from: Slot, onMove: (Slot) -> Unit) {
 }
 
 @Composable
-internal fun LabelField(value: String, onChange: (String) -> Unit) {
+internal fun LabelField(value: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     val c = NoorTheme.colors
     BasicTextField(
         value, onChange, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.textPrimary), cursorBrush = SolidColor(c.gold),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.glass).padding(horizontal = 14.dp, vertical = 12.dp)) {
                 if (value.isEmpty()) Text(stringResource(R.string.studio_label_hint), color = c.textMuted)

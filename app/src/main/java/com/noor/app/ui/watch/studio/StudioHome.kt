@@ -53,11 +53,9 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -70,6 +68,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlendMode
@@ -243,236 +246,238 @@ internal fun StudioHome(
         customising = true
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        androidx.compose.runtime.SideEffect { StudioPerf.home++ }
-        val density = LocalDensity.current
-        val top = contentPadding.calculateTopPadding()
-        val head = top + Page.BarHeight
-        // A phone on its side: the watch on one side, everything else beside it.
-        val wide = maxWidth > maxHeight && maxHeight < 560.dp
-        val pane = if (wide) maxWidth * 0.42f else maxWidth
-        val column = minOf(maxWidth, Page.MaxWidth)
-        // The height of the bar at the foot, which changes as its line and its second button come and go: read where
-        // things are laid out, not where they are composed, so the page is not composed again as the bar grows.
-        val barPx = remember { mutableIntStateOf(0) }
-        val aboveBar = Modifier.layout { m, c ->
-            val p = m.measure(c.copy(minHeight = 0, maxHeight = (c.maxHeight - barPx.intValue).coerceAtLeast(0)))
-            layout(p.width, c.maxHeight) { p.place(0, 0) }
-        }
-        val type = density.fontScale.coerceIn(1f, 1.6f)
+    // (A question over the page, as an alert: the page under it is hidden from TalkBack while it is asked.)
+    val modal = (confirmReset && origin != null) || naming || renaming != null
+    Box(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().then(if (modal) Modifier.clearAndSetSemantics { } else Modifier)) {
+            androidx.compose.runtime.SideEffect { StudioPerf.home++ }
+            val density = LocalDensity.current
+            val top = contentPadding.calculateTopPadding()
+            val head = top + Page.BarHeight
+            // A phone on its side: the watch on one side, everything else beside it.
+            val wide = maxWidth > maxHeight && maxHeight < 560.dp
+            val pane = if (wide) maxWidth * 0.42f else maxWidth
+            val column = minOf(maxWidth, Page.MaxWidth)
+            // The height of the bar at the foot, which changes as its line and its second button come and go: read where
+            // things are laid out, not where they are composed, so the page is not composed again as the bar grows.
+            val barPx = remember { mutableIntStateOf(0) }
+            val aboveBar = Modifier.layout { m, c ->
+                val p = m.measure(c.copy(minHeight = 0, maxHeight = (c.maxHeight - barPx.intValue).coerceAtLeast(0)))
+                layout(p.width, c.maxHeight) { p.place(0, 0) }
+            }
+            val type = density.fontScale.coerceIn(1f, 1.6f)
 
-        // The watch, choosing: as large as the page allows beside its name, its line and the two buttons.
-        // Customising: about a quarter of the height, the room each side for two tools.
-        val caseC: Dp; val caseE: Dp; val yC: Dp; val yE: Dp
-        if (wide) {
-            caseC = minOf(pane - 48.dp, maxHeight - head - 16.dp).coerceIn(120.dp, 320.dp)
-            caseE = caseC; yC = head + (maxHeight - head - caseC) / 2; yE = yC
-        } else {
-            val text = 132.dp * type; val foot = 176.dp * type
-            caseC = minOf(column * 0.82f, maxHeight - head - text - foot).coerceIn(150.dp, 360.dp)
-            caseE = minOf(column - 124.dp, (maxHeight - top) * 0.285f).coerceIn(132.dp, 300.dp)
-            // (0.6 of the room above: round 2, the watch and its words sat high, an empty band under them.)
-            yC = head + ((maxHeight - head - text - foot - caseC) * 0.6f).coerceAtLeast(0.dp)
-            yE = head
-        }
-        val k = caseE / caseC
-        val rise = with(density) { (yE - yC).toPx() }
-        val drift = with(density) { 28.dp.toPx() }
+            // The watch, choosing: as large as the page allows beside its name, its line and the two buttons.
+            // Customising: about a quarter of the height, the room each side for two tools.
+            val caseC: Dp; val caseE: Dp; val yC: Dp; val yE: Dp
+            if (wide) {
+                caseC = minOf(pane - 48.dp, maxHeight - head - 16.dp).coerceIn(120.dp, 320.dp)
+                caseE = caseC; yC = head + (maxHeight - head - caseC) / 2; yE = yC
+            } else {
+                val text = 132.dp * type; val foot = 176.dp * type
+                caseC = minOf(column * 0.82f, maxHeight - head - text - foot).coerceIn(150.dp, 360.dp)
+                caseE = minOf(column - 124.dp, (maxHeight - top) * 0.285f).coerceIn(132.dp, 300.dp)
+                // (0.6 of the room above: round 2, the watch and its words sat high, an empty band under them.)
+                yC = head + ((maxHeight - head - text - foot - caseC) * 0.6f).coerceAtLeast(0.dp)
+                yE = head
+            }
+            val k = caseE / caseC
+            val rise = with(density) { (yE - yC).toPx() }
+            val drift = with(density) { 28.dp.toPx() }
 
-        // ---- the watch: the gallery's pager; customising, its middle page is the editor ----
-        HorizontalPager(
-            pager,
-            Modifier.width(pane).height(caseC).offset(y = yC).graphicsLayer {
-                val v = t.value; transformOrigin = TransformOrigin(0.5f, 0f)
-                translationY = rise * v; scaleX = 1f + (k - 1f) * v; scaleY = scaleX
-            },
-            contentPadding = PaddingValues(horizontal = ((pane - caseC - 20.dp) / 2).coerceAtLeast(0.dp)), userScrollEnabled = !customising,
-            key = { items.getOrNull(it)?.design?.id ?: it },
-        ) { i ->
-            val item = items[i]
-            val here = item.design.id == s.design.id
-            val name = designName(item.design)
-            val source = remember { MutableInteractionSource() }
-            Box(Modifier.fillMaxWidth().height(caseC), contentAlignment = Alignment.Center) {
-                WatchCase(
-                    Modifier.graphicsLayer {
-                        val off = abs(pager.getOffsetDistanceInPages(i)).coerceIn(0f, 1f)
-                        alpha = 1f - off * (0.55f + 0.45f * t.value)
-                        val z = 1f - 0.1f * off; scaleX = z; scaleY = z
-                    }.then(
-                        // Choosing: the watch in the middle opens the editor, a neighbour comes to the middle.
-                        if (customising) Modifier else Modifier.pressScale(source, 0.985f).clickable(
-                            interactionSource = source, indication = null, role = Role.Button,
-                            onClickLabel = if (i == pager.currentPage) stringResource(R.string.studio_customise) else name,
-                        ) { if (i == pager.currentPage) customise(item) else scope.launch { pager.animateScrollToPage(i) } },
-                    ),
-                    diameter = caseC - 28.dp,
+            // ---- the watch: the gallery's pager; customising, its middle page is the editor ----
+            HorizontalPager(
+                pager,
+                Modifier.width(pane).height(caseC).offset(y = yC).graphicsLayer {
+                    val v = t.value; transformOrigin = TransformOrigin(0.5f, 0f)
+                    translationY = rise * v; scaleX = 1f + (k - 1f) * v; scaleY = scaleX
+                },
+                contentPadding = PaddingValues(horizontal = ((pane - caseC - 20.dp) / 2).coerceAtLeast(0.dp)), userScrollEnabled = !customising,
+                key = { items.getOrNull(it)?.design?.id ?: it },
+            ) { i ->
+                val item = items[i]
+                val here = item.design.id == s.design.id
+                val name = designName(item.design)
+                val source = remember { MutableInteractionSource() }
+                Box(Modifier.fillMaxWidth().height(caseC), contentAlignment = Alignment.Center) {
+                    WatchCase(
+                        Modifier.graphicsLayer {
+                            val off = abs(pager.getOffsetDistanceInPages(i)).coerceIn(0f, 1f)
+                            alpha = 1f - off * (0.55f + 0.45f * t.value)
+                            val z = 1f - 0.1f * off; scaleX = z; scaleY = z
+                        }.then(
+                            // Choosing: the watch in the middle opens the editor, a neighbour comes to the middle.
+                            if (customising) Modifier else Modifier.pressScale(source, 0.985f).clickable(
+                                interactionSource = source, indication = null, role = Role.Button,
+                                onClickLabel = if (i == pager.currentPage) stringResource(R.string.studio_customise) else name,
+                            ) { if (i == pager.currentPage) customise(item) else scope.launch { pager.animateScrollToPage(i) } },
+                        ),
+                        diameter = caseC - 28.dp,
+                    ) {
+                        StudioStage(
+                            item.design, config, ambient = here && customising && s.ambient, selected = if (here && customising) s.selected else null,
+                            editing = here && customising && !s.ambient,
+                            onTap = { slot -> a.select(slot) }, onMove = { from, to -> a.edit { it.move(from, to) } },
+                            modifier = Modifier.fillMaxSize(), deviceArabic = arabic, clock = clock,
+                            description = if (customising && here) stringResource(R.string.studio_stage_desc) else name,
+                        )
+                    }
+                }
+            }
+
+            // ---- choosing: the face's name, its line, where one is ----
+            if (choosing) {
+                val item = items[pager.currentPage.coerceIn(0, items.lastIndex)]
+                val words = Modifier.graphicsLayer {
+                    // (The words go with the page: out as it leaves the middle, in as the next arrives.)
+                    alpha = ((1f - 2.4f * t.value) * (1f - 2.2f * abs(pager.currentPageOffsetFraction))).coerceIn(0f, 1f)
+                    translationY = -drift * t.value
+                }.then(if (customising) Modifier.clearAndSetSemantics { } else Modifier)
+                if (wide) Box(Modifier.padding(start = pane, top = head).fillMaxSize().then(aboveBar).then(words), contentAlignment = Alignment.Center) {
+                    GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
+                        remove(item, it)
+                    }
+                } else Box(Modifier.padding(top = yC + caseC + 4.dp).fillMaxWidth().then(words), contentAlignment = Alignment.TopCenter) {
+                    GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
+                        remove(item, it)
+                    }
+                }
+            }
+
+            // ---- customising: the tools beside the watch, the tabs and their screens under it ----
+            if (editing) {
+                val quiet = if (s.selected != null || !customising) Modifier.clearAndSetSemantics { } else Modifier
+                val show = Modifier.graphicsLayer { val v = ((t.value - 0.35f) / 0.65f).coerceIn(0f, 1f); alpha = v; translationY = drift * (1f - v) }
+                val tools: @Composable (Int) -> Unit = { group ->
+                    if (group == 0) {
+                        StageTool(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.studio_undo), s.undo.isNotEmpty(), onClick = a.undo)
+                        StageTool(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.studio_redo), s.redo.isNotEmpty(), onClick = a.redo)
+                    } else {
+                        StageTool(Icons.Rounded.Bedtime, stringResource(R.string.studio_asleep), true, on = s.ambient, description = stringResource(R.string.studio_asleep_desc)) { a.ambient(!s.ambient) }
+                        StageTool(Icons.Rounded.SettingsBackupRestore, stringResource(R.string.studio_reset), canReset, description = stringResource(R.string.studio_reset_desc)) { confirmReset = true }
+                    }
+                }
+                if (!wide) Box(Modifier.padding(top = yE).height(caseE).fillMaxWidth().then(show).then(quiet), contentAlignment = Alignment.Center) {
+                    Row(Modifier.width(column), verticalAlignment = Alignment.CenterVertically) {
+                        val side = (column - caseE) / 2
+                        Column(Modifier.width(side), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { tools(0) }
+                        Spacer(Modifier.width(caseE))
+                        Column(Modifier.width(side), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { tools(1) }
+                    }
+                }
+                Column(
+                    Modifier.padding(start = if (wide) pane else 0.dp, top = if (wide) head else yE + caseE).fillMaxSize().then(aboveBar).then(show).then(quiet),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    StudioStage(
-                        item.design, config, ambient = here && customising && s.ambient, selected = if (here && customising) s.selected else null,
-                        editing = here && customising && !s.ambient,
-                        onTap = { slot -> a.select(slot) }, onMove = { from, to -> a.edit { it.move(from, to) } },
-                        modifier = Modifier.fillMaxSize(), deviceArabic = arabic, clock = clock,
-                        description = if (customising && here) stringResource(R.string.studio_stage_desc) else name,
-                    )
-                }
-            }
-        }
-
-        // ---- choosing: the face's name, its line, where one is ----
-        if (choosing) {
-            val item = items[pager.currentPage.coerceIn(0, items.lastIndex)]
-            val words = Modifier.graphicsLayer {
-                // (The words go with the page: out as it leaves the middle, in as the next arrives.)
-                alpha = ((1f - 2.4f * t.value) * (1f - 2.2f * abs(pager.currentPageOffsetFraction))).coerceIn(0f, 1f)
-                translationY = -drift * t.value
-            }.then(if (customising) Modifier.clearAndSetSemantics { } else Modifier)
-            if (wide) Box(Modifier.padding(start = pane, top = head).fillMaxSize().then(aboveBar).then(words), contentAlignment = Alignment.Center) {
-                GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
-                    remove(item, it)
-                }
-            } else Box(Modifier.padding(top = yC + caseC + 4.dp).fillMaxWidth().then(words), contentAlignment = Alignment.TopCenter) {
-                GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
-                    remove(item, it)
-                }
-            }
-        }
-
-        // ---- customising: the tools beside the watch, the tabs and their screens under it ----
-        if (editing) {
-            val quiet = if (s.selected != null || !customising) Modifier.clearAndSetSemantics { } else Modifier
-            val show = Modifier.graphicsLayer { val v = ((t.value - 0.35f) / 0.65f).coerceIn(0f, 1f); alpha = v; translationY = drift * (1f - v) }
-            val tools: @Composable (Int) -> Unit = { group ->
-                if (group == 0) {
-                    StageTool(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.studio_undo), s.undo.isNotEmpty(), onClick = a.undo)
-                    StageTool(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.studio_redo), s.redo.isNotEmpty(), onClick = a.redo)
-                } else {
-                    StageTool(Icons.Rounded.Bedtime, stringResource(R.string.studio_asleep), true, on = s.ambient, description = stringResource(R.string.studio_asleep_desc)) { a.ambient(!s.ambient) }
-                    StageTool(Icons.Rounded.SettingsBackupRestore, stringResource(R.string.studio_reset), canReset, description = stringResource(R.string.studio_reset_desc)) { confirmReset = true }
-                }
-            }
-            if (!wide) Box(Modifier.padding(top = yE).height(caseE).fillMaxWidth().then(show).then(quiet), contentAlignment = Alignment.Center) {
-                Row(Modifier.width(column), verticalAlignment = Alignment.CenterVertically) {
-                    val side = (column - caseE) / 2
-                    Column(Modifier.width(side), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { tools(0) }
-                    Spacer(Modifier.width(caseE))
-                    Column(Modifier.width(side), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { tools(1) }
-                }
-            }
-            Column(
-                Modifier.padding(start = if (wide) pane else 0.dp, top = if (wide) head else yE + caseE).fillMaxSize().then(aboveBar).then(show).then(quiet),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = Page.Margin), horizontalArrangement = Arrangement.SpaceEvenly) { tools(0); tools(1) }
-                // One line under the watch: what a touch on it does, or what this picture cannot show.
-                val caption = when {
-                    s.ambient -> stringResource(R.string.studio_aod_showing)
-                    s.design.usesHealth -> stringResource(R.string.studio_health_sample)
-                    tab == StudioTab.LAYOUT -> stringResource(R.string.studio_hint2)
-                    else -> ""
-                }
-                if (!wide || caption.isNotEmpty()) Box(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().heightIn(min = 34.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    Text(caption, style = FootnoteStyle, color = onSky(c.textSecondary), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                StudioTabs(tab, { tab = it }, Modifier.widthIn(max = Page.MaxWidth).padding(horizontal = Page.Margin))
-                Crossfade(tab, Modifier.weight(1f).fillMaxWidth().fadedEdges(), animationSpec = if (motion) tween(160) else snap(), label = "tab") { shown ->
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().padding(horizontal = Page.Margin).padding(top = 14.dp, bottom = 16.dp)) {
-                            when (shown) {
-                                StudioTab.LAYOUT -> LayoutPanel(s.design, s.selected, { a.select(it) }) { from, to -> a.edit { it.move(from, to) } }
-                                StudioTab.COLOURS -> ColoursPanel(s.design, config, still, arabic, a, { ownColours = true }, { language = true })
-                                StudioTab.DIAL -> DialPanel(s.design, config, still, arabic, a)
-                                StudioTab.AOD -> AodPanel(s.design, config, still, arabic, a)
+                    if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = Page.Margin), horizontalArrangement = Arrangement.SpaceEvenly) { tools(0); tools(1) }
+                    // One line under the watch: what a touch on it does, or what this picture cannot show.
+                    val caption = when {
+                        s.ambient -> stringResource(R.string.studio_aod_showing)
+                        s.design.usesHealth -> stringResource(R.string.studio_health_sample)
+                        tab == StudioTab.LAYOUT -> stringResource(R.string.studio_hint2)
+                        else -> ""
+                    }
+                    if (!wide || caption.isNotEmpty()) Box(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().heightIn(min = 34.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                        Text(caption, style = FootnoteStyle, color = onSky(c.textSecondary), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    StudioTabs(tab, { tab = it }, Modifier.widthIn(max = Page.MaxWidth).padding(horizontal = Page.Margin))
+                    Crossfade(tab, Modifier.weight(1f).fillMaxWidth().fadedEdges(), animationSpec = if (motion) tween(160) else snap(), label = "tab") { shown ->
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().padding(horizontal = Page.Margin).padding(top = 14.dp, bottom = 16.dp)) {
+                                when (shown) {
+                                    StudioTab.LAYOUT -> LayoutPanel(s.design, s.selected, { a.select(it) }) { from, to -> a.edit { it.move(from, to) } }
+                                    StudioTab.COLOURS -> ColoursPanel(s.design, config, still, arabic, a, { ownColours = true }, { language = true })
+                                    StudioTab.DIAL -> DialPanel(s.design, config, still, arabic, a)
+                                    StudioTab.AOD -> AodPanel(s.design, config, still, arabic, a)
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // ---- the bar at the top: back, where one is, and saving ----
-        Box(Modifier.fillMaxWidth().padding(top = top).height(Page.BarHeight), contentAlignment = Alignment.Center) {
-            Crossfade(if (customising) designName(s.design) else stringResource(R.string.studio_title), animationSpec = if (motion) tween(200) else snap(), label = "title") { title ->
-                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 84.dp).semantics { heading() })
+            // ---- the bar at the top: back, where one is, and saving ----
+            Box(Modifier.fillMaxWidth().padding(top = top).height(Page.BarHeight), contentAlignment = Alignment.Center) {
+                Crossfade(if (customising) designName(s.design) else stringResource(R.string.studio_title), animationSpec = if (motion) tween(200) else snap(), label = "title") { title ->
+                    Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 84.dp).semantics { heading() })
+                }
+                BackButton({ if (customising) { a.select(null); customising = false } else onBack() }, Modifier.align(Alignment.CenterStart).padding(start = 4.dp))
+                if (customising) {
+                    val save = stringResource(R.string.studio_save_desc)
+                    NoorButton(stringResource(R.string.studio_save_short), { naming = true }, Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).semantics { contentDescription = save },
+                        kind = ButtonKind.Plain, compact = true)
+                }
             }
-            BackButton({ if (customising) { a.select(null); customising = false } else onBack() }, Modifier.align(Alignment.CenterStart).padding(start = 4.dp))
-            if (customising) {
-                val save = stringResource(R.string.studio_save_desc)
-                NoorButton(stringResource(R.string.studio_save_short), { naming = true }, Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).semantics { contentDescription = save },
-                    kind = ButtonKind.Plain, compact = true)
-            }
-        }
 
-        // ---- the bar at the foot: the watch's answer and the button, in the same place in both modes ----
-        val shown = if (customising) s.design else items[pager.currentPage.coerceIn(0, items.lastIndex)].design
-        val state = sendState(s, shown, status, link)
-        Column(
-            Modifier.align(Alignment.BottomEnd).width(if (wide) maxWidth - pane else maxWidth).onSizeChanged { barPx.intValue = it.height }
-                .then(if (customising && s.selected != null) Modifier.clearAndSetSemantics { } else Modifier),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val said = notice
-            AnimatedVisibility(said != null, enter = if (motion) fadeIn() + expandVertically() else EnterTransition.None, exit = if (motion) fadeOut() + shrinkVertically() else ExitTransition.None) {
-                if (said != null) NoticeBar(said)
-            }
-            Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = Page.Margin).padding(top = 8.dp, bottom = 12.dp)) {
-                StudioSendBar(state, link, quiet = customising, onSend = {
-                    if (shown != s.design) a.use(shown)
-                    a.send()
-                }) {
-                    AnimatedVisibility(!customising, enter = if (motion) fadeIn() + expandVertically() else EnterTransition.None, exit = if (motion) fadeOut() + shrinkVertically() else ExitTransition.None) {
-                        // (When this face is already on the watch, customising it is what is left to do: the main button.)
-                        NoorButton(stringResource(R.string.studio_customise), { customise(items[pager.currentPage.coerceIn(0, items.lastIndex)]) }, Modifier.fillMaxWidth(),
-                            kind = if (state == SendState.SHOWING) ButtonKind.Filled else ButtonKind.Tonal)
+            // ---- the bar at the foot: the watch's answer and the button, in the same place in both modes ----
+            val shown = if (customising) s.design else items[pager.currentPage.coerceIn(0, items.lastIndex)].design
+            val state = sendState(s, shown, status, link)
+            Column(
+                Modifier.align(Alignment.BottomEnd).width(if (wide) maxWidth - pane else maxWidth).onSizeChanged { barPx.intValue = it.height }
+                    .then(if (customising && s.selected != null) Modifier.clearAndSetSemantics { } else Modifier),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val said = notice
+                AnimatedVisibility(said != null, enter = if (motion) fadeIn() + expandVertically() else EnterTransition.None, exit = if (motion) fadeOut() + shrinkVertically() else ExitTransition.None) {
+                    if (said != null) NoticeBar(said)
+                }
+                Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = Page.Margin).padding(top = 8.dp, bottom = 12.dp)) {
+                    StudioSendBar(state, link, quiet = customising, onSend = {
+                        if (shown != s.design) a.use(shown)
+                        a.send()
+                    }) {
+                        AnimatedVisibility(!customising, enter = if (motion) fadeIn() + expandVertically() else EnterTransition.None, exit = if (motion) fadeOut() + shrinkVertically() else ExitTransition.None) {
+                            // (When this face is already on the watch, customising it is what is left to do: the main button.)
+                            NoorButton(stringResource(R.string.studio_customise), { customise(items[pager.currentPage.coerceIn(0, items.lastIndex)]) }, Modifier.fillMaxWidth(),
+                                kind = if (state == SendState.SHOWING) ButtonKind.Filled else ButtonKind.Tonal)
+                        }
                     }
                 }
             }
+
+            // ---- a place, opened: a sheet from the foot to just under the watch ----
+            AnimatedContent(
+                if (customising) s.selected else null,
+                Modifier.align(Alignment.BottomEnd).width(if (wide) maxWidth - pane else maxWidth).padding(top = if (wide) head else yE + caseE + 6.dp),
+                transitionSpec = {
+                    // (No size animation: the sheet comes whole from the foot, the page under it does not move.)
+                    (if (!motion) EnterTransition.None togetherWith ExitTransition.None
+                    else if (initialState == null || targetState == null)
+                        (slideInVertically(spring(dampingRatio = 0.9f, stiffness = 380f)) { it } + fadeIn(tween(120))) togetherWith (slideOutVertically(tween(220)) { it } + fadeOut(tween(200)))
+                    else fadeIn(tween(140)) togetherWith fadeOut(tween(140))).using(null)
+                },
+                contentAlignment = Alignment.BottomCenter, label = "place",
+            ) { slot ->
+                if (slot != null) PlaceSheet(slot, s.design, config, still, arabic, a, { picking = it }, Modifier.fillMaxHeight())
+                else Spacer(Modifier.fillMaxWidth())
+            }
         }
 
-        // ---- a place, opened: a sheet from the foot to just under the watch ----
-        AnimatedContent(
-            if (customising) s.selected else null,
-            Modifier.align(Alignment.BottomEnd).width(if (wide) maxWidth - pane else maxWidth).padding(top = if (wide) head else yE + caseE + 6.dp),
-            transitionSpec = {
-                // (No size animation: the sheet comes whole from the foot, the page under it does not move.)
-                (if (!motion) EnterTransition.None togetherWith ExitTransition.None
-                else if (initialState == null || targetState == null)
-                    (slideInVertically(spring(dampingRatio = 0.9f, stiffness = 380f)) { it } + fadeIn(tween(120))) togetherWith (slideOutVertically(tween(220)) { it } + fadeOut(tween(200)))
-                else fadeIn(tween(140)) togetherWith fadeOut(tween(140))).using(null)
-            },
-            contentAlignment = Alignment.BottomCenter, label = "place",
-        ) { slot ->
-            if (slot != null) PlaceSheet(slot, s.design, config, still, arabic, a, { picking = it }, Modifier.fillMaxHeight())
-            else Spacer(Modifier.fillMaxWidth())
+        // ---- sheets and questions over the whole page ----
+        picking?.let { target -> ColourSheet(target.current, { picking = null }) { argb -> a.edit { target.apply(it, argb) }; picking = null } }
+        if (ownColours) OwnColoursSheet(s.design, { ownColours = false }) { picking = it }
+        if (language) LanguageSheet(s.design, a) { language = false }
+        if (confirmReset && origin != null) StudioAlert(stringResource(R.string.studio_reset_title), { confirmReset = false }, {
+            NoorButton(stringResource(R.string.studio_cancel), { confirmReset = false }, kind = ButtonKind.Plain, compact = true)
+            NoorButton(stringResource(R.string.studio_reset_confirm), { a.use(origin); confirmReset = false }, kind = ButtonKind.Plain, compact = true, danger = true)
+        }) {
+            Text(stringResource(R.string.studio_reset_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }
-    }
-
-    // ---- sheets and questions over the whole page ----
-    picking?.let { target -> ColourSheet(target.current, { picking = null }) { argb -> a.edit { target.apply(it, argb) }; picking = null } }
-    if (ownColours) OwnColoursSheet(s.design, { ownColours = false }) { picking = it }
-    if (language) LanguageSheet(s.design, a) { language = false }
-    if (confirmReset && origin != null) AlertDialog(
-        onDismissRequest = { confirmReset = false },
-        title = { Text(stringResource(R.string.studio_reset_title)) },
-        text = { Text(stringResource(R.string.studio_reset_body)) },
-        confirmButton = { TextButton({ a.use(origin); confirmReset = false }) { Text(stringResource(R.string.studio_reset_confirm)) } },
-        dismissButton = { TextButton({ confirmReset = false }) { Text(stringResource(R.string.studio_cancel)) } },
-        containerColor = c.glassRaised.compositeOver(LocalBackdrop.current.at(0.4f)),
-    )
-    if (naming) {
-        // A name is suggested: the design's own if it has one, or "My face 3".
-        val suggested = stringResource(R.string.studio_saved_default, s.saved.size + 1)
-        val saved = stringResource(R.string.studio_saved_toast)
-        NameDialog(stringResource(R.string.studio_save_title), s.design.name.ifBlank { suggested }, stringResource(R.string.studio_save_short), { naming = false }) { name ->
-            a.save(name.ifBlank { suggested }); naming = false; notice = Notice(saved)
+        if (naming) {
+            // A name is suggested: the design's own if it has one, or "My face 3".
+            val suggested = stringResource(R.string.studio_saved_default, s.saved.size + 1)
+            val saved = stringResource(R.string.studio_saved_toast)
+            NameDialog(stringResource(R.string.studio_save_title), s.design.name.ifBlank { suggested }, stringResource(R.string.studio_save_short), { naming = false }) { name ->
+                a.save(name.ifBlank { suggested }); naming = false; notice = Notice(saved)
+            }
         }
-    }
-    renaming?.let { id ->
-        val d = s.saved.firstOrNull { it.id == id }
-        if (d == null) renaming = null
-        else NameDialog(stringResource(R.string.studio_rename_title), d.name, stringResource(R.string.studio_rename), { renaming = null }) { name ->
-            if (name.isNotBlank()) a.rename(id, name); renaming = null
+        renaming?.let { id ->
+            val d = s.saved.firstOrNull { it.id == id }
+            if (d == null) renaming = null
+            else NameDialog(stringResource(R.string.studio_rename_title), d.name, stringResource(R.string.studio_rename), { renaming = null }) { name ->
+                if (name.isNotBlank()) a.rename(id, name); renaming = null
+            }
         }
     }
 }
@@ -566,14 +571,51 @@ private fun NoticeBar(n: Notice) {
 /** Naming a design (saving it, renaming it): one field with the name already in it, kept while Android rebuilds the screen. */
 @Composable
 private fun NameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
-    val c = NoorTheme.colors
     var name by rememberSaveable { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { LabelField(name) { name = it.take(40) } },
-        confirmButton = { TextButton({ onDone(name.trim()) }) { Text(confirm) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.studio_cancel)) } },
-        containerColor = c.glassRaised.compositeOver(LocalBackdrop.current.at(0.4f)),
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    StudioAlert(title, onDismiss, {
+        NoorButton(stringResource(R.string.studio_cancel), onDismiss, kind = ButtonKind.Plain, compact = true)
+        NoorButton(confirm, { onDone(name.trim()) }, kind = ButtonKind.Plain, compact = true)
+    }) {
+        LabelField(name, Modifier.focusRequester(focus)) { name = it.take(40) }
+    }
+    // (The field takes the focus as the question opens, and the keyboard comes with it, as on iOS.)
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+}
+
+/**
+ * A question over the page (0.33): the page dimmed, a pane of the page's glass in the middle (raised over the keyboard
+ * when there is one), its title, what is asked, and its answers at its foot. Back, or a touch beside it, is "Cancel".
+ *
+ * Drawn in the page rather than in a window of its own (0.32 used Material's dialog): so it is the page's own glass and
+ * type, it shows in the design renders that are judged, and the tests reach it (a text field in a dialog window never
+ * lets Robolectric's test clock come to rest: `docs/STUDIO_033_NOTES.md`, section 8).
+ */
+@Composable
+internal fun StudioAlert(title: String, onDismiss: () -> Unit, answers: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val c = NoorTheme.colors
+    val motion = LocalAmbientMotion.current
+    BackHandler(onBack = onDismiss)
+    val shown = remember { Animatable(if (motion) 0f else 1f) }
+    LaunchedEffect(Unit) { if (motion) shown.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = 600f)) }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Color.Black.copy(alpha = 0.5f))
+            .clickable(interactionSource = null, indication = null, onClick = onDismiss).clearAndSetSemantics { },
     )
+    Box(Modifier.fillMaxSize().imePadding().padding(24.dp), contentAlignment = Alignment.Center) {
+        val shape = RoundedCornerShape(28.dp)
+        Column(
+            Modifier.widthIn(max = 360.dp).fillMaxWidth()
+                .graphicsLayer { alpha = shown.value; val k = 0.94f + 0.06f * shown.value; scaleX = k; scaleY = k }
+                .clip(shape).background(c.glassRaised.compositeOver(LocalBackdrop.current.at(0.4f)))
+                // (A touch on the pane is the pane's, not the dimmed page's.)
+                .clickable(interactionSource = null, indication = null) {}
+                .semantics { paneTitle = title }.padding(start = 24.dp, end = 12.dp, top = 22.dp, bottom = 8.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
+                modifier = Modifier.padding(end = 12.dp, bottom = 12.dp).semantics { heading() })
+            Column(Modifier.padding(end = 12.dp)) { content() }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = answers)
+        }
+    }
 }

@@ -3,6 +3,8 @@ package com.noor.app.design
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -68,6 +70,10 @@ class StudioDesignTest {
             b.open(StudioState(FaceTemplates.HORIZON), customising = true, tab = StudioTab.AOD); shot("edit_aod")
             b.open(StudioState(FaceTemplates.TIMETABLE.copy(ambient = Ambient.CUSTOM).with(Slot.LOWER, Placement(Element.HIJRI))), customising = true, tab = StudioTab.AOD); shot("edit_aod_custom")
             b.open(StudioState(FaceTemplates.SPORT), customising = true); shot("edit_sport")
+            // The two questions: naming a design (Save in the bar), and Reset (on a changed preset).
+            fun press(t: String) { rule.onAllNodes(hasText(t)).onFirst().performClick(); b.settle() }
+            b.open(StudioState(FaceTemplates.HORIZON), customising = true); press(if (ar) "حفظ" else "Save"); shot("edit_save"); press(if (ar) "إلغاء" else "Cancel")
+            b.open(StudioState(greenHorizon), customising = true); press(if (ar) "الأصل" else "Reset"); shot("edit_reset"); press(if (ar) "إلغاء" else "Cancel")
             BenchSheets.sheet("sheet_$tag", shots, perRow = 9)
         }
 
