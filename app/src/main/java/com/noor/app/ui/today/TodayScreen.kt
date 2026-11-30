@@ -650,7 +650,7 @@ private fun SkyHeader(
         // finger follows the Sun the way it really moves (right to left in the southern hemisphere).
         val hp = with(density) { height.toPx() }
         val l = currentLayout
-        val g = SkyGeometry(s, width, hp * l.horizon, hp * l.arcTop, hp * l.ground)
+        val g = SkyGeometry.of(s, width, hp * l.horizon, hp * l.arcTop, hp * l.ground)
         val d = SkyDetent.of(s.events.map { it to g.dragX(s.path.fraction(it.second)) }, x, catchPx)
         if (d.caught?.first != caught?.first) {
             caught = d.caught

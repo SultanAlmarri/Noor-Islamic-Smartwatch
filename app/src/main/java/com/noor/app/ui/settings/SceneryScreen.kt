@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +49,49 @@ import com.noor.app.sky.SkyLevel
 import com.noor.app.sky.SkyLevels
 import androidx.compose.runtime.getValue
 import com.noor.app.ui.theme.NoorTheme
+
+/**
+ * (0.33) The scenery pictures decoded before they are shown, off the main thread: opening Home scenery decoded six
+ * pictures of 560 by 420 on the main thread in its first frame (and six more when the level was changed). They are the
+ * very bitmaps `painterResource` makes ([ImageBitmap.imageResource]); a picture not yet decoded is decoded as before.
+ * Kept while memory allows (let go when the app is hidden, [trim]).
+ */
+internal object SceneryPictures {
+    private val kept = android.util.LruCache<Int, androidx.compose.ui.graphics.ImageBitmap>(18)
+
+    fun get(id: Int): androidx.compose.ui.graphics.ImageBitmap? = kept.get(id)
+
+    /** Decodes the pictures of [levels] not yet kept (call off the main thread). */
+    fun warm(res: android.content.res.Resources, levels: List<SkyLevel>) {
+        for (level in levels) for (b in Biome.entries) {
+            val id = sceneryImage(b, level)
+            if (kept.get(id) == null) runCatching { androidx.compose.ui.graphics.ImageBitmap.imageResource(res, id) }.getOrNull()?.let { it.prepareToDraw(); kept.put(id, it) }
+        }
+    }
+
+    fun trim() = kept.evictAll()
+}
+
+/** The picture [id] as `painterResource` gives it: the one decoded beforehand when there is one. */
+@Composable
+internal fun sceneryPainter(id: Int): androidx.compose.ui.graphics.painter.Painter {
+    val ready = SceneryPictures.get(id)
+    return if (ready != null) androidx.compose.runtime.remember(ready) { androidx.compose.ui.graphics.painter.BitmapPainter(ready) } else painterResource(id)
+}
+
+/** The graphics level whose pictures the scenery page shows for [s] (as [SceneryScreen] works it out). */
+internal fun sceneryLevel(context: android.content.Context, s: com.noor.app.data.AppSettings): SkyLevel {
+    val autoGuess = SkyLevels.autoLevel.value ?: SkyLevels.auto(context)
+    val realUnusable = com.noor.app.sky.RealSky.unusable.intValue == 1 ||
+        (com.noor.app.sky.RealSky.unusable.intValue < 0 && !com.noor.app.sky.RealSky.usable(context, s.skyGraphics))
+    val autoLevel = if (autoGuess == SkyLevel.HIGH && realUnusable) SkyLevel.MEDIUM else autoGuess
+    return when (s.skyGraphics) {
+        SkyGraphics.AUTO -> autoLevel
+        SkyGraphics.HIGH -> SkyLevel.HIGH
+        SkyGraphics.MEDIUM -> SkyLevel.MEDIUM
+        SkyGraphics.LOW -> SkyLevel.LOW
+    }
+}
 
 /**
  * The picture of each scenery as a graphics level draws it (0.20): the high graphics' rendered scenery, the medium
@@ -134,6 +178,10 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
         SkyGraphics.MEDIUM -> SkyLevel.MEDIUM
         SkyGraphics.LOW -> SkyLevel.LOW
     }
+    // (0.33) The other levels' pictures, for a change of level, decoded in the background once the page is shown.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { SceneryPictures.warm(context.resources, listOf(level) + SkyLevel.entries) }
+    }
     com.noor.app.ui.components.NoorPage(stringResource(R.string.scenery_title), contentPadding, onBack = onBack, spacing = 0.dp) {
         // (0.30 text pass: "The landscape under the home screen's sky." over the page is gone: the pictures say it.)
         GraphicsPicker(s.skyGraphics, level, autoLevel) { vm.setSkyGraphics(it) }
@@ -206,7 +254,7 @@ private fun SceneryCard(image: Int, title: String, selected: Boolean, onClick: (
         Box {
             // (0.20) The picture follows the graphics level chosen above: one fades into the other.
             androidx.compose.animation.Crossfade(image, animationSpec = androidx.compose.animation.core.tween(380), label = "scenery") { img ->
-                Image(painterResource(img), null, contentScale = ContentScale.Crop,
+                Image(sceneryPainter(img), null, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(1.25f))
             }
             if (selected) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {

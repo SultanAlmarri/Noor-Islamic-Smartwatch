@@ -62,6 +62,9 @@
     <string name="moon_find_down">تحت الأفق</string>
     <string name="moon_find_rises">يطلع الساعة %1$s %2$s&#160;(%3$s)</string>
     <string name="moon_find_rises_tomorrow">يطلع غداً الساعة %1$s %2$s&#160;(%3$s)</string>
+    <!-- 0.33: طلوع أو غياب بعد يومين أو أكثر، باسم اليوم. -->
+    <string name="moon_find_rises_on">يطلع يوم %1$s الساعة %2$s %3$s&#160;(%4$s)</string>
+    <string name="moon_find_sets_on">يغيب يوم %1$s الساعة %2$s</string>
     <string name="moon_find_no_rise">لن يطلع في اليومين القادمين</string>
     <string name="moon_find_sets">يغيب الساعة %1$s</string>
     <string name="moon_find_sets_tomorrow">يغيب غداً الساعة %1$s</string>

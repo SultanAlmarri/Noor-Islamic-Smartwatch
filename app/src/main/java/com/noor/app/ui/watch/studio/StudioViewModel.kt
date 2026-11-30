@@ -133,7 +133,15 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
      * "Set on my watch": sends the design; if a watch in reach has the studio face but is not showing it, opens the
      * watch app's face page there, whose one button asks the system to show it (the user confirms on the watch).
      */
-    fun send() = viewModelScope.launch {
+    fun send() {
+        // (0.33 bug hunt) Once at a time: a second tap in the same frame, before the button showed "Sending…", sent the
+        // design twice and opened the watch's face page twice.
+        if (_state.value.sending) return
+        _state.update { it.copy(sending = true, sendFailed = false) }
+        sendNow()
+    }
+
+    private fun sendNow() = viewModelScope.launch {
         val d = _state.value.design
         _state.update { it.copy(sending = true, sendFailed = false) }
         val at = repo.send(d)

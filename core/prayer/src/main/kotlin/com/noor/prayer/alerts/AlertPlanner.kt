@@ -48,8 +48,11 @@ object AlertPlanner {
      */
     fun afterReminders(config: WatchConfig, alerts: AlertSettings, device: AlertDevice, now: Instant): List<PlannedReminder> {
         if (!alerts.enabled || !alerts.device.includes(device)) return emptyList()
+        // (0.33) No prayer has such a reminder (the usual case): nothing to look for, so the days are not worked out.
+        val with = Prayer.entries.filter { alerts.alertsOn(it, device) && alerts.alert(it).afterMinutes > 0 }
+        if (with.isEmpty()) return emptyList()
         val events = config.events(now.minus(Duration.ofHours(1)), DAYS_AHEAD)
-        return Prayer.entries.filter { alerts.alertsOn(it, device) && alerts.alert(it).afterMinutes > 0 }.mapNotNull { p ->
+        return with.mapNotNull { p ->
             val lag = Duration.ofMinutes(alerts.alert(p).afterMinutes.toLong())
             events.withIndex().firstOrNull { (_, e) -> e.prayer == p && alerts.alert(p).on(e.date.dayOfWeek) && e.at.plus(lag).isAfter(now) }?.let { (i, e) ->
                 val remindAt = e.at.plus(lag)
@@ -106,9 +109,12 @@ object AlertPlanner {
      */
     fun reminders(config: WatchConfig, alerts: AlertSettings, device: AlertDevice, now: Instant): List<PlannedReminder> {
         if (!alerts.enabled || !alerts.device.includes(device)) return emptyList()
-        val events = config.events(now, DAYS_AHEAD)
         // (0.16: each prayer has its own lead, and its own days.)
-        return Prayer.entries.filter { alerts.alertsOn(it, device) && alerts.beforeOf(it) > 0 }.mapNotNull { p ->
+        // (0.33) No prayer has a reminder (the usual case): nothing to look for, so the days are not worked out.
+        val with = Prayer.entries.filter { alerts.alertsOn(it, device) && alerts.beforeOf(it) > 0 }
+        if (with.isEmpty()) return emptyList()
+        val events = config.events(now, DAYS_AHEAD)
+        return with.mapNotNull { p ->
             val lead = Duration.ofMinutes(alerts.beforeOf(p).toLong())
             events.withIndex().firstOrNull { (_, e) -> e.prayer == p && alerts.alert(p).on(e.date.dayOfWeek) && e.at.minus(lead).isAfter(now) }?.let { (i, e) ->
                 val remindAt = e.at.minus(lead)

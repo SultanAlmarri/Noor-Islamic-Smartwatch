@@ -1,0 +1,334 @@
+widgets built: 1200; problems: 112
+long name, font 1.0 WESTERN H12 NEXT/SQUARE 89x89 ENGLISH friday: countdown "−1:36" under the floor (7.0 dp)
+long name, font 1.0 WESTERN H12 NEXT/SQUARE 89x89 ENGLISH midnight: countdown "−5:37" under the floor (7.0 dp)
+long name, font 1.0 WESTERN H12 NEXT/BANNER 233x55 ENGLISH friday: time "12:36 PM" under the floor (8.4 dp)
+long name, font 1.0 WESTERN H12 NEXT/BANNER 233x55 ENGLISH midnight: time "5:37 AM" under the floor (8.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/LIST 134x134 ENGLISH friday: row_time_marked "12:36 PM" under the floor (11.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/LIST 134x134 ENGLISH midnight: row_time_marked "5:37 AM" under the floor (11.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Fajr" under the floor (10.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Shuruq" under the floor (10.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name_marked "Jumu’ah" under the floor (10.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Asr" under the floor (10.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Maghrib" under the floor (10.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Isha" under the floor (10.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/FULL 209x216 ENGLISH friday: row_time_marked "12:36 PM" under the floor (11.6 dp)
+long name, font 1.0 WESTERN H12 TODAY/FULL 209x216 ENGLISH midnight: row_time_marked "5:37 AM" under the floor (11.6 dp)
+long name, font 1.0 WESTERN H12 SKY/SQUARE 89x89 ENGLISH friday: countdown "−1:36" under the floor (7.0 dp)
+long name, font 1.0 WESTERN H12 SKY/SQUARE 89x89 ENGLISH midnight: countdown "−5:37" under the floor (7.0 dp)
+long name, font 1.0 WESTERN H12 SKY/BANNER 233x55 ENGLISH friday: time "12:36 PM" under the floor (8.4 dp)
+long name, font 1.0 WESTERN H12 SKY/BANNER 233x55 ENGLISH midnight: time "5:37 AM" under the floor (8.4 dp)
+long name, font 1.0 WESTERN H12 STRIP/LIST 134x134 ENGLISH friday: row_time_marked "12:36 PM" under the floor (11.4 dp)
+long name, font 1.0 WESTERN H12 STRIP/LIST 134x134 ENGLISH midnight: row_time_marked "5:37 AM" under the floor (11.4 dp)
+long name, font 1.0 WESTERN H12 DATE/SQUARE 165x165 ENGLISH friday: occasion "The last ten nights in 16 days" under the floor (10.4 dp)
+long name, font 1.0 WESTERN H12 DATE/SQUARE 165x165 ENGLISH midnight: occasion "The last ten nights in 15 days" under the floor (10.4 dp)
+long name, font 1.0 WESTERN H12 NEXT/SQUARE 89x89 ARABIC friday: countdown "−1:36" under the floor (5.4 dp)
+long name, font 1.0 WESTERN H12 NEXT/SQUARE 89x89 ARABIC midnight: countdown "−5:37" under the floor (5.4 dp)
+long name, font 1.0 WESTERN H12 NEXT/BANNER 233x55 ARABIC friday: time "12:36 م" under the floor (8.3 dp)
+long name, font 1.0 WESTERN H12 NEXT/BANNER 233x55 ARABIC midnight: time "5:37 ص" under the floor (8.3 dp)
+long name, font 1.0 WESTERN H12 TODAY/LIST 134x134 ARABIC friday: row_time_marked "12:36 م" under the floor (11.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/LIST 134x134 ARABIC midnight: row_time_marked "5:37 ص" under the floor (11.4 dp)
+long name, font 1.0 WESTERN H12 TODAY/FULL 209x216 ARABIC friday: row_time_marked "12:36 م" under the floor (11.6 dp)
+long name, font 1.0 WESTERN H12 TODAY/FULL 209x216 ARABIC midnight: row_time_marked "5:37 ص" under the floor (11.6 dp)
+long name, font 1.0 WESTERN H12 SKY/SQUARE 89x89 ARABIC friday: countdown "−1:36" under the floor (5.4 dp)
+long name, font 1.0 WESTERN H12 SKY/SQUARE 89x89 ARABIC midnight: countdown "−5:37" under the floor (5.4 dp)
+long name, font 1.0 WESTERN H12 SKY/BANNER 233x55 ARABIC friday: time "12:36 م" under the floor (8.3 dp)
+long name, font 1.0 WESTERN H12 SKY/BANNER 233x55 ARABIC midnight: time "5:37 ص" under the floor (8.3 dp)
+long name, font 1.0 WESTERN H12 STRIP/LIST 134x134 ARABIC friday: row_time_marked "12:36 م" under the floor (11.4 dp)
+long name, font 1.0 WESTERN H12 STRIP/LIST 134x134 ARABIC midnight: row_time_marked "5:37 ص" under the floor (11.4 dp)
+long name, font 1.3 WESTERN H12 NEXT/SQUARE 89x89 ENGLISH friday: countdown "−1:36" under the floor (2.9 dp)
+long name, font 1.3 WESTERN H12 NEXT/SQUARE 89x89 ENGLISH midnight: countdown "−5:37" under the floor (2.9 dp)
+long name, font 1.3 WESTERN H12 NEXT/BANNER 233x55 ENGLISH friday: time "12:36 PM" under the floor (8.4 dp)
+long name, font 1.3 WESTERN H12 NEXT/BANNER 233x55 ENGLISH midnight: time "5:37 AM" under the floor (8.4 dp)
+long name, font 1.3 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Fajr" under the floor (10.4 dp)
+long name, font 1.3 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Shuruq" under the floor (10.4 dp)
+long name, font 1.3 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name_marked "Jumu’ah" under the floor (10.4 dp)
+long name, font 1.3 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Asr" under the floor (10.4 dp)
+long name, font 1.3 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Maghrib" under the floor (10.4 dp)
+long name, font 1.3 WESTERN H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Isha" under the floor (10.4 dp)
+long name, font 1.3 WESTERN H12 SKY/SQUARE 89x89 ENGLISH friday: countdown "−1:36" under the floor (2.9 dp)
+long name, font 1.3 WESTERN H12 SKY/SQUARE 89x89 ENGLISH midnight: countdown "−5:37" under the floor (2.9 dp)
+long name, font 1.3 WESTERN H12 SKY/BANNER 233x55 ENGLISH friday: time "12:36 PM" under the floor (8.4 dp)
+long name, font 1.3 WESTERN H12 SKY/BANNER 233x55 ENGLISH midnight: time "5:37 AM" under the floor (8.4 dp)
+long name, font 1.3 WESTERN H12 NEXT/SQUARE 89x89 ARABIC friday: countdown "−1:36" under the floor (1.3 dp)
+long name, font 1.3 WESTERN H12 NEXT/SQUARE 89x89 ARABIC midnight: countdown "−5:37" under the floor (1.3 dp)
+long name, font 1.3 WESTERN H12 NEXT/BANNER 233x55 ARABIC friday: time "12:36 م" under the floor (8.3 dp)
+long name, font 1.3 WESTERN H12 NEXT/BANNER 233x55 ARABIC midnight: time "5:37 ص" under the floor (8.3 dp)
+long name, font 1.3 WESTERN H12 SKY/SQUARE 89x89 ARABIC friday: countdown "−1:36" under the floor (1.3 dp)
+long name, font 1.3 WESTERN H12 SKY/SQUARE 89x89 ARABIC midnight: countdown "−5:37" under the floor (1.3 dp)
+long name, font 1.3 WESTERN H12 SKY/BANNER 233x55 ARABIC friday: time "12:36 م" under the floor (8.3 dp)
+long name, font 1.3 WESTERN H12 SKY/BANNER 233x55 ARABIC midnight: time "5:37 ص" under the floor (8.3 dp)
+long name, font 0.85 ARABIC_INDIC H24 NEXT/SQUARE 89x89 ENGLISH midnight: countdown "−٥:٣٧" under the floor (7.3 dp)
+long name, font 0.85 ARABIC_INDIC H24 NEXT/BANNER 233x55 ENGLISH friday: time "١٢:٣٦" under the floor (8.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 NEXT/BANNER 233x55 ENGLISH midnight: time "٠٥:٣٧" under the floor (8.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/LIST 134x134 ENGLISH friday: row_time_marked "١٢:٣٦" under the floor (11.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/LIST 134x134 ENGLISH midnight: row_time_marked "٠٥:٣٧" under the floor (11.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/ROW 310x73 ENGLISH friday: col_name "Fajr" under the floor (10.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/ROW 310x73 ENGLISH friday: col_name "Shuruq" under the floor (10.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/ROW 310x73 ENGLISH friday: col_name_marked "Jumu’ah" under the floor (10.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/ROW 310x73 ENGLISH friday: col_name "Asr" under the floor (10.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/ROW 310x73 ENGLISH friday: col_name "Maghrib" under the floor (10.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/ROW 310x73 ENGLISH friday: col_name "Isha" under the floor (10.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/FULL 209x216 ENGLISH friday: row_time_marked "١٢:٣٦" under the floor (11.6 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/FULL 209x216 ENGLISH midnight: row_time_marked "٠٥:٣٧" under the floor (11.6 dp)
+long name, font 0.85 ARABIC_INDIC H24 SKY/SQUARE 89x89 ENGLISH midnight: countdown "−٥:٣٧" under the floor (7.3 dp)
+long name, font 0.85 ARABIC_INDIC H24 SKY/BANNER 233x55 ENGLISH friday: time "١٢:٣٦" under the floor (8.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 SKY/BANNER 233x55 ENGLISH midnight: time "٠٥:٣٧" under the floor (8.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 STRIP/LIST 134x134 ENGLISH friday: row_time_marked "١٢:٣٦" under the floor (11.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 STRIP/LIST 134x134 ENGLISH midnight: row_time_marked "٠٥:٣٧" under the floor (11.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 NEXT/SQUARE 89x89 ARABIC friday: countdown "−١:٣٦" under the floor (5.7 dp)
+long name, font 0.85 ARABIC_INDIC H24 NEXT/SQUARE 89x89 ARABIC midnight: countdown "−٥:٣٧" under the floor (5.7 dp)
+long name, font 0.85 ARABIC_INDIC H24 NEXT/BANNER 233x55 ARABIC friday: time "١٢:٣٦" under the floor (8.3 dp)
+long name, font 0.85 ARABIC_INDIC H24 NEXT/BANNER 233x55 ARABIC midnight: time "٠٥:٣٧" under the floor (8.3 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/LIST 134x134 ARABIC friday: row_time_marked "١٢:٣٦" under the floor (11.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/LIST 134x134 ARABIC midnight: row_time_marked "٠٥:٣٧" under the floor (11.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/FULL 209x216 ARABIC friday: row_time_marked "١٢:٣٦" under the floor (11.6 dp)
+long name, font 0.85 ARABIC_INDIC H24 TODAY/FULL 209x216 ARABIC midnight: row_time_marked "٠٥:٣٧" under the floor (11.6 dp)
+long name, font 0.85 ARABIC_INDIC H24 SKY/SQUARE 89x89 ARABIC friday: countdown "−١:٣٦" under the floor (5.7 dp)
+long name, font 0.85 ARABIC_INDIC H24 SKY/SQUARE 89x89 ARABIC midnight: countdown "−٥:٣٧" under the floor (5.7 dp)
+long name, font 0.85 ARABIC_INDIC H24 SKY/BANNER 233x55 ARABIC friday: time "١٢:٣٦" under the floor (8.3 dp)
+long name, font 0.85 ARABIC_INDIC H24 SKY/BANNER 233x55 ARABIC midnight: time "٠٥:٣٧" under the floor (8.3 dp)
+long name, font 0.85 ARABIC_INDIC H24 STRIP/LIST 134x134 ARABIC friday: row_time_marked "١٢:٣٦" under the floor (11.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 STRIP/LIST 134x134 ARABIC midnight: row_time_marked "٠٥:٣٧" under the floor (11.4 dp)
+long name, font 0.85 ARABIC_INDIC H24 DATE/BANNER 540x126 ARABIC friday: occasion "العشر الأواخر" over occasion_days "بعد ١٦ يومًا"
+long name, font 0.85 ARABIC_INDIC H24 DATE/BANNER 540x126 ARABIC midnight: occasion "العشر الأواخر" over occasion_days "بعد ١٥ يومًا"
+long name, font 2.0 ARABIC_INDIC H12 NEXT/SQUARE 89x89 ENGLISH midnight: countdown "−٥:٣٧" under the floor (2.9 dp)
+long name, font 2.0 ARABIC_INDIC H12 NEXT/BANNER 233x55 ENGLISH friday: time "١٢:٣٦ PM" under the floor (8.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 NEXT/BANNER 233x55 ENGLISH midnight: time "٥:٣٧ AM" under the floor (8.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Fajr" under the floor (10.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Shuruq" under the floor (10.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 TODAY/ROW 310x73 ENGLISH friday: col_name_marked "Jumu’ah" under the floor (10.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Asr" under the floor (10.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Maghrib" under the floor (10.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 TODAY/ROW 310x73 ENGLISH friday: col_name "Isha" under the floor (10.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 SKY/SQUARE 89x89 ENGLISH midnight: countdown "−٥:٣٧" under the floor (2.9 dp)
+long name, font 2.0 ARABIC_INDIC H12 SKY/BANNER 233x55 ENGLISH friday: time "١٢:٣٦ PM" under the floor (8.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 SKY/BANNER 233x55 ENGLISH midnight: time "٥:٣٧ AM" under the floor (8.4 dp)
+long name, font 2.0 ARABIC_INDIC H12 NEXT/SQUARE 89x89 ARABIC friday: countdown "−١:٣٦" under the floor (1.3 dp)
+long name, font 2.0 ARABIC_INDIC H12 NEXT/SQUARE 89x89 ARABIC midnight: countdown "−٥:٣٧" under the floor (1.3 dp)
+long name, font 2.0 ARABIC_INDIC H12 NEXT/BANNER 233x55 ARABIC friday: time "١٢:٣٦ م" under the floor (8.3 dp)
+long name, font 2.0 ARABIC_INDIC H12 NEXT/BANNER 233x55 ARABIC midnight: time "٥:٣٧ ص" under the floor (8.3 dp)
+long name, font 2.0 ARABIC_INDIC H12 SKY/SQUARE 89x89 ARABIC friday: countdown "−١:٣٦" under the floor (1.3 dp)
+long name, font 2.0 ARABIC_INDIC H12 SKY/SQUARE 89x89 ARABIC midnight: countdown "−٥:٣٧" under the floor (1.3 dp)
+long name, font 2.0 ARABIC_INDIC H12 SKY/BANNER 233x55 ARABIC friday: time "١٢:٣٦ م" under the floor (8.3 dp)
+long name, font 2.0 ARABIC_INDIC H12 SKY/BANNER 233x55 ARABIC midnight: time "٥:٣٧ ص" under the floor (8.3 dp)
+
+no place NEXT 176x84 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place NEXT 116x56 ENGLISH: Open Minhad to (10.1 dp) / choose your place (10.1 dp); said "Open Minhad to choose your place"
+no place NEXT 176x84 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place NEXT 176x176 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place NEXT 250x110 ENGLISH: Open Minhad to choose your place (13.7 dp); said "Open Minhad to choose your place"
+no place NEXT 312x74 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place NEXT 140x140 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place NEXT 360x372 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place TODAY 360x176 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place TODAY 116x56 ENGLISH: Open Minhad to (10.1 dp) / choose your place (10.1 dp); said "Open Minhad to choose your place"
+no place TODAY 176x84 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place TODAY 176x176 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place TODAY 250x110 ENGLISH: Open Minhad to choose your place (13.7 dp); said "Open Minhad to choose your place"
+no place TODAY 312x74 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place TODAY 140x140 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place TODAY 360x372 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place SKY 360x176 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place SKY 116x56 ENGLISH: Open Minhad to (10.1 dp) / choose your place (10.1 dp); said "Open Minhad to choose your place"
+no place SKY 176x84 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place SKY 176x176 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place SKY 250x110 ENGLISH: Open Minhad to choose your place (13.7 dp); said "Open Minhad to choose your place"
+no place SKY 312x74 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place SKY 140x140 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place SKY 360x372 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place RING 176x176 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place RING 116x56 ENGLISH: Open Minhad to (10.1 dp) / choose your place (10.1 dp); said "Open Minhad to choose your place"
+no place RING 176x84 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place RING 176x176 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place RING 250x110 ENGLISH: Open Minhad to choose your place (13.7 dp); said "Open Minhad to choose your place"
+no place RING 312x74 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place RING 140x140 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place RING 360x372 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place STRIP 360x84 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place STRIP 116x56 ENGLISH: Open Minhad to (10.1 dp) / choose your place (10.1 dp); said "Open Minhad to choose your place"
+no place STRIP 176x84 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place STRIP 176x176 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place STRIP 250x110 ENGLISH: Open Minhad to choose your place (13.7 dp); said "Open Minhad to choose your place"
+no place STRIP 312x74 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place STRIP 140x140 ENGLISH: Open Minhad to (13.0 dp) / choose your place (13.0 dp); said "Open Minhad to choose your place"
+no place STRIP 360x372 ENGLISH: Open Minhad to choose your place (15.0 dp); said "Open Minhad to choose your place"
+no place NEXT 176x84 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place NEXT 116x56 ARABIC: افتح منهاد (13.0 dp) / لاختيار مكانك (13.0 dp); said "افتح منهاد لاختيار مكانك"
+no place NEXT 176x84 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place NEXT 176x176 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place NEXT 250x110 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place NEXT 312x74 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place NEXT 140x140 ARABIC: افتح منهاد لاختيار مكانك (11.6 dp); said "افتح منهاد لاختيار مكانك"
+no place NEXT 360x372 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place TODAY 360x176 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place TODAY 116x56 ARABIC: افتح منهاد (13.0 dp) / لاختيار مكانك (13.0 dp); said "افتح منهاد لاختيار مكانك"
+no place TODAY 176x84 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place TODAY 176x176 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place TODAY 250x110 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place TODAY 312x74 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place TODAY 140x140 ARABIC: افتح منهاد لاختيار مكانك (11.6 dp); said "افتح منهاد لاختيار مكانك"
+no place TODAY 360x372 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place SKY 360x176 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place SKY 116x56 ARABIC: افتح منهاد (13.0 dp) / لاختيار مكانك (13.0 dp); said "افتح منهاد لاختيار مكانك"
+no place SKY 176x84 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place SKY 176x176 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place SKY 250x110 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place SKY 312x74 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place SKY 140x140 ARABIC: افتح منهاد لاختيار مكانك (11.6 dp); said "افتح منهاد لاختيار مكانك"
+no place SKY 360x372 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place RING 176x176 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place RING 116x56 ARABIC: افتح منهاد (13.0 dp) / لاختيار مكانك (13.0 dp); said "افتح منهاد لاختيار مكانك"
+no place RING 176x84 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place RING 176x176 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place RING 250x110 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place RING 312x74 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place RING 140x140 ARABIC: افتح منهاد لاختيار مكانك (11.6 dp); said "افتح منهاد لاختيار مكانك"
+no place RING 360x372 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place STRIP 360x84 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place STRIP 116x56 ARABIC: افتح منهاد (13.0 dp) / لاختيار مكانك (13.0 dp); said "افتح منهاد لاختيار مكانك"
+no place STRIP 176x84 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place STRIP 176x176 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place STRIP 250x110 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place STRIP 312x74 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+no place STRIP 140x140 ARABIC: افتح منهاد لاختيار مكانك (11.6 dp); said "افتح منهاد لاختيار مكانك"
+no place STRIP 360x372 ARABIC: افتح منهاد لاختيار مكانك (15.0 dp); said "افتح منهاد لاختيار مكانك"
+Tromsø midsummer noon: FAJR none, SHURUQ none, DHUHR 12:47, ASR 17:58, MAGHRIB none, ISHA none
+  NEXT/COMPACT ENGLISH: Dhuhr 12:47 PM | −47 | 16 Muharram  ·  21 Jun
+  NEXT/SQUARE ENGLISH: Dhuhr | 12:47 PM | 16 Muharram  ·  21 Jun | −47
+  NEXT/BANNER ENGLISH: Dhuhr | 12:47 PM | 16 Muharram  ·  21 Jun | −47
+  NEXT/WIDE ENGLISH: Dhuhr 12:47 PM | Tromsø, Troms | 16 Muharram  ·  21 Jun | −47 | LATER TODAY | Asr | 5:58 | Dhuhr | 12:47
+  NEXT/TALL ENGLISH: Dhuhr | 12:47 PM | Tromsø, Troms  ·  16 Muharram  ·  21 Jun | −47 | Asr | 5:58 PM | Dhuhr | 12:47 PM | Asr | 5:58 PM
+  TODAY/COLUMNS ENGLISH: Dhuhr 12:47 PM | −47 | 16 Muharram  ·  21 Jun | Fajr | — | Shuruq | — | Dhuhr | 12:47 | Asr | 5:58 | Maghrib | — | Isha | —
+  TODAY/COMPACT ENGLISH: Dhuhr 12:47 PM | −47 | 16 Muharram  ·  21 Jun
+  TODAY/LIST ENGLISH: 16 Muharram  ·  21 Jun | Fajr | — | Shuruq | — | Dhuhr | 12:47 PM | Asr | 5:58 PM | Maghrib | — | Isha | —
+  TODAY/ROW ENGLISH: 16 Muharram  ·  21 Jun | Fajr | — | Shuruq | — | Dhuhr | 12:47 | Asr | 5:58 | Maghrib | — | Isha | —
+  TODAY/FULL ENGLISH: Dhuhr 12:47 PM | 16 Muharram  ·  21 Jun | −47 | Fajr | — | Shuruq | — | Dhuhr | 12:47 PM | Asr | 5:58 PM | Maghrib | — | Isha | —
+  SKY/ARC ENGLISH: Dhuhr 12:47 PM | −47 | — | — | 16 Muharram  ·  21 Jun
+  SKY/COMPACT ENGLISH: Dhuhr 12:47 PM | −47 | 16 Muharram  ·  21 Jun
+  SKY/SQUARE ENGLISH: Dhuhr | 12:47 PM | 16 Muharram  ·  21 Jun | −47
+  SKY/BANNER ENGLISH: Dhuhr | 12:47 PM | 16 Muharram  ·  21 Jun | −47
+  RING/RING ENGLISH: 16 Muharram  ·  21 Jun | Dhuhr | 12:47 PM | −47
+  STRIP/ROW ENGLISH: 16 Muharram  ·  21 Jun | Fajr | — | Dhuhr | 12:47 | Asr | 5:58 | Maghrib | — | Isha | —
+  STRIP/LIST ENGLISH: 16 Muharram  ·  21 Jun | Fajr | — | Dhuhr | 12:47 PM | Asr | 5:58 PM | Maghrib | — | Isha | —
+  NEXT/COMPACT ARABIC: الظهر 12:47 م | −47 | 16 محرم  ·  21 يونيو
+  NEXT/SQUARE ARABIC: الظهر | 12:47 م | 16 محرم  ·  21 يونيو | −47
+  NEXT/BANNER ARABIC: الظهر | 12:47 م | 16 محرم  ·  21 يونيو | −47
+  NEXT/WIDE ARABIC: الظهر 12:47 م | ترومسو، ترومس | 16 محرم  ·  21 يونيو | −47 | بعدها | العصر | 5:58 | الظهر | 12:47
+  NEXT/TALL ARABIC: الظهر | 12:47 م | ترومسو، ترومس  ·  16 محرم  ·  21 يونيو | −47 | العصر | 5:58 م | الظهر | 12:47 م | العصر | 5:58 م
+  TODAY/COLUMNS ARABIC: الظهر 12:47 م | −47 | 16 محرم  ·  21 يونيو | الفجر | — | الشروق | — | الظهر | 12:47 | العصر | 5:58 | المغرب | — | العشاء | —
+  TODAY/COMPACT ARABIC: الظهر 12:47 م | −47 | 16 محرم  ·  21 يونيو
+  TODAY/LIST ARABIC: 16 محرم  ·  21 يونيو | الفجر | — | الشروق | — | الظهر | 12:47 م | العصر | 5:58 م | المغرب | — | العشاء | —
+  TODAY/ROW ARABIC: 16 محرم  ·  21 يونيو | الفجر | — | الشروق | — | الظهر | 12:47 | العصر | 5:58 | المغرب | — | العشاء | —
+  TODAY/FULL ARABIC: الظهر 12:47 م | 16 محرم  ·  21 يونيو | −47 | الفجر | — | الشروق | — | الظهر | 12:47 م | العصر | 5:58 م | المغرب | — | العشاء | —
+  SKY/ARC ARABIC: الظهر 12:47 م | −47 | — | — | 16 محرم  ·  21 يونيو
+  SKY/COMPACT ARABIC: الظهر 12:47 م | −47 | 16 محرم  ·  21 يونيو
+  SKY/SQUARE ARABIC: الظهر | 12:47 م | 16 محرم  ·  21 يونيو | −47
+  SKY/BANNER ARABIC: الظهر | 12:47 م | 16 محرم  ·  21 يونيو | −47
+  RING/RING ARABIC: 16 محرم  ·  21 يونيو | الظهر | 12:47 م | −47
+  STRIP/ROW ARABIC: 16 محرم  ·  21 يونيو | الفجر | — | الظهر | 12:47 | العصر | 5:58 | المغرب | — | العشاء | —
+  STRIP/LIST ARABIC: 16 محرم  ·  21 يونيو | الفجر | — | الظهر | 12:47 م | العصر | 5:58 م | المغرب | — | العشاء | —
+Tromsø midsummer midnight: FAJR none, SHURUQ none, DHUHR 12:47, ASR 17:58, MAGHRIB none, ISHA none
+  NEXT/COMPACT ENGLISH: Dhuhr 12:47 PM | −12:47 | 16 Muharram  ·  21 Jun
+  NEXT/SQUARE ENGLISH: Dhuhr | 12:47 PM | 16 Muharram  ·  21 Jun | −12:47
+  NEXT/BANNER ENGLISH: Dhuhr | 12:47 PM | 16 Muharram | 21 Jun | −12:47
+  NEXT/WIDE ENGLISH: Dhuhr 12:47 PM | Tromsø, Troms | 16 Muharram  ·  21 Jun | −12:47 | LATER TODAY | Asr | 5:58 | Dhuhr | 12:47
+  NEXT/TALL ENGLISH: Dhuhr | 12:47 PM | Tromsø, Troms  ·  16 Muharram  ·  21 Jun | −12:47 | Asr | 5:58 PM | Dhuhr | 12:47 PM | Asr | 5:58 PM
+  TODAY/COLUMNS ENGLISH: Dhuhr 12:47 PM | −12:47 | 16 Muharram  ·  21 Jun | Fajr | — | Shuruq | — | Dhuhr | 12:47 | Asr | 5:58 | Maghrib | — | Isha | —
+  TODAY/COMPACT ENGLISH: Dhuhr 12:47 PM | −12:47 | 16 Muharram  ·  21 Jun
+  TODAY/LIST ENGLISH: 16 Muharram  ·  21 Jun | Fajr | — | Shuruq | — | Dhuhr | 12:47 PM | Asr | 5:58 PM | Maghrib | — | Isha | —
+  TODAY/ROW ENGLISH: 16 Muharram  ·  21 Jun | Fajr | — | Shuruq | — | Dhuhr | 12:47 | Asr | 5:58 | Maghrib | — | Isha | —
+  TODAY/FULL ENGLISH: Dhuhr 12:47 PM | 16 Muharram  ·  21 Jun | −12:47 | Fajr | — | Shuruq | — | Dhuhr | 12:47 PM | Asr | 5:58 PM | Maghrib | — | Isha | —
+  SKY/ARC ENGLISH: Dhuhr 12:47 PM | −12:47 | — | — | 16 Muharram  ·  21 Jun
+  SKY/COMPACT ENGLISH: Dhuhr 12:47 PM | −12:47 | 16 Muharram  ·  21 Jun
+  SKY/SQUARE ENGLISH: Dhuhr | 12:47 PM | 16 Muharram  ·  21 Jun | −12:47
+  SKY/BANNER ENGLISH: Dhuhr | 12:47 PM | 16 Muharram | 21 Jun | −12:47
+  RING/RING ENGLISH: 16 Muharram  ·  21 Jun | Dhuhr | 12:47 PM | −12:47
+  STRIP/ROW ENGLISH: 16 Muharram  ·  21 Jun | Fajr | — | Dhuhr | 12:47 | Asr | 5:58 | Maghrib | — | Isha | —
+  STRIP/LIST ENGLISH: 16 Muharram  ·  21 Jun | Fajr | — | Dhuhr | 12:47 PM | Asr | 5:58 PM | Maghrib | — | Isha | —
+  NEXT/COMPACT ARABIC: الظهر 12:47 م | −12:47 | 16 محرم  ·  21 يونيو
+  NEXT/SQUARE ARABIC: الظهر | 12:47 م | 16 محرم  ·  21 يونيو | −12:47
+  NEXT/BANNER ARABIC: الظهر | 12:47 م | 16 محرم | 21 يونيو | −12:47
+  NEXT/WIDE ARABIC: الظهر 12:47 م | ترومسو، ترومس | 16 محرم  ·  21 يونيو | −12:47 | بعدها | العصر | 5:58 | الظهر | 12:47
+  NEXT/TALL ARABIC: الظهر | 12:47 م | ترومسو، ترومس  ·  16 محرم  ·  21 يونيو | −12:47 | العصر | 5:58 م | الظهر | 12:47 م | العصر | 5:58 م
+  TODAY/COLUMNS ARABIC: الظهر 12:47 م | −12:47 | 16 محرم  ·  21 يونيو | الفجر | — | الشروق | — | الظهر | 12:47 | العصر | 5:58 | المغرب | — | العشاء | —
+  TODAY/COMPACT ARABIC: الظهر 12:47 م | −12:47 | 16 محرم  ·  21 يونيو
+  TODAY/LIST ARABIC: 16 محرم  ·  21 يونيو | الفجر | — | الشروق | — | الظهر | 12:47 م | العصر | 5:58 م | المغرب | — | العشاء | —
+  TODAY/ROW ARABIC: 16 محرم  ·  21 يونيو | الفجر | — | الشروق | — | الظهر | 12:47 | العصر | 5:58 | المغرب | — | العشاء | —
+  TODAY/FULL ARABIC: الظهر 12:47 م | 16 محرم  ·  21 يونيو | −12:47 | الفجر | — | الشروق | — | الظهر | 12:47 م | العصر | 5:58 م | المغرب | — | العشاء | —
+  SKY/ARC ARABIC: الظهر 12:47 م | −12:47 | — | — | 16 محرم  ·  21 يونيو
+  SKY/COMPACT ARABIC: الظهر 12:47 م | −12:47 | 16 محرم  ·  21 يونيو
+  SKY/SQUARE ARABIC: الظهر | 12:47 م | 16 محرم  ·  21 يونيو | −12:47
+  SKY/BANNER ARABIC: الظهر | 12:47 م | 16 محرم | 21 يونيو | −12:47
+  RING/RING ARABIC: 16 محرم  ·  21 يونيو | الظهر | 12:47 م | −12:47
+  STRIP/ROW ARABIC: 16 محرم  ·  21 يونيو | الفجر | — | الظهر | 12:47 | العصر | 5:58 | المغرب | — | العشاء | —
+  STRIP/LIST ARABIC: 16 محرم  ·  21 يونيو | الفجر | — | الظهر | 12:47 م | العصر | 5:58 م | المغرب | — | العشاء | —
+Tromsø polar night noon: FAJR 6:28, SHURUQ none, DHUHR 11:43, ASR 12:14, MAGHRIB none, ISHA 16:44
+  NEXT/COMPACT ENGLISH: Dhuhr 11:43 AM | +17 | 23 Rajab  ·  21 Dec
+  NEXT/SQUARE ENGLISH: Dhuhr | 11:43 AM | 23 Rajab  ·  21 Dec | +17
+  NEXT/BANNER ENGLISH: Dhuhr | 11:43 AM | 23 Rajab  ·  21 Dec | +17
+  NEXT/WIDE ENGLISH: Dhuhr 11:43 AM | Tromsø, Troms | 23 Rajab  ·  21 Dec | +17 | LATER TODAY | Asr | 12:14 | Isha | 4:44
+  NEXT/TALL ENGLISH: Dhuhr | 11:43 AM | Tromsø, Troms  ·  23 Rajab  ·  21 Dec | +17 | Asr | 12:14 PM | Isha | 4:44 PM | Fajr | 6:29 AM | Dhuhr | 11:44 AM
+  TODAY/COLUMNS ENGLISH: Dhuhr 11:43 AM | +17 | 23 Rajab  ·  21 Dec | Fajr | 6:28 | Shuruq | — | Dhuhr | 11:43 | Asr | 12:14 | Maghrib | — | Isha | 4:44
+  TODAY/COMPACT ENGLISH: Dhuhr 11:43 AM | +17 | 23 Rajab  ·  21 Dec
+  TODAY/LIST ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:28 AM | Shuruq | — | Dhuhr | 11:43 AM | Asr | 12:14 PM | Maghrib | — | Isha | 4:44 PM
+  TODAY/ROW ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:28 | Shuruq | — | Dhuhr | 11:43 | Asr | 12:14 | Maghrib | — | Isha | 4:44
+  TODAY/FULL ENGLISH: Dhuhr 11:43 AM | 23 Rajab  ·  21 Dec | +17 | Fajr | 6:28 AM | Shuruq | — | Dhuhr | 11:43 AM | Asr | 12:14 PM | Maghrib | — | Isha | 4:44 PM
+  SKY/ARC ENGLISH: Dhuhr 11:43 AM | +17 | — | — | 23 Rajab  ·  21 Dec
+  SKY/COMPACT ENGLISH: Dhuhr 11:43 AM | +17 | 23 Rajab  ·  21 Dec
+  SKY/SQUARE ENGLISH: Dhuhr | 11:43 AM | 23 Rajab  ·  21 Dec | +17
+  SKY/BANNER ENGLISH: Dhuhr | 11:43 AM | 23 Rajab  ·  21 Dec | +17
+  RING/RING ENGLISH: 23 Rajab  ·  21 Dec | Dhuhr | 11:43 AM | +17
+  STRIP/ROW ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:28 | Dhuhr | 11:43 | Asr | 12:14 | Maghrib | — | Isha | 4:44
+  STRIP/LIST ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:28 AM | Dhuhr | 11:43 AM | Asr | 12:14 PM | Maghrib | — | Isha | 4:44 PM
+  NEXT/COMPACT ARABIC: الظهر 11:43 ص | +17 | 23 رجب  ·  21 ديسمبر
+  NEXT/SQUARE ARABIC: الظهر | 11:43 ص | 23 رجب  ·  21 ديسمبر | +17
+  NEXT/BANNER ARABIC: الظهر | 11:43 ص | 23 رجب  ·  21 ديسمبر | +17
+  NEXT/WIDE ARABIC: الظهر 11:43 ص | ترومسو، ترومس | 23 رجب  ·  21 ديسمبر | +17 | بعدها | العصر | 12:14 | العشاء | 4:44
+  NEXT/TALL ARABIC: الظهر | 11:43 ص | ترومسو، ترومس  ·  23 رجب  ·  21 ديسمبر | +17 | العصر | 12:14 م | العشاء | 4:44 م | الفجر | 6:29 ص | الظهر | 11:44 ص
+  TODAY/COLUMNS ARABIC: الظهر 11:43 ص | +17 | 23 رجب  ·  21 ديسمبر | الفجر | 6:28 | الشروق | — | الظهر | 11:43 | العصر | 12:14 | المغرب | — | العشاء | 4:44
+  TODAY/COMPACT ARABIC: الظهر 11:43 ص | +17 | 23 رجب  ·  21 ديسمبر
+  TODAY/LIST ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:28 ص | الشروق | — | الظهر | 11:43 ص | العصر | 12:14 م | المغرب | — | العشاء | 4:44 م
+  TODAY/ROW ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:28 | الشروق | — | الظهر | 11:43 | العصر | 12:14 | المغرب | — | العشاء | 4:44
+  TODAY/FULL ARABIC: الظهر 11:43 ص | 23 رجب  ·  21 ديسمبر | +17 | الفجر | 6:28 ص | الشروق | — | الظهر | 11:43 ص | العصر | 12:14 م | المغرب | — | العشاء | 4:44 م
+  SKY/ARC ARABIC: الظهر 11:43 ص | +17 | — | — | 23 رجب  ·  21 ديسمبر
+  SKY/COMPACT ARABIC: الظهر 11:43 ص | +17 | 23 رجب  ·  21 ديسمبر
+  SKY/SQUARE ARABIC: الظهر | 11:43 ص | 23 رجب  ·  21 ديسمبر | +17
+  SKY/BANNER ARABIC: الظهر | 11:43 ص | 23 رجب  ·  21 ديسمبر | +17
+  RING/RING ARABIC: 23 رجب  ·  21 ديسمبر | الظهر | 11:43 ص | +17
+  STRIP/ROW ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:28 | الظهر | 11:43 | العصر | 12:14 | المغرب | — | العشاء | 4:44
+  STRIP/LIST ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:28 ص | الظهر | 11:43 ص | العصر | 12:14 م | المغرب | — | العشاء | 4:44 م
+Tromsø polar night evening: FAJR 6:28, SHURUQ none, DHUHR 11:43, ASR 12:14, MAGHRIB none, ISHA 16:44
+  NEXT/COMPACT ENGLISH: Fajr 6:29 AM | −11:59 | 23 Rajab  ·  21 Dec
+  NEXT/SQUARE ENGLISH: Fajr | 6:29 AM | 23 Rajab  ·  21 Dec | −11:59
+  NEXT/BANNER ENGLISH: Fajr | 6:29 AM | 23 Rajab | 21 Dec | −11:59
+  NEXT/WIDE ENGLISH: Fajr 6:29 AM | Tromsø, Troms | 23 Rajab  ·  21 Dec | −11:59 | LATER TODAY | Dhuhr | 11:44 | Asr | 12:14
+  NEXT/TALL ENGLISH: Fajr | 6:29 AM | Tromsø, Troms  ·  23 Rajab  ·  21 Dec | −11:59 | Dhuhr | 11:44 AM | Asr | 12:14 PM | Isha | 4:44 PM
+  TODAY/COLUMNS ENGLISH: Fajr 6:29 AM | −11:59 | 23 Rajab  ·  21 Dec | Fajr | 6:29 | Shuruq | — | Dhuhr | 11:44 | Asr | 12:14 | Maghrib | — | Isha | 4:44
+  TODAY/COMPACT ENGLISH: Fajr 6:29 AM | −11:59 | 23 Rajab  ·  21 Dec
+  TODAY/LIST ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:29 AM | Shuruq | — | Dhuhr | 11:44 AM | Asr | 12:14 PM | Maghrib | — | Isha | 4:44 PM
+  TODAY/ROW ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:29 | Shuruq | — | Dhuhr | 11:44 | Asr | 12:14 | Maghrib | — | Isha | 4:44
+  TODAY/FULL ENGLISH: Fajr 6:29 AM | 23 Rajab  ·  21 Dec | −11:59 | Fajr | 6:29 AM | Shuruq | — | Dhuhr | 11:44 AM | Asr | 12:14 PM | Maghrib | — | Isha | 4:44 PM
+  SKY/ARC ENGLISH: Fajr 6:29 AM | −11:59 | — | — | 23 Rajab  ·  21 Dec
+  SKY/COMPACT ENGLISH: Fajr 6:29 AM | −11:59 | 23 Rajab  ·  21 Dec
+  SKY/SQUARE ENGLISH: Fajr | 6:29 AM | 23 Rajab  ·  21 Dec | −11:59
+  SKY/BANNER ENGLISH: Fajr | 6:29 AM | 23 Rajab | 21 Dec | −11:59
+  RING/RING ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:29 AM | −11:59
+  STRIP/ROW ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:29 | Dhuhr | 11:44 | Asr | 12:14 | Maghrib | — | Isha | 4:44
+  STRIP/LIST ENGLISH: 23 Rajab  ·  21 Dec | Fajr | 6:29 AM | Dhuhr | 11:44 AM | Asr | 12:14 PM | Maghrib | — | Isha | 4:44 PM
+  NEXT/COMPACT ARABIC: الفجر 6:29 ص | −11:59 | 23 رجب  ·  21 ديسمبر
+  NEXT/SQUARE ARABIC: الفجر | 6:29 ص | 23 رجب  ·  21 ديسمبر | −11:59
+  NEXT/BANNER ARABIC: الفجر | 6:29 ص | 23 رجب | 21 ديسمبر | −11:59
+  NEXT/WIDE ARABIC: الفجر 6:29 ص | ترومسو، ترومس | 23 رجب  ·  21 ديسمبر | −11:59 | بعدها | الظهر | 11:44 | العصر | 12:14
+  NEXT/TALL ARABIC: الفجر | 6:29 ص | ترومسو، ترومس  ·  23 رجب  ·  21 ديسمبر | −11:59 | الظهر | 11:44 ص | العصر | 12:14 م | العشاء | 4:44 م
+  TODAY/COLUMNS ARABIC: الفجر 6:29 ص | −11:59 | 23 رجب  ·  21 ديسمبر | الفجر | 6:29 | الشروق | — | الظهر | 11:44 | العصر | 12:14 | المغرب | — | العشاء | 4:44
+  TODAY/COMPACT ARABIC: الفجر 6:29 ص | −11:59 | 23 رجب  ·  21 ديسمبر
+  TODAY/LIST ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:29 ص | الشروق | — | الظهر | 11:44 ص | العصر | 12:14 م | المغرب | — | العشاء | 4:44 م
+  TODAY/ROW ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:29 | الشروق | — | الظهر | 11:44 | العصر | 12:14 | المغرب | — | العشاء | 4:44
+  TODAY/FULL ARABIC: الفجر 6:29 ص | 23 رجب  ·  21 ديسمبر | −11:59 | الفجر | 6:29 ص | الشروق | — | الظهر | 11:44 ص | العصر | 12:14 م | المغرب | — | العشاء | 4:44 م
+  SKY/ARC ARABIC: الفجر 6:29 ص | −11:59 | — | — | 23 رجب  ·  21 ديسمبر
+  SKY/COMPACT ARABIC: الفجر 6:29 ص | −11:59 | 23 رجب  ·  21 ديسمبر
+  SKY/SQUARE ARABIC: الفجر | 6:29 ص | 23 رجب  ·  21 ديسمبر | −11:59
+  SKY/BANNER ARABIC: الفجر | 6:29 ص | 23 رجب | 21 ديسمبر | −11:59
+  RING/RING ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:29 ص | −11:59
+  STRIP/ROW ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:29 | الظهر | 11:44 | العصر | 12:14 | المغرب | — | العشاء | 4:44
+  STRIP/LIST ARABIC: 23 رجب  ·  21 ديسمبر | الفجر | 6:29 ص | الظهر | 11:44 ص | العصر | 12:14 م | المغرب | — | العشاء | 4:44 م

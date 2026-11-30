@@ -443,7 +443,8 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 @Composable
 private fun DesignsSection(s: StudioState, config: WatchConfig?, a: StudioActions) {
     val c = NoorTheme.colors
-    var naming by remember { mutableStateOf(false) }
+    // (0.33: kept when Android rebuilds the screen, with the name being typed.)
+    var naming by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<FaceDesign?>(null) }
     val arabic = isArabicUi()
     val f = rememberAppFormatter()
@@ -503,7 +504,7 @@ private fun DesignsSection(s: StudioState, config: WatchConfig?, a: StudioAction
 
     if (naming) {
         val default = stringResource(R.string.studio_saved_default, s.saved.size + 1)
-        var name by remember { mutableStateOf(s.design.name.ifBlank { default }) }
+        var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(s.design.name.ifBlank { default }) }
         AlertDialog(
             onDismissRequest = { naming = false },
             title = { Text(stringResource(R.string.studio_save_title)) },

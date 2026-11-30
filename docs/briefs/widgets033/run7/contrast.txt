@@ -1,0 +1,6 @@
+sweep: 21426 widgets in 340 s; random: 4000 in 64 s; under the floor: 2
+
+2  col_name | SOLID
+
+solid-000000 TODAY/COLUMNS op60 text-C8C8CC gold FILLED DIM day: col_name "Fajr" 4.5:1  [bg=SOLID;op=60;ac=GOLD;ts=NORMAL;sec=true;cd=true;sh=true;pl=true;hi=true;tap=HOME;sl=LIVE;c1=FF000000;c2=FF8A6AA0;tc=CUSTOM;tx=FFC8C8CC;ax=FFFFD36B;ic=COLOR;tsp=0;al=START;mn=COUNTDOWN;si=true;sn=true;st=true;sb=true;pm=FULL;gr=false;sl2=true;cs=TIMER;tf=APP;ap=true;dg=APP;lg=APP;pa=DIM;hl=FILLED;af=SINCE;sc=AUTO;ly=COLUMNS]
+solid-000000 TODAY/COLUMNS op60 text-C8C8CC gold OUTLINE DIM day: col_name "Fajr" 4.5:1  [bg=SOLID;op=60;ac=GOLD;ts=NORMAL;sec=true;cd=true;sh=true;pl=true;hi=true;tap=HOME;sl=LIVE;c1=FF000000;c2=FF8A6AA0;tc=CUSTOM;tx=FFC8C8CC;ax=FFFFD36B;ic=COLOR;tsp=0;al=START;mn=COUNTDOWN;si=true;sn=true;st=true;sb=true;pm=FULL;gr=false;sl2=true;cs=TIMER;tf=APP;ap=true;dg=APP;lg=APP;pa=DIM;hl=OUTLINE;af=SINCE;sc=AUTO;ly=COLUMNS]

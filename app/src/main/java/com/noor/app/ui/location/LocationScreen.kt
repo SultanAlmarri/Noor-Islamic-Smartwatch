@@ -266,7 +266,7 @@ private fun HomePane(
     val search = vm.search.collectAsStateWithLifecycle().value
     // (0.18: precise and approximate together, so Android 12+ offers "precise"; once refused for good, Android's page for the app.)
     val context = androidx.compose.ui.platform.LocalContext.current
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+    val permission = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) vm.useAutomatic(onAutomatic)
         else context.findActivity()?.let { a ->
             val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION

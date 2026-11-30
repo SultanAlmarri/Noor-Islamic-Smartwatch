@@ -38,7 +38,7 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
 fun rememberPermissionRequest(permission: String, settings: (Context) -> Intent, onResult: (Boolean) -> Unit = {}): () -> Unit {
     val context = LocalContext.current
     val result by rememberUpdatedState(onResult)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val launcher = rememberSingleLauncher(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
             val activity = context.findActivity()
             // (0.18 review: Android also gives "no rationale" when the dialog was only closed the first time; the
@@ -81,3 +81,26 @@ private fun prefs(context: Context) = context.getSharedPreferences("minhad_permi
 fun refusedBefore(context: Context, permission: String): Boolean = prefs(context).getBoolean(permission, false)
 
 fun markRefused(context: Context, permission: String) { prefs(context).edit().putBoolean(permission, true).apply() }
+
+/**
+ * (0.33 bug hunt) Starts one request at a time: a second tap while Android's picker or permission dialog is on its way
+ * does nothing (a quick double tap on "Import" opened the file picker twice, one over the other). Free again once the
+ * answer comes (or the activity is made again).
+ */
+class SingleLauncher<I> internal constructor(private val launcher: androidx.activity.result.ActivityResultLauncher<I>, private val busy: java.util.concurrent.atomic.AtomicBoolean) {
+    fun launch(input: I) {
+        if (!busy.compareAndSet(false, true)) return
+        try { launcher.launch(input) } catch (e: RuntimeException) { busy.set(false); throw e }
+    }
+
+    /** As [launchSafely] for a plain launcher: false where no app answers the request (a phone with no file picker). */
+    fun launchSafely(input: I): Boolean = runCatching { launch(input) }.isSuccess
+}
+
+@Composable
+fun <I, O> rememberSingleLauncher(contract: androidx.activity.result.contract.ActivityResultContract<I, O>, onResult: (O) -> Unit): SingleLauncher<I> {
+    val busy = androidx.compose.runtime.remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val result by rememberUpdatedState(onResult)
+    val launcher = rememberLauncherForActivityResult(contract) { busy.set(false); result(it) }
+    return androidx.compose.runtime.remember(launcher) { SingleLauncher(launcher, busy) }
+}
