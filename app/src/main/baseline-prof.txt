@@ -1,28 +1,63 @@
-# Noor's baseline profile (0.18): the code that runs as the app starts, while the opening plays and while the Sun is
-# dragged across the day. Android compiles these methods ahead of time when the APK is installed (ProfileInstaller
-# does it for an APK installed by hand), instead of interpreting them the first times they run. The Compose, Material
-# and AndroidX libraries ship their own profiles, which are merged with this one.
+# Minhad's baseline profile (0.18; widened in 0.33). Android compiles these methods ahead of time when the APK is
+# installed (from Google Play at once; for an APK installed by hand ProfileInstaller hands the profile over at the
+# first start and Android compiles it at its next background pass, usually overnight), instead of interpreting them
+# the first times they run. The Compose, Material and AndroidX libraries ship their own profiles, which are merged
+# with this one.
 #
-# Hand-written: the start (MainActivity, the application and its settings), the home screen and its sky (the real
-# sky's renderer and director, the 0.9 sky it falls back to), the opening, the theme and the shared components, and
-# the prayer engine the times come from.
+# Hand-written, by package (the build expands the wildcards against the app's classes, and R8 rewrites the rules to
+# the names it gives them, lambdas included). H: compiled ahead; S: runs as the app starts; P: runs after the start.
+# L: the class is loaded from the app's image instead of being found and linked when first used.
+#
+# 0.18 covered the start, the home screen and its sky, the opening, the theme, the shared components and the prayer
+# engine. 0.33 adds what was left to the interpreter at its first use: every other page (the Adhan tab, the Qibla,
+# Settings, the location pages, the timetable, the Moon, the times of du'a, the welcome, the watch's pages), the
+# status notification and the widgets (rebuilt at every start of the app and each minute), and the alarm's own path,
+# so that an alarm that starts the app from nothing reaches the Adhan sooner (the alerts' receiver and service, the
+# Adhan screen, the sound library, the official timetables).
 
-HSPLcom/noor/app/NoorApplication;->**(**)**
-HSPLcom/noor/app/AppContainer;->**(**)**
-HSPLcom/noor/app/MainActivity**;->**(**)**
-HSPLcom/noor/app/MainActivityKt**;->**(**)**
+# ---- The start, the home screen and its sky (as the app starts).
+# (The application, its parts, the activity and the app's frame: the classes of com.noor.app itself.)
+HSPLcom/noor/app/*;->**(**)**
 HSPLcom/noor/app/data/**;->**(**)**
 HSPLcom/noor/app/sky/**;->**(**)**
 HSPLcom/noor/app/ui/today/**;->**(**)**
 HSPLcom/noor/app/ui/opening/**;->**(**)**
 HSPLcom/noor/app/ui/theme/**;->**(**)**
 HSPLcom/noor/app/ui/components/**;->**(**)**
+HSPLcom/noor/app/ui/dua/**;->**(**)**
+HSPLcom/noor/app/ui/moon/**;->**(**)**
 HSPLcom/noor/app/util/**;->**(**)**
 HSPLcom/noor/prayer/**;->**(**)**
+HSPLcom/noor/shared/**;->**(**)**
 
+# ---- What follows the settings at every start, and each minute after: the status notification, the widgets.
+HSPLcom/noor/app/notify/**;->**(**)**
+HSPLcom/noor/app/widget/**;->**(**)**
+
+# ---- An alarm: the receiver, the planner, the Adhan's service and its screen.
+HSPLcom/noor/alerts/**;->**(**)**
+HSPLcom/noor/app/adhan/**;->**(**)**
+
+# ---- Every other page (after the start).
+HPLcom/noor/app/ui/adhan/**;->**(**)**
+HPLcom/noor/app/ui/qibla/**;->**(**)**
+HPLcom/noor/app/ui/settings/**;->**(**)**
+HPLcom/noor/app/ui/location/**;->**(**)**
+HPLcom/noor/app/ui/timetable/**;->**(**)**
+HPLcom/noor/app/ui/onboarding/**;->**(**)**
+HPLcom/noor/app/ui/watch/**;->**(**)**
+HPLcom/noor/face/**;->**(**)**
+
+# ---- Classes.
+Lcom/noor/app/*;
+Lcom/noor/app/data/**;
 Lcom/noor/app/sky/**;
-Lcom/noor/app/ui/today/**;
-Lcom/noor/app/ui/opening/**;
-Lcom/noor/app/ui/theme/**;
-Lcom/noor/app/ui/components/**;
+Lcom/noor/app/ui/**;
+Lcom/noor/app/util/**;
+Lcom/noor/app/notify/**;
+Lcom/noor/app/widget/**;
+Lcom/noor/app/adhan/**;
+Lcom/noor/alerts/**;
 Lcom/noor/prayer/**;
+Lcom/noor/shared/**;
+Lcom/noor/face/**;

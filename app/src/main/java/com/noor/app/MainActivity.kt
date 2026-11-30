@@ -69,6 +69,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -167,8 +168,26 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val s = settingsFlow.first()
             val home = s.onboardingDone && startRoute() == null
-            // (0.18) The home screen's sky gets ready behind the launch screen.
-            if (home) com.noor.app.sky.RealSky.prewarm(applicationContext, s)
+            // (0.33) What the first frame would otherwise ask the disk and Android for on the main thread, asked here
+            // behind the launch screen, off the main thread: the first screen's preference files (loaded since the
+            // app's start), and what the home sky keeps for good once it knows it (the graphics level for this phone,
+            // whether the real sky can run, the drawn sky's quality, the scenery's skyline). The same answers, kept
+            // by the same code; the first frame finds them already there.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                container.firstScreenFiles.join()
+                // (The place: its first working out loads the list of cities; the first frame asks for it again.)
+                runCatching { PrayerProvider.place(s) }
+                if (home) runCatching {
+                    val app = applicationContext
+                    com.noor.app.ui.today.SkyQuality.load(app)
+                    val level = com.noor.app.sky.SkyLevels.resolve(app, s.skyGraphics)
+                    if (level == com.noor.app.sky.SkyLevel.HIGH && com.noor.app.sky.RealSky.usable(app, s.skyGraphics) && PrayerProvider.place(s) != null) {
+                        com.noor.app.sky.RealSky.skyline(app, com.noor.app.sky.Biome.of(s.scenery))
+                    }
+                    // (0.18) The home screen's sky gets ready behind the launch screen.
+                    com.noor.app.sky.RealSky.prewarm(app, s)
+                }
+            }
             // (0.27) A start while Minhad was running gets the brief opening; a rebuild (language, theme) none.
             opening.begin(Opening.modeAtStart(animationsOn(this@MainActivity), home = home, restored = restored))
             first = s
@@ -189,8 +208,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Debug builds only: a page to open directly (`adb shell am start ... --es noor.route cities`), for the device tests. */
-    private fun startRoute(): String? = if (BuildConfig.DEBUG) intent?.getStringExtra("noor.route") else null
+    /**
+     * Debug builds only (0.33: and the bench build, which measures; never the release build): a page to open directly
+     * (`adb shell am start ... --es noor.route cities`), for the device tests.
+     */
+    private fun startRoute(): String? = if (BuildConfig.TEST_ROUTES) intent?.getStringExtra("noor.route") else null
 
     override fun onStop() {
         super.onStop()
@@ -556,10 +578,14 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
     val fading by animateFloatAsState(if (fade) 1f else 0f, tween(NoorMotion.Quick), label = "tabFade")
     val view = LocalView.current
     val opening = LocalOpening.current
-    fun go(r: String) {
-        if (r != route) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        onSelect(r)
-    }
+    // (0.33) One action for good, which reads the tab on show when it is tapped: until 0.32 each tab's action was made
+    // again with the route at every change of tab, so all four tabs looked changed and were composed again.
+    val routeNow = rememberUpdatedState(route)
+    val selectNow = rememberUpdatedState(onSelect)
+    val go: (String) -> Unit = remember(view) { { r ->
+        if (r != routeNow.value) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        selectNow.value(r)
+    } }
     val index = Routes.tabs.indexOf(route).coerceAtLeast(0)
     val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f), label = "tabLens")
     val shape = RoundedCornerShape(50)
@@ -605,8 +631,12 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
 @Composable
 private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClick: () -> Unit) {
     val c = NoorTheme.colors
-    val tint by animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
-    val text by animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
+    // (0.33) The two colours' glide is read where it is drawn, not here. Read here, every frame of it composed the tab
+    // again (the tab left and the tab chosen, some twenty times in all at each change of tab, in the very frames in which
+    // the new page is being made). The icon is drawn as Material's Icon draws it, with the tint of the moment, and the
+    // name is the text Material's Text is made of, its colour given when it draws: the same drawing as before.
+    val tint = animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
+    val text = animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
     val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
     val source = remember { MutableInteractionSource() }
     Column(
@@ -615,9 +645,12 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
             .semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k })
+        // (As Material's Icon draws its painter, in a box of the icon's own 24 dp: the painter over the whole box, tinted.)
+        Box(Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k }
+            .drawBehind { with(icon) { draw(size, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint.value)) } })
         Spacer(Modifier.height(2.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        androidx.compose.foundation.text.BasicText(label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+            color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

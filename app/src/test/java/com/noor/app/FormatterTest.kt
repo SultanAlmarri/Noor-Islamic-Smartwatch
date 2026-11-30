@@ -125,4 +125,28 @@ class FormatterTest {
         assertEquals("٠٫٥ ث", a.duration(0.45))
         assertEquals("٤:٠٣", a.duration(242.9))
     }
+    /**
+     * (0.33) Two formatters of the same language, digits and clock are equal, so a page handed a new one that writes
+     * the same is not composed again; any difference in the three makes them unequal. And equal ones do write the same:
+     * everything a formatter writes, for each of the eight, from two separate objects.
+     */
+    @Test fun formattersThatWriteTheSameAreEqual() {
+        val all = listOf(false, true).flatMap { ar -> Numerals.entries.flatMap { n -> TimeFormat.entries.map { t -> Triple(ar, n, t) } } }
+        fun written(f: Formatter): List<Any?> {
+            val d = java.time.LocalDate.of(2026, 11, 27)
+            return listOf(
+                f.digits("a1٢۳"), f.time(0), f.time(17 * 60 + 40), f.timeText(13 * 60 + 5), f.countdown(Duration.ofSeconds(3725)), f.timer(Duration.ofSeconds(59)),
+                f.hoursMinutes(Duration.ofSeconds(3725)), f.gregorian(d), f.hijri(com.noor.prayer.HijriDate.of(d, 0)), f.prayerName(com.noor.prayer.Prayer.DHUHR, d),
+                f.number(1448), f.duration(0.45), f.duration(242.9), f.timeAt(java.time.Instant.parse("2026-11-27T09:41:00Z"), java.time.ZoneId.of("Asia/Dubai")),
+                f.degrees(259.39), f.signedDegrees(-43.09), f.kilometres(1633.4), f.weekday(d), f.weekdayShort(d.dayOfWeek), f.monthName(d.month), f.monthShort(d.month),
+                f.gregorianDate(d), f.monthYear(java.time.YearMonth.of(2026, 11)), f.bidiJoin, f.locale, f.arabic,
+            )
+        }
+        for ((i, a) in all.withIndex()) for ((j, b) in all.withIndex()) {
+            val x = Formatter(a.first, a.second, a.third); val y = Formatter(b.first, b.second, b.third)
+            assertEquals("$a and $b", i == j, x == y)
+            if (i == j) { assertEquals(x.hashCode(), y.hashCode()); assertEquals("$a writes the same from two objects", written(x), written(y)) }
+        }
+        assertEquals(8, all.size)
+    }
 }
