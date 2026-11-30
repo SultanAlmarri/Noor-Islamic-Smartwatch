@@ -307,8 +307,15 @@
     <string name="ring_slide_stop">Slide to stop</string>
     <string name="ring_left">%1$s left</string>
     <string name="ring_snoozed_until">Snoozed until %1$s</string>
+    <!-- 0.33 review: the voice that sounds ("Makkah Adhan"), the sound's end ("Adhan finished · Makkah"), a snoozed alarm
+         ("Snoozed until" over the time it rings again) and its slide's name for a screen reader. -->
+    <string name="ring_voice_adhan">%1$s Adhan</string>
+    <string name="ring_finished_adhan">Adhan finished</string>
+    <string name="ring_finished_sound">Sound finished</string>
+    <string name="ring_snoozed_caption">Snoozed until</string>
+    <string name="ring_stop_alarm">Stop alarm</string>
     <string name="since_prayer">Time since the prayer began</string>
-    <string name="since_sunrise">Time since sunrise</string>
+    <string name="since_sunrise">Time since Shuruq</string>
     <!-- 0.9.7: choosing a location (search, country → city → area, coordinates, satellite map) -->
     <string name="loc_title">Location</string>
     <string name="loc_search_hint">City, area, address or coordinates</string>
@@ -525,7 +532,7 @@
     <string name="onb_adhan_on">Turn on the Adhan</string>
     <string name="cd_until">until %s</string>
     <string name="cd_since">since %s began</string>
-    <string name="cd_since_sunrise">since sunrise</string>
+    <string name="cd_since_sunrise">since Shuruq</string>
     <string name="adhan_hero_blocked">Will not sound</string>
     <string name="basis_official">Its own published times, for each day.</string>
     <string name="basis_validated">Its own method, checked against its published timetable.</string>
@@ -739,7 +746,7 @@
     <string name="a027_pause">Pause</string>
     <string name="a027_position">Position</string>
     <string name="a027_delete_prayers">%1$s will play the Adhan instead.</string>
-    <string name="a027_delete_sunrise">Sunrise will play an alert sound instead.</string>
+    <string name="a027_delete_sunrise">Shuruq will play an alert sound instead.</string>
     <plurals name="a027_delete_alarms">
         <item quantity="one">%1$s alarm will ring with the phone’s alarm sound.</item>
         <item quantity="other">%1$s alarms will ring with the phone’s alarm sound.</item>

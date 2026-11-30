@@ -221,7 +221,7 @@ class ScreenshotTest {
                             // when they are chosen. The time at the top is 25 minutes before that Fajr.)
                             Screen.ALARM_RING -> com.noor.app.adhan.AdhanScreen(com.noor.alerts.AdhanService.Playing(
                                 if (arabic) "25 دقيقة قبل الفجر" else "25 minutes before Fajr", if (arabic) "الفجر 5:12 ص · دبي" else "Fajr 5:12 AM · Dubai",
-                                clock.toEpochMilli(), 2, if (arabic) "غفوة 10 د" else "Snooze 10 min", loop = true, snoozeMinutes = 10), {}, {}, {},
+                                clock.toEpochMilli(), 2, if (arabic) "غفوة 10 دقائق" else "Snooze 10 min", loop = true, snoozeMinutes = 10), {}, {}, {},
                                 // (0.33: under the sky of its moment over Dubai, deep night, the Sun 23° under the horizon.)
                                 clock = Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).time(4 * 60 + 47), sun = -23.5 to false)
                             // (0.33) The Adhan of Maghrib on the same screen, as it begins: the Sun on the Earth's edge.

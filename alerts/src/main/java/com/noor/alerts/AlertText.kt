@@ -52,7 +52,7 @@ internal class AlertText(context: Context, private val config: WatchConfig) {
         return if (p == Prayer.SHURUQ) string(R.string.noor_remind_title_sunrise, m) else string(R.string.noor_remind_title, prayer(p, date), m)
     }
 
-    /** 0.16: "Asr began 20 minutes ago" (the iqamah); after sunrise, "Sunrise was 20 minutes ago". */
+    /** 0.16: "Asr began 20 minutes ago" (the iqamah); after sunrise, "Shuruq was 20 minutes ago". */
     fun afterTitle(p: Prayer, date: LocalDate, minutes: Int): String {
         val m = ctx.resources.getQuantityString(R.plurals.noor_remind_minutes, minutes, number(minutes))
         return if (p == Prayer.SHURUQ) string(R.string.noor_after_title_sunrise, m) else string(R.string.noor_after_title, prayer(p, date), m)
@@ -71,6 +71,9 @@ internal class AlertText(context: Context, private val config: WatchConfig) {
         }
         return string(if (a.after) R.string.noor_alarm_after else R.string.noor_alarm_before, m, prayer(a.prayer, date))
     }
+
+    /** 0.17: an alarm's Snooze button ("Snooze 10 min"); 0.33: in Arabic the minutes in full ("غفوة ١٠ دقائق", not "غفوة ١٠ د"). */
+    fun snoozeLabel(minutes: Int): String = ctx.resources.getQuantityString(R.plurals.noor_alarm_snooze_for, minutes, number(minutes))
 
     /** 0.17: an alarm's name: its label, or what it is ("25 minutes before Fajr"). */
     fun alarmTitle(a: com.noor.prayer.alerts.PrayerAlarm, date: LocalDate): String = a.label.ifBlank { alarmRelation(a, date) }

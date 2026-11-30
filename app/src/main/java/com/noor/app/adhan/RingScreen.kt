@@ -1,5 +1,11 @@
 package com.noor.app.adhan
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -70,7 +76,15 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -125,7 +139,10 @@ internal enum class RingPhase {
     RINGING,
     /** The sound played to its end: what it was stays, with one way out (Done). */
     ENDED,
-    /** Snooze was pressed: until when is said for a moment, then the screen leaves. */
+    /**
+     * Snooze was pressed: the time it rings again is the large time, under "Snoozed until"; the slide stays, and now
+     * stops the alarm altogether (the snooze is cancelled). The screen no longer holds the phone awake.
+     */
     SNOOZED,
     /** The screen is leaving (Stop, Hide, Done, or what sounded was stopped elsewhere): everything dissolves. */
     LEAVING,
@@ -149,6 +166,8 @@ internal data class RingUi(
     /** An alarm's Snooze as the alert wrote it ("Snooze 10 min"); null for none. */
     val snoozeLabel: String?,
     val sky: RingSky,
+    /** What sounds is known to be an Adhan (one of the library's voices): "Makkah Adhan", "Adhan finished". */
+    val adhan: Boolean = false,
 )
 
 /**
@@ -217,6 +236,8 @@ internal object RingDebug {
  * ([progress], [level], the breathing) is read while drawing only.
  *
  * @param clock the time now and its AM or PM (null: left out).
+ * @param snoozedAt a snoozed alarm's time to ring again, and its AM or PM: the large time while [phase] is SNOOZED.
+ * @param onStopSnoozed the slide drawn to its end while snoozed: the alarm will not ring again.
  * @param progress how far the sound has come, 0..1; below 0 when that cannot be said (an alarm rings over and over).
  * @param remaining the time the sound has left ("2:41"), or null.
  * @param level the sound's loudness against what it rises to, 0..1 ("Start softly"): the light rises with it.
@@ -227,7 +248,7 @@ internal fun RingScreen(
     onStop: () -> Unit, onSnooze: () -> Unit, onHide: () -> Unit, onDone: () -> Unit,
     modifier: Modifier = Modifier,
     progress: () -> Float = { -1f }, remaining: () -> String? = { null }, level: () -> Float = { 1f },
-    snoozedUntil: String? = null,
+    snoozedAt: Pair<String, String?>? = null, onStopSnoozed: () -> Unit = {},
     /** What the system's bars and the display's cutouts take (the renders give a phone's, which Robolectric has not). */
     insets: WindowInsets = WindowInsets.safeDrawing,
     type: RingType = RingType.Chosen,
@@ -296,10 +317,10 @@ internal fun RingScreen(
 
         Layout(
             content = {
-                Words(ui, clock, wide, short, type, Modifier.testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) { arrives(it) }
+                Words(ui, clock, snoozedAt.takeIf { phase == RingPhase.SNOOZED }, wide, short, type, Modifier.testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) { arrives(it) }
                 Box(Modifier.testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp).arrives(4)) {
-                    Controls(ui, phase, wide, time, remaining, onStop, onSnooze, onHide, onDone, snoozedUntil)
+                    Controls(ui, phase, wide, time, remaining, onStop, onSnooze, onHide, onDone, onStopSnoozed)
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -307,16 +328,21 @@ internal fun RingScreen(
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
             val foot = measurables[1].measure(loose)
             val limbY = constraints.maxHeight - foot.height
-            val top = insets.getTop(this).toFloat()
+            // (0.33 review) The words never touch the status bar: a clear gap under it, and under 24 dp where a window
+            // reports no bar at all.
+            val top = (insets.getTop(this).coerceAtLeast(MIN_BAR.roundToPx()) + (if (short) BAR_GAP_SHORT else BAR_GAP).roundToPx()).toFloat()
             val words = measurables[0].measure(loose.copy(maxHeight = Constraints.Infinity))
-            // The words stand a little above the middle of the sky under the status bar, and never so low that they reach
-            // the light over the edge ([RingSky.TEXT_FLOOR], where their contrast is measured to). Where they would (a small
-            // phone at the largest text, a small phone lying down) they are drawn smaller as a whole, as a label that must
-            // fit is on iOS, down to two thirds; nothing is cut.
-            val room = (limbY * RingSky.TEXT_FLOOR - top).coerceAtLeast(1f)
+            // The words' top stands at one height on every screen of a size, whatever rings and in whatever state ([ANCHOR]
+            // of the way down under the bar: an alarm with or without Snooze or a name of its own, the Adhan, the ended
+            // and the snoozed screens), so nothing moves when one becomes another; and never so low that they reach the
+            // light over the edge ([RingSky.TEXT_FLOOR], where their contrast is measured to). Where they would (a small
+            // phone at the largest text, a small phone lying down) they stand higher, then are drawn smaller as a whole,
+            // as a label that must fit is on iOS, down to two thirds; nothing is cut.
+            val floor = limbY * RingSky.TEXT_FLOOR
+            val room = (floor - top).coerceAtLeast(1f)
             val fit = if (words.height > room) (room / words.height).coerceAtLeast(0.66f) else 1f
             val tall = words.height * fit
-            val y = (top + (limbY - top - tall) * 0.46f).coerceAtMost(limbY * RingSky.TEXT_FLOOR - tall).coerceAtLeast(top).roundToInt()
+            val y = (top + (constraints.maxHeight - top) * ANCHOR).coerceAtMost(floor - tall).coerceAtLeast(top).roundToInt()
             limb.floatValue = limbY.toFloat()
             layout(constraints.maxWidth, constraints.maxHeight) {
                 if (fit < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, y) { scaleX = fit; scaleY = fit; transformOrigin = TransformOrigin(0.5f, 0f) }
@@ -332,10 +358,12 @@ internal fun RingScreen(
  * in Arabic, as on the home screen), the time under it in the home screen's light figures; an alarm's name is set as a
  * heading in balanced lines, its time (which is what an alarm is for) larger under it. On a short screen everything is
  * a little smaller; on a phone lying down the name and the time stand on one line, the quiet line under them.
+ * Snoozed ([snoozedAt]), the large time is the one it rings again at, under "Snoozed until", and the sign is Snooze's.
  */
 @Composable
-private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean, short: Boolean, type: RingType, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
+private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pair<String, String?>?, wide: Boolean, short: Boolean, type: RingType, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
     val arabic = isArabicUi()
+    val motion = LocalAmbientMotion.current
     val hero = !ui.alarm
     val k = if (wide) 0.62f else if (short) 0.8f else 1f
     val title: @Composable (Modifier) -> Unit = { m ->
@@ -349,17 +377,27 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean
         Text(ui.title, style = style, color = Sky.OnSky, textAlign = if (wide) TextAlign.Start else TextAlign.Center, maxLines = if (hero) 1 else if (wide) 2 else 3, overflow = TextOverflow.Ellipsis,
             modifier = m.arrives(1).semantics { heading(); contentDescription = ui.spoken })
     }
+    val size = (if (hero) type.clock * (if (wide) 0.8f else k) else type.alarmClock * k)
+    // (A prayer's time is a line under its name and grows a little with the text size; an alarm's is already as large as
+    // the screen allows. Set in dp, so that no curve of Android's for large text makes them smaller instead.)
+    val most = if (hero) 1.2f else 1f
+    val clockStyle = MaterialTheme.typography.displayLarge.merge(figures(arabic)).copy(fontSize = grown(size, most), lineHeight = grown(size * 1.12f, most), fontWeight = FontWeight.Light, letterSpacing = (if (hero) -0.01 else -0.025).em)
+    val markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = grown(size * (if (hero) 0.4f else 0.3f), most), fontWeight = FontWeight.Normal)
     val time: @Composable (Modifier) -> Unit = { m ->
-        clock()?.let {
-            val size = (if (hero) type.clock * (if (wide) 0.8f else k) else type.alarmClock * k)
-            // (A prayer's time is a line under its name and grows a little with the text size; an alarm's is already as large as
-            // the screen allows. Set in dp, so that no curve of Android's for large text makes them smaller instead.)
-            val most = if (hero) 1.2f else 1f
-            ClockText(it, MaterialTheme.typography.displayLarge.merge(figures(arabic)).copy(fontSize = grown(size, most), lineHeight = grown(size * 1.12f, most), fontWeight = FontWeight.Light, letterSpacing = (if (hero) -0.01 else -0.025).em),
-                Sky.OnSky, m.arrives(2),
-                markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = grown(size * (if (hero) 0.4f else 0.3f), most), fontWeight = FontWeight.Normal), markerColor = Sky.OnSkySecondary)
+        // (Snoozed, the time it rings again takes the time now's place: the one dissolves into the other.)
+        Crossfade(snoozedAt, m.arrives(2), tween(if (motion) 360 else 0), label = "clock") { until ->
+            (until ?: clock())?.let { ClockText(it, clockStyle, Sky.OnSky, markerStyle = markerStyle, markerColor = Sky.OnSkySecondary) }
         }
     }
+    // "Snoozed until", in gold over the time it names; read out with it as one sentence.
+    val snoozed: @Composable (Modifier) -> Unit = { m ->
+        AnimatedVisibility(snoozedAt != null, m, enter = if (motion) fadeIn(tween(360)) + expandVertically(tween(360)) else EnterTransition.None, exit = ExitTransition.None, label = "snoozed") {
+            Text(stringResource(R.string.ring_snoozed_caption), style = MaterialTheme.typography.titleMedium.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 26f else 22f), fontWeight = FontWeight.Medium),
+                color = Sky.GoldOnSky, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(top = if (wide) 0.dp else 6.dp))
+        }
+    }
+    val spokenUntil = snoozedAt?.let { (t, s) -> stringResource(R.string.ring_snoozed_until, if (s == null) t else "$t $s") }
+    val whenGroup: Modifier = if (spokenUntil != null) Modifier.clearAndSetSemantics { contentDescription = spokenUntil } else Modifier
     val facts: @Composable (Modifier) -> Unit = { m ->
         val style = MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 28f else 24f))
         // (An alarm with a name of its own also says what it is to the prayer: that on a line of its own, the prayer's time
@@ -371,21 +409,34 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean
     }
     if (wide) Column(modifier.padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row {
-            title(Modifier.alignByBaseline().weight(1f, fill = false))
-            Spacer(Modifier.width(20.dp))
-            time(Modifier.alignByBaseline())
+            // (Snoozed, "Snoozed until" stands over the time, both beside the name, whose last line keeps the time's baseline.)
+            if (snoozedAt != null) {
+                title(Modifier.alignBy(LastBaseline).weight(1f, fill = false))
+                Spacer(Modifier.width(20.dp))
+                Column(whenGroup.alignBy(LastBaseline), horizontalAlignment = Alignment.CenterHorizontally) { snoozed(Modifier); time(Modifier) }
+            } else {
+                title(Modifier.alignByBaseline().weight(1f, fill = false))
+                Spacer(Modifier.width(20.dp))
+                time(Modifier.alignByBaseline())
+            }
         }
         facts(Modifier.padding(top = 2.dp))
-    } else Column(modifier.padding(horizontal = if (short) 20.dp else 28.dp).padding(top = if (short) 8.dp else 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    } else Column(modifier.padding(horizontal = if (short) 20.dp else 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!short) {
             Box(Modifier.arrives(1)) {
-                if (ui.alarm) Icon(Icons.Rounded.Alarm, null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
-                else Icon(painterResource(ui.prayer?.let { prayerIcon(it) } ?: R.drawable.ic_notification), null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
+                when {
+                    snoozedAt != null -> Icon(Icons.Rounded.Snooze, null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
+                    ui.alarm -> Icon(Icons.Rounded.Alarm, null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
+                    else -> Icon(painterResource(ui.prayer?.let { prayerIcon(it) } ?: R.drawable.ic_notification), null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
+                }
             }
             Spacer(Modifier.height(if (hero) 6.dp else 12.dp))
         }
         title(Modifier)
-        time(Modifier.padding(top = if (hero) 0.dp else 2.dp))
+        Column(whenGroup, horizontalAlignment = Alignment.CenterHorizontally) {
+            snoozed(Modifier)
+            time(Modifier.padding(top = if (hero) 0.dp else 2.dp))
+        }
         facts(Modifier.padding(top = if (hero) 2.dp else 8.dp))
     }
 }
@@ -397,11 +448,14 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean
 @Composable
 private fun Controls(
     ui: RingUi, phase: RingPhase, wide: Boolean, time: androidx.compose.runtime.FloatState, remaining: () -> String?,
-    onStop: () -> Unit, onSnooze: () -> Unit, onHide: () -> Unit, onDone: () -> Unit, snoozedUntil: String?,
+    onStop: () -> Unit, onSnooze: () -> Unit, onHide: () -> Unit, onDone: () -> Unit, onStopSnoozed: () -> Unit,
 ) {
     val motion = LocalAmbientMotion.current
     val ringing = phase == RingPhase.RINGING || phase == RingPhase.LEAVING
     val shown by animateFloatAsState(if (ringing) 1f else 0f, tween(if (motion) 260 else 0), label = "controls")
+    // (0.33 review) Snoozed, the slide stays where it was, and stops the alarm altogether: the snooze is cancelled.
+    val snoozed = phase == RingPhase.SNOOZED
+    val slideShown by animateFloatAsState(if (ringing || snoozed) 1f else 0f, tween(if (motion) 260 else 0), label = "slide")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // (An alarm has no line of its own: it has no end to count to. The room is the Earth's edge's, which falls away to the sides.)
         SoundLine(ui, phase, time, remaining)
@@ -411,38 +465,40 @@ private fun Controls(
             val live = phase == RingPhase.RINGING
             // (One after the other, never both half there: what goes is gone by the half-way point, what comes begins there,
             // rising the last few dp into its place.)
-            val ringers = Modifier.graphicsLayer { alpha = ((shown - 0.5f) * 2f).coerceIn(0f, 1f) }.then(if (live) Modifier else Modifier.clearAndSetSemantics { })
-            val snooze: (@Composable (Modifier) -> Unit)? = ui.snoozeLabel?.let { label -> { m -> SnoozeButton(label, onSnooze, live, m) } }
+            fun Modifier.goes(f: () -> Float, live: Boolean) = graphicsLayer { alpha = ((f() - 0.5f) * 2f).coerceIn(0f, 1f) }.then(if (live) Modifier else Modifier.clearAndSetSemantics { })
+            val ringers = Modifier.goes({ shown }, live)
+            val slideLive = live || snoozed
+            val snooze: (@Composable (Modifier) -> Unit)? = ui.snoozeLabel?.let { label -> { m -> SnoozeButton(label, onSnooze, live, m.goes({ shown }, live)) } }
             val stop: @Composable (Modifier) -> Unit = { m ->
-                SlideToStop(stringResource(R.string.ring_slide_stop), stringResource(R.string.adhan_screen_stop), onStop, m, enabled = live, time = { time.floatValue })
+                SlideToStop(stringResource(R.string.ring_slide_stop), stringResource(if (snoozed) R.string.ring_stop_alarm else R.string.adhan_screen_stop),
+                    if (snoozed) onStopSnoozed else onStop, m.goes({ slideShown }, slideLive), enabled = slideLive, time = { time.floatValue })
             }
-            if (wide) Row(ringers, verticalAlignment = Alignment.CenterVertically) {
+            if (wide) Row(verticalAlignment = Alignment.CenterVertically) {
                 snooze?.let { it(Modifier.weight(1f)); Spacer(Modifier.width(16.dp)) }
                 stop(if (snooze != null || !ui.alarm) Modifier.weight(1f) else Modifier.width(340.dp))
-                if (!ui.alarm) { Spacer(Modifier.width(8.dp)); HideButton(onHide, live, oneLine = true) }
-            } else Column(ringers, horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!ui.alarm) { Spacer(Modifier.width(8.dp)); Box(ringers) { HideButton(onHide, live, oneLine = true) } }
+            } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 snooze?.let { it(Modifier.fillMaxWidth()); Spacer(Modifier.height(16.dp)) }
                 stop(Modifier.fillMaxWidth())
-                if (!ui.alarm) { Spacer(Modifier.height(6.dp)); HideButton(onHide, live) } else Spacer(Modifier.height(6.dp))
+                if (!ui.alarm) { Spacer(Modifier.height(6.dp)); Box(ringers) { HideButton(onHide, live) } } else Spacer(Modifier.height(6.dp))
             }
             if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { comes(shown) })
-            if (phase == RingPhase.SNOOZED && snoozedUntil != null) Row(Modifier.graphicsLayer { comes(shown) }.semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Snooze, null, tint = Sky.GoldOnSky, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(snoozedUntil, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(20f)), color = Sky.OnSky, textAlign = TextAlign.Center)
-            }
         }
     }
 }
 
-/** What takes the controls' place (Done, "Snoozed until"), as the controls go ([shown] 1 to 0): it begins once they are gone. */
+/** What takes the controls' place (Done), as the controls go ([shown] 1 to 0): it begins once they are gone. */
 private fun androidx.compose.ui.graphics.GraphicsLayerScope.comes(shown: Float) {
     val f = ((0.5f - shown) * 2f).coerceIn(0f, 1f)
     alpha = f
     translationY = (1f - f) * 6.dp.toPx()
 }
 
-/** "Makkah · −2:41" with three small bars that move while it sounds: that something plays, what, and for how much longer. */
+/**
+ * "Makkah Adhan · 2:41 left" with three small bars that move while it sounds: that something plays, which voice, and for
+ * how much longer (0.33 review: the voice is named as a voice, so that "Makkah" is not read as a place under "Dubai").
+ * Once it has played to its end: "Adhan finished · Makkah".
+ */
 @Composable
 private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runtime.FloatState, remaining: () -> String?) {
     val style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(15f), lineHeight = grown(22f)).merge(figures(isArabicUi()))
@@ -452,6 +508,12 @@ private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runti
     val counting by remember { derivedStateOf { left() != null } }
     Row(Modifier.heightIn(min = if (ui.alarm) 0.dp else 30.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         if (ui.alarm) return@Row
+        if (phase == RingPhase.ENDED) {
+            // (What is known of it, and no more: an Adhan of the library is an Adhan; anything else is a sound.)
+            val ended = stringResource(if (ui.adhan) R.string.ring_finished_adhan else R.string.ring_finished_sound)
+            Text(listOfNotNull(ended, ui.sound).joinToString(" · "), style = style, color = RingInk.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            return@Row
+        }
         // (Until the player says where it is, and for a sound without a name, there is nothing to write: then no bars either.)
         if (ui.sound == null && !(playing && counting)) return@Row
         if (playing) {
@@ -467,7 +529,7 @@ private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runti
             }
             Spacer(Modifier.width(8.dp))
         }
-        ui.sound?.let { Text(it, style = style, color = RingInk.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
+        ui.sound?.let { Text(if (ui.adhan) stringResource(R.string.ring_voice_adhan, it) else it, style = style, color = RingInk.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
         if (playing) Remaining(remaining, style, ui.sound != null)
     }
 }
@@ -478,8 +540,9 @@ private fun Remaining(remaining: () -> String?, style: TextStyle, afterName: Boo
     val left = remaining() ?: return
     val spoken = stringResource(R.string.ring_left, left)
     if (afterName) Text(" · ", style = style, color = RingInk.Quiet, modifier = Modifier.clearAndSetSemantics { })
-    // (A true minus sign, as the app's countdowns have, and left to right whatever the language.)
-    Text("⁦−$left⁩", style = style, color = RingInk.Quiet, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = spoken })
+    // (0.33 review: "2:41 left", in words, rather than "−2:41", which beside a voice's name read as a time already past.
+    // The figures are kept left to right whatever the language.)
+    Text(stringResource(R.string.ring_left, "⁦$left⁩"), style = style, color = RingInk.Quiet, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
 /** An alarm's Snooze: the large target, in the app's gold. */
@@ -545,11 +608,15 @@ internal fun SlideToStop(label: String, action: String, onStop: () -> Unit, modi
         if (motion) scope.launch { offset.animateTo(travel() * 0.16f, spring(dampingRatio = 0.9f, stiffness = 900f)); offset.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 320f)) }
     }
     val drag = rememberDraggableState { d -> if (!done) scope.launch { offset.snapTo((offset.value + d).coerceIn(0f, travel())) } }
+    // (0.33 review) A keyboard, a D-pad or a switch that moves focus reaches it too, and Enter (or the D-pad's centre, or
+    // Space) stops, as a screen reader's click does: pressing a key is never a touch that was not meant.
+    val focus = remember { MutableInteractionSource() }
+    val focused by focus.collectIsFocusedAsState()
     Box(
         modifier.height(knob + pad * 2).onSizeChanged { width = it.width }
             // (The knob starts beside the screen's edge, where Android takes a sideways pull for Back: not on this track.)
             .systemGestureExclusion()
-            .clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
+            .clip(CircleShape).background(RingInk.Track).border(if (focused) 2.dp else 1.dp, if (focused) RingInk.Knob else RingInk.TrackEdge, CircleShape)
             .drawBehind {
                 // What the knob has passed over fills with light.
                 val x = offset.value + reach
@@ -559,6 +626,11 @@ internal fun SlideToStop(label: String, action: String, onStop: () -> Unit, modi
             // (A touch, not a click: the click a screen reader makes is the one below, and stops.)
             .pointerInput(enabled) { if (enabled) detectTapGestures { nudge() } }
             .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = action; onClick(action) { commit(); true } }
+            .onKeyEvent { e ->
+                val press = e.key == Key.Enter || e.key == Key.NumPadEnter || e.key == Key.DirectionCenter || e.key == Key.Spacebar
+                if (press && e.type == KeyEventType.KeyUp && enabled && !done) { commit(); true } else press
+            }
+            .focusable(enabled, focus)
             .testTag("slide_to_stop"),
     ) {
         Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = grown(17f)), color = RingInk.Label, maxLines = 1, softWrap = false,
@@ -603,3 +675,10 @@ private const val ALARM_BEAT = 1.3f
 
 /** How far along its track the knob must be let go for Stop to be meant. */
 internal const val COMMIT = 0.68f
+
+/** (0.33 review) Where the words' top stands: this far down the screen under the status bar. */
+internal const val ANCHOR = 0.17f
+/** The least the status bar is taken to be (a window that reports none), and the words' gap under it. */
+internal val MIN_BAR = 24.dp
+internal val BAR_GAP = 20.dp
+internal val BAR_GAP_SHORT = 12.dp

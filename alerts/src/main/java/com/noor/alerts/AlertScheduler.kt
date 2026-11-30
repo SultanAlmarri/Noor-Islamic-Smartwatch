@@ -154,11 +154,17 @@ object AlertScheduler {
         return PendingIntent.getBroadcast(context, REQUEST_BASE + SNOOZE_OFFSET + slot, intent, flag or PendingIntent.FLAG_IMMUTABLE)
     }
 
+    /** Which snooze [req] makes: the alarm's id, or 0 for a tried alarm (its snooze never replaces a real one's). */
+    internal fun snoozeSlot(req: PlayRequest): Int = if (req.alarmText != null) 0 else req.alarmId
+
+    /** 0.33: a snooze's note is posted, and a snooze cancelled, one at a time (see [snooze]). */
+    private val snoozeNotes = Any()
+
     /** 0.17: the alarm that was ringing ([req]) rings again in its snooze minutes; a note says until when. */
     internal fun snooze(context: Context, req: PlayRequest) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val at = AlertClock.nowMs() + req.snoozeMinutes * 60_000L
-        val slot = if (req.alarmText != null) 0 else req.alarmId
+        val slot = snoozeSlot(req)
         val date = req.alarmDate ?: LocalDate.now().toString()
         armSnooze(context, am, slot, req.alarmId, date, at, req.alarmText)
         // (0.18: kept, so a restart of the phone during the snooze arms it again.)
@@ -168,8 +174,14 @@ object AlertScheduler {
             // restart also gets its "Snoozed until … / Dismiss" note; the app's own settings cannot be read then.)
             val config = runCatching { configFor(context) }.getOrNull() ?: return@launch
             val text = AlertText(context, config)
-            AlertNotifications.postSnoozed(context, slot, req.title, text.string(R.string.noor_alarm_snoozed, text.time(Instant.ofEpochMilli(at))),
-                Instant.ofEpochMilli(at), text.string(R.string.noor_alarm_dismiss))
+            // (0.33: the ringing screen can now cancel a snooze a moment after making it, perhaps before this note is
+            // posted: a snooze cancelled meanwhile leaves no "Snoozed until … / Dismiss" note behind, which nothing would
+            // ever take away.)
+            synchronized(snoozeNotes) {
+                if (snoozes(context).getString(slot.toString(), null)?.split('|')?.getOrNull(2)?.toLongOrNull() != at) return@launch
+                AlertNotifications.postSnoozed(context, slot, req.title, text.string(R.string.noor_alarm_snoozed, text.time(Instant.ofEpochMilli(at))),
+                    Instant.ofEpochMilli(at), text.string(R.string.noor_alarm_dismiss))
+            }
         }
     }
 
@@ -210,9 +222,11 @@ object AlertScheduler {
 
     /** 0.17: a snoozed alarm will not ring again (its note's Dismiss, or the alarm changed, turned off or deleted); 0: a tried one. */
     fun cancelSnooze(context: Context, id: Int) {
-        snoozeDone(context, id)
-        snoozePending(context, id, PendingIntent.FLAG_NO_CREATE)?.let { pi -> context.getSystemService(AlarmManager::class.java)?.cancel(pi); pi.cancel() }
-        AlertNotifications.cancel(context, AlertNotifications.snoozedId(id))
+        synchronized(snoozeNotes) {
+            snoozeDone(context, id)
+            snoozePending(context, id, PendingIntent.FLAG_NO_CREATE)?.let { pi -> context.getSystemService(AlarmManager::class.java)?.cancel(pi); pi.cancel() }
+            AlertNotifications.cancel(context, AlertNotifications.snoozedId(id))
+        }
     }
 
     /**

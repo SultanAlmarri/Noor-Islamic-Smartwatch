@@ -246,7 +246,7 @@ class AdhanDesignTest {
                         Box(Modifier.fillMaxWidth().height(780.dp)) {
                             com.noor.app.adhan.AdhanScreen(
                                 if (alarm) AdhanService.Playing(if (arabic) "25 دقيقة قبل الفجر" else "25 minutes before Fajr", if (arabic) "الفجر 5:12 ص · دبي" else "Fajr 5:12 AM · Dubai", 0L, 2,
-                                    if (arabic) "غفوة 10 د" else "Snooze 10 min", loop = true, snoozeMinutes = 10)
+                                    if (arabic) "غفوة 10 دقائق" else "Snooze 10 min", loop = true, snoozeMinutes = 10)
                                 else AdhanService.Playing(if (arabic) "حان وقت صلاة المغرب" else "Time for Maghrib", if (arabic) "5:33 م · دبي" else "5:33 PM · Dubai", 0L, prayer = Prayer.MAGHRIB),
                                 // (0.33: the screen as redesigned, under the sky of each moment; every state of it is in RingDesignTest.)
                                 {}, {}, {}, clock = f.time(if (alarm) 4 * 60 + 47 else 17 * 60 + 33), sun = if (alarm) -23.5 to false else -1.0 to true)

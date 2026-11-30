@@ -17,7 +17,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -60,7 +65,7 @@ class RingScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val dubai = ZoneId.of("Asia/Dubai")
-    private val fajr = ringUi(Playing("Time for Fajr", "5:12 AM · Dubai", 0L, prayer = Prayer.FAJR), false, dubai, RingSky.of(-18.0, false), "Makkah")
+    private val fajr = ringUi(Playing("Time for Fajr", "5:12 AM · Dubai", 0L, prayer = Prayer.FAJR), false, dubai, RingSky.of(-18.0, false), "Makkah", adhan = true)
     private val alarm = ringUi(Playing("25 minutes before Fajr", "Fajr 5:12 AM · Dubai", 0L, 2, "Snooze 10 min", loop = true, snoozeMinutes = 10), false, dubai, RingSky.of(-23.5, false))
 
     private var case by mutableStateOf(0)
@@ -72,7 +77,7 @@ class RingScreenTest {
     private val progress = mutableFloatStateOf(0.1f)
     private var remaining by mutableStateOf<String?>("3:20")
     private var clock by mutableStateOf("5:12" to "AM")
-    private var stops = 0; private var snoozes = 0; private var hides = 0; private var dones = 0
+    private var stops = 0; private var snoozes = 0; private var hides = 0; private var dones = 0; private var cancels = 0
 
     private fun slide() = rule.onNodeWithTag("slide_to_stop", useUnmergedTree = true)
 
@@ -83,7 +88,7 @@ class RingScreenTest {
                     when (case) {
                         0 -> Box(Modifier.padding(20.dp).width(320.dp)) { SlideToStop("Slide to stop", "Stop", { stops++ }, enabled = enabled) }
                         else -> RingScreen(ui, phase, { clock }, { stops++ }, { snoozes++ }, { hides++ }, { dones++ },
-                            progress = { progress.floatValue }, remaining = { remaining }, snoozedUntil = "Snoozed until 4:57 AM")
+                            progress = { progress.floatValue }, remaining = { remaining }, snoozedAt = "4:57" to "AM", onStopSnoozed = { cancels++ })
                     }
                 }
             }
@@ -121,6 +126,15 @@ class RingScreenTest {
         rtl = false; case = 9; rule.waitForIdle(); case = 0; rule.waitForIdle(); stops = 0
         slide().performTouchInput { swipe(Offset(width - 32f * d, height / 2f), Offset(32f * d, height / 2f), 300L) }; rule.waitForIdle()
         assertEquals("in English a pull from the far end does nothing", 0, stops)
+        // (0.33 review) A keyboard or a D-pad reaches it, and Enter stops, once.
+        case = 9; rule.waitForIdle(); case = 0; rule.waitForIdle(); stops = 0
+        slide().requestFocus(); rule.waitForIdle()
+        slide().assertIsFocused()
+        slide().performKeyInput { pressKey(Key.Enter) }; rule.waitForIdle()
+        assertEquals("Enter stops", 1, stops)
+        slide().performKeyInput { pressKey(Key.DirectionCenter) }; rule.waitForIdle()
+        assertEquals("and only once", 1, stops)
+        case = 9; rule.waitForIdle(); case = 0; rule.waitForIdle(); stops = 0
         // Switched off (the controls have given way): nothing.
         enabled = false; rule.waitForIdle()
         knobToEnd(1f); rule.waitForIdle()
@@ -132,13 +146,15 @@ class RingScreenTest {
         rule.onNodeWithText("Fajr").assertIsDisplayed()
         val title = rule.onNodeWithContentDescription("Time for Fajr").fetchSemanticsNode()
         assertTrue("the prayer's name is the page's heading", title.config.contains(SemanticsProperties.Heading))
-        rule.onNodeWithText("Makkah").assertIsDisplayed()
         // What sounds leads: the prayer's name is larger than the time under it.
         val nameH = rule.onNodeWithText("Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().let { it.bottom - it.top }
         val timeBox = rule.onNodeWithText("5:12", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue("the prayer's name leads ($nameH against the time's ${timeBox.bottom - timeBox.top})", nameH > timeBox.bottom - timeBox.top)
         assertTrue("the name stands over the time", rule.onNodeWithText("Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <= timeBox.top + 0.5.dp)
         rule.onNodeWithContentDescription("3:20 left").assertIsDisplayed()
+        // (0.33 review) The voice is named as a voice, and the time left in words.
+        rule.onNodeWithText("Makkah Adhan", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("3:20 left", substring = true, useUnmergedTree = true).assertIsDisplayed()
         assertTrue("the Adhan has no Snooze", rule.onAllNodes(SemanticsMatcher("snooze") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Snooze" in it.text } }).fetchSemanticsNodes().isEmpty())
         rule.onNodeWithText("Hide and keep playing").assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, hides)
@@ -156,13 +172,24 @@ class RingScreenTest {
         assertTrue("Snooze is 64 dp high", rule.onNodeWithText("Snooze 10 min").getUnclippedBoundsInRoot().let { it.bottom - it.top } >= 64.dp)
         rule.onNodeWithText("Snooze 10 min").assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, snoozes)
-        // Snoozed: until when, and nothing to touch.
+        // Snoozed (0.33 review): the time it rings again is the large time, under "Snoozed until"; Snooze has gone; the
+        // slide stays and now stops the alarm altogether.
+        val wordsTop = rule.onNodeWithTag("ring_words").getUnclippedBoundsInRoot().top
         phase = RingPhase.SNOOZED; rule.waitForIdle()
-        rule.onNodeWithText("Snoozed until 4:57 AM").assertIsDisplayed()
-        assertTrue("the controls that have gone are not read out", rule.onAllNodes(SemanticsMatcher("stop") { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("Stop") }).fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithContentDescription("Snoozed until 4:57 AM").assertIsDisplayed()
+        assertTrue("the time now has given way to 4:57", rule.onAllNodes(SemanticsMatcher("5:12") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "5:12" } }, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertEquals("the words do not move when it is snoozed", wordsTop, rule.onNodeWithTag("ring_words").getUnclippedBoundsInRoot().top)
+        assertTrue("Snooze has gone, to touch and to read", rule.onAllNodes(SemanticsMatcher("snooze") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Snooze 10 min" in it.text } }).fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithContentDescription("Stop alarm").assertIsDisplayed()
+        slide().performClick(); rule.waitForIdle()
+        assertEquals("a touch does not cancel it", 0, cancels)
+        knobToEnd(1f); rule.waitForIdle()
+        assertEquals("the knob drawn to the end cancels the snooze", 1, cancels)
+        assertEquals("and does not stop anything else", 1, stops)
 
-        // ---- Ended: Done alone ----
+        // ---- Ended: Done alone, under what has finished (0.33 review) ----
         ui = fajr; phase = RingPhase.ENDED; rule.waitForIdle()
+        rule.onNodeWithText("Adhan finished · Makkah", useUnmergedTree = true).assertIsDisplayed()
         assertTrue("Done is 56 dp high at least", rule.onNodeWithText("Done").getUnclippedBoundsInRoot().let { it.bottom - it.top } >= 56.dp)
         rule.onNodeWithText("Done").assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, dones)

@@ -112,6 +112,8 @@ if ring 12 20; then
   on_screen && pass "the screen stays when the Adhan has played to its end" || fail "the screen went at the Adhan's end"
   shot ring_ended
   dump; cp "$OUT/ui.xml" "$OUT/ui_ended.xml" 2>/dev/null
+  # (0.33 review: the ended screen says so, "Adhan finished · <voice>", or "Sound finished" for a sound not known as an Adhan.)
+  grep -q -E 'text="(Adhan|Sound) finished' "$OUT/ui.xml" && pass "the ended screen says the sound has finished" || fail "nothing says the sound has finished (see ui_ended.xml)"
   read -r X1 Y1 X2 Y2 <<<"$(bounds Done)"
   if [ -n "${X1:-}" ]; then
     grep -q 'content-desc="Stop"' "$OUT/ui.xml" && fail "Stop is still offered after the end" || pass "after the end only Done is offered"
