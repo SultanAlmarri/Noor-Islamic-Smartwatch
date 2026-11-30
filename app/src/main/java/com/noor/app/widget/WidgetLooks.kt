@@ -122,10 +122,18 @@ internal class WidgetLooks(
             return 0xFF000000.toInt() or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
         }
 
-        /** [c] (with its alpha) over [under] as a picture is drawn over another: its colour stored times its alpha, rounded; then the sum, rounded. */
-        private fun laid(c: Int, under: Int): Int {
+        /**
+         * [c] (with its alpha) over [under] as a picture is drawn over another: its colour stored times its alpha,
+         * rounded; then what is under it times the rest, rounded ([up] false: a phone's graphics, and Skia's software
+         * on ARM), or as Skia's software does it elsewhere ((v + 255) / 256, a level more at times: an emulator, the
+         * tests' renderer).
+         */
+        private fun laid(c: Int, under: Int, up: Boolean = false): Int {
             val a = c ushr 24
-            fun ch(s: Int): Int { val p = (((c shr s) and 255) * a + 127) / 255; return ((p * 255 + ((under shr s) and 255) * (255 - a) + 127) / 255).coerceIn(0, 255) }
+            fun ch(s: Int): Int {
+                val p = (((c shr s) and 255) * a + 127) / 255; val v = ((under shr s) and 255) * (255 - a)
+                return (p + if (up) (v + 255) / 256 else (v + 127) / 255).coerceIn(0, 255)
+            }
             return 0xFF000000.toInt() or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
         }
 
@@ -142,7 +150,7 @@ internal class WidgetLooks(
                 WidgetBackground.CLEAR -> return null
                 WidgetBackground.SKY -> WidgetBack.skyLook(WidgetBack.elevationFor(r)).let { l -> listOf(l.zenith, l.mid, l.horizon).map { WidgetBack.clampColor(it) } }
                 // (Darkened where the picture is: [needsDarkening], which since 0.33 looks along the whole gradient.)
-                WidgetBackground.SOLID, WidgetBackground.GRADIENT -> endsAndMiddle(o).let { cs -> if (needsDarkening(customColors(o))) cs.map { WidgetBack.clampColor(it) } else cs }
+                WidgetBackground.SOLID, WidgetBackground.GRADIENT -> endsAndMiddle(o).let { cs -> if (needsDarkening(o)) cs.map { WidgetBack.clampColor(it) } else cs }
                 WidgetBackground.DARK -> listOf(0xFF1C1C1E.toInt())
                 WidgetBackground.LIGHT -> listOf(WHITE)
                 // (With the soft light along its top, 8 % white.)
@@ -170,14 +178,14 @@ internal class WidgetLooks(
                 WidgetBackground.CLEAR -> return null
                 WidgetBackground.SKY -> (listOf(WidgetBack.skyLook(WidgetBack.elevationFor(r))) + listOfNotNull(WidgetBack.skyLook(WidgetBack.elevationFor(r), true).takeIf { WidgetBack.morning(r) }))
                     .flatMap { l -> listOf(l.zenith, l.mid, l.horizon).map { WidgetBack.clampColor(it) } }
-                WidgetBackground.SOLID, WidgetBackground.GRADIENT -> customColors(o).let { cs -> if (needsDarkening(cs)) cs.map { WidgetBack.clampColor(it) } else cs }
+                WidgetBackground.SOLID, WidgetBackground.GRADIENT -> customColors(o).let { cs -> if (needsDarkening(o)) cs.map { WidgetBack.clampColor(it) } else cs }
                 WidgetBackground.DARK -> listOf(0xFF1C1C1E.toInt())
                 WidgetBackground.LIGHT -> listOf(WHITE)
                 WidgetBackground.GLASS -> return glass(::alpha)
                 WidgetBackground.YOU -> (if (r.pal.fill != 0) r.pal.fill else 0xFF232327.toInt()).let { fill -> listOf(fill, WidgetBack.youFoot(fill, r.pal.light)) }
                 WidgetBackground.AUTO -> listOf(if (r.pal.light) WHITE else 0xFF1C1C1E.toInt())
             }
-            return raw.flatMap { c -> alpha(c or 0xFF000000.toInt()).let { listOf(over(it, WALLPAPER), laid(it, WALLPAPER)) } }.distinct()
+            return raw.flatMap { c -> alpha(c or 0xFF000000.toInt()).let { listOf(over(it, WALLPAPER), laid(it, WALLPAPER), laid(it, WALLPAPER, up = true)) } }.distinct()
         }
 
         private fun worst(fg: Int, backs: List<Int>) = backs.minOf { contrast(fg, it) }
@@ -204,7 +212,14 @@ internal class WidgetLooks(
          * Whether a colour of one's own is a middle tone on which neither white nor the ink reads at 4.5:1 (a mid blue
          * gives 4.1:1 and 4.2:1): it is then darkened just enough for white text, its hue kept, as the sky is.
          */
-        fun needsDarkening(colors: List<Int>): Boolean = worst(WHITE, colors) < 4.5 && worst(INK, colors) < 4.5
+        fun needsDarkening(o: WidgetOptions): Boolean {
+            fun best(colors: List<Int>) = maxOf(worst(WHITE, colors), worst(INK, colors))
+            val all = best(customColors(o))
+            // (0.33) Also a gradient on which the text would read only just (under 4.56:1), and that at a place between
+            // its ends: a gradient is drawn dithered, a level more or less at each pixel, and the text there came out
+            // under the floor. (A colour, or a gradient at its ends: as 0.32 judged them.)
+            return all < 4.5 || (all < 4.56 && all < best(endsAndMiddle(o)))
+        }
 
         fun of(r: WidgetCtx): WidgetLooks {
             // As 0.32 chose them; then held against the widget as it is really drawn.

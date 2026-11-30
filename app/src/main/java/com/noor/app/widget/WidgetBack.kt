@@ -97,7 +97,7 @@ internal object WidgetBack {
                 if (r.o.background == WidgetBackground.SOLID) c.drawColor(r.o.color1 or 0xFF000000.toInt())
                 else vertical(0f to (r.o.color1 or 0xFF000000.toInt()), 1f to (r.o.color2 or 0xFF000000.toInt()))
                 // A middle tone neither white nor dark text reads on: darkened just enough for white (WidgetLooks).
-                if (WidgetLooks.needsDarkening(WidgetLooks.customColors(r.o))) clamp(bmp, SKY_CONTRAST)
+                if (WidgetLooks.needsDarkening(r.o)) clamp(bmp, SKY_CONTRAST)
                 if (a < 255) fade(bmp, a)
             }
             WidgetBackground.GLASS -> {

@@ -585,6 +585,11 @@ over the sky); the marked prayer's words (gold where it reads on its capsule, el
 a white capsule is 2.4:1, so there the name is white and the gold is in its sign and capsule); the capsule (white 18 %,
 or black 18 % where white text needs it); the opacity (raised in 5 % steps where text would not read); a middle-tone
 colour of one's own (neither white nor ink at 4.5:1) is darkened just enough for white, as the sky is.
+(0.33) Those colours are then held against the widget as it is really drawn (a gradient between its ends, the
+wallpaper's colours solid and at their foot, a see-through background as it is laid over what is behind it, the
+capsule under the text's own colour, the ring's name on the background, the Sun's glow under the arc's labels, an
+outline a large text reaches): a colour that reads there stays as it was, one that does not is made right for it
+(docs/WIDGETS_033_NOTES.md; `WidgetContrastTest` sweeps the combinations).
 
 **Options** (`WidgetOptions`, kept per widget id; 0.23's saved options read as before, their new options at the
 defaults): background (Sky following the time of day or at Dawn, Day, Golden or Night; a colour; a gradient of two;

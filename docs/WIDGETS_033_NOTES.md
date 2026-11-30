@@ -49,31 +49,47 @@ and gave a quieter text the *least* strength that reads there. It did not look a
 | The foot of the wallpaper's colours, a little darker than their top | The quietest texts at the foot of a light wallpaper widget (past prayers, the Date's occasion) | 4.4:1 |
 | A see-through background as it is really laid over what is behind it (each channel rounded): the rule's own sum cut each channel short, a level darker | Quieter texts at their least strength over see-through colours of one's own | 4.49:1 |
 | The morning's sky as drawn (rosier than the evening's, which alone was looked at) | none found below the floor; added for truth | |
+| A gradient is drawn dithered (a level more or less at each pixel) | A gradient of one's own on which the dark ink reads only just (4.52:1) between its ends | 4.4 to 4.49:1 |
 
-**Fix** (`WidgetLooks.kt`, `WidgetDesigns.kt`, `WidgetBack.kt`, `WidgetOffer.kt`). The rule now judges each text
-against what is really under it. Every change only *adds* to what a text is judged against, so a colour changes only
-where the added truth is worse than what the rule had assumed:
+**Fix** (`WidgetLooks.kt`, `WidgetDesigns.kt`, `WidgetBack.kt`, `WidgetOffer.kt`). In two stages, so that a widget
+whose texts read keeps its colours:
 
-- the background also where it was not looked at: seven places along a gradient as Android draws it, the foot of the
-  wallpaper's colours, the morning's sky, a see-through background as laid (how solid a see-through background is made
-  is still decided as before, so no widget becomes more solid);
+1. The colours are chosen exactly as 0.32 chose them (`WidgetLooks.choose`: its rule, to the letter).
+2. Each of them is then held against the widget as it is really drawn (`real`, `onto`): the background also where it
+   was not looked at (seven places along a gradient as Android draws it, the foot of the wallpaper's colours, the
+   morning's sky, a see-through background as it is laid over what is behind it), and what stands on it (the capsule).
+   A colour that reads there stays as it was. One that does not is made right for the real ground: a quieter text as
+   strong as it needs; an accent that does not read gives way to the text's colour; where the text's own colour does
+   not read, all the colours are chosen again for the real ground, and a see-through background on which neither white
+   nor the dark ink then reads is made more solid, 5 % at a time, as 0.32 already does for the places it looks at.
+   A gradient on which the text would read only just (under 4.56:1) at a place between its ends is darkened for white
+   text, as 0.32 darkens a middle tone (`needsDarkening`).
+
+How a see-through background meets what is behind it depends on who draws it: rounded to the nearest level, or, as
+the tests' renderer does (Skia's software on this kind of machine: (v + 255) / 256), a level brighter at times. Both
+are looked at (`laid`), so a text reads on either. The one case this decided (light grey text on see-through black)
+comes to 4.54:1 with the nearest level and measured 4.49:1 in the tests. (Which of the two a phone's own graphics
+give was not measured: no phone here.)
+
+And where something stands between the background and a text:
+
 - `inkOnCapsule`: the text's own colour on the marked prayer's capsule, or white or the dark ink where it does not read
   there (the marked time, and the marked name where the accent does not read either);
 - `markOnBack`: the ring's name in the capsule's accent only where that reads on the background too, else the ink;
+- an outlined marked prayer whose large text reaches the outline's stroke: its colour judged with the stroke under it;
 - the sky's arc: sunrise's and sunset's times (and the dates between them) are as strong as they need to be over the
   glow where they stand (`strengthUnder`), and where even the text's own colour would not read over it (a background
-  where it is at its floor already) the glow gives way, a tenth at a time (`glowK`); the header is judged the same way;
-- the wallpaper's colours: where the colours chosen for the phantom see-through widget do not read on the widget as it
-  is drawn, they are chosen for it as it is drawn; the editor no longer offers the opacity slider for that background
-  (it changed nothing of it: 0.32's rule, "every option works, or is not offered").
+  where it is at its floor already) the glow gives way, a tenth at a time (`glowK`);
+- the wallpaper's colours are judged as the solid colours they are; the editor no longer offers the opacity slider for
+  that background (it changed nothing of it: 0.32's rule, "every option works, or is not offered").
 
 **Tests.** `WidgetContrastTest` (new) so that it cannot hide again: the dimensions that decide a colour, exhaustively,
 on the layouts that draw each kind of text (36 backgrounds: the sky at every light, glass, dark, light, as the phone is
 and the wallpaper's colours by day and by night, none, 14 colours and 9 gradients of one's own × opacity 100/60/20 × 10
-text colours × 8 accents × the three highlights × past prayers; the sky's arc at four places of the Sun), about RESULT_SWEEP
+text colours × 8 accents × the three highlights × past prayers; the sky's arc at four places of the Sun), RESULT_SWEEP
 widgets; and RESULT_RANDOM random mixes of every option (40 seeds × 100, colours from the whole cube, every layout at
-several sizes, day and night), against the gallery's 60. `WidgetChecks` holds the one definition of the floor for
-both tests.
+several sizes, day and night), against the gallery's 60. About eight minutes. `WidgetChecks` holds the one definition
+of the floor for both tests (the gallery's own, moved there unchanged).
 
 RESULT_CONTRAST
 
@@ -85,7 +101,10 @@ Bugs found and fixed:
 2. **A widget whose pictures exceed what Android allows was refused whole, silently.** Android refuses an update whose
    pictures together take more than a screen and a half of pixels (AppWidgetService, 6 bytes for each pixel of the
    screen) and only logs it: the widget stops changing. On Android 12 and later a widget is handed a layout for each
-   size the home screen may show it at, and each again a little shorter (Samsung's 4×1): RESULT_MEMORY. Fix
+   size the home screen may show it at, and each again a little shorter (Samsung's 4×1). On a 1233×2673 px phone
+   Android allows 19.3 MB; a sky widget stretched over most of the screen (380×700 dp, and 684×420 dp turned on its
+   side) has backgrounds of 9.6 and 10.3 MB alone: refused. A home screen that reports more than two sizes (a folding
+   phone) passes it sooner: sixteen large sizes would have taken about 46 MB. Fix
    (`Widgets.viewsFor`): the sizes are added in the home screen's order while they fit in three quarters of what Android
    allows (the first always is), and two sizes with the same layout and scale share their pictures
    (`WidgetRender.Composed`: the home screen holds them once). Test: `WidgetCostTest`.
@@ -96,7 +115,15 @@ Bugs found and fixed:
    all for the invitation "Open Minhad to choose your place"** (it is a picture). Now the Date widget says its date
    ("Wednesday, 24 Jumada al-Ula 1448, 4 November 2026"), and the invitation says its words (`WidgetRender.describe`,
    `message`). Test: `WidgetsHandOverTest`.
-5. RESULT_INVITATION
+5. **The invitation "Open Minhad to choose your place" was cut at both ends** where it is too long for one line at
+   10 dp (a 2×1 widget in English, every prayer widget at its smallest size): it was written at 10 dp all the same and
+   the widget's edges cut it. Now it is written in two lines, or three, split so that the longest is as short as can
+   be (`WidgetRender.message`); where one line fits, nothing changes. Test: `WidgetHardCasesTest` (the three prayer
+   kinds at eight sizes in both languages: every line inside the widget, 10 dp or more).
+6. **The editor wrote to the disk on the main thread at every step of a slider** (`WidgetOptionsStore.save` used
+   `commit`, which waits for the disk, dozens of times a second while a slider is dragged). Now `apply`: kept in memory
+   at once and written behind; every reader is in the same process and reads what was just kept. `WidgetOptionsTest`
+   and `WidgetEveryOptionTest` pass unchanged.
 
 Optimisations (no visible change):
 
@@ -118,12 +145,25 @@ Optimisations (no visible change):
    builds as before. (The wake itself remains: see "For the lead and the owner".)
 3. **Two sizes of one widget with the same layout and scale are composed once** (`WidgetRender.Composed`): a wide
    widget and "the same a little shorter" share one composition and its pictures. Pixel for pixel the same (a
-   composition depends on the widget's size only through its layout and scale); RESULT_SHARED
+   composition depends on the widget's size only through its layout and scale: `WidgetDesigns` reads the layout's
+   base size and never the widget's own; shared only where the scale is the same to the last bit).
 4. **A background of one colour is an 8×8 picture** (dark, light, as the phone is, a colour of one's own;
    `WidgetBack.draw`), stretched by the home screen: the same colour at every pixel, a few hundred bytes instead of up
    to a megabyte for each size of a large widget. (The gallery's pictures are the same to the last pixel: below.)
 
-Measurements: RESULT_COST
+Measurements (`WidgetCostTest`, a 1233×2673 px screen at density 3, sky background with both dates, each layout
+with a portrait and a landscape size as launchers report, each also a little shorter; `build/widgets033/cost.txt`):
+
+| | pictures handed over | of the 19.3 MB Android allows |
+|---|---|---|
+| each layout at its own size (2×1 to 4×4) | 0.6 MB (Date 2×1) to 9.0 MB (Today, full) | 3 to 47 % |
+| filling the screen's width at its own shape | 1.6 to 13.0 MB (the ring at 380×380 dp) | 8 to 68 % |
+| stretched to 380×700 dp | 5.9 to 14.3 MB | 30 to 74 %, one size left out in 5 of the 16 layouts |
+| sixteen large sizes asked for at once | 11.6 MB, 12 sizes left out | 60 % (refused whole until 0.32) |
+
+Building one widget's update (all its sizes) took 13 to 118 ms here, in a JVM drawing in software: good for comparing
+one layout with another, not a phone's time. A widget built twice gives the same fingerprint, in every layout (so an
+unchanged widget is never handed over again).
 
 Looked at and found fine (by reading, and by the tests named):
 
@@ -135,7 +175,15 @@ Looked at and found fine (by reading, and by the tests named):
   through the same page. Its preview is the home screen's own views.
 - No place chosen: the prayer widgets show the invitation; the Date widget needs no place.
 - Days without some of the times (polar): a missing time is written "—", is left out of "the prayers after it", and
-  the sky's arc draws its path without a Sun. RESULT_HARD
+  the sky's arc draws its path without a Sun.
+- `WidgetHardCasesTest` (new; RESULT_HARD widgets built, each text inside the widget and inside its own picture, none
+  over another, none under 11 dp, the countdown and the marked time 12): the invitation before a place is chosen;
+  Tromsø at midsummer (only Dhuhr and Asr have a time) and in the polar night (no sunrise, no Maghrib), every layout
+  in both languages; a place with a very long name in both languages (73 letters in English), at the phone's font sizes 0.85, 1, 1.3 and 2,
+  Arabic-Indic digits and 24 hours, on a Friday in Ramadan before noon (every widget counts to Jumu'ah) and at
+  midnight itself, every layout at its own size and half as large again. One pair of boxes met by measurement only
+  (the Date banner's "العشر الأواخر" over "بعد ١٦ يومًا" at the smallest font): its picture was looked at, the letters
+  do not touch.
 - Midnight (the listed day, the date, the update armed for it): `WidgetsChangeTest`, `WidgetsHandOverTest`.
 - Friday: every widget names Dhuhr Jumu'ah (`WidgetEveryOptionTest`).
 - The widget picker's previews are fixed pictures (`res/drawable-nodpi/widget_preview_*`), made by the gallery.
@@ -147,7 +195,9 @@ The first pass read the code and found it fine. This pass did not take its word:
 what a phone does to them. To make that possible the alarms read the clock in one place (`AlertClock`, the phone's
 clock in the app; a test steps its own): no behaviour changes.
 
-Defects found and fixed (each with its test; RESULT_BASE):
+Defects found and fixed (each with its test; the tests of 1, 2, 3 and 5 were also run against the code as it was,
+with only the clock's seam added, and failed there: "London's Dhuhr armed for tomorrow", the user's alarm replaced by
+tomorrow's, "expected Time for Maghrib but was 20 minutes after Maghrib", and 439 Adhans started for 301 prayers):
 
 1. **After travelling west, the prayers already called that day were silent at the place arrived at.** A prayer of a
    day counted as "dealt with" by its date alone (0.22, so the same Adhan is never called twice). After Dubai's Dhuhr,
@@ -178,7 +228,11 @@ Defects found and fixed (each with its test; RESULT_BASE):
    dealt with yet" before the other had marked it; possible when a re-arming puts a due alarm back just as Android
    delivers it). Fix (`AlertReceiver.handle`): one prayer alarm is looked at and marked at a time. Test:
    `AlarmAdversityTest.anAlarmDeliveredTwiceOrTwiceAtOnceCallsOnce` (300 prayers each delivered twice at once).
-   RESULT_RACE
+   On the code as it was, 138 of the 300 double deliveries started the Adhan twice.
+6. **Snooze pressed in the moment an Adhan took a ringing alarm's place ended the Adhan.** The service's "snooze"
+   ended whatever was sounding, also something that cannot be snoozed: the Adhan stopped with no notification left and
+   "started" for good in the history. Now it snoozes only an alarm that can be snoozed, and otherwise ends nothing but
+   an empty service (`AdhanService`). Test: `AdhanAdversityTest.theNextAlertWhileAnAdhanPlays`.
 
 An optimisation: `AlertPlanner.reminders` and `afterReminders` no longer work out ten days of prayer times when no
 prayer has a reminder (the usual case since 0.17 made reminders alarms on the phone): the same (empty) answer, a third of
@@ -208,8 +262,21 @@ exact-alarm permission taken away while alarms are armed (Android cancels them a
 Minhad runs again, then inexact alarms, then alarm clocks again when it is allowed); notifications turned off while
 alarms are armed (nothing sounds, the history says why, nothing is called late afterwards); the storage full when the
 history is written (the Adhan is called all the same; the history goes on when there is room); a snoozed alarm across a
-restart; a missing, deleted or unknown recording (the fallback chain down to Android's own backup Adhan); a year of
-days at six places: RESULT_YEAR
+restart; a missing, deleted or unknown recording (the fallback chain down to Android's own backup Adhan); the days the
+clocks change (London and New York, inside the year below).
+
+**A year of days at six places** (`AlarmYearWalkTest`: 1 January 2027 to 3 January 2028, every alarm the real
+scheduler arms delivered at its time to the real receiver, the alarms armed again after each as the app does; the
+five prayers and sunrise set to sound, and three of the user's alarms: 30 minutes before Fajr every day, 10 minutes
+after Isha on Fridays, and a whole day before Dhuhr, which on many days falls in the very minute of the day before's
+Dhuhr):
+
+| Place | Prayer alerts rung once at their minute | User's alarms | Days without a time |
+|---|---|---|---|
+| Dubai, Makkah, London, Singapore, New York | 2202 of 2202 each | 787 of 787 each | none |
+| Tromsø | 1822 of 1822 | 707 of 707 | Fajr and Isha 70, sunrise and Maghrib 119, Asr 2: nothing rings for a time that does not exist, and nothing is left armed for it |
+
+Nothing rang twice, nothing rang at another minute, nothing was left over.
 
 ## Tests run (Robolectric and unit tests, this machine)
 
@@ -235,6 +302,16 @@ No phone or emulator in this session. In particular:
 
 ## For the lead and the owner
 
+- **A layout shown much smaller than it was designed gives the dates the room and takes it from the rest** (0.32's
+  design, not changed: what gives way to what is a design decision, and any change is visible). Measured at each
+  layout's smallest legible scale (`WidgetHardCasesTest`, `build/widgets033/hard.txt`): Next and Sky in the *square*
+  layout at half size (measured at 89×89 dp; a 2×1 widget of 116×89 dp with the square layout chosen by hand is
+  drawn the same) with **both** dates on: the countdown is 5 to 7 dp, and 1.3 dp at the phone's larger font sizes, where the dates grow and the countdown gets
+  what is left; Next and Sky *banner* at 233×55 dp with both dates: the prayer's time 8.3 dp. Without the dates both
+  are 11 dp or more. A layout chosen by the size (the default) does not come to this. Two smaller ones: the Today row
+  at 310×73 dp on a Friday writes its names at 10.4 dp (Jumu'ah is a longer word than Dhuhr), and the Date square at
+  165×165 dp writes the occasion at 10.4 dp. A possible rule: the dates give way (one, then none, and the editor says
+  so as it already does when both do not fit) before the countdown goes under 12 dp.
 - **The widgets wake the phone every half hour.** `res/xml/widget_*_info.xml` set `updatePeriodMillis="1800000"`;
   Android runs it with a waking alarm for each kind of widget placed (its documentation: "the device will wake up in
   order to perform the update"), about 48 times a day, more than all the prayer alarms. The first helper's table of
