@@ -342,6 +342,23 @@ internal class SkyGeometry(
     }
 
     companion object {
+        private class Made(val scene: SkyScene, val w: Float, val horizonY: Float, val arcTopY: Float, val groundY: Float, val g: SkyGeometry)
+        private val made = arrayOfNulls<Made>(4)
+        private var next = 0
+
+        /**
+         * (0.33) The geometry for these arguments: the one made last time they were the same (the same scene, the same
+         * sizes), else a new one. It holds nothing that changes once made, so the same object serves; until 0.32 a drag
+         * made one for every move of the finger (some 57 KB and 33 µs each, DragPathBenchmark), and the Canvas skies one
+         * for every picture. SkyGeometryCacheTest.
+         */
+        fun of(scene: SkyScene, w: Float, horizonY: Float, arcTopY: Float, groundY: Float): SkyGeometry = synchronized(made) {
+            for (m in made) if (m != null && m.scene === scene && m.w == w && m.horizonY == horizonY && m.arcTopY == arcTopY && m.groundY == groundY) return m.g
+            val g = SkyGeometry(scene, w, horizonY, arcTopY, groundY)
+            made[next] = Made(scene, w, horizonY, arcTopY, groundY, g); next = (next + 1) % made.size
+            g
+        }
+
         /**
          * The Sun as it is seen near the horizon (0.9.7): its visible upper edge, lifted by the air ([horizonLift]), so
          * that it is 0 exactly at Shuruq and at Maghrib (true −0.8333°).
@@ -710,7 +727,7 @@ internal fun LivingSky(
         if (simple) SimpleSkyLayer(scene, layout, display, page, rtl, parallax, Modifier.fillMaxSize())
         if (real == null && shaders == null && !simple) Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = parallax() * 0.5f }) {
             val w = size.width; val h = size.height
-            val g = SkyGeometry(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
+            val g = SkyGeometry.of(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
             // The clock is read only when there is something to move, so a daytime sky is not redrawn for nothing.
             val time = if (light.night > 0f && live) now() else 0.13f
             val hy = h * layout.horizon
@@ -823,7 +840,7 @@ internal fun LivingSky(
             val shapes = land.paths(w, h * layout.horizon, h, density)
 
             onDrawBehind {
-                val g = SkyGeometry(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
+                val g = SkyGeometry.of(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
                 drawLand(shapes, light, horizonColor, mid, zenith, page, soils, g.x(display), w)
             }
         })

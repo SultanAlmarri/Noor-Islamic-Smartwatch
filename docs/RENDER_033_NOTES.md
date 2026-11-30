@@ -137,3 +137,91 @@ thread; the main thread only swaps it in. The same pixels.
   equal one; it was not compiled by a GPU driver here. **The lead should run `.github/workflows/real-sky.yml`** (to see
   the scene compile and draw) and **`smooth.yml`** before/after (main-thread and process CPU while the home screen is
   left alone should drop; frame times on the emulator say little).
+
+# Round 2: the drag ("sometimes it's a bit choppy", the owner on his Samsung at High)
+
+What the owner sees is hitches, not the average. Everything below is about the High level's drag unless said.
+
+## Where the time goes (measured on the JVM, `DragPathBenchmark`: 600 moments across a day)
+
+Per moment, the main thread's part of the High sky is small:
+
+| Stage | µs per moment | bytes allocated per moment |
+|---|---|---|
+| `SkyLook.at` (with the Moon's ephemeris) | 16.2 | 2 476 |
+| `RealSkyFrame.of` (with `SkyLook.at`, the director, the read-ahead legs) | 40.1 | 6 560 |
+| `SkyDirector.at` (High) | 9.7 | 1 752 |
+| `lightAt` | 6.6 | 800 |
+| **`SkyGeometry(...)` made at every move of the finger (`scrubTo`)** | **33.1** | **57 570** |
+| `SkyLight` table (Medium/Low sky only, on a background thread) | 3 085 | 53 720 |
+
+So the High drag's main-thread cost is about 0.1 ms per frame, and the one heavy item was garbage: 57 KB per move of the
+finger (at 120 Hz touch reporting, some 7 MB a second for the collector). The hitches must come from the render
+thread, which this session cannot measure (no GPU). Reading the engine for what can stall it in the middle of a drag:
+
+## Fixed (High)
+
+1. **Drawing paced to the screen, not to a timer** (`RealSkyEngine.loop`). While dragging, the render thread drew a
+   picture, slept 4 ms, drew the next, whatever the screen's refresh. A `TextureView`'s pictures are shown at the
+   screen's next refresh, so a timer that beats against the refresh gives some refreshes two pictures (one never seen)
+   and some none (the last one again): an uneven, now-and-then choppy motion. Now, while the Sun is dragged or the
+   opening runs, the next picture is drawn as soon as the home screen hands over the next moment (once per screen frame,
+   at its refresh, 60 or 120 Hz), else after one refresh (`refreshMs()` from the display). This also takes up to a
+   picture of delay out of the finger-to-Sun path (the moment drawn is the newest one).
+2. **No big texture uploads in the middle of a drag.** Up to 6 MB of pictures could go to the GPU in one frame of a
+   drag (a several-ms stall), and all of them at once in one calm frame. Now 2 MB a frame while moving, 4 MB when calm,
+   once the scene is on show (all at once before the first picture, as before; the first upload of a frame always goes).
+3. **The land's pictures for the whole day are read ahead** (`askDay`): once the scene is on show and calm, the
+   land's shading under every rendered Sun of the day (19 pictures) is decoded and uploaded in the background, behind
+   everything the screen needs. Until 0.32 they were read as a drag reached each light, and while being read the land
+   was lit from the pictures at hand. Memory: the land never let go of a shading picture while on show, so a single
+   drag through the day already held all of them; now they are there from the start (about 33 MB on a High phone, 8 MB
+   on a Low tier, which reads land pictures at half size).
+4. **Garbage per move of the finger**: `SkyGeometry.of` gives back the geometry made last time for the same scene and
+   sizes (it holds nothing that changes); used by the drag (`scrubTo`) and by the 0.9 Canvas sky and land, which made one
+   per picture. `SkyGeometryCacheTest`: the same object, and the same answers as a new one, to the bit.
+5. **The land's description read once** (`Baked.landFrame`, `seasonOthers`, `shore`, `eyeZ`...): it was looked up and
+   its lists made anew at every frame.
+
+Not found (looked for): no shader program is built during a drag (all ten are built when the renderer starts, and their
+compiled forms are kept on disk, `glProgramBinary`); the smaller scene while dragging (`busyScale`) only changes the
+viewport, no render target is made or freed at the drag's start or end; nothing is decoded on the main thread.
+
+## The renderer's own account of each drag (new; for smooth.yml)
+
+`FrameStats`: while the Sun is dragged, the render thread notes each picture's CPU time and wall time, and the uploads
+(count, ms, bytes), decodes asked and programs built; when the finger lifts it logs one line, e.g.
+`NoorRealSky: drag frames=412 cpu_ms p50=… p90=… p99=… max=… wall_ms p50=… over8.3=… over16.7=… over33=… uploads=… decodes=… links=…`.
+`tools/devicetest/smooth.sh` now ends with a High-graphics drag (chosen by hand through the test hook, since Automatic
+leaves the real sky to phones with a GPU) and copies these lines, and the renderer's start-up lines, into summary.txt.
+On the emulator the GPU is software, so the numbers are slow in absolute terms; compare builds. The same line in a
+phone's log (`adb logcat -s NoorRealSky`) is the measure that matters.
+
+## The GPU's work for one High picture, pass by pass (1080 × 2400 screen, High tier 0.85)
+
+| Pass | Target | When it runs |
+|---|---|---|
+| `trans` | 256 × 64 RGBA16F | when the haze changes (by a step of the weather) |
+| `meter`, `sky` | 10 × 1, 135 × 300 RGBA16F | when the Sun or Moon moves by a step (`lightKey`) |
+| `lit` (land) | 1080 × 1604 RG8, 5 Suns + 2 glows mixed | when the light's weights change by 1/400 |
+| `lit` (each cloud set, up to ~6) | 2068 × 902 RG8 | the same |
+| `layer` × 3 levels | 1144 × 902 RGBA16F, 1–2 sets each | every 200 ms calm, every frame while dragged |
+| `scene` | 918 × 2040 RGBA16F (smaller while a slow phone is dragged) | each picture |
+| `stars` (points) | into the scene | each picture at night only |
+| `blur` × 4 | 230 × 510, 115 × 255 × 3 | each picture |
+| `final` | the screen | each picture |
+
+Calm, everything above the scene already runs only when its inputs change (round 1 and earlier). While dragged the
+light changes every frame, so the lit and layer passes run every frame: that is the drag's real GPU cost, and the lit
+passes are pure functions of their inputs. **Left, with the reason**: lighting only the part of each cloud set that is
+in view (about half its width) would roughly halve the cloud `lit` work while dragging, with identical pixels where
+sampled; it needs the view's window in the set's own coordinates worked out on the Kotlin side (offset, turned, the
+swirl's margin) and a check on a GPU that no stale column is ever sampled. Without a GPU here to prove it, not done;
+it is the next step if the drag is still heavy on a phone (the `drag` log line will say).
+
+## Medium (the emulator's level) during a drag
+
+Two background threads are busy for the whole drag at Medium: the sky's table (`SkyLight.compute`, 3 ms per new moment)
+and the clouds' lighting (`SetClouds.compose`, per set, every moment). Making them faster would only make the clouds
+follow the finger more closely, not use less CPU (each starts again as soon as it ends); using less would mean lighting
+them less often, which is visible. Left as it is; noted for the owner.

@@ -185,7 +185,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         b4 = null; b8a = null; b8b = null; zero = null
         waitingJobs.clear(); nightAsked = false
         baked.clear(); loaded.clear(); slots.forEach { it.live = emptyList(); it.out = null; it.outT = null }
-        sizedFor = ""; landKey = ""; lightKey = ""; starVao = 0; starCount = 0; stillDrawn = null
+        sizedFor = ""; landKey = ""; lightKey = ""; starVao = 0; starCount = 0; stillDrawn = null; dayAsked = false
     }
 
     private fun bindSurface() {
@@ -252,6 +252,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         }
         while (GLES30.glGetError() != GLES30.GL_NO_ERROR) { /* a stale binary may leave an error behind */ }
         if (id == 0) {
+            val linkAt = System.nanoTime()
             val v = compile(GLES30.GL_VERTEX_SHADER, vs, "$label.vert")
             val f = compile(GLES30.GL_FRAGMENT_SHADER, fs, label)
             id = GLES30.glCreateProgram()
@@ -262,6 +263,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             GLES30.glGetProgramiv(id, GLES30.GL_LINK_STATUS, ok, 0)
             if (ok[0] == 0) error("$label link: ${GLES30.glGetProgramInfoLog(id)}")
             GLES30.glDeleteShader(v); GLES30.glDeleteShader(f)
+            if (busyNow) stats.link((System.nanoTime() - linkAt) / 1e6f)
             if (file != null) runCatching {
                 val len = IntArray(1)
                 GLES30.glGetProgramiv(id, GLES30.GL_PROGRAM_BINARY_LENGTH, len, 0)
@@ -513,6 +515,14 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         val water: Float get() = if (meta.isNull("water")) 0f else meta.optDouble("water", 0.0).toFloat()
         val mask: Boolean get() = meta.optBoolean("mask", false)
         fun num(name: String, or: Double = 0.0) = meta.optDouble(name, or).toFloat()
+        // (0.33) What a land's description says, read once (until 0.32 looked up again, and its lists made again, at
+        // every frame). Never changed once made: the uniforms take these very arrays.
+        val landFrame: FloatArray by lazy { floatArrayOf(num("width", 1080.0), num("horizon", 1056.0), num("top"), num("height", 1620.0)) }
+        val seasonBase: String by lazy { meta.optString("season", "") }
+        val seasonOthers: Set<String> by lazy { meta.optJSONArray("seasons")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet() }
+        val winterBaked: Boolean by lazy { meta.optBoolean("winterBaked", false) }
+        val shore: FloatArray by lazy { meta.optJSONArray("shore")?.let { a -> FloatArray(4) { a.optDouble(it, 0.0).toFloat() } } ?: floatArrayOf(0f, 0f, 0f, 0f) }
+        val eyeZ: Float? by lazy { meta.optJSONArray("eye")?.optDouble(2, 2.0)?.toFloat() }
     }
     private class Loaded(val set: Baked?, val name: String, val w: Int, val h: Int, val grey: Boolean, val nearest: Boolean, val pixels: ByteBuffer?)
     private class Slot { var live: List<Baked> = emptyList(); var out: Tex? = null; var outT: Target? = null; var drawnKey = ""; var drawnAt = 0L }
@@ -646,6 +656,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             wake()
         }
         waitingJobs[id] = job
+        if (busyNow) stats.decode()
         loader.execute(job)
         return null
     }
@@ -656,7 +667,10 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
      * first picture, all at once.
      */
     private fun drain(moving: Boolean) {
-        var budget = if (moving) UPLOAD_BYTES_MOVING else Long.MAX_VALUE
+        // (0.33) Once the scene is on show, a few pictures a frame at most, whether it moves or not (until 0.32 six
+        // megabytes a frame while it moved, a stall of several ms in the middle of a drag, and everything at once when
+        // calm); before the first picture, all at once, as before.
+        var budget = if (!shown) Long.MAX_VALUE else if (moving) UPLOAD_BYTES_MOVING else UPLOAD_BYTES_CALM
         var first = true
         while (true) {
             val l = loaded.peek() ?: break
@@ -670,6 +684,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             if (baked[l.set.key] !== l.set) { giveBack(l.pixels); continue }    // of a context that is gone
             waitingJobs.remove("${l.set.key}/${l.name}")
             if (l.pixels == null) { l.set.missing += l.name; continue }
+            val upAt = System.nanoTime()
             val t = IntArray(1)
             GLES30.glGenTextures(1, t, 0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[0])
@@ -687,6 +702,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
             l.set.tex[l.name] = Tex(t[0], l.w, l.h)
+            if (busyNow) stats.upload((System.nanoTime() - upAt) / 1e6f, bytes)
         }
     }
 
@@ -861,6 +877,14 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         return !waiting
     }
     private var coverNow = 0f
+    /** (0.33) The account of the drag under way ([FrameStats]), and whether one is open. */
+    private val stats = FrameStats()
+    private var statsOpen = false
+    /** (0.33) The screen this draws for: how long one of its refreshes lasts (ms; 16 at 60 Hz, 8 at 120 Hz). */
+    private val screen: android.view.Display? = runCatching { (app.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).getDisplay(android.view.Display.DEFAULT_DISPLAY) }.getOrNull()
+    private fun refreshMs(): Long = (1000f / (screen?.refreshRate?.takeIf { it >= 20f } ?: 60f)).toLong().coerceIn(4L, 50L)
+    /** (0.33) The land's pictures for every light of the day have been asked for (see [askDay]). */
+    private var dayAsked = false
     /** (0.33) The last frame's: whether something lively is on show (every frame counts), and the calm scene's pace (ms). */
     private var livelyNow = false
     private var intervalNow = 100L
@@ -890,6 +914,18 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             val lw = if (b.key.endsWith("#turned")) f.cloudLight.mirrored() else f.cloudLight
             for (n in nextSuns(lw)) want(b, n, now, ahead = true)
         }
+    }
+
+    /**
+     * (0.33) Once the scene is on show and calm, the land's shading under every rendered Sun of the day is read, behind
+     * everything the screen needs: a drag then never waits for the land's pictures, nor uploads them in the middle of
+     * the motion. (The land keeps its pictures while it is on show, so one drag through the day held all of them
+     * before as well: the memory is what a single drag through the day already took, some 33 MB on a High phone.)
+     */
+    private fun askDay(f: RealSkyFrame, now: Long) {
+        val land = bakedSet("land/${f.biome.id}", true) ?: return
+        dayAsked = true
+        for (n in DAY_LIGHTS) want(land, n, now, ahead = true)
     }
 
     /** The rendered Suns on either side of those a moment's light is mixed from (l3 and l4: l2 and l5). */
@@ -956,7 +992,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         }
 
         // The land of this scenery, in the light of the moment.
-        if (f.landKey() != landKey) { landKey = f.landKey(); shown = false; fade = 0f; ramp = 0f; landBegan = now }
+        if (f.landKey() != landKey) { landKey = f.landKey(); shown = false; fade = 0f; ramp = 0f; landBegan = now; dayAsked = false }
         val land = bakedSet("land/${f.biome.id}", true)
         var ready = true
         var water = false
@@ -966,13 +1002,13 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             if (land.mask && !known(land, "m", now)) ready = false
             if (!light(land, f.landLight, false, now)) ready = false
             water = land.water > 0f       // (moving water is redrawn at every frame)
-            u["uLandFrame"] = floatArrayOf(land.num("width", 1080.0), land.num("horizon", 1056.0), land.num("top"), land.num("height", 1620.0))
+            u["uLandFrame"] = land.landFrame
             u["uLandInfo"] = floatArrayOf(if (land.tex["a"] != null && land.lit != null) 1f else 0f, land.water, land.num("sMax", 2.0), if (land.tex["m"] != null) 1f else 0f)
             tex["tLandA"] = land.tex["a"] ?: zero!!; tex["tLandK"] = land.tex["k"] ?: zero!!; tex["tLandG"] = land.tex["g"] ?: zero!!
             // The season: the land's colours of the two seasons the day lies between (Seasons). A season's pictures
             // that are still being read do not hold the scene up: until they are there the nearest one at hand shows.
-            val base = land.meta.optString("season", "")
-            val others = land.meta.optJSONArray("seasons")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet()
+            val base = land.seasonBase
+            val others = land.seasonOthers
             val turn = Seasons.between(f.year)
             val a1 = Seasons.picture("a", turn.from, base, others); val a2 = Seasons.picture("a", turn.to, base, others)
             val k1 = Seasons.picture("k", turn.from, base, others); val k2 = Seasons.picture("k", turn.to, base, others)
@@ -984,13 +1020,13 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             tex["tLandK2"] = (if (has2) q2 else if (has1) q1 else null) ?: tex.getValue("tLandK")
             val mix = if (has1 && has2) turn.mix else if (has2) 1f else 0f
             // (Where the winter's pictures carry their own snow, the renderer lays none of its own over them.)
-            val winterShown = if (land.meta.optBoolean("winterBaked", false)) (if (turn.from == 0) 1f - mix else 0f) + (if (turn.to == 0) mix else 0f) else 0f
+            val winterShown = if (land.winterBaked) (if (turn.from == 0) 1f - mix else 0f) + (if (turn.to == 0) mix else 0f) else 0f
             u["uSeason"] = floatArrayOf(mix, 1f - winterShown, 0f, 0f)
             tex["tLandM"] = land.tex["m"] ?: zero!!; tex["tLandLit"] = land.lit ?: zero!!
             // A beach says how it lies, for the waves that come in on it.
-            u["uShore"] = land.meta.optJSONArray("shore")?.let { a -> FloatArray(4) { a.optDouble(it, 0.0).toFloat() } } ?: floatArrayOf(0f, 0f, 0f, 0f)
+            u["uShore"] = land.shore
             // The camera stands where the land was rendered from.
-            land.meta.optJSONArray("eye")?.let { e -> u["uCam"] = floatArrayOf(f.focalPx, f.horizon, e.optDouble(2, 2.0).toFloat(), if (f.flip) 1f else 0f) }
+            land.eyeZ?.let { e -> u["uCam"] = floatArrayOf(f.focalPx, f.horizon, e, if (f.flip) 1f else 0f) }
         } else {
             u["uShore"] = floatArrayOf(0f, 0f, 0f, 0f)
             u["uLandFrame"] = floatArrayOf(1080f, 1056f, 0f, 1f); u["uLandInfo"] = floatArrayOf(0f, 0f, 2f, 0f)
@@ -1132,6 +1168,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
                     continue
                 }
                 val t0 = SystemClock.uptimeMillis()
+                val cpu0 = android.os.Debug.threadCpuTimeNanos(); val wall0 = System.nanoTime()
                 val drew = frame(f, t0)
                 if (drew) {
                     // Now and then, how long a picture really takes (the GPU finished): a phone that cannot keep up
@@ -1166,7 +1203,10 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
                         }
                     } else if (!busyNow) { busyEma = 0f; busyFrames = 0 }
                     lastSwap = swapped
+                    if (busyNow && shown) { stats.frame((android.os.Debug.threadCpuTimeNanos() - cpu0) / 1e6f, (System.nanoTime() - wall0) / 1e6f); statsOpen = true }
                 }
+                if (statsOpen && !busyNow) { Log.i(TAG, stats.summary("drag")); stats.reset(); statsOpen = false }
+                if (shown && fade >= 1f && !busyNow && !dayAsked) askDay(f, t0)
                 // Pace: as fast as the screen while something is being dragged or built, otherwise at the tier's rate.
                 // (0.33) And between the pictures of a calm scene, nothing: the thread sleeps until the next one is due
                 // (the tier's still or water pace), or a flock of birds or a shooting star may set out, or it is told
@@ -1177,6 +1217,12 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
                 val elapsed = SystemClock.uptimeMillis() - t0
                 val wait = when {
                     !shown && !drew -> NOT_READY_WAIT_MS
+                    // (0.33) While the Sun is dragged (or the opening runs): the next picture as soon as the home screen
+                    // hands over the next moment (once a frame of the screen, at its refresh), else after one refresh.
+                    // Until 0.32 a timer of 4 ms after each picture, beating against the display's refresh: some
+                    // refreshes got two pictures (one never seen) and some none (the last one again), the "sometimes
+                    // choppy" drag; and the moment drawn was up to a picture older than the finger.
+                    shown && (busyNow || fade < 1f) -> refreshMs() - elapsed
                     busyNow || !shown || fade < 1f -> 4L
                     livelyNow -> tier.frameMs - elapsed
                     else -> RealSkyFrame.calmWait(tier.frameMs, intervalNow, SystemClock.uptimeMillis() - lastScene, if (f.still) -1f else (t0 - epoch) / 1000f + f.lapse)
@@ -1234,7 +1280,11 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         /** (0.33) With nothing to draw (no surface, out of sight, no moment yet): asleep until told, looking at most this often. */
         private const val IDLE_WAIT_MS = 30_000L
         /** (0.18) At most this many bytes of pictures go to the GPU in one frame while the scene moves (the first always). */
-        private const val UPLOAD_BYTES_MOVING = 6_000_000L
+        private const val UPLOAD_BYTES_MOVING = 2_000_000L
+        /** (0.33) ... and while it is calm. */
+        private const val UPLOAD_BYTES_CALM = 4_000_000L
+        /** (0.33) The land's shading pictures, every light of the day (bake.py: l0..l7, r0..r7, the high Sun, the glows). */
+        private val DAY_LIGHTS = arrayOf("l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "top", "gl", "gr")
         private val CLOUD_PICTURES = arrayOf("a", "f", "k", "g")
         /** The rendered Suns from the lowest to the highest (clouds also have the two under the horizon). */
         private val SUN_ORDER = arrayOf("u1", "u0", "0", "1", "2", "3", "4", "5", "6", "7")
