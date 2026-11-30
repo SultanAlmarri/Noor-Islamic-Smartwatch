@@ -32,13 +32,14 @@ face validator.
 
 | What | Gain | Why it cannot be seen |
 |---|---|---|
-| `WatchConfig.day` keeps the days it has worked out (`core/prayer`) | see below | A day is a pure function of the configuration and the date; the kept day is the same object. `WatchConfigDaysTest` compares kept and fresh days for six places through all of 2026, and the schedule minute by minute through both changes of clock and midnight. |
+| `WatchConfig.day` keeps the days it has worked out (`core/prayer`) | 600 minutes' schedules (what the face, always-on included, and the home screen ask for in 10 hours): 625 ms worked out afresh, 1 ms from the kept days, on this computer's JVM (a watch's CPU is several times slower): three days of the solar engine no longer run every minute | A day is a pure function of the configuration and the date; the kept day is the same object. `WatchConfigDaysTest` compares kept and fresh days for six places through all of 2026, and the schedule minute by minute through both changes of clock and midnight. |
 | The Studio face listens to the battery only when its design shows it | no rebuild and extra frame (always-on included) at each percent lost, for faces without a battery figure | The battery figure is drawn only by the battery element. |
 | Samsung Health's numbers on the Studio face read without compiling a pattern on every frame | two regex compilations and a few strings per frame (each second on a face with seconds) | `Wear033Test.complicationNumbersReadAsBefore`: 0.32's function and the new one agree on 5 000 strings. |
 | The watch's configuration flow emits only when it changed (`distinctUntilChanged`) | no redraw of the face and screens when something else in the store is written | Equal configurations draw the same. |
-| The default watch face is carried once (`default_watchface.apk`), not also as `faces/horizon_gold.apk` | 117 KB off the APK (123 393 bytes on the watch) | The same bytes, read from the other name (`FacePush.Catalogue.assetOf`); `Wear033AssetsTest` opens every face and checks no file is carried twice. |
+| The default watch face is carried once (`default_watchface.apk`), not also as `faces/horizon_gold.apk` | release APK 11 426 715 → 11 309 244 bytes (−117 471); 123 393 bytes less on the watch | The same bytes, read from the other name (`FacePush.Catalogue.assetOf`); `Wear033AssetsTest` opens every face and checks no file is carried twice. |
 | The screens' clocks stop while the app is not shown | no wake-up every second in the background | See bug 2. |
 | The home screen reads the second only in the countdown and the ring (`HeroCountdown`, `HomeRing`); the rest of the page and its list follow the minute; the ring is drawn in a layer of its own | the page and its list composed once a minute instead of every second; the sky no longer drawn again with each step of the ring | The same composables with the same values: the day's state, the sky, "Now" and the rows gone by change only at the minute (prayer times are whole minutes); the existing screenshot tests draw the same screens. |
+| Heart rate and steps on the Studio face laid out in two arrays kept by the renderer (`face/.../FaceRenderer.kt`, `metric`) | two arrays less per element per frame | The same numbers in the same order. |
 | The watch's first Android level (whether Minhad Studio's face can run) read once and kept | a `getprop` process no longer started each time the app's process starts (every tile, complication, alarm and face start) | The number never changes on a watch. |
 
 ## Looked at and found fine
@@ -101,6 +102,25 @@ face validator.
     speaks two). A visible change: the owner's decision.
   - The four IBM Plex Sans Arabic weights and Reem Kufi (1.1 MB of fonts, 474 KB compressed) are all used; subsetting
     them is the size helper's (shared with the phone).
+  - `classes.dex`, 3.76 MB stored (R8 on): libraries. The largest packages: DataStore's preferences with the protobuf
+    it carries inside (`androidx.datastore.preferences`, 239 KB, and `androidx.datastore`, 119 KB), ProtoLayout for
+    the tiles (190 KB), Play services (330 KB). Moving the watch's three small stores to SharedPreferences would save
+    perhaps 350 KB of code, but every installed watch's settings would have to be carried over: a risk for little; not
+    done.
   - `studio_preview.png` (73 KB) and `face_dunes.png` (17 KB) are already optimally compressed (PIL's optimiser gains
     nothing).
 - The tasbih day on the Minhad tile with a city in another time zone (0.32's list) is still as it was.
+
+## Tests run (cloud session, JDK 17, 30 November 2026)
+
+- `:wear:testDebugUnitTest`: **61 tests in 22 classes, all passed**, none skipped (0.32: 55 in 19). New: `Wear033Test`
+  (4: the face's snapshot after the clock goes back and across zones, the battery only when shown, 0.32's and 0.33's
+  reading of complication numbers agree on 5 000 strings, the default face's asset), `Wear033AssetsTest` (every face
+  of the catalogue opens from the built app's assets; no file carried twice). The screens' tests (`WearScreensTest`,
+  `WearScreenshotTest`, `Bugs032ScreensTest`, `StudioWearTest`, `StudioHealthWearTest`) pass with the home screen's
+  new structure and the clocks' helper; these are Robolectric software renders, not a watch.
+- `:core:prayer:test` for the classes touched or depending on it: `WatchConfigDaysTest` (3, new), `WatchConfigTest`,
+  `FaceDesignTest`, `AlertPlannerTest`: 40 tests, all passed. (The whole of `:core:prayer:test` was left to the lead's
+  full run; nothing in the engine itself was changed.)
+- `:wear:assembleRelease`: built; `buildPushedFace` packaged the original face and the 15 generated ones and Google's
+  validator passed all 16. The APK holds 15 faces in `assets/faces/` and the default as `default_watchface.apk`.
