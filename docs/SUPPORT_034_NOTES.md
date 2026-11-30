@@ -250,7 +250,7 @@ behaviour on every page.
 ## 5. Renders
 
 All in `app/build/design/support/` (software renders by Robolectric: layout, type and colour; not photos of a
-phone, and no judgment of how the motion feels in the hand). 78 pictures:
+phone, and no judgment of how the motion feels in the hand). 79 pictures:
 
 - **Concepts:** `concept_a_list`, `concept_b_amounts`, `concept_c_arch`.
 - **The page, ready:** `page_ready_en`, `page_ready_ar`, `page_ready_ar_indic` (Arabic-Indic digits),
@@ -260,7 +260,7 @@ phone, and no judgment of how the motion feels in the hand). 78 pictures:
   `page_pending_en`/`_ar`, `page_failed_en`/`_ar`.
 - **Thank you:** the moment held at five points, `thanks_moment_1_en` … `thanks_moment_5_en`,
   `thanks_moment_3_ar`, `thanks_moment_3_day_en`; run for real with animations on, `thanks_live_120ms_en`,
-  `_400ms`, `_800ms`, `_1300ms`, `_2100ms`; the quiet state, `page_thanks_en`, `page_thanks_ar`,
+  `_400ms`, `_800ms`, `_1300ms`, `_2100ms`; with animations off, `thanks_still_en`; the quiet state, `page_thanks_en`, `page_thanks_ar`,
   `page_thanks_day_en`; the real page on the stand-in store after a payment, `page_real_after_paying_en`.
 - **The page arriving:** `arrive_64ms_en`, `arrive_160ms_en`, `arrive_320ms_en`, `arrive_700ms_en`.
 - **Large text:** `page_ready_130_en`/`_ar`, `page_ready_150_en`/`_ar`, `page_ready_200_en`/`_ar`,
@@ -313,10 +313,9 @@ lead should run the whole suite at the merge as for any branch.
 project's own Kotlin compiler (2.1.21, with the Compose plugin) and its Robolectric tests run with JUnit
 directly, one small JVM at a time, against the classes of an untouched build of the same commit (the
 `uiperf-base` worktree). That gave a one-minute loop for the three design rounds. Those runs are not the
-record: every number above is from Gradle, and the final pictures in `app/build/design/support` are whichever
-run wrote them last (the private loop draws the same code with the strings read from the XML by a stand-in, so
-the lead's own Gradle run of `com.noor.app.ui.support.*` is the way to regenerate them: about a minute and a
-half of test time).
+record: every number above is from Gradle, and the pictures now in `app/build/design/support` were written by
+the Gradle run above, from the final code (the private loop drew the same code with the new strings read from
+the XML by a stand-in). `--tests "com.noor.app.ui.support.*"` regenerates them: about a minute of test time.
 
 **Size.** Release APK of this branch: 70,194,735 bytes. A release build of `release/033` made the same morning
 (the `compat` worktree, 10:53): 70,003,071. **+191,664 bytes (0.19 MB, 0.27%).** By part: `classes.dex`
