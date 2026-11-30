@@ -69,7 +69,13 @@ How a see-through background meets what is behind it depends on who draws it: ro
 the tests' renderer does (Skia's software on this kind of machine: (v + 255) / 256), a level brighter at times. Both
 are looked at (`laid`), so a text reads on either. The one case this decided (light grey text on see-through black)
 comes to 4.54:1 with the nearest level and measured 4.49:1 in the tests. (Which of the two a phone's own graphics
-give was not measured: no phone here.)
+give was not measured: no phone here.) The brighter rounding is held at the floor itself (4.5:1), without the margin
+the other grounds get, and only for the text's colour and the quieter texts. With the margin (as first written), 1002
+see-through widgets whose every text read changed for nothing (905 of them a red, a grey and three gradients of one's
+own at 60 % opacity, every variant of each) to fix the one case above; held at the floor, 556 of them still change: the three
+gradients at 60 %, whose quieter texts become a step (2 % of their strength) stronger, as their places between the
+ends, laid a level brighter, would put them at 4.49:1. Leaving the brighter rounding out altogether changes none of
+them, but then the case above fails the test (4.49:1), so it stays.
 
 And where something stands between the background and a text:
 
@@ -86,12 +92,21 @@ And where something stands between the background and a text:
 **Tests.** `WidgetContrastTest` (new) so that it cannot hide again: the dimensions that decide a colour, exhaustively,
 on the layouts that draw each kind of text (36 backgrounds: the sky at every light, glass, dark, light, as the phone is
 and the wallpaper's colours by day and by night, none, 14 colours and 9 gradients of one's own × opacity 100/60/20 × 10
-text colours × 8 accents × the three highlights × past prayers; the sky's arc at four places of the Sun), RESULT_SWEEP
-widgets; and RESULT_RANDOM random mixes of every option (40 seeds × 100, colours from the whole cube, every layout at
-several sizes, day and night), against the gallery's 60. About eight minutes. `WidgetChecks` holds the one definition
+text colours × 8 accents × the three highlights × past prayers; the sky's arc at four places of the Sun), 21 426
+widgets; and 4 000 random mixes of every option (40 seeds × 100, colours from the whole cube, every layout at
+several sizes, day and night), against the gallery's 60. About seven minutes. `WidgetChecks` holds the one definition
 of the floor for both tests (the gallery's own, moved there unchanged).
 
-RESULT_CONTRAST
+Result (the last run, on `release/033` merged in): **21 426 swept and 4 000 random widgets, none under the floor**
+(before the fix, on 0.32's rule, the same sweep found 2 665 of these 25 426 under it). Each widget's picture (its pixels
+under the texts and every text's words, place, size and colour) was compared with the one 0.32's rule draws:
+
+| | widgets |
+|---|---|
+| the same picture | 21 861 |
+| changed, and under the floor before | 2 665 |
+| changed, though every text read before | 900 (3.5 %; see "For the lead") |
+| under the floor now | 0 |
 
 ### A3. Bug hunt and cost of the widgets' drawing
 
@@ -176,7 +191,7 @@ Looked at and found fine (by reading, and by the tests named):
 - No place chosen: the prayer widgets show the invitation; the Date widget needs no place.
 - Days without some of the times (polar): a missing time is written "—", is left out of "the prayers after it", and
   the sky's arc draws its path without a Sun.
-- `WidgetHardCasesTest` (new; RESULT_HARD widgets built, each text inside the widget and inside its own picture, none
+- `WidgetHardCasesTest` (new; 1 472 widgets built, each text inside the widget and inside its own picture, none
   over another, none under 11 dp, the countdown and the marked time 12): the invitation before a place is chosen;
   Tromsø at midsummer (only Dhuhr and Asr have a time) and in the polar night (no sunrise, no Maghrib), every layout
   in both languages; a place with a very long name in both languages (73 letters in English), at the phone's font sizes 0.85, 1, 1.3 and 2,
@@ -280,7 +295,18 @@ Nothing rang twice, nothing rang at another minute, nothing was left over.
 
 ## Tests run (Robolectric and unit tests, this machine)
 
-RESULT_TESTS
+The last run, on this branch with `release/033` merged in (30 November 2026), every test passed:
+
+| Where | Tests | Result |
+|---|---|---|
+| `:alerts` (all 18 classes, among them `AlarmAdversityTest` 11, `AdhanAdversityTest` 5, `AlarmYearWalkTest` 1, and the other helpers' `AudioOutputsTest`, `PreviewYieldsTest`) | 47 | passed |
+| `:core:prayer` `AlertPlannerTest`, `Alerts027Test`, `PrayerAlarmTest` | 36 | passed |
+| `:wear` unit tests compiled against the changed `alerts` | | compiled |
+| `:app` every `Widget*` class (`WidgetContrastTest`, `WidgetCostTest`, `WidgetEveryOptionTest`, `WidgetGalleryTest`, `WidgetHardCasesTest`, `WidgetOptionsTest` 7, `WidgetPreviewDrawTest`, `WidgetScaleTest`, `WidgetsChangeTest`, `WidgetsHandOverTest`, `WidgetsSleepTest`, `WidgetsTest`), `WidgetSettingsDesignTest`, `ui.adhan.*` (`AlarmDoubleSaveTest`, `DayLettersContrastTest`, `EveryPrayerTest` 5, `SoundPickerModelTest` 6) | 32 | passed |
+
+The alerts' and planner's tests ran with the colours' last change not yet made (it touches only `WidgetLooks`); the
+app's ran after it. Not run here: the rest of the app's tests (the other helpers' areas; GitHub runs them all on
+the lead's merge) and the release builds.
 
 ## Not tested (honestly)
 
@@ -330,4 +356,15 @@ No phone or emulator in this session. In particular:
 - Dead code seen (not removed; the release build strips it): `WidgetSky.picture` and `WidgetArt` (0.9 to 0.23's
   drawing) are used by no widget; one test still calls `WidgetArt.ring`.
 - `WatchConfig` keeps 8 days (`DAYS_KEPT`), but `events(now, 8)` asks for 10: where days are calculated (not from the
-  phone's weeks) each call works all ten out again. On the phone the weeks are a table, so it costs nothing there.
+  phone's weeks) each call works all ten out again. On the phone the weeks are a table, so it costs nothing there;
+  since the core helper's day cache (merged into `release/033`) the watch mostly finds them made too.
+- The colours' fix also changes some widgets whose every text already read in the sweep (900 of the sweep's 25 426): each in a
+  class where the same rule had to change for texts that did not read elsewhere (the dark green and red colours of
+  one's own at 20 % opacity, whose capsule's words or ring's name met the floor only where the sweep measured them;
+  the sky's arc of light-to-dark gradients and glass at sunrise and the golden hour, the Sun's glow; the wallpaper's
+  colours by day at their foot; the ring's name on mid tones: 344), and the quieter texts of three gradients of one's
+  own at 60 % opacity a step stronger (556; A2, the rounding a level brighter). A colour moves only as far as it needs to read; the
+  list is `build/widgets033/pictures.txt` against the 0.32 rule's (kept by the lead's helper, not in the repository).
+- The editor's files (`WidgetConfigActivity`, `WidgetOffer`, `WidgetSheet`) are touched in two small places (the
+  "Row order" choice and the opacity slider for Wallpaper colours removed): design/033-wedit rewrites the editor, so
+  its merge should keep both removals.

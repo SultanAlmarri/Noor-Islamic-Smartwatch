@@ -85,15 +85,18 @@ internal class WidgetLooks(
     /**
      * (0.33) These colours held against [on], the widget as it is really drawn: each stays as it is where it reads there
      * (at [floor], and [slack] for rounding); one that does not is chosen for it: the whole of them again ([redo]) where
-     * the ink itself does not read, else the one text made as strong as it needs, an accent given up for the ink.
+     * the ink itself does not read, else the one text made as strong as it needs, an accent given up for the ink. The
+     * ink and the quieter texts are also held, at the floor itself, against [upOn]: a see-through background as the
+     * tests' renderer lays it, a level brighter at times ([real]'s `up`).
      */
-    private fun onto(on: List<Int>, floor: Double, slack: Double, goal: Double, redo: (() -> WidgetLooks)?): WidgetLooks {
+    private fun onto(on: List<Int>, upOn: List<Int>, floor: Double, slack: Double, goal: Double, redo: (() -> WidgetLooks)?): WidgetLooks {
         fun reads(c: Int, grounds: List<Int>, least: Double) = grounds.all { g -> contrast(over(c, g), g) >= least }
-        if (redo != null && !reads(ink, on, floor + slack)) return redo()
+        fun readsAll(c: Int, least: Double) = reads(c, on, least) && reads(c, upOn, floor)
+        if (redo != null && !readsAll(ink, floor + slack)) return redo()
         fun strength(k: Float): Float {
-            if (k >= 1f || reads(at(k), on, floor + slack)) return k
+            if (k >= 1f || readsAll(at(k), floor + slack)) return k
             var a = k
-            while (a < 1f && !reads(at(a), on, goal)) a += 0.02f
+            while (a < 1f && !readsAll(at(a), goal)) a += 0.02f
             return a.coerceAtMost(1f)
         }
         // The capsule: its own grey on a light widget (looked at as it is); a veil of white or black elsewhere, laid
@@ -167,9 +170,12 @@ internal class WidgetLooks(
          * (0.33) The widget's background as it is really drawn, at [opacity]: what [backs] has, and: the sky of the
          * morning (rosier than the evening's); a gradient of one's own at seven places between its ends; the wallpaper's
          * colours solid, as they always are, with their foot a little darker; a see-through background as it is laid
-         * over what is behind it (each channel rounded, where [over] cuts it short).
+         * over what is behind it (each channel rounded, where [over] cuts it short); with [up], also as the tests'
+         * renderer lays it, a level brighter at times ([laid]): the text's colour and the quieter texts are judged there
+         * at the floor itself, without the margin (with it, a thousand see-through widgets whose texts read changed for
+         * nothing).
          */
-        private fun real(r: WidgetCtx, opacity: Int): List<Int>? {
+        private fun real(r: WidgetCtx, opacity: Int, up: Boolean = false): List<Int>? {
             val o = r.o
             val solid = r.pal.background == WidgetBackground.YOU
             val a = if (solid) 255 else (opacity.coerceIn(0, 100) * 255 + 50) / 100
@@ -185,7 +191,7 @@ internal class WidgetLooks(
                 WidgetBackground.YOU -> (if (r.pal.fill != 0) r.pal.fill else 0xFF232327.toInt()).let { fill -> listOf(fill, WidgetBack.youFoot(fill, r.pal.light)) }
                 WidgetBackground.AUTO -> listOf(if (r.pal.light) WHITE else 0xFF1C1C1E.toInt())
             }
-            return raw.flatMap { c -> alpha(c or 0xFF000000.toInt()).let { listOf(over(it, WALLPAPER), laid(it, WALLPAPER), laid(it, WALLPAPER, up = true)) } }.distinct()
+            return raw.flatMap { c -> alpha(c or 0xFF000000.toInt()).let { listOfNotNull(over(it, WALLPAPER), laid(it, WALLPAPER), if (up) laid(it, WALLPAPER, up = true) else null) } }.distinct()
         }
 
         private fun worst(fg: Int, backs: List<Int>) = backs.minOf { contrast(fg, it) }
@@ -225,9 +231,10 @@ internal class WidgetLooks(
             // As 0.32 chose them; then held against the widget as it is really drawn.
             val was = choose(r, r.o.opacity.coerceIn(0, 100), null, 0.0)
             val on = real(r, was.opacity) ?: return was
+            val upOn = real(r, was.opacity, up = true) ?: on
             val floor = if (r.pal.background == WidgetBackground.SKY) 3.0 else 4.5
             val (slack, goal) = margins(r, was.opacity, floor)
-            return was.onto(on, floor, slack, goal) { again(r, was.opacity, floor) }
+            return was.onto(on, upOn, floor, slack, goal) { again(r, was.opacity, floor) }
         }
 
         /**
@@ -251,9 +258,10 @@ internal class WidgetLooks(
             var opacity = from
             while (true) {
                 val on = real(r, opacity) ?: return choose(r, opacity, null, 0.0)
+                val upOn = real(r, opacity, up = true) ?: on
                 val (slack, goal) = margins(r, opacity, floor)
-                val looks = choose(r, opacity, on, goal)
-                if (opacity >= 100 || r.pal.background == WidgetBackground.YOU || on.all { g -> contrast(looks.ink, g) >= floor + slack }) return looks.onto(on, floor, slack, goal, null)
+                val looks = choose(r, opacity, upOn, goal)
+                if (opacity >= 100 || r.pal.background == WidgetBackground.YOU || upOn.all { g -> contrast(looks.ink, g) >= floor + slack }) return looks.onto(on, upOn, floor, slack, goal, null)
                 opacity = minOf(100, opacity + 5)
             }
         }
