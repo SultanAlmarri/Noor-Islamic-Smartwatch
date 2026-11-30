@@ -206,25 +206,93 @@ works without them.", Try again) · thank you.
 
 ## 4. Critique rounds on the renders
 
-*(Filled in below as the renders were made and looked at.)*
+Each round: render, look, write down what a senior designer at Apple would say, change, render again.
+
+**Round 1** (first render of B, `concept_b_amounts.png` shows it as it was).
+- *"AED" six times.* The money's name was as loud as the figure, so the grid read as a wall of letters. → The
+  figure is strong (21 sp, semibold), whatever else the store wrote is quiet beside it (15 sp, regular, the
+  secondary grey). Not a character is changed or moved (`SupportPrice.written`, tested).
+- *The suggested pane looked selected.* It had a gold wash, which read as "this one is chosen" on a page where a
+  touch buys. → The same glass as the others, with a gold hairline edge and nothing else.
+- *One sentence too many.* "Everything in it is yours to use" repeated "free". → Cut: "No ads and no
+  subscriptions. If Minhad has become part of your day, you can support its development."
+- The contrast test then failed on the pane whose sheet is open (the money's name on a gold wash: 4.36:1). →
+  That pane is lighter glass with a full gold edge, no wash (6.3:1 and more).
+
+**Round 2.**
+- *Orphans.* "development." alone on a third line; "Play" alone under the unavailable title. → Balanced line
+  breaking (`LineBreak.Heading`) on the headline, the sentence, the small print and that title.
+- *The thank-you moment ran into the bar.* Its rings and stars crossed the page's title. → More room over the
+  sign (24 dp), smaller rings (to 1.74 radii), and the stars leave on an ellipse, wider than tall.
+- *The sign sat on the sky like a sticker.* → A breath of its own colour round it (a radial fade to 1.55 radii).
+- *Light theme, kept on at night:* the app's secondary and muted greys, written straight on the sky at the foot
+  of the page, fell to 2.7:1 (found by `SupportLookTest`, not by eye). → On the sky the light theme's ink is
+  halfway to the text's black (`SupportInk`, 4.9:1 at worst). **This weakness is not only this page's:** every
+  page's section titles and footnotes are written on the sky in `textMuted`, which `ThemeContrastTest` checks on
+  glass only. Told to the lead; not changed here (it is outside this area, and visible).
+
+**Round 3.**
+- *The small print broke after "It".* → Two sentences on two lines: "A one-time payment through Google Play." /
+  "It unlocks nothing, and it is not a charitable donation."
+- *On a 320 × 568 phone the amounts began at the very foot.* → Under 640 dp of height the sign is 68 dp and
+  stands closer: the first row of amounts is whole and the second in sight, which says "there is more".
+- *A stale first frame* in the arrival's stills (the test's, not the page's). Fixed in the test.
+
+**What I would still improve** (and could not judge here): the moment's timing and the heart's beat are tuned by
+reading stills, not by watching it at 120 Hz with the haptic in the hand; it may want to be shorter. The sign is
+the app's standard heart from Material's icons; a heart drawn for Minhad (as its crescent is) would be finer.
+At 200% text on a 320 dp phone the bar's title is cut ("Support Min…"), which is the shared page bar's
+behaviour on every page.
 
 ---
 
 ## 5. Renders
 
 All in `app/build/design/support/` (software renders by Robolectric: layout, type and colour; not photos of a
-phone, and no judgment of how the motion feels in the hand).
+phone, and no judgment of how the motion feels in the hand). 78 pictures:
 
-*(List below.)*
+- **Concepts:** `concept_a_list`, `concept_b_amounts`, `concept_c_arch`.
+- **The page, ready:** `page_ready_en`, `page_ready_ar`, `page_ready_ar_indic` (Arabic-Indic digits),
+  `page_ready_night_en`, `page_ready_sunset_en`, `page_ready_day_en`, `page_ready_day_ar` (light theme),
+  `page_ready_usd_en`, `page_ready_idr_en` (long prices), `page_ready_five_en` (only five on offer).
+- **Other states:** `page_loading_en`, `page_unavailable_en`/`_ar`, `page_buying_en` (the store's sheet open),
+  `page_pending_en`/`_ar`, `page_failed_en`/`_ar`.
+- **Thank you:** the moment held at five points, `thanks_moment_1_en` … `thanks_moment_5_en`,
+  `thanks_moment_3_ar`, `thanks_moment_3_day_en`; run for real with animations on, `thanks_live_120ms_en`,
+  `_400ms`, `_800ms`, `_1300ms`, `_2100ms`; the quiet state, `page_thanks_en`, `page_thanks_ar`,
+  `page_thanks_day_en`; the real page on the stand-in store after a payment, `page_real_after_paying_en`.
+- **The page arriving:** `arrive_64ms_en`, `arrive_160ms_en`, `arrive_320ms_en`, `arrive_700ms_en`.
+- **Large text:** `page_ready_130_en`/`_ar`, `page_ready_150_en`/`_ar`, `page_ready_200_en`/`_ar`,
+  `page_unavailable_200_en`, `page_thanks_pending_200_en`.
+- **Small phone (320 × 568 dp):** `small_ready_85_en`/`_ar`, `small_ready_100_en`/`_ar`,
+  `small_ready_130_en`/`_ar`, `small_ready_200_en`/`_ar`, `small_ready_idr_85_en` … `_200_en`,
+  `small_loading_en`, `small_unavailable_en`, `small_thanks_en`, `small_ready_day_en`.
+- **Wide screen (840 × 720 dp: a folding phone opened, or a phone on its side):** `wide_ready_en`,
+  `wide_ready_ar`, `wide_ready_200_en`, `wide_thanks_en`, `wide_unavailable_en`.
+- **Settings:** `settings_card_en`, `settings_card_ar`, `settings_card_day_en`, `settings_card_night_en`,
+  `settings_card_200_en`, `settings_row_en`, `settings_row_ar` (the row, no card), `settings_no_store_en` (a phone
+  with no Play Store: Settings exactly as before).
 
 ---
 
 ## 6. Tests
 
-*(Counts below, once run through Gradle.)*
+New, all in `app/src/test/java/com/noor/app/support/` and `.../ui/support/`:
+
+| Class | What it holds |
+|---|---|
+| `SupportAskTest` (7) | The card's rules, the clock injected: only after 14 days and 10 opened days; a day counted once; never within 3 minutes of a prayer; never before the welcome, while busy, or with no store; never after giving, dismissing or finding the page, not a year later either; a week once shown, then over; the six fixed product names. |
+| `SupportMachineTest` (17) | The purchase logic on a stand-in store that keeps purchases as Play does: the amounts read smallest first; paid (and given again at once); a second touch ignored; waiting then paid with the page open, with the app closed, and found when the page opens; closed by the person (nothing said); a sheet closed here and completed from the Play Store; failed (one line, cleared on the next try); an earlier purchase never used up; "already owned" on buying; thanks never said twice; no store / no internet / error, then "Try again"; prices missing, partial, foreign; what is not Minhad's left alone; the amounts never left locked; Google's response codes as Minhad's reasons. |
+| `SupportLookTest` (2) | Every text of the page and the card at 4.5:1 or better at every height of the Sun, morning and evening, both themes; the heart on its disc at 3:1. The price in Minhad's digits, and its quiet and strong parts, with nothing else changed. |
+| `SupportDesignTest` (1) | Every state drawn; on each: six amounts whole inside the screen, apart, the same size, 48 dp or more, no price wider than its pane; no text of the other language; the thank-you moment and the arrival run with animations on, the page composed at most three times during each. |
+| `SupportSmallDesignTest` (1), `SupportWideDesignTest` (1) | The same layout checks at 320 × 568 dp (text at 85%, 100%, 130%, 200%; English, Arabic, long prices) and at 840 × 720 dp. |
+| `SupportConceptsDesignTest` (1) | Draws the three concepts. |
+| `SupportInSettingsTest` (1) | With the app's own storage, in the app's frame: Google's real library on a phone with no Play Store answers "no" and breaks nothing; no row and no card there; the row where the store exists, and that it opens the page; the card only after real use, not round a prayer, not before the record is read; its first day written down; a week, then gone; closed for good by its cross; followed; never for someone who gave; the day counted once at the app's start with no store touched; an unfinished payment settled at the next start and the store let go; the week's watch after a closed sheet; then the real page and view model on the stand-in store from a touch to the thanks. |
+
+*(Counts of the Gradle run, and of the app's other tests run for regressions, are in section 7.)*
 
 ---
 
-## 7. Not tested, and left for others
+## 7. Runs, measurements, and what is left
 
 *(Below.)*

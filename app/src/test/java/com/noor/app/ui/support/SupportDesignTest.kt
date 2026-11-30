@@ -150,8 +150,13 @@ class SupportDesignTest {
         val arriving = SupportProbe.pageCompositions - start
         assertTrue("the page was composed $arriving times while arriving", arriving <= 3)
         rule.mainClock.autoAdvance = true
-        // With animations off nothing moves: the page is whole on its first frame.
+        // With animations off nothing moves: the page is whole on its first frame, and the thanks are simply there.
         r.ambient = false; r.open(page); check.amounts("page_ready_still", 6)
+        val still = SupportProbe.pageCompositions
+        ui = thanked; rule.waitForIdle()
+        present("Thank you"); present("Give again")
+        r.save("thanks_still_en")
+        assertTrue("composed ${SupportProbe.pageCompositions - still} times for the thanks with animations off", SupportProbe.pageCompositions - still <= 3)
         assertTrue("Layout:\n" + check.problems.joinToString("\n"), check.problems.isEmpty())
     }
 
@@ -171,6 +176,11 @@ class SupportLayoutCheck(private val rule: androidx.compose.ui.test.junit4.Compo
             n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(give) }
         }).fetchSemanticsNodes()
         if (tiles.size != expected) { problems += "$name: ${tiles.size} amounts, not $expected"; return }
+        // For TalkBack each is one button that says what it does ("Give AED 18.99"), with an action to do it.
+        for ((i, t) in tiles.withIndex()) {
+            if (t.config.getOrNull(SemanticsProperties.Role) != androidx.compose.ui.semantics.Role.Button) problems += "$name: amount ${i + 1} is not a button to TalkBack"
+            if (t.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick) == null) problems += "$name: amount ${i + 1} cannot be activated"
+        }
         val root = rule.onAllNodes(SemanticsMatcher("root") { it.isRoot }).fetchSemanticsNodes().first()
         val width = root.size.width
         val density = root.layoutInfo.density.density
