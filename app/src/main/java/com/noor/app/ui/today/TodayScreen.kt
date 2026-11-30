@@ -886,7 +886,7 @@ private fun ScrubReadout(
             SteadyTime(at, zone, f, MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size, lineHeight = size * 1.1f, letterSpacing = (-2).sp,
                 fontWeight = FontWeight.Light, shadow = SkyText.Shadow, color = Sky.OnSky))
         }
-        val d = Duration.between(now, at)
+        val d = scrubOffset(now, at)
         Text(
             when {
                 abs(d.toMinutes()) < 1 -> stringResource(R.string.now)
@@ -898,6 +898,15 @@ private fun ScrubReadout(
         )
     }
 }
+
+/**
+ * (0.33) How far the time the Sun is dragged to ([at], a whole minute: the minute shown, or a prayer's) is from now, as
+ * the clocks show them: minute to minute. Until 0.32 it was from the clock to the second, rounded up (the "in 2 h 5 min"
+ * of the next prayer's row, right for a time to come): a time already gone read a minute too far ("2 min ago" for 9:59
+ * at 10:00:20), and the next minute's read "Now" for most of the minute (10:01 at 10:00:20).
+ */
+internal fun scrubOffset(now: java.time.Instant, at: java.time.Instant): Duration =
+    Duration.between(now.truncatedTo(ChronoUnit.MINUTES), at.truncatedTo(ChronoUnit.MINUTES))
 
 /**
  * The soft detent round each prayer mark while the Sun is dragged: within [radius] of a mark (less where marks are

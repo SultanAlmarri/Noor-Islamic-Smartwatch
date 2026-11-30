@@ -145,7 +145,7 @@ class SunSinksTest {
      * The rule itself (0.32: in time, [SunSink.k]; 0.31 had it in the path's height): on the path while the sink is still
      * ahead (u 1 or more); a radius and the lead under the path once it is done (u 0 or less), its upper edge then on the
      * horizon; smooth as it leaves the path, never turning back, and never quicker than twice the even pace (going under
-     * still moving: 0.31's smoothstep came to a crawl there).
+     * still moving: 0.31's smoothstep came to a crawl there). (0.33) After its turn, one even pace: a straight line.
      */
     @Test fun theRule() {
         val r = 20f; val lead = 3f; val h = 500f
@@ -163,8 +163,17 @@ class SunSinksTest {
             assertTrue("never more than twice the even pace", v - last <= 2 * 0.01f + 1e-5f)
             last = v
         }
-        // Going under, still moving: in its last hundredth, nearly twice the even pace.
-        assertTrue(SunSink.k(0.0) - SunSink.k(0.01) > 1.9f * 0.01f)
+        // Going under, still moving: (0.33) once its turn is done, at one even pace to the end (a straight line on the
+        // screen, SunSetsStraightTest), a quarter over the even pace of the whole sink. 0.32's (1 − u)² went under at
+        // nearly twice it, its pace growing to the very end: a curve.
+        assertTrue(SunSink.k(0.0) - SunSink.k(0.01) > 1.2f * 0.01f)
+        var uu = 1.0 - SunSink.TURN
+        while (uu > 0.01) {
+            val a = SunSink.k(uu) - SunSink.k(uu + 0.01); val b = SunSink.k(uu - 0.01) - SunSink.k(uu)
+            assertEquals("an even pace at u = $uu", a, b, 1e-4f)
+            uu -= 0.01
+        }
+        assertEquals(SunSink.STRAIGHT_FROM, SunSink.k(1.0 - SunSink.TURN), 1e-6f)
         // (The review) The glow goes under with the disc: whole while half of it shows, none once it is under.
         assertEquals(1f, SunSink.seen(h - 2 * r, h, r), 0f)
         assertEquals(0f, SunSink.seen(h + r, h, r), 0f)

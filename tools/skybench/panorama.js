@@ -149,7 +149,7 @@
       if (t < rise) return baseR; if (t > set) return baseS; return baseR + (baseS - baseR) * (t - rise) / (set - rise); };
     // (0.32, SimpleArch.sinkAt) Measured in time: the disc leaves the path as long before the true sunset (the bench's
     // events are the true crossings, so its lead is 0) as the true Sun takes to go down through the drawn disc's height
-    // (2 x 0.0135 rad; 3 to 25 minutes), and goes from the path to a radius under it, (1 - u)^2, its upper edge on the
+    // (2 x 0.0135 rad; 3 to 25 minutes), and goes from the path to a radius under it (0.33: sinkK), its upper edge on the
     // horizon at the moment; the other way in the morning.
     const DRAWN = 0.0135 * 180 / Math.PI, minute = 1 / 1440;
     const crossing = (near, rising, el, win) => { let lo = Math.max(0, Math.min(1, near - win)), hi = Math.max(0, Math.min(1, near + win));
@@ -157,9 +157,13 @@
       for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (under(m) === rising) lo = m; else hi = m; } return (lo + hi) / 2; };
     const spanOf = (at, rising) => { const f = crossing(rising ? at + 15 * minute : at - 15 * minute, rising, -0.8333 + 2 * DRAWN, 15 * minute);
       return Math.max(3 * minute, Math.min(25 * minute, f === null ? 25 * minute : Math.abs(f - at))); };
+    // (0.33, SunSink.k) A smooth turn off the path in the first TURN of the sink, then one even pace: a straight line
+    // into the horizon (0.32's (1 - u)^2 bent more and more steeply all the way down: a curve).
+    const TURN = 0.4, PACE = 1 / (1 - TURN / 2);
+    const sinkK = (u) => { const v = 1 - u; if (v >= TURN) return Math.min(1, PACE * (v - TURN / 2)); const w = v / TURN; return PACE * TURN * (w * w * w - w * w * w * w / 2); };
     const spanR = risesHere ? spanOf(rise, true) : 0, spanS = setsHere ? spanOf(set, false) : 0;
     const sinkAt = (f0) => { if (horizonUnder(f0) === null) return 0; const t = held(f0);
-      const u = Math.max(0, Math.min(1, t < noon ? (t - rise) / spanR : (set - t) / spanS)); return (1 - u) * (1 - u); };
+      const u = Math.max(0, Math.min(1, t < noon ? (t - rise) / spanR : (set - t) / spanS)); return sinkK(u); };
     const discY = (f0, r) => { const y0 = y(0, f0), hb = horizonUnder(f0); if (hb === null || !(r > 0)) return y0;
       return y0 + r * sinkAt(f0); };
     const fractions = []; for (let i = 0; i <= 480; i++) fractions.push(i / 480);

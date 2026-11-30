@@ -330,12 +330,32 @@ internal object SunSink {
     /** The drawn disc's radius as an angle (scene.frag: 0.0135 rad; the medium and low discs are about as large on a phone). */
     const val DRAWN_RADIUS_DEG = 0.0135 * 180 / Math.PI
 
+    /** (0.33) The share of the sink's time in which the disc turns from the path's direction to its straight line. */
+    const val TURN = 0.4
+    /** (0.33) The even pace of the straight part, so that the whole sink is still done in its time. */
+    private const val PACE = 1.0 / (1.0 - TURN / 2)
+    /** (0.33) How far into its sink ([k]) the disc is when its turn is done: from there to the horizon, one straight line. */
+    const val STRAIGHT_FROM = (PACE * TURN / 2).toFloat()
+
     /**
      * How far into its sink the disc is, [u] the time still before its upper edge is under the horizon as a share of the
-     * sink's length (1 or more: on the path; 0 or less: under). (1 - u)^2: it leaves the path without a change of speed and
-     * goes under the horizon still moving (0.31's smoothstep slowed to the path's own crawl there).
+     * sink's length (1 or more: on the path; 0 or less: under).
+     *
+     * (0.33) The disc keeps moving across with the path, so a share that grows evenly in time is a straight line on the
+     * screen (the path's own end is straight to a twentieth of a pixel over a sink's few minutes). So: in the first
+     * [TURN] of the sink its pace into the horizon grows smoothly from nothing (it leaves the path along it, with no
+     * corner), and from there on it is even ([PACE]): the disc goes down into the horizon along one straight, slanted
+     * line, as the real Sun does, still moving as it goes under. 0.32 had (1 − u)² all the way: a pace growing to the
+     * very end, so the disc bent away from the path more and more steeply, a curve (the owner, 30 November 2026: "its
+     * path seems to be a bit curved just as it rises and sets"; `SunSetsStraightTest`).
      */
-    fun k(u: Double): Float { val v = 1.0 - u.coerceIn(0.0, 1.0); return (v * v).toFloat() }
+    fun k(u: Double): Float {
+        val v = 1.0 - u.coerceIn(0.0, 1.0)
+        if (v >= TURN) return (PACE * (v - TURN / 2)).toFloat().coerceAtMost(1f)
+        // (The pace a smoothstep from 0 to PACE over the turn; this is its integral.)
+        val w = v / TURN
+        return (PACE * TURN * (w * w * w - w * w * w * w / 2)).toFloat()
+    }
 
     /** The disc's centre (y, px, downwards) for the path's point at [pathY]: radius [r], the path [lead] px over the horizon at the true moment, [k] into the sink. */
     fun discY(pathY: Float, r: Float, lead: Float, k: Float): Float = if (r <= 0f) pathY else pathY + (r + lead) * k
