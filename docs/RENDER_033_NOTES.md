@@ -131,7 +131,8 @@ thread; the main thread only swaps it in. The same pixels.
 ## What was tested, and what was not
 
 - Unit tests (JVM / Robolectric): `com.noor.app.sky.*` (SkyTouchTest, SkyPaceTest, RealSkyDecodeTest, SkyDirectorTest,
-  RealSkyTierTest, SkyLevelsTest and the rest of the package): 29 tests, all pass.
+  RealSkyTierTest, SkyLevelsTest and the rest of the package): 29 tests, all pass. `TodayMediumSceneriesDesignTest` (Robolectric software renders of the Medium level, which light the
+  clouds through the changed `SetCloudPainter`): passes, clouds drawn (compared by eye, not pixel by pixel against 0.32).
 - **Not tested on a device or emulator** (no GPU in this session). The shader change is one uniform swapped for an
   equal one; it was not compiled by a GPU driver here. **The lead should run `.github/workflows/real-sky.yml`** (to see
   the scene compile and draw) and **`smooth.yml`** before/after (main-thread and process CPU while the home screen is
