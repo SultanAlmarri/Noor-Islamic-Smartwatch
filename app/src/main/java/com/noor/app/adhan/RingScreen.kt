@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Snooze
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,8 +89,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -147,6 +150,22 @@ internal data class RingUi(
     val snoozeLabel: String?,
     val sky: RingSky,
 )
+
+/**
+ * The sizes of the words over the sky (sp at the phone's usual text size). The prayer's name, or an alarm's, leads;
+ * the time follows it. Kept in one place so the concepts' renders can set other sizes beside the chosen ones.
+ */
+@Immutable
+internal data class RingType(
+    /** A prayer's name (English, Arabic in Kufi), and the time under it. */
+    val name: Float, val nameAr: Float, val clock: Float,
+    /** An alarm's name (a sentence), and the time under it. */
+    val label: Float, val alarmClock: Float,
+) {
+    companion object {
+        val Chosen = RingType(name = 60f, nameAr = 56f, clock = 44f, label = 32f, alarmClock = 64f)
+    }
+}
 
 /** What the controls stand on and are drawn in. */
 internal object RingInk {
@@ -209,6 +228,9 @@ internal fun RingScreen(
     modifier: Modifier = Modifier,
     progress: () -> Float = { -1f }, remaining: () -> String? = { null }, level: () -> Float = { 1f },
     snoozedUntil: String? = null,
+    /** What the system's bars and the display's cutouts take (the renders give a phone's, which Robolectric has not). */
+    insets: WindowInsets = WindowInsets.safeDrawing,
+    type: RingType = RingType.Chosen,
 ) {
     SideEffect { RingDebug.pageCompositions++ }
     val motion = LocalAmbientMotion.current
@@ -274,8 +296,8 @@ internal fun RingScreen(
 
         Layout(
             content = {
-                Words(ui, clock, wide, short, Modifier.testTag("ring_words").windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) { arrives(it) }
-                Box(Modifier.testTag("ring_foot").windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                Words(ui, clock, wide, short, type, Modifier.testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) { arrives(it) }
+                Box(Modifier.testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp).arrives(4)) {
                     Controls(ui, phase, wide, time, remaining, onStop, onSnooze, onHide, onDone, snoozedUntil)
                 }
@@ -285,63 +307,79 @@ internal fun RingScreen(
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
             val foot = measurables[1].measure(loose)
             val limbY = constraints.maxHeight - foot.height
-            val words = measurables[0].measure(loose.copy(maxHeight = limbY.coerceAtLeast(0)))
-            // The words stand a little above the middle of the sky (0.46 of the room), and never so low that they
-            // reach the light over the edge ([RingSky.TEXT_FLOOR], where their contrast is measured to).
-            val y = ((limbY - words.height) * 0.46f).coerceAtMost(limbY * RingSky.TEXT_FLOOR - words.height).coerceAtLeast(0f).roundToInt()
+            val top = insets.getTop(this).toFloat()
+            val words = measurables[0].measure(loose.copy(maxHeight = Constraints.Infinity))
+            // The words stand a little above the middle of the sky under the status bar, and never so low that they reach
+            // the light over the edge ([RingSky.TEXT_FLOOR], where their contrast is measured to). Where they would (a small
+            // phone at the largest text, a small phone lying down) they are drawn smaller as a whole, as a label that must
+            // fit is on iOS, down to two thirds; nothing is cut.
+            val room = (limbY * RingSky.TEXT_FLOOR - top).coerceAtLeast(1f)
+            val fit = if (words.height > room) (room / words.height).coerceAtLeast(0.66f) else 1f
+            val tall = words.height * fit
+            val y = (top + (limbY - top - tall) * 0.42f).coerceAtMost(limbY * RingSky.TEXT_FLOOR - tall).coerceAtLeast(top).roundToInt()
             limb.floatValue = limbY.toFloat()
             layout(constraints.maxWidth, constraints.maxHeight) {
-                words.place((constraints.maxWidth - words.width) / 2, y)
+                if (fit < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, y) { scaleX = fit; scaleY = fit; transformOrigin = TransformOrigin(0.5f, 0f) }
+                else words.place((constraints.maxWidth - words.width) / 2, y)
                 foot.place((constraints.maxWidth - foot.width) / 2, limbY)
             }
         }
     }
 }
 
-/** The sign, what sounds, the time and the quiet line: in a column on an upright phone, side by side on one lying down. */
+/**
+ * The sign, what sounds, the time and the quiet line. What sounds leads: a prayer's name is the page's largest word (Kufi
+ * in Arabic, as on the home screen), the time under it in the home screen's light figures; an alarm's name is set as a
+ * heading in balanced lines, its time (which is what an alarm is for) larger under it. On a short screen everything is
+ * a little smaller; on a phone lying down the name and the time stand on one line, the quiet line under them.
+ */
 @Composable
-private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean, short: Boolean, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
+private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, wide: Boolean, short: Boolean, type: RingType, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
     val arabic = isArabicUi()
     val hero = !ui.alarm
-    val sign: @Composable (Dp) -> Unit = { side ->
-        if (ui.alarm) Icon(Icons.Rounded.Alarm, null, tint = Sky.GoldOnSky, modifier = Modifier.size(side))
-        else Icon(painterResource(ui.prayer?.let { prayerIcon(it) } ?: R.drawable.ic_notification), null, tint = Sky.GoldOnSky, modifier = Modifier.size(side))
-    }
-    val title: @Composable (TextAlign) -> Unit = { align ->
-        // The prayer's name is the page's largest word (Kufi in Arabic, as on the home screen); an alarm's name is a sentence.
-        val small = wide || short
+    val k = if (wide) 0.62f else if (short) 0.8f else 1f
+    val title: @Composable (Modifier) -> Unit = { m ->
         val style = when {
-            hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, fontWeight = FontWeight.Normal, fontSize = grown(if (small) 36f else 48f), lineHeight = grown(if (small) 50f else 64f))
-            hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(if (small) 32f else 44f), lineHeight = grown(if (small) 38f else 50f), letterSpacing = (-0.012).em)
-            else -> MaterialTheme.typography.titleLarge.copy(fontSize = grown(22f), lineHeight = grown(if (arabic) 32f else 28f))
+            hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, fontWeight = FontWeight.Normal, fontSize = grown(type.nameAr * k, 1.15f), lineHeight = grown(type.nameAr * k * 1.36f, 1.15f))
+            hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontSize = grown(type.name * k, 1.15f), lineHeight = grown(type.name * k * 1.14f, 1.15f), letterSpacing = (-0.02).em)
+            else -> MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(type.label * k), lineHeight = grown(type.label * k * (if (arabic) 1.5f else 1.18f)),
+                letterSpacing = (-0.01).em, lineBreak = LineBreak.Heading)
         }
-        Text(ui.title, style = style, color = Sky.OnSky, textAlign = align, maxLines = if (hero) 1 else 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading(); contentDescription = ui.spoken })
+        Text(ui.title, style = style, color = Sky.OnSky, textAlign = if (wide) TextAlign.Start else TextAlign.Center, maxLines = if (hero) 1 else if (wide) 2 else 3, overflow = TextOverflow.Ellipsis,
+            modifier = m.arrives(1).semantics { heading(); contentDescription = ui.spoken })
     }
-    val time: @Composable () -> Unit = {
-        val size = if (wide) 60 else if (short) 64 else 88
+    val time: @Composable (Modifier) -> Unit = { m ->
         clock()?.let {
-            // (The figures are already as large as the screen allows: they do not grow with the text size, and are set in dp
-            // so that no curve of Android's for large text makes them smaller instead.)
-            ClockText(it, MaterialTheme.typography.displayLarge.merge(figures(arabic)).copy(fontSize = grown(size.toFloat(), 1f), lineHeight = grown(size * 1.04f, 1f), fontWeight = FontWeight.Light, letterSpacing = (-0.025).em),
-                Sky.OnSky, markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = grown(size * 0.28f, 1f), fontWeight = FontWeight.Normal), markerColor = Sky.OnSkySecondary)
+            val size = (if (hero) type.clock * (if (wide) 0.8f else k) else type.alarmClock * k)
+            // (A prayer's time is a line under its name and grows a little with the text size; an alarm's is already as large as
+            // the screen allows. Set in dp, so that no curve of Android's for large text makes them smaller instead.)
+            val most = if (hero) 1.2f else 1f
+            ClockText(it, MaterialTheme.typography.displayLarge.merge(figures(arabic)).copy(fontSize = grown(size, most), lineHeight = grown(size * 1.12f, most), fontWeight = FontWeight.Light, letterSpacing = (if (hero) -0.01 else -0.025).em),
+                Sky.OnSky, m.arrives(2),
+                markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = grown(size * (if (hero) 0.4f else 0.3f), most), fontWeight = FontWeight.Normal), markerColor = Sky.OnSkySecondary)
         }
     }
-    val facts: @Composable (Boolean) -> Unit = { center ->
-        if (ui.facts.isNotEmpty()) FactsLine(ui.facts, MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 28f else 24f)), Sky.OnSkySecondary, center = center)
+    val facts: @Composable (Modifier) -> Unit = { m ->
+        if (ui.facts.isNotEmpty()) FactsLine(ui.facts, MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 28f else 24f)), Sky.OnSkySecondary, m.arrives(3), center = true)
     }
-    if (wide) Row(modifier.padding(horizontal = 32.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.arrives(2)) { time() }
-        Spacer(Modifier.width(28.dp))
-        Column(Modifier.weight(1f, fill = false)) {
-            Row(Modifier.arrives(1), verticalAlignment = Alignment.CenterVertically) { sign(24.dp); Spacer(Modifier.width(10.dp)); title(TextAlign.Start) }
-            Box(Modifier.arrives(3)) { facts(false) }
+    if (wide) Column(modifier.padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row {
+            title(Modifier.alignByBaseline().weight(1f, fill = false))
+            Spacer(Modifier.width(20.dp))
+            time(Modifier.alignByBaseline())
         }
-    } else Column(modifier.padding(horizontal = 28.dp).padding(top = if (short) 4.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!short) { Box(Modifier.arrives(1)) { sign(30.dp) }; Spacer(Modifier.height(if (hero) 8.dp else 12.dp)) }
-        Box(Modifier.arrives(1)) { title(TextAlign.Center) }
-        Box(Modifier.arrives(2).padding(top = if (hero) 0.dp else 4.dp)) { time() }
-        Box(Modifier.arrives(3).padding(top = 6.dp)) { facts(true) }
+        facts(Modifier.padding(top = 2.dp))
+    } else Column(modifier.padding(horizontal = 28.dp).padding(top = if (short) 8.dp else 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (!short) {
+            Box(Modifier.arrives(1)) {
+                if (ui.alarm) Icon(Icons.Rounded.Alarm, null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
+                else Icon(painterResource(ui.prayer?.let { prayerIcon(it) } ?: R.drawable.ic_notification), null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
+            }
+            Spacer(Modifier.height(if (hero) 6.dp else 12.dp))
+        }
+        title(Modifier)
+        time(Modifier.padding(top = if (hero) 0.dp else 2.dp))
+        facts(Modifier.padding(top = if (hero) 2.dp else 8.dp))
     }
 }
 
@@ -371,17 +409,19 @@ private fun Controls(
             }
             if (wide) Row(ringers, verticalAlignment = Alignment.CenterVertically) {
                 snooze?.let { it(Modifier.weight(1f)); Spacer(Modifier.width(16.dp)) }
-                stop(if (snooze != null) Modifier.weight(1f) else Modifier.width(340.dp))
-                if (!ui.alarm) { Spacer(Modifier.width(8.dp)); HideButton(onHide, live) }
+                stop(if (snooze != null || !ui.alarm) Modifier.weight(1f) else Modifier.width(340.dp))
+                if (!ui.alarm) { Spacer(Modifier.width(8.dp)); HideButton(onHide, live, oneLine = true) }
             } else Column(ringers, horizontalAlignment = Alignment.CenterHorizontally) {
                 snooze?.let { it(Modifier.fillMaxWidth()); Spacer(Modifier.height(16.dp)) }
                 stop(Modifier.fillMaxWidth())
                 if (!ui.alarm) { Spacer(Modifier.height(6.dp)); HideButton(onHide, live) } else Spacer(Modifier.height(6.dp))
             }
             if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { alpha = 1f - shown })
-            if (phase == RingPhase.SNOOZED && snoozedUntil != null) Text(snoozedUntil,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(20f)), color = Sky.OnSky, textAlign = TextAlign.Center,
-                modifier = Modifier.graphicsLayer { alpha = 1f - shown })
+            if (phase == RingPhase.SNOOZED && snoozedUntil != null) Row(Modifier.graphicsLayer { alpha = 1f - shown }.semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Snooze, null, tint = Sky.GoldOnSky, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(snoozedUntil, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(20f)), color = Sky.OnSky, textAlign = TextAlign.Center)
+            }
         }
     }
 }
@@ -451,9 +491,10 @@ private fun GlassButton(label: String, onClick: () -> Unit, modifier: Modifier =
 
 /** "Hide and keep playing": the Adhan's quiet way out. */
 @Composable
-private fun HideButton(onClick: () -> Unit, enabled: Boolean) {
+private fun HideButton(onClick: () -> Unit, enabled: Boolean, oneLine: Boolean = false) {
     Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = withTick(onClick)).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.adhan_screen_close), style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(16f)), color = RingInk.Quiet, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.adhan_screen_close), style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(16f)), color = RingInk.Quiet, textAlign = TextAlign.Center,
+            maxLines = if (oneLine) 1 else Int.MAX_VALUE, softWrap = !oneLine)
     }
 }
 

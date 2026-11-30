@@ -76,6 +76,11 @@ class AdhanAlertActivity : AppCompatActivity() {
             val now by AdhanService.nowPlaying.collectAsState()
             val context = LocalContext.current
             val s by settings.collectAsState(initial = null)
+            // (The settings are read in a few milliseconds. Until then the window's own dark stays, rather than a sky of
+            // the wrong hour and a page without its clock that then change at a stroke; if they were ever slow, after a
+            // moment the screen shows what it can.)
+            var waited by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { delay(400); waited = true }
             val arabic = isArabicUi()
             val motion = systemAllowsAmbientMotion()
             // (0.25) The time of day, as the phone's own clock tells it, in the digits and the 12 or 24 hours chosen in
@@ -126,7 +131,7 @@ class AdhanAlertActivity : AppCompatActivity() {
             }
             NoorTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
-                    if (ui != null) RingScreen(
+                    if (ui != null && (s != null || waited)) RingScreen(
                         ui, ring.phase, clock = { clock },
                         onStop = { AdhanService.stop(this); ring.leave() },
                         onSnooze = { AdhanService.snooze(this); ring.snoozed(System.currentTimeMillis()) },

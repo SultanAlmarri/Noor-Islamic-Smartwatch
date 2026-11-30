@@ -67,10 +67,15 @@ hour is in it.
   edge (sunrise, Maghrib); the Earth, dark, under a lit rim. Eleven fills and no picture files: nothing to read from
   storage, nothing to compile on the GPU, nothing that can fail. Never mirrored. Nature only.
 - **The words**: a small sign (the prayer's own sign of the sky; an alarm clock for an alarm, so the two are never
-  taken for each other, as since 0.17); what sounds (the prayer's name, 44 sp SemiBold, Kufi in Arabic as on the
-  home screen; an alarm's name as a sentence, 22 sp); the time now in the home screen's light figures (88 sp, tabular,
-  the AM/PM small and regular); one quiet line. They stand a little above the middle of the sky and never lower than
-  0.72 of the way down it, which is as far as their contrast is measured.
+  taken for each other, as since 0.17); **what sounds leads** (second pass, section 7): the prayer's name, 60 sp
+  Medium, Kufi 56 sp in Arabic as on the home screen, with the time now under it in the home screen's light figures
+  (44 sp, tabular, the AM/PM small and regular); an alarm's name, 32 sp SemiBold set in balanced lines ("25 minutes /
+  before Fajr", never "25 minutes before / Fajr"), with its time larger under it (64 sp: the time is what an alarm is
+  for); one quiet line. The sizes live in one place (`RingType.Chosen`). They stand a little above the middle of the
+  sky under the status bar and never lower than 0.72 of the way down it, which is as far as their contrast is
+  measured; where they would reach lower (a small phone at the largest text, a small phone lying down) the block is
+  drawn smaller as a whole, down to two thirds, as iOS shrinks a label that must fit; nothing is cut. On a phone
+  lying down the name and the time stand on one line (baselines aligned), the quiet line under them.
   - A prayer's alert shows the prayer's **name**, not the notification's sentence ("Time for Fajr" is what a screen
     reader says). Friday's Dhuhr is "Jumu’ah". Sunrise keeps the alert's own words: "Sunrise", and under the clock
     "Fajr time has ended" (the alert's existing text, nothing new).
@@ -118,10 +123,12 @@ hour is in it.
 ## 4. Every state and its render
 
 All in `app/build/design/ring/` (written by `RingDesignTest`; a fake status bar's clock and gesture bar are drawn over
-the stills by the test, to judge the room they leave). 360 x 800 dp unless said. `_en` English, `_ar` Arabic.
+the stills by the test, and the screen is given a phone's insets for them, 32 dp over and 24 dp under, 24 and 20 lying
+down, as a phone gives them: Robolectric has none). 360 x 800 dp unless said. `_en` English, `_ar` Arabic.
 
 | State | Files |
 | --- | --- |
+| What leads, three sizes side by side (the first pass's, the chosen, a larger name) | `type_adhan_en`, `type_adhan_ar`, `type_alarm_en`, `type_alarm_ar` |
 | An alarm, 25 minutes before Fajr, deep night | `alarm_fajr_en`, `alarm_fajr_ar` |
 | The Adhan of Fajr (first light on the edge), a minute in | `adhan_fajr_en`, `adhan_fajr_ar` |
 | Sunrise's alert (an alert sound; "Fajr time has ended") | `shuruq_en`, `shuruq_ar` |
@@ -217,7 +224,46 @@ screens, which 0.33 forbids: the owner's or the lead's call.
   (uiautomator cannot read a screen that never stands still). It looks for the texts `Hide and keep playing`,
   `Done` and the description `Stop`, and swipes from the track's left end to its right (English).
   **It has not been run**: there is no emulator in this session, so its first run is also the test of the script.
-  To run it in `device-alerts.yml`, add after the `alert_e2e.sh` line of the emulator step:
-  `bash tools/devicetest/ring_screen.sh app/build/outputs/apk/debug/app-debug.apk ring-screen-api${{ matrix.image }} || true`
-  and add `ring-screen-api*` to the uploaded paths (I did not edit the workflow: an untested step in a workflow that
-  costs the private repository's minutes is the lead's decision).
+- **`device-alerts.yml` now runs it** (second pass; the task asked for the device test to be in that workflow), right
+  after `alert_e2e.sh` in the same emulator, as `... ring_screen.sh ... ring-screen-api<image> || true`, and uploads
+  `ring-screen-api<image>/` (pictures, `steps.txt` with its PASS/FAIL lines, the uiautomator dumps). It is not a gate
+  yet (`|| true`) because it has never run: once a run shows it passing on Android 14 and 15, remove the `|| true`.
+  It adds about two minutes to each emulator job; the workflow runs on pushes to `main` that touch the app, so the lead
+  may prefer to merge this one line separately.
+
+## 7. The second pass: critique and fixes (30 November 2026, after the usage limit stopped the first)
+
+The first pass was a good base: one idea (the Earth's edge under the sky of the moment), the hands on the Earth, Stop
+slid. Looked at again as a demanding designer would, across every state:
+
+**Round 1**
+1. *The hierarchy said the opposite of the brief.* The clock (88 sp) was the largest thing on every screen; the
+   prayer's name (44 sp) sat over it like a caption, and an alarm's name (22 sp) like a footnote. The task is "the
+   prayer's name or the alarm's label as the hero". Three sizes were drawn side by side (`type_*`: the first pass's;
+   name 60 / time 44; name 72 / time 34). Chosen: **name 60 sp Medium (Kufi 56 in Arabic), time 44 sp Light** for the
+   Adhan: "Fajr" leads, the time is still read at a glance; at 72 the name began to shout and the time became a
+   caption. For an alarm: **name 32 sp SemiBold, time 64 sp**: the name leads by place and weight, the time (what an
+   alarm is for) stays large. Weight: SemiBold at 60 sp was heavy; Medium with -0.02 em is closer to how Apple sets a
+   large title.
+2. *An orphan.* At 30 sp "25 minutes before / Fajr" broke with one word alone. The alarm's name is now set as a
+   heading with balanced lines (`LineBreak.Heading`): "25 minutes / before Fajr", "Wake the children / for suhoor".
+3. *The renders hid the status bar's room.* Robolectric has no window insets, so the words were measured against a
+   screen with no status bar, and at 200% on a small phone the title ran under the fake bar's clock. The screen now
+   takes its insets as a parameter (`insets`, the system's `safeDrawing` by default) and the renders give it a
+   phone's; the words' top inset is applied in the layout itself (so the words can be fitted without moving them
+   under the bar).
+4. *Large text and small screens pushed the words into the light over the edge* (where their contrast is no longer
+   measured): small phone at 200% reached 0.87 of the way down, a small phone lying down 0.96. Two fixes: on a phone
+   lying down the name and the time now stand on one line, baselines aligned, with the quiet line under them (the
+   column was too tall for 360 dp); and where the words still do not fit above the line (only at the largest text on
+   the smallest screens), the block is drawn smaller as a whole, down to two thirds, rather than cut or moved into
+   the glow (`RingDesignTest` still fails if any words reach below `TEXT_FLOOR` or leave the screen).
+5. *"Hide and keep playing" broke onto two lines* beside the slide on a phone lying down; it is now one line, and the
+   slide takes the rest of the row.
+6. *A frame of the wrong sky.* Before the settings were read, the screen drew the blue hour without a clock, then
+   changed at a stroke to the real hour with its clock. Now the window's own dark (night_900, the theme's window
+   background) stays until the settings are read (a few milliseconds), or 0.4 s at most, then the screen comes up
+   whole. At 4 a.m. nothing flashes and nothing jumps.
+7. *Snoozed said it in words alone*: the line now carries the snooze sign in gold beside "Snoozed until 4:57 AM".
+
+**Round 2** (on the renders of round 1)

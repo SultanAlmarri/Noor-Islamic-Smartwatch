@@ -17,7 +17,10 @@ import com.noor.alerts.AdhanService.Playing
 import com.noor.app.adhan.RingPhase
 import com.noor.app.adhan.RingScreen
 import com.noor.app.adhan.RingSky
+import com.noor.app.adhan.RingType
 import com.noor.app.adhan.RingUi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.unit.dp
 import com.noor.app.adhan.ringUi
 import com.noor.prayer.Prayer
 import org.junit.Assert.assertTrue
@@ -59,6 +62,10 @@ class RingDesignTest {
     private var until by mutableStateOf<String?>(null)
     private val problems = mutableListOf<String>()
     private lateinit var h: RingShots
+    private var type by mutableStateOf(RingType.Chosen)
+
+    /** A phone's bars: the status bar over the top, the gesture bar under the foot (a phone lying down has thinner ones). */
+    private fun bars(): WindowInsets = if (h.widthDp > h.heightDp) WindowInsets(top = 24.dp, bottom = 20.dp) else WindowInsets(top = 32.dp, bottom = 24.dp)
 
     /** The Sun's height over Dubai on 4 November at each alert (degrees; after noon?), as the app's engine gives it to a degree. */
     private val night = -23.5 to false
@@ -120,8 +127,19 @@ class RingDesignTest {
 
     @Test fun everyState() {
         h = RingShots(rule)
-        h.screen = { ui?.let { u -> RingScreen(u, phase, { clock }, {}, {}, {}, {}, progress = { progress.floatValue }, remaining = { remaining }, level = { level.floatValue }, snoozedUntil = until) } }
+        h.screen = { ui?.let { u -> RingScreen(u, phase, { clock }, {}, {}, {}, {}, progress = { progress.floatValue }, remaining = { remaining }, level = { level.floatValue }, snoozedUntil = until, insets = bars(), type = type) } }
         h.start()
+
+        // ---- What leads: the sizes of the name and the time, side by side (the first pass's, the chosen, a larger name) ----
+        val types = listOf(RingType(name = 44f, nameAr = 48f, clock = 88f, label = 22f, alarmClock = 88f), RingType.Chosen, RingType(name = 72f, nameAr = 68f, clock = 34f, label = 34f, alarmClock = 60f))
+        for (ar in listOf(false, true)) {
+            h.arabic = ar
+            val tag = if (ar) "ar" else "en"
+            val am = if (ar) "ص" else "AM"
+            h.sheet("type_adhan_$tag", types.mapIndexed { i, t -> type = t; set(prayer(Prayer.FAJR, ar, "5:12 $am", fajrSun, if (ar) "مكة المكرمة" else "Makkah"), "5:12" to am, 0.31f, "2:52"); shot("type_${i}_adhan_$tag") })
+            h.sheet("type_alarm_$tag", types.mapIndexed { i, t -> type = t; set(alarm(ar), "4:47" to am); shot("type_${i}_alarm_$tag") })
+        }
+        type = RingType.Chosen; h.arabic = false
 
         // ---- A phone (360 x 800), English and Arabic ----
         for (ar in listOf(false, true)) {
