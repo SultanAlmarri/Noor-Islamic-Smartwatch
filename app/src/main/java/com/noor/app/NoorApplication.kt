@@ -49,7 +49,9 @@ class AppContainer(private val app: Application) {
     val watchSounds = WatchSoundSender(app, customSounds)
 
     /** Times and alert choices exactly as the screens show them (and as the watch receives them). */
-    suspend fun alertConfig(): WatchConfig? = WearSync.configFor(settings.current(), System.currentTimeMillis(), timetables)
+    // (0.33: the result the pages and the followers share, [com.noor.app.data.DailyConfig], stamped with the moment;
+    // configFor(s, now) is configFor(s, 0L) with only its updatedAtEpochMs set to now.)
+    suspend fun alertConfig(): WatchConfig? = com.noor.app.data.DailyConfig.get(settings.current(), timetables)?.copy(updatedAtEpochMs = System.currentTimeMillis())
 }
 
 class NoorApplication : Application(), AlertHost {
@@ -88,7 +90,7 @@ class NoorApplication : Application(), AlertHost {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         // (0.18: the sky's pooled picture buffers; the pictures on the GPU stay.)
-        if (level >= TRIM_MEMORY_UI_HIDDEN) com.noor.app.sky.RealSky.trimMemory()
+        if (level >= TRIM_MEMORY_UI_HIDDEN) { com.noor.app.sky.RealSky.trimMemory(); com.noor.app.ui.settings.SceneryPictures.trim() }
     }
 
     @OptIn(FlowPreview::class)
@@ -131,7 +133,10 @@ class NoorApplication : Application(), AlertHost {
         // alert settings). Debounced so dragging a slider does not re-arm on every step.
         container.scope.launch {
             container.settings.settings
-                .map { WearSync.configFor(it, 0L, container.timetables) }
+                // (0.33) The eight weeks of times worked out once for the three followers here and the pages
+                // ([com.noor.app.data.DailyConfig]: exactly configFor(s, 0L, tables)); each worked them out itself,
+                // three times at every start and at every change of a setting.
+                .map { com.noor.app.data.DailyConfig.get(it, container.timetables) }
                 .distinctUntilChanged()
                 .debounce(400)
                 .collect {
@@ -157,7 +162,7 @@ class NoorApplication : Application(), AlertHost {
         // The persistent notification follows the same things, plus its own switch and the display choices.
         container.scope.launch {
             container.settings.settings
-                .map { s -> Triple(Triple(s.statusNotification, s.elapsedAfterPrayer, s.statusBarChip), WearSync.configFor(s, 0L, container.timetables), Triple(s.language, s.numerals, s.timeFormat)) }
+                .map { s -> Triple(Triple(s.statusNotification, s.elapsedAfterPrayer, s.statusBarChip), com.noor.app.data.DailyConfig.get(s, container.timetables), Triple(s.language, s.numerals, s.timeFormat)) }
                 .distinctUntilChanged()
                 .debounce(300)
                 .collect { com.noor.app.notify.StatusNotification.refresh(this@NoorApplication) }
@@ -165,7 +170,7 @@ class NoorApplication : Application(), AlertHost {
         // The home-screen widgets follow the place, the times and the display choices, and the scenery.
         container.scope.launch {
             container.settings.settings
-                .map { s -> Triple(s.elapsedAfterPrayer to s.scenery, WearSync.configFor(s, 0L, container.timetables), Triple(s.language, s.numerals, s.timeFormat)) }
+                .map { s -> Triple(s.elapsedAfterPrayer to s.scenery, com.noor.app.data.DailyConfig.get(s, container.timetables), Triple(s.language, s.numerals, s.timeFormat)) }
                 .distinctUntilChanged()
                 .debounce(500)
                 .collect { com.noor.app.widget.Widgets.refresh(this@NoorApplication) }

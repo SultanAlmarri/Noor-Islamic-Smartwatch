@@ -50,6 +50,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.Settings
@@ -393,85 +395,90 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
         // (Second review) A page that scrolls keeps 24 dp free over the tab bar; the home screen and the pages without
         // the bar take the frame's padding as it is.
         val page = remember(content) { PaddingValues(top = content.calculateTopPadding(), bottom = content.calculateBottomPadding() + TabBarClear) }
+        // (0.33 bug hunt) A page acts on the navigation only while it is the page on top. A second tap that lands before
+        // the page has gone (two quick taps on Back, on a row, on Save) found the page still on screen, sliding out, and
+        // acted again: Back twice from a page opened from Today popped Today too and left an empty screen; a row tapped
+        // twice opened its page twice, so Back seemed to do nothing. A tap on the page that is coming in is unaffected.
+        fun NavBackStackEntry.ifTop(action: () -> Unit) { if (nav.currentBackStackEntry === this) action() }
         NavHost(
             navController = nav, startDestination = start,
             enterTransition = tabEnter, exitTransition = tabExit, popEnterTransition = popEnter, popExitTransition = popExit,
         ) {
-            composable(Routes.ONBOARDING) {
+            composable(Routes.ONBOARDING) { e ->
                 OnboardingScreen(content,
-                    onChooseCity = { nav.navigate(Routes.CITIES) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
-                    onFinished = { nav.navigate(Routes.PRAYERS) { popUpTo(Routes.ONBOARDING) { inclusive = true } } })
+                    onChooseCity = { e.ifTop { nav.navigate(Routes.CITIES) { popUpTo(Routes.ONBOARDING) { inclusive = true } } } },
+                    onFinished = { e.ifTop { nav.navigate(Routes.PRAYERS) { popUpTo(Routes.ONBOARDING) { inclusive = true } } } })
             }
-            composable(Routes.PRAYERS) {
+            composable(Routes.PRAYERS) { e ->
                 // 0.14: the place on the home screen opens the location page itself (it opened Settings before), and
                 // a prayer's row opens that prayer's alert.
-                CompositionLocalProvider(com.noor.app.ui.moon.LocalOpenMoon provides { nav.navigate(Routes.MOON) { launchSingleTop = true } }) {
-                TodayScreen(content, onOpenLocation = { nav.navigate(Routes.CITIES) }, onOpenSource = {},
-                    onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) }, onOpenTimetable = { nav.navigate(Routes.timetable(it)) },
-                    onOpenDua = { nav.navigate(Routes.DUA) })
+                CompositionLocalProvider(com.noor.app.ui.moon.LocalOpenMoon provides { e.ifTop { nav.navigate(Routes.MOON) { launchSingleTop = true } } }) {
+                TodayScreen(content, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } }, onOpenSource = {},
+                    onOpenPrayer = { e.ifTop { nav.navigate(Routes.adhanPrayer(it)) } }, onOpenTimetable = { e.ifTop { nav.navigate(Routes.timetable(it)) } },
+                    onOpenDua = { e.ifTop { nav.navigate(Routes.DUA) } })
                 }
             }
-            composable(Routes.DUA) { com.noor.app.ui.dua.DuaScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.MOON) { com.noor.app.ui.moon.MoonScreen(page, onBack = { nav.popBackStack() }) }
+            composable(Routes.DUA) { e -> com.noor.app.ui.dua.DuaScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.MOON) { e -> com.noor.app.ui.moon.MoonScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
             composable(Routes.TIMETABLE) { e ->
                 com.noor.app.ui.timetable.TimetableScreen(page, com.noor.app.ui.timetable.TableMonth.parse(e.arguments?.getString("month")),
-                    onBack = { nav.popBackStack() }, onOpenLocation = { nav.navigate(Routes.CITIES) })
+                    onBack = { e.ifTop { nav.popBackStack() } }, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } })
             }
-            composable(Routes.QIBLA) { QiblaScreen(page, onOpenLocation = { nav.navigate(Routes.CITIES) }) }
-            composable(Routes.ADHAN) {
+            composable(Routes.QIBLA) { e -> QiblaScreen(page, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } }) }
+            composable(Routes.ADHAN) { e ->
                 CompositionLocalProvider(LocalTabReselect provides (taps[Routes.ADHAN] ?: 0)) {
-                AdhanScreen(page, onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) },
-                    onOpenLibrary = { nav.navigate(Routes.ADHAN_LIBRARY) }, onOpenMySounds = { nav.navigate(Routes.ADHAN_SOUNDS) },
-                    onOpenHistory = { nav.navigate(Routes.ADHAN_HISTORY) }, onOpenLocation = { nav.navigate(Routes.CITIES) },
-                    onOpenVoice = { nav.navigate(Routes.adhanVoice(null)) }, onOpenAlarm = { nav.navigate(Routes.adhanAlarm(it)) })
+                AdhanScreen(page, onOpenPrayer = { e.ifTop { nav.navigate(Routes.adhanPrayer(it)) } },
+                    onOpenLibrary = { e.ifTop { nav.navigate(Routes.ADHAN_LIBRARY) } }, onOpenMySounds = { e.ifTop { nav.navigate(Routes.ADHAN_SOUNDS) } },
+                    onOpenHistory = { e.ifTop { nav.navigate(Routes.ADHAN_HISTORY) } }, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } },
+                    onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(null)) } }, onOpenAlarm = { e.ifTop { nav.navigate(Routes.adhanAlarm(it)) } })
                 }
             }
             composable(Routes.ADHAN_PRAYER) { e ->
                 val p = e.arguments?.getString("p")?.let { n -> Prayer.entries.firstOrNull { it.name == n } } ?: Prayer.FAJR
-                PrayerAlertScreen(page, p, onBack = { nav.popBackStack() }, onOpenMySounds = { nav.navigate(Routes.ADHAN_SOUNDS) },
-                    onOpenLibrary = { nav.navigate(Routes.ADHAN_LIBRARY) }, onOpenVoice = { nav.navigate(Routes.adhanVoice(p)) })
+                PrayerAlertScreen(page, p, onBack = { e.ifTop { nav.popBackStack() } }, onOpenMySounds = { e.ifTop { nav.navigate(Routes.ADHAN_SOUNDS) } },
+                    onOpenLibrary = { e.ifTop { nav.navigate(Routes.ADHAN_LIBRARY) } }, onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(p)) } })
             }
             composable(Routes.ADHAN_VOICE) { e ->
                 val p = e.arguments?.getString("p")?.let { n -> Prayer.entries.firstOrNull { it.name == n } }
-                com.noor.app.ui.adhan.VoiceScreen(page, p, onBack = { nav.popBackStack() })
+                com.noor.app.ui.adhan.VoiceScreen(page, p, onBack = { e.ifTop { nav.popBackStack() } })
             }
             composable(Routes.ADHAN_ALARM) { e ->
-                com.noor.app.ui.adhan.AlarmScreen(page, e.arguments?.getString("id")?.toIntOrNull() ?: 0, onBack = { nav.popBackStack() })
+                com.noor.app.ui.adhan.AlarmScreen(page, e.arguments?.getString("id")?.toIntOrNull() ?: 0, onBack = { e.ifTop { nav.popBackStack() } })
             }
-            composable(Routes.ADHAN_LIBRARY) { SoundLibraryScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.ADHAN_SOUNDS) { MySoundsScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.ADHAN_HISTORY) { com.noor.app.ui.adhan.AlertHistoryScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.WATCH) {
-                WatchScreen(page, onOpenAdhan = { nav.navigate(Routes.ADHAN_DEVICES) { launchSingleTop = true } }, onBack = { nav.popBackStack() },
-                    onOpenStudio = { nav.navigate(Routes.WATCH_STUDIO) }, onOpenGuide = { nav.navigate(Routes.WATCH_GUIDE) { launchSingleTop = true } })
+            composable(Routes.ADHAN_LIBRARY) { e -> SoundLibraryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.ADHAN_SOUNDS) { e -> MySoundsScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.ADHAN_HISTORY) { e -> com.noor.app.ui.adhan.AlertHistoryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.WATCH) { e ->
+                WatchScreen(page, onOpenAdhan = { e.ifTop { nav.navigate(Routes.ADHAN_DEVICES) { launchSingleTop = true } } }, onBack = { e.ifTop { nav.popBackStack() } },
+                    onOpenStudio = { e.ifTop { nav.navigate(Routes.WATCH_STUDIO) } }, onOpenGuide = { e.ifTop { nav.navigate(Routes.WATCH_GUIDE) { launchSingleTop = true } } })
             }
-            composable(Routes.WATCH_GUIDE) { com.noor.app.ui.watch.WatchGuideScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.ADHAN_DEVICES) {
-                AdhanScreen(page, onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) },
-                    onOpenLibrary = { nav.navigate(Routes.ADHAN_LIBRARY) }, onOpenMySounds = { nav.navigate(Routes.ADHAN_SOUNDS) },
-                    onOpenHistory = { nav.navigate(Routes.ADHAN_HISTORY) }, onOpenLocation = { nav.navigate(Routes.CITIES) },
-                    onOpenVoice = { nav.navigate(Routes.adhanVoice(null)) }, onOpenAlarm = { nav.navigate(Routes.adhanAlarm(it)) },
-                    onLeave = { nav.popBackStack() })
+            composable(Routes.WATCH_GUIDE) { e -> com.noor.app.ui.watch.WatchGuideScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.ADHAN_DEVICES) { e ->
+                AdhanScreen(page, onOpenPrayer = { e.ifTop { nav.navigate(Routes.adhanPrayer(it)) } },
+                    onOpenLibrary = { e.ifTop { nav.navigate(Routes.ADHAN_LIBRARY) } }, onOpenMySounds = { e.ifTop { nav.navigate(Routes.ADHAN_SOUNDS) } },
+                    onOpenHistory = { e.ifTop { nav.navigate(Routes.ADHAN_HISTORY) } }, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } },
+                    onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(null)) } }, onOpenAlarm = { e.ifTop { nav.navigate(Routes.adhanAlarm(it)) } },
+                    onLeave = { e.ifTop { nav.popBackStack() } })
             }
-            composable(Routes.WATCH_STUDIO) { com.noor.app.ui.watch.studio.StudioScreen(content, onBack = { nav.popBackStack() }) }
-            composable(Routes.SETTINGS) {
+            composable(Routes.WATCH_STUDIO) { e -> com.noor.app.ui.watch.studio.StudioScreen(content, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.SETTINGS) { e ->
                 CompositionLocalProvider(LocalTabReselect provides (taps[Routes.SETTINGS] ?: 0)) {
-                    SettingsScreen(page, onOpenCities = { nav.navigate(Routes.CITIES) },
+                    SettingsScreen(page, onOpenCities = { e.ifTop { nav.navigate(Routes.CITIES) } },
                         onOpenRoute = { r ->
                             // Another tab opens as a tab (keeping each tab's place); other pages open on top of Settings.
-                            if (r in Routes.tabs) openTab(r) else nav.navigate(r)
+                            e.ifTop { if (r in Routes.tabs) openTab(r) else nav.navigate(r) }
                         })
                 }
             }
-            composable(Routes.PRIVACY) { com.noor.app.ui.settings.PrivacyScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.CITIES) {
+            composable(Routes.PRIVACY) { e -> com.noor.app.ui.settings.PrivacyScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.CITIES) { e ->
                 com.noor.app.ui.location.LocationScreen(content, onDone = {
                     // (From the welcome page there is nothing behind the location page: go on to the home screen.)
-                    if (nav.previousBackStackEntry != null) nav.popBackStack() else nav.navigate(Routes.PRAYERS) { popUpTo(Routes.CITIES) { inclusive = true } }
+                    e.ifTop { if (nav.previousBackStackEntry != null) nav.popBackStack() else nav.navigate(Routes.PRAYERS) { popUpTo(Routes.CITIES) { inclusive = true } } }
                 })
             }
-            composable(Routes.SCENERY) { com.noor.app.ui.settings.SceneryScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.WIDGETS) { com.noor.app.ui.settings.WidgetsScreen(page, onBack = { nav.popBackStack() }) }
+            composable(Routes.SCENERY) { e -> com.noor.app.ui.settings.SceneryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.WIDGETS) { e -> com.noor.app.ui.settings.WidgetsScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
         }
     }
 }
@@ -485,7 +492,13 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
 internal fun AppFrame(topLevel: Boolean, tabBar: @Composable () -> Unit, page: @Composable (PaddingValues) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         val bars = WindowInsets.systemBars.asPaddingValues()
-        page(PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + (if (topLevel) TabBarSpace else 0.dp)))
+        // (0.33) Held sideways, a phone has its camera cut-out, and with three-button navigation its navigation bar, at
+        // a side of the screen: the page stays clear of both (it ran under them: only the top and the foot were kept
+        // clear). Upright there is nothing at the sides, and nothing changes. The sky behind the page still fills
+        // the screen.
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
+            page(PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + (if (topLevel) TabBarSpace else 0.dp)))
+        }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             if (topLevel) tabBar() else Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
         }

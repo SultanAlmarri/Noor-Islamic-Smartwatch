@@ -114,27 +114,32 @@ internal fun FindMoonSection(
     val sensor = remember { if (test == null) CompassSensor(context.applicationContext, steady = true) else null }
     val noSensor = test?.noSensor ?: (sensor?.availability == CompassAvailability.NoSensor)
     var onScreen by remember { mutableStateOf(false) }
-    var live by remember { mutableStateOf<CompassReading?>(null) }
+    // (0.33) Read where it is shown: the card is composed again only when a word or a figure on it changes (see
+    // [MoonShown]); the dial redraws with each reading (up to 50 a second) without composing anything.
+    val liveState = remember { mutableStateOf<CompassReading?>(null) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = sensor != null && !noSensor && onScreen && lifecycle.isAtLeast(Lifecycle.State.STARTED)
     // (Review) A compass that says nothing within three seconds is treated as none: the direction in words and degrees.
     var silent by remember { mutableStateOf(false) }
     LaunchedEffect(active, point) {
-        if (active) sensor!!.readings(point).collect { live = it; silent = false }
+        if (active) sensor!!.readings(point).collect { liveState.value = it; if (silent) silent = false }
     }
-    LaunchedEffect(active, live == null) { if (active && live == null) { kotlinx.coroutines.delay(3000); if (live == null) silent = true } }
-    val reading = if (test != null) test.heading?.let { fakeReading(it) } else live
+    val none by remember { androidx.compose.runtime.derivedStateOf { liveState.value == null } }
+    LaunchedEffect(active, none) { if (active && none) { kotlinx.coroutines.delay(3000); if (liveState.value == null) silent = true } }
+    val testReading = test?.heading?.let { fakeReading(it) }
+    val fine: () -> CompassReading? = if (test != null) ({ testReading }) else ({ liveState.value })
     var calibrate by remember { mutableStateOf(false) }
 
     val up = moon.up
     val words = DIRECTIONS.map { stringResource(it).replace(' ', '\u00A0') }
     val dir = { az: Double -> words[MoonPointing.compassPoint(az)] }
-    val heading = reading?.trueHeadingDeg
+    val target = if (up) moon.azimuth else events?.riseAzimuth
+    val shown = remember(target, up, testReading) { androidx.compose.runtime.derivedStateOf { fine()?.let { MoonShown.of(it, target, up) } } }.value
+    val reading = shown
     val notFlat = reading != null && CompassIssue.NOT_FLAT in reading.assessment.issues
     val poor = reading != null && reading.assessment.quality == CompassQuality.POOR && !notFlat
-    val target = if (up) moon.azimuth else events?.riseAzimuth
-    val rel = if (heading != null && target != null) MoonPointing.relative(target, heading) else null
-    val ahead = up && rel != null && MoonPointing.ahead(rel) && !poor && !notFlat
+    val rel = shown?.relWhole
+    val ahead = shown?.ahead == true
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(ahead) { if (ahead) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
 
@@ -143,12 +148,20 @@ internal fun FindMoonSection(
     // (Nothing said about the rise and set until they are computed: never "it does not rise" for want of an answer.)
     val riseLine = if (events == null) "" else events.nextRise?.let { r ->
         val az = events.riseAzimuth ?: 0.0
-        val tomorrow = r.atZone(zone).toLocalDate() != now.atZone(zone).toLocalDate()
-        stringResource(if (tomorrow) R.string.moon_find_rises_tomorrow else R.string.moon_find_rises, f.timeAt(r, zone), dir(az), f.wholeDegrees(az))
+        // (0.33 bug hunt: "tomorrow" was said of any later day; a rise two days away, a few minutes a month just before
+        // midnight, read "Rises tomorrow". Now its weekday from the second day on.)
+        when (val d = daysAhead(r, now, zone)) {
+            0L -> stringResource(R.string.moon_find_rises, f.timeAt(r, zone), dir(az), f.wholeDegrees(az))
+            1L -> stringResource(R.string.moon_find_rises_tomorrow, f.timeAt(r, zone), dir(az), f.wholeDegrees(az))
+            else -> stringResource(R.string.moon_find_rises_on, f.weekday(now.atZone(zone).toLocalDate().plusDays(d)), f.timeAt(r, zone), dir(az), f.wholeDegrees(az))
+        }
     } ?: stringResource(R.string.moon_find_no_rise)
     val setLine = events?.nextSet?.let { s ->
-        val tomorrow = s.atZone(zone).toLocalDate() != now.atZone(zone).toLocalDate()
-        stringResource(if (tomorrow) R.string.moon_find_sets_tomorrow else R.string.moon_find_sets, f.timeAt(s, zone))
+        when (val d = daysAhead(s, now, zone)) {
+            0L -> stringResource(R.string.moon_find_sets, f.timeAt(s, zone))
+            1L -> stringResource(R.string.moon_find_sets_tomorrow, f.timeAt(s, zone))
+            else -> stringResource(R.string.moon_find_sets_on, f.weekday(now.atZone(zone).toLocalDate().plusDays(d)), f.timeAt(s, zone))
+        }
     }
 
     // (Review) The direction is the headline; what the compass is doing is a small line under it.
@@ -157,8 +170,8 @@ internal fun FindMoonSection(
         !up -> stringResource(R.string.moon_find_down)
         noSensor || silent || !ok -> stringResource(R.string.moon_find_towards, dir(moon.azimuth))
         ahead -> stringResource(R.string.moon_find_ahead)
-        rel!! > 0 -> stringResource(R.string.qibla_turn_right, f.wholeDegrees(abs(rel)))
-        else -> stringResource(R.string.qibla_turn_left, f.wholeDegrees(abs(rel)))
+        shown!!.relRight -> stringResource(R.string.qibla_turn_right, f.wholeDegrees(rel!!.toDouble()))
+        else -> stringResource(R.string.qibla_turn_left, f.wholeDegrees(rel!!.toDouble()))
     }
     val status = when {
         noSensor || silent -> null
@@ -196,7 +209,7 @@ internal fun FindMoonSection(
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Box(Modifier.weight(1f).widthIn(max = 220.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                            MoonDial(heading, target, up, ahead, moon, f, Modifier.fillMaxWidth().aspectRatio(1f).clearAndSetSemantics { })
+                            MoonDial({ fine()?.trueHeadingDeg }, target, up, ahead, moon, f, Modifier.fillMaxWidth().aspectRatio(1f).clearAndSetSemantics { })
                         }
                         Spacer(Modifier.width(12.dp))
                         AltitudeGauge(moon.apparentAltitude, up, f, Modifier.width(100.dp))
@@ -232,7 +245,27 @@ internal fun FindMoonSection(
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val scope = rememberCoroutineScope()
         NoorSheet(onDismiss = { calibrate = false }, state = sheet) {
-            CalibrationGuide(reading, onDone = { scope.launch { sheet.hide() }.invokeOnCompletion { calibrate = false } }, f = f)
+            CalibrationGuide(reading?.assessment, onDone = { scope.launch { sheet.hide() }.invokeOnCompletion { calibrate = false } }, f = f)
+        }
+    }
+}
+
+/** How many days after [now]'s date (at the place) [t] falls: 0 today, 1 tomorrow, 2 the day after. */
+internal fun daysAhead(t: Instant, now: Instant, zone: ZoneId): Long =
+    java.time.temporal.ChronoUnit.DAYS.between(now.atZone(zone).toLocalDate(), t.atZone(zone).toLocalDate())
+
+/**
+ * What the card's words take from a compass reading (0.33): how far and which way to turn, in whole degrees, whether
+ * the phone points at the Moon, and how sure the compass is. Equal for readings that would show the same.
+ */
+internal data class MoonShown(val relWhole: Long?, val relRight: Boolean, val ahead: Boolean, val assessment: com.noor.prayer.qibla.CompassAssessment) {
+    companion object {
+        fun of(r: CompassReading, target: Double?, up: Boolean): MoonShown {
+            val notFlat = CompassIssue.NOT_FLAT in r.assessment.issues
+            val poor = r.assessment.quality == CompassQuality.POOR && !notFlat
+            val rel = if (target != null) MoonPointing.relative(target, r.trueHeadingDeg) else null
+            val ahead = up && rel != null && MoonPointing.ahead(rel) && !poor && !notFlat
+            return MoonShown(rel?.let { Math.round(abs(it)) }, rel != null && rel > 0, ahead, r.assessment)
         }
     }
 }
@@ -254,7 +287,7 @@ private fun wholeDegreesSigned(f: Formatter, d: Double): String {
  * north up, without the phone's mark.
  */
 @Composable
-private fun MoonDial(heading: Double?, target: Double?, up: Boolean, ahead: Boolean, moon: MoonState, f: Formatter, modifier: Modifier) {
+private fun MoonDial(headingNow: () -> Double?, target: Double?, up: Boolean, ahead: Boolean, moon: MoonState, f: Formatter, modifier: Modifier) {
     val c = NoorTheme.colors
     val density = LocalDensity.current
     val context = LocalContext.current
@@ -271,6 +304,7 @@ private fun MoonDial(heading: Double?, target: Double?, up: Boolean, ahead: Bool
     val lit = moon.illuminated.toFloat()
     val limb = moon.brightLimb
     Canvas(modifier) {
+        val heading = headingNow()
         val h = heading ?: 0.0
         val cx = size.width / 2; val cy = size.height / 2
         val r = size.minDimension / 2 - glyphR - 4.dp.toPx()

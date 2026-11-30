@@ -3,6 +3,14 @@
 Read this file, then `docs/HANDOVER.md` (history, decisions, current state, open work) before changing anything.
 The other documents in `docs/` describe each part in detail and are kept up to date with the code.
 
+## Work in progress (30 November 2026): read this before anything else
+
+Release **0.33** (optimisation, bug hunts, four redesigned screens) is being made on the branch **`release/033`**, not on
+`main`, by helper agents on branches `fix/033-*` and `design/033-*`; 0.34 (languages, "Support Minhad") is prepared on
+`plan/034-languages` and `feature/034-support`. A new session must `git fetch origin && git checkout release/033` and read
+**`docs/HANDOVER.md` section 50 there**: it holds the owner's requests in his words, every branch's state, the decisions
+made with him and what remains. Nothing of it is on `main` until it is released.
+
 ## What this is
 
 The app is called **Minhad** (منهاد) since 16 November 2026 (0.18; it was Noor): every name the user sees says

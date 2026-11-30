@@ -2549,3 +2549,99 @@ presets on the Galaxy Watch 5 Pro, the Sun's per-second motion on his Samsung, O
 
 **For the owner to decide** (docs/BUGS_032_PHONE.md): USE_EXACT_ALARM; the "·" separator in Arabic. Before the Play
 Store: the sunnah.com links, the Adhan licence, the privacy policy's date.
+
+## 50. 0.33 in progress: the state of everything, written so that any later session can carry on (30 November 2026)
+
+**Read this first if you are a new session picking the work up** (the owner may switch models; nothing here depends on
+the session that wrote it). 0.32.0 is released and on `main` (`9a1e6781`). 0.33 is being made on `release/033` by helper
+agents in worktrees (`.claude/worktrees/<name>`, one branch each), merged by the lead as each finishes. Every branch is
+pushed; a worktree is only a checkout of its branch. The briefs the helpers were given are in `docs/briefs/`
+(`033_COMMON_BRIEF.md`: the rules of the release; `033_DESIGN_BRIEF.md`: the bar for the redesigned screens); each
+helper's own notes are `docs/<AREA>_033_NOTES.md` on its branch. A cloud session: `bash tools/cloud/setup.sh`, then
+Gradle only through `flock /tmp/noor-gradle.lock ./gradlew --no-parallel -Dorg.gradle.jvmargs=-Xmx3g ...`; never
+`./gradlew --stop` while helpers build.
+
+### What the owner asked for (30 November 2026, in his words where it matters)
+
+1. **0.33: optimisation and bugs, nothing visible changed**: "fully optimize the app ... without reducing any of the
+   quality and I don't want to see any changes ... run on a potato ... almost no battery ... the size, 70 megabytes, it's
+   a bit much ... the most thorough bug hunt yet ... run like butter even on the highest settings ... this app must be
+   able to work fully offline". Later: "sometimes when I move my finger across the home screen to look at the day and
+   night cycle, it's a bit choppy sometimes" and "amazing performance in general ... on my toaster ... absolutely no
+   noticeable changes".
+2. Bugs he named: the Sun's "path seems to be a bit curved just as it rises and sets" (after 0.32's sink); "when I
+   repeatedly keep tapping the screen, the clouds seem to move quickly" (fixed, merged); the widget option "display ظهر
+   as جمعة on Fridays ... goes without saying ... Don't add these weird options" (removed, merged).
+3. **Screens to redesign to Apple's level** (visible changes he asked for): the first-run welcome ("professional like
+   Apple, and brief ... maybe animations or interactive stuff"), the screen shown when an alarm or the Adhan rings, and
+   "the widget editor and the watch editor ... not really intuitive ... make it very intuitive and easy to use".
+4. **All Android phones and all Wear OS watches** (done, merged); **iPhone and Apple Watch** as a separate project
+   after 0.34 (he has no Apple device, no Mac, no developer account: build on GitHub's macOS runners, test on
+   simulators; before the App Store he gets the US$99 account and one tester with an iPhone through TestFlight; he
+   accepted this plan. Limits told to him: notification sounds are 30 s at most on iOS, no custom watch faces).
+5. **More languages (0.34)**: plan in `docs/LANGUAGES_PLAN.md` on `plan/034-languages`. Decided with him: nine languages
+   (Indonesian, Malay, Turkish, French, German, Spanish, Russian, Urdu, Bengali; Persian next, after a Solar Hijri
+   calendar), each marked "Beta" in the app until a native speaker confirms it, with an offline "Suggest a correction"
+   e-mail; the Play listing stays English and Arabic until then; he reviews Arabic and English himself ("I'm fluent in
+   both"); hadith are never translated by us (Arabic + the published English).
+6. **"Support Minhad" (0.34)**: a tip jar through Google Play Billing (one-time consumable products `support_tier_1..6`),
+   never worded as charity; a Settings row and one gentle card shown once after real use; `docs/SUPPORT_SETUP.md` tells
+   him what only he can do in Play Console. Branch `feature/034-support`. He was told: Google keeps 15%, "any amount" is
+   not possible with store billing, and to check the UAE's rules for receiving such payments as an individual.
+7. He said: "you really have all the time in the world ... I want the best work in the world ... Take as much time as
+   you need", "You are the boss, you organize", and asked that nothing be lost if the model changes (this section).
+
+### Merged into `release/033` so far (each with its notes file)
+
+`fix/033-wear` (WEAR), `fix/033-background` (BACKGROUND: also the Jumu'ah option removed), `fix/033-screens` round 1
+(SCREENS), `fix/033-core` (CORE), `fix/033-compat` (COMPAT; conflicts resolved in `LocationViewModel.lastPosition` and
+`CompassSensor`: the audit's rule "a rotation vector without a magnetometer is not a compass" kept, `availabilityOf` on
+top of it), `fix/033-render` round 1 (RENDER: taps never move the clouds), `fix/033-size` (SIZE: 70.00 → 68.36 MB phone,
+11.43 → 11.22 MB watch; the default watch face kept once: the watch helper's `assetOf`). The merge compiles
+(`:app:compileDebugUnitTestKotlin :wear:compileDebugUnitTestKotlin`); the full suites have NOT been run on it yet.
+
+### Branches still being worked on (not merged)
+
+| Branch | What | State when this was written |
+|---|---|---|
+| `fix/033-sunhome` | The Sun's curve at rise and set; home-screen bug hunt | Round 1 (a straight line at the real Sun's angle) NOT accepted by the lead: still a hook within ~3 dp of a drag. Round 2 asked: leave the path gently over 5–8 disc radii of sideways travel (lowered by r·u²), upper edge on the horizon exactly at the true sunset, a test bounding the track's turning per dp; film-strip renders for the lead to judge. `ScrubOffsetTest`'s fix is good |
+| `fix/033-render` | Round 2: the drag (hitches: pictures decoded/uploaded and programs linked in mid-drag, GC, pacing against vsync, input latency), the GPU cost of a High picture pass by pass, a replay harness and frame-time logging in the bench build and `smooth.sh` | In progress |
+| `fix/033-uiperf` | Cold start (62 main-thread disk operations at start in the 0.32 baseline), baseline profile, scrolling, tabs, recomposition tests, memory | In progress |
+| `fix/033-widgets` | "Row order" option removed; the contrast rule that two random mixes failed; widget drawing bugs and cost; a second, adversarial pass over the alarms and the Adhan | In progress |
+| `fix/033-screens` | Round 2: Qibla recomposition, "Rises tomorrow", double taps, the watch side of a cut-short sound, deeper hunt | In progress |
+| `design/033-welcome` | The welcome in three moments (a living sky that follows the finger; the place; the Adhan with a preview), background location left to Settings | In progress |
+| `design/033-ring` | The ringing screen: the sky of the moment, the sound made visible, a clear hierarchy of actions, a calm end | In progress |
+| `design/033-wedit` | The widget editor: the preview pinned and touchable, ready-made styles, 3–4 tabs, plain words | Started |
+| `design/033-studio` | Minhad Studio: Choose (gallery, "Set on my watch") and Customise (the watch as the editor, a bottom sheet, tabs) | Started |
+| `feature/034-support`, `plan/034-languages` | 0.34 (see above) | Support in progress; the plan written |
+
+### What the lead still has to do for 0.33
+
+1. Merge each branch as it finishes (read its notes; look at every render of the redesigns yourself; send work back
+   when it is not good enough: the owner's bar is "would Apple ship this?").
+2. An independent review of the redesigned screens' renders, and an independent code review of the whole
+   `main..release/033` diff with the alarms and the prayer engine read most carefully.
+3. Version: phone 0.33.0 (versionCode 57), watch 0.33.0 (versionCode 40: the watch changed); README, ARCHITECTURE,
+   CLAUDE.md's "Current version", this file.
+4. Every suite and both release builds on the merge; then on GitHub: `smooth.yml` with label `after-033` (the baseline
+   `smooth-before-032.zip` is in the `smooth-preview` pre-release; its summary is in
+   `docs/briefs/smooth-before-032/`), `real-sky.yml` (a shader changed: `scene.frag`'s snow drift), `device-alerts.yml`
+   (the ringing screen changed), `widgets.yml` if the widgets' drawing changed.
+5. `main`, `android.yml`, the APKs' versions through the API, the report with both links.
+
+### Decisions waiting for the owner (tell him in the 0.33 report)
+
+- **Size**: 68 MB is the floor with identical content. Offered: (B) re-make the Adhans from his originals
+  (`tools/sounds/owner/`) in Opus, with before/after samples for his ears (about −6 MB, an estimate); (C) bundle one
+  scenery and one or two voices and download the rest once (about 38 MB, breaks "fully offline" until downloaded). The
+  lead recommended keeping everything in the app and trying B. Also: `localeFilters` en+ar would save 0.7 MB but must
+  not be done now that languages are coming.
+- **Engine** (CORE notes): an Asr shown during polar night; Isha after the next Fajr in far-north summers with fixed
+  intervals.
+- **Compatibility** (COMPAT notes): a help page for makers' battery managers; Samsung-only wording ("Galaxy Watch",
+  "Galaxy Wearable"); Persian/Urdu/Hebrew phones show English laid out right to left; Wear OS 3 (minSdk 33 today).
+- From 0.32: USE_EXACT_ALARM; the "·" separator in Arabic. Before the Play Store: the sunnah.com links, the Adhan
+  licence, the privacy policy's date; (from the languages plan) the source of the dhikr phrases' English meanings and
+  permission for the published hadith translations.
+- His old 0.13 edits on the PC are in the stash "owner-0.13-sky014-unsaved-edits-2026-11-29" (`git stash apply` on
+  `sky/014`).

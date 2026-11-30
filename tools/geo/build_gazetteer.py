@@ -10,7 +10,10 @@ letters specific to Persian or Urdu. It is empty when there is none (the app the
 
 usage: build_gazetteer.py <cities15000.txt> <admin1CodesASCII.txt> <out.tsv.gz>
 """
-import gzip, re, sys
+import os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from worldbin import gzip_best  # noqa: E402  (0.33: zopfli when installed)
 
 ARABIC = re.compile(r'^[؀-ۿ\s\-‌‍\'’ـ]+$')
 NOT_ARABIC_LANGS = set('پچژگیکٹڈڑںھہےۀې')
@@ -39,8 +42,8 @@ def main(cities, admin1, out):
         elev = int(dem) if dem.lstrip('-').isdigit() and int(dem) > -500 else 0
         rows.append('\t'.join([gid, name.replace('\t', ' '), arabic_name(alts), str(round(lat * 1e5)), str(round(lon * 1e5)),
                                cc, a1, admin.get(f'{cc}.{a1}', ''), pop, tz, str(elev)]))
-    with gzip.open(out, 'wt', encoding='utf-8', compresslevel=9) as g:
-        g.write('\n'.join(rows) + '\n')
+    with open(out, 'wb') as g:
+        g.write(gzip_best(('\n'.join(rows) + '\n').encode('utf-8')))
     print(f'{len(rows)} places -> {out}')
 
 

@@ -44,6 +44,23 @@ object PrayerEngine {
     private const val REFRACTION_DEG = 0.5667          // 34 arc-minutes at the horizon
     private const val IAC_DIP_PER_SQRT_M = 0.0353333    // IAC elevation formula, deg per sqrt(metre)
 
+    /**
+     * (0.33) The days worked out last, by everything they depend on. The engine is a pure function of these, so a day
+     * found here is the very object [computeUncached] would make again (`ComputeCacheTest` checks it across places,
+     * dates and methods). Every screen, widget, tile, complication, notification and alert planner asks for the same few
+     * days again and again (the countdown's three days each minute, the alert planner's ten days for each of its plans);
+     * each day costs about a hundred solar positions.
+     */
+    private data class DayKey(
+        val date: LocalDate, val location: GeoPoint, val zone: ZoneId, val profile: CalculationProfile,
+        val user: UserAdjustments, val isRamadan: Boolean,
+    )
+
+    private const val CACHE_DAYS = 64
+    private val cache = object : LinkedHashMap<DayKey, PrayerDay>(CACHE_DAYS * 2, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<DayKey, PrayerDay>?) = size > CACHE_DAYS
+    }
+
     fun compute(
         date: LocalDate,
         location: GeoPoint,
@@ -52,17 +69,45 @@ object PrayerEngine {
         user: UserAdjustments = UserAdjustments(),
         isRamadan: Boolean = false,
     ): PrayerDay {
+        val key = DayKey(date, location, zone, profile, user, isRamadan)
+        synchronized(cache) { cache[key] }?.let { return it }
+        // (Worked out outside the lock: two threads asking for the same new day at once both work it out, identically.)
+        val day = computeUncached(date, location, zone, profile, user, isRamadan)
+        synchronized(cache) { cache[key] = day }
+        return day
+    }
+
+    /** [compute] without the cache (the tests compare the two). */
+    internal fun computeUncached(
+        date: LocalDate,
+        location: GeoPoint,
+        zone: ZoneId,
+        profile: CalculationProfile,
+        user: UserAdjustments,
+        isRamadan: Boolean,
+    ): PrayerDay {
         val point = referencePointFor(profile, location) ?: location
         val offset: ZoneOffset = zone.rules.getOffset(date.atTime(12, 0))
         val mid = date.atStartOfDay().toEpochSecond(offset).toDouble()
         val dT = SolarPosition.deltaT(date.year)
 
         val raw = rawEvents(date, mid, point, profile, user, dT, isRamadan)
-        val minutes = LinkedHashMap<Prayer, Int?>()
+        // The method's own minutes (rounded, with its precaution minutes), then the user's.
+        val method = HashMap<Prayer, Int>()
         for (p in Prayer.entries) {
             val s = raw.getValue(p)
-            minutes[p] = if (s.isNaN()) null else round(s, profile.rounding(p)) + profile.offset(p, point.latitude) + (user.minuteOffsets[p] ?: 0)
+            if (!s.isNaN()) method[p] = round(s, profile.rounding(p)) + profile.offset(p, point.latitude)
         }
+        // (0.33 bug hunt) Asr never before Dhuhr. Where the Sun barely clears the horizon at noon (the Arctic and the
+        // Antarctic in the weeks around polar night) one more shadow length comes within a minute or two of noon, and a
+        // method that adds more precaution minutes to Dhuhr than to Asr (Dubai +2/0, the Moonsighting Committee +5/0,
+        // Morocco +5/0, ...) put Asr before Dhuhr: the countdown then ran to Asr first, and the list showed them out of
+        // order. Asr then begins with Dhuhr. Nowhere else can this change a time.
+        val dhuhr = method[Prayer.DHUHR]
+        val asr = method[Prayer.ASR]
+        if (dhuhr != null && asr != null && asr < dhuhr) method[Prayer.ASR] = dhuhr
+        val minutes = LinkedHashMap<Prayer, Int?>()
+        for (p in Prayer.entries) minutes[p] = method[p]?.let { it + (user.minuteOffsets[p] ?: 0) }
         return PrayerDay(date, zone, profile.id, raw, minutes)
     }
 
@@ -106,7 +151,7 @@ object PrayerEngine {
         val sunset = solve(horizon, tH + 5.8, false)
         val asr = solve(asrAlt, tH + 3.3, false)
         var fajr = solve(-profile.fajrAngle, tH - 7.0, true)
-        val maghrib = profile.maghribAngle?.let { solve(-it, tH + 5.9, false) } ?: sunset
+        var maghrib = profile.maghribAngle?.let { solve(-it, tH + 5.9, false) } ?: sunset
         val ishaMin = if (isRamadan) profile.ishaMinutesAfterMaghribRamadan ?: profile.ishaMinutesAfterMaghrib else profile.ishaMinutesAfterMaghrib
         var isha = when {
             ishaMin != null -> if (sunset.isNaN()) Double.NaN else sunset + ishaMin * 60.0
@@ -138,11 +183,19 @@ object PrayerEngine {
                 HighLatitudeRule.ONE_SEVENTH -> 1.0 / 7.0
                 HighLatitudeRule.NONE -> 1.0
             }
+            // (0.33 bug hunt) Where the Sun never goes as far down as a Maghrib by angle (Tehran 4.5°, Jafari 4°: Helsinki,
+            // Oslo, Reykjavik in summer), Maghrib was missing altogether while sunset, Fajr and Isha were given: it is
+            // bounded as Fajr and Isha are, as praytimes.org's reference code for these methods does (adjustHighLats).
+            // Where it does occur it stays as it is, however late.
+            profile.maghribAngle?.let { a -> if (maghrib.isNaN()) maghrib = sunset + portion(a) * night }
             val fajrLimit = portion(profile.fajrAngle) * night
             if (fajr.isNaN() || shuruq - fajr > fajrLimit) fajr = shuruq - fajrLimit
             if (ishaMin == null) {
                 val ishaLimit = portion(profile.ishaAngle ?: 18.0) * night
                 if (isha.isNaN() || isha - sunset > ishaLimit) isha = sunset + ishaLimit
+                // (0.33 bug hunt) Never before Maghrib. With Maghrib by angle, the bound put Isha before a late Maghrib
+                // (Tehran and Jafari with a seventh of the night above about 55°): Isha then begins with Maghrib.
+                if (!maghrib.isNaN() && isha < maghrib) isha = maghrib
             }
         }
 

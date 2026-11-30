@@ -143,11 +143,23 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         done()
     }
 
-    /** The phone's last known position, for the map's "my location" (null without permission or a fix). */
-    suspend fun lastPosition(): GeoPoint? = runCatching {
+    /**
+     * The phone's last known position, for the map's "my location" (null without permission or a fix). (0.33 bug hunt:
+     * Google's location service only, until 0.32: on a phone without Google Play services, or when it had no last
+     * position, the button did nothing. Then Android's own last-known positions, then the last automatic fix Minhad
+     * saved. Nothing new is asked of the GPS: as before, only what the phone already knows.)
+     */
+    @Suppress("MissingPermission")
+    suspend fun lastPosition(): GeoPoint? {
         if (!container.location.hasForegroundPermission()) return null
-        @Suppress("MissingPermission")
-        val l = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(getApplication<Application>()).lastLocation.await()
-        l?.let { GeoPoint(it.latitude, it.longitude) }
-    }.getOrNull()
+        val app = getApplication<Application>()
+        // (0.33) Google's service only where it is there (a phone without Google Play services: Android's own).
+        val fused = if (com.noor.app.data.PlayServices.available(app)) runCatching {
+            kotlinx.coroutines.withTimeoutOrNull(3_000) {
+                com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(app).lastLocation.await()
+            }
+        }.getOrNull() else null
+        val l = fused ?: withContext(Dispatchers.IO) { com.noor.shared.location.PlatformLocation.lastKnown(app) }
+        return l?.let { GeoPoint(it.latitude, it.longitude) } ?: container.settings.current().lastLocation?.point
+    }
 }

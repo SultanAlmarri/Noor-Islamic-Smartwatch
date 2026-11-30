@@ -219,7 +219,7 @@ function updateUniforms() {
     uCloudC: [P.seed, P.cirrus, P.veil, P.showers],
     uWind: [P.time * P.windLow + P.tod * 24 * 9, P.time * P.windLow * 0.25, P.time * P.windMid + P.tod * 24 * 14, P.time * P.windMid * 0.2],
     uSteps: P.steps,
-    uSky: [P.aurora, 0, P.flash, P.rainbow], uFlash: [Math.sin(P.flashAz * DEG) * Math.cos(P.flashEl * DEG), Math.sin(P.flashEl * DEG), Math.cos(P.flashAz * DEG) * Math.cos(P.flashEl * DEG), P.flash], uLand: [P.biome, P.season, P.snow, P.wet], uAir: [P.mist, P.rain, P.windForce, P.dust], uFog: [P.fog, 0, 0, 0], uBolt: [P.boltAz, P.boltTop, P.bolt, P.boltSeed],
+    uSky: [P.aurora, 0, P.flash, P.rainbow], uFlash: [Math.sin(P.flashAz * DEG) * Math.cos(P.flashEl * DEG), Math.sin(P.flashEl * DEG), Math.cos(P.flashAz * DEG) * Math.cos(P.flashEl * DEG), P.flash], uLand: [P.biome, P.season, P.snow, P.wet], uAir: [P.mist, P.rain, P.windForce, P.dust], uFog: [P.fog, P.windForce, 0, 0], uBolt: [P.boltAz, P.boltTop, P.bolt, P.boltSeed],
     uTouch: [0, 0, 1e3, 0], uBiome: P.biome,
     uSunPart: [P.sunPart, P.halo, P.shade, P.overcast], uBirds: [P.birds, P.birdsHeight, P.seed, 1], uMeteor: [P.meteor, 0.62, 0.10, 0.9],
     uText: [P.text ? P.textBottom * H : 0, 0, 0, 0],

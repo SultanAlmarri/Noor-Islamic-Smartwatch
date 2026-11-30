@@ -31,9 +31,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun hasForegroundPermission() = container.location.hasForegroundPermission()
     fun hasPrecise() = container.location.hasPrecise()
 
+    // (0.33: the fix is looked for in the app's own scope, as the location page does: in the page's, leaving the page
+    // (the welcome is left within seconds of allowing the location) stopped it half way, and the home screen started
+    // again from nothing.)
     fun setLocationMode(m: LocationMode) = viewModelScope.launch {
         repo.setLocationMode(m)
-        if (m == LocationMode.AUTO) container.location.refresh()
+        if (m == LocationMode.AUTO) container.scope.launch { runCatching { container.location.refresh() } }
     }
     fun chooseCity(id: String) = viewModelScope.launch { repo.setManualCity(id) }
 
@@ -47,7 +50,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             ),
         )
     }
-    fun refreshLocation() = viewModelScope.launch { container.location.refresh() }
+    fun refreshLocation() = container.scope.launch { runCatching { container.location.refresh() } }
     fun setBackgroundUpdates(on: Boolean) = viewModelScope.launch {
         repo.setBackgroundUpdates(on)
         LocationWorker.sync(getApplication(), on && container.location.hasBackgroundPermission())

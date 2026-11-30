@@ -226,7 +226,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     private val _undo = MutableStateFlow<EveryUndo?>(null)
     internal val undo: StateFlow<EveryUndo?> = _undo.asStateFlow()
 
-    private val player = AlertPlayer(app)
+    // (0.33: a preview gives way to another sound, a prayer's Adhan above all: AlertPlayer.yields.)
+    private val player = AlertPlayer(app, yields = true)
 
     init {
         refresh()
@@ -488,8 +489,12 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         var main: String? = null
         for (uri in uris.take(2)) {
-            val display = runCatching { ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull().orEmpty()
+            // (0.33: the file's name asked off the main thread: it is a call to the app that holds the file, a cloud
+            // drive's maybe, and can take a while.)
+            val display = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull().orEmpty()
+            }
             val fajr = Regex("fajr|الفجر|فجر", RegexOption.IGNORE_CASE).containsMatchIn(display) && uris.size > 1
             val result = withContext(Dispatchers.IO) { container.customSounds.import(ctx.contentResolver, uri, null) }
             if (result !is ImportResult.Ok) { importSoundResult(result); continue }

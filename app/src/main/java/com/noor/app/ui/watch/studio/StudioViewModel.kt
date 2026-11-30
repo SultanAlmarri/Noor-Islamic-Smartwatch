@@ -5,7 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noor.app.NoorApplication
 import com.noor.app.data.WatchSetupState
-import com.noor.app.data.WearSync
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.WatchReport
 import com.noor.prayer.face.FaceDesign
@@ -79,8 +78,9 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The configuration the phone sends the watch: the face's prayer data comes from exactly this. */
     val config: StateFlow<WatchConfig?> = container.settings.settings
-        .map { WearSync.configFor(it, 0L, container.timetables) }
-        // (Eight weeks of times: off the main thread.)
+        // (Eight weeks of times: off the main thread. 0.33: the app's one result for these settings, as the alerts and
+        // the watch get it, rather than worked out once more: [com.noor.app.data.DailyConfig] is exactly configFor(s, 0L).)
+        .map { com.noor.app.data.DailyConfig.get(it, container.timetables) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -133,7 +133,15 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
      * "Set on my watch": sends the design; if a watch in reach has the studio face but is not showing it, opens the
      * watch app's face page there, whose one button asks the system to show it (the user confirms on the watch).
      */
-    fun send() = viewModelScope.launch {
+    fun send() {
+        // (0.33 bug hunt) Once at a time: a second tap in the same frame, before the button showed "Sending…", sent the
+        // design twice and opened the watch's face page twice.
+        if (_state.value.sending) return
+        _state.update { it.copy(sending = true, sendFailed = false) }
+        sendNow()
+    }
+
+    private fun sendNow() = viewModelScope.launch {
         val d = _state.value.design
         _state.update { it.copy(sending = true, sendFailed = false) }
         val at = repo.send(d)
