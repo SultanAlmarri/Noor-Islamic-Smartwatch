@@ -124,7 +124,7 @@ internal fun PlaceSheet(
             NoorButton(stringResource(R.string.studio_done), { a.select(null) }, kind = ButtonKind.Plain)
         }
         Column(
-            Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).navigationBarsPadding()
+Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = Page.Margin).padding(top = 4.dp, bottom = 20.dp),
         ) {
             PanelHeader(stringResource(R.string.studio_show_here))

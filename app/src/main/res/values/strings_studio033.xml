@@ -75,6 +75,5 @@
     <string name="studio_st_unsupported_d">A watch that came with Wear OS 6 uses the Minhad faces on the Galaxy Watch page.</string>
     <string name="studio_st_failed_t">Could not send</string>
     <string name="studio_st_failed_d">Wear OS did not answer on this phone.</string>
-    <string name="studio_st_showing">Showing on your watch now</string>
     <string name="studio_try_again">Try again</string>
 </resources>

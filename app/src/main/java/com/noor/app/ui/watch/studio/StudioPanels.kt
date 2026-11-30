@@ -77,7 +77,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
-import com.noor.app.ui.adhan.SegmentedColors
 import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.rememberAppFormatter
@@ -118,9 +117,10 @@ internal enum class StudioTab(val label: Int, val icon: ImageVector) {
 }
 
 /**
- * The tabs: the app's segmented control ([com.noor.app.ui.adhan.Segmented]: the same track, the same gold thumb sliding
- * with the same spring), each segment a sign over its word, so that four of them stay readable on a narrow phone, at
- * large type and in Arabic, and can be told apart without reading.
+ * The tabs: one track, the chosen tab a raised pane of glass that slides to its place on a spring, as the widget
+ * editor's tabs are (its sibling: `widget/editor/EditorControls.kt`. A tab is a place, not a value: the pane is glass,
+ * and gold is kept for what is chosen on the face). Each tab is a sign over its word, so that four of them stay
+ * readable on a narrow phone, at large type and in Arabic, and can be told apart without reading.
  */
 @Composable
 internal fun StudioTabs(tab: StudioTab, onTab: (StudioTab) -> Unit, modifier: Modifier = Modifier) {
@@ -129,14 +129,15 @@ internal fun StudioTabs(tab: StudioTab, onTab: (StudioTab) -> Unit, modifier: Mo
     val shape = RoundedCornerShape(16.dp)
     val thumb = RoundedCornerShape(13.dp)
     val grow = limitedGrowth(1.15f)
-    BoxWithConstraints(modifier.fillMaxWidth().clip(shape).background(SegmentedColors.track(c)).padding(3.dp)) {
+    val motion = com.noor.app.ui.components.LocalAmbientMotion.current
+    BoxWithConstraints(modifier.fillMaxWidth().clip(shape).background(c.glass).padding(3.dp)) {
         val w = maxWidth / StudioTab.entries.size
-        val x by animateDpAsState(w * tab.ordinal, spring(dampingRatio = 0.82f, stiffness = 520f), label = "tab")
-        Box(Modifier.matchParentSize()) { Box(Modifier.offset(x = x).width(w).fillMaxHeight().clip(thumb).background(SegmentedColors.thumb(c))) }
+        val x by animateDpAsState(w * tab.ordinal, if (motion) spring(dampingRatio = 0.82f, stiffness = 520f) else androidx.compose.animation.core.snap(), label = "tab")
+        Box(Modifier.matchParentSize()) { Box(Modifier.offset(x = x).width(w).fillMaxHeight().clip(thumb).background(if (c.isDark) Color.White.copy(alpha = 0.16f) else Color.White)) }
         Row(Modifier.fillMaxWidth().selectableGroup()) {
             for (t in StudioTab.entries) {
                 val on = t == tab
-                val ink = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c)
+                val ink = if (on) c.textPrimary else c.textSecondary
                 Column(
                     Modifier.weight(1f).heightIn(min = 52.dp).clip(thumb)
                         .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {

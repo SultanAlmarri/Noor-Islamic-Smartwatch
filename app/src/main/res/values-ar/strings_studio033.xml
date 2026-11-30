@@ -75,6 +75,5 @@
     <string name="studio_st_unsupported_d">الساعة التي جاءت بنظام Wear OS 6 تستخدم واجهات منهاد في صفحة الساعة.</string>
     <string name="studio_st_failed_t">تعذّر الإرسال</string>
     <string name="studio_st_failed_d">لم يستجب Wear OS على هذا الهاتف.</string>
-    <string name="studio_st_showing">ظاهرة على ساعتك الآن</string>
     <string name="studio_try_again">حاول مرة أخرى</string>
 </resources>

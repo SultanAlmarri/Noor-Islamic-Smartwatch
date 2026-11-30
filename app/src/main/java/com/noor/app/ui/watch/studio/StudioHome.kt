@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -75,6 +76,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -177,7 +179,6 @@ internal fun StudioHome(
     val c = NoorTheme.colors
     val arabic = isArabicUi()
     val motion = LocalAmbientMotion.current
-    androidx.compose.runtime.SideEffect { StudioPerf.home++ }
     val f = rememberAppFormatter()
     val scope = rememberCoroutineScope()
     var customising by rememberSaveable { mutableStateOf(startCustomising) }
@@ -220,6 +221,7 @@ internal fun StudioHome(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        androidx.compose.runtime.SideEffect { StudioPerf.home++ }
         val density = LocalDensity.current
         val top = contentPadding.calculateTopPadding()
         val head = top + Page.BarHeight
@@ -227,8 +229,13 @@ internal fun StudioHome(
         val wide = maxWidth > maxHeight && maxHeight < 560.dp
         val pane = if (wide) maxWidth * 0.42f else maxWidth
         val column = minOf(maxWidth, Page.MaxWidth)
-        var barPx by remember { mutableIntStateOf(0) }
-        val bar = with(density) { barPx.toDp() }
+        // The height of the bar at the foot, which changes as its line and its second button come and go: read where
+        // things are laid out, not where they are composed, so the page is not composed again as the bar grows.
+        val barPx = remember { mutableIntStateOf(0) }
+        val aboveBar = Modifier.layout { m, c ->
+            val p = m.measure(c.copy(minHeight = 0, maxHeight = (c.maxHeight - barPx.intValue).coerceAtLeast(0)))
+            layout(p.width, c.maxHeight) { p.place(0, 0) }
+        }
         val type = density.fontScale.coerceIn(1f, 1.6f)
 
         // The watch, choosing: as large as the page allows beside its name, its line and the two buttons.
@@ -240,7 +247,7 @@ internal fun StudioHome(
         } else {
             val text = 132.dp * type; val foot = 176.dp * type
             caseC = minOf(column * 0.74f, maxHeight - head - text - foot).coerceIn(150.dp, 360.dp)
-            caseE = minOf(column - 2 * 62.dp, (maxHeight - top) * 0.285f).coerceIn(132.dp, 300.dp)
+            caseE = minOf(column - 124.dp, (maxHeight - top) * 0.285f).coerceIn(132.dp, 300.dp)
             yC = head + ((maxHeight - head - text - foot - caseC) * 0.4f).coerceAtLeast(0.dp)
             yE = head
         }
@@ -296,7 +303,7 @@ internal fun StudioHome(
                 alpha = ((1f - 2.4f * t.value) * (1f - 2.2f * abs(pager.currentPageOffsetFraction))).coerceIn(0f, 1f)
                 translationY = -drift * t.value
             }.then(if (customising) Modifier.clearAndSetSemantics { } else Modifier)
-            if (wide) Box(Modifier.padding(start = pane, top = head, bottom = bar).fillMaxSize().then(words), contentAlignment = Alignment.Center) {
+            if (wide) Box(Modifier.padding(start = pane, top = head).fillMaxSize().then(aboveBar).then(words), contentAlignment = Alignment.Center) {
                 GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
                     a.delete(item.design.id); notice = Notice(it) { a.restore(item.design) }
                 }
@@ -329,7 +336,7 @@ internal fun StudioHome(
                 }
             }
             Column(
-                Modifier.padding(start = if (wide) pane else 0.dp, top = if (wide) head else yE + caseE, bottom = bar).fillMaxSize().then(show).then(quiet),
+                Modifier.padding(start = if (wide) pane else 0.dp, top = if (wide) head else yE + caseE).fillMaxSize().then(aboveBar).then(show).then(quiet),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = Page.Margin), horizontalArrangement = Arrangement.SpaceEvenly) { tools(0); tools(1) }
@@ -377,7 +384,7 @@ internal fun StudioHome(
         val shown = if (customising) s.design else items[pager.currentPage.coerceIn(0, items.lastIndex)].design
         val state = sendState(s, shown, status, link)
         Column(
-            Modifier.align(Alignment.BottomEnd).width(if (wide) maxWidth - pane else maxWidth).onSizeChanged { barPx = it.height }
+            Modifier.align(Alignment.BottomEnd).width(if (wide) maxWidth - pane else maxWidth).onSizeChanged { barPx.intValue = it.height }
                 .then(if (customising && s.selected != null) Modifier.clearAndSetSemantics { } else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -412,7 +419,7 @@ internal fun StudioHome(
             },
             contentAlignment = Alignment.BottomCenter, label = "place",
         ) { slot ->
-            if (slot != null) PlaceSheet(slot, s.design, config, still, arabic, a, { picking = it })
+            if (slot != null) PlaceSheet(slot, s.design, config, still, arabic, a, { picking = it }, Modifier.fillMaxHeight())
             else Spacer(Modifier.fillMaxWidth())
         }
     }
