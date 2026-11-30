@@ -51,6 +51,9 @@ class AlertPlayer(context: Context) {
 
     val isPlaying: Boolean get() = player != null
 
+    /** (0.33) How long the sound loaded now has sounded (ms); 0 before it starts and when none is loaded. */
+    val playedMs: Long get() = if (player != null && started) SystemClock.elapsedRealtime() - startedAt else 0L
+
     // ---- 0.27: the app's player for previews (the owner, 28 November 2026: "when I press on the adhan ... have a
     // progress bar. I can move, and I can pause it, and continue playing it"). Alerts never pause or seek. ----
 

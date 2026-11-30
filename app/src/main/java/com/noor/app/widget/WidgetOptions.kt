@@ -205,14 +205,19 @@ object WidgetOptionsStore {
 
     fun has(context: Context, id: Int): Boolean = prefs(context).contains(key(id))
 
-    fun save(context: Context, id: Int, options: WidgetOptions) { prefs(context).edit().putString(key(id), options.encode()).commit() }
+    /**
+     * (0.33) Kept at once in memory and written behind (`apply`): the editor saves at each step of a slider, dozens of
+     * times a second, on the main thread, and until 0.32 each waited for the disk (`commit`). Every reader is in this
+     * process and reads what was just kept.
+     */
+    fun save(context: Context, id: Int, options: WidgetOptions) { prefs(context).edit().putString(key(id), options.encode()).apply() }
 
     fun delete(context: Context, ids: IntArray) { prefs(context).edit().apply { for (id in ids) remove(key(id)) }.commit() }
 
     /** (0.24) The options a new widget of [kind] starts with. */
     fun defaults(context: Context, kind: WidgetKind): WidgetOptions = WidgetOptions.decode(prefs(context).getString(defaultsKey(kind), null), kind.defaults)
 
-    fun saveDefaults(context: Context, kind: WidgetKind, options: WidgetOptions) { prefs(context).edit().putString(defaultsKey(kind), options.encode()).commit() }
+    fun saveDefaults(context: Context, kind: WidgetKind, options: WidgetOptions) { prefs(context).edit().putString(defaultsKey(kind), options.encode()).apply() }
 
     /** (0.24) Back to the kind's own defaults (for new widgets). */
     fun resetDefaults(context: Context, kind: WidgetKind) { prefs(context).edit().remove(defaultsKey(kind)).commit() }

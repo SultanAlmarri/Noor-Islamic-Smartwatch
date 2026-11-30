@@ -67,7 +67,11 @@ internal object WidgetBack {
     fun draw(r: WidgetCtx, wDp: Float, hDp: Float, opacity: Int = r.o.opacity): Bitmap? {
         val bg = r.pal.background
         if (bg == WidgetBackground.CLEAR) return null
-        val w = maxOf(8, (wDp * PX_PER_DP).toInt()); val h = maxOf(8, (hDp * PX_PER_DP).toInt())
+        // (0.33) One colour all over (dark, light, as the phone is, a colour of one's own): the smallest picture, which the
+        // home screen stretches over the widget: the same colour at every pixel, for a few hundred bytes instead of up
+        // to a megabyte for each size of a large widget.
+        val flat = bg == WidgetBackground.DARK || bg == WidgetBackground.LIGHT || bg == WidgetBackground.AUTO || r.o.background == WidgetBackground.SOLID
+        val w = if (flat) 8 else maxOf(8, (wDp * PX_PER_DP).toInt()); val h = if (flat) 8 else maxOf(8, (hDp * PX_PER_DP).toInt())
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
@@ -103,12 +107,15 @@ internal object WidgetBack {
             }
             WidgetBackground.YOU -> {
                 val fill = if (r.pal.fill != 0) r.pal.fill else 0xFF232327.toInt()
-                vertical(0f to fill, 1f to darker(fill, if (r.pal.light) 0.96f else 0.85f))
+                vertical(0f to fill, 1f to youFoot(fill, r.pal.light))
             }
             WidgetBackground.CLEAR -> Unit
         }
         return bmp.also { it.density = Bitmap.DENSITY_NONE }
     }
+
+    /** The wallpaper's colours at the widget's foot: a little darker than at its top ([fill]). */
+    fun youFoot(fill: Int, light: Boolean): Int = darker(fill, if (light) 0.96f else 0.85f)
 
     private fun darker(c: Int, k: Float): Int {
         val r = ((c shr 16 and 255) * k).toInt(); val g = ((c shr 8 and 255) * k).toInt(); val b = ((c and 255) * k).toInt()

@@ -88,6 +88,44 @@ internal class WidgetCtx(
     fun name(p: Prayer): String = f.prayerName(p, today)
 }
 
+/**
+ * (0.33) A fingerprint of everything a widget's views are given: each picture's pixels and where it is placed, the
+ * countdown's picture, wheel and sizes, what a tap opens, what a screen reader says. Two widgets with the same
+ * fingerprint are handed the same views, so the second need not be handed to the home screen at all ([Widgets.push]).
+ * (Two checksums of the same bytes, 64 bits together: a chance match is one in millions of millions.)
+ */
+internal class Fingerprint {
+    private val crc = java.util.zip.CRC32()
+    private val adler = java.util.zip.Adler32()
+    private var buffer = ByteArray(0)
+    private val four = ByteArray(4)
+
+    fun add(v: Int): Fingerprint {
+        four[0] = (v ushr 24).toByte(); four[1] = (v ushr 16).toByte(); four[2] = (v ushr 8).toByte(); four[3] = v.toByte()
+        crc.update(four, 0, 4); adler.update(four, 0, 4)
+        return this
+    }
+    fun add(v: Float): Fingerprint = add(v.toRawBits())
+    fun add(v: Boolean): Fingerprint = add(if (v) 1 else 0)
+    fun add(s: CharSequence?): Fingerprint {
+        if (s == null) return add(-1)
+        val b = s.toString().toByteArray(Charsets.UTF_8)
+        add(b.size); crc.update(b, 0, b.size); adler.update(b, 0, b.size)
+        return this
+    }
+    /** A picture: its size and every pixel. */
+    fun add(b: android.graphics.Bitmap?): Fingerprint {
+        if (b == null) return add(-2)
+        add(b.width); add(b.height)
+        val n = b.byteCount
+        if (buffer.size < n) buffer = ByteArray(n)
+        b.copyPixelsToBuffer(java.nio.ByteBuffer.wrap(buffer, 0, n))
+        crc.update(buffer, 0, n); adler.update(buffer, 0, n)
+        return this
+    }
+    val value: Long get() = (crc.value shl 32) xor adler.value
+}
+
 /** What a full update built for one widget (0.24: the countdown's scale, for the tests and the seconds wheel). */
 internal class Built(val countScale: Float, val design: Design) {
     /** The seconds wheel's scale (of its 40 dp). */
@@ -167,7 +205,7 @@ internal object WidgetRender {
      * widget is the same at every size (the owner: "No matter how I resize it ... it should remain the same"): the same
      * things in the same places, only larger or smaller; its pictures are drawn at the scale they are shown at.
      */
-    fun design(r: WidgetCtx): Design {
+    fun design(r: WidgetCtx, composed: Composed? = null): Design {
         val layout = layoutOf(r)
         val bw = layout.baseW.toFloat(); val bh = layout.baseH.toFloat()
         val w = r.wDp.toFloat(); val h = r.hDp.toFloat()
@@ -175,10 +213,20 @@ internal object WidgetRender {
         // Centred, on whole pixels.
         fun px(v: Float) = Math.round(v * r.density) / r.density
         val ox = px((w - bw * s) / 2); val oy = px((h - bh * s) / 2)
-        val (sheet, d) = compose(r, layout, s)
+        // (0.33) The same layout at the same scale for another of the widget's sizes (a wide widget and the same a
+        // little shorter): composed once, its pictures the same objects, which the home screen then holds once.
+        val (sheet, d) = composed?.let { c -> c.kept.getOrPut(layout to s.toRawBits()) { compose(r, layout, s) } } ?: compose(r, layout, s)
         val composed = sheet.design(null).also { it.looks = d.looks; it.layout = layout; it.factsOf = { facts(r, layout, d, s) } }
         return composed.placed(w, h, s, ox, oy, WidgetBack.draw(r, w, h, d.looks.opacity), r.app, { leading(r) }, d.secondsShown)
     }
+
+    /**
+     * (0.33) The compositions made for one widget in one update, by layout and scale: a composition depends on the
+     * widget's size only through those two (its pictures are drawn at the layout's base size times the scale; the
+     * widget's own width and height only place them and size the background), so two sizes with the same layout and
+     * scale share one, pixel for pixel. One per call of [Widgets.viewsFor]; never kept between updates.
+     */
+    class Composed { val kept = HashMap<Pair<WidgetLayout, Int>, Pair<Sheet, WidgetDesigns>>() }
 
     /** [r]'s composition in [layout] at its base size, to be shown at [s] times it. */
     private fun compose(r: WidgetCtx, layout: WidgetLayout, s: Float): Pair<Sheet, WidgetDesigns> {
@@ -236,58 +284,105 @@ internal object WidgetRender {
             markAccent = all.any { it.markOnCapsule == it.accent && it.accent != it.ink }, backAccent = all.any { it.accentOnBack == it.accent && it.accent != it.ink }, accentShown = shown)
     }
 
-    /** Builds the widget at its size; [built] receives what was drawn. */
-    fun build(r: WidgetCtx, built: (Built) -> Unit = {}): RemoteViews {
-        val design = design(r)
-        val v = views(r, design)
+    /** Builds the widget at its size; [built] receives what was drawn; [print] (0.33) is given all that its views hold. */
+    fun build(r: WidgetCtx, built: (Built) -> Unit = {}, print: Fingerprint? = null, composed: Composed? = null): RemoteViews {
+        val design = design(r, composed)
+        val v = views(r, design, print)
         built(Built(design.count?.scale ?: 0f, design).also { it.countSpec = if (design.count != null) Widgets.lastCount else null })
         return v
     }
 
-    fun views(r: WidgetCtx, design: Design): RemoteViews {
+    /** (0.33: [tap], where a tap leads; [print] is given everything set here, in the order it is set.) */
+    fun views(r: WidgetCtx, design: Design, print: Fingerprint? = null, tap: WidgetTap = r.o.tap): RemoteViews {
         val v = RemoteViews(r.app.packageName, R.layout.widget_v3)
         val d = r.density
         if (design.back != null) v.setImageViewBitmap(R.id.widget_bg, design.back) else v.setViewVisibility(R.id.widget_bg, View.GONE)
+        print?.add(design.back)
         fun px(dp: Float) = (dp * d + 0.5f).toInt()
         for ((i, id) in BLOCKS.withIndex()) {
             val b = design.blocks.getOrNull(i)
-            if (b == null) { v.setViewVisibility(id, View.GONE); continue }
+            if (b == null) { v.setViewVisibility(id, View.GONE); print?.add(-3); continue }
             v.setViewVisibility(id, View.VISIBLE)
             v.setImageViewBitmap(id, b.bitmap)
             v.setViewPadding(id, px(b.rect.left), px(b.rect.top), px(design.wDp - b.rect.right), px(design.hDp - b.rect.bottom))
+            print?.add(b.bitmap)?.add(px(b.rect.left))?.add(px(b.rect.top))?.add(px(design.wDp - b.rect.right))?.add(px(design.hDp - b.rect.bottom))
         }
         val spot = design.count
         if (spot != null) {
             v.setViewVisibility(R.id.widget_count_slot, View.VISIBLE)
             v.setViewPadding(R.id.widget_count_slot, px(spot.left), px(spot.top), 0, 0)
-            liveCount(v, r, spot.scale, design.looks?.ink ?: WidgetLooks.of(r).ink, spot.secondsScale)
-        } else v.setViewVisibility(R.id.widget_count_slot, View.GONE)
-        v.setOnClickPendingIntent(android.R.id.background, Widgets.open(r.app, r.o.tap))
-        describe(v, r)
+            print?.add(px(spot.left))?.add(px(spot.top))
+            liveCount(v, r, spot.scale, design.looks?.ink ?: WidgetLooks.of(r).ink, spot.secondsScale, print)
+        } else { v.setViewVisibility(R.id.widget_count_slot, View.GONE); print?.add(-4) }
+        v.setOnClickPendingIntent(android.R.id.background, Widgets.open(r.app, tap))
+        print?.add(tap.ordinal)
+        // (Said whether or not a fingerprint is taken.)
+        val said = describe(v, r)
+        print?.add(said)
         return v
     }
 
     /** Before a place is chosen: an invitation to open Minhad. */
-    fun message(r: WidgetCtx): RemoteViews {
+    fun message(r: WidgetCtx, print: Fingerprint? = null, built: (Built) -> Unit = {}): RemoteViews {
         val sheet = Sheet(r.ctx, r.wDp.toFloat(), r.hDp.toFloat(), r.rtl, r.density)
         val d = WidgetDesigns(r, sheet)
         val text = r.ctx.getString(R.string.widget_choose_place)
         val w = r.wDp - 32f
-        val l = d.fit(d.line(d.run(text, 15f, WidgetInk.Weight.MEDIUM, d.ink)), w, 10f) ?: d.line(d.run(text, 10f, WidgetInk.Weight.MEDIUM, d.ink))
-        sheet.block { sheet.text(l, 16f, r.hDp / 2f + l.maxSize * 0.36f, w, Sheet.Align.CENTER, "message") }
-        val v = views(r, sheet.design(WidgetBack.draw(r, r.wDp.toFloat(), r.hDp.toFloat())))
-        v.setOnClickPendingIntent(android.R.id.background, Widgets.open(r.app, WidgetTap.HOME))
+        fun at(words: String, size: Float) = d.line(d.run(words, size, WidgetInk.Weight.MEDIUM, d.ink))
+        val one = d.fit(at(text, 15f), w, 10f)
+        // (0.33 bug hunt) Where the invitation is too long for one line at 10 dp (a 2×1 widget in English, every widget
+        // at its smallest), it was written at 10 dp all the same and cut at both ends by the widget's edges. Now in two
+        // lines, or three, split so that the longest is as short as can be, all at one size.
+        val lines: List<WidgetInk.Line> = if (one != null) listOf(one) else {
+            val words = text.split(' ').filter { it.isNotEmpty() }
+            fun ways(n: Int): List<List<String>> = when {
+                n <= 1 -> listOf(listOf(words.joinToString(" ")))
+                else -> (1 until words.size).flatMap { i -> if (n == 2) listOf(listOf(words.take(i).joinToString(" "), words.drop(i).joinToString(" ")))
+                    else (i + 1 until words.size).map { j -> listOf(words.take(i).joinToString(" "), words.subList(i, j).joinToString(" "), words.drop(j).joinToString(" ")) } }
+            }
+            var found: List<WidgetInk.Line>? = null
+            for (n in 2..3) {
+                if (found != null || r.hDp < n * 10f * 1.3f + 8f) break
+                val best = ways(n).minByOrNull { parts -> parts.maxOf { sheet.width(at(it, 10f)) } } ?: continue
+                val size = best.minOf { part -> d.fit(at(part, 13f), w, 10f)?.maxSize ?: 0f }.coerceAtMost((r.hDp - 8f) / (n * 1.3f))
+                if (size >= 10f) found = best.map { at(it, size) }
+            }
+            found ?: listOf(at(text, 10f))
+        }
+        val step = lines[0].maxSize * 1.3f
+        val first = r.hDp / 2f - step * (lines.size - 1) / 2 + lines[0].maxSize * 0.36f
+        sheet.block { lines.forEachIndexed { i, l -> sheet.text(l, 16f, first + i * step, w, Sheet.Align.CENTER, "message") } }
+        val design = sheet.design(WidgetBack.draw(r, r.wDp.toFloat(), r.hDp.toFloat()))
+        built(Built(0f, design))
+        val v = views(r, design, print, tap = WidgetTap.HOME)
+        // (0.33 bug hunt: the invitation is a picture, so a screen reader had nothing to say of this widget.)
+        v.setContentDescription(android.R.id.background, text)
+        print?.add(text)
         return v
     }
 
-    /** What a screen reader says for the widget: the prayer, its time and the time left or since. */
-    private fun describe(v: RemoteViews, r: WidgetCtx) {
-        val c = r.c ?: return
+    /**
+     * What a screen reader says for the widget: the prayer, its time and the time left or since. (0.33 bug hunt) The
+     * Date widget says the date it shows (the weekday, the Hijri date, the Gregorian): until 0.32 it said the next
+     * prayer and its countdown, which it does not show. Returns what was said, or null for nothing.
+     */
+    private fun describe(v: RemoteViews, r: WidgetCtx): String? {
+        if (!r.kind.prayers) {
+            val today = r.today
+            val h = HijriDate.of(today, r.s.hijriAdjust)
+            val said = listOf(r.f.weekday(today), "${r.f.number(h.day)} ${if (r.f.arabic) h.monthNameAr else h.monthNameEn} ${r.f.digits(h.year.toString())}",
+                "${r.f.number(today.dayOfMonth)} ${r.f.monthName(today.month)} ${r.f.digits(today.year.toString())}").joinToString(if (r.f.arabic) "، " else ", ")
+            v.setContentDescription(android.R.id.background, said)
+            return said
+        }
+        val c = r.c ?: return null
         val d = if (c.elapsed) Duration.between(c.countAt, r.now) else Duration.between(r.now, c.countAt)
         val (h, m) = (maxOf(0L, d.seconds) / 60).let { it / 60 to it % 60 }
         val span = if (h > 0) r.ctx.getString(R.string.hours_minutes, r.f.number(h.toInt()), r.f.number(m.toInt()))
             else r.ctx.getString(R.string.minutes_only, r.f.number(m.toInt()))
-        v.setContentDescription(android.R.id.background, r.ctx.getString(if (c.elapsed) R.string.widget_cd_after else R.string.widget_cd_before, r.prayer, c.time, span))
+        val said = r.ctx.getString(if (c.elapsed) R.string.widget_cd_after else R.string.widget_cd_before, r.prayer, c.time, span)
+        v.setContentDescription(android.R.id.background, said)
+        return said
     }
 
     /** "−1:23" / "+13", the countdown before its seconds; with the seconds off, "−1:23" / "+0:13". */
@@ -301,17 +396,21 @@ internal object WidgetRender {
      * the seconds a wheel of Minhad's digits that Android's AnalogClock turns as its second hand, seen through a window
      * ([Widgets.wheelFor]); the clock made smaller or larger to draw the wheel at [scale]. Android 12 and later.
      */
-    fun liveCount(v: RemoteViews, r: WidgetCtx, scale: Float, ink: Int, secondsScale: Float = 1f) {
+    fun liveCount(v: RemoteViews, r: WidgetCtx, scale: Float, ink: Int, secondsScale: Float = 1f, print: Fingerprint? = null) {
         val c = r.c ?: return
         val quiet = (ink and 0x00FFFFFF) or ((((ink ushr 24) * 0.62f).toInt()) shl 24)
         val seconds = r.o.seconds
         val spec = CountPicture.Spec(leading(r), scale, ink, quiet, shadow = false, colon = seconds, secondsScale = secondsScale)
         Widgets.lastCount = spec
-        v.setImageViewBitmap(R.id.widget_count_main, CountPicture.draw(r.app, spec))
+        val picture = CountPicture.draw(r.app, spec)
+        v.setImageViewBitmap(R.id.widget_count_main, picture)
         v.setViewVisibility(R.id.widget_count_window, if (seconds) View.VISIBLE else View.GONE)
+        print?.add(picture)?.add(seconds)
         if (!seconds) return
         val res = r.app.resources; val d = r.density
         val w = Widgets.wheelFor(c, r.s.numerals == Numerals.ARABIC_INDIC)
+        // (The wheel: which one, the second it is set on, its size and its colour.)
+        print?.add(w.drawable)?.add(w.zone)?.add(scale * secondsScale)?.add(r.s.numerals == Numerals.ARABIC_INDIC)?.add(quiet)?.add(scale)
         v.setIcon(R.id.widget_count_wheel, "setSecondHand", Icon.createWithResource(r.app, w.drawable))
         v.setString(R.id.widget_count_wheel, "setTimeZone", w.zone)
         if (android.os.Build.VERSION.SDK_INT >= 31) {

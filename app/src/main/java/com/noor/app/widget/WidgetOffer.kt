@@ -99,7 +99,8 @@ internal object WidgetOffers {
             WidgetControl.SKY_LIGHT -> yes(o.background == WidgetBackground.SKY)
             WidgetControl.COLOR1 -> yes(o.background == WidgetBackground.SOLID || o.background == WidgetBackground.GRADIENT)
             WidgetControl.COLOR2 -> yes(o.background == WidgetBackground.GRADIENT)
-            WidgetControl.OPACITY -> yes(o.background != WidgetBackground.CLEAR && f.minOpacity < 100)
+            // (0.33: nor for the wallpaper's colours, which are always drawn solid: the slider changed nothing of them.)
+            WidgetControl.OPACITY -> yes(o.background != WidgetBackground.CLEAR && o.background != WidgetBackground.YOU && f.minOpacity < 100)
             WidgetControl.TEXT_SIZE -> yes(f.textMin < f.textMax)
             WidgetControl.ALIGN -> yes(Part.ALIGN in p)
             WidgetControl.ACCENT -> {
