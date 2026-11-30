@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.33: the editor in two modes (choose a face; customise it on the watch itself), plain words. -->
+<resources>
+    <string name="studio_customise">Customise</string>
+    <string name="studio_tag_edited">Edited</string>
+    <string name="studio_tag_mine">My design</string>
+    <string name="studio_rename">Rename</string>
+    <string name="studio_rename_title">Rename this design</string>
+    <string name="studio_deleted">Deleted “%1$s”</string>
+    <string name="studio_saved_toast">Saved to your designs</string>
+    <string name="studio_save_short">Save</string>
+    <string name="studio_save_desc">Save as my design</string>
+    <string name="studio_count">%1$s of %2$s</string>
+
+    <string name="studio_tab_layout">Layout</string>
+    <string name="studio_tab_colours">Colours</string>
+
+    <string name="studio_hint2">Tap anything on the watch to change it. Drag to move it.</string>
+    <string name="studio_aod_showing">This is how it looks while your watch sleeps.</string>
+    <string name="studio_stage_desc">Your watch face. The list under it changes each place.</string>
+
+    <string name="studio_place_upper">Top</string>
+    <string name="studio_place_top">Upper</string>
+    <string name="studio_place_center">Middle</string>
+    <string name="studio_place_bottom">Lower</string>
+    <string name="studio_place_lower">Bottom</string>
+    <string name="studio_place_left">Left</string>
+    <string name="studio_place_right">Right</string>
+    <string name="studio_place_holds">%1$s: %2$s</string>
+    <string name="studio_place_empty">%1$s: empty</string>
+    <string name="studio_move_named">Move to %1$s</string>
+
+    <string name="studio_show_here">Show here</string>
+    <string name="studio_nothing">Nothing</string>
+    <string name="studio_tap_title">A tap on the watch opens</string>
+    <string name="studio_tap_minhad">Minhad</string>
+    <string name="studio_move_to">Move to</string>
+    <string name="studio_seconds_show">Show seconds</string>
+
+    <string name="studio_col_accent">Highlights</string>
+    <string name="studio_col_text">Main text</string>
+    <string name="studio_col_soft">Small text</string>
+    <string name="studio_own_colours">Your own colours</string>
+    <string name="studio_swatch_n">Colour %1$s</string>
+
+    <string name="studio_marks2">Hour marks</string>
+    <string name="studio_marks_lines">Lines</string>
+    <string name="studio_marks_numbers">Numbers</string>
+    <string name="studio_ring">Ring</string>
+    <string name="studio_ring_none">None</string>
+    <string name="studio_ring_prayer">Next prayer</string>
+    <string name="studio_ring_day">Whole day</string>
+    <string name="studio_ring_desc">Next prayer: the ring fills until the next prayer. Whole day: all of today’s prayers and the Sun, round the edge.</string>
+    <string name="studio_seconds_hand">Seconds</string>
+
+    <string name="studio_aod_when">While your watch sleeps, show</string>
+    <string name="studio_aod_all">Everything, dimmed</string>
+    <string name="studio_aod_keep2">Keep showing</string>
+    <string name="studio_protect">Protect the screen</string>
+    <string name="studio_protect_desc">Moves the face a little every minute.</string>
+    <string name="studio_outline2">Outlined numbers</string>
+    <string name="studio_outline2_desc">Lights fewer pixels: saves battery.</string>
+
+    <string name="studio_st_connected">%1$s is connected</string>
+    <string name="studio_st_none_t">No watch connected</string>
+    <string name="studio_st_none_d">Your design is sent when your watch connects.</string>
+    <string name="studio_st_pick_t">One step left, on your watch</string>
+    <string name="studio_st_pick_d">Touch and hold the watch face, then choose Minhad Studio.</string>
+    <string name="studio_st_update_t">Your watch needs an update</string>
+    <string name="studio_st_update_d">Update Minhad on your watch to use Minhad Studio.</string>
+    <string name="studio_st_level_d">Update Minhad on your watch to show all of this design. The rest shows already.</string>
+    <string name="studio_st_health_t">Allow heart rate and steps</string>
+    <string name="studio_st_health_d">On your watch: open Minhad, then Settings, then Watch face.</string>
+    <string name="studio_st_unsupported_t">This watch cannot use Minhad Studio</string>
+    <string name="studio_st_unsupported_d">A watch that came with Wear OS 6 uses the Minhad faces on the Galaxy Watch page.</string>
+    <string name="studio_st_failed_t">Could not send</string>
+    <string name="studio_st_failed_d">Wear OS did not answer on this phone.</string>
+    <string name="studio_st_showing">Showing on your watch now</string>
+    <string name="studio_try_again">Try again</string>
+</resources>

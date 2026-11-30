@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- استوديو منهاد 0.33: المحرر في وضعين (اختر واجهة، ثم خصّصها على الساعة نفسها) بكلمات بسيطة. -->
+<resources>
+    <string name="studio_customise">تخصيص</string>
+    <string name="studio_tag_edited">معدّلة</string>
+    <string name="studio_tag_mine">من تصاميمي</string>
+    <string name="studio_rename">إعادة تسمية</string>
+    <string name="studio_rename_title">أعد تسمية هذا التصميم</string>
+    <string name="studio_deleted">حُذف «%1$s»</string>
+    <string name="studio_saved_toast">حُفظ في تصاميمك</string>
+    <string name="studio_save_short">حفظ</string>
+    <string name="studio_save_desc">حفظ في تصاميمي</string>
+    <string name="studio_count">%1$s من %2$s</string>
+
+    <string name="studio_tab_layout">المحتوى</string>
+    <string name="studio_tab_colours">الألوان</string>
+
+    <string name="studio_hint2">انقر أي شيء على الساعة لتغييره، واسحبه لتنقله.</string>
+    <string name="studio_aod_showing">هكذا تبدو والساعة في وضع السكون.</string>
+    <string name="studio_stage_desc">واجهة ساعتك. القائمة تحتها تغيّر كل موضع.</string>
+
+    <string name="studio_place_upper">الأعلى</string>
+    <string name="studio_place_top">فوق الوسط</string>
+    <string name="studio_place_center">الوسط</string>
+    <string name="studio_place_bottom">تحت الوسط</string>
+    <string name="studio_place_lower">الأسفل</string>
+    <string name="studio_place_left">اليسار</string>
+    <string name="studio_place_right">اليمين</string>
+    <string name="studio_place_holds">%1$s: %2$s</string>
+    <string name="studio_place_empty">%1$s: فارغ</string>
+    <string name="studio_move_named">نقل إلى %1$s</string>
+
+    <string name="studio_show_here">يظهر هنا</string>
+    <string name="studio_nothing">لا شيء</string>
+    <string name="studio_tap_title">النقر عليه في الساعة يفتح</string>
+    <string name="studio_tap_minhad">منهاد</string>
+    <string name="studio_move_to">نقل إلى</string>
+    <string name="studio_seconds_show">إظهار الثواني</string>
+
+    <string name="studio_col_accent">الإبراز</string>
+    <string name="studio_col_text">النص الرئيسي</string>
+    <string name="studio_col_soft">النص الصغير</string>
+    <string name="studio_own_colours">ألوانك الخاصة</string>
+    <string name="studio_swatch_n">اللون %1$s</string>
+
+    <string name="studio_marks2">علامات الساعات</string>
+    <string name="studio_marks_lines">خطوط</string>
+    <string name="studio_marks_numbers">أرقام</string>
+    <string name="studio_ring">الحلقة</string>
+    <string name="studio_ring_none">بلا</string>
+    <string name="studio_ring_prayer">الصلاة القادمة</string>
+    <string name="studio_ring_day">اليوم كله</string>
+    <string name="studio_ring_desc">الصلاة القادمة: تمتلئ الحلقة حتى الصلاة التالية. اليوم كله: صلوات اليوم والشمس حول الحافة.</string>
+    <string name="studio_seconds_hand">الثواني</string>
+
+    <string name="studio_aod_when">والساعة في وضع السكون يظهر</string>
+    <string name="studio_aod_all">كل شيء معتّمًا</string>
+    <string name="studio_aod_keep2">يبقى ظاهرًا</string>
+    <string name="studio_protect">حماية الشاشة</string>
+    <string name="studio_protect_desc">تحرّك الواجهة قليلًا كل دقيقة.</string>
+    <string name="studio_outline2">أرقام بخطوط خارجية</string>
+    <string name="studio_outline2_desc">تضيء بكسلات أقل فتوفّر البطارية.</string>
+
+    <string name="studio_st_connected">%1$s متصلة</string>
+    <string name="studio_st_none_t">لا ساعة متصلة</string>
+    <string name="studio_st_none_d">يُرسل تصميمك عند اتصال ساعتك.</string>
+    <string name="studio_st_pick_t">بقيت خطوة واحدة على ساعتك</string>
+    <string name="studio_st_pick_d">المس واجهة الساعة مطوّلًا ثم اختر استوديو منهاد.</string>
+    <string name="studio_st_update_t">ساعتك تحتاج إلى تحديث</string>
+    <string name="studio_st_update_d">حدّث منهاد على ساعتك لتستخدم استوديو منهاد.</string>
+    <string name="studio_st_level_d">حدّث منهاد على ساعتك لتظهر هذه الواجهة كاملة. بقيتها تظهر الآن.</string>
+    <string name="studio_st_health_t">اسمح بنبض القلب والخطوات</string>
+    <string name="studio_st_health_d">على ساعتك: افتح منهاد، ثم الإعدادات، ثم واجهة الساعة.</string>
+    <string name="studio_st_unsupported_t">هذه الساعة لا تشغّل استوديو منهاد</string>
+    <string name="studio_st_unsupported_d">الساعة التي جاءت بنظام Wear OS 6 تستخدم واجهات منهاد في صفحة الساعة.</string>
+    <string name="studio_st_failed_t">تعذّر الإرسال</string>
+    <string name="studio_st_failed_d">لم يستجب Wear OS على هذا الهاتف.</string>
+    <string name="studio_st_showing">ظاهرة على ساعتك الآن</string>
+    <string name="studio_try_again">حاول مرة أخرى</string>
+</resources>

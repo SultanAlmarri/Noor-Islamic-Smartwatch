@@ -30,13 +30,43 @@ class StudioRepository(context: Context) {
 
     /** Saves [d] under its id (a new id when it is a template or unsaved), and returns it as saved. */
     fun save(d: FaceDesign, name: String): FaceDesign {
-        val id = d.id.takeIf { it.startsWith("my_") } ?: ("my_" + System.currentTimeMillis().toString(36))
+        // (0.33: never the id of another saved design, were two saved in the same millisecond.)
+        val id = d.id.takeIf { it.startsWith("my_") }
+            ?: generateSequence(System.currentTimeMillis()) { it + 1 }.map { "my_" + it.toString(36) }.first { !prefs.contains("d.$it") }
         val out = d.copy(id = id, name = name.take(40))
         val ids = listOf(id) + prefs.getString(KEY_IDS, "").orEmpty().split(',').filter { it.isNotBlank() && it != id }
         // (Designs beyond the most kept are removed with their entry, not left behind in storage.)
         prefs.edit().putString("d.$id", out.encode()).putString(KEY_IDS, ids.take(MAX_SAVED).joinToString(","))
             .apply { ids.drop(MAX_SAVED).forEach { remove("d.$it") } }.apply()
         return out
+    }
+
+    /** (0.33) A saved design's new name, in place (its order among the saved does not change); false if there is none. */
+    fun rename(id: String, name: String): Boolean {
+        val d = FaceDesign.decode(prefs.getString("d.$id", null)) ?: return false
+        val e = prefs.edit().putString("d.$id", d.copy(name = name.take(40)).encode())
+        FaceDesign.decode(prefs.getString("k.$id", null))?.let { e.putString("k.$id", it.copy(name = name.take(40)).encode()) }
+        e.apply()
+        return true
+    }
+
+    /**
+     * (0.33) Designs with changes that were not saved when they were left for another ([StudioViewModel.use]): each
+     * under its own id, so the gallery shows it as it was left and nothing is lost by looking at another face.
+     */
+    fun kept(): Map<String, FaceDesign> = prefs.getString(KEY_KEPT, "").orEmpty().split(',').filter { it.isNotBlank() }
+        .mapNotNull { id -> FaceDesign.decode(prefs.getString("k.$id", null))?.let { id to it } }.toMap()
+
+    fun keep(d: FaceDesign) {
+        val ids = (listOf(d.id) + prefs.getString(KEY_KEPT, "").orEmpty().split(',').filter { it.isNotBlank() && it != d.id })
+        prefs.edit().putString("k.${d.id}", d.encode()).putString(KEY_KEPT, ids.take(MAX_KEPT).joinToString(","))
+            .apply { ids.drop(MAX_KEPT).forEach { remove("k.$it") } }.apply()
+    }
+
+    fun forget(id: String) {
+        val ids = prefs.getString(KEY_KEPT, "").orEmpty().split(',').filter { it.isNotBlank() }
+        if (id !in ids) return
+        prefs.edit().remove("k.$id").putString(KEY_KEPT, ids.filter { it != id }.joinToString(",")).apply()
     }
 
     fun delete(id: String) {
@@ -52,6 +82,9 @@ class StudioRepository(context: Context) {
     /** When the design now on the watch was sent (the watch reports the same stamp back), or null. */
     val lastSentAt: Long? get() = prefs.getLong(KEY_SENT, 0L).takeIf { it > 0L }
 
+    /** (0.33) The design that was sent then, so "changed since" is known in a later visit too. */
+    val lastSentDesign: FaceDesign? get() = FaceDesign.decode(prefs.getString(KEY_SENT_DESIGN, null))
+
     /**
      * Publishes [d] to the watches: delivered at once to a watch in reach, otherwise when it next connects. The stamp
      * makes sending the same design again a change the watch receives.
@@ -64,7 +97,7 @@ class StudioRepository(context: Context) {
             dataMap.putString(FaceDesign.KEY, d.encode()); dataMap.putLong(FaceDesign.KEY_AT, at)
         }.asPutDataRequest().setUrgent()
         withTimeoutOrNull(10_000) { Wearable.getDataClient(app).putDataItem(req).await() } ?: return null
-        prefs.edit().putLong(KEY_SENT, at).apply()
+        prefs.edit().putLong(KEY_SENT, at).putString(KEY_SENT_DESIGN, d.encode()).apply()
         at
     }.onFailure { Log.w("MinhadStudio", "could not send the design", it) }.getOrNull()
 
@@ -73,7 +106,11 @@ class StudioRepository(context: Context) {
         private const val KEY_IDS = "ids"
         private const val KEY_SENT = "sent_at"
         private const val KEY_HINTED = "hinted"
+        private const val KEY_KEPT = "kept"
+        private const val KEY_SENT_DESIGN = "sent_design"
         const val MAX_SAVED = 24
+        /** The five presets, every saved design, and a few of the earlier presets. */
+        const val MAX_KEPT = 40
 
         /** The phone's bundled typefaces: the same files the watch draws with. */
         fun fonts(context: Context): FaceFonts = runCatching {
