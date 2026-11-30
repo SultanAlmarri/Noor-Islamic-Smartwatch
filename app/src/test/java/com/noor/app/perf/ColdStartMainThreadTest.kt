@@ -51,8 +51,8 @@ class ColdStartMainThreadTest {
         Opening.playedInThisProcess = false
         val report = StringBuilder()
 
-        // 1. The app's own start.
-        MainThreadFiles.take()
+        // 1. The app's own start. (Everything the watch has seen so far is counted: were the app made earlier than
+        // here, by a test rule, its start would still be in the count.)
         val began = System.nanoTime()
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val startMs = (System.nanoTime() - began) / 1e6

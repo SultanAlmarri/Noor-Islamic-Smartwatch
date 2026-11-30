@@ -49,8 +49,8 @@ class AppWalkPerfTest {
     private val cpu = MainThreadCpu()
     private val out = StringBuilder()
 
-    private fun <T> step(name: String, detail: Boolean = false, block: () -> T): T {
-        Compositions.take(); MainThreadFiles.take()
+    private fun <T> step(name: String, detail: Boolean = false, fromTheStart: Boolean = false, block: () -> T): T {
+        if (!fromTheStart) { Compositions.take(); MainThreadFiles.take() }
         val w = System.nanoTime(); val c = cpu.nanos()
         val r = block()
         val worked = (cpu.nanos() - c) / 1e6; val wall = (System.nanoTime() - w) / 1e6
@@ -80,15 +80,18 @@ class AppWalkPerfTest {
     private fun walkThrough() {
         com.noor.app.sky.RealSky.forceOff = true
         Opening.playedInThisProcess = false
-        val app = step("the app starts (Application.onCreate)") { RuntimeEnvironment.getApplication() as NoorApplication }
+        val app = step("the app starts (Application.onCreate)", fromTheStart = true) { RuntimeEnvironment.getApplication() as NoorApplication }
+        out.append("      (the app's start was watched from before it began: ${MainThreadFiles.sawTheAppStart})\n")
         runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone() }
         Thread.sleep(1_500)   // (the followers of the settings, off the main thread)
 
-        val home = step("the home screen, from the launch to its first frame", detail = true) {
+        var home: ActivityScenario<MainActivity>? = step("the home screen, from the launch to its first frame", detail = true) {
             ActivityScenario.launch(MainActivity::class.java).also {
                 rule.waitUntil(60_000) { rule.onAllNodes(hasText("Settings") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes().isNotEmpty() && seen("Maghrib") }
             }
         }
+        var activity: java.lang.ref.WeakReference<android.app.Activity>? = null
+        home!!.onActivity { activity = java.lang.ref.WeakReference(it) }
         step("the home screen settles (the opening, 4 s of frames)") { settle(4_000) }
         attempt("the home screen's moves") {
         for (i in 1..3) step("a second passes on the home screen ($i)", detail = true) { Thread.sleep(1_100); rule.waitForIdle() }
@@ -108,7 +111,19 @@ class AppWalkPerfTest {
                 }
             }
         }
-        home.close()
+        home!!.close()
+        home = null
+        // Whether the activity, with every page that was composed in it, is let go once it is closed (nothing of the app
+        // keeps hold of it). Robolectric keeps some of its own references for a while: "no" here is not yet a leak.
+        attempt("the activity let go") {
+            var gone = false
+            for (i in 1..20) {
+                System.gc(); System.runFinalization(); Thread.sleep(50)
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                if (activity?.get() == null) { gone = true; break }
+            }
+            out.append("the home activity was let go after it was closed (tabs visited, pages opened): ${if (gone) "yes" else "not within a second (Robolectric may hold it)"}\n")
+        }
 
         // Each page by itself (the debug builds' direct route): its first opening in a process already warm.
         for (route in listOf("cities", "adhan/library", "adhan/history", "adhan/sounds", "adhan/prayer/FAJR", "adhan/voice/ALL", "adhan/alarm/0", "timetable/now",

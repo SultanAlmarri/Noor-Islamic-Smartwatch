@@ -161,7 +161,9 @@ class MapState(center: GeoPoint, zoom: Double) {
  * tried again a few seconds later.
  */
 class TileCache private constructor(context: Context) {
-    private val dir = File(context.cacheDir, "map-tiles")
+    // (0.33) Asked for by the first tile's worker, not when the cache is made: that is as the location page is first
+    // composed, on the main thread, and Android checks (and the first time creates) the cache folder on the disk.
+    private val dir by lazy { File(context.cacheDir, "map-tiles") }
     private val memory = object : LruCache<String, ImageBitmap>(
         (Runtime.getRuntime().maxMemory() / 6).coerceIn(24L * 1024 * 1024, 96L * 1024 * 1024).toInt()) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.asAndroidBitmap().allocationByteCount

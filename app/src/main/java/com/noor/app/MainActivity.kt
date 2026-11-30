@@ -619,8 +619,12 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
 @Composable
 private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClick: () -> Unit) {
     val c = NoorTheme.colors
-    val tint by animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
-    val text by animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
+    // (0.33) The two colours' glide is read where it is drawn, not here. Read here, every frame of it composed the tab
+    // again (the tab left and the tab chosen, some twenty times in all at each change of tab, in the very frames in which
+    // the new page is being made). The icon is Material's own Icon that takes its tint when it draws, and the name the
+    // text Material's Text is made of, its colour given when it draws: the same drawing, at 24 dp as before.
+    val tint = animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
+    val text = animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
     val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
     val source = remember { MutableInteractionSource() }
     Column(
@@ -629,9 +633,10 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
             .semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k })
+        Icon(painter = icon, tint = { tint.value }, contentDescription = null, modifier = Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k })
         Spacer(Modifier.height(2.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        androidx.compose.foundation.text.BasicText(label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+            color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
