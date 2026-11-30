@@ -147,6 +147,19 @@ cannot run it; Minhad on the watch needs updating.
 are one page of named sections: Designs (a swiped gallery of large cards, then one's own), On the face (the places as a
 list), Colours and font, Hands and dial, Always-on, Language and numbers (`docs/STUDIO_032_NOTES.md`). Heart rate and
 steps show sample numbers on the phone, said to be samples.
+**Since 0.33** (the owner: "not really intuitive ... see what's easy for humans to use") the editor is two modes round
+one watch (`StudioHome.kt`, `docs/STUDIO_033_NOTES.md`). **Choose**: the faces themselves, one to a page, to swipe
+through (the five presets, then one's own), with a name, one line and two buttons, "Customise" and "Set on my watch".
+**Customise**: the same watch moves up and is the editor (`StudioStage.kt`): the places that can hold something show
+themselves and fade, a tap opens a place as a sheet that rises to just under the watch and never over it (what can go
+there as the watch's own drawings of each thing, then size, colour, what a tap opens, "Move to"), and a drag moves what a
+place holds to another (the piece lifts and settles with a spring; ticks under the finger). Beside the watch: Undo, Redo,
+Asleep (how the face looks while the watch sleeps), Reset. Naming a design and Reset ask on the page itself
+(`StudioAlert`), not in a dialog window. Under it four tabs, each one screen: Layout, Colours, Dial, Always-on (the watch sleeps while that tab
+is open). The watch's answer is one state at the button (`StudioSend.kt`, `sendState`): connected, no watch, sending,
+sent, on your watch, changed since, one step left on the watch, an update needed, heart rate to allow, cannot run,
+could not send. Each face keeps its own unsaved changes when another is chosen (`StudioState.kept`); saved designs can
+be renamed, and deleted with Undo. The words were made plain (Top, Upper, Middle, Lower, Bottom; Ring; Hour marks).
 
 Why places and not free positions (the owner left the interaction open): on a 1.2-inch round screen free positions
 make it easy to build a face that is crowded, clipped at the round edge, unreadable or hard to tap. Seven places tuned
@@ -195,9 +208,11 @@ times of day, for every template; an English face no Arabic letter; without a pl
 `FaceWffTest` (core: well-formed WFF for every template), `StudioRenderTest` (phone, Robolectric: every template and
 two variants drawn by the shared renderer in English and Arabic, by day and by night, active and always-on, to
 `app/build/design/studio`; checks the texts actually drawn for the language rule, that no face is blank and that
-always-on lights far fewer pixels), `StudioEditorTest` (phone: the editor in English and Arabic, choosing an element
-through the UI, undo, each panel, the send states, the Watch page card; language check on every text and label;
-renders in `app/build/screenshots`, 90–99), `StudioWearTest` (watch: the new settings pages and the face page in use,
+always-on lights far fewer pixels), `StudioEditorTest` (phone, 0.33: the six things a person tries first done through the screen itself, then
+everything the editor can do reached once, each send state, in English and Arabic; language check on every text and
+label; renders in `app/build/screenshots`, 90–103), `StudioLogicTest` (nothing is lost; the state at the button),
+`StudioFitTest` (ten screen and text sizes), `StudioMotionTest`, `StudioRestoreTest`, `StudioContrastTest`,
+`StudioDesignTest` (every state, `app/build/design/studio033`), `StudioWearTest` (watch: the new settings pages and the face page in use,
 not chosen, and unsupported, in English and Arabic).
 
 **Needs a real watch.** That the face appears in the Galaxy Watch 5 Pro's face list and draws as the renders show; the
