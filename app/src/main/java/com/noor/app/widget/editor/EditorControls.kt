@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -279,7 +280,11 @@ internal fun <T> SwatchRow(items: List<T>, selected: T?, fill: (T) -> Brush, nam
 internal fun PictureTile(name: String, selected: Boolean, boxW: Dp, boxH: Dp, onClick: () -> Unit, modifier: Modifier = Modifier, picture: @Composable () -> Unit) {
     val c = NoorTheme.colors
     val grow = limitedGrowth(1.15f)
-    Column(modifier.width(boxW + 8.dp).clip(RoundedCornerShape(16.dp))
+    // The one worn is brought into view (its row scrolls sideways): a page that opened on "Two colours" showed five
+    // backgrounds none of which was ticked.
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    if (selected) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { bring.bringIntoView() } }
+    Column(modifier.width(boxW + 8.dp).bringIntoViewRequester(bring).clip(RoundedCornerShape(16.dp))
         .selectable(selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton, onClick = withTick(onClick)),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(boxW + 8.dp, boxH + 8.dp), contentAlignment = Alignment.Center) {

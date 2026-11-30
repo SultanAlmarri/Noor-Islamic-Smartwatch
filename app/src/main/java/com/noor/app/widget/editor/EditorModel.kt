@@ -95,7 +95,8 @@ internal object EditorMap {
         EditorPart.PLACE to listOf(WidgetControl.PLACE, WidgetControl.HIJRI, WidgetControl.GREGORIAN),
         EditorPart.DATES to listOf(WidgetControl.HIJRI, WidgetControl.GREGORIAN),
         EditorPart.LATER to listOf(WidgetControl.LATER, WidgetControl.PRAYERS),
-        EditorPart.LIST to listOf(WidgetControl.PRAYERS, WidgetControl.PAST, WidgetControl.HIGHLIGHT, WidgetControl.ACCENT),
+        // (Its signs are its own: how they are coloured is chosen here too, and the highlight colour that waits for it.)
+        EditorPart.LIST to listOf(WidgetControl.PRAYERS, WidgetControl.PAST, WidgetControl.HIGHLIGHT, WidgetControl.ICON_STYLE, WidgetControl.ACCENT),
         EditorPart.RING to listOf(WidgetControl.ACCENT),
         EditorPart.ARC to listOf(WidgetControl.ACCENT),
     )
@@ -203,20 +204,17 @@ internal object PartSpots {
         spots.filter { inflate(it.box, reach).contains(x, y) }.minByOrNull { it.box.width() * it.box.height() }?.part
 
     /**
-     * The outlines that mark [part] as chosen: its pieces, those that stand together drawn as one (a name and its
-     * line; the rows of a list), 4 dp of air around each.
+     * The outline that marks [part] as chosen: one box round all its pieces (a list's columns, the Sun's path and its two
+     * times, a name and its line), 4 dp of air around it, inside the widget. (Until the first critique of 0.33 each
+     * piece had its own: a list of six prayers wore eighteen little boxes.)
      */
     fun outlines(spots: List<PartSpot>, part: EditorPart, w: Float, h: Float): List<RectF> {
-        val rs = spots.filter { it.part == part }.map { RectF(it.box) }.toMutableList()
-        var merged = true
-        while (merged) {
-            merged = false
-            loop@ for (i in rs.indices) for (j in i + 1 until rs.size) {
-                if (RectF.intersects(inflate(rs[i], 7f), rs[j])) { rs[i].union(rs[j]); rs.removeAt(j); merged = true; break@loop }
-            }
-        }
-        return rs.map { r -> inflate(r, 4f).apply { left = maxOf(1f, left); top = maxOf(1f, top); right = minOf(w - 1f, right); bottom = minOf(h - 1f, bottom) } }
+        val all = union(spots.filter { it.part == part }.map { it.box }) ?: return emptyList()
+        return listOf(inflate(all, 4f).apply { left = maxOf(1f, left); top = maxOf(1f, top); right = minOf(w - 1f, right); bottom = minOf(h - 1f, bottom) })
     }
+
+    /** Every part's outline, for the page's first moment: what can be touched, shown once. */
+    fun everyOutline(spots: List<PartSpot>, w: Float, h: Float): List<RectF> = spots.map { it.part }.distinct().flatMap { outlines(spots, it, w, h) }
 }
 
 /**

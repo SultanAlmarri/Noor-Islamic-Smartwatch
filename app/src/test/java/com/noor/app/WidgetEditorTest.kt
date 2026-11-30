@@ -82,11 +82,31 @@ class WidgetEditorTest {
     private fun nodes(): List<SemanticsNode> = rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
     private fun tags(prefix: String): List<String> = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.TestTag) }.filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }
 
-    /** A touch on what says [text] (a tab, a row, a tile), brought into view first where it can scroll. */
+    /** The touches and swipes of the task under way (a swipe: the thing to touch was not on the screen). */
+    private var actions = 0
+
+    /** Whether [node] stands whole on the phone's screen (the page is [WidgetEditorRig.w]×[WidgetEditorRig.h] dp at the window's top left). */
+    private fun onScreen(node: SemanticsNode): Boolean {
+        val d = rule.activity.resources.displayMetrics.density
+        val b = node.boundsInRoot
+        return b.top >= 0f && b.bottom <= rig.h * d + 0.5f && b.left >= 0f && b.right <= rig.w * d + 0.5f && b.height > 1f && b.width > 1f
+    }
+
+    /**
+     * A touch on what says [text] (a tab, a row, a tile): counted, and a swipe counted before it when it had to be
+     * brought into view first.
+     */
     private fun touch(text: String) {
         val node = rule.onAllNodes(androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.hasClickAction()).onFirst()
-        runCatching { node.performScrollTo() }
-        node.performClick()
+        if (!onScreen(node.fetchSemanticsNode())) { actions++; runCatching { node.performScrollTo() } }
+        node.performClick(); actions++
+        rig.settle()
+    }
+
+    private fun touch(matcher: SemanticsMatcher) {
+        val node = rule.onNode(matcher)
+        if (!onScreen(node.fetchSemanticsNode())) { actions++; runCatching { node.performScrollTo() } }
+        node.performClick(); actions++
         rig.settle()
     }
 
@@ -154,58 +174,74 @@ class WidgetEditorTest {
 
     // ---- 2 ----
 
+    /**
+     * Six things a person would try, on a common phone (360×760 dp), a placed Next prayer widget in the Wide shape, each
+     * from the page as it opens: every touch and every swipe counted ([touch]), the widget's options checked after.
+     */
     private fun theTasks() {
-        rig.language(false)
+        rig.language(false); rig.w = 360; rig.h = 760; rig.fontScale = 1f
         val wide = WidgetKind.NEXT.defaults.copy(layout = WidgetLayout.WIDE)
-        fun task(name: String, touches: Int, ok: Boolean) {
-            report.append("2. task \"$name\": $touches ${if (touches == 1) "touch" else "touches"} ${if (ok) "done" else "NOT DONE"}\n")
+        fun task(name: String, ok: Boolean) {
+            report.append("2. task \"$name\": $actions ${if (actions == 1) "action" else "actions"} ${if (ok) "done" else "NOT DONE"}\n")
             if (!ok) problems += "task \"$name\" did not do it: ${saved?.encode()}"
         }
-        open(WidgetKind.NEXT, wide, 360 to 176)
-        // "Make it darker": the page opens on the ready-made looks.
-        touch("Dark")
-        task("make it darker", 1, saved!!.background == WidgetBackground.DARK)
-        // "Make it show the Hijri date."
-        touch("Show"); touch("Hijri date")
-        task("show the Hijri date", 2, saved!!.hijri)
-        // "Put it back how it was": Undo, once for each change.
-        rule.onNode(hasContentDescription("Undo")).performClick(); rig.settle()
-        rule.onNode(hasContentDescription("Undo")).performClick(); rig.settle()
-        task("put it back how it was (Undo, a touch a change)", 2, saved == wide)
-        rule.onNode(hasContentDescription("Redo")).performClick(); rig.settle()
-        if (saved!!.background != WidgetBackground.DARK || saved!!.hijri) problems += "Redo: ${saved!!.encode()}"
-        // ... or everything at once: More, Back to the original look (which Undo takes back in turn).
-        touch("More"); touch("Back to the original look")
-        task("put it back how it was (the original look)", 2, saved == wide)
-        rule.onNode(hasContentDescription("Undo")).performClick(); rig.settle()
-        if (saved!!.background != WidgetBackground.DARK) problems += "the original look cannot be undone: ${saved!!.encode()}"
-        // "Make the text bigger": Style, the slider.
-        touch("Style")
+        fun fresh(o: WidgetOptions = wide, size: Pair<Int, Int> = 360 to 176) { open(WidgetKind.NEXT, o, size); actions = 0 }
+        val undo = hasContentDescription("Undo") and androidx.compose.ui.test.hasClickAction()
+
+        // 1. "Make it dark": the page opens on the ready-made looks.
+        fresh(); touch("Dark")
+        task("1 make it dark", saved!!.background == WidgetBackground.DARK)
+        // 2. "Make it show the Hijri date."
+        fresh(); touch("Show"); touch("Hijri date")
+        task("2 show the Hijri date", saved!!.hijri)
+        // 3. "Make the text bigger": the slider on the first tab (a drag is one action).
+        fresh()
         val slider = rule.onNode(SemanticsMatcher("the text size slider") { it.config.contains(SemanticsActions.SetProgress) })
-        runCatching { slider.performScrollTo() }
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1.2f) }; rig.settle()
-        task("make the text bigger", 1, saved!!.textScale > 100)
-        // "Switch to the wide shape", from the small one.
-        open(WidgetKind.NEXT, WidgetKind.NEXT.defaults.copy(layout = WidgetLayout.COMPACT), 176 to 84)
-        touch("Wide")
-        task("switch to the wide shape", 1, saved!!.layout == WidgetLayout.WIDE)
-        // "Show Shuruq" on the strip (which starts without it).
-        open(WidgetKind.STRIP, WidgetKind.STRIP.defaults.copy(layout = WidgetLayout.ROW), 360 to 84)
-        touch("Show"); touch("Shuruq")
-        task("show Shuruq", 2, saved!!.shuruqShown == ShuruqChoice.SHOW && saved!!.shuruq)
-        // Pointing: a touch on the countdown on the widget itself, then its seconds off.
-        open(WidgetKind.NEXT, wide, 360 to 176)
+        if (!onScreen(slider.fetchSemanticsNode())) { actions++; runCatching { slider.performScrollTo() } }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1.2f) }; actions++; rig.settle()
+        task("3 make the text bigger", saved!!.textScale > 100)
+        // 4. "Switch to the small shape."
+        fresh(); touch("Compact")
+        task("4 switch to the small shape", saved!!.layout == WidgetLayout.COMPACT)
+        // 5. "Hide the seconds": a touch on the countdown on the widget itself, then its seconds.
+        fresh()
         val spot = m!!.spots.first { it.part == EditorPart.COUNT }.box
         val stage = rule.onNode(hasContentDescription("Your widget", substring = true))
         val bounds = stage.fetchSemanticsNode().size
-        stage.performTouchInput { click(Offset(spot.centerX() / 360f * bounds.width, spot.centerY() / 176f * bounds.height)) }; rig.settle()
+        stage.performTouchInput { click(Offset(spot.centerX() / 360f * bounds.width, spot.centerY() / 176f * bounds.height)) }; actions++; rig.settle()
         if (m!!.part != EditorPart.COUNT) problems += "a touch on the countdown chose ${m!!.part}"
         touch("Seconds")
-        task("touch the countdown, hide its seconds", 2, !saved!!.seconds)
+        task("5 hide the seconds", !saved!!.seconds)
+        // 6. "The next prayers without Shuruq": a touch on them on the widget, then Shuruq.
+        fresh()
+        val later = m!!.spots.filter { it.part == EditorPart.LATER }.map { it.box }.maxBy { it.width() * it.height() }
+        stage.performTouchInput { click(Offset(later.centerX() / 360f * bounds.width, later.centerY() / 176f * bounds.height)) }; actions++; rig.settle()
+        if (m!!.part != EditorPart.LATER) problems += "a touch on the next prayers chose ${m!!.part}"
+        touch("Shuruq")
+        task("6 the next prayers without Shuruq", saved!!.shuruqShown == ShuruqChoice.HIDE)
+        // 7. "Put it back how it was" after two changes: Undo, a touch a change; Redo does them again.
+        fresh(); touch("Dark"); touch("Show"); touch("Hijri date"); actions = 0
+        touch(undo); touch(undo)
+        task("7 put it back how it was (two changes undone)", saved == wide)
+        rule.onNode(hasContentDescription("Redo")).performClick(); rig.settle()
+        if (saved!!.background != WidgetBackground.DARK || saved!!.hijri) problems += "Redo: ${saved!!.encode()}"
+        // ... or all at once: More, Back to the original look (which Undo takes back in turn).
+        actions = 0; touch("More"); touch("Back to the original look")
+        task("7b back to the original look", saved == wide)
+        rule.onNode(undo).performClick(); rig.settle()
+        if (saved!!.background != WidgetBackground.DARK) problems += "the original look cannot be undone: ${saved!!.encode()}"
+        // "Show Shuruq" on the strip (which starts without it), from its Show tab.
+        open(WidgetKind.STRIP, WidgetKind.STRIP.defaults.copy(layout = WidgetLayout.ROW), 360 to 84); actions = 0
+        touch("Show"); touch("Shuruq")
+        task("8 show Shuruq on the strip", saved!!.shuruqShown == ShuruqChoice.SHOW && saved!!.shuruq)
         // A touch on the widget's empty background leads to Colours.
-        rig.onMain { m!!.choose(null); m!!.tab = EditorTab.STYLE }
+        fresh()
         stage.performTouchInput { click(Offset(bounds.width - 3f, 3f)) }; rig.settle()
         if (m!!.tab != EditorTab.COLOURS || m!!.part != null) problems += "a touch on the background: ${m!!.tab} ${m!!.part}"
+        // A second touch on the chosen part lets it go.
+        rig.onMain { m!!.choose(EditorPart.COUNT) }
+        stage.performTouchInput { click(Offset(spot.centerX() / 360f * bounds.width, spot.centerY() / 176f * bounds.height)) }; rig.settle()
+        if (m!!.part != null) problems += "a second touch on the countdown kept it chosen"
     }
 
     // ---- 3 ----
@@ -261,6 +297,17 @@ class WidgetEditorTest {
 
     // ---- 4 ----
 
+    /**
+     * Words that do not all show: a line ended in "…", lines beyond the last allowed, or a paragraph taller or wider
+     * than the room it was given by more than a pixel (TextLayoutResult.hasVisualOverflow alone counts the rounding of
+     * a line's height to whole pixels, and called every word of the page cut).
+     */
+    private fun cut(l: TextLayoutResult): Boolean {
+        val p = l.multiParagraph
+        val widest = (0 until l.lineCount).maxOfOrNull { l.getLineRight(it) - l.getLineLeft(it) } ?: 0f
+        return p.didExceedMaxLines || (0 until l.lineCount).any { l.isLineEllipsized(it) } || p.height > l.size.height + 1.5f || widest > l.size.width + 1.5f
+    }
+
     private fun room() {
         val wide = WidgetKind.NEXT.defaults.copy(layout = WidgetLayout.WIDE, hijri = true)
         var looked = 0
@@ -274,7 +321,7 @@ class WidgetEditorTest {
                     val layouts = ArrayList<TextLayoutResult>()
                     n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
                     val l = layouts.firstOrNull() ?: continue
-                    if (!l.hasVisualOverflow) continue
+                    if (!cut(l)) continue
                     // At 200 % the names under the small pictures and the bar's title may end in "…" (they are made to); nothing else, ever.
                     val small = l.layoutInput.maxLines == 1 && l.layoutInput.overflow == androidx.compose.ui.text.style.TextOverflow.Ellipsis && font > 1.5f
                     if (!small) problems += "$lang ${w}×$h font ${font} $page: cut: \"$text\""

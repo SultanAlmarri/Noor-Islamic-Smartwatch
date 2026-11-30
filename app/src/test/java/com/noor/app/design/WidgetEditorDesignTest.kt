@@ -37,8 +37,8 @@ class WidgetEditorDesignTest {
         rig.start()
         val at = RenderHarness.at(14, 10)
         var m: EditorModel? = null
-        fun open(kind: WidgetKind, o: WidgetOptions, size: Pair<Int, Int>, own: Boolean = true, wall: List<Color>? = null) =
-            rig.show { WidgetEditor(kind, o, size, {}, {}, onApplyAll = if (own) ({}) else null, own = own, onAdd = if (own) null else ({}), at = at, wall = wall, model = { m = it }) }
+        fun open(kind: WidgetKind, o: WidgetOptions, size: Pair<Int, Int>, own: Boolean = true, wall: List<Color>? = null, glow: Float? = null) =
+            rig.show { WidgetEditor(kind, o, size, {}, {}, onApplyAll = if (own) ({}) else null, own = own, onAdd = if (own) null else ({}), at = at, wall = wall, model = { m = it }, glow = glow) }
         fun tab(t: EditorTab) = rig.onMain { m!!.part = null; m!!.tab = t }
         fun part(p: EditorPart) = rig.onMain { m!!.choose(p) }
         val next = WidgetKind.NEXT.defaults.copy(layout = WidgetLayout.COMPACT)
@@ -47,6 +47,10 @@ class WidgetEditorDesignTest {
 
         for (lang in listOf("en", "ar")) {
             rig.language(lang == "ar"); rig.w = 360; rig.h = 760; rig.fontScale = 1f; rig.theme = ThemeMode.DARK
+            // The page's first moment: every part that can be touched glows once and fades (held here at its middle and its height).
+            open(WidgetKind.NEXT, wide, 360 to 176, glow = 0.5f); rig.shot(out, "next_wide_open_glow50_$lang")
+            open(WidgetKind.NEXT, wide, 360 to 176, glow = 1f); rig.shot(out, "next_wide_open_glow100_$lang")
+            open(WidgetKind.TODAY, today, 360 to 176, glow = 1f); rig.shot(out, "today_open_glow100_$lang")
             // Next prayer, wide: the four tabs, and the parts touched.
             open(WidgetKind.NEXT, wide, 360 to 176)
             rig.shot(out, "next_wide_style_$lang")
@@ -56,6 +60,7 @@ class WidgetEditorDesignTest {
             part(EditorPart.COUNT); rig.shot(out, "next_wide_part_countdown_$lang")
             part(EditorPart.ICON); rig.shot(out, "next_wide_part_icon_$lang")
             part(EditorPart.PLACE); rig.shot(out, "next_wide_part_place_$lang")
+            part(EditorPart.LATER); rig.shot(out, "next_wide_part_later_$lang")
             // A change made: Undo wakes; the dates on, and their part.
             rig.onMain { m!!.set(m!!.o.copy(hijri = true, gregorian = true)); m!!.choose(EditorPart.PLACE) }
             rig.shot(out, "next_wide_part_place_dates_$lang")
@@ -89,6 +94,7 @@ class WidgetEditorDesignTest {
         tab(EditorTab.SHOW); rig.shot(out, "next_tall_show_en")
         open(WidgetKind.SKY, WidgetKind.SKY.defaults.copy(layout = WidgetLayout.ARC), 360 to 176); rig.shot(out, "sky_style_en")
         part(EditorPart.ARC); rig.shot(out, "sky_part_arc_en")
+        open(WidgetKind.NEXT, WidgetKind.NEXT.defaults.copy(layout = WidgetLayout.TALL), 360 to 372, glow = 1f); rig.shot(out, "next_tall_open_glow100_en")
         open(WidgetKind.RING, WidgetKind.RING.defaults.copy(layout = WidgetLayout.RING), 176 to 176); rig.shot(out, "ring_style_en")
         part(EditorPart.RING); rig.shot(out, "ring_part_ring_en")
         open(WidgetKind.STRIP, WidgetKind.STRIP.defaults.copy(layout = WidgetLayout.ROW), 360 to 84); rig.shot(out, "strip_style_en")

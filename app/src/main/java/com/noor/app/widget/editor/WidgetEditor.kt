@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -96,12 +97,13 @@ internal fun tabsOf(kind: WidgetKind): List<EditorTab> = if (kind.prayers) Edito
  * visit's changes; Done (or the phone's Back) leaves: there is nothing to save and nothing to lose. On a screen wider
  * than tall and short (a phone on its side) the widget stands beside the choices.
  *
- * [at], [onBuilt], [wall] and [model] are the tests': a fixed moment, a count of previews built, a wallpaper, the state.
+ * [at], [onBuilt], [wall], [model] and [glow] are the tests': a fixed moment, a count of previews built, a wallpaper, the
+ * state, the first moment's glow held at one point.
  */
 @Composable
 internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair<Int, Int>, onChange: (WidgetOptions) -> Unit, onDone: () -> Unit,
                           onApplyAll: ((WidgetOptions) -> Unit)? = null, own: Boolean = true, onAdd: (() -> Unit)? = null,
-                          at: Instant? = null, onBuilt: (() -> Unit)? = null, wall: List<Color>? = null, model: ((EditorModel) -> Unit)? = null) {
+                          at: Instant? = null, onBuilt: (() -> Unit)? = null, wall: List<Color>? = null, model: ((EditorModel) -> Unit)? = null, glow: Float? = null) {
     val m = rememberEditorModel(kind, own, sizeDp, initial)
     m.onChange = onChange
     m.rtlPage = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -115,14 +117,14 @@ internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair
         val tall = maxHeight
         if (!side) Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxSize()) {
             EditorBar(m, stringResource(kind.nameRes), onDone)
-            EditorStage(m, (tall * 0.30f).coerceIn(84.dp, 260.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall)
+            EditorStage(m, (tall * 0.30f).coerceIn(84.dp, 260.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall, glow)
             EditorHint(m)
             EditorTabs(tabs, m.tab, { m.part = null; m.tab = it }, Modifier.padding(horizontal = Page.Margin))
             EditorBody(m, at, onApplyAll, onAdd)
         } else Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 EditorBar(m, stringResource(kind.nameRes), onDone)
-                EditorStage(m, (tall - 48.dp - 40.dp - 36.dp).coerceAtLeast(84.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall)
+                EditorStage(m, (tall - 48.dp - 40.dp - 36.dp).coerceAtLeast(84.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall, glow)
                 EditorHint(m)
             }
             Column(Modifier.weight(1f).fillMaxHeight().padding(top = 8.dp)) {
@@ -144,7 +146,7 @@ internal fun EditorBar(m: EditorModel, title: String, onDone: () -> Unit) {
             BarIcon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.r026_undo), m.canUndo) { m.undo() }
             BarIcon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.w033_redo), m.canRedo) { m.redo() }
         }
-        Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = withTick(onDone)).padding(horizontal = 12.dp),
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = withTick(onDone)).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.widget_done), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp * limitedGrowth(1.3f)), color = c.goldText, maxLines = 1)
         }
@@ -160,16 +162,22 @@ private fun BarIcon(icon: ImageVector, label: String, enabled: Boolean, onClick:
     }
 }
 
-/** The one instruction of the page, under the widget: that it can be touched. Gone once a part is chosen (its panel speaks then). */
+/**
+ * The one instruction of the page, under the widget: that it can be touched. It stays while a part is chosen (it is as
+ * true then, and a line that came and went would leave a hole and move the tabs). The Hijri date widget has no parts:
+ * a little air instead. Its words grow with the phone's text to 130 % at most: at 200 % they took two large lines
+ * from the choices under them.
+ */
 @Composable
 internal fun EditorHint(m: EditorModel) {
     val c = NoorTheme.colors
+    if (!m.kind.prayers) { Spacer(Modifier.height(12.dp)); return }
+    val grow = limitedGrowth(1.3f)
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = Page.Margin + 4.dp, vertical = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        if (m.kind.prayers && m.part == null) {
-            Icon(Icons.Rounded.TouchApp, null, tint = c.textMuted, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.w033_hint), style = FootnoteStyle, color = c.textMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+        Icon(Icons.Rounded.TouchApp, null, tint = c.textSecondary, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.w033_hint), style = FootnoteStyle.let { it.copy(fontSize = it.fontSize * grow, lineHeight = it.lineHeight * grow) }, color = c.textSecondary,
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

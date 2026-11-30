@@ -9,6 +9,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -96,7 +99,7 @@ internal fun rememberWall(given: List<Color>? = null): List<Color> {
  * (not while a slider is dragged, and not with the phone's animations off).
  */
 @Composable
-internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Modifier, at: Instant? = null, onBuilt: (() -> Unit)? = null, wall: List<Color>? = null) {
+internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Modifier, at: Instant? = null, onBuilt: (() -> Unit)? = null, wall: List<Color>? = null, glow: Float? = null) {
     val context = LocalContext.current
     val motion = LocalAmbientMotion.current
     var views by remember { mutableStateOf<RemoteViews?>(null) }
@@ -120,6 +123,19 @@ internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Mod
         if (built != null) { m.spots = spots; views = built; shownSize = size }
         onBuilt?.invoke()
     } }
+    // The page's first moment: every part that can be touched glows once, softly, and fades, so the hand learns that the
+    // widget is the editor (as a first-run hint, never again on this visit; not with animations off; gone at a touch).
+    val teach = remember { Animatable(0f) }
+    var taught by rememberSaveable { mutableStateOf(false) }
+    val ready = m.spots.isNotEmpty()
+    LaunchedEffect(ready) {
+        if (!ready || taught || !motion || !m.kind.prayers) return@LaunchedEffect
+        delay(350)
+        teach.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
+        delay(520)
+        teach.animateTo(0f, tween(650, easing = FastOutSlowInEasing))
+        taught = true
+    }
     val colors = rememberWall(wall)
     val haptics = LocalHapticFeedback.current
     val spots by rememberUpdatedState(m.spots)
@@ -139,6 +155,8 @@ internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Mod
                 // Over the widget: the outline of the part chosen, and the touch that chooses (the widget's own touch,
                 // which opens Minhad, never reaches it here).
                 val density = androidx.compose.ui.platform.LocalDensity.current.density
+                TeachGlow(if (glow != null || (!taught && motion)) PartSpots.everyOutline(m.spots, shownSize.first.toFloat(), shownSize.second.toFloat()) else emptyList(),
+                    { if (m.part != null) 0f else glow ?: teach.value }, scale, Modifier.matchParentSize())
                 PartOutline(m.part?.let { PartSpots.outlines(m.spots, it, shownSize.first.toFloat(), shownSize.second.toFloat()) } ?: emptyList(), m.part, scale, motion, Modifier.matchParentSize())
                 Box(Modifier.matchParentSize().semantics { contentDescription = described }.pointerInput(m.kind, scale) {
                     detectTapGestures { p ->
@@ -152,6 +170,24 @@ internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Mod
                     }
                 })
             }
+        }
+    }
+}
+
+/** Every part's outline at once, faint, at [level] (0 to 1, read as it is drawn: the page is not composed again for it). */
+@Composable
+private fun TeachGlow(rects: List<android.graphics.RectF>, level: () -> Float, scale: Float, modifier: Modifier) {
+    if (rects.isEmpty()) return
+    val gold = NoorTheme.colors.gold
+    Canvas(modifier) {
+        val t = level()
+        if (t <= 0f) return@Canvas
+        val f = density * scale
+        for (r in rects) {
+            val tl = Offset(r.left * f, r.top * f); val sz = Size(r.width() * f, r.height() * f); val cr = CornerRadius(8.dp.toPx())
+            drawRoundRect(gold.copy(alpha = 0.12f * t), tl, sz, cr)
+            drawRoundRect(Color.Black.copy(alpha = 0.30f * t), tl, sz, cr, style = Stroke(3.dp.toPx()))
+            drawRoundRect(Color(0xFFFFE9B8).copy(alpha = 0.75f * t), tl, sz, cr, style = Stroke(1.5.dp.toPx()))
         }
     }
 }
