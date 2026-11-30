@@ -897,7 +897,7 @@
     <string name="w033_tab_colours">الألوان</string>
     <string name="w033_tab_show">إظهار</string>
     <string name="w033_tab_more">المزيد</string>
-    <string name="w033_hint">المس أي جزء من الأداة لتغييره</string>
+    <string name="w033_hint">انقر أي شيء على الأداة لتغييره.</string>
     <string name="w033_redo">إعادة</string>
     <string name="w033_preview">أداتك: %1$s</string>
     <string name="w033_preview_plain">أداتك</string>

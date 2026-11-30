@@ -71,6 +71,7 @@ import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.Page
 import com.noor.app.ui.components.bleed
 import com.noor.app.ui.components.limitedGrowth
+import com.noor.app.ui.adhan.SegmentedColors
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.settings.NoorSwitch
@@ -104,34 +105,40 @@ internal fun Notice(text: String) {
 }
 
 /**
- * The tabs: one track, the chosen tab a raised pane that slides to its place on a spring. (A tab is a place, not a
- * value: the pane is glass, and gold is kept for what is chosen in the widget.)
+ * The tabs: the app's segmented control ([com.noor.app.ui.adhan.Segmented]: the same track, the same gold thumb sliding
+ * to its place on a spring), with a sign over each word, as Minhad Studio's tabs are: four of them stay readable at
+ * 320 dp, at large type and in Arabic, and can be told apart without reading.
  */
 @Composable
 internal fun EditorTabs(tabs: List<EditorTab>, selected: EditorTab, onSelect: (EditorTab) -> Unit, modifier: Modifier = Modifier) {
-    EditorSegments(tabs.map { stringResource(it.title) }, tabs.indexOf(selected), { onSelect(tabs[it]) }, modifier)
+    EditorSegments(tabs.map { stringResource(it.title) }, tabs.indexOf(selected), { onSelect(tabs[it]) }, modifier, tabs.map { it.icon })
 }
 
 @Composable
-internal fun EditorSegments(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun EditorSegments(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, icons: List<ImageVector>? = null) {
     val c = NoorTheme.colors
     val motion = LocalAmbientMotion.current
-    // (48 dp to touch; the pane stands 3 dp inside its cell.)
-    BoxWithConstraints(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(15.dp)).background(c.glass)) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val thumb = RoundedCornerShape(13.dp)
+    val grow = limitedGrowth(1.15f)
+    BoxWithConstraints(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SegmentedColors.track(c)).padding(3.dp)) {
         val cell = maxWidth / labels.size
-        val x by animateDpAsState(cell * selected.coerceAtLeast(0), if (motion) spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium) else snap(), label = "tab")
-        if (selected >= 0) Box(Modifier.align(Alignment.CenterStart).offset(x = x).width(cell).fillMaxHeight().padding(3.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (c.isDark) Color.White.copy(alpha = 0.16f) else Color.White))
-        Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
-            val grow = limitedGrowth(1.2f)
+        val x by animateDpAsState(cell * selected.coerceAtLeast(0), if (motion) spring(dampingRatio = 0.82f, stiffness = 520f) else snap(), label = "tab")
+        if (selected >= 0) Box(Modifier.matchParentSize()) { Box(Modifier.offset(x = x).width(cell).fillMaxHeight().clip(thumb).background(SegmentedColors.thumb(c))) }
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
             labels.forEachIndexed { i, label ->
                 val on = i == selected
-                Box(Modifier.weight(1f).fillMaxHeight()
-                    .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab, onClick = withTick { onSelect(i) }),
-                    contentAlignment = Alignment.Center) {
-                    Text(label, maxLines = 1, overflow = TextOverflow.Clip, textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                        color = if (on) c.textPrimary else c.textSecondary)
+                val ink = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c)
+                Column(Modifier.weight(1f).heightIn(min = 52.dp).clip(thumb)
+                    .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
+                        if (!on) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        onSelect(i)
+                    }.padding(horizontal = 2.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    icons?.getOrNull(i)?.let { Icon(it, null, tint = ink, modifier = Modifier.size(20.dp)); Spacer(Modifier.height(2.dp)) }
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = (if (icons != null) 12.5.sp else 15.sp) * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                        color = ink)
                 }
             }
         }

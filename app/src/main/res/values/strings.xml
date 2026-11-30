@@ -864,7 +864,7 @@
     <string name="w033_tab_colours">Colours</string>
     <string name="w033_tab_show">Show</string>
     <string name="w033_tab_more">More</string>
-    <string name="w033_hint">Tap any part of the widget to change it</string>
+    <string name="w033_hint">Tap anything on the widget to change it.</string>
     <string name="w033_redo">Redo</string>
     <string name="w033_preview">Your widget: %1$s</string>
     <string name="w033_preview_plain">Your widget</string>

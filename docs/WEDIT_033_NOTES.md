@@ -1,0 +1,179 @@
+# 0.33: the widget editor made again
+
+The owner, 30 November 2026: "the widget editor and the watch editor ... not really intuitive. I want you to see what's
+easy for humans to use. Make it very intuitive and easy to use."
+
+Branch `design/033-wedit` (worktree `wedit`). A redesign of the editor only: what a widget draws (`WidgetRender`,
+`WidgetDesigns`), its options and how they are kept (`WidgetOptions.encode`: a widget saved by 0.23 to 0.32 opens as it
+was) and which choices a layout is offered (`WidgetOffers.offer`) are as they were. **Nothing here was run on a phone**:
+every picture is a Robolectric software render and every check a unit test. What that leaves untested is at the end.
+
+Its sibling, Minhad Studio (the watch-face editor), was made again at the same time on `design/033-studio`; the two share
+their pattern: the thing edited at the top, always in view and touchable; four tabs under it, the app's segmented control
+with a sign over each word; Undo and Redo; "Tap anything on the … to change it."
+
+## 1. What was wrong with 0.32's editor (the critique)
+
+Looked at: `/tmp/claude-0/editors_032.png` (the lead's sheet), `app/build/widgets/settings_*.png` as 0.32 drew them
+(one page, 2 800 dp tall: three and a half screens of a common phone).
+
+1. **Most choices are made blind.** The widget is at the top of a page three and a half screens long. By the second
+   chip of "Background" it has begun to leave; from "Text colour" on it is gone. Someone turns on "Hijri date" two
+   screens down and has to scroll back to see whether anything happened (the owner's own complaint in 0.32 was "it
+   doesn't show up": the editor made it impossible to tell a choice that does nothing from one whose result is off screen).
+2. **A wall of equal things.** About fifteen groups, sixty chips and ten switches, all the same size, the same grey,
+   the same weight. "Language", "Digits", "Time format" and "When tapped, open" (set once in a lifetime, if ever) are as
+   loud as the background. Nothing says "start here", and nothing says "you can stop now".
+3. **Nothing to start from.** To get a good-looking widget one must understand Background × Opacity × Text colour ×
+   Accent × Icons and combine them oneself. The editor offers parts, never a result.
+4. **Words, where the thing is a picture.** The shapes are "Compact / Square / Banner / Wide / Tall": names the app made
+   up. Nine backgrounds are nine grey words in four ragged rows ("Follow the phone", "Wallpaper colours", "Transparent").
+5. **The engineer's words.** "Main number", "Countdown style: Timer / In words", "Opacity", "Accent colour", "As in the
+   app", "Count to the next prayer", "Prayers shown: With Shuruq / The five prayers", "Alignment: Start / Centre",
+   "Digits". Each is exact and none is what a person would say.
+6. **The way out is at the far end.** "Reset to default", "Apply to all my widgets" and "Done" come after the last
+   section; and there is no way back from a mistake except Reset, which throws away everything, including what was
+   right before this visit.
+7. **A choice and what it depends on are far apart.** "Seconds in the countdown" (Show) waits for "Countdown" (Show) and
+   for "Main number" (Content, a screen up); "Icons: One colour" (Look) for "Icon" (Show, two screens down). 0.32 wrote
+   the reason under each ("Turn on Icon under Show"), which is honest, and still a walk.
+8. Smaller things: the ragged wrap of chips makes every section a different height, so nothing can be found by place;
+   the preview's backdrop is one fixed dusk, whatever the phone's wallpaper; a touch on the preview opens the app (the
+   widget's own tap) and leaves the editor; colour swatches are read to a blind person as "#2F7FD8".
+
+## 2. Three concepts, rendered side by side
+
+`app/build/design/wedit/concepts/side_by_side_en.png` and `_ar.png` (`WidgetEditorConceptsDesignTest`: the three are
+built from the same real parts, each at its opening state and with the countdown chosen).
+
+- **A. The widget pinned; four tabs, the first holding the ready-made looks and the shapes** (`a_open`, `a_countdown`).
+- **B. The lead's direction to the letter**: the widget pinned, the ready-made looks always in view under it, then four
+  tabs (Layout, Look, Show, More) (`b_open`, `b_countdown`).
+- **C. No tabs**: the widget pinned, then one row naming its parts ("Looks, Background, Icon, Prayer name, …, More"),
+  and the panel of the one chosen (`c_open`, `c_countdown`). Pointing is the only way in.
+
+What each costs:
+
+- **B** keeps the looks one touch away at every moment, and pays for it with about 100 dp of every screen: on a common
+  phone (360×760 dp) the room under the tabs falls to under 300 dp, so Show and Look scroll, which is the fault being
+  mended; and once a person has chosen a look and gone on to the countdown, a row of seven pictures that would throw
+  away their colours stays under their thumb. The looks are where one starts, not what one needs all the time.
+- **C** is the purest ("point at it") and the most beautiful still, but ten names in a row that scrolls sideways hide
+  most of the editor off screen (0.32's "wall" laid on its side); the things that are not parts of the widget (its
+  language, what a touch opens) have to pretend to be; and a screen reader, which cannot point at a picture, gets a
+  list of ten radio buttons with no order to them.
+- **A** opens on exactly what B opens on (the looks are the first thing under the widget), gives the room back as soon
+  as one moves on, and keeps a map of four words. Pointing at the widget works in every tab and is never the only way.
+
+**Chosen: A.** It is the lead's direction with these changes, each argued:
+
+1. **The looks live in the first tab (with the shapes), not in a row of their own**: the reason above. The tab is
+   called Style and is where the page opens; "most people are done there" still holds.
+2. **A look sets the colours, never what is shown.** The brief said "complete combinations of background, colour,
+   content". A look that also turned parts on and off would undo a person's choices behind their back (hide the Hijri
+   date they just turned on, bring back the icon they hid) every time they tried another colour. So a look is complete
+   in what it sets (background, the sky's hour, transparency, text colour, highlight colour, the icons' colours, the
+   next prayer's mark: all of them, so the same look is the same look whatever the widget wore before) and leaves the
+   shape, the text's size and every part alone. "Text only" is the minimal one: no background at all.
+3. **A part's panel replaces the tab's content under Show; the tabs stay.** Touching the countdown on the widget and
+   touching "Countdown ›" in Show open the same panel, so there is one mental model (Show is the list of parts; a part
+   opens) and a screen reader has the whole of it. Back closes the panel first, then the page.
+4. **Undo and Redo in the bar; Done only, no back arrow.** Every change is kept at once (as before), so there is
+   nothing to save or cancel: one way out, saying what it is. The phone's Back does the same. A cancelled first visit
+   leaves the widget placed with its defaults (the result is OK from the start), exactly as Android 12 and later place
+   it without opening the page at all: never an empty widget.
+5. **The rare choices are one line each** (More): the name, what is chosen under it, and the choices only when the line
+   is opened. Language, Numbers, Clock (and AM/PM), Right after the Adhan, A tap opens.
+
+## 3. What was built
+
+New: `app/src/main/java/com/noor/app/widget/editor/` — `EditorModel.kt` (the state, where every choice lives, the
+ready-made looks, the parts under a finger, Undo), `EditorStage.kt` (the widget, touchable), `EditorControls.kt` (the
+tabs, rows, tiles, sliders), `EditorPanels.kt` (the four tabs, a part's panel, every choice), `WidgetEditor.kt` (the
+page). `WidgetConfigActivity.kt` keeps the activity and the helpers others use (`previewSize`, `provisionalFacts`,
+`plain`, `draw`, `SWATCHES`); the old page's composables are gone. `WidgetSheet.kt`/`WidgetDesigns.kt`: where a sign,
+the bar, the ring and the arc stand is now written down as the widget is composed (`Spot`, four lines; never read for
+the home screen, and no pixel changes: `WidgetEveryOptionTest` and the gallery compare pictures).
+
+### The page
+
+- **The bar**: Undo, Redo, the widget's name, Done.
+- **The widget** (`EditorStage`): the home screen's own views, live (the seconds turn), on a backdrop of the phone's
+  wallpaper colours (Android 8.1 and later gives an app the wallpaper's three main colours, never the picture: no
+  permission; elsewhere a neutral dusk), as large as the room allows, at most 30 % of the screen's height. It never
+  scrolls. A new picture fades in over the old in 180 ms (not while a slider is dragged; not with animations off); when
+  the shape changes the stage's height follows on a spring.
+- **It is touchable.** A touch on the name, the Adhan time, the countdown, the icon, the bar, the place's line, the
+  dates, the next prayers, the list, the ring or the Sun's path chooses that part: a light outline (with a dark one
+  under it, so it shows on a sky, on white and on a wallpaper) springs round it, and its panel opens. A touch on the
+  background leads to Colours. A second touch on the chosen part lets it go. (The widget's own touch, which opens
+  Minhad, no longer leaves the editor.) Where the parts are comes from what the widget really drew (`Design.drawn`
+  and `Design.spots`), so the outline is never beside the thing.
+- **One line under it**: "Tap anything on the widget to change it." (not for the Hijri date widget, which has no parts).
+- **Four tabs** (three for the Hijri date widget):
+  - **Style**: *Ready-made* (Sky, Dark, Light, Glass, Sunset, Night, Text only: each a small picture of this very
+    widget in that look; the one worn is ringed and ticked), *Shape* (the layouts as small pictures of this widget in
+    each; "Automatic" too for the defaults of new widgets), *Text size* (a slider between a small and a large sign,
+    only the sizes this widget can show), *Text position* (At the side / In the middle, where the layout has it).
+  - **Colours**: *Background* as nine small pictures (Sky, Dark, Light, Like the phone, Glass, None, Colour, Two
+    colours, Wallpaper); under it what the one chosen needs (the sky's hour: Live, Dawn, Day, Sunset, Night; or twelve
+    named colours and one's own); *Transparency* (as Samsung's own widgets call it; from none to the most at which the
+    text still reads); *Text colour*; *Highlight colour*. A colour that would not read is said in place, as before.
+  - **Show**: one row for each part this shape has, with its switch, in the order the widget reads: Icon, Prayer name,
+    Adhan time, Countdown, Progress bar, Place, Hijri date, Gregorian date, The next prayers, Shuruq; and "Prayer list".
+    A row whose part has more to choose leads on to its panel (a chevron after its name; the switch still turns it).
+  - **More**: Language, Numbers, Clock, AM/PM, Right after the Adhan, A tap opens; then "Add to home screen" (defaults),
+    "Make all my widgets like this" (a placed widget), "Back to the original look" (which Undo takes back).
+- **A part's panel**: its name, its switch, and its own choices: the countdown's (The large number: Time left / Adhan
+  time; Time left shown: As a clock / In words; Seconds), the icon's (Colourful / One colour; its colour), the Adhan
+  time's (AM/PM), the bar's, ring's and Sun's path's (colour), the place's (Area and city / Area only; and the dates,
+  which share its line), the next prayers' (Shuruq), the list's (Shuruq; Prayers already past; Marking the next prayer;
+  colour). A choice that waits for another is faint, with the reason under it ("Turn on Countdown first").
+- **On its side** (a phone turned, under 520 dp tall): the widget on one half, the tabs on the other.
+
+### Words changed (English; Arabic beside each in `values-ar`)
+
+| 0.32 | 0.33 |
+|---|---|
+| Look / Content / Show / Language / When tapped, open | Style · Colours · Show · More |
+| (the layout chips) | Shape |
+| Opacity | Transparency |
+| Accent colour | Highlight colour |
+| Alignment: Start / Centre | Text position: At the side / In the middle |
+| Main number: Countdown / Adhan time | The large number: Time left / Adhan time |
+| Countdown style: Timer / In words | Time left shown: As a clock / In words |
+| Seconds in the countdown | Seconds |
+| Prayers shown: With Shuruq / The five prayers | Shuruq (a switch) |
+| Place: Area and city / Area only / Off | Place (a switch); Area and city / Area only |
+| Icons: Colourful / One colour | Icon colours: Colourful / One colour |
+| Past prayers / Next prayer | Prayers already past / Marking the next prayer |
+| Background: Follow the phone / Transparent / Colour / Gradient / Wallpaper colours | Like the phone / None / Colour / Two colours / Wallpaper |
+| Sky: Follows the time of day / Golden hour | Live / Sunset |
+| As in the app | Same as the app |
+| Digits / Time format | Numbers / Clock |
+| After the Adhan: Show the time since / Count to the next prayer | Right after the Adhan: Time since the Adhan / Time to the next prayer |
+| When tapped, open | A tap opens |
+| Reset to default | Back to the original look |
+| Apply to all my widgets | Make all my widgets like this |
+| "Turn on Icon under Show", "Only when the main number is the countdown" … | "Turn on Icon first", "Only when the large number is the time left" … |
+| a colour read as "#2F7FD8" | "Blue", "Deep blue", "Navy" … |
+
+## 4. Six things a person would try: touches, old and new
+
+On a common phone (360×760 dp), a placed Next prayer widget in the Wide shape (the strip for Shuruq), a first-time user.
+"Old" is counted on 0.32's page from its render (2 800 dp tall: a swipe moves about one screen). "New" is done by
+`WidgetEditorTest` on the real page with the touches counted, and the widget's options checked after each.
+
+RESULTS_TABLE
+
+## 5. Tests
+
+TESTS_SECTION
+
+## 6. Not tested, honestly
+
+NOT_TESTED
+
+## 7. What I would still improve
+
+IMPROVE

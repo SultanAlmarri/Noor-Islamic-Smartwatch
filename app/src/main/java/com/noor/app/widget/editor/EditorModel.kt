@@ -1,6 +1,11 @@
 package com.noor.app.widget.editor
 
 import android.graphics.RectF
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -40,8 +45,9 @@ import com.noor.app.widget.provisionalFacts
  * ones). Nothing a widget draws changed, nor how its options are kept ([WidgetOptions.encode]); which choices a layout
  * is offered is still [WidgetOffers.offer], and every choice of 0.32 is still here ([EditorMap], `WidgetEditorTest`).
  */
-internal enum class EditorTab(val title: Int) {
-    STYLE(R.string.w033_tab_style), COLOURS(R.string.w033_tab_colours), SHOW(R.string.w033_tab_show), MORE(R.string.w033_tab_more),
+internal enum class EditorTab(val title: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    STYLE(R.string.w033_tab_style, Icons.Rounded.AutoAwesome), COLOURS(R.string.w033_tab_colours, Icons.Rounded.Palette),
+    SHOW(R.string.w033_tab_show, Icons.Rounded.Visibility), MORE(R.string.w033_tab_more, Icons.Rounded.Tune),
 }
 
 /**
