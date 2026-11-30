@@ -181,7 +181,7 @@ class WelcomeDesignTest {
             Frame("tablet", 800, 1280, 1f), Frame("tablet_turned", 1280, 800, 1f))
 
         // ---- Before the place is known: the cover and the place's question, in each size and language -------------
-        for (f in frames) for (ar in listOf(false, true)) {
+        for (f in frames) for (ar in listOf(false, true)) scenario("the cover and the place, ${f.tag} ${if (ar) "ar" else "en"}") {
             set(f, ar); open()
             page("0_cover_${tag(f)}", f, t("Continue", "متابعة"), null)
             click("Continue", "متابعة")
@@ -190,7 +190,7 @@ class WelcomeDesignTest {
         set(frames[0], false)
 
         // ---- The cover's sky through the day: its words against it at every hour ---------------------------------------
-        for (f in listOf(frames[0], frames[1], frames[7])) for (ar in listOf(false, true)) {
+        for (f in listOf(frames[0], frames[1], frames[7])) for (ar in listOf(false, true)) scenario("the cover's day, ${f.tag} ${if (ar) "ar" else "en"}") {
             set(f, ar); open()
             for (i in 0 until 48) {
                 moveDay(i / 48f)
@@ -204,115 +204,127 @@ class WelcomeDesignTest {
         // ---- What the welcome does, while no place is known ------------------------------------------------------------
         // Every answer yes. The place is looked for and not found here (no location service): after three seconds the
         // welcome goes on by itself. Then the Adhan, with Android's notification permission; exact alarms are allowed.
-        finished = 0; city = 0
-        open(); click("Continue", "")
-        assertEquals(PLACE, shownForTests?.step)
-        tap("Use my location")
-        assertTrue("The place is being looked for", shownForTests?.seeking == true)
-        wait("the place follows the phone") { runBlocking { repo.current() }.locationMode == LocationMode.AUTO }
-        settle(); settle(2000)
-        assertEquals("After three seconds the welcome goes on", ADHAN, shownForTests?.step)
-        has("Hear the Adhan at each prayer")
-        page("2_adhan_noplace_phone_en", frames[0], "Turn on the Adhan", "Not now")
-        assertTrue("Before the Adhan's answer the alerts are off", !runBlocking { repo.current() }.alerts.enabled)
-        assertTrue("The welcome is not done before its last answer", !runBlocking { repo.current() }.onboardingDone)
-        click("Turn on the Adhan", "")
-        wait("the answers recorded") { runBlocking { repo.current() }.let { it.onboardingDone && it.alerts.enabled && it.locationMode == LocationMode.AUTO } }
-        wait("the home screen opened") { finished == 1 }
-        assertEquals(0, city)
-        assertTrue("The background location is not asked for in the welcome (Settings has it)", !runBlocking { repo.current() }.backgroundUpdates)
+        scenario("every answer yes") {
+            finished = 0; city = 0
+            open(); click("Continue", "")
+            assertEquals(PLACE, shownForTests?.step)
+            tap("Use my location")
+            assertTrue("The place is being looked for", shownForTests?.seeking == true)
+            wait("the place follows the phone") { runBlocking { repo.current() }.locationMode == LocationMode.AUTO }
+            settle(); settle(2000)
+            assertEquals("After three seconds the welcome goes on", ADHAN, shownForTests?.step)
+            has("Hear the Adhan at each prayer")
+            page("2_adhan_noplace_phone_en", frames[0], "Turn on the Adhan", "Not now")
+            assertTrue("Before the Adhan's answer the alerts are off", !runBlocking { repo.current() }.alerts.enabled)
+            assertTrue("The welcome is not done before its last answer", !runBlocking { repo.current() }.onboardingDone)
+            click("Turn on the Adhan", "")
+            wait("the answers recorded") { runBlocking { repo.current() }.let { it.onboardingDone && it.alerts.enabled && it.locationMode == LocationMode.AUTO } }
+            wait("the home screen opened") { finished == 1 }
+            assertEquals(0, city)
+            assertTrue("The background location is not asked for in the welcome (Settings has it)", !runBlocking { repo.current() }.backgroundUpdates)
+        }
 
         // Exact alarms (0.25). Not allowed: the Adhan's moment itself says why, and its button opens Android's own
         // page for this app; coming back from it ends the welcome.
-        ShadowAlarmManager.setCanScheduleExactAlarms(false)
-        finished = 0; city = 0
-        open(); toAdhan(); click("Turn on the Adhan", "")
-        has("The Adhan, on the minute")
-        assertEquals("Still the Adhan's moment", ADHAN, shownForTests?.step)
-        assertEquals("The welcome waits for the answer", 0, finished)
-        val shadow = Shadows.shadowOf(rule.activity)
-        while (shadow.nextStartedActivityForResult != null) { /* (what was started before) */ }
-        click("Allow exact alarms", "")
-        val asked = shadow.nextStartedActivityForResult
-        assertEquals(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, asked?.intent?.action)
-        assertEquals("package:" + rule.activity.packageName, asked?.intent?.dataString)
-        assertEquals("The welcome waits while Android's page is open", 0, finished)
-        rule.runOnUiThread { shadow.receiveResult(asked!!.intent, Activity.RESULT_CANCELED, null) }
-        settle()
-        wait("the home screen opened after Android's page") { finished == 1 }
-        assertTrue("The Adhan stays on", runBlocking { repo.current() }.alerts.enabled)
-        // "Not now" there: the welcome ends, the Adhan stays on (the Adhan tab says what is missing).
-        finished = 0
-        open(); toAdhan(); click("Turn on the Adhan", ""); click("Not now", "")
-        wait("the home screen opened") { finished == 1 }
-        assertTrue("The Adhan stays on", runBlocking { repo.current() }.alerts.enabled)
-        // Back from there to the Adhan's question, and "Not now" on it: the Adhan is off again.
-        finished = 0
-        open(); toAdhan(); click("Turn on the Adhan", "")
-        has("The Adhan, on the minute"); back(); has("Hear the Adhan at each prayer"); click("Not now", "")
-        wait("the home screen opened") { finished == 1 }
-        wait("the Adhan off again") { !runBlocking { repo.current() }.alerts.enabled }
+        scenario("exact alarms") {
+            ShadowAlarmManager.setCanScheduleExactAlarms(false)
+            finished = 0; city = 0
+            open(); toAdhan(); click("Turn on the Adhan", "")
+            has("The Adhan, on the minute")
+            assertEquals("Still the Adhan's moment", ADHAN, shownForTests?.step)
+            assertEquals("The welcome waits for the answer", 0, finished)
+            val shadow = Shadows.shadowOf(rule.activity)
+            while (shadow.nextStartedActivityForResult != null) { /* (what was started before) */ }
+            click("Allow exact alarms", "")
+            val asked = shadow.nextStartedActivityForResult
+            assertEquals(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, asked?.intent?.action)
+            assertEquals("package:" + rule.activity.packageName, asked?.intent?.dataString)
+            assertEquals("The welcome waits while Android's page is open", 0, finished)
+            rule.runOnUiThread { shadow.receiveResult(asked!!.intent, Activity.RESULT_CANCELED, null) }
+            settle()
+            wait("the home screen opened after Android's page") { finished == 1 }
+            assertTrue("The Adhan stays on", runBlocking { repo.current() }.alerts.enabled)
+            // "Not now" there: the welcome ends, the Adhan stays on (the Adhan tab says what is missing).
+            finished = 0
+            open(); toAdhan(); click("Turn on the Adhan", ""); click("Not now", "")
+            wait("the home screen opened") { finished == 1 }
+            assertTrue("The Adhan stays on", runBlocking { repo.current() }.alerts.enabled)
+            // Back from there to the Adhan's question, and "Not now" on it: the Adhan is off again.
+            finished = 0
+            open(); toAdhan(); click("Turn on the Adhan", "")
+            has("The Adhan, on the minute"); back(); has("Hear the Adhan at each prayer"); click("Not now", "")
+            wait("the home screen opened") { finished == 1 }
+            wait("the Adhan off again") { !runBlocking { repo.current() }.alerts.enabled }
+        }
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
 
         // The way back: each moment returns to the one before, and from the cover nothing holds the back gesture.
-        open(); toAdhan(); back(); has("Use my location"); back(); has("Prayer times from the sky above you")
-        assertTrue("On the cover the back gesture is Android's own (it leaves the app)", !rule.activity.onBackPressedDispatcher.hasEnabledCallbacks())
-        // "Choose a city instead": the location page is opened (over the welcome, which is not done yet).
-        finished = 0; city = 0
-        click("Continue", ""); click("Choose a city instead", "")
-        assertEquals("The location page opened", 1, city)
-        assertEquals(0, finished)
-        assertTrue("The welcome is not done while the city is chosen", shownForTests?.leaving == false)
+        scenario("the way back, and a city instead") {
+            open(); toAdhan(); back(); has("Use my location"); back(); has("Prayer times from the sky above you")
+            assertTrue("On the cover the back gesture is Android's own (it leaves the app)", !rule.activity.onBackPressedDispatcher.hasEnabledCallbacks())
+            // "Choose a city instead": the location page is opened (over the welcome, which is not done yet).
+            finished = 0; city = 0
+            click("Continue", ""); click("Choose a city instead", "")
+            assertEquals("The location page opened", 1, city)
+            assertEquals(0, finished)
+            assertTrue("The welcome is not done while the city is chosen", shownForTests?.leaving == false)
+        }
         // The location refused: the same.
-        Shadows.shadowOf(app).denyPermissions(*location)
-        finished = 0; city = 0
-        open(); click("Continue", ""); click("Use my location", "")
-        assertEquals("Refused: the location page opened", 1, city)
-        assertTrue("Nothing is looked for", shownForTests?.seeking == false)
+        scenario("the location refused") {
+            Shadows.shadowOf(app).denyPermissions(*location)
+            finished = 0; city = 0
+            open(); click("Continue", ""); click("Use my location", "")
+            assertEquals("Refused: the location page opened", 1, city)
+            assertTrue("Nothing is looked for", shownForTests?.seeking == false)
+        }
         Shadows.shadowOf(app).grantPermissions(*location)
 
         // A button tapped twice acts once. The cover's: the place's question is on show, and has not been answered.
-        runBlocking { repo.setLocationMode(LocationMode.MANUAL) }
-        open()
-        rule.onAllNodes(hasText("Continue")).onFirst().performClick()
-        rule.onAllNodes(hasText("Continue") or hasText("Use my location")).onFirst().performClick()
-        settle()
-        assertEquals("Two taps on the cover's button: the place's question", PLACE, shownForTests?.step)
-        assertTrue("…and it has not been answered", shownForTests?.seeking == false && runBlocking { repo.current() }.locationMode == LocationMode.MANUAL)
-        // The place's: asked once.
-        tap("Use my location"); rule.onAllNodes(hasText("Use my location")).onFirst().performClick(); settle(); settle(2000)
-        assertEquals(ADHAN, shownForTests?.step)
-        assertTrue("Two taps on the place's button did not answer the Adhan's question", !runBlocking { repo.current() }.alerts.enabled || runBlocking { repo.current() }.onboardingDone)
-        // The last: the welcome ends once.
-        finished = 0
+        scenario("a button tapped twice") {
+            runBlocking { repo.setLocationMode(LocationMode.MANUAL) }
+            open()
+            rule.onAllNodes(hasText("Continue")).onFirst().performClick()
+            rule.onAllNodes(hasText("Continue") or hasText("Use my location")).onFirst().performClick()
+            settle()
+            assertEquals("Two taps on the cover's button: the place's question", PLACE, shownForTests?.step)
+            assertTrue("…and it has not been answered", shownForTests?.seeking == false && runBlocking { repo.current() }.locationMode == LocationMode.MANUAL)
+            // The place's: asked once.
+            tap("Use my location"); rule.onAllNodes(hasText("Use my location")).onFirst().performClick(); settle(); settle(2000)
+            assertEquals(ADHAN, shownForTests?.step)
+            assertTrue("Two taps on the place's button did not answer the Adhan's question", !runBlocking { repo.current() }.alerts.enabled)
+            // The last: the welcome ends once.
+            finished = 0
+            rule.onAllNodes(hasText("Not now")).onFirst().performClick(); rule.onAllNodes(hasText("Not now")).onFirst().performClick(); settle()
+            wait("the home screen opened") { finished >= 1 }
+            settle()
+            assertEquals("Two taps on Not now end the welcome once", 1, finished)
+            assertTrue(!runBlocking { repo.current() }.alerts.enabled)
+        }
         runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
-        rule.onAllNodes(hasText("Not now")).onFirst().performClick(); rule.onAllNodes(hasText("Not now")).onFirst().performClick(); settle()
-        wait("the home screen opened") { finished >= 1 }
-        settle()
-        assertEquals("Two taps on Not now end the welcome once", 1, finished)
-        assertTrue(!runBlocking { repo.current() }.alerts.enabled)
 
         // ---- The Adhan's preview ----------------------------------------------------------------------------------------
-        open(); toAdhan()
-        val listen = rule.onNodeWithTag(WELCOME_LISTEN)
-        assertEquals("Listen to the Adhan", listen.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first())
-        listen.performClick(); settle()
-        assertEquals("While it plays the button stops it", "Stop", rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first())
-        page("2_adhan_playing_phone_en", frames[0], "Turn on the Adhan", "Not now")
-        rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
-        assertEquals("Listen to the Adhan", rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first())
-        // Left while it plays: it stops (the way back, and the way on).
-        rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle(); back(); click("Use my location", ""); settle(2000)
-        assertEquals("Back and here again: nothing plays", "Listen to the Adhan", rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first())
-        // The alarm volume at nothing: it says so and plays nothing.
-        val audio = rule.activity.getSystemService(android.media.AudioManager::class.java)
-        val was = audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM)
-        audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 0, 0)
-        rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
-        has("Alarm volume is off")
-        assertEquals("Listen to the Adhan", rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first())
-        page("2_adhan_volume_off_phone_en", frames[0], "Turn on the Adhan", "Not now")
-        audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, was.coerceAtLeast(3), 0)
+        scenario("the Adhan's preview") {
+            fun says() = rule.onNodeWithTag(WELCOME_LISTEN).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
+            open(); toAdhan()
+            assertEquals("Listen to the Adhan", says())
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertEquals("While it plays the button stops it", "Stop", says())
+            page("2_adhan_playing_phone_en", frames[0], "Turn on the Adhan", "Not now")
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertEquals("Listen to the Adhan", says())
+            // Left while it plays: it stops (the way back, and the way on).
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle(); back(); click("Use my location", ""); settle(2000)
+            assertEquals("Back and here again: nothing plays", "Listen to the Adhan", says())
+            // The alarm volume at nothing: it says so and plays nothing.
+            val audio = rule.activity.getSystemService(android.media.AudioManager::class.java)
+            val was = audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM)
+            audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 0, 0)
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            has("Alarm volume is off")
+            assertEquals("Listen to the Adhan", says())
+            page("2_adhan_volume_off_phone_en", frames[0], "Turn on the Adhan", "Not now")
+            audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, was.coerceAtLeast(3), 0)
+        }
         runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
 
         // ---- The place known: its name and its next prayer in the sky, and the Adhan's moment --------------------------
@@ -322,7 +334,7 @@ class WelcomeDesignTest {
         }
         wait("the place known") { runBlocking { repo.current() }.lastLocation != null }
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
-        for (f in frames) for (ar in listOf(false, true)) {
+        for (f in frames) for (ar in listOf(false, true)) scenario("the place found and the Adhan, ${f.tag} ${if (ar) "ar" else "en"}") {
             set(f, ar); open(); click("Continue", "متابعة")
             wait("the place's name on show") { settle(100); shownForTests?.found?.prayer != null }
             tap(t("Use my location", "استخدام موقعي"))
@@ -337,15 +349,17 @@ class WelcomeDesignTest {
             runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
         }
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
         set(frames[0], false)
-        assertTrue("The place and its next prayer are said as one to TalkBack",
-            run { open(); click("Continue", ""); wait("the place") { settle(100); shownForTests?.found?.prayer != null }
-                rule.onAllNodes(SemanticsMatcher("said") { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() == "Dubai. Next prayer: Asr, 3:09 PM." }).fetchSemanticsNodes().isNotEmpty() ||
-                    rule.onAllNodes(SemanticsMatcher("said") { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()?.startsWith("Dubai. Next prayer: Asr, 3:") == true }).fetchSemanticsNodes().isNotEmpty() })
+        scenario("the place and its next prayer, said") {
+            open(); click("Continue", ""); wait("the place") { settle(100); shownForTests?.found?.prayer != null }
+            val said = rule.onAllNodes(SemanticsMatcher("said") { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()?.startsWith("Dubai. Next prayer: Asr, 3:") == true }).fetchSemanticsNodes()
+            assertTrue("The place and its next prayer are said as one to TalkBack", said.isNotEmpty())
+        }
 
         // The light theme, and the other digits with the 24-hour clock.
         theme = ThemeMode.LIGHT
-        for (ar in listOf(false, true)) {
+        for (ar in listOf(false, true)) scenario("the light theme ${if (ar) "ar" else "en"}") {
             set(frames[0], ar); open()
             page("light_0_cover_${tag(frames[0])}", frames[0], t("Continue", "متابعة"), null)
             click("Continue", "متابعة"); wait("the place") { settle(100); shownForTests?.found?.prayer != null }
@@ -354,57 +368,72 @@ class WelcomeDesignTest {
             page("light_2_adhan_${tag(frames[0])}", frames[0], t("Turn on the Adhan", "تشغيل الأذان"), t("Not now", "ليس الآن"))
         }
         theme = ThemeMode.DARK
-        runBlocking { repo.setNumerals(Numerals.ARABIC_INDIC); repo.setTimeFormat(TimeFormat.H24) }
-        set(frames[0], true); open(); click("", "متابعة")
-        wait("the other digits") { settle(100); shownForTests?.found?.time?.first?.any { it in '٠'..'٩' } == true }
-        page("1_place_digits_24h_phone_ar", frames[0], "استخدام موقعي", "اختيار مدينة بدلًا من ذلك")
+        scenario("the other digits and the 24-hour clock") {
+            runBlocking { repo.setNumerals(Numerals.ARABIC_INDIC); repo.setTimeFormat(TimeFormat.H24) }
+            set(frames[0], true); open(); click("", "متابعة")
+            wait("the other digits") { settle(100); shownForTests?.found?.time?.first?.any { it in '٠'..'٩' } == true }
+            page("1_place_digits_24h_phone_ar", frames[0], "استخدام موقعي", "اختيار مدينة بدلًا من ذلك")
+        }
         runBlocking { repo.setNumerals(Numerals.WESTERN); repo.setTimeFormat(TimeFormat.H12) }
         set(frames[0], false)
 
         // ---- With ambient motion off nothing moves ----------------------------------------------------------------
-        open()
-        rule.mainClock.autoAdvance = false
-        rule.onAllNodes(hasText("Continue")).onFirst().performClick()
-        repeat(3) { rule.mainClock.advanceTimeByFrame() }
-        val soon = capture()
-        rule.mainClock.advanceTimeBy(4000)
-        val later = capture()
-        save(soon, "still_soon"); save(later, "still_later")
-        assertTrue("With ambient motion off the next moment is there at once and nothing moves after", same(soon, later))
+        scenario("nothing moves without motion") {
+            open()
+            rule.mainClock.autoAdvance = false
+            rule.onAllNodes(hasText("Continue")).onFirst().performClick()
+            repeat(3) { rule.mainClock.advanceTimeByFrame() }
+            val soon = capture()
+            rule.mainClock.advanceTimeBy(4000)
+            val later = capture()
+            save(soon, "still_soon"); save(later, "still_later")
+            assertTrue("With ambient motion off the next moment is there at once and nothing moves after", same(soon, later))
+        }
 
         // ---- With motion on: frames of the way in, of the day passing, of a finger on the sky, of each change of
         // moment and of the way out (to look at), and what the day's motion costs --------------------------------------
-        val d = rule.activity.resources.displayMetrics.density
-        opening = OpeningState(OpeningMode.NONE).apply { mark = Rect((412 - 288) / 2f * d, (915 - 288) / 2f * d, (412 + 288) / 2f * d, (915 + 288) / 2f * d) }
-        ambient = true; fresh++
-        rule.mainClock.advanceTimeByFrame(); rule.mainClock.advanceTimeByFrame()
-        film("motion_in", listOf(0, 200, 500, 800, 1200, 1700, 2600))
-        // The day, passing by itself: nothing is composed again but the sky's own picture (and the tag when the prayer changes).
-        val before = composedForTests
-        film("motion_day", listOf(1000, 3000, 5000, 7000, 9000, 11000, 13000, 15000, 17000))
-        assertTrue("Seventeen seconds of the day passing composed the welcome again ${composedForTests - before} times", composedForTests - before <= 2)
-        // A finger on the sky takes the Sun.
-        rule.onNodeWithTag(WELCOME_SKY).performTouchInput { down(androidx.compose.ui.geometry.Offset(width * 0.75f, height * 0.5f)); moveBy(androidx.compose.ui.geometry.Offset(-40f, 0f)) }
-        rule.mainClock.advanceTimeBy(100)
-        rule.onNodeWithTag(WELCOME_SKY).performTouchInput { moveTo(androidx.compose.ui.geometry.Offset(width * 0.52f, height * 0.5f)) }
-        film("motion_drag", listOf(100, 400, 900))
-        assertTrue("Under the finger a little past the middle of the sky it is just after noon: ${dayShown()}", (dayShown() - WelcomeDay.at(Prayer.DHUHR)).let { it > 0.0 && it < 0.04 })
-        has("Dhuhr")
-        rule.onNodeWithTag(WELCOME_SKY).performTouchInput { up() }
-        rule.mainClock.advanceTimeBy(600)
-        rule.onAllNodes(hasText("Continue")).onFirst().performClick()
-        film("motion_to_place", listOf(60, 160, 320, 700, 1600))
-        rule.onAllNodes(hasText("Use my location")).onFirst().performClick()
-        film("motion_found", listOf(100, 400, 900, 1400))
-        film("motion_to_adhan", listOf(200, 500, 1000, 2000))
-        rule.onNodeWithTag(WELCOME_LISTEN).performClick()
-        film("motion_listen", listOf(300, 2000, 6000))
-        rule.onAllNodes(hasText("Not now")).onFirst().performClick()
-        film("motion_out", listOf(100, 250, 450, 700, 900))
+        scenario("motion") {
+            rule.mainClock.autoAdvance = false
+            val d = rule.activity.resources.displayMetrics.density
+            opening = OpeningState(OpeningMode.NONE).apply { mark = Rect((412 - 288) / 2f * d, (915 - 288) / 2f * d, (412 + 288) / 2f * d, (915 + 288) / 2f * d) }
+            ambient = true; fresh++
+            rule.mainClock.advanceTimeByFrame(); rule.mainClock.advanceTimeByFrame()
+            film("motion_in", listOf(0, 200, 500, 800, 1200, 1700, 2600))
+            // The day, passing by itself: nothing is composed again but the sky's own picture (and the tag when the prayer changes).
+            val before = composedForTests
+            film("motion_day", listOf(1000, 3000, 5000, 7000, 9000, 11000, 13000, 15000, 17000))
+            assertTrue("Seventeen seconds of the day passing composed the welcome again ${composedForTests - before} times", composedForTests - before <= 2)
+            // A finger on the sky takes the Sun.
+            rule.onNodeWithTag(WELCOME_SKY).performTouchInput { down(androidx.compose.ui.geometry.Offset(width * 0.75f, height * 0.5f)); moveBy(androidx.compose.ui.geometry.Offset(-40f, 0f)) }
+            rule.mainClock.advanceTimeBy(100)
+            rule.onNodeWithTag(WELCOME_SKY).performTouchInput { moveTo(androidx.compose.ui.geometry.Offset(width * 0.52f, height * 0.5f)) }
+            film("motion_drag", listOf(100, 400, 900))
+            assertTrue("Under the finger a little past the middle of the sky it is just after noon: ${dayShown()}", (dayShown() - WelcomeDay.at(Prayer.DHUHR)).let { it > 0.0 && it < 0.04 })
+            has("Dhuhr")
+            rule.onNodeWithTag(WELCOME_SKY).performTouchInput { up() }
+            rule.mainClock.advanceTimeBy(600)
+            rule.onAllNodes(hasText("Continue")).onFirst().performClick()
+            film("motion_to_place", listOf(60, 160, 320, 700, 1600))
+            rule.onAllNodes(hasText("Use my location")).onFirst().performClick()
+            film("motion_found", listOf(100, 400, 900, 1400))
+            film("motion_to_adhan", listOf(200, 500, 1000, 2000))
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick()
+            film("motion_listen", listOf(300, 2000, 6000))
+            rule.onAllNodes(hasText("Not now")).onFirst().performClick()
+            film("motion_out", listOf(100, 250, 450, 700, 900))
+        }
         rule.mainClock.autoAdvance = true
 
         WelcomeDay.clockForTests = null
         assertTrue("The welcome:\n" + problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    /** One part of the test: what fails in it is written down, and the parts after it are still drawn and checked. */
+    private fun scenario(name: String, body: () -> Unit) {
+        try { body() } catch (t: Throwable) {
+            problems += "$name: ${t.message ?: t.toString()}"
+            runCatching { rule.mainClock.autoAdvance = true }
+        }
     }
 
     private fun t(en: String, ar: String) = if (arabic) ar else en

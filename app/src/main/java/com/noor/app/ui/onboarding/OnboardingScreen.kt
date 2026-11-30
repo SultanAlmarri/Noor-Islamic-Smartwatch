@@ -154,6 +154,7 @@ import com.noor.app.data.PrayerProvider
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.pressScale
 import com.noor.app.ui.components.rememberAppFormatter
 import com.noor.app.ui.components.withTick
@@ -494,7 +495,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
                 Box(Modifier.graphicsLayer { alpha = still }) {
                     GoldButton(stringResource(when {
                         step == COVER -> R.string.welcome_continue; step == PLACE -> R.string.perm_allow; !exact -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
-                    }), ambient, spec.button, enabled = !busy) { primary() }
+                    }), ambient, spec.button, spec.label, enabled = !busy) { primary() }
                 }
                 // The other way: quiet, but a button, and always there to be taken.
                 val second = step > COVER
@@ -502,7 +503,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
                 Box(Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(min = Spec.Second).graphicsLayer { alpha = other }) {
                     if (second) TextButton(onClick = withTick { secondary() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Spec.Second), shape = ButtonShape) {
                         Label(stringResource(if (step == PLACE) R.string.perm_manual else R.string.welcome_not_now), ambient) {
-                            Ink(it, color = c.goldText, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                            Ink(it, color = c.goldText, style = spec.label)
                         }
                     }
                 }
@@ -575,10 +576,12 @@ internal class Spec(
     val skyWidth: Dp, val skyHeight: Dp, val scene: SceneLayout,
     /** In the sky's box, from its top: the mark, the place's header, and the middle of what stands under the arch. */
     val brandTop: Dp, val headerTop: Dp, val slot: Dp, val discSize: Dp,
-    /** One pane: the height of the words and buttons, from the foot. Two panes: their width, and the seam's. */
-    val wordsHeight: Dp, val wordsWidth: Dp, val wordsMin: Dp, val seam: Dp,
+    /** The mark over its name (else beside it), and the place over its next prayer (else on one capsule): by the room over the arch. */
+    val brandStacked: Boolean, val headerStacked: Boolean,
+    /** One pane: the height of the words and buttons, from the foot, and the air over the words. Two panes: their width, and the seam's. */
+    val wordsHeight: Dp, val wordsTop: Dp, val wordsWidth: Dp, val wordsMin: Dp, val seam: Dp,
     val column: Dp, val button: Dp, val foot: Dp,
-    val title: TextStyle, val body: TextStyle, val hint: TextStyle,
+    val title: TextStyle, val body: TextStyle, val hint: TextStyle, val label: TextStyle,
 ) {
     /** The words and the buttons stand together in the middle of their part (a screen with room to spare). */
     val grouped: Boolean get() = twoPane || wide
@@ -600,15 +603,20 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
         val wide = width >= 600.dp && !twoPane || twoPane && height >= 600.dp
         val compact = if (twoPane) height < 500.dp else height < 700.dp
         val tiny = !twoPane && height < 600.dp
-        val title = type.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = if (wide) 34.sp else if (tiny) 24.sp else if (compact) 26.sp else 30.sp,
-            lineHeight = if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp, lineBreak = LineBreak.Heading, textAlign = TextAlign.Center)
+        // Text made larger in Android's settings: the lines one reads grow all the way; what is large already (the
+        // titles, the buttons' words) grows a part of it, as large titles do on an iPhone.
+        fun grown(most: Float) = density.fontScale.let { if (it > most) most / it else 1f }
+        val title = type.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = (if (wide) 34.sp else if (tiny) 24.sp else if (compact) 26.sp else 30.sp) * grown(1.2f),
+            lineHeight = (if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp) * grown(1.2f), lineBreak = LineBreak.Heading, textAlign = TextAlign.Center)
         val body = type.bodyLarge.copy(fontSize = if (wide) 18.sp else if (tiny) 16.sp else 17.sp, lineHeight = if (wide) 28.sp else if (tiny) 24.sp else 26.sp,
             lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced), textAlign = TextAlign.Center)
         val hint = type.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
+        val label = type.titleMedium.copy(fontSize = 17.sp * grown(1.3f), textAlign = TextAlign.Center)
         val button = if (compact) 52.dp else 56.dp
         val foot = if (compact) 8.dp else 12.dp
         val column = if (wide) 480.dp else 520.dp
         val buttons = button + 4.dp + Spec.Second
+        val disc = if (compact) 64.dp else 76.dp
         with(density) {
             fun wordsIn(columnWidth: Dp): Dp {
                 val px = columnWidth.roundToPx().coerceAtLeast(1)
@@ -617,33 +625,33 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
                         measurer.measure(bodies[i], if (i == COVER) hint else body, constraints = Constraints(maxWidth = px)).size.height
                 }.toDp() + WordsGap
             }
-            if (twoPane) {
-                // The sky takes a little over half; its horizon stands two thirds down, the arch as wide as it comes.
-                val skyWidth = (width * 0.56f).coerceAtLeast(360.dp)
-                val seam = 96.dp
-                val wordsWidth = width - skyWidth + 24.dp
-                val horizon = height * 0.66f
-                val arch = (horizon - top - (if (compact) 52.dp else 150.dp)).coerceIn(96.dp, 230.dp)
-                val arcTop = horizon - arch
-                Spec(true, compact, wide, skyWidth, height, stageLayout(arcTop / height, horizon / height, (horizon + minOf(48.dp, (height - horizon) * 0.5f)) / height),
-                    brandTop = top + (if (compact) 8.dp else 28.dp), headerTop = top + (if (compact) 6.dp else 28.dp), slot = arcTop + arch * 0.60f, discSize = if (compact) 64.dp else 76.dp,
-                    wordsHeight = height, wordsWidth = wordsWidth, wordsMin = wordsIn(minOf(wordsWidth - Spec.Side * 2, column)), seam = seam,
-                    column = column, button = button, foot = foot, title = title, body = body, hint = hint)
-            } else {
-                val words = wordsIn(minOf(width - Spec.Side * 2, column))
-                // From the foot: the nav bar, the buttons, a breath, the words, and the land they stand on.
-                val land = if (tiny) 44.dp else 52.dp
-                val need = bottom + foot + buttons + 16.dp + words
-                val horizon = (height - need - land).coerceIn(height * 0.36f, height * (if (wide) 0.54f else 0.53f))
-                val brand = if (compact) 44.dp else if (wide) 148.dp else 136.dp
-                val arch = (horizon - top - brand - (if (compact) 28.dp else 44.dp)).coerceIn(84.dp, if (wide) 210.dp else 172.dp)
-                val arcTop = horizon - arch
-                val skyHeight = horizon + land + 36.dp
-                Spec(false, compact, wide, width, skyHeight, stageLayout(arcTop / skyHeight, horizon / skyHeight, (horizon + land - 8.dp) / skyHeight),
-                    brandTop = top + (if (compact) 10.dp else 20.dp), headerTop = top + (if (compact) 8.dp else 24.dp), slot = arcTop + arch * 0.60f, discSize = if (compact) 64.dp else 76.dp,
-                    wordsHeight = height - horizon - land, wordsWidth = width, wordsMin = words, seam = 0.dp,
-                    column = column, button = button, foot = foot, title = title, body = body, hint = hint)
-            }
+            val skyWidth = if (twoPane) width * (if (compact) 0.62f else 0.58f) else width
+            val words = wordsIn(minOf((if (twoPane) width - skyWidth else width) - Spec.Side * 2, column))
+            val land = if (twoPane) minOf(56.dp, height * 0.17f) else if (tiny) 44.dp else 52.dp
+            // One pane, from the foot: the nav bar, the buttons, a breath, the words, and the land they stand on.
+            // Two panes: the horizon two thirds down.
+            val horizon = if (twoPane) height * 0.66f
+                else (height - (bottom + foot + buttons + 16.dp + words) - land).coerceIn(height * 0.30f, height * (if (wide) 0.54f else 0.53f))
+            // The arch: as high as two fifths of the sky's width at most (higher, it is a spire), and as the room
+            // under the mark allows. The mark stands over its name where that leaves the arch most of its height.
+            val archMost = minOf(if (wide) 240.dp else 172.dp, skyWidth * 0.40f)
+            val stackedHeight = if (wide) 148.dp else 136.dp
+            val archUnderStack = horizon - top - stackedHeight - 56.dp
+            val brandStacked = archUnderStack >= archMost * 0.7f
+            val arch = (if (brandStacked) archUnderStack else horizon - top - 80.dp).coerceIn(72.dp, archMost)
+            val arcTop = horizon - arch
+            val room = arcTop - top
+            val brandHeight = if (brandStacked) stackedHeight else 44.dp
+            val headerStacked = room >= 104.dp
+            val headerHeight = if (headerStacked) 86.dp else 40.dp
+            val skyHeight = if (twoPane) height else horizon + land + 36.dp
+            val wordsHeight = if (twoPane) height else height - horizon - land
+            Spec(twoPane, compact, wide, skyWidth, skyHeight, stageLayout(arcTop / skyHeight, horizon / skyHeight, (horizon + land - 8.dp) / skyHeight),
+                brandTop = top + ((room - brandHeight) / 2).coerceAtLeast(6.dp), headerTop = top + ((room - headerHeight) / 2).coerceAtLeast(6.dp),
+                slot = arcTop + arch * 0.58f, discSize = minOf(disc, arch * 0.5f), brandStacked = brandStacked, headerStacked = headerStacked,
+                wordsHeight = wordsHeight, wordsTop = if (twoPane) 0.dp else ((wordsHeight - bottom - foot - buttons - words) / 2).coerceIn(0.dp, 40.dp),
+                wordsWidth = if (twoPane) width - skyWidth + 16.dp else width, wordsMin = words, seam = skyWidth * 0.10f,
+                column = column, button = button, foot = foot, title = title, body = body, hint = hint, label = label)
         }
     }
 }
@@ -661,7 +669,7 @@ private fun WordsBlock(title: String, body: String, spec: Spec, quietBody: Boole
     val scroll = rememberScrollState()
     val shown by animateFloatAsState(bodyShown(), if (LocalAmbientMotion.current) tween(NoorMotion.Entrance) else snap(), label = "hint")
     Column(
-        Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll).padding(horizontal = Spec.Side).wrapContentWidth().widthIn(max = spec.column),
+        Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll).padding(start = Spec.Side, end = Spec.Side, top = if (spec.grouped) 0.dp else spec.wordsTop).wrapContentWidth().widthIn(max = spec.column),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // (A moment of its own to TalkBack too: its title is said when it comes.)
@@ -694,15 +702,15 @@ private fun Modifier.fadedEdges(scroll: ScrollState): Modifier = graphicsLayer {
 @Composable
 private fun Brand(spec: Spec, carry: () -> Float, enter: () -> Float, modifier: Modifier = Modifier) {
     // Wordmark: منهاد in Kufi is Minhad's logo (shown in both languages, like the icon); the Latin name beneath only in English.
-    val name = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi, fontSize = if (spec.compact) 30.sp else if (spec.wide) 48.sp else 44.sp, fontWeight = FontWeight.Normal, shadow = SkyShade)
-    if (spec.compact) Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    val name = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi, fontSize = (if (!spec.brandStacked) 30.sp else if (spec.wide) 48.sp else 44.sp) * limitedGrowth(1f), fontWeight = FontWeight.Normal, shadow = SkyShade)
+    if (!spec.brandStacked) Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         LaunchMark(30.dp, carry)
         Spacer(Modifier.width(8.dp))
         Ink("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, 5))
     } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         LaunchMark(if (spec.wide) 60.dp else 54.dp, carry)
         Ink("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, 5))
-        if (!isArabicUi()) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 6.sp, fontSize = 11.sp, shadow = SkyShade), color = Sky.OnSky,
+        if (!isArabicUi()) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 6.sp, fontSize = 11.sp * limitedGrowth(1f), shadow = SkyShade), color = Sky.OnSky,
             modifier = Modifier.padding(start = 6.dp).arrives(enter, 0, 5))
     }
 }
@@ -734,14 +742,14 @@ private fun MomentTag(clock: DayClock, name: (Prayer) -> String, modifier: Modif
     val prayer by remember(clock) { derivedStateOf { WelcomeDay.prayerAt(clock.shown) } }
     val ambient = LocalAmbientMotion.current
     Row(
-        modifier.height(36.dp).clip(CircleShape).background(SmokedGlass).border(1.dp, GlassEdge, CircleShape).padding(start = 6.dp, end = 14.dp),
+        modifier.heightIn(min = 36.dp).clip(CircleShape).background(SmokedGlass).border(1.dp, GlassEdge, CircleShape).padding(start = 6.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Label(prayer, ambient) { p ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SkyDisc(p, 24.dp)
                 Spacer(Modifier.width(8.dp))
-                Ink(name(p), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1)
+                Ink(name(p), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * limitedGrowth(1.3f), fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1)
             }
         }
     }
@@ -757,25 +765,33 @@ private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Mod
     val finding = stringResource(R.string.welcome_finding)
     // (TalkBack hears the place and its next prayer as one sentence.)
     val said = found?.let { p -> if (p.prayer != null && p.time != null) stringResource(R.string.welcome_place_next, p.name, p.prayer, p.time.first + (p.time.second?.let { " $it" } ?: "")) else p.name } ?: finding
+    val whole = found?.prayer != null && found.time != null
+    val small = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * limitedGrowth(1.3f), fontWeight = FontWeight.SemiBold)
     Column(modifier.padding(horizontal = Spec.Side).testTag(WELCOME_PLACE).semantics(mergeDescendants = true) { contentDescription = said; liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.height(40.dp).clip(CircleShape).background(SmokedGlass).border(1.dp, GlassEdge, CircleShape).padding(start = 12.dp, end = 16.dp),
+        Row(Modifier.heightIn(min = 40.dp).clip(CircleShape).background(SmokedGlass).border(1.dp, GlassEdge, CircleShape).padding(start = 12.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(if (found?.fromPhone == false) Icons.Rounded.Place else Icons.Rounded.NearMe, null, tint = Sky.GoldOnSky, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(7.dp))
             Label(found?.name ?: finding, ambient) {
-                Ink(it, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 220.dp))
+                Ink(it, style = small, color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = if (spec.headerStacked) 220.dp else 132.dp))
+            }
+            // (Where there is no room for a line under it, the prayer and its time follow the place on its capsule.)
+            if (whole && !spec.headerStacked) {
+                Ink("  ·  ", style = small, color = Sky.OnSkySecondary)
+                Ink(found!!.prayer!!, style = small, color = Sky.OnSky, maxLines = 1)
+                Ink(" " + found.time!!.first + (found.time.second?.let { " $it" } ?: ""), style = small.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"), color = Sky.OnSky, maxLines = 1)
             }
         }
-        if (found?.prayer != null && found.time != null && !spec.compact) {
+        if (whole && spec.headerStacked) {
             Spacer(Modifier.height(10.dp))
-            // (Never mirrored piece by piece: the prayer, a dot, its time, in the reading order of the language.)
+            // (The prayer, a dot, its time, in the reading order of the language.)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Ink(found.prayer, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.SemiBold, shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
-                Ink("  ·  ", style = MaterialTheme.typography.titleLarge.copy(shadow = SkyShade), color = Sky.OnSky)
-                Ink(found.time.first, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum", shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
-                found.time.second?.let { Ink(" $it", style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, shadow = SkyShade), color = Sky.OnSky, modifier = Modifier.padding(top = 5.dp)) }
+                val grow = limitedGrowth(1.2f)
+                Ink(found!!.prayer!!, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp * grow, fontWeight = FontWeight.SemiBold, shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
+                Ink("  ·  ", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp * grow, shadow = SkyShade), color = Sky.OnSky)
+                Ink(found.time!!.first, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp * grow, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum", shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
+                found.time.second?.let { Ink(" $it", style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * grow, fontWeight = FontWeight.SemiBold, shadow = SkyShade), color = Sky.OnSky, modifier = Modifier.padding(top = 6.dp)) }
             }
         }
     }
@@ -863,7 +879,7 @@ private fun ListenButton(listen: Listening, breath: () -> Float, disc: Dp, modif
         ) {
             Icon(if (listen.playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = Sky.OnSky, modifier = Modifier.size(disc * 0.46f).offset(x = if (listen.playing) 0.dp else 1.5.dp))
         }
-        if (listen.silent) Ink(stringResource(R.string.welcome_volume_off), style = MaterialTheme.typography.labelLarge, color = Sky.OnSky,
+        if (listen.silent) Ink(stringResource(R.string.welcome_volume_off), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp * limitedGrowth(1.3f)), color = Sky.OnSky,
             maxLines = 1, modifier = Modifier.align(Alignment.BottomCenter).wrapContentWidth(unbounded = true).clip(CircleShape).background(SmokedGlass).padding(horizontal = 12.dp, vertical = 5.dp).semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
@@ -881,7 +897,7 @@ private fun Ink(text: String, style: TextStyle, modifier: Modifier = Modifier, c
 
 /** The main button: a capsule of gold that gives a little under the finger. */
 @Composable
-private fun GoldButton(text: String, ambient: Boolean, height: Dp, enabled: Boolean = true, onClick: () -> Unit) {
+private fun GoldButton(text: String, ambient: Boolean, height: Dp, label: TextStyle, enabled: Boolean = true, onClick: () -> Unit) {
     val c = NoorTheme.colors
     val touch = remember { MutableInteractionSource() }
     Button(
@@ -889,7 +905,7 @@ private fun GoldButton(text: String, ambient: Boolean, height: Dp, enabled: Bool
         colors = ButtonDefaults.buttonColors(containerColor = c.goldFill, contentColor = c.onGold, disabledContainerColor = c.goldFill, disabledContentColor = c.onGold),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
         modifier = Modifier.fillMaxWidth().pressScale(touch).heightIn(min = height),
-    ) { Label(text, ambient) { Ink(it, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp), textAlign = TextAlign.Center) } }
+    ) { Label(text, ambient) { Ink(it, style = label.copy(fontWeight = FontWeight.SemiBold, fontSize = label.fontSize * (18f / 17f))) } }
 }
 
 /** Words that change in place: the new ones come as the old ones go (at once without ambient motion). */
