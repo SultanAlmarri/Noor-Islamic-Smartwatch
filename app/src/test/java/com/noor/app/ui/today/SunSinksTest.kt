@@ -82,9 +82,10 @@ class SunSinksTest {
                 // ends: London at midsummer), and five minutes away more of it.
                 assertTrue("$where: a minute away, part of the disc shows", shown(f0 + (if (evening) -1 else 1) * minute) > 0f)
                 assertTrue("$where: five minutes away, a twentieth of the disc shows", shown(f0 + (if (evening) -5 else 5) * minute) > 0.1f * r)
-                // Well up in the sky the disc is on the path.
-                val high = f0 + (if (evening) -90 else 90) * minute
-                assertEquals("$where: an hour and a half away, on the path", g.y(0.0, high), g.discY(high, r), 1e-3f)
+                // Well up in the sky the disc is on the path. (0.33: its window is in space, up to a sixth of the arch's width:
+                // on the tall arch in Dubai some two hours of the path's travel; until then an hour and a half.)
+                val high = f0 + (if (evening) -240 else 240) * minute
+                assertEquals("$where: four hours away, on the path", g.y(0.0, high), g.discY(high, r), 1e-3f)
                 cases++
             }
         }
@@ -122,10 +123,12 @@ class SunSinksTest {
                 var f = truth; while (if (evening) f <= prayer else f >= prayer) { assertEquals("$where: under", 0f, shown(f), 0.5f); f += if (evening) minute / 4 else -minute / 4 }
                 assertTrue("$where: a minute before the true moment, part of it shows", shown(truth + (if (evening) -1 else 1) * minute) > 0f)
                 assertTrue("$where: three minutes before, more", shown(truth + (if (evening) -3 else 3) * minute) > shown(truth + (if (evening) -1 else 1) * minute))
-                // (0.32) And plainly seen in those minutes: three minutes before the true moment at least a fifth of the disc
-                // shows, a minute before still a twentieth (0.31 left two or three pixels for the last five minutes).
-                assertTrue("$where: three minutes before, a fifth of it shows", shown(truth + (if (evening) -3 else 3) * minute) >= 0.2f * 2 * r)
-                assertTrue("$where: a minute before, a twentieth of it shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.05f * 2 * r)
+                // (0.32) And seen in those minutes. (0.33: its sink is now a window in space, about an hour in Dubai, its end
+                // slower than 0.32's few minutes' dive: SunSetsGentlyTest. What is kept is what 0.31 lost: a minute before the
+                // true moment at least a pixel of a 3x screen still shows (0.875 px here), three minutes before more than
+                // twice that; 0.31 left two or three pixels for the last five minutes.)
+                assertTrue("$where: three minutes before, more than twice what a minute before shows", shown(truth + (if (evening) -3 else 3) * minute) >= 2 * shown(truth + (if (evening) -1 else 1) * minute))
+                assertTrue("$where: a minute before, a pixel of a 3x screen shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.875f)
             }
         }
     }
@@ -145,7 +148,7 @@ class SunSinksTest {
      * The rule itself (0.32: in time, [SunSink.k]; 0.31 had it in the path's height): on the path while the sink is still
      * ahead (u 1 or more); a radius and the lead under the path once it is done (u 0 or less), its upper edge then on the
      * horizon; smooth as it leaves the path, never turning back, and never quicker than twice the even pace (going under
-     * still moving: 0.31's smoothstep came to a crawl there). (0.33) After its turn, one even pace: a straight line.
+     * still moving: 0.31's smoothstep came to a crawl there).
      */
     @Test fun theRule() {
         val r = 20f; val lead = 3f; val h = 500f
@@ -163,17 +166,8 @@ class SunSinksTest {
             assertTrue("never more than twice the even pace", v - last <= 2 * 0.01f + 1e-5f)
             last = v
         }
-        // Going under, still moving: (0.33) once its turn is done, at one even pace to the end (a straight line on the
-        // screen, SunSetsStraightTest), a quarter over the even pace of the whole sink. 0.32's (1 − u)² went under at
-        // nearly twice it, its pace growing to the very end: a curve.
-        assertTrue(SunSink.k(0.0) - SunSink.k(0.01) > 1.2f * 0.01f)
-        var uu = 1.0 - SunSink.TURN
-        while (uu > 0.01) {
-            val a = SunSink.k(uu) - SunSink.k(uu + 0.01); val b = SunSink.k(uu - 0.01) - SunSink.k(uu)
-            assertEquals("an even pace at u = $uu", a, b, 1e-4f)
-            uu -= 0.01
-        }
-        assertEquals(SunSink.STRAIGHT_FROM, SunSink.k(1.0 - SunSink.TURN), 1e-6f)
+        // Going under, still moving: in its last hundredth, nearly twice the even pace.
+        assertTrue(SunSink.k(0.0) - SunSink.k(0.01) > 1.9f * 0.01f)
         // (The review) The glow goes under with the disc: whole while half of it shows, none once it is under.
         assertEquals(1f, SunSink.seen(h - 2 * r, h, r), 0f)
         assertEquals(0f, SunSink.seen(h + r, h, r), 0f)

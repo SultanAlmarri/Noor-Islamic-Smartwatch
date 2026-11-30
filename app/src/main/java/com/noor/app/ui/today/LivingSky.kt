@@ -286,12 +286,6 @@ internal class SkyGeometry(
      */
     fun discY(fraction: Double, r: Float): Float = simple.discY(fraction, r)
 
-    /**
-     * (0.33) Across (screen x, px), where that disc is drawn: on the path, but going down into the horizon along the real
-     * Sun's angle ([SimpleArch.discX]). Every level draws its disc at ([discX], [discY]).
-     */
-    fun discX(fraction: Double, r: Float): Float = simple.discX(fraction, r)
-
     /** (0.31) The horizon under the path at [fraction] where the Sun rises or sets through it (px), else null. */
     fun horizonUnder(fraction: Double): Float? = simple.horizonUnder(fraction)
 
@@ -790,7 +784,7 @@ internal fun LivingSky(
                         val sunEl = scene.elevationAt(shownF)
                         // (0.31) The disc sinks into the horizon over its last radius, under it at Maghrib (SunSink).
                         val discR = (7f + 1.5f * light.golden).dp.toPx()
-                        val sun = Offset(g.discX(shownF, discR), g.discY(shownF, discR))
+                        val sun = Offset(g.x(shownF), g.discY(shownF, discR))
                         // The Sun fades as it sinks below the horizon (no sudden switch at sunrise or sunset). (0.30: its
                         // disc whole until the moment of sunset, sunDiscShown; its glow a little longer, sunGlowShown.
                         // 0.31: the glow goes under with the disc, SunSink.glow.)
@@ -911,7 +905,7 @@ internal fun LivingSky(
                     }
                     // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on. 0.31: round the
                     // disc where it is drawn, g.discY, a little under the path as it sinks into the horizon.)
-                    val discAt = Offset(g.discX(shownF, disc), g.discY(shownF, disc))
+                    val discAt = Offset(sun.x, g.discY(shownF, disc))
                     drawCircle(Brush.radialGradient(0f to Color.Black, 0.24f to Color.Black, 0.62f to Color.Transparent, 1f to Color.Transparent, center = discAt, radius = reach),
                         reach, discAt, blendMode = BlendMode.DstOut)
                     drawContext.canvas.restore()

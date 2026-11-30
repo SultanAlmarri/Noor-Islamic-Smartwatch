@@ -205,28 +205,7 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      * Dubai's IACAD, Maghrib 2 minutes after the true sunset and Shuruq 4 before the true sunrise); it leaves the path
      * [span] (a fraction of the day) before that.
      */
-    private class Sink(val at: Double, val lead: Float, val span: Double, val rising: Boolean, val px: Double, val py: Double, val tanAngle: Double) {
-        /**
-         * (0.33) How far across (px, along the screen's x) the disc of radius [r] has gone from the path once it is under
-         * ([SunSink.k] = 1): so that, with its depth ([r] + [lead]), the straight part of its sink goes into the horizon at
-         * the real Sun's angle ([tanAngle], its tangent), or along the path's own direction where that is steeper. The
-         * path moves [px], [py] px per day-fraction there; the straight part adds [SunSink.PACE] / [span] of the offset
-         * per day-fraction. At most [SunSink.MAX_ACROSS] of the depth.
-         */
-        fun across(r: Float): Float {
-            if (!tanAngle.isFinite() || tanAngle <= 0.0) return 0f
-            // (Where the path itself comes down more steeply than the real Sun, a tall arch far north: on along the path's
-            // own direction, with no turn at all, never out from it.)
-            val tan = if (abs(px) < 1e-9) tanAngle else max(tanAngle, abs(py) / abs(px))
-            val depth = (r + lead).toDouble()
-            val k = SunSink.PACE / span
-            val way = if (px >= 0) 1.0 else -1.0
-            val v = if (!rising) (way * (py + k * depth) / tan - px) / k
-                else (px - way * abs(py - k * depth) / tan) / k
-            val cap = SunSink.MAX_ACROSS * depth
-            return v.coerceIn(-cap, cap).toFloat()
-        }
-    }
+    private class Sink(val at: Double, val lead: Float, val span: Double)
 
     /**
      * (0.31) The moment the Sun's centre truly crosses the elevation [el] (degrees, refraction-free as the samples are)
@@ -245,32 +224,39 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
 
     /**
      * (0.32) The sink of one half of the day. Its moment is the true crossing (0.31: until then the disc's last sliver was
-     * put out by the true sunset's rule two minutes before the path's end in Dubai, seen on an emulator with a real GPU);
-     * its length is the time the true Sun takes to go down (or up) through the height of the disc as it is drawn (about
-     * 1.5 degrees: the disc is drawn some three times the real Sun's size): about 7 minutes in Dubai, 10 to 12 in London.
-     * Never under 3 minutes nor over 25 (near the poles the Sun skims the horizon for hours).
+     * put out by the true sunset's rule two minutes before the path's end in Dubai, seen on an emulator with a real GPU).
+     * 0.32's length was the time the true Sun takes to go down (or up) through the height of the disc as it is drawn
+     * (about 1.5 degrees: some 7 minutes in Dubai): a few pixels of travel across, a hook. (0.33) Its length is now the
+     * time the path takes to travel a window across ([SunSink]): [SunSink.WIDEST] reference radii at most, a sixth of the
+     * arch's width at most, and no wider than lets the disc go down at the end by a reference radius in
+     * [SunSink.LAST_PIXEL] minutes.
      */
     private fun sink(end: Double, rising: Boolean): Sink {
         val at = crossing(end, rising)?.takeIf { if (rising) it in end..noon else it in noon..end } ?: end
         val lead = max(0f, (horizonUnder(at) ?: y(at)) - y(at))
         val minute = 1.0 / (24 * 60)
-        val top = -0.8333 + 2 * SunSink.DRAWN_RADIUS_DEG
-        // (Where the Sun's centre stands that high: before the moment while it sets, after it while it rises.)
-        val from = crossing(if (rising) at + 15 * minute else at - 15 * minute, rising, top, 15 * minute)
-        val span = (from?.let { abs(it - at) } ?: (25 * minute)).coerceIn(3 * minute, 25 * minute)
-        // (0.33) The path's own motion there (px per day-fraction), and the real Sun's angle to the horizon as it crosses
-        // it (from the engine's exact positions a minute either side: its change of height over its change of azimuth,
-        // the latter as seen at that height). About 90° less the latitude at the equinoxes: 65° in Dubai, 38.5° in London.
-        // (On the arch's side of the moment: past it the path turns into its night part.)
-        val h = minute
-        val a0 = if (rising) at else at - h; val a1 = a0 + h
-        val px = (x(a1) - x(a0)) / h; val py = (y(a1) - y(a0)) / h
-        val t0 = scene.instantAt(at - h); val t1 = scene.instantAt(at + h)
-        val dEl = scene.path.elevationAt(t1) - scene.path.elevationAt(t0)
-        var dAz = scene.path.azimuthAt(t1) - scene.path.azimuthAt(t0)
-        if (dAz > 180) dAz -= 360.0; if (dAz < -180) dAz += 360.0
-        val tan = abs(dEl) / max(abs(dAz) * kotlin.math.cos(Math.toRadians(scene.path.elevationAt(scene.instantAt(at)))), 1e-9)
-        return Sink(at, lead, span, rising, px, py, tan)
+        if (SunSink.timedForTests) {
+            val top = -0.8333 + 2 * SunSink.DRAWN_RADIUS_DEG
+            // (Where the Sun's centre stands that high: before the moment while it sets, after it while it rises.)
+            val from = crossing(if (rising) at + 15 * minute else at - 15 * minute, rising, top, 15 * minute)
+            return Sink(at, lead, (from?.let { abs(it - at) } ?: (25 * minute)).coerceIn(3 * minute, 25 * minute))
+        }
+        // (0.33) The window in space: the path's pace at its end (px a minute, on the arch's side of the moment), the
+        // reference disc (the real sky's, about the medium and low discs' size) and its depth to go down.
+        val a0 = if (rising) at else at - minute; val a1 = a0 + minute
+        val across = abs(x(a1) - x(a0)).toDouble(); val down = abs(y(a1) - y(a0)).toDouble()
+        val r0 = SunSink.REF_RADIUS * w.toDouble()
+        val depth = r0 + lead
+        val third = abs(xSet - xRise) / 6.0
+        // (As wide as it may be while its last pixel still goes under within a minute of the true sunset: the pace into
+        // the horizon at the end is the path's own and 2 depth / window of each pixel across.)
+        val fast = r0 / SunSink.LAST_PIXEL
+        val bySpeed = if (fast > down) 2 * depth * across / (fast - down) else Double.MAX_VALUE
+        // (Never narrow: the last bound is at least 2 depth / [SunSink.LAST_PIXEL] radii a pixel a minute across, some 30
+        // minutes of the path's travel.)
+        val window = minOf(SunSink.WIDEST * r0, third, bySpeed)
+        val span = if (across > 1e-6) window / across * minute else 25 * minute
+        return Sink(at, lead, span.coerceIn(minute, 6 * 60 * minute))
     }
     private val sinkRise: Sink? = if (risesHere) sink(rise, rising = true) else null
     private val sinkSet: Sink? = if (setsHere) sink(set, rising = false) else null
@@ -291,17 +277,6 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         // (How long before the disc is under, as a share of the sink: 1 or more on the path, 0 or less under.)
         val before = if (t < noon) t - s.at else s.at - t
         return SunSink.k(before / s.span)
-    }
-
-    /**
-     * (0.33) Where the centre of a Sun's disc of radius [r] px is drawn across (screen x) at [fraction] of the day: on the
-     * path, but going down into the horizon (and coming up out of it) along the real Sun's angle ([Sink.across]).
-     */
-    fun discX(fraction: Double, r: Float): Float {
-        val x = x(fraction)
-        if (horizonUnder(fraction) == null || r <= 0f) return x
-        val s = sinkOf(fraction) ?: return x
-        return x + s.across(r) * sinkAt(fraction)
     }
 
     /** (0.31) Where the centre of a Sun's disc of radius [r] px is drawn at [fraction] of the day ([SunSink]). */
@@ -369,43 +344,40 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
  * before the true sunset (seen on an emulator with a real GPU, 29 November 2026). Since 0.32 it is measured in time
  * ([SimpleArch.sinkAt]): as long as the true Sun takes to go down through the drawn disc's height, its last part as quick
  * as the rest.
+ *
+ * (0.33) The owner, 30 November 2026, of 0.32: "there's a weird bug where its path seems to be a bit curved just as it
+ * rises and sets". 0.32's few minutes were a few pixels of the path's travel across (in Dubai 7 minutes, 6 px on a common
+ * phone, a third of the disc's radius): dragged through sunset, the disc dropped its whole diameter in that little room,
+ * a hook at the end of the path (from the arch's 23° to 78°). Since 0.33 the window is measured in space: the disc
+ * leaves the path over [WIDEST] reference radii of its travel across at most (a sixth of the arch's width on a short day;
+ * and narrower where the path's end is so slow that its last pixel would otherwise linger, [LAST_PIXEL]), along the same
+ * (1 − u)², u even in time and so in x: it leaves the path tangent to it, its slope growing evenly to the path's own plus
+ * 2 depth / window, still going down at the end; its upper edge on the horizon at the true sunset, as before. In Dubai
+ * the bend is spread over some 3 radii (60 px, about an hour) where 0.32's was a third of one (`SunSetsGentlyTest`).
  */
 internal object SunSink {
     /** The drawn disc's radius as an angle (scene.frag: 0.0135 rad; the medium and low discs are about as large on a phone). */
     const val DRAWN_RADIUS_DEG = 0.0135 * 180 / Math.PI
 
-    /** (0.33) The share of the sink's time in which the disc turns from the path's direction to its straight line. */
-    const val TURN = 0.4
-    /** (0.33) The even pace of the straight part, so that the whole sink is still done in its time. */
-    const val PACE = 1.0 / (1.0 - TURN / 2)
+    /** (0.33) The reference disc's radius, in screen widths: the real sky's (0.0135 of its focal length, [SunLift.FOCAL]). */
+    const val REF_RADIUS = 0.0135 * SunLift.FOCAL
+    /** (0.33) The window is at most this many reference radii of the path's travel across, and a sixth of the arch's width, ... */
+    const val WIDEST = 8.0
     /**
-     * (0.33) The disc goes across from the path, to meet the real Sun's angle, by at most its depth (its radius and the
-     * lead): it goes under within that of the path's end, by the prayer's mark. Far north, where the Sun sets at a shallow
-     * angle (London in winter, Oslo), the line is then a little steeper than the Sun's, and still straight.
+     * (0.33) ... and no wider than lets the disc go down at the end by at least a reference radius in this many minutes:
+     * on a phone about one pixel of a 3x screen a minute, so its last pixel still goes under within a minute of the true
+     * sunset, never lingering (0.31's last pixels crawled for five minutes).
      */
-    const val MAX_ACROSS = 1.0
-    /** (0.33) How far into its sink ([k]) the disc is when its turn is done: from there to the horizon, one straight line. */
-    const val STRAIGHT_FROM = (PACE * TURN / 2).toFloat()
+    const val LAST_PIXEL = 16.0
+    /** (0.33) Tests only: 0.32's sink in time (the drawn disc's height at the true Sun's pace), for the before and after. */
+    @Volatile internal var timedForTests = false
 
     /**
      * How far into its sink the disc is, [u] the time still before its upper edge is under the horizon as a share of the
-     * sink's length (1 or more: on the path; 0 or less: under).
-     *
-     * (0.33) The disc keeps moving across with the path, so a share that grows evenly in time is a straight line on the
-     * screen (the path's own end is straight to a twentieth of a pixel over a sink's few minutes). So: in the first
-     * [TURN] of the sink its pace into the horizon grows smoothly from nothing (it leaves the path along it, with no
-     * corner), and from there on it is even ([PACE]): the disc goes down into the horizon along one straight, slanted
-     * line, as the real Sun does, still moving as it goes under. 0.32 had (1 − u)² all the way: a pace growing to the
-     * very end, so the disc bent away from the path more and more steeply, a curve (the owner, 30 November 2026: "its
-     * path seems to be a bit curved just as it rises and sets"; `SunSetsStraightTest`).
+     * sink's length (1 or more: on the path; 0 or less: under). (1 - u)^2: it leaves the path without a change of speed and
+     * goes under the horizon still moving (0.31's smoothstep slowed to the path's own crawl there).
      */
-    fun k(u: Double): Float {
-        val v = 1.0 - u.coerceIn(0.0, 1.0)
-        if (v >= TURN) return (PACE * (v - TURN / 2)).toFloat().coerceAtMost(1f)
-        // (The pace a smoothstep from 0 to PACE over the turn; this is its integral.)
-        val w = v / TURN
-        return (PACE * TURN * (w * w * w - w * w * w * w / 2)).toFloat()
-    }
+    fun k(u: Double): Float { val v = 1.0 - u.coerceIn(0.0, 1.0); return (v * v).toFloat() }
 
     /** The disc's centre (y, px, downwards) for the path's point at [pathY]: radius [r], the path [lead] px over the horizon at the true moment, [k] into the sink. */
     fun discY(pathY: Float, r: Float, lead: Float, k: Float): Float = if (r <= 0f) pathY else pathY + (r + lead) * k

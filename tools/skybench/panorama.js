@@ -147,41 +147,31 @@
     const risesHere = ev.SHURUQ !== undefined && ev.SHURUQ < noon, setsHere = ev.MAGHRIB !== undefined && ev.MAGHRIB > noon;
     const horizonUnder = (f0) => { if (!arch) return null; const t = held(f0); if (t < noon ? !risesHere : !setsHere) return null;
       if (t < rise) return baseR; if (t > set) return baseS; return baseR + (baseS - baseR) * (t - rise) / (set - rise); };
-    // (0.32, SimpleArch.sinkAt) Measured in time: the disc leaves the path as long before the true sunset (the bench's
+    // (0.32, SimpleArch.sinkAt; 0.33: its length a window in space, spanOf) The disc leaves the path before the true sunset (the bench's
     // events are the true crossings, so its lead is 0) as the true Sun takes to go down through the drawn disc's height
-    // (2 x 0.0135 rad; 3 to 25 minutes), and goes from the path to a radius under it (0.33: sinkK), its upper edge on the
+    // (2 x 0.0135 rad; 3 to 25 minutes), and goes from the path to a radius under it, (1 - u)^2, its upper edge on the
     // horizon at the moment; the other way in the morning.
     const DRAWN = 0.0135 * 180 / Math.PI, minute = 1 / 1440;
     const crossing = (near, rising, el, win) => { let lo = Math.max(0, Math.min(1, near - win)), hi = Math.max(0, Math.min(1, near + win));
       const under = (t) => T.elAt(t) < el; if (under(lo) !== rising || under(hi) === rising) return null;
       for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (under(m) === rising) lo = m; else hi = m; } return (lo + hi) / 2; };
-    const spanOf = (at, rising) => { const f = crossing(rising ? at + 15 * minute : at - 15 * minute, rising, -0.8333 + 2 * DRAWN, 15 * minute);
-      return Math.max(3 * minute, Math.min(25 * minute, f === null ? 25 * minute : Math.abs(f - at))); };
-    // (0.33, SunSink.k) A smooth turn off the path in the first TURN of the sink, then one even pace: a straight line
-    // into the horizon (0.32's (1 - u)^2 bent more and more steeply all the way down: a curve).
-    const TURN = 0.4, PACE = 1 / (1 - TURN / 2);
-    const sinkK = (u) => { const v = 1 - u; if (v >= TURN) return Math.min(1, PACE * (v - TURN / 2)); const w = v / TURN; return PACE * TURN * (w * w * w - w * w * w * w / 2); };
+    // (0.33, SimpleArch.sink) The window in space: at most 8 reference radii of the path's travel across, a sixth of the
+    // arch's width, and no wider than lets the disc go down at the end by a reference radius in 16 minutes.
+    const spanOf = (at, rising) => { const a0 = rising ? at : at - minute, a1 = a0 + minute;
+      const across = Math.abs(x(a1) - x(a0)), down = Math.abs(y(0, a1) - y(0, a0)), r0 = 0.0135 * 1.15 * w, third = Math.abs(xs - xr) / 6;
+      const fast = r0 / 16, bySpeed = fast > down ? 2 * r0 * across / (fast - down) : Infinity;
+      const win = Math.min(8 * r0, third, bySpeed);
+      return Math.max(minute, Math.min(360 * minute, across > 1e-6 ? win / across * minute : 25 * minute)); };
     const spanR = risesHere ? spanOf(rise, true) : 0, spanS = setsHere ? spanOf(set, false) : 0;
     const sinkAt = (f0) => { if (horizonUnder(f0) === null) return 0; const t = held(f0);
-      const u = Math.max(0, Math.min(1, t < noon ? (t - rise) / spanR : (set - t) / spanS)); return sinkK(u); };
+      const u = Math.max(0, Math.min(1, t < noon ? (t - rise) / spanR : (set - t) / spanS)); return (1 - u) * (1 - u); };
     const discY = (f0, r) => { const y0 = y(0, f0), hb = horizonUnder(f0); if (hb === null || !(r > 0)) return y0;
       return y0 + r * sinkAt(f0); };
-    // (0.33, SimpleArch.discX / Sink.across) Across: the straight part of the sink goes into the horizon at the real Sun's
-    // angle (its change of height over its change of azimuth as it crosses), at most its depth across from the path.
-    const angleTan = (at) => { const dEl = T.elAt(at + minute) - T.elAt(at - minute), dAz = T.acrossAt(at + minute) - T.acrossAt(at - minute);
-      return Math.abs(dEl) / Math.max(Math.abs(dAz) * Math.cos(T.elAt(at) * Math.PI / 180), 1e-9); };
-    const acrossOf = (rising, at, span, r) => { const a0 = rising ? at : at - minute, a1 = a0 + minute;
-      const px = (x(a1) - x(a0)) / minute, py = (y(0, a1) - y(0, a0)) / minute, tn = Math.abs(px) < 1e-9 ? angleTan(at) : Math.max(angleTan(at), Math.abs(py) / Math.abs(px));
-      if (!(tn > 0) || !isFinite(tn)) return 0; const k = PACE / span, way = px >= 0 ? 1 : -1;
-      const v = !rising ? (way * (py + k * r) / tn - px) / k : (px - way * Math.abs(py - k * r) / tn) / k;
-      return Math.max(-r, Math.min(r, v)); };
-    const discX = (f0, r) => { const x0 = x(f0); if (horizonUnder(f0) === null || !(r > 0)) return x0; const rising = held(f0) < noon;
-      return x0 + acrossOf(rising, rising ? rise : set, rising ? spanR : spanS, r) * sinkAt(f0); };
     const fractions = []; for (let i = 0; i <= 480; i++) fractions.push(i / 480);
     if (rise >= 0 && rise <= 1) fractions.push(rise); if (set >= 0 && set <= 1) fractions.push(set);
     fractions.sort((a, b) => a - b);
     const points = (f0 = 0, f1 = 1) => { const pts = [[x(f0), y(0, f0)]]; fractions.forEach(f => { if (f > f0 && f < f1) pts.push([x(f), y(0, f)]); }); pts.push([x(f1), y(0, f1)]); return pts; };
-    return { k: kA, kArch, kNight, x, y, discX, discY, sinkAt, horizonUnder, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end };
+    return { k: kA, kArch, kNight, x, y, discY, sinkAt, horizonUnder, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end };
   }
 
   /** SkyGeometry: w (px), horizonY, arcTopY, groundY, the seen horizon (rim, or null). Returns { x(f), y(el, f), points, rise, set, ... }. (0.27: the real path is gone.) */

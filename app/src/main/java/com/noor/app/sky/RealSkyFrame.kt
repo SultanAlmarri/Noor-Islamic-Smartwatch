@@ -947,7 +947,7 @@ internal class RealSkyFrame(
             // (0.31) The disc (0.0135 of the focal length, scene.frag) sinks into the horizon over its last radius,
             // under it at Maghrib and coming up out of it at Shuruq (SunSink): until 0.30 its centre stopped on the
             // horizon and half of it was put out where it stood.
-            val seen = ray(look.sunDiscX(0.0135f * focalPx), look.sunDiscY(0.0135f * focalPx), w, h, focalPx, horizon, flip)
+            val seen = ray(look.sunX, look.sunDiscY(0.0135f * focalPx), w, h, focalPx, horizon, flip)
             val az = atan2(seen[0].toDouble(), seen[2].toDouble())
             // Where the path draws it; under the horizon, where the Sun truly is if that is higher (a day the Sun does not
             // set through the arch's end: a polar night's dip). (Over a scenery with a skyline of its own the path stands on
