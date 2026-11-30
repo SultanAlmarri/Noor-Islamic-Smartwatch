@@ -133,7 +133,7 @@ on some other kind of device; what would be visible everywhere is under "Proposa
 - **Fix**: the page (not the sky behind it, not the tab bar, which already did this) is padded by the side insets
   (`WindowInsets.safeDrawing`, horizontal). Upright these are zero: nothing changes. (One kind of phone differs
   upright: the few with "waterfall" screens that curve far round the sides and report that edge as unsafe, Huawei's
-  Mate 30 Pro and Motorola's Edge; there the pages now keep off the curve. Samsung's curved screens report none.)
+  Mate 30 Pro and Motorola's Edge; there the pages now keep off the curve. Samsung's curved screens are not known to report any; not checked on one.)
 - **Test**: `app` `SideInsetsTest` (insets as a phone reports them: none, the full width as before; a cut-out and a
   navigation bar at the sides, the page between them).
 
@@ -218,7 +218,7 @@ screens on a 201×238 dp square watch.
 | Android 13 | Yes | `Android13Test`; lint |
 | Android 14 | Yes | The existing suites run on it (Robolectric API 34); `device-alerts.yml` emulators earlier |
 | Android 15 | Yes | `Android15Test`; `device-alerts.yml` emulators earlier |
-| Android 16 | Yes by reading (Live Updates behind version checks); Robolectric 4.14 has no Android 16 | Code reading; `widgets.yml` ran on an Android 16 emulator in 0.32 |
+| Android 16 | Yes by reading (Live Updates behind version checks); Robolectric 4.14 has no Android 16 | Code reading; the `widgets.yml` workflow has an Android 16 emulator (not run for this work) |
 | Android Go / low-memory phone | Yes: the simplest sky is chosen | `SkyLevelsTest` (existing), code reading |
 | Phone with OpenGL ES 2 only, or a driver that fails | Yes: the 0.9 sky (or the simplest) | Code reading (`RealSky.usable`, `fail`, three-attempts rule) |
 | 32-bit-only phone | Yes | `aapt2 dump badging`: `armeabi-v7a`, `x86` |
@@ -278,7 +278,13 @@ Runs in this session (30 November 2026, the cloud machine), all passed:
   whole `app` suite was **not** run here (the machine is shared by seven helpers): the lead's merge run covers it.
 - `lintDebug` on `app`, `wear`, `alerts`, `shared`, `face`: no `NewApi` finding (the task itself ends "failed" on the
   unrelated errors listed above, as it did before this work; lint is not part of the project's build).
-RELEASE_PLACEHOLDER
+- `:app:assembleRelease` and `:wear:assembleRelease` (R8, shrunk): both built. `aapt2 dump badging` of the two APKs
+  built from this branch: phone, `uses-feature-not-required` for location, location.gps, location.network,
+  touchscreen, sensor.compass and sensor.accelerometer, no `uses-feature` and no `uses-implied-feature` line at all,
+  `uses-library-not-required:'wear-sdk'`; watch, `uses-feature: android.hardware.type.watch` (and Android's default
+  "faketouch"), the location and compass features not required, no implied feature from a permission,
+  `uses-library-not-required:'wear-sdk'`. Both pass `zipalign -c -P 16`. Sizes: phone 70,003,071 bytes (0.32.0:
+  70,002,883), watch 11,443,179 (0.32.0: 11,426,715).
 
 ## What could not be tested
 
