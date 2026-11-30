@@ -293,12 +293,17 @@ internal object Routes {
 private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
 private fun Scope.betweenTabs() = targetState.destination.route in Routes.tabs && initialState.destination.route in Routes.tabs
 private val push = tween<androidx.compose.ui.unit.IntOffset>(NoorMotion.Page, easing = NoorMotion.Glide)
+// (0.33) The welcome hands its sky over to the home screen's: the one dissolves into the other, nothing slides.
+private fun Scope.fromWelcomeToHome() = initialState.destination.route == Routes.ONBOARDING && targetState.destination.route == Routes.PRAYERS
+private const val HandOver = 460
 private val tabEnter: Scope.() -> EnterTransition = {
-    if (betweenTabs()) fadeIn(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) + scaleIn(tween(NoorMotion.Standard, easing = NoorMotion.Ease), initialScale = 0.985f)
+    if (fromWelcomeToHome()) fadeIn(tween(HandOver, easing = NoorMotion.Ease))
+    else if (betweenTabs()) fadeIn(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) + scaleIn(tween(NoorMotion.Standard, easing = NoorMotion.Ease), initialScale = 0.985f)
     else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, push) { (it * 0.42f).toInt() } + fadeIn(tween(NoorMotion.Quick + 60))
 }
 private val tabExit: Scope.() -> ExitTransition = {
-    if (betweenTabs()) fadeOut(tween(NoorMotion.Quick))
+    if (fromWelcomeToHome()) fadeOut(tween(HandOver, easing = NoorMotion.Ease))
+    else if (betweenTabs()) fadeOut(tween(NoorMotion.Quick))
     else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, push) { (it * 0.14f).toInt() } + fadeOut(tween(NoorMotion.Quick))
 }
 private val popEnter: Scope.() -> EnterTransition = {
@@ -338,7 +343,8 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
         (view.context as? Activity)?.window?.let { w ->
             WindowCompat.getInsetsController(w, view).apply {
                 isAppearanceLightStatusBars = lightPage
-                isAppearanceLightNavigationBars = !dark && !veiled && route != Routes.ONBOARDING
+                // (0.33: the welcome's foot is the page's own colour, as the home screen's.)
+                isAppearanceLightNavigationBars = !dark && !veiled
             }
         }
     }
@@ -406,7 +412,8 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
         ) {
             composable(Routes.ONBOARDING) { e ->
                 OnboardingScreen(content,
-                    onChooseCity = { e.ifTop { nav.navigate(Routes.CITIES) { popUpTo(Routes.ONBOARDING) { inclusive = true } } } },
+                    // (0.33) The location page opens over the welcome and closes back onto it: the welcome goes on from there.
+                    onChooseCity = { e.ifTop { nav.navigate(Routes.CITIES) { launchSingleTop = true } } },
                     onFinished = { e.ifTop { nav.navigate(Routes.PRAYERS) { popUpTo(Routes.ONBOARDING) { inclusive = true } } } })
             }
             composable(Routes.PRAYERS) { e ->

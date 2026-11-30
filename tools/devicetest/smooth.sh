@@ -87,6 +87,21 @@ for round in $(seq 1 "$ROUNDS"); do
   [ "$(adb get-state 2>/dev/null)" = "device" ] || { log "device gone"; break; }
 done
 
+# (0.33) The real sky (High graphics, chosen by hand: Automatic leaves it to phones with a GPU) dragged, after the rounds
+# so the measures above stay comparable with older runs. The renderer logs its own account of each drag when the finger
+# lifts ("NoorRealSky: drag frames=... cpu_ms p50/p90/p99/max ... over8.3/16.7/33 ... uploads ... decodes ... links"):
+# the render thread's CPU time per picture, which the emulator's software GPU inflates less than its frame times.
+log "high graphics"
+adb shell am broadcast -a com.noor.smartwatch.debug.SKY --es graphics HIGH -n $HOOK >/dev/null
+adb shell am force-stop $PKG; sleep 2; adb shell am start -n $ACT >/dev/null
+# (The software GPU takes tens of seconds over the first picture.)
+for i in $(seq 1 60); do grep -q "Real sky shown" "$OUT/logcat.txt" 2>/dev/null && break; sleep 2; done
+sleep 5
+measure "high_drag_sky" drag_sky
+sleep 3
+grep -E "NoorRealSky.*(drag frames=|Picture:|Real sky built|Made ready)" "$OUT/logcat.txt" | sed 's/^.*NoorRealSky[^:]*: /real sky: /' | tee -a "$OUT/summary.txt"
+adb shell am broadcast -a com.noor.smartwatch.debug.SKY --es graphics AUTO -n $HOOK >/dev/null
+
 # Main-thread disk access and slow calls, as StrictMode logged them: the count, and the place each first happened.
 grep -E "StrictMode" "$OUT/logcat.txt" > "$OUT/strictmode.txt" 2>/dev/null
 grep -cE "StrictMode policy violation" "$OUT/strictmode.txt" | sed 's/^/StrictMode violations: /' | tee -a "$OUT/summary.txt"
