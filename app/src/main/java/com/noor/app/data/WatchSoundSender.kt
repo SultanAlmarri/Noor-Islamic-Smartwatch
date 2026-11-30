@@ -54,6 +54,8 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val want = needed(alerts)
             if (want.isEmpty()) return@withContext
+            // (0.33) A phone without Google Play services has no watch to send to.
+            if (!PlayServices.available(context)) return@withContext
             runCatching {
                 val nodes = Wearable.getCapabilityClient(context)
                     .getCapability(com.noor.prayer.WatchConfig.CAPABILITY_WATCH, com.google.android.gms.wearable.CapabilityClient.FILTER_REACHABLE)

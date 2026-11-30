@@ -58,6 +58,9 @@ class WatchSetup(private val context: Context) {
 
     /** Live state: re-read on capability or report changes, and every 15 s for connection changes. */
     fun states(): Flow<WatchSetupState> = channelFlow {
+        // (0.33) A phone without Google Play services: the calm "set up your watch first" state at once, and nothing of
+        // Google's is touched (no listeners, no failing call every 15 seconds).
+        if (!PlayServices.available(context)) { send(UNAVAILABLE); awaitClose { }; return@channelFlow }
         val trigger = Channel<Unit>(Channel.CONFLATED)
         val capability = Wearable.getCapabilityClient(context)
         val data = Wearable.getDataClient(context)
@@ -74,6 +77,7 @@ class WatchSetup(private val context: Context) {
     }
 
     suspend fun snapshot(): WatchSetupState = runCatching {
+        if (!PlayServices.available(context)) return UNAVAILABLE
         val nodes = Wearable.getNodeClient(context).connectedNodes.await().map { WatchNode(it.id, it.displayName) }
         val noor = Wearable.getCapabilityClient(context)
             .getCapability(WatchConfig.CAPABILITY_WATCH, CapabilityClient.FILTER_ALL).await().nodes.map { it.id }.toSet()
@@ -87,7 +91,7 @@ class WatchSetup(private val context: Context) {
         WatchSetupState(false, nodes, noor, reports)
     }.getOrElse {
         Log.w(TAG, "Wear OS services unavailable", it)
-        WatchSetupState(true, emptyList(), emptySet(), emptyMap())
+        UNAVAILABLE
     }
 
     /** Opens Noor's Play Store page on the watch; the user confirms the install there. */
@@ -114,6 +118,7 @@ class WatchSetup(private val context: Context) {
      */
     suspend fun sendFace(choice: WatchFaces.Choice): Boolean = runCatching {
         faceChoice = choice
+        if (!PlayServices.available(context)) return false
         val req = PutDataMapRequest.create(WatchFaces.PATH).apply {
             dataMap.putString(WatchFaces.KEY, choice.id); dataMap.putLong(WatchFaces.KEY_AT, System.currentTimeMillis())
         }.asPutDataRequest().setUrgent()
@@ -121,12 +126,15 @@ class WatchSetup(private val context: Context) {
     }.onFailure { Log.w(TAG, "Could not send the face", it) }.getOrDefault(false)
 
     private suspend fun startOnWatch(uri: String, nodeId: String): Boolean = runCatching {
+        if (!PlayServices.available(context)) return false
         val intent = Intent(Intent.ACTION_VIEW).addCategory(Intent.CATEGORY_BROWSABLE).setData(Uri.parse(uri))
         // Completes once the watch has received the request; a watch out of reach never answers.
         withTimeoutOrNull(20_000) { remote.startRemoteActivity(intent, nodeId).await(); true } ?: false
     }.onFailure { Log.w(TAG, "Could not open $uri on $nodeId", it) }.getOrDefault(false)
 
     companion object {
+        /** Wear OS services cannot be reached on this phone: no watches, nothing known about any. */
+        internal val UNAVAILABLE = WatchSetupState(true, emptyList(), emptySet(), emptyMap())
         private const val TAG = "NoorWatchSetup"
         private const val KEY_FACE = "face"
     }

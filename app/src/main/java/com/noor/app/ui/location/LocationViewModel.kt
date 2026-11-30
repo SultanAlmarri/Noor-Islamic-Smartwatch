@@ -146,8 +146,13 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     /** The phone's last known position, for the map's "my location" (null without permission or a fix). */
     suspend fun lastPosition(): GeoPoint? = runCatching {
         if (!container.location.hasForegroundPermission()) return null
+        val app = getApplication<Application>()
         @Suppress("MissingPermission")
-        val l = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(getApplication<Application>()).lastLocation.await()
+        val l = (if (com.noor.app.data.PlayServices.available(app)) runCatching {
+            com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(app).lastLocation.await()
+        }.getOrNull() else null)
+            // (0.33) A phone without Google Play services: the newest position Android itself remembers.
+            ?: com.noor.shared.location.PlatformLocation.lastKnown(app)
         l?.let { GeoPoint(it.latitude, it.longitude) }
     }.getOrNull()
 }

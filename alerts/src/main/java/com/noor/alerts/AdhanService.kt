@@ -126,7 +126,9 @@ class AdhanService : Service() {
                 current = req
                 playing.value = Playing(req.title, req.body, req.atMs, req.alarmId, snooze(req))
                 // (An alarm vibrates until it is stopped, as an alarm clock does.)
-                if (req.vibrate) vibrate(this, repeat = req.loop)
+                // (0.33: and on a device with no speaker and no headphones, a watch say, whatever the setting: the sound
+                // cannot be heard there, and the prayer would pass without a sign.)
+                if (req.vibrate || AudioOutputs.silentDevice(this)) vibrate(this, repeat = req.loop)
                 // Claim audio only once Android counts this service as running in the foreground (normally at once;
                 // at most a second): on Android 17 a request made a moment too early is refused as from the background.
                 whenForeground(SystemClock.elapsedRealtime()) { if (current === req) start(req, req.source, usingFallback = false) }

@@ -16,6 +16,7 @@ import com.noor.prayer.Places
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.geo.PlaceNaming
 import com.noor.shared.geo.GazetteerStore
+import com.noor.shared.location.PlatformLocation
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
@@ -46,7 +47,9 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
     @SuppressLint("MissingPermission")
     suspend fun locate(): Result {
         if (!hasPermission()) return Result.NoPermission
-        val fix = fused() ?: platform() ?: return Result.Unavailable
+        // (0.33) A watch without Google Play services asks Android itself at once (PlayServices says why).
+        val google = PlayServices.available(context)
+        val fix = (if (google) fused() else null) ?: platform(fresh = !google) ?: return Result.Unavailable
         return Result.Found(describe(GeoPoint(fix.latitude, fix.longitude, if (fix.hasAltitude()) fix.altitude else 0.0), precise()))
     }
 
@@ -70,6 +73,8 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
     }.getOrNull()
 
     companion object {
+        private const val HOUR_MS = 60 * 60_000L
+
         /**
          * What is asked of the fused provider, in turn: (priority, seconds). City-level accuracy is plenty for prayer
          * times (a minute is roughly 25 km east–west) and saves battery, so the balanced request comes first: it
@@ -83,13 +88,15 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
             else listOf(Priority.PRIORITY_BALANCED_POWER_ACCURACY to 45L)
     }
 
-    /** Fallback for watches without Google's location service. */
-    @SuppressLint("MissingPermission")
-    private fun platform(): Location? = runCatching {
-        val lm = context.getSystemService(LocationManager::class.java) ?: return null
-        lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }
-            .filter { System.currentTimeMillis() - it.time < 60 * 60_000L }
-            .maxByOrNull { it.time }
+    /**
+     * Android's own location service. After Google's gave nothing: a fix Android remembers from the last hour, as
+     * before. On a watch without Google Play services ([fresh]): a fresh fix from Android's own providers (the first
+     * to answer), then a remembered one.
+     * (0.33: until now only a remembered fix was looked for, so such a watch found its place only by luck.)
+     */
+    private suspend fun platform(fresh: Boolean): Location? = runCatching {
+        if (fresh) PlatformLocation.current(context, precise(), timeoutMs = if (hasGps) 45_000L else 20_000L, lastKnownMaxAgeMs = HOUR_MS)
+        else PlatformLocation.lastKnown(context, HOUR_MS)
     }.getOrNull()
 
     /** Names a position with the offline gazetteer; falls back to coordinates rather than inventing a name. */

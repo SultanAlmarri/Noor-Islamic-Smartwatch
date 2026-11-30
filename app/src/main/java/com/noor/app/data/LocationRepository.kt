@@ -1,6 +1,7 @@
 package com.noor.app.data
 
 import com.noor.shared.geo.GazetteerStore
+import com.noor.shared.location.PlatformLocation
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -71,20 +72,10 @@ class LocationRepository(
     suspend fun refresh(): Result {
         if (!hasForegroundPermission()) return Result.NoPermission
         val precise = hasPrecise()
-        val client = LocationServices.getFusedLocationProviderClient(context)
-        val cts = CancellationTokenSource()
-        val request = CurrentLocationRequest.Builder()
-            .setPriority(if (precise) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY)
-            .setMaxUpdateAgeMillis(2 * 60_000L)
-            .setDurationMillis(20_000L)
-            .build()
-        val fix = withTimeoutOrNull(25_000) {
-            runCatching { client.getCurrentLocation(request, cts.token).await() }.getOrNull()
-        } ?: runCatching { client.lastLocation.await() }.getOrNull()
-            // (0.32 bug hunt) Without Google Play services (some phones, e.g. Huawei's) the fused client has nothing:
-            // "Use my current location" then did nothing at all, silently. Android's own location service is asked.
-            ?: platformFix(precise)
-        cts.cancel()
+        // (0.32 bug hunt) Without Google Play services (some phones, e.g. Huawei's) the fused client has nothing:
+        // "Use my current location" then did nothing at all, silently. Android's own location service is asked.
+        // (0.33) And it is asked at once there, without first trying Google's (PlayServices says why).
+        val fix = (if (PlayServices.available(context)) fusedFix(precise) else null) ?: platformFix(precise)
         if (fix == null) return Result.Unavailable
 
         val point = GeoPoint(fix.latitude, fix.longitude, if (fix.hasAltitude()) fix.altitude else 0.0)
@@ -95,30 +86,31 @@ class LocationRepository(
         return Result.Updated(known)
     }
 
-    /**
-     * Android's own location service, for a phone without Google Play services: a fresh fix (Android 11+), else the
-     * newest last-known fix of its providers. Null if it has none.
-     */
+    /** Google's fused provider: a fresh fix, else its last one. Null when it has none or cannot be reached. */
     @SuppressLint("MissingPermission")
-    private suspend fun platformFix(precise: Boolean): android.location.Location? = runCatching {
-        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager ?: return null
-        val providers = buildList {
-            if (precise) add(android.location.LocationManager.GPS_PROVIDER)
-            add(android.location.LocationManager.NETWORK_PROVIDER)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(android.location.LocationManager.FUSED_PROVIDER)
-            add(android.location.LocationManager.PASSIVE_PROVIDER)
-        }.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-        val fresh = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) providers.firstOrNull { it != android.location.LocationManager.PASSIVE_PROVIDER }?.let { provider ->
-            withTimeoutOrNull(20_000) {
-                suspendCancellableCoroutine<android.location.Location?> { cont ->
-                    val cancel = android.os.CancellationSignal()
-                    cont.invokeOnCancellation { cancel.cancel() }
-                    lm.getCurrentLocation(provider, cancel, ContextCompat.getMainExecutor(context)) { if (cont.isActive) cont.resume(it) }
-                }
-            }
-        } else null
-        fresh ?: providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+    private suspend fun fusedFix(precise: Boolean): android.location.Location? = runCatching {
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        val cts = CancellationTokenSource()
+        val request = CurrentLocationRequest.Builder()
+            .setPriority(if (precise) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+            .setMaxUpdateAgeMillis(2 * 60_000L)
+            .setDurationMillis(20_000L)
+            .build()
+        try {
+            withTimeoutOrNull(25_000) {
+                runCatching { client.getCurrentLocation(request, cts.token).await() }.getOrNull()
+            } ?: runCatching { client.lastLocation.await() }.getOrNull()
+        } finally { cts.cancel() }
     }.getOrNull()
+
+    /**
+     * Android's own location service, for a phone without Google Play services: a fresh fix from whichever of its
+     * providers answers first, else the newest fix it remembers. Null if it has none.
+     * (0.33: until now a fresh fix was asked for on Android 11 and later only, and of one provider only, GPS first:
+     * Huawei's phones without Google on Android 10 got a remembered fix or nothing, and indoors GPS used up the wait.)
+     */
+    private suspend fun platformFix(precise: Boolean): android.location.Location? =
+        runCatching { PlatformLocation.current(context, precise) }.getOrNull()
 
     /** Names a position, reusing the previous name when the user has not moved meaningfully. */
     suspend fun describe(point: GeoPoint, precise: Boolean, previous: KnownLocation?, fixedAt: Long = System.currentTimeMillis()): KnownLocation {

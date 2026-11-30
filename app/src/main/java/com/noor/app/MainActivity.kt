@@ -50,6 +50,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.Settings
@@ -485,7 +487,13 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
 internal fun AppFrame(topLevel: Boolean, tabBar: @Composable () -> Unit, page: @Composable (PaddingValues) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         val bars = WindowInsets.systemBars.asPaddingValues()
-        page(PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + (if (topLevel) TabBarSpace else 0.dp)))
+        // (0.33) Held sideways, a phone has its camera cut-out, and with three-button navigation its navigation bar, at
+        // a side of the screen: the page stays clear of both (it ran under them: only the top and the foot were kept
+        // clear). Upright there is nothing at the sides, and nothing changes. The sky behind the page still fills
+        // the screen.
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
+            page(PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + (if (topLevel) TabBarSpace else 0.dp)))
+        }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             if (topLevel) tabBar() else Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
         }

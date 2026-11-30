@@ -25,6 +25,8 @@ class PhoneLink(private val context: Context) {
     }
 
     suspend fun phone(): Phone = withTimeoutOrNull(5_000) {
+        // (0.33) A watch without Google Play services (those sold in China): no phone link, said at once.
+        if (!PlayServices.available(context)) return@withTimeoutOrNull Phone.UNKNOWN
         runCatching {
             val nodes = Wearable.getCapabilityClient(context).getCapability(WatchConfig.CAPABILITY_PHONE, CapabilityClient.FILTER_REACHABLE).await().nodes
             if (nodes.isNotEmpty()) Phone.CONNECTED else Phone.NOT_REACHABLE
@@ -33,6 +35,7 @@ class PhoneLink(private val context: Context) {
 
     /** Asks the phone to send its settings again. Returns false when no phone with Noor could be reached. */
     suspend fun requestSync(): Boolean = withTimeoutOrNull(8_000) {
+        if (!PlayServices.available(context)) return@withTimeoutOrNull false
         runCatching {
             val nodes = Wearable.getCapabilityClient(context).getCapability(WatchConfig.CAPABILITY_PHONE, CapabilityClient.FILTER_REACHABLE).await().nodes
             if (nodes.isEmpty()) return@runCatching false
@@ -43,6 +46,7 @@ class PhoneLink(private val context: Context) {
 
     /** Opens the page where the Noor phone app can be downloaded, on the paired phone's browser. */
     suspend fun openDownloadOnPhone(): Boolean = withTimeoutOrNull(10_000) {
+        if (!PlayServices.available(context)) return@withTimeoutOrNull false
         runCatching {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD_PAGE)).addCategory(Intent.CATEGORY_BROWSABLE)
             RemoteActivityHelper(context).startRemoteActivity(intent, null).await()

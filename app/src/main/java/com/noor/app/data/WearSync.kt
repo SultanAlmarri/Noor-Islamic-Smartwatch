@@ -45,6 +45,8 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
     suspend fun syncNow(): Boolean = configFor(settings.current(), System.currentTimeMillis(), tables)?.let { push(it) } ?: false
 
     private suspend fun push(c: WatchConfig): Boolean = runCatching {
+        // (0.33) A phone without Google Play services has no Wear OS watch to send to (PlayServices says why it is asked).
+        if (!PlayServices.available(context)) return false
         val req = PutDataMapRequest.create(WatchConfig.PATH).apply {
             dataMap.putString(KEY_CONFIG, c.encode())
         }.asPutDataRequest().setUrgent()
@@ -54,6 +56,7 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
     }.getOrElse { Log.w(TAG, "Could not publish to the Data Layer", it); false }
 
     suspend fun status(): WatchStatus = runCatching {
+        if (!PlayServices.available(context)) return WatchStatus(emptyList(), emptyList(), unavailable = true)
         val nodes = Wearable.getNodeClient(context).connectedNodes.await()
         val noor = Wearable.getCapabilityClient(context)
             .getCapability(WatchConfig.CAPABILITY_WATCH, CapabilityClient.FILTER_ALL).await().nodes
