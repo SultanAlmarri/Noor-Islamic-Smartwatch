@@ -424,8 +424,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             // Minhad's mark and name (the cover).
             if (brandOn) Brand(spec, { carry.value }, { enter.value }, Modifier.align(corner).padding(top = spec.brandTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
                 val b = brand.value
-                // (It fades in the first part of its spring, so the place can come in sooner.)
-                alpha = ((b - 0.25f) / 0.75f).coerceIn(0f, 1f); val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 12.dp.toPx()
+                alpha = markAlpha(b); val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 12.dp.toPx()
             })
             // Whose time it is in the sky, under the arch (the cover).
             if (brandOn) MomentTag(clock, f::prayerName, Modifier.align(Alignment.TopCenter).offset(y = spec.slot - 18.dp).graphicsLayer {
@@ -434,8 +433,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             })
             // The place and its next prayer, where the home screen has them (in once the mark has gone: never one through the other).
             if (headerOn) PlaceHeader(found, spec, Modifier.align(corner).padding(top = spec.headerTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
-                // (Not before the mark is all but gone: never one through the other, as the first motion frames had it.)
-                val v = header.value * ((0.3f - brand.value) / 0.3f).coerceIn(0f, 1f).let { it * it }
+                val v = placeAlpha(header.value, brand.value)
                 alpha = v; translationY = (1f - v) * 12.dp.toPx(); val k = 0.94f + 0.06f * v; scaleX = k; scaleY = k
             })
             // The Adhan, to be heard.
@@ -555,6 +553,15 @@ private val GlassLow = Color(0x14FFFFFF)
 private val ButtonShape = RoundedCornerShape(28.dp)
 /** A soft shade round words written on the sky itself, so white stays crisp on the palest sky (as the home screen's). */
 private val SkyShade = Shadow(Color(0x66000820), Offset(0f, 1f), 10f)
+
+/**
+ * The mark and the place's header share the top of the sky, and are never seen through each other (the first motion
+ * frames had "Asr" through "منهاد"): the mark fades in the first quarter of its spring ([brand] 1 → 0, so the place
+ * can come in sooner), and the header only once the mark is gone. WelcomeMotionTest.
+ */
+internal fun markAlpha(brand: Float): Float = ((brand - MarkGone) / (1f - MarkGone)).coerceIn(0f, 1f)
+internal fun placeAlpha(header: Float, brand: Float): Float = header * ((MarkGone - brand) / MarkGone).coerceIn(0f, 1f).let { it * it }
+private const val MarkGone = 0.25f
 
 /** How far the [order]-th of [of] pieces has come in, when the whole entrance is at [t] (0..1). */
 private fun part(t: Float, order: Int, of: Int): Float {

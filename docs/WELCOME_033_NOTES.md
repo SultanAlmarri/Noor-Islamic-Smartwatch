@@ -232,3 +232,79 @@ designer at Apple would read them, what is not yet right written down, fixed, dr
    phone).
 3. *The reason not whole at 130 % text on a small phone* once the breath was added: the air over the words gives way
    first (at least 6 dp), so the breath costs the words nothing.
+4. *The rule of the mark and the place, held by a test*: the two are never seen at once at any point of either
+   spring (`markAlpha`, `placeAlpha`, `WelcomeMotionTest`), so the round 1 fix cannot quietly come undone.
+
+**Round 3** (on the renders of round 2): nothing clipped, crossed or squeezed in any size or language, every word at
+its contrast at every hour. What is left is judgment, in section 10.
+
+## 8. The renders (`app/build/design/welcome/`, written by `WelcomeDesignTest`)
+
+`<size>` is one of `phone` (412 × 915 dp), `phone_150` and `phone_200` (text at 150 % and 200 %), `small` (360 × 640),
+`small_130`, `tiny` (320 × 568), `fold` (an unfolded phone, 673 × 841), `fold_turned` (841 × 673), `landscape`
+(a phone on its side, 915 × 412), `tablet` (800 × 1280) and `tablet_turned`; `<lang>` is `en` or `ar`. Dark theme
+unless named.
+
+| State | Files |
+|---|---|
+| The cover | `0_cover_<size>_<lang>.png` |
+| The cover through the day (every two hours, phone, English) | `0_cover_day_01h.png` … `0_cover_day_23h.png` |
+| The place's question | `1_place_<size>_<lang>.png` |
+| The place found (name and next prayer in the sky) | `1_place_found_<size>_<lang>.png`; Arabic-Indic digits and 24 h: `1_place_found_digits_24h_phone_ar.png` |
+| The Adhan | `2_adhan_<size>_<lang>.png`; no place found: `2_adhan_noplace_phone_en.png`; playing: `2_adhan_playing_phone_en.png`; alarm volume off: `2_adhan_volume_off_phone_en.png` |
+| The Adhan, exact alarms | `3_adhan_exact_<size>_<lang>.png` |
+| Light theme | `light_0_cover_phone_<lang>.png`, `light_1_place_phone_<lang>.png`, `light_2_adhan_phone_<lang>.png` |
+| Animations off ("Remove animations") | `still_soon.png`, `still_later.png` (the same pixels four seconds apart) |
+| Motion, as stills (ms after the start of each) | `motion_in_*` (the way in from the launch screen), `motion_day_*` (the day passing by itself), `motion_drag_*` (a finger on the sky), `motion_to_place_*`, `motion_found_*`, `motion_to_adhan_*`, `motion_listen_*` (the preview playing), `motion_out_*` (the way out to the home screen) |
+
+The three concepts side by side: `app/build/design/welcome_concepts/` (`WelcomeConceptsTest`). The old welcome
+(0.25 to 0.32), for comparison: the five pages of `WelcomeDesignTest` in 0.32.
+
+## 9. What was tested, and what was not
+
+Tested (Robolectric, the app's real code, software renders; no phone, no emulator):
+- `WelcomeDesignTest` (one test, many parts): every state above drawn; every word measured against the pixels
+  really under it (the same frame drawn again without its words): 4.5:1, 3:1 for large words on the sky; the cover at
+  every half hour of its day on a phone, a small phone and a phone on its side, in both languages; no word cut off
+  (text up to 130 %; larger may scroll, and every word must still be there); no two texts overlapping; every button
+  whole and at least 48 × 48 dp; one heading per moment; English shows no Arabic but the logo, Arabic no Latin
+  letters; what each answer records (the location allowed, refused, a city instead; the Adhan on with notifications,
+  then exact alarms not allowed and Android's own page for this app; "Not now"; back from the exact alarms' words
+  and "Not now" turns the Adhan off again); that the background location is not asked; the way back, and that on the
+  cover the back gesture is Android's; a button tapped twice acts once (each of the three); the preview plays the
+  default voice's opening at 70 % (35 % on a phone set to silent), stops on a second tap, when the moment is left,
+  going back, and the welcome ending; with the alarm volume at nothing it says so and plays nothing; the app's own
+  player takes the opening; TalkBack hears the place and its next prayer as one sentence; with animations off the next
+  moment comes at once and nothing moves after; with motion on, seventeen seconds of the day passing recompose the
+  welcome at most twice.
+- `MainFlowTest`: the app started as a phone starts it: cover, "Choose a city instead", the location page over the
+  welcome, a city chosen, back to the welcome at the Adhan's moment with the city in its sky, "Not now", the home
+  screen for that city, the welcome recorded as done.
+- `WelcomeDayTest` (the model day, its moments, its pace, where the way out goes), `WelcomeMotionTest` (the mark
+  and the place never through each other).
+- `ScreenshotTest` (`42_onboarding_en`, `43_onboarding_ar`), `PagesDesignTest`, `WhatsNewDesignTest`,
+  `WelcomeConceptsTest` still pass.
+
+Not tested, because there is no phone or emulator here:
+- Android's real permission dialogs and the order they come in, the exact alarms' settings page, coming back from it.
+- The sound of the preview (Robolectric's player is silent), its volume, and the audio focus with other apps.
+- The feel: the finger on the sky, the springs at 60 and 120 Hz, the haptics, the frame time on an old phone (the
+  welcome draws the home screen's lowest sky, no shader, which should cost little; `smooth.yml` on an emulator would
+  measure it, and the lead can run it).
+- TalkBack itself (only the semantics it reads were checked), gesture and three-button navigation bars, display
+  cutouts on a real phone.
+
+## 10. What I would still improve
+
+- **At 200 % text the title and the reason are nearly one size** (the title grows to 1.2 times, the reason all the
+  way). The title stays bold, so the order still reads, but iOS keeps a larger step at its largest sizes. Letting
+  titles grow further costs room on small phones; it wants a device to judge.
+- **The place's question has an empty upper sky** until it is answered (the answer appears there). It is the
+  story of the moment, but a designer could ask for something there; I would not add words.
+- **The day on the cover is a model day** (a spring day in Makkah). A welcome that knew the phone's time zone could
+  show the sky of the user's own hour before asking anything; it would still have to be honest that the times come
+  only once the place is given.
+- **The preview's sound has never been heard** in this design: its level against the haptics and the rings wants a
+  phone.
+- **Motion was judged in stills.** The springs' stiffness and the order of the way in were chosen on frames, not on a
+  screen in the hand.
