@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PointMode
@@ -240,6 +241,7 @@ internal fun stageLayout(arcTop: Float, horizon: Float, ground: Float) = SceneLa
 private val PathLine = Color.White
 private val PathGold = Sky.SunGlow
 private val MarkRim = Color(0xFF0B1020)
+private val Deep = Color(0x38000A24)
 
 /**
  * The sky of the welcome in its box: the home screen's low sky at the clock's moment (the Sun, the Moon, the stars,
@@ -315,7 +317,11 @@ internal fun WelcomeSky(
             dotted(g.pathFractions.filter { it <= g.rise && it >= fajr - 0.016 }.reversed()) { it < fajr }
             dotted(g.pathFractions.filter { it >= g.set && it <= isha + 0.016 }) { it > isha }
             val marks = WelcomeDay.events.map { (p, f) -> Triple(p, f, at(f)) }
+            // The sky a little deeper overhead than the home screen's (most at the top, nothing at the horizon), so that
+            // the small words written on it keep their contrast at noon (WelcomeDesignTest measures it at every hour).
+            val deep = Brush.verticalGradient(0f to Deep, 1f to Deep.copy(alpha = 0f), startY = 0f, endY = horizonY)
             onDrawBehind {
+                drawRect(deep, size = Size(w, horizonY))
                 val shown = pathShown()
                 if (shown <= 0f) return@onDrawBehind
                 val f = clock.shown

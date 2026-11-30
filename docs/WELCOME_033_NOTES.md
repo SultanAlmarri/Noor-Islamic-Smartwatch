@@ -99,12 +99,26 @@ Three moments on one sky.
 
 **Progress** is the Sun: the morning, the evening, now. There are no dots.
 
-**Sizes.** Upright: the horizon stands as low as the longest of the welcome's texts allows (never above 36 % or
-below 53 % of the height), so it does not move between moments, and the buttons are always in the same place. A
-wide screen that is not tall (a phone on its side, an unfolded phone turned, a tablet on its side): the sky on the
-side where reading starts, at the whole height, running out into the page at its inner edge; the words and the
-buttons beside it, in the middle of their side. The sky itself is never mirrored (the Sun rises on the left in
-Arabic too).
+**Sizes.** One build for every screen: the sky above at the whole width, the land flowing into the page, the words
+and the buttons on the page.
+- The horizon stands as low as the longest of the welcome's four texts allows (between 26 % and 53 % of the height),
+  so it does not move from one moment to the next, and the buttons are always in the same place.
+- The arch is as high as the room under the mark allows and never higher than two fifths of the width. Where that
+  would leave it under most of its height (a small phone), the mark stands beside its name instead of over it.
+- A tablet or an unfolded phone, upright or on its side: larger type, the sky as a panorama, and the words and the
+  buttons together as one group in the middle of their part (no thumb has to reach the foot of a tablet).
+- A phone on its side (too low for words over buttons): the mark and the place go to the corner of the sky where
+  reading starts, so the arch has the sky's whole height; under the sky the words stand on the side where reading
+  starts and the buttons beside them.
+- A first version of the wide layout put the sky in one pane and the words in another, with the sky running out into
+  the page along a seam. It was dropped on its renders: the seam fell on the sunset's end of the path (Maghrib and
+  Isha faded into it), and a sky cut at its side is no longer a sky.
+- The sky itself is never mirrored (the Sun rises on the left in Arabic too); the words and the buttons are.
+- Text made larger in Android's settings: the lines one reads grow all the way; the titles and the buttons' words,
+  large already, grow by at most a fifth and a third (as large titles do on an iPhone). Where even so the words do
+  not fit (the largest text on a phone), they scroll under a fading edge and the buttons stay where they are.
+- The upper sky is a little deeper than the home screen's (a shade from the top that is nothing at the horizon), so
+  that the small words written on it ("MINHAD", the time's "PM") keep 4.5:1 at noon; measured at every hour.
 
 **Both themes.** The page under the sky is the theme's own colour, as the home screen's.
 

@@ -672,8 +672,9 @@ ideas it was chosen from and every render's name, is in WELCOME_033_NOTES.md. In
   Background location is no longer asked on the way in (Settings → Location has it).
 - **One sky, one Sun.** The Sun's place is the progress: the morning for the place, the hour before sunset for the
   Adhan, and on the way out the hour it really is, where the home screen's opening goes on. No dots.
-- **A wide screen that is not tall** (a phone on its side, an unfolded phone turned, a tablet on its side) has the sky
-  on the side where reading starts and the words beside it; the sky itself is never mirrored.
+- **One build for every screen**: a tablet or an unfolded phone has larger type and the words and buttons as one
+  group under a panorama of the sky; a phone on its side has the mark in the sky's corner and the words beside the
+  buttons. The sky itself is never mirrored.
 - Both themes (the page under the sky is the theme's own, as the home screen's).
 
 ## The interface of 0.26: signs of the sky, Qibla on one screen, the Adhan tab and alarms redone
