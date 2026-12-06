@@ -293,7 +293,7 @@ fun EditorSlider(
                 }
             },
         )
-        if (mark != null) BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp)) {
+        if (mark != null) BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 16.dp)) {
             val f = ((mark.first - range.start) / span).coerceIn(0f, 1f)
             val x = ThumbSize / 2 + (maxWidth - ThumbSize) * f
             val words = mark.second

@@ -146,20 +146,21 @@ internal fun PlaceGlyph(slot: Slot, modifier: Modifier = Modifier, size: Dp = 36
     val gold = c.gold
     val face = c.textMuted.copy(alpha = if (c.isDark) 0.14f else 0.12f)
     val rim = c.textMuted.copy(alpha = 0.5f)
-    val other = c.textMuted.copy(alpha = if (c.isDark) 0.26f else 0.22f)
+    val other = c.textMuted.copy(alpha = if (c.isDark) 0.2f else 0.16f)
     Canvas(modifier.size(size)) {
         val r = this.size.minDimension / 2f
         drawCircle(face, r)
         drawCircle(rim, r - 0.6.dp.toPx(), style = Stroke(1.2.dp.toPx()))
         val k = 0.8f * r
-        fun at(s: Slot): Pair<Offset, Size> {
-            // (A little smaller than the true boxes, so seven of them read as seven at this size.)
+        fun at(s: Slot, grow: Float = 1f): Pair<Offset, Size> {
+            // (A little smaller than the true boxes, so seven of them read as seven at this size; this place a little
+            // larger than the others, so the sign is this place's at a glance.)
             val b = FaceGeometry.box(s, null).let { if (s == Slot.CENTER) it.copy(hw = 0.26f) else it }
-            val w = b.hw * 2f * k * 0.82f; val h = (b.hh * 2f * k * 0.62f).coerceAtLeast(2.dp.toPx())
+            val w = b.hw * 2f * k * 0.82f * grow; val h = (b.hh * 2f * k * 0.62f * grow).coerceAtLeast(2.dp.toPx() * grow)
             return Offset(r + b.cx * k - w / 2f, r + b.cy * k * 1.08f - h / 2f) to Size(w, h)
         }
         for (s in Slot.entries) if (s != slot) at(s).let { (o, z) -> drawRoundRect(other, o, z, CornerRadius(z.height / 2f)) }
-        at(slot).let { (o, z) ->
+        at(slot, 1.35f).let { (o, z) ->
             if (filled) drawRoundRect(gold, o, z, CornerRadius(z.height / 2f))
             else {
                 val sw = 1.4.dp.toPx()

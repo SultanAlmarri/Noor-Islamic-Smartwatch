@@ -304,3 +304,37 @@ walked 92 widgets for (1) and looked at 192 pages for (4).
 - The ready-made looks could be previewed live on the stage while a finger rests on one (press and hold), as Apple's
   wallpaper picker does; left out to keep one meaning per touch.
 - "Show Shuruq on the strip" takes 2 touches either way; on the strip a touch on the list leads to its panel too.
+
+## 8. The review round (`fix/033-review-editors`, 1 and 6 December 2026)
+
+The independent review (`docs/briefs/033_DESIGN_REVIEW.md`, section 4 and "Both editors") said "ship after fixes"; the
+lead kept the countdown's leading minus (the app's established form). The widget editor and Minhad Studio were mended
+on one branch so that they are one system (`ui/components/EditorKit.kt`; Studio's notes, section 11, say what the
+system is). Software renders and unit tests only: nothing was run on a phone.
+
+- **One bar, one tab control, one slider with Studio.** The bar (`EditorBar`: Undo and Redo at the start, the widget's
+  name centred and never ending in "…", **Done** at the end) and the tabs (`EditorTabs`: the gold segmented control with
+  a sign over each word, signs alone with TalkBack names where a word would not fit) are now the same code as Studio's.
+  Both editors keep every change at once and both end with "Done".
+- **Hue, Saturation and Brightness show the colour** (`today_colours_warning_en`, `light_today_colours_custom_en`): the
+  hue track is the rainbow, saturation runs from grey to the colour, brightness from black to it, and the thumb is the
+  colour chosen inside a white ring. A label that does not fit its 92 dp takes two lines.
+- **Show: one tap target per row, the chevron at the end** (`next_wide_show_en|ar`, `small200_next_wide_show_*`): a row
+  with more to choose opens its part when the row is touched; its switch alone turns the part on and off; the chevron
+  stands after the switch, at the very end; rows without more keep the chevron's room so all switches stand in one column.
+- **Text size: 100 % marked, no second handle** (`next_wide_style_en`): a short line across the track at 100 % with
+  "100%" under it (in the app's digits), no stop dot at the end of the track.
+- **No chip cut at the edge**: the text colour's and other single choices wrap onto a second line instead of running off
+  the screen ("Nigh…"); rows of pictures that scroll sideways (ready-made looks, shapes, backgrounds, swatches) fade at the
+  side where more is hidden (`next_wide_colours_en`, `light_next_wide_colours_en`).
+- **The hint under the widget wraps** at large text instead of ending in "…".
+- `WidgetEditorTest`'s 200 % check now allows "…" only for the names under the small pictures (two lines, made to): the
+  bar's title and the tabs' words may no longer end in "…" (they are set smaller, or shown as signs).
+- New renders: `small200_next_wide_style_<en|ar>`, `small200_next_wide_show_<en|ar>` (320×568 dp at 200 %),
+  `light_today_colours_custom_en`, `light_next_wide_part_countdown_en`.
+- Tests (6 December 2026): `WidgetEditorTest`, `WidgetEditorRestoreTest`, `WidgetEditorModelTest`,
+  `WidgetEveryOptionTest`, `WidgetEditorDesignTest`, `WidgetEditorConceptsDesignTest`, `ThemeContrastTest`,
+  `SegmentedContrastTest`, `ScreenshotTest` pass (the run's one failure, the "100%" mark cut at large text, was fixed and
+  re-run). Software renders: nothing was tried on a phone.
+- Still open: at 200 % on a small phone the widget's name in the bar takes two lines ("Next / prayer"), which is
+  allowed by design (never "…"), but costs 30 dp.
