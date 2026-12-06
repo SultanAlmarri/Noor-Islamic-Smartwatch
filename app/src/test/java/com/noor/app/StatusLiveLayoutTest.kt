@@ -75,14 +75,17 @@ class StatusLiveLayoutTest {
     /** The Live Update's card as the shade shows it expanded: the first line, then what moved, the place, the date. */
     private fun card(ctx: android.content.Context, c: StatusNotification.Content, line: CharSequence, form: Int, rtl: Boolean, w: Int): View {
         val moved = when { form == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer} ${c.time}"; form >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
-        val big = listOfNotNull(moved, c.place, c.hijri.replace(" AH", " AH").replace(" هـ", " هـ"))
+        // (As buildLive writes it: the date whole where it fits one line, else without its "AH".)
+        val big = listOfNotNull(moved, c.place, StatusNotification.hijriFor(c.hijri) { StatusNotification.lineFits(ctx, (w + StatusNotification.ONE_UI_LIVE_DP * ctx.resources.displayMetrics.density + 0.5f).toInt(), true)(it) })
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             setBackgroundColor(0xFF4A4A4C.toInt())
             addView(title(ctx, line, rtl, w))
+            // (As Android's template: every line aligned to the start of the shade's direction, textAlignment viewStart,
+            // whatever the language of its text; checked against Android's own template in the test.)
             for (t in big) addView(TextView(ctx).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setTextColor(0xFFE0E0E0.toInt()); text = t
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setTextColor(0xFFC8C8C8.toInt()); text = t
             })
             lay(this, w)
         }
@@ -101,7 +104,8 @@ class StatusLiveLayoutTest {
             canvas.drawText(label, pad.toFloat(), y + 32f, labelPaint)
             y += 44
             canvas.save(); canvas.translate(pad.toFloat(), y.toFloat())
-            canvas.drawRect(0f, 0f, w.toFloat(), v.measuredHeight.toFloat(), Paint().apply { color = 0xFF3A3A3C.toInt() })
+            // (Android's own template is drawn in its own light theme: on white.)
+            canvas.drawRect(0f, 0f, w.toFloat(), v.measuredHeight.toFloat(), Paint().apply { color = if (label.startsWith("Android's")) 0xFFFFFFFF.toInt() else 0xFF3A3A3C.toInt() })
             v.draw(canvas); canvas.restore()
             y += v.measuredHeight + pad
         }
@@ -190,11 +194,16 @@ class StatusLiveLayoutTest {
                 val f = Formatter(arabic, numerals, s.timeFormat)
                 val c = StatusNotification.content(cfg, s.copy(numerals = numerals), now, arabic)
                 if (arabic && numerals == Numerals.WESTERN) assertEquals(if (name == "asr") "−1:39:09" else "−7:48:06", c.countdown(now, f))
+                // (0.33 design review) The place's apostrophe the typographic one at display, as "Jumu’ah"; and one minus sign,
+                // U+2212, in the Live Update's line and in Minhad's own countdown (a bold face draws it shorter: the same
+                // character, as the owner's own screenshot of One UI shows it).
+                if (name == "asr" && !arabic) assertEquals("Zaa\u2019beel First, Dubai", c.place)
                 for (r in rooms.filter { it.oneUi && (it.scale == 1f || it.screen == 411) && it.screen in listOf(360, 411) }) {
                     val ctx = ctxFor(arabic, r.scale)
                     val (line, form) = StatusNotification.liveTitle(ctx, app, c, now, f, true, fitsFor(arabic, r), true)
                     val label = "$name ${if (arabic) "ar" else "en"} $numerals, $r"
                     println("the owner's moment, $label: form $form, '$line'")
+                    assertTrue("$label: one minus sign: $line", line.contains('\u2212') && !line.contains('-'))
                     // At the usual text size: his screenshot's line exactly (the countdown, an en space, the name and the whole
                     // time, its ص/م or AM/PM too); at larger sizes, the time on the line.
                     if (r.scale == 1f) {
@@ -204,14 +213,13 @@ class StatusLiveLayoutTest {
                         assertEquals(label, "$mark\u2066\u200E${c.countdown(now, f)}\u2069$mark\u2002" + if (arabic) "${c.prayer} ${c.time}" else "\u202A${c.prayer} ${c.time}\u202C", line.toString())
                     } else assertTrue("$label: the time left the line: $line", form < StatusNotification.TITLE_NAME_ONLY)
                     val w = ((r.screen - StatusNotification.ONE_UI_LIVE_DP) * d.density).toInt()
-                    if (numerals == Numerals.WESTERN || arabic) cards += Triple("Live Update, $label, form $form", card(ctx, c, line, form, true, w), w)
-                    // As 0.27 to 0.32 estimated One UI's room (189 dp), with 0.33's choice for the longest countdown:
+                    if (numerals == Numerals.WESTERN || arabic) cards += Triple("Phone in Arabic: Live Update, $label, form $form", card(ctx, c, line, form, true, w), w)
+                    // (0.33 review) The same on a phone in English (the shade left to right): every line aligned left. (Until
+                    // the review this sheet also showed the room as 0.27 to 0.32 estimated it, which no longer ships: taken out,
+                    // it was read as the notification.)
                     if (r.scale == 1f && numerals == Numerals.WESTERN) {
-                        val paint = StatusNotification.titlePaint(ctx)
-                        val old = { t: CharSequence -> android.text.Layout.getDesiredWidth(t.toString(), paint) <= ((r.screen - 189f) * d.density) * StatusNotification.LIVE_MARGIN }
-                        val (oldLine, oldForm) = StatusNotification.liveTitle(ctx, app, c, now, f, true, old, true)
-                        val ow = ((r.screen - 189f) * d.density).toInt()
-                        cards += Triple("  the room as estimated until now (screen less 189 dp), with this version's forms: form $oldForm", card(ctx, c, oldLine, oldForm, true, ow), ow)
+                        val (lineEn, formEn) = StatusNotification.liveTitle(ctx, app, c, now, f, true, fitsFor(arabic, r), false)
+                        cards += Triple("Phone in English: Live Update, $name ${if (arabic) "ar" else "en"} $numerals, $r, form $formEn", card(ctx, c, lineEn, formEn, false, w), w)
                     }
                 }
                 // Minhad's own notification on One UI's room, collapsed and expanded: the prayer beside its time; expanded,
@@ -227,8 +235,10 @@ class StatusLiveLayoutTest {
                         val prayer = v.findViewById<TextView>(R.id.status_prayer)
                         val cd = v.findViewById<TextView>(R.id.status_countdown_text)
                         println("Minhad's own, $kind, $name ${if (arabic) "ar" else "en"} $numerals, One UI $screen dp: '${prayer.text}' at " +
-                            "${"%.1f".format(prayer.textSize / d.scaledDensity)} sp, the countdown ${"%.1f".format(cd.textSize / d.density)} dp")
+                            "${"%.1f".format(prayer.textSize / d.scaledDensity)} sp, the countdown ${"%.1f".format(cd.textSize / d.density)} dp, " +
+                            "the place and date ${"%.1f".format((v.findViewById<TextView>(R.id.status_place) ?: v.findViewById(R.id.status_line)).textSize / d.scaledDensity)} sp")
                         assertEquals("${c.prayer} ${c.time}", prayer.text.toString())
+                        assertTrue("one minus sign: ${cd.text}", cd.text.contains('\u2212') && !cd.text.contains('-'))
                         assertEquals(1, prayer.layout.lineCount)
                         if (kind == "expanded") {
                             val place = v.findViewById<TextView>(R.id.status_place); val hijri = v.findViewById<TextView>(R.id.status_hijri)
@@ -236,7 +246,8 @@ class StatusLiveLayoutTest {
                             assertTrue("the place above the date", place.bottom <= hijri.top)
                         }
                         if (numerals == Numerals.WESTERN || arabic) {
-                            (v as? android.view.ViewGroup)?.let { g -> for (i in 0 until g.childCount) recolor(g.getChildAt(i)) }
+                            val primary = prayer.currentTextColor
+                            (v as? android.view.ViewGroup)?.let { g -> for (i in 0 until g.childCount) recolor(g.getChildAt(i), primary) }
                             custom += Triple("Minhad's own, $kind, $name ${if (arabic) "ar" else "en"} $numerals, One UI $screen dp", v, wPx.toInt())
                         }
                     }
@@ -244,12 +255,60 @@ class StatusLiveLayoutTest {
             }
             sheet("live_update_cards", cards)
             sheet("custom_views", custom)
+
+            // 3 · (0.33 design review: "every English card right-aligned ... confirm that this isn't just the mock-up".) What
+            // Android's own template does with the Live Update's lines: its title, text and big text are laid out with
+            // textAlignment viewStart (Android 16's layouts too: notification_template_part_line1, _text and
+            // _material_big_text, read with aapt2 from android-36's android.jar), so each line is aligned to the start of
+            // the shade's direction, the phone's language, whatever the language of its text. Here Robolectric's Android 14
+            // template, applied in a right-to-left shade and in a left-to-right one: an English line stands right in an Arabic
+            // phone's shade, left in an English one's; the cards above draw it so. A Live Update is Android's template only
+            // (Android promotes no custom view), so Minhad cannot align its lines otherwise.
+            val template = ArrayList<Triple<String, View, Int>>()
+            val (_, cfgAsr, nowAsr) = moments.first()
+            for (arabic in listOf(false, true)) {
+                val f = Formatter(arabic, Numerals.WESTERN, s.timeFormat)
+                val c = StatusNotification.content(cfgAsr, s, nowAsr, arabic)
+                val ctx = ctxFor(arabic, 1f)
+                val left = HashMap<Boolean, Float>()
+                for (rtl in listOf(true, false)) {
+                    // (The line written for the shade's direction, as on that phone: StatusNotification.shadeRtl.)
+                    val shade = StatusNotification.shadeRtl
+                    val n = try { StatusNotification.shadeRtl = { rtl }; StatusNotification.buildLive(ctx, app, c, nowAsr, f) } finally { StatusNotification.shadeRtl = shade }
+                    val w = ((411 - StatusNotification.ONE_UI_LIVE_DP) * d.density).toInt()
+                    val host = FrameLayout(ctx).apply { layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR }
+                    val v = android.app.Notification.Builder.recoverBuilder(ctx, n).createBigContentView().apply(ctx, host)
+                    host.addView(v)
+                    lay(host, w)
+                    val bigId = android.content.res.Resources.getSystem().getIdentifier("big_text", "id", "android")
+                    for (id in listOf(android.R.id.title, bigId)) {
+                        val tv = v.findViewById<TextView>(id) ?: continue
+                        assertEquals("the template's line ${tv.text}: aligned to the shade's start", View.TEXT_ALIGNMENT_VIEW_START, tv.textAlignment)
+                    }
+                    val big = v.findViewById<TextView>(bigId)
+                    v.findViewById<TextView>(android.R.id.title)?.let { t ->
+                        val l = t.layout
+                        println("Android's template title, ${if (arabic) "ar" else "en"}, shade ${if (rtl) "rtl" else "ltr"}: textDirection ${t.textDirection}, " +
+                            "paragraph ${l?.getParagraphDirection(0)}, '${t.text.map { if (it.code < 0x2000 || it.code in 0x2212..0x2212) it.toString() else "\\u%04X".format(it.code) }.joinToString("")}', " +
+                            "the countdown at x ${l?.getPrimaryHorizontal(t.text.indexOf('\u2212'))}, the prayer at x ${l?.getPrimaryHorizontal(t.text.indexOf(c.prayer))}")
+                    }
+                    // Where the template draws the place's line: its left edge.
+                    big?.layout?.let { l -> left[rtl] = l.getLineLeft(0); println("Android's template, ${if (arabic) "ar" else "en"}, shade ${if (rtl) "rtl" else "ltr"}: '${big.text.lines().first()}' from x ${l.getLineLeft(0)} to ${l.getLineRight(0)} of ${big.width}") }
+                    template += Triple("Android's own template (Android 14): Minhad ${if (arabic) "ar" else "en"}, phone ${if (rtl) "ar" else "en"}", host, w)
+                }
+                if (left.size == 2) assertTrue("${if (arabic) "ar" else "en"}: the template aligns a line to the shade's side: $left", left[true]!! > left[false]!!)
+            }
+            sheet("android_template", template)
         } finally { CountdownFit.samsung = samsung }
     }
 
-    /** Light text on the sheet's dark card. */
-    private fun recolor(v: View) {
-        if (v is TextView && v.currentTextColor != 0) v.setTextColor(if (v.id == R.id.status_prayer || v.id == R.id.status_countdown_text) 0xFFF2F2F2.toInt() else 0xFFD0D0D0.toInt())
-        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) recolor(v.getChildAt(i))
+    /**
+     * Light text on the sheet's dark card, keeping the layout's own relation: the primary text (the prayer, the countdown)
+     * light, the secondary (the place, the date: Android's secondary notification colour, their style's) dimmer, as a
+     * dark shade draws them. (Until the 0.33 review this sheet drew both nearly alike.)
+     */
+    private fun recolor(v: View, primary: Int) {
+        if (v is TextView && v.currentTextColor != 0) v.setTextColor(if (v.currentTextColor == primary) 0xFFF2F2F2.toInt() else 0xFFB4B4B4.toInt())
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) recolor(v.getChildAt(i), primary)
     }
 }

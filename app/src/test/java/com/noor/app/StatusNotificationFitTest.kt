@@ -329,7 +329,13 @@ class StatusNotificationFitTest {
                         assertEquals("$label: the date and place line on one line (${line.textSize / dm.scaledDensity} sp, ${line.width / dm.density} dp)", 1, line.layout.lineCount)
                         val lineText = line.text.toString().replace('\u00A0', ' ')
                         val date = c.hijri.removeSuffix(" AH").removeSuffix(" هـ")
-                        assertTrue("$label: the date", lineText.startsWith(date))
+                        // (0.33 design review) The place first, then the date, in the owner's order: the place whole or by its
+                        // own name, the date whole or without its year; the place alone, or the date alone, only where the two
+                        // do not fit together.
+                        val name = c.place?.let(StatusNotification::shortPlace)
+                        val day = CountdownFit.withoutYear(date)
+                        val forms = if (c.place == null) listOf(date) else listOf("${c.place} · $date", "$name · $date", "$name · $day", name!!, date)
+                        assertTrue("$label: the place, then the date: $lineText", lineText in forms)
                         if (spread == 1f && lineText == date) placeLeftOut += label.substringBefore(" ×")
                         // (0.28 review) The line a step under the prayer above it, never larger; readable down to a fifth narrower.
                         assertTrue("$label: the line (${line.textSize / dm.scaledDensity} sp) larger than the prayer (${prayer.textSize / dm.scaledDensity} sp)",
@@ -471,7 +477,10 @@ class StatusNotificationFitTest {
                         assertEquals(label, digits, text.substring(line.getSpanStart(tts), line.getSpanEnd(tts)))
                     } else assertTrue("$label: the AM/PM left out", c.time.substringAfter(' ', "").let { it.isEmpty() || text.contains(it) })
                 }
-                if (arabic) assertTrue("$label: an Arabic line in a form of its own", form !in StatusNotification.TITLE_TIGHT until StatusNotification.TITLE_BARE)
+                // (0.33 review: no "5:25AM" any more: form 5, the AM/PM joined to the time, is not used; form 4 is the gap
+                // after the countdown narrowed, the time with its narrow no-break space, in either language.)
+                assertTrue("$label: form 5 is no longer used", form != StatusNotification.TITLE_TIGHT + 1)
+                assertFalse("$label: the AM/PM joined to the time", Regex("\\d(AM|PM)").containsMatchIn(text))
                 // Drawn at the room measured, as the shade's title: one line, nothing cut; the sign before the digits, the
                 // name before the time, the countdown at the line's far end.
                 if (fits(line)) {

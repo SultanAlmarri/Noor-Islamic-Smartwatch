@@ -88,12 +88,27 @@ object StatusNotification {
     /** A true minus sign, as on the home screen. */
     const val MINUS = "\u2212"
 
+    /** (0.33) [text] with its typewriter apostrophes (') written as the typographic one (\u2019). */
+    internal fun curly(text: String): String = text.replace('\'', '\u2019')
+
+    /**
+     * (0.33 design review: "1448 AH" wrapped alone onto a line of its own.) The Hijri date as one unbreakable whole where it
+     * [fits] on one line; else without its era ("AH", \u00ab\u0647\u0640\u00bb: the month names a Hijri date), so that a narrow card does not
+     * give the era a line of its own. Its year and era never broken apart where they are shown.
+     */
+    internal fun hijriFor(hijri: String, fits: (String) -> Boolean): String {
+        val whole = hijri.replace(" AH", "\u00a0AH").replace(" \u0647\u0640", "\u00a0\u0647\u0640")
+        return if (fits(whole)) whole else hijri.removeSuffix(" AH").removeSuffix(" \u0647\u0640")
+    }
+
     fun content(config: WatchConfig, s: AppSettings, now: Instant, arabic: Boolean): Content {
         val f = Formatter(arabic, s.numerals, s.timeFormat)
         val st = config.state(now)
         val cd = Countdowns.of(st, now, s.elapsedAfterPrayer)
         val today = now.atZone(config.zone).toLocalDate()
-        val place = (if (arabic) config.placeAr ?: config.placeEn else config.placeEn).ifBlank { null }
+        // (0.33 design review) A typewriter apostrophe in a place's name written as the typographic one at display
+        // ("Zaa’beel", as "Jumu’ah" is written).
+        val place = (if (arabic) config.placeAr ?: config.placeEn else config.placeEn).ifBlank { null }?.let(::curly)
         val hijri = f.hijri(HijriDate.of(today, config.hijriAdjust))
         val midnight = today.plusDays(1).atStartOfDay(config.zone).toInstant()
         // Half a second after the change (the prayer's time, or the end of its "since" period), so the new display is
@@ -327,11 +342,9 @@ object StatusNotification {
         small.setTextViewText(R.id.status_prayer, title)
         share(small, planSmall)
         small.setViewPadding(R.id.status_prayer, 0, 0, 0, CountdownFit.baselineLift(ctx, planSmall, expanded = false))
-        // (0.28 review: "1448 AH" never broken over two lines.)
-        val hijri = c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ")
-        // The date and the place: the place whole where it fits the room, else by its own name, the part before its first
-        // comma ("Al Barsha South" of "Al Barsha South, Dubai"; 0.22: the whole did not fit beside the date on a Galaxy's
-        // narrow row); the expanded view always shows it whole.
+        // The place and the date (0.33 review: in that order, the owner's): the place whole where it fits the room, else by
+        // its own name, the part before its first comma ("Al Barsha South" of "Al Barsha South, Dubai"; 0.22: the whole did
+        // not fit beside the date on a Galaxy's narrow row); the expanded view always shows it whole.
         // (Collapsed, the year without "AH": the month names a Hijri date, and the place keeps its room; expanded, whole.)
         val line = CountdownFit.line(ctx, c.hijri.removeSuffix(" AH").removeSuffix(" هـ"), c.place, c.place?.let(::shortPlace), room.collapsedPx, planSmall.prayerPx)
         small.setTextViewText(R.id.status_line, line.text)
@@ -346,7 +359,13 @@ object StatusNotification {
         big.setViewPadding(R.id.status_prayer, 0, 0, 0, CountdownFit.baselineLift(ctx, planBig, expanded = true))
         big.setTextViewText(R.id.status_place, c.place ?: "")
         big.setViewVisibility(R.id.status_place, if (c.place == null) android.view.View.GONE else android.view.View.VISIBLE)
-        big.setTextViewText(R.id.status_hijri, hijri)
+        // (0.33 design review) The place and the date a step under the prayer (about 85 % of its planned size, in Android's
+        // secondary text colour, their style's), so the first row reads first; and "1448 AH" never on a line of its own:
+        // whole where the date fits one line, else without its "AH" (0.28 review: the year and its era never broken apart).
+        val detail = CountdownFit.detailPx(ctx, planBig.prayerPx)
+        big.setTextViewTextSize(R.id.status_place, android.util.TypedValue.COMPLEX_UNIT_PX, detail)
+        big.setTextViewTextSize(R.id.status_hijri, android.util.TypedValue.COMPLEX_UNIT_PX, detail)
+        big.setTextViewText(R.id.status_hijri, hijriFor(c.hijri) { CountdownFit.fitsDetail(ctx, it, detail, room.expandedPx) })
         countdown(ctx, app, big, c, now, drawn, seconds, planBig, expanded = true)
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -428,7 +447,8 @@ object StatusNotification {
         // (0.28) The second line too is one line that Android ends with dots: it says as much as fits (what moved from the
         // first line, then the place and the date, the place by its own name where the whole does not fit), never cut;
         // expanded, everything, each on its own line.
-        val second = secondLine(moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits(ctx))
+        val lineFits = lineFits(ctx)
+        val second = secondLine(moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits)
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app, CHANNEL)
@@ -440,8 +460,9 @@ object StatusNotification {
             // left; in a left-to-right one the other way round. Then the place and the Hijri date.
             .setContentTitle(first)
             .setContentText(second)
-            // (0.31: "1448 AH" never broken over two lines here either, as in Minhad's own notification.)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(moved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ")).joinToString("\n")))
+            // (0.31: "1448 AH" never broken over two lines here either, as in Minhad's own notification; 0.33 review: and
+            // where the date does not fit one line whole, without its "AH", rather than the era on a line of its own.)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(moved, c.place, hijriFor(c.hijri) { lineFits(it) }).joinToString("\n")))
             .setShowWhen(false)
             // (0.31) Where the line shows the time without its AM/PM (TITLE_BARE), the time is spoken whole from the line
             // itself (a TtsSpan, fitTitle) and the notification's ticker text, which accessibility services read, says it
@@ -529,8 +550,9 @@ object StatusNotification {
         fitTitle(name, time, countdown, fits, seconds, rtl).first
 
     /**
-     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap (both unused since 0.33), 2 no dot, 3 narrow spaces; 4 and 5 (a prayer in
-     * Latin letters only) the AM/PM closed up to the time, then the gap a thin space; 6 and 7 the time without the AM/PM
+     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap (both unused since 0.33), 2 no dot, 3 narrow spaces; 4
+     * the gap after the countdown a single thin space (0.33 review; until then, for a Latin prayer, the AM/PM closed up to the
+     * time, "5:25AM"), 5 unused; 6 and 7 the time without the AM/PM
      * its prayer implies (an en gap, then narrow ones); 8 and 9 the name without its time (a wide gap, a narrow one); 10 the
      * countdown alone (the test of the notifications reports it).
      *
@@ -594,9 +616,11 @@ object StatusNotification {
             null,
             line(countdown, "\u2002", "$name $time"),
             line(countdown, "\u2009\u2009", "$name\u2009$nb"),
-            // (0.31) A Latin prayer only: its AM/PM closed up to the time (a hair space), then no space and a thin gap.
-            if (arabic) null else line(countdown, "\u2009\u2009", "$name\u2009${time.replace(' ', '\u200A')}"),
-            if (arabic) null else line(countdown, "\u2009", "$name\u2009${time.replace(" ", "")}"),
+            // (0.33 design review: "5:25AM" printed with no space.) The gap after the countdown a single thin space, the time
+            // still "5:25 AM" with its narrow no-break space; in either language (an Arabic Fajr keeps its \u0635 a step longer).
+            // (0.31 to 0.33 closed a Latin AM/PM up to the time here, a hair space, then joined it: "5:25AM"; no longer.)
+            line(countdown, "\u2009", "$name\u2009$nb"),
+            null,
             // (0.31) The time without the AM/PM its prayer implies, the full time spoken (a TtsSpan over it). (The review:
             // its gap from the countdown an en space, never a thin one: with digits on both sides, "Maghrib 5:40 \u22121:41:23"
             // read as a subtraction in a left-to-right shade. Where that does not fit, the time goes to the next line.)
@@ -719,15 +743,17 @@ object StatusNotification {
     /**
      * (0.28) The Live Update's second line: the first of these that fits whole ([fits]): what moved from the first line
      * ([moved]: the prayer's time, or the prayer and its time), the place and the Hijri date; the place by its own name
-     * ([short]); without the place; with the place's own name but no date; what moved alone. The expanded notification
-     * gives everything, each on its own line. Where even the shortest does not fit (a very large font on a small phone),
-     * the shortest is shown.
+     * ([short]); (0.33 review, as Minhad's own collapsed line, CountdownFit.line: the place before the date, in the owner's
+     * order) the place's own name with the date without its year; the place's own name alone; without the place; what moved
+     * alone. (Until 0.33 the date alone came before the place alone.) The expanded notification gives everything, each on
+     * its own line. Where even the shortest does not fit (a very large font on a small phone), the shortest is shown.
      */
     internal fun secondLine(moved: String?, place: String?, short: String?, hijri: String, fits: (CharSequence) -> Boolean): String {
         val sep = "  ·  "
-        val forms = listOf(
-            listOfNotNull(moved, place, hijri), listOfNotNull(moved, short, hijri), listOfNotNull(moved, hijri),
-            listOfNotNull(moved, short), listOfNotNull(moved ?: hijri),
+        val day = CountdownFit.withoutYear(hijri.removeSuffix(" AH").removeSuffix(" هـ"))
+        val forms = listOfNotNull(
+            listOfNotNull(moved, place, hijri), short?.let { listOfNotNull(moved, it, hijri) }, short?.let { listOfNotNull(moved, it, day) },
+            short?.let { listOfNotNull(moved, it) }, listOfNotNull(moved, hijri), listOfNotNull(moved ?: hijri),
         ).map { it.joinToString(sep) }.distinct()
         return forms.firstOrNull(fits) ?: forms.last()
     }
