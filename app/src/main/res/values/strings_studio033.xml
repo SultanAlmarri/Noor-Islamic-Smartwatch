@@ -54,7 +54,9 @@
     <string name="studio_ring_day">Whole day</string>
     <string name="studio_ring_desc">Next prayer: the ring fills until the next prayer. Whole day: all of today’s prayers and the Sun, round the edge.</string>
     <string name="studio_seconds_hand">Seconds</string>
-    <string name="studio_dial_digital">The time is in numbers on this face. Hands or hour numbers would cover it, so choosing them takes the numbers off.</string>
+    <string name="studio_dial_digital">This face shows the time in digits. Choosing hands, or hour numbers, takes the digits off.</string>
+    <string name="studio_numbers_room">Hour numbers need Top and Bottom to be empty.</string>
+    <string name="studio_edge_over_numbers">Hour numbers would run into this place: choosing something here turns them into lines.</string>
     <string name="studio_time_over_hands">Hands tell the time on this face. Choosing Time takes them off.</string>
 
     <string name="studio_aod_when">While your watch sleeps, show</string>

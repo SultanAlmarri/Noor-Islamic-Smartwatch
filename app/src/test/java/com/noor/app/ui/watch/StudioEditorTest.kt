@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -284,14 +285,18 @@ class StudioEditorTest {
         tab("Dial")
         // (Horizon tells the time in numbers: the tab says, before the choice, that hands take their place; then they
         // do, so the hands never cover the time. 0.33's review: Classic hands over "3:03".)
-        text("The time is in numbers on this face. Hands or hour numbers would cover it, so choosing them takes the numbers off.").assertExists()
+        text("This face shows the time in digits. Choosing hands, or hour numbers, takes the digits off.").assertExists()
         tap("Classic"); assertEquals(Hands.CLASSIC, s.design.hands)
-        assertFalse("hands took the time in numbers' place", s.design.hasDigitalTime)
+        assertFalse("hands took the time in digits' place", s.design.hasDigitalTime)
         undo(); assertTrue(s.design.hasDigitalTime); assertEquals(Hands.NONE, s.design.hands)
-        // Hour numbers on a digital face bring hands with them (numbers round the edge go with hands).
-        tap("Numbers"); assertEquals(com.noor.prayer.face.Marks.NUMERALS, s.design.marks)
-        assertEquals(Hands.CLASSIC, s.design.hands); assertFalse(s.design.hasDigitalTime)
-        tap("Whole day"); assertEquals(com.noor.prayer.face.Edge.DAY_DIAL, s.design.edge)
+        // Hour numbers need the edge: Horizon has its date at the Top and its countdown at the Bottom, so Numbers is not
+        // offered, and the tab says what would make room. (0.33's review: 10, 11, 1, 2 ran into the dates.)
+        text("Hour numbers need Top and Bottom to be empty.").assertExists()
+        val before = s.design
+        rule.onNode(hasText("Numbers") and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.RadioButton), useUnmergedTree = false).assertIsNotEnabled()
+        assertEquals(before, s.design)
+        tap("Lines"); assertEquals(com.noor.prayer.face.Marks.MINUTES, s.design.marks)
+        text("Whole day").performScrollTo(); tap("Whole day"); assertEquals(com.noor.prayer.face.Edge.DAY_DIAL, s.design.edge)
         shot("94_studio_dial_en", "HOUR MARKS")
         text("Seconds").performScrollTo().performClick(); rule.waitForIdle(); assertTrue(s.design.seconds)
         s = s.copy(design = FaceTemplates.HORIZON); rule.waitForIdle()

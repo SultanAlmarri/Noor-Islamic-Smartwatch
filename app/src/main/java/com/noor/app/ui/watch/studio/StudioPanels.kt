@@ -55,6 +55,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import com.noor.app.ui.components.TonalColors
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
@@ -249,14 +251,16 @@ private val TileRow = Modifier.fillMaxWidth().height(androidx.compose.foundation
 
 /** One choice as a picture with its name under it; the chosen one in gold. */
 @Composable
-internal fun RowScope.PictureTile(label: String, selected: Boolean, onClick: () -> Unit, lines: Int = 1, picture: @Composable () -> Unit) {
+internal fun RowScope.PictureTile(label: String, selected: Boolean, onClick: () -> Unit, lines: Int = 1, enabled: Boolean = true, picture: @Composable () -> Unit) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (selected) c.gold.copy(alpha = 0.16f) else c.glass)
             .border(1.5.dp, if (selected) c.gold else Color.Transparent, shape)
-            .selectable(selected, role = Role.RadioButton) { if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+            // (Not offered on this face: faint, and nothing to touch; a note above the row says why.)
+            .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = TonalColors.DISABLED })
+            .selectable(selected, enabled = enabled, role = Role.RadioButton) { if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -409,9 +413,32 @@ internal fun FaceDesign.withoutDigitalTime(): FaceDesign = Slot.entries.fold(thi
 /** Hands [h]: they tell the time, so a time in numbers comes off. */
 internal fun FaceDesign.withHands(h: Hands): FaceDesign = if (h == Hands.NONE) copy(hands = h) else copy(hands = h).withoutDigitalTime()
 
-/** Hour marks [m]: numbers go round hands, so on a face with the time in numbers they bring hands and the numbers come off. */
-internal fun FaceDesign.withMarks(m: Marks): FaceDesign =
-    if (m != Marks.NUMERALS || !hasDigitalTime) copy(marks = m) else copy(marks = m, hands = if (hands == Hands.NONE) Hands.CLASSIC else hands).withoutDigitalTime()
+/**
+ * Whether hour numbers have their room: they stand round the edge, where whatever is at the face's Top and Bottom (the
+ * places nearest the edge, [Slot.UPPER] and [Slot.LOWER]) would run into 11, 12 and 1, and 5, 6 and 7. (0.33's review:
+ * "the numerals 10, 11, 1, 2 collide with the dates".) Where they have not, Numbers is not offered, and the Dial tab says
+ * what would make room.
+ */
+internal val FaceDesign.roomForNumbers: Boolean get() = at(Slot.UPPER) == null && at(Slot.LOWER) == null
+
+/**
+ * Hour marks [m]. Numbers go round hands, so on a face with the time in digits they bring hands and the digits come off;
+ * and what stands just above and below the middle is set small, as on Classic, so that 10 and 2, 4 and 8 stay clear.
+ * Not offered without [roomForNumbers] (the face is returned as it is).
+ */
+internal fun FaceDesign.withMarks(m: Marks): FaceDesign {
+    if (m != Marks.NUMERALS) return copy(marks = m)
+    if (!roomForNumbers) return this
+    var d = if (!hasDigitalTime) copy(marks = m) else copy(marks = m, hands = if (hands == Hands.NONE) Hands.CLASSIC else hands).withoutDigitalTime()
+    for (s in listOf(Slot.TOP, Slot.BOTTOM)) d.at(s)?.let { p ->
+        if (p.size > ElementSize.S && ElementSize.S in ElementSize.offered(p.element, s)) d = d.with(s, p.copy(size = ElementSize.S))
+    }
+    return d
+}
+
+/** Something put at the face's Top or Bottom while hour numbers stand round the edge: the numbers become lines. */
+internal fun FaceDesign.makingRoomAtEdge(slot: Slot): FaceDesign =
+    if (marks == Marks.NUMERALS && (slot == Slot.UPPER || slot == Slot.LOWER)) copy(marks = Marks.MINUTES) else this
 
 /** The time in numbers put in a place: the hands give way, and hour numbers (which would ring it) become lines. */
 internal fun FaceDesign.makingRoomForDigitalTime(): FaceDesign =
@@ -443,8 +470,9 @@ internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime
     }
     Spacer(Modifier.height(14.dp))
     PanelHeader(stringResource(R.string.studio_marks2))
+    if (!d.roomForNumbers && d.marks != Marks.NUMERALS) SteerNote(stringResource(R.string.studio_numbers_room))
     Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (m in Marks.entries) PictureTile(marksName(m), d.marks == m, { a.edit { it.withMarks(m) } }) {
+        for (m in Marks.entries) PictureTile(marksName(m), d.marks == m, { a.edit { it.withMarks(m) } }, enabled = m != Marks.NUMERALS || d.roomForNumbers) {
             FaceThumb(remember(bare, m) { bare.copy(marks = m) }, config, shown, PictureSize, arabic = arabic)
         }
     }

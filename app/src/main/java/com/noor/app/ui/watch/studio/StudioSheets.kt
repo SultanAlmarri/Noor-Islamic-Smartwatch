@@ -137,6 +137,7 @@ internal fun PlaceSheet(
         ) {
             PanelHeader(stringResource(R.string.studio_show_here))
             if (d.hands != com.noor.prayer.face.Hands.NONE && p?.element != Element.TIME) SteerNote(stringResource(R.string.studio_time_over_hands))
+            if (d.marks == com.noor.prayer.face.Marks.NUMERALS && (slot == Slot.UPPER || slot == Slot.LOWER)) SteerNote(stringResource(R.string.studio_edge_over_numbers))
             ElementGrid(slot, d, config, clock, arabic, a)
             if (p != null) {
                 // (In the order one needs them: the words of a line of words, how large, the time's seconds, which colour.)
@@ -195,7 +196,7 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
                                 if (!sel) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 a.edit { dd ->
                                     if (e == null) dd.with(slot, null)
-                                    else (if (e == Element.TIME) dd.makingRoomForDigitalTime() else dd)
+                                    else (if (e == Element.TIME) dd.makingRoomForDigitalTime() else dd).makingRoomAtEdge(slot)
                                         .with(slot, Placement(e, size = (dd.at(slot)?.size ?: ElementSize.M).let { z -> if (z in ElementSize.offered(e, slot)) z else ElementSize.L }))
                                 }
                             }.padding(5.dp),
@@ -235,9 +236,13 @@ private fun ElementGlyph(e: Element, d: FaceDesign, config: WatchConfig?, clock:
             pushStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)); append(next.name); pop()
             append(" "); pushStyle(androidx.compose.ui.text.SpanStyle(color = text)); append(next.time); pop()
         }
+        // (A picture of the watch, not words to read at the phone's text size: sized in the tile's own measure, so it
+        // fits the tile at 200 % too. 0.33: at 200 % "Fajr" was cut off.)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val (lo, hi) = with(density) { 7.dp.toSp() to 14.dp.toSp() }
         Box(modifier.padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.text.BasicText(words, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge.copy(textAlign = TextAlign.Center),
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp, stepSize = 0.5.sp))
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = lo, maxFontSize = hi, stepSize = with(density) { 0.5.dp.toSp() }))
         }
     } else Canvas(modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
         // Three rows: a prayer's name and its time, the middle one (the next) in the face's highlight.

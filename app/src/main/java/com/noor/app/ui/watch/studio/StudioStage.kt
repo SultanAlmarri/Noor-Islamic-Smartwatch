@@ -130,6 +130,7 @@ internal fun StudioStage(
             }
         }
 
+        val boxes = remember(design) { outlineBoxes(design) }
         Canvas(
             Modifier.fillMaxSize().pointerInput(Unit) {
                 awaitEachGesture {
@@ -165,7 +166,6 @@ internal fun StudioStage(
             val a = from
             val v = places.value
             val up = lift.value
-            val boxes = outlineBoxes(design)
             for (s in Slot.entries) {
                 val has = design.at(s) != null
                 val b = boxes[s] ?: (if (has) FaceGeometry.extent(s, design) else FaceGeometry.box(s, design))
@@ -226,7 +226,7 @@ internal fun outlineBoxes(d: FaceDesign): Map<Slot, FaceGeometry.Box> {
     }
     // left, top, right, bottom
     val r = shown.associateWith { s ->
-        val b = if (d.at(s) != null) FaceGeometry.extent(s, d) else FaceGeometry.box(s, d)
+        val b = outlineBase(s, d, shown)
         val px = if (s.small) 0.02f else OUTLINE_PAD_X
         floatArrayOf(b.left - px, b.top, b.right + px, b.bottom)
     }
@@ -246,6 +246,19 @@ internal fun outlineBoxes(d: FaceDesign): Map<Slot, FaceGeometry.Box> {
         }
     }
     return r.mapValues { (_, v) -> FaceGeometry.Box((v[0] + v[2]) / 2f, (v[1] + v[3]) / 2f, (v[2] - v[0]) / 2f, (v[3] - v[1]) / 2f) }
+}
+
+/**
+ * What a place's outline is drawn round, before it is padded and kept apart from the others: what it holds, by what it
+ * covers; a free place, by its box. A free middle with a free side shown beside it is drawn narrow, between the sides,
+ * as a touch finds it there (the sides win a touch over the middle: `FaceGeometry.slotAt`), not as three dashed boxes
+ * laid over each other (0.33's review: a free face, or Classic's, showed the middle across both sides).
+ */
+internal fun outlineBase(s: Slot, d: FaceDesign, shown: Collection<Slot>): FaceGeometry.Box = when {
+    d.at(s) != null -> FaceGeometry.extent(s, d)
+    s == Slot.CENTER && (Slot.LEFT in shown || Slot.RIGHT in shown) ->
+        FaceGeometry.box(Slot.CENTER, d.with(if (Slot.LEFT in shown) Slot.LEFT else Slot.RIGHT, com.noor.prayer.face.Placement(com.noor.prayer.face.Element.BATTERY)))
+    else -> FaceGeometry.box(s, d)
 }
 
 /** A place's outline on the face, round [b]: a soft rounded box, dashed and with a plus when free, filled when it is the one meant. */

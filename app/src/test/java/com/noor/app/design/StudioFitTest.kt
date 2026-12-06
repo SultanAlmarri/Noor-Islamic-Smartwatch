@@ -121,8 +121,11 @@ class StudioFitTest {
             val said = (n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty() + n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString().orEmpty())
             if (said.isBlank()) problems += "$name: a tab has no name"
         }
-        // 3b. No two lines of words lie over each other (each as it is seen: clipped by what scrolls).
-        val words = nodes.filter { it.config.contains(SemanticsProperties.Text) && shown(it) != null }
+        // 3b. No two lines of words lie over each other (each as it is seen: clipped by what scrolls). Words the page
+        // has hidden from TalkBack because something lies over them (the page under a place's sheet, the gallery's words
+        // as they leave) are not seen either: the sheet covers them.
+        fun covered(n: SemanticsNode): Boolean { var p: SemanticsNode? = n; while (p != null) { if (p.config.isClearingSemantics) return true; p = p.parent }; return false }
+        val words = nodes.filter { it.config.contains(SemanticsProperties.Text) && shown(it) != null && !covered(it) }
         for (i in words.indices) for (j in i + 1 until words.size) {
             val a = shown(words[i])!!; val b = shown(words[j])!!
             val over = a.intersect(b)

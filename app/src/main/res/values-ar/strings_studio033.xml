@@ -54,7 +54,9 @@
     <string name="studio_ring_day">اليوم كله</string>
     <string name="studio_ring_desc">الصلاة القادمة: تمتلئ الحلقة حتى الصلاة التالية. اليوم كله: صلوات اليوم والشمس حول الحافة.</string>
     <string name="studio_seconds_hand">الثواني</string>
-    <string name="studio_dial_digital">الوقت على هذه الواجهة بالأرقام. العقارب أو أرقام الساعات تغطيه، لذا اختيارها يزيل الأرقام.</string>
+    <string name="studio_dial_digital">تعرض هذه الواجهة الوقت بالأرقام. اختيار العقارب أو أرقام الساعات يزيل أرقام الوقت.</string>
+    <string name="studio_numbers_room">أرقام الساعات تحتاج «الأعلى» و«الأسفل» فارغين.</string>
+    <string name="studio_edge_over_numbers">أرقام الساعات تتداخل مع هذا المكان: اختيار شيء هنا يجعلها خطوطًا.</string>
     <string name="studio_time_over_hands">العقارب تبيّن الوقت على هذه الواجهة. اختيار «الوقت» يزيلها.</string>
 
     <string name="studio_aod_when">والساعة في وضع السكون يظهر</string>

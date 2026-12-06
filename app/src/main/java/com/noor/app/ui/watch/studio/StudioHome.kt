@@ -118,6 +118,7 @@ import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.theme.LocalBackdrop
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.watch.WatchCase
+import com.noor.app.ui.watch.WatchScreenInset
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.face.FaceDesign
 import com.noor.prayer.face.FaceTemplates
@@ -227,6 +228,7 @@ internal fun StudioHome(
         val to = if (customising) 1f else 0f
         if (motion) t.animateTo(to, spring(dampingRatio = 0.86f, stiffness = 260f)) else t.snapTo(to)
     }
+    val covered = androidx.compose.animation.core.animateFloatAsState(if (customising && s.selected != null) 1f else 0f, if (motion) tween(180) else snap(), label = "covered")
     val choosing by remember { derivedStateOf { t.value < 0.995f } }
     val editing by remember { derivedStateOf { t.value > 0.005f } }
     // Always-on: the watch sleeps while its tab is open (and whenever its tool is on).
@@ -300,7 +302,9 @@ internal fun StudioHome(
             } else {
                 val text = 132.dp * type; val foot = 176.dp * type
                 caseC = minOf(column * 0.82f, maxHeight - head - text - foot).coerceIn(if (tight) 120.dp else 150.dp, 360.dp)
-                caseE = minOf(column - 124.dp, (maxHeight - top) * (if (tight) 0.22f else 0.285f)).coerceIn(if (tight) 112.dp else 132.dp, 300.dp)
+                // (Never so small that the face inside the case is under 100 dp: the watch is what is edited.)
+                val least = 102.dp * (caseC / (caseC - WatchScreenInset * 2))
+                caseE = minOf(column - 124.dp, (maxHeight - top) * (if (tight) 0.22f else 0.285f)).coerceIn(maxOf(least, if (tight) 112.dp else 132.dp), 300.dp)
                 // (0.6 of the room above: round 2, the watch and its words sat high, an empty band under them.)
                 yC = head + ((maxHeight - head - text - foot - caseC) * 0.6f).coerceAtLeast(0.dp)
                 yE = head
@@ -379,6 +383,9 @@ internal fun StudioHome(
             if (editing) {
                 val quiet = if (s.selected != null || !customising) Modifier.clearAndSetSemantics { } else Modifier
                 val show = Modifier.graphicsLayer { val v = ((t.value - 0.35f) / 0.65f).coerceIn(0f, 1f); alpha = v; translationY = drift * (1f - v) }
+                // (Under a place's sheet the words and tabs step back, so no part of a line shows in the gap between the
+                // watch and the sheet. Read in the layer only: the page is not composed again as it fades.)
+                val under = Modifier.graphicsLayer { alpha = 1f - covered.value }
                 // (0.33's review round: Undo and Redo moved to the bar, where the widget editor has them: one place in both
                 // editors. Beside the watch stay the two tools that are about the watch: how it looks asleep, and Reset.)
                 val tools: @Composable (Int) -> Unit = { group ->
@@ -394,7 +401,7 @@ internal fun StudioHome(
                     }
                 }
                 Column(
-                    Modifier.padding(start = if (wide) pane else 0.dp, top = if (wide) head else yE + caseE).fillMaxSize().then(aboveBar).then(show).then(quiet),
+                    Modifier.padding(start = if (wide) pane else 0.dp, top = if (wide) head else yE + caseE).fillMaxSize().then(aboveBar).then(show).then(under).then(quiet),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = Page.Margin), horizontalArrangement = Arrangement.SpaceEvenly) { tools(0); tools(1) }

@@ -3,6 +3,9 @@ package com.noor.app.ui.watch
 import com.noor.app.ui.watch.studio.OUTLINE_GAP
 import com.noor.app.ui.watch.studio.hasDigitalTime
 import com.noor.app.ui.watch.studio.makingRoomForDigitalTime
+import com.noor.app.ui.watch.studio.makingRoomAtEdge
+import com.noor.app.ui.watch.studio.roomForNumbers
+import com.noor.app.ui.watch.studio.outlineBase
 import com.noor.app.ui.watch.studio.outlineBoxes
 import com.noor.app.ui.watch.studio.withHands
 import com.noor.app.ui.watch.studio.withMarks
@@ -48,15 +51,19 @@ class StudioOutlineTest {
                 if (maxOf(gapX, gapY) < OUTLINE_GAP - 1e-4f) problems += "${d.id} $sa and $sb are ${maxOf(gapX, gapY)} apart (at least $OUTLINE_GAP)"
             }
             for ((s, b) in boxes) {
-                val e = if (d.at(s) != null) FaceGeometry.extent(s, d) else FaceGeometry.box(s, d)
+                val e = outlineBase(s, d, boxes.keys)
                 // Room at the sides of what it holds (a narrow middle between two side places shares the space between
                 // them: never more than a sliver inside what it holds), and most of its height kept.
-                val sided = s == Slot.CENTER && (d.at(Slot.LEFT) != null || d.at(Slot.RIGHT) != null)
+                val sided = s == Slot.CENTER && (Slot.LEFT in boxes || Slot.RIGHT in boxes)
                 val room = if (sided) -0.03f else 0.03f
                 if (!s.small && (b.left > e.left - room || b.right < e.right + room)) problems += "${d.id} $s: no room at the sides ($b round $e)"
                 if (b.hh < e.hh * 0.8f) problems += "${d.id} $s: squeezed to ${b.hh} of ${e.hh}"
             }
         }
+        // A free face: seven places, seven outlines, none across another (the middle narrow between the sides).
+        val empty = outlineBoxes(FaceDesign())
+        assertEquals(Slot.entries.toSet(), empty.keys)
+        assertTrue("the free middle runs across the sides: ${empty[Slot.CENTER]}", empty.getValue(Slot.CENTER).hw < 0.35f)
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
@@ -71,9 +78,23 @@ class StudioOutlineTest {
         assertEquals(h.theme, analogue.theme); assertEquals(h.edge, analogue.edge); assertEquals(h.ambient, analogue.ambient)
         // "None" takes nothing off.
         assertEquals(h, h.withHands(Hands.NONE))
-        // Hour numbers on a digital face bring hands; dots and lines take nothing off.
-        h.withMarks(Marks.NUMERALS).let { assertEquals(Marks.NUMERALS, it.marks); assertEquals(Hands.CLASSIC, it.hands); assertFalse(it.hasDigitalTime) }
+        // Hour numbers need the edge: on Horizon (a date at the Top, a countdown at the Bottom) they are not offered.
+        assertFalse(h.roomForNumbers); assertEquals(h, h.withMarks(Marks.NUMERALS))
         for (m in listOf(Marks.NONE, Marks.DOTS, Marks.MINUTES)) assertEquals(h.copy(marks = m), h.withMarks(m))
+        // With the edge free, numbers on a digital face bring hands, the digits come off, and what is just above and
+        // below the middle is set small (as on Classic), so 10 and 2, 4 and 8 stay clear of it.
+        val free = h.with(Slot.UPPER, null).with(Slot.LOWER, null)
+        assertTrue(free.roomForNumbers)
+        free.withMarks(Marks.NUMERALS).let {
+            assertEquals(Marks.NUMERALS, it.marks); assertEquals(Hands.CLASSIC, it.hands); assertFalse(it.hasDigitalTime)
+            assertEquals(ElementSize.S, it.at(Slot.TOP)!!.size); assertEquals(ElementSize.S, it.at(Slot.BOTTOM)!!.size)
+            assertEquals(free.at(Slot.TOP)!!.element, it.at(Slot.TOP)!!.element)
+        }
+        // Something put at the Top or Bottom while numbers stand round the edge: they become lines.
+        assertEquals(Marks.MINUTES, FaceTemplates.CLASSIC.makingRoomAtEdge(Slot.UPPER).marks)
+        assertEquals(FaceTemplates.CLASSIC, FaceTemplates.CLASSIC.makingRoomAtEdge(Slot.LEFT))
+        // Every preset with numbers has their room.
+        for (d in FaceTemplates.all + FaceTemplates.retired) if (d.marks == Marks.NUMERALS) assertTrue(d.id, d.roomForNumbers)
         // On an analogue face numbers are numbers, and the hands stay as they are.
         val classic = FaceTemplates.CLASSIC
         assertEquals(classic.copy(marks = Marks.DOTS), classic.withMarks(Marks.DOTS))
