@@ -2667,3 +2667,44 @@ Still open, each on its branch with a WIP commit where it stopped (restarted 6 D
 - `fix/033-sunhome` round 3: the sink on the visible Sun of each level (round 2 hid Medium's white core ~12 min early).
 Then: merge them, every suite, both release builds, `smooth.yml` (label after-033), `real-sky.yml`,
 `device-alerts.yml`, `main`, `android.yml`, the report.
+
+## 52. 0.33.0 released (phone 0.33.0 / 57, watch 0.33.0 / 40; 6 December 2026)
+
+Everything of sections 50 and 51 merged into `release/033`, then `main`. Each area's account is its notes file
+(`docs/<AREA>_033_NOTES.md`: WEAR, BACKGROUND, SCREENS, CORE, COMPAT, RENDER, SIZE, WIDGETS, UIPERF, WELCOME, RING,
+WEDIT, STUDIO, NOTIFY, SUNHOME); the helpers' briefs and tasks, the independent design review and the 0.32 smoothness
+baseline are in `docs/briefs/`.
+
+**Tests on the final code:** core 214, alerts 52, wear 67, app 345 (204 classes): no failures, none skipped. Both
+release builds. An independent code review (its must-fix, a crash on Android 8–11 from `setMinimumWidth` in the
+notification's RemoteViews, fixed and locked by `RemoteViewsOldAndroid*` tests on API 26–31; its should-fixes fixed:
+a second Adhan after a same-day settings change, the watch refusing sounds on a remote close, Stop by keyboard, the
+widgets' screen-on race, two ringing-screen timing slips, Back from the welcome's place page) and an independent design
+review (acted on: `docs/briefs/033_DESIGN_REVIEW.md`). GitHub runs on `release/033`: `smooth.yml` (after-033),
+`real-sky.yml`, `device-alerts.yml` (results below when read).
+
+**The Sun at rise and set** (the owner's "curved" path): three rounds; round 3 kept: the visible Sun of each level sinks
+along an even turn capped at 66° per reference radius (~10.5°/dp; 0.32's hook was 17–50°/dp), its top on the horizon
+exactly at the true sunset; on a 28 dp arch about a third shows at −3 min (half would need ~40°/dp: a hook again).
+`SunSink.TURN_PER_REF` is the one number to change. The pale disc's dome fades in the minute after sunset (natural
+twilight): ask the owner if it reads as the Sun still up.
+
+**Decisions waiting for the owner** (tell him; none blocks):
+- Size: 68 MB is the floor with identical content; (B) re-make the Adhans in Opus from his originals with samples for
+  his ears; (C) download sceneries/voices once (breaks "fully offline" until downloaded). Recommended: keep, try B.
+- Widgets' `updatePeriodMillis` (30 min, can wake the phone ~48 times a day): could be 0 since Minhad updates them
+  itself; check on his phone first.
+- A "missed alarm" notice for a user alarm more than 10 minutes late (new behaviour).
+- The engine: an Asr during polar night; Isha after the next Fajr in far-north summers with fixed intervals.
+- Compatibility: a help page for makers' battery managers; Samsung-only wording ("Galaxy Watch", "Galaxy Wearable");
+  Persian/Urdu/Hebrew phones; Wear OS 3.
+- Minhad's own notification could follow the app's language direction (`setLayoutDirection`); the Live Update follows
+  the phone's (Android's template: English lines right-aligned on an Arabic phone, not changeable).
+- The snoozed screen's track says "Slide to stop" (TalkBack: "Stop alarm").
+- Three strings still say «مواقيت» (`studio_tpl_timetable_desc`, the watch's `settings_times`, `widget_today_desc`).
+- From earlier: USE_EXACT_ALARM; the "·" separator in Arabic; before the Play Store: the sunnah.com links, the Adhan
+  licence, the privacy policy's date, the dhikr meanings' source, permission for the published hadith translations.
+
+**Not tested anywhere but in software:** everything on his phone and watch; in particular the drag's smoothness on a
+real GPU, Samsung's font in the notification, the Live Update's alignment on One UI, Samsung Health on the Sport face,
+the new ringing screen over a real lock screen, the editors in the hand, battery over a day.
