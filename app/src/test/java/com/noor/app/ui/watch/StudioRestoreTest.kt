@@ -29,6 +29,7 @@ import com.noor.app.ui.watch.studio.StudioStatus
 import com.noor.app.ui.watch.studio.WatchLink
 import com.noor.prayer.face.FaceTemplates
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +51,7 @@ class StudioRestoreTest {
     @Test fun whereOneWasIsKept() {
         var s by mutableStateOf(StudioState(FaceTemplates.CLASSIC))
         var savedAs: String? = null
-        val actions = StudioActions(ambient = { s = s.copy(ambient = it) }, select = { s = s.copy(selected = it) }, save = { savedAs = it })
+        val actions = StudioActions(edit = { f -> s = s.copy(design = f(s.design)) }, ambient = { s = s.copy(ambient = it) }, select = { s = s.copy(selected = it) }, save = { savedAs = it })
         val tester = StateRestorationTester(rule)
         tester.setContent {
             CompositionLocalProvider(LocalAmbientMotion provides false) {
@@ -58,13 +59,20 @@ class StudioRestoreTest {
             }
         }
         fun tab(t: String) = rule.onNode(hasText(t) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
-        // The gallery opens on the design in use; swipe-free: Customise, the Dial tab, Save, a name half typed.
+        // The gallery opens on the design in use; swipe-free: Customise, the Dial tab, a change; rebuilt there.
         rule.onAllNodes(hasText("Customise")).onFirst().performClick(); rule.waitForIdle()
         tab("Dial").performClick(); rule.waitForIdle()
+        rule.onAllNodes(hasText("Slim")).onFirst().performClick(); rule.waitForIdle()
+        tester.emulateSavedInstanceStateRestore(); rule.waitForIdle()
+        tab("Dial").assertIsSelected()
+        rule.onAllNodes(hasText("HOUR MARKS")).onFirst().assertExists()
+        rule.onAllNodes(hasText("Customise")).fetchSemanticsNodes().let { assertEquals("still customising, not back in the gallery", 0, it.size) }
+        // Done, then "Save as my design" under the changed face, a name half typed, rebuilt again: the name is kept.
+        rule.onAllNodes(hasText("Done")).onFirst().performClick(); rule.waitForIdle()
         // (The clock driven by hand while the name is typed: the field holds the focus and its cursor blinks.)
         rule.mainClock.autoAdvance = false
         fun pump() = repeat(8) { rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }
-        rule.onNode(hasContentDescription("Save as my design")).performClick()
+        rule.onNode(hasText("Save as my design")).performClick()
         pump()
         rule.onNode(hasSetTextAction()).performTextReplacement("Friday dre"); pump()
 
@@ -72,10 +80,8 @@ class StudioRestoreTest {
 
         rule.onAllNodes(hasText("Name this design")).onFirst().assertExists()
         rule.onNode(hasSetTextAction() and hasText("Friday dre")).assertExists()
-        rule.onNode(hasText("Save") and !hasContentDescription("Save as my design")).performClick(); pump()
+        rule.onNode(hasText("Save")).performClick(); pump()
         assertEquals("Friday dre", savedAs)
-        tab("Dial").assertIsSelected()
-        rule.onAllNodes(hasText("HOUR MARKS")).onFirst().assertExists()
-        rule.onAllNodes(hasText("Customise")).fetchSemanticsNodes().let { assertEquals("still customising, not back in the gallery", 0, it.size) }
+        assertTrue("back in the gallery after Done", rule.onAllNodes(hasText("Customise")).fetchSemanticsNodes().isNotEmpty())
     }
 }

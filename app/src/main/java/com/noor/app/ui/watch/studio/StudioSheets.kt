@@ -43,6 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -69,6 +72,10 @@ import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorSheet
 import com.noor.app.ui.components.Page
 import com.noor.app.ui.components.bleed
+import com.noor.app.ui.components.EditorSlider
+import com.noor.app.ui.components.SliderTrack
+import com.noor.app.ui.components.hueTrack
+import com.noor.app.ui.components.fadeSides
 import com.noor.app.ui.components.glassEdge
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.rememberAppFormatter
@@ -129,6 +136,7 @@ internal fun PlaceSheet(
                 .padding(horizontal = Page.Margin).padding(top = 4.dp, bottom = 20.dp),
         ) {
             PanelHeader(stringResource(R.string.studio_show_here))
+            if (d.hands != com.noor.prayer.face.Hands.NONE && p?.element != Element.TIME) SteerNote(stringResource(R.string.studio_time_over_hands))
             ElementGrid(slot, d, config, clock, arabic, a)
             if (p != null) {
                 // (In the order one needs them: the words of a line of words, how large, the time's seconds, which colour.)
@@ -187,13 +195,15 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
                                 if (!sel) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 a.edit { dd ->
                                     if (e == null) dd.with(slot, null)
-                                    else dd.with(slot, Placement(e, size = (dd.at(slot)?.size ?: ElementSize.M).let { z -> if (z in ElementSize.offered(e, slot)) z else ElementSize.L }))
+                                    else (if (e == Element.TIME) dd.makingRoomForDigitalTime() else dd)
+                                        .with(slot, Placement(e, size = (dd.at(slot)?.size ?: ElementSize.M).let { z -> if (z in ElementSize.offered(e, slot)) z else ElementSize.L }))
                                 }
                             }.padding(5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         val picture = Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black)
                         if (e == null) Box(picture, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Block, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(18.dp)) }
+                        else if (e == Element.NEXT_PRAYER || e == Element.PRAYER_TIMES) ElementGlyph(e, d, config, clock, picture, arabic)
                         else ElementPicture(e, d, config, clock, picture, arabic)
                         Spacer(Modifier.height(4.dp))
                         Text(if (e == null) stringResource(R.string.studio_nothing) else elementName(e),
@@ -207,12 +217,50 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
     }
 }
 
+/**
+ * The two elements whose own drawing is too fine to read in a tile (0.33's review, `92_studio_place_en`: "Today's
+ * times" and "Next prayer" were specks), drawn simply in this face's colours: the next prayer as its name and time,
+ * as large as the tile allows; today's times as a list of rows, the next one lit. (The watch draws them in full.)
+ */
+@Composable
+private fun ElementGlyph(e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier, arabic: Boolean) {
+    val accent = Color(d.theme.accent); val text = Color(d.theme.text); val soft = Color(d.theme.soft)
+    if (e == Element.NEXT_PRAYER) {
+        val minute = clock.toEpochSecond() / 60
+        val next = remember(d.language, d.digits, d.clock, config, minute, arabic) {
+            com.noor.prayer.face.FaceData.build(d, config, clock.toInstant(), java.time.ZoneId.systemDefault(), PREVIEW_BATTERY, deviceArabic = arabic, health = com.noor.prayer.face.FaceHealth.SAMPLE).next
+        }
+        if (next == null) { ElementPicture(e, d, config, clock, modifier, arabic); return }
+        val words = androidx.compose.ui.text.buildAnnotatedString {
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)); append(next.name); pop()
+            append(" "); pushStyle(androidx.compose.ui.text.SpanStyle(color = text)); append(next.time); pop()
+        }
+        Box(modifier.padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.text.BasicText(words, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge.copy(textAlign = TextAlign.Center),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp, stepSize = 0.5.sp))
+        }
+    } else Canvas(modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
+        // Three rows: a prayer's name and its time, the middle one (the next) in the face's highlight.
+        val rows = 3; val h = size.height / rows; val bar = (h * 0.42f).coerceAtMost(4.dp.toPx())
+        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        for (i in 0 until rows) {
+            val y = h * i + (h - bar) / 2f
+            val lit = i == 1
+            val nameW = size.width * (if (i == 2) 0.34f else 0.42f); val timeW = size.width * 0.26f
+            val nameX = if (rtl) size.width - nameW else 0f; val timeX = if (rtl) 0f else size.width - timeW
+            drawRoundRect(if (lit) accent else soft.copy(alpha = 0.85f), Offset(nameX, y), Size(nameW, bar), CornerRadius(bar / 2f))
+            drawRoundRect(if (lit) accent else text.copy(alpha = 0.9f), Offset(timeX, y), Size(timeW, bar), CornerRadius(bar / 2f))
+        }
+    }
+}
+
 /** The face's three colours, a few more, and one of one's own. */
 @Composable
 private fun ColourRow(d: FaceDesign, p: Placement, onPick: (ColorRole, Int?) -> Unit, onCustom: () -> Unit) {
     val f = rememberAppFormatter()
     val other = stringResource(R.string.studio_colour)
-    Row(Modifier.bleed().fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Page.Margin - 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val scroll = rememberScrollState()
+    Row(Modifier.bleed().fillMaxWidth().fadeSides(scroll).horizontalScroll(scroll).padding(horizontal = Page.Margin - 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         val m = Modifier.size(48.dp)
         Swatch(Color(d.theme.accent), stringResource(R.string.studio_col_accent), p.color == ColorRole.ACCENT, m) { onPick(ColorRole.ACCENT, null) }
         Swatch(Color(d.theme.text), stringResource(R.string.studio_col_text), p.color == ColorRole.TEXT, m) { onPick(ColorRole.TEXT, null) }
@@ -229,7 +277,8 @@ private fun ColourRow(d: FaceDesign, p: Placement, onPick: (ColorRole, Int?) -> 
 @Composable
 private fun MoveRow(from: Slot, onMove: (Slot) -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.bleed().fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Page.Margin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val scroll = rememberScrollState()
+    Row(Modifier.bleed().fillMaxWidth().fadeSides(scroll).horizontalScroll(scroll).padding(horizontal = Page.Margin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (to in FACE_ORDER) if (to != from) {
             val name = slotName(to)
             val said = stringResource(R.string.studio_move_named, name)
@@ -350,15 +399,15 @@ internal fun ColourSheet(initial: Int, onDismiss: () -> Unit, onDone: (Int) -> U
                 Box(Modifier.size(44.dp).clip(CircleShape).background(Color(argb)).border(1.dp, c.glassEdge, CircleShape))
             }
             Spacer(Modifier.height(14.dp))
+            // (The editors' slider, the widget editor's too: each track shows the colours it runs through, the thumb is
+            // the colour chosen.)
+            val now = Color(argb)
             PanelHeader(stringResource(R.string.studio_hue))
-            Canvas(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50))) {
-                drawRect(Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f % 360f, 0.8f, 1f) }))
-            }
-            Slider(hue, { hue = it }, valueRange = 0f..359f, colors = SliderDefaults.colors(thumbColor = Color(argb), activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent))
+            EditorSlider(hue, 0f..359f, stringResource(R.string.studio_hue), { hue = it }, track = SliderTrack.Colours(hueTrack()), thumbColour = now)
             PanelHeader(stringResource(R.string.studio_colour))
-            Slider(sat, { sat = it }, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = Color(argb), activeTrackColor = c.gold))
+            EditorSlider(sat, 0f..1f, stringResource(R.string.studio_colour), { sat = it }, track = SliderTrack.Colours(listOf(Color.hsv(hue, 0f, value), Color.hsv(hue, 1f, value))), thumbColour = now)
             PanelHeader(stringResource(R.string.studio_lightness))
-            Slider(value, { value = it }, valueRange = 0.2f..1f, colors = SliderDefaults.colors(thumbColor = Color(argb), activeTrackColor = c.gold))
+            EditorSlider(value, 0.2f..1f, stringResource(R.string.studio_lightness), { value = it }, track = SliderTrack.Colours(listOf(Color.hsv(hue, sat, 0.2f), Color.hsv(hue, sat, 1f))), thumbColour = now)
             NoorButton(stringResource(R.string.studio_done), { onDone(argb or 0xFF000000.toInt()) }, Modifier.fillMaxWidth().padding(top = 12.dp))
         }
     }

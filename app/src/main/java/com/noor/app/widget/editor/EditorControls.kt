@@ -74,6 +74,7 @@ import com.noor.app.ui.components.bleed
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.adhan.SegmentedColors
 import com.noor.app.ui.components.withTick
+import com.noor.app.ui.components.fadeSides
 import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.settings.NoorSwitch
 import com.noor.app.ui.theme.NoorTheme
@@ -105,11 +106,7 @@ internal fun Notice(text: String) {
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.warning.copy(alpha = if (c.isDark) 0.16f else 0.14f)).padding(horizontal = 12.dp, vertical = 8.dp))
 }
 
-/**
- * The tabs: the app's segmented control ([com.noor.app.ui.adhan.Segmented]: the same track, the same gold thumb sliding
- * to its place on a spring), with a sign over each word, as Minhad Studio's tabs are: four of them stay readable at
- * 320 dp, at large type and in Arabic, and can be told apart without reading.
- */
+/** The tabs: the editors' one tab control ([com.noor.app.ui.components.EditorTabs]), the same in Minhad Studio. */
 @Composable
 internal fun EditorTabs(tabs: List<EditorTab>, selected: EditorTab, onSelect: (EditorTab) -> Unit, modifier: Modifier = Modifier) {
     EditorSegments(tabs.map { stringResource(it.title) }, tabs.indexOf(selected), { onSelect(tabs[it]) }, modifier, tabs.map { it.icon })
@@ -117,45 +114,21 @@ internal fun EditorTabs(tabs: List<EditorTab>, selected: EditorTab, onSelect: (E
 
 @Composable
 internal fun EditorSegments(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, icons: List<ImageVector>? = null) {
-    val c = NoorTheme.colors
-    val motion = LocalAmbientMotion.current
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val thumb = RoundedCornerShape(13.dp)
-    val grow = limitedGrowth(1.15f)
-    BoxWithConstraints(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(SegmentedColors.track(c)).padding(3.dp)) {
-        val cell = maxWidth / labels.size
-        val x by animateDpAsState(cell * selected.coerceAtLeast(0), if (motion) spring(dampingRatio = 0.82f, stiffness = 520f) else snap(), label = "tab")
-        if (selected >= 0) Box(Modifier.matchParentSize()) { Box(Modifier.offset(x = x).width(cell).fillMaxHeight().clip(thumb).background(SegmentedColors.thumb(c))) }
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
-            labels.forEachIndexed { i, label ->
-                val on = i == selected
-                val ink = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c)
-                Column(Modifier.weight(1f).heightIn(min = 52.dp).clip(thumb)
-                    .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
-                        if (!on) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        onSelect(i)
-                    }.padding(horizontal = 2.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    icons?.getOrNull(i)?.let { Icon(it, null, tint = ink, modifier = Modifier.size(20.dp)); Spacer(Modifier.height(2.dp)) }
-                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = (if (icons != null) 12.5.sp else 15.sp) * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                        color = ink)
-                }
-            }
-        }
-    }
+    com.noor.app.ui.components.EditorTabs(labels, icons, selected, onSelect, modifier)
 }
 
 /**
- * A single choice as capsules on one line, scrolling sideways past the page's edges when they are many. Waiting for
- * another choice ([enabled] false): faint, and nothing to touch.
+ * A single choice as capsules, wrapping onto a second line when they do not fit on one (0.33's review: a row that ran
+ * past the screen's edge cut "Night" to "Nigh…": every choice is in sight). Waiting for another choice ([enabled]
+ * false): faint, and nothing to touch.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun <T> EditorChips(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.bleed().fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Page.Margin).selectableGroup()
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().selectableGroup()
         .then(if (enabled) Modifier else Modifier.alpha(WAITING)),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(Modifier.heightIn(min = 48.dp)
@@ -180,36 +153,38 @@ internal fun <T> ChoiceGroup(label: String, options: List<Pair<T, String>>, sele
 }
 
 /**
- * A row with a switch. With [onOpen], the row's name leads on to more choices (a chevron after it says so) and the
- * switch alone turns it; without, the whole row is the switch. Waiting for another choice: faint and still, with [note]
- * saying what it waits for.
+ * A row with a switch. Without [onOpen] the whole row is the switch. With [onOpen] (a part with more to choose) the
+ * row itself leads on, the switch alone turns the part on and off, and a chevron at the very end says the row opens
+ * (0.33's review: a chevron right after the name and a switch at the end were two targets that looked alike).
+ * [chevronRoom]: rows without a chevron keep its room, so the switches of a list stand in one column.
+ * Waiting for another choice: faint and still, with [note] saying what it waits for.
  */
 @Composable
 internal fun SwitchRow(title: String, checked: Boolean, enabled: Boolean = true, note: String? = null, icon: ImageVector? = null,
-                       onOpen: (() -> Unit)? = null, openTag: String = "", onChange: (Boolean) -> Unit) {
+                       onOpen: (() -> Unit)? = null, openTag: String = "", chevronRoom: Boolean = false, onChange: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val tick = withTick(onChange)
     val shown = stringResource(R.string.w033_shown); val hidden = stringResource(R.string.w033_hidden)
     val more = stringResource(R.string.w033_more_choices, title)
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        .then(if (onOpen == null) Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = tick).semantics { stateDescription = if (checked) shown else hidden; if (!enabled) disabled() } else Modifier)
-        .padding(start = 16.dp, end = 12.dp),
+        .then(if (onOpen == null) Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = tick).semantics { stateDescription = if (checked) shown else hidden; if (!enabled) disabled() }
+              else Modifier.testTag(openTag).clickable(role = Role.Button, onClick = withTick(onOpen)).semantics { contentDescription = more })
+        .padding(start = 16.dp, end = if (onOpen != null || chevronRoom) 6.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).heightIn(min = 52.dp)
-            .then(if (onOpen != null) Modifier.testTag(openTag).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = withTick(onOpen)).semantics { contentDescription = more } else Modifier)
-            .then(if (enabled) Modifier else Modifier.alpha(WAITING)).padding(vertical = 6.dp),
+        Row(Modifier.weight(1f).heightIn(min = 52.dp).then(if (enabled) Modifier else Modifier.alpha(WAITING)).padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { Icon(icon, null, tint = c.textSecondary, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(14.dp)) }
-            Column(Modifier.weight(1f, fill = false)) {
+            Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
                 if (note != null) Text(note, style = FootnoteStyle, color = c.textSecondary)
             }
-            if (onOpen != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.padding(start = 2.dp).size(22.dp))
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(8.dp))
         if (onOpen == null) Box(if (enabled) Modifier else Modifier.alpha(WAITING)) { NoorSwitch(checked, null) }
         else Box(Modifier.sizeIn(minWidth = 52.dp, minHeight = 48.dp).then(if (enabled) Modifier else Modifier.alpha(WAITING)).toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = tick)
             .semantics { contentDescription = title; stateDescription = if (checked) shown else hidden; if (!enabled) disabled() }, contentAlignment = Alignment.Center) { NoorSwitch(checked, null) }
+        if (onOpen != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.padding(start = 2.dp).size(22.dp))
+        else if (chevronRoom) Spacer(Modifier.width(24.dp))
     }
 }
 
@@ -231,23 +206,27 @@ internal fun RowDivider(start: Dp = 16.dp) {
 }
 
 @Composable
-internal fun GoldSlider(value: Float, range: ClosedFloatingPointRange<Float>, label: String, steps: Int = 0, modifier: Modifier = Modifier, onChange: (Float) -> Unit) {
-    Slider(value.coerceIn(range.start, range.endInclusive), onChange, valueRange = range, steps = steps,
-        colors = SliderDefaults.colors(thumbColor = NoorTheme.colors.gold, activeTrackColor = NoorTheme.colors.gold,
-            activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
-        modifier = modifier.semantics { contentDescription = label })
+internal fun GoldSlider(value: Float, range: ClosedFloatingPointRange<Float>, label: String, steps: Int = 0, modifier: Modifier = Modifier,
+                        track: com.noor.app.ui.components.SliderTrack = com.noor.app.ui.components.SliderTrack.Amount, thumb: Color? = null,
+                        mark: Pair<Float, String>? = null, onChange: (Float) -> Unit) {
+    com.noor.app.ui.components.EditorSlider(value, range, label, onChange, modifier, steps = steps, track = track, thumbColour = thumb, mark = mark)
 }
 
-/** A slider with its name, its value at the end of the name's line, and a sign at each end of the track saying which way is which. */
+/**
+ * A slider with its name, its value at the end of the name's line, and a sign at each end of the track saying which way
+ * is which; [mark]: the usual value, marked on the track and named under it (the text size's 100 %).
+ */
 @Composable
 internal fun SliderGroup(label: String, valueText: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0,
-                         low: (@Composable RowScope.() -> Unit)? = null, high: (@Composable RowScope.() -> Unit)? = null, onChange: (Float) -> Unit) {
+                         low: (@Composable RowScope.() -> Unit)? = null, high: (@Composable RowScope.() -> Unit)? = null,
+                         mark: Pair<Float, String>? = null, onChange: (Float) -> Unit) {
     Column {
         GroupLabel(label, trailing = valueText)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            low?.invoke(this)
-            GoldSlider(value, range, label, steps, Modifier.weight(1f).padding(horizontal = if (low != null) 8.dp else 0.dp), onChange)
-            high?.invoke(this)
+        Row(verticalAlignment = Alignment.Top) {
+            // (The signs stand level with the track, not with the mark's name under it.)
+            if (low != null) Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) { low() }
+            GoldSlider(value, range, label, steps, Modifier.weight(1f).padding(horizontal = if (low != null) 8.dp else 0.dp), mark = mark, onChange = onChange)
+            if (high != null) Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) { high() }
         }
     }
 }
@@ -256,7 +235,8 @@ internal fun SliderGroup(label: String, valueText: String, value: Float, range: 
 @Composable
 internal fun <T> SwatchRow(items: List<T>, selected: T?, fill: (T) -> Brush, name: @Composable (T) -> String, enabled: Boolean = true, trailing: (@Composable () -> Unit)? = null, onSelect: (T) -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.bleed().fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Page.Margin).selectableGroup()
+    val scroll = rememberScrollState()
+    Row(Modifier.bleed().fillMaxWidth().fadeSides(scroll).horizontalScroll(scroll).padding(horizontal = Page.Margin).selectableGroup()
         .then(if (enabled) Modifier else Modifier.alpha(WAITING)),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         items.forEach { item ->

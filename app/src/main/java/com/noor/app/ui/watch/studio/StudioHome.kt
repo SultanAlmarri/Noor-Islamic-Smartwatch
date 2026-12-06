@@ -49,6 +49,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -164,6 +165,15 @@ private fun Modifier.fadedEdges(): Modifier = graphicsLayer { compositingStrateg
     drawRect(Brush.verticalGradient(0f to Color.Transparent, top to Color.Black, 1f - foot to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
 }
 
+/** Words that scroll ([scroll]) fade over their last 20 dp while more of them is below, and only then. */
+private fun Modifier.fadedFoot(scroll: androidx.compose.foundation.ScrollState): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    if (scroll.value >= scroll.maxValue) return@drawWithContent
+    val f = 20.dp.toPx().coerceAtMost(size.height / 3f)
+    drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = size.height - f, endY = size.height),
+        topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - f), size = androidx.compose.ui.geometry.Size(size.width, f), blendMode = BlendMode.DstOut)
+}
+
 /** A short word above the bar at the foot: something done, and for a deletion the way to take it back. */
 private class Notice(val text: String, val undo: (() -> Unit)? = null)
 
@@ -232,6 +242,7 @@ internal fun StudioHome(
     var notice by remember { mutableStateOf<Notice?>(null) }
     LaunchedEffect(notice) { if (notice != null) { delay(if (notice?.undo != null) 6000 else 2600); notice = null } }
     val still = clock ?: remember { ZonedDateTime.now() }
+    val savedWord = stringResource(R.string.studio_saved_toast)
 
     val origin = FaceTemplates.byId(s.design.id) ?: s.saved.firstOrNull { it.id == s.design.id }
     val canReset = origin != null && origin != s.design
@@ -240,6 +251,15 @@ internal fun StudioHome(
     fun remove(item: GalleryItem, said: String) {
         val asSaved = s.saved.firstOrNull { it.id == item.design.id } ?: item.design
         a.delete(item.design.id); notice = Notice(said) { a.restore(asSaved) }
+    }
+
+    /**
+     * "Save as my design" (a changed preset, or a design that is neither a preset nor saved): asks its name. "Save
+     * changes" (one's own, changed since it was saved): saved under its name at once.
+     */
+    fun save(item: GalleryItem) {
+        if (item.design.id != s.design.id) a.use(item.design)
+        if (item.kind == GalleryKind.MINE) { a.save(item.design.name); notice = Notice(savedWord) } else naming = true
     }
 
     fun customise(item: GalleryItem) {
@@ -267,6 +287,9 @@ internal fun StudioHome(
                 layout(p.width, c.maxHeight) { p.place(0, 0) }
             }
             val type = density.fontScale.coerceIn(1f, 1.6f)
+            // Large text on a short phone: the watch gives up a little of its size so that the words and the tabs keep
+            // theirs (0.33's review: at 200 % on a 320 by 568 phone the words ran into the buttons).
+            val tight = density.fontScale > 1.3f && maxHeight < 720.dp
 
             // The watch, choosing: as large as the page allows beside its name, its line and the two buttons.
             // Customising: about a quarter of the height, the room each side for two tools.
@@ -276,8 +299,8 @@ internal fun StudioHome(
                 caseE = caseC; yC = head + (maxHeight - head - caseC) / 2; yE = yC
             } else {
                 val text = 132.dp * type; val foot = 176.dp * type
-                caseC = minOf(column * 0.82f, maxHeight - head - text - foot).coerceIn(150.dp, 360.dp)
-                caseE = minOf(column - 124.dp, (maxHeight - top) * 0.285f).coerceIn(132.dp, 300.dp)
+                caseC = minOf(column * 0.82f, maxHeight - head - text - foot).coerceIn(if (tight) 120.dp else 150.dp, 360.dp)
+                caseE = minOf(column - 124.dp, (maxHeight - top) * (if (tight) 0.22f else 0.285f)).coerceIn(if (tight) 112.dp else 132.dp, 300.dp)
                 // (0.6 of the room above: round 2, the watch and its words sat high, an empty band under them.)
                 yC = head + ((maxHeight - head - text - foot - caseC) * 0.6f).coerceAtLeast(0.dp)
                 yE = head
@@ -335,12 +358,19 @@ internal fun StudioHome(
                     translationY = -drift * t.value
                 }.then(if (customising) Modifier.clearAndSetSemantics { } else Modifier)
                 if (wide) Box(Modifier.padding(start = pane, top = head).fillMaxSize().then(aboveBar).then(words), contentAlignment = Alignment.Center) {
-                    GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
-                        remove(item, it)
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                        GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }, { save(item) }) {
+                            remove(item, it)
+                        }
                     }
-                } else Box(Modifier.padding(top = yC + caseC + 4.dp).fillMaxWidth().then(words), contentAlignment = Alignment.TopCenter) {
-                    GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }) {
-                        remove(item, it)
+                } else Box(Modifier.padding(top = yC + caseC + 4.dp).fillMaxWidth().then(aboveBar).then(words), contentAlignment = Alignment.TopCenter) {
+                    // (The words end above the bar at the foot and scroll there, never under its buttons: 0.33's review,
+                    // at 200 % the description ran over "Galaxy Watch5 Pro is connected" and "Customise".)
+                    val scroll = rememberScrollState()
+                    Column(Modifier.fillMaxWidth().fadedFoot(scroll).verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+                        GalleryWords(item, pager.currentPage, items.size, s, status, f.number(pager.currentPage + 1), f.number(items.size), { renaming = item.design.id }, { save(item) }) {
+                            remove(item, it)
+                        }
                     }
                 }
             }
@@ -349,14 +379,11 @@ internal fun StudioHome(
             if (editing) {
                 val quiet = if (s.selected != null || !customising) Modifier.clearAndSetSemantics { } else Modifier
                 val show = Modifier.graphicsLayer { val v = ((t.value - 0.35f) / 0.65f).coerceIn(0f, 1f); alpha = v; translationY = drift * (1f - v) }
+                // (0.33's review round: Undo and Redo moved to the bar, where the widget editor has them: one place in both
+                // editors. Beside the watch stay the two tools that are about the watch: how it looks asleep, and Reset.)
                 val tools: @Composable (Int) -> Unit = { group ->
-                    if (group == 0) {
-                        StageTool(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.studio_undo), s.undo.isNotEmpty(), onClick = a.undo)
-                        StageTool(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.studio_redo), s.redo.isNotEmpty(), onClick = a.redo)
-                    } else {
-                        StageTool(Icons.Rounded.Bedtime, stringResource(R.string.studio_asleep), true, on = s.ambient, description = stringResource(R.string.studio_asleep_desc)) { a.ambient(!s.ambient) }
-                        StageTool(Icons.Rounded.SettingsBackupRestore, stringResource(R.string.studio_reset), canReset, description = stringResource(R.string.studio_reset_desc)) { confirmReset = true }
-                    }
+                    if (group == 0) StageTool(Icons.Rounded.Bedtime, stringResource(R.string.studio_asleep), true, on = s.ambient, description = stringResource(R.string.studio_asleep_desc)) { a.ambient(!s.ambient) }
+                    else StageTool(Icons.Rounded.SettingsBackupRestore, stringResource(R.string.studio_reset), canReset, description = stringResource(R.string.studio_reset_desc)) { confirmReset = true }
                 }
                 if (!wide) Box(Modifier.padding(top = yE).height(caseE).fillMaxWidth().then(show).then(quiet), contentAlignment = Alignment.Center) {
                     Row(Modifier.width(column), verticalAlignment = Alignment.CenterVertically) {
@@ -379,7 +406,8 @@ internal fun StudioHome(
                         else -> ""
                     }
                     if (!wide || caption.isNotEmpty()) Box(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().heightIn(min = 34.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                        Text(caption, style = FootnoteStyle, color = onSky(c.textSecondary), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val g = limitedGrowth(1.3f)
+                        Text(caption, style = FootnoteStyle.let { it.copy(fontSize = it.fontSize * g, lineHeight = it.lineHeight * g) }, color = onSky(c.textSecondary), textAlign = TextAlign.Center)
                     }
                     StudioTabs(tab, { tab = it }, Modifier.widthIn(max = Page.MaxWidth).padding(horizontal = Page.Margin))
                     Crossfade(tab, Modifier.weight(1f).fillMaxWidth().fadedEdges(), animationSpec = if (motion) tween(160) else snap(), label = "tab") { shown ->
@@ -398,17 +426,23 @@ internal fun StudioHome(
             }
 
             // ---- the bar at the top: back, where one is, and saving ----
-            Box(Modifier.fillMaxWidth().padding(top = top).height(Page.BarHeight), contentAlignment = Alignment.Center) {
-                Crossfade(if (customising) designName(s.design) else stringResource(R.string.studio_title), animationSpec = if (motion) tween(200) else snap(), label = "title") { title ->
-                    Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 84.dp).semantics { heading() })
-                }
-                BackButton({ if (customising) { a.select(null); customising = false } else onBack() }, Modifier.align(Alignment.CenterStart).padding(start = 4.dp))
-                if (customising) {
-                    val save = stringResource(R.string.studio_save_desc)
-                    NoorButton(stringResource(R.string.studio_save_short), { naming = true }, Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).semantics { contentDescription = save },
-                        kind = ButtonKind.Plain, compact = true)
-                }
+            // Choosing: Back and the Studio's name. Customising: the editors' one bar (the widget editor's too): Undo and
+            // Redo, the design's name, and Done, which goes back to the gallery. Every change is kept as it is made, so
+            // there is nothing to save to keep it: saving a copy among one's own designs is the gallery's ("Save as my
+            // design", under a changed face's name), where one's designs are named, renamed and deleted.
+            Box(Modifier.fillMaxWidth().padding(top = top).heightIn(min = Page.BarHeight), contentAlignment = Alignment.Center) {
+                if (customising) com.noor.app.ui.components.EditorBar(designName(s.design),
+                    start = { com.noor.app.ui.components.EditorUndoRedo(s.undo.isNotEmpty(), s.redo.isNotEmpty(), a.undo, a.redo) },
+                    // (One "Done" at a time: while a place's sheet, or a sheet over the page, is open, its own Done
+                    // closes it; the bar's comes back after. Two words "Done" on one screen doing two things would ask
+                    // the hand to guess.)
+                    end = {
+                        val over = s.selected != null || picking != null || ownColours || language
+                        if (!over) com.noor.app.ui.components.EditorDone({ a.select(null); customising = false })
+                        else Spacer(Modifier.size(48.dp))
+                    })
+                else com.noor.app.ui.components.EditorBar(stringResource(R.string.studio_title),
+                    start = { BackButton(onBack, Modifier.padding(start = 4.dp)) })
             }
 
             // ---- the bar at the foot: the watch's answer and the button, in the same place in both modes ----
@@ -485,10 +519,11 @@ internal fun StudioHome(
 }
 
 /** Under the gallery's face: what it is (a tag when it is the user's own, or changed, or on the watch), its name, one line, and where one is. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun GalleryWords(
     item: GalleryItem, page: Int, count: Int, s: StudioState, status: StudioStatus, pageNumber: String, countNumber: String,
-    onRename: () -> Unit, onDelete: (String) -> Unit,
+    onRename: () -> Unit, onSave: () -> Unit, onDelete: (String) -> Unit,
 ) {
     val c = NoorTheme.colors
     val d = item.design
@@ -496,8 +531,9 @@ private fun GalleryWords(
     val onWatch = d == s.design && status == StudioStatus.SHOWING && (s.sentDesign == null || s.sentDesign == s.design) && !s.sending
     Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // (A name one gave a design may be long: two lines, centred, before it ends in "…".)
             Text(name, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp * limitedGrowth(1.3f), fontWeight = FontWeight.SemiBold), color = c.textPrimary,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
+                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
             if (onWatch) Icon(Icons.Rounded.CheckCircle, stringResource(R.string.studio_on_watch), tint = c.success, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(4.dp))
@@ -510,12 +546,24 @@ private fun GalleryWords(
         }
         if (tag != null) Text(tag, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.4.sp), color = onSky(c.goldText), modifier = Modifier.padding(bottom = 2.dp))
         if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 21.sp), color = onSky(c.textSecondary), textAlign = TextAlign.Center,
-            maxLines = 2, minLines = if (tag == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+            minLines = if (tag == null) 2 else 1)
         if (d.usesHealth) Text(stringResource(R.string.studio_health_sample), style = FootnoteStyle, color = onSky(c.textMuted), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-        if (item.kind == GalleryKind.MINE) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val deleted = stringResource(R.string.studio_deleted, name)
-            NoorButton(stringResource(R.string.studio_rename), onRename, kind = ButtonKind.Plain, icon = Icons.Rounded.Edit, compact = true)
-            NoorButton(stringResource(R.string.studio_delete), { onDelete(deleted) }, kind = ButtonKind.Plain, icon = Icons.Rounded.DeleteOutline, compact = true, danger = true)
+        // What can be done with this design, under its name: saving a changed one (a copy among one's own designs, or
+        // one's own design's changes), and one's own designs' Rename and Delete. On as many lines as the text needs.
+        val saveLabel = when {
+            item.kind == GalleryKind.MINE && item.edited -> stringResource(R.string.studio_save_changes)
+            item.kind != GalleryKind.MINE && (item.edited || item.kind == GalleryKind.OTHER) -> stringResource(R.string.studio_save_desc)
+            else -> null
+        }
+        if (saveLabel != null || item.kind == GalleryKind.MINE) androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), modifier = Modifier.padding(top = 4.dp),
+        ) {
+            if (saveLabel != null) NoorButton(saveLabel, onSave, kind = ButtonKind.Plain, icon = Icons.Rounded.BookmarkAdd, compact = true)
+            if (item.kind == GalleryKind.MINE) {
+                val deleted = stringResource(R.string.studio_deleted, name)
+                NoorButton(stringResource(R.string.studio_rename), onRename, kind = ButtonKind.Plain, icon = Icons.Rounded.Edit, compact = true)
+                NoorButton(stringResource(R.string.studio_delete), { onDelete(deleted) }, kind = ButtonKind.Plain, icon = Icons.Rounded.DeleteOutline, compact = true, danger = true)
+            }
         }
         Spacer(Modifier.height(10.dp))
         val where = stringResource(R.string.studio_page_of, pageNumber, countNumber)

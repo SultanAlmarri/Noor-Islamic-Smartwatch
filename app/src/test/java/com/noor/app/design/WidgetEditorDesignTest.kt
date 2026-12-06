@@ -86,6 +86,12 @@ class WidgetEditorDesignTest {
             tab(EditorTab.SHOW); rig.shot(out, "font200_next_wide_show_$lang")
             tab(EditorTab.MORE); rig.shot(out, "font200_next_wide_more_$lang")
             part(EditorPart.COUNT); rig.shot(out, "font200_next_wide_part_countdown_$lang")
+            // (0.33's review round: the smallest phone at the largest text, where the tabs show their signs alone.)
+            rig.w = 320; rig.h = 568
+            open(WidgetKind.NEXT, wide, 360 to 176)
+            rig.shot(out, "small200_next_wide_style_$lang")
+            tab(EditorTab.SHOW); rig.shot(out, "small200_next_wide_show_$lang")
+            rig.w = 360; rig.h = 760
             rig.fontScale = 1f
         }
         rig.language(false)
@@ -116,6 +122,9 @@ class WidgetEditorDesignTest {
         open(WidgetKind.NEXT, wide, 360 to 176); rig.shot(out, "light_next_wide_style_en")
         tab(EditorTab.SHOW); rig.shot(out, "light_next_wide_show_en")
         tab(EditorTab.COLOURS); rig.shot(out, "light_next_wide_colours_en")
+        open(WidgetKind.TODAY, today.copy(background = WidgetBackground.DARK, textColor = TextColor.CUSTOM, textCustom = 0xFFE5484D.toInt()), 360 to 176)
+        tab(EditorTab.COLOURS); rig.shot(out, "light_today_colours_custom_en")
+        open(WidgetKind.NEXT, wide, 360 to 176); part(EditorPart.COUNT); rig.shot(out, "light_next_wide_part_countdown_en")
         rig.theme = ThemeMode.DARK
         // A phone on its side, and a foldable's inner screen.
         rig.w = 760; rig.h = 360

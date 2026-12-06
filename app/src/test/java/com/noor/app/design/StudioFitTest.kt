@@ -32,7 +32,11 @@ import org.robolectric.annotation.GraphicsMode
  * (915 by 412, and 740 by 360), with text at 1.0, 1.3 and 2.0, in English and Arabic, choosing and customising (each
  * tab, and a place opened). For each: nothing that is shown runs off the screen's sides or over another part of the
  * page (the watch, its tools, the tabs, the bar at the foot, the title); everything that can be touched is at least
- * 48 dp wide and 42 dp high (the app's own segmented control is 42 dp high); and at text sizes up to 1.3 no word is cut.
+ * 48 dp wide and 42 dp high (the app's own segmented control is 42 dp high); no word is cut (a line ended in "…", lines
+ * hidden), the title included, at every text size, 200 % too (0.33's review: "Minhad S…", "Drag to move it. Dr…",
+ * "Always-…" at 200 %), except a name the user gave a design, which may be longer than any line; and no two lines of
+ * words lie over each other anywhere on the page (the review: the description over "Galaxy Watch5 Pro is connected"
+ * and over "Customise" at 200 %).
  * The pictures are in build/design/studio033 (`fit_*`, sheets `sheet_fit_*`). Software renders, not photos of a phone.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -96,8 +100,8 @@ class StudioFitTest {
             if (n.config.getOrNull(SemanticsProperties.Role) == Role.Button && full.first > 120 * d && full.second > 120 * d) continue
             if (full.first < 48 * d - 1 || full.second < 42 * d - 1) problems += "$name: \"${text(n)}\" is ${full.first / d} x ${full.second / d} dp to touch"
         }
-        // 3. No word is cut at the sizes most people read at.
-        if (scale <= 1.3f) for (n in nodes) {
+        // 3. No word is cut, at any text size.
+        for (n in nodes) {
             if (shown(n) == null || !n.config.contains(SemanticsActions.GetTextLayoutResult)) continue
             val results = mutableListOf<TextLayoutResult>()
             n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
@@ -112,6 +116,18 @@ class StudioFitTest {
             val words = t.layoutInput.text.text.trim()
             if (' ' !in words && words.isNotEmpty() && t.lineCount > 1) problems += "$name: \"$words\" breaks inside the word"
         }
+        // 3a. Every tab is named (by its word, or, where the words do not fit and the tabs show their signs alone, for TalkBack).
+        for (n in rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes()) {
+            val said = (n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty() + n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString().orEmpty())
+            if (said.isBlank()) problems += "$name: a tab has no name"
+        }
+        // 3b. No two lines of words lie over each other (each as it is seen: clipped by what scrolls).
+        val words = nodes.filter { it.config.contains(SemanticsProperties.Text) && shown(it) != null }
+        for (i in words.indices) for (j in i + 1 until words.size) {
+            val a = shown(words[i])!!; val b = shown(words[j])!!
+            val over = a.intersect(b)
+            if (over.width > 2f && over.height > 2f) problems += "$name: \"${text(words[i])}\" ($a) lies over \"${text(words[j])}\" ($b)"
+        }
         // 4. The parts of the page do not lie over each other.
         fun byText(vararg options: String) = nodes.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text in options } == true }?.let(::shown)
         val send = byText("Set on my watch", "ضعها على ساعتي", "On your watch", "على ساعتك")
@@ -119,13 +135,16 @@ class StudioFitTest {
         if (customising && !sheet) {
             val stage = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { c -> c.startsWith("Your watch face") || c.startsWith("واجهة ساعتك") } == true }?.let(::shown)
             val tabs = nodes.filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }.mapNotNull(::shown)
-            val undo = byText("Undo", "تراجع"); val reset = byText("Reset", "الأصل")
+            // (Undo is a sign in the bar since 0.33's review round, named for TalkBack; Reset stays beside the watch.)
+            val undo = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { c -> c == "Undo" || c == "تراجع" } == true }?.let(::shown)
+            val reset = byText("Reset", "الأصل")
             if (stage == null || tabs.size != 4 || send == null || undo == null || reset == null) { problems += "$name: a part of the editor is missing (watch $stage, tabs ${tabs.size}, button $send, undo $undo, reset $reset)"; return }
             val tabsTop = tabs.minOf { it.top }; val tabsBottom = tabs.maxOf { it.bottom }
             if (tabsBottom > send.top + 1f) problems += "$name: the tabs (to $tabsBottom) lie under the button (from ${send.top})"
             if (upright) {
                 if (stage.bottom > tabsTop + 1f) problems += "$name: the watch (to ${stage.bottom}) lies over the tabs (from $tabsTop)"
                 for ((what, r) in listOf("Undo" to undo, "Reset" to reset)) if (r.overlaps(stage)) problems += "$name: $what ($r) lies over the watch ($stage)"
+                if (undo.bottom > stage.top + 1f) problems += "$name: Undo ($undo) is not in the bar above the watch ($stage)"
                 // (The watch is the hero: at least a quarter of the width, and never squeezed under 100 dp.)
                 if (stage.width < 100 * d) problems += "$name: the watch is ${stage.width / d} dp"
             }

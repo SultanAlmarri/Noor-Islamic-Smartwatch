@@ -29,6 +29,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -60,6 +61,7 @@ import com.noor.prayer.face.FaceDesign
 import com.noor.prayer.face.FaceGeometry
 import com.noor.prayer.face.FaceTemplates
 import com.noor.prayer.face.Hands
+import com.noor.app.ui.watch.studio.hasDigitalTime
 import com.noor.prayer.face.Slot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -154,6 +156,9 @@ class StudioEditorTest {
         fun said(d: String) = rule.onAllNodes(hasContentDescription(d)).onFirst()
         /** One of the four tabs under the watch (the tool beside the watch has the same word, "Always-on"). */
         fun tab(t: String) { println("StudioEditorTest: tab $t"); rule.onNode(hasText(t) and SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).performClick(); rule.waitForIdle() }
+        /** Undo and Redo: signs in the bar (0.33's review round: the editors' one place for them), named for TalkBack. */
+        fun undo() { println("StudioEditorTest: Undo (bar)"); rule.onNode(hasContentDescription("Undo") and hasClickAction()).performClick(); rule.waitForIdle() }
+        fun redo() { println("StudioEditorTest: Redo (bar)"); rule.onNode(hasContentDescription("Redo") and hasClickAction()).performClick(); rule.waitForIdle() }
         val stage = "Your watch face. The list under it changes each place."
         /** A touch on the watch, at a point of its face in the face's own measures (the centre 0,0; the rim at 1). */
         // (In the watch's bounds as they are seen: customising, the watch is scaled by a layer, and a touch is placed in
@@ -184,7 +189,8 @@ class StudioEditorTest {
 
         // ---- Customise: the watch is the editor. ----
         tap("Customise")
-        for (t in listOf("Layout", "Colours", "Dial", "Undo", "Redo", "Reset")) text(t).assertExists()
+        for (t in listOf("Layout", "Colours", "Dial", "Reset", "Done")) text(t).assertExists()
+        for (t in listOf("Undo", "Redo")) said(t).assertExists()
         text("Sport").assertExists() // the bar now names the design
         // Task 5, "remove the seconds": tap the time on the watch; its sheet has the switch.
         touchFace(Slot.CENTER)
@@ -192,13 +198,15 @@ class StudioEditorTest {
         text("SHOW HERE").assertExists()
         tap("Show seconds")
         assertFalse(s.design.seconds)
+        // (One "Done" at a time: the sheet's own while it is open; the bar's comes back when it closes.)
+        assertEquals(1, rule.onAllNodes(hasText("Done")).fetchSemanticsNodes().size)
         tap("Done"); assertNull(s.selected)
         // (Changed since it was sent: the bar says so, and the button is the main one again.)
         text("Your changes are not on your watch yet.").assertExists()
         assertEquals(SendState.CHANGED, sendState(s, s.design, status, link))
 
         // Back to Horizon for the rest (Undo twice: the switch, then the choice of Sport).
-        tap("Undo"); tap("Undo"); assertEquals(FaceTemplates.HORIZON, s.design)
+        undo(); undo(); assertEquals(FaceTemplates.HORIZON, s.design)
         shot("91_studio_customise_en", "Tap anything on the watch")
 
         // Task 2, "put the Hijri date at the top": tap the top of the watch, tap its picture.
@@ -239,9 +247,9 @@ class StudioEditorTest {
         println("StudioEditorTest: drag"); rule.onNodeWithContentDescription(stage).performTouchInput { down(from); moveTo(mid); moveTo(to); up() }
         rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
         assertEquals(Element.HIJRI, s.design.at(Slot.BOTTOM)!!.element); assertEquals(Element.NEXT_PRAYER, s.design.at(Slot.TOP)!!.element)
-        tap("Undo"); assertEquals(FaceTemplates.HORIZON, s.design)
-        tap("Redo"); assertEquals(Element.HIJRI, s.design.at(Slot.BOTTOM)!!.element)
-        tap("Undo")
+        undo(); assertEquals(FaceTemplates.HORIZON, s.design)
+        redo(); assertEquals(Element.HIJRI, s.design.at(Slot.BOTTOM)!!.element)
+        undo()
 
         // The list under the watch says the same in words, and opens the same sheet.
         println("StudioEditorTest: list row"); said("Lower: Next prayer").performScrollTo().performClick(); rule.waitForIdle()
@@ -250,7 +258,7 @@ class StudioEditorTest {
         // Task 3, "make the time bigger": tap the time, tap a size.
         touchFace(Slot.CENTER); tap("Extra large")
         assertEquals(ElementSize.XL, s.design.at(Slot.CENTER)!!.size)
-        tap("Done"); tap("Undo")
+        tap("Done"); undo()
 
         // Task 4, "change the colour to green": the Colours tab, the green swatch.
         tab("Colours")
@@ -274,8 +282,15 @@ class StudioEditorTest {
 
         // The dial: hands, hour marks, the ring, the seconds, each a picture.
         tab("Dial")
+        // (Horizon tells the time in numbers: the tab says, before the choice, that hands take their place; then they
+        // do, so the hands never cover the time. 0.33's review: Classic hands over "3:03".)
+        text("The time is in numbers on this face. Hands or hour numbers would cover it, so choosing them takes the numbers off.").assertExists()
         tap("Classic"); assertEquals(Hands.CLASSIC, s.design.hands)
+        assertFalse("hands took the time in numbers' place", s.design.hasDigitalTime)
+        undo(); assertTrue(s.design.hasDigitalTime); assertEquals(Hands.NONE, s.design.hands)
+        // Hour numbers on a digital face bring hands with them (numbers round the edge go with hands).
         tap("Numbers"); assertEquals(com.noor.prayer.face.Marks.NUMERALS, s.design.marks)
+        assertEquals(Hands.CLASSIC, s.design.hands); assertFalse(s.design.hasDigitalTime)
         tap("Whole day"); assertEquals(com.noor.prayer.face.Edge.DAY_DIAL, s.design.edge)
         shot("94_studio_dial_en", "HOUR MARKS")
         text("Seconds").performScrollTo().performClick(); rule.waitForIdle(); assertTrue(s.design.seconds)
@@ -299,25 +314,29 @@ class StudioEditorTest {
         said("Back to how this design started").performClick(); rule.waitForIdle()
         assertTrue("Reset did not ask", s.design != FaceTemplates.HORIZON)
         tap("Reset design"); assertEquals(FaceTemplates.HORIZON, s.design)
-        tap("Undo"); assertTrue(s.design != FaceTemplates.HORIZON)
+        undo(); assertTrue(s.design != FaceTemplates.HORIZON)
 
+        // Done: back to the gallery, where the changed face says so and offers to keep a copy among one's designs.
+        tap("Done")
+        text("Customise").assertExists(); text("Edited").assertExists()
         // Saving: a name is suggested.
         typing {
-            said("Save as my design").performClick(); pump()
+            tapNow("Save as my design")
             text("Name this design").assertExists(); text("My face 1").assertExists()
-            rule.onNode(hasText("Save") and !hasContentDescription("Save as my design")).performClick(); pump()
+            rule.onNode(hasText("Save")).performClick(); pump()
         }
         assertEquals(1, s.saved.size); assertEquals("My face 1", s.design.name)
         text("Saved to your designs").assertExists()
 
-        // Back to the gallery: the saved design has its own page after the five; rename, delete, and Undo.
-        said("Back").performClick(); rule.waitForIdle()
+        // The saved design has its own page after the five; rename, delete, and Undo.
         text("My design").assertExists(); text("Customise").assertExists()
         shot("96_studio_mine_en", "My design")
         // (Changed after it was saved: its page shows the changes, but Undo of a deletion brings back what was saved.)
         val asSaved = s.saved[0]
         s = s.copy(design = s.design.copy(seconds = !s.design.seconds)); rule.waitForIdle()
         text("My design · Edited").assertExists()
+        // One's own design, changed since it was saved: "Save changes" keeps them under its name, at once.
+        text("Save changes").assertExists()
         typing { tapNow("Rename"); text("Rename this design").assertExists(); tapNow("Cancel") }
         tap("Delete"); assertTrue(s.saved.isEmpty())
         text("Deleted “My face 1”").assertExists()

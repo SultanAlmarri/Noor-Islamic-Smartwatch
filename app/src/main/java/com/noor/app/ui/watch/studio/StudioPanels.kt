@@ -31,9 +31,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Schedule
@@ -114,43 +116,16 @@ internal enum class StudioTab(val label: Int, val icon: ImageVector) {
 }
 
 /**
- * The tabs: one track, the chosen tab a raised pane of glass that slides to its place on a spring, as the widget
- * editor's tabs are (its sibling: `widget/editor/EditorControls.kt`. A tab is a place, not a value: the pane is glass,
- * and gold is kept for what is chosen on the face). Each tab is a sign over its word, so that four of them stay
- * readable on a narrow phone, at large type and in Arabic, and can be told apart without reading.
+ * The tabs: the editors' one tab control ([com.noor.app.ui.components.EditorTabs]), the widget editor's too: the app's
+ * segmented control with a sign over each word, the signs alone (named for TalkBack) where a word would not fit.
+ * (0.33's review: the Studio's chosen tab was a grey pane of glass, the widget editor's a gold one; two editors side by
+ * side must be one system. Gold won: it is every other chosen thing in Minhad, the place sheet's Size included, which
+ * stood in gold under grey tabs on the same screen.)
  */
 @Composable
 internal fun StudioTabs(tab: StudioTab, onTab: (StudioTab) -> Unit, modifier: Modifier = Modifier) {
-    val c = NoorTheme.colors
-    val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(16.dp)
-    val thumb = RoundedCornerShape(13.dp)
-    val grow = limitedGrowth(1.15f)
-    val motion = com.noor.app.ui.components.LocalAmbientMotion.current
-    BoxWithConstraints(modifier.fillMaxWidth().clip(shape).background(c.glass).padding(3.dp)) {
-        val w = maxWidth / StudioTab.entries.size
-        val x by animateDpAsState(w * tab.ordinal, if (motion) spring(dampingRatio = 0.82f, stiffness = 520f) else androidx.compose.animation.core.snap(), label = "tab")
-        Box(Modifier.matchParentSize()) { Box(Modifier.offset(x = x).width(w).fillMaxHeight().clip(thumb).background(if (c.isDark) Color.White.copy(alpha = 0.16f) else Color.White)) }
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
-            for (t in StudioTab.entries) {
-                val on = t == tab
-                val ink = if (on) c.textPrimary else c.textSecondary
-                Column(
-                    Modifier.weight(1f).heightIn(min = 52.dp).clip(thumb)
-                        .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
-                            if (!on) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onTab(t)
-                        }.padding(horizontal = 2.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(t.icon, null, tint = ink, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.height(2.dp))
-                    Text(stringResource(t.label), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                        color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
+    val all = StudioTab.entries
+    com.noor.app.ui.components.EditorTabs(all.map { stringResource(it.label) }, all.map { it.icon }, tab.ordinal, { onTab(all[it]) }, modifier)
 }
 
 // ---- pictures ----
@@ -158,22 +133,36 @@ internal fun StudioTabs(tab: StudioTab, onTab: (StudioTab) -> Unit, modifier: Mo
 /**
  * Where a place is, as a picture: a small watch with that place lit. It stands beside the place's name everywhere, so
  * "Upper" never has to be worked out from the word. (Not mirrored in Arabic: the watch's left is its left.)
+ *
+ * (0.33's review: at 30 dp, seven grey bars with one a little brighter read as the same sign on every row. Now the
+ * watch is a quiet disc, the other places only hinted, and this place solid gold when it holds something, a gold
+ * outline when it is free: each row's sign is its own at a glance.)
  */
 @Composable
-internal fun PlaceGlyph(slot: Slot, modifier: Modifier = Modifier, size: Dp = 30.dp, filled: Boolean = true) {
+internal fun PlaceGlyph(slot: Slot, modifier: Modifier = Modifier, size: Dp = 36.dp, filled: Boolean = true) {
     val c = NoorTheme.colors
-    val lit = if (filled) c.gold else c.textSecondary
-    val dim = c.textMuted.copy(alpha = 0.45f)
-    val rim = c.textMuted.copy(alpha = 0.7f)
+    val gold = c.gold
+    val face = c.textMuted.copy(alpha = if (c.isDark) 0.14f else 0.12f)
+    val rim = c.textMuted.copy(alpha = 0.5f)
+    val other = c.textMuted.copy(alpha = if (c.isDark) 0.26f else 0.22f)
     Canvas(modifier.size(size)) {
         val r = this.size.minDimension / 2f
-        drawCircle(rim, r - 0.75.dp.toPx(), style = Stroke(1.2.dp.toPx()))
-        for (s in Slot.entries) {
+        drawCircle(face, r)
+        drawCircle(rim, r - 0.6.dp.toPx(), style = Stroke(1.2.dp.toPx()))
+        val k = 0.8f * r
+        fun at(s: Slot): Pair<Offset, Size> {
             // (A little smaller than the true boxes, so seven of them read as seven at this size.)
             val b = FaceGeometry.box(s, null).let { if (s == Slot.CENTER) it.copy(hw = 0.26f) else it }
-            val k = 0.8f * r
-            val w = b.hw * 2f * k * 0.82f; val h = (b.hh * 2f * k * 0.62f).coerceAtLeast(1.6.dp.toPx())
-            drawRoundRect(if (s == slot) lit else dim, Offset(r + b.cx * k - w / 2f, r + b.cy * k * 1.08f - h / 2f), Size(w, h), CornerRadius(h / 2f))
+            val w = b.hw * 2f * k * 0.82f; val h = (b.hh * 2f * k * 0.62f).coerceAtLeast(2.dp.toPx())
+            return Offset(r + b.cx * k - w / 2f, r + b.cy * k * 1.08f - h / 2f) to Size(w, h)
+        }
+        for (s in Slot.entries) if (s != slot) at(s).let { (o, z) -> drawRoundRect(other, o, z, CornerRadius(z.height / 2f)) }
+        at(slot).let { (o, z) ->
+            if (filled) drawRoundRect(gold, o, z, CornerRadius(z.height / 2f))
+            else {
+                val sw = 1.4.dp.toPx()
+                drawRoundRect(gold, Offset(o.x - sw / 2f, o.y - sw / 2f), Size(z.width + sw, z.height + sw), CornerRadius(z.height / 2f + sw / 2f), style = Stroke(sw))
+            }
         }
     }
 }
@@ -309,8 +298,10 @@ internal fun LayoutPanel(d: FaceDesign, selected: Slot?, open: (Slot) -> Unit, m
             val moves = if (p == null) emptyList() else Slot.entries.filter { it != slot }.map { to ->
                 CustomAccessibilityAction(stringResource(R.string.studio_move_named, slotName(to))) { move(slot, to); true }
             }
+            // (0.33's review: a row titled "Add" read as an action, not a place. Each row is a place, named as one, with
+            // what it holds under it, or "Empty" and a plus.)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { open(slot) }
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { open(slot) }
                     .semantics(mergeDescendants = true) { contentDescription = said; this.selected = slot == selected; if (moves.isNotEmpty()) customActions = moves }
                     .padding(horizontal = 16.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -318,11 +309,13 @@ internal fun LayoutPanel(d: FaceDesign, selected: Slot?, open: (Slot) -> Unit, m
                 PlaceGlyph(slot, filled = p != null)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(what ?: stringResource(R.string.studio_add), style = MaterialTheme.typography.bodyLarge, color = if (p != null) c.textPrimary else c.goldText,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(place, style = FootnoteStyle, color = c.textSecondary, maxLines = 1)
+                    Text(place, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+                    Text(what ?: stringResource(R.string.studio_empty), style = FootnoteStyle, color = c.textSecondary)
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp).size(22.dp))
+                if (p == null) Box(Modifier.padding(start = 4.dp).size(28.dp).clip(CircleShape).background(c.goldFill.copy(alpha = if (c.isDark) 0.18f else 0.24f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Add, null, tint = c.goldText, modifier = Modifier.size(20.dp))
+                }
+                else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp).size(22.dp))
             }
         }
     }
@@ -400,6 +393,40 @@ internal fun RainbowSwatch(label: String, selected: Boolean, onClick: () -> Unit
 
 // ---- Dial ----
 
+// ---- hands and a time in numbers ----
+//
+// (0.33's review, `94_studio_dial_en`: Classic hands chosen on Horizon covered "3:03" and cut "Fajr", and the numbers
+// 10, 11, 1, 2 ran into the dates. The face's drawing is the watch's and is not changed: what the user chooses is drawn.
+// The editor steers instead: hands and a time in numbers are two ways of telling the time, so choosing one takes the
+// other off, saying so before the choice is made, and Undo puts it back.)
+
+/** Whether a time in numbers is on the face. */
+internal val FaceDesign.hasDigitalTime: Boolean get() = Slot.entries.any { at(it)?.element == Element.TIME }
+
+/** The face without its time in numbers (its place left free). */
+internal fun FaceDesign.withoutDigitalTime(): FaceDesign = Slot.entries.fold(this) { d, s -> if (d.at(s)?.element == Element.TIME) d.with(s, null) else d }
+
+/** Hands [h]: they tell the time, so a time in numbers comes off. */
+internal fun FaceDesign.withHands(h: Hands): FaceDesign = if (h == Hands.NONE) copy(hands = h) else copy(hands = h).withoutDigitalTime()
+
+/** Hour marks [m]: numbers go round hands, so on a face with the time in numbers they bring hands and the numbers come off. */
+internal fun FaceDesign.withMarks(m: Marks): FaceDesign =
+    if (m != Marks.NUMERALS || !hasDigitalTime) copy(marks = m) else copy(marks = m, hands = if (hands == Hands.NONE) Hands.CLASSIC else hands).withoutDigitalTime()
+
+/** The time in numbers put in a place: the hands give way, and hour numbers (which would ring it) become lines. */
+internal fun FaceDesign.makingRoomForDigitalTime(): FaceDesign =
+    if (hands == Hands.NONE && marks != Marks.NUMERALS) this else copy(hands = Hands.NONE, marks = if (marks == Marks.NUMERALS) Marks.MINUTES else marks)
+
+/** A line that says what a choice will do to the rest of the face, before it is made. */
+@Composable
+internal fun SteerNote(text: String) {
+    val c = NoorTheme.colors
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.Rounded.Info, null, tint = onSky(c.goldText), modifier = Modifier.padding(top = 1.dp, end = 8.dp).size(16.dp))
+        Text(text, style = FootnoteStyle, color = onSky(c.textSecondary), modifier = Modifier.weight(1f))
+    }
+}
+
 /** Dial: the hands, the hour marks and the ring round the edge, each choice a picture of it; and the seconds. */
 @Composable
 internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean, a: StudioActions) {
@@ -408,15 +435,16 @@ internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime
     val shown = remember(clock) { clock.withHour(10).withMinute(9).withSecond(30) }
     val bare = remember(d.theme, d.language, d.digits) { FaceDesign(theme = d.theme, language = d.language, digits = d.digits) }
     PanelHeader(stringResource(R.string.studio_hands))
+    if (d.hasDigitalTime) SteerNote(stringResource(R.string.studio_dial_digital))
     Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (h in Hands.entries) PictureTile(handsName(h), d.hands == h, { a.edit { it.copy(hands = h) } }) {
+        for (h in Hands.entries) PictureTile(handsName(h), d.hands == h, { a.edit { it.withHands(h) } }) {
             FaceThumb(remember(bare, h) { bare.copy(hands = h) }, config, shown, PictureSize, arabic = arabic)
         }
     }
     Spacer(Modifier.height(14.dp))
     PanelHeader(stringResource(R.string.studio_marks2))
     Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (m in Marks.entries) PictureTile(marksName(m), d.marks == m, { a.edit { it.copy(marks = m) } }) {
+        for (m in Marks.entries) PictureTile(marksName(m), d.marks == m, { a.edit { it.withMarks(m) } }) {
             FaceThumb(remember(bare, m) { bare.copy(marks = m) }, config, shown, PictureSize, arabic = arabic)
         }
     }

@@ -67,12 +67,15 @@ class StudioDesignTest {
             b.open(StudioState(FaceTemplates.MINIMAL.with(Slot.BOTTOM, Placement(Element.LABEL)), selected = Slot.BOTTOM), customising = true); shot("edit_place_words")
             b.open(StudioState(FaceTemplates.HORIZON), customising = true, tab = StudioTab.COLOURS); shot("edit_colours")
             b.open(StudioState(FaceTemplates.CLASSIC), customising = true, tab = StudioTab.DIAL); shot("edit_dial")
+            b.open(StudioState(FaceTemplates.HORIZON), customising = true, tab = StudioTab.DIAL); shot("edit_dial_digital")
+            b.open(StudioState(FaceTemplates.CLASSIC, selected = Slot.TOP), customising = true); shot("edit_place_analogue")
             b.open(StudioState(FaceTemplates.HORIZON), customising = true, tab = StudioTab.AOD); shot("edit_aod")
             b.open(StudioState(FaceTemplates.TIMETABLE.copy(ambient = Ambient.CUSTOM).with(Slot.LOWER, Placement(Element.HIJRI))), customising = true, tab = StudioTab.AOD); shot("edit_aod_custom")
             b.open(StudioState(FaceTemplates.SPORT), customising = true); shot("edit_sport")
-            // The two questions: naming a design (Save in the bar), and Reset (on a changed preset).
+            // The two questions: naming a design ("Save as my design", under a changed face in the gallery), and Reset
+            // (on a changed preset).
             fun press(t: String) { rule.onAllNodes(hasText(t)).onFirst().performClick(); b.settle() }
-            b.open(StudioState(FaceTemplates.HORIZON), customising = true); press(if (ar) "حفظ" else "Save"); shot("edit_save"); press(if (ar) "إلغاء" else "Cancel")
+            b.open(StudioState(greenHorizon)); press(if (ar) "حفظ في تصاميمي" else "Save as my design"); shot("edit_save"); press(if (ar) "إلغاء" else "Cancel")
             b.open(StudioState(greenHorizon), customising = true); press(if (ar) "الأصل" else "Reset"); shot("edit_reset"); press(if (ar) "إلغاء" else "Cancel")
             BenchSheets.sheet("sheet_$tag", shots, perRow = 9)
         }

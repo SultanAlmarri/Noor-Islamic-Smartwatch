@@ -165,18 +165,19 @@ internal fun StudioStage(
             val a = from
             val v = places.value
             val up = lift.value
+            val boxes = outlineBoxes(design)
             for (s in Slot.entries) {
                 val has = design.at(s) != null
+                val b = boxes[s] ?: (if (has) FaceGeometry.extent(s, design) else FaceGeometry.box(s, design))
                 when {
-                    a != null && s == over && s != a -> outline(s, design, accent, 1f, filled = 0.2f)
-                    a != null && s == a -> outline(s, design, Color.White, 0.5f * up, dashed = true, scrim = 0.62f * up)
-                    a != null -> outline(s, design, Color.White, 0.3f * up, dashed = true)
-                    s == selected -> outline(s, design, accent, 1f, filled = 0.12f)
-                    has -> if (v > 0f) outline(s, design, Color.White, 0.34f * v)
+                    a != null && s == over && s != a -> outline(s, b, accent, 1f, filled = 0.2f)
+                    a != null && s == a -> outline(s, b, Color.White, 0.5f * up, dashed = true, scrim = 0.62f * up)
+                    a != null -> outline(s, b, Color.White, 0.3f * up, dashed = true)
+                    s == selected -> outline(s, b, accent, 1f, filled = 0.12f)
+                    has -> if (v > 0f) outline(s, b, Color.White, 0.34f * v)
                     // A free place shows where it is free; one under another's element (left and right under a wide
                     // centre) is reached from the list instead, so nothing is drawn over the time.
-                    Slot.entries.none { o -> o != s && design.at(o) != null && overlaps(FaceGeometry.box(s, design), FaceGeometry.extent(o, design)) } ->
-                        outline(s, design, Color.White, 0.2f + 0.3f * v, dashed = true, plus = true)
+                    s in boxes -> outline(s, b, Color.White, 0.2f + 0.3f * v, dashed = true, plus = true)
                 }
             }
         }
@@ -207,16 +208,55 @@ internal fun StudioStage(
 
 private fun overlaps(a: FaceGeometry.Box, b: FaceGeometry.Box) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
-/** A place's outline on the face: a soft rounded box, dashed and with a plus when free, filled when it is the one meant. */
+/** Room left round what a place holds, sideways (its words reach the ends of its box), in the face's radius. */
+private const val OUTLINE_PAD_X = 0.05f
+/** The least space between two places' outlines, in the face's radius. */
+internal const val OUTLINE_GAP = 0.05f
+
+/**
+ * Where each place's outline is drawn (0.33's review, `91_studio_customise_en`: "the outlines of the date, Hijri date and
+ * time slots overlap each other, and the Hijri text touches its outline"): the places that show (what holds something,
+ * by what it covers; a free place that nothing covers), each widened a little at its sides, and then any two that come
+ * closer than [OUTLINE_GAP] moved apart at the middle of the space between them, along the way they meet (one above the
+ * other: their facing edges; side by side: theirs). In the face's own units (the centre 0, the edge 1).
+ */
+internal fun outlineBoxes(d: FaceDesign): Map<Slot, FaceGeometry.Box> {
+    val shown = Slot.entries.filter { s ->
+        d.at(s) != null || Slot.entries.none { o -> o != s && d.at(o) != null && overlaps(FaceGeometry.box(s, d), FaceGeometry.extent(o, d)) }
+    }
+    // left, top, right, bottom
+    val r = shown.associateWith { s ->
+        val b = if (d.at(s) != null) FaceGeometry.extent(s, d) else FaceGeometry.box(s, d)
+        val px = if (s.small) 0.02f else OUTLINE_PAD_X
+        floatArrayOf(b.left - px, b.top, b.right + px, b.bottom)
+    }
+    for (i in shown.indices) for (j in i + 1 until shown.size) {
+        val a = r.getValue(shown[i]); val b = r.getValue(shown[j])
+        val ox = minOf(a[2], b[2]) - maxOf(a[0], b[0]); val oy = minOf(a[3], b[3]) - maxOf(a[1], b[1])
+        if (ox <= -OUTLINE_GAP || oy <= -OUTLINE_GAP) continue
+        if (ox < oy) {
+            // Side by side: their facing sides.
+            val (l, rr) = if (a[0] + a[2] < b[0] + b[2]) a to b else b to a
+            val mid = (l[2] + rr[0]) / 2f
+            l[2] = minOf(l[2], mid - OUTLINE_GAP / 2f); rr[0] = maxOf(rr[0], mid + OUTLINE_GAP / 2f)
+        } else {
+            val (t, bb) = if (a[1] + a[3] < b[1] + b[3]) a to b else b to a
+            val mid = (t[3] + bb[1]) / 2f
+            t[3] = minOf(t[3], mid - OUTLINE_GAP / 2f); bb[1] = maxOf(bb[1], mid + OUTLINE_GAP / 2f)
+        }
+    }
+    return r.mapValues { (_, v) -> FaceGeometry.Box((v[0] + v[2]) / 2f, (v[1] + v[3]) / 2f, (v[2] - v[0]) / 2f, (v[3] - v[1]) / 2f) }
+}
+
+/** A place's outline on the face, round [b]: a soft rounded box, dashed and with a plus when free, filled when it is the one meant. */
 private fun DrawScope.outline(
-    s: Slot, d: FaceDesign, color: Color, alpha: Float, dashed: Boolean = false, filled: Float = 0f, plus: Boolean = false, scrim: Float = 0f,
+    s: Slot, b: FaceGeometry.Box, color: Color, alpha: Float, dashed: Boolean = false, filled: Float = 0f, plus: Boolean = false, scrim: Float = 0f,
 ) {
     val w = size.width
     val r = w / 2f
-    val b = if (filled > 0f || scrim > 0f) FaceGeometry.extent(s, d) else FaceGeometry.box(s, d)
     val left = r + b.left * r; val top = r + b.top * r
     val bw = b.hw * 2f * r; val bh = b.hh * 2f * r
-    val corner = CornerRadius(if (s.small) minOf(bw, bh) / 2f else minOf(bh * 0.35f, w * 0.06f))
+    val corner = CornerRadius(if (s.small) minOf(bw, bh) / 2f else minOf(bh * 0.45f, w * 0.06f))
     if (scrim > 0f) drawRoundRect(Color.Black.copy(alpha = scrim), Offset(left, top), Size(bw, bh), corner)
     if (filled > 0f) drawRoundRect(color.copy(alpha = filled), Offset(left, top), Size(bw, bh), corner)
     if (alpha <= 0f) return

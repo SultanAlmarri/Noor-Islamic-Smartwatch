@@ -73,6 +73,7 @@ import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.Page
 import com.noor.app.ui.components.bleed
+import com.noor.app.ui.components.fadeSides
 import com.noor.app.ui.components.rememberAppFormatter
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.theme.NoorTheme
@@ -131,7 +132,8 @@ internal fun LooksRow(m: EditorModel, at: Instant? = null) {
     val looks = rememberMinis(m, WidgetStyles.all[0].applyTo(base), WidgetStyles.all.map { it.id to it.applyTo(base) }, LOOK_W, LOOK_H, at)
     Column {
         GroupLabel(stringResource(R.string.w033_ready))
-        Row(Modifier.bleed().fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Page.Margin - 4.dp).selectableGroup(),
+        val rowScroll = rememberScrollState()
+        Row(Modifier.bleed().fillMaxWidth().fadeSides(rowScroll).horizontalScroll(rowScroll).padding(horizontal = Page.Margin - 4.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             WidgetStyles.all.forEach { style ->
                 val on = style.matches(o)
@@ -152,7 +154,8 @@ internal fun ShapesRow(m: EditorModel, at: Instant? = null) {
     val chosen = o.layout.takeIf { it in layouts } ?: if (m.own) m.layout else layouts.first()
     Column {
         GroupLabel(stringResource(R.string.w033_shape))
-        Row(Modifier.bleed().fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Page.Margin - 4.dp).selectableGroup(),
+        val rowScroll = rememberScrollState()
+        Row(Modifier.bleed().fillMaxWidth().fadeSides(rowScroll).horizontalScroll(rowScroll).padding(horizontal = Page.Margin - 4.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             layouts.forEach { l ->
                 val on = l == chosen
@@ -194,7 +197,7 @@ internal fun ShowTab(m: EditorModel) {
             val f = m.offer(c)
             val part = EditorMap.partOfRow(c)?.takeIf { hasMore(m, it) }
             Tagged(c) { SwitchRow(stringResource(t.title), t.get(o), enabled = f.works, note = (f as? Offer.Needs)?.let { stringResource(it.why) } ?: part?.let { summary(m, it) }, icon = rowIcon(c),
-                onOpen = part?.let { p -> { m.choose(p) } }, openTag = "part:" + (part?.name ?: "")) { v -> m.set(t.put(o, v)) } }
+                onOpen = part?.let { p -> { m.choose(p) } }, openTag = "part:" + (part?.name ?: ""), chevronRoom = true) { v -> m.set(t.put(o, v)) } }
         }
         plain.forEach { p ->
             if (rows.isNotEmpty()) RowDivider(52.dp)
@@ -428,7 +431,8 @@ private fun ControlBody(m: EditorModel, c: WidgetControl) {
                 .filter { it.first != WidgetBackground.YOU || android.os.Build.VERSION.SDK_INT >= 31 }
             Column {
                 GroupLabel(stringResource(R.string.widget_opt_background))
-                Row(Modifier.bleed().fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Page.Margin - 4.dp).selectableGroup(),
+                val rowScroll = rememberScrollState()
+        Row(Modifier.bleed().fillMaxWidth().fadeSides(rowScroll).horizontalScroll(rowScroll).padding(horizontal = Page.Margin - 4.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     bgs.forEach { (bg, name) ->
                         val on = o.background == bg
@@ -484,9 +488,12 @@ private fun ControlBody(m: EditorModel, c: WidgetControl) {
             val lo = m.facts.textMin / 100f; val hi = m.facts.textMax / 100f
             val shown = o.textScaleFactor.coerceIn(lo, hi)
             val colors = NoorTheme.colors
+            // (100 %, the widget's own size, is marked on the track and named under it: 0.33's review, "100 % sits about a
+            // quarter along" with nothing to say so.)
             SliderGroup(stringResource(R.string.widget_opt_text), nf.number((shown * 100 + 0.5f).toInt()) + "%", shown, lo..hi, steps = ((m.facts.textMax - m.facts.textMin) / 5 - 1).coerceAtLeast(0),
                 low = { Icon(Icons.Rounded.TextFields, null, tint = colors.textSecondary, modifier = Modifier.size(15.dp)) },
-                high = { Icon(Icons.Rounded.TextFields, null, tint = colors.textSecondary, modifier = Modifier.size(24.dp)) }) {
+                high = { Icon(Icons.Rounded.TextFields, null, tint = colors.textSecondary, modifier = Modifier.size(24.dp)) },
+                mark = (1f to (nf.number(100) + "%")).takeIf { 1f in lo..hi }) {
                 m.set(o.copy(textScale = ((it * 100 / 5 + 0.5f).toInt() * 5).coerceIn(m.facts.textMin, m.facts.textMax)), "text")
             }
         }
@@ -558,10 +565,13 @@ private fun Hsv(value: Int, onChange: (Int) -> Unit) {
     val hsv = remember(value) { FloatArray(3).also { android.graphics.Color.colorToHSV(value, it) } }
     fun emit(h: Float = hsv[0], s: Float = hsv[1], v: Float = hsv[2]) = onChange(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
     val c = NoorTheme.colors
-    @Composable fun line(label: String, value: Float, range: ClosedFloatingPointRange<Float>, set: (Float) -> Unit) {
+    // (Each track shows the colours it runs through, and the thumb is the colour chosen: 0.33's review, plain gold tracks
+    // did not show what was being chosen.)
+    val now = Color(value)
+    @Composable fun line(label: String, value: Float, range: ClosedFloatingPointRange<Float>, track: List<Color>, set: (Float) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, modifier = Modifier.width(92.dp), maxLines = 1)
-            GoldSlider(value, range, label, modifier = Modifier.weight(1f), onChange = set)
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, modifier = Modifier.width(92.dp), maxLines = 2)
+            GoldSlider(value, range, label, modifier = Modifier.weight(1f), track = com.noor.app.ui.components.SliderTrack.Colours(track), thumb = now, onChange = set)
         }
     }
     Column {
@@ -570,9 +580,9 @@ private fun Hsv(value: Int, onChange: (Int) -> Unit) {
             Spacer(Modifier.width(10.dp))
             Text(stringResource(R.string.w033_own_colour), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }
-        line(stringResource(R.string.w_hue), hsv[0], 0f..360f) { emit(h = it) }
-        line(stringResource(R.string.w_saturation), hsv[1], 0f..1f) { emit(s = it) }
-        line(stringResource(R.string.w_brightness), hsv[2], 0f..1f) { emit(v = it) }
+        line(stringResource(R.string.w_hue), hsv[0], 0f..360f, com.noor.app.ui.components.hueTrack()) { emit(h = it) }
+        line(stringResource(R.string.w_saturation), hsv[1], 0f..1f, listOf(Color.hsv(hsv[0], 0f, hsv[2]), Color.hsv(hsv[0], 1f, hsv[2]))) { emit(s = it) }
+        line(stringResource(R.string.w_brightness), hsv[2], 0f..1f, listOf(Color.Black, Color.hsv(hsv[0], hsv[1], 1f))) { emit(v = it) }
     }
 }
 
