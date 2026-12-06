@@ -474,11 +474,12 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         }
 
         // ---- The words and the buttons ---------------------------------------------------------------------------------
+        val volumeNote: @Composable () -> Unit = { VolumeCard(warning, turnUp, spec) { if (!listen.turnUp()) context.open(Intent(Settings.ACTION_SOUND_SETTINGS)) } }
         val block: @Composable (Int) -> Unit = { w ->
             WordsBlock(titles[w], bodies[w], spec, quietBody = w == COVER, bodyShown = { if (w == COVER && clock.touched) 0f else 1f }, enter = { if (w == COVER) enter.value else 1f },
                 // (0.33 review) The alarm volume at nothing: said in the words themselves, with the way to turn it up
                 // (it was a small capsule on the horizon, easy to miss).
-                warning = if (w == ADHAN && listen.silent) ({ VolumeCard(warning, turnUp, spec) { if (!listen.turnUp()) context.open(Intent(Settings.ACTION_SOUND_SETTINGS)) } }) else null)
+                warning = if (w == ADHAN && listen.silent) volumeNote else null)
         }
         val words: @Composable (Modifier) -> Unit = { m ->
             if (ambient) AnimatedContent(
@@ -1011,7 +1012,7 @@ internal class Listening(private val app: android.content.Context) {
     }
 
     fun play() {
-        val audio = audio
+        val audio = this.audio
         recheck()
         if (silent) return
         val entry = runCatching { SoundLibrary.get(app).byId(SoundIds.DEFAULT_ADHAN) }.getOrNull() ?: return

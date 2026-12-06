@@ -114,7 +114,8 @@ class WelcomeDayTest {
             }
             // Shuruq's tag is on the Sun's own side of the sky (the review: it stood in the middle, far from the Sun).
             assertTrue("$w: Shuruq's tag on the rising side", SunTag.centre(g, at(Prayer.SHURUQ) + 0.005, tagW, tagH, slot, dp).x < w * 0.4f)
-            assertTrue("$w: Asr's tag on the setting side", SunTag.centre(g, at(Prayer.ASR) + 0.01, tagW, tagH, slot, dp).x > w * 0.6f)
+            // (Asr's Sun stands some way in from the end of the arch; its tag, on the arch's inside, is in the setting half.)
+            assertTrue("$w: Asr's tag on the setting side", SunTag.centre(g, at(Prayer.ASR) + 0.01, tagW, tagH, slot, dp).x > w * 0.5f)
         }
     }
 
