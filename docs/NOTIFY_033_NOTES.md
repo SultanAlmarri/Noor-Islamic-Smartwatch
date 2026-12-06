@@ -331,3 +331,130 @@ holds: the line's wording, the expanded view and the countdown's linear layout c
   draws with it, so the estimate follows the font.
 - **To confirm on the phone:** open the shade at any time of day; the first line should read like his wanted screenshot
   (countdown, name, time with ص/م), then the place, then the date; and stay so through each second.
+
+---
+
+# Third session: the code review's crash, and the design review's notification items (6 December 2026)
+
+Branch `fix/033-review-notify`. Briefs: the independent code review (a must-fix crash) and
+`docs/briefs/033_DESIGN_REVIEW.md` section 5. Everything below was tested in Robolectric (software Android); nothing was run
+on a phone.
+
+## The crash (must fix): Minhad stopped on Android 8 to 11 at every rebuild of the notification
+
+- **Symptom (would have been):** on Android 8.0 to 11, as soon as the persistent notification is posted or rebuilt, the
+  shade refuses it ("Bad notification posted ... can't use method with RemoteViews"); Android removes the notification and
+  stops Minhad. Every rebuild (each prayer, midnight, each change of settings) again.
+- **Cause:** the first session's fix for a share of the row that did not follow on an update (`StatusNotification.weigh`)
+  added `setInt(box, "setMinimumWidth", 0)`. Android lets a RemoteViews call a view's method by name only where that method
+  is marked `@RemotableViewMethod` on the phone's version; `View.setMinimumWidth` is marked only from Android 12 (API 31).
+  Checked with `javap` on Android's own classes as Robolectric keeps them (android-all 8.0, 8.1, 9, 10, 11, 12 to 15):
+  `setMinimumWidth` not remotable on 8.0 to 11, remotable from 12; `setMinimumHeight` remotable on all. Every other test ran
+  at Android 14, so none could see it.
+- **Fix:** `setMinimumHeight(0)` instead: remotable on every Android Minhad installs on (minSdk 26), and `View.setMinimumHeight`
+  asks for a new layout the same way (it always calls `requestLayout`). The boxes' minimum height is 0 (their layouts set
+  none; the test checks it on each version), so nothing else changes; StatusSteadyTest's fresh-against-re-applied check
+  (the reason for the call) still passes.
+- **Audit of every reflective RemoteViews call** (by method name) of the notification and the widgets, against API 26:
+  `LinearLayout.setWeightSum`, `TextView.setPaintFlags`, `Chronometer.setCountDown/setBase/setFormat/setStarted` (via
+  `setChronometer`, `setChronometerCountDown`), `View.setContentDescription`, `View.setMinimumHeight`: remotable from 8.0.
+  `setViewPadding`, `setTextViewText`, `setTextViewTextSize`, `setImageViewBitmap`, `setViewVisibility`,
+  `setOnClickPendingIntent` are RemoteViews' own actions (no reflection), present long before API 26.
+  `AnalogClock.setSecondHand`, `setTimeZone`, `setSecondHandTintList` and `setViewLayoutWidth/Height/Margin`: Android 12
+  only. The widgets reached them only where the seconds' wheel is offered (`Widgets.wheelSupported`, API 31), but the first
+  two were called outside the API check in `WidgetRender.liveCount`; they are now inside it, so no path can send them to an
+  older launcher ("Can't load widget"). The size-mapped `RemoteViews(Map)` was already held to 31.
+- **Test:** `RemoteViewsOldAndroidTest` (+ `RemoteViewsOldAndroid28Test`, `29`, `30`, `31`: one class per Android version,
+  one method each, DataStore). It builds the notification (drawn by Minhad and ticked by Android's Chronometer, with
+  seconds and to the minute, English and Arabic), applies and re-applies its collapsed and expanded views and Android's
+  decorated template around them, and every widget kind (at one size, and size-mapped), on Android 8.0, 9, 10, 11 and 12
+  (Robolectric runs each version's own RemoteViews code, which makes the check). A canary applies the old
+  `setMinimumWidth` call and requires it to be refused before Android 12 and applied from 12: it proves the test sees
+  such a call (so on the code as it was, the notification's apply would have failed the same way on 8.0 to 11). 5 of 5
+  pass. Not run on a real Android 8 to 11 phone.
+
+## The design review's notification items
+
+1. **English Live Update lines right-aligned under an Arabic phone (MUST): what Android really does.** Android's own
+   template lays out a notification's title, text and big text with `textAlignment="viewStart"`: each line is aligned to
+   the start of the shade's direction (the phone's language), whatever the language of its text. Read from Android 16's
+   own layouts (aapt2 on android-36's android.jar: `notification_template_part_line1`, `_text`, `_text_multiline`,
+   `_material_big_text`, all `textAlignment` 5 = viewStart); `Notification.Builder` sets no direction, and the template is
+   inflated in the shade's configuration. Confirmed in Robolectric's Android 14 template, applied in both directions
+   (`StatusLiveLayoutTest` part 3, `docs/notify033/android_template_alignment.jpg`): the English place line stands from x
+   219 to 594 of 594 in an Arabic phone's shade, from 0 in an English phone's; the Arabic line the other way round. So on an
+   Arabic phone every app's English notification lines are right-aligned, and a Live Update can only be Android's template
+   (Android promotes no custom view): **Minhad cannot align them otherwise** (marks or isolates in the text change the
+   paragraph's direction, which viewStart ignores). Not forced; the mock-up now says so honestly: the cards are drawn as
+   the template draws them, on a phone in Arabic and (new) on a phone in English, where English reads left-aligned.
+   Unconfirmed on a Galaxy: One UI could use its own layouts.
+   Minhad's own (custom) notification also follows the shade's direction, as the template does: in an Arabic shade its
+   row mirrors (the prayer on the right). Not changed. (It could be forced to the app's language with
+   `setLayoutDirection` on its root, remotable on every version: a decision for the lead, since the header above it,
+   Android's, would stay in the phone's direction.)
+2. **The custom view's collapsed second line in the owner's order (MUST):** the place, then the date
+   (`CountdownFit.line`; until now "date · place", and the place left out first). Forms, the first that fits the cautious
+   room: the place whole and the date at the line's size; at its least planned size the place's own name with the date,
+   then with the date without its year ("Zaa’beel First · 19 Jumada al-Akhirah"); then the place's own name alone; the
+   date alone only where even the place's own name does not fit (a very long place). The usual place is now never left
+   out (`StatusNotificationFitTest`: of 384 collapsed rows, the date alone in 36, all with the very long test place; was
+   the usual place too at 360 dp). On One UI's narrowest collapsed row (360 dp: about 162 dp, the line chosen for 90 % of it) in English, place and date
+   do not fit together at a readable size: there the place's own name stands alone ("Zaa’beel First", "Madinat Al
+   Mataar"); the date is in the expanded view. The Live Update's collapsed second line follows the same order
+   (`secondLine`: the place's own name with the date without its year, then the name alone, before the date alone; it
+   also never shows an empty line where there is no place).
+3. **Hierarchy (SHOULD):** the expanded view's place and date are now sized at 85 % of the prayer's planned size (at most
+   their style's own size, at least 9.5 sp; `CountdownFit.detailPx`, `DETAIL_STEP`), the collapsed line at 85 % too (was
+   86 %). Their colour is Android's secondary notification colour already (their style, `TextAppearance.Compat.Notification.Line2`
+   → `Material.Notification.Info`); the renders now show it (they recoloured both lines alike). Drawn: the prayer 12 to
+   14.7 sp, the place and date 10.7 to 12 sp at One UI 360 and 411 dp.
+4. **"1448 AH" alone on a fourth line (SHOULD):** the date is shown whole (year and era joined by a no-break space) where it
+   fits one line, else without its "AH" / «هـ» (`StatusNotification.hijriFor`), in the expanded custom view (measured at
+   its new size and room) and in the Live Update's big text (measured as its line). With the smaller size, the 360 dp
+   English expanded view now shows "19 Jumada al-Akhirah 1448 AH" on one line.
+5. **Arabic Fajr losing ص at 360 dp (SHOULD):** that card was the comparison drawn for the room as 0.27 to 0.32 estimated
+   it (screen less 189 dp), which no longer ships; at the room now estimated the line is the owner's form 2 with ص in every
+   Arabic case at 360 and 411 dp at the usual text size (110 160 lines, `StatusLiveLayoutTest`). The comparison is taken out
+   of the sheet (it was read as the notification). Also, the line now keeps ص/م a step longer: form 4 (below) applies to
+   Arabic too, before the marker is dropped.
+6. **"5:25AM" without a space (NIT):** forms 4 and 5 closed a Latin AM/PM up to the time (a hair space, then none). Now form
+   4 narrows only the gap after the countdown (one thin space) and the time keeps its narrow no-break space ("5:25 AM"),
+   in either language; form 5 is not used. `StatusNotificationFitTest` checks that no line joins a digit to AM/PM. Where an
+   English line needed the joined form (10 of 6 120 lines at One UI 360 dp at the usual text size), it now drops the AM/PM
+   its prayer implies (form 6, spoken whole), as it already did one step later; the time never leaves the first line there.
+7. **Curly apostrophes (NIT):** a place's typewriter apostrophe is written as the typographic one at display
+   (`StatusNotification.curly`, in `content`): "Zaa’beel First, Dubai", in the Live Update and Minhad's own views alike.
+   Only the notification (this area); the widgets and the app's screens write place names their own way (not checked here).
+8. **One minus (NIT):** it already is one character, U+2212, in the Live Update's line, Minhad's own countdown and the chip
+   (now asserted in `StatusLiveLayoutTest`). The bold face of the template's title draws it shorter than the regular face
+   of the custom view; the owner's own screenshot of One UI shows the same short bold minus. Not changed (the countdown's
+   minus stays, the lead's decision).
+
+## Forms of the Live Update's first line now (StatusLiveLayoutTest, 6 120 lines per language and room)
+
+At the usual text size on One UI 360, 384, 411, 448 dp and Android's own 411 dp: form 2 (the owner's line) in every line
+but 10 English ones at 360 dp (form 6: the AM/PM its prayer implies left out, the time spoken whole; they were form 5, "5:25AM"-like). The time on its own line: never at
+the usual size; at One UI 360 dp 1.15× 14 (English Jumu'ah, as before); at 360 dp 1.3× 659 of 12 240 (was 837; form 4 is now open to Arabic lines too).
+
+## Tests run (Robolectric, this cloud machine; all passing)
+
+`RemoteViewsOldAndroidTest` and its 28/29/30/31 classes (new), `StatusLiveLayoutTest` (renders; part 3 new: Android's
+template's alignment; the place's apostrophe; one minus), `StatusNotificationFitTest` (updated: the collapsed line's
+forms; form 5 unused and no "5:25AM"; Arabic may take form 4), `StatusNotificationTest` (updated: the collapsed line is
+never cut, was "the date whole"), `StatusSteadyTest`, `LiveUpdateTest`, `NotificationTestsTest`,
+`StatusCountdownServiceTest`, `StatusRaceTest`, `StatusRefreshWindowTest`, `StatusBlockedTest`, `StatusTickerTimingTest`:
+16 classes, one test each.
+
+## Renders (software, Robolectric's Roboto)
+
+`docs/notify033/owner_layout_live_update_cards.jpg` (the cards on a phone in Arabic, and now in English),
+`owner_layout_custom_views.jpg` (the place first; secondary lines smaller and dimmer), `android_template_alignment.jpg`
+(Android's own template, both directions). Not One UI's drawing; not a phone.
+
+## Left for the lead and the owner
+
+- **English lines on an Arabic phone stay right-aligned** in the Live Update (Android's template; see 1). Confirm on the
+  Galaxy whether One UI does the same.
+- **The collapsed custom view on One UI 360 dp in English** shows the place without the date (see 2).
+- Not run on Android 8 to 11 devices or emulators: `device-alerts.yml` / `widgets.yml` could be run on an older image if
+  the lead wants device evidence for the crash fix.

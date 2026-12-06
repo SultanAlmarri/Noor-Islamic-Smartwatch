@@ -222,10 +222,10 @@ class StatusNotificationTest {
                     val layout = tv.layout!!
                     val cut = (0 until layout.lineCount).sumOf { layout.getEllipsisCount(it) }
                     if (id == R.id.status_line) {
-                        // Collapsed: one line, never below 10sp; the Hijri date always whole; a usual place whole too.
+                        // Collapsed: one line, never below 10sp; (0.33 review) the place first, then the date: nothing cut.
                         assertEquals(1, layout.lineCount)
                         assertTrue("$name ${tv.textSize / d.scaledDensity}sp", tv.textSize / d.scaledDensity >= 9.99f)
-                        assertTrue("$name: ${tv.text}", layout.getEllipsisStart(0) >= lc.hijri.length + 3 || cut == 0)
+                        assertEquals("$name: ${tv.text}", 0, cut)
                         if (cfg === usual) assertEquals("$name collapsed: ${tv.text}", 0, cut)
                     } else {
                         // Expanded: the prayer, the place and the date, every word of them.

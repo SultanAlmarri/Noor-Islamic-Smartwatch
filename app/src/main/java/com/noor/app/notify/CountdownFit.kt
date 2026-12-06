@@ -99,7 +99,8 @@ internal object CountdownFit {
         return Room(collapsed * 0.96f * density, expanded * 0.96f * density)
     }
 
-    private class Paints(val count: TextPaint, val prayer: TextPaint, val bigCount: TextPaint, val bigPrayer: TextPaint, val line: TextPaint)
+    private class Paints(val count: TextPaint, val prayer: TextPaint, val bigCount: TextPaint, val bigPrayer: TextPaint, val line: TextPaint,
+                         val detail: TextPaint)
     @Volatile private var cached: Pair<String, Paints>? = null
 
     /**
@@ -122,7 +123,7 @@ internal object CountdownFit {
         fun paint(v: android.view.View?, id: Int): TextPaint =
             TextPaint((v?.findViewById<TextView>(id) ?: TextView(ctx).apply { fontFeatureSettings = "tnum" }).paint).also { p -> font?.let { p.typeface = it } }
         val p = Paints(paint(small, R.id.status_countdown_text), paint(small, R.id.status_prayer), paint(big, R.id.status_countdown_text),
-            paint(big, R.id.status_prayer), paint(small, R.id.status_line))
+            paint(big, R.id.status_prayer), paint(small, R.id.status_line), paint(big, R.id.status_place))
         cached = key to p
         return p
     }
@@ -258,10 +259,14 @@ internal object CountdownFit {
     data class Line(val text: String, val share: Float)
 
     /**
-     * The collapsed second line: the Hijri date and the place. Chosen for a cautious room ([LINE_CAUTION] of the
-     * estimate), so that a narrower shade still draws it readable: the place whole ("Zaa'beel First, Dubai") where it fits
-     * at the line's size; by its own name ("Zaa'beel First") where that fits at [LINE_MIN_SP]; else the date alone (a place
-     * too long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy: the expanded view has it whole).
+     * The collapsed second line: the place, then the Hijri date (0.33 design review: the owner's order, as his Live Update
+     * and the expanded view write them; until 0.33 the date came first, and where the two did not fit the place was left
+     * out). Chosen for a cautious room ([LINE_CAUTION] of the estimate), so that a narrower shade still draws it readable:
+     * the place whole and the date ("Zaa’beel First, Dubai · 19 Jumada al-Akhirah 1448") where they fit at the line's
+     * size; else at [LINE_MIN_SP], the place by its own name ("Zaa’beel First"), with the date, then with the date without
+     * its year ("19 Jumada al-Akhirah"); then the place's own name alone; and only where even that does not fit (a place too
+     * long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy), the date alone. The expanded view has
+     * both whole.
      *
      * The line's size is a step under the prayer's above it ([LINE_SP] at most, [LINE_STEP] of the prayer's planned size):
      * its share of the row is its width at that size, so a short line (the date alone) is not drawn larger than the
@@ -271,11 +276,17 @@ internal object CountdownFit {
         val sd = ctx.resources.displayMetrics.scaledDensity
         val paint = paints(ctx).line
         val size = minOf(LINE_SP * sd, prayerPx * LINE_STEP)
+        val small = minOf(size, LINE_MIN_SP * sd)
         val room = roomPx * LINE_CAUTION
+        fun fits(t: String, px: Float) = width(t, paint, px) <= room
+        val name = short ?: place
+        val day = withoutYear(hijri)
         val text = when {
-            place == null -> hijri
-            width("$hijri · $place", paint, size) <= room -> "$hijri · $place"
-            width("$hijri · ${short ?: place}", paint, minOf(size, LINE_MIN_SP * sd)) <= room -> "$hijri · ${short ?: place}"
+            place == null || name == null -> hijri
+            fits("$place · $hijri", size) -> "$place · $hijri"
+            fits("$name · $hijri", small) -> "$name · $hijri"
+            day != hijri && fits("$name · $day", small) -> "$name · $day"
+            fits(name, small) -> name
             else -> hijri
         }
         // (Never so narrow a share that a shade a fifth narrower than estimated would need less than the line's least
@@ -284,10 +295,33 @@ internal object CountdownFit {
         return Line(text, (need / roomPx * 1.01f).coerceAtMost(1f))
     }
 
+    /** (0.33) A Hijri date without its year ("19 Jumada al-Akhirah" of "19 Jumada al-Akhirah 1448"), in either digits. */
+    internal fun withoutYear(hijri: String): String {
+        val i = hijri.lastIndexOf(' ')
+        return if (i > 0 && hijri.substring(i + 1).let { y -> y.isNotEmpty() && y.all { it.isDigit() } }) hijri.substring(0, i).trimEnd() else hijri
+    }
+
+    /**
+     * (0.33 design review: the place and the date nearly as large as the prayer above them.) The size of the expanded
+     * view's place and date lines: [DETAIL_STEP] of the prayer's planned size, at most their own text appearance's
+     * (Android's secondary notification text, in its secondary colour), at least [LINE_MIN_SP].
+     */
+    @Synchronized fun detailPx(ctx: Context, prayerPx: Float): Float {
+        val sd = ctx.resources.displayMetrics.scaledDensity
+        return minOf(paints(ctx).detail.textSize, maxOf(LINE_MIN_SP * sd, prayerPx * DETAIL_STEP))
+    }
+
+    /** (0.33) Whether [text] fits one line of the expanded view's place and date lines ([detailPx]) in [roomPx]. */
+    @Synchronized fun fitsDetail(ctx: Context, text: String, px: Float, roomPx: Float): Boolean =
+        width(text, TextPaint(paints(ctx).detail), px) <= roomPx
+
+    /** The expanded view's place and date against the prayer's planned size (about 85 %, the 0.33 review). */
+    const val DETAIL_STEP = 0.85f
+
     /** The second line's least size (its layout's autosizing floor). */
     const val LINE_FLOOR_SP = 7f
     /** The second line's size against the prayer's planned size above it. */
-    const val LINE_STEP = 0.86f
+    const val LINE_STEP = 0.85f
     /** The share of the estimated room the second line's form is chosen for (a narrower shade still draws it readable). */
     const val LINE_CAUTION = 0.9f
 
