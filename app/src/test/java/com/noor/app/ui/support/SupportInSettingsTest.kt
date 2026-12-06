@@ -99,7 +99,7 @@ class SupportInSettingsTest {
         assertTrue(shows("Support Minhad")); assertFalse(shows("Minhad is free"))
         rule.onAllNodes(hasText("Support Minhad")).onFirst().performClick(); idle()
         assertEquals("the row opens the Support page", "settings/support", opened); opened = null
-        r.arabic = true; r.open(settings); r.save("settings_row_ar"); assertTrue(shows("دعم منهاد")); r.arabic = false
+        r.arabic = true; r.open(settings); r.save("settings_row_ar"); assertTrue(shows("ادعم منهاد")); r.arabic = false
         // Search finds it by the words people use.
         // (The row's keywords: "donate", "tip".)
 

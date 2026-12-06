@@ -125,7 +125,7 @@ For each one:
 
 1. **Product ID**: from the table.
 2. **Title** and **Description**: from the table. Add an **Arabic translation** ("Manage translations"): title
-   «دعم منهاد», description «دفعة واحدة لدعم تطوير منهاد. لا تفتح أي ميزة.» Do **not** write "donation",
+   «ادعم منهاد», description «دفعة واحدة لدعم تطوير منهاد. لا تفتح أي ميزة.» Do **not** write "donation",
    "charity", "sadaqah" or "zakat" anywhere: see section 8.
 3. **Price**: enter the US-dollar price (or its dirham equivalent if the Console asks in your currency) and let
    Google **convert it for all countries**. You can then adjust any country by hand. Suggested for the UAE, to end
