@@ -654,8 +654,8 @@ internal class Spec(
     val wordsHeight: Dp, val wordsTop: Dp, val wordsMin: Dp,
     val column: Dp, val button: Dp, val foot: Dp,
     val title: TextStyle, val body: TextStyle, val hint: TextStyle, val label: TextStyle,
-    /** The alarm volume's note: its words, and its sign. */
-    val card: TextStyle, val cardIcon: Dp,
+    /** The alarm volume's note: its words, and its sign; [cardStacked]: its "Turn up" under its words (large text). */
+    val card: TextStyle, val cardIcon: Dp, val cardStacked: Boolean = false,
 ) {
     val grouped: Boolean get() = wide
     /** What stands in the sky's corner (a phone on its side) keeps this far from the screen's side. */
@@ -703,7 +703,8 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
         val hint = type.bodyMedium.copy(fontSize = ((if (large) 19 else 15) + ar).sp, lineHeight = ((if (large) 27 else 22) + 2 * ar).sp, textAlign = align)
         val label = type.titleMedium.copy(fontSize = (if (large) 20.sp else 17.sp) * grown(1.3f), textAlign = TextAlign.Center)
         val card = hint.copy(textAlign = TextAlign.Start)
-        val cardIcon = if (large) 26.dp else 22.dp
+        // (The sign grows with the text, up to half as large again, so it still reads as the words' own at 200 %.)
+        val cardIcon = (if (large) 26.dp else 22.dp) * density.fontScale.coerceIn(1f, 1.5f)
         val button = if (large) 64.dp else if (compact) 52.dp else 56.dp
         val foot = if (compact) 8.dp else 12.dp
         val column = if (row) 320.dp else if (large) 600.dp else if (wide) 480.dp else 520.dp
@@ -715,7 +716,12 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
             fun high(text: String, style: TextStyle, w: Int) = measurer.measure(text, style, constraints = Constraints(maxWidth = w.coerceAtLeast(1))).size.height
             // (The alarm volume's note in the Adhan's words too: its plate is as tall as its words or its button.)
             val action = measurer.measure(turnUp, label.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width + 24.dp.roundToPx()
-            val note = maxOf(high(warning, card, px - (14 + 12 + 4 + 4).dp.roundToPx() - cardIcon.roundToPx() - action) + 16.dp.roundToPx(), Spec.Second.roundToPx()) + 8.dp.roundToPx()
+            val beside = px - (14 + 12 + 4 + 4).dp.roundToPx() - cardIcon.roundToPx() - action
+            // (Where the words beside "Turn up" would take four lines or more, large text on a phone, "Turn up" goes
+            // under them: a narrow column of one or two words a line read badly.)
+            val cardStacked = measurer.measure(warning, card, constraints = Constraints(maxWidth = beside.coerceAtLeast(1))).lineCount >= 4
+            val note = (if (cardStacked) high(warning, card, px - (14 + 12 + 14).dp.roundToPx() - cardIcon.roundToPx()) + 8.dp.roundToPx() + Spec.Second.roundToPx() + 8.dp.roundToPx()
+                else maxOf(high(warning, card, beside) + 16.dp.roundToPx(), Spec.Second.roundToPx())) + 8.dp.roundToPx()
             val words = maxOf(titles.indices.maxOf { i -> high(titles[i], title, px) + high(bodies[i], if (i == COVER) hint else body, px) }, high(titles[ADHAN], title, px) + note).toDp() + WordsGap
             // The land between the horizon and the words (the night's part of the Sun's path is drawn on it).
             val land = if (row) 40.dp else if (tiny || density.fontScale > 1.15f) 56.dp else 72.dp
@@ -739,7 +745,7 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
                 headerTop = if (row) top + 10.dp else top + ((room - headerHeight) / 2).coerceAtLeast(6.dp),
                 slot = arcTop + arch * 0.58f, discSize = minOf(disc, arch * 0.56f).coerceAtLeast(48.dp), brandStacked = brandStacked, headerStacked = headerStacked,
                 wordsHeight = wordsHeight, wordsTop = if (row || wide) 0.dp else ((wordsHeight - bottom - foot - buttons - Spec.Breath - words) / 2).coerceIn(6.dp, 44.dp), wordsMin = words,
-                column = column, button = button, foot = foot, title = title, body = body, hint = hint, label = label, card = card, cardIcon = cardIcon)
+                column = column, button = button, foot = foot, title = title, body = body, hint = hint, label = label, card = card, cardIcon = cardIcon, cardStacked = cardStacked)
         }
     }
 }
@@ -781,18 +787,30 @@ private fun WordsBlock(title: String, body: String, spec: Spec, quietBody: Boole
 @Composable
 private fun VolumeCard(text: String, action: String, spec: Spec, onTurnUp: () -> Unit) {
     val c = NoorTheme.colors
-    Row(
-        Modifier.widthIn(max = spec.column).clip(CardShape).background(c.surfaceRaised).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
-            .semantics(mergeDescendants = false) { liveRegion = LiveRegionMode.Polite }.testTag(WELCOME_VOLUME),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.AutoMirrored.Rounded.VolumeOff, null, tint = c.warning, modifier = Modifier.size(spec.cardIcon))
+    val plate = Modifier.widthIn(max = spec.column).clip(CardShape).background(c.surfaceRaised).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+        .semantics(mergeDescendants = false) { liveRegion = LiveRegionMode.Polite }.testTag(WELCOME_VOLUME)
+    val sign: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Rounded.VolumeOff, null, tint = c.warning, modifier = Modifier.size(spec.cardIcon)) }
+    val button: @Composable (Modifier) -> Unit = { m ->
+        TextButton(onClick = withTick(onTurnUp), modifier = m.heightIn(min = Spec.Second), shape = ButtonShape) {
+            Ink(action, style = spec.label.copy(fontWeight = FontWeight.SemiBold), color = c.goldText, maxLines = 1)
+        }
+    }
+    // (Large text: the words take the plate's width, and "Turn up" stands under them at the end where reading ends.)
+    if (spec.cardStacked) Column(plate) {
+        // (The sign by the first line, on its middle.)
+        val first = with(LocalDensity.current) { ((spec.card.lineHeight.toDp() - spec.cardIcon) / 2).coerceAtLeast(0.dp) }
+        Row(Modifier.padding(top = 8.dp, end = 10.dp)) {
+            Box(Modifier.padding(top = first)) { sign() }
+            Spacer(Modifier.width(12.dp))
+            Ink(text, style = spec.card, color = c.textPrimary)
+        }
+        button(Modifier.align(Alignment.End))
+    } else Row(plate, verticalAlignment = Alignment.CenterVertically) {
+        sign()
         Spacer(Modifier.width(12.dp))
         Ink(text, style = spec.card, color = c.textPrimary, modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp))
         Spacer(Modifier.width(4.dp))
-        TextButton(onClick = withTick(onTurnUp), modifier = Modifier.heightIn(min = Spec.Second), shape = ButtonShape) {
-            Ink(action, style = spec.label.copy(fontWeight = FontWeight.SemiBold), color = c.goldText, maxLines = 1)
-        }
+        button(Modifier)
     }
 }
 
@@ -922,8 +940,9 @@ private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Mod
             if (whole && !spec.headerStacked) {
                 Ink("  ·  ", style = small, color = Sky.OnSkySecondary)
                 Ink(found!!.prayer!!, style = small, color = Sky.OnSky, maxLines = 1)
-                // (The AM/PM after a narrow space that never breaks: in Arabic a plain one was lost, "م3:09".)
-                Ink(" " + found.time!!.first + (found.time.second?.let { "\u202F$it" } ?: ""), style = small.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"), color = Sky.OnSky, maxLines = 1)
+                // (The AM/PM after a space, as the rest of the app writes a time ("3:09 م"), one that never breaks the
+                // time from its marker.)
+                Ink(" " + found.time!!.first + (found.time.second?.let { "\u00A0$it" } ?: ""), style = small.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"), color = Sky.OnSky, maxLines = 1)
             }
         }
         if (whole && spec.headerStacked) {
@@ -935,14 +954,17 @@ private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Mod
                 Ink(found!!.prayer!!, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp * grow, fontWeight = FontWeight.SemiBold, shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
                 Ink("  ·  ", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp * grow, shadow = SkyShade), color = Sky.OnSky)
                 Ink(found.time!!.first, style = digits, color = Sky.OnSky, maxLines = 1, modifier = Modifier.testTag(WELCOME_TIME))
-                // The AM/PM a thin space after the time, as the home screen sets it (0.6 of the digits' own space). In
-                // Arabic the plain space written into the marker's text ("<space>م") was lost at its start, "م3:09" (0.33 review).
+                // The AM/PM one space after the time, the space of its own type, as the rest of the app writes a time
+                // ("3:09 م", the home screen's list: " " + the marker). Here the space was written into the marker's own
+                // text ("<space>م"), and in Arabic a space at the start of a right-to-left text was lost: "م3:09" (0.33
+                // review). Now it is a space of its own between the two, in either reading order.
+                val marker = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * grow, fontWeight = FontWeight.SemiBold, shadow = SkyShade)
                 val measurer = rememberTextMeasurer()
                 val density = LocalDensity.current
-                val thin = remember(digits, density) { with(density) { (measurer.measure(" ", digits.copy(shadow = null)).size.width * 0.6f).toDp() } }
+                val space = remember(marker, density) { with(density) { measurer.measure(" ", marker.copy(shadow = null)).size.width.toDp() } }
                 found.time.second?.let { m ->
-                    Spacer(Modifier.width(thin))
-                    Ink(m, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * grow, fontWeight = FontWeight.SemiBold, shadow = SkyShade), color = Sky.OnSky, modifier = Modifier.padding(top = 6.dp).testTag(WELCOME_MARKER))
+                    Spacer(Modifier.width(space))
+                    Ink(m, style = marker, color = Sky.OnSky, modifier = Modifier.padding(top = 6.dp).testTag(WELCOME_MARKER))
                 }
             }
         }

@@ -360,9 +360,11 @@ fixes. Every point of it was acted on, and one more from the lead's code review.
 
 **NIT**
 6. *"م3:09".* The AM/PM's space was written into its own text (" م"), and in Arabic a space at the start of a
-   right-to-left text is lost. Now the header's large time and its marker stand a thin space apart (a Spacer of 0.6
-   of the digits' own space, as the home screen sets its times), and the capsule's one-line form uses a narrow
-   no-break space. Lock: `thinSpace` on every `1_place_found_*` (between 2 and 8 dp, on the side where reading ends).
+   right-to-left text is lost. Now the header's large time and its marker stand one space apart, the space of the
+   marker's own type, as the rest of the app writes a time ("5:28 ص" on the Adhan tab, `Formatter.timeText`: a plain
+   space); the capsule's one-line form uses a no-break space of the same width. (The first draft of this round used a
+   thin space, 0.6 of the digits' own; the lead asked for the rest of the app's spacing, so it is a whole space now.)
+   Lock: `thinSpace` on every `1_place_found_*` (between 2 and 8 dp, on the side where reading ends).
 7. *A tablet's column was a phone's.* On a tablet (and a large unfolded screen) everything is a size larger: title
    48 sp (was 40), the reason 23 sp (20), the hint 19 sp (17), the buttons' words 20 sp and the button 64 dp, the
    column 600 dp, the round button 100 dp, the mark 68 dp and its name 56 sp, the place's header and the moment's tag
@@ -376,3 +378,43 @@ skip the place: the question always offers "Choose a city instead". The one way 
 location allowed and not found within three seconds: the place follows the phone and comes by itself, and until it
 does the home screen shows its "Set location" state (`NoLocation`). Lock: `MainFlowTest` (Back from the location page
 with nothing chosen: the place's question again, not the Adhan's, the welcome not done; then a city chosen: the Adhan).
+
+### 11.1 Finished (6 December 2026, after the usage-limit pause)
+
+The round above was written on 30 November and saved unbuilt when the helper stopped. On 6 December it was built,
+tested, looked at and finished:
+
+- **Built and run.** The work-in-progress compiled. One lock was wrong, not the screen: `WelcomeDayTest.theTagStandsBesideTheSun`
+  asked Asr's tag to have its centre in the setting half of a 360 dp phone, but the tag stands on the arch's inside
+  (towards its middle), and a 120 dp tag beside a Sun 0.6 of the way across has its centre just left of the middle.
+  The lock now says what is meant: Asr's Sun is in the setting half, its tag reaches 8 dp or more into that half, and
+  it stands on the arch's inside of the Sun (never across on the rising side).
+- **The volume note at 200 % text** (`2_adhan_volume_off_phone_200_en`) set its sentence in a column of two words a
+  line, four lines beside "Turn up". Where the words beside "Turn up" would take four lines or more, "Turn up" now
+  stands under them at the end where reading ends (`Spec.cardStacked`, measured with the rest of the words' height so
+  the buttons still never move), and the sign grows with the text (up to 1.5 times) and stands by the first line.
+  Lock: on every volume render (five sizes, two languages) the note's words take no more than three lines and "Turn
+  up" is whole on its plate.
+- **The AM/PM's space** is the app's own plain space (item 6 above).
+- **Looked at, every changed picture** (`app/build/design/welcome/`): `1_place_found_*` (the Sun between the Dhuhr
+  and Asr marks under "Asr · 3:09 PM", "Continue" where the buttons were), `2_adhan_*` (the same Sun),
+  `motion_found_*` and `motion_to_adhan_*` (the Sun travels from the morning to the place's hour as the name comes in,
+  and stays there on the Adhan's moment), `motion_out_*` (from there back to the start of Dhuhr's time, where the
+  home screen's own sweep begins), `0_cover_day_*h` and `0_cover_*` (the tag beside the Sun all day: Fajr's in the
+  arch's middle at night, Shuruq's by the rising Sun, Dhuhr's under the top, Asr's and Maghrib's on the setting side),
+  `2_adhan_volume_off_*`, the tablet's `*_tablet_*` and the Arabic `1_place_found_*_ar` ("3:09 م").
+
+**Tests run** (Robolectric, no phone): `WelcomeDayTest` (7), `WelcomeDesignTest`, `WelcomeMotionTest`, `MainFlowTest`
+and `ScreenshotTest` (one method each, the last with its onboarding shots `42_onboarding_en`, `43_onboarding_ar`):
+all pass.
+
+**Not done, and why**
+- *On a phone on its side the cover's tag lies over the Sun's path* just after sunrise (`0_cover_landscape_*`): the
+  arch is shallow there and the tag, beside the Sun on the arch's inside and kept above the land, meets the rising
+  line at its own left end; the line runs under the glass. It reads as the path leading to the name, and moving the tag
+  off the line would take it far from the Sun (what the review asked against) or below the horizon. Left as it is.
+- *No device:* the volume panel that "Turn up" brings up (`FLAG_SHOW_UI`), Do Not Disturb's refusal, TalkBack's
+  reading of the note and the springs in the hand are all untested on a phone.
+- *Outside this area:* two strings still say «مواقيت» (Studio's `studio_tpl_timetable_desc`, the watch's
+  `settings_times`, plus the widget description `widget_today_desc`); they were left for the lead.
+

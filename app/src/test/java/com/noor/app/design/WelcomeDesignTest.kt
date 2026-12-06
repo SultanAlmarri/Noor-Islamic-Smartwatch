@@ -391,6 +391,15 @@ class WelcomeDesignTest {
                 set(f, ar); open(); toAdhan()
                 has(t(volumeOff, "صوت المنبّه صفر: لن يُسمع الأذان."))
                 page("2_adhan_volume_off_${tag(f)}", f, t("Turn on the Adhan", "تشغيل الأذان"), t("Not now", "ليس الآن"))
+                // The note's words read as a sentence, not a column of a word or two a line: never more than three
+                // lines (at 200 % "Turn up" goes under them), and "Turn up" whole on its plate.
+                val d = rule.activity.resources.displayMetrics.density
+                val words = rule.onAllNodesWithText(t(volumeOff, "صوت المنبّه صفر: لن يُسمع الأذان."), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+                val plate = rule.onAllNodesWithTag(com.noor.app.ui.onboarding.WELCOME_VOLUME, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+                val up = rule.onAllNodesWithText(t("Turn up", "رفع الصوت"), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+                val line = (if (ar) 24 else 22) * f.scale * d
+                if (words.height > 3.5f * line) problems += "2_adhan_volume_off_${tag(f)}: the note's words take ${"%.1f".format(words.height / line)} lines"
+                if (up.left < plate.left - 1 || up.right > plate.right + 1 || up.top < plate.top - 1 || up.bottom > plate.bottom + 1) problems += "2_adhan_volume_off_${tag(f)}: \"Turn up\" is not whole on its plate"
             }
             set(frames[0], false)
         }
