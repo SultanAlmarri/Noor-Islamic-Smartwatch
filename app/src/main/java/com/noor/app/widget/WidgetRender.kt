@@ -411,9 +411,12 @@ internal object WidgetRender {
         val w = Widgets.wheelFor(c, r.s.numerals == Numerals.ARABIC_INDIC)
         // (The wheel: which one, the second it is set on, its size and its colour.)
         print?.add(w.drawable)?.add(w.zone)?.add(scale * secondsScale)?.add(r.s.numerals == Numerals.ARABIC_INDIC)?.add(quiet)?.add(scale)
-        v.setIcon(R.id.widget_count_wheel, "setSecondHand", Icon.createWithResource(r.app, w.drawable))
-        v.setString(R.id.widget_count_wheel, "setTimeZone", w.zone)
+        // (0.33 code review) AnalogClock's setSecondHand, setTimeZone and setSecondHandTintList may be called through
+        // RemoteViews only from Android 12 (API 31); the seconds' wheel is offered only there (Widgets.wheelSupported), and
+        // these calls are held to it here as well, so that no path could send them to an older launcher ("Can't load widget").
         if (android.os.Build.VERSION.SDK_INT >= 31) {
+            v.setIcon(R.id.widget_count_wheel, "setSecondHand", Icon.createWithResource(r.app, w.drawable))
+            v.setString(R.id.widget_count_wheel, "setTimeZone", w.zone)
             // The wheel at its own scale, its window lowered so its digits stand on the minutes' baseline.
             val ws = scale * secondsScale
             v.setViewLayoutWidth(R.id.widget_count_window, res.getDimension(if (r.s.numerals == Numerals.ARABIC_INDIC) R.dimen.noor_count_window_arabic else R.dimen.noor_count_window_latin) * ws / d, TypedValue.COMPLEX_UNIT_DIP)

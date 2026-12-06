@@ -790,11 +790,19 @@ object StatusNotification {
      * and where the shade updates the notification by applying the new views onto those it shows (each second), a text
      * view of fixed size whose text changes does not either: the box kept the share it was first laid out with (at
      * midnight the date line kept yesterday's share until the shade inflated the notification again, and was drawn
-     * smaller meanwhile). Its minimum width set to its default, 0, asks for one (View.setMinimumWidth always does).
+     * smaller meanwhile). Its minimum height set to its default, 0, asks for one (View.setMinimumHeight always does).
+     *
+     * (0.33 code review: a crash fixed before release.) This first called View.setMinimumWidth, which Android lets a
+     * RemoteViews call only from Android 12 (it is marked @RemotableViewMethod from API 31; checked with javap on Android's
+     * own classes of 8.0 to 15). On Android 8 to 11 the shade would have refused the notification ("Bad notification
+     * posted ... can't use method with RemoteViews"), and Android removes such a notification and stops the app: Minhad
+     * would have been stopped at every rebuild. View.setMinimumHeight is remotable on every Android Minhad installs on
+     * (API 26 and later) and asks for a layout the same way; the boxes' minimum height is 0 (their layouts set none), so
+     * nothing else changes. RemoteViewsOldAndroidTest applies the notification and the widgets on Android 8.0 to 12.
      */
     private fun weigh(v: RemoteViews, box: Int, sum: Float) {
         v.setFloat(box, "setWeightSum", sum)
-        v.setInt(box, "setMinimumWidth", 0)
+        v.setInt(box, "setMinimumHeight", 0)
     }
 
     private fun countdown(ctx: Context, app: Context, v: RemoteViews, c: Content, now: Instant, drawn: Formatter?, seconds: Boolean,

@@ -13,6 +13,7 @@ import com.noor.app.util.Formatter
 import com.noor.app.widget.WidgetKind
 import com.noor.app.widget.Widgets
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,13 +34,37 @@ import java.time.ZonedDateTime
  * Here the notification (Minhad's own collapsed and expanded views, its countdown drawn by Minhad and ticked by Android's
  * Chronometer, the decorated template Android wraps them in) and every widget kind are built and APPLIED to a real parent,
  * then re-applied as the shade and the launcher do on an update, on Android 8.0, 9, 10, 11 and 12. Robolectric runs
- * Android's own RemoteViews code of each version, which makes that check. One test method per SDK (DataStore: one
- * instance per process; each SDK runs in its own sandbox).
+ * Android's own RemoteViews code of each version, which makes that check; a canary (setMinimumWidth itself) proves it does.
+ * One class per Android version, one test method each (DataStore allows one instance per process; app/build.gradle.kts
+ * forks a process per class).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26, 28, 29, 30, 31])
+@Config(sdk = [26])
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-class RemoteViewsOldAndroidTest {
+class RemoteViewsOldAndroidTest : RemoteViewsOnAndroid()
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class RemoteViewsOldAndroid28Test : RemoteViewsOnAndroid()
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29])
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class RemoteViewsOldAndroid29Test : RemoteViewsOnAndroid()
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30])
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class RemoteViewsOldAndroid30Test : RemoteViewsOnAndroid()
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [31])
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class RemoteViewsOldAndroid31Test : RemoteViewsOnAndroid()
+
+/** The check itself, run by each class above on its Android version. */
+abstract class RemoteViewsOnAndroid {
     private fun applyAndReapply(ctx: android.content.Context, label: String, rv: RemoteViews?, again: RemoteViews? = rv) {
         if (rv == null) return
         val parent = FrameLayout(ctx)
@@ -52,6 +77,18 @@ class RemoteViewsOldAndroidTest {
     @Test fun appliesOnEveryAndroidMinhadInstallsOn() = runBlocking {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val sdk = android.os.Build.VERSION.SDK_INT
+        // The canary: what 0.33 first did (View.setMinimumWidth through RemoteViews) is refused before Android 12, so this
+        // test can see such a call; and the boxes' minimum height is 0, so setting it to 0 (the fix) changes nothing.
+        run {
+            val bad = RemoteViews(app.packageName, R.layout.notification_status).apply { setInt(R.id.status_prayer_box, "setMinimumWidth", 0) }
+            val refused = runCatching { bad.apply(app, FrameLayout(app)) }.exceptionOrNull()
+            if (sdk < 31) assertTrue("Android $sdk: setMinimumWidth through RemoteViews must be refused (the canary)", refused != null && "can't use method" in refused.toString())
+            else assertTrue("Android $sdk: setMinimumWidth applies from Android 12: $refused", refused == null)
+            val plain = RemoteViews(app.packageName, R.layout.notification_status).apply(app, FrameLayout(app))
+            for (id in listOf(R.id.status_prayer_box, R.id.status_count_box, R.id.status_line_box)) assertEquals(0, plain.findViewById<View>(id).minimumHeight)
+            val big = RemoteViews(app.packageName, R.layout.notification_status_big).apply(app, FrameLayout(app))
+            for (id in listOf(R.id.status_prayer_box, R.id.status_count_box)) assertEquals(0, big.findViewById<View>(id).minimumHeight)
+        }
         val base = AppSettings(onboardingDone = true, locationMode = LocationMode.MANUAL, manualCityId = "dxb", statusNotification = true)
         val config = WearSync.configFor(base, 0L, app.container.timetables)!!
         val dubai = ZoneId.of("Asia/Dubai")
