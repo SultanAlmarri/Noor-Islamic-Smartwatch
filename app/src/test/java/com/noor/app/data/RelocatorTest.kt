@@ -100,8 +100,11 @@ class RelocatorTest {
             assertEquals(want, r.run())
             assertEquals("$want: nothing saved", 0, st.saves)
             assertEquals("$want: the city chosen by hand stays", manual, st.s)
-            assertEquals(want, r.last.value!!.outcome)
-            assertFalse("$want: the first-time words are kept for a place found", r.last.value!!.firstTime)
+            if (want == Relocator.Outcome.NoPermission) assertNull("no words: the screen asks instead (once)", r.last.value)
+            else {
+                assertEquals(want, r.last.value!!.outcome)
+                assertFalse("$want: the first-time words are kept for a place found", r.last.value!!.firstTime)
+            }
             if (want != Relocator.Outcome.NoFix) assertEquals("$want: no position asked for", 0, src.asked)
         }
     }

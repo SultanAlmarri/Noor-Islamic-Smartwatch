@@ -190,7 +190,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     val fresh = remember { { t: java.time.Instant -> !t.isBefore(java.time.Instant.now().minusSeconds(120)) } }
     val bell = rememberBellCycle()
     // (0.34) The place's locate button asks for the permission when it is missing, at the moment its reason is plain.
-    LaunchedEffect(u.lastRefresh?.id) { if (u.lastRefresh?.outcome == com.noor.app.data.Relocator.Outcome.NoPermission) locate.ask() }
+    LaunchedEffect(vm) { vm.askLocation.collect { locate.ask() } }
     TodayContent(m, contentPadding, dayFor = { vm.day(m, it) }, onRefresh = locate.tap, onLocateTurnOn = locate.turnOn, onOpenLocation = onOpenLocation, onOpenSource = onOpenSource, onOpenPrayer = onOpenPrayer, onScrubbed = vm::scrubLearned,
         onToggleAlert = { p, _ ->
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)

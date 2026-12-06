@@ -82,14 +82,15 @@ class Relocator(
 
     /**
      * Looks for where the phone is now. Returns the outcome, or null when a search was already running (the touch is
-     * ignored). The answer is also posted to [last].
+     * ignored). The answer is also posted to [last], but for [Outcome.NoPermission], which has no words: the caller asks
+     * for the permission (once: an answer kept in [last] would ask again each time the screen came back).
      */
     suspend fun run(): Outcome? {
         if (!busy.compareAndSet(false, true)) return null
         _running.value = true
         try {
             val outcome = find()
-            post(outcome, firstTime = outcome is Outcome.Found && runCatching { firstUse() }.getOrDefault(false))
+            if (outcome != Outcome.NoPermission) post(outcome, firstTime = outcome is Outcome.Found && runCatching { firstUse() }.getOrDefault(false))
             return outcome
         } finally {
             _running.value = false

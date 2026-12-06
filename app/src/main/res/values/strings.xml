@@ -904,7 +904,7 @@
     <string name="locate_first_same">Your prayer times are already for here.</string>
     <string name="locate_first_switched">Minhad will follow where you are from now on.</string>
     <string name="locate_no_fix">Couldn’t find your location. Try again outdoors.</string>
-    <string name="locate_off">Location is turned off on this phone.</string>
+    <string name="locate_off">Location is off on this phone.</string>
     <string name="locate_turn_on">Turn on</string>
     <string name="locate_refused">Without location access, the times stay for %1$s.</string>
     <string name="locate_refused_plain">Without location access, the times stay as they are.</string>

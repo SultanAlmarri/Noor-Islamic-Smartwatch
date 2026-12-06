@@ -175,8 +175,11 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun relocate() {
         awaitingLocation = false
-        container.scope.launch { container.relocator.run() }
+        container.scope.launch { if (container.relocator.run() == com.noor.app.data.Relocator.Outcome.NoPermission) askLocation.tryEmit(Unit) }
     }
+
+    /** (0.34) The permission went missing between the touch and the search: the screen asks for it (once). */
+    val askLocation = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Whether the location permission is held (the screen asks for it, in context, when it is not). */
     fun locatePermitted(): Boolean = container.location.permitted()

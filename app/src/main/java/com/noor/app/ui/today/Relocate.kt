@@ -4,10 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -51,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -145,17 +142,24 @@ private fun LocateGlyph(running: Boolean, glyph: Locate.Glyph, modifier: Modifie
         Locate.Glyph.REFRESH -> {
             // The arrow turns once a second while the search runs (a constant turn: its speed says "working", not a
             // position); the dot, the place, stays still in the middle.
-            val turn = if (running && ambient) {
-                val t = rememberInfiniteTransition(label = "locate")
-                t.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart), label = "turn")
-            } else null
+            // When it ends, the arrow finishes its turn and settles (it never jumps back).
+            val turn = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(running, ambient) {
+                if (running && ambient) {
+                    while (true) turn.animateTo(turn.value + 360f, tween(1000, easing = LinearEasing))
+                } else if (turn.value % 360f != 0f) {
+                    val rest = (kotlin.math.ceil(turn.value / 360f) * 360f)
+                    if (ambient) turn.animateTo(rest, tween(((rest - turn.value) / 360f * 1400f).toInt().coerceAtLeast(120), easing = NoorMotionEase)) else turn.snapTo(rest)
+                    turn.snapTo(0f)
+                }
+            }
             Canvas(modifier) {
                 val w = size.minDimension
                 val c = center
                 val r = w * 0.40f
                 val sw = w * 0.095f
                 val ink = Sky.OnSky.copy(alpha = if (running && !ambient) 0.55f else 1f)
-                rotate(turn?.value ?: 0f, c) {
+                rotate(turn.value, c) {
                     // A circle open at the top right, the arrow's head at its end, going round clockwise.
                     val start = -40f; val sweep = 285f
                     drawArc(ink, start, sweep, false, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(sw, cap = StrokeCap.Round))
@@ -240,10 +244,14 @@ internal fun LocateAnswer(e: Relocator.Event?, arabic: Boolean, onTurnOn: () -> 
     ) {
         val w = shown?.second ?: return@AnimatedVisibility
         val o = e?.outcome
-        val shape = if (w.more != null || w.action) RoundedCornerShape(20.dp) else RoundedCornerShape(50)
+        // (One line: a capsule, as the place's; two: a rounded card, the same corners.)
+        val shape = RoundedCornerShape(22.dp)
         Row(
             Modifier.widthIn(max = 340.dp).testTag("locate_answer")
-                .background(Color(0xF0141C2B), shape).border(0.5.dp, Color.White.copy(alpha = 0.22f), shape)
+                // Opaque: the sky's words under it must not show through (a first render let "Dhuhr" ghost behind
+                // the answer). A soft shadow lifts it off the countdown beneath.
+                .shadow(10.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .background(Color(0xFF141C2B), shape).border(0.5.dp, Color.White.copy(alpha = 0.22f), shape)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { visible = false }
                 .heightIn(min = 40.dp)
                 .padding(start = 12.dp, end = if (w.action) 6.dp else 16.dp, top = 8.dp, bottom = 8.dp)
@@ -278,6 +286,8 @@ internal fun LocateAnswer(e: Relocator.Event?, arabic: Boolean, onTurnOn: () -> 
         }
     }
 }
+
+private val NoorMotionEase = com.noor.app.ui.components.NoorMotion.Ease
 
 /** The app's gold of the dark theme: the answer is always on dark glass. */
 private val GOLD = Color(0xFFE3C27E)
