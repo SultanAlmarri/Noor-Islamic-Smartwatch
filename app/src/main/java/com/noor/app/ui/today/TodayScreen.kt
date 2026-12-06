@@ -105,6 +105,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import com.noor.app.ui.components.findActivity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -164,7 +165,8 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     // (0.22) Each time the app comes back to the front, not only when the home screen is first composed: until 0.22 an
     // app left in the background (Android keeps it for hours) came back with the place where it was opened first, the
     // name and the times of where the user had been, until it was closed or the background updates' six hours.
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshIfStale(); onPauseOrDispose { } }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshIfStale(); vm.resumedForLocate(); onPauseOrDispose { } }
+    val locate = rememberLocate(vm, onOpenLocation)
     val notifications = com.noor.app.ui.components.rememberNotificationRequest()
     val u = ui ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = NoorTheme.colors.gold, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
@@ -187,12 +189,51 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     // this moment's when it is the clock's minute or the one before.
     val fresh = remember { { t: java.time.Instant -> !t.isBefore(java.time.Instant.now().minusSeconds(120)) } }
     val bell = rememberBellCycle()
-    TodayContent(m, contentPadding, dayFor = { vm.day(m, it) }, onRefresh = vm::refresh, onOpenLocation = onOpenLocation, onOpenSource = onOpenSource, onOpenPrayer = onOpenPrayer, onScrubbed = vm::scrubLearned,
+    // (0.34) The place's locate button asks for the permission when it is missing, at the moment its reason is plain.
+    LaunchedEffect(u.lastRefresh?.id) { if (u.lastRefresh?.outcome == com.noor.app.data.Relocator.Outcome.NoPermission) locate.ask() }
+    TodayContent(m, contentPadding, dayFor = { vm.day(m, it) }, onRefresh = locate.tap, onLocateTurnOn = locate.turnOn, onOpenLocation = onOpenLocation, onOpenSource = onOpenSource, onOpenPrayer = onOpenPrayer, onScrubbed = vm::scrubLearned,
         onToggleAlert = { p, _ ->
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
             if (!m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
             bell(p, m.settings.alerts)
         }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
+}
+
+/** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
+private class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
+
+/**
+ * (0.34) The locate button's touch: with the location permission, the search ([TodayViewModel.relocate]); without it,
+ * Android's own dialog (precise and approximate together, as the location page asks). Refused: the answer says the
+ * place on show stays; refused for good (Android no longer shows its dialog): Minhad's location page, where a city can
+ * be chosen by hand. Allowed: the search at once.
+ */
+@Composable
+private fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): LocateActions {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val open by androidx.compose.runtime.rememberUpdatedState(onOpenLocation)
+    val permission = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.any { it }) vm.relocate()
+        else {
+            val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION
+            val a = context.findActivity()
+            val forGood = a != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(context, perm)
+            com.noor.app.ui.components.markRefused(context, perm)
+            if (forGood) open() else vm.locateRefused(vm.ui.value?.place)
+        }
+    }
+    return remember(vm, permission) {
+        val ask = { permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
+        LocateActions(
+            tap = { if (vm.locatePermitted()) vm.relocate() else ask() },
+            ask = ask,
+            turnOn = {
+                vm.awaitLocationSettings()
+                runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+                    .onFailure { runCatching { context.startActivity(com.noor.app.ui.components.appDetailsSettings(context)) } }
+            },
+        )
+    }
 }
 
 /**
@@ -331,6 +372,8 @@ fun TodayContent(
     /** For tests: an Islamic day's sheet open, or the coming great days. */
     daySheetInitially: com.noor.prayer.calendar.IslamicEvent? = null,
     comingOpenInitially: Boolean = false,
+    /** (0.34) The locate button's answer "Location is off": its "Turn on" (the phone's location settings). */
+    onLocateTurnOn: () -> Unit = {},
 ) {
     val ar = isArabicUi()
     // (Kept between the screen's once-a-second updates: a new formatter each second made every row of the day's
@@ -415,6 +458,10 @@ fun TodayContent(
                 com.noor.app.ui.dua.HomeDuaSign(dua, u.now, clock, f, onOpenDua, Modifier.align(Alignment.TopEnd).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
                     .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) }, next = duaNext)
             }
+        }
+        // (0.34) The locate button's answer, under the place's capsule, over the sky's words for a few seconds.
+        Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+            LocateAnswer(u.lastRefresh, f.arabic, onLocateTurnOn, Modifier.align(Alignment.TopCenter).padding(top = top + locateAnswerTop(HeroGeometry(top, home.heroHeight).slimPlace)))
         }
         }
         }
@@ -1159,16 +1206,22 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
 /** (0.32) The AM/PM of the dragged-to time, as a share of its digits' size. */
 private const val STEADY_SUFFIX = 0.38f
 
-/** Where the times are for: a small glass capsule on the sky (flag, place, a chevron), and refresh for live location. */
+/**
+ * Where the times are for: a small glass capsule on the sky (flag, place, a chevron), and (0.34) beside it, on its
+ * leading side, the locate button ([LocateButton]: "where am I now"; [onRefresh]).
+ */
 @Composable
 private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRefresh: () -> Unit, slim: Boolean = false) {
     val place = u.place ?: return
     val glass = Color.White.copy(alpha = 0.14f)
     val glassEdge = Color.White.copy(alpha = 0.22f)
     val label = stringResource(if (place.fromGps) R.string.loc_label_auto else R.string.loc_label_manual)
-    Box(Modifier.fillMaxWidth().height(if (slim) 40.dp else 48.dp)) {
+    // (0.34) The capsule is laid out exactly as it was (in the middle, 52 dp clear of either side, as in a Box until
+    // 0.33), and the button stands in that free side, against the capsule's leading edge: never over the du'a sign (on
+    // the trailing side), never moving the place's words. Its 48 dp box ends where the capsule begins.
+    androidx.compose.ui.layout.Layout(content = {
         Row(
-            Modifier.align(Alignment.Center).padding(horizontal = 52.dp).testTag("place_pill").clip(RoundedCornerShape(50)).background(glass).border(0.5.dp, glassEdge, RoundedCornerShape(50))
+            Modifier.testTag("place_pill").clip(RoundedCornerShape(50)).background(glass).border(0.5.dp, glassEdge, RoundedCornerShape(50))
                 .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.change_location), onClick = onOpenLocation)
                 .heightIn(min = if (slim) 40.dp else 44.dp)
                 .padding(start = 12.dp, end = 10.dp)
@@ -1186,8 +1239,21 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sky.OnSkySecondary, modifier = Modifier.size(18.dp))
         }
-        // (0.15.2: no refresh button on the sky: the location follows by itself when Noor opens and when the time zone
-        // changes, and Settings keeps "Refresh location now" for the rare time it is wanted.)
+        // (0.15.2 took the refresh button off the sky; 0.34 brings back a locate button at the owner's word.)
+        LocateButton(u.refreshing, onRefresh)
+    }, modifier = Modifier.fillMaxWidth().height(if (slim) 40.dp else 48.dp)) { items, c ->
+        val w = c.maxWidth; val h = c.maxHeight
+        val side = 52.dp.roundToPx()
+        val pill = items[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = (w - 2 * side).coerceAtLeast(0), maxHeight = h))
+        val box = Locate.BOX.roundToPx()
+        val button = items[1].measure(androidx.compose.ui.unit.Constraints.fixed(box, box))
+        layout(w, h) {
+            // (As Alignment.Center placed the padded capsule in its Box: the same pixels.)
+            val x = ((w - pill.width - 2 * side) / 2f).roundToInt() + side
+            pill.place(x, ((h - pill.height) / 2f).roundToInt())
+            val bx = if (layoutDirection == LayoutDirection.Rtl) x + pill.width else x - box
+            button.place(bx, ((h - box) / 2f).roundToInt())
+        }
     }
 }
 

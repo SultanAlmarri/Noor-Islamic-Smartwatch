@@ -164,7 +164,12 @@ class SettingsRepository(
         it[K.alerts] = change(phoneAlerts(AlertSettings.decode(it[K.alerts]), known)).encode()
     }
 
-    suspend fun saveLocation(l: KnownLocation) = context.dataStore.edit {
+    /**
+     * [automatic] (0.34, the home screen's locate button): the location made automatic in the same write, so that nothing
+     * following the settings ever sees the automatic mode with the position from before.
+     */
+    suspend fun saveLocation(l: KnownLocation, automatic: Boolean = false) = context.dataStore.edit {
+        if (automatic) it[K.locationMode] = LocationMode.AUTO.name
         it[K.lat] = l.point.latitude
         it[K.lon] = l.point.longitude
         it[K.elev] = l.point.elevationM
