@@ -2645,3 +2645,25 @@ top of it), `fix/033-render` round 1 (RENDER: taps never move the clouds), `fix/
   permission for the published hadith translations.
 - His old 0.13 edits on the PC are in the stash "owner-0.13-sky014-unsaved-edits-2026-11-29" (`git stash apply` on
   `sky/014`).
+
+## 51. 0.33: where it stood on 6 December 2026 (after the weekly usage limit stopped every helper on 1 December)
+
+Merged into `release/033` since section 50: render round 2 (the drag paced by the display), the welcome, the widgets and
+the alarms' second pass, the notification (one layout: the prayer's name beside its time, the owner's screenshot), the
+whole app's performance (same pixels: 2,291 pictures compared), the ringing screen, Minhad Studio, the widget editor;
+the version 0.33.0 (phone 57, watch 40); two code-review fixes by the lead (the watch's sound check, the widgets'
+screen-on mark). The full suites on the merge (before those two fixes): core 214, alerts 48, wear 67, app 330 (194
+classes): no failures. The independent design review and the lead's decisions: `docs/briefs/033_DESIGN_REVIEW.md`.
+
+Still open, each on its branch with a WIP commit where it stopped (restarted 6 December):
+- `fix/033-review-notify`: **must-fix crash**: `StatusNotification.weigh` sends `setMinimumWidth` through RemoteViews,
+  remotable only from Android 12: Android 8–10 (11?) force-close; then the review's notification items.
+- `fix/033-review-ring`: the review's ringing-screen items; the code review's: a second Adhan after a same-day
+  settings change (`AlertStore`'s 30-minute rule: re-call only when the place changed), Stop by keyboard, a late
+  `onNow` cancelling a close, "Snoozed until" shown before the service confirms.
+- `fix/033-review-welcome`: the review's welcome items; Back from the location page must not end the welcome placeless.
+- `fix/033-review-editors`: one system for both editors; Studio's fit at 200 % (verdict "not yet"); the widget
+  editor's sliders and rows.
+- `fix/033-sunhome` round 3: the sink on the visible Sun of each level (round 2 hid Medium's white core ~12 min early).
+Then: merge them, every suite, both release builds, `smooth.yml` (label after-033), `real-sky.yml`,
+`device-alerts.yml`, `main`, `android.yml`, the report.
