@@ -54,7 +54,13 @@ for m in re.finditer(r'<node[^>]*>', x):
 PY
 }
 alarm_players() { adb shell dumpsys audio | grep -E "u/pid:$APP_UID/" | grep "state:started" | grep -c "USAGE_ALARM"; }
-on_screen() { adb shell dumpsys activity activities | grep -q "AdhanAlertActivity"; }
+# (0.33: "on screen" means the activity is resumed or its window has the focus. A finished screen's task stays in the
+# recent tasks that `dumpsys activity activities` lists, so a plain grep there saw a closed screen as still open: the
+# first emulator run read "Done did not close the screen" while its log showed the window closed a second after the tap.)
+on_screen() {
+  adb shell dumpsys activity activities | grep -E "(topResumedActivity|mResumedActivity|ResumedActivity:)" | grep -q "AdhanAlertActivity" && return 0
+  adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q "AdhanAlertActivity"
+}
 # Arms a test Adhan in $1 seconds, limited to $2 seconds, turns the screen off and waits for the ringing screen.
 ring() {
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null
