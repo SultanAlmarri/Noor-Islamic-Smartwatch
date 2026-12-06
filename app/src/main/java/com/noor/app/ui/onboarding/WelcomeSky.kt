@@ -114,6 +114,22 @@ internal object WelcomeDay {
     val evening: Double get() = at(Prayer.MAGHRIB) - 0.017
 
     /**
+     * (0.33 review) Where the Sun stands on the model day once a place is known: between the marks of the prayer whose
+     * time it is there ([since]) and the next ([next], the one the place's header names), [progress] of the way from
+     * one to the other, as it really is at that place. So the next mark ahead of the Sun is always the prayer the header
+     * names, and the Sun is where the hour is: the review found "Asr · 3:09 PM" over a Sun low in the morning (the
+     * place's moment) and then near sunset (the Adhan's). The model day's own clock times are not the place's, so the
+     * Sun is placed by the prayers, not by the clock.
+     */
+    fun between(since: Prayer, next: Prayer, progress: Double): Double {
+        val a = at(since)
+        var b = at(next)
+        if (b <= a) b += 1.0
+        val x = a + progress.coerceIn(0.0, 1.0) * (b - a)
+        return x - floor(x)
+    }
+
+    /**
      * Where the day goes on the way out: the start of the time it really is, so that the home screen's own sweep
      * (from the start of the current prayer's time to this moment, `OpeningSky.startFraction`) goes on from there.
      * [clock] is the fraction of the day it is on the user's clock.
@@ -237,6 +253,45 @@ internal suspend fun frameOfEndless(): Long? = try { withInfiniteAnimationFrameN
 
 /** Where the sky's parts stand in its box, in fractions of its height (as the home screen's [SceneLayout]). */
 internal fun stageLayout(arcTop: Float, horizon: Float, ground: Float) = SceneLayout(cloudTop = arcTop, arcTop = arcTop, horizon = horizon, ground = ground)
+
+/** The welcome sky's geometry in a box of [w] x [h] px (the one [WelcomeSky] draws with). */
+internal fun welcomeGeometry(layout: SceneLayout, w: Float, h: Float) = SkyGeometry(WelcomeDay.scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
+
+/**
+ * (0.33 review) Where the cover's tag (whose time it is) stands: beside the Sun, on the inside of its arch, so that the
+ * name is read with the Sun it belongs to (until then it stood in the middle of the sky, far from a Sun rising at the
+ * arch's foot: "Shuruq" alone in the sky, worst on a phone on its side). It follows the Sun along the path, under the
+ * finger too; deep in the night, where the Sun is far under the land or off the screen, it goes back to the middle of
+ * the arch ([slot]), smoothly. Always inside the sky's box, above the horizon, clear of the Sun's disc and its ring.
+ */
+internal object SunTag {
+    /** Between the Sun's centre and the tag's nearest edge (the Sun's ring reaches 16 dp; the arch's line clears it). */
+    const val GAP_DP = 26f
+    /** Kept from the box's sides, and above the horizon. */
+    private const val SIDE_DP = 12f
+    private const val LAND_DP = 10f
+
+    /** Where the tag's centre stands for the Sun at [fraction] of the day (px; [slot] its place in the night). */
+    fun centre(g: SkyGeometry, fraction: Double, tagW: Float, tagH: Float, slot: Offset, dp: Float): Offset {
+        val el = WelcomeDay.scene.elevationAt(fraction)
+        val sun = Offset(g.x(fraction), g.y(el, fraction))
+        // Inward: towards a point inside the arch, two fifths of its height over the horizon.
+        val inner = Offset(g.width / 2f, g.horizonY - (g.horizonY - g.arcTopY) * 0.4f)
+        val v = inner - sun
+        val len = v.getDistance()
+        val n = if (len > 1f) v / len else Offset(0f, 1f)
+        val reach = abs(n.x) * tagW / 2f + abs(n.y) * tagH / 2f
+        val beside = sun + n * (GAP_DP * dp + reach)
+        val side = SIDE_DP * dp
+        val held = Offset(
+            beside.x.coerceIn(tagW / 2f + side, (g.width - tagW / 2f - side).coerceAtLeast(tagW / 2f + side)),
+            beside.y.coerceIn(tagH / 2f + side, (g.horizonY - tagH / 2f - LAND_DP * dp).coerceAtLeast(tagH / 2f + side)),
+        )
+        // The night: from 4 degrees under the horizon to 14, it goes to the middle of the arch.
+        val night = ((-4.0 - el) / 10.0).coerceIn(0.0, 1.0).toFloat().let { it * it * (3 - 2 * it) }
+        return Offset(held.x + (slot.x - held.x) * night, held.y + (slot.y - held.y) * night)
+    }
+}
 
 private val PathLine = Color.White
 private val PathGold = Sky.SunGlow

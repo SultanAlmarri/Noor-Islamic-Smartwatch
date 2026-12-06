@@ -59,6 +59,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -150,6 +151,7 @@ import com.noor.app.R
 import com.noor.app.data.DailyConfig
 import com.noor.app.data.LocationMode
 import com.noor.app.data.PrayerProvider
+import com.noor.app.ui.adhan.open
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.glassEdge
@@ -168,7 +170,9 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.today.SceneLayout
 import com.noor.app.ui.today.SkyDisc
+import com.noor.app.ui.today.SkyGeometry
 import com.noor.prayer.Prayer
+import com.noor.prayer.TimedEvent
 import com.noor.prayer.alerts.SoundIds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -236,12 +240,13 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         val place = s?.let { PrayerProvider.place(it) }
         value = if (s == null || place == null) null else {
             val app = context.applicationContext as? NoorApplication
-            val next = runCatching { DailyConfig.get(s, app?.container?.timetables)?.state(WelcomeDay.now())?.next }.getOrNull()
+            val state = runCatching { DailyConfig.get(s, app?.container?.timetables)?.state(WelcomeDay.now()) }.getOrNull()
+            val next = state?.next
             PlaceFound(
                 name = if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn, fromPhone = place.fromGps,
                 prayer = next?.let { f.prayerName(it.prayer, it.date) },
                 time = next?.let { n -> n.at.atZone(place.zone).toLocalTime().let { f.time(it.hour * 60 + it.minute) } },
-                zone = place.zone,
+                zone = place.zone, since = state?.current, upcoming = next,
             )
         }
     }
@@ -250,8 +255,10 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     // ---- The Adhan's preview ---------------------------------------------------------------------------------------
     val listen = remember { Listening(context.applicationContext) }
     DisposableEffect(listen) { onDispose { listen.stop() } }
-    // (Never on after the app has gone to the background.)
-    LifecycleStartEffect(listen) { onStopOrDispose { listen.stop() } }
+    // (Never on after the app has gone to the background. Coming back, the alarm volume is looked at again.)
+    LifecycleStartEffect(listen) { listen.recheck(); onStopOrDispose { listen.stop() } }
+    // (The Adhan's moment says at once when the alarm volume is at nothing: the Adhan rings at that volume.)
+    LaunchedEffect(step) { if (step == ADHAN) listen.recheck() }
 
     // ---- The way out -----------------------------------------------------------------------------------------------
     var leaving by remember { mutableStateOf(false) }
@@ -265,8 +272,9 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         val recorded = vm.completeOnboarding()
         scope.launch {
             if (ambient) {
+                // (Where a place is known, from where its Sun stands: the model day is placed by its prayers.)
                 val zone = foundNow?.zone ?: ZoneId.systemDefault()
-                clock.rest(WelcomeDay.handOver(WelcomeDay.now().atZone(zone).toLocalTime().toSecondOfDay() / 86400.0))
+                clock.rest(WelcomeDay.handOver(foundNow?.sky(WelcomeDay.now()) ?: (WelcomeDay.now().atZone(zone).toLocalTime().toSecondOfDay() / 86400.0)))
                 out.animateTo(1f, tween(LEAVE_MS, easing = LinearEasing))
             }
             // (Not before the record is written: it is written in this page's own scope, which ends when the page
@@ -286,7 +294,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     var acts by remember { mutableIntStateOf(0) }
     LaunchedEffect(acts) { delay(if (acts == 0 && !armed) ENTER_ARM_MS else ARM_MS); armed = true }
     fun act(what: () -> Unit) {
-        if (!armed || leaving || seeking) return
+        if (!armed || leaving) return
         armed = false; acts++
         what()
     }
@@ -313,6 +321,9 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     fun primary() = act {
         when {
             step == COVER -> step = PLACE
+            // (0.33 review) While the place is found and shown the button says "Continue": the way on is always there
+            // (the welcome still goes on by itself a moment later; a tap only goes sooner).
+            seeking -> { seeking = false; step = ADHAN }
             // Android shows its precise/approximate choice; Minhad works with either.
             step == PLACE -> foreground.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             !exact -> {
@@ -328,6 +339,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     }
     fun secondary() = act {
         when {
+            seeking -> {}
             step == PLACE -> toCity()
             step == ADHAN && !exact -> { if (adhanChosen) { vm.setAlertsEnabled(false); adhanChosen = false }; finish() }
             step == ADHAN -> finish()
@@ -346,8 +358,19 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     // The way back: to the moment before (on the cover Android's own: it leaves the app, as it always did).
     BackHandler(enabled = step > COVER && !leaving) { back() }
 
-    // Back from the location page (a city chosen or not): on to the Adhan.
-    LaunchedEffect(Unit) { if (cityAsked) { cityAsked = false; step = ADHAN } }
+    // Back from the location page: with a place chosen there, on to the Adhan; without one (Back, nothing chosen), the
+    // place's question again. (0.33 code review: it went on to the Adhan whatever happened there, and the welcome could
+    // end with no place at all. The question offers both ways, so nobody is held: "Choose a city instead" is always
+    // there. The one way on without a place is the location allowed and not found within three seconds: it is being
+    // followed and comes by itself, and until it does the home screen says "Set location".) Read from the store itself, not the screen's
+    // copy of the settings, which can lag a moment behind what the location page has just written.
+    LaunchedEffect(Unit) {
+        if (!cityAsked) return@LaunchedEffect
+        cityAsked = false
+        val store = (context.applicationContext as? NoorApplication)?.container?.settings
+        val now = runCatching { store?.current() }.getOrNull() ?: snapshotFlow { settings }.first { it != null }
+        step = if (now?.let { PrayerProvider.place(it) } != null) ADHAN else PLACE
+    }
 
     // The location was allowed: the place is looked for (in the app's own scope), shown for a moment when it is
     // found, and the welcome goes on; after three seconds without it, it goes on anyway (the name appears when it comes).
@@ -364,13 +387,17 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     }
 
     // ---- The sky's moment for each step -------------------------------------------------------------------------------
-    LaunchedEffect(step, ambient) {
+    // (0.33 review) Once the place is known and shown (found, or on the Adhan's moment), the Sun goes to where the hour
+    // is there, between the marks of the prayer whose time it is and of the next, the one the header names: never a
+    // morning Sun under "Asr · 3:09 PM". Without a place: the morning for the place's question, the evening for the Adhan.
+    val placed = found?.takeIf { (step == PLACE && seeking) || step == ADHAN }?.upcoming
+    LaunchedEffect(step, ambient, placed) {
         if (leaving) return@LaunchedEffect
         if (step == COVER && ambient) {
             // (On a first start the day waits for the launch screen to go and the mark to settle.)
             if (!arrived) delay(900)
             clock.loop()
-        } else clock.rest(momentOf(step, ambient))
+        } else clock.rest(foundNow?.takeIf { placed != null }?.sky(WelcomeDay.now()) ?: momentOf(step, ambient))
     }
 
     // The cover comes in behind the launch screen's dissolving veil: the mark from where the launch screen had it,
@@ -410,7 +437,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     BoxWithConstraints(Modifier.fillMaxSize().background(page)) {
         val titles = listOf(R.string.onboarding_tagline, R.string.perm_title, R.string.onb_adhan_title, R.string.welcome_exact_title).map { stringResource(it) }
         val bodies = listOf(R.string.sky_scrub_hint_short, R.string.perm_body, R.string.onb_adhan_body, R.string.welcome_exact_body).map { stringResource(it) }
-        val spec = rememberSpec(maxWidth, maxHeight, contentPadding, titles, bodies)
+        val warning = stringResource(R.string.adhan_warn_volume); val turnUp = stringResource(R.string.welcome_volume_up)
+        val spec = rememberSpec(maxWidth, maxHeight, contentPadding, titles, bodies, warning, turnUp)
         val which = if (step == ADHAN && exact) 3 else step
         val corner = if (spec.row) Alignment.TopStart else Alignment.TopCenter
 
@@ -426,11 +454,13 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
                 val b = brand.value
                 alpha = markAlpha(b); val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 12.dp.toPx()
             })
-            // Whose time it is in the sky, under the arch (the cover).
-            if (brandOn) MomentTag(clock, f::prayerName, Modifier.align(Alignment.TopCenter).offset(y = spec.slot - 18.dp).graphicsLayer {
-                val p = brand.value * part(enter.value, 2, 5)
-                alpha = p; val k = 0.86f + 0.14f * p; scaleX = k; scaleY = k
-            })
+            // Whose time it is, beside the Sun (the cover).
+            if (brandOn) BesideSun(clock, spec, Modifier.matchParentSize()) {
+                MomentTag(clock, f::prayerName, spec, Modifier.testTag(WELCOME_TAG).graphicsLayer {
+                    val p = brand.value * part(enter.value, 2, 5)
+                    alpha = p; val k = 0.86f + 0.14f * p; scaleX = k; scaleY = k
+                })
+            }
             // The place and its next prayer, where the home screen has them (in once the mark has gone: never one through the other).
             if (headerOn) PlaceHeader(found, spec, Modifier.align(corner).padding(top = spec.headerTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
                 val v = placeAlpha(header.value, brand.value)
@@ -444,8 +474,12 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         }
 
         // ---- The words and the buttons ---------------------------------------------------------------------------------
+        val volumeNote: @Composable () -> Unit = { VolumeCard(warning, turnUp, spec) { if (!listen.turnUp()) context.open(Intent(Settings.ACTION_SOUND_SETTINGS)) } }
         val block: @Composable (Int) -> Unit = { w ->
-            WordsBlock(titles[w], bodies[w], spec, quietBody = w == COVER, bodyShown = { if (w == COVER && clock.touched) 0f else 1f }, enter = { if (w == COVER) enter.value else 1f })
+            WordsBlock(titles[w], bodies[w], spec, quietBody = w == COVER, bodyShown = { if (w == COVER && clock.touched) 0f else 1f }, enter = { if (w == COVER) enter.value else 1f },
+                // (0.33 review) The alarm volume at nothing: said in the words themselves, with the way to turn it up
+                // (it was a small capsule on the horizon, easy to miss).
+                warning = if (w == ADHAN && listen.silent) volumeNote else null)
         }
         val words: @Composable (Modifier) -> Unit = { m ->
             if (ambient) AnimatedContent(
@@ -466,17 +500,17 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         // The buttons, always in the same place.
         val buttons: @Composable (Modifier) -> Unit = { m ->
             Column(m.testTag(WELCOME_BAR).graphicsLayer { alpha = part(enter.value, 4, 5) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                // (0.33 review: while the place was shown both buttons went, and the foot of the screen stood empty. The
+                // main one stays, and says "Continue".)
                 val busy = seeking
-                val still by animateFloatAsState(if (busy) 0f else 1f, if (ambient) tween(NoorMotion.Standard) else snap(), label = "buttons")
-                Box(Modifier.graphicsLayer { alpha = still }) {
-                    GoldButton(stringResource(when {
-                        step == COVER -> R.string.welcome_continue; step == PLACE -> R.string.perm_allow; !exact -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
-                    }), ambient, spec.button, spec.label, enabled = !busy) { primary() }
-                }
-                // The other way: quiet, but a button, and always there to be taken.
+                GoldButton(stringResource(when {
+                    step == COVER || busy -> R.string.welcome_continue; step == PLACE -> R.string.perm_allow; !exact -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
+                }), ambient, spec.button, spec.label) { primary() }
+                // The other way: quiet, but a button, and always there to be taken (not while the place is shown: there
+                // is nothing to choose then, and TalkBack does not meet a button that cannot be seen).
                 val second = step > COVER
                 val other by animateFloatAsState(if (second && !busy) 1f else 0f, if (ambient) tween(NoorMotion.Standard) else snap(), label = "second")
-                Box(Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(min = Spec.Second).graphicsLayer { alpha = other }) {
+                Box(Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(min = Spec.Second).graphicsLayer { alpha = other }.then(if (busy) Modifier.clearAndSetSemantics { } else Modifier)) {
                     if (second) TextButton(onClick = withTick { secondary() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Spec.Second), shape = ButtonShape) {
                         Label(stringResource(if (step == PLACE) R.string.perm_manual else R.string.welcome_not_now), ambient) {
                             Ink(it, color = c.goldText, style = spec.label)
@@ -510,12 +544,12 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             // part, the words' height that of the longest, so the buttons never move.
             words((if (spec.grouped) Modifier.heightIn(min = spec.wordsMin).wrapContentHeight(Alignment.Top) else Modifier.weight(1f)).fillMaxWidth())
             // (Never closer than a breath, even where the largest text fills the words' part to its foot.)
-            Spacer(Modifier.height(if (spec.grouped) Spec.GroupGap else Spec.Breath))
+            Spacer(Modifier.height(if (spec.grouped) spec.groupGap else Spec.Breath))
             buttons(Modifier.padding(horizontal = Spec.Side).wrapContentWidth().widthIn(max = spec.column))
         }
     }
     // (For tests: what is on show, and how often the welcome itself was composed.)
-    androidx.compose.runtime.SideEffect { shownForTests = state; composedForTests++ }
+    androidx.compose.runtime.SideEffect { shownForTests = state; composedForTests++; dayForTests = clock }
 }
 
 internal const val COVER = 0
@@ -533,15 +567,32 @@ internal const val WELCOME_BAR = "welcomeBar"
 internal const val WELCOME_SKY = "welcomeSky"
 internal const val WELCOME_PLACE = "welcomePlace"
 internal const val WELCOME_LISTEN = "welcomeListen"
+internal const val WELCOME_TAG = "welcomeTag"
+internal const val WELCOME_TIME = "welcomeTime"
+internal const val WELCOME_MARKER = "welcomeMarker"
+internal const val WELCOME_VOLUME = "welcomeVolume"
 
 /** What the welcome shows (for tests). */
 internal data class Shown(val step: Int, val exact: Boolean, val seeking: Boolean, val found: PlaceFound?, val leaving: Boolean)
 @Volatile internal var shownForTests: Shown? = null
 @Volatile internal var composedForTests = 0
+/** For tests: the welcome's day (where its Sun stands). */
+@Volatile internal var dayForTests: DayClock? = null
 
 /** The place the times are for, and its next prayer, as the welcome writes them. */
 @Immutable
-internal data class PlaceFound(val name: String, val fromPhone: Boolean, val prayer: String?, val time: Pair<String, String?>?, val zone: ZoneId)
+internal data class PlaceFound(
+    val name: String, val fromPhone: Boolean, val prayer: String?, val time: Pair<String, String?>?, val zone: ZoneId,
+    /** The prayer whose time it is at the place, and the next (the one [prayer] names): where the Sun stands between them. */
+    val since: TimedEvent? = null, val upcoming: TimedEvent? = null,
+) {
+    /** Where the welcome's Sun stands at [now] for this place (a fraction of the model day), or null when not known. */
+    fun sky(now: java.time.Instant): Double? {
+        val a = since ?: return null; val b = upcoming ?: return null
+        val total = java.time.Duration.between(a.at, b.at).toMillis().toDouble()
+        return WelcomeDay.between(a.prayer, b.prayer, if (total > 0) java.time.Duration.between(a.at, now).toMillis() / total else 0.0)
+    }
+}
 
 private fun momentOf(step: Int, ambient: Boolean): Double = when (step) { COVER -> if (ambient) WelcomeDay.dawn else WelcomeDay.still; PLACE -> WelcomeDay.morning; else -> WelcomeDay.evening }
 
@@ -592,6 +643,8 @@ private fun Modifier.arrives(enter: () -> Float, order: Int, of: Int, lift: Dp =
 @Immutable
 internal class Spec(
     val row: Boolean, val compact: Boolean, val wide: Boolean,
+    /** A tablet or a large unfolded screen: everything a size larger (0.33 review: the column was a phone's on a large canvas). */
+    val large: Boolean,
     val skyHeight: Dp, val scene: SceneLayout,
     /** In the sky's box, from its top: the mark, the place's header, and the middle of what stands under the arch. */
     val brandTop: Dp, val headerTop: Dp, val slot: Dp, val discSize: Dp,
@@ -601,6 +654,8 @@ internal class Spec(
     val wordsHeight: Dp, val wordsTop: Dp, val wordsMin: Dp,
     val column: Dp, val button: Dp, val foot: Dp,
     val title: TextStyle, val body: TextStyle, val hint: TextStyle, val label: TextStyle,
+    /** The alarm volume's note: its words, and its sign; [cardStacked]: its "Turn up" under its words (large text). */
+    val card: TextStyle, val cardIcon: Dp, val cardStacked: Boolean = false,
 ) {
     val grouped: Boolean get() = wide
     /** What stands in the sky's corner (a phone on its side) keeps this far from the screen's side. */
@@ -612,17 +667,20 @@ internal class Spec(
         /** Between the words and the buttons: at least a breath on a phone; a group's own gap on a large screen. */
         val Breath = 8.dp
         val GroupGap = 28.dp
+        val GroupGapLarge = 40.dp
     }
+    /** Between the words and the buttons on a large screen. */
+    val groupGap: Dp get() = if (large) GroupGapLarge else GroupGap
 }
 
 @Composable
-private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List<String>, bodies: List<String>): Spec {
+private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List<String>, bodies: List<String>, warning: String, turnUp: String): Spec {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val type = MaterialTheme.typography
     val top = pad.calculateTopPadding(); val bottom = pad.calculateBottomPadding()
     val arabic = isArabicUi()
-    return remember(width, height, top, bottom, titles, bodies, density, type, arabic) {
+    return remember(width, height, top, bottom, titles, bodies, warning, turnUp, density, type, arabic) {
         val row = height < 520.dp && width > height
         val wide = width >= 600.dp && !row
         val large = wide && minOf(width, height) >= 720.dp
@@ -632,35 +690,46 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
         // titles, the buttons' words) grows a part of it, as large titles do on an iPhone.
         fun grown(most: Float) = density.fontScale.let { if (it > most) most / it else 1f }
         val align = if (row) TextAlign.Start else TextAlign.Center
-        val title = type.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = (if (large) 40.sp else if (wide) 34.sp else if (tiny) 24.sp else if (compact) 26.sp else 30.sp) * grown(1.2f),
-            lineHeight = (if (large) 48.sp else if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp) * grown(1.2f), lineBreak = LineBreak.Heading, textAlign = align)
+        // (A tablet: a size larger everywhere, as iPadOS sets its onboarding; 0.33 review: at 40 sp the column was a
+        // phone's lost on a large canvas.)
+        val title = type.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = (if (large) 48.sp else if (wide) 34.sp else if (tiny) 24.sp else if (compact) 26.sp else 30.sp) * grown(1.2f),
+            lineHeight = (if (large) 57.sp else if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp) * grown(1.2f), lineBreak = LineBreak.Heading, textAlign = align)
         // Arabic: a point larger and its lines a little taller. Plex Sans Arabic at the Latin's size reads a size smaller
         // (its letters sit low in the line), and the marks over and under the letters need the room.
         val ar = if (arabic) 1 else 0
-        val body = type.bodyLarge.copy(fontSize = ((if (large) 20 else if (wide) 18 else if (tiny) 16 else 17) + ar).sp,
-            lineHeight = ((if (large) 30 else if (wide) 28 else if (tiny) 24 else 26) + 2 * ar).sp,
+        val body = type.bodyLarge.copy(fontSize = ((if (large) 23 else if (wide) 18 else if (tiny) 16 else 17) + ar).sp,
+            lineHeight = ((if (large) 34 else if (wide) 28 else if (tiny) 24 else 26) + 2 * ar).sp,
             lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced), textAlign = align)
-        val hint = type.bodyMedium.copy(fontSize = ((if (large) 17 else 15) + ar).sp, lineHeight = ((if (large) 24 else 22) + 2 * ar).sp, textAlign = align)
-        val label = type.titleMedium.copy(fontSize = (if (large) 18.sp else 17.sp) * grown(1.3f), textAlign = TextAlign.Center)
-        val button = if (large) 60.dp else if (compact) 52.dp else 56.dp
+        val hint = type.bodyMedium.copy(fontSize = ((if (large) 19 else 15) + ar).sp, lineHeight = ((if (large) 27 else 22) + 2 * ar).sp, textAlign = align)
+        val label = type.titleMedium.copy(fontSize = (if (large) 20.sp else 17.sp) * grown(1.3f), textAlign = TextAlign.Center)
+        val card = hint.copy(textAlign = TextAlign.Start)
+        // (The sign grows with the text, up to half as large again, so it still reads as the words' own at 200 %.)
+        val cardIcon = (if (large) 26.dp else 22.dp) * density.fontScale.coerceIn(1f, 1.5f)
+        val button = if (large) 64.dp else if (compact) 52.dp else 56.dp
         val foot = if (compact) 8.dp else 12.dp
-        val column = if (row) 320.dp else if (large) 520.dp else if (wide) 480.dp else 520.dp
+        val column = if (row) 320.dp else if (large) 600.dp else if (wide) 480.dp else 520.dp
         val buttons = button + 4.dp + Spec.Second
-        val disc = if (large) 88.dp else if (compact) 64.dp else 76.dp
+        val disc = if (large) 100.dp else if (compact) 64.dp else 76.dp
         with(density) {
             val wordsWidth = if (row) minOf(width - Spec.Side * 2, 880.dp) - 32.dp - column else minOf(width - Spec.Side * 2, column)
             val px = wordsWidth.roundToPx().coerceAtLeast(1)
-            val words = titles.indices.maxOf { i ->
-                measurer.measure(titles[i], title, constraints = Constraints(maxWidth = px)).size.height +
-                    measurer.measure(bodies[i], if (i == COVER) hint else body, constraints = Constraints(maxWidth = px)).size.height
-            }.toDp() + WordsGap
+            fun high(text: String, style: TextStyle, w: Int) = measurer.measure(text, style, constraints = Constraints(maxWidth = w.coerceAtLeast(1))).size.height
+            // (The alarm volume's note in the Adhan's words too: its plate is as tall as its words or its button.)
+            val action = measurer.measure(turnUp, label.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width + 24.dp.roundToPx()
+            val beside = px - (14 + 12 + 4 + 4).dp.roundToPx() - cardIcon.roundToPx() - action
+            // (Where the words beside "Turn up" would take four lines or more, large text on a phone, "Turn up" goes
+            // under them: a narrow column of one or two words a line read badly.)
+            val cardStacked = measurer.measure(warning, card, constraints = Constraints(maxWidth = beside.coerceAtLeast(1))).lineCount >= 4
+            val note = (if (cardStacked) high(warning, card, px - (14 + 12 + 14).dp.roundToPx() - cardIcon.roundToPx()) + 8.dp.roundToPx() + Spec.Second.roundToPx() + 8.dp.roundToPx()
+                else maxOf(high(warning, card, beside) + 16.dp.roundToPx(), Spec.Second.roundToPx())) + 8.dp.roundToPx()
+            val words = maxOf(titles.indices.maxOf { i -> high(titles[i], title, px) + high(bodies[i], if (i == COVER) hint else body, px) }, high(titles[ADHAN], title, px) + note).toDp() + WordsGap
             // The land between the horizon and the words (the night's part of the Sun's path is drawn on it).
             val land = if (row) 40.dp else if (tiny || density.fontScale > 1.15f) 56.dp else 72.dp
             // From the foot: the nav bar, the buttons, a breath, the words, a little air, and the land.
             val horizon = if (row) (height - (bottom + foot + maxOf(buttons, words + 8.dp)) - land).coerceIn(height * 0.36f, height * 0.52f)
-                else (height - (bottom + foot + buttons + (if (wide) Spec.GroupGap else Spec.Breath + 16.dp) + words + 12.dp) - land).coerceIn(height * 0.26f, height * (if (wide) 0.54f else 0.53f))
+                else (height - (bottom + foot + buttons + (if (large) Spec.GroupGapLarge else if (wide) Spec.GroupGap else Spec.Breath + 16.dp) + words + 12.dp) - land).coerceIn(height * 0.26f, height * (if (wide) 0.54f else 0.53f))
             val archMost = minOf(if (large) 260.dp else if (wide) 220.dp else 172.dp, width * 0.40f)
-            val stackedHeight = if (wide) 148.dp else 136.dp
+            val stackedHeight = if (large) 172.dp else if (wide) 148.dp else 136.dp
             val archUnderStack = horizon - top - stackedHeight - 56.dp
             val brandStacked = !row && archUnderStack >= archMost * 0.7f
             val arch = (if (row) horizon - top - 20.dp else if (brandStacked) archUnderStack else horizon - top - 92.dp).coerceIn(64.dp, archMost)
@@ -668,15 +737,15 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
             val room = arcTop - top
             val brandHeight = if (brandStacked) stackedHeight else 44.dp
             val headerStacked = !row && room >= 104.dp
-            val headerHeight = if (headerStacked) 82.dp else 36.dp
+            val headerHeight = if (!headerStacked) 36.dp else if (large) 100.dp else 82.dp
             val skyHeight = horizon + land + 8.dp
             val wordsHeight = height - horizon - land
-            Spec(row, compact, wide, skyHeight, stageLayout(arcTop / skyHeight, horizon / skyHeight, (horizon + land * 0.74f) / skyHeight),
+            Spec(row, compact, wide, large, skyHeight, stageLayout(arcTop / skyHeight, horizon / skyHeight, (horizon + land * 0.74f) / skyHeight),
                 brandTop = if (row) top + 8.dp else top + ((room - brandHeight) / 2).coerceAtLeast(6.dp),
                 headerTop = if (row) top + 10.dp else top + ((room - headerHeight) / 2).coerceAtLeast(6.dp),
                 slot = arcTop + arch * 0.58f, discSize = minOf(disc, arch * 0.56f).coerceAtLeast(48.dp), brandStacked = brandStacked, headerStacked = headerStacked,
                 wordsHeight = wordsHeight, wordsTop = if (row || wide) 0.dp else ((wordsHeight - bottom - foot - buttons - Spec.Breath - words) / 2).coerceIn(6.dp, 44.dp), wordsMin = words,
-                column = column, button = button, foot = foot, title = title, body = body, hint = hint, label = label)
+                column = column, button = button, foot = foot, title = title, body = body, hint = hint, label = label, card = card, cardIcon = cardIcon, cardStacked = cardStacked)
         }
     }
 }
@@ -688,7 +757,7 @@ private val WordsGap = 10.dp
  * fading, when they do not fit (a small screen with large text: the buttons stay where they are).
  */
 @Composable
-private fun WordsBlock(title: String, body: String, spec: Spec, quietBody: Boolean, bodyShown: () -> Float, enter: () -> Float) {
+private fun WordsBlock(title: String, body: String, spec: Spec, quietBody: Boolean, bodyShown: () -> Float, enter: () -> Float, warning: (@Composable () -> Unit)? = null) {
     val c = NoorTheme.colors
     val scroll = rememberScrollState()
     val shown by animateFloatAsState(bodyShown(), if (LocalAmbientMotion.current) tween(NoorMotion.Entrance) else snap(), label = "hint")
@@ -700,10 +769,52 @@ private fun WordsBlock(title: String, body: String, spec: Spec, quietBody: Boole
         // (A moment of its own to TalkBack too: its title is said when it comes.)
         Ink(title, style = spec.title, color = c.textPrimary, modifier = Modifier.arrives(enter, 3, 5).semantics { heading(); paneTitle = title })
         Spacer(Modifier.height(WordsGap))
-        Ink(body, style = if (quietBody) spec.hint else spec.body, color = if (quietBody) c.textMuted else c.textSecondary,
-            modifier = Modifier.graphicsLayer { alpha = shown * part(enter(), 4, 5) })
+        // (Changes on whether there is a note, not on each new copy of it; the note last shown stays while it fades.)
+        val held = remember { arrayOfNulls<@Composable () -> Unit>(1) }
+        if (warning != null) held[0] = warning
+        Label(warning != null, LocalAmbientMotion.current) { on ->
+            if (on) held[0]?.invoke()
+            else Ink(body, style = if (quietBody) spec.hint else spec.body, color = if (quietBody) c.textMuted else c.textSecondary,
+                modifier = Modifier.graphicsLayer { alpha = shown * part(enter(), 4, 5) })
+        }
     }
 }
+
+/**
+ * (0.33 review) The alarm volume is at nothing, so the Adhan would be silent: said on a plate of its own in the
+ * moment's words, with its sign, and "Turn up" beside it ([Listening.turnUp]: Android's own volume panel comes up).
+ */
+@Composable
+private fun VolumeCard(text: String, action: String, spec: Spec, onTurnUp: () -> Unit) {
+    val c = NoorTheme.colors
+    val plate = Modifier.widthIn(max = spec.column).clip(CardShape).background(c.surfaceRaised).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+        .semantics(mergeDescendants = false) { liveRegion = LiveRegionMode.Polite }.testTag(WELCOME_VOLUME)
+    val sign: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Rounded.VolumeOff, null, tint = c.warning, modifier = Modifier.size(spec.cardIcon)) }
+    val button: @Composable (Modifier) -> Unit = { m ->
+        TextButton(onClick = withTick(onTurnUp), modifier = m.heightIn(min = Spec.Second), shape = ButtonShape) {
+            Ink(action, style = spec.label.copy(fontWeight = FontWeight.SemiBold), color = c.goldText, maxLines = 1)
+        }
+    }
+    // (Large text: the words take the plate's width, and "Turn up" stands under them at the end where reading ends.)
+    if (spec.cardStacked) Column(plate) {
+        // (The sign by the first line, on its middle.)
+        val first = with(LocalDensity.current) { ((spec.card.lineHeight.toDp() - spec.cardIcon) / 2).coerceAtLeast(0.dp) }
+        Row(Modifier.padding(top = 8.dp, end = 10.dp)) {
+            Box(Modifier.padding(top = first)) { sign() }
+            Spacer(Modifier.width(12.dp))
+            Ink(text, style = spec.card, color = c.textPrimary)
+        }
+        button(Modifier.align(Alignment.End))
+    } else Row(plate, verticalAlignment = Alignment.CenterVertically) {
+        sign()
+        Spacer(Modifier.width(12.dp))
+        Ink(text, style = spec.card, color = c.textPrimary, modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp))
+        Spacer(Modifier.width(4.dp))
+        button(Modifier)
+    }
+}
+
+private val CardShape = RoundedCornerShape(18.dp)
 
 /** Where there is more to scroll to, the words fade away over the last lines, so that words cut between two lines do not look whole. */
 private fun Modifier.fadedEdges(scroll: ScrollState): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -727,15 +838,15 @@ private fun Modifier.fadedEdges(scroll: ScrollState): Modifier = graphicsLayer {
 @Composable
 private fun Brand(spec: Spec, carry: () -> Float, enter: () -> Float, modifier: Modifier = Modifier) {
     // Wordmark: منهاد in Kufi is Minhad's logo (shown in both languages, like the icon); the Latin name beneath only in English.
-    val name = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi, fontSize = (if (!spec.brandStacked) 30.sp else if (spec.wide) 48.sp else 44.sp) * limitedGrowth(1f), fontWeight = FontWeight.Normal, shadow = SkyShade)
+    val name = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi, fontSize = (if (!spec.brandStacked) 30.sp else if (spec.large) 56.sp else if (spec.wide) 48.sp else 44.sp) * limitedGrowth(1f), fontWeight = FontWeight.Normal, shadow = SkyShade)
     if (!spec.brandStacked) Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         LaunchMark(30.dp, carry)
         Spacer(Modifier.width(8.dp))
         Ink("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, 5))
     } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        LaunchMark(if (spec.wide) 60.dp else 54.dp, carry)
+        LaunchMark(if (spec.large) 68.dp else if (spec.wide) 60.dp else 54.dp, carry)
         Ink("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, 5))
-        if (!isArabicUi()) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 6.sp * limitedGrowth(1f), fontSize = 11.sp * limitedGrowth(1f), shadow = SkyShade), color = Sky.OnSky,
+        if (!isArabicUi()) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = (if (spec.large) 7.sp else 6.sp) * limitedGrowth(1f), fontSize = (if (spec.large) 13.sp else 11.sp) * limitedGrowth(1f), shadow = SkyShade), color = Sky.OnSky,
             modifier = Modifier.padding(start = 6.dp).arrives(enter, 0, 5))
     }
 }
@@ -761,20 +872,44 @@ private fun LaunchMark(crescent: Dp, carry: () -> Float) {
     }
 }
 
-/** Whose time it is at the moment the sky shows: the prayer's own small sky and its name, on glass under the arch. */
+/**
+ * (0.33 review) Holds [content] beside the Sun ([SunTag]): it follows the Sun as the day passes and under the finger.
+ * The place is set in the layer at each frame (read while placing, so nothing is composed or measured again).
+ */
 @Composable
-private fun MomentTag(clock: DayClock, name: (Prayer) -> String, modifier: Modifier = Modifier) {
+private fun BesideSun(clock: DayClock, spec: Spec, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val cache = remember { arrayOfNulls<Any>(3) }
+    androidx.compose.ui.layout.Layout(content, modifier) { measurables, constraints ->
+        val p = measurables.first().measure(Constraints())
+        val w = constraints.maxWidth; val h = constraints.maxHeight
+        // (The geometry once per size of the sky.)
+        val g = (cache[2] as? SkyGeometry)?.takeIf { cache[0] == w && cache[1] == h }
+            ?: welcomeGeometry(spec.scene, w.toFloat(), h.toFloat()).also { cache[0] = w; cache[1] = h; cache[2] = it }
+        val slot = Offset(w / 2f, spec.slot.toPx())
+        val dp = density
+        layout(w, h) {
+            p.placeWithLayer(0, 0) {
+                val c = SunTag.centre(g, clock.shown, p.width.toFloat(), p.height.toFloat(), slot, dp)
+                translationX = c.x - p.width / 2f; translationY = c.y - p.height / 2f
+            }
+        }
+    }
+}
+
+/** Whose time it is at the moment the sky shows: the prayer's own small sky and its name, on glass beside the Sun. */
+@Composable
+private fun MomentTag(clock: DayClock, name: (Prayer) -> String, spec: Spec, modifier: Modifier = Modifier) {
     val prayer by remember(clock) { derivedStateOf { WelcomeDay.prayerAt(clock.shown) } }
     val ambient = LocalAmbientMotion.current
     Row(
-        modifier.heightIn(min = 36.dp).clip(CircleShape).background(SmokedGlass).glassEdge(CircleShape, GlassTop, GlassLow).padding(start = 6.dp, end = 14.dp),
+        modifier.heightIn(min = if (spec.large) 42.dp else 36.dp).clip(CircleShape).background(SmokedGlass).glassEdge(CircleShape, GlassTop, GlassLow).padding(start = 6.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Label(prayer, ambient) { p ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SkyDisc(p, 24.dp)
+                SkyDisc(p, if (spec.large) 28.dp else 24.dp)
                 Spacer(Modifier.width(8.dp))
-                Ink(name(p), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * limitedGrowth(1.3f), fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1)
+                Ink(name(p), style = MaterialTheme.typography.titleSmall.copy(fontSize = (if (spec.large) 18.sp else 15.sp) * limitedGrowth(1.3f), fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1)
             }
         }
     }
@@ -791,12 +926,12 @@ private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Mod
     // (TalkBack hears the place and its next prayer as one sentence.)
     val said = found?.let { p -> if (p.prayer != null && p.time != null) stringResource(R.string.welcome_place_next, p.name, p.prayer, p.time.first + (p.time.second?.let { " $it" } ?: "")) else p.name } ?: finding
     val whole = found?.prayer != null && found.time != null
-    val small = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * limitedGrowth(1.3f), fontWeight = FontWeight.SemiBold)
+    val small = MaterialTheme.typography.titleSmall.copy(fontSize = (if (spec.large) 18.sp else 15.sp) * limitedGrowth(1.3f), fontWeight = FontWeight.SemiBold)
     Column(modifier.padding(horizontal = Spec.Side).testTag(WELCOME_PLACE).semantics(mergeDescendants = true) { contentDescription = said; liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.heightIn(min = 36.dp).clip(CircleShape).background(SmokedGlass).glassEdge(CircleShape, GlassTop, GlassLow).padding(start = 12.dp, end = 16.dp),
+        Row(Modifier.heightIn(min = if (spec.large) 42.dp else 36.dp).clip(CircleShape).background(SmokedGlass).glassEdge(CircleShape, GlassTop, GlassLow).padding(start = 12.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (found?.fromPhone == false) Icons.Rounded.Place else Icons.Rounded.NearMe, null, tint = Sky.GoldOnSky, modifier = Modifier.size(16.dp))
+            Icon(if (found?.fromPhone == false) Icons.Rounded.Place else Icons.Rounded.NearMe, null, tint = Sky.GoldOnSky, modifier = Modifier.size(if (spec.large) 19.dp else 16.dp))
             Spacer(Modifier.width(7.dp))
             Label(found?.name ?: finding, ambient) {
                 Ink(it, style = small, color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = if (spec.headerStacked) 220.dp else 132.dp))
@@ -805,18 +940,32 @@ private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Mod
             if (whole && !spec.headerStacked) {
                 Ink("  ·  ", style = small, color = Sky.OnSkySecondary)
                 Ink(found!!.prayer!!, style = small, color = Sky.OnSky, maxLines = 1)
-                Ink(" " + found.time!!.first + (found.time.second?.let { " $it" } ?: ""), style = small.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"), color = Sky.OnSky, maxLines = 1)
+                // (The AM/PM after a space, as the rest of the app writes a time ("3:09 م"), one that never breaks the
+                // time from its marker.)
+                Ink(" " + found.time!!.first + (found.time.second?.let { "\u00A0$it" } ?: ""), style = small.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"), color = Sky.OnSky, maxLines = 1)
             }
         }
         if (whole && spec.headerStacked) {
             Spacer(Modifier.height(10.dp))
             // (The prayer, a dot, its time, in the reading order of the language.)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val grow = limitedGrowth(1.2f)
+                val grow = limitedGrowth(1.2f) * (if (spec.large) 1.3f else 1f)
+                val digits = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp * grow, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum", shadow = SkyShade)
                 Ink(found!!.prayer!!, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp * grow, fontWeight = FontWeight.SemiBold, shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
                 Ink("  ·  ", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp * grow, shadow = SkyShade), color = Sky.OnSky)
-                Ink(found.time!!.first, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp * grow, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum", shadow = SkyShade), color = Sky.OnSky, maxLines = 1)
-                found.time.second?.let { Ink(" $it", style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * grow, fontWeight = FontWeight.SemiBold, shadow = SkyShade), color = Sky.OnSky, modifier = Modifier.padding(top = 6.dp)) }
+                Ink(found.time!!.first, style = digits, color = Sky.OnSky, maxLines = 1, modifier = Modifier.testTag(WELCOME_TIME))
+                // The AM/PM one space after the time, the space of its own type, as the rest of the app writes a time
+                // ("3:09 م", the home screen's list: " " + the marker). Here the space was written into the marker's own
+                // text ("<space>م"), and in Arabic a space at the start of a right-to-left text was lost: "م3:09" (0.33
+                // review). Now it is a space of its own between the two, in either reading order.
+                val marker = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp * grow, fontWeight = FontWeight.SemiBold, shadow = SkyShade)
+                val measurer = rememberTextMeasurer()
+                val density = LocalDensity.current
+                val space = remember(marker, density) { with(density) { measurer.measure(" ", marker.copy(shadow = null)).size.width.toDp() } }
+                found.time.second?.let { m ->
+                    Spacer(Modifier.width(space))
+                    Ink(m, style = marker, color = Sky.OnSky, modifier = Modifier.padding(top = 6.dp).testTag(WELCOME_MARKER))
+                }
             }
         }
     }
@@ -857,10 +1006,37 @@ internal class Listening(private val app: android.content.Context) {
 
     fun toggle() { if (playing) stop() else play() }
 
+    private val audio get() = app.getSystemService(android.media.AudioManager::class.java)
+    private fun alarmVolume(): Int = audio?.let { a -> runCatching { a.getStreamVolume(android.media.AudioManager.STREAM_ALARM) }.getOrNull() } ?: 1
+
+    /**
+     * (0.33 review) Looks at the alarm volume again: when the Adhan's moment comes, when Minhad comes back to the front
+     * (the volume may have been changed meanwhile), and before playing. The Adhan rings on the alarm volume, so at
+     * nothing it would be silent: the moment says so, with a way to turn it up.
+     */
+    fun recheck() { silent = alarmVolume() == 0 }
+
+    /**
+     * "Turn up", the user's own tap: the alarm volume is set to six tenths of its range, with Android's own volume panel
+     * shown (so it is seen, and can be set further), and the opening plays at it. Where Android does not let an app
+     * change it (Do Not Disturb on some phones), Android's sound settings are opened instead. Returns whether it is up.
+     */
+    fun turnUp(): Boolean {
+        val a = audio ?: return false
+        runCatching {
+            val most = a.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM)
+            a.setStreamVolume(android.media.AudioManager.STREAM_ALARM, kotlin.math.round(most * 0.6f).toInt().coerceIn(1, most.coerceAtLeast(1)), android.media.AudioManager.FLAG_SHOW_UI)
+        }
+        recheck()
+        if (silent) return false
+        play()
+        return true
+    }
+
     fun play() {
-        val audio = app.getSystemService(android.media.AudioManager::class.java)
-        if (audio != null && runCatching { audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM) }.getOrDefault(1) == 0) { silent = true; return }
-        silent = false
+        val audio = this.audio
+        recheck()
+        if (silent) return
         val entry = runCatching { SoundLibrary.get(app).byId(SoundIds.DEFAULT_ADHAN) }.getOrNull() ?: return
         val file = entry.shortFile ?: entry.file ?: return
         val seconds = (if (entry.shortFile != null) entry.shortSeconds else null) ?: minOf(entry.seconds, 20.0)
@@ -917,8 +1093,6 @@ private fun ListenButton(listen: Listening, breath: () -> Float, disc: Dp, modif
         ) {
             Icon(if (listen.playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = Sky.OnSky, modifier = Modifier.size(disc * 0.46f).offset(x = if (listen.playing) 0.dp else 1.5.dp))
         }
-        if (listen.silent) Ink(stringResource(R.string.welcome_volume_off), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp * limitedGrowth(1.3f)), color = Sky.OnSky,
-            maxLines = 1, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 10.dp).wrapContentWidth(unbounded = true).clip(CircleShape).background(SmokedGlass).padding(horizontal = 12.dp, vertical = 5.dp).semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
@@ -935,11 +1109,11 @@ private fun Ink(text: String, style: TextStyle, modifier: Modifier = Modifier, c
 
 /** The main button: a capsule of gold that gives a little under the finger. */
 @Composable
-private fun GoldButton(text: String, ambient: Boolean, height: Dp, label: TextStyle, enabled: Boolean = true, onClick: () -> Unit) {
+private fun GoldButton(text: String, ambient: Boolean, height: Dp, label: TextStyle, onClick: () -> Unit) {
     val c = NoorTheme.colors
     val touch = remember { MutableInteractionSource() }
     Button(
-        onClick = withTick(onClick), enabled = enabled, interactionSource = touch, shape = ButtonShape, elevation = null,
+        onClick = withTick(onClick), interactionSource = touch, shape = ButtonShape, elevation = null,
         colors = ButtonDefaults.buttonColors(containerColor = c.goldFill, contentColor = c.onGold, disabledContainerColor = c.goldFill, disabledContentColor = c.onGold),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
         modifier = Modifier.fillMaxWidth().pressScale(touch).heightIn(min = height),
