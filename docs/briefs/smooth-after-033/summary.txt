@@ -1,0 +1,63 @@
+cold start r1.1: TotalTime: 4234 WaitTime: 4409 
+cold start r1.2: TotalTime: 6690 WaitTime: 6738 
+cold start r1.3: TotalTime: 4720 WaitTime: 5982 
+cold start r1.4: TotalTime: 6666 WaitTime: 6946 
+cold start r1.5: TotalTime: 5067 WaitTime: 5138 
+cold start r1 median: 5067 ms of 5 starts (fastest 4234, slowest 6690)
+r1_home_idle                 frames    0 | main thread ms p50   0.00 p90   0.00 p99    0.00 max    0.00 | >16 ms   0 | render p50   0.00 | late    0
+r1_home_idle                 CPU ms: main thread      0 | whole app   4670
+r1_drag_sky                  frames    6 | main thread ms p50 102.71 p90 134.87 p99  737.46 max  737.46 | >16 ms   6 | render p50 2937.33 | late    5
+r1_drag_sky                  CPU ms: main thread    180 | whole app  22590
+r1_scroll_home               frames   13 | main thread ms p50  35.73 p90  76.83 p99   88.13 max   88.13 | >16 ms  10 | render p50 1160.67 | late   13
+r1_scroll_home               CPU ms: main thread     80 | whole app   3380
+r1_tabs                      frames   23 | main thread ms p50  47.64 p90 182.64 p99  274.06 max  274.06 | >16 ms  18 | render p50 1253.95 | late   23
+r1_tabs                      CPU ms: main thread    210 | whole app   7940
+r1_adhan                     frames   15 | main thread ms p50  41.94 p90  77.06 p99  112.59 max  112.59 | >16 ms  12 | render p50 1202.50 | late   14
+r1_adhan                     CPU ms: main thread    100 | whole app   4010
+r1_settings                  frames   16 | main thread ms p50  41.42 p90  81.26 p99   87.07 max   87.07 | >16 ms  15 | render p50 1199.61 | late   15
+r1_settings                  CPU ms: main thread    120 | whole app   5030
+r1_tabs_first                frames    0 | main thread ms p50   0.00 p90   0.00 p99    0.00 max    0.00 | >16 ms   0 | render p50   0.00 | late    0
+r1_tabs_first                CPU ms: main thread    350 | whole app  12470 (from the start of a new process)
+r1_page_timetable            frames    5 | main thread ms p50   1.04 p90  70.15 p99   70.15 max   70.15 | >16 ms   1 | render p50 162.27 | late    5
+r1_page_timetable            CPU ms: main thread    400 | whole app   5840 (from the start of a new process)
+r1_page_sounds               frames    0 | main thread ms p50   0.00 p90   0.00 p99    0.00 max    0.00 | >16 ms   0 | render p50   0.00 | late    0
+r1_page_sounds               CPU ms: main thread    270 | whole app   4750 (from the start of a new process)
+r1_page_location             frames    0 | main thread ms p50   0.00 p90   0.00 p99    0.00 max    0.00 | >16 ms   0 | render p50   0.00 | late    0
+r1_page_location             CPU ms: main thread    230 | whole app   5500 (from the start of a new process)
+r1_search_typing             frames    4 | main thread ms p50   0.90 p90   1.42 p99    1.42 max    1.42 | >16 ms   0 | render p50  68.15 | late    4
+r1_search_typing             CPU ms: main thread    260 | whole app   5990 (from the start of a new process)
+high_drag_sky                frames   23 | main thread ms p50  20.15 p90  74.98 p99  141.17 max  141.17 | >16 ms  13 | render p50 741.02 | late   22
+high_drag_sky                CPU ms: main thread    120 | whole app   7940
+compiled:   [com.noor.smartwatch]
+compiled:     path: /data/app/~~hu8NjJFCBlT7-aQTTZo8PA==/com.noor.smartwatch-C7Ey48xeVJA1z_ztA48MGg==/base.apk
+compiled:       x86_64: [status=speed-profile] [reason=cmdline] [primary-abi]
+compiled:         [location is /data/app/~~hu8NjJFCBlT7-aQTTZo8PA==/com.noor.smartwatch-C7Ey48xeVJA1z_ztA48MGg==/oat/x86_64/base.odex]
+cold start p.1: TotalTime: 2357 WaitTime: 2367 
+cold start p.2: TotalTime: 1857 WaitTime: 41642 
+cold start p.3: TotalTime: 3761 WaitTime: 49371 
+cold start p.4: TotalTime: 2060 WaitTime: 45693 
+cold start p.5: TotalTime: 2329 WaitTime: 2363 
+cold start p median: 2329 ms of 5 starts (fastest 1857, slowest 3761)
+p_home_idle                  frames    0 | main thread ms p50   0.00 p90   0.00 p99    0.00 max    0.00 | >16 ms   0 | render p50   0.00 | late    0
+p_home_idle                  CPU ms: main thread      0 | whole app   8120
+p_drag_sky                   frames   25 | main thread ms p50   6.32 p90  23.85 p99   66.86 max   66.86 | >16 ms   4 | render p50 913.87 | late   24
+p_drag_sky                   CPU ms: main thread     80 | whole app   9000
+p_scroll_home                frames   14 | main thread ms p50   5.60 p90  12.44 p99   16.31 max   16.31 | >16 ms   0 | render p50 860.41 | late   13
+p_scroll_home                CPU ms: main thread     60 | whole app   5450
+p_tabs                       frames   49 | main thread ms p50   4.67 p90  10.52 p99   16.31 max   16.31 | >16 ms   0 | render p50 736.99 | late   47
+p_tabs                       CPU ms: main thread    150 | whole app  11960
+p_adhan                      frames   17 | main thread ms p50  10.91 p90  13.47 p99   92.70 max   92.70 | >16 ms   2 | render p50 872.30 | late   16
+p_adhan                      CPU ms: main thread     60 | whole app   6160
+p_settings                   frames   33 | main thread ms p50   4.27 p90  13.98 p99   63.28 max   63.28 | >16 ms   3 | render p50 182.12 | late   32
+p_settings                   CPU ms: main thread     90 | whole app   7640
+p_tabs_first                 frames    9 | main thread ms p50   5.78 p90  10.56 p99   17.67 max   17.67 | >16 ms   1 | render p50 936.60 | late    8
+p_tabs_first                 CPU ms: main thread    200 | whole app  28620 (from the start of a new process)
+p_page_timetable             frames    0 | main thread ms p50   0.00 p90   0.00 p99    0.00 max    0.00 | >16 ms   0 | render p50   0.00 | late    0
+p_page_timetable             CPU ms: main thread    190 | whole app   4370 (from the start of a new process)
+p_page_sounds                frames    0 | main thread ms p50   0.00 p90   0.00 p99    0.00 max    0.00 | >16 ms   0 | render p50   0.00 | late    0
+p_page_sounds                CPU ms: main thread    160 | whole app   4480 (from the start of a new process)
+p_page_location              frames    0 | main thread ms p50   0.00 p90   0.00 p99    0.00 max    0.00 | >16 ms   0 | render p50   0.00 | late    0
+p_page_location              CPU ms: main thread    150 | whole app   4390 (from the start of a new process)
+p_search_typing              frames    3 | main thread ms p50   0.33 p90   0.37 p99    0.37 max    0.37 | >16 ms   0 | render p50  90.37 | late    3
+p_search_typing              CPU ms: main thread    160 | whole app   5000 (from the start of a new process)
+StrictMode violations: 55

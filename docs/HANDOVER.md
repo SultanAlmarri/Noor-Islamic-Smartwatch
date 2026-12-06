@@ -2681,7 +2681,23 @@ notification's RemoteViews, fixed and locked by `RemoteViewsOldAndroid*` tests o
 a second Adhan after a same-day settings change, the watch refusing sounds on a remote close, Stop by keyboard, the
 widgets' screen-on race, two ringing-screen timing slips, Back from the welcome's place page) and an independent design
 review (acted on: `docs/briefs/033_DESIGN_REVIEW.md`). GitHub runs on `release/033`: `smooth.yml` (after-033),
-`real-sky.yml`, `device-alerts.yml` (results below when read).
+`real-sky.yml`, `device-alerts.yml`:
+- `device-alerts.yml`: Android 14 and 15: every alert scenario and the new `ring_screen.sh` pass (the first run's
+  "Done did not close the screen" was the script's: a finished screen's task stays among the recent tasks; its log
+  showed the window closed a second after the tap; `on_screen` now asks for the resumed/focused activity). Android
+  17 (experimental image): `no-exact` failed (no backup notification): to look at when Android 17 is final.
+- `real-sky.yml`: the sky drawn at every moment of the dunes and the rainforest, no crash of Minhad; the emulator
+  starved as in every run since 0.2x ("isn't responding" over two pictures; the first picture 330 s, later ones
+  4.5 s) and was lost before the other sceneries.
+- `smooth.yml` (`after-033` lost its emulator; `after-033b`, one round, summary in `docs/briefs/smooth-after-033/`;
+  0.32's in `docs/briefs/smooth-before-032/`). Main-thread ms per frame, p50 / p90 (0.32 → 0.33 as installed by hand →
+  0.33 with its baseline profile compiled, as from Google Play or after a night): home scrolled 65–90 / 148–151 →
+  36 / 77 → 6 / 12; tabs 17–60 / 102–210 → 48 / 183 → 5 / 11; Adhan tab 1.6–4 / 16–82 → 42 / 77 → 11 / 13; Settings
+  1.6–2.5 / 23–41 → 41 / 81 → 4 / 14. Cold start (median): 0.32 3.3–6.8 s → 5.1 s → 2.3 s compiled. StrictMode: the
+  main-thread disk reads at start (AppContainer, CustomSounds, DayCache, NoorApplication) are gone; what is left is
+  the harness's forced profile install and `SkyLevels.auto`. The drag at Medium used more CPU in the interpreted round
+  (22.6 s against 0.32's 14.5–15.4 s; 9.0 s compiled): it now draws at the display's pace. A High drag on that GPU:
+  main thread p50 20 ms. The emulator's numbers are noisy (one round): compare them as a shape, not to the millisecond.
 
 **The Sun at rise and set** (the owner's "curved" path): three rounds; round 3 kept: the visible Sun of each level sinks
 along an even turn capped at 66° per reference radius (~10.5°/dp; 0.32's hook was 17–50°/dp), its top on the horizon
