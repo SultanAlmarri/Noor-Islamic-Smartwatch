@@ -1,11 +1,6 @@
 package com.noor.app.adhan
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -62,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -86,6 +82,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -261,6 +258,9 @@ internal fun RingScreen(
     val enter = remember { Animatable(if (motion) 0f else 1f) }
     val leave by animateFloatAsState(if (phase == RingPhase.LEAVING) 1f else 0f, tween(if (motion) 240 else 0), label = "leave")
     val ringing by animateFloatAsState(if (phase == RingPhase.RINGING) 1f else 0f, tween(if (motion) 420 else 0), label = "ringing")
+    // (0.33 review) How far "Snoozed until" has opened over an alarm's time, 0..1: the words make room for it as it comes
+    // in, and their top keeps its place (see the layout below).
+    val snoozeOpen = animateFloatAsState(if (phase == RingPhase.SNOOZED && snoozedAt != null) 1f else 0f, tween(if (motion) 360 else 0), label = "snoozed")
     if (motion) {
         LaunchedEffect(Unit) { enter.animateTo(1f, spring(dampingRatio = 1f, stiffness = 26f)) }
         val owner = LocalLifecycleOwner.current
@@ -317,7 +317,9 @@ internal fun RingScreen(
 
         Layout(
             content = {
-                Words(ui, clock, snoozedAt.takeIf { phase == RingPhase.SNOOZED }, wide, short, type, Modifier.testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) { arrives(it) }
+                Words(ui, clock, snoozedAt.takeIf { phase == RingPhase.SNOOZED }, { snoozeOpen.value }, wide, short, type, Modifier.testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) { arrives(it) }
+                // (Measured, never placed: how much "Snoozed until" adds to an alarm's words when it has opened.)
+                if (ui.alarm) Box(Modifier.clearAndSetSemantics { }) { SnoozedCaption(wide) }
                 Box(Modifier.testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp).arrives(4)) {
                     Controls(ui, phase, wide, time, remaining, onStop, onSnooze, onHide, onDone, onStopSnoozed)
@@ -326,7 +328,7 @@ internal fun RingScreen(
             modifier = Modifier.fillMaxSize(),
         ) { measurables, constraints ->
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
-            val foot = measurables[1].measure(loose)
+            val foot = measurables.last().measure(loose)
             val limbY = constraints.maxHeight - foot.height
             // (0.33 review) The words never touch the status bar: a clear gap under it, and under 24 dp where a window
             // reports no bar at all.
@@ -342,7 +344,15 @@ internal fun RingScreen(
             val room = (floor - top).coerceAtLeast(1f)
             val fit = if (words.height > room) (room / words.height).coerceAtLeast(0.66f) else 1f
             val tall = words.height * fit
-            val y = (top + (constraints.maxHeight - top) * ANCHOR).coerceAtMost(floor - tall).coerceAtLeast(top).roundToInt()
+            // (0.33 review) Every alarm of a size puts its words' top in one place: ringing, snoozed, with or without
+            // Snooze, by night or by day. So an alarm is placed as if "Snoozed until" were already open over its time (the
+            // part of it not yet open is kept free under the words), and as if its controls held Snooze (an alarm without
+            // it has a lower Earth, not lower words). Higher, never lower, than the light over the edge allows.
+            val caption = if (ui.alarm) measurables[1].measure(loose).height else 0
+            val unopened = caption - (caption * snoozeOpen.value).roundToInt()
+            val snoozeRoom = if (ui.alarm && ui.snoozeLabel == null && !wide) (SNOOZE_HEIGHT + SNOOZE_GAP).toPx() else 0f
+            val floorAsAlarm = (limbY - snoozeRoom) * RingSky.TEXT_FLOOR
+            val y = (top + (constraints.maxHeight - top) * ANCHOR).coerceAtMost(floorAsAlarm - tall - unopened * fit).coerceAtMost(floor - tall).coerceAtLeast(top).roundToInt()
             limb.floatValue = limbY.toFloat()
             layout(constraints.maxWidth, constraints.maxHeight) {
                 if (fit < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, y) { scaleX = fit; scaleY = fit; transformOrigin = TransformOrigin(0.5f, 0f) }
@@ -361,7 +371,7 @@ internal fun RingScreen(
  * Snoozed ([snoozedAt]), the large time is the one it rings again at, under "Snoozed until", and the sign is Snooze's.
  */
 @Composable
-private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pair<String, String?>?, wide: Boolean, short: Boolean, type: RingType, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
+private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pair<String, String?>?, snoozeOpen: () -> Float, wide: Boolean, short: Boolean, type: RingType, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
     val arabic = isArabicUi()
     val motion = LocalAmbientMotion.current
     val hero = !ui.alarm
@@ -389,12 +399,14 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
             (until ?: clock())?.let { ClockText(it, clockStyle, Sky.OnSky, markerStyle = markerStyle, markerColor = Sky.OnSkySecondary) }
         }
     }
-    // "Snoozed until", in gold over the time it names; read out with it as one sentence.
+    // "Snoozed until", in gold over the time it names; read out with it as one sentence. It opens as it fades in
+    // ([snoozeOpen]), and only an alarm has it; while it is shut it takes no room and is not read.
     val snoozed: @Composable (Modifier) -> Unit = { m ->
-        AnimatedVisibility(snoozedAt != null, m, enter = if (motion) fadeIn(tween(360)) + expandVertically(tween(360)) else EnterTransition.None, exit = ExitTransition.None, label = "snoozed") {
-            Text(stringResource(R.string.ring_snoozed_caption), style = MaterialTheme.typography.titleMedium.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 26f else 22f), fontWeight = FontWeight.Medium),
-                color = Sky.GoldOnSky, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(top = if (wide) 0.dp else 6.dp))
-        }
+        if (ui.alarm) Box(m.clipToBounds().clearAndSetSemantics { }
+            .layout { measurable, constraints ->
+                val c = measurable.measure(constraints)
+                layout(c.width, (c.height * snoozeOpen()).roundToInt()) { c.placeWithLayer(0, 0) { alpha = snoozeOpen() } }
+            }) { SnoozedCaption(wide) }
     }
     val spokenUntil = snoozedAt?.let { (t, s) -> stringResource(R.string.ring_snoozed_until, if (s == null) t else "$t $s") }
     val whenGroup: Modifier = if (spokenUntil != null) Modifier.clearAndSetSemantics { contentDescription = spokenUntil } else Modifier
@@ -441,6 +453,13 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
     }
 }
 
+/** "Snoozed until", in gold, over the time a snoozed alarm rings again. */
+@Composable
+private fun SnoozedCaption(wide: Boolean) {
+    Text(stringResource(R.string.ring_snoozed_caption), style = MaterialTheme.typography.titleMedium.copy(fontSize = grown(17f), lineHeight = grown(if (isArabicUi()) 26f else 22f), fontWeight = FontWeight.Medium),
+        color = Sky.GoldOnSky, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = if (wide) 0.dp else 6.dp))
+}
+
 /**
  * What stands on the Earth: the sound's own line, then what the hand can do. The ringing controls always take their
  * room, so the Earth's edge keeps its place when they give way to Done or to "Snoozed until".
@@ -478,7 +497,7 @@ private fun Controls(
                 stop(if (snooze != null || !ui.alarm) Modifier.weight(1f) else Modifier.width(340.dp))
                 if (!ui.alarm) { Spacer(Modifier.width(8.dp)); Box(ringers) { HideButton(onHide, live, oneLine = true) } }
             } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                snooze?.let { it(Modifier.fillMaxWidth()); Spacer(Modifier.height(16.dp)) }
+                snooze?.let { it(Modifier.fillMaxWidth()); Spacer(Modifier.height(SNOOZE_GAP)) }
                 stop(Modifier.fillMaxWidth())
                 if (!ui.alarm) { Spacer(Modifier.height(6.dp)); Box(ringers) { HideButton(onHide, live) } } else Spacer(Modifier.height(6.dp))
             }
@@ -495,7 +514,7 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.comes(shown: Float) 
 }
 
 /**
- * "Makkah Adhan · 2:41 left" with three small bars that move while it sounds: that something plays, which voice, and for
+ * "Makkah Adhan · −2:41" with three small bars that move while it sounds: that something plays, which voice, and for
  * how much longer (0.33 review: the voice is named as a voice, so that "Makkah" is not read as a place under "Dubai").
  * Once it has played to its end: "Adhan finished · Makkah".
  */
@@ -540,16 +559,17 @@ private fun Remaining(remaining: () -> String?, style: TextStyle, afterName: Boo
     val left = remaining() ?: return
     val spoken = stringResource(R.string.ring_left, left)
     if (afterName) Text(" · ", style = style, color = RingInk.Quiet, modifier = Modifier.clearAndSetSemantics { })
-    // (0.33 review: "2:41 left", in words, rather than "−2:41", which beside a voice's name read as a time already past.
-    // The figures are kept left to right whatever the language.)
-    Text(stringResource(R.string.ring_left, "⁦$left⁩"), style = style, color = RingInk.Quiet, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = spoken })
+    // (A true minus sign, as the app's countdowns have, and left to right whatever the language. The design review asked
+    // for "2:41 left"; the lead kept the minus, the app's established form for a countdown, and the voice now reads as a
+    // voice, "Makkah Adhan", so the line no longer reads as a place and a time past. A screen reader says "2:41 left".)
+    Text("⁦−$left⁩", style = style, color = RingInk.Quiet, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
 /** An alarm's Snooze: the large target, in the app's gold. */
 @Composable
 private fun SnoozeButton(label: String, onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
-    Box(modifier.heightIn(min = 64.dp).pressScale(source).clip(CircleShape)
+    Box(modifier.heightIn(min = SNOOZE_HEIGHT).pressScale(source).clip(CircleShape)
         .background(Brush.verticalGradient(listOf(RingInk.GoldTop, RingInk.GoldFoot)))
         .clickable(source, androidx.compose.material3.ripple(color = Color.White), enabled = enabled, role = Role.Button, onClick = withTick(onClick))
         .padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
@@ -672,6 +692,10 @@ internal fun SlideToStop(label: String, action: String, onStop: () -> Unit, modi
 
 /** An alarm's beat in seconds: the service's vibration is 0.7 s on and 0.6 s off (`AdhanService.ALARM_PATTERN`). */
 private const val ALARM_BEAT = 1.3f
+
+/** An alarm's Snooze: its height (at the least), and the gap under it, over the slide. */
+private val SNOOZE_HEIGHT = 64.dp
+private val SNOOZE_GAP = 16.dp
 
 /** How far along its track the knob must be let go for Stop to be meant. */
 internal const val COMMIT = 0.68f

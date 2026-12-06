@@ -65,8 +65,25 @@ internal object AlertStore {
     private fun same(dealt: Dealt?, at: Instant?, place: String?): Boolean {
         val dealtAt = dealt?.atMs ?: return true
         if (at == null || at.toEpochMilli() <= dealtAt + SAME_PRAYER_MS) return true
-        return dealt.place == null || place == null || dealt.place == place
+        return dealt.place == null || place == null || samePlace(dealt.place, place)
     }
+
+    /**
+     * Whether two [placeKey]s are one place: within [SAME_PLACE_KM] of each other, so a location that wanders a little
+     * (a GPS fix, a key's last figure turning over) is still the place the prayer was called at. Moving that far cannot
+     * move a prayer by more than a minute or two; a journey that moves one by half an hour is hundreds of kilometres.
+     */
+    internal fun samePlace(a: String, b: String): Boolean {
+        if (a == b) return true
+        val p = a.split('/').mapNotNull { it.toDoubleOrNull() }; val q = b.split('/').mapNotNull { it.toDoubleOrNull() }
+        if (p.size != 2 || q.size != 2) return false
+        val r = Math.PI / 180.0
+        val h = Math.sin((q[0] - p[0]) * r / 2).let { it * it } + Math.cos(p[0] * r) * Math.cos(q[0] * r) * Math.sin((q[1] - p[1]) * r / 2).let { it * it }
+        return 2 * 6371.0 * Math.asin(Math.sqrt(h.coerceIn(0.0, 1.0))) <= SAME_PLACE_KM
+    }
+
+    /** How near two places must be to be one place for [same]. */
+    internal const val SAME_PLACE_KM = 25.0
 
     /** Whether [p] of [date], now at [at] (null: whenever) at [place] ([placeKey]; null: unknown), has been dealt with. */
     fun isHandled(context: Context, p: Prayer, date: LocalDate, at: Instant? = null, place: String? = null): Boolean =

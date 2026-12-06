@@ -28,7 +28,13 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(application = TestHostApp::class, sdk = [34])
 class CancelSnoozeTest {
-    @After fun reset() = SimPhone.reset()
+    /** The services a test started: stopped after it, so nothing still sounds (a static [AdhanService.nowPlaying]) in the next test. */
+    private val started = ArrayList<org.robolectric.android.controller.ServiceController<AdhanService>>()
+
+    @After fun reset() {
+        started.asReversed().forEach { runCatching { it.destroy() } }
+        SimPhone.reset()
+    }
 
     private val day0: LocalDate = LocalDate.of(2027, 3, 1)
     private val dates = (-2L..5L).map { day0.plusDays(it) }
@@ -48,7 +54,7 @@ class CancelSnoozeTest {
         // It rings; the screen is told which snooze it would make.
         val ring = File("/data/ok/ring.ogg")
         ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(ring.absolutePath), ShadowMediaPlayer.MediaInfo(9_000, 0))
-        val service = Robolectric.buildService(AdhanService::class.java, req.copy(source = SoundSource.LocalFile(ring)).toIntent(phone.app)).create().startCommand(0, 1).get()
+        val service = Robolectric.buildService(AdhanService::class.java, req.copy(source = SoundSource.LocalFile(ring)).toIntent(phone.app)).create().startCommand(0, 1).also { started += it }.get()
         val slot = AdhanService.nowPlaying.value!!.snoozeSlot
         assertEquals("a saved alarm's snooze is its own", 1, slot)
 
@@ -62,7 +68,7 @@ class CancelSnoozeTest {
         val cancel = shadowOf(phone.app).nextStartedService
         assertNotNull(cancel)
         assertEquals(AdhanService.ACTION_CANCEL_SNOOZE, cancel.action)
-        Robolectric.buildService(AdhanService::class.java, cancel).create().startCommand(0, 3)
+        started += Robolectric.buildService(AdhanService::class.java, cancel).create().startCommand(0, 3)
         phone.notes.clear()
         phone.settle()
         assertTrue("nothing armed for the snooze", !snoozeArmed(phone))
@@ -88,7 +94,7 @@ class CancelSnoozeTest {
         val app = org.robolectric.RuntimeEnvironment.getApplication() as TestHostApp
         val adhan = PlayRequest(AlertNotifications.idFor(Prayer.MAGHRIB), "Time for Maghrib", "6:20 PM · Dubai", 1_000L, null, "Stop",
             SoundSource.LocalFile(file), volumePercent = 80, gradualSeconds = 0, maxSeconds = 0, vibrate = false, keepNotification = true)
-        val service = Robolectric.buildService(AdhanService::class.java, adhan.toIntent(app)).create().startCommand(0, 1).get()
+        val service = Robolectric.buildService(AdhanService::class.java, adhan.toIntent(app)).create().startCommand(0, 1).also { started += it }.get()
         org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS)
         service.onStartCommand(Intent(app, AdhanService::class.java).setAction(AdhanService.ACTION_CANCEL_SNOOZE).putExtra("slot", 1), 0, 2)
         assertEquals(Prayer.MAGHRIB, AdhanService.nowPlaying.value?.prayer)

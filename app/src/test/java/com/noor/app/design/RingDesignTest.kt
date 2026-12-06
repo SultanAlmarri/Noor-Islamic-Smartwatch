@@ -277,10 +277,14 @@ class RingDesignTest {
         set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM")
         h.sheet("motion_snoozing", listOf(0L, 120L, 240L, 480L).map { step -> h.advance(if (step == 0L) 16 else 120); shot("motion_snoozing_%04d".format(step), settle = false) })
 
-        // (0.33 review) One top anchor: every kind of alarm, the Adhan, the snoozed and the ended screens of a size put
-        // their words' top at the same height.
-        for (group in listOf(listOf("alarm_fajr_en", "alarm_no_snooze_en", "alarm_named_en", "alarm_by_day_en", "snoozed_en", "snoozed_named_en", "adhan_fajr_en", "ended_fajr_en", "shuruq_en"),
-                listOf("alarm_fajr_ar", "snoozed_ar", "adhan_fajr_ar", "ended_fajr_ar"), listOf("tall_alarm_en", "tall_adhan_en", "tall_ended_en", "tall_snoozed_en"))) {
+        // (0.33 review) One top anchor: every alarm of a size (with or without Snooze, by night or by day, ringing or
+        // snoozed) puts its words' top at one height, and so does the Adhan with its ended screen and Shuruq: nothing
+        // moves when one becomes another. (An alarm and the Adhan are different pages, with different words, and the
+        // alarm's stand higher, clear of the light over its taller controls; a name of the user's long enough to need
+        // more lines rises with its own snoozed screen.)
+        for (group in listOf(listOf("alarm_fajr_en", "alarm_no_snooze_en", "alarm_by_day_en", "snoozed_en"), listOf("alarm_named_en", "snoozed_named_en"),
+                listOf("adhan_fajr_en", "ended_fajr_en", "shuruq_en"), listOf("alarm_fajr_ar", "snoozed_ar"), listOf("adhan_fajr_ar", "ended_fajr_ar"),
+                listOf("tall_alarm_en", "tall_snoozed_en"), listOf("tall_adhan_en", "tall_ended_en"))) {
             val at = group.associateWith { tops[it] }
             if (at.values.any { it == null } || at.values.filterNotNull().let { it.max() - it.min() } > 0.5f) problems += "the words' top differs between $at"
         }

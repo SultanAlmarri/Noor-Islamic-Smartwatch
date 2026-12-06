@@ -58,6 +58,7 @@ import java.time.ZoneId
  * Done alone, and the controls that have gone cannot be touched or read out. The page is not composed again as time
  * passes, and its clock stands still while the screen is out of sight. One method: a single activity serves it all.
  */
+@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
@@ -152,9 +153,9 @@ class RingScreenTest {
         assertTrue("the prayer's name leads ($nameH against the time's ${timeBox.bottom - timeBox.top})", nameH > timeBox.bottom - timeBox.top)
         assertTrue("the name stands over the time", rule.onNodeWithText("Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <= timeBox.top + 0.5.dp)
         rule.onNodeWithContentDescription("3:20 left").assertIsDisplayed()
-        // (0.33 review) The voice is named as a voice, and the time left in words.
+        // (0.33 review) The voice is named as a voice; the time left keeps the app's countdown minus (the lead's word).
         rule.onNodeWithText("Makkah Adhan", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithText("3:20 left", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("−3:20", substring = true, useUnmergedTree = true).assertIsDisplayed()
         assertTrue("the Adhan has no Snooze", rule.onAllNodes(SemanticsMatcher("snooze") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Snooze" in it.text } }).fetchSemanticsNodes().isEmpty())
         rule.onNodeWithText("Hide and keep playing").assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, hides)
@@ -164,7 +165,8 @@ class RingScreenTest {
         assertEquals(1, stops)
 
         // ---- An alarm ----
-        ui = alarm; rule.waitForIdle()
+        // (A screen of its own, as on the phone: the Adhan's slide above was drawn to its end and has done its work.)
+        case = 0; rule.waitForIdle(); case = 1; ui = alarm; rule.waitForIdle()
         rule.onNodeWithText("25 minutes before Fajr").assertIsDisplayed()
         assertTrue("an alarm's name stands over its time", rule.onNodeWithText("25 minutes before Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <=
             rule.onNodeWithText("5:12", useUnmergedTree = true).getUnclippedBoundsInRoot().top + 0.5.dp)
