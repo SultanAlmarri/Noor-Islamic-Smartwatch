@@ -152,9 +152,15 @@ that is Android's rule.
   that prayer and its date are remembered (`AlertStore`, the last four days per prayer). A remembered prayer is never
   planned or called again, so putting the clock back, or an alarm that came within the 90 s early tolerance, cannot
   call the same Adhan twice.
-  (0.33) The mark keeps the prayer's time as well: it holds for that time and for any within 30 minutes of it. A
-  time later than that on the same date is another prayer time (the phone carried west: London's Dhuhr four hours
-  after Dubai's) and is called. Two deliveries of one alarm at the same moment are looked at one after the other.
+  (0.33) The mark keeps the prayer's time and the place (`AlertStore.placeKey`, its point to two decimals) as well: it
+  holds for that time and for any within 30 minutes of it, and at the same place for any time at all. A time later
+  than that on the same date **at another place** is another prayer time (the phone carried west: London's Dhuhr four
+  hours after Dubai's) and is called. At the same place a later time is the same prayer, whatever moved it: Asr
+  called at 15:30, then the Hanafi school chosen at 15:45 (Asr 16:30), Isha's own minutes, another method or a new
+  official table do not call it a second time (the first 0.33 rule, time alone, did). "The same place" is within
+  25 km (`AlertStore.samePlace`), so a GPS fix a few hundred metres off is not a journey. A mark written before the
+  place was kept, or a config without a place, counts as the same place. Two deliveries of one alarm at the same
+  moment are looked at one after the other.
 - **An armed alarm is never silently replaced.** The alarm armed for each prayer is remembered too. If the alarms are
   re-armed after a prayer's time but before Android delivered that prayer's alarm (an inexact alarm running late, the
   app starting or a setting saved at that moment, a restart at the prayer time), the alarm is armed again at its own

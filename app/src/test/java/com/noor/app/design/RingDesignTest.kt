@@ -59,8 +59,10 @@ class RingDesignTest {
     private val progress = mutableFloatStateOf(-1f)
     private var remaining by mutableStateOf<String?>(null)
     private val level = mutableFloatStateOf(1f)
-    private var until by mutableStateOf<String?>(null)
+    private var until by mutableStateOf<Pair<String, String?>?>(null)
     private val problems = mutableListOf<String>()
+    /** Each still's words' top, in dp (0.33 review: one anchor for every variant). */
+    private val tops = mutableMapOf<String, Float>()
     private lateinit var h: RingShots
     private var type by mutableStateOf(RingType.Chosen)
 
@@ -82,17 +84,18 @@ class RingDesignTest {
         val t = if (h24) (if (indic) "٠٥:١٢" else "05:12") else if (ar) (if (indic) "٥:١٢ ص" else "5:12 ص") else "5:12 AM"
         val relation = if (ar) (if (indic) "٢٥ دقيقة قبل الفجر" else "25 دقيقة قبل الفجر") else "25 minutes before Fajr"
         val body = listOfNotNull(if (label != null) relation else null, (if (ar) "الفجر " else "Fajr ") + t, if (ar) "دبي" else "Dubai").joinToString(" · ")
-        return ringUi(Playing(label ?: relation, body, at(4, 4, 47), 2, if (!snooze) null else if (ar) (if (indic) "غفوة ١٠ د" else "غفوة 10 د") else "Snooze 10 min",
+        return ringUi(Playing(label ?: relation, body, at(4, 4, 47), 2, if (!snooze) null else if (ar) (if (indic) "غفوة ١٠ دقائق" else "غفوة 10 دقائق") else "Snooze 10 min",
             loop = true, maxSeconds = 600, snoozeMinutes = if (snooze) 10 else 0), ar, dubai, sky(sun))
     }
 
     private fun prayer(p: Prayer, ar: Boolean, time: String, sun: Pair<Double, Boolean>, sound: String?, day: Int = 4, parted: Boolean = false, friday: Boolean = false): RingUi {
         val name = if (friday) (if (ar) "الجمعة" else "Jumu’ah") else if (ar) p.ar else p.en
-        val title = if (p == Prayer.SHURUQ) (if (ar) "الشروق · انتهى وقت الفجر" else "Sunrise · Fajr time has ended") else if (ar) "حان وقت صلاة $name" else "Time for $name"
-        return ringUi(Playing(title, "$time · ${if (ar) "دبي" else "Dubai"}", at(if (friday) 6 else day, 12, 0), prayer = p), ar, dubai, sky(sun), sound, parted)
+        val title = if (p == Prayer.SHURUQ) (if (ar) "الشروق · انتهى وقت الفجر" else "Shuruq · Fajr time has ended") else if (ar) "حان وقت صلاة $name" else "Time for $name"
+        // (Every voice named here is one of the library's Adhans; Shuruq's is an alert sound.)
+        return ringUi(Playing(title, "$time · ${if (ar) "دبي" else "Dubai"}", at(if (friday) 6 else day, 12, 0), prayer = p), ar, dubai, sky(sun), sound, parted, adhan = sound != null)
     }
 
-    private fun set(u: RingUi, time: Pair<String, String?>, p: Float = -1f, left: String? = null, ph: RingPhase = RingPhase.RINGING, lvl: Float = 1f, snoozed: String? = null) {
+    private fun set(u: RingUi, time: Pair<String, String?>, p: Float = -1f, left: String? = null, ph: RingPhase = RingPhase.RINGING, lvl: Float = 1f, snoozed: Pair<String, String?>? = null) {
         ui = u; clock = time; progress.floatValue = p; remaining = left; phase = ph; level.floatValue = lvl; until = snoozed
     }
 
@@ -123,11 +126,15 @@ class RingDesignTest {
         if (words == null || foot == null) { problems += "$name: the screen's parts were not found"; return }
         if (words.bottom > foot.top * RingSky.TEXT_FLOOR + 1f) problems += "$name: the words reach ${"%.2f".format(words.bottom / foot.top)} of the way down the sky (the light over the edge begins at ${RingSky.TEXT_FLOOR})"
         if (words.top < 0f) problems += "$name: the words are cut at the top"
+        tops[name] = words.top / d
+        // (0.33 review) Never touching the status bar: the bar the renders give (32 dp, 24 lying down) and a clear gap under it.
+        val bar = if (h.widthDp > h.heightDp) 24f else 32f
+        if (h.bars && words.top / d < bar + 11.5f) problems += "$name: the words come within ${"%.1f".format(words.top / d - bar)} dp of the status bar"
     }
 
     @Test fun everyState() {
         h = RingShots(rule)
-        h.screen = { ui?.let { u -> RingScreen(u, phase, { clock }, {}, {}, {}, {}, progress = { progress.floatValue }, remaining = { remaining }, level = { level.floatValue }, snoozedUntil = until, insets = bars(), type = type) } }
+        h.screen = { ui?.let { u -> RingScreen(u, phase, { clock }, {}, {}, {}, {}, progress = { progress.floatValue }, remaining = { remaining }, level = { level.floatValue }, snoozedAt = until, insets = bars(), type = type) } }
         h.start()
 
         // ---- What leads: the sizes of the name and the time, side by side (the first pass's, the chosen, a larger name) ----
@@ -156,7 +163,9 @@ class RingDesignTest {
             // Ended: what it was, and Done.
             set(prayer(Prayer.FAJR, ar, "5:12 $am", fajrSun, makkah, parted = true), "5:16" to am, 1f, null, RingPhase.ENDED); shot("ended_fajr_$tag")
             // Snoozed.
-            set(alarm(ar), "4:47" to am, ph = RingPhase.SNOOZED, snoozed = if (ar) "مؤجل حتى 4:57 ص" else "Snoozed until 4:57 AM"); shot("snoozed_$tag")
+            set(alarm(ar), "4:47" to am, ph = RingPhase.SNOOZED, snoozed = "4:57" to am); shot("snoozed_$tag")
+            // (0.33 review) Shuruq's alert sound played to its end: "Sound finished", not "Adhan".
+            set(prayer(Prayer.SHURUQ, ar, "6:25 $am", sunrise, if (ar) "عصفور" else "Sparrow"), "6:25" to am, 1f, null, RingPhase.ENDED); shot("shuruq_ended_$tag")
         }
         // ---- English only: the rest of the day and the other kinds ----
         h.arabic = false
@@ -166,6 +175,8 @@ class RingDesignTest {
         set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, null), "5:40" to "PM"); shot("adhan_before_the_sound_en")
         set(alarm(false, snooze = false), "4:47" to "AM"); shot("alarm_no_snooze_en")
         set(alarm(false, label = "Wake the children for suhoor"), "4:47" to "AM"); shot("alarm_named_en")
+        set(alarm(false, label = "Wake the children for suhoor"), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM"); shot("snoozed_named_en")
+        set(alarm(false), "16:47" to null, ph = RingPhase.SNOOZED, snoozed = "16:57" to null); shot("snoozed_24h_en")
         set(alarm(false, sun = 38.0 to true).copy(title = "10 minutes after Dhuhr", facts = listOf("Dhuhr 12:05 PM", "Dubai")), "12:15" to "PM"); shot("alarm_by_day_en")
         // 24 hours, and Arabic-Indic digits.
         set(prayer(Prayer.ISHA, false, "18:55", ishaSun, "Makkah"), "18:55" to null, 0.2f, "2:40"); shot("adhan_isha_24h_en")
@@ -173,6 +184,7 @@ class RingDesignTest {
         set(prayer(Prayer.FAJR, true, "٥:١٢ ص", fajrSun, "مكة المكرمة"), "٥:١٢" to "ص", 0.31f, "٢:٥٢"); shot("adhan_fajr_ar_indic")
         set(alarm(true, indic = true), "٤:٤٧" to "ص"); shot("alarm_fajr_ar_indic")
         set(alarm(true, indic = true, h24 = true), "٠٤:٤٧" to null); shot("alarm_fajr_ar_indic_24h")
+        set(alarm(true, indic = true), "٤:٤٧" to "ص", ph = RingPhase.SNOOZED, snoozed = "٤:٥٧" to "ص"); shot("snoozed_ar_indic")
         h.arabic = false
 
         // ---- Text sizes ----
@@ -197,10 +209,20 @@ class RingDesignTest {
             }
             h.arabic = false
             set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah", parted = true), "5:44" to "PM", 1f, null, RingPhase.ENDED); shot("${tag}_ended_en")
+            set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM"); shot("${tag}_snoozed_en")
+            h.arabic = true
+            set(alarm(true), "4:47" to "ص", ph = RingPhase.SNOOZED, snoozed = "4:57" to "ص"); shot("${tag}_snoozed_ar")
+            h.arabic = false
             if (tag == "small" || tag == "landscape") {
                 h.fontScale = 2f
                 set(alarm(false, label = "Wake the children for suhoor"), "4:47" to "AM"); shot("${tag}_alarm_text_200_en")
                 set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah", parted = true), "5:42" to "PM", 0.45f, "1:50"); shot("${tag}_adhan_text_200_en")
+                set(alarm(false), "4:47" to "AM"); shot("${tag}_alarm_plain_text_200_en")
+                set(alarm(false, snooze = false), "4:47" to "AM"); shot("${tag}_alarm_no_snooze_text_200_en")
+                set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM"); shot("${tag}_snoozed_text_200_en")
+                h.arabic = true
+                set(alarm(true), "4:47" to "ص"); shot("${tag}_alarm_text_200_ar")
+                h.arabic = false
                 h.fontScale = 1f
             }
         }
@@ -250,7 +272,22 @@ class RingDesignTest {
         set(prayer(Prayer.FAJR, false, "5:12 AM", -14.0 to false, "Makkah"), "5:15" to "AM", 0.99f, "0:01"); h.advance(600)
         set(prayer(Prayer.FAJR, false, "5:12 AM", -14.0 to false, "Makkah", parted = true), "5:16" to "AM", 1f, null, RingPhase.ENDED)
         h.sheet("motion_ending", listOf(0L, 100L, 200L, 450L).map { step -> h.advance(if (step == 0L) 16 else 120); shot("motion_ending_%04d".format(step), settle = false) })
+        // (0.33 review) Snoozing: Snooze goes, "Snoozed until" comes over the time it rings again, the slide stays.
+        set(alarm(false), "4:47" to "AM"); h.advance(600)
+        set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM")
+        h.sheet("motion_snoozing", listOf(0L, 120L, 240L, 480L).map { step -> h.advance(if (step == 0L) 16 else 120); shot("motion_snoozing_%04d".format(step), settle = false) })
 
+        // (0.33 review) One top anchor: every alarm of a size (with or without Snooze, by night or by day, ringing or
+        // snoozed) puts its words' top at one height, and so does the Adhan with its ended screen and Shuruq: nothing
+        // moves when one becomes another. (An alarm and the Adhan are different pages, with different words, and the
+        // alarm's stand higher, clear of the light over its taller controls; a name of the user's long enough to need
+        // more lines rises with its own snoozed screen.)
+        for (group in listOf(listOf("alarm_fajr_en", "alarm_no_snooze_en", "alarm_by_day_en", "snoozed_en"), listOf("alarm_named_en", "snoozed_named_en"),
+                listOf("adhan_fajr_en", "ended_fajr_en", "shuruq_en"), listOf("alarm_fajr_ar", "snoozed_ar"), listOf("adhan_fajr_ar", "ended_fajr_ar"),
+                listOf("tall_alarm_en", "tall_snoozed_en"), listOf("tall_adhan_en", "tall_ended_en"))) {
+            val at = group.associateWith { tops[it] }
+            if (at.values.any { it == null } || at.values.filterNotNull().let { it.max() - it.min() } > 0.5f) problems += "the words' top differs between $at"
+        }
         assertTrue("${problems.size} problems:\n" + problems.joinToString("\n"), problems.isEmpty())
         assertTrue("no picture was saved", h.saved.size > 80)
     }

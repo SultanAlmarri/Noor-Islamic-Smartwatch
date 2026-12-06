@@ -333,3 +333,94 @@ Run on 30 November 2026, all passing:
   sky above them is large.
 - The serifed 4 and 7 of IBM Plex Sans Arabic in times that stand alone elsewhere in the app (section 5): the
   lead's or the owner's call, since it changes other screens.
+
+## 11. The review round (1-6 December 2026): the design review's items and the code review's A-D
+
+### The design review (docs/briefs/033_DESIGN_REVIEW.md, section 2)
+
+- **MUST, the ended screen** (`ended_fajr_en/ar`): it now says what has finished, over Done: "Adhan finished · Makkah"
+  (an Adhan of the library), "Sound finished · <name>" (anything else), never a place floating alone.
+- **MUST, the snoozed screen** (`snoozed_en/ar`): the large time is the time it rings again (4:57), under "Snoozed
+  until" in gold with the snooze sign; the time now gives way to it in place (the words do not move). Snooze has gone;
+  the slide stays and is now "Stop alarm" (for a screen reader too): drawn to its end it cancels the snooze through the
+  service (`AdhanService.cancelSnooze`, handled after the Snooze it follows), as the snoozed note's Dismiss does, and a
+  cancel that comes before that note is posted leaves no note behind (`CancelSnoozeTest`). The snoozed screen stays
+  half a minute at most, as the ended one, without holding the screen on.
+- **SHOULD, the voice read as a place**: the line under the edge is "Makkah Adhan · −2:52". The review asked for
+  "2:52 left"; the lead kept the countdown's leading minus (the app's established form), so the minus stays on the
+  screen and a screen reader says "2:52 left". (The first commit of this round wrote "2:52 left"; put back here.)
+- **SHOULD, Shuruq**: the alert and its screen say "Shuruq" (as the home screen and the welcome do), not "Sunrise",
+  in the alert's title, the iqamah reminder and the few phone strings that said "sunrise" for the prayer time.
+- **SHOULD, the title under the status bar** (`small_alarm_text_200_en`): the words never start less than 24 dp + a
+  gap under the top (`MIN_BAR`, `BAR_GAP`; 12 dp on a short screen), whatever the window reports.
+- **SHOULD, one top anchor** (`alarm_no_snooze_en`): the words' top stands at `ANCHOR` (0.17 of the room under the
+  status bar) unless the light over the edge needs them higher, and every alarm of a size now puts it in one place:
+  with or without Snooze, by night or by day, ringing or snoozed. The first commit of this round tried one height for
+  every screen and its own test (run here for the first time) showed it did not hold: the alarm's taller controls lift
+  the Earth's edge, so its words were pushed up (alarm 140 dp, no Snooze 179, snoozed 108, Adhan 179, and the words
+  jumping 31 dp when snoozed). Now an alarm is placed as if "Snoozed until" were already open over its time (the part
+  not yet open is kept free under the words; it opens with the fade, and the words' top does not move) and as if its
+  controls held Snooze (an alarm without it has a lower Earth, not lower words). The Adhan, its ended screen and Shuruq
+  share their own top (179 dp on 360 x 800). An alarm's words stand higher than the Adhan's: different pages, and the
+  alarm's controls are taller; one height for both would put the Adhan's name against the status bar. A user's long
+  alarm name rises (with its snoozed screen) rather than reach the light. `RingDesignTest` checks the groups,
+  `RingScreenTest` that snoozing does not move the words.
+- **NIT, the Arabic snooze** (`alarm_fajr_ar`): "غفوة ١٠ دقائق", the minutes in full (a plural, so 3-10 take دقائق and
+  11+ دقيقة), in the button and the notification.
+
+### The independent code review (A-D)
+
+- **A. A setting change called a prayer twice** (`AlertStore`). Since 0.33 a prayer counted as "already called" only
+  while its new time was within 30 minutes of the time it was called at (for travellers going west); so a same-day
+  setting that moved it more than half an hour later called it again (Asr called at 15:30, the Hanafi school chosen at
+  15:45: Asr again at 16:30; Isha's minutes; another method; a new table). Fix: the mark keeps the place too
+  (`placeKey`, the point to two decimals), and a later time is another prayer only at **another place**; places within
+  25 km are one place (`samePlace`), so a GPS fix a few hundred metres off is not a journey. Marks without a place (none
+  released: 0.32 kept the date alone, which already counted as handled) and configs without a point count as the same
+  place. Tests: `AlarmAdversityTest.aSettingThatMovesAPrayerAlreadyCalledDoesNotCallItAgain` (Hanafi Asr, Isha's
+  minutes, the next day as ever), `aLocationThatWandersALittleIsStillThePlace` (a fix across the key's last figure,
+  distances), and the travel test `arrivingFurtherWestThePrayersOfThePlaceAreCalled` still passing (London's Dhuhr,
+  Asr, Maghrib, Isha called after Dubai's). docs/ALERTS.md says the rule.
+- **B. The slide could not be reached without touch or TalkBack.** It is now focusable (keyboard, D-pad, switch
+  access), shows focus with a brighter 2 dp ring, and Enter / NumPad Enter / the D-pad's centre / Space stop it once,
+  on key up (`RingScreenTest`: focus, Enter stops, a second press does nothing).
+- **C. Stop or Hide could be called off.** `LaunchedEffect(now, sound)` runs again when the sound's name and length
+  have been read; after Stop or Hide, before the close, the same `now` told again set the phase back to RINGING and the
+  close was cancelled (the Adhan screen staying up after Stop). `RingState.onNow` now starts afresh only for another
+  sound, or one after an ended or snoozed one (`RingStateTest.leavingIsNotCalledOffByTheSameSoundToldAgain`).
+- **D. "Snoozed until" shown for a Snooze that was ignored.** The service ignores a Snooze as the Adhan takes the
+  alarm's place; the screen still said "Snoozed until …". Now Snooze only asks; the screen says until when once the
+  service has done it (the sound stops within 5 s of the press, `SNOOZE_ANSWER_MS`); an ignored Snooze leaves the
+  screen ringing and it turns to the Adhan; a Snooze long unanswered is not taken for the answer when the alarm ends
+  after its ten minutes (`RingStateTest.snooze`, extended).
+
+### Tested in this round (software only)
+
+Run on 6 December 2026 in this worktree, all passing at the end:
+- every `:alerts` test: 52 in 20 classes, 0 failures (among them `AlarmAdversityTest` with the two handled-rule
+  tests and the travel test, `CancelSnoozeTest` (2), `RingScreenFeedTest` (1)).
+- `:app` `RingStateTest` (12), `RingScreenTest` (1 method), `RingContrastTest` (3), `RingDesignTest` (1, 162 pictures),
+  `AdhanDesignTest`, `Adhan027DesignTest`, `AlarmsDesignTest`, `ScreenshotTest` (1 each).
+
+The first run of the round's own new tests (they had never run) found, besides the anchor above:
+- `CancelSnoozeTest` left its services playing, and `AdhanService`'s state is static: the next test in the same JVM
+  saw an Adhan still sounding (`RingScreenFeedTest` failed at its first line; the alarm of `CancelSnoozeTest`'s other
+  method never rang, as an alarm does not interrupt an Adhan). Its services are now destroyed after each test.
+- `aSettingThatMovesAPrayerAlreadyCalledDoesNotCallItAgain` stopped day two at 16:00, before its Hanafi Asr (16:30).
+- `RingScreenTest` used, for the alarm, the slide that had just stopped the Adhan (a slide that has stopped stays
+  done); it now gives the alarm a screen of its own, as the phone does.
+- The keyboard test needed `@OptIn(ExperimentalTestApi::class)` to compile.
+That the settings test fails without A follows from the old rule (a time more than 30 minutes later was another
+prayer, at any place); the test was not run against the old code.
+
+Renders looked at: `alarm_fajr_en`, `alarm_no_snooze_en`, `snoozed_en`, `alarm_by_day_en`, `adhan_fajr_en`,
+`ended_fajr_en` side by side (the alarms' words in one place, "Makkah Adhan · −2:52", "Adhan finished · Makkah"),
+`alarm_fajr_ar`, `snoozed_ar`, `alarm_named_en`, `snoozed_named_en`, `small_alarm_text_200_en`,
+`small_snoozed_text_200_en`, `adhan_fajr_ar`, and ScreenshotTest's 92, 93, 105, 106.
+
+Kept, a judgement: the snoozed screen's slide still reads "Slide to stop" on the track (a screen reader hears "Stop
+alarm"): under the snooze sign, "Snoozed until" and the alarm's name it can only mean the alarm, and "Slide to stop
+alarm" would not fit the track of a small phone at the largest text.
+
+Not tested: all of it on a device (the keyboard and D-pad path, the snooze answer's timing against a real service,
+the cancel of a real snooze from the screen); `ring_screen.sh` on the emulators has still never run.

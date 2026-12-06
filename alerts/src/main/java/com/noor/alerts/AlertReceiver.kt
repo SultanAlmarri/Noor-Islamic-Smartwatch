@@ -137,12 +137,13 @@ class AlertReceiver : BroadcastReceiver() {
         // again a moment after it began, with two entries in the history, the first never closed.
         val decision = deciding.withLock {
             // 0.22: a prayer of a day already dealt with is never called again (the clock put back, an alarm armed twice).
-            // (0.33: at the time it has now; one much later is another prayer time, AlertStore.SAME_PRAYER_MS.)
-            if (AlertStore.isHandled(context, prayer, date0, config.day(date0).instant(prayer))) return
+            // (0.33: at the time it has now; one much later at another place is another prayer time, AlertStore.SAME_PRAYER_MS.)
+            val place = AlertStore.placeKey(config)
+            if (AlertStore.isHandled(context, prayer, date0, config.day(date0).instant(prayer), place)) return
             AlertPlanner.onFire(config, alerts, host.alertDevice, prayer, date0, Instant.ofEpochMilli(firedAt)).also { d ->
                 when (d) {
-                    is FireDecision.Alert -> AlertStore.markHandled(context, d.prayer, d.date, d.at)
-                    is FireDecision.Late -> AlertStore.markHandled(context, d.prayer, d.date, d.at)
+                    is FireDecision.Alert -> AlertStore.markHandled(context, d.prayer, d.date, d.at, place)
+                    is FireDecision.Late -> AlertStore.markHandled(context, d.prayer, d.date, d.at, place)
                     FireDecision.Skip -> Unit
                 }
             }
@@ -412,7 +413,7 @@ internal object AlarmDispatcher {
             volumePercent = a.volumePercent, gradualSeconds = alerts.gradualSeconds, maxSeconds = RING_SECONDS, vibrate = a.vibrate, keepNotification = false,
             fallback = fallback, failedNote = text.string(R.string.noor_alarm_failed),
             alarmId = a.id, snoozeMinutes = a.snoozeMinutes, loop = true, alarmDate = p.date.toString(),
-            snoozeLabel = if (a.snoozeMinutes > 0) text.string(R.string.noor_alarm_snooze, text.number(a.snoozeMinutes)) else null,
+            snoozeLabel = if (a.snoozeMinutes > 0) text.snoozeLabel(a.snoozeMinutes) else null,
             alarmText = tried, nextPrayerAtMs = if (a.after || tried != null) 0L else p.prayerAt.toEpochMilli())
         try {
             AdhanService.start(context, req)

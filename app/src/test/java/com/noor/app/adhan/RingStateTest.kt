@@ -73,7 +73,7 @@ class RingStateTest {
     }
 
     @Test fun aSoundTooShortToCatch() {
-        val birds = Playing("Sunrise · Fajr time has ended", "6:25 AM · Dubai", 0L, prayer = Prayer.SHURUQ, asset = "sounds/birds.ogg")
+        val birds = Playing("Shuruq · Fajr time has ended", "6:25 AM · Dubai", 0L, prayer = Prayer.SHURUQ, asset = "sounds/birds.ogg")
         var r = RingState()
         r.onNow(birds, 0L, 2_400L)
         r.onNow(null, 2_600L, 2_400L)
@@ -99,12 +99,37 @@ class RingStateTest {
         var r = RingState()
         r.onNow(alarm, 0L, 0L)
         r.snoozed(60_000L)
-        assertEquals(RingPhase.SNOOZED, r.phase)
-        assertEquals(60_000L + 10 * 60_000L, r.snoozedUntilMs)
-        // The service then says nothing sounds: the screen keeps saying until when.
+        // (0.33 review) Not "Snoozed until" before the service has done it.
+        assertEquals(RingPhase.RINGING, r.phase)
+        assertEquals(0L, r.snoozedUntilMs)
+        // The effect that tells the screen what sounds runs again (the sound's name read): nothing changes.
+        r.onNow(alarm, 60_100L, 0L)
+        assertEquals(RingPhase.RINGING, r.phase)
+        // The service has snoozed it (nothing sounds): the screen says until when, and keeps saying it.
         r.onNow(null, 60_200L, 0L)
         assertEquals(RingPhase.SNOOZED, r.phase)
+        assertEquals(60_000L + 10 * 60_000L, r.snoozedUntilMs)
+        r.onNow(null, 61_000L, 0L)
+        assertEquals(RingPhase.SNOOZED, r.phase)
         r.leave()
+        assertEquals(RingPhase.LEAVING, r.phase)
+        // (0.33 review) A Snooze the service ignores (the Adhan took the alarm's place in that moment): the screen turns
+        // to the Adhan, ringing; when the Adhan is stopped later, that is not taken for the snooze.
+        r = RingState()
+        r.onNow(alarm, 0L, 0L)
+        r.snoozed(60_000L)
+        r.onNow(fajr, 60_100L, 222_000L)
+        assertEquals(RingPhase.RINGING, r.phase)
+        assertEquals(fajr, r.playing)
+        r.sample(Progress(30_000, 222_000), 90_000L)
+        r.onNow(null, 90_300L, 222_000L)
+        assertEquals(RingPhase.LEAVING, r.phase)
+        assertEquals(0L, r.snoozedUntilMs)
+        // A Snooze long unanswered is not taken for the answer when the alarm ends at last (missed after its ten minutes).
+        r = RingState()
+        r.onNow(alarm, 0L, 0L)
+        r.snoozed(1_000L)
+        r.onNow(null, 600_500L, 0L)
         assertEquals(RingPhase.LEAVING, r.phase)
         r = RingState()
         r.onNow(alarm.copy(snoozeMinutes = 0), 0L, 0L)
@@ -123,6 +148,22 @@ class RingStateTest {
         assertEquals(RingState.RISE_FROM + 0.95f * 0.25f, r.level.floatValue, 1e-3f)
         r.sample(Progress(12_000, 222_000), 13_000L)
         assertEquals(1f, r.level.floatValue, 0f)
+    }
+
+    /**
+     * (0.33 review) Stop or Hide, then the effect that tells the screen what sounds runs again before the screen has
+     * closed (the sound's name and length have just been read): the screen keeps leaving. It used to be told "ringing"
+     * again, and the close was called off.
+     */
+    @Test fun leavingIsNotCalledOffByTheSameSoundToldAgain() {
+        val r = RingState()
+        r.onNow(fajr, 0L, 0L)
+        r.leave()
+        assertTrue(r.onNow(fajr, 50L, 222_000L))
+        assertEquals(RingPhase.LEAVING, r.phase)
+        // A new sound does ring afresh.
+        r.onNow(alarm, 100L, 0L)
+        assertEquals(RingPhase.RINGING, r.phase)
     }
 
     @Test fun anotherAlertAfterTheEndRingsAfresh() {
@@ -160,10 +201,14 @@ class RingStateTest {
         assertEquals("Jumu’ah", ringUi(friday, false, dubai, sky).title)
         assertEquals("الجمعة", ringUi(friday, true, dubai, sky).title)
         assertEquals("Dhuhr", ringUi(friday.copy(atMs = at(2026, 11, 4, 12, 5)), false, dubai, sky).title)
-        // Sunrise keeps the alert's own words.
-        ui = ringUi(Playing("Sunrise · Fajr time has ended", "6:25 AM · Dubai", 0L, prayer = Prayer.SHURUQ), false, dubai, sky)
-        assertEquals("Sunrise", ui.title)
+        // Shuruq keeps the alert's own words (0.33 review: the app's one name for it, "Shuruq", as on the home screen).
+        ui = ringUi(Playing("Shuruq · Fajr time has ended", "6:25 AM · Dubai", 0L, prayer = Prayer.SHURUQ), false, dubai, sky, adhan = true)
+        assertEquals("Shuruq", ui.title)
         assertEquals(listOf("Fajr time has ended", "Dubai"), ui.facts)
+        assertFalse("Shuruq has no Adhan", ui.adhan)
+        // A voice of the library is known as an Adhan; nothing else is.
+        assertTrue(ringUi(fajr, false, dubai, sky, "Makkah", adhan = true).adhan)
+        assertFalse(ringUi(fajr, false, dubai, sky, "My recording").adhan)
         // An alarm: its name, and the alert's whole line.
         ui = ringUi(alarm, false, dubai, sky, "Makkah")
         assertTrue(ui.alarm)

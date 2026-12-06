@@ -188,6 +188,63 @@ class AlarmAdversityTest {
         assertEquals(8, other.adhans.size)
     }
 
+    /**
+     * (0.33 review, a defect of 0.33's travel fix) A prayer already called, then moved more than half an hour later by a
+     * setting at the same place (the Hanafi school for Asr, Isha's own minutes, another method or official table), was
+     * called a second time at its new time. It is the same prayer: called once. (Arriving at another place still calls
+     * that place's: [arrivingFurtherWestThePrayersOfThePlaceAreCalled].)
+     */
+    @Test fun aSettingThatMovesAPrayerAlreadyCalledDoesNotCallItAgain() {
+        val phone = SimPhone(at(0, 15, 0))
+        phone.app.config = dubai(on)
+        phone.arm()
+        phone.run(at(0, 15, 45))
+        assertEquals(listOf(Prayer.ASR to at(0, 15, 30)), phone.adhans.map { it.prayer to it.nowMs })
+        // At 15:45 the user chooses the Hanafi school: Asr is now 16:30, an hour after it was called.
+        val hanafi = times.copyOf().also { it[3] = 16 * 60 + 30 }
+        phone.app.config = dubai(on, hanafi)
+        phone.arm()
+        phone.run(at(0, 19, 0))
+        assertEquals("Asr is not called again at 16:30", listOf(Prayer.ASR, Prayer.MAGHRIB), phone.adhans.map { it.prayer })
+        // Isha called at 19:40, then its minutes put 35 later: not called again at 20:15.
+        phone.run(at(0, 19, 45))
+        phone.app.config = dubai(on, hanafi.copyOf().also { it[5] = 20 * 60 + 15 })
+        phone.arm()
+        phone.run(at(0, 21, 0))
+        assertEquals(listOf(Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA), phone.adhans.map { it.prayer })
+        // And the next day's are called as ever (Asr at its Hanafi time, 16:30).
+        phone.run(at(1, 16, 45))
+        assertEquals(listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR), phone.adhans.drop(3).map { it.prayer })
+    }
+
+    /**
+     * (0.33 review) The place a prayer was called at is kept with it, and a location that wanders a little (a new GPS fix
+     * a few hundred metres off, across the kept key's last figure) is still that place: a setting that then moves the
+     * prayer later does not call it again. Only a journey (tens of kilometres and more) makes another place.
+     */
+    @Test fun aLocationThatWandersALittleIsStillThePlace() {
+        assertTrue(AlertStore.samePlace("25.20/55.27", "25.20/55.27"))
+        assertTrue("a key's last figure turning over", AlertStore.samePlace("25.20/55.27", "25.21/55.28"))
+        assertTrue("Dubai to Sharjah's edge, 15 km", AlertStore.samePlace("25.20/55.27", "25.30/55.37"))
+        assertFalse("Dubai to Abu Dhabi", AlertStore.samePlace("25.20/55.27", "24.45/54.38"))
+        assertFalse("Dubai to London", AlertStore.samePlace("25.20/55.27", "51.51/-0.13"))
+        assertFalse("not a place", AlertStore.samePlace("25.20/55.27", "x"))
+        assertEquals("25.20/55.27", AlertStore.placeKey(SimPhone.DUBAI))
+
+        val phone = SimPhone(at(0, 15, 0))
+        phone.app.config = dubai(on)
+        phone.arm()
+        phone.run(at(0, 15, 45))
+        assertEquals(listOf(Prayer.ASR), phone.adhans.map { it.prayer })
+        // A new fix 700 m away (the key now 25.21/55.27) and the Hanafi school, Asr at 16:30: not called again.
+        val moved = dubai(on, times.copyOf().also { it[3] = 16 * 60 + 30 }).let { c -> c.copy(point = c.point.copy(latitude = 25.2110)) }
+        assertEquals("25.21/55.27", AlertStore.placeKey(moved))
+        phone.app.config = moved
+        phone.arm()
+        phone.run(at(0, 17, 0))
+        assertEquals(listOf(Prayer.ASR), phone.adhans.map { it.prayer })
+    }
+
     @Test fun aPrayerExactlyAtMidnightAndTwoInTheSameMinute() {
         // Isha at 24:00, the very end of its day, and the next day's Fajr at 00:00, the same moment (as far north in
         // summer); sunrise 03:20, Dhuhr 12:00, Asr 16:00, Maghrib 23:00.

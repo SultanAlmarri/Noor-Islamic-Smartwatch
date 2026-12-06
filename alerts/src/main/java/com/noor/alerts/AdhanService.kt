@@ -150,7 +150,8 @@ class AdhanService : Service() {
                     // (0.33, for the ringing screen to read: nothing here changes what is played or when.)
                     prayer = if (req.alarmId == 0) com.noor.prayer.Prayer.entries.firstOrNull { AlertNotifications.idFor(it) == req.notificationId } else null,
                     asset = (req.source as? SoundSource.Asset)?.path, file = (req.source as? SoundSource.LocalFile)?.file?.absolutePath,
-                    gradualSeconds = req.gradualSeconds, maxSeconds = req.maxSeconds, loop = req.loop, snoozeMinutes = if (req.alarmId != 0) req.snoozeMinutes else 0)
+                    gradualSeconds = req.gradualSeconds, maxSeconds = req.maxSeconds, loop = req.loop, snoozeMinutes = if (req.alarmId != 0) req.snoozeMinutes else 0,
+                    snoozeSlot = AlertScheduler.snoozeSlot(req))
                 // (An alarm vibrates until it is stopped, as an alarm clock does.)
                 // (0.33: and on a device with no speaker and no headphones, a watch say, whatever the setting: the sound
                 // cannot be heard there, and the prayer would pass without a sign.)
@@ -188,6 +189,14 @@ class AdhanService : Service() {
                 // cannot be snoozed): until 0.32 it ended whatever was sounding, the Adhan included, with no notification
                 // left and "started" for good in the history. Now it ends nothing but an empty service.
                 else if (req == null) shutdown()
+            }
+            // 0.33: the ringing screen's "Stop alarm" on a snoozed alarm: the snooze is cancelled, as its note's Dismiss
+            // does. Sent through the service, so it is handled after the Snooze it follows (the intents come in order).
+            // Nothing that is sounding is touched.
+            ACTION_CANCEL_SNOOZE -> {
+                val slot = intent.getIntExtra(EXTRA_SLOT, -1)
+                if (slot >= 0) AlertScheduler.cancelSnooze(this, slot)
+                if (current == null) shutdown()
             }
             else -> shutdown()
         }
@@ -263,11 +272,12 @@ class AdhanService : Service() {
      * What is playing now, for the Adhan screen. 0.33: the ringing screen also reads which prayer it is ([prayer], null
      * for an alarm), what was asked to sound ([asset]: a bundled file's path, [file]: a recording of the user's; both null
      * for the phone's own alarm sound), the rise ([gradualSeconds]), the limit ([maxSeconds], 0 = none), whether it is
-     * played over and over ([loop]) and an alarm's Snooze in minutes ([snoozeMinutes], 0 = none).
+     * played over and over ([loop]) and an alarm's Snooze in minutes ([snoozeMinutes], 0 = none), and which snooze it
+     * makes ([snoozeSlot], for [cancelSnooze]: the alarm's id, 0 for a tried alarm).
      */
     data class Playing(val title: String, val body: String, val atMs: Long, val alarmId: Int = 0, val snoozeLabel: String? = null,
         val prayer: com.noor.prayer.Prayer? = null, val asset: String? = null, val file: String? = null,
-        val gradualSeconds: Int = 0, val maxSeconds: Int = 0, val loop: Boolean = false, val snoozeMinutes: Int = 0)
+        val gradualSeconds: Int = 0, val maxSeconds: Int = 0, val loop: Boolean = false, val snoozeMinutes: Int = 0, val snoozeSlot: Int = 0)
 
     /** 0.33: where the sound is and how long it is, in milliseconds (0 until it has started, or for an unknown length). */
     data class Progress(val positionMs: Int, val durationMs: Int)
@@ -301,6 +311,9 @@ class AdhanService : Service() {
         const val ACTION_PLAY = "com.noor.alerts.PLAY"
         const val ACTION_STOP = "com.noor.alerts.STOP"
         const val ACTION_SNOOZE = "com.noor.alerts.SNOOZE"
+        /** 0.33: a snoozed alarm will not ring again ([EXTRA_SLOT]: [Playing.snoozeSlot]). */
+        const val ACTION_CANCEL_SNOOZE = "com.noor.alerts.CANCEL_SNOOZE"
+        private const val EXTRA_SLOT = "slot"
         private const val FOREGROUND_WAIT_MS = 1_000L
 
         private val playing = MutableStateFlow<Playing?>(null)
@@ -324,6 +337,14 @@ class AdhanService : Service() {
         /** 0.17: puts the alarm ringing now off by its snooze minutes. */
         fun snooze(context: Context) {
             runCatching { context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_SNOOZE)) }
+        }
+
+        /**
+         * 0.33: the alarm that was just snoozed ([slot]: its [Playing.snoozeSlot]) will not ring again: what the snoozed
+         * alarm's note's Dismiss does ([AlertScheduler.cancelSnooze]), sent after the Snooze so it is handled after it.
+         */
+        fun cancelSnooze(context: Context, slot: Int) {
+            runCatching { context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_CANCEL_SNOOZE).putExtra(EXTRA_SLOT, slot)) }
         }
 
 

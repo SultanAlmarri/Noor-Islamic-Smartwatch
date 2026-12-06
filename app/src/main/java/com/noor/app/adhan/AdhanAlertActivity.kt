@@ -22,12 +22,12 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.noor.alerts.AdhanService
 import com.noor.alerts.CustomSounds
+import com.noor.alerts.SoundKind
 import com.noor.alerts.SoundLibrary
 import com.noor.app.NoorApplication
 import com.noor.app.R
@@ -36,6 +36,7 @@ import com.noor.app.data.PrayerProvider
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
 import com.noor.app.rememberSun
+import com.noor.app.ui.adhan.clockAt
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.systemAllowsAmbientMotion
@@ -107,13 +108,13 @@ class AdhanAlertActivity : AppCompatActivity() {
                     while (true) { ring.sample(AdhanService.progress, System.currentTimeMillis()); delay(250) }
                 }
             }
-            // The phases' own ends: a snoozed alarm says until when and goes; an ended sound stays half a minute, no
-            // longer holding the screen on; leaving dissolves and closes.
+            // The phases' own ends: a snoozed alarm (0.33 review: with the time it rings again, and the slide that now
+            // cancels it) and an ended sound stay half a minute at most, no longer holding the screen on; leaving
+            // dissolves and closes.
             LaunchedEffect(ring.phase) {
                 when (ring.phase) {
                     RingPhase.RINGING -> window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    RingPhase.SNOOZED -> { delay(1800); ring.leave() }
-                    RingPhase.ENDED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave() }
+                    RingPhase.SNOOZED, RingPhase.ENDED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave() }
                     RingPhase.LEAVING -> { if (motion) delay(280); close() }
                 }
             }
@@ -124,20 +125,23 @@ class AdhanAlertActivity : AppCompatActivity() {
             val sky = remember(sun) { sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown }
             val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
             val ui = remember(playing, arabic, zone, sky, sound, parted, ring.soundIsTheChosen) {
-                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted) }
+                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen) }
             }
             val until = ring.snoozedUntilMs.takeIf { it > 0 }?.let { ms ->
-                stringResource(R.string.ring_snoozed_until, (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12)).timeAt(Instant.ofEpochMilli(ms), zone))
+                (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12)).clockAt(Instant.ofEpochMilli(ms), zone)
             }
             NoorTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
                     if (ui != null && (s != null || waited)) RingScreen(
                         ui, ring.phase, clock = { clock },
                         onStop = { AdhanService.stop(this); ring.leave() },
+                        // (0.33 review: "Snoozed until" only once the service has done it: it ignores a Snooze that
+                        // comes as the Adhan takes the alarm's place, and the screen then turns to the Adhan.)
                         onSnooze = { AdhanService.snooze(this); ring.snoozed(System.currentTimeMillis()) },
                         onHide = { ring.leave() }, onDone = { ring.leave() },
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
-                        snoozedUntil = until,
+                        snoozedAt = until,
+                        onStopSnoozed = { ring.playing?.let { AdhanService.cancelSnooze(this, it.snoozeSlot) }; ring.leave() },
                     )
                 }
             }
@@ -197,20 +201,27 @@ internal class RingState {
     fun onNow(now: AdhanService.Playing?, nowMs: Long, knownDurationMs: Long): Boolean {
         knownMs = knownDurationMs
         if (now != null) {
-            if (playing != now || phase != RingPhase.RINGING) {
+            // A new sound (or one that comes after the last has ended or been snoozed: the service said "nothing" between
+            // them) rings afresh. The same sound told again (0.33 review: the effect that tells it runs again when the
+            // sound's name has been read) changes nothing: a screen that is leaving after Stop or Hide keeps leaving.
+            if (playing != now || phase == RingPhase.ENDED || phase == RingPhase.SNOOZED) {
                 seenAtMs = nowMs; heardAtMs = 0L; lastPositionMs = 0; lastDurationMs = 0
-                progress.floatValue = -1f; remainingSeconds = -1; soundIsTheChosen = true; snoozedUntilMs = 0L
+                progress.floatValue = -1f; remainingSeconds = -1; soundIsTheChosen = true; snoozedUntilMs = 0L; snoozeAskedMs = 0L
                 level.floatValue = if (now.gradualSeconds > 0) RISE_FROM else 1f
+                phase = RingPhase.RINGING
             }
             playing = now
-            phase = RingPhase.RINGING
             return true
         }
         val was = playing ?: return false
         // The sound is over. Played to its end, it stays in sight; stopped (from the notification, by a call, an alarm
-        // nobody stopped in its ten minutes), the screen goes, as it always did.
+        // nobody stopped in its ten minutes), the screen goes, as it always did. Snoozed a moment ago: the service has
+        // done it, and the screen says until when.
         if (phase == RingPhase.RINGING) {
-            if (endedByItself(was, lastPositionMs, lastDurationMs, knownMs, if (heardAtMs > 0) nowMs - heardAtMs else 0L, nowMs - seenAtMs)) {
+            if (snoozeAskedMs > 0 && nowMs - snoozeAskedMs in 0..SNOOZE_ANSWER_MS && was.snoozeMinutes > 0) {
+                snoozedUntilMs = snoozeAskedMs + was.snoozeMinutes * 60_000L
+                phase = RingPhase.SNOOZED
+            } else if (endedByItself(was, lastPositionMs, lastDurationMs, knownMs, if (heardAtMs > 0) nowMs - heardAtMs else 0L, nowMs - seenAtMs)) {
                 progress.floatValue = if (was.loop) -1f else 1f
                 remainingSeconds = -1
                 phase = RingPhase.ENDED
@@ -243,17 +254,24 @@ internal class RingState {
         remainingSeconds = ((whole - at + 999) / 1000).toInt()
     }
 
-    /** Snooze was pressed at [nowMs]: until when is shown for a moment. Without minutes to say, the screen just leaves. */
+    /**
+     * Snooze was pressed at [nowMs]. The screen says until when once the service has done it (the sound stops: [onNow]
+     * with nothing, within [SNOOZE_ANSWER_MS]); a Snooze the service ignores (the Adhan has just taken the alarm's
+     * place) leaves the screen ringing, and it turns to what sounds now. Without minutes to say, the screen just leaves.
+     */
     fun snoozed(nowMs: Long) {
         val minutes = playing?.snoozeMinutes ?: 0
-        if (minutes > 0) { snoozedUntilMs = nowMs + minutes * 60_000L; phase = RingPhase.SNOOZED } else phase = RingPhase.LEAVING
+        if (minutes > 0) snoozeAskedMs = nowMs else phase = RingPhase.LEAVING
     }
+    private var snoozeAskedMs = 0L
 
     fun leave() { phase = RingPhase.LEAVING }
 
     companion object {
         /** The player's `START_GAIN`. */
         const val RISE_FROM = 0.05f
+        /** How soon after Snooze the service's answer (the sound stopping) is taken for it. */
+        const val SNOOZE_ANSWER_MS = 5_000L
 
         /**
          * Whether a sound that is over played to its own end (or to its "Stop after"), rather than being stopped: its
@@ -272,16 +290,16 @@ internal class RingState {
     }
 }
 
-/** A sound's name as the library or the user gave it, and its length in seconds. */
-internal data class RingSound(val name: String?, val seconds: Double)
+/** A sound's name as the library or the user gave it, its length in seconds, and whether it is one of the library's Adhans. */
+internal data class RingSound(val name: String?, val seconds: Double, val adhan: Boolean = false)
 
 /** What the library (a bundled file, [asset]) or the user's own sounds ([file]) say of what is asked to play; null if neither knows it. */
 internal fun ringSound(context: Context, asset: String?, file: String?, arabic: Boolean): RingSound? = runCatching {
     when {
         asset != null -> SoundLibrary.get(context).entries.firstNotNullOfOrNull { e ->
             when (asset) {
-                e.file -> RingSound(e.title(arabic), e.seconds)
-                e.shortFile -> RingSound(e.title(arabic), e.shortSeconds ?: 0.0)
+                e.file -> RingSound(e.title(arabic), e.seconds, e.kind == SoundKind.ADHAN)
+                e.shortFile -> RingSound(e.title(arabic), e.shortSeconds ?: 0.0, e.kind == SoundKind.ADHAN)
                 else -> null
             }
         }
@@ -295,9 +313,10 @@ internal fun ringSound(context: Context, asset: String?, file: String?, arabic: 
  * and the place (the alert's own line, `AlertText.alarmBody`). A prayer's alert: the prayer's name alone as the largest
  * word (the alert's sentence, "Time for Fajr", is what a screen reader says), and under the clock the place; the
  * prayer's own time joins it once the clock has moved on from it ([parted]), and not before, when the two would say the
- * same time twice. Sunrise keeps the alert's own words: "Sunrise", and "Fajr time has ended" under the clock.
+ * same time twice. Shuruq keeps the alert's own words: "Shuruq", and "Fajr time has ended" under the clock. [adhan]: what
+ * sounds is one of the library's Adhans ("Makkah Adhan"; never at Shuruq, which has none).
  */
-internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false): RingUi {
+internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false, adhan: Boolean = false): RingUi {
     val body = p.body.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
     if (p.alarmId != 0) return RingUi(true, null, p.title, p.title, body, null, p.snoozeLabel, sky)
     val parts = p.title.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
@@ -307,7 +326,7 @@ internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky:
         else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
     }
     val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + (if (parted) body.take(1) else emptyList()) + body.drop(1)
-    return RingUi(false, prayer, name, p.title, facts, sound, null, sky)
+    return RingUi(false, prayer, name, p.title, facts, sound, null, sky, adhan = adhan && prayer != Prayer.SHURUQ)
 }
 
 /**
