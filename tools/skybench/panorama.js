@@ -147,21 +147,50 @@
     const risesHere = ev.SHURUQ !== undefined && ev.SHURUQ < noon, setsHere = ev.MAGHRIB !== undefined && ev.MAGHRIB > noon;
     const horizonUnder = (f0) => { if (!arch) return null; const t = held(f0); if (t < noon ? !risesHere : !setsHere) return null;
       if (t < rise) return baseR; if (t > set) return baseS; return baseR + (baseS - baseR) * (t - rise) / (set - rise); };
-    // (0.32, SimpleArch.sinkAt) Measured in time: the disc leaves the path as long before the true sunset (the bench's
-    // events are the true crossings, so its lead is 0) as the true Sun takes to go down through the drawn disc's height
-    // (2 x 0.0135 rad; 3 to 25 minutes), and goes from the path to a radius under it, (1 - u)^2, its upper edge on the
-    // horizon at the moment; the other way in the morning.
+    // (0.32, SimpleArch.sinkAt) The disc leaves the path before the true sunset and goes from it to a radius under it, its
+    // upper edge on the horizon at the moment; the other way in the morning (0.33 round 3: below).
     const DRAWN = 0.0135 * 180 / Math.PI, minute = 1 / 1440;
     const crossing = (near, rising, el, win) => { let lo = Math.max(0, Math.min(1, near - win)), hi = Math.max(0, Math.min(1, near + win));
       const under = (t) => T.elAt(t) < el; if (under(lo) !== rising || under(hi) === rising) return null;
       for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (under(m) === rising) lo = m; else hi = m; } return (lo + hi) / 2; };
-    const spanOf = (at, rising) => { const f = crossing(rising ? at + 15 * minute : at - 15 * minute, rising, -0.8333 + 2 * DRAWN, 15 * minute);
-      return Math.max(3 * minute, Math.min(25 * minute, f === null ? 25 * minute : Math.abs(f - at))); };
-    const spanR = risesHere ? spanOf(rise, true) : 0, spanS = setsHere ? spanOf(set, false) : 0;
-    const sinkAt = (f0) => { if (horizonUnder(f0) === null) return 0; const t = held(f0);
-      const u = Math.max(0, Math.min(1, t < noon ? (t - rise) / spanR : (set - t) / spanS)); return (1 - u) * (1 - u); };
+    // (0.33 round 3, SimpleArch.Sink / SunSink.Shape) What sinks is the Sun as it is seen (here the real sky's disc, r px):
+    // it leaves the path tangent to it, its direction turning evenly per px across (c) from the path's own to at most where
+    // it goes down 0.4 of its radius a minute, then straight; its upper edge on the horizon at the true moment (the bench's
+    // events are the true crossings: no lead); at least half of it shows 3 minutes before where a turn of at most 66 degrees
+    // a reference radius across (SunSink.TURN_PER_REF) allows it, else as much as that turn allows; the window at most 8
+    // radii and a sixth of the arch. The other way in the morning.
+    const paceOf = (at, rising) => { const a0 = rising ? at : at - minute, a1 = a0 + minute;
+      const across = Math.abs(x(a1) - x(a0)), down = Math.abs(y(0, a1) - y(0, a0)); return { across, slope: across > 1e-9 ? down / across : 0 }; };
+    const shapeOf = (r, at, rising) => {
+      const { across, slope } = paceOf(at, rising), pace = Math.max(across, 1e-3), depth = r;
+      const t3 = rising ? at + 3 * minute : at - 3 * minute, hb = horizonUnder(t3), over3 = (hb === null ? y(0, t3) : hb) - y(0, t3);
+      const widest = Math.min(8 * r, Math.abs(xs - xr) / 6);
+      const m = Math.max(0, Math.min(5, slope)), th0 = Math.atan(m);
+      const thEnd = Math.min(Math.max(Math.atan(0.4 * r / pace), th0 + 0.2), 88 * Math.PI / 180);
+      const make = (c) => {
+        const deep = (u) => Math.log(Math.cos(th0) / Math.cos(th0 + c * u)) / c - m * u;
+        const x1 = (thEnd - th0) / c, d1 = deep(x1), g = Math.tan(thEnd) - m;
+        let win;
+        if (d1 >= depth) { let lo = 0, hi = x1; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (deep(mid) < depth) lo = mid; else hi = mid; } win = (lo + hi) / 2; }
+        else win = x1 + (depth - d1) / g;
+        const depthAt = (dd) => { if (dd >= win) return 0; const u = win - dd; return Math.max(0, Math.min(depth, u <= x1 ? deep(u) : d1 + g * (u - x1))); };
+        return { win, depthAt, depth };
+      };
+      const target = 1.02 * r, lo0 = Math.log(1e-7), hi0 = Math.log((thEnd - th0) / 0.01);
+      const least = (p) => { if (!p(make(Math.exp(hi0)))) return hi0; if (p(make(Math.exp(lo0)))) return lo0;
+        let lo = lo0, hi = hi0; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (p(make(Math.exp(mid)))) hi = mid; else lo = mid; } return hi; };
+      const half = least((sh) => over3 + r - sh.depthAt(3 * pace) >= target), narrow = least((sh) => sh.win <= widest);
+      const cap = Math.log((66 * Math.PI / 180) / (0.0135 * 1.15 * w));
+      return { ...make(Math.exp(Math.max(narrow, Math.min(half, cap)))), across };
+    };
+    const shapes = new Map();
+    const shape = (r, rising) => { const key = (rising ? 'r' : 's') + r; if (!shapes.has(key)) shapes.set(key, shapeOf(r, rising ? rise : set, rising)); return shapes.get(key); };
+    const sinkAt = (f0, r) => { if (horizonUnder(f0) === null || !(r > 0)) return 0; const t = held(f0); const rising = t < noon;
+      if (rising ? !risesHere : !setsHere) return 0;
+      const before = rising ? (t - rise) : (set - t); if (before <= 0) return 1;
+      const sh = shape(r, rising); return sh.depthAt(before / minute * sh.across) / sh.depth; };
     const discY = (f0, r) => { const y0 = y(0, f0), hb = horizonUnder(f0); if (hb === null || !(r > 0)) return y0;
-      return y0 + r * sinkAt(f0); };
+      return y0 + r * sinkAt(f0, r); };
     const fractions = []; for (let i = 0; i <= 480; i++) fractions.push(i / 480);
     if (rise >= 0 && rise <= 1) fractions.push(rise); if (set >= 0 && set <= 1) fractions.push(set);
     fractions.sort((a, b) => a - b);

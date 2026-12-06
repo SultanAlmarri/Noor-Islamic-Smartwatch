@@ -95,6 +95,9 @@ private class StudioRenderer(
     @Volatile private var config: WatchConfig? = null
     private var battery: Float? = null
     private var data: FaceData? = null
+    /** The moment and the zone [data] was built for ([StudioSnapshot.stale]). */
+    private var builtAt: Instant? = null
+    private var builtZone: java.time.ZoneId? = null
     private var dirty = true
     private var health: com.noor.prayer.face.FaceHealth? = null
 
@@ -106,11 +109,24 @@ private class StudioRenderer(
         }
     }
 
+    /**
+     * 0.33: the battery is listened to only while the design shows it. Until 0.32 every face listened, and each percent
+     * the battery lost rebuilt the face's snapshot and drew an extra frame, always-on included, for a figure it did not show.
+     */
+    private var batteryListened = false
+
+    private fun listenToBattery(on: Boolean) {
+        if (on == batteryListened) return
+        batteryListened = on
+        if (on) context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        else { runCatching { context.unregisterReceiver(batteryReceiver) }; battery = null }
+    }
+
     init {
-        context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         scope.launch {
             StudioStore.designs(context).collectLatest { d ->
                 design = d; dirty = true; onDesign(d)
+                listenToBattery(StudioSnapshot.showsBattery(d))
                 interactiveDrawModeUpdateDelayMillis = if (d.seconds) 1_000L else 15_000L
                 invalidate()
             }
@@ -134,9 +150,10 @@ private class StudioRenderer(
             val h = HealthSlots.read(slots, context.resources, now)
             if (h != health) { health = h; dirty = true; HealthSlots.keep(context, h) }
         } else health = null
-        if (dirty || d == null || !now.isBefore(d.validUntil)) {
+        if (dirty || d == null || StudioSnapshot.stale(d.validUntil, builtAt, builtZone, now, zonedDateTime.zone)) {
             data = FaceData.build(design, config, now, zonedDateTime.zone, battery,
                 deviceArabic = Locale.getDefault().language == "ar", device24h = DateFormat.is24HourFormat(context), health = health)
+            builtAt = now; builtZone = zonedDateTime.zone
             dirty = false
         }
         frame.set(zonedDateTime.hour, zonedDateTime.minute, zonedDateTime.second, ambient)
@@ -170,8 +187,24 @@ private class StudioRenderer(
     }
 
     override fun onDestroy() {
-        runCatching { context.unregisterReceiver(batteryReceiver) }
+        listenToBattery(false)
         scope.cancel()
         super.onDestroy()
     }
+}
+
+/**
+ * When the face's snapshot ([FaceData]: the time in figures, the date, the next prayer) must be built again: at its
+ * [validUntil] (the next minute, or the next prayer if sooner), and (0.33) whenever the clock went back or the time zone
+ * changed. Until 0.32 only [validUntil] counted: with the clock set back (by hand, or corrected by the network) the
+ * face went on showing the time it was built at, frozen, until the clock reached that minute again (an hour set back:
+ * an hour of a wrong, still time, while the hands moved); after a change of time zone the figures kept the old zone's
+ * hour for up to a minute.
+ */
+internal object StudioSnapshot {
+    /** The design draws the battery somewhere (the face listens to it only then). */
+    fun showsBattery(d: FaceDesign): Boolean = d.slots.values.any { it.element == com.noor.prayer.face.Element.BATTERY }
+
+    fun stale(validUntil: Instant, builtAt: Instant?, builtZone: java.time.ZoneId?, now: Instant, zone: java.time.ZoneId): Boolean =
+        !now.isBefore(validUntil) || builtAt == null || now.isBefore(builtAt) || zone != builtZone
 }

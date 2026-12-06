@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# 0.33: the ringing screen (the Adhan's and the alarms' full-screen alert, app/.../adhan/RingScreen.kt) on a real
+# Android system (an emulator in CI, or a phone over adb): what Android draws, and that the hand's ways work there.
+#
+#   tools/devicetest/ring_screen.sh <debug apk> <output dir>
+#
+# Two test alerts of the Adhan (Maghrib, through the debug build's hook, with the screen off, as at a prayer's time):
+#   1. Stopped by hand. Photographed while it plays (ring_playing.png). A touch on "Slide to stop" must NOT stop it; the
+#      knob drawn to the end of its track must: Android must report no sound on the alarm stream from Minhad's process
+#      soon after, and the screen must be gone.
+#   2. Left to play to its end (limited to 20 s). The screen must stay, with Done (ring_ended.png, photographed a few
+#      seconds after the sound has ended); Done must close it.
+# Exit code: the number of checks that failed.
+#
+# The phone's animations are switched off for this (as GitHub's emulator jobs do): the screen's picture is alive while
+# a sound plays, and uiautomator cannot read a screen that never stands still; with animations off the screen is still
+# (that is also its "Remove animations" path). Pictures of the moving screen are in the app's own renders
+# (RingDesignTest, build/design/ring/motion_*).
+# What this does not show: how it looks on the owner's phone, or over a phone maker's own lock screen.
+# NOT YET RUN: written with 0.33 in a session without an emulator; the first run is the test of this script too.
+set -u
+APK="$1"; OUT="$2"
+PKG=com.noor.smartwatch
+HOOK=$PKG/com.noor.app.debug.TestHookReceiver
+FAILURES=0
+mkdir -p "$OUT"
+log() { echo "[ring_screen $(date -u +%H:%M:%S)] $*" | tee -a "$OUT/steps.txt"; }
+adb() { timeout 90 "$(type -P adb)" "$@"; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; log "shot $1 ($(stat -c %s "$OUT/$1.png") bytes)"; }
+pass() { log "PASS: $*"; }
+fail() { log "FAIL: $*"; FAILURES=$((FAILURES + 1)); }
+ready() {
+  adb wait-for-device
+  for _ in $(seq 1 150); do
+    [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && adb shell pm path android >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
+# The bounds "x1 y1 x2 y2" of the first element whose text or description is exactly $1.
+bounds() {
+  python3 - "$OUT/ui.xml" "$1" <<'PY'
+import re, sys
+try: x = open(sys.argv[1], encoding='utf-8').read()
+except OSError: sys.exit(0)
+want = sys.argv[2]
+for m in re.finditer(r'<node[^>]*>', x):
+    n = m.group(0)
+    t = re.search(r' text="([^"]*)"', n); d = re.search(r'content-desc="([^"]*)"', n)
+    if (t and t.group(1) == want) or (d and d.group(1) == want):
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b: print(*b.groups()); break
+PY
+}
+alarm_players() { adb shell dumpsys audio | grep -E "u/pid:$APP_UID/" | grep "state:started" | grep -c "USAGE_ALARM"; }
+# (0.33: "on screen" means the activity is resumed or its window has the focus. A finished screen's task stays in the
+# recent tasks that `dumpsys activity activities` lists, so a plain grep there saw a closed screen as still open: the
+# first emulator run read "Done did not close the screen" while its log showed the window closed a second after the tap.)
+on_screen() {
+  adb shell dumpsys activity activities | grep -E "(topResumedActivity|mResumedActivity|ResumedActivity:)" | grep -q "AdhanAlertActivity" && return 0
+  adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q "AdhanAlertActivity"
+}
+# Arms a test Adhan in $1 seconds, limited to $2 seconds, turns the screen off and waits for the ringing screen.
+ring() {
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null
+  adb logcat -c
+  adb shell am broadcast -a com.noor.smartwatch.debug.SETUP --ei seconds "$1" --ei max "$2" --es prayer MAGHRIB -n $HOOK >/dev/null
+  for _ in $(seq 1 30); do adb logcat -d -s NoorE2E:I | grep -q "SETUP done" && break; sleep 1; done
+  adb shell input keyevent KEYCODE_SLEEP
+  for _ in $(seq 1 60); do on_screen && [ "$(alarm_players)" -gt 0 ] && return 0; sleep 1; done
+  return 1
+}
+
+log "start"; ready || { log "device not ready"; exit 1; }
+adb shell settings put system screen_off_timeout 1800000
+adb shell settings put secure anr_show_background 0
+adb install -r -g "$APK" | tail -1
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+for _ in 1 2 3 4 5; do
+  adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow
+  adb shell appops get $PKG SCHEDULE_EXACT_ALARM | grep -q allow && break; sleep 2
+done
+adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow 2>/dev/null
+for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 0; done
+adb shell cmd media_session volume --stream 4 --set 5 >/dev/null 2>&1 || true
+APP_UID=$(adb shell cmd package list packages -U $PKG | tr -d '\r' | sed -n 's/.*uid:\([0-9]*\).*/\1/p')
+timeout 600 "$(type -P adb)" logcat -v time > "$OUT/logcat.txt" 2>&1 &
+
+# ---- 1. Stopped by hand.
+if ring 12 120; then
+  sleep 3; shot ring_playing
+  dump; cp "$OUT/ui.xml" "$OUT/ui_playing.xml" 2>/dev/null
+  grep -q 'text="Hide and keep playing"' "$OUT/ui.xml" && pass "the Adhan's screen offers Hide and keep playing" || fail "Hide and keep playing is not on the screen"
+  read -r X1 Y1 X2 Y2 <<<"$(bounds Stop)"
+  if [ -n "${X1:-}" ]; then
+    H=$((Y2 - Y1)); Y=$(((Y1 + Y2) / 2))
+    adb shell input tap $(((X1 + X2) / 2)) $Y; sleep 2
+    [ "$(alarm_players)" -gt 0 ] && on_screen && pass "a touch on the track does not stop the Adhan" || fail "a touch on the track stopped the Adhan"
+    # (The knob is at the left end in English; drawn to the right end over half a second.)
+    adb shell input swipe $((X1 + H / 2)) $Y $((X2 - H / 2)) $Y 500
+    for _ in $(seq 1 8); do [ "$(alarm_players)" = 0 ] && break; sleep 1; done
+    [ "$(alarm_players)" = 0 ] && pass "the knob drawn to the end stopped the sound" || fail "the sound still plays after the slide"
+    sleep 2; on_screen && fail "the screen is still there after Stop" || pass "the screen has gone after Stop"
+    shot ring_after_stop
+  else
+    fail "the slide (\"Stop\") was not found on the screen (see ui_playing.xml)"
+    adb shell am force-stop $PKG
+  fi
+else
+  fail "the ringing screen did not come up with the Adhan playing"; shot ring_missing_1
+fi
+
+# ---- 2. Left to play to its end.
+if ring 12 20; then
+  for _ in $(seq 1 40); do [ "$(alarm_players)" = 0 ] && break; sleep 1; done
+  sleep 3
+  on_screen && pass "the screen stays when the Adhan has played to its end" || fail "the screen went at the Adhan's end"
+  shot ring_ended
+  dump; cp "$OUT/ui.xml" "$OUT/ui_ended.xml" 2>/dev/null
+  # (0.33 review: the ended screen says so, "Adhan finished · <voice>", or "Sound finished" for a sound not known as an Adhan.)
+  grep -q -E 'text="(Adhan|Sound) finished' "$OUT/ui.xml" && pass "the ended screen says the sound has finished" || fail "nothing says the sound has finished (see ui_ended.xml)"
+  read -r X1 Y1 X2 Y2 <<<"$(bounds Done)"
+  if [ -n "${X1:-}" ]; then
+    grep -q 'content-desc="Stop"' "$OUT/ui.xml" && fail "Stop is still offered after the end" || pass "after the end only Done is offered"
+    adb shell input tap $(((X1 + X2) / 2)) $(((Y1 + Y2) / 2)); sleep 3
+    on_screen && fail "Done did not close the screen" || pass "Done closed the screen"
+  else
+    fail "Done was not found after the Adhan's end (see ui_ended.xml)"
+  fi
+else
+  fail "the ringing screen did not come up the second time"; shot ring_missing_2
+fi
+
+adb shell input keyevent KEYCODE_WAKEUP
+adb logcat -d | grep -E "AndroidRuntime|FATAL|NoorE2E" > "$OUT/app_log.txt" || true
+log "done: $FAILURES failed"
+exit $FAILURES

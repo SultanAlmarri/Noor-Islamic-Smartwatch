@@ -149,10 +149,10 @@ internal object PrivacyPolicy {
                 t.startsWith("|") -> {
                     para = null; item = null
                     val cells = t.trim('|').split('|').map { it.trim() }
-                    if (cells.all { it.matches(Regex(":?-{3,}:?")) }) Unit else table += cells
+                    if (cells.all { it.matches(tableRule) }) Unit else table += cells
                 }
                 t.startsWith("- ") -> { flush(); item = "•" to StringBuilder(t.removePrefix("- ")) }
-                Regex("^\\d+\\. ").containsMatchIn(t) -> { flush(); val n = t.substringBefore(". "); item = "$n." to StringBuilder(t.substringAfter(". ")) }
+                numbered.containsMatchIn(t) -> { flush(); val n = t.substringBefore(". "); item = "$n." to StringBuilder(t.substringAfter(". ")) }
                 // A list item's next line (indented), or a paragraph's next line.
                 item != null && line.startsWith(" ") -> item!!.second.append(' ').append(t)
                 else -> { if (item != null) flush(); (para ?: StringBuilder().also { para = it }).let { if (it.isNotEmpty()) it.append(' '); it.append(t) } }
@@ -164,12 +164,16 @@ internal object PrivacyPolicy {
 
     private val review = Regex("\\*\\*\\[(CHECK|للمراجعة)]\\*\\*\\s*|\\[(CHECK|للمراجعة)]\\s*")
     private val placeholder = Regex("`\\[[^]`]*]`")
+    // (0.33: made once; each was made again for every line of the policy as the page opened, on the main thread.)
+    private val tableRule = Regex(":?-{3,}:?")
+    private val numbered = Regex("^\\d+\\. ")
+    private val whitespace = Regex("\\s+")
 
     /** A line as shown: review marks out, parts still to be filled in out, code marks plain; null when nothing is left. */
     fun clean(s: String): String? {
         var t = review.replace(s, "")
         if (placeholder.containsMatchIn(t)) t = t.split(" · ").filterNot { placeholder.containsMatchIn(it) }.joinToString(" · ")
-        t = t.replace("`", "").replace(Regex("\\s+"), " ").trim()
+        t = t.replace("`", "").replace(whitespace, " ").trim()
         // (Nothing but punctuation and marks left: a line that only held what is still to be filled in.)
         return t.takeIf { it.any { ch -> ch.isLetterOrDigit() } }
     }

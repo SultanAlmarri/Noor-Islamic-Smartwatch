@@ -585,6 +585,11 @@ over the sky); the marked prayer's words (gold where it reads on its capsule, el
 a white capsule is 2.4:1, so there the name is white and the gold is in its sign and capsule); the capsule (white 18 %,
 or black 18 % where white text needs it); the opacity (raised in 5 % steps where text would not read); a middle-tone
 colour of one's own (neither white nor ink at 4.5:1) is darkened just enough for white, as the sky is.
+(0.33) Those colours are then held against the widget as it is really drawn (a gradient between its ends, the
+wallpaper's colours solid and at their foot, a see-through background as it is laid over what is behind it, the
+capsule under the text's own colour, the ring's name on the background, the Sun's glow under the arc's labels, an
+outline a large text reaches): a colour that reads there stays as it was, one that does not is made right for it
+(docs/WIDGETS_033_NOTES.md; `WidgetContrastTest` sweeps the combinations).
 
 **Options** (`WidgetOptions`, kept per widget id; 0.23's saved options read as before, their new options at the
 defaults): background (Sky following the time of day or at Dawn, Day, Golden or Night; a colour; a gradient of two;
@@ -592,8 +597,8 @@ Dark; Light; as the phone; Glass; Wallpaper colours; Transparent) and opacity; t
 one's own); accent (the six, or one's own); signs (colourful, one colour, off); text size 80–130 %; alignment (Next and
 Date); the main number (countdown or Adhan time); the countdown as a timer or in words; each part shown or hidden (sign,
 name, Adhan time, countdown, seconds, bar, the next prayers, Hijri and Gregorian dates on the information line,
-Jumu'ah, AM/PM); the place (area and city, area only, off); the prayers shown (Shuruq where there is room, always,
-never); row order (as the language reads, or Fajr on the left); time format, digits and language (as in the app, or the
+AM/PM; 0.33 removed "Jumu'ah" and the Arabic "row order", which go without saying); the place (area and city, area
+only, off); the prayers shown (Shuruq where there is room, always, never); time format, digits and language (as in the app, or the
 widget's own); past prayers (dimmed, normal, hidden); the next prayer's highlight (filled, outline, colour only); after
 the Adhan (the time since, or straight to the next prayer); what a tap opens. Defaults for new widgets are kept per
 kind (`WidgetOptionsStore.defaults`). The page (`WidgetConfigActivity`, in the 0.15 design system) shows the widget on
@@ -628,6 +633,35 @@ a widget drew, `Widgets.builtFor(id).design.drawn`). From a shell
 (debug builds): `adb shell am broadcast -a com.noor.smartwatch.debug.WIDGET_OPTIONS --ei id <appWidgetId> --es options
 "bg=GLASS;ac=TEAL;sec=false" -n com.noor.smartwatch/com.noor.app.debug.TestHookReceiver` (keys as `WidgetOptions.encode`).
 
+### The widget editor (0.33): the widget is the editor
+
+The owner, 30 November 2026: "the widget editor ... not really intuitive ... Make it very intuitive and easy to use."
+Until 0.32 the page above was one scroll three and a half screens long under a preview that scrolled away. Since 0.33
+(`widget/editor/`, docs/WEDIT_033_NOTES.md; the options, their keeping and what a widget draws are unchanged):
+
+- **The widget stays at the top, live, and is touched to edit it** (`EditorStage`): a touch on its name, time,
+  countdown, icon, bar, place, dates, list, ring or arc chooses that part (an outline springs round it; where the
+  parts are comes from what the widget drew, `Design.drawn` and `Design.spots`) and opens the part's panel; a touch on
+  its background leads to Colours. Its backdrop is the phone's wallpaper colours where Android gives them. As the
+  page opens, every part that can be touched glows once and fades (not with animations off), so the hand learns it.
+- Show's rows that lead on to a part's panel say under their name what is chosen there ("As a clock · Seconds").
+- Words that stand on the page's sky itself take their usual ink where it reads (4.5:1) on the whole page, else the
+  primary ink softened (`inkOn`: the light theme's sky at night is a mid grey blue on which the secondary and gold
+  inks fall to about 3.7:1).
+- **Four tabs** under it (the app's segmented control with a sign over each word, as Minhad Studio's): **Style**
+  (seven ready-made looks and the shapes, each a small picture of this very widget; text size; text position),
+  **Colours** (the background as pictures, transparency, text and highlight colours), **Show** (a row and a switch for
+  each part this shape has; a row leads on to the part's panel), **More** (language, numbers, clock, after the Adhan,
+  what a tap opens, the page's few actions). The Hijri date widget has no Show.
+- **A ready-made look sets every colour choice and nothing else** (`WidgetStyles`): what is shown, the shape and the
+  text's size stay the person's own.
+- **Undo and Redo** in the bar (the visit's changes; a slider's drag is one step); **Done** is the one way out (every
+  change is kept at once; the phone's Back does the same; a part's panel closes first).
+- Where every choice lives is `EditorMap`; which are offered is still `WidgetOffers.offer`. `WidgetEditorTest` walks
+  the real page for every kind and layout and fails if the choices on it are not exactly the choices offered.
+- Rules for anything added here: a choice is a picture where it is a look or a shape, a switch where it is yes or no,
+  plain words otherwise; rare choices go to More as one line; nothing may push the widget off the screen.
+
 ## Appearance
 
 Night (ink and gold), Day (warm paper, ink, deeper gold), System, and **Follow the sun** (the default): light from
@@ -652,6 +686,30 @@ letters of the other script, apart from names that are not language (devices, li
 
 Every text colour meets WCAG AA (4.5:1) on every surface in both themes, white on the sky meets 7:1 at every solar
 elevation, and gold on the sky 4.5:1 (`ThemeContrastTest`, `SkyPaletteTest`).
+
+## The welcome of 0.33: three moments on the home screen's own sky
+
+The owner (30 November 2026): "the welcoming screens should be professional like Apple, and brief, not too long, not too
+short ... Maybe animations or interactive stuff." The whole account, with the critique of what was there, the three
+ideas it was chosen from and every render's name, is in WELCOME_033_NOTES.md. In short:
+
+- **It shows Minhad instead of describing it.** The welcome stands on the home screen's own low sky (`WelcomeSky`, on
+  `SimpleSkyLayer`: drawn, no shader, no picture to load) with the Sun's path and the day's prayers over it, built as
+  the home screen is: the sky above, the land flowing into the page, the words and the buttons on the page (so every
+  word is read on the page's own colour, whatever the sky's hour; what is written in the sky itself is the mark and,
+  later, the place and its next prayer, where the home screen has them).
+- **Three moments, not five pages.** The cover: the day passes by itself, each prayer's mark lights as the Sun
+  reaches it and its name stands under the arch; a finger takes the Sun along its path (the home screen's gesture,
+  with its own words under the line: "Drag the sky to follow the Sun"). The place: one question; allowed, the
+  place's name and next prayer appear in the sky and the welcome goes on by itself. The Adhan: a round button plays
+  the opening of the default voice; "Turn on the Adhan" asks Android for what it needs in that same moment.
+  Background location is no longer asked on the way in (Settings → Location has it).
+- **One sky, one Sun.** The Sun's place is the progress: the morning for the place, the hour before sunset for the
+  Adhan, and on the way out the hour it really is, where the home screen's opening goes on. No dots.
+- **One build for every screen**: a tablet or an unfolded phone has larger type and the words and buttons as one
+  group under a panorama of the sky; a phone on its side has the mark in the sky's corner and the words beside the
+  buttons. The sky itself is never mirrored.
+- Both themes (the page under the sky is the theme's own, as the home screen's).
 
 ## The interface of 0.26: signs of the sky, Qibla on one screen, the Adhan tab and alarms redone
 
@@ -940,7 +998,7 @@ decisions the owner may want otherwise, is in [ADHAN_025_NOTES.md](ADHAN_025_NOT
   ("0 h  25 min  before  Fajr"). A clock time is written with its AM or PM at half size (`ClockText`), in the alarms'
   list, the editor and the ringing screen.
 - **The ringing screen** shows the time at the top, what is sounding under it, and Stop, Snooze and "Hide and keep
-  playing" on the foot of the screen.
+  playing" on the foot of the screen. (0.33: redesigned, "The ringing screen (0.33)" below.)
 
 ### The prayers' part of the Adhan tab (0.26)
 
@@ -967,6 +1025,37 @@ short:
   "No Fajr version"; Random), **Alert sounds** (from the library), **Notification only** (the phone's sound, or a silent
   notice), **My sounds**. A touch chooses and plays; the stored modes are unchanged underneath.
 - "Sound and devices" is **Devices and silent mode** (the rise left it).
+
+### The ringing screen (0.33)
+
+The owner (30 November 2026): "the alarm screen, when an alarm rings, that screen should be absolutely professional and
+Apple-like and top-notch ... maybe animations or interactive stuff". The critique of the old screen, the three concepts
+that were drawn, every state's render and what was tested are in [RING_033_NOTES.md](RING_033_NOTES.md). In short:
+
+- **The picture is Minhad's mark come alive.** The mark is the crescent over the Earth's edge at first light; the
+  ringing screen is the Earth's edge under the sky of the very moment the alert sounds, in the app's sky colours for
+  the Sun's height at the user's place (`adhan/RingSky.kt`): stars and a thread of light at Fajr, the Sun on the edge
+  at sunrise and at Maghrib, the blue of noon. A handful of gradient fills, no pictures and no GPU program: it is there
+  in the first frame on any phone. Nature only; never mirrored.
+- **Words on the sky, hands on the Earth.** What sounds leads (the prayer's name, the page's largest word, in Kufi in
+  Arabic; an alarm's name as a heading in balanced lines), the time now under it in the home screen's light figures,
+  and one quiet line (the place; for an alarm its
+  prayer and that prayer's time). The upper sky is deepened by day just enough for white text, measured at every
+  height of the Sun (`RingContrastTest`); the controls stand on the Earth, which is dark at every hour.
+- **The sound is seen.** The light over the Earth's edge breathes with the Adhan (in an alarm's own beat for an
+  alarm) and rises with "Start softly"; a line of gold runs out along the edge from its middle as the Adhan goes on
+  (it has no reading direction to mirror); under it, three small bars, the recording's name and the time left
+  ("Makkah · −2:41").
+- **What each touch costs decides its form.** An alarm's Snooze is the large gold target: touched by mistake, the
+  alarm rings again. Stop is slid (a white knob along a track of glass, as a locked iPhone is answered): a pocket or
+  a hand half asleep cannot silence a wake-up for Fajr. The Adhan, left alone, plays to its end; Stop is slid; "Hide
+  and keep playing" is a quiet line. A touch on the track makes the knob start and spring back, which teaches the
+  gesture. A screen reader gets plain buttons.
+- **It ends as it began.** Each part arrives after the one before (the sky out of the dark, the words, the controls);
+  Stop dissolves the page into the sky and the sky into the lock screen; a sound that plays to its end leaves what it
+  was and one button, Done, for half a minute.
+- With Android's "Remove animations" nothing moves but the knob under the finger and the line of gold (which is
+  information); out of sight nothing runs at all.
 
 ## The interface of 0.14: one system, and an opening
 
@@ -1043,8 +1132,9 @@ short:
 Every animation has one of three jobs: show where something came from, confirm a change, or keep the sky alive.
 
 - Entrances: the day's path draws itself from midnight to now and the sun travels into place (1.2 s); the welcome
-  (0.25, WELCOME_025_NOTES.md) is one picture, the Earth's edge at first light, that lets in more light page by page
-  and leaves on the sunrise.
+  (0.33, WELCOME_033_NOTES.md) is the home screen's own sky: on its cover the day passes by itself and follows the
+  finger, each moment after it has its own hour, and it leaves by turning to the hour it is, where the home screen's
+  own opening takes over. (0.25 to 0.32: one picture, the Earth's edge at first light, WELCOME_025_NOTES.md.)
 - State: countdown digits roll; the next prayer's name slides in when it changes; tabs cross-fade; pages slide in from
   the reading direction; the "Today" pill appears only when another date is shown.
 - Ambient (home screen): clouds drift, stars twinkle, the sun's rays turn, the next prayer's ring breathes, birds and

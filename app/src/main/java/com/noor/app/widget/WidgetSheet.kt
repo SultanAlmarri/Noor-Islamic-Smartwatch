@@ -10,6 +10,12 @@ import kotlin.math.ceil
 /** What one text on a widget is, for the tests: its role, words, size (dp), its ink and the box it was given (dp). */
 internal class Drawn(val role: String, val text: String, val size: Float, val ink: RectF, val box: RectF, val color: Int, val block: Int)
 
+/**
+ * (0.33) Where a part that is not text stands (a sign, the bar, the ring, the sky's arc), in dp: for the editor, where
+ * a touch on the widget's picture chooses the part touched. Never read when a widget is drawn for the home screen.
+ */
+internal class Spot(val role: String, val box: RectF)
+
 /** One picture of a widget's content, placed at [rect] (dp, from the widget's left and top). */
 internal class Block(val rect: RectF, val bitmap: Bitmap)
 
@@ -20,7 +26,8 @@ internal class Block(val rect: RectF, val bitmap: Bitmap)
 internal class CountSpot(val left: Float, val top: Float, val scale: Float, val width: Float, val height: Float, val secondsScale: Float = 1f, val anchor: Float = 0f)
 
 /** A widget as drawn for one size (0.24): its background picture, its blocks, the live countdown, and what it says. */
-internal class Design(val wDp: Float, val hDp: Float, val back: Bitmap?, val blocks: List<Block>, val count: CountSpot?, val drawn: List<Drawn>) {
+internal class Design(val wDp: Float, val hDp: Float, val back: Bitmap?, val blocks: List<Block>, val count: CountSpot?, val drawn: List<Drawn>,
+                      val spots: List<Spot> = emptyList()) {
     /** The colours it was drawn in (and whether a colour of one's own gave way to a legible one). */
     var looks: WidgetLooks? = null
     /** (0.27) The layout it was composed in, and the scale it is shown at (its base size to the widget's). */
@@ -46,7 +53,7 @@ internal class Design(val wDp: Float, val hDp: Float, val back: Bitmap?, val blo
             CountSpot(ox + c.left * s + (w0 - w1) * c.anchor, oy + c.top * s, scale, w1, c.height * s, ss, c.anchor)
         }
         return Design(w, h, back, blocks.map { Block(t(it.rect), it.bitmap) }, c,
-            drawn.map { Drawn(it.role, it.text, it.size * s, t(it.ink), t(it.box), it.color, it.block) })
+            drawn.map { Drawn(it.role, it.text, it.size * s, t(it.ink), t(it.box), it.color, it.block) }, spots.map { Spot(it.role, t(it.box)) })
             .also { it.looks = looks; it.layout = layout; it.scale = s; it.factsOf = factsOf }
     }
 }
@@ -61,6 +68,9 @@ internal class Sheet(val context: Context, val wDp: Float, val hDp: Float, val r
 
     private val blocks = ArrayList<Block>()
     private val drawn = ArrayList<Drawn>()
+    private val spots = ArrayList<Spot>()
+    /** What has been written so far (each text's place and colour). */
+    val texts: List<Drawn> get() = drawn
     private var ops: ArrayList<Op>? = null
     var count: CountSpot? = null
 
@@ -122,12 +132,14 @@ internal class Sheet(val context: Context, val wDp: Float, val hDp: Float, val r
 
     fun icon(p: Prayer, x: Float, top: Float, size: Float, color: Int) {
         val left = absLeft(x, size)
+        spots += Spot("icon", RectF(left, top, left + size, top + size))
         op(RectF(left, top, left + size, top + size)) { c -> WidgetInk.icon(c, p, left, top, size, color) }
     }
 
-    /** A shape in a start-relative box; [draw] gets the absolute box. */
-    fun shape(x: Float, top: Float, w: Float, h: Float, draw: (Canvas, RectF) -> Unit) {
+    /** A shape in a start-relative box; [draw] gets the absolute box. (0.33) [role]: the part it is, for the editor ([Spot]). */
+    fun shape(x: Float, top: Float, w: Float, h: Float, role: String? = null, draw: (Canvas, RectF) -> Unit) {
         val r = RectF(absLeft(x, w), top, absLeft(x, w) + w, top + h)
+        if (role != null) spots += Spot(role, RectF(r))
         op(RectF(r)) { c -> draw(c, r) }
     }
 
@@ -146,5 +158,8 @@ internal class Sheet(val context: Context, val wDp: Float, val hDp: Float, val r
         drawn += Drawn("countdown", text, size, RectF(left, top, left + w, top + h), RectF(left, top, left + w, top + h), color, -1)
     }
 
-    fun design(back: Bitmap?) = Design(wDp, hDp, back, blocks.toList(), count, drawn.toList())
+    /** (0.33) Where a part stands that is drawn inside a larger shape (the sky's arc inside its whole-widget picture). */
+    fun spot(role: String, x: Float, top: Float, w: Float, h: Float) { spots += Spot(role, RectF(absLeft(x, w), top, absLeft(x, w) + w, top + h)) }
+
+    fun design(back: Bitmap?) = Design(wDp, hDp, back, blocks.toList(), count, drawn.toList(), spots.toList())
 }

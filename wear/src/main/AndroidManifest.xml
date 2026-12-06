@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature android:name="android.hardware.type.watch" />
     <!-- GPS helps set the place on the watch itself, but Noor also works without it (the phone's position or a city). -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- (0.33) Nor any other location hardware: the location permissions below would otherwise make Google Play assume
+         "android.hardware.location" is required. A watch with none uses the phone's position or a city. -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <!-- (The Qibla shows the bearing as a number on a watch with no compass.) -->
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
 
     <!-- Optional, asked only when the user taps "Use my location" on the watch: prayer times and the Qibla for here.
          The position never leaves the watch. Approximate location is enough. -->
@@ -37,6 +44,12 @@
         <!-- Fully usable without a phone: the watch can be set up on its own (its location or a city) and calculates
              offline. With the Noor phone app, the phone's settings are used. -->
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
+
+        <!-- (0.33) The Watch Face Push library declares Wear OS's own library ("wear-sdk") as required: Android refuses
+             to install an app on a watch that lacks a required library. Watch Face Push is only used on Wear OS 6
+             (FacePush.systemSlots); a Wear OS 4 or 5 watch must still be able to install the app, whatever its maker
+             ships. Every other androidx.wear library declares it optional, as here. -->
+        <uses-library android:name="wear-sdk" android:required="false" tools:replace="android:required" />
 
         <!-- The Noor watch face (assets/default_watchface.apk, the Horizon design in gold, built by
              tools/watchface/build_pushed_face.py) is added to the watch's faces when this app is installed; it does not

@@ -126,7 +126,8 @@ class StatusNotificationFitTest {
                 val wFull = tv0.layout.getLineWidth(0).toInt()
                 val dir = if (rtl) "rtl" else "ltr"
                 val forms = ArrayList<Int>()
-                for ((label, w) in listOf("whole" to wFull + 4, "short" to wFull - (24 * d.density).toInt(), "very_short" to (wFull * 0.6f).toInt(), "tiny" to (wFull * 0.4f).toInt())) {
+                // (0.33: the whole line is now the old form 2, without its dot and em space: "short" a little shorter than before.)
+                for ((label, w) in listOf("whole" to wFull + 4, "short" to wFull - (5 * d.density).toInt(), "very_short" to (wFull * 0.6f).toInt(), "tiny" to (wFull * 0.4f).toInt())) {
                     val fitsHere = { t: CharSequence -> title(app, t, rtl, 4000).layout.getLineWidth(0) <= w }
                     val (line, form) = StatusNotification.fitTitle("Maghrib", "5:32 PM", cd, fitsHere, rtl = rtl)
                     forms += form
@@ -136,7 +137,7 @@ class StatusNotificationFitTest {
                     assertEquals("$dir $label: something is cut: $text", 0, l.getEllipsisCount(0))
                     assertTrue("$dir $label: the countdown", text.contains(cd))
                     assertTrue("$dir $label: the time whole or not at all: $text", !text.contains("5:") || text.contains("5:32"))
-                    if (label == "whole") assertEquals(0, form)
+                    if (label == "whole") assertEquals(StatusNotification.TITLE_FIRST, form)
                     // On screen: the prayer at the line's start side, the countdown at its end side, its sign before its digits.
                     val xSign = l.getPrimaryHorizontal(text.indexOf('−'))
                     val xDigit = l.getPrimaryHorizontal(text.indexOf("1:41"))
@@ -185,12 +186,12 @@ class StatusNotificationFitTest {
                     if (label == "whole") {
                         // The prayer in its own order: the name before the time, in reading order.
                         val timeAt = text.indexOf(time.substringBefore(' '))
-                        // (The dot between the name and the time, and the AM/PM mark after the time, in reading order too:
-                        // an Arabic prayer drawn out of order still had its name right of its time.)
-                        val dotAt = text.indexOf('·')
+                        // (The AM/PM mark after the time, in reading order too: an Arabic prayer drawn out of order still had
+                        // its name right of its time. 0.33: no dot between the name and the time any more, the owner's line.)
+                        assertFalse("$tag: a dot", text.contains('·'))
                         val markAt = text.lastIndexOf(time.substringAfter(' '))
-                        if (arabicPrayer) assertTrue("$tag: the Arabic prayer out of order", x(nameAt) > x(dotAt) && x(dotAt) > x(timeAt) && x(timeAt) > x(markAt))
-                        else assertTrue("$tag: the prayer out of order", x(nameAt) < x(dotAt) && x(dotAt) < x(timeAt) && x(timeAt) < x(markAt))
+                        if (arabicPrayer) assertTrue("$tag: the Arabic prayer out of order", x(nameAt) > x(timeAt) && x(timeAt) > x(markAt))
+                        else assertTrue("$tag: the prayer out of order", x(nameAt) < x(timeAt) && x(timeAt) < x(markAt))
                     }
                     // (The whole line in a shade narrower than measured: "short" is the estimate wrong.)
                     save(tv, w, "live_${if (arabicPrayer) "ar" else "en"}_prayer_${if (label == "short") "misjudged" else label}_${if (rtl) "rtl" else "ltr"}")
@@ -273,11 +274,12 @@ class StatusNotificationFitTest {
                     var p: View = cdv; var x = 0
                     while (p !== v) { x += p.left; p = p.parent as View }
                     assertTrue("$label: outside the row", x >= 0 && x + cdv.width <= w + 1)
-                    // The prayer: its name and its time, always, whole (collapsed on one line; expanded the name over the time).
+                    // The prayer: its name and its time, always, whole, on one line (0.33: expanded too; until 0.32 the name
+                    // over the time there).
                     val prayer = v.findViewById<TextView>(R.id.status_prayer)
                     val pt = prayer.text.toString()
-                    if (kind == "collapsed") assertEquals(label, "${c.prayer}  ·  ${c.time}", pt) else assertEquals(label, "${c.prayer}\n${c.time}", pt)
-                    assertEquals(label, if (kind == "collapsed") 1 else 2, prayer.layout.lineCount)
+                    assertEquals(label, "${c.prayer} ${c.time}", pt)
+                    assertEquals(label, 1, prayer.layout.lineCount)
                     assertTrue("$label: the prayer is cut: $pt at ${prayer.textSize / dm.scaledDensity} sp in ${prayer.width / dm.density} dp " +
                         "(lines ${(0 until prayer.layout.lineCount).map { "'" + pt.substring(prayer.layout.getLineStart(it), prayer.layout.getLineEnd(it)) + "' " + Layout.getDesiredWidth(pt.substring(prayer.layout.getLineStart(it), prayer.layout.getLineEnd(it)).trimEnd('\n'), prayer.paint) / dm.density + " dp, cut " + prayer.layout.getEllipsisCount(it) }}, " +
                         "padding ${prayer.totalPaddingLeft + prayer.totalPaddingRight}, height ${prayer.height / dm.density} dp, layout ${prayer.layout.height / dm.density} dp)", whole(prayer))
@@ -304,8 +306,8 @@ class StatusNotificationFitTest {
                         val cTop = cy + cdv.totalPaddingTop + cl.getLineTop(0); val cBottom = cy + cdv.totalPaddingTop + cl.getLineBottom(0)
                         val beside = nameLine == timeLine && timeLine == timeEnd && top < cBottom && cTop < bottom
                         timeBeside[label.replace(" en ", " · ").replace(" ar ", " · ") + if (arabic) " |ar" else " |en"] = beside
-                        // Collapsed, the name, its time and the countdown on one line, in either language.
-                        if (kind == "collapsed") assertTrue("$label: the prayer's time is not beside its name and the countdown", beside)
+                        // The name, its time and the countdown on one line, in either language (0.33: expanded too).
+                        assertTrue("$label: the prayer's time is not beside its name and the countdown", beside)
                     }
                     // (0.28 review) The prayer's (last) line and the countdown on one baseline where the room is as estimated.
                     if (spread == 1f) {
@@ -327,15 +329,26 @@ class StatusNotificationFitTest {
                         assertEquals("$label: the date and place line on one line (${line.textSize / dm.scaledDensity} sp, ${line.width / dm.density} dp)", 1, line.layout.lineCount)
                         val lineText = line.text.toString().replace('\u00A0', ' ')
                         val date = c.hijri.removeSuffix(" AH").removeSuffix(" هـ")
-                        assertTrue("$label: the date", lineText.startsWith(date))
+                        // (0.33 design review) The place first, then the date, in the owner's order: the place whole or by its
+                        // own name, the date whole or without its year; the place alone, or the date alone, only where the two
+                        // do not fit together.
+                        val name = c.place?.let(StatusNotification::shortPlace)
+                        val day = CountdownFit.withoutYear(date)
+                        val forms = if (c.place == null) listOf(date) else listOf("${c.place} · $date", "$name · $date", "$name · $day", name!!, date)
+                        assertTrue("$label: the place, then the date: $lineText", lineText in forms)
                         if (spread == 1f && lineText == date) placeLeftOut += label.substringBefore(" ×")
                         // (0.28 review) The line a step under the prayer above it, never larger; readable down to a fifth narrower.
                         assertTrue("$label: the line (${line.textSize / dm.scaledDensity} sp) larger than the prayer (${prayer.textSize / dm.scaledDensity} sp)",
                             line.textSize <= prayer.textSize + 0.5f)
                         if (spread >= 0.8f && scale == 1f) least("collapsed line, a fifth narrower or wider, usual text", line.textSize / dm.scaledDensity, label)
-                    } else for (id in intArrayOf(R.id.status_place, R.id.status_hijri)) {
-                        val t = v.findViewById<TextView>(id)
-                        if (t.visibility == View.VISIBLE) assertTrue("$label: cut: ${t.text}", whole(t))
+                    } else {
+                        for (id in intArrayOf(R.id.status_place, R.id.status_hijri)) {
+                            val t = v.findViewById<TextView>(id)
+                            if (t.visibility == View.VISIBLE) assertTrue("$label: cut: ${t.text}", whole(t))
+                        }
+                        // (0.33, the owner) The place under the prayer's row, then the date under it.
+                        val place = v.findViewById<TextView>(R.id.status_place); val hijri = v.findViewById<TextView>(R.id.status_hijri)
+                        assertTrue("$label: the place above the date", place.visibility != View.VISIBLE || place.bottom <= hijri.top)
                     }
                     if (!rtlShade) bySpread[spread] = cdv.textSize
                     if (spread == 1f && !rtlShade) {
@@ -361,7 +374,7 @@ class StatusNotificationFitTest {
         println("custom views checked: $checked (each whole: countdown, prayer with its time, date and place)")
         // (0.31, the owner: "Why do you have to put 3:09 PM under Asr? It should be beside it, just like the Arabic one".)
         // Minhad's own notification: in English the prayer's time stands beside its name and the countdown wherever it does
-        // in Arabic (the same layout: collapsed beside it, expanded the name over the time in both).
+        // in Arabic (the same layout: beside it, collapsed and expanded, in both).
         run {
             var compared = 0
             for ((k, ar) in timeBeside) if (k.endsWith(" |ar")) {
@@ -413,9 +426,9 @@ class StatusNotificationFitTest {
             var bare = 0
             /** The card as the shade shows it: the first line, then the expanded text (what moved, the place, the date). */
             fun saveCard(ctx: android.content.Context, c: StatusNotification.Content, line: CharSequence, form: Int, rtl: Boolean, screen: Int, name: String): Int {
-                val moved = when { form == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer}  ·  ${c.time}"; form >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
+                val moved = when { form == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer} ${c.time}"; form >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
                 val big = listOfNotNull(moved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"))
-                val w = ((screen - 189f) * d.density).toInt()
+                val w = ((screen - StatusNotification.ONE_UI_LIVE_DP) * d.density).toInt()
                 val card = android.widget.LinearLayout(ctx).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
                     layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -454,20 +467,24 @@ class StatusNotificationFitTest {
                     assertTrue("$label: the name after its time", text.indexOf(c.prayer) in 0 until text.indexOf(digits))
                     // (0.31) The AM/PM on the line, but for the form without it, where the prayer implies it; then the full
                     // time is spoken from the line (a TtsSpan over the shortened time).
-                    if (form == StatusNotification.TITLE_BARE) {
+                    if (form == StatusNotification.TITLE_BARE || form == StatusNotification.TITLE_BARE_TIGHT) {
                         bare++
-                        assertTrue(label, !arabic && c.time.endsWith(if (c.event == com.noor.prayer.Prayer.FAJR || c.event == com.noor.prayer.Prayer.SHURUQ) " AM" else " PM"))
-                        assertEquals(label, c.time.substringBefore(' '), StatusNotification.impliedMarkerDropped(c.time, c.event, false))
+                        val morning = c.event == com.noor.prayer.Prayer.FAJR || c.event == com.noor.prayer.Prayer.SHURUQ
+                        assertTrue(label, c.time.endsWith(if (arabic) (if (morning) " ص" else " م") else if (morning) " AM" else " PM"))
+                        assertEquals(label, c.time.substringBefore(' '), StatusNotification.impliedMarkerDropped(c.time, c.event, arabic))
                         val tts = (line as android.text.Spanned).getSpans(0, line.length, android.text.style.TtsSpan::class.java).single()
                         assertEquals(label, c.time, tts.args.getString(android.text.style.TtsSpan.ARG_TEXT))
                         assertEquals(label, digits, text.substring(line.getSpanStart(tts), line.getSpanEnd(tts)))
                     } else assertTrue("$label: the AM/PM left out", c.time.substringAfter(' ', "").let { it.isEmpty() || text.contains(it) })
                 }
-                if (arabic) assertTrue("$label: an Arabic line in a form of its own", form !in StatusNotification.TITLE_TIGHT until StatusNotification.TITLE_NAME_ONLY)
+                // (0.33 review: no "5:25AM" any more: form 5, the AM/PM joined to the time, is not used; form 4 is the gap
+                // after the countdown narrowed, the time with its narrow no-break space, in either language.)
+                assertTrue("$label: form 5 is no longer used", form != StatusNotification.TITLE_TIGHT + 1)
+                assertFalse("$label: the AM/PM joined to the time", Regex("\\d(AM|PM)").containsMatchIn(text))
                 // Drawn at the room measured, as the shade's title: one line, nothing cut; the sign before the digits, the
                 // name before the time, the countdown at the line's far end.
                 if (fits(line)) {
-                    val room = kotlin.math.ceil((screen - (if (samsung) 189f else 140f)) * d.density * StatusNotification.LIVE_MARGIN).toInt()
+                    val room = kotlin.math.ceil((screen - (if (samsung) StatusNotification.ONE_UI_LIVE_DP else 140f)) * d.density * StatusNotification.LIVE_MARGIN).toInt()
                     val tv = title(ctx, line, rtl, room)
                     val l = tv.layout
                     assertEquals("$label: cut", 0, l.getEllipsisCount(0))
@@ -528,7 +545,13 @@ class StatusNotificationFitTest {
                     "11:58 AM" to com.noor.prayer.Prayer.DHUHR, "12:40 AM" to com.noor.prayer.Prayer.FAJR, "١٢:٤٠ AM" to com.noor.prayer.Prayer.FAJR,
                     "17:32" to com.noor.prayer.Prayer.MAGHRIB, "05:17" to com.noor.prayer.Prayer.FAJR))
                 assertEquals("$p $t", null, drop(t, p))
-            assertEquals(null, drop("5:32 م", com.noor.prayer.Prayer.MAGHRIB, arabic = true))
+            // (0.33) An Arabic 12-hour time too, by its markers ص and م, with the same exceptions.
+            assertEquals("5:32", drop("5:32 م", com.noor.prayer.Prayer.MAGHRIB, arabic = true))
+            assertEquals("٥:١٧", drop("٥:١٧ ص", com.noor.prayer.Prayer.FAJR, arabic = true))
+            assertEquals("3:09", drop("3:09 م", com.noor.prayer.Prayer.ASR, arabic = true))
+            for ((t, p) in listOf("12:30 ص" to com.noor.prayer.Prayer.ISHA, "١٢:٤٠ ص" to com.noor.prayer.Prayer.FAJR, "11:58 ص" to com.noor.prayer.Prayer.DHUHR,
+                    "5:32 PM" to com.noor.prayer.Prayer.MAGHRIB, "17:32" to com.noor.prayer.Prayer.MAGHRIB))
+                assertEquals("ar $p $t", null, drop(t, p, arabic = true))
             assertEquals(null, StatusNotification.impliedMarkerDropped("5:32 PM", null, false))
             // Isha at 12:30 AM in a room where only the time without its AM/PM would fit: the time leaves the line whole.
             val cd = "−1:41:23"
@@ -536,13 +559,20 @@ class StatusNotificationFitTest {
             assertTrue(all.toString(), all.none { it.toString().contains("12:30") && !it.toString().contains("AM") })
             val (isha, ishaForm) = StatusNotification.fitTitle("Isha", "12:30 AM", cd, { !it.toString().contains("AM") }, prayer = com.noor.prayer.Prayer.ISHA)
             assertEquals(isha.toString(), StatusNotification.TITLE_NAME_ONLY, ishaForm)
-            // The notification itself (One UI's room on this 411 dp screen at 1.15x, Maghrib): the line without "PM", the full
-            // time spoken from it and in the ticker text; the expanded text keeps the place and the date.
+            // The notification itself (One UI's room on this 411 dp screen, Maghrib, at the first text size from 1.0x up where
+            // the line keeps its time only without its AM/PM: 1.15x until 0.33's room as measured): the line without "PM",
+            // the full time spoken from it and in the ticker text; the expanded text keeps the place and the date.
             val samsung = CountdownFit.samsung
             try {
                 CountdownFit.samsung = { true }
-                val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = 1.15f })
                 val now = at(4, 15, 58, 37)
+                val f12 = Formatter(false, Numerals.WESTERN, s.timeFormat)
+                val scale = (0..40).map { 1f + it * 0.025f }.first { k ->
+                    val cx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = k })
+                    StatusNotification.liveTitle(cx, app, StatusNotification.content(usual, s, now, false), now, f12, true).second == StatusNotification.TITLE_BARE
+                }
+                println("Maghrib's line loses its PM first at ${scale}x on One UI's 411 dp")
+                val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = scale })
                 val c = StatusNotification.content(usual, s, now, false)
                 assertEquals("Maghrib", c.prayer)
                 val n = StatusNotification.buildLive(ctx, app, c, now, Formatter(false, Numerals.WESTERN, s.timeFormat))
@@ -552,7 +582,7 @@ class StatusNotificationFitTest {
                 assertEquals(c.time, tts.args.getString(android.text.style.TtsSpan.ARG_TEXT))
                 assertEquals("Maghrib ${c.time}", n.tickerText.toString())
                 assertTrue(n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString().startsWith(c.place!!))
-                println("Maghrib at 1.15x on One UI's 411 dp: '$title', spoken '${tts.args.getString(android.text.style.TtsSpan.ARG_TEXT)}', ticker '${n.tickerText}'")
+                println("Maghrib at ${scale}x on One UI's 411 dp: '$title', spoken '${tts.args.getString(android.text.style.TtsSpan.ARG_TEXT)}', ticker '${n.tickerText}'")
             } finally { CountdownFit.samsung = samsung }
         }
 

@@ -62,7 +62,34 @@ class CompassSensor(private val context: Context, private val samplingUs: Int = 
     private val magnetic: Sensor? = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
     private val accel: Sensor? = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
-    val availability: CompassAvailability = if (magnetic == null && rotation == null) CompassAvailability.NoSensor else CompassAvailability.Available
+    /** Any magnetometer at all (the default one, a wake-up or uncalibrated one, or the device says it has a compass). */
+    private val anyMagnetometer: Boolean = magnetic != null || runCatching {
+        sm.getSensorList(Sensor.TYPE_MAGNETIC_FIELD).isNotEmpty() || sm.getSensorList(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED).isNotEmpty() ||
+            context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_SENSOR_COMPASS)
+    }.getOrDefault(false)
+
+    val availability: CompassAvailability = availability(anyMagnetometer, rotation != null, ownFusion = magnetic != null && accel != null)
+
+    companion object {
+        /**
+         * Whether the device can find north. (0.33) It needs a magnetometer: some cheap phones and tablets report a
+         * rotation-vector sensor made of the accelerometer and gyroscope alone, whose "north" is wherever the device
+         * pointed when it was switched on; until now that counted as a compass, and the Qibla would have been drawn
+         * from it. And with a magnetometer but neither a rotation-vector sensor nor an accelerometer there is nothing
+         * to level the reading with: no heading ever came, and the screen waited for one for ever.
+         * [ownFusion]: the magnetometer and accelerometer this class reads itself where there is no rotation vector.
+         */
+        fun availability(anyMagnetometer: Boolean, rotationVector: Boolean, ownFusion: Boolean): CompassAvailability =
+            if ((anyMagnetometer && rotationVector) || ownFusion) CompassAvailability.Available else CompassAvailability.NoSensor
+
+        /**
+         * (0.33, the screens' bug hunt, merged with the rule above) The same from the three sensors there are: a
+         * magnetometer alone gives no heading (the Qibla page said "Starting the compass" for ever), and a rotation
+         * vector without a magnetometer is not a compass.
+         */
+        fun availabilityOf(rotationVector: Boolean, magnetometer: Boolean, accelerometer: Boolean): CompassAvailability =
+            availability(anyMagnetometer = magnetometer, rotationVector = rotationVector, ownFusion = magnetometer && accelerometer)
+    }
 
     fun readings(at: GeoPoint): Flow<CompassReading> = callbackFlow {
         val geo = GeomagneticField(at.latitude.toFloat(), at.longitude.toFloat(), at.elevationM.toFloat(), System.currentTimeMillis())

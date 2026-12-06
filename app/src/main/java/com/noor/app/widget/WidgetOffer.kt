@@ -15,9 +15,9 @@ enum class WidgetControl {
     // Look
     BACKGROUND, SKY_LIGHT, COLOR1, COLOR2, OPACITY, TEXT_COLOR, ACCENT, ICON_STYLE, TEXT_SIZE, ALIGN,
     // Content
-    MAIN, COUNT_STYLE, PLACE, PRAYERS, ORDER, PAST, HIGHLIGHT, AFTER,
+    MAIN, COUNT_STYLE, PLACE, PRAYERS, PAST, HIGHLIGHT, AFTER,
     // Show
-    SHOW_ICON, SHOW_NAME, SHOW_TIME, COUNTDOWN, SECONDS, BAR, HIJRI, GREGORIAN, LATER, JUMUAH, AMPM,
+    SHOW_ICON, SHOW_NAME, SHOW_TIME, COUNTDOWN, SECONDS, BAR, HIJRI, GREGORIAN, LATER, AMPM,
     // Language, tap
     LANGUAGE, DIGITS, TIME_FORMAT, TAP,
 }
@@ -36,14 +36,11 @@ internal sealed class Offer {
 }
 
 /**
- * (0.32) What the editor needs to know of a widget as it was just drawn, beyond its options: its language's direction,
- * its clock, the app's "time since the Adhan", whether the seconds wheel exists here, the lowest opacity and the text
+ * (0.32) What the editor needs to know of a widget as it was just drawn, beyond its options: its clock, the app's "time since the Adhan", whether the seconds wheel exists here, the lowest opacity and the text
  * sizes it honours, whether its dates all found room, and where its accent can show.
  */
 internal data class WidgetFacts(
     val layout: WidgetLayout,
-    /** The widget reads right to left (Arabic): a row of prayers then has an order to choose. */
-    val rtl: Boolean,
     /** Its times in 12 hours (AM/PM to show or not). */
     val h12: Boolean,
     /** The app shows the time since the Adhan for a while after it (Settings): "Just after the Adhan" has a choice. */
@@ -102,7 +99,8 @@ internal object WidgetOffers {
             WidgetControl.SKY_LIGHT -> yes(o.background == WidgetBackground.SKY)
             WidgetControl.COLOR1 -> yes(o.background == WidgetBackground.SOLID || o.background == WidgetBackground.GRADIENT)
             WidgetControl.COLOR2 -> yes(o.background == WidgetBackground.GRADIENT)
-            WidgetControl.OPACITY -> yes(o.background != WidgetBackground.CLEAR && f.minOpacity < 100)
+            // (0.33: nor for the wallpaper's colours, which are always drawn solid: the slider changed nothing of them.)
+            WidgetControl.OPACITY -> yes(o.background != WidgetBackground.CLEAR && o.background != WidgetBackground.YOU && f.minOpacity < 100)
             WidgetControl.TEXT_SIZE -> yes(f.textMin < f.textMax)
             WidgetControl.ALIGN -> yes(Part.ALIGN in p)
             WidgetControl.ACCENT -> {
@@ -135,7 +133,6 @@ internal object WidgetOffers {
                 Part.LATER in p -> if (o.showLater) Offer.Yes else Offer.Needs(R.string.w032_needs_later)
                 else -> Offer.No
             }
-            WidgetControl.ORDER -> yes(prayers && Part.COLUMNS in p && f.rtl)
             WidgetControl.PAST, WidgetControl.HIGHLIGHT -> yes(prayers && Part.LIST in p)
             WidgetControl.AFTER -> if (!prayers) Offer.No else if (f.appElapsed) Offer.Yes else Offer.Needs(R.string.w032_needs_elapsed)
             WidgetControl.SHOW_ICON -> yes(prayers && (Part.ICON in p || Part.SUN_SIGNS in p))
@@ -156,12 +153,6 @@ internal object WidgetOffers {
             WidgetControl.BAR -> yes(prayers && Part.BAR in p)
             WidgetControl.HIJRI, WidgetControl.GREGORIAN -> yes(prayers && Part.DATES in p)
             WidgetControl.LATER -> yes(prayers && Part.LATER in p)
-            WidgetControl.JUMUAH -> when {
-                !prayers -> Offer.No
-                Part.LIST in p || (Part.LATER in p && o.showLater) || (Part.NAME in p && o.showName) -> Offer.Yes
-                Part.NAME in p -> Offer.Needs(R.string.w032_needs_name)
-                else -> Offer.No
-            }
             WidgetControl.AMPM -> {
                 // Where a time is written with its AM/PM: the Adhan's time beside the name or as the large number, the
                 // rows of a list, the prayers after it in the tall layout.

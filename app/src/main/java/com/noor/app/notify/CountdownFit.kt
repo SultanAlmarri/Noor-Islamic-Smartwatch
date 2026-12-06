@@ -42,12 +42,17 @@ internal object CountdownFit {
     const val PRAYER_SP = 16f
     const val PRAYER_MIN_SP = 11f
     const val COLLAPSED_GAP_DP = 10f
-    /** The expanded first row: the countdown's height, beside the prayer's name over its time. */
+    /** The expanded first row: the countdown's height, beside the prayer and its time. */
     const val BIG_ROW_DP = 48f
     const val EXPANDED_MAX_DP = 44f
-    const val EXPANDED_MIN_DP = 20f
+    /**
+     * (0.33) The least planned sizes expanded: the collapsed view's ([COLLAPSED_MIN_DP], [PRAYER_MIN_SP]), now that the
+     * prayer and its time stand on one line here too (until 0.32 the name over its time: 20 dp and 13 sp), so that the
+     * expanded row holds them wherever the collapsed one does (the same room on One UI, more on Android's own shade).
+     */
+    const val EXPANDED_MIN_DP = COLLAPSED_MIN_DP
     const val EXPANDED_PRAYER_SP = 18f
-    const val EXPANDED_PRAYER_MIN_SP = 13f
+    const val EXPANDED_PRAYER_MIN_SP = PRAYER_MIN_SP
     const val EXPANDED_GAP_DP = 14f
     /** The date and place line's planned size: the place is written whole when it fits at this size, else by its own name. */
     const val LINE_SP = 12.5f
@@ -94,8 +99,15 @@ internal object CountdownFit {
         return Room(collapsed * 0.96f * density, expanded * 0.96f * density)
     }
 
-    private class Paints(val count: TextPaint, val prayer: TextPaint, val bigCount: TextPaint, val bigPrayer: TextPaint, val line: TextPaint)
+    private class Paints(val count: TextPaint, val prayer: TextPaint, val bigCount: TextPaint, val bigPrayer: TextPaint, val line: TextPaint,
+                         val detail: TextPaint)
     @Volatile private var cached: Pair<String, Paints>? = null
+
+    /**
+     * (0.33, tests) The phone's font, standing for a maker's font whose digits are not all one width: the typeface of
+     * every paint measured here and of the Live Update's lines ([StatusNotification.titleFits]). Null: as inflated.
+     */
+    @Volatile internal var font: android.graphics.Typeface? = null
 
     /**
      * The paints of the layouts' own text views (font, `tnum`, style), as the shade will draw them (cached per
@@ -103,22 +115,31 @@ internal object CountdownFit {
      */
     private fun paints(ctx: Context): Paints {
         val c = ctx.resources.configuration
-        val key = "${c.fontScale}|${c.densityDpi}|${c.locales.toLanguageTags()}"
+        val key = "${c.fontScale}|${c.densityDpi}|${c.locales.toLanguageTags()}|${font?.let { System.identityHashCode(it) }}"
         cached?.let { if (it.first == key) return it.second }
         val inflater = LayoutInflater.from(ctx)
         val small = runCatching { inflater.inflate(R.layout.notification_status, null) }.getOrNull()
         val big = runCatching { inflater.inflate(R.layout.notification_status_big, null) }.getOrNull()
         fun paint(v: android.view.View?, id: Int): TextPaint =
-            TextPaint((v?.findViewById<TextView>(id) ?: TextView(ctx).apply { fontFeatureSettings = "tnum" }).paint)
+            TextPaint((v?.findViewById<TextView>(id) ?: TextView(ctx).apply { fontFeatureSettings = "tnum" }).paint).also { p -> font?.let { p.typeface = it } }
         val p = Paints(paint(small, R.id.status_countdown_text), paint(small, R.id.status_prayer), paint(big, R.id.status_countdown_text),
-            paint(big, R.id.status_prayer), paint(small, R.id.status_line))
+            paint(big, R.id.status_prayer), paint(small, R.id.status_line), paint(big, R.id.status_place))
         cached = key to p
         return p
     }
 
-    /** [text] with each digit made the widest digit of its own set (Western or Arabic-Indic) at this paint. */
+    /**
+     * [text] with each digit made the widest digit of its own set (Western or Arabic-Indic) in this paint's font. (0.33)
+     * Measured unrounded at one size, whatever size the paint was last used at, and of digits as wide as the widest the
+     * first: the same digit every time (with digits all of one width, 0 as before), so the same plan every second.
+     */
     internal fun widest(text: String, paint: TextPaint): String {
-        fun widestOf(zero: Char): Char = (0..9).map { zero + it }.maxByOrNull { paint.measureText(it.toString()) } ?: zero
+        val p = TextPaint(paint).apply { textSize = STEADY_PX }
+        fun widestOf(zero: Char): Char {
+            val w = (0..9).map { Layout.getDesiredWidth((zero + it).toString(), p) }
+            val most = w.max()
+            return zero + w.indexOfFirst { it >= most - 0.01f }
+        }
         val western by lazy { widestOf('0') }
         val arabic by lazy { widestOf('٠') }
         return buildString { for (ch in text) append(when (ch) { in '0'..'9' -> western; in '٠'..'٩' -> arabic; else -> ch }) }
@@ -201,45 +222,51 @@ internal object CountdownFit {
     }
 
     private fun collapsed(p: Paints, d: Float, sd: Float, text: String, prayer: String, roomPx: Float): Plan {
+        val cp = measuring(p.count, text)
         val gap = COLLAPSED_GAP_DP * d
         var max = tallest(text, p.count, COLLAPSED_MAX_DP * d, COLLAPSED_MIN_DP * d, ROW_DP * d, d)
-        max = capped(roomPx, max, COLLAPSED_MIN_DP * d, d) { width(text, p.count, it) + gap }
+        max = capped(roomPx, max, COLLAPSED_MIN_DP * d, d) { width(text, cp, it) + gap }
         val pMax = tallest(prayer, p.prayer, PRAYER_SP * sd, PRAYER_MIN_SP * sd, ROW_DP * d, d)
         val (c, pr) = shrink(roomPx, max, COLLAPSED_MIN_DP * d, pMax, minOf(pMax, PRAYER_MIN_SP * sd),
-            { width(text, p.count, it) + gap }, { width(prayer, p.prayer, it) })
-        return plan(roomPx, gap, c, pr, width(text, p.count, c), width(prayer, p.prayer, pr))
+            { width(text, cp, it) + gap }, { width(prayer, p.prayer, it) })
+        return plan(roomPx, gap, c, pr, width(text, cp, c), width(prayer, p.prayer, pr))
     }
 
     /**
-     * The expanded row's plan: the countdown beside the prayer's [name] over its [time] (two lines, the wider of them
-     * measured), in [roomPx].
+     * The expanded row's plan: the countdown beside [prayer] (its name and time on one line; 0.33: until 0.32 the name over
+     * its time), in [roomPx].
      */
-    @Synchronized fun expanded(ctx: Context, countdown: String, name: String, time: String, roomPx: Float): Plan {
+    @Synchronized fun expanded(ctx: Context, countdown: String, prayer: String, roomPx: Float): Plan {
         val p = paints(ctx)
         val d = ctx.resources.displayMetrics.density
         val sd = ctx.resources.displayMetrics.scaledDensity
         val text = widest(countdown, p.bigCount)
-        return memo("e|${cached?.first}|$text|$name|$time|$roomPx") { expanded(p, d, sd, text, "$name\n$time", roomPx) } as Plan
+        return memo("e|${cached?.first}|$text|$prayer|$roomPx") { expanded(p, d, sd, text, prayer, roomPx) } as Plan
     }
 
     private fun expanded(p: Paints, d: Float, sd: Float, text: String, prayer: String, roomPx: Float): Plan {
+        val cp = measuring(p.bigCount, text)
         val gap = EXPANDED_GAP_DP * d
         var max = tallest(text, p.bigCount, EXPANDED_MAX_DP * d, EXPANDED_MIN_DP * d, BIG_ROW_DP * d, d)
-        max = capped(roomPx, max, EXPANDED_MIN_DP * d, d) { width(text, p.bigCount, it) + gap }
+        max = capped(roomPx, max, EXPANDED_MIN_DP * d, d) { width(text, cp, it) + gap }
         val pMax = tallest(prayer, p.bigPrayer, EXPANDED_PRAYER_SP * sd, EXPANDED_PRAYER_MIN_SP * sd, BIG_ROW_DP * d, d)
         val (c, pr) = shrink(roomPx, max, EXPANDED_MIN_DP * d, pMax, minOf(pMax, EXPANDED_PRAYER_MIN_SP * sd),
-            { width(text, p.bigCount, it) + gap }, { width(prayer, p.bigPrayer, it) })
-        return plan(roomPx, gap, c, pr, width(text, p.bigCount, c), width(prayer, p.bigPrayer, pr))
+            { width(text, cp, it) + gap }, { width(prayer, p.bigPrayer, it) })
+        return plan(roomPx, gap, c, pr, width(text, cp, c), width(prayer, p.bigPrayer, pr))
     }
 
     /** The collapsed second line: its text, and its share of the row (0..1). */
     data class Line(val text: String, val share: Float)
 
     /**
-     * The collapsed second line: the Hijri date and the place. Chosen for a cautious room ([LINE_CAUTION] of the
-     * estimate), so that a narrower shade still draws it readable: the place whole ("Zaa'beel First, Dubai") where it fits
-     * at the line's size; by its own name ("Zaa'beel First") where that fits at [LINE_MIN_SP]; else the date alone (a place
-     * too long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy: the expanded view has it whole).
+     * The collapsed second line: the place, then the Hijri date (0.33 design review: the owner's order, as his Live Update
+     * and the expanded view write them; until 0.33 the date came first, and where the two did not fit the place was left
+     * out). Chosen for a cautious room ([LINE_CAUTION] of the estimate), so that a narrower shade still draws it readable:
+     * the place whole and the date ("Zaa’beel First, Dubai · 19 Jumada al-Akhirah 1448") where they fit at the line's
+     * size; else at [LINE_MIN_SP], the place by its own name ("Zaa’beel First"), with the date, then with the date without
+     * its year ("19 Jumada al-Akhirah"); then the place's own name alone; and only where even that does not fit (a place too
+     * long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy), the date alone. The expanded view has
+     * both whole.
      *
      * The line's size is a step under the prayer's above it ([LINE_SP] at most, [LINE_STEP] of the prayer's planned size):
      * its share of the row is its width at that size, so a short line (the date alone) is not drawn larger than the
@@ -249,11 +276,17 @@ internal object CountdownFit {
         val sd = ctx.resources.displayMetrics.scaledDensity
         val paint = paints(ctx).line
         val size = minOf(LINE_SP * sd, prayerPx * LINE_STEP)
+        val small = minOf(size, LINE_MIN_SP * sd)
         val room = roomPx * LINE_CAUTION
+        fun fits(t: String, px: Float) = width(t, paint, px) <= room
+        val name = short ?: place
+        val day = withoutYear(hijri)
         val text = when {
-            place == null -> hijri
-            width("$hijri · $place", paint, size) <= room -> "$hijri · $place"
-            width("$hijri · ${short ?: place}", paint, minOf(size, LINE_MIN_SP * sd)) <= room -> "$hijri · ${short ?: place}"
+            place == null || name == null -> hijri
+            fits("$place · $hijri", size) -> "$place · $hijri"
+            fits("$name · $hijri", small) -> "$name · $hijri"
+            day != hijri && fits("$name · $day", small) -> "$name · $day"
+            fits(name, small) -> name
             else -> hijri
         }
         // (Never so narrow a share that a shade a fifth narrower than estimated would need less than the line's least
@@ -262,10 +295,33 @@ internal object CountdownFit {
         return Line(text, (need / roomPx * 1.01f).coerceAtMost(1f))
     }
 
+    /** (0.33) A Hijri date without its year ("19 Jumada al-Akhirah" of "19 Jumada al-Akhirah 1448"), in either digits. */
+    internal fun withoutYear(hijri: String): String {
+        val i = hijri.lastIndexOf(' ')
+        return if (i > 0 && hijri.substring(i + 1).let { y -> y.isNotEmpty() && y.all { it.isDigit() } }) hijri.substring(0, i).trimEnd() else hijri
+    }
+
+    /**
+     * (0.33 design review: the place and the date nearly as large as the prayer above them.) The size of the expanded
+     * view's place and date lines: [DETAIL_STEP] of the prayer's planned size, at most their own text appearance's
+     * (Android's secondary notification text, in its secondary colour), at least [LINE_MIN_SP].
+     */
+    @Synchronized fun detailPx(ctx: Context, prayerPx: Float): Float {
+        val sd = ctx.resources.displayMetrics.scaledDensity
+        return minOf(paints(ctx).detail.textSize, maxOf(LINE_MIN_SP * sd, prayerPx * DETAIL_STEP))
+    }
+
+    /** (0.33) Whether [text] fits one line of the expanded view's place and date lines ([detailPx]) in [roomPx]. */
+    @Synchronized fun fitsDetail(ctx: Context, text: String, px: Float, roomPx: Float): Boolean =
+        width(text, TextPaint(paints(ctx).detail), px) <= roomPx
+
+    /** The expanded view's place and date against the prayer's planned size (about 85 %, the 0.33 review). */
+    const val DETAIL_STEP = 0.85f
+
     /** The second line's least size (its layout's autosizing floor). */
     const val LINE_FLOOR_SP = 7f
     /** The second line's size against the prayer's planned size above it. */
-    const val LINE_STEP = 0.86f
+    const val LINE_STEP = 0.85f
     /** The share of the estimated room the second line's form is chosen for (a narrower shade still draws it readable). */
     const val LINE_CAUTION = 0.9f
 
@@ -288,6 +344,130 @@ internal object CountdownFit {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Any>?): Boolean = size > 16
     }
     private inline fun memo(key: String, make: () -> Any): Any = memos[key] ?: make().also { memos[key] = it }
+
+    /**
+     * (0.33) Whether the countdown's font (the shade's, as the layout inflates it here) draws every digit of the set whose
+     * zero is [zero] at one width (with the layout's `tnum`). Most phones' fonts do (Roboto); where one does not, Android's
+     * Chronometer, autosized in its share of the row, would be drawn at another size as its digits change.
+     */
+    @Synchronized fun tabular(ctx: Context, zero: Char): Boolean = even(linear(paints(ctx).count), zero)
+
+    /** [paint] at [STEADY_PX] with its advances unhinted and unrounded (so that they scale exactly with the size). */
+    private fun linear(paint: TextPaint) = TextPaint(paint).apply { textSize = STEADY_PX; flags = flags or LINEAR }
+
+    /**
+     * (0.33) The paint the countdown's width is planned with: as [steady] has the view lay it out (linear text, in every
+     * font since the second session), so that the plan is made for the width drawn.
+     */
+    private fun measuring(paint: TextPaint, @Suppress("UNUSED_PARAMETER") text: String): TextPaint = TextPaint(paint).apply { flags = flags or LINEAR }
+
+    /** [text]'s advance in [paint], unrounded (Paint.measureText rounds up to the whole pixel). */
+    private fun adv(text: CharSequence, paint: TextPaint): Float = Layout.getDesiredWidth(text, paint)
+
+    /** Whether every digit of the set whose zero is [zero] has one width in [paint]. */
+    private fun even(paint: TextPaint, zero: Char): Boolean {
+        val w = (0..9).map { adv((zero + it).toString(), paint) }
+        return w.max() - w.min() < 0.01f * STEADY_PX / 100f
+    }
+
+    /**
+     * How Minhad's own notification writes its countdown ([steady]): the text, and the paint flags to set on its view
+     * (null: the view's own).
+     */
+    class Steady(val text: CharSequence, val paintFlags: Int?, val uneven: Boolean = false)
+
+    /**
+     * (0.33) The countdown as Minhad's own notification draws it, made as wide every second as the longest it reads in its
+     * period ([longest], its digits the widest of their set): the owner, 30 November 2026, "the notification layout is still
+     * changing". The shade sizes the countdown to its share of the row (autosizing); until 0.32 its width, and so its size,
+     * stayed the same only with a font whose digits are all one width (Roboto's, Robolectric's) and only while the
+     * countdown kept its length. Now:
+     *
+     * - **A font whose digits are all one width** (most phones'): the text as before, and where it has fewer characters
+     *   than the period's longest (−59:59 where it began at −1:00:00), the missing digits and colons written beside it
+     *   transparent, on the side towards the prayer ([rtl]: the shade lays the row out right to left, the prayer on the
+     *   countdown's right). The same glyphs as the longest form, so exactly its width at any size.
+     * - **A font whose digits differ in width**: each digit narrower than the widest of its set stands in the middle of a
+     *   slot of that width (half the difference before it and half after: a transparent zero stretched with a
+     *   [android.text.style.ScaleXSpan], spans a notification's text keeps), and what is left of the longest form's width
+     *   (with a hair for kerning) on the side towards the prayer. Exactly, because the view then lays its text out with
+     *   unrounded advances ([Steady.paintFlags]: linear text with subpixel positions), which scale with its size.
+     *
+     * Measured in the countdown view's own paint ([expanded]: the expanded view's), the shade's font as this process sees
+     * it. The text plain where nothing needs doing (a font with digits of one width, the countdown at its longest), laid out
+     * linear (second session: hinted, Roboto's "−7:47:59" and "−7:48:06" differed by a pixel at 80 px).
+     */
+    @Synchronized fun steady(ctx: Context, text: String, longest: String, expanded: Boolean, rtl: Boolean): Steady {
+        val p = paints(ctx)
+        val base = if (expanded) p.bigCount else p.count
+        val paint = linear(base)
+        val sets = (text + longest).mapNotNull { ch -> when (ch) { in '0'..'9' -> '0'; in '\u0660'..'\u0669' -> '\u0660'; else -> null } }.toSet()
+        // (0.33, second session) Laid out linear even here: with hinted advances the shade's text engine nudges glyph pairs by
+        // whole pixels (device kerning from the hinted outlines), so "−7:47:59" in Roboto at 80 px was 312 px wide and
+        // "−7:48:06" 313 px (StatusSteadyTest, the expanded row): the countdown's edge moved by a pixel from second to second,
+        // and in a share of the row at the edge of a size step its autosized size could too. Unhinted, the digits of such a
+        // font are one width whatever their neighbours.
+        if (sets.all { even(paint, it) }) return Steady(filled(text, longest, rtl), base.flags or LINEAR)
+        // The padding: a zero of the countdown's own digits, transparent and stretched to the width wanted (a glyph of the
+        // font the digits are drawn in: a space may come from another font, at another width, depending on its neighbours).
+        val zero = if (text.any { it in '\u0660'..'\u0669' }) '\u0660' else '0'
+        val unit = adv(zero.toString(), paint).takeIf { it > 0.01f } ?: return Steady(text, null)
+        val slots = sets.associateWith { z -> (0..9).maxOf { adv((z + it).toString(), paint) } }
+        val sb = android.text.SpannableStringBuilder()
+        fun pad(px: Float): CharSequence {
+            val sp = android.text.SpannableString(zero.toString())
+            sp.setSpan(android.text.style.ScaleXSpan(px / unit), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sp.setSpan(android.text.style.ForegroundColorSpan(0), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            return sp
+        }
+        for (ch in text) {
+            val slot = when (ch) { in '0'..'9' -> slots['0']; in '\u0660'..'\u0669' -> slots['\u0660']; else -> null }
+            val extra = if (slot != null) slot - adv(ch.toString(), paint) else 0f
+            if (extra > 0.001f) { sb.append(pad(extra / 2f)); sb.append(ch); sb.append(pad(extra / 2f)) } else sb.append(ch)
+        }
+        // (A font whose digits differ in width may kern them: a hair more is kept, so that what is left is never less than
+        // nothing.)
+        val target = Layout.getDesiredWidth(widest(longest, paint), paint) + KERN_EM * STEADY_PX
+        val rest = target - Layout.getDesiredWidth(sb, paint)
+        if (rest > 0.001f) { if (rtl) sb.append(pad(rest)) else sb.insert(0, pad(rest)) }
+        return Steady(sb, base.flags or LINEAR, uneven = true)
+    }
+
+    /**
+     * [text] with what it lacks of [longest] (its digits and colons, as zeros of its own set and colons) written beside it
+     * transparent, on the side towards the prayer ([rtl]: on its right); [text] itself where it lacks nothing.
+     */
+    private fun filled(text: String, longest: String, rtl: Boolean): CharSequence {
+        val zero = if (text.any { it in '\u0660'..'\u0669' }) '\u0660' else '0'
+        val digits = longest.count { it.isDigit() } - text.count { it.isDigit() }
+        val colons = longest.count { it == ':' } - text.count { it == ':' }
+        if (digits < 0 || colons < 0 || digits + colons == 0) return text
+        val fill = android.text.SpannableString(zero.toString().repeat(digits) + ":".repeat(colons))
+        fill.setSpan(android.text.style.ForegroundColorSpan(0), 0, fill.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return if (rtl) android.text.SpannableStringBuilder(text).append(fill) else android.text.SpannableStringBuilder(fill).append(text)
+    }
+
+    /**
+     * (0.33) The padding above the countdown that holds its autosized size to [HEIGHT_CAP] of the size planned for it
+     * ([plan]), for a font whose digits differ in width ([steady]): the row's height less the countdown's line at that size.
+     */
+    @Synchronized fun heightCap(ctx: Context, plan: Plan, expanded: Boolean): Int {
+        val p = paints(ctx)
+        val d = ctx.resources.displayMetrics.density
+        val row = (if (expanded) BIG_ROW_DP else ROW_DP) * d
+        val line = height("0", TextPaint(if (expanded) p.bigCount else p.count), plan.countPx * HEIGHT_CAP)
+        return maxOf(0, (row - line).toInt())
+    }
+
+    /** [heightCap]'s share of the planned size: under it by more than the widths' rounding and a kerning hair. */
+    const val HEIGHT_CAP = 0.97f
+
+    /** The size [steady] measures at (the advances scale with the size). */
+    private const val STEADY_PX = 200f
+    /** Linear text with subpixel positions: advances neither hinted nor rounded. */
+    private const val LINEAR = android.graphics.Paint.LINEAR_TEXT_FLAG or android.graphics.Paint.SUBPIXEL_TEXT_FLAG
+    /** The hair kept for kerning, of the text's size. */
+    private const val KERN_EM = 0.01f
 
     /** The width [countdown] takes at [px] (for tests). */
     @Synchronized internal fun countWidth(ctx: Context, countdown: String, px: Float, expanded: Boolean = false): Float {

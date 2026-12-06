@@ -24,14 +24,21 @@ sealed interface ImportResult {
  * playable audio, and listed in a small JSON index. Sounds can be renamed, replaced (same id, so every prayer using
  * it keeps working) and deleted.
  */
-class CustomSounds(
-    private val dir: File,
+class CustomSounds private constructor(
+    /** Where the sounds are kept; asked for when they are first needed (see the note on the constructors). */
+    dirOf: () -> File,
     /** Returns the duration in seconds when [file] is playable audio, otherwise null. Replaceable in tests. */
-    private val probe: (File) -> Double? = ::probeAudio,
+    private val probe: (File) -> Double?,
 ) {
-    constructor(context: Context) : this(File(context.applicationContext.filesDir, "sounds/custom"))
+    constructor(dir: File, probe: (File) -> Double? = ::probeAudio) : this({ dir }, probe)
 
-    private val index = File(dir, "index.json")
+    // (0.33) The app's files folder is asked for when the sounds are first listed or imported, not when this is made:
+    // Android checks (and, the first time, creates) that folder on the disk each time it is asked for, and the phone
+    // app makes this as it starts, on the main thread.
+    constructor(context: Context) : this({ File(context.applicationContext.filesDir, "sounds/custom") }, ::probeAudio)
+
+    private val dir: File by lazy(dirOf)
+    private val index: File by lazy { File(dir, "index.json") }
     private val lock = Any()
 
     fun list(): List<CustomSound> = synchronized(lock) { read() }.sortedBy { it.addedAtMs }

@@ -83,8 +83,14 @@ class FacePush internal constructor(
                 val ids = id("noor_face_ids", "array").takeIf { it != 0 }?.let { r.getStringArray(it).toList() }.orEmpty()
                 val tokens = id("noor_face_tokens", "array").takeIf { it != 0 }?.let { r.getStringArray(it).toList() }.orEmpty()
                 val build = id("noor_face_version_code", "integer").takeIf { it != 0 }?.let { r.getInteger(it).toLong() } ?: 0L
-                return Catalogue(ids, tokens, build) { v -> runCatching { context.assets.open("faces/$v.apk") }.getOrNull() }
+                return Catalogue(ids, tokens, build) { v -> runCatching { context.assets.open(assetOf(v)) }.getOrNull() }
             }
+
+            /**
+             * Where a face's APK is in the app's assets. 0.33: the default face (Horizon in gold) is the one Wear OS adds
+             * by itself, `default_watchface.apk`; it is no longer carried a second time in `faces/` (the same bytes, 117 KB).
+             */
+            fun assetOf(id: String): String = if (id == WatchFaces.DEFAULT.id) "default_watchface.apk" else "faces/$id.apk"
         }
     }
 

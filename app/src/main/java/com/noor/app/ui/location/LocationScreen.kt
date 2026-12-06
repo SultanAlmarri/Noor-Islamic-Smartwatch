@@ -135,6 +135,63 @@ sealed interface LocStep {
 }
 
 /**
+ * The steps on the way, as text, so that they outlive the screen (0.33). A step that names places is brought back from
+ * the world list, by their rows, when it is loaded (it is while the page's ViewModel lives: a rebuilt screen); after the
+ * app was ended it is not yet, and the way is kept up to the step before. The confirmation comes back only while its
+ * place is still there (or being named).
+ */
+internal object LocSteps {
+    fun encode(step: LocStep): String = when (step) {
+        LocStep.Home -> "H"
+        LocStep.Countries -> "N"
+        LocStep.Confirm -> "F"
+        is LocStep.Regions -> "R\t" + step.countryCode
+        is LocStep.Cities -> "C\t" + step.countryCode + (step.region?.let { r ->
+            listOf(r.index, r.code, r.name, r.nameAr ?: "", r.places, r.largest?.row ?: -1).joinToString("\t", prefix = "\t")
+        } ?: "")
+        is LocStep.Areas -> "A\t" + step.city.row + "\t" + step.areas.joinToString(",") { it.row.toString() }
+        is LocStep.MapPick -> "M\t" + (step.start?.let { "${it.latitude}\t${it.longitude}" } ?: "\t") + "\t" + step.zoom
+    }
+
+    /** The step [text] was, or null if it cannot be brought back now ([world] not loaded, or not readable). */
+    fun decode(text: String, world: WorldPlaces?): LocStep? = runCatching {
+        val f = text.split('\t')
+        when (f[0]) {
+            "H" -> LocStep.Home
+            "N" -> LocStep.Countries
+            "F" -> LocStep.Confirm
+            "R" -> LocStep.Regions(f[1])
+            "C" -> if (f.size == 2) LocStep.Cities(f[1]) else {
+                val largest = f[7].toInt()
+                if (largest >= 0 && world == null) null
+                else LocStep.Cities(f[1], WorldPlaces.Region(f[2].toInt(), f[1], f[3], f[4], f[5].ifEmpty { null }, f[6].toInt(),
+                    if (largest >= 0) world!!.place(largest) else null))
+            }
+            "A" -> world?.let { w -> LocStep.Areas(w.place(f[1].toInt()), f[2].split(',').filter { it.isNotEmpty() }.map { w.place(it.toInt()) }) }
+            "M" -> LocStep.MapPick(if (f[1].isEmpty()) null else GeoPoint(f[1].toDouble(), f[2].toDouble()), f[3].toDouble())
+            else -> null
+        }
+    }.getOrNull()
+
+    /** The steps, brought back up to the first that cannot be (always at least the first list). */
+    fun restore(saved: List<String>, world: WorldPlaces?, confirmable: Boolean): List<LocStep> {
+        val out = ArrayList<LocStep>()
+        for (t in saved) {
+            val step = decode(t, world) ?: break
+            if (step == LocStep.Confirm && !confirmable) break
+            out += step
+        }
+        if (out.firstOrNull() != LocStep.Home) return listOf(LocStep.Home)
+        return out
+    }
+
+    fun saver(vm: LocationViewModel) = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<LocStep>, String>(
+        save = { list -> list.map(::encode) },
+        restore = { saved -> mutableStateListOf<LocStep>().apply { addAll(restore(saved, vm.world.value, vm.preview.value != null || vm.resolving.value)) } },
+    )
+}
+
+/**
  * Choosing where prayer times are for (0.9.7): one search box for everything (cities, towns, villages, districts,
  * addresses, coordinates and map links); the phone's own location; a satellite map with a pin; coordinates typed by
  * hand; and country → city → area browsing. Every way ends on one confirmation, which shows the exact point, its time
@@ -142,8 +199,13 @@ sealed interface LocStep {
  */
 @Composable
 fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: LocationViewModel = viewModel()) {
-    val stack = remember { mutableStateListOf<LocStep>(LocStep.Home) }
-    fun push(s: LocStep) { stack += s }
+    // (0.33 bug hunt: kept when Android rebuilds the screen, a language changed in Android's settings or the app ended in
+    // the background; until 0.32 it started again at its first list. [LocSteps].)
+    val stack = rememberSaveable(saver = LocSteps.saver(vm)) { mutableStateListOf<LocStep>(LocStep.Home) }
+    // (0.33 bug hunt) Never the same step twice in a row: two quick taps on a place, on "Use these coordinates" or on
+    // the map's button pushed the confirmation twice, and Back then left a second one waiting for ever ("Finding the
+    // place's name…": the place had been let go with the first).
+    fun push(s: LocStep) { if (stack.last() != s) stack += s }
     fun pop() { if (stack.size > 1) { if (stack.last() == LocStep.Confirm) vm.clearPreview(); stack.removeAt(stack.lastIndex) } else onDone() }
     BackHandler(enabled = stack.size > 1) { pop() }
     var coordsDialog by rememberSaveable { mutableStateOf(false) }
@@ -204,7 +266,7 @@ private fun HomePane(
     val search = vm.search.collectAsStateWithLifecycle().value
     // (0.18: precise and approximate together, so Android 12+ offers "precise"; once refused for good, Android's page for the app.)
     val context = androidx.compose.ui.platform.LocalContext.current
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+    val permission = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) vm.useAutomatic(onAutomatic)
         else context.findActivity()?.let { a ->
             val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -213,7 +275,9 @@ private fun HomePane(
             com.noor.app.ui.components.markRefused(context, perm)
         }
     }
-    val current = s?.let { com.noor.app.data.PrayerProvider.place(it) }
+    // (0.33: kept for the settings in force. It was worked out again at every recomposition, twice for each letter typed
+    // in the search; with the automatic location that is the nearest of the built-in cities each time.)
+    val current = s?.let { st -> remember(st, java.util.TimeZone.getDefault().id) { com.noor.app.data.PrayerProvider.place(st) } }
     Pane(contentPadding, stringResource(R.string.loc_title), onBack) {
         SearchField(search.query, stringResource(R.string.loc_search_hint), onChange = { vm.setQuery(it, ar) })
         if (search.query.isNotBlank()) {
@@ -265,9 +329,11 @@ private fun SearchResults(vm: LocationViewModel, search: SearchState, ar: Boolea
             item { PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_use_coords), subtitle = coords(p)) { onPoint(p, null) } }
         }
         if (search.offline.isNotEmpty()) item { SectionLabel(stringResource(R.string.loc_places)) }
-        items(search.offline, key = { "o" + it.row }) { p -> PlaceItem(p, ar) { onPlace(p) } }
+        // (0.33: the rows of one kind named as such, here and in the lists below: a row scrolled out of sight is used
+        // again for the next row of its kind.)
+        items(search.offline, key = { "o" + it.row }, contentType = { "place" }) { p -> PlaceItem(p, ar) { onPlace(p) } }
         if (search.online.isNotEmpty() || search.searchingOnline) item { SectionLabel(stringResource(R.string.loc_online_results)) }
-        items(search.online, key = { "n" + it.point.latitude + it.point.longitude + it.title }) { f ->
+        items(search.online, key = { "n" + it.point.latitude + it.point.longitude + it.title }, contentType = { "found" }) { f ->
             PlaceRow(flag = Flags.emoji(f.countryCode), title = f.title, subtitle = f.subtitle) { onPoint(f.point, f.title) }
         }
         if (search.searchingOnline) item {
@@ -294,7 +360,8 @@ private fun CountriesPane(contentPadding: PaddingValues, vm: LocationViewModel, 
     val world = vm.world.collectAsStateWithLifecycle().value
     val s = vm.settings.collectAsStateWithLifecycle().value
     var filter by rememberSaveable { mutableStateOf("") }
-    val here = s?.let { com.noor.app.data.PrayerProvider.place(it)?.countryCode }
+    // (0.33: kept for the settings in force, as on the location page; it was worked out again for each letter typed.)
+    val here = s?.let { st -> remember(st) { com.noor.app.data.PrayerProvider.place(st)?.countryCode } }
     val all = remember(world, ar) {
         val collator = Collator.getInstance(if (ar) Locale.forLanguageTag("ar") else Locale.ENGLISH)
         world?.countries()?.map { it to WorldStore.countryName(it, ar) }?.sortedWith { a, b -> collator.compare(a.second, b.second) }.orEmpty()
@@ -313,7 +380,7 @@ private fun CountriesPane(contentPadding: PaddingValues, vm: LocationViewModel, 
             }
             // Israel and Palestine are both named Palestine (the display rule): each says its largest places, so the
             // two rows can be told apart.
-            items(shown, key = { it.first }) { (cc, name) ->
+            items(shown, key = { it.first }, contentType = { "country" }) { (cc, name) ->
                 val twin = all.count { it.second == name } > 1
                 val sub = if (twin) remember(world, cc, ar) { world?.largest(cc, 3)?.joinToString(if (ar) "، " else ", ") { PlaceText.of(it, ar) } } else null
                 PlaceRow(flag = Flags.emoji(cc), title = name, subtitle = sub, chevron = true) { onCountry(cc) }
@@ -372,16 +439,16 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
         LazyColumn(Modifier.fillMaxSize()) {
             val f = found
             if (f != null) {
-                items(f, key = { "f" + it.row }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
+                items(f, key = { "f" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
                 if (f.isEmpty()) item {
                     Text(stringResource(R.string.search_no_results, filter), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp))
                 }
             } else {
                 if (largest.isNotEmpty()) item { SectionLabel(stringResource(R.string.loc_largest_cities)) }
-                items(largest, key = { "l" + it.row }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
+                items(largest, key = { "l" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
                 item { SectionLabel(regionsWord(countryCode, ar)) }
-                items(regions.orEmpty(), key = { "r" + it.index }) { r ->
+                items(regions.orEmpty(), key = { "r" + it.index }, contentType = { "region" }) { r ->
                     val name = PlaceText.of(r, ar).ifBlank { stringResource(R.string.loc_other_places) }
                     // (0.25, second review) The largest place is named only where it says something the region's own
                     // name does not ("Eastern Province: Largest: Dammam"); "Ajman: Largest: Ajman" said it twice.
@@ -430,17 +497,21 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
         SearchField(filter, stringResource(R.string.loc_find_in, regionName ?: WorldStore.countryName(countryCode, ar)), onChange = { filter = it })
         val all = filtered ?: cities
         if (all == null) Loading()
-        val towns = all.orEmpty().filter { filtered != null || it.population > 0 }
-        val villages = if (filtered != null) emptyList() else all.orEmpty().filter { it.population <= 0 }.sortedBy { WorldPlaces.sortKey(it.name) }
+        // (0.33) Kept until the list changes. Both were worked out again at every recomposition of this page (each
+        // letter typed in the filter, each tap on a place, the villages opened): for a large region, thousands of
+        // names folded and sorted on the main thread each time.
+        val searched = filtered != null
+        val towns = remember(all, searched) { all.orEmpty().filter { searched || it.population > 0 } }
+        val villages = remember(all, searched) { if (searched) emptyList() else all.orEmpty().filter { it.population <= 0 }.sortedBy { WorldPlaces.sortKey(it.name) } }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(towns, key = { it.row }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
+            items(towns, key = { it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
             if (villages.isNotEmpty()) {
                 item(key = "villages") {
                     val f2 = Formatter(ar, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12)
                     PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_villages, f2.number(villages.size)), subtitle = null,
                         chevron = !villagesOpen) { villagesOpen = !villagesOpen }
                 }
-                if (villagesOpen) items(villages, key = { "v" + it.row }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
+                if (villagesOpen) items(villages, key = { "v" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
             }
             if (filtered != null && filtered!!.isEmpty()) item {
                 Text(stringResource(R.string.search_no_results, filter), style = MaterialTheme.typography.bodyMedium, color = NoorTheme.colors.textSecondary,
@@ -457,7 +528,8 @@ private fun AreasPane(contentPadding: PaddingValues, vm: LocationViewModel, city
     val ar = isArabicUi()
     var filter by rememberSaveable { mutableStateOf("") }
     val cityName = PlaceText.of(city, ar)
-    val shown = remember(areas, filter) { if (filter.isBlank()) areas else areas.filter { PlaceText.matches(it, filter) } }
+    // (0.33: the filter folded once for the list, not once for each of its places; the same places.)
+    val shown = remember(areas, filter) { if (filter.isBlank()) areas else PlaceText.key(filter.trim()).let { f -> areas.filter { PlaceText.matchesKey(it, f) } } }
     Pane(contentPadding, stringResource(R.string.loc_areas_title, cityName), onBack) {
         SearchField(filter, stringResource(R.string.loc_areas_filter), onChange = { filter = it })
         LazyColumn(Modifier.fillMaxSize()) {
@@ -468,7 +540,7 @@ private fun AreasPane(contentPadding: PaddingValues, vm: LocationViewModel, city
             // (0.25, second review) One heading over the list, where "District" stood under almost every row (and
             // not under the others, so the rows were of two heights).
             if (shown.isNotEmpty()) item { SectionLabel(stringResource(R.string.loc_areas_header)) }
-            items(shown, key = { it.row }) { p -> PlaceItem(p, ar, showRegion = false, showKind = false) { onPick(p) } }
+            items(shown, key = { it.row }, contentType = { "place" }) { p -> PlaceItem(p, ar, showRegion = false, showKind = false) { onPick(p) } }
             item { Spacer(Modifier.height(32.dp)) }
         }
     }

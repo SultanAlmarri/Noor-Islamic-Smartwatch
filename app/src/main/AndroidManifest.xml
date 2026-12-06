@@ -2,6 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- (0.33) Nothing below is needed to install Minhad. The location permissions make Google Play assume the phone
+         must have location hardware ("android.hardware.location"), and every app is assumed to need a touchscreen:
+         a tablet with no GPS or no location at all, or a Chromebook with a mouse and no touchscreen, would not be
+         offered the app. Minhad works there (a city chosen by hand; every control answers a click). -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- (The Qibla and "Find the Moon" say so themselves on a phone with no compass.) -->
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+
     <!-- Location. Android lets the user choose precise or approximate; Noor works with either. Precise gives the
          neighbourhood name and the best Qibla bearing; approximate names the town. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -162,6 +174,16 @@
                 <data android:scheme="wear" android:host="*" android:path="/noor/sync-request" />
             </intent-filter>
         </service>
+
+        <!-- (0.33) WorkManager is made ready when first asked for (NoorApplication.workManagerConfiguration), not by its
+             start-up provider on the main thread at every start of the process. The other libraries' entries stay. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup" tools:node="remove" />
+        </provider>
 
         <!-- Per-app language on Android 12 and below (AppCompat stores the choice). -->
         <service

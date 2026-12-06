@@ -5,10 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noor.app.NoorApplication
 import com.noor.app.data.WatchSetupState
-import com.noor.app.data.WearSync
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.WatchReport
 import com.noor.prayer.face.FaceDesign
+import com.noor.prayer.face.FaceTemplates
 import com.noor.prayer.face.Slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +36,11 @@ data class StudioState(
     val sentDesign: FaceDesign? = null,
     /** 0.32: the hint under the preview ("Tap a place …"), shown until the first place is opened or anything changed. */
     val hint: Boolean = true,
+    /**
+     * 0.33: designs left for another while they had changes that were not saved, by id: each keeps them, and the
+     * gallery shows it so, until it is reset. (Until 0.32 choosing another design threw them away, but for Undo.)
+     */
+    val kept: Map<String, FaceDesign> = emptyMap(),
 )
 
 /** Where the design stands with the watch, from the watch's own report. */
@@ -74,13 +79,17 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
     private val repo = StudioRepository(app)
 
-    private val _state = MutableStateFlow(StudioState(repo.draft, saved = repo.saved(), sentAt = repo.lastSentAt, hint = !repo.hinted))
+    // (0.33: the design last sent is remembered with its stamp, so a design changed since, in an earlier visit, is not
+    // said to be "on your watch" when the editor opens again.)
+    private val _state = MutableStateFlow(StudioState(repo.draft, saved = repo.saved(), sentAt = repo.lastSentAt, sentDesign = repo.lastSentDesign,
+        hint = !repo.hinted, kept = repo.kept()))
     val state: StateFlow<StudioState> = _state.asStateFlow()
 
     /** The configuration the phone sends the watch: the face's prayer data comes from exactly this. */
     val config: StateFlow<WatchConfig?> = container.settings.settings
-        .map { WearSync.configFor(it, 0L, container.timetables) }
-        // (Eight weeks of times: off the main thread.)
+        // (Eight weeks of times: off the main thread. 0.33: the app's one result for these settings, as the alerts and
+        // the watch get it, rather than worked out once more: [com.noor.app.data.DailyConfig] is exactly configFor(s, 0L).)
+        .map { com.noor.app.data.DailyConfig.get(it, container.timetables) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -100,13 +109,25 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun undo() = _state.update { s ->
         val prev = s.undo.lastOrNull() ?: return@update s
         repo.draft = prev
-        s.copy(design = prev, undo = s.undo.dropLast(1), redo = s.redo + s.design)
+        s.copy(design = prev, undo = s.undo.dropLast(1), redo = s.redo + s.design, kept = leave(s, prev.id))
     }
 
     fun redo() = _state.update { s ->
         val next = s.redo.lastOrNull() ?: return@update s
         repo.draft = next
-        s.copy(design = next, redo = s.redo.dropLast(1), undo = s.undo + s.design)
+        s.copy(design = next, redo = s.redo.dropLast(1), undo = s.undo + s.design, kept = leave(s, next.id))
+    }
+
+    /**
+     * (0.33) The design in hand is being left for [nextId]: if it is another design, this one's changes since its
+     * preset or its saved form are kept with it (and forgotten when it has none). Returns what is kept now.
+     */
+    private fun leave(s: StudioState, nextId: String): Map<String, FaceDesign> {
+        val d = s.design
+        if (d.id == nextId) return s.kept
+        val origin = FaceTemplates.byId(d.id) ?: s.saved.firstOrNull { it.id == d.id }
+        if (origin != null && origin != d) repo.keep(d) else repo.forget(d.id)
+        return repo.kept()
     }
 
     fun select(slot: Slot?) = _state.update {
@@ -116,7 +137,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun ambient(on: Boolean) = _state.update { it.copy(ambient = on) }
 
     /** Starts from a template or a saved design (an undo step, so it is never a loss). */
-    fun use(d: FaceDesign) { edit { d }; _state.update { it.copy(selected = null) } }
+    fun use(d: FaceDesign) {
+        _state.update { it.copy(kept = leave(it, d.id)) }
+        edit { d }; _state.update { it.copy(selected = null) }
+    }
 
     fun save(name: String) {
         val out = repo.save(_state.value.design, name)
@@ -125,15 +149,42 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun delete(id: String) {
-        repo.delete(id)
+        repo.delete(id); repo.forget(id)
+        _state.update { it.copy(saved = repo.saved(), kept = repo.kept()) }
+    }
+
+    /** (0.33) A deleted design put back ("Undo" on the word that says it was deleted). */
+    fun restore(d: FaceDesign) {
+        if (!d.id.startsWith("my_")) return
+        repo.save(d, d.name)
         _state.update { it.copy(saved = repo.saved()) }
+    }
+
+    /** (0.33) A saved design's new name, wherever the design is: saved, kept with changes, in hand, or a step of Undo. */
+    fun rename(id: String, name: String) {
+        val to = name.trim().take(40)
+        if (to.isEmpty() || !repo.rename(id, to)) return
+        fun FaceDesign.named() = if (this.id == id) copy(name = to) else this
+        _state.update { s ->
+            val d = s.design.named()
+            if (d != s.design) repo.draft = d
+            s.copy(design = d, saved = repo.saved(), kept = repo.kept(), undo = s.undo.map { it.named() }, redo = s.redo.map { it.named() }, sentDesign = s.sentDesign?.named())
+        }
     }
 
     /**
      * "Set on my watch": sends the design; if a watch in reach has the studio face but is not showing it, opens the
      * watch app's face page there, whose one button asks the system to show it (the user confirms on the watch).
      */
-    fun send() = viewModelScope.launch {
+    fun send() {
+        // (0.33 bug hunt) Once at a time: a second tap in the same frame, before the button showed "Sending…", sent the
+        // design twice and opened the watch's face page twice.
+        if (_state.value.sending) return
+        _state.update { it.copy(sending = true, sendFailed = false) }
+        sendNow()
+    }
+
+    private fun sendNow() = viewModelScope.launch {
         val d = _state.value.design
         _state.update { it.copy(sending = true, sendFailed = false) }
         val at = repo.send(d)

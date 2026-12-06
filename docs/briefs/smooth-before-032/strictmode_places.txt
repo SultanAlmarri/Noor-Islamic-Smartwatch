@@ -1,0 +1,10 @@
+     58  <- android.os.strictmode.DiskReadViolation
+     16  <- 	at com.noor.app.AppContainer.<init>(Unknown Source:84)
+     16  <- 	at com.noor.alerts.CustomSounds.<init>(Unknown Source:11)
+      9  <- 	at com.noor.app.ui.today.DayCache.<init>(SourceFile:10)
+      9  <- 	at com.noor.app.NoorApplication.start(Unknown Source:15)
+      4  <- android.os.strictmode.DiskWriteViolation
+      2  <- 	at com.noor.app.NoorApplication.onCreate(Unknown Source:9)
+      2  <- 	at com.noor.app.AppContainer.<init>(Unknown Source:70)
+      1  <- android.os.strictmode.SqliteObjectLeakedViolation: Finalizing a Cursor that has not been deactivated or closed. database = /data/user/0/com.android.providers.contacts/databases/contacts2.db, table = raw_contacts, query = SELECT contacts_view._id AS _id, contacts_view.display_name AS display_name, contacts_view.photo_thumb_uri AS photo_thumb_uri, data1 AS number, data2 AS type, data3 AS label, contacts_view.lookup AS lookup FROM raw_contacts JOIN view_contacts as contacts_view ON (contacts_view._id = raw_contacts.contact_id) JOIN (SELECT data_id,normalized_number FROM phone_lookup WHERE (phone_lookup.min_match = '7654321')) AS lookup ON lookup.data_id=data._id JOIN data ON data.raw_contact_id=raw_contacts._id WHERE (PHONE_NUMBERS_EQUAL(data.data1, '+15551234567', 0, 7)) ORDER BY  length(lookup.normalized_number) DESC
+      1  <- android.os.strictmode.LeakedClosableViolation: A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.

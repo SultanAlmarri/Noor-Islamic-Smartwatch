@@ -15,6 +15,14 @@ import java.util.Locale
 /** Text formatting with numerals chosen independently of the language (as on the watch face). */
 class Formatter(val arabic: Boolean, private val numerals: Numerals, private val timeFormat: TimeFormat) {
 
+    // (0.33) Two formatters for the same language, digits and clock write the same text: they are equal. Most pages
+    // make a new one each time they are composed (Settings, the Adhan tab's pages, the location pages, the watch's);
+    // compared as two different objects, it made every row and card it was handed to look changed, so each was
+    // composed again whenever anything on its page changed. (The home screen, the timetable, the Qibla, the Moon
+    // and the times of du'a already kept theirs.)
+    override fun equals(other: Any?): Boolean = this === other || (other is Formatter && arabic == other.arabic && numerals == other.numerals && timeFormat == other.timeFormat)
+    override fun hashCode(): Int = (arabic.hashCode() * 31 + numerals.hashCode()) * 31 + timeFormat.hashCode()
+
     /**
      * The digits chosen in Noor, whatever produced [s]: String.format and friends write the process's default
      * locale's digits, which can be the phone's (Arabic-Indic or Persian on a phone in Arabic or Persian) even with

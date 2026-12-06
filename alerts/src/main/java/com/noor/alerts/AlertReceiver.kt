@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
 
@@ -32,7 +33,7 @@ internal val alertScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 class AlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
-        val firedAt = System.currentTimeMillis()
+        val firedAt = AlertClock.nowMs()
         val pending = goAsync()
         // (0.17: the user's alarms are neither a prayer alert nor in its history, like the reminders.)
         val alarm = intent.action == AlertScheduler.ACTION_ALARM || intent.action == AlertScheduler.ACTION_ALARM_DISMISS
@@ -41,11 +42,17 @@ class AlertReceiver : BroadcastReceiver() {
         // (the app starting, a setting saved) neither arms it again nor counts it as lost.)
         val firing = if (intent.action == AlertScheduler.ACTION_FIRE) prayerOf(intent)?.let { p -> dateOf(intent)?.let { p to it } } else null
         firing?.let { (p, d) -> AlertStore.begin(p, d) }
+        // (0.33: so is one of the user's alarms, the same way: [AlertScheduler] keeps one that is due and not delivered.
+        // A snoozed or a tried alarm is not one of those armed for the day.)
+        val ringing = if (intent.action == AlertScheduler.ACTION_ALARM && !intent.getBooleanExtra(AlertScheduler.EXTRA_SNOOZE, false) &&
+            !intent.hasExtra(AlertScheduler.EXTRA_ALARM_TEXT)) intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0).takeIf { it != 0 } else null
+        // (Marked at once, as the prayer's: a ring delivered a second time, armed again in the moment it was due, is not rung again.)
+        val again = ringing != null && runCatching { !AlertStore.claimAlarm(app, ringing, intent.getStringExtra(AlertScheduler.EXTRA_DATE), intent.getLongExtra(AlertScheduler.EXTRA_AT, 0L)) }.getOrDefault(false)
         alertScope.launch {
             try {
                 when (intent.action) {
                     AlertScheduler.ACTION_REMIND -> remind(app, intent, firedAt)
-                    AlertScheduler.ACTION_ALARM -> alarm(app, intent, firedAt)
+                    AlertScheduler.ACTION_ALARM -> if (!again) alarm(app, intent, firedAt)
                     AlertScheduler.ACTION_ALARM_DISMISS -> AlertScheduler.cancelSnooze(app, intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0))
                     else -> handle(app, intent, firedAt)
                 }
@@ -124,15 +131,26 @@ class AlertReceiver : BroadcastReceiver() {
             AlertDispatcher.dispatch(context, config, alerts, prayer, date, at, alerts.alert(prayer).copy(enabled = true), test = true, firedAtMs = firedAt)
             return
         }
-        // 0.22: a prayer of a day already dealt with is never called again (the clock put back, an alarm armed twice).
-        if (AlertStore.isHandled(context, prayer, date0)) return
-        when (val d = AlertPlanner.onFire(config, alerts, host.alertDevice, prayer, date0, Instant.ofEpochMilli(firedAt))) {
-            is FireDecision.Alert -> {
-                AlertStore.markHandled(context, d.prayer, d.date)
-                AlertDispatcher.dispatch(context, config, alerts, d.prayer, d.date, d.at, d.alert, test = false, firedAtMs = firedAt)
+        // (0.33 bug hunt) One prayer alarm is looked at and marked at a time. Two deliveries of the same alarm at once
+        // (Android delivering it just as a re-arming put it back at its own, past, time: both arrive within the same
+        // moment) each read "not dealt with yet" before either had marked it, and the Adhan was started twice: it began
+        // again a moment after it began, with two entries in the history, the first never closed.
+        val decision = deciding.withLock {
+            // 0.22: a prayer of a day already dealt with is never called again (the clock put back, an alarm armed twice).
+            // (0.33: at the time it has now; one much later at another place is another prayer time, AlertStore.SAME_PRAYER_MS.)
+            val place = AlertStore.placeKey(config)
+            if (AlertStore.isHandled(context, prayer, date0, config.day(date0).instant(prayer), place)) return
+            AlertPlanner.onFire(config, alerts, host.alertDevice, prayer, date0, Instant.ofEpochMilli(firedAt)).also { d ->
+                when (d) {
+                    is FireDecision.Alert -> AlertStore.markHandled(context, d.prayer, d.date, d.at, place)
+                    is FireDecision.Late -> AlertStore.markHandled(context, d.prayer, d.date, d.at, place)
+                    FireDecision.Skip -> Unit
+                }
             }
+        }
+        when (val d = decision) {
+            is FireDecision.Alert -> AlertDispatcher.dispatch(context, config, alerts, d.prayer, d.date, d.at, d.alert, test = false, firedAtMs = firedAt)
             is FireDecision.Late -> {
-                AlertStore.markHandled(context, d.prayer, d.date)
                 AlertNotifications.postLate(context, config, d.prayer, d.date, d.at)
                 AlertDispatcher.record(context, intent, firedAt, AlertOutcome.LATE, dueAtMs = d.at.toEpochMilli())
             }
@@ -144,6 +162,8 @@ class AlertReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "NoorAlert"
+        /** (0.33) One prayer alarm decided at a time ([handle]). */
+        val deciding = kotlinx.coroutines.sync.Mutex()
         fun prayerOf(intent: Intent): Prayer? = intent.getStringExtra(AlertScheduler.EXTRA_PRAYER)?.let { n -> Prayer.entries.firstOrNull { it.name == n } }
         fun dateOf(intent: Intent): LocalDate? = intent.getStringExtra(AlertScheduler.EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     }
@@ -224,7 +244,7 @@ internal object AlertDispatcher {
     }
 
     fun dispatch(context: Context, config: WatchConfig, alerts: AlertSettings, prayer: Prayer, date: LocalDate, at: Instant,
-                 alert: PrayerAlert, test: Boolean, firedAtMs: Long = System.currentTimeMillis()) {
+                 alert: PrayerAlert, test: Boolean, firedAtMs: Long = AlertClock.nowMs()) {
         AlertNotifications.ensureChannels(context)
         // The prayer has come: its reminder has done its job.
         AlertNotifications.cancelReminder(context, prayer)
@@ -393,7 +413,7 @@ internal object AlarmDispatcher {
             volumePercent = a.volumePercent, gradualSeconds = alerts.gradualSeconds, maxSeconds = RING_SECONDS, vibrate = a.vibrate, keepNotification = false,
             fallback = fallback, failedNote = text.string(R.string.noor_alarm_failed),
             alarmId = a.id, snoozeMinutes = a.snoozeMinutes, loop = true, alarmDate = p.date.toString(),
-            snoozeLabel = if (a.snoozeMinutes > 0) text.string(R.string.noor_alarm_snooze, text.number(a.snoozeMinutes)) else null,
+            snoozeLabel = if (a.snoozeMinutes > 0) text.snoozeLabel(a.snoozeMinutes) else null,
             alarmText = tried, nextPrayerAtMs = if (a.after || tried != null) 0L else p.prayerAt.toEpochMilli())
         try {
             AdhanService.start(context, req)
@@ -408,7 +428,7 @@ internal object AlarmDispatcher {
      * when the prayer begins, as the reminders it replaced did (0.9.9, 0.16; until 0.20 it stayed an hour, still saying
      * the prayer was to come after it had come). One after a prayer, or one being tried, stays an hour.
      */
-    internal fun noteStays(p: PlannedAlarm, tried: Boolean, nowMs: Long = System.currentTimeMillis()): Long =
+    internal fun noteStays(p: PlannedAlarm, tried: Boolean, nowMs: Long = AlertClock.nowMs()): Long =
         if (tried || p.alarm.after) AlertNotifications.NOTE_STAYS_MS else (p.prayerAt.toEpochMilli() - nowMs).coerceAtLeast(60_000L)
 
     /**

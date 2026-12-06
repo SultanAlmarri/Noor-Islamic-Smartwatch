@@ -36,13 +36,14 @@ import java.util.Locale
 
 /** Every Minhad widget is kept up to date by [Widgets]; a widget's own update or resize just asks for a refresh. */
 open class WidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.refreshFrom(this, context)
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = Widgets.refreshFrom(this, context)
+    // (0.33) What the system asks for it is always handed, even a picture it was handed before ([Widgets.again]).
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) { Widgets.again(ids); Widgets.refreshFrom(this, context, systemUpdate = true) }
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) { Widgets.again(intArrayOf(id)); Widgets.refreshFrom(this, context) }
     override fun onDisabled(context: Context) = Widgets.refreshFrom(this, context)
     /** (0.23) A widget removed: its options go with it. */
     override fun onDeleted(context: Context, ids: IntArray) { WidgetOptionsStore.delete(context, ids); Widgets.forget(ids) }
     /** (0.23) Restored from a backup with new ids: the options follow. */
-    override fun onRestored(context: Context, oldIds: IntArray, newIds: IntArray) = WidgetOptionsStore.move(context, oldIds, newIds)
+    override fun onRestored(context: Context, oldIds: IntArray, newIds: IntArray) { WidgetOptionsStore.move(context, oldIds, newIds); Widgets.again(oldIds + newIds) }
 }
 
 /**
@@ -70,10 +71,25 @@ object Widgets {
     /** The time, for updates that do not say when they are for (a test sets its own). */
     internal var clock: () -> Instant = Instant::now
 
-    internal fun refreshFrom(receiver: BroadcastReceiver, context: Context, aheadOf: Long = 0L) {
+    internal fun refreshFrom(receiver: BroadcastReceiver, context: Context, aheadOf: Long = 0L, systemUpdate: Boolean = false) {
         val pending = receiver.goAsync()
         val app = context.applicationContext
-        scope.launch { try { if (aheadOf > 0L) ahead(app, aheadOf) else refresh(app) } catch (_: Exception) { } finally { pending.finish() } }
+        scope.launch { try { if (aheadOf > 0L) ahead(app, aheadOf) else if (systemUpdate && restingOff(app)) Unit else refresh(app) } catch (_: Exception) { } finally { pending.finish() } }
+    }
+
+    /**
+     * (0.33) Android's own half-hourly update of the widgets (their `updatePeriodMillis`, which wakes a sleeping phone)
+     * with the screen off, in a process that has already handed the widgets their pictures: nothing is built (nobody
+     * can see a widget), the update is left for the screen coming on ([screenOn]; or the update alarm, armed here in
+     * case it was not). Until 0.32 every widget at every size was built and handed over each half hour all night. A
+     * process just started (after a restart of the phone, or by this very update) builds as before: the home screen may
+     * hold nothing of the widgets yet.
+     */
+    private suspend fun restingOff(app: Context): Boolean = lock.withLock {
+        if (pushed == null || interactive(app)) return@withLock false
+        skipped = true
+        armRefresh(app, Instant.ofEpochMilli(clock().toEpochMilli() + 60_000L - ALARM_AHEAD_MS), clock().toEpochMilli() + 60_000L)
+        true
     }
 
     /** How the countdown is shown (see [WidgetRender.countdown]). */
@@ -100,7 +116,23 @@ object Widgets {
     private val refreshQueued = java.util.concurrent.atomic.AtomicBoolean(false)
     private val refreshGate = Mutex()
 
-    internal fun forget(ids: IntArray) { for (id in ids) built.remove(id) }
+    internal fun forget(ids: IntArray) { for (id in ids) { built.remove(id); handed.remove(id) } }
+
+    /**
+     * (0.33) What each widget was last handed to the home screen with ([Fingerprint]: every picture's pixels, their
+     * places, the countdown, the tap, what a screen reader says). An update whose views would be the very same is not
+     * handed over again ([push]): the Date widget beside a countdown each minute, every other widget when one widget's
+     * options change, an update asked for twice. Nothing that is shown differs: the home screen keeps the same views.
+     */
+    private val handed = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    /** How many widgets the last update handed over, and how many it left as they were (for the tests and the log). */
+    @Volatile internal var lastHanded = 0
+    @Volatile internal var lastKept = 0
+    /** A test may hand every update over, as until 0.32. */
+    internal var keepSame = true
+
+    /** These widgets are handed their views at the next update whatever they hold (the system asked for them). */
+    internal fun again(ids: IntArray) { for (id in ids) handed.remove(id) }
 
     /** What the widget [id] was last built with (for the tests). */
     internal fun builtFor(id: Int): Built? = built[id]
@@ -151,9 +183,10 @@ object Widgets {
     }
 
     /** One widget, built (for a placed widget, its settings page's preview and the tests). */
-    internal fun build(fr: Frame, kind: WidgetKind, o: WidgetOptions, wDp: Int, hDp: Int, built: (Built) -> Unit = {}): RemoteViews {
+    internal fun build(fr: Frame, kind: WidgetKind, o: WidgetOptions, wDp: Int, hDp: Int, built: (Built) -> Unit = {}, print: Fingerprint? = null,
+                       composed: WidgetRender.Composed? = null): RemoteViews {
         val r = ctxFor(fr, kind, o, wDp, hDp)
-        return if (kind.prayers && fr.c == null) WidgetRender.message(r) else WidgetRender.build(r, built)
+        return if (kind.prayers && fr.c == null) WidgetRender.message(r, print, built) else WidgetRender.build(r, built, print, composed)
     }
 
     /** A widget of [kind] with options [o] at [wDp]×[hDp], as it is at [at] (the settings page's preview, the tests). */
@@ -172,6 +205,13 @@ object Widgets {
         return viewsFor(frame(app, at ?: clock()), kind, o, sizes)
     }
 
+    /** As [previewSized], and the fingerprint of what the home screen would be handed (the tests). */
+    internal suspend fun printSized(context: Context, kind: WidgetKind, o: WidgetOptions, sizes: List<Pair<Int, Int>>, at: Instant? = null): Pair<RemoteViews, Long>? {
+        val app = context.applicationContext as? NoorApplication ?: return null
+        val print = Fingerprint()
+        return viewsFor(frame(app, at ?: clock()), kind, o, sizes, print) to print.value
+    }
+
     /**
      * Rebuilds every Minhad widget on the home screen now and arms the next update (or nothing, if there is none).
      * (0.24) Every update is a full one: each widget's layouts for every size its home screen may give it.
@@ -188,7 +228,9 @@ object Widgets {
     internal class Prepared(val now: Instant, val content: StatusNotification.Content?, val views: Map<Int, RemoteViews>,
                             val built: Map<Int, Built>, val prayers: Boolean, val dates: Boolean, val zone: java.time.ZoneId,
                             /** (0.32) A widget's background follows the time or the phone (the live sky, dark or light as the phone is, the wallpaper's colours). */
-                            val follows: Boolean = false)
+                            val follows: Boolean = false,
+                            /** (0.33) Each widget's fingerprint ([Fingerprint]). */
+                            val prints: Map<Int, Long> = emptyMap())
 
     private suspend fun prepare(app: NoorApplication, now: Instant): Prepared? {
         val all = WidgetKind.entries.associateWith { ids(app, it.provider) }
@@ -197,23 +239,34 @@ object Widgets {
         val fr = frame(app, now)
         val t1 = System.nanoTime()
         val manager = AppWidgetManager.getInstance(app)
-        val views = HashMap<Int, RemoteViews>(); val builtNow = HashMap<Int, Built>()
+        val views = HashMap<Int, RemoteViews>(); val builtNow = HashMap<Int, Built>(); val prints = HashMap<Int, Long>()
         var follows = false
         for ((kind, ids) in all) for (id in ids) runCatching {
             val o = withLayout(app, manager, id, kind, WidgetOptionsStore.load(app, id, kind))
             if ((o.background == WidgetBackground.SKY && o.skyLight == SkyLight.LIVE) || o.background == WidgetBackground.AUTO || o.background == WidgetBackground.YOU) follows = true
-            views[id] = viewsFor(fr, kind, o, sizesDp(manager, id, kind)) { builtNow[id] = it }
+            val print = Fingerprint()
+            views[id] = viewsFor(fr, kind, o, sizesDp(manager, id, kind), print) { builtNow[id] = it }
+            prints[id] = print.value
         }
         lastTimings = "frame ${(t1 - t0) / 1_000_000} ms, views ${(System.nanoTime() - t1) / 1_000_000} ms"
         android.util.Log.i("NoorWidgets", "built: $lastTimings")
         val prayers = all.any { (k, ids) -> k.prayers && ids.isNotEmpty() }
-        return Prepared(now, fr.c, views, builtNow, prayers, all[WidgetKind.DATE]?.isNotEmpty() == true, fr.zone, follows)
+        return Prepared(now, fr.c, views, builtNow, prayers, all[WidgetKind.DATE]?.isNotEmpty() == true, fr.zone, follows, prints)
     }
 
     private fun push(app: Context, p: Prepared) {
         pushedAtMs = System.currentTimeMillis()
         val manager = AppWidgetManager.getInstance(app)
-        for ((id, v) in p.views) runCatching { manager.updateAppWidget(id, v) }
+        var given = 0; var kept = 0
+        for ((id, v) in p.views) {
+            // (0.33) The very same views as it was last handed: the home screen keeps them ([handed]).
+            val print = p.prints[id]
+            if (keepSame && print != null && handed[id] == print) { kept++; continue }
+            // (One that could not be handed over is tried again at the next update.)
+            if (runCatching { manager.updateAppWidget(id, v) }.isSuccess && print != null) handed[id] = print else handed.remove(id)
+            given++
+        }
+        lastHanded = given; lastKept = kept
         built.clear(); built.putAll(p.built)
         pushed = p.now
     }
@@ -223,15 +276,43 @@ object Widgets {
      * really gives the widget, and each is also made a little shorter, for home screens that give less than they say:
      * Samsung's 4×1 cut its bottom row), or for the first size alone before Android 12. [built] gets the first's design.
      */
-    internal fun viewsFor(fr: Frame, kind: WidgetKind, o: WidgetOptions, sizes: List<Pair<Int, Int>>, built: (Built) -> Unit = {}): RemoteViews {
+    internal fun viewsFor(fr: Frame, kind: WidgetKind, o: WidgetOptions, sizes: List<Pair<Int, Int>>, print: Fingerprint? = null, built: (Built) -> Unit = {}): RemoteViews {
         val first = sizes.first()
-        if (android.os.Build.VERSION.SDK_INT < 31 || !sizeMaps()) return build(fr, kind, o, first.first, first.second, built)
+        if (android.os.Build.VERSION.SDK_INT < 31 || !sizeMaps()) return build(fr, kind, o, first.first, first.second, built, print?.add(first.first)?.add(first.second))
         val all = LinkedHashSet<Pair<Int, Int>>()
         for (s in sizes) { all += s; all += s.first to (s.second * 0.84f).toInt() }
         val map = LinkedHashMap<android.util.SizeF, RemoteViews>()
-        for ((i, s) in all.take(16).withIndex()) map[android.util.SizeF(s.first.toFloat(), s.second.toFloat())] = build(fr, kind, o, s.first, s.second, if (i == 0) built else { _ -> })
+        val composed = WidgetRender.Composed()
+        // (0.33 bug hunt) Android refuses a widget's update whose pictures together take more than a screen and a half of
+        // pixels (6 bytes for each pixel of the screen: AppWidgetService), and says so only in its log: the widget then
+        // stops changing. A large widget on a home screen that asks for many sizes could come near it. The sizes are
+        // added in the home screen's order while they fit in three quarters of that; the first always is.
+        val allowed = fr.app.resources.displayMetrics.let { 6L * it.widthPixels * it.heightPixels } * 3 / 4
+        val pictures = java.util.IdentityHashMap<android.graphics.Bitmap, Boolean>()
+        var bytes = 0L
+        lastLeftOut = 0
+        for ((i, s) in all.take(16).withIndex()) {
+            var mine = 0L
+            val fresh = ArrayList<android.graphics.Bitmap>()
+            val p = if (i == 0) print?.add(s.first)?.add(s.second) else null
+            val one = Fingerprint().takeIf { print != null && i > 0 }
+            val v = build(fr, kind, o, s.first, s.second, { b ->
+                if (i == 0) built(b)
+                for (bm in listOfNotNull(b.design.back) + b.design.blocks.map { it.bitmap }) if (bm !in pictures) { fresh += bm; mine += bm.allocationByteCount }
+            }, p ?: one?.add(s.first)?.add(s.second), composed)
+            if (i > 0 && bytes + mine > allowed) { lastLeftOut = all.size - map.size; break }
+            for (bm in fresh) pictures[bm] = true
+            bytes += mine
+            if (one != null) print?.add(one.value.toInt())?.add((one.value ushr 32).toInt())
+            map[android.util.SizeF(s.first.toFloat(), s.second.toFloat())] = v
+        }
+        lastBytes = bytes
         return if (map.size == 1) map.values.first() else RemoteViews(map)
     }
+
+    /** (0.33) The bytes of pictures in the views last built, and how many sizes were left out to stay within what Android allows (for the tests and the log). */
+    @Volatile internal var lastBytes = 0L
+    @Volatile internal var lastLeftOut = 0
 
     /** Whether to hand home screens a map of layouts by size (a test may apply one size's layout itself). */
     internal var sizeMaps: () -> Boolean = { true }
@@ -262,6 +343,14 @@ object Widgets {
     }
 
     private var timer: kotlinx.coroutines.Job? = null
+
+    /** Whether the screen is on (replaceable in tests). */
+    internal var interactive: (Context) -> Boolean = { c -> c.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false }
+    /** (0.33) An update was left out while the screen was off: the next screen-on brings it. */
+    @Volatile internal var skipped = false
+
+    /** (0.33) The screen came on: the update left out while it was off, now (the app's screen receiver). */
+    fun screenOn(context: Context) { if (skipped) { skipped = false; refreshAsync(context) } }
     /** Whether the process times the next change itself (a test may leave it to the alarm, to step through changes). */
     internal var inProcess = true
     /** The in-process timer's last failure (for the tests and the log). */
@@ -297,7 +386,22 @@ object Widgets {
         val app = context.applicationContext as? NoorApplication ?: return
         lock.withLock {
             if ((pushed?.toEpochMilli() ?: 0L) >= at) return@withLock
-            val p = prepare(app, Instant.ofEpochMilli(at + JUST_AFTER_MS)) ?: return@withLock
+            val nowMs = clock().toEpochMilli()
+            // (0.33) The screen is off: nothing can see a widget. Nothing is built; the update comes when the screen comes
+            // on (the app's screen receiver, [screenOn]; or this alarm, kept armed: Android holds a non-waking alarm while
+            // the screen is off and delivers it as the screen comes on). Until 0.32 every widget was rebuilt each minute
+            // whenever the phone happened to be awake with its screen off (music playing, a download, navigation).
+            // (0.33 review) The mark is set before the screen is asked, so a screen coming on between the two still finds
+            // it ([screenOn]); at worst both build, never neither.
+            skipped = true
+            if (!interactive(app)) { armRefresh(app, Instant.ofEpochMilli(maxOf(at, nowMs) + 60_000L - ALARM_AHEAD_MS), at); return@withLock }
+            skipped = false
+            // (0.33 bug hunt) A change already past (the phone slept through it: its alarm, which does not wake the phone,
+            // and the process's timer, which stops in deep sleep, both came when it woke): built for now. Until 0.32 it
+            // was built for the change itself, and the next from that one: after a night asleep the widgets showed the
+            // countdown of hours before, and then caught up one minute at a time, every widget rebuilt for each minute
+            // slept (480 rebuilds after eight hours).
+            val p = prepare(app, Instant.ofEpochMilli(maxOf(at + JUST_AFTER_MS, nowMs))) ?: return@withLock
             val wait = at - EARLY_MS - clock().toEpochMilli()
             if (wait > 0) kotlinx.coroutines.delay(wait)
             push(app, p)
@@ -323,7 +427,9 @@ object Widgets {
         if (o != null && android.os.Build.VERSION.SDK_INT >= 31) {
             @Suppress("DEPRECATION")
             val list = runCatching { o.getParcelableArrayList<android.util.SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES) }.getOrNull()
-            if (!list.isNullOrEmpty()) return list.map { it.width.toInt() to it.height.toInt() }.filter { it.first > 0 && it.second > 0 }.distinct()
+            // (0.33 bug hunt: a list with no size of use, all noughts, fell through to nothing at all, and a widget with
+            // no size was never built again; now it goes on to the sizes below, as with no list.)
+            list?.map { it.width.toInt() to it.height.toInt() }?.filter { it.first > 0 && it.second > 0 }?.distinct()?.takeIf { it.isNotEmpty() }?.let { return it }
         }
         val minW = o?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0; val maxH = o?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
         val maxW = o?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH) ?: 0; val minH = o?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0

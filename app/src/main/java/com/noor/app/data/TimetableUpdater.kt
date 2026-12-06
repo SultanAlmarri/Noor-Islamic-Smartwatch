@@ -23,11 +23,19 @@ class TimetableUpdater(
     /** Called after a newer table was stored, so alerts and the watch pick it up. */
     private val onUpdated: suspend () -> Unit = {},
 ) {
-    private val prefs = context.getSharedPreferences("noor_timetables", Context.MODE_PRIVATE)
+    // (0.33) Opened when first needed (MUIS only), not as the app starts: opening it there asked the disk about the
+    // preferences' folder on the main thread, at every start, for a file all but Singapore's users never read.
+    private val prefs by lazy { context.getSharedPreferences("noor_timetables", Context.MODE_PRIVATE) }
 
     suspend fun refreshIfDue(authority: Authority?) {
         val id = authority?.timetableId ?: return
         if (id != MUIS) return
+        // (0.33) The check itself reads the preference file and the table (an asset and a file): off the main thread,
+        // which the home screen calls this from.
+        withContext(Dispatchers.Default) { refreshMuisIfDue(id) }
+    }
+
+    private suspend fun refreshMuisIfDue(id: String) {
         val last = prefs.getLong("checked_$id", 0L)
         val current = tables.get(id)
         // Nothing to do while the table already reaches well into the future and was checked this week.

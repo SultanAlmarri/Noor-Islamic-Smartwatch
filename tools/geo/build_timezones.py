@@ -15,7 +15,10 @@ Coordinates are x = longitude, y = latitude, in 1e-4 degree.
 
 usage: build_timezones.py <combined-with-oceans.json> <out.bin>
 """
-import gzip, json, sys
+import json, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from worldbin import gzip_best  # noqa: E402  (0.33: zopfli when installed)
 from shapely.geometry import shape
 
 TOLERANCE = 0.001
@@ -64,8 +67,8 @@ def main(src, out):
             for x, y in r:
                 varint(o, zig(x - px)); varint(o, zig(y - py)); px, py = x, y
             nv += len(r)
-    with gzip.open(out, 'wb', compresslevel=9) as g:
-        g.write(bytes(o))
+    with open(out, 'wb') as g:
+        g.write(gzip_best(bytes(o)))
     print(f'{len(zones)} zones, {len(polys)} polygons, {nv} vertices -> {out}')
 
 

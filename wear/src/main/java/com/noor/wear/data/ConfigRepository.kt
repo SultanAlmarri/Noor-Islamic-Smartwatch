@@ -23,6 +23,7 @@ import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.tile.PrayerTileService
 import com.noor.wear.tile.ToolsTileService
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -74,7 +75,9 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         WatchState(config, source, LocalSetup.decode(p[keySetup]), phone != null, p[keyReceived])
     }
 
-    val config: Flow<WatchConfig?> = state.map { it.config }
+    /** (0.33: only when it changed: a write of anything else in the store (the time of a sync, the watch's own setup
+     *  while the phone's settings are used) no longer redraws the face and the screens with the same configuration.) */
+    val config: Flow<WatchConfig?> = state.map { it.config }.distinctUntilChanged()
     val receivedAt: Flow<Long?> = context.store.data.map { it[keyReceived] }
 
     suspend fun current(): WatchConfig? = config.first()
@@ -157,6 +160,8 @@ class ConfigRepository(private val context: Context, private val timetables: Off
      * was not running when the item arrived (first install, app update).
      */
     suspend fun pullFromDataLayer() {
+        // (0.33) A watch without Google Play services (those sold in China) has no phone link: it works on its own.
+        if (!PlayServices.available(context)) return
         runCatching {
             val items = Wearable.getDataClient(context).dataItems.await()
             try {

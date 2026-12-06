@@ -52,7 +52,8 @@ class SunSinksTest {
         for (date in listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 6, 21), LocalDate.of(2026, 11, 29), LocalDate.of(2026, 12, 21))) {
             val s = scene(place, zone, date, rim)
             val g = SkyGeometry(s, w, hy, arc, ground)
-            for (r in listOf(0.0135f * SunLift.FOCAL * w, 7f * d, 8.5f * d)) for (evening in listOf(true, false)) {
+            // (0.33 round 3: and the Sun as each level shows it, SunSink: the Canvas sky's white core, the GPU sky's disc.)
+            for (r in listOf(0.0135f * SunLift.FOCAL * w, 7f * d, 8.5f * d, SunSink.CORE_DP * d, SunSink.GPU_DISC_DP * d)) for (evening in listOf(true, false)) {
                 val at = s.events.first { it.first == if (evening) Prayer.MAGHRIB else Prayer.SHURUQ }.second
                 val f0 = s.path.fraction(at)
                 val where = "arch ${((hy - arc) / d).toInt()} dp $zone $date rim=${rim != null} r=$r ${if (evening) "Maghrib" else "Shuruq"}"
@@ -82,13 +83,14 @@ class SunSinksTest {
                 // ends: London at midsummer), and five minutes away more of it.
                 assertTrue("$where: a minute away, part of the disc shows", shown(f0 + (if (evening) -1 else 1) * minute) > 0f)
                 assertTrue("$where: five minutes away, a twentieth of the disc shows", shown(f0 + (if (evening) -5 else 5) * minute) > 0.1f * r)
-                // Well up in the sky the disc is on the path.
-                val high = f0 + (if (evening) -90 else 90) * minute
-                assertEquals("$where: an hour and a half away, on the path", g.y(0.0, high), g.discY(high, r), 1e-3f)
+                // Well up in the sky the disc is on the path. (0.33: its window is in space, up to a sixth of the arch's width:
+                // on the tall arch in Dubai some two hours of the path's travel; until then an hour and a half.)
+                val high = f0 + (if (evening) -240 else 240) * minute
+                assertEquals("$where: four hours away, on the path", g.y(0.0, high), g.discY(high, r), 1e-3f)
                 cases++
             }
         }
-        assertEquals(2 * 3 * 2 * 4 * 3 * 2, cases)
+        assertEquals(2 * 3 * 2 * 4 * 5 * 2, cases)
     }
 
     /**
@@ -122,9 +124,14 @@ class SunSinksTest {
                 var f = truth; while (if (evening) f <= prayer else f >= prayer) { assertEquals("$where: under", 0f, shown(f), 0.5f); f += if (evening) minute / 4 else -minute / 4 }
                 assertTrue("$where: a minute before the true moment, part of it shows", shown(truth + (if (evening) -1 else 1) * minute) > 0f)
                 assertTrue("$where: three minutes before, more", shown(truth + (if (evening) -3 else 3) * minute) > shown(truth + (if (evening) -1 else 1) * minute))
-                // (0.32) And plainly seen in those minutes: three minutes before the true moment at least a fifth of the disc
-                // shows, a minute before still a twentieth (0.31 left two or three pixels for the last five minutes).
-                assertTrue("$where: three minutes before, a fifth of it shows", shown(truth + (if (evening) -3 else 3) * minute) >= 0.2f * 2 * r)
+                // (0.32) And seen in those minutes. (0.33, round 3: the Sun as each level shows it turns no sharper than
+                // SunSink.TURN_PER_REF, SunSetsGentlyTest; on a common phone's arch about a third of it shows three minutes
+                // before, an eighth a minute before. Kept here: what 0.31 lost (a minute before the true moment at least a
+                // pixel of a 3x screen, 0.875 px here, three minutes before more than twice that; 0.31 left two or three
+                // pixels for the last five minutes), and a sixth of it three minutes before, a twentieth a minute before.)
+                assertTrue("$where: three minutes before, more than twice what a minute before shows", shown(truth + (if (evening) -3 else 3) * minute) >= 2 * shown(truth + (if (evening) -1 else 1) * minute))
+                assertTrue("$where: a minute before, a pixel of a 3x screen shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.875f)
+                assertTrue("$where: three minutes before, a sixth of it shows", shown(truth + (if (evening) -3 else 3) * minute) >= 2 * r / 6)
                 assertTrue("$where: a minute before, a twentieth of it shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.05f * 2 * r)
             }
         }

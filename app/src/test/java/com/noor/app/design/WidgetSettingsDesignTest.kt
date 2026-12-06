@@ -27,11 +27,6 @@ import com.noor.app.data.ThemeMode
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
-import com.noor.app.widget.WidgetBackground
-import com.noor.app.widget.WidgetKind
-import com.noor.app.widget.WidgetOptions
-import com.noor.app.widget.WidgetSettings
-import com.noor.app.widget.Widgets
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -45,12 +40,14 @@ import java.io.File
 import java.util.Locale
 
 /**
- * (0.23) A widget's settings page, whole, with its live preview at the top (the widget itself, built as the home screen
- * gets it; 0.32: tall enough for the whole page, its Show section included), in English and Arabic, for a few kinds and options, into build/widgets/settings_*.png. Software renders.
+ * (0.24) Settings → Widgets (the widgets on the home screen, each with its small picture, and the kinds to add), in
+ * English and Arabic, into build/widgets/settings_widgets_page_*.png. Software renders. (Until 0.32 this also drew a
+ * widget's settings page, 2 800 dp tall; since 0.33 that page is the editor, drawn tab by tab by `WidgetEditorDesignTest`
+ * into build/design/wedit.)
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w360dp-h2800dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w360dp-h1100dp-xxhdpi")
 class WidgetSettingsDesignTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -92,25 +89,6 @@ class WidgetSettingsDesignTest {
             val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
             root.draw(Canvas(bmp))
             File(File("build/widgets").apply { mkdirs() }, "settings_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
-        val cases = listOf(
-            Triple(WidgetKind.TODAY, WidgetKind.TODAY.defaults, 340 to 190),
-            Triple(WidgetKind.NEXT, WidgetOptions(background = WidgetBackground.GLASS), 180 to 96),
-            Triple(WidgetKind.RING, WidgetKind.RING.defaults, 170 to 170),
-            // (0.24) A colour of one's own that would not read: the page says so beside it.
-            Triple(WidgetKind.TODAY, WidgetOptions(background = WidgetBackground.DARK, opacity = 100, textColor = com.noor.app.widget.TextColor.CUSTOM, textCustom = 0xFFE5484D.toInt()), 340 to 190),
-            // (0.32) The owner: "When I turn on Hijri date or Gregorian date, it doesn't show up." Both on, in the Wide layout.
-            Triple(WidgetKind.NEXT, WidgetKind.NEXT.defaults.copy(layout = com.noor.app.widget.WidgetLayout.WIDE, hijri = true, gregorian = true), 360 to 176),
-        )
-        for (lang in listOf("en", "ar")) {
-            arabic = lang == "ar"
-            runBlocking { repo.setLanguage(if (arabic) Language.ARABIC else Language.ENGLISH) }
-            for ((kind, o, size) in cases) {
-                val before = built.get()
-                page = { WidgetSettings(kind, o, size, {}, {}, preview = { _, opts, sz -> Widgets.preview(app, kind, opts, sz.first, sz.second, at).also { built.incrementAndGet() } }) }
-                fresh++
-                shot("${kind.name.lowercase()}_${if (o.textColor == com.noor.app.widget.TextColor.CUSTOM) "warning_" else ""}${if (o.hijri && o.gregorian) "dates_" else ""}$lang", before + 1)
-            }
         }
         // (0.24) Settings → Widgets: the widgets placed (two here), the defaults for new ones, how to add one.
         val shadowManager = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app))

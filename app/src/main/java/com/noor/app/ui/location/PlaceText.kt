@@ -25,13 +25,17 @@ internal object PlaceText {
     private val TRANSLITERATION_MARKS = charArrayOf('‘', '’', 'ʿ', 'ʾ', 'ʼ', 'ʻ', '`', '´')
 
     private val COMBINING = Regex("\\p{M}+")
+    // (0.33) Made once: each was made again at every call, which for a list's filter is several times for every place
+    // of the list at every letter typed, on the main thread.
+    private val SPACES = Regex(" {2,}")
+    private val WHITESPACE = Regex("\\s+")
 
     /** [name] as it is shown in English: in plain letters where it is a romanisation of Arabic script, else as it is. */
     fun en(name: String, countryCode: String?): String {
         if (countryCode?.uppercase() !in ROMANISED || name.all { it.code < 128 }) return name
         val plain = COMBINING.replace(Normalizer.normalize(name, Normalizer.Form.NFD), "")
             .filterNot { it in TRANSLITERATION_MARKS }
-            .replace(Regex(" {2,}"), " ").trim()
+            .replace(SPACES, " ").trim()
         return Normalizer.normalize(plain, Normalizer.Form.NFC).ifBlank { name }
     }
 
@@ -45,11 +49,13 @@ internal object PlaceText {
      * What a typed filter is compared on: [WorldPlaces.fold] (case and accents), and without apostrophes, so a name
      * matches both as the list writes it ("Al ‘Usbij") and as it is shown ("Al Usbij").
      */
-    fun key(s: String): String = WorldPlaces.fold(s).replace("'", "").replace(Regex(" {2,}"), " ")
+    fun key(s: String): String = WorldPlaces.fold(s).replace("'", "").replace(SPACES, " ")
 
     /** True if [p] matches the typed [filter] in any of its forms (as written, as shown, in Arabic). */
-    fun matches(p: WorldPlaces.Place, filter: String): Boolean {
-        val f = key(filter.trim())
+    fun matches(p: WorldPlaces.Place, filter: String): Boolean = matchesKey(p, key(filter.trim()))
+
+    /** [matches] for a filter already put through [key] (once for a whole list, not once for each of its places). */
+    fun matchesKey(p: WorldPlaces.Place, f: String): Boolean {
         if (f.isEmpty()) return true
         return key(p.name).contains(f) || key(en(p.name, p.countryCode)).contains(f) || p.nameAr?.let { key(it).contains(f) } == true
     }
@@ -62,11 +68,12 @@ internal object PlaceText {
      */
     fun search(w: WorldPlaces, query: String, limit: Int, countryCode: String? = null): List<WorldPlaces.Place> {
         val first = w.search(query, limit, countryCode)
-        val words = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val words = query.trim().split(WHITESPACE).filter { it.isNotBlank() }
         if (words.size < 2 || first.size >= limit) return first
         val longest = words.maxBy { it.length }.takeIf { it.length >= 3 } ?: return first
         val seen = first.mapTo(HashSet()) { it.row }
-        val more = w.search(longest, 400, countryCode).filter { it.row !in seen && matches(it, query) }
+        val wanted = key(query.trim())
+        val more = w.search(longest, 400, countryCode).filter { it.row !in seen && matchesKey(it, wanted) }
         return (first + more).take(limit)
     }
 }

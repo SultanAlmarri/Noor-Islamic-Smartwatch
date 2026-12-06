@@ -153,12 +153,18 @@ object HealthSlots {
 
     /** "72", "6,480", "٦٬٤٨٠", "72 bpm" → the number; "6.4K", "--", "" → null. */
     fun parse(text: String): Int? {
-        val western = text.map { ch -> if (ch in '٠'..'٩') '0' + (ch - '٠') else if (ch in '۰'..'۹') '0' + (ch - '۰') else ch }.joinToString("")
-        val m = Regex("""\d{1,3}(?:[,٬ ]\d{3})+|\d+""").find(western) ?: return null
+        // (0.33: read on every frame the face draws: the pattern is compiled once, and the digits turned in one pass.)
+        val western = StringBuilder(text.length).apply {
+            for (ch in text) append(if (ch in '٠'..'٩') '0' + (ch - '٠') else if (ch in '۰'..'۹') '0' + (ch - '۰') else ch)
+        }.toString()
+        val m = NUMBER.find(western) ?: return null
         val after = western.substring(m.range.last + 1).trimStart()
         if (after.startsWith(".") || after.firstOrNull()?.let { it == 'k' || it == 'K' } == true) return null
         return m.value.filter { it.isDigit() }.toIntOrNull()
     }
+
+    /** A whole number, with or without thousands signs ([parse]). */
+    private val NUMBER = Regex("""\d{1,3}(?:[,٬ ]\d{3})+|\d+""")
 
     /** Minhad draws the numbers itself; the slots' own drawing is nothing. */
     private class Silent : CanvasComplication {

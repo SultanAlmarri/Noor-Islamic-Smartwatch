@@ -57,8 +57,18 @@ class StatusCountdownServiceTest {
         // (Graphics first: Robolectric's native graphics are loaded by them, and a view needs them.)
         android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888); android.graphics.Paint()
         val parent by lazy { android.widget.FrameLayout(app) }
-        fun countdownOf(n: android.app.Notification): String =
-            n.contentView.apply(app, parent).findViewById<android.widget.TextView>(R.id.status_countdown_text).text.toString()
+        // (0.33) The countdown as it reads (and is spoken: its description); what is drawn is the same, but for what keeps its
+        // width steady (CountdownFit.steady: a transparent filler where it has a character fewer than it began with, or
+        // stretched no-break spaces with a font whose digits differ in width).
+        fun countdownOf(n: android.app.Notification): String {
+            val tv = n.contentView.apply(app, parent).findViewById<android.widget.TextView>(R.id.status_countdown_text)
+            val shown = (tv.text as? android.text.Spanned)?.let { sp ->
+                val hidden = sp.getSpans(0, sp.length, android.text.style.ForegroundColorSpan::class.java).filter { it.foregroundColor == 0 }
+                sp.indices.filter { i -> hidden.none { i >= sp.getSpanStart(it) && i < sp.getSpanEnd(it) } && sp[i] != '\u00A0' }.map { sp[it] }.joinToString("")
+            } ?: tv.text.toString()
+            assertEquals(tv.contentDescription?.toString() ?: shown, shown)
+            return shown
+        }
         fun idleTicker() = shadowOf(StatusTicker.looper).idle()
         try {
             // The phone writes Arabic-Indic digits; Minhad's are Western: Minhad writes the countdown.

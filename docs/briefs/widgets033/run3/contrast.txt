@@ -1,0 +1,5 @@
+sweep: 21426 widgets in 409 s; random: 4000 in 78 s; under the floor: 1
+
+1  date | GRADIENT
+
+mix 31.1 SKY/BANNER 449x105 noon: date "4 نوفمبر" 4.5:1  [bg=GRADIENT;op=40;ac=CUSTOM;ts=NORMAL;sec=false;cd=true;sh=true;pl=true;hi=false;tap=HOME;sl=DAWN;c1=FF3EB0F7;c2=FFDB5F43;tc=AUTO;tx=FF20273B;ax=FF3845C0;ic=MONO;tsp=0;al=START;mn=COUNTDOWN;si=false;sn=true;st=false;sb=true;pm=OFF;gr=true;sl2=true;cs=TIMER;tf=H12;ap=true;dg=WESTERN;lg=APP;pa=DIM;hl=FILLED;af=SINCE;sc=SHOW;ly=BANNER]

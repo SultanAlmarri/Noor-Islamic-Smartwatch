@@ -59,3 +59,6 @@ fun WatchCase(modifier: Modifier = Modifier, diameter: Dp = 196.dp, glow: Color?
 private val CaseInset = 10.dp
 private val CaseRim = 6.dp
 private val BezelRim = 5.dp
+
+/** From the edge of a [WatchCase]'s drawing to its screen, at each side. */
+internal val WatchScreenInset get() = CaseInset + CaseRim + BezelRim

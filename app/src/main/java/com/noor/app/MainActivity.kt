@@ -50,6 +50,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.Settings
@@ -67,6 +69,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -165,8 +168,26 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val s = settingsFlow.first()
             val home = s.onboardingDone && startRoute() == null
-            // (0.18) The home screen's sky gets ready behind the launch screen.
-            if (home) com.noor.app.sky.RealSky.prewarm(applicationContext, s)
+            // (0.33) What the first frame would otherwise ask the disk and Android for on the main thread, asked here
+            // behind the launch screen, off the main thread: the first screen's preference files (loaded since the
+            // app's start), and what the home sky keeps for good once it knows it (the graphics level for this phone,
+            // whether the real sky can run, the drawn sky's quality, the scenery's skyline). The same answers, kept
+            // by the same code; the first frame finds them already there.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                container.firstScreenFiles.join()
+                // (The place: its first working out loads the list of cities; the first frame asks for it again.)
+                runCatching { PrayerProvider.place(s) }
+                if (home) runCatching {
+                    val app = applicationContext
+                    com.noor.app.ui.today.SkyQuality.load(app)
+                    val level = com.noor.app.sky.SkyLevels.resolve(app, s.skyGraphics)
+                    if (level == com.noor.app.sky.SkyLevel.HIGH && com.noor.app.sky.RealSky.usable(app, s.skyGraphics) && PrayerProvider.place(s) != null) {
+                        com.noor.app.sky.RealSky.skyline(app, com.noor.app.sky.Biome.of(s.scenery))
+                    }
+                    // (0.18) The home screen's sky gets ready behind the launch screen.
+                    com.noor.app.sky.RealSky.prewarm(app, s)
+                }
+            }
             // (0.27) A start while Minhad was running gets the brief opening; a rebuild (language, theme) none.
             opening.begin(Opening.modeAtStart(animationsOn(this@MainActivity), home = home, restored = restored))
             first = s
@@ -187,8 +208,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Debug builds only: a page to open directly (`adb shell am start ... --es noor.route cities`), for the device tests. */
-    private fun startRoute(): String? = if (BuildConfig.DEBUG) intent?.getStringExtra("noor.route") else null
+    /**
+     * Debug builds only (0.33: and the bench build, which measures; never the release build): a page to open directly
+     * (`adb shell am start ... --es noor.route cities`), for the device tests.
+     */
+    private fun startRoute(): String? = if (BuildConfig.TEST_ROUTES) intent?.getStringExtra("noor.route") else null
 
     override fun onStop() {
         super.onStop()
@@ -291,12 +315,17 @@ internal object Routes {
 private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
 private fun Scope.betweenTabs() = targetState.destination.route in Routes.tabs && initialState.destination.route in Routes.tabs
 private val push = tween<androidx.compose.ui.unit.IntOffset>(NoorMotion.Page, easing = NoorMotion.Glide)
+// (0.33) The welcome hands its sky over to the home screen's: the one dissolves into the other, nothing slides.
+private fun Scope.fromWelcomeToHome() = initialState.destination.route == Routes.ONBOARDING && targetState.destination.route == Routes.PRAYERS
+private const val HandOver = 460
 private val tabEnter: Scope.() -> EnterTransition = {
-    if (betweenTabs()) fadeIn(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) + scaleIn(tween(NoorMotion.Standard, easing = NoorMotion.Ease), initialScale = 0.985f)
+    if (fromWelcomeToHome()) fadeIn(tween(HandOver, easing = NoorMotion.Ease))
+    else if (betweenTabs()) fadeIn(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) + scaleIn(tween(NoorMotion.Standard, easing = NoorMotion.Ease), initialScale = 0.985f)
     else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, push) { (it * 0.42f).toInt() } + fadeIn(tween(NoorMotion.Quick + 60))
 }
 private val tabExit: Scope.() -> ExitTransition = {
-    if (betweenTabs()) fadeOut(tween(NoorMotion.Quick))
+    if (fromWelcomeToHome()) fadeOut(tween(HandOver, easing = NoorMotion.Ease))
+    else if (betweenTabs()) fadeOut(tween(NoorMotion.Quick))
     else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, push) { (it * 0.14f).toInt() } + fadeOut(tween(NoorMotion.Quick))
 }
 private val popEnter: Scope.() -> EnterTransition = {
@@ -336,7 +365,8 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
         (view.context as? Activity)?.window?.let { w ->
             WindowCompat.getInsetsController(w, view).apply {
                 isAppearanceLightStatusBars = lightPage
-                isAppearanceLightNavigationBars = !dark && !veiled && route != Routes.ONBOARDING
+                // (0.33: the welcome's foot is the page's own colour, as the home screen's.)
+                isAppearanceLightNavigationBars = !dark && !veiled
             }
         }
     }
@@ -393,85 +423,91 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
         // (Second review) A page that scrolls keeps 24 dp free over the tab bar; the home screen and the pages without
         // the bar take the frame's padding as it is.
         val page = remember(content) { PaddingValues(top = content.calculateTopPadding(), bottom = content.calculateBottomPadding() + TabBarClear) }
+        // (0.33 bug hunt) A page acts on the navigation only while it is the page on top. A second tap that lands before
+        // the page has gone (two quick taps on Back, on a row, on Save) found the page still on screen, sliding out, and
+        // acted again: Back twice from a page opened from Today popped Today too and left an empty screen; a row tapped
+        // twice opened its page twice, so Back seemed to do nothing. A tap on the page that is coming in is unaffected.
+        fun NavBackStackEntry.ifTop(action: () -> Unit) { if (nav.currentBackStackEntry === this) action() }
         NavHost(
             navController = nav, startDestination = start,
             enterTransition = tabEnter, exitTransition = tabExit, popEnterTransition = popEnter, popExitTransition = popExit,
         ) {
-            composable(Routes.ONBOARDING) {
+            composable(Routes.ONBOARDING) { e ->
                 OnboardingScreen(content,
-                    onChooseCity = { nav.navigate(Routes.CITIES) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
-                    onFinished = { nav.navigate(Routes.PRAYERS) { popUpTo(Routes.ONBOARDING) { inclusive = true } } })
+                    // (0.33) The location page opens over the welcome and closes back onto it: the welcome goes on from there.
+                    onChooseCity = { e.ifTop { nav.navigate(Routes.CITIES) { launchSingleTop = true } } },
+                    onFinished = { e.ifTop { nav.navigate(Routes.PRAYERS) { popUpTo(Routes.ONBOARDING) { inclusive = true } } } })
             }
-            composable(Routes.PRAYERS) {
+            composable(Routes.PRAYERS) { e ->
                 // 0.14: the place on the home screen opens the location page itself (it opened Settings before), and
                 // a prayer's row opens that prayer's alert.
-                CompositionLocalProvider(com.noor.app.ui.moon.LocalOpenMoon provides { nav.navigate(Routes.MOON) { launchSingleTop = true } }) {
-                TodayScreen(content, onOpenLocation = { nav.navigate(Routes.CITIES) }, onOpenSource = {},
-                    onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) }, onOpenTimetable = { nav.navigate(Routes.timetable(it)) },
-                    onOpenDua = { nav.navigate(Routes.DUA) })
+                CompositionLocalProvider(com.noor.app.ui.moon.LocalOpenMoon provides { e.ifTop { nav.navigate(Routes.MOON) { launchSingleTop = true } } }) {
+                TodayScreen(content, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } }, onOpenSource = {},
+                    onOpenPrayer = { e.ifTop { nav.navigate(Routes.adhanPrayer(it)) } }, onOpenTimetable = { e.ifTop { nav.navigate(Routes.timetable(it)) } },
+                    onOpenDua = { e.ifTop { nav.navigate(Routes.DUA) } })
                 }
             }
-            composable(Routes.DUA) { com.noor.app.ui.dua.DuaScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.MOON) { com.noor.app.ui.moon.MoonScreen(page, onBack = { nav.popBackStack() }) }
+            composable(Routes.DUA) { e -> com.noor.app.ui.dua.DuaScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.MOON) { e -> com.noor.app.ui.moon.MoonScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
             composable(Routes.TIMETABLE) { e ->
                 com.noor.app.ui.timetable.TimetableScreen(page, com.noor.app.ui.timetable.TableMonth.parse(e.arguments?.getString("month")),
-                    onBack = { nav.popBackStack() }, onOpenLocation = { nav.navigate(Routes.CITIES) })
+                    onBack = { e.ifTop { nav.popBackStack() } }, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } })
             }
-            composable(Routes.QIBLA) { QiblaScreen(page, onOpenLocation = { nav.navigate(Routes.CITIES) }) }
-            composable(Routes.ADHAN) {
+            composable(Routes.QIBLA) { e -> QiblaScreen(page, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } }) }
+            composable(Routes.ADHAN) { e ->
                 CompositionLocalProvider(LocalTabReselect provides (taps[Routes.ADHAN] ?: 0)) {
-                AdhanScreen(page, onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) },
-                    onOpenLibrary = { nav.navigate(Routes.ADHAN_LIBRARY) }, onOpenMySounds = { nav.navigate(Routes.ADHAN_SOUNDS) },
-                    onOpenHistory = { nav.navigate(Routes.ADHAN_HISTORY) }, onOpenLocation = { nav.navigate(Routes.CITIES) },
-                    onOpenVoice = { nav.navigate(Routes.adhanVoice(null)) }, onOpenAlarm = { nav.navigate(Routes.adhanAlarm(it)) })
+                AdhanScreen(page, onOpenPrayer = { e.ifTop { nav.navigate(Routes.adhanPrayer(it)) } },
+                    onOpenLibrary = { e.ifTop { nav.navigate(Routes.ADHAN_LIBRARY) } }, onOpenMySounds = { e.ifTop { nav.navigate(Routes.ADHAN_SOUNDS) } },
+                    onOpenHistory = { e.ifTop { nav.navigate(Routes.ADHAN_HISTORY) } }, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } },
+                    onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(null)) } }, onOpenAlarm = { e.ifTop { nav.navigate(Routes.adhanAlarm(it)) } })
                 }
             }
             composable(Routes.ADHAN_PRAYER) { e ->
                 val p = e.arguments?.getString("p")?.let { n -> Prayer.entries.firstOrNull { it.name == n } } ?: Prayer.FAJR
-                PrayerAlertScreen(page, p, onBack = { nav.popBackStack() }, onOpenMySounds = { nav.navigate(Routes.ADHAN_SOUNDS) },
-                    onOpenLibrary = { nav.navigate(Routes.ADHAN_LIBRARY) }, onOpenVoice = { nav.navigate(Routes.adhanVoice(p)) })
+                PrayerAlertScreen(page, p, onBack = { e.ifTop { nav.popBackStack() } }, onOpenMySounds = { e.ifTop { nav.navigate(Routes.ADHAN_SOUNDS) } },
+                    onOpenLibrary = { e.ifTop { nav.navigate(Routes.ADHAN_LIBRARY) } }, onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(p)) } })
             }
             composable(Routes.ADHAN_VOICE) { e ->
                 val p = e.arguments?.getString("p")?.let { n -> Prayer.entries.firstOrNull { it.name == n } }
-                com.noor.app.ui.adhan.VoiceScreen(page, p, onBack = { nav.popBackStack() })
+                com.noor.app.ui.adhan.VoiceScreen(page, p, onBack = { e.ifTop { nav.popBackStack() } })
             }
             composable(Routes.ADHAN_ALARM) { e ->
-                com.noor.app.ui.adhan.AlarmScreen(page, e.arguments?.getString("id")?.toIntOrNull() ?: 0, onBack = { nav.popBackStack() })
+                com.noor.app.ui.adhan.AlarmScreen(page, e.arguments?.getString("id")?.toIntOrNull() ?: 0, onBack = { e.ifTop { nav.popBackStack() } })
             }
-            composable(Routes.ADHAN_LIBRARY) { SoundLibraryScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.ADHAN_SOUNDS) { MySoundsScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.ADHAN_HISTORY) { com.noor.app.ui.adhan.AlertHistoryScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.WATCH) {
-                WatchScreen(page, onOpenAdhan = { nav.navigate(Routes.ADHAN_DEVICES) { launchSingleTop = true } }, onBack = { nav.popBackStack() },
-                    onOpenStudio = { nav.navigate(Routes.WATCH_STUDIO) }, onOpenGuide = { nav.navigate(Routes.WATCH_GUIDE) { launchSingleTop = true } })
+            composable(Routes.ADHAN_LIBRARY) { e -> SoundLibraryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.ADHAN_SOUNDS) { e -> MySoundsScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.ADHAN_HISTORY) { e -> com.noor.app.ui.adhan.AlertHistoryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.WATCH) { e ->
+                WatchScreen(page, onOpenAdhan = { e.ifTop { nav.navigate(Routes.ADHAN_DEVICES) { launchSingleTop = true } } }, onBack = { e.ifTop { nav.popBackStack() } },
+                    onOpenStudio = { e.ifTop { nav.navigate(Routes.WATCH_STUDIO) } }, onOpenGuide = { e.ifTop { nav.navigate(Routes.WATCH_GUIDE) { launchSingleTop = true } } })
             }
-            composable(Routes.WATCH_GUIDE) { com.noor.app.ui.watch.WatchGuideScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.ADHAN_DEVICES) {
-                AdhanScreen(page, onOpenPrayer = { nav.navigate(Routes.adhanPrayer(it)) },
-                    onOpenLibrary = { nav.navigate(Routes.ADHAN_LIBRARY) }, onOpenMySounds = { nav.navigate(Routes.ADHAN_SOUNDS) },
-                    onOpenHistory = { nav.navigate(Routes.ADHAN_HISTORY) }, onOpenLocation = { nav.navigate(Routes.CITIES) },
-                    onOpenVoice = { nav.navigate(Routes.adhanVoice(null)) }, onOpenAlarm = { nav.navigate(Routes.adhanAlarm(it)) },
-                    onLeave = { nav.popBackStack() })
+            composable(Routes.WATCH_GUIDE) { e -> com.noor.app.ui.watch.WatchGuideScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.ADHAN_DEVICES) { e ->
+                AdhanScreen(page, onOpenPrayer = { e.ifTop { nav.navigate(Routes.adhanPrayer(it)) } },
+                    onOpenLibrary = { e.ifTop { nav.navigate(Routes.ADHAN_LIBRARY) } }, onOpenMySounds = { e.ifTop { nav.navigate(Routes.ADHAN_SOUNDS) } },
+                    onOpenHistory = { e.ifTop { nav.navigate(Routes.ADHAN_HISTORY) } }, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } },
+                    onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(null)) } }, onOpenAlarm = { e.ifTop { nav.navigate(Routes.adhanAlarm(it)) } },
+                    onLeave = { e.ifTop { nav.popBackStack() } })
             }
-            composable(Routes.WATCH_STUDIO) { com.noor.app.ui.watch.studio.StudioScreen(content, onBack = { nav.popBackStack() }) }
-            composable(Routes.SETTINGS) {
+            composable(Routes.WATCH_STUDIO) { e -> com.noor.app.ui.watch.studio.StudioScreen(content, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.SETTINGS) { e ->
                 CompositionLocalProvider(LocalTabReselect provides (taps[Routes.SETTINGS] ?: 0)) {
-                    SettingsScreen(page, onOpenCities = { nav.navigate(Routes.CITIES) },
+                    SettingsScreen(page, onOpenCities = { e.ifTop { nav.navigate(Routes.CITIES) } },
                         onOpenRoute = { r ->
                             // Another tab opens as a tab (keeping each tab's place); other pages open on top of Settings.
-                            if (r in Routes.tabs) openTab(r) else nav.navigate(r)
+                            e.ifTop { if (r in Routes.tabs) openTab(r) else nav.navigate(r) }
                         })
                 }
             }
-            composable(Routes.PRIVACY) { com.noor.app.ui.settings.PrivacyScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.CITIES) {
+            composable(Routes.PRIVACY) { e -> com.noor.app.ui.settings.PrivacyScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.CITIES) { e ->
                 com.noor.app.ui.location.LocationScreen(content, onDone = {
                     // (From the welcome page there is nothing behind the location page: go on to the home screen.)
-                    if (nav.previousBackStackEntry != null) nav.popBackStack() else nav.navigate(Routes.PRAYERS) { popUpTo(Routes.CITIES) { inclusive = true } }
+                    e.ifTop { if (nav.previousBackStackEntry != null) nav.popBackStack() else nav.navigate(Routes.PRAYERS) { popUpTo(Routes.CITIES) { inclusive = true } } }
                 })
             }
-            composable(Routes.SCENERY) { com.noor.app.ui.settings.SceneryScreen(page, onBack = { nav.popBackStack() }) }
-            composable(Routes.WIDGETS) { com.noor.app.ui.settings.WidgetsScreen(page, onBack = { nav.popBackStack() }) }
+            composable(Routes.SCENERY) { e -> com.noor.app.ui.settings.SceneryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.WIDGETS) { e -> com.noor.app.ui.settings.WidgetsScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
         }
     }
 }
@@ -485,7 +521,13 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
 internal fun AppFrame(topLevel: Boolean, tabBar: @Composable () -> Unit, page: @Composable (PaddingValues) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         val bars = WindowInsets.systemBars.asPaddingValues()
-        page(PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + (if (topLevel) TabBarSpace else 0.dp)))
+        // (0.33) Held sideways, a phone has its camera cut-out, and with three-button navigation its navigation bar, at
+        // a side of the screen: the page stays clear of both (it ran under them: only the top and the foot were kept
+        // clear). Upright there is nothing at the sides, and nothing changes. The sky behind the page still fills
+        // the screen.
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
+            page(PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + (if (topLevel) TabBarSpace else 0.dp)))
+        }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             if (topLevel) tabBar() else Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
         }
@@ -536,10 +578,14 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
     val fading by animateFloatAsState(if (fade) 1f else 0f, tween(NoorMotion.Quick), label = "tabFade")
     val view = LocalView.current
     val opening = LocalOpening.current
-    fun go(r: String) {
-        if (r != route) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        onSelect(r)
-    }
+    // (0.33) One action for good, which reads the tab on show when it is tapped: until 0.32 each tab's action was made
+    // again with the route at every change of tab, so all four tabs looked changed and were composed again.
+    val routeNow = rememberUpdatedState(route)
+    val selectNow = rememberUpdatedState(onSelect)
+    val go: (String) -> Unit = remember(view) { { r ->
+        if (r != routeNow.value) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        selectNow.value(r)
+    } }
     val index = Routes.tabs.indexOf(route).coerceAtLeast(0)
     val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f), label = "tabLens")
     val shape = RoundedCornerShape(50)
@@ -585,8 +631,12 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
 @Composable
 private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClick: () -> Unit) {
     val c = NoorTheme.colors
-    val tint by animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
-    val text by animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
+    // (0.33) The two colours' glide is read where it is drawn, not here. Read here, every frame of it composed the tab
+    // again (the tab left and the tab chosen, some twenty times in all at each change of tab, in the very frames in which
+    // the new page is being made). The icon is drawn as Material's Icon draws it, with the tint of the moment, and the
+    // name is the text Material's Text is made of, its colour given when it draws: the same drawing as before.
+    val tint = animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
+    val text = animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
     val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
     val source = remember { MutableInteractionSource() }
     Column(
@@ -595,9 +645,12 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
             .semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k })
+        // (As Material's Icon draws its painter, in a box of the icon's own 24 dp: the painter over the whole box, tinted.)
+        Box(Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k }
+            .drawBehind { with(icon) { draw(size, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint.value)) } })
         Spacer(Modifier.height(2.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        androidx.compose.foundation.text.BasicText(label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+            color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

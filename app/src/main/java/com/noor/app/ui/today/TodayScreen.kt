@@ -158,7 +158,8 @@ import kotlin.math.roundToInt
 @Composable
 fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpenSource: () -> Unit, vm: TodayViewModel = viewModel(), onOpenPrayer: (Prayer) -> Unit = {},
                 onOpenTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null, onOpenDua: (() -> Unit)? = null) {
-    val ui by vm.ui.collectAsStateWithLifecycle()
+    val uiState = vm.ui.collectAsStateWithLifecycle()
+    val ui = uiState.value
     LaunchedEffect(Unit) { vm.refreshTimetables() }
     // (0.22) Each time the app comes back to the front, not only when the home screen is first composed: until 0.22 an
     // app left in the background (Android keeps it for hours) came back with the place where it was opened first, the
@@ -172,8 +173,11 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     // given the same state all minute (the moment to the minute; the countdown, the gold line and "in 2 h 5 min" read
     // the clock themselves), so that only they are worked out again each second. Until 0.18.1 every part of the
     // screen, the sky header and the three pages of times among them, was composed anew every second.
-    val clockState = rememberUpdatedState(u.now)
-    val clock = remember { { clockState.value } }
+    // (0.33) The clock is the screen's own state, read where the seconds are counted. Until 0.32 it was a second state
+    // written here, while this was being composed: what had read it (the countdown, the next prayer's "in 2 h 5 min")
+    // was composed for the new second and then, the write being noticed only once the composition was done, composed
+    // a second time in the next frame, every second.
+    val clock = remember(uiState) { { uiState.value?.now ?: java.time.Instant.now() } }
     val minuteState = u.copy(now = u.now.truncatedTo(ChronoUnit.MINUTES), state = u.state?.copy(untilNext = java.time.Duration.ZERO, progress = 0f))
     val held = remember { arrayOfNulls<TodayUi>(1) }
     if (held[0] != minuteState) held[0] = minuteState
@@ -223,7 +227,9 @@ private fun rememberBellCycle(): (Prayer, com.noor.prayer.alerts.AlertSettings) 
  * (0.21) With larger text the rows grow with it ([textScale], the phone's font size): the sky gives them the room, so
  * the day still fits above the tab bar (and the tester's banner) where it can; until then Isha went under them.
  */
-internal class HomeLayout(val heroHeight: Dp, val rowHeight: Dp, val shuruqHeight: Dp, val compact: Boolean, val columns: Int = 1) {
+// (0.33: a data class. The home screen works its layout out again whenever it is composed; the same measures in a new
+// object looked like a change to every list of times it was handed to, and all three were composed again.)
+internal data class HomeLayout(val heroHeight: Dp, val rowHeight: Dp, val shuruqHeight: Dp, val compact: Boolean, val columns: Int = 1) {
     companion object {
         private val GAP = 10.dp
         /** From this width the day's times stand in two columns (0.25). */
@@ -460,7 +466,11 @@ fun TodayContent(
                 onOpenDay = { daySheet = it },
                 modifier = Modifier.arrives(0, Opening.PANEL_AT),
             )
-            HorizontalPager(state = pager, beyondViewportPageCount = 1, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
+            // (0.33) Yesterday's and tomorrow's lists, which stand ready either side of the one on show, are composed in
+            // the frame after the first, not in it: they are out of sight, and were two thirds of the rows the first
+            // frame of the home screen had to make. From the second frame on, exactly as before.
+            val neighbours by androidx.compose.runtime.produceState(0) { androidx.compose.runtime.withFrameNanos { }; value = 1 }
+            HorizontalPager(state = pager, beyondViewportPageCount = neighbours, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
                 val date = DateWindow.dateOf(page)
                 val day = remember(date, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(date) }
                 if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock)
@@ -568,7 +578,8 @@ private fun SkyHeader(
     // 29 November 2026, "it keeps jittering a little bit"); now a step is a tenth of a pixel. Without animations, the
     // minute, as before.
     fun nowShown(): Float = (if (ambient) current.path.fraction(clock()).coerceIn(0.0, 1.0) else current.nowFraction).toFloat()
-    val shown = remember { Animatable((previewScrub ?: (if (ambient) path.fraction(clock()).coerceIn(0.0, 1.0) else scene.nowFraction)).toFloat()) }
+    // (0.33: the clock read without making the whole header its reader for a second, as in Timeline; the value is the same.)
+    val shown = remember { Animatable((previewScrub ?: (if (ambient) androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { path.fraction(clock()) }.coerceIn(0.0, 1.0) else scene.nowFraction)).toFloat()) }
     var scrubbing by remember { mutableStateOf(previewScrub != null) }
     var caught by remember { mutableStateOf<Pair<Prayer, java.time.Instant>?>(null) }
     // Opening (0.9.6): the day's sky comes in. The scene fades up from the page while the Sun runs, slow at first and
@@ -639,7 +650,7 @@ private fun SkyHeader(
         // finger follows the Sun the way it really moves (right to left in the southern hemisphere).
         val hp = with(density) { height.toPx() }
         val l = currentLayout
-        val g = SkyGeometry(s, width, hp * l.horizon, hp * l.arcTop, hp * l.ground)
+        val g = SkyGeometry.of(s, width, hp * l.horizon, hp * l.arcTop, hp * l.ground)
         val d = SkyDetent.of(s.events.map { it to g.dragX(s.path.fraction(it.second)) }, x, catchPx)
         if (d.caught?.first != caught?.first) {
             caught = d.caught
@@ -886,7 +897,7 @@ private fun ScrubReadout(
             SteadyTime(at, zone, f, MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size, lineHeight = size * 1.1f, letterSpacing = (-2).sp,
                 fontWeight = FontWeight.Light, shadow = SkyText.Shadow, color = Sky.OnSky))
         }
-        val d = Duration.between(now, at)
+        val d = scrubOffset(now, at)
         Text(
             when {
                 abs(d.toMinutes()) < 1 -> stringResource(R.string.now)
@@ -898,6 +909,15 @@ private fun ScrubReadout(
         )
     }
 }
+
+/**
+ * (0.33) How far the time the Sun is dragged to ([at], a whole minute: the minute shown, or a prayer's) is from now, as
+ * the clocks show them: minute to minute. Until 0.32 it was from the clock to the second, rounded up (the "in 2 h 5 min"
+ * of the next prayer's row, right for a time to come): a time already gone read a minute too far ("2 min ago" for 9:59
+ * at 10:00:20), and the next minute's read "Now" for most of the minute (10:01 at 10:00:20).
+ */
+internal fun scrubOffset(now: java.time.Instant, at: java.time.Instant): Duration =
+    Duration.between(now.truncatedTo(ChronoUnit.MINUTES), at.truncatedTo(ChronoUnit.MINUTES))
 
 /**
  * The soft detent round each prayer mark while the Sun is dragged: within [radius] of a mark (less where marks are
@@ -1294,7 +1314,10 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
     } else 0f
     // (0.18.2) The gold line follows the clock outside composition and is read only where it is drawn: until 0.18.1 it
     // was an animated value read here, so the whole list was composed anew at every frame of its glide each second.
-    val fill = remember { androidx.compose.animation.core.Animatable(progressAt(clock())) }
+    // (0.33) Its first value is read without making this list a reader of the clock: it was, for one second, so one
+    // second after the home screen was composed (at every start, at every return to the tab) all three lists of times
+    // were composed again for nothing.
+    val fill = remember { androidx.compose.animation.core.Animatable(androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { progressAt(clock()) }) }
     val progressNow by rememberUpdatedState<() -> Float>({ progressAt(clock()) })
     LaunchedEffect(fill) {
         snapshotFlow { progressNow() }.collectLatest { fill.animateTo(it, tween(600)) }

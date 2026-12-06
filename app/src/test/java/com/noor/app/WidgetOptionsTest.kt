@@ -51,7 +51,7 @@ class WidgetOptionsTest {
             placeMode = com.noor.app.widget.PlaceMode.AREA, gregorian = true, showLater = false, countStyle = com.noor.app.widget.CountStyle.WORDS,
             timeFormat = com.noor.app.widget.TimeChoice.H24, ampm = false, digits = com.noor.app.widget.DigitChoice.ARABIC_INDIC,
             language = com.noor.app.widget.LanguageChoice.ARABIC, past = com.noor.app.widget.PastStyle.HIDE, highlight = com.noor.app.widget.HighlightStyle.OUTLINE,
-            after = com.noor.app.widget.AfterAdhan.NEXT, rowOrder = com.noor.app.widget.RowOrder.FAJR_LEFT, shuruqChoice = com.noor.app.widget.ShuruqChoice.SHOW,
+            after = com.noor.app.widget.AfterAdhan.NEXT, shuruqChoice = com.noor.app.widget.ShuruqChoice.SHOW,
             layout = com.noor.app.widget.WidgetLayout.WIDE)
         assertEquals(a, WidgetOptions.decode(a.encode(), WidgetOptions()))
         // (0.27) A widget saved before 0.27 has no layout: it takes the one for its size (Widgets.withLayout).
@@ -60,6 +60,13 @@ class WidgetOptionsTest {
             shuruq = false, hijri = true, tap = WidgetTap.QIBLA), old)
         assertEquals(com.noor.app.widget.ShuruqChoice.HIDE, old.shuruqShown)
         assertEquals(1.12f, old.textScaleFactor, 0.001f)
+        // (0.33) The options that are gone ("ju": Friday's Dhuhr as Jumu'ah; "ro": an Arabic row with Fajr on the left) are
+        // read from a widget saved by 0.23 to 0.32 and ignored, whatever they say, and are not written again.
+        assertEquals(a, WidgetOptions.decode(a.encode() + ";ro=FAJR_LEFT;ju=false", WidgetOptions()))
+        assertEquals(a, WidgetOptions.decode("ro=FAJR_LEFT;ju=false;" + a.encode(), WidgetOptions()))
+        assertEquals(WidgetOptions(), WidgetOptions.decode("ro=FAJR_LEFT", WidgetOptions()))
+        assertEquals(WidgetOptions(), WidgetOptions.decode("ro=;ju", WidgetOptions()))
+        assertFalse(a.encode().split(';').any { it.startsWith("ro=") || it.startsWith("ju=") })
         // A size outside the slider's is not taken.
         assertEquals(0, WidgetOptions.decode("tsp=300", WidgetOptions()).textScale)
         // The defaults for new widgets: kept per kind, and back to the kind's own on reset.
@@ -73,7 +80,7 @@ class WidgetOptionsTest {
 
     @Test fun optionsAreKeptPerWidgetAndGoWithIt() {
         val a = WidgetOptions(background = WidgetBackground.LIGHT, opacity = 55, accent = WidgetAccent.TEAL, textSize = WidgetTextSize.LARGE,
-            seconds = false, countdown = true, shuruq = false, place = false, hijri = false, jumuah = false, tap = WidgetTap.QIBLA)
+            seconds = false, countdown = true, shuruq = false, place = false, hijri = false, tap = WidgetTap.QIBLA)
         assertEquals(a, WidgetOptions.decode(a.encode(), WidgetOptions()))
         // Unknown or missing values keep the base's; nothing throws on rubbish.
         assertEquals(WidgetOptions(accent = WidgetAccent.ROSE), WidgetOptions.decode("ac=ROSE;bg=PURPLE;op=x;zz", WidgetOptions()))
@@ -88,7 +95,7 @@ class WidgetOptionsTest {
             assertEquals(k.defaults, WidgetOptionsStore.load(app, 99, k))
             assertEquals(WidgetBackground.SKY, k.defaults.background)
             // (0.24: the Hijri date is no longer on the information line unless asked for; the Date widget has it.)
-            assertTrue(k.defaults.countdown && k.defaults.seconds && k.defaults.place && !k.defaults.hijri && k.defaults.jumuah)
+            assertTrue(k.defaults.countdown && k.defaults.seconds && k.defaults.place && !k.defaults.hijri)
         }
         assertFalse(WidgetKind.STRIP.defaults.shuruq)
         // Removed with its widget; the other stays.

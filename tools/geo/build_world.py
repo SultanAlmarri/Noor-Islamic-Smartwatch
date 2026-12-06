@@ -8,6 +8,8 @@ with at most SMALL_COUNTRY populated places in GeoNames (most of the Arab world 
 no population figures), every populated place, villages included.
 
 Output (assets/world.bin, gzip): columnar, so it compresses well and loads into a few flat arrays on the phone.
+(0.33) Written as "NWP2" by tools/geo/worldbin.py: the same columns, lat, lon, pop and elev as byte planes, kind as
+bytes (the layout below is NWP1's, which the app still reads).
   "NWP1"
   strings  zones          (IANA time-zone ids)
   strings  admins         ("CC.code" keys)
@@ -26,7 +28,10 @@ letters specific to Persian or Urdu.
 
 usage: build_world.py <allCountries.txt> <cities500.txt> <admin1CodesASCII.txt> <alternateNamesV2.txt> <out.bin>
 """
-import gzip, io, re, sys
+import io, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import worldbin  # noqa: E402
 
 ARABIC = re.compile(r'^[؀-ۿ\s\-‌‍\'’ـ]+$')
 NOT_ARABIC_LANGS = set('پچژگیکٹڈڑںھہےۀې')
@@ -74,19 +79,6 @@ def varint(out, v):
 
 def zig(v):
     return (v << 1) ^ (v >> 63)
-
-
-def strings(out, items):
-    b = '\n'.join(items).encode('utf-8')
-    varint(out, len(b)); out += b
-
-
-def ints(out, values, delta=False, signed=False):
-    prev = 0
-    for v in values:
-        x = v - prev if delta else v
-        if delta: prev = v
-        varint(out, zig(x) if (signed or delta) else x)
 
 
 def clean(s):
@@ -138,23 +130,23 @@ def main(all_countries, cities500, admin1, alternate_names, out):
     admins = sorted({f'{r[0]}.{r[1]}' for r in data})
     zi = {z: i for i, z in enumerate(zones)}
     ai = {a: i for i, a in enumerate(admins)}
-    o = bytearray(b'NWP1')
-    strings(o, zones)
-    strings(o, admins)
-    strings(o, [admin_en.get(a, '') for a in admins])
-    strings(o, [admin_ar.get(a, '') for a in admins])
-    varint(o, len(data))
-    strings(o, [r[4] for r in data])
-    strings(o, [r[5] for r in data])
-    ints(o, [r[6] for r in data], delta=True)
-    ints(o, [r[7] for r in data], delta=True)
-    ints(o, [ai[f'{r[0]}.{r[1]}'] for r in data], delta=True)
-    ints(o, [r[8] for r in data])
-    ints(o, [zi[r[9]] for r in data])
-    ints(o, [r[10] for r in data], signed=True)
-    ints(o, [r[2] for r in data])
-    with gzip.open(out, 'wb', compresslevel=9) as g:
-        g.write(bytes(o))
+    # (0.33) Written as NWP2 (tools/geo/worldbin.py): the same columns, the large ones as byte planes, gzip by zopfli.
+    def deltas(values):
+        out, prev = [], 0
+        for v in values:
+            out.append(zig(v - prev)); prev = v
+        return out
+    j = lambda items: '\n'.join(items).encode('utf-8')
+    cols = {
+        'zones': j(zones), 'admins': j(admins), 'adminNames': j([admin_en.get(a, '') for a in admins]),
+        'adminNamesAr': j([admin_ar.get(a, '') for a in admins]), 'n': len(data),
+        'names': j([r[4] for r in data]), 'namesAr': j([r[5] for r in data]),
+        'lat': deltas([r[6] for r in data]), 'lon': deltas([r[7] for r in data]),
+        'admin': deltas([ai[f'{r[0]}.{r[1]}'] for r in data]), 'pop': [r[8] for r in data],
+        'zone': [zi[r[9]] for r in data], 'elev': [zig(r[10]) for r in data], 'kind': [r[2] for r in data],
+    }
+    with open(out, 'wb') as g:
+        g.write(worldbin.gzip_best(worldbin.write_nwp2(cols)))
     towns = sum(1 for r in data if r[2] == 0)
     print(f'{len(data)} places ({towns} towns and cities, {len(data) - towns} neighbourhoods), {len(zones)} zones, {len(admins)} regions -> {out}')
 

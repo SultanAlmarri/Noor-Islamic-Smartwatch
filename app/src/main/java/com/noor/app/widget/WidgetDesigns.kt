@@ -80,7 +80,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     val counted: Prayer? = c?.event
     val countedAt: Instant? = c?.countAt
 
-    fun name(p: Prayer, date: LocalDate = r.today) = if (r.o.jumuah) r.f.prayerName(p, date) else r.f.prayerName(p)
+    fun name(p: Prayer, date: LocalDate = r.today) = r.f.prayerName(p, date)
     val countedName: String get() = if (o.showName) r.prayer else ""
 
     fun run(text: String, size: Float, weight: Weight, color: Int, gap: Float = 0f) = Run(text, size, weight, color, gap)
@@ -137,6 +137,30 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
      * sky and the wallpaper (gold on a white capsule there is under 3:1; the gold stays in its sign).
      */
     val markText: Int get() = if (o.highlight != HighlightStyle.FILLED) looks.accentOnBack else if (clear) ink else looks.markOnCapsule
+
+    /**
+     * (0.33) The marked prayer's time, in the text's colour: on its capsule the ink where it reads there, else white or
+     * the dark ink ([WidgetLooks.inkOnCapsule]: a colour of one's own was only looked at on the background); in an
+     * outline or in colour only it stands on the background, as the others.
+     */
+    val markInk: Int get() = if (o.highlight == HighlightStyle.FILLED && !clear) looks.inkOnCapsule else ink
+
+    /**
+     * (0.33) [color] for the marked prayer's words in a row whose mark is an outline: where their ink reaches the
+     * outline's line (a large text in a list's row; [l] on [base] in the row from [rowTop], [rowH] high), the colour must
+     * read with that much of the line under it, or the ink is used. Elsewhere, and with any other mark, [color].
+     */
+    private fun onOutline(color: Int, l: Line, base: Float, rowTop: Float, rowH: Float): Int {
+        if (o.highlight != HighlightStyle.OUTLINE || clear) return color
+        val i = WidgetInk.ink(sheet.context, l)
+        val top = base + i.top; val bottom = base + i.bottom
+        if (bottom <= top) return color
+        val under = (maxOf(0f, rowTop + 1.5f - top) + maxOf(0f, bottom - (rowTop + rowH - 1.5f))) / (bottom - top)
+        if (under <= 0f) return color
+        val stroke = if (light) 0x40000000 else 0x66FFFFFF
+        val veil = ((((stroke ushr 24) * under.coerceAtMost(1f)).toInt()) shl 24) or (stroke and 0x00FFFFFF)
+        return if (looks.readsUnder(color, veil)) color else ink
+    }
 
     /** The marked prayer's mark: its capsule, an outline, or (only its colour) nothing. */
     fun mark(cv: android.graphics.Canvas, b: RectF, radius: Float): Unit = when (o.highlight) {
@@ -235,7 +259,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     fun bar(x: Float, top: Float, w: Float, h: Float) {
         if (!o.showBar) return
         val p = r.progress
-        sheet.shape(x, top, w, h) { cv, b -> WidgetInk.bar(cv, b, p, rtl, track, if (light) gold else gold) }
+        sheet.shape(x, top, w, h, role = "bar") { cv, b -> WidgetInk.bar(cv, b, p, rtl, track, if (light) gold else gold) }
     }
 
     // =====================================================================================================
@@ -585,10 +609,14 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 val top = top0 + step * i
                 val on = p == marked
                 if (on) sheet.shape(ph - 9f * s, top, inner + 18f * s, rowH) { cv, b -> mark(cv, b, 9f * s) }
-                val nc = if (on) markText else pastColor(ink, p)
+                val nc0 = if (on) markText else pastColor(ink, p)
                 val base = top + rowH / 2 + nameSize0 * f * 0.36f
-                val tl = line(*time(at(p), maxOf(timeSize0 * f, if (on) 12f else 11f), Weight.SEMIBOLD, nc, suffix).toTypedArray())
-                val nl = line(run(name(p, listDate), maxOf(nameSize0 * f, 10f), if (on) Weight.SEMIBOLD else Weight.REGULAR, nc))
+                fun timeIn(c: Int) = line(*time(at(p), maxOf(timeSize0 * f, if (on) 12f else 11f), Weight.SEMIBOLD, c, suffix).toTypedArray())
+                fun nameIn(c: Int) = line(run(name(p, listDate), maxOf(nameSize0 * f, 10f), if (on) Weight.SEMIBOLD else Weight.REGULAR, c))
+                // (0.33: where the marked row's words reach its outline, in a colour that reads with the line under them.)
+                val nc = if (on) onOutline(onOutline(nc0, nameIn(nc0), base, top, rowH), timeIn(nc0), base, top, rowH) else nc0
+                val tl = timeIn(nc)
+                val nl = nameIn(nc)
                 sheet.text(nl, ph, base, inner - sheet.width(tl) - 6f, Align.START, if (on) "row_name_marked" else "row_name")
                 sheet.text(tl, ph, base, inner, Align.END, if (on) "row_time_marked" else "row_time")
             }
@@ -644,7 +672,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         if (bottom - cellH() < minTop && icons && iconSz > 0f) iconSz = maxOf(16f * s, iconSz - (minTop - (bottom - cellH())))
         val cellH = cellH()
         val top = bottom - cellH
-        sheet.mirror = o.rowOrder == RowOrder.LANGUAGE
+        // (0.33) A row of prayers reads as its language does (Arabic: Fajr first, on the right), always: the 0.24 option
+        // to lay an Arabic row out with Fajr on the left is gone (the owner: no such options).
         sheet.block {
             list.forEachIndexed { i, p ->
                 val cx = x + i * (cw + gap)
@@ -655,11 +684,10 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 if (icons) { icon(p, cx + (cw - iconSz) / 2, y, iconSz, iconColor(p, on)); y += iconSz + ig(4f * s) }
                 val nl = line(run(name(p, listDate), ns, if (on) Weight.SEMIBOLD else Weight.REGULAR, tone))
                 sheet.text(nl, cx, y + ns * 0.86f, cw, Align.CENTER, if (on) "col_name_marked" else "col_name"); y += ns * 1.1f + 4f * s
-                val tl = line(*time(at(p), if (on) maxOf(ts, 12f) else ts, Weight.SEMIBOLD, if (on) ink else pastColor(ink, p), suffix = false).toTypedArray())
+                val tl = line(*time(at(p), if (on) maxOf(ts, 12f) else ts, Weight.SEMIBOLD, if (on) markInk else pastColor(ink, p), suffix = false).toTypedArray())
                 sheet.text(fit(tl, cw - 2f, 11f) ?: tl, cx, y + ts * 0.86f, cw, Align.CENTER, if (on) "col_time_marked" else "col_time")
             }
         }
-        sheet.mirror = true
     }
 
     /** Today 4×4 (360×372) and 2×4 (176×372): header, countdown, bar, six rows with signs. */
@@ -703,8 +731,11 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 val tone = if (on) gold else pastColor(sec, q)
                 icon(q, p, top + (rowH - iconSz) / 2, iconSz, iconColor(q, on))
                 val base = top + rowH / 2 + ns0 * f * 0.36f
-                val tl = line(*time(at(q), maxOf(ts0 * f, if (on) 12f else 11f), Weight.SEMIBOLD, if (on) ink else pastColor(ink, q)).toTypedArray())
-                val nl = line(run(name(q, listDate), maxOf(ns0 * f, 10f), if (on) Weight.SEMIBOLD else Weight.REGULAR, if (on) markText else pastColor(ink, q)))
+                fun timeIn(c: Int) = line(*time(at(q), maxOf(ts0 * f, if (on) 12f else 11f), Weight.SEMIBOLD, c).toTypedArray())
+                fun nameIn(c: Int) = line(run(name(q, listDate), maxOf(ns0 * f, 10f), if (on) Weight.SEMIBOLD else Weight.REGULAR, c))
+                val tc0 = if (on) markInk else pastColor(ink, q); val nc0 = if (on) markText else pastColor(ink, q)
+                val tl = timeIn(if (on) onOutline(tc0, timeIn(tc0), base, top, rowH) else tc0)
+                val nl = nameIn(if (on) onOutline(nc0, nameIn(nc0), base, top, rowH) else nc0)
                 sheet.text(nl, p + iconSz + ig(14f * s), base, textW - sheet.width(tl) - 8f, Align.START, if (on) "row_name_marked" else "row_name")
                 sheet.text(tl, p, base, inner, Align.END, if (on) "row_time_marked" else "row_time")
             }
@@ -748,7 +779,6 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         if (namesToo) ns = maxOf(11f, ns)
         val iconSz = iconSize(minOf(26f * s, cw * 0.5f))
         val icons = namesToo && cellH >= ns * 1.1f + 2f * s + ts * 1.05f + iconSz + ig(6f * s) + 16f
-        sheet.mirror = o.rowOrder == RowOrder.LANGUAGE
         sheet.block {
             list.forEachIndexed { i, q ->
                 val cx = p + i * (cw + gap)
@@ -761,11 +791,10 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                     val nl = line(run(name(q, listDate), ns, if (on) Weight.SEMIBOLD else Weight.REGULAR, if (on) markText else pastColor(sec, q)))
                     sheet.text(nl, cx, y + ns * 0.86f, cw, Align.CENTER, if (on) "col_name_marked" else "col_name"); y += ns * 1.1f + 2f * s
                 }
-                val tl = line(*time(at(q), if (on) maxOf(ts, 12f) else ts, Weight.SEMIBOLD, if (on) ink else pastColor(ink, q), suffix = false).toTypedArray())
+                val tl = line(*time(at(q), if (on) maxOf(ts, 12f) else ts, Weight.SEMIBOLD, if (on) markInk else pastColor(ink, q), suffix = false).toTypedArray())
                 sheet.text(tl, cx, y + ts * 0.86f, cw, Align.CENTER, if (on) "col_time_marked" else "col_time")
             }
         }
-        sheet.mirror = true
     }
 
     // =====================================================================================================
@@ -782,7 +811,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val cx = W / 2; val cy = if (dates.isEmpty()) H / 2 else (H - d - dh) / 2 + d / 2
         if (dates.isNotEmpty()) sheet.block { drawLines(dates, 16f * s, cy + d / 2 + 5f * s, W - 32f * s, Align.CENTER) }
         val rad = (d - sw) / 2
-        sheet.block { sheet.shape(cx - d / 2, cy - d / 2, d, d) { cv, b -> WidgetInk.ring(cv, b.centerX(), b.centerY(), rad, sw, r.progress, if (light) 0x1A000000 else 0x2BFFFFFF, gold) } }
+        sheet.block { sheet.shape(cx - d / 2, cy - d / 2, d, d, role = "ring") { cv, b -> WidgetInk.ring(cv, b.centerX(), b.centerY(), rad, sw, r.progress, if (light) 0x1A000000 else 0x2BFFFFFF, gold) } }
         val innerW = rad * 2 - sw - 16f * s
         val cs = if (bigShown) countFit(29f * t, innerW) else 0f
         val ch = if (bigShown) countHeight(cs) else 0f
@@ -791,7 +820,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         var y = cy - total / 2
         sheet.block {
             // (0.32) The name's colour does not follow the lists' highlight (the ring has no list): as 0.24 drew it.
-            val nameColor = if (clear) ink else looks.markOnCapsule
+            // (0.33: the capsule's accent where it also reads on the background, which the name stands on; else the ink.)
+            val nameColor = if (clear) ink else looks.markOnBack
             val nl = fit(line(run(countedName, ns, Weight.SEMIBOLD, nameColor)), innerW, 12f) ?: line(run(countedName, 12f, Weight.SEMIBOLD, nameColor))
             sheet.text(nl, (W - innerW) / 2, y + ns * 0.86f, innerW, Align.CENTER, "name")
             val tl = if (ts < 11f) null else fit(line(*countedTime(ts, Weight.REGULAR, sec).toTypedArray()), innerW, 11f)
@@ -818,14 +848,34 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val u = if (daytime) ((r.now.epochSecond - todayRise!!.epochSecond).toFloat() / (todaySet!!.epochSecond - todayRise.epochSecond)).coerceIn(0f, 1f) else -1f
         // (0.32) In the accent chosen (until 0.31 always gold on a dark or sky background: the accent did nothing here).
         val arc = gold
+        fun xy(f: Float): Pair<Float, Float> { val xx = x0 + (x1 - x0) * f; return xx to (yH - (yH - top) * kotlin.math.sin(Math.PI * f).toFloat()) }
+        // (0.33) The Sun's glow lights what is under the words near it (sunrise's and sunset's times as the Sun leaves and
+        // nears the horizon; the header near noon): they are judged over it ([glowOver]), a quieter one made as strong
+        // as it needs, and where even the text's own colour would not read there, the glow gives way ([glowK] < 1).
+        val sun = if (daytime) xy(u) else null
+        val glowR = 40f * s
+        var glowK = 1f
+        /** The glow over [box] (dp), as one colour with the alpha it has there on average, at strength [k]; 0 where it does not reach. */
+        fun glowOver(box: RectF, k: Float): Int {
+            val (sx, sy) = sun ?: return 0
+            if (box.isEmpty || sx + glowR < box.left || sx - glowR > box.right || sy + glowR < box.top || sy - glowR > box.bottom) return 0
+            var sum = 0f
+            for (j in 0 until 6) for (i in 0 until 16) {
+                val d = kotlin.math.hypot(box.left + box.width() * (i + 0.5f) / 16 - sx, box.top + box.height() * (j + 0.5f) / 6 - sy) / glowR
+                sum += if (d <= 0.4f) 0x55 + (0x22 - 0x55) * (d / 0.4f) else if (d < 1f) 0x22 * (1f - (d - 0.4f) / 0.6f) else 0f
+            }
+            return ((sum / 96f * k).toInt().coerceIn(0, 255) shl 24) or 0x00FFD58C
+        }
+        // What the header wrote (the name and its time, the countdown), in the text's own colour.
+        val written = sheet.texts.map { RectF(it.ink) }
         // The sky is never mirrored in Arabic (the owner, 18 November 2026): sunrise on the left, sunset on the right.
         sheet.mirror = false
         sheet.block {
+            sheet.spot("arc", x0, top - 10f * s, x1 - x0, yH - top + 14f * s)
             sheet.shape(0f, 0f, W, H) { cv, _ ->
                 val pt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND }
                 pt.color = if (light) 0x40000000 else 0x40FFFFFF; pt.strokeWidth = 1f
                 cv.drawLine(14f * s, yH, W - 14f * s, yH, pt)
-                fun xy(f: Float): Pair<Float, Float> { val xx = x0 + (x1 - x0) * f; return xx to (yH - (yH - top) * kotlin.math.sin(Math.PI * f).toFloat()) }
                 val solid = android.graphics.Path(); val dotted = android.graphics.Path()
                 for (i in 0..60) { val f = i / 60f; val (xx, yy) = xy(f); val path = if (f <= u) solid else dotted
                     if (path.isEmpty || (f > u && i > 0 && (i - 1) / 60f <= u)) path.moveTo(xx, yy) else path.lineTo(xx, yy) }
@@ -835,8 +885,11 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 pt.color = arc; pt.strokeWidth = 2.4f * s; if (!solid.isEmpty) cv.drawPath(solid, pt)
                 if (daytime) {
                     val (sx, sy) = xy(u)
+                    // (As strong as the words near it allow: [glowK], 1 wherever they read over it, as until 0.32.)
+                    val g = glowK
                     val glow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        shader = android.graphics.RadialGradient(sx, sy, 40f * s, intArrayOf(0x55FFD58C, 0x22FFD58C, 0x00FFD58C), floatArrayOf(0f, 0.4f, 1f), android.graphics.Shader.TileMode.CLAMP) }
+                        shader = android.graphics.RadialGradient(sx, sy, 40f * s, if (g >= 1f) intArrayOf(0x55FFD58C, 0x22FFD58C, 0x00FFD58C)
+                            else intArrayOf(((0x55 * g).toInt() shl 24) or 0x00FFD58C, ((0x22 * g).toInt() shl 24) or 0x00FFD58C, 0x00FFD58C), floatArrayOf(0f, 0.4f, 1f), android.graphics.Shader.TileMode.CLAMP) }
                     cv.drawCircle(sx, sy, 40f * s, glow)
                     cv.drawCircle(sx, sy, 8f * s, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = if (light) 0xFFE8A93A.toInt() else 0xFFFFF4DC.toInt() })
                 }
@@ -846,14 +899,31 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             val iconSz = iconSize(14f * s)
             val base = H - 12f * s - ts * 0.2f
             icon(Prayer.SHURUQ, 14f * s, base - iconSz + 2f, iconSz, sec)
-            val riseL = line(*time(rise, ts, Weight.REGULAR, sec, suffix = false).toTypedArray())
-            sheet.text(riseL, 14f * s + iconSz + ig(5f * s), base, 80f * s, Align.START, "rise")
+            var riseL = line(*time(rise, ts, Weight.REGULAR, sec, suffix = false).toTypedArray())
             icon(Prayer.MAGHRIB, W - 14f * s - iconSz, base - iconSz + 2f, iconSz, sec)
-            val setL = line(*time(set, ts, Weight.REGULAR, sec, suffix = false).toTypedArray())
-            sheet.text(setL, W - 14f * s - iconSz - ig(5f * s) - 80f * s, base, 80f * s, Align.END, "set")
+            var setL = line(*time(set, ts, Weight.REGULAR, sec, suffix = false).toTypedArray())
             // (0.32) The dates between sunrise's and sunset's times, under the horizon.
             val side = 14f * s + iconSz + ig(5f * s) + maxOf(sheet.width(riseL), sheet.width(setL)) + 10f * s
-            val dates = dateLines(13f * t, W - 2 * side, sec, maxLines = 1)
+            var dates = dateLines(13f * t, W - 2 * side, sec, maxLines = 1)
+            if (sun != null && !clear) {
+                // (0.33) Each of the three over the glow where it stands (its ink's box).
+                fun box(l: Line, left: Float) = WidgetInk.ink(sheet.context, l).apply { offset(left, base) }
+                val riseBox = box(riseL, 14f * s + iconSz + ig(5f * s))
+                val setBox = box(setL, W - 14f * s - iconSz - ig(5f * s) - sheet.width(setL))
+                val dateBox = dates.firstOrNull()?.let { box(it, side + (W - 2 * side - sheet.width(it)) / 2) }
+                val quiet = listOfNotNull(riseBox, setBox, dateBox)
+                // The glow gives way, a tenth at a time, until the text's own colour reads over it wherever it is written.
+                // (Only words the glow reaches: one it does not reach is as it was.)
+                while (glowK > 0f && (written + quiet).any { b -> glowOver(b, glowK).let { v -> (v ushr 24) != 0 && !looks.inkReadsUnder(v) } }) glowK = maxOf(0f, glowK - 0.1f)
+                fun over(l: Line, b: RectF): Line {
+                    val k = looks.strengthUnder(looks.secK, glowOver(b, glowK))
+                    return if (k == looks.secK) l else Line(l.runs.map { Run(it.text, it.size, it.weight, alpha(ink, k), it.gapBefore, it.sep) }, l.rtl)
+                }
+                riseL = over(riseL, riseBox); setL = over(setL, setBox)
+                if (dateBox != null) dates = listOf(over(dates[0], dateBox))
+            }
+            sheet.text(riseL, 14f * s + iconSz + ig(5f * s), base, 80f * s, Align.START, "rise")
+            sheet.text(setL, W - 14f * s - iconSz - ig(5f * s) - 80f * s, base, 80f * s, Align.END, "set")
             if (dates.isNotEmpty()) drawLines(dates, side, base - above(dates[0]), W - 2 * side, Align.CENTER)
         }
         sheet.mirror = true

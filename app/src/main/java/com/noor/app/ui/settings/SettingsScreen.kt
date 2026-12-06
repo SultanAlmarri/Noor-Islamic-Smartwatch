@@ -160,6 +160,14 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         seenReselect = reselect
     }
 
+    // (0.33) The Home scenery page's six pictures, decoded in the background while Settings is open, so that page does
+    // not decode them on the main thread as it opens ([SceneryPictures]).
+    val warmContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(s.skyGraphics) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching { SceneryPictures.warm(warmContext.resources, listOf(sceneryLevel(warmContext, s))) }
+        }
+    }
     val background = com.noor.app.ui.components.rememberPermissionRequest(Manifest.permission.ACCESS_BACKGROUND_LOCATION,
         { com.noor.app.ui.components.appDetailsSettings(it) }) { granted -> vm.setBackgroundUpdates(granted) }
     // The persistent notification needs the notification permission (Android 13+); it turns on only once granted.
@@ -197,7 +205,12 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
 
     // Permissions can change while Noor is in the background (the user comes back from Android's settings): read again.
     var resumed by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose { } }
+    // (0.33) Not for the page's own arrival: a page is "resumed" when it has finished sliding or fading in, a third of a
+    // second after it was composed, and counting that composed the whole of Settings a second time at every opening,
+    // just as the page came to rest, to read again what had been read a moment before. A resume more than a second
+    // after the page was composed is a return (from Android's settings, from the background) and is read again.
+    val composedAt = remember { System.nanoTime() }
+    LifecycleResumeEffect(Unit) { if (System.nanoTime() - composedAt > 1_000_000_000L) resumed++; onPauseOrDispose { } }
     val bgOn = remember(s, resumed) { s.backgroundUpdates && vm.hasBackgroundPermission() }
     val precise = remember(s, resumed) { vm.hasPrecise() }
 

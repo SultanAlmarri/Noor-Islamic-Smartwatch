@@ -90,6 +90,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     private val hourHand = Path(); private val minuteHand = Path(); private val qiblaArrow = Path(); private val moon = Path()
     private val heart = Path(); private val feet = Path()
     private var builtFor = -1f
+    private val metricParts = FloatArray(5); private val metricCentres = FloatArray(5)
     private var bgShader: Shader? = null
     private var bgFor: Background? = null
     private var bgFor1 = 0; private var bgFor2 = 0; private var bgForR = 0f; private var bgForX = 0f; private var bgForY = 0f
@@ -742,8 +743,9 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val total = wi + gap + wv + gap * 0.7f + wu
         val sc = if (total > w * 0.94f) w * 0.94f / total else 1f
         // Left to right: sign, number, unit (mirrored in Arabic).
-        val parts = floatArrayOf(wi, gap, wv, gap * 0.7f, wu)
-        val centres = FloatArray(5)
+        // (0.33: into arrays kept by the renderer: this runs on every frame of a face with heart rate or steps.)
+        val parts = metricParts; parts[0] = wi; parts[1] = gap; parts[2] = wv; parts[3] = gap * 0.7f; parts[4] = wu
+        val centres = metricCentres
         var at = x - total * sc / 2f
         for (i in 0 until 5) { centres[i] = at + parts[i] * sc / 2f; at += parts[i] * sc }
         fun cx(i: Int) = if (rtl) 2 * x - centres[i] else centres[i]

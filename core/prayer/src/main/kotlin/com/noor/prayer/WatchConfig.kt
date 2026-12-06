@@ -39,7 +39,23 @@ data class WatchConfig(
     val zone: ZoneId get() = ZoneId.of(zoneId)
     val profile: CalculationProfile get() = Profiles.byId(profileId) ?: Profiles.MWL
 
+    /**
+     * 0.33: the days already worked out, kept with this (immutable) configuration. [state] works out three days every
+     * time it is asked, and the watch asks once a minute (its face, always-on included, and its home screen): the same
+     * yesterday, today and tomorrow again and again. A day is a pure function of the configuration and the date, so the
+     * kept one is the very same day. A few days only; a new configuration (another place, a copy) starts empty.
+     */
+    private val kept = java.util.concurrent.ConcurrentHashMap<LocalDate, PrayerDay>()
+
     fun day(date: LocalDate): PrayerDay {
+        kept[date]?.let { return it }
+        val d = compute(date)
+        if (kept.size >= DAYS_KEPT) kept.clear()
+        kept[date] = d
+        return d
+    }
+
+    private fun compute(date: LocalDate): PrayerDay {
         val user = UserAdjustments(asrSchool, highLatitudeRule, offsets)
         return official?.day(date, zone, profileId, user) ?: PrayerEngine.compute(
             date, point, zone, profile, user, isRamadan = HijriDate.of(date, hijriAdjust).isRamadan,
@@ -73,6 +89,8 @@ data class WatchConfig(
 
     companion object {
         const val VERSION = 1
+        /** How many days one configuration keeps ([day]): yesterday to a few days ahead covers every caller. */
+        private const val DAYS_KEPT = 8
         const val PATH = "/noor/config"
         const val CAPABILITY_WATCH = "noor_watch_app"
         const val CAPABILITY_PHONE = "noor_phone_app"
@@ -81,7 +99,9 @@ data class WatchConfig(
 
         fun decode(text: String): WatchConfig? = runCatching {
             val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
-            val offs = m["offsets"]?.split(',')?.mapNotNull { it.trim().toIntOrNull() }.orEmpty()
+            // (0.33 bug hunt: each value keeps its place. Until 0.32 a value that could not be read was dropped, and every
+            // prayer after it took its neighbour's offset.)
+            val offs = m["offsets"]?.split(',')?.map { it.trim().toIntOrNull() }.orEmpty()
             WatchConfig(
                 point = GeoPoint(m.getValue("lat").toDouble(), m.getValue("lon").toDouble(), m["elev"]?.toDoubleOrNull() ?: 0.0),
                 zoneId = m["zone"]?.takeIf { runCatching { ZoneId.of(it) }.isSuccess } ?: "UTC",

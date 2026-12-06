@@ -63,9 +63,6 @@ enum class PastStyle { DIM, NORMAL, HIDE }
 /** (0.24) The prayer counted to in lists: on a capsule, in an outline, or in the accent's colour alone. */
 enum class HighlightStyle { FILLED, OUTLINE, COLOR }
 
-/** (0.24) The order of a row of prayers: as the language reads (Arabic: Fajr on the right), or Fajr on the left always. */
-enum class RowOrder { LANGUAGE, FAJR_LEFT }
-
 /** (0.24) Shuruq among the prayers: where there is room, always, or never. */
 enum class ShuruqChoice { AUTO, SHOW, HIDE }
 
@@ -92,8 +89,6 @@ data class WidgetOptions(
     val place: Boolean = true,
     /** The Hijri date, where the widget has an information line. */
     val hijri: Boolean = false,
-    /** Friday's Dhuhr named Jumu'ah, as in the app. */
-    val jumuah: Boolean = true,
     val tap: WidgetTap = WidgetTap.HOME,
     // ---- 0.24 ----
     val skyLight: SkyLight = SkyLight.LIVE,
@@ -124,7 +119,6 @@ data class WidgetOptions(
     val past: PastStyle = PastStyle.DIM,
     val highlight: HighlightStyle = HighlightStyle.FILLED,
     val after: AfterAdhan = AfterAdhan.SINCE,
-    val rowOrder: RowOrder = RowOrder.LANGUAGE,
     /** Shuruq: [shuruq] false (0.23) reads as [ShuruqChoice.HIDE]. */
     val shuruqChoice: ShuruqChoice = ShuruqChoice.AUTO,
     // ---- 0.27 ----
@@ -143,18 +137,23 @@ data class WidgetOptions(
     /** The options as one line of text, to be kept ([decode] reads it back; unknown or missing values keep [base]'s). */
     fun encode(): String = listOf(
         "bg=${background.name}", "op=$opacity", "ac=${accent.name}", "ts=${textSize.name}", "sec=$seconds", "cd=$countdown",
-        "sh=$shuruq", "pl=$place", "hi=$hijri", "ju=$jumuah", "tap=${tap.name}",
+        "sh=$shuruq", "pl=$place", "hi=$hijri", "tap=${tap.name}",
         "sl=${skyLight.name}", "c1=${hex(color1)}", "c2=${hex(color2)}", "tc=${textColor.name}", "tx=${hex(textCustom)}", "ax=${hex(accentCustom)}",
         "ic=${icons.name}", "tsp=$textScale", "al=${align.name}", "mn=${main.name}", "si=$showIcon", "sn=$showName", "st=$showTime", "sb=$showBar",
         "pm=${placeMode.name}", "gr=$gregorian", "sl2=$showLater", "cs=${countStyle.name}", "tf=${timeFormat.name}", "ap=$ampm", "dg=${digits.name}",
         "lg=${language.name}", "pa=${past.name}", "hl=${highlight.name}", "af=${after.name}",
-        "ro=${rowOrder.name}", "sc=${shuruqChoice.name}", "ly=${layout.name}",
+        "sc=${shuruqChoice.name}", "ly=${layout.name}",
     ).joinToString(";")
 
     companion object {
         private fun hex(c: Int) = "%08X".format(c)
 
         fun decode(text: String?, base: WidgetOptions): WidgetOptions {
+            // (0.33, the owner: "display ظهر as جمعة on Fridays ... goes without saying ... don't add these weird options")
+            // The 0.23-0.32 option "ju" (Friday's Dhuhr as Jumu'ah) is gone: a saved "ju=false" is read and ignored, and
+            // every widget names Friday's Dhuhr Jumu'ah, as the app does. So is the 0.24-0.32 option "ro" (an Arabic row of
+            // prayers with Fajr on the left): a saved "ro=FAJR_LEFT" is read and ignored, and an Arabic row always reads
+            // right to left, Fajr first on the right, as the app's.
             if (text.isNullOrBlank()) return base
             val m = text.split(';').mapNotNull { kv -> kv.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
             fun bool(k: String, d: Boolean) = m[k]?.toBooleanStrictOrNull() ?: d
@@ -167,7 +166,7 @@ data class WidgetOptions(
                 accent = enum("ac", WidgetAccent.values(), base.accent),
                 textSize = enum("ts", WidgetTextSize.values(), base.textSize),
                 seconds = bool("sec", base.seconds), countdown = bool("cd", base.countdown), shuruq = bool("sh", base.shuruq),
-                place = bool("pl", base.place), hijri = bool("hi", base.hijri), jumuah = bool("ju", base.jumuah),
+                place = bool("pl", base.place), hijri = bool("hi", base.hijri),
                 tap = enum("tap", WidgetTap.values(), base.tap),
                 skyLight = enum("sl", SkyLight.values(), base.skyLight),
                 color1 = color("c1", base.color1), color2 = color("c2", base.color2),
@@ -182,7 +181,7 @@ data class WidgetOptions(
                 digits = enum("dg", DigitChoice.values(), base.digits), language = enum("lg", LanguageChoice.values(), base.language),
                 past = enum("pa", PastStyle.values(), base.past), highlight = enum("hl", HighlightStyle.values(), base.highlight),
                 after = enum("af", AfterAdhan.values(), base.after),
-                rowOrder = enum("ro", RowOrder.values(), base.rowOrder), shuruqChoice = enum("sc", ShuruqChoice.values(), base.shuruqChoice),
+                shuruqChoice = enum("sc", ShuruqChoice.values(), base.shuruqChoice),
                 layout = enum("ly", WidgetLayout.values(), base.layout),
             )
         }
@@ -206,14 +205,19 @@ object WidgetOptionsStore {
 
     fun has(context: Context, id: Int): Boolean = prefs(context).contains(key(id))
 
-    fun save(context: Context, id: Int, options: WidgetOptions) { prefs(context).edit().putString(key(id), options.encode()).commit() }
+    /**
+     * (0.33) Kept at once in memory and written behind (`apply`): the editor saves at each step of a slider, dozens of
+     * times a second, on the main thread, and until 0.32 each waited for the disk (`commit`). Every reader is in this
+     * process and reads what was just kept.
+     */
+    fun save(context: Context, id: Int, options: WidgetOptions) { prefs(context).edit().putString(key(id), options.encode()).apply() }
 
     fun delete(context: Context, ids: IntArray) { prefs(context).edit().apply { for (id in ids) remove(key(id)) }.commit() }
 
     /** (0.24) The options a new widget of [kind] starts with. */
     fun defaults(context: Context, kind: WidgetKind): WidgetOptions = WidgetOptions.decode(prefs(context).getString(defaultsKey(kind), null), kind.defaults)
 
-    fun saveDefaults(context: Context, kind: WidgetKind, options: WidgetOptions) { prefs(context).edit().putString(defaultsKey(kind), options.encode()).commit() }
+    fun saveDefaults(context: Context, kind: WidgetKind, options: WidgetOptions) { prefs(context).edit().putString(defaultsKey(kind), options.encode()).apply() }
 
     /** (0.24) Back to the kind's own defaults (for new widgets). */
     fun resetDefaults(context: Context, kind: WidgetKind) { prefs(context).edit().remove(defaultsKey(kind)).commit() }

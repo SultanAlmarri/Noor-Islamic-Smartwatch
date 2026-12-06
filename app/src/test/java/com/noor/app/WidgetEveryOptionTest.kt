@@ -19,7 +19,6 @@ import com.noor.app.widget.MainNumber
 import com.noor.app.widget.Offer
 import com.noor.app.widget.PastStyle
 import com.noor.app.widget.PlaceMode
-import com.noor.app.widget.RowOrder
 import com.noor.app.widget.ShuruqChoice
 import com.noor.app.widget.SkyLight
 import com.noor.app.widget.TextColor
@@ -125,7 +124,6 @@ class WidgetEveryOptionTest {
             WidgetControl.PLACE to listOf(Probe("place=AREA") { it.copy(placeMode = PlaceMode.AREA) }, Probe("place=OFF") { it.copy(place = false, placeMode = PlaceMode.OFF) }),
             // (The page's two choices: with Shuruq, or the five prayers; the strip starts without Shuruq.)
             WidgetControl.PRAYERS to listOf(Probe("prayers=other") { if (it.shuruqShown == ShuruqChoice.HIDE) it.copy(shuruq = true, shuruqChoice = ShuruqChoice.SHOW) else it.copy(shuruq = false, shuruqChoice = ShuruqChoice.HIDE) }),
-            WidgetControl.ORDER to listOf(Probe("order=FAJR_LEFT") { it.copy(rowOrder = RowOrder.FAJR_LEFT) }),
             WidgetControl.PAST to listOf(Probe("past=NORMAL") { it.copy(past = PastStyle.NORMAL) }, Probe("past=HIDE") { it.copy(past = PastStyle.HIDE) }),
             WidgetControl.HIGHLIGHT to listOf(Probe("hl=OUTLINE") { it.copy(highlight = HighlightStyle.OUTLINE) }, Probe("hl=COLOR") { it.copy(highlight = HighlightStyle.COLOR) }),
             WidgetControl.AFTER to listOf(Probe("after=NEXT") { it.copy(after = AfterAdhan.NEXT) }),
@@ -138,7 +136,6 @@ class WidgetEveryOptionTest {
             WidgetControl.HIJRI to listOf(Probe("hijri") { it.copy(hijri = !it.hijri) }),
             WidgetControl.GREGORIAN to listOf(Probe("gregorian") { it.copy(gregorian = !it.gregorian) }),
             WidgetControl.LATER to listOf(Probe("later") { it.copy(showLater = !it.showLater) }),
-            WidgetControl.JUMUAH to listOf(Probe("jumuah") { it.copy(jumuah = !it.jumuah) }),
             WidgetControl.AMPM to listOf(Probe("ampm") { it.copy(ampm = !it.ampm) }),
             WidgetControl.DIGITS to listOf(Probe("digits=INDIC") { it.copy(digits = DigitChoice.ARABIC_INDIC) }),
             WidgetControl.TIME_FORMAT to listOf(Probe("time=24") { it.copy(timeFormat = TimeChoice.H24) }),
@@ -147,7 +144,6 @@ class WidgetEveryOptionTest {
         fun moments(c: WidgetControl) = when (c) {
             WidgetControl.AFTER -> listOf(afterAdhan)
             WidgetControl.PRAYERS -> listOf(friday, night)
-            WidgetControl.JUMUAH -> listOf(friday, dawn)
             else -> listOf(friday)
         }
         /** The other choices a choice depends on, made: it is tried there too (to be offered or waiting as the page says). */
@@ -159,7 +155,6 @@ class WidgetEveryOptionTest {
             WidgetControl.ACCENT to listOf({ o -> o.copy(showBar = false) }, { o -> o.copy(icons = IconStyle.MONO) }, { o -> o.copy(highlight = HighlightStyle.COLOR) },
                 { o -> o.copy(background = WidgetBackground.DARK) }, { o -> o.copy(background = WidgetBackground.LIGHT) }, { o -> o.copy(showBar = false, showIcon = false) }),
             WidgetControl.PRAYERS to listOf({ o -> o.copy(showLater = false) }),
-            WidgetControl.JUMUAH to listOf({ o -> o.copy(showName = false) }, { o -> o.copy(showLater = false) }),
             WidgetControl.AMPM to listOf({ o -> o.copy(showTime = false) }, { o -> o.copy(main = MainNumber.ADHAN) }, { o -> o.copy(showLater = false) }),
             WidgetControl.SKY_LIGHT to listOf({ o -> o.copy(background = WidgetBackground.SKY) }, { o -> o.copy(background = WidgetBackground.DARK) }),
             WidgetControl.COLOR1 to listOf({ o -> o.copy(background = WidgetBackground.SOLID) }, { o -> o.copy(background = WidgetBackground.GRADIENT) }),
@@ -241,6 +236,49 @@ class WidgetEveryOptionTest {
         for (kind in WidgetKind.entries) for (layout in kind.layouts)
             check(kind, layout, "en", WidgetControl.AMPM, kind.defaults.copy(layout = layout), layout.baseW, layout.baseH, "${kind.name} ${layout.name} en 24h")
         repo.setTimeFormat(TimeFormat.H12)
+
+        // (0.33, the owner: "display ظهر as جمعة on Fridays ... goes without saying ... don't add these weird options".) No
+        // option any more: on a Friday every widget names Dhuhr Jumu'ah, as the app does, in both languages and in every
+        // layout, also one saved by 0.23-0.32 with the old option turned off ("ju=false", read and ignored).
+        var namedJumuah = 0
+        for (lang in listOf("en", "ar")) {
+            repo.setLanguage(if (lang == "en") Language.ENGLISH else Language.ARABIC)
+            val (jumuah, dhuhr) = if (lang == "en") "Jumu’ah" to Prayer.DHUHR.en else "الجمعة" to Prayer.DHUHR.ar
+            for (kind in WidgetKind.entries.filter { it.prayers }) for (layout in kind.layouts) {
+                val o = WidgetOptions.decode("ju=false;ly=${layout.name}", kind.defaults)
+                val texts = shot(kind, o, layout.baseW, layout.baseH, friday).built.design.drawn.map { it.text }
+                val tag = "${kind.name} ${layout.name} $lang"
+                report.append("$tag Friday names: ${texts.filter { it.contains(jumuah) || it.contains(dhuhr) }}\n")
+                if (texts.none { it.contains(jumuah) } && texts.any { it.contains(dhuhr) }) problems += "$tag: Friday's Dhuhr not named $jumuah"
+                if (texts.any { it.contains(dhuhr) }) problems += "$tag: '$dhuhr' written on a Friday"
+                if (texts.any { it.contains(jumuah) }) namedJumuah++
+            }
+        }
+        // Every kind that names the prayer counted to does so here (the next, today, sky, strip widgets at least).
+        if (namedJumuah < 8) problems += "Jumu'ah named in only $namedJumuah layouts on a Friday"
+        repo.setLanguage(Language.ENGLISH)
+
+        // (0.33, the owner: "Don't add these weird options".) The Arabic-only "Row order" (Fajr on the left) is gone too: a
+        // row of prayers reads as its language does, Fajr first on the right in Arabic and on the left in English, also on
+        // a widget saved by 0.24-0.32 with the other order ("ro=FAJR_LEFT", read and ignored: the same picture).
+        for (lang in listOf("en", "ar")) {
+            repo.setLanguage(if (lang == "en") Language.ENGLISH else Language.ARABIC)
+            val (fajr, isha) = if (lang == "en") Prayer.FAJR.en to Prayer.ISHA.en else Prayer.FAJR.ar to Prayer.ISHA.ar
+            for ((kind, layout) in listOf(WidgetKind.TODAY to WidgetLayout.COLUMNS, WidgetKind.TODAY to WidgetLayout.ROW, WidgetKind.STRIP to WidgetLayout.ROW)) {
+                val base = kind.defaults.copy(layout = layout)
+                val tag = "${kind.name} ${layout.name} $lang"
+                val plain = shot(kind, base, layout.baseW, layout.baseH, friday)
+                val old = shot(kind, WidgetOptions.decode(base.encode() + ";ro=FAJR_LEFT", kind.defaults), layout.baseW, layout.baseH, friday)
+                val names = plain.built.design.drawn.filter { it.role.startsWith("col_name") }
+                val f = names.firstOrNull { it.text == fajr }; val i = names.firstOrNull { it.text == isha }
+                report.append("$tag row: ${names.sortedBy { it.ink.left }.joinToString(" ") { it.text }}; an old 'Fajr on the left' draws the same ${plain.sig == old.sig}\n")
+                if (plain.sig != old.sig) problems += "$tag: a saved 'Fajr on the left' still changes the row"
+                if (f == null || i == null) problems += "$tag: the row does not name Fajr and Isha ($fajr, $isha)"
+                else if (lang == "ar" && f.ink.left <= i.ink.right) problems += "$tag: an Arabic row does not start with Fajr on the right"
+                else if (lang == "en" && f.ink.right >= i.ink.left) problems += "$tag: an English row does not start with Fajr on the left"
+            }
+        }
+        repo.setLanguage(Language.ENGLISH)
 
         // Where a tap leads: the views' tap opens the app at the place chosen.
         for (tap in WidgetTap.entries) {
