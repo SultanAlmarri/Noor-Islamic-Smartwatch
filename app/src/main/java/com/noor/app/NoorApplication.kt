@@ -37,6 +37,14 @@ class AppContainer(private val app: Application) {
     val location = LocationRepository(app, settings, gazetteer, world)
     val timetables = OfficialTimetables(app)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** (0.34) The home screen's locate button: a fresh position, now ([com.noor.app.data.Relocator]). */
+    val relocator = com.noor.app.data.Relocator(location, object : com.noor.app.data.Relocator.Settings {
+        override suspend fun current() = settings.current()
+        override suspend fun saveAutomatic(l: com.noor.app.data.KnownLocation) { settings.saveLocation(l, automatic = true) }
+    }, scope, firstUse = {
+        val prefs = app.getSharedPreferences("minhad_relocate", android.content.Context.MODE_PRIVATE)
+        !prefs.getBoolean("explained", false).also { if (!it) prefs.edit().putBoolean("explained", true).apply() }
+    })
     val wear = WearSync(app, settings, timetables)
     // (0.32 bug hunt: a new official timetable changes the times without changing a setting, so the notification and the
     // widgets, which follow the settings, are rebuilt here too; they kept the calculated times until their next rebuild.)

@@ -45,13 +45,27 @@ import kotlin.coroutines.resume
 /** When a fix was taken, for the record: its own time, never in the future, "now" if it has none. */
 internal fun fixTime(fixTime: Long, now: Long = System.currentTimeMillis()): Long = if (fixTime <= 0L) now else minOf(fixTime, now)
 
+/** (0.34) How old a position may be and still be "now" for the locate button: a few seconds (another app's, just taken). */
+internal const val FRESH_MS = 10_000L
+
+/** Whether a position taken at [fixNanos] (Android's elapsed real time) is a fresh one at [nowNanos]; one without that time is taken as fresh. */
+internal fun isFresh(fixNanos: Long, nowNanos: Long, maxAgeMs: Long = 60_000L): Boolean =
+    fixNanos <= 0L || nowNanos - fixNanos <= maxAgeMs * 1_000_000L
+
+/**
+ * (0.34) Whether a fix saved at [saved] must be kept over one taken at [incoming]: it is newer, and recent (within ten
+ * minutes of [now], so that a phone's clock set back can never stop the place from following).
+ */
+internal fun keepsNewer(saved: Long, incoming: Long, now: Long = System.currentTimeMillis()): Boolean =
+    saved > incoming && saved <= now && now - saved < 10 * 60_000L
+
 class LocationRepository(
     private val context: Context,
     private val settings: SettingsRepository,
     private val gazetteer: GazetteerStore,
     /** The offline time-zone map, whose zone at a position also gives its country when nothing names the place. */
     private val world: WorldStore? = null,
-) {
+) : Relocator.Source {
 
     sealed interface Result {
         data class Updated(val location: KnownLocation) : Result
@@ -83,9 +97,55 @@ class LocationRepository(
         // (0.32 bug hunt) A last-known fix keeps its own time: saved as "now", an hours-old fix (another city's, after
         // a flight) looked fresh, and the home screen did not look again for 30 minutes.
         val known = describe(point, precise, settings.current().lastLocation, fixedAt = fixTime(fix.time))
+        // (0.34) Never over a newer fix: the home screen's locate button may have saved one while this waited (opened
+        // after a flight, the app's own refresh fell back on a remembered fix of the city left behind, and put it back
+        // over the fresh one the button had just found).
+        settings.current().lastLocation?.let { saved -> if (keepsNewer(saved.fixedAtEpochMs, known.fixedAtEpochMs)) return Result.Updated(saved) }
         settings.saveLocation(known)
         return Result.Updated(known)
     }
+
+    // (0.34) The home screen's locate button ([Relocator]): a position taken now, never a remembered one.
+
+    override fun permitted(): Boolean = hasForegroundPermission()
+
+    override fun servicesOn(): Boolean = runCatching {
+        (context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager)?.let { androidx.core.location.LocationManagerCompat.isLocationEnabled(it) }
+    }.getOrNull() ?: true
+
+    @SuppressLint("MissingPermission")
+    override suspend fun freshFix(timeoutMs: Long): Relocator.Fix? {
+        if (!hasForegroundPermission()) return null
+        val precise = hasPrecise()
+        val start = android.os.SystemClock.elapsedRealtime()
+        // Google's provider where it is there; Android's own for what time is left (a phone without Google Play
+        // services, or Google's gave nothing).
+        val fused = if (PlayServices.available(context)) fusedFresh(precise, timeoutMs) else null
+        val left = timeoutMs - (android.os.SystemClock.elapsedRealtime() - start)
+        val fix = fused ?: if (left >= 2_000L) runCatching {
+            PlatformLocation.current(context, precise, timeoutMs = left, lastKnownMaxAgeMs = FRESH_MS)
+        }.getOrNull() else null
+        if (fix == null || !isFresh(fix.elapsedRealtimeNanos, android.os.SystemClock.elapsedRealtimeNanos())) return null
+        return Relocator.Fix(GeoPoint(fix.latitude, fix.longitude, if (fix.hasAltitude()) fix.altitude else 0.0), precise, fixTime(fix.time))
+    }
+
+    override suspend fun describe(fix: Relocator.Fix, previous: KnownLocation?): KnownLocation =
+        describe(fix.point, fix.precise, previous, fixedAt = fix.atEpochMs)
+
+    /** Google's fused provider, a position taken now (no older than [FRESH_MS]); never its last one. */
+    @SuppressLint("MissingPermission")
+    private suspend fun fusedFresh(precise: Boolean, timeoutMs: Long): android.location.Location? = runCatching {
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        val cts = CancellationTokenSource()
+        val request = CurrentLocationRequest.Builder()
+            .setPriority(if (precise) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+            .setMaxUpdateAgeMillis(FRESH_MS)
+            .setDurationMillis(timeoutMs)
+            .build()
+        try {
+            withTimeoutOrNull(timeoutMs) { runCatching { client.getCurrentLocation(request, cts.token).await() }.getOrNull() }
+        } finally { cts.cancel() }
+    }.getOrNull()
 
     /** Google's fused provider: a fresh fix, else its last one. Null when it has none or cannot be reached. */
     @SuppressLint("MissingPermission")

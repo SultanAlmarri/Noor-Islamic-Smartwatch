@@ -37,8 +37,10 @@ data class TodayUi(
     val now: Instant,
     val state: ScheduleState?,
     val today: LocalDate?,
+    /** (0.34) The locate button's search is under way (the button turns). */
     val refreshing: Boolean,
-    val lastRefresh: LocationRepository.Result?,
+    /** (0.34) The locate button's last answer, to show once (null: none, or long gone). */
+    val lastRefresh: com.noor.app.data.Relocator.Event?,
     /** (0.21) The official timetables' version: the days on show are worked out again when a newer table is stored. */
     val tablesVersion: Int = 0,
 )
@@ -88,7 +90,6 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
     private val container = (app as NoorApplication).container
     private val refreshing = MutableStateFlow(false)
-    private val lastRefresh = MutableStateFlow<LocationRepository.Result?>(null)
     private val cache = DayCache(container.timetables)
 
     /**
@@ -110,7 +111,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val ui: StateFlow<TodayUi?> = combine(container.settings.settings, ticker, refreshing, lastRefresh) { s, now, r, lr ->
+    val ui: StateFlow<TodayUi?> = combine(container.settings.settings, ticker, container.relocator.running, container.relocator.last) { s, now, r, lr ->
         val place = PrayerProvider.place(s) ?: return@combine TodayUi(s, null, null, null, now, null, null, r, lr)
         val profile = PrayerProvider.profile(s, place)
         val state = Schedule.state(now, place.zone) { d -> cache.get(s, place, profile, d) }
@@ -160,11 +161,42 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     /** The sky has been drawn along: its hint has done its work (0.15). */
     fun scrubLearned() { viewModelScope.launch { container.settings.setScrubHintDone() } }
 
+    /** The app's own look for the place (on opening): quiet, nothing on the screen says it. */
     fun refresh() = viewModelScope.launch {
         if (refreshing.value) return@launch
         refreshing.value = true
-        lastRefresh.value = container.location.refresh()
+        container.location.refresh()
         refreshing.value = false
+    }
+
+    /**
+     * (0.34) The locate button: where the phone is now, in the app's scope (it ends and is saved even if the screen is
+     * left meanwhile), off the main thread. A touch while one runs does nothing.
+     */
+    fun relocate() {
+        awaitingLocation = false
+        container.scope.launch { if (container.relocator.run() == com.noor.app.data.Relocator.Outcome.NoPermission) askLocation.tryEmit(Unit) }
+    }
+
+    /** (0.34) The permission went missing between the touch and the search: the screen asks for it (once). */
+    val askLocation = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Whether the location permission is held (the screen asks for it, in context, when it is not). */
+    fun locatePermitted(): Boolean = container.location.permitted()
+
+    /** (0.34) Android's dialog refused the location: the answer says the place on show stays. */
+    fun locateRefused(place: ResolvedPlace?) = container.relocator.post(com.noor.app.data.Relocator.Outcome.Refused(place))
+
+    /** Sent to the phone's location settings by the answer "Location is off": looked for again on return, if now on. */
+    @Volatile private var awaitingLocation = false
+
+    fun awaitLocationSettings() { awaitingLocation = true }
+
+    /** (0.34) Back on the screen: after "Turn on", the search the user asked for is made, once location is on. */
+    fun resumedForLocate() {
+        if (!awaitingLocation) return
+        awaitingLocation = false
+        container.scope.launch { if (container.location.servicesOn()) container.relocator.run() }
     }
 }
 

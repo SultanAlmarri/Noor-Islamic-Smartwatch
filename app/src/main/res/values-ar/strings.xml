@@ -924,4 +924,18 @@
     <string name="w033_colour_11">أسود</string>
     <string name="w033_colour_12">أبيض</string>
     <string name="w033_own_colour">لونك الخاص</string>
+    <!-- 0.34: زر تحديد الموقع في الشاشة الرئيسية -->
+    <string name="locate_desc">تحديث موقعي الحالي</string>
+    <string name="locate_busy">جارٍ تحديد موقعك…</string>
+    <string name="locate_updated">تم التحديث · %1$s</string>
+    <string name="locate_same">ما زلت في %1$s</string>
+    <string name="locate_switched">الأوقات الآن حسب موقعك: %1$s</string>
+    <string name="locate_first_updated">أوقات الصلاة الآن لهذا المكان.</string>
+    <string name="locate_first_same">أوقات صلاتك لهذا المكان أصلًا.</string>
+    <string name="locate_first_switched">سيتبع منهاد مكانك أينما كنت من الآن.</string>
+    <string name="locate_no_fix">تعذّر تحديد موقعك. حاول مرة أخرى في مكان مكشوف.</string>
+    <string name="locate_off">خدمة الموقع متوقفة في هذا الهاتف.</string>
+    <string name="locate_turn_on">تشغيل</string>
+    <string name="locate_refused">دون الإذن بالموقع تبقى الأوقات لـ%1$s.</string>
+    <string name="locate_refused_plain">دون الإذن بالموقع تبقى الأوقات كما هي.</string>
 </resources>
