@@ -133,31 +133,15 @@ internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair
     }
 }
 
-/** The bar: Undo and Redo at the start, the widget's name, Done at the end. */
+/**
+ * The bar: Undo and Redo at the start, the widget's name, Done at the end: the editors' one bar
+ * ([com.noor.app.ui.components.EditorBar]), the same in Minhad Studio.
+ */
 @Composable
 internal fun EditorBar(m: EditorModel, title: String, onDone: () -> Unit) {
-    val c = NoorTheme.colors
-    Box(Modifier.fillMaxWidth().height(Page.BarHeight), contentAlignment = Alignment.Center) {
-        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp * limitedGrowth(1.3f)), color = c.textPrimary,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 104.dp).semantics { heading() })
-        Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
-            BarIcon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.r026_undo), m.canUndo) { m.undo() }
-            BarIcon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.w033_redo), m.canRedo) { m.redo() }
-        }
-        Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = withTick(onDone)).padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.widget_done), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp * limitedGrowth(1.3f)), color = pageInk(c.goldText), maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun BarIcon(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val c = NoorTheme.colors
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = withTick(onClick)).semantics { contentDescription = label; if (!enabled) disabled() },
-        contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = c.textPrimary, modifier = Modifier.size(24.dp).alpha(if (enabled) 1f else 0.32f))
-    }
+    com.noor.app.ui.components.EditorBar(title,
+        start = { com.noor.app.ui.components.EditorUndoRedo(m.canUndo, m.canRedo, { m.undo() }, { m.redo() }) },
+        end = { com.noor.app.ui.components.EditorDone(onDone) })
 }
 
 /**
@@ -176,7 +160,7 @@ internal fun EditorHint(m: EditorModel) {
         Icon(Icons.Rounded.TouchApp, null, tint = ink, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(stringResource(R.string.w033_hint), style = FootnoteStyle.let { it.copy(fontSize = it.fontSize * grow, lineHeight = it.lineHeight * grow) }, color = ink,
-            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            textAlign = TextAlign.Center)
     }
 }
 

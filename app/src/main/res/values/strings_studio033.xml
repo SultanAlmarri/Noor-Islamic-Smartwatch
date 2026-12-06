@@ -10,6 +10,7 @@
     <string name="studio_saved_toast">Saved to your designs</string>
     <string name="studio_save_short">Save</string>
     <string name="studio_save_desc">Save as my design</string>
+    <string name="studio_save_changes">Save changes</string>
     <string name="studio_count">%1$s of %2$s</string>
 
     <string name="studio_tab_layout">Layout</string>
@@ -28,6 +29,7 @@
     <string name="studio_place_right">Right</string>
     <string name="studio_place_holds">%1$s: %2$s</string>
     <string name="studio_place_empty">%1$s: empty</string>
+    <string name="studio_empty">Empty</string>
     <string name="studio_move_named">Move to %1$s</string>
 
     <string name="studio_show_here">Show here</string>
@@ -52,6 +54,10 @@
     <string name="studio_ring_day">Whole day</string>
     <string name="studio_ring_desc">Next prayer: the ring fills until the next prayer. Whole day: all of today’s prayers and the Sun, round the edge.</string>
     <string name="studio_seconds_hand">Seconds</string>
+    <string name="studio_dial_digital">This face shows the time in digits. Choosing hands, or hour numbers, takes the digits off.</string>
+    <string name="studio_numbers_room">Hour numbers need Top and Bottom to be empty.</string>
+    <string name="studio_edge_over_numbers">Hour numbers would run into this place: choosing something here turns them into lines.</string>
+    <string name="studio_time_over_hands">Hands tell the time on this face. Choosing Time takes them off.</string>
 
     <string name="studio_aod_when">While your watch sleeps, show</string>
     <string name="studio_aod_all">Everything, dimmed</string>

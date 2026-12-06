@@ -323,8 +323,10 @@ class WidgetEditorTest {
                     n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
                     val l = layouts.firstOrNull() ?: continue
                     if (!cut(l)) continue
-                    // At 200 % the names under the small pictures and the bar's title may end in "…" (they are made to); nothing else, ever.
-                    val small = l.layoutInput.maxLines <= 2 && l.layoutInput.overflow == androidx.compose.ui.text.style.TextOverflow.Ellipsis && font > 1.5f
+                    // At 200 % the names under the small pictures (two lines) may end in "…" (they are made to); nothing else, ever:
+                    // not the bar's title (0.33's review round: it is set smaller, then on two lines) and not a tab's word
+                    // (the tabs show their signs alone where a word would not fit).
+                    val small = l.layoutInput.maxLines == 2 && l.layoutInput.overflow == androidx.compose.ui.text.style.TextOverflow.Ellipsis && font > 1.5f
                     val mp = l.multiParagraph
                     val why = "lines ${l.lineCount}, exceeded ${mp.didExceedMaxLines}, ellipsized ${(0 until l.lineCount).any { l.isLineEllipsized(it) }}, " +
                         "height ${mp.height}/${l.size.height}"

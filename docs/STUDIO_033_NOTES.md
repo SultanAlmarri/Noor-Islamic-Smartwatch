@@ -367,3 +367,107 @@ Each alone, and on sheets (`sheet_en`, `sheet_ar`, `sheet_states`, `sheet_light`
   Watch page's card, unchanged). 0.32's `91_studio_inspector_en`, `92_studio_style_en`, `93_studio_dial_en`,
   `94_studio_aod_en`, `95_studio_options_sent_en`, `96_studio_ar`, `97_studio_designs_ar`, `98_studio_aod_unsupported_ar`
   are gone with the page they showed.
+
+## 11. The review round (`fix/033-review-editors`, 1 and 6 December 2026)
+
+The independent review (`docs/briefs/033_DESIGN_REVIEW.md`, section 3) said "not yet"; the lead decided that the
+countdown's minus stays and the face's renderer is not changed. Studio and the widget editor were mended together, on
+one branch, so that they are one system. The work was begun on 1 December, stopped by the usage limit as an unbuilt WIP
+commit, and finished on 6 December. Everything below is software renders and unit tests: nothing ran on a phone or a watch.
+
+### One system for both editors (`ui/components/EditorKit.kt`, new)
+- **`EditorBar`**: Undo and Redo at the start (48 dp signs, faint and said "unavailable" to TalkBack when there is nothing
+  to undo), the name of what is edited centred, **Done** at the end in gold. Both editors keep every change as it is
+  made, so both say "Done" (it ends the editing: Studio goes back to its gallery, the widget editor to the home screen);
+  neither says "Save". While a place's sheet (or a sheet over the page) is open, the bar's Done steps aside and the
+  sheet's own Done closes it: never two "Done"s on one screen doing two things.
+- **`FitTitle`**: the bar's title is never "Minhad S…": it grows with the phone's text to 130 %, then is set smaller (to
+  13 sp), and only then takes a second line.
+- **`EditorTabs`**: the app's segmented control (gold thumb on a spring, `SegmentedContrastTest`'s inks) with a sign over
+  each word in both editors (the Studio's chosen tab was a grey glass pane, the widget editor's gold: gold won, it is
+  every other chosen thing in Minhad). Where any word would not fit its tab on one line, every tab shows its sign alone,
+  larger, still named by its word for TalkBack (`fit_small_200_*`: four signs, no "Always-…").
+- **One selected style by day and by night**: `SegmentedColors.thumb` is now `goldFill` in both themes (by day it was
+  the darker `gold`, mustard, with white-on-it looking like a second style). At night the two are the same colour:
+  nothing changes there; by day every segmented control in the app takes the true gold with its dark ink (re-checked by
+  `SegmentedContrastTest`).
+- **`EditorSlider`**: a round thumb (the chosen colour inside a white ring on a colour track), no stop dot at the track's
+  end, tracks that show what they choose (hue: the rainbow; strength: grey to the colour; lightness: dark to the colour),
+  and a mark where the usual value is. The Studio's own-colour sheet and the widget editor's own colour use the same one.
+- **`fadeSides`**: a row that scrolls sideways fades at the side where more is hidden, instead of cutting a tile in two.
+
+### Studio's MUSTs and SHOULDs
+- **Small phone, 200 % text** (`fit_small_200_en|ar_*`): the gallery's words scroll above the fixed footer (fading at
+  their foot while more is below) and never run under "Galaxy Watch5 Pro is connected" or "Customise"; the description
+  and the hint under the watch wrap instead of ending in "…"; a long design name takes two lines; the tabs fall back to
+  signs; the title fits. The customising watch is never smaller than 100 dp on screen (the WIP had let it shrink to 78
+  dp at 200 %; now the case is sized from the screen inside it, `WatchScreenInset`).
+- **Under a place's sheet** the words and tabs fade out (in the layer, not by composing the page again), so no fragment
+  of the hint shows in the gap between the watch and the sheet (it did in Arabic at 200 %).
+- **Hands and numbers over a digital layout** (the renderer is not changed; the editor steers, and says so before the
+  choice):
+  - Hands and a time in digits are two ways of telling the time: choosing hands takes the digits off (their place is
+    left free); putting the time in digits on a face with hands takes the hands off. The Dial tab says it first ("This
+    face shows the time in digits. Choosing hands, or hour numbers, takes the digits off."), a place's sheet says it
+    when hands are on, and Undo brings everything back.
+  - Hour numbers stand round the edge, where whatever is at the face's Top and Bottom runs into 11, 12, 1 and 5, 6, 7.
+    They are offered only when Top and Bottom are empty (the tile faint and not touchable otherwise, and the tab says
+    "Hour numbers need Top and Bottom to be empty."); chosen, they bring hands (and take the digits off) and set what is
+    just above and below the middle small, as on Classic, so 10 and 2, 4 and 8 stay clear. Putting something at Top or
+    Bottom while numbers are on turns them into lines, said first in that place's sheet. Every preset with numbers has
+    their room (tested). `94_studio_dial_en` now shows Horizon with Lines and the whole-day ring, nothing crossing.
+- **Outlines that do not overlap** (`outlineBoxes`, `91_studio_customise_en`, `92_studio_place_en`): each place's outline
+  is padded at its sides (its words no longer touch it), and any two closer than 0.05 of the radius are moved apart at the
+  middle of the space between them. A free middle with free sides (an empty face, Classic) is drawn narrow between the
+  sides, where a touch finds it, not as three dashed boxes over each other. Computed once per design, not per frame.
+- **Places named as places** (Layout tab): each row is "Left" over "Empty" with a gold + at its end (a chevron for a place
+  that holds something), not "Add / Left"; each row's sign is a small watch with that place drawn larger and in gold (an
+  outline when free), the others faint, so seven rows have seven signs.
+- **Legible pictures in "Show here"**: "Next prayer" is drawn as its name and time in the face's colours, as large as the
+  tile allows; "Today's times" as three rows, the next one lit. Both are sized in the tile's own measure, so they fit at
+  200 % too (the first try was set in sp and cut "Fajr" at 200 % in Arabic).
+- **Undo/Redo** moved to the bar (the widget editor's place); beside the watch stay only the two tools about the watch:
+  Asleep (a switch) and Reset (asks first).
+- **Saving**: the bar has no Save any more (Done keeps everything). A changed preset says "Edited" in the gallery with
+  **Save as my design** under its name (asks a name, suggests one); one's own design changed since it was saved has
+  **Save changes** (at once, under its name); Rename and Delete as before. The buttons wrap onto a second line when the
+  text is large.
+
+### Tests added or changed (none weakened)
+- `StudioOutlineTest` (new, plain JVM): for every preset, the retired presets, an empty face, an extra-large time and a
+  wide time with both sides used: no two outlines closer than 0.05 of the radius, room at the sides of what each holds,
+  no outline squeezed below 80 % of its height; an empty face shows seven outlines with the middle between the sides.
+  And the steering rules: hands take the digits off and nothing else; numbers are not offered on Horizon; with Top and
+  Bottom free they bring hands and set Top/Bottom's neighbours small; something at Top or Bottom turns numbers into
+  lines; every preset with numbers has room for them.
+- `StudioFitTest`: now **no word may be cut at any text size, 200 % included** (it was "to 130 %"), the title too; every
+  tab must be named (word or TalkBack label); and **no two lines of words may lie over each other** anywhere on the page
+  (the review's faults at 200 %), counting only words not hidden behind a sheet (the page under a place's sheet is
+  cleared from TalkBack because the sheet covers it). Undo must be in the bar above the watch.
+- `StudioEditorTest`: Undo/Redo by their TalkBack names in the bar; one "Done" at a time; the Dial tab's note and hands
+  taking the digits' place (and Undo putting it back); Numbers not offered on Horizon, its note shown, nothing changed
+  by a touch on it; Lines chosen instead; Done back to the gallery, "Edited" and "Save as my design" there, "Save
+  changes" on one's own changed design.
+- `StudioDesignTest`: new renders `edit_dial_digital_<en|ar>` (the notes on a digital face) and
+  `edit_place_analogue_<en|ar>` (a place's sheet with hands on); `edit_save_<en|ar>` now opens from the gallery.
+
+### Results (6 December 2026, this branch; Robolectric, software rendering)
+One run of `WidgetEditor*`, `WidgetEveryOptionTest`, `ui.watch.Studio*`, `design.Studio*`, `design.WidgetEditor*`,
+`StudioContrastTest`, `SegmentedContrastTest`, `ThemeContrastTest` and `ScreenshotTest`: 26 tests, 25 passing; the one
+failure was real (`WidgetEditorTest`: the slider's "100%" mark was cut at 130 % and 200 % text, its line a fixed 16 dp
+high) and was fixed; `WidgetEditorTest`, `WidgetEditorRestoreTest` and `WidgetEditorDesignTest` were then run again: 3
+of 3. Not run: the whole suite, the release builds, the emulator workflows (`smooth.yml` would measure the page on an
+emulator), and nothing on a phone or a watch.
+
+### The renders of this round
+- `app/build/design/studio033/`: `fit_small_200_<en|ar>_<choose|mine|layout|place|colours|dial|aod>` (the review's
+  worst case), every other `fit_*` size, `edit_dial_digital_<en|ar>`, `edit_place_analogue_<en|ar>`,
+  `edit_layout_<en|ar>`, `light_edit_layout` (the one selected style by day), `edit_save_<en|ar>`.
+- `app/build/screenshots/`: `91_studio_customise_en` (outlines apart, places named, Undo/Redo in the bar),
+  `92_studio_place_en` (legible pictures), `94_studio_dial_en` (no hands over digits), `101_studio_customise_ar`.
+
+### Still open
+- The gallery's words at 200 % on a 320×568 phone scroll above the buttons; the fade at their foot is the only sign that
+  more is there (Rename and Delete of one's own design are below it).
+- The face renderer still draws whatever a design asks for: a design saved before this round with hands over a digital
+  time, or numbers over the dates, draws as before (the editor only steers new choices).

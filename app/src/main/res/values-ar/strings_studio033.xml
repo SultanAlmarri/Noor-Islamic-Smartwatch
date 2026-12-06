@@ -10,6 +10,7 @@
     <string name="studio_saved_toast">حُفظ في تصاميمك</string>
     <string name="studio_save_short">حفظ</string>
     <string name="studio_save_desc">حفظ في تصاميمي</string>
+    <string name="studio_save_changes">حفظ التغييرات</string>
     <string name="studio_count">%1$s من %2$s</string>
 
     <string name="studio_tab_layout">المحتوى</string>
@@ -28,6 +29,7 @@
     <string name="studio_place_right">اليمين</string>
     <string name="studio_place_holds">%1$s: %2$s</string>
     <string name="studio_place_empty">%1$s: فارغ</string>
+    <string name="studio_empty">فارغ</string>
     <string name="studio_move_named">نقل إلى %1$s</string>
 
     <string name="studio_show_here">يظهر هنا</string>
@@ -52,6 +54,10 @@
     <string name="studio_ring_day">اليوم كله</string>
     <string name="studio_ring_desc">الصلاة القادمة: تمتلئ الحلقة حتى الصلاة التالية. اليوم كله: صلوات اليوم والشمس حول الحافة.</string>
     <string name="studio_seconds_hand">الثواني</string>
+    <string name="studio_dial_digital">تعرض هذه الواجهة الوقت بالأرقام. اختيار العقارب أو أرقام الساعات يزيل أرقام الوقت.</string>
+    <string name="studio_numbers_room">أرقام الساعات تحتاج «الأعلى» و«الأسفل» فارغين.</string>
+    <string name="studio_edge_over_numbers">أرقام الساعات تتداخل مع هذا المكان: اختيار شيء هنا يجعلها خطوطًا.</string>
+    <string name="studio_time_over_hands">العقارب تبيّن الوقت على هذه الواجهة. اختيار «الوقت» يزيلها.</string>
 
     <string name="studio_aod_when">والساعة في وضع السكون يظهر</string>
     <string name="studio_aod_all">كل شيء معتّمًا</string>

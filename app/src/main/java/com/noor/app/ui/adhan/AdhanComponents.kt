@@ -125,8 +125,14 @@ object SegmentedColors {
      * (0.32 review: "Both" chosen on Devices and silent mode read grey, as if not chosen, while the Studio's own control
      * was gold. Gold means "this can be acted on, or is chosen" (DESIGN.md): the chosen segment is gold, its label in the
      * ink made for gold. A gold label on the grey thumb was tried first: 3.3:1 on a sheet under the morning sky.)
+     *
+     * (0.33, the editors' review: "the selected Medium segment uses dark gold with white text, while dark mode uses gold
+     * with dark text: one selected style". By day the thumb was [NoorColors.gold], the darker tone made to be read as a
+     * line on white, mustard beside the true gold of the chips and switches on the same page. Now it is
+     * [NoorColors.goldFill], the fill every other chosen thing in Minhad has, in both themes: at night the two are the
+     * same colour, so nothing changes there.)
      */
-    fun thumb(c: NoorColors): Color = c.gold
+    fun thumb(c: NoorColors): Color = c.goldFill
     fun selectedLabel(c: NoorColors): Color = c.onGold
     fun label(c: NoorColors): Color = if (c.isDark) c.textSecondary else c.textPrimary
 }
