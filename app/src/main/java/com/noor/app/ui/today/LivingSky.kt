@@ -292,7 +292,11 @@ internal class SkyGeometry(
     /** (0.31) How high the path stands over that horizon at the true sunrise or sunset (px; [SunSink]). */
     fun sinkLead(fraction: Double): Float = simple.leadAt(fraction)
 
-    /** (0.32) How far the disc has gone from the path into the horizon (0 on the path .. 1 its upper edge on it; [SunSink]). */
+    /**
+     * (0.32) How far the disc has gone from the path into the horizon (0 on the path .. 1 its upper edge on it; [SunSink]).
+     * (0.33) For the Sun seen at a level, of radius [r] px ([SunSink.Shape]); without it, the real sky's disc.
+     */
+    fun sinkAt(fraction: Double, r: Float): Float = simple.sinkAt(fraction, r)
     fun sinkAt(fraction: Double): Float = simple.sinkAt(fraction)
 
     /** (0.27) The seen horizon's height over the true one at screen x [x] (px; 0 but where [SkyScene.rim] is given). */
@@ -800,12 +804,16 @@ internal fun LivingSky(
                         val light = lightNow.value
                         val sunEl = scene.elevationAt(shownF)
                         // (0.31) The disc sinks into the horizon over its last radius, under it at Maghrib (SunSink).
-                        val discR = (7f + 1.5f * light.golden).dp.toPx()
-                        val sun = Offset(g.x(shownF), g.discY(shownF, discR))
+                        // (0.33, round 3) What sinks is the Sun as it is seen here: the white core (SunSink.CORE_DP), its
+                        // upper edge on the horizon at the true sunset; the pale disc round it, like the halo, is its glow.
+                        val coreR = SunSink.CORE_DP.dp.toPx()
+                        // (Tests' before and after, SunSink.ruleForTests: 0.32 and round 2 sank the 7 dp disc, the core at its centre.)
+                        val sinkR = if (SunSink.ruleForTests == SunSink.Rule.VISIBLE) coreR else (7f + 1.5f * light.golden).dp.toPx()
+                        val sun = Offset(g.x(shownF), g.discY(shownF, sinkR))
                         // The Sun fades as it sinks below the horizon (no sudden switch at sunrise or sunset). (0.30: its
                         // disc whole until the moment of sunset, sunDiscShown; its glow a little longer, sunGlowShown.
                         // 0.31: the glow goes under with the disc, SunSink.glow.)
-                        val up = sunGlowShown(sunEl) * (g.horizonUnder(shownF)?.let { SunSink.glow(SunSink.seen(sun.y, it, discR)) } ?: 1f)
+                        val up = sunGlowShown(sunEl) * (g.horizonUnder(shownF)?.let { SunSink.glow(SunSink.seen(sun.y, it, sinkR)) } ?: 1f)
                         val disc = sunDiscShown(sunEl)
                         if (up > 0f || disc > 0f) clipRect(0f, 0f, w, hy + 2.dp.toPx()) {
                             // Long, faint rays, turning slowly; longer and warmer when the Sun is low.
@@ -822,7 +830,7 @@ internal fun LivingSky(
                             val halo = (52 + 18 * light.golden).dp.toPx()
                             drawCircle(Brush.radialGradient(listOf(light.sunGlow.copy(alpha = 0.62f * up), light.sunGlow.copy(alpha = 0.14f * up), Color.Transparent), center = sun, radius = halo), halo, sun)
                             drawCircle(light.sunCore.copy(alpha = disc), (7f + 1.5f * light.golden).dp.toPx(), sun)
-                            drawCircle(Color.White.copy(alpha = 0.92f * disc), 3.2.dp.toPx(), sun)
+                            drawCircle(Color.White.copy(alpha = 0.92f * disc), coreR, sun)
                         }
                     }
                 }
@@ -854,7 +862,8 @@ internal fun LivingSky(
         // (The painted land's skyline is in the real sky's form: the ring shows where it hides the Sun.)
         landPainter?.version?.intValue
         val skyline = if (real != null) SunLift.skyline else if (painted) landPainter?.skyline else null
-        val pathLayer = remember(scene, layout, rtl, real != null, simple, skyline, showPath) {
+        val gpuSun = shaders != null
+        val pathLayer = remember(scene, layout, rtl, real != null, simple, skyline, showPath, gpuSun) {
             Modifier.fillMaxSize().drawWithCache {
                 val w = size.width; val h = size.height
                 val hy = h * layout.horizon
@@ -892,6 +901,10 @@ internal fun LivingSky(
                 val ringStroke = Stroke(1.6.dp.toPx())
                 // The Sun's disc as the renderer draws it (scene.frag: 0.0135 of the focal length), or the Canvas Sun.
                 val disc = if (real != null) 0.0135f * SunLift.FOCAL * w else 7.dp.toPx()
+                // (0.33, round 3) The Sun as it is seen at this level, which is what sinks (SunSink): the real sky's disc,
+                // the GPU sky's 7.5 dp disc, the Canvas sky's white core; the low graphics' pale disc (with the light).
+                val seenFixed = when { real != null -> disc; simple -> Float.NaN; gpuSun -> SunSink.GPU_DISC_DP.dp.toPx()
+                    SunSink.ruleForTests == SunSink.Rule.VISIBLE -> SunSink.CORE_DP.dp.toPx(); else -> disc }
                 // (The path's own layer: from a little over the top of its arch down to the horizon, the width of the screen.)
                 val layerBounds = Rect(0f, (path.getBounds().top - stroke * 4f).coerceIn(0f, hy), w, hy)
                 onDrawBehind {
@@ -922,7 +935,8 @@ internal fun LivingSky(
                     }
                     // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on. 0.31: round the
                     // disc where it is drawn, g.discY, a little under the path as it sinks into the horizon.)
-                    val discAt = Offset(sun.x, g.discY(shownF, disc))
+                    val seen = if (seenFixed.isNaN()) (7f + 1.5f * light.golden).dp.toPx() else seenFixed
+                    val discAt = Offset(sun.x, g.discY(shownF, seen))
                     drawCircle(Brush.radialGradient(0f to Color.Black, 0.24f to Color.Black, 0.62f to Color.Transparent, 1f to Color.Transparent, center = discAt, radius = reach),
                         reach, discAt, blendMode = BlendMode.DstOut)
                     drawContext.canvas.restore()
@@ -936,7 +950,7 @@ internal fun LivingSky(
                         // radius the disc is seen sinking (SunSink), and a ring hung there under the horizon.
                         // (0.32: and while the disc leaves the path for the horizon, SimpleArch.sinkAt, which since 0.32
                         // is measured in time and may begin before the path is within a radius of the horizon.)
-                        val sinking = minOf(g.horizonUnder(shownF)?.let { smoothstep(0f, disc, it - sun.y) } ?: 1f, 1f - g.sinkAt(shownF))
+                        val sinking = minOf(g.horizonUnder(shownF)?.let { smoothstep(0f, disc, it - sun.y) } ?: 1f, 1f - g.sinkAt(shownF, seen))
                         val hidden = sunHidden(sun.y, top, disc, sunEl) * pathAlpha * sinking
                         if (hidden > 0.01f) {
                             drawCircle(Color.Black.copy(alpha = 0.16f * hidden), disc * 1.9f, sun)
