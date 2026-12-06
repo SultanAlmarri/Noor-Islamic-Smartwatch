@@ -225,7 +225,8 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
             val t3 = if (rising) at + SunSink.CHECK_MINUTES * minute else at - SunSink.CHECK_MINUTES * minute
             val over3 = ((horizonUnder(t3) ?: y(t3)) - y(t3)).toDouble()
             val widest = min(SunSink.WIDEST * r.toDouble(), abs(xSet - xRise) / 6.0)
-            return SunSink.Shape.solve(r, lead.toDouble(), slope, perMinute, over3, widest)
+            val cMax = Math.toRadians(SunSink.TURN_PER_REF) / (SunSink.REF_RADIUS * w)
+            return SunSink.Shape.solve(r, lead.toDouble(), slope, perMinute, over3, widest, cMax)
         }
     }
 
@@ -378,7 +379,8 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
  * rises and sets". Round 2 measured the window in space (up to 8 reference radii of the path's travel across, about an
  * hour on a common phone): gentle, but the medium graphics' white core was under some ten minutes before the true sunset.
  * Round 3 ([Shape]): what sinks is the Sun as it is seen at each level, its upper edge on the horizon at the true sunset,
- * at least half of it still showing three minutes before, along the gentlest even turn that allows.
+ * as much of it as can still showing three minutes before (half where the turn allowed lets it), along an even turn of
+ * at most [TURN_PER_REF].
  */
 internal object SunSink {
     /** The drawn disc's radius as an angle (scene.frag: 0.0135 rad; the medium and low discs are about as large on a phone). */
@@ -409,8 +411,19 @@ internal object SunSink {
     const val WIDEST = 8.0
     /** (0.33, round 3) This many minutes before the true sunset (after the true sunrise) ... */
     const val CHECK_MINUTES = 3.0
-    /** ... at least this share of the visible Sun's height still stands over the horizon (the lead: at least half). */
+    /**
+     * ... at least this share of the visible Sun's height still stands over the horizon (the lead: at least half), where
+     * the turn allowed ([TURN_PER_REF]) lets it: on a common phone's arch it does not (about a third shows; the notes).
+     */
     const val SHOWN_AT_CHECK = 0.5
+    /**
+     * (0.33, round 3) The most its direction turns over one reference radius ([REF_RADIUS] of the width) of travel across,
+     * degrees: some 10 degrees a dp on a 411 dp phone, 12 on a 360 dp one (SunSetsGentlyTest locks 12 a dp: the lock
+     * against a hook, which 0.32's few minutes' dive broke by 3 to 4 times). This, not [SHOWN_AT_CHECK], wins: half of
+     * the Sun three minutes before the true sunset would take a turn of 30 to 60 degrees a dp on a common phone's arch,
+     * the path's centre being only a pixel or two over the horizon by then.
+     */
+    const val TURN_PER_REF = 66.0
     /**
      * (0.33, round 3) The visible Sun goes into the horizon no faster than this share of its radius a minute (0.31's "no
      * jump": SunSinksTest, a twelfth of its height in 15 seconds at most).
@@ -428,8 +441,10 @@ internal object SunSink {
      *   it; 0.32's and round 2's (1 − u)² put the most of it where it leaves the path);
      * - its upper edge is on the horizon at the true sunset ([depth] = its radius and the path's height there under the
      *   path), still going down;
-     * - [CHECK_MINUTES] before, at least [SHOWN_AT_CHECK] of it still shows; it is the narrowest turn that keeps that:
-     *   the window across ([window], px) is as wide as allows it, [WIDEST] radii at most and a sixth of the arch.
+     * - [CHECK_MINUTES] before, at least [SHOWN_AT_CHECK] of it still shows: the gentlest turn that keeps that, but never
+     *   sharper than [TURN_PER_REF] (then as much shows as that turn allows: the most there can, for an even turn that
+     *   stays on the path until it must leave it); the window across ([window], px) [WIDEST] radii at most and a sixth of
+     *   the arch (the far north's short days: there the turn may be sharper, as the arch's own top is).
      * Mirrored in the morning. x stays the path's (the screen's x is time while the Sun is dragged).
      */
     class Shape(val r: Float, val depth: Double, private val m: Double, val th0: Double, val c: Double, val thEnd: Double) {
@@ -458,9 +473,9 @@ internal object SunSink {
             /**
              * The sink of a Sun of radius [r] px whose path stands [lead] px over the horizon at the true moment and goes
              * down [m] px a px across there, [perMinute] px across a minute; [over3] px over the horizon [CHECK_MINUTES]
-             * before; its window at most [widest] px across.
+             * before; its window at most [widest] px across; its turn at most [cMax] radians a px across.
              */
-            fun solve(r: Float, lead: Double, m: Double, perMinute: Double, over3: Double, widest: Double): Shape {
+            fun solve(r: Float, lead: Double, m: Double, perMinute: Double, over3: Double, widest: Double, cMax: Double): Shape {
                 val depth = r + lead
                 val pace = max(perMinute, 1e-3)
                 val mm = m.coerceIn(0.0, 5.0)
@@ -469,13 +484,22 @@ internal object SunSink {
                 val thEnd = max(fall, th0 + 0.2).coerceAtMost(Math.toRadians(88.0))
                 val d3 = CHECK_MINUTES * pace
                 val target = (2 * SHOWN_AT_CHECK + 0.02) * r
-                fun ok(s: Shape) = s.window <= widest && over3 + r - s.depthAt(d3) >= target
-                // The gentlest even turn that keeps both (the larger c, the narrower the window and the more shows).
-                var lo = kotlin.math.ln(1e-7); var hi = kotlin.math.ln((thEnd - th0) / 0.01)
-                if (!ok(Shape(r, depth, mm, th0, kotlin.math.exp(hi), thEnd))) return Shape(r, depth, mm, th0, kotlin.math.exp(hi), thEnd)
-                if (ok(Shape(r, depth, mm, th0, kotlin.math.exp(lo), thEnd))) return Shape(r, depth, mm, th0, kotlin.math.exp(lo), thEnd)
-                repeat(50) { val mid = (lo + hi) / 2; if (ok(Shape(r, depth, mm, th0, kotlin.math.exp(mid), thEnd))) hi = mid else lo = mid }
-                return Shape(r, depth, mm, th0, kotlin.math.exp(hi), thEnd)
+                fun make(lc: Double) = Shape(r, depth, mm, th0, kotlin.math.exp(lc), thEnd)
+                // (The larger c, the narrower the window and the more shows: the least c (its log) that does [p].)
+                val lo0 = kotlin.math.ln(1e-7); val hi0 = kotlin.math.ln((thEnd - th0) / 0.01)
+                fun least(p: (Shape) -> Boolean): Double {
+                    if (!p(make(hi0))) return hi0
+                    if (p(make(lo0))) return lo0
+                    var lo = lo0; var hi = hi0
+                    repeat(50) { val mid = (lo + hi) / 2; if (p(make(mid))) hi = mid else lo = mid }
+                    return hi
+                }
+                val half = least { over3 + r - it.depthAt(d3) >= target }
+                val narrow = least { it.window <= widest }
+                val cap = if (cMax > 0 && cMax.isFinite()) kotlin.math.ln(cMax) else hi0
+                // The gentlest even turn that shows half three minutes before, no sharper than allowed; at least as sharp as
+                // keeps the window inside the arch.
+                return make(max(narrow, min(half, cap)))
             }
         }
     }

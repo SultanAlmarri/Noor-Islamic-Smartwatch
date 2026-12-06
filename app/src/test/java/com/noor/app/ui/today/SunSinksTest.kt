@@ -124,12 +124,15 @@ class SunSinksTest {
                 var f = truth; while (if (evening) f <= prayer else f >= prayer) { assertEquals("$where: under", 0f, shown(f), 0.5f); f += if (evening) minute / 4 else -minute / 4 }
                 assertTrue("$where: a minute before the true moment, part of it shows", shown(truth + (if (evening) -1 else 1) * minute) > 0f)
                 assertTrue("$where: three minutes before, more", shown(truth + (if (evening) -3 else 3) * minute) > shown(truth + (if (evening) -1 else 1) * minute))
-                // (0.32) And seen in those minutes. (0.33: its sink is now a window in space, about an hour in Dubai, its end
-                // slower than 0.32's few minutes' dive: SunSetsGentlyTest. What is kept is what 0.31 lost: a minute before the
-                // true moment at least a pixel of a 3x screen still shows (0.875 px here), three minutes before more than
-                // twice that; 0.31 left two or three pixels for the last five minutes.)
+                // (0.32) And seen in those minutes. (0.33, round 3: the Sun as each level shows it turns no sharper than
+                // SunSink.TURN_PER_REF, SunSetsGentlyTest; on a common phone's arch about a third of it shows three minutes
+                // before, an eighth a minute before. Kept here: what 0.31 lost (a minute before the true moment at least a
+                // pixel of a 3x screen, 0.875 px here, three minutes before more than twice that; 0.31 left two or three
+                // pixels for the last five minutes), and a sixth of it three minutes before, a twentieth a minute before.)
                 assertTrue("$where: three minutes before, more than twice what a minute before shows", shown(truth + (if (evening) -3 else 3) * minute) >= 2 * shown(truth + (if (evening) -1 else 1) * minute))
                 assertTrue("$where: a minute before, a pixel of a 3x screen shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.875f)
+                assertTrue("$where: three minutes before, a sixth of it shows", shown(truth + (if (evening) -3 else 3) * minute) >= 2 * r / 6)
+                assertTrue("$where: a minute before, a twentieth of it shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.05f * 2 * r)
             }
         }
     }

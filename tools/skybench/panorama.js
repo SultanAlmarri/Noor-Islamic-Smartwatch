@@ -156,8 +156,9 @@
     // (0.33 round 3, SimpleArch.Sink / SunSink.Shape) What sinks is the Sun as it is seen (here the real sky's disc, r px):
     // it leaves the path tangent to it, its direction turning evenly per px across (c) from the path's own to at most where
     // it goes down half its radius a minute, then straight; its upper edge on the horizon at the true moment (the bench's
-    // events are the true crossings: no lead); at least half of it shows 3 minutes before; the window at most 8 radii and
-    // a sixth of the arch. The other way in the morning.
+    // events are the true crossings: no lead); at least half of it shows 3 minutes before where a turn of at most 66 degrees
+    // a reference radius across (SunSink.TURN_PER_REF) allows it, else as much as that turn allows; the window at most 8
+    // radii and a sixth of the arch. The other way in the morning.
     const paceOf = (at, rising) => { const a0 = rising ? at : at - minute, a1 = a0 + minute;
       const across = Math.abs(x(a1) - x(a0)), down = Math.abs(y(0, a1) - y(0, a0)); return { across, slope: across > 1e-9 ? down / across : 0 }; };
     const shapeOf = (r, at, rising) => {
@@ -175,11 +176,12 @@
         const depthAt = (dd) => { if (dd >= win) return 0; const u = win - dd; return Math.max(0, Math.min(depth, u <= x1 ? deep(u) : d1 + g * (u - x1))); };
         return { win, depthAt, depth };
       };
-      const target = 1.02 * r, ok = (sh) => sh.win <= widest && over3 + r - sh.depthAt(3 * pace) >= target;
-      let lo = Math.log(1e-7), hi = Math.log((thEnd - th0) / 0.01);
-      if (!ok(make(Math.exp(hi))) || ok(make(Math.exp(lo)))) return { ...make(Math.exp(ok(make(Math.exp(lo))) ? lo : hi)), across };
-      for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (ok(make(Math.exp(mid)))) hi = mid; else lo = mid; }
-      return { ...make(Math.exp(hi)), across };
+      const target = 1.02 * r, lo0 = Math.log(1e-7), hi0 = Math.log((thEnd - th0) / 0.01);
+      const least = (p) => { if (!p(make(Math.exp(hi0)))) return hi0; if (p(make(Math.exp(lo0)))) return lo0;
+        let lo = lo0, hi = hi0; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (p(make(Math.exp(mid)))) hi = mid; else lo = mid; } return hi; };
+      const half = least((sh) => over3 + r - sh.depthAt(3 * pace) >= target), narrow = least((sh) => sh.win <= widest);
+      const cap = Math.log((66 * Math.PI / 180) / (0.0135 * 1.15 * w));
+      return { ...make(Math.exp(Math.max(narrow, Math.min(half, cap)))), across };
     };
     const shapes = new Map();
     const shape = (r, rising) => { const key = (rising ? 'r' : 's') + r; if (!shapes.has(key)) shapes.set(key, shapeOf(r, rising ? rise : set, rising)); return shapes.get(key); };
