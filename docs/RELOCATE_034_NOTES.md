@@ -122,7 +122,9 @@ classes 1 each). With them, in one run, the home screen's existing design tests 
 `TodayTiny`, `TodayFold`, `TodayLow`, `TodaySunset`, `HomeDuaAlign`, `HomeBell`), `ScreenshotTest`, the compatibility
 classes (`EveryPhone*` on each Android, `NoPlayServices`, `PlatformLocation`, `SideInsets`, `DeviceKinds`),
 `ThemeContrastTest`, `NoOutsideLinksTest`, `NumeralsInStringsTest`, `MainFlowTest`, `DoubleTapNavigationTest`,
-`TabReselectTest`: 39 classes, 50 tests, no failure. The full app suite: see the end of this file.
+`TabReselectTest`: 39 classes, 50 tests, no failure. Then the whole app suite: 214 classes, 362 tests, no failure, none
+skipped; `:core:prayer:test` (untouched): 214 tests, no failure (4 skipped, as before this branch). Not run here: the
+`alerts` and `wear` suites (untouched) and the release builds.
 
 **Everything else on the home screen is unchanged, pixel for pixel:** the 189 pictures of those eight existing home
 design tests were rendered before the change and after it and compared: in every one, the only pixels that differ lie

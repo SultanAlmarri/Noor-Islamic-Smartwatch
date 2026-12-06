@@ -229,8 +229,11 @@ private fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): Loca
             ask = ask,
             turnOn = {
                 vm.awaitLocationSettings()
-                runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
-                    .onFailure { runCatching { context.startActivity(com.noor.app.ui.components.appDetailsSettings(context)) } }
+                // (From the activity where there is one; otherwise as a new task, which Android requires.)
+                val from = context.findActivity() ?: context
+                fun go(i: android.content.Intent) = from.startActivity(if (from is android.app.Activity) i else i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                runCatching { go(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+                    .onFailure { runCatching { go(com.noor.app.ui.components.appDetailsSettings(context)) } }
             },
         )
     }
