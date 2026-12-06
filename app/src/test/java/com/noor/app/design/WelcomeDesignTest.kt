@@ -565,13 +565,15 @@ class WelcomeDesignTest {
 
     /** Taps the button that says [text] and lets a third of a second pass (not enough for the welcome to go on by itself). */
     private fun tap(text: String) {
-        assertTrue("\"$text\" is on the page", rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty())
+        wait("\"$text\" is on the page") { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(hasText(text)).onFirst().performClick(); settle(300)
     }
 
     private fun click(en: String, ar: String) {
         val text = if (arabic) ar else en
-        assertTrue("\"$text\" is on the page", rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty())
+        // (0.33: waited for, as [wait] does: on GitHub's machine the cover of a fresh welcome in Arabic at large text was
+        // looked at a moment before its button had come, and the release's run failed on it; here it always had come.)
+        wait("\"$text\" is on the page") { settle(100); rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(hasText(text)).onFirst().performClick(); settle()
     }
 
