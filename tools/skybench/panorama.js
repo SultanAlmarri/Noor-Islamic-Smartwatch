@@ -155,7 +155,7 @@
       for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (under(m) === rising) lo = m; else hi = m; } return (lo + hi) / 2; };
     // (0.33 round 3, SimpleArch.Sink / SunSink.Shape) What sinks is the Sun as it is seen (here the real sky's disc, r px):
     // it leaves the path tangent to it, its direction turning evenly per px across (c) from the path's own to at most where
-    // it goes down half its radius a minute, then straight; its upper edge on the horizon at the true moment (the bench's
+    // it goes down 0.4 of its radius a minute, then straight; its upper edge on the horizon at the true moment (the bench's
     // events are the true crossings: no lead); at least half of it shows 3 minutes before where a turn of at most 66 degrees
     // a reference radius across (SunSink.TURN_PER_REF) allows it, else as much as that turn allows; the window at most 8
     // radii and a sixth of the arch. The other way in the morning.
@@ -166,7 +166,7 @@
       const t3 = rising ? at + 3 * minute : at - 3 * minute, hb = horizonUnder(t3), over3 = (hb === null ? y(0, t3) : hb) - y(0, t3);
       const widest = Math.min(8 * r, Math.abs(xs - xr) / 6);
       const m = Math.max(0, Math.min(5, slope)), th0 = Math.atan(m);
-      const thEnd = Math.min(Math.max(Math.atan(0.5 * r / pace), th0 + 0.2), 88 * Math.PI / 180);
+      const thEnd = Math.min(Math.max(Math.atan(0.4 * r / pace), th0 + 0.2), 88 * Math.PI / 180);
       const make = (c) => {
         const deep = (u) => Math.log(Math.cos(th0) / Math.cos(th0 + c * u)) / c - m * u;
         const x1 = (thEnd - th0) / c, d1 = deep(x1), g = Math.tan(thEnd) - m;

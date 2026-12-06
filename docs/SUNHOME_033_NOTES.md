@@ -164,7 +164,7 @@ only a pixel or two in the last three minutes (Dubai: 0.9 px across and 0.4 px d
 horizon at the true sunset and half of it showing three minutes before, the Sun must drop a whole radius (8 to 22 px)
 in under 3 px of travel across: a turn of 30 to 60 degrees a dp (the first round 3 build, solving for half, measured
 26 to 60, worse than 0.32's 17 to 50). So the rule (`SunSink.Shape.solve`): an even turn (the same angle over each px
-across: the gentlest there is for the drop to be made), from the path's own direction to at most where it goes down half
+across: the gentlest there is for the drop to be made), from the path's own direction to at most where it goes down 0.4 of
 its radius a minute, then straight; its top on the horizon at the true moment; the gentlest turn that shows half three
 minutes before, but never sharper than `SunSink.TURN_PER_REF` (66 degrees over a reference radius of travel: 10.3 degrees
 a dp on a 411 dp phone, 11.8 on a 360 dp one; the lock is 12); and at least as sharp as keeps the window within a sixth
@@ -193,13 +193,13 @@ core as they drew it, at the 7 dp disc's centre):
 | Sydney 21 Dec, High | 32.5 / 2.1 / 10.4 | 33% / 9% / 28% | 12% / 3% / 12% | −5.8 / −19.3 / −8.0 | 0 / 0 / 0 |
 | Sydney, Medium Canvas core | 29.5 / 2.3 / 10.4 | 11% / 0% / 31% | 0% / 0% / 12% | −6.0 / −20.0 / −6.0 | −2.5 / −9.8 / 0 |
 | Tromsø 25 Nov (an hour's day), High | 13.2 / 13.2 / 13.2 (the arch's own top 13.7) | 33% / 39% / 51% | 11% / 13% / 19% | −4.8 / −4.0 / −3.0 | 0 / 0 / 0 |
-| Dubai 29 Nov, tall arch (137 dp), High | 9.7 / 0.4 / 4.3 | 60% / 19% / 51% | 22% / 6% / 20% | −2.5 / −8.0 / −3.0 | 0 / 0 / 0 |
+| Dubai 29 Nov, tall arch (137 dp), High | 9.7 / 0.4 / 4.4 | 60% / 19% / 51% | 22% / 6% / 20% | −2.5 / −8.0 / −3.0 | 0 / 0 / 0 |
 
 ("0" = within the last quarter minute; the GPU disc and the 8.5 dp low disc are within a percent and a tenth of a degree
 of the rows shown; Singapore's and Sydney's other levels likewise; every case is in the file.) Outside Tromsø the most
 turning anywhere is 10.8 degrees a dp (over the dunes' and the hills' seen horizons too); 0.32 broke the 12-degree bound
 in all 160 common-phone cases over the level horizon, and the test asserts that it does. The least shown three minutes
-before, outside Tromsø: 25% over the level horizon, 19% over the seen horizons; a minute before: 10% and 7%.
+before, outside Tromsø: 24% over the level horizon, 19% over the seen horizons; a minute before: 10% and 7%.
 
 So, against 0.32: the bend is a third to a quarter as sharp (10.5 against 17 to 50 degrees a dp), spread over 11 to 20
 minutes instead of 4 to 7; the High, GPU and Low discs show a little less three minutes before in Dubai (29% against
@@ -214,11 +214,37 @@ most; at least a sixth three minutes before and a twentieth a minute before outs
 minute before everywhere; 0.32 over the bound in every common-phone case. `SunSinksTest`: the same Suns, and again "a
 sixth three minutes before, a twentieth a minute before" (round 2 had dropped them). The bench
 (`tools/skybench/panorama.js`, `discY(f, r)`, `sinkAt(f, r)`) has the same rule; checked in node against the same
-places on the same 1080 px header: 10.4 to 10.6 degrees a dp, 25% to 35% at −3 min, 10% to 14% at −1, the top on the
+places on the same 1080 px header: 10.4 to 10.7 degrees a dp, 25% to 35% at −3 min, 10% to 14% at −1, the top on the
 horizon at the true moment (its Sun position is the Almanac's, not SPA, so the shares differ by a percent or two). The
 bench's render.js still draws the Sun at the path's own y (it never called discY), as before this round.
 
-**Pictures** (build outputs, not committed): `app/build/design/strip_033b_{medium_dunes,low}_{set,rise}.png` and
-`strip_033b_lon_{medium_dunes,low}_set.png` (Robolectric, Canvas renderer: the medium sheets show the white core's rule;
-the High level, the real sky, cannot be rendered in Robolectric and has no strip), next to `strip_032_*` (0.32) and
-`strip_033_*` (round 2); `sun_gently_*.png`: the three tracks (0.32 red, round 2 gold, round 3 white) for the GPU disc.
+**Pictures** (build outputs, not committed): `app/build/design/strip_{032,033,033b}_{medium_dunes,low}_{set,rise}.png`
+and `strip_{032,033,033b}_lon_{medium_dunes,low}_set.png` (0.32, round 2, round 3; Dubai and London, 29 November 2026;
+every minute from −30 to +3, rising the other way; Robolectric's Canvas renderer, cropped round the setting point, three
+times larger). All 18 were made by the same code in one run (`TodaySunsetStripDesignTest`); the 0.32 and round 2 medium
+sheets draw the white core at the 7 dp disc's centre as those versions did (a tests-only switch in `LivingSky` on
+`SunSink.ruleForTests`; the app always takes round 3's branch). The High level (the real sky) and the GPU medium sky
+cannot be rendered in Robolectric and have no strip. `sun_gently_*.png`: the three tracks (0.32 red, round 2 gold, round
+3 white) for the GPU disc.
+
+**What the strips show (looked at, side by side):**
+- Medium over the dunes, Dubai setting: 0.32's white core is whole to −4, a cap at −3, gone from −2; round 2's is gone
+  from before −9 (only the pale disc's dome shows); round 3's is whole to −4, a cap at −2 and −1, under at 0. At 0 round
+  3 still shows a dome of the pale 7 dp disc, about a third of its height (the core's top is on the horizon, the pale disc
+  round it is larger), which fades out in the next minute with the true Sun's height (`sunDiscShown`, unchanged since
+  0.30): the "glow a little after" the lead allowed. If that dome reads as the Sun still up, the pale disc could fade
+  with the core's share instead; not done (a change of look, the lead's call).
+- London setting, medium: the same; round 3's core holds a little longer than 0.32's (0.32's was gone by −2).
+- Low, Dubai and London setting: round 3 and 0.32 look much alike in the last ten minutes (the pale disc is the Sun there
+  and was already 0.32's sinking disc); round 2's disc is half under from before −9. In Dubai at the low graphics a dome of
+  the pale disc still shows at 0 in all three: the low land's line under the Sun stands lower than the geometry's horizon
+  there (seen in 0.32 too; not changed here, noted for the lead).
+- Rising (Dubai, medium and low): the mirror; round 3 and 0.32 alike from +1 on, round 2 low and dim until past +10.
+- The turn itself cannot be judged in a minute-by-minute strip (the Sun moves a pixel across a minute on this arch); its
+  shape is in `sun_gently_dxb_28dp_set.png` and the numbers above.
+
+**Also changed this round:** `SunSink.MAX_FALL` 0.5 to 0.4 of the visible radius a minute: with 0.5 the High level's Sun
+direction moved 0.030 degrees in five seconds on a 2400 px wide phone in Dubai over the meadow, at SunSmoothTest's limit
+(0.03): now within it. Tests run: all `com.noor.app.ui.today.*` and `com.noor.app.sky.*` classes and
+`TodaySunsetStripDesignTest`: 36 classes, 89 tests, all passing (Robolectric, this session). Not run on a device or an
+emulator.

@@ -790,11 +790,13 @@ internal fun LivingSky(
                         // (0.33, round 3) What sinks is the Sun as it is seen here: the white core (SunSink.CORE_DP), its
                         // upper edge on the horizon at the true sunset; the pale disc round it, like the halo, is its glow.
                         val coreR = SunSink.CORE_DP.dp.toPx()
-                        val sun = Offset(g.x(shownF), g.discY(shownF, coreR))
+                        // (Tests' before and after, SunSink.ruleForTests: 0.32 and round 2 sank the 7 dp disc, the core at its centre.)
+                        val sinkR = if (SunSink.ruleForTests == SunSink.Rule.VISIBLE) coreR else (7f + 1.5f * light.golden).dp.toPx()
+                        val sun = Offset(g.x(shownF), g.discY(shownF, sinkR))
                         // The Sun fades as it sinks below the horizon (no sudden switch at sunrise or sunset). (0.30: its
                         // disc whole until the moment of sunset, sunDiscShown; its glow a little longer, sunGlowShown.
                         // 0.31: the glow goes under with the disc, SunSink.glow.)
-                        val up = sunGlowShown(sunEl) * (g.horizonUnder(shownF)?.let { SunSink.glow(SunSink.seen(sun.y, it, coreR)) } ?: 1f)
+                        val up = sunGlowShown(sunEl) * (g.horizonUnder(shownF)?.let { SunSink.glow(SunSink.seen(sun.y, it, sinkR)) } ?: 1f)
                         val disc = sunDiscShown(sunEl)
                         if (up > 0f || disc > 0f) clipRect(0f, 0f, w, hy + 2.dp.toPx()) {
                             // Long, faint rays, turning slowly; longer and warmer when the Sun is low.
@@ -884,7 +886,8 @@ internal fun LivingSky(
                 val disc = if (real != null) 0.0135f * SunLift.FOCAL * w else 7.dp.toPx()
                 // (0.33, round 3) The Sun as it is seen at this level, which is what sinks (SunSink): the real sky's disc,
                 // the GPU sky's 7.5 dp disc, the Canvas sky's white core; the low graphics' pale disc (with the light).
-                val seenFixed = when { real != null -> disc; simple -> Float.NaN; gpuSun -> SunSink.GPU_DISC_DP.dp.toPx(); else -> SunSink.CORE_DP.dp.toPx() }
+                val seenFixed = when { real != null -> disc; simple -> Float.NaN; gpuSun -> SunSink.GPU_DISC_DP.dp.toPx()
+                    SunSink.ruleForTests == SunSink.Rule.VISIBLE -> SunSink.CORE_DP.dp.toPx(); else -> disc }
                 // (The path's own layer: from a little over the top of its arch down to the horizon, the width of the screen.)
                 val layerBounds = Rect(0f, (path.getBounds().top - stroke * 4f).coerceIn(0f, hy), w, hy)
                 onDrawBehind {

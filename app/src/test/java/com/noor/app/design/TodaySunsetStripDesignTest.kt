@@ -35,9 +35,10 @@ import java.time.LocalDate
 
 /**
  * (0.33) The Sun going down and coming up on the home screen, as a film strip of a drag: the medium graphics over the
- * dunes and the low graphics, Dubai, 29 November 2026, every minute from 30 minutes before the true sunset to 3 after
- * (from 3 before the true sunrise to 30 after), cropped round where the Sun sets and drawn three times larger, one contact
- * sheet per rule: 0.33's (its sink a window in space) and 0.32's (a few minutes' dive). Software renders
+ * dunes and the low graphics, Dubai (setting and rising) and London (setting), 29 November 2026, every minute from 30
+ * minutes before the true sunset to 3 after (from 3 before the true sunrise to 30 after), cropped round where the Sun
+ * sets and drawn three times larger, one contact sheet per rule: 0.32's (a few minutes' dive), round 2's (a window in
+ * space) and round 3's (the Sun each level shows, its turn capped). Software renders
  * (build/design/strip_*.png: the Canvas renderer, as phones below Android 13 draw the medium graphics), not device photos.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -65,15 +66,13 @@ class TodaySunsetStripDesignTest {
         h.clock = date.atTime(12, 0).atZone(java.time.ZoneId.of("Asia/Dubai")).toInstant()
         h.start()
         val dir = File("build/design").apply { mkdirs() }
-        // (0.33 round 3) The sheets: the visible Sun's rule (033b) in Dubai, setting and rising, at the medium and low
-        // graphics; and London's sunset under all three rules (0.32, round 2, round 3). Dubai's 0.32 and round 2 sheets
-        // are strip_032_* and strip_033_* (made by this test before round 3).
+        // (0.33 round 3) The sheets, each under all three rules (0.32: strip_032_*, round 2: strip_033_*, round 3, the
+        // visible Sun: strip_033b_*), made by the same code: Dubai setting and rising, London setting, at the medium and
+        // low graphics.
         class Sheet(val city: String, val cityName: String, val zone: String, val morning: Boolean, val rule: SunSink.Rule)
-        val sheets = listOf(
-            Sheet("dxb", "Dubai", "Asia/Dubai", false, SunSink.Rule.VISIBLE), Sheet("dxb", "Dubai", "Asia/Dubai", true, SunSink.Rule.VISIBLE),
-            Sheet("lon", "London", "Europe/London", false, SunSink.Rule.VISIBLE), Sheet("lon", "London", "Europe/London", false, SunSink.Rule.WINDOW_033A),
-            Sheet("lon", "London", "Europe/London", false, SunSink.Rule.TIMED_032),
-        )
+        val sheets = SunSink.Rule.entries.flatMap { r ->
+            listOf(Sheet("dxb", "Dubai", "Asia/Dubai", false, r), Sheet("dxb", "Dubai", "Asia/Dubai", true, r), Sheet("lon", "London", "Europe/London", false, r))
+        }
         for (sh in sheets) for ((level, lv) in listOf(SkyGraphics.MEDIUM to "medium_dunes", SkyGraphics.LOW to "low")) {
             val morning = sh.morning
             h.settings = RenderHarness.DUBAI.copy(manualCityId = sh.city, skyGraphics = level, scenery = Scenery.DUNES)

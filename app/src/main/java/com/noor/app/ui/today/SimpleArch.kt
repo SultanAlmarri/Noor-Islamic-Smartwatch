@@ -425,10 +425,11 @@ internal object SunSink {
      */
     const val TURN_PER_REF = 66.0
     /**
-     * (0.33, round 3) The visible Sun goes into the horizon no faster than this share of its radius a minute (0.31's "no
-     * jump": SunSinksTest, a twelfth of its height in 15 seconds at most).
+     * (0.33, round 3) The visible Sun goes into the horizon no faster than this share of its radius a minute: for the real
+     * sky's disc 0.31 degrees a minute, about the true Sun's own pace (0.25), under SunSmoothTest's "no jump" (0.03 degrees
+     * in five seconds; 0.5 broke it on a tall phone) and SunSinksTest's (a twelfth of its height in 15 seconds).
      */
-    const val MAX_FALL = 0.5
+    const val MAX_FALL = 0.4
 
     /**
      * (0.33, round 3) How a visible Sun of radius [r] px leaves the path for the horizon. The owner, 30 November 2026, of
