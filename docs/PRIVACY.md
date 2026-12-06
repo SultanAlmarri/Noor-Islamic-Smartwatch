@@ -121,6 +121,22 @@ Only when you choose to:
 
 We do not sell information, and we do not share it with anyone for advertising, because we never hold it.
 
+### Supporting Minhad
+
+**[CHECK] Payments.** Minhad is free, and nothing in it has to be paid for. If you choose to support its development
+(Settings → Support Minhad), the payment is made through Google Play, in Google Play's own window, and handled by
+Google under Google's privacy policy. Minhad never sees your card, your account or how you paid, and it asks you for
+nothing. Google gives us, as it gives the publisher of every app, a record of each order: its number, date, amount
+and product, and the buyer's country (Google's reports may also show the city and postal code of the payment). It
+does not give us your name or e-mail address. We use that record only for our accounts and for refunds.
+
+On your device Minhad keeps only the fact that support was given and how many times, so that it can thank you and
+never mention support again, and a count of the days on which the app was opened, which decides whether support is
+mentioned at all. This never leaves your device.
+
+Google's billing software is part of the app for this purpose only. It starts when you open the Support page, or
+to complete a payment you began, and may then send Google technical information about how it worked.
+
 ### Permissions, and how to take them back
 
 | Permission | Why Minhad asks | Without it |
@@ -260,6 +276,20 @@ Minhad · minhad.app@gmail.com
    إعداد الساعة). وما يجري هناك تحكمه سياسات تلك المواقع.
 
 لا نبيع المعلومات ولا نشاركها مع أحد لأغراض الإعلان، لأنها لا تصل إلينا أصلًا.
+
+### ادعم منهاد
+
+**[للمراجعة] المدفوعات.** منهاد مجاني، وليس فيه ما يجب دفع ثمنه. إذا اخترت أن تدعم تطويره (الإعدادات ← ادعم منهاد)
+فالدفع يجري عبر Google Play وفي نافذته هو، وتعالجه Google وفق سياسة الخصوصية الخاصة بها. لا يرى منهاد بطاقتك ولا
+حسابك ولا طريقة دفعك، ولا يطلب منك شيئًا. وتعطينا Google، كما تعطي ناشر كل تطبيق، سجلًّا بكل طلب: رقمه وتاريخه
+ومبلغه والمنتج، وبلد المشتري (وقد تُظهر تقارير Google المدينة والرمز البريدي للدفع). ولا تعطينا اسمك ولا بريدك
+الإلكتروني. نستخدم ذلك السجل لحساباتنا ولردّ المبالغ فقط.
+
+وعلى جهازك لا يحفظ منهاد إلا أن الدعم قد قُدِّم وعدد مراته، ليشكرك ولا يذكر الدعم بعد ذلك، وعدد الأيام التي فُتح
+فيها التطبيق، وهو ما يحدد هل يُذكر الدعم أصلًا. وهذا لا يغادر جهازك أبدًا.
+
+برمجيات الفوترة من Google جزء من التطبيق لهذا الغرض وحده. تبدأ عملها عندما تفتح صفحة الدعم، أو لإتمام دفعة بدأتها،
+وقد ترسل حينها إلى Google معلومات تقنية عن عملها.
 
 ### الأذونات وكيف تسحبها
 

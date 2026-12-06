@@ -141,6 +141,9 @@ dependencies {
     // (0.18) Installs the baseline profile (src/main/baseline-prof.txt and the libraries' own) on phones the APK is
     // installed on by hand, so the code of the start and of the home screen is compiled ahead rather than interpreted.
     implementation(libs.androidx.profileinstaller)
+    // (0.34) Support Minhad: Google Play's billing, used only by app/.../support (docs/SUPPORT_034_NOTES.md). The Java
+    // library alone (its Kotlin extensions are built with a newer Kotlin than this project's).
+    implementation(libs.play.billing)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

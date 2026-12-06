@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
@@ -333,6 +334,10 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         // (0.27: in one group with the watch: two cards of one row each looked like leftovers.)
         add(SettingRow(UNTITLED_4, Icons.Rounded.Info, stringResource(R.string.about_title), null, stringResource(R.string.about_version_row) + " " + stringResource(R.string.kw_privacy),
             { page = SettingsPage.ABOUT }, detail = f.digits(BuildConfigInfo.versionName)))
+        // (0.34) Support Minhad: a quiet row, always there, after About (ui/support). Not on a phone that has no store
+        // to pay through (com.noor.app.support.Support.storeOnPhone).
+        if (com.noor.app.support.Support.storeOnPhone(context)) add(SettingRow(UNTITLED_4, Icons.Rounded.Favorite, stringResource(R.string.support_title), null,
+            stringResource(R.string.support_kw), { onOpenRoute(Routes.SUPPORT) }))
         add(SettingRow(UNTITLED_3, Icons.Rounded.Lock, stringResource(R.string.privacy_title), null, stringResource(R.string.kw_privacy), { onOpenRoute(Routes.PRIVACY) }, page = SettingsPage.ABOUT))
 
         // ---- Prayer times: how they are worked out, and the Hijri date (0.27: it was under Language and region).
@@ -433,6 +438,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 } else {
                     // 0.15: the page opens on the place the times are for, in big type, with the authority they
                     // follow; the card opens the location page.
+                    // (0.34: in one column with the one card that mentions support, which stands under it, once, and
+                    // takes no room when it is not there: ui/support/SupportCard.kt.)
+                    Column {
                     com.noor.app.ui.components.HeroCard(
                         icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.LocationOn),
                         overline = stringResource(R.string.loc_now_for), title = placeTitle,
@@ -440,6 +448,8 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                         onClick = onOpenCities, onClickLabel = stringResource(R.string.change_location),
                         trailing = { androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(24.dp)) },
                     )
+                    com.noor.app.ui.support.SupportCardSlot(s) { onOpenRoute(Routes.SUPPORT) }
+                    }
                     groups(SettingsPage.ROOT)
                 }
             }

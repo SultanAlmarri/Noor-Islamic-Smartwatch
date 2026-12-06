@@ -26,6 +26,7 @@ profileInstaller = "1.4.0"
 wearRemote = "1.1.0"
 wearOngoing = "1.1.0"
 wearInput = "1.2.0"
+playBilling = "9.1.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -67,6 +68,7 @@ wear-input = { group = "androidx.wear", name = "wear-input", version.ref = "wear
 wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", version.ref = "wearOngoing" }
 wear-remote-interactions = { group = "androidx.wear", name = "wear-remote-interactions", version.ref = "wearRemote" }
 androidx-concurrent-futures = { group = "androidx.concurrent", name = "concurrent-futures-ktx", version.ref = "concurrentFutures" }
+play-billing = { group = "com.android.billingclient", name = "billing", version.ref = "playBilling" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileInstaller" }
 
 [plugins]
