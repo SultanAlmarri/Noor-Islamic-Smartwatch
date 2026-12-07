@@ -58,6 +58,11 @@
     <string name="noor_alarm_snoozed">مؤجل حتى %1$s</string>
     <string name="noor_alarm_dismiss">إلغاء</string>
     <string name="noor_alarm_failed">تعذّر تشغيل صوت المنبه.</string>
+    <string name="noor_alarm_call_snoozed">وردت مكالمة: مؤجل حتى %1$s</string>
+    <string name="noor_alarm_failed_exact">تعذّر رنين المنبه لأن المنبّهات الدقيقة غير مسموح بها لتطبيق منهاد. اسمح بها من منهاد › الأذان › المنبهات.</string>
+    <string name="noor_alarm_failed_channel">تعذّر رنين المنبه لأن إشعارات «الأذان» في منهاد متوقفة.</string>
+    <string name="noor_channel_alarm_backup">المنبهات (احتياطي)</string>
+    <string name="noor_channel_alarm_backup_desc">يُستخدم فقط إذا لم يسمح أندرويد لمنهاد بتشغيل المنبه: عندها يشغّل أندرويد نفسه صوت منبه الهاتف مع هذا الإشعار.</string>
     <!-- 0.27: an alarm up to 24 hours from its prayer: "1 hour 30 minutes before Fajr"; %1$s hours, %2$s noor_remind_minutes. -->
     <plurals name="noor_alarm_hours">
         <item quantity="zero">%1$s ساعة</item>

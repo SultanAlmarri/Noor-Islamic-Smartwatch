@@ -18,6 +18,8 @@ data class PlayResult(
     val played: Boolean, val playedMs: Long, val stoppedByUser: Boolean = false, val error: String? = null,
     /** How it ended and what happened on the way (focus, recoveries), for the alert history. */
     val report: String? = null,
+    /** (0.35) Ended because a call began (or was in progress): an alarm is put off, not dropped ([AdhanService]). */
+    val byCall: Boolean = false,
 )
 
 /**
@@ -249,7 +251,7 @@ class AlertPlayer(
     private val callWatch = object : Runnable {
         override fun run() {
             if (player == null) return
-            if (inCall()) { finish(null, reason = "a call started"); return }
+            if (inCall()) { finish(null, reason = "a call started", call = true); return }
             main.postDelayed(this, CALL_CHECK_MS)
         }
     }
@@ -269,7 +271,7 @@ class AlertPlayer(
                 when (change) {
                     AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                         events += "focus lost ($change) at ${elapsedS()} s"
-                        if (inCall()) finish(null, reason = "a call started")
+                        if (inCall()) finish(null, reason = "a call started", call = true)
                         else if (yields && change != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && player != null) finish(null, reason = "another sound took over")
                     }
                     AudioManager.AUDIOFOCUS_GAIN -> events += "focus regained at ${elapsedS()} s"
@@ -283,7 +285,7 @@ class AlertPlayer(
     private fun elapsedS(): Long = if (started) (SystemClock.elapsedRealtime() - startedAt) / 1000 else 0
 
     /** Ends the current play. [error] = why nothing could be heard (only meaningful before the sound started). */
-    private fun finish(error: String?, byUser: Boolean = false, reason: String? = null) {
+    private fun finish(error: String?, byUser: Boolean = false, reason: String? = null, call: Boolean = false) {
         val cb = onEnd
         onEnd = null
         val playedMs = if (started) SystemClock.elapsedRealtime() - startedAt else 0L
@@ -298,7 +300,7 @@ class AlertPlayer(
         val report = events.joinToString("; ")
         release()
         cb?.invoke(PlayResult(played = heard, playedMs = playedMs, stoppedByUser = byUser,
-            error = if (heard) null else error ?: if (byUser) "stopped before it started" else "ended before it started", report = report))
+            error = if (heard) null else error ?: if (byUser) "stopped before it started" else "ended before it started", report = report, byCall = call))
     }
 
     private fun release() {

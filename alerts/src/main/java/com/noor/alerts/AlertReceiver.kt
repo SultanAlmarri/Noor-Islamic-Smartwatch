@@ -48,11 +48,16 @@ class AlertReceiver : BroadcastReceiver() {
             !intent.hasExtra(AlertScheduler.EXTRA_ALARM_TEXT)) intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0).takeIf { it != 0 } else null
         // (Marked at once, as the prayer's: a ring delivered a second time, armed again in the moment it was due, is not rung again.)
         val again = ringing != null && runCatching { !AlertStore.claimAlarm(app, ringing, intent.getStringExtra(AlertScheduler.EXTRA_DATE), intent.getLongExtra(AlertScheduler.EXTRA_AT, 0L)) }.getOrDefault(false)
+        // (0.35 bug hunt) A snooze too, here, before anything else can run: one that is not the snooze kept for its slot
+        // (dismissed, replaced, or delivered a second time by a re-arming in this moment) does not ring.
+        val staleSnooze = intent.action == AlertScheduler.ACTION_ALARM && intent.getBooleanExtra(AlertScheduler.EXTRA_SNOOZE, false) &&
+            runCatching { !AlertScheduler.claimSnooze(app, if (intent.hasExtra(AlertScheduler.EXTRA_ALARM_TEXT)) 0 else intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0),
+                intent.getLongExtra(AlertScheduler.EXTRA_AT, 0L)) }.getOrDefault(false)
         alertScope.launch {
             try {
                 when (intent.action) {
                     AlertScheduler.ACTION_REMIND -> remind(app, intent, firedAt)
-                    AlertScheduler.ACTION_ALARM -> if (!again) alarm(app, intent, firedAt)
+                    AlertScheduler.ACTION_ALARM -> if (!again && !staleSnooze) alarm(app, intent, firedAt)
                     AlertScheduler.ACTION_ALARM_DISMISS -> AlertScheduler.cancelSnooze(app, intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0))
                     else -> handle(app, intent, firedAt)
                 }
@@ -98,8 +103,8 @@ class AlertReceiver : BroadcastReceiver() {
         val tried = text?.let { PrayerAlarm.decode(it) }
         val snoozed = intent.getBooleanExtra(AlertScheduler.EXTRA_SNOOZE, false)
         if (snoozed) {
+            // (Claimed, and so forgotten, as it was delivered: onReceive.)
             AlertNotifications.cancel(context, AlertNotifications.snoozedId(if (tried != null) 0 else id))
-            AlertScheduler.snoozeDone(context, if (tried != null) 0 else id)
             // (A snooze that comes long after its time, the phone having been off, wakes no one.)
             val due = intent.getLongExtra(AlertScheduler.EXTRA_AT, firedAt)
             if (firedAt - due > AlarmPlanner.MAX_LATENESS.toMillis()) return
@@ -108,8 +113,8 @@ class AlertReceiver : BroadcastReceiver() {
             // (0.22: tried today at the place, not on the phone's own date.)
             tried != null && !snoozed -> now.atZone(config.zone).toLocalDate().let { d -> PlannedAlarm(tried, d, config.day(d).instant(tried.prayer) ?: now, now) }
             tried != null -> PlannedAlarm(tried, date, config.day(date).instant(tried.prayer) ?: now, now)
-            // (Snoozed: it rings again unless it was turned off or deleted meanwhile.)
-            snoozed -> alerts.alarms.firstOrNull { it.id == id && it.enabled }?.let { a -> PlannedAlarm(a, date, config.day(date).instant(a.prayer) ?: now, now) }
+            // (Snoozed: it rings again unless it was turned off or deleted meanwhile, or (0.35) that day's ring skipped.)
+            snoozed -> alerts.alarms.firstOrNull { it.id == id && it.enabled && !it.skips(date) }?.let { a -> PlannedAlarm(a, date, config.day(date).instant(a.prayer) ?: now, now) }
             else -> AlarmPlanner.onFire(config, alerts, id, date, now)
         } ?: return
         AlarmDispatcher.ring(context, config, alerts, planned, tried = text.takeIf { tried != null })
@@ -364,10 +369,16 @@ internal object AlarmDispatcher {
         val a = p.alarm
         val title = text.alarmTitle(a, p.date)
         val body = text.alarmBody(a, p.date, p.prayerAt)
-        val id = AlertNotifications.alarmId(a.id)
+        // (0.35 bug hunt: a tried alarm's notes have a slot of their own, 0, as its snooze has: a new alarm being tried
+        // carries the last id, 20, and its notes took the place of the saved alarm 20's.)
+        val slot = if (tried != null) 0 else a.id
+        val id = AlertNotifications.alarmId(slot)
         // (0.22: every note of an alarm before a prayer goes when the prayer begins, not only a notification-only one's.)
         val stays = noteStays(p, tried != null)
-        if (a.sound == AlarmSound.NOTIFICATION) { AlertNotifications.postAlarmNote(context, a.id, title, body, p.at, stays); return }
+        if (a.sound == AlarmSound.NOTIFICATION) { AlertNotifications.postAlarmNote(context, slot, title, body, p.at, stays); return }
+        // (0.35 bug hunt) Until when a call puts this ring off rather than ending it: an hour after its own time (a saved
+        // alarm's; a tried one is not put off). 0: never.
+        val callUntil = if (tried != null) 0L else p.prayerAt.plus(a.offset).toEpochMilli() + AlertScheduler.CALL_SNOOZE_LIMIT_MS
 
         // An Adhan sounding now is never cut short by an alarm: the alarm comes as a notification with the phone's sound.
         if (AdhanService.nowPlaying.value?.let { it.alarmId == 0 } == true) {
@@ -378,7 +389,25 @@ internal object AlarmDispatcher {
         // "quiet in silent mode" is the Adhan's own choice, not the alarms').
         when (val quiet = AlertDispatcher.quietReason(context, alerts.copy(quietWhenSilent = false))) {
             null -> Unit
-            AlertDispatcher.Quiet.NO_NOTIFICATIONS -> return
+            AlertDispatcher.Quiet.NO_NOTIFICATIONS -> {
+                // (0.35 bug hunt) Nothing can ring without its Stop. Where only the "Adhan" category (the one an alarm
+                // rings under) is turned off, a plain notification says so; with every notification blocked nothing
+                // can be shown at all (the Adhan tab says so, in red).
+                Log.w("NoorAlert", "Alarm ${a.id} could not ring: notifications are blocked")
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, p.at, text.string(R.string.noor_alarm_failed_channel), stays)
+                return
+            }
+            // (0.35 bug hunt) A call: an alarm is put off for a few minutes, not dropped (until 0.34 one silent note, and no
+            // wake-up after a call before Fajr, or with a call app that leaves the phone "in a call"). The Adhan keeps its
+            // rule: never during a call.
+            AlertDispatcher.Quiet.IN_CALL -> if (AlertClock.nowMs() < callUntil) {
+                AlertNotifications.cancel(context, id)
+                AlertScheduler.snoozeAlarm(context, slot, a.id, p.date.toString(), AlertScheduler.CALL_SNOOZE_MINUTES, title, null, byCall = true)
+                return
+            } else {
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, p.at, text.string(R.string.noor_alert_quiet_call), stays)
+                return
+            }
             else -> {
                 val am = context.getSystemService(AudioManager::class.java)
                 if (quiet == AlertDispatcher.Quiet.RINGER_SILENT && a.vibrate && am?.ringerMode == AudioManager.RINGER_MODE_VIBRATE) AdhanService.vibrate(context)
@@ -406,7 +435,7 @@ internal object AlarmDispatcher {
         val source: SoundSource? = chosen ?: phone
         val fallback: SoundSource? = if (chosen != null) phone else SoundSource.System(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI.toString()).takeIf { it != source }
         if (source == null) {
-            AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, p.at, text.string(R.string.noor_alarm_failed), stays); return
+            AlertNotifications.postAlarmBackup(context, id, title, body, p.at, text.string(R.string.noor_alarm_failed)); return
         }
         val req = PlayRequest(id, title, body, p.at.toEpochMilli(), null, text.string(R.string.noor_alert_stop), source,
             // (0.27: the alarm's own volume; 100 until 0.26.)
@@ -414,12 +443,18 @@ internal object AlarmDispatcher {
             fallback = fallback, failedNote = text.string(R.string.noor_alarm_failed),
             alarmId = a.id, snoozeMinutes = a.snoozeMinutes, loop = true, alarmDate = p.date.toString(),
             snoozeLabel = if (a.snoozeMinutes > 0) text.snoozeLabel(a.snoozeMinutes) else null,
-            alarmText = tried, nextPrayerAtMs = if (a.after || tried != null) 0L else p.prayerAt.toEpochMilli())
+            alarmText = tried, nextPrayerAtMs = if (a.after || tried != null) 0L else p.prayerAt.toEpochMilli(), callSnoozeUntilMs = callUntil)
         try {
             AdhanService.start(context, req)
         } catch (e: Exception) {
             Log.e("NoorAlert", "Alarm could not ring", e)
-            AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, p.at, text.string(R.string.noor_alarm_failed), stays)
+            // (0.35 bug hunt) Android 12+ refuses to start the player from an alarm that was not exact (Minhad not allowed
+            // "Alarms & reminders"). Until 0.34 a plain notification ding said "could not play its sound", and a sleeper
+            // slept on. Now Android itself rings the phone's alarm sound with the notification, over and over until it
+            // is seen (the alarms' backup), and the note says why and what to do.
+            val blocked = Build.VERSION.SDK_INT >= 31 && e is ForegroundServiceStartNotAllowedException
+            AlertNotifications.postAlarmBackup(context, id, title, body, p.at,
+                text.string(if (blocked) R.string.noor_alarm_failed_exact else R.string.noor_alarm_failed))
         }
     }
 
@@ -451,8 +486,13 @@ internal object AlarmDispatcher {
     /** An alarm left ringing stops by itself after ten minutes, as the Clock app's do. */
     const val RING_SECONDS = 600
 
-    /** The phone's alarm sound (or, if it has none, its ringtone), as the Clock app would ring with. */
-    fun phoneAlarmSound(context: Context): SoundSource? = runCatching {
+    /**
+     * The phone's alarm sound (or, if it has none, its ringtone), as the Clock app would ring with. (0.35 bug hunt: before
+     * the first unlock after a restart, Android's own address of it, which it keeps readable then; the file's own
+     * address, in the phone's media, cannot be read until the phone is unlocked, and the alarm fell back to the
+     * notification sound.)
+     */
+    fun phoneAlarmSound(context: Context): SoundSource? = if (!AlertStore.unlocked(context)) SoundSource.System(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI.toString()) else runCatching {
         (android.media.RingtoneManager.getActualDefaultRingtoneUri(context, android.media.RingtoneManager.TYPE_ALARM)
             ?: android.media.RingtoneManager.getActualDefaultRingtoneUri(context, android.media.RingtoneManager.TYPE_RINGTONE))
             ?.let { SoundSource.System(it.toString()) }

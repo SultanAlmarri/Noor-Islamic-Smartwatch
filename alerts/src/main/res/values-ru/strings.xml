@@ -60,6 +60,11 @@
     <string name="noor_alarm_snoozed">Отложено до %1$s</string>
     <string name="noor_alarm_dismiss">Закрыть</string>
     <string name="noor_alarm_failed">Будильник не смог воспроизвести звук.</string>
+    <string name="noor_alarm_call_snoozed">Был звонок: отложено до %1$s</string>
+    <string name="noor_alarm_failed_exact">Будильник не смог зазвонить: точные будильники не разрешены для Minhad. Разрешите их в Minhad › Азан › Будильники.</string>
+    <string name="noor_alarm_failed_channel">Будильник не смог зазвонить: уведомления «Азан» в Minhad выключены.</string>
+    <string name="noor_channel_alarm_backup">Будильники (резервный)</string>
+    <string name="noor_channel_alarm_backup_desc">Только когда Android не позволяет Minhad самому включить будильник: тогда Android сам проигрывает звук будильника телефона с этим уведомлением.</string>
     <plurals name="noor_alarm_hours">
         <item quantity="one">%1$s&#160;час</item>
         <item quantity="few">%1$s&#160;часа</item>

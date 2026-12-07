@@ -55,6 +55,11 @@
     <string name="noor_alarm_snoozed">Répété jusqu’à %1$s</string>
     <string name="noor_alarm_dismiss">Ignorer</string>
     <string name="noor_alarm_failed">L’alarme n’a pas pu jouer son son.</string>
+    <string name="noor_alarm_call_snoozed">Un appel est arrivé&#160;: répétée jusqu’à %1$s</string>
+    <string name="noor_alarm_failed_exact">L’alarme n’a pas pu sonner, car les alarmes exactes ne sont pas autorisées pour Minhad. Autorisez-les dans Minhad › Adhan › Alarmes.</string>
+    <string name="noor_alarm_failed_channel">L’alarme n’a pas pu sonner, car les notifications «&#160;Adhan&#160;» de Minhad sont désactivées.</string>
+    <string name="noor_channel_alarm_backup">Alarmes (secours)</string>
+    <string name="noor_channel_alarm_backup_desc">Utilisée seulement quand Android ne laisse pas Minhad faire sonner une alarme lui-même&#160;: Android fait alors sonner l’alarme du téléphone avec cette notification.</string>
     <plurals name="noor_alarm_hours">
         <item quantity="one">%1$s heure</item>
         <item quantity="many">%1$s heures</item>

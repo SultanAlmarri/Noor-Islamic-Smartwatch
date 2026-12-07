@@ -59,6 +59,11 @@
     <string name="noor_alarm_snoozed">Pospuesta hasta %1$s</string>
     <string name="noor_alarm_dismiss">Descartar</string>
     <string name="noor_alarm_failed">La alarma no pudo reproducir su sonido.</string>
+    <string name="noor_alarm_call_snoozed">Entró una llamada: pospuesta hasta %1$s</string>
+    <string name="noor_alarm_failed_exact">La alarma no pudo sonar porque las alarmas exactas no están permitidas para Minhad. Permítelas en Minhad › Adhan › Alarmas.</string>
+    <string name="noor_alarm_failed_channel">La alarma no pudo sonar porque las notificaciones «Adhan» de Minhad están desactivadas.</string>
+    <string name="noor_channel_alarm_backup">Alarmas (respaldo)</string>
+    <string name="noor_channel_alarm_backup_desc">Solo se usa cuando Android no deja a Minhad hacer sonar una alarma: entonces Android mismo hace sonar el tono de alarma del teléfono con esta notificación.</string>
     <plurals name="noor_alarm_hours">
         <item quantity="one">%1$s hora</item>
         <item quantity="many">%1$s horas</item>
