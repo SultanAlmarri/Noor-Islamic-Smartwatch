@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio and the watch's settings. Bengali (bn), 0.34 beta. -->
+<resources>
+    <string name="studio_face_name">Minhad Studio</string>
+    <string name="settings_face">ওয়াচ ফেস</string>
+    <string name="settings_times">নামাজের সময়</string>
+    <string name="settings_display">ভাষা</string>
+    <string name="settings_alerts_phone">ফোনে Minhad-এ সেট করুন।</string>
+    <string name="settings_alerts_off">বন্ধ</string>
+    <string name="settings_alerts_on">চালু · %1$s</string>
+    <string name="settings_alerts_from_phone">ফোনে সেট করা</string>
+    <string name="studio_in_use">ব্যবহার হচ্ছে</string>
+    <string name="studio_not_in_use">ব্যবহার হচ্ছে না</string>
+    <string name="studio_show">Minhad Studio দেখান</string>
+    <string name="studio_pick_hint">ওয়াচ ফেস স্পর্শ করে ধরে রাখুন, তারপর Minhad Studio বেছে নিন।</string>
+    <string name="studio_design_on_phone">ফোনে Minhad-এ এটি ডিজাইন করুন।</string>
+    <string name="studio_unsupported">এই ঘড়িতে Minhad Studio নেই। নিচ থেকে একটি ফেস বেছে নিন।</string>
+    <string name="faces_classic">Minhad ফেস (Wear OS 6)</string>
+    <string name="hijri_adjust">হিজরি তারিখ</string>
+    <string name="hijri_adjust_none">হিসাব অনুযায়ী (উম্মুল কুরা)</string>
+    <string name="hijri_adjust_days">%1$s দিন</string>
+    <string name="display_language">ভাষা</string>
+    <string name="display_follow">ঘড়ির মতো</string>
+    <string name="display_en">English</string>
+    <string name="display_ar">العربية</string>
+    <string name="display_digits">সংখ্যা</string>
+    <string name="display_digits_western">123</string>
+    <string name="display_digits_arabic">١٢٣</string>
+    <string name="display_clock">ঘড়ি</string>
+    <string name="display_12">12 ঘণ্টা</string>
+    <string name="display_24">24 ঘণ্টা</string>
+    <string name="settings_from_phone_note">পদ্ধতি, জায়গা ও ভাষা আপনার ফোন থেকে আসে।</string>
+</resources>

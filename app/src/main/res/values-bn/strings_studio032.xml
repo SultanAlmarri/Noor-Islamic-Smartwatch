@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32. Bengali (bn), 0.34 beta. -->
+<resources>
+    <string name="studio_sec_lang">ভাষা ও সংখ্যা</string>
+    <string name="studio_add">যোগ করুন</string>
+    <string name="studio_reset">রিসেট</string>
+    <string name="studio_reset_desc">এই ডিজাইন শুরুতে যেমন ছিল তেমন করুন</string>
+    <string name="studio_page_of">ডিজাইন %1$s / %2$s</string>
+    <string name="studio_on_watch">আপনার ঘড়িতে</string>
+    <string name="studio_status_changed2">আপনার পরিবর্তনগুলো এখনো ঘড়িতে যায়নি।</string>
+
+    <string name="studio_tpl_sport">স্পোর্ট</string>
+    <string name="studio_tpl_classic">ক্লাসিক</string>
+
+    <string name="studio_tpl_horizon_desc">Minhad-এর নিজস্ব: রাতের বালিয়াড়ির উপর সময় ও পরবর্তী নামাজ</string>
+    <string name="studio_tpl_minimal_desc">পরিচ্ছন্ন ও আধুনিক: তারিখ, সময়, পরবর্তী নামাজ</string>
+    <string name="studio_tpl_classic_desc">সোনালি রঙে মার্জিত কাঁটা ও সংখ্যা, হিজরি তারিখ</string>
+    <string name="studio_tpl_sport_desc">হৃদস্পন্দন, পদক্ষেপ, বড় কাউন্টডাউন, উচ্চ কনট্রাস্ট</string>
+    <string name="studio_tpl_timetable_desc">আজকের সব নামাজের সময় এক নজরে</string>
+
+    <string name="studio_pal_volt">লেবুরঙা</string>
+    <string name="studio_pal_ember">অঙ্গার</string>
+    <string name="studio_pal_ocean">সমুদ্র</string>
+    <string name="studio_pal_mono">সাদা</string>
+
+    <string name="studio_el_heart">হৃদস্পন্দন</string>
+    <string name="studio_el_steps">পদক্ষেপ</string>
+    <string name="studio_health_sample">এখানে হৃদস্পন্দন ও পদক্ষেপ নমুনা মাত্র। আপনার ঘড়ি আপনার নিজেরটা দেখায়।</string>
+    <string name="studio_reset_title">এই ডিজাইন রিসেট করবেন?</string>
+    <string name="studio_reset_body">এটি শুরুর অবস্থায় ফিরে যাবে। “পূর্বাবস্থায় ফেরান” আপনার পরিবর্তন ফিরিয়ে আনে।</string>
+    <string name="studio_reset_confirm">ডিজাইন রিসেট করুন</string>
+    <string name="studio_size_xl">অনেক বড়</string>
+</resources>
