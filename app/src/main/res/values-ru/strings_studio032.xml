@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32. Russian (ru), 0.34 beta. -->
+<resources>
+    <string name="studio_sec_lang">Язык и цифры</string>
+    <string name="studio_add">Добавить</string>
+    <string name="studio_reset">Сбросить</string>
+    <string name="studio_reset_desc">Вернуть дизайн к исходному виду</string>
+    <string name="studio_page_of">Дизайн %1$s из %2$s</string>
+    <string name="studio_on_watch">На ваших часах</string>
+    <string name="studio_status_changed2">Ваших изменений ещё нет на часах.</string>
+
+    <string name="studio_tpl_sport">Спорт</string>
+    <string name="studio_tpl_classic">Классика</string>
+
+    <string name="studio_tpl_horizon_desc">Фирменный Minhad: время и следующий намаз над ночными дюнами</string>
+    <string name="studio_tpl_minimal_desc">Чисто и современно: дата, время, следующий намаз</string>
+    <string name="studio_tpl_classic_desc">Изящные стрелки и цифры в золоте, дата по хиджре</string>
+    <string name="studio_tpl_sport_desc">Пульс, шаги, крупный отсчёт, высокий контраст</string>
+    <string name="studio_tpl_timetable_desc">Всё время намазов на сегодня одним взглядом</string>
+
+    <string name="studio_pal_volt">Лайм</string>
+    <string name="studio_pal_ember">Угли</string>
+    <string name="studio_pal_ocean">Океан</string>
+    <string name="studio_pal_mono">Белый</string>
+
+    <string name="studio_el_heart">Пульс</string>
+    <string name="studio_el_steps">Шаги</string>
+    <string name="studio_health_sample">Пульс и шаги здесь — примеры. Ваши часы покажут ваши данные.</string>
+    <string name="studio_reset_title">Сбросить этот дизайн?</string>
+    <string name="studio_reset_body">Он вернётся к исходному виду. Кнопка «Отменить» вернёт ваши изменения.</string>
+    <string name="studio_reset_confirm">Сбросить дизайн</string>
+    <string name="studio_size_xl">Очень большой</string>
+</resources>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Moon page. Russian (ru), 0.34 beta. The directions are nouns in the nominative (север); the sentences that
+     hold them are written so that the nominative is grammatical ("Восход в 21:30 · северо-восток (45°)"). -->
+<resources>
+    <string name="moon_title">Луна</string>
+    <string name="moon_phase_new">Новолуние</string>
+    <string name="moon_phase_waxing_crescent">Молодая луна</string>
+    <string name="moon_phase_first_quarter">Первая четверть</string>
+    <string name="moon_phase_waxing_gibbous">Растущая луна</string>
+    <string name="moon_phase_full">Полнолуние</string>
+    <string name="moon_phase_waning_gibbous">Убывающая луна</string>
+    <string name="moon_phase_last_quarter">Последняя четверть</string>
+    <string name="moon_phase_waning_crescent">Старая луна</string>
+    <string name="moon_lit">Освещено: %1$s</string>
+    <string name="moon_group_now">Сейчас</string>
+    <string name="moon_group_today">Сегодня</string>
+    <string name="moon_group_next">Скоро</string>
+    <string name="moon_distance">Расстояние</string>
+    <string name="moon_size">Видимый размер</string>
+    <string name="moon_rise">Восход Луны</string>
+    <string name="moon_set">Заход Луны</string>
+    <string name="moon_none_today">Сегодня нет</string>
+    <string name="moon_open">Открыть Луну</string>
+    <string name="moon_dir_n">север</string>
+    <string name="moon_dir_ne">северо-восток</string>
+    <string name="moon_dir_e">восток</string>
+    <string name="moon_dir_se">юго-восток</string>
+    <string name="moon_dir_s">юг</string>
+    <string name="moon_dir_sw">юго-запад</string>
+    <string name="moon_dir_w">запад</string>
+    <string name="moon_dir_nw">северо-запад</string>
+    <plurals name="moon_age_days">
+        <item quantity="one">%s д</item>
+        <item quantity="few">%s д</item>
+        <item quantity="many">%s д</item>
+        <item quantity="other">%s д</item>
+    </plurals>
+    <plurals name="moon_age_hours">
+        <item quantity="one">%s ч</item>
+        <item quantity="few">%s ч</item>
+        <item quantity="many">%s ч</item>
+        <item quantity="other">%s ч</item>
+    </plurals>
+    <string name="moon_age_join">%1$s %2$s</string>
+    <string name="moon_seen_from_then">Вид из места: %1$s</string>
+    <string name="moon_scrub_label">Путешествие по месяцу</string>
+    <string name="moon_day_today">Сегодня</string>
+    <string name="moon_day_tomorrow">Завтра</string>
+    <string name="moon_day_yesterday">Вчера</string>
+    <string name="moon_when">%1$s, %2$s</string>
+    <string name="moon_now">Сейчас</string>
+    <string name="moon_back_now">Вернуться к текущему моменту</string>
+    <string name="moon_age_old">Возраст: %1$s</string>
+    <string name="moon_find_title">Найти Луну</string>
+    <string name="moon_find_ahead">Прямо перед вами</string>
+    <string name="moon_find_up_detail">%1$s над горизонтом · %2$s&#160;(%3$s)</string>
+    <string name="moon_find_down">Под горизонтом</string>
+    <string name="moon_find_rises">Восход в %1$s · %2$s&#160;(%3$s)</string>
+    <string name="moon_find_rises_tomorrow">Восход завтра в %1$s · %2$s&#160;(%3$s)</string>
+    <string name="moon_find_rises_on">Восход: %1$s, %2$s · %3$s&#160;(%4$s)</string>
+    <string name="moon_find_sets_on">Заход: %1$s, %2$s</string>
+    <string name="moon_find_no_rise">В ближайшие два дня не взойдёт</string>
+    <string name="moon_find_sets">Заход в %1$s</string>
+    <string name="moon_find_sets_tomorrow">Заход завтра в %1$s</string>
+    <string name="moon_find_towards">Смотрите на %1$s</string>
+    <string name="moon_find_bearing">%1$s от севера</string>
+    <string name="moon_find_no_compass">В этом телефоне нет компаса.</string>
+    <string name="moon_find_altitude">Над горизонтом</string>
+    <string name="moon_find_title_now">Луна прямо сейчас</string>
+    <string name="moon_find_up_short">%1$s над горизонтом, %2$s от севера</string>
+    <string name="moon_find_silent">Компас не отвечает.</string>
+    <string name="moon_seen_from_hint">Вид из места: %1$s, сейчас · Проведите по Луне, чтобы сменить день</string>
+    <plurals name="moon_offset_later">
+        <item quantity="one">+%s день</item>
+        <item quantity="few">+%s дня</item>
+        <item quantity="many">+%s дней</item>
+        <item quantity="other">+%s дня</item>
+    </plurals>
+    <plurals name="moon_offset_earlier">
+        <item quantity="one">−%s день</item>
+        <item quantity="few">−%s дня</item>
+        <item quantity="many">−%s дней</item>
+        <item quantity="other">−%s дня</item>
+    </plurals>
+</resources>

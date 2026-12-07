@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio, the watch-face editor. Urdu (ur), 0.34 beta. -->
+<resources>
+    <string name="studio_title">Minhad Studio</string>
+    <string name="studio_card_open">اپنا واچ فیس ڈیزائن کریں</string>
+    <string name="studio_card_edit">اپنے ڈیزائن میں ترمیم کریں</string>
+    <string name="studio_undo">واپس لیں</string>
+    <string name="studio_redo">دوبارہ کریں</string>
+    <string name="studio_aod">ہمیشہ آن</string>
+    <string name="studio_preview_desc">آپ کے واچ فیس کا پیش منظر، جیسا گھڑی اسے بناتی ہے</string>
+
+    <string name="studio_tab_dial">ڈائل</string>
+
+    <string name="studio_size">سائز</string>
+    <string name="studio_size_s">چھوٹا</string>
+    <string name="studio_size_m">درمیانہ</string>
+    <string name="studio_size_l">بڑا</string>
+    <string name="studio_colour">رنگ</string>
+    <string name="studio_colour_custom">اپنا رنگ</string>
+    <string name="studio_tap_none">کچھ نہیں</string>
+    <string name="studio_tap_qibla">قبلہ</string>
+    <string name="studio_tap_tasbih">تسبیح</string>
+    <string name="studio_tap_calendar">کیلنڈر</string>
+    <string name="studio_label_text">الفاظ</string>
+    <string name="studio_label_hint">Minhad</string>
+
+    <string name="studio_el_time">وقت</string>
+    <string name="studio_el_date">تاریخ</string>
+    <string name="studio_el_weekday">دن</string>
+    <string name="studio_el_hijri">ہجری تاریخ</string>
+    <string name="studio_el_next">اگلی نماز</string>
+    <string name="studio_el_countdown">الٹی گنتی</string>
+    <string name="studio_el_times">آج کے اوقات</string>
+    <string name="studio_el_gauge">نماز کا پیمانہ</string>
+    <string name="studio_el_sun">سورج کی قوس</string>
+    <string name="studio_el_qibla">قبلہ</string>
+    <string name="studio_el_battery">بیٹری</string>
+    <string name="studio_el_label">الفاظ</string>
+
+    <string name="studio_tpl_horizon">افق</string>
+    <string name="studio_tpl_dial">ڈائل</string>
+    <string name="studio_tpl_minimal">سادہ</string>
+    <string name="studio_tpl_day">دن کا دائرہ</string>
+    <string name="studio_tpl_timetable">نظام الاوقات</string>
+    <string name="studio_tpl_kufi">کوفی</string>
+    <string name="studio_tpl_sun">سورج</string>
+    <string name="studio_save_title">اس ڈیزائن کا نام رکھیں</string>
+    <string name="studio_saved_default">میرا فیس %1$d</string>
+    <string name="studio_delete">حذف کریں</string>
+    <string name="studio_cancel">منسوخ کریں</string>
+
+    <string name="studio_pal_gold">سنہرا</string>
+    <string name="studio_pal_emerald">زمردی</string>
+    <string name="studio_pal_turquoise">فیروزی</string>
+    <string name="studio_pal_rose">گلابی</string>
+    <string name="studio_pal_silver">چاندی</string>
+    <string name="studio_pal_sand">ریتیلا</string>
+    <string name="studio_pal_dusk">شفق</string>
+    <string name="studio_colours">رنگ</string>
+    <string name="studio_background">پس منظر</string>
+    <string name="studio_bg_black">سیاہ</string>
+    <string name="studio_bg_solid">رنگ</string>
+    <string name="studio_bg_gradient">گریڈینٹ</string>
+    <string name="studio_bg_dunes">رات کے ٹیلے</string>
+    <string name="studio_bg_colour">پس منظر کا رنگ</string>
+    <string name="studio_font">فونٹ</string>
+    <string name="studio_font_light">ہلکا</string>
+    <string name="studio_font_regular">عام</string>
+    <string name="studio_font_medium">موٹا</string>
+    <string name="studio_font_kufi">کوفی</string>
+
+    <string name="studio_hands">سوئیاں</string>
+    <string name="studio_hands_none">کوئی نہیں</string>
+    <string name="studio_hands_classic">کلاسیکی</string>
+    <string name="studio_hands_slim">پتلی</string>
+    <string name="studio_hands_bold">موٹی</string>
+    <string name="studio_marks_none">کوئی نہیں</string>
+    <string name="studio_marks_dots">نقطے</string>
+    <string name="studio_seconds_desc">تھوڑی زیادہ بیٹری استعمال کرتا ہے۔</string>
+
+    <string name="studio_aod_minimal">وقت اور اگلی نماز</string>
+    <string name="studio_aod_time">صرف وقت</string>
+    <string name="studio_aod_custom">آپ کی پسند</string>
+    <string name="studio_aod_keep_desc">وقت ہمیشہ رہتا ہے۔</string>
+
+    <string name="studio_language">زبان</string>
+    <string name="studio_follow_app">ایپ کی طرح</string>
+    <string name="studio_lang_en">انگریزی</string>
+    <string name="studio_lang_ar">عربی</string>
+    <string name="studio_digits">ہندسے</string>
+    <string name="studio_digits_western">مغربی</string>
+    <string name="studio_digits_arabic">عربی ہندی</string>
+    <string name="studio_clock">گھڑی</string>
+    <string name="studio_clock_12">%1$s گھنٹے</string>
+    <string name="studio_clock_24">%1$s گھنٹے</string>
+
+    <string name="studio_send">میری گھڑی پر لگائیں</string>
+    <string name="studio_sending">بھیجا جا رہا ہے…</string>
+    <string name="studio_status_sent">بھیج دیا۔ آپ کی گھڑی کا انتظار ہے…</string>
+    <string name="studio_status_showing">آپ کی گھڑی پر، ابھی دکھ رہا ہے۔</string>
+
+    <string name="studio_pick_colour">رنگ منتخب کریں</string>
+    <string name="studio_hue">رنگ</string>
+    <string name="studio_lightness">چمک</string>
+    <string name="studio_done">ہو گیا</string>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio and the watch's settings. Russian (ru), 0.34 beta. -->
+<resources>
+    <string name="studio_face_name">Minhad Studio</string>
+    <string name="settings_face">Циферблат</string>
+    <string name="settings_times">Время намаза</string>
+    <string name="settings_display">Язык</string>
+    <string name="settings_alerts_phone">Задаётся в Minhad на телефоне.</string>
+    <string name="settings_alerts_off">Выкл.</string>
+    <string name="settings_alerts_on">Вкл. · %1$s</string>
+    <string name="settings_alerts_from_phone">Задано на телефоне</string>
+    <string name="studio_in_use">Используется</string>
+    <string name="studio_not_in_use">Не используется</string>
+    <string name="studio_show">Показать Minhad Studio</string>
+    <string name="studio_pick_hint">Коснитесь циферблата и удерживайте, затем выберите Minhad Studio.</string>
+    <string name="studio_design_on_phone">Создайте дизайн в Minhad на телефоне.</string>
+    <string name="studio_unsupported">Minhad Studio недоступен на этих часах. Выберите циферблат ниже.</string>
+    <string name="faces_classic">Циферблаты Minhad (Wear OS 6)</string>
+    <string name="hijri_adjust">Дата по хиджре</string>
+    <string name="hijri_adjust_none">По расчёту (Умм аль-Кура)</string>
+    <string name="hijri_adjust_days">%1$s дн.</string>
+    <string name="display_language">Язык</string>
+    <string name="display_follow">Как на часах</string>
+    <string name="display_en">English</string>
+    <string name="display_ar">العربية</string>
+    <string name="display_digits">Цифры</string>
+    <string name="display_digits_western">123</string>
+    <string name="display_digits_arabic">١٢٣</string>
+    <string name="display_clock">Часы</string>
+    <string name="display_12">12-часовой</string>
+    <string name="display_24">24-часовой</string>
+    <string name="settings_from_phone_note">Метод, место и язык приходят с телефона.</string>
+</resources>

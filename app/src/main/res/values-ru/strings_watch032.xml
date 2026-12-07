@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Galaxy Watch page's install guide. Russian (ru), 0.34 beta. Names of watch menus follow Samsung's Russian
+     One UI Watch where known ("Сведения о часах", "Сведения о ПО", "Параметры разработчика"); a reviewer should
+     check them on a watch in Russian. -->
+<resources>
+    <string name="watch_no_store">Откройте магазин приложений на телефоне и найдите Galaxy Wearable.</string>
+
+    <string name="guide_title">Minhad на ваших часах</string>
+    <string name="guide_lead">Minhad для часов — отдельное небольшое приложение. Пока его нет в Play Маркете, его один раз устанавливают на часы с компьютера. Это занимает около десяти минут; повторять нужно только для обновления.</string>
+    <string name="guide_picture_desc">Телефон и часы, подключённые друг к другу</string>
+    <string name="guide_steps">Пошагово</string>
+    <string name="guide_step_of">Шаг %1$s</string>
+
+    <string name="guide_pair_title">Подключите часы к этому телефону</string>
+    <string name="guide_pair_body">Откройте приложение Galaxy Wearable и подключите часы. Не выключайте Bluetooth.</string>
+
+    <string name="guide_dev_title">Включите режим разработчика на часах</string>
+    <string name="guide_dev_body">На часах откройте «Настройки», затем «Сведения о часах», затем «Сведения о ПО». Нажмите «Версия ПО» пять раз, пока часы не сообщат, что режим разработчика включён.</string>
+
+    <string name="guide_wifi_title">Включите отладку по Wi-Fi</string>
+    <string name="guide_wifi_body">На часах откройте «Настройки», затем «Параметры разработчика». Включите «Отладка ADB» и «Отладка по Wi-Fi». Часы и компьютер должны быть в одной сети Wi-Fi.</string>
+    <string name="guide_wifi_pair">Затем нажмите «Отладка по Wi-Fi», затем «Сопряжение нового устройства». Часы покажут адрес и шестизначный код. Не закрывайте этот экран.</string>
+
+    <string name="guide_files_title">Скачайте на компьютер две вещи</string>
+    <string name="guide_files_watch">Файл Minhad для часов. Он называется Noor-watch.apk: скачайте его там же, где вы взяли Minhad для этого телефона.</string>
+    <string name="guide_files_tools">Бесплатные «SDK Platform-Tools» от Google для вашего компьютера, с сайта Google для разработчиков Android. Распакуйте архив.</string>
+
+    <string name="guide_send_title">Отправьте Minhad на часы</string>
+    <string name="guide_send_body">На компьютере откройте командную строку в папке platform-tools и введите эти три строки. Подставьте адрес, порт и код, которые показывают ваши часы.</string>
+    <string name="guide_send_example">Числа ниже — только пример: введите те, что на ваших часах.</string>
+    <string name="guide_send_note">В первой строке — адрес из «Сопряжения нового устройства». Во второй — адрес с самого экрана «Отладка по Wi-Fi»: у него другой порт.</string>
+
+    <string name="guide_open_title">Откройте Minhad на часах</string>
+    <string name="guide_open_body">Теперь Minhad есть среди приложений часов. Откройте его один раз. На этом телефоне каждый шаг на странице Galaxy Watch станет зелёным, а ваши настройки намаза сами попадут на часы.</string>
+
+    <string name="guide_after">Когда закончите, снова выключите «Отладку по Wi-Fi» на часах.</string>
+    <string name="guide_play">Когда Minhad появится в Play Маркете, всё это станет одной кнопкой на странице Galaxy Watch: «Установить на часы». Без компьютера.</string>
+    <string name="guide_done">Готово</string>
+</resources>

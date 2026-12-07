@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alerts. Urdu (ur), 0.34 beta. A prayer's name never changes form in Urdu; every frame puts a postposition after it. -->
+<resources>
+    <string name="noor_alert_jumuah">جمعہ</string>
+    <string name="noor_alert_title">%1$s کا وقت</string>
+    <string name="noor_alert_title_sunrise">طلوعِ آفتاب · فجر کا وقت ختم</string>
+    <string name="noor_alert_late">یہ الرٹ وقت پر نہیں بج سکا کیونکہ آلہ بند تھا یا گہری نیند میں تھا۔ وقت %1$s پر شروع ہوا تھا۔</string>
+    <string name="noor_alert_stop">روکیں</string>
+    <string name="noor_alert_test_note">آزمائشی الرٹ</string>
+    <string name="noor_alert_quiet_dnd">خاموش، کیونکہ “ڈسٹرب نہ کریں” آن ہے۔</string>
+    <string name="noor_alert_quiet_ringer">خاموش، کیونکہ آلہ خاموش یا وائبریٹ پر ہے۔</string>
+    <string name="noor_alert_quiet_call">کال کے دوران خاموش۔</string>
+    <string name="noor_alert_blocked_background">آواز شروع نہیں ہو سکی کیونکہ Minhad کو درست وقت کے الارمز کی اجازت نہیں۔ Minhad › اذان میں اجازت دیں۔</string>
+    <string name="noor_alert_short_of">%1$s (مختصر)</string>
+    <string name="noor_alert_sub_full">مکمل ریکارڈنگ اس آلے پر نہیں، اس لیے مختصر ورژن بجا۔</string>
+    <string name="noor_alert_sub_no_full">اس ریکارڈنگ کا صرف آغاز موجود ہے، اس لیے مختصر ورژن بجا۔</string>
+    <string name="noor_alert_sub_custom">آپ کی شامل کردہ آواز موجود نہیں، اس لیے طے شدہ آواز بجی۔</string>
+    <string name="noor_alert_sub_locked">فون دوبارہ شروع ہوا ہے اور ابھی ان لاک نہیں ہوا، اس لیے آپ کی اپنی ریکارڈنگ نہیں پڑھی جا سکی: طے شدہ اذان بجی۔</string>
+    <string name="noor_alert_sub_sound">منتخب آواز دستیاب نہیں، اس لیے طے شدہ آواز بجی۔</string>
+    <string name="noor_alert_sub_fajr">فجر کی اذان صرف فجر کے لیے ہے، اس لیے عام اذان بجی۔</string>
+    <string name="noor_channel_adhan">اذان</string>
+    <string name="noor_channel_adhan_desc">اذان یا الرٹ کی آواز بجنے کے دوران، “روکیں” بٹن کے ساتھ دکھائی دیتی ہے۔</string>
+    <string name="noor_channel_notify">نماز کے وقت کی اطلاعات</string>
+    <string name="noor_channel_notify_desc">وہ نمازیں جو “اطلاع” پر ہیں۔ آپ کی اطلاع کی آواز استعمال کرتی ہیں اور “ڈسٹرب نہ کریں” کی پابندی کرتی ہیں۔</string>
+    <string name="noor_channel_silent">نماز کی خاموش اطلاعات</string>
+    <string name="noor_channel_silent_desc">وہ نمازیں جو “خاموش” پر ہیں، “ڈسٹرب نہ کریں” سے خاموش کیے گئے الرٹس، اور آواز ختم ہونے کے بعد کا وقت۔</string>
+    <string name="noor_alert_dnd_blocks_alarms">خاموش، کیونکہ “ڈسٹرب نہ کریں” الارمز کو روکنے پر مقرر ہے۔ اذان سننے کے لیے “ڈسٹرب نہ کریں” میں الارمز کی اجازت دیں۔</string>
+    <string name="noor_alert_backup_played">Android نے Minhad کو مکمل اذان شروع کرنے نہیں دی، اس لیے اس کے بجائے مختصر اذان بجی۔ Minhad › اذان میں Minhad کے لیے “الارمز اور یاد دہانیاں” کی اجازت دیں۔</string>
+    <string name="noor_alert_fallback_played">منتخب آواز نہیں چل سکی، اس لیے اس کے بجائے Minhad کی طے شدہ اذان بجی۔</string>
+    <string name="noor_alert_failed">اس فون پر آواز نہیں چل سکی۔ تفصیل کے لیے Minhad › اذان › الرٹس کی تاریخچہ کھولیں۔</string>
+    <string name="noor_channel_backup">اذان (متبادل)</string>
+    <string name="noor_channel_backup_desc">صرف تب جب Android، Minhad کو اذان شروع کرنے نہ دے: پھر Android خود اس اطلاع کے ساتھ مختصر اذان بجاتا ہے۔</string>
+    <string name="noor_channel_remind">نماز کی یاد دہانیاں</string>
+    <string name="noor_channel_remind_desc">ہر نماز سے چند منٹ پہلے یاد دہانی، اگر آپ نے Minhad میں آن کی ہو۔ آپ کی اطلاع کی آواز استعمال کرتی ہے اور “ڈسٹرب نہ کریں” کی پابندی کرتی ہے۔</string>
+    <string name="noor_remind_title">%1$s، %2$s میں</string>
+    <string name="noor_remind_title_sunrise">فجر کا وقت %1$s میں ختم ہوگا</string>
+    <plurals name="noor_remind_minutes">
+        <item quantity="one">%1$s منٹ</item>
+        <item quantity="other">%1$s منٹ</item>
+    </plurals>
+    <string name="noor_after_title">%1$s کا وقت %2$s پہلے شروع ہوا</string>
+    <string name="noor_after_title_sunrise">طلوعِ آفتاب %1$s پہلے ہوا</string>
+    <string name="noor_alarm_before">%2$s سے %1$s پہلے</string>
+    <string name="noor_alarm_after">%2$s کے %1$s بعد</string>
+    <plurals name="noor_alarm_snooze_for">
+        <item quantity="one">%1$s منٹ مؤخر کریں</item>
+        <item quantity="other">%1$s منٹ مؤخر کریں</item>
+    </plurals>
+    <string name="noor_alarm_snoozed">%1$s تک مؤخر</string>
+    <string name="noor_alarm_dismiss">بند کریں</string>
+    <string name="noor_alarm_failed">الارم اپنی آواز نہیں بجا سکا۔</string>
+    <plurals name="noor_alarm_hours">
+        <item quantity="one">%1$s گھنٹہ</item>
+        <item quantity="other">%1$s گھنٹے</item>
+    </plurals>
+    <string name="noor_alarm_hm">%1$s %2$s</string>
+</resources>
