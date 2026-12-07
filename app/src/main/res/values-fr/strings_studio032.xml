@@ -2,7 +2,9 @@
 <!-- Minhad Studio 0.32 (French, 0.34 Beta). -->
 <resources>
     <string name="studio_sec_lang">Langue et chiffres</string>
+    <!-- long -->
     <string name="studio_add">Ajouter</string>
+    <!-- long -->
     <string name="studio_reset">Réinitialiser</string>
     <string name="studio_reset_desc">Revenir au début de cette création</string>
     <string name="studio_page_of">Création %1$s sur %2$s</string>
@@ -18,14 +20,18 @@
     <string name="studio_tpl_sport_desc">Fréquence cardiaque, pas, grand compte à rebours, contraste élevé</string>
     <string name="studio_tpl_timetable_desc">Tous les horaires de prière du jour en un coup d’œil</string>
 
+    <!-- long -->
     <string name="studio_pal_volt">Citron vert</string>
     <string name="studio_pal_ember">Braise</string>
     <string name="studio_pal_ocean">Océan</string>
     <string name="studio_pal_mono">Blanc</string>
 
+    <!-- long -->
     <string name="studio_el_heart">Fréquence cardiaque</string>
     <string name="studio_el_steps">Pas</string>
+    <!-- long -->
     <string name="studio_health_sample">La fréquence cardiaque et les pas affichés ici sont des exemples. Votre montre affiche les vôtres.</string>
+    <!-- long -->
     <string name="studio_reset_title">Réinitialiser cette création&#160;?</string>
     <string name="studio_reset_body">Elle revient à son état de départ. Annuler rétablit vos modifications.</string>
     <string name="studio_reset_confirm">Réinitialiser</string>

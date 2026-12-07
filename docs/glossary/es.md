@@ -79,17 +79,17 @@ not agree in gender ("Asr comenzó hace 20 minutos").
 | # | Full | Short |
 |---|---|---|
 | 1 | Muharram | Muh. |
-| 2 | Safar | Saf. |
+| 2 | Safar | Safar |
 | 3 | Rabi’ al-Awwal | Rab. I |
 | 4 | Rabi’ al-Thani | Rab. II |
 | 5 | Yumada al-Ula | Yum. I |
 | 6 | Yumada al-Thania | Yum. II |
-| 7 | Rayab | Ray. |
-| 8 | Sha’ban | Sha. |
+| 7 | Rayab | Rayab |
+| 8 | Sha’ban | Sha’b. |
 | 9 | Ramadán | Ram. |
 | 10 | Shawwal | Shaw. |
-| 11 | Dhu al-Qa’da | Dhu Q. |
-| 12 | Dhu al-Hiyya | Dhu H. |
+| 11 | Dhu al-Qa’da | Dhul-Q. |
+| 12 | Dhu al-Hiyya | Dhul-H. |
 
 ### Gregorian months and weekdays (standard Spanish, lower case)
 
@@ -136,3 +136,60 @@ one: plan 4.2). Class C strings (`dua_*`, `day030_do_*`) translated: first for t
 3. Spain vs Latin America: "cuenta atrás" (es-ES) vs "cuenta regresiva"; "móvil" avoided ("teléfono" used).
 4. Android/One UI setting names (Información del teléfono, Información de software, Número de compilación,
    Depuración inalámbrica, Notificaciones en directo): from memory.
+
+## Core words (`shared/.../values-es/strings_core.xml`)
+
+Dates per CLDR Spanish, lower case: "miércoles, 4 de noviembre de 2026", Hijri "24 de Yumada al-Ula de 1448 H".
+AM/PM "a. m." / "p. m." (with a no-break space), decimal mark ",", percent "45&#160;%", compass N E S O, heart rate
+"lpm" (latidos por minuto), steps "pasos", Palestine = "Palestina". **"Salida del sol" (14 letters) is long for
+complications and small widgets**; the core file has one form per prayer: the lead should check the watch renders
+(or add a short form: "Salida").
+
+## Pass 2: back-translation of the 40 hardest strings (7 December 2026)
+
+| String | Spanish → back into English | Verdict |
+|---|---|---|
+| noor_alert_title | "Time of %1$s" | = |
+| noor_alert_title_sunrise | "Sunrise · Fajr’s time ended" | = |
+| noor_after_title | "%1$s began %2$s ago" | = (*comenzó*: no gender agreement) |
+| noor_after_title_sunrise | "Sunrise was %1$s ago" | = |
+| noor_alarm_before | "%1$s before %2$s" | = |
+| noor_remind_title_sunrise | "Fajr’s time ends in %1$s" | = |
+| dua_midnight_note | "End of Isha’s preferred time" | = |
+| dua_last_third | "The last third of the night" | = |
+| dua_dawud_stand | "Pray a third" | = (stand in prayer, made explicit) |
+| dua_friday_when | "Friday, from Asr to Maghrib" | = |
+| dua_adhan | "With the Adhan, and until the iqama" | = |
+| dua_after_prayer | "At the end of the obligatory prayers" | = |
+| dua_fasting | "The du’a of whoever fasts" | = |
+| day030_do_ramadan | "Fast, from the sighting of the crescent moon" | = |
+| day030_do_last_ten | "Night prayer, and seek Laylat al-Qadr" | = |
+| day030_do_fitr | "Zakat al-fitr before the prayer · dates before going out · there is no fasting" | = |
+| day030_do_first_ten | "Good deeds · if you will sacrifice, do not cut your hair or nails" | = |
+| day030_do_adha | "The prayer, then the sacrifice · there is no fasting" | = |
+| day030_do_tashreeq | "Eat, drink and remember Allah · there is no fasting" | = |
+| day030_do_white | "Fast days %1$s, %2$s and %3$s" | = |
+| calendar_hijri_note | "A month may start a day earlier or later by local moon sighting" | = |
+| basis_parameters | "The method that, by its documentation, it uses; not yet checked against its timetable" | = |
+| basis_recognised | "A widely used method: it implies no official timetable" | = |
+| timetable_basis_some | "Its own published times where it gave them; the other days, by its method" | = |
+| timetable_ramadan_note | "Ramadan: suhur ends at Fajr and iftar is at Maghrib" | = |
+| cd_since | "since the start of %s" | = |
+| qibla_antipode | "You are on the side opposite Makkah: all directions are almost equally short" | = |
+| history_o_late | "The phone was idle: over ten minutes late, so a discreet notice was shown" | = |
+| history_o_no_settings | "Minhad had no location or settings yet, so it could not know which prayer was due" | = |
+| adhan_warn_battery | "If an alert comes late, set Minhad’s battery use to «No restrictions»" | = |
+| widget_cd_after | "%1$s, %2$s, %3$s ago" | ≈ ("at" dropped: "a las" would be wrong before 1:xx) |
+| moon_find_rises_on | "Rise on Friday: 18:20, in the east (90°)" | = (reworded in pass 2 to avoid "a las") |
+| support_note | "A one-time payment through Google Play. It unlocks nothing and is not a charitable donation." | = |
+| studio_edge_over_numbers | "Hour numbers would invade this place: if you choose something here, they turn into lines" | = |
+| studio_dial_digital | "…If you choose hands or hour numbers, the digits disappear" | = |
+| noor_alert_sub_locked | "The phone restarted and is not unlocked yet, so your recording cannot be read: the default Adhan sounded" | = |
+| noor_channel_silent_desc | "Prayers set to «Silence», alerts silenced by DND and the time after a sound ends" | = |
+| w032_needs_count_main | "Only when the large number is the time remaining" | = |
+| tasbih_round_done_body | "May Allah accept it" | = |
+| a027_delete_prayers | "At %1$s the Adhan will sound instead" | = (pass 2 reworded) |
+
+Other pass-2 corrections: every "a las %s" removed (moon page, `ring_snoozed_until`, `noor_alert_late`),
+`locate_first_switched` and `today_set_location_title` (wrong "dónde"), `a026_start_softly` "Inicio suave",
+`a027_delete_sunrise`.

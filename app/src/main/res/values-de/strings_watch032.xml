@@ -6,6 +6,7 @@
     <string name="guide_title">Minhad auf Ihrer Uhr</string>
     <string name="guide_lead">Minhad für die Uhr ist eine eigene kleine App. Solange sie nicht im Play Store ist, wird sie einmal von einem Computer aus auf die Uhr gebracht. Das dauert etwa zehn Minuten; wiederholen müssen Sie es nur für ein Update.</string>
     <string name="guide_picture_desc">Ein Telefon und eine Uhr, verbunden</string>
+    <!-- long -->
     <string name="guide_steps">Schritt für Schritt</string>
     <string name="guide_step_of">Schritt %1$s</string>
 
@@ -33,5 +34,6 @@
 
     <string name="guide_after">Wenn Sie fertig sind, schalten Sie „Debugging über WLAN“ auf der Uhr wieder aus.</string>
     <string name="guide_play">Sobald Minhad im Play Store ist, wird all das zu einer einzigen Schaltfläche auf der Seite „Galaxy Watch“: „Auf der Uhr installieren“. Kein Computer nötig.</string>
+    <!-- long -->
     <string name="guide_done">Fertig</string>
 </resources>

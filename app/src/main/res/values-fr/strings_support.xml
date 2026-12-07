@@ -9,6 +9,7 @@
     <string name="support_give">Donner %1$s</string>
     <string name="support_thanks_title">Merci</string>
     <string name="support_thanks_body">Votre soutien aide Minhad à rester gratuit pour tous, et à s’améliorer.</string>
+    <!-- long -->
     <string name="support_again">Donner à nouveau</string>
     <string name="support_unavailable_title">Le soutien nécessite Internet et Google Play</string>
     <string name="support_unavailable_body">Tout le reste de Minhad fonctionne sans eux.</string>

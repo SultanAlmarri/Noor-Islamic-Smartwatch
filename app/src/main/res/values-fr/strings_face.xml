@@ -3,14 +3,20 @@
 <resources>
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">Créez votre cadran</string>
+    <!-- long -->
     <string name="studio_card_edit">Modifier votre création</string>
+    <!-- long -->
     <string name="studio_undo">Annuler</string>
+    <!-- long -->
     <string name="studio_redo">Rétablir</string>
+    <!-- long -->
     <string name="studio_aod">Toujours activé</string>
     <string name="studio_preview_desc">Aperçu de votre cadran, tel que la montre le dessine</string>
 
+    <!-- long -->
     <string name="studio_tab_dial">Cadran</string>
 
+    <!-- long -->
     <string name="studio_size">Taille</string>
     <string name="studio_size_s">Petite</string>
     <string name="studio_size_m">Moyenne</string>
@@ -26,26 +32,36 @@
 
     <string name="studio_el_time">Heure</string>
     <string name="studio_el_date">Date</string>
+    <!-- long -->
     <string name="studio_el_weekday">Jour de la semaine</string>
+    <!-- long -->
     <string name="studio_el_hijri">Date de l’hégire</string>
+    <!-- long -->
     <string name="studio_el_next">Prochaine prière</string>
+    <!-- long -->
     <string name="studio_el_countdown">Compte à rebours</string>
     <string name="studio_el_times">Horaires du jour</string>
     <string name="studio_el_gauge">Jauge de prière</string>
+    <!-- long -->
     <string name="studio_el_sun">Arc du Soleil</string>
     <string name="studio_el_qibla">Qibla</string>
     <string name="studio_el_battery">Batterie</string>
     <string name="studio_el_label">Texte</string>
 
     <string name="studio_tpl_horizon">Horizon</string>
+    <!-- long -->
     <string name="studio_tpl_dial">Cadran</string>
     <string name="studio_tpl_minimal">Minimal</string>
+    <!-- long -->
     <string name="studio_tpl_day">Cadran du jour</string>
     <string name="studio_tpl_timetable">Horaires</string>
+    <!-- long -->
     <string name="studio_tpl_kufi">Coufique</string>
+    <!-- long -->
     <string name="studio_tpl_sun">Soleil</string>
     <string name="studio_save_title">Nommez cette création</string>
     <string name="studio_saved_default">Mon cadran %1$d</string>
+    <!-- long -->
     <string name="studio_delete">Supprimer</string>
     <string name="studio_cancel">Annuler</string>
 
@@ -55,6 +71,7 @@
     <string name="studio_pal_rose">Rose</string>
     <string name="studio_pal_silver">Argent</string>
     <string name="studio_pal_sand">Sable</string>
+    <!-- long -->
     <string name="studio_pal_dusk">Crépuscule</string>
     <string name="studio_colours">Couleurs</string>
     <string name="studio_background">Arrière-plan</string>
@@ -63,40 +80,54 @@
     <string name="studio_bg_gradient">Dégradé</string>
     <string name="studio_bg_dunes">Dunes de nuit</string>
     <string name="studio_bg_colour">Couleur de fond</string>
+    <!-- long -->
     <string name="studio_font">Police</string>
     <string name="studio_font_light">Fine</string>
     <string name="studio_font_regular">Normale</string>
+    <!-- long -->
     <string name="studio_font_medium">Grasse</string>
+    <!-- long -->
     <string name="studio_font_kufi">Coufique</string>
 
+    <!-- long -->
     <string name="studio_hands">Aiguilles</string>
+    <!-- long -->
     <string name="studio_hands_none">Aucune</string>
+    <!-- long -->
     <string name="studio_hands_classic">Classiques</string>
     <string name="studio_hands_slim">Fines</string>
+    <!-- long -->
     <string name="studio_hands_bold">Épaisses</string>
     <string name="studio_marks_none">Aucun</string>
+    <!-- long -->
     <string name="studio_marks_dots">Points</string>
     <string name="studio_seconds_desc">Consomme un peu plus de batterie.</string>
 
     <string name="studio_aod_minimal">Heure et prochaine prière</string>
     <string name="studio_aod_time">Heure seule</string>
+    <!-- long -->
     <string name="studio_aod_custom">À vous de choisir</string>
+    <!-- long -->
     <string name="studio_aod_keep_desc">L’heure reste toujours affichée.</string>
 
     <string name="studio_language">Langue</string>
+    <!-- long -->
     <string name="studio_follow_app">Comme l’application</string>
     <string name="studio_lang_en">Anglais</string>
     <string name="studio_lang_ar">Arabe</string>
     <string name="studio_digits">Chiffres</string>
+    <!-- long -->
     <string name="studio_digits_western">Occidentaux</string>
     <string name="studio_digits_arabic">Arabes orientaux</string>
     <string name="studio_clock">Horloge</string>
     <string name="studio_clock_12">%1$s heures</string>
     <string name="studio_clock_24">%1$s heures</string>
 
+    <!-- long -->
     <string name="studio_send">Installer sur ma montre</string>
     <string name="studio_sending">Envoi…</string>
     <string name="studio_status_sent">Envoyé. En attente de votre montre…</string>
+    <!-- long -->
     <string name="studio_status_showing">Sur votre montre, affiché en ce moment.</string>
 
     <string name="studio_pick_colour">Choisir une couleur</string>

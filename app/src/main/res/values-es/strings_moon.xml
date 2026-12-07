@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Moon page (Spanish, 0.34 Beta). Directions are nouns used after "al" (all masculine: al norte, al este). -->
+<resources>
+    <string name="moon_title">Luna</string>
+    <string name="moon_phase_new">Luna nueva</string>
+    <string name="moon_phase_waxing_crescent">Creciente</string>
+    <string name="moon_phase_first_quarter">Cuarto creciente</string>
+    <string name="moon_phase_waxing_gibbous">Gibosa creciente</string>
+    <string name="moon_phase_full">Luna llena</string>
+    <string name="moon_phase_waning_gibbous">Gibosa menguante</string>
+    <string name="moon_phase_last_quarter">Cuarto menguante</string>
+    <string name="moon_phase_waning_crescent">Menguante</string>
+    <!-- long -->
+    <string name="moon_lit">%1$s iluminada</string>
+    <!-- long -->
+    <string name="moon_group_now">Ahora</string>
+    <string name="moon_group_today">Hoy</string>
+    <!-- long -->
+    <string name="moon_group_next">Próximamente</string>
+    <string name="moon_distance">Distancia</string>
+    <string name="moon_size">Tamaño aparente</string>
+    <!-- long -->
+    <string name="moon_rise">Salida de la luna</string>
+    <!-- long -->
+    <string name="moon_set">Puesta de la luna</string>
+    <string name="moon_none_today">Hoy no hay</string>
+    <string name="moon_open">Abrir la Luna</string>
+    <string name="moon_dir_n">norte</string>
+    <string name="moon_dir_ne">noreste</string>
+    <string name="moon_dir_e">este</string>
+    <string name="moon_dir_se">sureste</string>
+    <string name="moon_dir_s">sur</string>
+    <string name="moon_dir_sw">suroeste</string>
+    <string name="moon_dir_w">oeste</string>
+    <string name="moon_dir_nw">noroeste</string>
+    <plurals name="moon_age_days">
+        <item quantity="one">%s d</item>
+        <item quantity="many">%s d</item>
+        <item quantity="other">%s d</item>
+    </plurals>
+    <plurals name="moon_age_hours">
+        <item quantity="one">%s h</item>
+        <item quantity="many">%s h</item>
+        <item quantity="other">%s h</item>
+    </plurals>
+    <string name="moon_age_join">%1$s %2$s</string>
+    <string name="moon_seen_from_then">Vista desde %1$s</string>
+    <string name="moon_scrub_label">Recorrer el mes</string>
+    <string name="moon_day_today">Hoy</string>
+    <string name="moon_day_tomorrow">Mañana</string>
+    <string name="moon_day_yesterday">Ayer</string>
+    <string name="moon_when">%1$s, %2$s</string>
+    <!-- long -->
+    <string name="moon_now">Ahora</string>
+    <string name="moon_back_now">Volver a ahora</string>
+    <string name="moon_age_old">Edad: %1$s</string>
+    <string name="moon_find_title">Encontrar la Luna</string>
+    <string name="moon_find_ahead">Delante de ti</string>
+    <string name="moon_find_up_detail">%1$s sobre el horizonte, al %2$s&#160;(%3$s)</string>
+    <string name="moon_find_down">Bajo el horizonte</string>
+    <string name="moon_find_rises">Salida: %1$s, por el %2$s&#160;(%3$s)</string>
+    <string name="moon_find_rises_tomorrow">Salida mañana: %1$s, por el %2$s&#160;(%3$s)</string>
+    <string name="moon_find_rises_on">Salida el %1$s: %2$s, por el %3$s&#160;(%4$s)</string>
+    <string name="moon_find_sets_on">Puesta el %1$s: %2$s</string>
+    <string name="moon_find_no_rise">No sale en los próximos dos días</string>
+    <string name="moon_find_sets">Puesta: %1$s</string>
+    <string name="moon_find_sets_tomorrow">Puesta mañana: %1$s</string>
+    <string name="moon_find_towards">Al %1$s</string>
+    <string name="moon_find_bearing">%1$s desde el norte</string>
+    <string name="moon_find_no_compass">Este teléfono no tiene brújula.</string>
+    <string name="moon_find_altitude">Sobre el horizonte</string>
+    <string name="moon_find_title_now">La Luna ahora mismo</string>
+    <string name="moon_find_up_short">%1$s sobre el horizonte, %2$s desde el norte</string>
+    <string name="moon_find_silent">La brújula no responde.</string>
+    <string name="moon_seen_from_hint">Vista desde %1$s ahora · Arrastra la Luna para cambiar de día</string>
+    <plurals name="moon_offset_later">
+        <item quantity="one">+%s día</item>
+        <item quantity="many">+%s días</item>
+        <item quantity="other">+%s días</item>
+    </plurals>
+    <plurals name="moon_offset_earlier">
+        <item quantity="one">−%s día</item>
+        <item quantity="many">−%s días</item>
+        <item quantity="other">−%s días</item>
+    </plurals>
+</resources>

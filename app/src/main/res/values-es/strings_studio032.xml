@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32 (Spanish, 0.34 Beta). -->
+<resources>
+    <string name="studio_sec_lang">Idioma y números</string>
+    <!-- long -->
+    <string name="studio_add">Añadir</string>
+    <!-- long -->
+    <string name="studio_reset">Restablecer</string>
+    <string name="studio_reset_desc">Volver a cómo empezó este diseño</string>
+    <string name="studio_page_of">Diseño %1$s de %2$s</string>
+    <string name="studio_on_watch">En tu reloj</string>
+    <string name="studio_status_changed2">Tus cambios aún no están en tu reloj.</string>
+
+    <string name="studio_tpl_sport">Deporte</string>
+    <string name="studio_tpl_classic">Clásica</string>
+
+    <string name="studio_tpl_horizon_desc">La propia de Minhad: la hora y la próxima oración sobre las dunas de noche</string>
+    <string name="studio_tpl_minimal_desc">Limpia y moderna: la fecha, la hora, la próxima oración</string>
+    <string name="studio_tpl_classic_desc">Agujas elegantes y números dorados, la fecha de la hégira</string>
+    <string name="studio_tpl_sport_desc">Frecuencia cardiaca, pasos, una cuenta atrás grande, alto contraste</string>
+    <string name="studio_tpl_timetable_desc">Todos los horarios de oración de hoy de un vistazo</string>
+
+    <string name="studio_pal_volt">Lima</string>
+    <string name="studio_pal_ember">Brasa</string>
+    <string name="studio_pal_ocean">Océano</string>
+    <string name="studio_pal_mono">Blanco</string>
+
+    <!-- long -->
+    <string name="studio_el_heart">Frecuencia cardiaca</string>
+    <string name="studio_el_steps">Pasos</string>
+    <string name="studio_health_sample">La frecuencia cardiaca y los pasos de aquí son ejemplos. Tu reloj muestra los tuyos.</string>
+    <string name="studio_reset_title">¿Restablecer este diseño?</string>
+    <string name="studio_reset_body">Vuelve a como empezó. Deshacer recupera tus cambios.</string>
+    <!-- long -->
+    <string name="studio_reset_confirm">Restablecer diseño</string>
+    <string name="studio_size_xl">Muy grande</string>
+</resources>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words both apps write from code (German, 0.34 Beta): made by AI, not yet reviewed. Terms: docs/glossary/de.md.
+     German dates: the day as an ordinal with a dot ("Mittwoch, 4. November 2026"). -->
+<resources>
+    <!-- long -->
+    <string-array name="core_prayers">
+        <item>Fajr</item>
+        <item>Sonnenaufgang</item>
+        <item>Dhuhr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Isha</item>
+    </string-array>
+    <!-- long -->
+    <string name="core_jumuah">Freitagsgebet</string>
+
+    <string-array name="core_hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi’ al-awwal</item>
+        <item>Rabi’ ath-thani</item>
+        <item>Dschumada l-ula</item>
+        <item>Dschumada th-thaniya</item>
+        <item>Radschab</item>
+        <item>Scha’ban</item>
+        <item>Ramadan</item>
+        <item>Schawwal</item>
+        <item>Dhu l-Qa’da</item>
+        <item>Dhu l-Hiddscha</item>
+    </string-array>
+    <string-array name="core_hijri_months_short">
+        <item>Muh.</item>
+        <item>Safar</item>
+        <item>Rab. I</item>
+        <item>Rab. II</item>
+        <item>Dsch. I</item>
+        <item>Dsch. II</item>
+        <item>Radsch.</item>
+        <item>Scha’b.</item>
+        <item>Ram.</item>
+        <item>Schaw.</item>
+        <item>Dhul-Q.</item>
+        <item>Dhul-H.</item>
+    </string-array>
+
+    <string-array name="core_weekdays">
+        <item>Montag</item>
+        <item>Dienstag</item>
+        <item>Mittwoch</item>
+        <item>Donnerstag</item>
+        <item>Freitag</item>
+        <item>Samstag</item>
+        <item>Sonntag</item>
+    </string-array>
+    <string-array name="core_weekdays_short">
+        <item>Mo.</item>
+        <item>Di.</item>
+        <item>Mi.</item>
+        <item>Do.</item>
+        <item>Fr.</item>
+        <item>Sa.</item>
+        <item>So.</item>
+    </string-array>
+
+    <string-array name="core_months">
+        <item>Januar</item>
+        <item>Februar</item>
+        <item>März</item>
+        <item>April</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>August</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Dezember</item>
+    </string-array>
+    <string-array name="core_months_in_date">
+        <item>Januar</item>
+        <item>Februar</item>
+        <item>März</item>
+        <item>April</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>August</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Dezember</item>
+    </string-array>
+    <!-- long -->
+    <string-array name="core_months_short">
+        <item>Jan.</item>
+        <item>Feb.</item>
+        <item>März</item>
+        <item>Apr.</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>Aug.</item>
+        <item>Sept.</item>
+        <item>Okt.</item>
+        <item>Nov.</item>
+        <item>Dez.</item>
+    </string-array>
+
+    <string name="core_event_tasua">Tasu’a</string>
+    <string name="core_event_ashura">Aschura-Tag</string>
+    <string name="core_event_ramadan">Beginn des Ramadan</string>
+    <string name="core_event_last_ten_nights">Die letzten zehn Nächte</string>
+    <!-- long -->
+    <string name="core_event_eid_al_fitr">Fest des Fastenbrechens</string>
+    <string name="core_event_first_ten_dhul_hijjah">Die ersten zehn Tage des Dhu&#160;l-Hiddscha</string>
+    <string name="core_event_day_of_arafah">Tag von Arafat</string>
+    <string name="core_event_eid_al_adha">Opferfest</string>
+    <string name="core_event_days_of_tashreeq">Taschriq-Tage</string>
+    <string name="core_event_white_days">Weiße Tage</string>
+
+    <string name="core_am">AM</string>
+    <string name="core_pm">PM</string>
+
+    <string name="core_hours_minutes">%1$s h %2$s min</string>
+    <string name="core_minutes">%1$s min</string>
+    <string name="core_in_time">in %1$s</string>
+    <string name="core_seconds">%1$s s</string>
+    <string name="core_kilometres">%1$s km</string>
+    <string name="core_percent">%1$s&#160;%%</string>
+
+    <string name="core_date">%1$s. %2$s %3$s</string>
+    <string name="core_date_no_year">%1$s. %2$s</string>
+    <string name="core_weekday_date">%1$s, %2$s</string>
+    <string name="core_month_year">%1$s %2$s</string>
+    <string name="core_day_range">%1$s.–%2$s. %3$s</string>
+    <string name="core_day_range_year">%1$s.–%2$s. %3$s %4$s</string>
+    <string name="core_date_range">%1$s – %2$s</string>
+    <string name="core_date_range_year">%1$s – %2$s %3$s</string>
+    <string name="core_hijri_date">%1$s. %2$s %3$s</string>
+    <string name="core_hijri_date_no_year">%1$s. %2$s</string>
+    <string name="core_hijri_date_era">%1$s. %2$s %3$s n.&#160;H.</string>
+    <!-- long -->
+    <string name="core_hijri_era">n.&#160;H.</string>
+
+    <string name="core_list_comma">", "</string>
+    <string name="core_decimal_mark">,</string>
+
+    <string name="core_qibla">Qibla</string>
+    <string name="core_qibla_bearing">Qibla %1$s</string>
+    <string-array name="core_compass">
+        <item>N</item>
+        <item>O</item>
+        <item>S</item>
+        <item>W</item>
+    </string-array>
+
+    <string name="core_app_name">Minhad</string>
+    <string name="core_open_app">Minhad öffnen</string>
+    <!-- long -->
+    <string name="core_heart_unit">S/min</string>
+    <!-- long -->
+    <string name="core_steps_unit">Schritte</string>
+
+    <string name="core_palestine">Palästina</string>
+</resources>

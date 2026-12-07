@@ -2,7 +2,9 @@
 <!-- Minhad Studio 0.32 (German, 0.34 Beta). -->
 <resources>
     <string name="studio_sec_lang">Sprache und Zahlen</string>
+    <!-- long -->
     <string name="studio_add">Hinzufügen</string>
+    <!-- long -->
     <string name="studio_reset">Zurücksetzen</string>
     <string name="studio_reset_desc">Zurück zum Anfangszustand dieses Designs</string>
     <string name="studio_page_of">Design %1$s von %2$s</string>
@@ -18,16 +20,20 @@
     <string name="studio_tpl_sport_desc">Herzfrequenz, Schritte, ein großer Countdown, hoher Kontrast</string>
     <string name="studio_tpl_timetable_desc">Alle heutigen Gebetszeiten auf einen Blick</string>
 
+    <!-- long -->
     <string name="studio_pal_volt">Limette</string>
     <string name="studio_pal_ember">Glut</string>
     <string name="studio_pal_ocean">Ozean</string>
     <string name="studio_pal_mono">Weiß</string>
 
     <string name="studio_el_heart">Herzfrequenz</string>
+    <!-- long -->
     <string name="studio_el_steps">Schritte</string>
     <string name="studio_health_sample">Herzfrequenz und Schritte sind hier Beispiele. Ihre Uhr zeigt Ihre eigenen.</string>
+    <!-- long -->
     <string name="studio_reset_title">Dieses Design zurücksetzen?</string>
     <string name="studio_reset_body">Es kehrt zu seinem Anfangszustand zurück. „Rückgängig“ holt Ihre Änderungen zurück.</string>
+    <!-- long -->
     <string name="studio_reset_confirm">Design zurücksetzen</string>
     <string name="studio_size_xl">Sehr groß</string>
 </resources>

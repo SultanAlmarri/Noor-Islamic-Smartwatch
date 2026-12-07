@@ -3,11 +3,16 @@
 <resources>
     <string name="studio_face_name">Minhad Studio</string>
     <string name="settings_face">Cadran</string>
+    <!-- long -->
     <string name="settings_times">Horaires de prière</string>
     <string name="settings_display">Langue</string>
+    <!-- long -->
     <string name="settings_alerts_phone">Réglées dans Minhad sur votre téléphone.</string>
+    <!-- long -->
     <string name="settings_alerts_off">Désactivées</string>
+    <!-- long -->
     <string name="settings_alerts_on">Activées · %1$s</string>
+    <!-- long -->
     <string name="settings_alerts_from_phone">Réglées sur votre téléphone</string>
     <string name="studio_in_use">Utilisé</string>
     <string name="studio_not_in_use">Non utilisé</string>
@@ -16,6 +21,7 @@
     <string name="studio_design_on_phone">Créez-le dans Minhad sur votre téléphone.</string>
     <string name="studio_unsupported">Minhad Studio n’est pas disponible sur cette montre. Choisissez un cadran ci-dessous.</string>
     <string name="faces_classic">Cadrans Minhad (Wear OS 6)</string>
+    <!-- long -->
     <string name="hijri_adjust">Date de l’hégire</string>
     <string name="hijri_adjust_none">Telle que calculée (Umm al-Qura)</string>
     <string name="hijri_adjust_days">%1$s jour</string>
