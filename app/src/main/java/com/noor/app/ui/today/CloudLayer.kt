@@ -276,7 +276,12 @@ internal class RainPainter {
                     val travel = h + len
                     val y = ((h1 * 7.31f + t * d.speed * (0.85f + 0.3f * h2) * h / travel) % 1f) * travel - len
                     val sl = lean * d.lean
-                    val x0 = CloudField.hash(d.seed, j, 4) * (w + 0.3f * h) - 0.15f * h + sl * (y + len)
+                    // (0.35) Carried round within the band the drops start in (0.15 h past either side): the wind leans every
+                    // drop to the right, by as much as a fifth of the height at the screen's foot, and until 0.34 that left a
+                    // wedge without rain at the bottom-left, growing and shrinking with the gusts. Carried off the right, a
+                    // drop comes back in off the left, both out of sight.
+                    val span = w + 0.3f * h
+                    val x0 = (CloudField.hash(d.seed, j, 4) * span + sl * (y + len)).mod(span) - 0.15f * h
                     // Against the bright sky a drop is hardly seen: only every third one there.
                     if (y + len < hy && j % 3 != 0) continue
                     val a = if (pass == 0) 0f else 0.2f

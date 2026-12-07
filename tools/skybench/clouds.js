@@ -347,7 +347,8 @@ void main() {
           const h1 = hash(SEED, j, 1), h2 = hash(SEED, j, 2), h3 = hash(SEED, j, 3);
           const len = (L0 + LV * h3) * dp, travel = H + len;
           const y = ((h1 * 7.31 + t * SP * (0.85 + 0.3 * h2) * H / travel) % 1) * travel - len;
-          const sl = lean * LE, x0 = hash(SEED, j, 4) * (W + 0.3 * H) - 0.15 * H + sl * (y + len);
+          // (0.35, RainPainter) Carried round within the band the drops start in: no wedge without rain at the bottom-left.
+          const span = W + 0.3 * H, sl = lean * LE, x0 = (((hash(SEED, j, 4) * span + sl * (y + len)) % span) + span) % span - 0.15 * H;
           if (y + len < hy && j % 3 !== 0) continue;
           const a = pass === 0 ? 0 : 0.2, b = pass === 0 ? 1 : 0.8;
           g.moveTo(x0 + sl * len * a, y + len * a); g.lineTo(x0 + sl * len * b, y + len * b);
