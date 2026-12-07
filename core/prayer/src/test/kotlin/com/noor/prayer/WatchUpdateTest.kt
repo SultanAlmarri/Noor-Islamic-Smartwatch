@@ -1,9 +1,9 @@
 package com.noor.prayer
 
 import com.noor.prayer.WatchUpdate.Offer
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.Test
 
 /** 0.35: when the phone offers to install or update Minhad on a watch, and how the watch reports it. */
 class WatchUpdateTest {

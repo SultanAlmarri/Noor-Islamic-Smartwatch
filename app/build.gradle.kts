@@ -80,6 +80,9 @@ android {
                 providers.gradleProperty("testForks").orNull?.toIntOrNull()?.let { t.maxParallelForks = it }
                 // (0.34) The languages LanguageScreensTest draws: -Pnoor.langs=tr,ur or all (default: one per kind of writing).
                 providers.gradleProperty("noor.langs").orNull?.let { t.systemProperty("noor.langs", it) }
+                // (0.35) Conscrypt (the TLS keying material the adb pairing tests need on the JVM) reads a socket's host
+                // through java.net's internals.
+                t.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
             }
         }
     }

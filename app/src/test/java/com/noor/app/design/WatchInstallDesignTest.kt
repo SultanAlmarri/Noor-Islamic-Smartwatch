@@ -67,7 +67,7 @@ class WatchInstallDesignTest {
             }
         }
         h.start()
-        h.shot("watch_install_cards_en", "Allow")
+        h.shot("watch_install_cards_en", "Show on watch")
         h.arabic = true; h.shot("watch_install_cards_ar")
 
         // A phone app that carries no watch app: the file the user downloads and chooses.
