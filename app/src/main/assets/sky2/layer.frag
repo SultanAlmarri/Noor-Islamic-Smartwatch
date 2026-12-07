@@ -37,13 +37,18 @@ void main() {
     // and that (a third of a degree at most), so that outlines swell and sink as a cloud's do; and their thin parts
     // form and melt away while their hearts stay: a slow pattern drifts through the set and feeds or starves what
     // is neither clear sky nor solid cloud.
+    // (0.35) The noise tile has mipmaps, and these reads come after the returns above, where a GPU's own measure of
+    // how fast a coordinate changes from pixel to pixel is undefined: the change per pixel is given instead (exact,
+    // since the window is in equal angles: as the GPU measures it wherever the measure is defined).
     vec2 np = vec2(saz, el) * 0.033;
-    vec2 swirl = (texture(tNoise2D, np * 1.3 + vec2(uTime * 0.0040, uTime * 0.0027)).rg - 0.5) * 1.5
-               + (texture(tNoise2D, np * 3.7 - vec2(uTime * 0.0090, uTime * 0.0060)).rg - 0.5) * 0.20;
+    vec2 ngx = vec2(0.033 * 2.0 * SKYWIN_AZ / uRes.x, 0.0), ngy = vec2(0.0, 0.033 * (SKYWIN_EL1 - SKYWIN_EL0) / uRes.y);
+    vec2 swirl = (textureGrad(tNoise2D, np * 1.3 + vec2(uTime * 0.0040, uTime * 0.0027), ngx * 1.3, ngy * 1.3).rg - 0.5) * 1.5
+               + (textureGrad(tNoise2D, np * 3.7 - vec2(uTime * 0.0090, uTime * 0.0060), ngx * 3.7, ngy * 3.7).rg - 0.5) * 0.20;
     tuv += swirl * vec2(turned ? -1.0 : 1.0, 1.0) / vec2(2.0 * uLayFrame.x, uLayFrame.z - uLayFrame.y);
     float a0 = texture(tA, tuv).r;
     if (a0 < 0.002) { o = vec4(0.0); return; }             // (open sky: most of most sets)
-    float feed = texture(tNoise2D, np + vec2(uTime * 0.0021, uTime * 0.0013)).g * 0.62 + texture(tNoise2D, np * 2.9 - vec2(uTime * 0.0034, 0.0)).b * 0.38;
+    float feed = textureGrad(tNoise2D, np + vec2(uTime * 0.0021, uTime * 0.0013), ngx, ngy).g * 0.62
+               + textureGrad(tNoise2D, np * 2.9 - vec2(uTime * 0.0034, 0.0), ngx * 2.9, ngy * 2.9).b * 0.38;
     float a = clamp(a0 + (feed - 0.5) * 4.0 * a0 * (1.0 - a0), 0.0, 1.0);
     // The sets of a level pass side by side (SkyDirector.legs), SKY_PITCH degrees from one middle to the next, each
     // 94 degrees wide: over the 28 degrees they share, the one breaks up and thins out as the other gathers. Not along
@@ -53,8 +58,9 @@ void main() {
     if (gone > 0.0) {
         // (Large lobes, patches and a ragged fringe: three sizes of the same grain.)
         vec2 bp = vec2(saz * 0.021, el * 0.050 + 0.37 * uLay.y);
-        float lobes = (texture(tNoise2D, bp * 0.31 + 0.17).r - 0.5) * 3.2;
-        float cells = texture(tNoise2D, bp * 0.9).b * 0.7 + texture(tNoise2D, bp * 2.7 + 0.4).b * 0.3;
+        vec2 bgx = vec2(0.021 * 2.0 * SKYWIN_AZ / uRes.x, 0.0), bgy = vec2(0.0, 0.050 * (SKYWIN_EL1 - SKYWIN_EL0) / uRes.y);
+        float lobes = (textureGrad(tNoise2D, bp * 0.31 + 0.17, bgx * 0.31, bgy * 0.31).r - 0.5) * 3.2;
+        float cells = textureGrad(tNoise2D, bp * 0.9, bgx * 0.9, bgy * 0.9).b * 0.7 + textureGrad(tNoise2D, bp * 2.7 + 0.4, bgx * 2.7, bgy * 2.7).b * 0.3;
         float patches = clamp(0.5 + lobes * 0.55 + (cells - 0.45) * 1.5, 0.0, 1.0);
         a *= smoothstep(-0.20, 0.16, patches - 1.4 * gone + 0.16);
     }

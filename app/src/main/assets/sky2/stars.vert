@@ -17,13 +17,16 @@ out vec4 vCol;
 
 // How much sky a layer of cloud leaves open at a point of the view. (Each layer is kept as a window of the sky in
 // equal angles, 26 degrees to either side of the view's middle and from 1 degree under the horizon to 40 over it:
-// see layer.frag and scene.frag's layerAt.)
+// see layer.frag and scene.frag's layerAt; past 40 degrees, as layerAt reads it: mirrored, thinning out over 6 degrees,
+// common.glsl's SKYWIN_TOP.)
 float gap(sampler2D t, vec4 f, float slide, vec2 vp) {
     float fpx = uCam.x, dx = vp.x - 0.5 * uView.x;
     float az = atan(dx / fpx) * 57.29578, el = atan((uCam.y - vp.y) / sqrt(fpx * fpx + dx * dx)) * 57.29578;
-    vec2 uv = vec2(0.5 + az / 52.0, (40.0 - el) / 41.0);
-    if (uv.y >= 1.0 || uv.y <= 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return 1.0;
-    return 1.0 - min(textureLod(t, vec2(uv.x, 1.0 - uv.y), 0.0).a, 1.0);
+    float over = max(el - 40.0, 0.0);
+    if (over >= 6.0) return 1.0;
+    vec2 uv = vec2(0.5 + az / 52.0, (40.0 - el + 2.0 * over) / 41.0);
+    if (uv.y >= 1.0 || uv.y < 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return 1.0;
+    return 1.0 - min(textureLod(t, vec2(uv.x, 1.0 - uv.y), 0.0).a * smoothstep(6.0, 0.0, over), 1.0);
 }
 
 void main() {
