@@ -201,3 +201,58 @@ app's Plex Arabic, in Compose (three weights) and on a plain Canvas (widgets', n
 the plan said. Under Robolectric those are Robolectric's fonts, not a phone's; Bengali has fewer weights (its light
 looks regular). Urdu digits drawn on a Canvas without a locale take the Persian shapes (the font's `locl` needs the
 text marked Urdu): only visible with Urdu digits, which 0.34 does not offer.
+
+## The lead's later asks (done)
+
+- `core_prayers_short` / `core_jumuah_short` (en/ar = the names 0.33 shows, so nothing changes there): the watch's
+  short and ranged complication titles, the prayer tile's line of the prayers that follow, the widgets' columns
+  (`Formatter.prayerNameShort`). Until a language fills them, its full names stand in (Spanish "Salida del sol" and
+  German "Sonnenaufgang" are still squeezed in the Today widget's columns: the translators' short forms fix it).
+- `core_prayers_genitive` / `core_jumuah_genitive` (en/ar = the names): `cd_until` under the home countdown takes it
+  (`Formatter.prayerNameUntil`): Russian "до Асра". The Russian values were copied from the translator's own table in
+  `docs/glossary/ru.md`. The alarms' "before/after" sentences keep the nominative: the Russian, Turkish and Bengali
+  translations were written for it ("Аср · за 25 минут до начала").
+- `core_steps_unit_count` (plurals; en/ar one word for every count, as 0.33): the face's steps unit (Russian шаг, шага,
+  шагов; the Russian values are the wiring helper's, standard grammar, for the translator to confirm).
+- Du'a and Islamic-days evidence: "English translation (Muhsin Khan)" on the reference line in the nine.
+
+## What the renders showed, and what was fixed
+
+Renders: `LanguageScreensTest` (17 phone screens per language), `LanguageSurfacesTest` (12 widgets at day and night,
+the notification collapsed and expanded), `WearLanguagesTest` (the watch's home, its list of times and the calendar),
+`FontFallbackTest`; first with pseudo-translations (accented +40 % German, Cyrillic, Urdu letters, Bengali letters with
+conjuncts, generated in the worktree and removed: not committed), then with the translators' files (t1, t2, t3 merged).
+
+- Fixed: the ringing screen's preview path (`AdhanScreen(now, ...)`) wrote the prayer in English (it built its own
+  Formatter without the words). The widgets' column names overflowed their columns with long names (short forms now,
+  shrunk to fit where they can). Section headers in capitals used the root locale (Turkish "IKINDI" instead of
+  "İKİNDİ"). The calendar cut every short month to three letters (Bengali's joined letters broken). The notification
+  kept "AH"/"هـ" logic only: other eras were not trimmed where the line is short (`CoreWords.withoutEra`).
+- Seen and fine: Urdu lays out right to left everywhere (phone from the locale, watch from `lang.rtl`); Bengali's taller
+  letters fit the prayer list, the notification (48 dp) and the widgets (their model checks pass: nothing outside,
+  nothing overlapping, nothing under the floor); Russian and German lengths wrap where the layouts allow (the home's
+  date line can take two lines with +40 % pseudo-text; the real German does not).
+- Not fixed (each needs a decision or data, not wiring): place names stay English in the nine (the place data has
+  English and Arabic only: plan 2.11); the calendar's first weekday comes from the language without a region (Sunday
+  for "de"); AM/PM: a new language starts on the 12-hour clock as 0.33 users did (German shows "PM"); the plan's
+  "take the phone's 12/24 setting" is a separate change; the widgets' own language option still offers only As the
+  app / English / Arabic; the watch face's pushed WFF faces (`tools/watchface`) still carry English and Arabic only
+  (their date line is the watch's own language); the dhikr meanings on the watch's tasbih stay English in the nine;
+  "Suggest a correction" and the "This translation is new" line of plan 5.4 are not built.
+- Not checked: any phone or watch (no emulator here). In particular: Android's per-app language list with `in`
+  (Indonesian) as the generated locale config writes it; whether a Galaxy Watch has Bengali and Cyrillic letters
+  (plan 3.4); Urdu digits' shapes.
+
+## Tests run (this session, JVM and Robolectric through the Gradle lock; no device)
+
+- `:core:prayer:test` all: passed. `:alerts:testDebugUnitTest` all: 53 tests, 0 failed. `:wear:testDebugUnitTest` all:
+  68 tests, 0 failed (before `WearLanguagesTest` was added; it passed on its own afterwards).
+- `:app:testDebugUnitTest` all, in three batches (design, ui, the rest): 397 tests in 222 classes, 0 failed.
+- `CoreWordsTest`, `FormatterTextFormatTest`, `LanguageScreensTest` and `LanguageSurfacesTest` with all nine,
+  `WearLanguagesTest` with all nine: passed, after the last merge of the translations.
+- `:app:assembleRelease` and `:wear:assembleRelease`: built (phone 68.9 MB, watch 11.5 MB). The generated locale
+  config lists en-US, ar, bn, de, es, fr, in, ms, ru, tr, ur in both.
+- Updated tests (the shipped list changed, not weakened): `TextFormatTest` (shipped list; a device in one of the nine
+  now chooses it, the 0.33 rule kept for every other device; Persian still falls back), `FaceWireCompatTest` (the
+  "language the watch does not have" is now Persian; "tr" now goes through), `FormatterTextFormatTest` (shipped list),
+  `WearTextTextFormatTest`/`AlertTextTextFormatTest` (compare with `Words.of`, which is the built-in words for en/ar).
