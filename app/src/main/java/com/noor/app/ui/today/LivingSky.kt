@@ -510,15 +510,27 @@ internal fun LivingSky(
     val clock = remember { mutableFloatStateOf(stillTime ?: 0.13f) }
     // Height of the scene, kept outside the snapshot system: it only tells the clock whether the sky is still on screen.
     val heightPx = remember { floatArrayOf(Float.MAX_VALUE) }
+    // (0.35) Under the real sky the renderer moves its own clouds, stars and birds, and this clock is read only by the
+    // next prayer's breathing ring and the flock that crosses now and then (AmbientTick): it ticks as often as they
+    // need, and not at all while neither is shown (until 0.34, about 30 times a second whatever was on screen, and each
+    // tick drew the whole window again).
+    val realNow = rememberUpdatedState(real != null)
+    val ringNow = rememberUpdatedState(showPath && scene.next != null)
+    val birdsNow = rememberUpdatedState(birdsFly(scene, display))
     if (ambient) LaunchedEffect(Unit) {
         val origin = withFrameNanos { it }
         val offset = clock.floatValue
         while (true) {
+            var wait = AmbientTick.EVERY_MS
             withFrameNanos { t ->
                 // Scrolled out of sight, the sky rests.
-                if (parallax() < heightPx[0]) clock.floatValue = ((offset + (t - origin) / 1e9 / CYCLE_SECONDS) % 1.0).toFloat()
+                if (parallax() < heightPx[0]) {
+                    val v = ((offset + (t - origin) / 1e9 / CYCLE_SECONDS) % 1.0).toFloat()
+                    if (realNow.value) wait = AmbientTick.realSky(v + OpeningSky.cloudLapse(opening()) / CYCLE_SECONDS.toFloat(), birdsNow.value, ringNow.value)
+                    if (wait != AmbientTick.IDLE_MS) clock.floatValue = v
+                }
             }
-            delay(24)
+            delay(wait)
         }
     }
     val live = ambient || stillTime != null
@@ -854,7 +866,7 @@ internal fun LivingSky(
         })
 
         // Rain falling here (0.9.9), in front of the land.
-        if (real == null && !simple) RainLayer(gpuInputs, ambient)
+        if (real == null && !simple) RainLayer(gpuInputs, ambient) { parallax() < heightPx[0] }
 
         // 4b · The Sun's path (0.20): in front of the land, the same arch over every scenery and at every level. Until
         // 0.19 the land hid it where it stood in front (the owner: "part of it gets hidden behind mountains"). Where the
@@ -1431,6 +1443,30 @@ private fun DrawScope.drawLand(shapes: LandField.Shapes, light: Light, horizon: 
 // Birds
 
 /** Birds are about in the hours after sunrise and in the late afternoon until just after sunset. */
+/**
+ * (0.35) How often LivingSky's ambient clock ticks, ms. Under the 0.9 and medium skies, [EVERY_MS] (their clouds, stars,
+ * rays and birds read it). Under the real sky only the Compose birds and the next prayer's breathing ring read it:
+ * a flock's wings beat about 1.6 times a second, so while one crosses (and from just before) every [EVERY_MS]; the ring
+ * breathes once in 6 s, and at [RING_MS] it moves by about a tenth of a dp a tick (a third of a pixel: the same to the
+ * eye); with neither, the clock is only looked at every [IDLE_MS] and not written, so nothing is drawn for it.
+ */
+internal object AmbientTick {
+    const val EVERY_MS = 24L
+    const val RING_MS = 66L
+    const val IDLE_MS = 250L
+    /** [time]: the ambient cycle's fraction, as [birds] reads it; [birds]: whether birds may fly now; [ring]: whether the ring is shown. */
+    fun realSky(time: Float, birds: Boolean, ring: Boolean): Long {
+        val t = (time % 1f + 1f) % 1f
+        // birds(): six flights a cycle, each in the first 0.34 of its sixth; from 1 % before it (0.4 s) the clock is ready.
+        val local = (t * 6f) % 1f
+        return when {
+            birds && (local <= 0.345f || local >= 0.99f) -> EVERY_MS
+            ring -> RING_MS
+            else -> IDLE_MS
+        }
+    }
+}
+
 private fun birdsFly(scene: SkyScene, display: Double): Boolean {
     val el = scene.elevationAt(display)
     return if (scene.eveningAt(display)) el in -3.0..24.0 else el in -3.0..18.0

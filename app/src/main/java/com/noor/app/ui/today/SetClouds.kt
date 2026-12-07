@@ -555,7 +555,8 @@ internal fun skyBiomeOf(t: Terrain): com.noor.app.sky.Biome = when (t) {
  * weather [weather] over [biome], in the time of year [year]. The clouds, the overcast, the rain.
  */
 internal fun mediumSkyState(scene: SkyScene, display: Double, mist: Float, biome: com.noor.app.sky.Biome, weather: Weather, year: Float): com.noor.app.sky.SkyState {
-    // The hours the Sun rises and sets at, for the day's programme of skies (as RealSkyFrame.of).
+    // The hours the Sun rises and sets at, for the day's programme of skies (as RealSkyFrame.of; there, why the hours of
+    // a daylight-saving day are its fraction × 24 and not the clock's).
     var rise = 6f; var set = 18f
     val sm = scene.samples
     for (i in 1 until sm.size) {

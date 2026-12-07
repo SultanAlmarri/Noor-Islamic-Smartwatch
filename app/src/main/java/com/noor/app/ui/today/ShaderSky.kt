@@ -294,15 +294,17 @@ internal class StarShaderCache(private val res: Resources) {
         val now = android.os.SystemClock.uptimeMillis()
         if (r?.first != k && !drawing && now - askedAt >= 250) {
             drawing = true; askedAt = now
-            // Three bitmaps in turn: the one shown, the one the GPU may still be reading, the one being drawn.
-            turn = (turn + 1) % 3
-            val bmp = pool[turn]?.takeIf { it.width == w && it.height == h } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { pool[turn] = it }
+            // Three bitmaps in turn: the one shown ([turn]), the one the GPU may still be reading, the one being drawn.
+            // (0.35) The turn moves on only once a picture is shown: after a failed drawing the next one is drawn into
+            // the same bitmap, never into the one on screen (until 0.34 two failures in a row could reach it).
+            val next = (turn + 1) % 3
+            val bmp = pool[next]?.takeIf { it.width == w && it.height == h } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { pool[next] = it }
             val lat = i.scene.latitude; val lon = i.scene.longitude; val hy = v.horizonY * s; val fov = v.fov; val dp = v.density * s; val rtl = v.facingNorth
             STARS.execute {
                 runCatching {
                     NightSky.drawStars(bmp, NightSky.stars(res), java.time.Instant.ofEpochSecond(step * 120L + 60L), lat, lon, hy, fov, SkyView.ALT_TOP, SkyView.ALT_POW, dp, rtl)
                     val shader = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-                    main.post { ready = k to shader; drawing = false; version.intValue++ }
+                    main.post { ready = k to shader; turn = next; drawing = false; version.intValue++ }
                 }.onFailure { main.post { drawing = false } }
             }
         }

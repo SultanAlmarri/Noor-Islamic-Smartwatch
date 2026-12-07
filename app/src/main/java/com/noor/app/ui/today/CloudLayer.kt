@@ -213,12 +213,22 @@ internal fun CloudLayer(inputs: () -> GpuSkyInputs?, time: () -> Float, parallax
  * the land (the owner, 28 November 2026: "in the medium setting, the rain looks weird. I don't like it").
  */
 @Composable
-internal fun RainLayer(inputs: () -> GpuSkyInputs?, ambient: Boolean) {
+internal fun RainLayer(inputs: () -> GpuSkyInputs?, ambient: Boolean, onScreen: () -> Boolean = { true }) {
     val clock = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val raining = (inputs()?.state?.rain ?: 0f) > 0.01f
+    // (0.35, bug hunt A.3) About 30 times a second, as the sky's other clocks, and not while the sky is scrolled out of
+    // sight (until 0.34 every frame the display could show, 120 a second on such a phone, seen or not). The drops'
+    // times go on from where they were, so the rain does not jump when it is seen again.
     if (raining && ambient) androidx.compose.runtime.LaunchedEffect(Unit) {
-        val start = androidx.compose.runtime.withFrameNanos { it }
-        while (true) androidx.compose.runtime.withFrameNanos { clock.floatValue = (it - start) / 1e9f }
+        var last = androidx.compose.runtime.withFrameNanos { it }
+        var t = clock.floatValue
+        while (true) {
+            androidx.compose.runtime.withFrameNanos {
+                t += ((it - last) / 1e9f).coerceAtMost(0.1f); last = it
+                if (onScreen()) clock.floatValue = t
+            }
+            kotlinx.coroutines.delay(24)
+        }
     }
     val rain = remember { RainPainter() }
     Box(Modifier.fillMaxSize().drawBehind {
@@ -236,6 +246,10 @@ internal class RainPainter {
     private val veil = Paint()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private var pts = FloatArray(0)
+    // (0.35) The veil's gradient, made again only when its colours or the horizon change (until 0.34 at every frame).
+    private val veilCols = IntArray(5)
+    private var veilHf = -1f
+    private var veilH = -1f
 
     /** One distance of drops: how many (at full rain), how long and wide (dp), how fast they cross the screen (heights a second), how bright. */
     private class Depth(val n: Int, val len: Float, val lenVar: Float, val width: Float, val speed: Float, val alpha: Float, val lean: Float, val seed: Int)
@@ -245,6 +259,8 @@ internal class RainPainter {
         Depth(20, 24f, 16f, 1.2f, 1.9f, 0.13f, 1.15f, 93),
     )
 
+    private companion object { val VEIL_ALPHA = floatArrayOf(0.08f, 0.16f, 0.38f, 0.24f, 0.07f) }
+
     fun draw(c: Canvas, w: Float, h: Float, hy: Float, dp: Float, r: Float, t: Float, night: Float, horizon: androidx.compose.ui.graphics.Color) {
         // The veil: the horizon's light, greyed, as the air full of rain is (scene.frag: mix(haze, luma, 0.75) * 0.92).
         val lum = 0.2126f * horizon.red + 0.7152f * horizon.green + 0.0722f * horizon.blue
@@ -253,9 +269,13 @@ internal class RainPainter {
         fun argb(a: Float, rr: Float, gg: Float, bb: Float) =
             ((a.coerceIn(0f, 1f) * 255).toInt() shl 24) or ((rr.coerceIn(0f, 1f) * 255).toInt() shl 16) or ((gg.coerceIn(0f, 1f) * 255).toInt() shl 8) or (bb.coerceIn(0f, 1f) * 255).toInt()
         val hf = (hy / h).coerceIn(0.05f, 0.95f)
-        veil.shader = LinearGradient(0f, 0f, 0f, h,
-            intArrayOf(argb(0.08f * r, vr, vg, vb), argb(0.16f * r, vr, vg, vb), argb(0.38f * r, vr, vg, vb), argb(0.24f * r, vr, vg, vb), argb(0.07f * r, vr, vg, vb)),
-            floatArrayOf(0f, hf * 0.8f, hf, (hf + 0.07f).coerceAtMost(0.99f), 1f), Shader.TileMode.CLAMP)
+        var same = veil.shader != null && hf == veilHf && h == veilH
+        for (n in 0 until 5) { val c = argb(VEIL_ALPHA[n] * r, vr, vg, vb); if (c != veilCols[n]) { veilCols[n] = c; same = false } }
+        if (!same) {
+            veilHf = hf; veilH = h
+            veil.shader = LinearGradient(0f, 0f, 0f, h, veilCols.copyOf(),
+                floatArrayOf(0f, hf * 0.8f, hf, (hf + 0.07f).coerceAtMost(0.99f), 1f), Shader.TileMode.CLAMP)
+        }
         c.drawRect(0f, 0f, w, h, veil)
         // The drops: lit by the sky, a little brighter than the veil by day, dim at night.
         val day = 1f - night
