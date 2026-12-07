@@ -28,7 +28,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,8 +101,10 @@ fun SupportBanner(onOpen: () -> Unit, modifier: Modifier = Modifier) {
         var phase = clock.floatValue
         var last = -1L
         var shown = 0L
+        // (An infinite animation's frames, as Compose's own infinite transitions take them: a test, which waits for the
+        // screen to be still, stops them rather than waiting for ever.)
         while (true) {
-            withFrameNanos { now ->
+            androidx.compose.animation.core.withInfiniteAnimationFrameNanos { now ->
                 if (last >= 0) phase = BannerSky.advance(phase, (now - last) / 1_000_000L)
                 last = now
                 if (now - shown >= 1_000_000_000L / BannerSky.FPS) { shown = now; clock.floatValue = phase }
