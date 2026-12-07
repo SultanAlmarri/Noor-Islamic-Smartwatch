@@ -140,7 +140,7 @@ class StudioEditorTest {
                 LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 NoorTheme(com.noor.app.data.ThemeMode.DARK) {
                     NoorBackground {
-                        if (card) Box(Modifier.padding(16.dp)) { StudioCard(s.design, dubai, status == StudioStatus.SHOWING) {} }
+                        if (card) Box(Modifier.padding(16.dp)) { StudioCard(s.design, dubai, status == StudioStatus.SHOWING, onOpen = {}) }
                         else androidx.compose.runtime.key(fresh) {
                             StudioHome(PaddingValues(top = 24.dp), s, dubai, status, link, actions, {}, clock = moment, startCustomising = startCustomising)
                         }
@@ -381,7 +381,7 @@ class StudioEditorTest {
         shot("103_studio_aod_unsupported_ar", "لا تشغّل استوديو منهاد")
 
         card = true; status = StudioStatus.SHOWING; arabic = false; s = StudioState(FaceTemplates.HORIZON)
-        shot("99_studio_card_en", "Edit your design")
+        shot("99_studio_card_en", "Edit face"); assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasText("All faces")).fetchSemanticsNodes().isNotEmpty())
 
         assertTrue("Text in the wrong language:\n" + problems.distinct().joinToString("\n"), problems.isEmpty())
     }

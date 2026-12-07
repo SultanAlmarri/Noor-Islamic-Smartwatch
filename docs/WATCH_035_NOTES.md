@@ -60,6 +60,27 @@ more options ... And the presets."
   draws stars and pattern as the gradient and leaves the Moon out, with a note (`FaceWff.kt`). **The watch app must be
   rebuilt and released with 0.35** for the watch to draw them.
 
+## Live on the watch
+
+The owner, 7 December 2026: "anytime I change the watch face in the editor, it would be a simple click and boom ... it
+would update on my watch in real time. I don't want any hassle."
+
+- While the editor is open and a watch in reach shows the Studio face and reads the design's format (`liveOn`), every
+  change (an edit, Undo, Redo, a preset chosen) goes to the watch by itself: 400 ms after the last touch, the design in
+  hand then and only that one, the same urgent DataItem with its stamp as "Show on my watch" sends (`LiveSender` in
+  `StudioLive.kt`, used by `StudioViewModel`). One send at a time; a send under way is not cut off, and what changed
+  meanwhile follows it. Closing the editor drops what is still waiting.
+- The bar at the foot says **Live on your watch**, small, with a dot: green once the watch has reported the latest
+  stamp back (its report arrives through the Data Layer listener at once), grey while a change is on its way. The
+  button reads "On your watch" (quiet). A live send that fails says nothing: the next change, or the button, sends
+  again. What needs the user (heart rate to allow, an update) is said as before.
+- Not live (no watch in reach, or the watch shows another face): as before; **Show on my watch** sends and opens the
+  watch's face page, where Android asks to confirm the change of face.
+- Tested: `StudioLiveTest` (a run of changes is one send of the last; a send under way is not cut off and the latest
+  follows it; closing drops what waits; when it is live; the line's states), with the waits held by the test, not a
+  clock. **Not tested with a watch**: how quickly the Data Layer delivers to a real watch, and that the face redraws at
+  once there, are unverified.
+
 ## Bug hunt C11: the Watch page's messages
 
 - **"Sync failed" stuck**: it was a Boolean that outranked "received" for every watch until the next manual sync.
@@ -76,7 +97,7 @@ more options ... And the presets."
   the Hijri day, nearly full on days 13 to 16 and nearly dark on days 28 to 2 over sixty days, Arabic-Indic digits),
   `presetsSpeakTheFirstFormat` (nine presets, the first five unchanged, level 3 only where it is used);
   `FaceGoldenTest` keeps the 0.33 export of the first five byte for byte.
-- `app`: `WatchPage035Test` (C11 and the companion app), `Studio035DesignTest` (pictures: every preset, the grid, the
+- `app`: `WatchPage035Test` (C11 and the companion app), `StudioLiveTest` (live sending), `Studio035DesignTest` (pictures: every preset, the grid, the
   new options, an older watch; English and Arabic, dark and light: `app/build/design/studio035`);
   `StudioPresetRenderTest` draws the nine through `FaceRenderer` in four language and digit combinations, day and
   night, active and always-on, and checks text stays inside the round screen and never overlaps.
