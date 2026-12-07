@@ -35,9 +35,11 @@ def main(commit):
         a, b = old(commit, path), open(os.path.join(ROOT, path), 'rb').read()
         report(path, gzip.decompress(a) == gzip.decompress(b), a, b)
     path = 'app/src/main/assets/world.bin'
-    a, b = old(commit, path), open(os.path.join(ROOT, path), 'rb').read()
-    ca, cb = worldbin.read_raw(gzip.decompress(a)), worldbin.read_raw(gzip.decompress(b))
-    report(path, all(ca[k] == cb[k] for k in ca) and worldbin.digest(ca) == worldbin.digest(cb), a, b)
+    # (0.35) world.bin was removed from the phone (the owner: the app is large enough); compared only where it is still there.
+    if os.path.exists(os.path.join(ROOT, path)):
+        a, b = old(commit, path), open(os.path.join(ROOT, path), 'rb').read()
+        ca, cb = worldbin.read_raw(gzip.decompress(a)), worldbin.read_raw(gzip.decompress(b))
+        report(path, all(ca[k] == cb[k] for k in ca) and worldbin.digest(ca) == worldbin.digest(cb), a, b)
     for land in LANDS:
         path = f'app/src/main/assets/sky2/land/{land}/g.png'
         a, b = old(commit, path), open(os.path.join(ROOT, path), 'rb').read()

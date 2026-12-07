@@ -58,20 +58,21 @@ data class FoundPlace(
 )
 
 /**
- * The phone's location data (0.9.7): the offline world places and time-zone map (loaded on first use, about a second,
- * and let go when memory is needed), and the phone's own geocoder for online search and for naming a point on the map.
+ * The phone's location data (0.9.7): the offline places and time-zone map (loaded on first use and let go when memory
+ * is needed), and the phone's own geocoder for online search and for naming a point on the map. (0.35) The offline
+ * places are the gazetteer's ([GazetteerStore], about 1 MB, shared with the watch): world.bin (7.8 MB) was removed.
  *
  * Online search uses Android's Geocoder (the platform service, Google's on most phones: no account or key, nothing
  * sent by Noor itself); on phones without one, Photon (photon.komoot.io, OpenStreetMap data). Only the words typed
  * are sent, never the user's position.
  */
-class WorldStore(private val context: Context) {
+class WorldStore(private val context: Context, private val gazetteer: com.noor.shared.geo.GazetteerStore = com.noor.shared.geo.GazetteerStore(context)) {
     private val lock = Mutex()
     @Volatile private var world: SoftReference<WorldPlaces>? = null
     @Volatile private var zones: SoftReference<TimeZoneMap>? = null
 
     suspend fun places(): WorldPlaces = world?.get() ?: lock.withLock {
-        world?.get() ?: withContext(Dispatchers.IO) { context.assets.open("world.bin").use { WorldPlaces.read(it) } }.also { world = SoftReference(it) }
+        world?.get() ?: withContext(Dispatchers.Default) { WorldPlaces.of(gazetteer.get().places) }.also { world = SoftReference(it) }
     }
 
     suspend fun timeZones(): TimeZoneMap = zones?.get() ?: lock.withLock {

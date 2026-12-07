@@ -1,6 +1,7 @@
 package com.noor.prayer
 
 import com.noor.prayer.geo.Coordinates
+import com.noor.prayer.geo.Gazetteer
 import com.noor.prayer.geo.TimeZoneMap
 import com.noor.prayer.geo.WorldPlaces
 import java.io.File
@@ -12,13 +13,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * 0.9.7 location data: the offline time-zone map (every IANA zone's boundaries), the offline world places, and
- * coordinates as people type and paste them. The data files are the ones the phone app ships.
+ * 0.9.7 location data: the offline time-zone map (every IANA zone's boundaries), the offline places, and coordinates as
+ * people type and paste them. The data files are the ones the apps ship. (0.35) The offline places are the gazetteer's
+ * (shared/src/main/assets/gazetteer.bin, about 1 MB, 43,425 places): world.bin (7.8 MB, 839,301 places) was removed
+ * from the phone at the owner's word ("the app is large enough"); the online search finds the places it does not hold.
  */
 class LocationDataTest {
     private val assets = File("../../app/src/main/assets")
     private val tz by lazy { File(assets, "tzmap.bin").inputStream().use { TimeZoneMap.read(it) } }
-    private val world by lazy { File(assets, "world.bin").inputStream().use { WorldPlaces.read(it) } }
+    private val world by lazy {
+        java.util.zip.GZIPInputStream(File("../../shared/src/main/assets/gazetteer.bin").inputStream()).bufferedReader()
+            .useLines { WorldPlaces.of(Gazetteer.parse(it.toList().asSequence()).places) }
+    }
 
     @Test fun timeZonesAcrossTheWorld() {
         val cases = listOf(
@@ -69,7 +75,8 @@ class LocationDataTest {
     }
 
     @Test fun browseCountryCityArea() {
-        assertTrue(world.size > 350_000, "size ${world.size}")
+        // (0.35) The gazetteer: about 43,000 places (0.34's world.bin had 839,301), every country.
+        assertTrue(world.size > 40_000, "size ${world.size}")
         assertTrue(world.countries().size > 240, "countries ${world.countries().size}")
         val ae = world.cities("AE")
         assertEquals("Dubai", ae.first().name)
@@ -82,7 +89,8 @@ class LocationDataTest {
         // 0.9.8: country → region → city. The UAE's seven emirates, Dubai's towns, Saudi Arabia's regions.
         val emirates = world.regions("AE").filter { it.name.isNotBlank() }
         assertEquals(7, emirates.size, emirates.map { it.name }.toString())
-        assertTrue(world.regions("AE").last().name.isBlank(), "places with no region come last")
+        // Places GeoNames gives no region come last (in the gazetteer: a town of Saudi Arabia).
+        assertTrue(world.regions("SA").last().name.isBlank(), "places with no region come last")
         assertTrue(emirates.any { it.name == "Dubai" && it.largest?.name == "Dubai" })
         assertTrue(emirates.all { it.nameAr != null }, emirates.map { it.nameAr }.toString())
         val dubaiEmirate = emirates.first { it.name == "Dubai" }
@@ -94,9 +102,12 @@ class LocationDataTest {
         assertEquals(world.cities("SA").size, world.regions("SA").sumOf { it.places })
         assertTrue(world.regions("US").size >= 50)
         assertEquals(listOf("Dubai", "Abu Dhabi", "Sharjah"), world.largest("AE", 3).map { it.name })
-        // Small towns too: a few hundred people.
-        assertTrue(world.cities("SA").size > 500, "SA ${world.cities("SA").size}")
-        assertTrue(world.cities("GB").any { it.population in 500..2000 }, "GB small towns")
+        // (0.35) More of the Arab world, with Arabic names: 0.34's gazetteer had 98 places in Saudi Arabia (70 named in
+        // Arabic), this one over 400 (its 134 towns, 106 of them named in Arabic, and the districts of its cities).
+        assertTrue(world.count("SA") > 400, "SA ${world.count("SA")}")
+        assertTrue(world.cities("SA").size > 120, "SA towns ${world.cities("SA").size}")
+        assertTrue(world.cities("SA").count { it.nameAr != null } > 100, "SA in Arabic")
+        assertTrue(world.cities("SA").any { it.population in 1..5000 }, "SA small towns")
     }
 
     @Test fun searchInEnglishAndArabic() {

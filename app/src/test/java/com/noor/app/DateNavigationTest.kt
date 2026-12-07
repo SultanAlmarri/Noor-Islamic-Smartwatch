@@ -68,6 +68,10 @@ class BundledDataTest {
         val gaz = kotlinx.coroutines.runBlocking { app.container.gazetteer.get() }
         org.junit.Assert.assertTrue(gaz.places.size > 30_000)
         org.junit.Assert.assertEquals("Jebel Ali", gaz.nearest(com.noor.prayer.GeoPoint(25.01, 55.11))?.name)
+        // (0.35) The gazetteer is the phone's only offline list of places: world.bin (7.8 MB) was removed (the owner).
+        org.junit.Assert.assertTrue(gaz.places.size > 40_000)
+        org.junit.Assert.assertFalse(app.assets.list("").orEmpty().contains("world.bin"))
+        org.junit.Assert.assertTrue(kotlinx.coroutines.runBlocking { app.container.world.places() }.size == gaz.places.size)
         org.junit.Assert.assertEquals(1096, app.container.timetables.get("muis_singapore")?.size)
         org.junit.Assert.assertTrue((app.container.timetables.get("iacad_dubai")?.size ?: 0) >= 90)
     }
