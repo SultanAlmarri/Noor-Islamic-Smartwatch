@@ -596,6 +596,7 @@
     <string name="cd_since_sunrise">sejak Syuruk</string>
     <string name="adhan_hero_blocked">Tidak akan berbunyi</string>
     <string name="basis_official">Waktu yang diterbitkannya sendiri, bagi setiap hari.</string>
+    <string name="basis_asr_calculated">Asar: dikira mengikut mazhab Asar pilihan anda, bukan yang diterbitkan.</string>
     <string name="basis_validated">Kaedahnya sendiri, disemak dengan jadual waktu yang diterbitkannya.</string>
     <string name="basis_parameters">Kaedah yang direkodkan sebagai kaedahnya; belum disemak dengan jadual waktunya.</string>
     <!-- long -->

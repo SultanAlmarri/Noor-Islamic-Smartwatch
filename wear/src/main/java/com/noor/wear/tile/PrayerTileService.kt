@@ -158,10 +158,13 @@ class PrayerTileService : TileService() {
          * "in 1 h 23 min", kept current by the watch itself every minute (a dynamic expression), so the tile never
          * shows a stale countdown. Rounded up like the app. With Arabic-Indic digits chosen, the watch's renderer
          * would format numbers its own way, so the line then says only "Next" in the chosen language.
+         * 0.35 (bug hunt): likewise with Western digits chosen on a watch whose own language writes other digits (Arabic,
+         * Bengali, Urdu, Persian...): the renderer formats a live number in the watch's language, so the line would have
+         * read "in ٢ h ٣ min" ([western], the watch's language's digits).
          */
-        internal fun countdown(context: Context, t: WearText, config: WatchConfig, iv: Interval): LayoutString {
+        internal fun countdown(context: Context, t: WearText, config: WatchConfig, iv: Interval, western: Boolean = watchWritesWesternDigits()): LayoutString {
             val fallback = context.getString(R.string.next)
-            if (config.arabicDigits) return LayoutString(fallback)
+            if (config.arabicDigits || !western) return LayoutString(fallback)
             val until = DynamicInstant.platformTimeWithSecondsPrecision().durationUntil(DynamicInstant.withSecondsPrecision(iv.end))
             val minutes = until.toIntSeconds().plus(59).div(60)
             val h = minutes.div(60); val m = minutes.rem(60)
@@ -193,6 +196,13 @@ class PrayerTileService : TileService() {
                 .elseUse(DynamicString.onCondition(h.gt(0)).use(withHours).elseUse(onlyMinutes))
             return LayoutString(fallback, dynamic, StringLayoutConstraint.Builder(pre + "88" + hu + "88" + mu).build())
         }
+
+        /**
+         * Whether the watch's own language ([locale]: the system's, which the tile renderer formats live numbers in, not
+         * the app's) writes numbers in Western digits.
+         */
+        internal fun watchWritesWesternDigits(locale: java.util.Locale = android.content.res.Resources.getSystem().configuration.locales[0]): Boolean =
+            runCatching { android.icu.text.DecimalFormatSymbols.getInstance(locale).zeroDigit == '0' }.getOrDefault(true)
 
         fun setupLayout(context: Context, device: DeviceParameters): LayoutElement = scope(context, device) {
             primaryLayout(

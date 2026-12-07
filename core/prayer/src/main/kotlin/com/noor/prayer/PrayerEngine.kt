@@ -87,11 +87,50 @@ object PrayerEngine {
         isRamadan: Boolean,
     ): PrayerDay {
         val point = referencePointFor(profile, location) ?: location
-        val offset: ZoneOffset = zone.rules.getOffset(date.atTime(12, 0))
-        val mid = date.atStartOfDay().toEpochSecond(offset).toDouble()
-        val dT = SolarPosition.deltaT(date.year)
+        val midOf = { d: LocalDate -> midnight(d, zone) }
+        val mid = midOf(date)
+        val (raw, minutes) = dayMinutes(date, mid, point, profile, user, isRamadan, midOf)
+        // (0.35 bug hunt) The evening never runs past the next morning: Isha is never after the next day's Fajr. Where the
+        // night is a few hours long or less (high latitudes in summer) a fixed interval after Maghrib (Umm al-Qura, Qatar,
+        // Portugal: 80 to 120 minutes) can reach past the next Fajr, and the precaution minutes of a method (Dubai's Fajr
+        // -2) or the user's own minutes can put Fajr a minute or two before the Isha of the night before (the middle of the
+        // night puts both at the same moment): the countdown then went Maghrib, Fajr, Isha, and the Fajr Adhan rang before
+        // the Isha Adhan. Isha then begins with that Fajr (the night's two ends meet, as the middle of the night rule has
+        // them). Where the next day has no Fajr at all (no high-latitude rule) and Isha would come after the next sunrise,
+        // there is no Isha that night. Elsewhere (Isha more than four hours before this day's Fajr a day later: the next
+        // Fajr is within minutes of it) the next day is not looked at and nothing changes. (Where this day has no Fajr, the
+        // next may have one: Oslo's ISNA Fajr comes back on 12 August, and it is looked at.)
+        val isha = minutes[Prayer.ISHA]
+        val fajr = minutes[Prayer.FAJR]
+        if (isha != null && (fajr == null || isha + 240 > fajr + 1440)) {
+            val next = date.plusDays(1)
+            val nextMid = midOf(next)
+            // (Only Fajr and sunrise of the next day are read: this bound changes Isha alone, so they are its final times.)
+            val nextDay = dayMinutes(next, nextMid, point, profile, user, false, midOf).second
+            val shift = Math.round((nextMid - mid) / 60.0).toInt()
+            val nextFajr = nextDay[Prayer.FAJR]?.plus(shift)
+            val nextShuruq = nextDay[Prayer.SHURUQ]?.plus(shift)
+            when {
+                nextFajr != null -> if (isha > nextFajr) minutes[Prayer.ISHA] = nextFajr
+                nextShuruq != null -> if (isha > nextShuruq) minutes[Prayer.ISHA] = null
+            }
+        }
+        return PrayerDay(date, zone, profile.id, raw, minutes)
+    }
 
-        val raw = rawEvents(date, mid, point, profile, user, dT, isRamadan)
+    /** Local midnight of [date] on the clock in force at its noon, in epoch seconds (the engine's reference). */
+    private fun midnight(date: LocalDate, zone: ZoneId): Double {
+        val offset: ZoneOffset = zone.rules.getOffset(date.atTime(12, 0))
+        return date.atStartOfDay().toEpochSecond(offset).toDouble()
+    }
+
+    /** One day's continuous times and its minutes (the method's, then the user's), before the bound across days. */
+    private fun dayMinutes(
+        date: LocalDate, mid: Double, point: GeoPoint, profile: CalculationProfile, user: UserAdjustments, isRamadan: Boolean,
+        midOf: (LocalDate) -> Double,
+    ): Pair<Map<Prayer, Double>, LinkedHashMap<Prayer, Int?>> {
+        val dT = SolarPosition.deltaT(date.year)
+        val raw = rawEvents(date, mid, point, profile, user, dT, isRamadan, midOf)
         // The method's own minutes (rounded, with its precaution minutes), then the user's.
         val method = HashMap<Prayer, Int>()
         for (p in Prayer.entries) {
@@ -108,7 +147,7 @@ object PrayerEngine {
         if (dhuhr != null && asr != null && asr < dhuhr) method[Prayer.ASR] = dhuhr
         val minutes = LinkedHashMap<Prayer, Int?>()
         for (p in Prayer.entries) minutes[p] = method[p]?.let { it + (user.minuteOffsets[p] ?: 0) }
-        return PrayerDay(date, zone, profile.id, raw, minutes)
+        return raw to minutes
     }
 
     /** The profile's reference point if [location] is inside its area, else null. */
@@ -124,6 +163,8 @@ object PrayerEngine {
     internal fun rawEvents(
         date: LocalDate, mid: Double, p: GeoPoint, profile: CalculationProfile, user: UserAdjustments,
         dT: Double, isRamadan: Boolean,
+        /** Local midnight of another date, for the middle of the night rule's real nights (by default 24 hours a day). */
+        midOf: (LocalDate) -> Double = { d -> mid + (d.toEpochDay() - date.toEpochDay()) * 86400.0 },
     ): Map<Prayer, Double> {
         val lat = p.latitude
         val lon = p.longitude
@@ -133,19 +174,11 @@ object PrayerEngine {
         val shadow = (user.asrSchool ?: profile.asrSchool).shadowFactor
         val asrAlt = atan(1.0 / (shadow + tan(zNoon))) * 180.0 / PI
 
-        val dip = profile.horizonExtraDeg + if (profile.elevationAffectsHorizon) IAC_DIP_PER_SQRT_M * sqrt(maxOf(p.elevationM, 0.0)) else 0.0
-        val horizon = -(semidiameter(date) + REFRACTION_DEG + dip)
+        val horizon = horizon(date, p, profile)
 
         val tH = transit / 3600.0
-        fun solve(target: Double, guessH: Double, before: Boolean): Double {
-            val t = solveAltitude(mid, guessH, target, lat, lon, dT)
-            if (t.isNaN()) return Double.NaN
-            // must be on the correct side of noon and inside a sane window
-            if (before && t >= transit) return Double.NaN
-            if (!before && t <= transit) return Double.NaN
-            if (t < -6 * 3600 || t > 30 * 3600) return Double.NaN
-            return t
-        }
+        fun solve(target: Double, guessH: Double, before: Boolean): Double =
+            sideOfNoon(solveAltitude(mid, guessH, target, lat, lon, dT), transit, before)
 
         val shuruq = solve(horizon, tH - 5.8, true)
         val sunset = solve(horizon, tH + 5.8, false)
@@ -177,6 +210,25 @@ object PrayerEngine {
         } else if (user.highLatitudeRule != HighLatitudeRule.NONE && !shuruq.isNaN() && !sunset.isNaN()) {
             // High-latitude safeguard (applies only when twilight is missing or longer than the rule allows)
             val night = 86400.0 - (sunset - shuruq)
+            // (0.35 bug hunt) The middle of the night is the middle of a real night: Fajr's of the night that ends with this
+            // sunrise (from the day before's sunset), Isha's (and a Maghrib by angle) of the night that begins with this
+            // sunset (to the next day's sunrise). Until 0.34 both were taken from this day's own sunrise and sunset (24 hours
+            // less the day), as praytimes.org's reference code does: the Isha of one night and the Fajr that ends it then
+            // fell on two slightly different "middles", and on about one day in five Fajr came a minute before the Isha of
+            // the night before (Oslo, Edinburgh, Reykjavik in summer). Now both are the same moment. The other rules keep
+            // this day's night: their portions (at most 18/60 or 1/7 of it on each side) leave hours between the two.
+            val nightBefore: Double
+            val nightAfter: Double
+            if (user.highLatitudeRule == HighLatitudeRule.MIDDLE_OF_NIGHT) {
+                val before = date.minusDays(1); val after = date.plusDays(1)
+                val lastSunset = midOf(before) + horizonEvent(before, midOf(before), p, profile, rising = false) - mid
+                val nextSunrise = midOf(after) + horizonEvent(after, midOf(after), p, profile, rising = true) - mid
+                // (Where the day before had no sunset or the next no sunrise (the edge of the midnight sun), this day's.)
+                nightBefore = (shuruq - lastSunset).takeIf { it > 0 && it < 86400.0 } ?: night
+                nightAfter = (nextSunrise - sunset).takeIf { it > 0 && it < 86400.0 } ?: night
+            } else {
+                nightBefore = night; nightAfter = night
+            }
             fun portion(angle: Double) = when (user.highLatitudeRule) {
                 HighLatitudeRule.ANGLE_BASED -> angle / 60.0
                 HighLatitudeRule.MIDDLE_OF_NIGHT -> 0.5
@@ -187,11 +239,11 @@ object PrayerEngine {
             // Oslo, Reykjavik in summer), Maghrib was missing altogether while sunset, Fajr and Isha were given: it is
             // bounded as Fajr and Isha are, as praytimes.org's reference code for these methods does (adjustHighLats).
             // Where it does occur it stays as it is, however late.
-            profile.maghribAngle?.let { a -> if (maghrib.isNaN()) maghrib = sunset + portion(a) * night }
-            val fajrLimit = portion(profile.fajrAngle) * night
+            profile.maghribAngle?.let { a -> if (maghrib.isNaN()) maghrib = sunset + portion(a) * nightAfter }
+            val fajrLimit = portion(profile.fajrAngle) * nightBefore
             if (fajr.isNaN() || shuruq - fajr > fajrLimit) fajr = shuruq - fajrLimit
             if (ishaMin == null) {
-                val ishaLimit = portion(profile.ishaAngle ?: 18.0) * night
+                val ishaLimit = portion(profile.ishaAngle ?: 18.0) * nightAfter
                 if (isha.isNaN() || isha - sunset > ishaLimit) isha = sunset + ishaLimit
                 // (0.33 bug hunt) Never before Maghrib. With Maghrib by angle, the bound put Isha before a late Maghrib
                 // (Tehran and Jafari with a seventh of the night above about 55°): Isha then begins with Maghrib.
@@ -203,6 +255,32 @@ object PrayerEngine {
             Prayer.FAJR to fajr, Prayer.SHURUQ to shuruq, Prayer.DHUHR to transit,
             Prayer.ASR to asr, Prayer.MAGHRIB to maghrib, Prayer.ISHA to isha,
         )
+    }
+
+    /** The altitude of sunrise and sunset for [profile] at [p] on [date] (refraction, the Sun's radius, any dip). */
+    private fun horizon(date: LocalDate, p: GeoPoint, profile: CalculationProfile): Double {
+        val dip = profile.horizonExtraDeg + if (profile.elevationAffectsHorizon) IAC_DIP_PER_SQRT_M * sqrt(maxOf(p.elevationM, 0.0)) else 0.0
+        return -(semidiameter(date) + REFRACTION_DEG + dip)
+    }
+
+    /** [t] when it is on the asked side of noon ([before] it, or after it) and inside a sane window; else NaN. */
+    private fun sideOfNoon(t: Double, transit: Double, before: Boolean): Double {
+        if (t.isNaN()) return Double.NaN
+        if (before && t >= transit) return Double.NaN
+        if (!before && t <= transit) return Double.NaN
+        if (t < -6 * 3600 || t > 30 * 3600) return Double.NaN
+        return t
+    }
+
+    /**
+     * Sunrise ([rising]) or sunset of [date], in seconds after that date's local midnight [mid]: the very value [rawEvents]
+     * finds for that date (the same steps from the same numbers), so the night it bounds is the same night on both days.
+     */
+    private fun horizonEvent(date: LocalDate, mid: Double, p: GeoPoint, profile: CalculationProfile, rising: Boolean): Double {
+        val dT = SolarPosition.deltaT(date.year)
+        val transit = transitLocal(date, mid, p.longitude, dT)
+        val tH = transit / 3600.0
+        return sideOfNoon(solveAltitude(mid, if (rising) tH - 5.8 else tH + 5.8, horizon(date, p, profile), p.latitude, p.longitude, dT), transit, rising)
     }
 
     /** Meridian transit in seconds after local midnight. */

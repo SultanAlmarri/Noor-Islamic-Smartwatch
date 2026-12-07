@@ -29,8 +29,12 @@ data class ResolvedPlace(
     val precise: Boolean = false,
 )
 
-/** One day of times and where they come from. */
-data class ResolvedDay(val day: PrayerDay, val official: Boolean)
+/**
+ * One day of times and where they come from. [asrCalculated] (0.35): the day is the authority's published one, except
+ * its Asr, calculated for the Asr school the user chose (the table follows another): the screens that say the times are
+ * published say so of Asr ([com.noor.prayer.authority.Timetable.day]).
+ */
+data class ResolvedDay(val day: PrayerDay, val official: Boolean, val asrCalculated: Boolean = false)
 
 object PrayerProvider {
 
@@ -72,14 +76,16 @@ object PrayerProvider {
 
     /**
      * The day's times: the authority's own published times when the app has them for that date and the place is in
-     * the authority's area; otherwise calculated.
+     * the authority's area; otherwise calculated. (0.35) With an Asr school chosen other than the table's, that day's Asr
+     * is calculated for it, the other times stay published: the watch does the same (WatchConfig).
      */
     fun resolve(date: LocalDate, place: ResolvedPlace, profile: CalculationProfile, s: AppSettings, tables: OfficialTimetables?): ResolvedDay {
         val auth = authority(s, place)?.takeIf { it.profile.id == profile.id }
         val inArea = PrayerEngine.referencePointFor(profile, place.point) != null
         val table = auth?.timetableId?.takeIf { inArea }?.let { tables?.get(it) }
         val user = UserAdjustments(s.asrSchool, s.highLatitudeRule, s.offsets)
-        table?.day(date, place.zone, profile.id, user)?.let { return ResolvedDay(it, official = true) }
+        table?.day(date, place.zone, profile, user) { day(date, place, profile, s) }
+            ?.let { return ResolvedDay(it, official = true, asrCalculated = com.noor.prayer.authority.Timetable.asrCalculated(profile, user)) }
         return ResolvedDay(day(date, place, profile, s), official = false)
     }
 

@@ -89,7 +89,8 @@ class TasbihComplicationService : SuspendingTimelineComplicationDataSourceServic
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
         val app = application as NoorWearApp
         val config = app.config.current()
-        val zone = ZoneId.systemDefault()
+        // (0.35: the place's date, as the counter, the tile and the home screen count the day: NoorWearNav.)
+        val zone = config?.zone ?: ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val count = app.tasbih.current().todayOn(today)
         val first = data(this, config, request.complicationType, count) ?: return null

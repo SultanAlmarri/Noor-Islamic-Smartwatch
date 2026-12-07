@@ -1,5 +1,6 @@
 package com.noor.prayer.authority
 
+import com.noor.prayer.CalculationProfile
 import com.noor.prayer.Prayer
 import com.noor.prayer.PrayerDay
 import com.noor.prayer.UserAdjustments
@@ -43,6 +44,36 @@ class Timetable(val id: String, private val days: Map<LocalDate, IntArray>) {
         return PrayerDay(date, zone, profileId, seconds, minutes)
     }
 
+    /**
+     * 0.35 (bug hunt): the published day for a user who may have chosen another Asr school than the authority's. A table
+     * is published for its method's school ([profile]'s, Standard for every table Minhad carries); until 0.34 a chosen
+     * Hanafi Asr was ignored on every day a table covered (Dubai, Singapore): the times showed "Hanafi" beside the
+     * table's Standard Asr, about an hour early, and the tile, complications and alerts followed it. Where the user's
+     * school differs ([asrCalculated]), Asr is the engine's for that school on that day ([calculated], the same day
+     * worked out by the engine with the same method and the user's choices); the other five times stay the table's.
+     */
+    fun day(date: LocalDate, zone: ZoneId, profile: CalculationProfile, user: UserAdjustments, calculated: () -> PrayerDay): PrayerDay? {
+        val published = day(date, zone, profile.id, user) ?: return null
+        if (!asrCalculated(profile, user)) return published
+        val engine = calculated()
+        // (The engine gives Asr wherever there is a table: these are tropical and subtropical places.)
+        val asr = engine.minutes[Prayer.ASR] ?: return published
+        return published.copy(
+            seconds = published.seconds + (Prayer.ASR to engine.seconds.getValue(Prayer.ASR)),
+            minutes = LinkedHashMap(published.minutes).apply { put(Prayer.ASR, asr) },
+        )
+    }
+
+    /**
+     * 0.35: a copy whose Asr is [asr]'s minute for each day where it gives one and it stays between that day's Dhuhr and
+     * Maghrib (the weeks the phone sends the watch, so that a watch app from before 0.35, which does not apply the user's
+     * Asr school to a table, shows the same Asr as the phone).
+     */
+    fun withAsr(asr: (LocalDate) -> Int?): Timetable = Timetable(id, days.mapValues { (d, m) ->
+        val a = asr(d)
+        if (a == null || a <= m[2] || a >= m[4]) m else m.copyOf().also { it[3] = a }
+    })
+
     /** A copy holding only the dates in [from]..[to] (for sending a short window to the watch). */
     fun window(from: LocalDate, to: LocalDate) = Timetable(id, days.filterKeys { it in from..to })
 
@@ -51,6 +82,10 @@ class Timetable(val id: String, private val days: Map<LocalDate, IntArray>) {
     }
 
     companion object {
+        /** True when the user chose an Asr school other than the one [profile]'s published tables follow (see [day]). */
+        fun asrCalculated(profile: CalculationProfile, user: UserAdjustments): Boolean =
+            user.asrSchool != null && user.asrSchool != profile.asrSchool
+
         fun parse(id: String, text: String): Timetable = Timetable(id, text.lineSequence()
             .map { it.trim() }
             .filter { it.isNotEmpty() && !it.startsWith("#") && it[0].isDigit() }

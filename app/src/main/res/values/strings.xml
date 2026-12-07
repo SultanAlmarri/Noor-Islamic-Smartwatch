@@ -538,6 +538,8 @@
     <string name="cd_since_sunrise">since Shuruq</string>
     <string name="adhan_hero_blocked">Will not sound</string>
     <string name="basis_official">Its own published times, for each day.</string>
+    <!-- 0.35: after "published times" when the user chose another Asr school than the official table follows. -->
+    <string name="basis_asr_calculated">Asr: calculated for the Asr school you chose, not published.</string>
     <string name="basis_validated">Its own method, checked against its published timetable.</string>
     <string name="basis_parameters">The method it is documented to use; not yet checked against its timetable.</string>
     <string name="basis_recognised">A widely used method: no official timetable is implied here.</string>

@@ -621,7 +621,9 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                         }
                     }
                     val method = if (ar) preview.methodAr else preview.methodEn
-                    Text(stringResource(if (preview.official) R.string.loc_official else R.string.loc_method, method), style = MaterialTheme.typography.bodySmall,
+                    // (0.35: with Asr calculated for the school the user chose, said, so it is not called official.)
+                    Text(stringResource(if (preview.official) R.string.loc_official else R.string.loc_method, method) +
+                        if (preview.official && preview.asrCalculated) "\n" + stringResource(R.string.basis_asr_calculated) else "", style = MaterialTheme.typography.bodySmall,
                         color = c.textMuted, modifier = Modifier.padding(top = 6.dp))
                 }
             }

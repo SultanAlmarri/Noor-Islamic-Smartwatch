@@ -141,10 +141,14 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         // 0.22: the app now holds official times further ahead than the stored weeks (a newer table came with an update,
         // or a long table's window moved on). Until then only a week's age counted: a table bundled by an update
         // waited up to seven days, and in the meantime the watch calculated days the authority had published.
-        val moreOfficial = built.official?.last?.let { new -> old?.official?.last?.let { new > it } ?: true } ?: false
+        val moreOfficial = moreOfficial(old?.official?.last, built.official?.last, built.zone.let { java.time.LocalDate.now(it) })
         if (!force && old != null && ageDays < 7 && !zoneMoved && !clockMoved && !moreOfficial) return
-        context.store.edit { it[keyLocal] = built.encode() }
-        if (s.source == ConfigSource.WATCH) { refreshSurfaces(context); afterChange() }
+        // 0.35 (bug hunt): written only if the setup it was built from is still the one stored. Until 0.34 a setup the user
+        // saved while this was working (the time zone, the 12/24-hour setting or the weekly rebuild) was overwritten by
+        // the configuration of the old one: the watch calculated for the old city until the next rebuild, up to a week.
+        var written = false
+        context.store.edit { p -> if (LocalSetup.decode(p[keySetup]) == setup) { p[keyLocal] = built.encode(); written = true } }
+        if (written && s.source == ConfigSource.WATCH) { refreshSurfaces(context); afterChange() }
     }
 
     private fun build(setup: LocalSetup): WatchConfig? =
@@ -177,6 +181,19 @@ class ConfigRepository(private val context: Context, private val timetables: Off
     companion object {
         const val KEY_CONFIG = "config"
         private const val TAG = "NoorConfig"
+
+        /**
+         * Whether official times the stored weeks lack are now at hand: none were stored and some are now, or the stored
+         * ones end within seven weeks of [today] and the new ones go further. 0.35 (bug hunt): until 0.34 only "further"
+         * counted, and while a table runs past the weeks' end (eight weeks ahead) the window's end moves on a day every
+         * day: the watch rebuilt its own settings, rewrote them, redrew every tile and complication, re-armed its alerts
+         * and told the phone, once a day, for nothing. The weekly rebuild takes the window on.
+         */
+        internal fun moreOfficial(storedLast: java.time.LocalDate?, newLast: java.time.LocalDate?, today: java.time.LocalDate): Boolean = when {
+            newLast == null -> false
+            storedLast == null -> true
+            else -> newLast > storedLast && storedLast < today.plusDays(49)
+        }
 
         /**
          * Every complication the app provides. (0.32: the Qibla's was missing, and it is never refreshed on a schedule,

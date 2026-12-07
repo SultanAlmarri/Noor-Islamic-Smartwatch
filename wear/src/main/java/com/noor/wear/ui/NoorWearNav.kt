@@ -56,8 +56,12 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
     val config = state?.config
     val nav = rememberSwipeDismissableNavController()
 
-    // A minute clock for things that only change by the day (calendar, totals).
-    val today by ticking(60_000L) { LocalDate.now() }
+    // A minute clock for things that only change by the day (calendar, totals). 0.35 (bug hunt): the place's own date, as
+    // on the home screen, the tiles and the complications (0.25); the tasbih's day total too, so the counter, the home
+    // screen, the tile and the complication count the same day (until 0.34 the tile read the watch's date's total into the
+    // place's day: between the two midnights it showed 0, or the day before's).
+    val placeZone = config?.zone ?: java.time.ZoneId.systemDefault()
+    val today by ticking(60_000L, placeZone) { LocalDate.now(placeZone) }
 
     LaunchedEffect(pending, state != null) {
         val dest = pending ?: return@LaunchedEffect
@@ -99,7 +103,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                 composable(Dest.TASBIH) {
                     DisposableEffect(Unit) { onDispose { vm.tasbihLeft() } }
                     tasbih?.let { initial ->
-                        TasbihScreen(initial, t, TasbihControls(vibrate = vibrate, today = { LocalDate.now() }, onChange = vm::saveTasbih,
+                        TasbihScreen(initial, t, TasbihControls(vibrate = vibrate, today = { LocalDate.now(placeZone) }, onChange = vm::saveTasbih,
                             onOpenPresets = { nav.navigate(Dest.TASBIH_OPTIONS) }))
                     }
                 }

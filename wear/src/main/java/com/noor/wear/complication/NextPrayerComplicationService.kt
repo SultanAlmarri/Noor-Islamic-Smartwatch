@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant
+import androidx.wear.protolayout.expression.DynamicBuilders.DynamicFloat
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationText
 import androidx.wear.watchface.complications.data.ComplicationType
@@ -116,9 +117,13 @@ internal class ComplicationBuilder(private val context: Context, private val con
                 // Fills as the interval passes; the watch evaluates the value itself, every second if it wants.
                 val total = iv.length.seconds.toFloat().coerceAtLeast(1f)
                 val elapsedNow = Duration.between(iv.start, at).seconds.toFloat().coerceIn(0f, total)
-                val dynamic = DynamicInstant.withSecondsPrecision(iv.start)
+                val elapsed = DynamicInstant.withSecondsPrecision(iv.start)
                     .durationUntil(DynamicInstant.platformTimeWithSecondsPrecision())
                     .toIntSeconds().asFloat()
+                // (0.35 bug hunt) Held within the range, as the static value is: past the interval's end (before the next
+                // entry takes over) a face drawing the value as it comes would have drawn more than full.
+                val dynamic = DynamicFloat.onCondition(elapsed.gt(total)).use(total)
+                    .elseUse(DynamicFloat.onCondition(elapsed.lt(0f)).use(0f).elseUse(elapsed))
                 RangedValueComplicationData.Builder(dynamic, elapsedNow, 0f, total, description(iv))
                     .setText(countdown(iv))
                     .setTitle(PlainComplicationText.Builder(short).build())

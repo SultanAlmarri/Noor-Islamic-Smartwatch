@@ -601,6 +601,7 @@
     <string name="cd_since_sunrise">desde la salida del sol</string>
     <string name="adhan_hero_blocked">No sonará</string>
     <string name="basis_official">Sus propios horarios publicados, para cada día.</string>
+    <string name="basis_asr_calculated">Asr: calculado según la escuela que eligió para el Asr, no publicado.</string>
     <string name="basis_validated">Su propio método, comprobado con su horario publicado.</string>
     <string name="basis_parameters">El método que, según su documentación, usa; aún no comprobado con su horario.</string>
     <string name="basis_recognised">Un método muy usado: no implica ningún horario oficial.</string>

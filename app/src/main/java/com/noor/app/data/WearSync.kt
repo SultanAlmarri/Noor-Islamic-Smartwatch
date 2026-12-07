@@ -147,6 +147,13 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
                           tables: OfficialTimetables?): com.noor.prayer.authority.Timetable? {
             val published = PrayerProvider.authority(s, place)?.takeIf { it.profile.id == profile.id && PrayerEngine.referencePointFor(profile, place.point) != null }
                 ?.timetableId?.let { tables?.get(it) }?.window(today.minusDays(1), today.plusDays(56))?.takeIf { it.size > 0 }
+                // (0.35) With an Asr school chosen other than the table's, the weeks carry the Asr the phone shows (the
+                // table's day with that day's Asr calculated for the school, without the minute offsets): a watch app
+                // from 0.35 on works the same Asr out itself; an older one would otherwise show the table's.
+                ?.let { w ->
+                    if (!com.noor.prayer.authority.Timetable.asrCalculated(profile, com.noor.prayer.UserAdjustments(s.asrSchool))) w
+                    else { val plain = s.copy(offsets = emptyMap()); w.withAsr { d -> PrayerProvider.resolve(d, place, profile, plain, tables).day.minutes[com.noor.prayer.Prayer.ASR] } }
+                }
             // 0.18: otherwise the phone's own calculated minutes for the same weeks, so a watch on an older version (which
             // may not know a new authority, or knows an older form of one: it would fall back to another method)
             // shows exactly the phone's times. The user's minute offsets are left out: the watch adds them, as to a

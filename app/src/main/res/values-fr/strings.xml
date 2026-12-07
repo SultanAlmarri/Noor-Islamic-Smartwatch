@@ -642,6 +642,7 @@
     <string name="cd_since_sunrise">depuis Chourouq</string>
     <string name="adhan_hero_blocked">Ne sonnera pas</string>
     <string name="basis_official">Ses propres horaires publiés, pour chaque jour.</string>
+    <string name="basis_asr_calculated">Asr&#160;: calculé selon l’école choisie pour l’Asr, non publié.</string>
     <string name="basis_validated">Sa propre méthode, vérifiée avec ses horaires publiés.</string>
     <string name="basis_parameters">La méthode qu’elle est censée utiliser&#160;; pas encore vérifiée avec ses horaires.</string>
     <string name="basis_recognised">Une méthode très utilisée&#160;: aucun horaire officiel n’est sous-entendu ici.</string>

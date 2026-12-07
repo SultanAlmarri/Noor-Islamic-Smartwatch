@@ -75,7 +75,18 @@ class Wear033Test {
         val alphabet = "0123456789٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹,٬ .kKbpm-"
         val rnd = java.util.Random(33)
         repeat(5000) { samples += String(CharArray(1 + rnd.nextInt(9)) { alphabet[rnd.nextInt(alphabet.length)] }) }
-        for (s in samples) assertEquals("\"$s\"", parse032(s), HealthSlots.parse(s))
+        // 0.35 (bug hunt): the reading changed on purpose where a sign stands right before a digit: "." groups thousands
+        // ("6.480", German, Turkish, Indonesian), a sign followed by one or two digits is a decimal ("6,4", "1,23"), a group
+        // of three is never followed by a fourth digit ("1,2345", "1 2345"); Wear035Test checks those readings in every
+        // shipped language. Everywhere else it reads as 0.32 and 0.33 did.
+        val changedOnPurpose = Regex("""[.,٬ ]\d""")
+        var same = 0
+        for (s in samples) {
+            val western = s.map { ch -> Character.digit(ch, 10).let { if (it >= 0) '0' + it else ch } }.joinToString("")
+            if (changedOnPurpose.containsMatchIn(western)) continue
+            assertEquals("\"$s\"", parse032(s), HealthSlots.parse(s)); same++
+        }
+        assertTrue("$same", same > 1500)
     }
 
     /** The default face is read from the one copy the app carries; the others from faces/. */

@@ -151,20 +151,49 @@ object HealthSlots {
         else -> null
     }
 
-    /** "72", "6,480", "٦٬٤٨٠", "72 bpm" → the number; "6.4K", "--", "" → null. */
+    /**
+     * "72", "6,480", "٦٬٤٨٠", "72 bpm" → the number; "6.4K", "--", "" → null.
+     *
+     * 0.35 (bug hunt): the provider writes the number in the watch's own language, and since 0.34 that can be one with
+     * other signs: "6 480" with a no-break space (French, Russian: U+202F, U+00A0, or a thin space U+2009), "6.480"
+     * (German, Turkish, Indonesian, Spanish), "6'480" (Swiss), Bengali digits "৬,৪৮০", Indian grouping "1,23,456". Until
+     * 0.34 only "," "٬" and a plain space were read as thousands, and only Western and Arabic digits: a French or Russian
+     * watch showed 6 steps for 6 480, a German one "--" all day from a thousand steps, a Bengali one never a number. A
+     * sign followed by exactly three digits (then no further digit) groups thousands; followed by one or two digits it
+     * is a decimal ("6.4", "6,4": not a whole number, so null, as "6.4K" was), and so is a number shortened to thousands
+     * in any of the shipped languages ("6 тыс.", "6 B", "6 rb", "6 mil", "6 হা").
+     */
     fun parse(text: String): Int? {
         // (0.33: read on every frame the face draws: the pattern is compiled once, and the digits turned in one pass.)
+        // (0.35: any decimal digit, of any script, by Character.digit.)
         val western = StringBuilder(text.length).apply {
-            for (ch in text) append(if (ch in '٠'..'٩') '0' + (ch - '٠') else if (ch in '۰'..'۹') '0' + (ch - '۰') else ch)
+            for (ch in text) { val d = Character.digit(ch, 10); append(if (d >= 0) '0' + d else ch) }
         }.toString()
         val m = NUMBER.find(western) ?: return null
-        val after = western.substring(m.range.last + 1).trimStart()
+        val rest = western.substring(m.range.last + 1)
+        // A decimal part: a mark and one or more digits right after the whole number ("6.4", "6,4", "٦٫٤").
+        if (rest.length >= 2 && rest[0] in DECIMAL && rest[1].isDigit()) return null
+        val after = rest.trimStart { it.isWhitespace() || it in SPACES }
         if (after.startsWith(".") || after.firstOrNull()?.let { it == 'k' || it == 'K' } == true) return null
+        // A number shortened to thousands (or millions), in a shipped language's own word.
+        if (after.takeWhile { it.isLetter() }.let { it.isNotEmpty() && it in SHORTENED }) return null
         return m.value.filter { it.isDigit() }.toIntOrNull()
     }
 
-    /** A whole number, with or without thousands signs ([parse]). */
-    private val NUMBER = Regex("""\d{1,3}(?:[,٬ ]\d{3})+|\d+""")
+    /** Signs that group thousands: comma, Arabic thousands sign, dot, apostrophes, spaces (plain, no-break, narrow, thin). */
+    private const val GROUP = ",٬.'’ \u00A0\u202F\u2009"
+    /** Signs before a decimal part: dot, comma, Arabic decimal sign. */
+    private const val DECIMAL = ".,٫"
+    private const val SPACES = "\u00A0\u202F\u2009"
+    /** The shipped languages' words for "thousand" or "million" in a shortened number (CLDR's short forms). */
+    private val SHORTENED = setOf("k", "K", "M", "B", "Mn", "тыс", "млн", "rb", "jt", "rib", "mil", "Tsd", "Mio", "হা", "লা", "ہزار", "ألف", "مليون", "bin", "Md", "md")
+
+    /**
+     * A whole number, with or without thousands signs ([parse]): groups of three ("6,480", "1.234.567", "6 480"), the
+     * Indian groups of two before the last three ("1,23,456"), or digits alone. A group of three is never followed by a
+     * fourth digit ("1,2345" is not 12,345).
+     */
+    private val NUMBER = Regex("""\d{1,3}(?:[$GROUP]\d{3})+(?!\d)|\d{1,2}(?:[$GROUP]\d{2})+[$GROUP]\d{3}(?!\d)|\d+""")
 
     /** Minhad draws the numbers itself; the slots' own drawing is nothing. */
     private class Silent : CanvasComplication {

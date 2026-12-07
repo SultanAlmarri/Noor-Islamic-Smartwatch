@@ -38,6 +38,7 @@ object ReceivedSounds {
         if (!SoundIds.isValid(id) || ext !in allowedExt) { client.close(channel); return false }
         val d = dir(context).apply { mkdirs() }
         val part = File(d, "$id.$ext.part")
+        receiving += part.name
         // (0.33) How the phone ended the file: closed its stream (whole), or closed the channel (cut short: a phone from
         // 0.33 on closes it with an error code when a send stops at its limit or on an error).
         val ended = java.util.concurrent.CountDownLatch(1)
@@ -75,10 +76,20 @@ object ReceivedSounds {
             Log.w("NoorSounds", "Receiving $id failed", e)
             part.delete(); false
         } finally {
+            receiving -= part.name
             runCatching { client.unregisterChannelCallback(channel, callback) }
             runCatching { client.close(channel) }
         }
     }
+
+    /**
+     * The files being written now ([receive]), which [prune] leaves alone. 0.35 (bug hunt): until 0.34 settings arriving
+     * during a sound's transfer deleted the file being written: the transfer failed and the phone sent the sound again.
+     */
+    private val receiving: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** (Tests) Marks [name] as being written, as [receive] does, or no longer. */
+    internal fun receivingForTest(name: String, on: Boolean) { if (on) receiving += name else receiving -= name }
 
     private const val NOT_SAID = -1
     private const val CUT_SHORT = -2
@@ -128,7 +139,8 @@ object ReceivedSounds {
     /** Removes received sounds that no prayer alerting on this watch uses any more. */
     fun prune(context: Context, config: WatchConfig?) {
         val keep = keep(config)
-        dir(context).listFiles().orEmpty().filter { it.name.substringBeforeLast('.') !in keep || it.name.endsWith(".part") }.forEach { it.delete() }
+        dir(context).listFiles().orEmpty().filter { (it.name.substringBeforeLast('.') !in keep || it.name.endsWith(".part")) && it.name !in receiving }
+            .forEach { it.delete() }
     }
 
     /**

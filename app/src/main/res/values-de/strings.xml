@@ -611,6 +611,7 @@
     <string name="cd_since_sunrise">seit Sonnenaufgang</string>
     <string name="adhan_hero_blocked">Wird nicht ertönen</string>
     <string name="basis_official">Ihre eigenen veröffentlichten Zeiten, für jeden Tag.</string>
+    <string name="basis_asr_calculated">Asr: nach der von Ihnen gewählten Rechtsschule berechnet, nicht veröffentlicht.</string>
     <string name="basis_validated">Ihre eigene Methode, mit ihrem veröffentlichten Gebetsplan abgeglichen.</string>
     <string name="basis_parameters">Die Methode, die sie laut Dokumentation verwendet; noch nicht mit ihrem Gebetsplan abgeglichen.</string>
     <string name="basis_recognised">Eine weit verbreitete Methode: Sie steht für keinen offiziellen Gebetsplan.</string>
