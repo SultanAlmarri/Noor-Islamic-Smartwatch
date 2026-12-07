@@ -1,0 +1,86 @@
+# The owner's requests for 0.35 (7 December 2026, after 0.34), word for word
+
+> Okay, I like this new update. There's just some things I would like to comment on. First of all, there's some weird
+> artifacts on the edge of my screen. Like, I don't know, they look like lines and something on the right and left edge
+> of the screen, on the home screen. They look quite weird. Look like lines coming in and out and in random places and
+> expanding and shrinking and going down and going up. Fix those artifacts. And there's a weird bug that even though I
+> have the app language set in Arabic, the area that I'm in is still displayed in English. By the way, I wanted to
+> mention, I want this next update to include every single area name in the world, like every small town, every
+> village, every place or area in the world. Like, it should display the name of it accurately, and it should not have
+> any missing information, like it should not miss the area name which I'm in. I want it to be very accurate and good.
+> And for the support minhad button, which is in the settings, I like that it's at the very bottom. That's good, but I
+> feel like that button is not, you know, looking visually special in any way. I want you to be creative and make that
+> button look special and beautiful and top-notch to differentiate it from other buttons. Make it look absolutely
+> breathtaking and amazing. And by the way, one feature in the alarm section is, let's say I want to turn off an alarm
+> just for today, and I want it to automatically turn on for tomorrow. You know, just like in the Samsung Alarms app,
+> there should be a way for me to do that. Make it very intuitive and good. Also, I want you to focus on bug fixing.
+> Like, fix all the bugs in the app. I can still notice some bugs here and there. I don't want a single bug in my app.
+> Also, I really want you to focus on performance. Like, optimize this as much as possible. Like, be very creative.
+> Think outside the box of ways of optimizing the app, even though they may take a long time, but just optimize it a
+> lot more. Also, there are some things that bother me a bit. For example, in the widgets section, like there's a
+> widget called Today's Prayers. When I click on the shape full, it shows a very nice widget, but the thing is, there's
+> so much empty space on the right and left. And for example, when I click on row, there's so much space, empty space
+> on top and bottom. Same thing when I click on list, so much empty space on right and left. And yeah, like I have no
+> idea why you would do this. These widgets, they look nice, but there's so much wasted space. I want you to fix every
+> single widget to make sure, you know, it will use all the screen real estate for every type I choose. Also, there's
+> like a weird, sizing and spacing of some of the items in the widgets. Like, I want you to fix the sizing and spacing
+> of everything in all widgets. For example, the countdown timer. Its sizing is kind of weird and the spacing is kind of
+> weird. I don't like it. Just fix all the Things in the app. By the way, I really think some of the widgets can be
+> improved a lot. Like you could have added a widget for like the Qibla, and it would look very nice and beautiful.
+> Just, you know, a small widget on the home screen like that. I think a lot of the widgets can be reworked. Like for
+> example, on today's prayer, the full shape, I really like the progress bar. I think that's a nice idea, but I don't
+> really see it anywhere else. And for the Minhad sky, I really like it, but it like displays nothing more. I don't like
+> that. Like the widgets can be improved a lot, but don't add so many widgets that it's overwhelming. Let's have them be
+> only 6, maybe 7. But you should really improve the widgets. As for the widget editor, okay, I kinda like it. Another
+> comment I have is when I go to the Galaxy Watch section, I don't know why it's still called Galaxy Watch. Like, it
+> shouldn't only be made for the Galaxy Watch. I told you it should work on every single watch type. But I have a
+> comment which is, it's not obvious that I have to click the watch face in order to go to the editor. Like, I want it
+> more intuitive. As for the editor, it's not bad. But it can definitely be improved. As for the options for editing,
+> they can definitely also be improved. Like adding more options or something like that. And the presets. A lot of
+> things can be improved. And by the way, I want you to figure something out about putting Minhad on my watch quickly
+> and easily from the phone app. Like, I don't like the fact that it takes like 10 minutes and I need to do some
+> complicated stuff just to install it on my watch. I just want bingo, one button and it's done. I remember you
+> mentioned something about the Play Store and have to do the Play Store or whatever, but I'm sure you can figure out a
+> way. By the way, on the naming of some things, I don't like it. Like, for example, Pacific Northwest. And that's the
+> name I used to describe it to you. But I don't think that's the name that should be on the app. Like, in some
+> languages, it's even a bit weird. Like, what are they talking about? Like when you say Pacific Northwest in Arabic,
+> it's kind of weird. You should fix the naming of some things. And for example, there's some things in the settings
+> that I want to be fixed. Like, for example, when I go to the settings and I click on refresh location now, it's like
+> nothing happening. Like, I know it's refreshing my location, but there's like no animation or no feedback or nothing
+> whatsoever. I really don't like that. And I like how you labeled some sections like location, prayer, appearance, but
+> for the last section you just didn't name it at all. You didn't bother naming it. And another thing I want to make
+> obvious, or I want to add to the app, is a way for the user to give me feedback easily. Like, they could send me an
+> email, as you said, or maybe they can give me feedback on the app itself. Like, giving feedback should be very easy,
+> and there should be a way for me to easily read the feedback and sort through it, even though I have a lot of users.
+> I really want you to improve the app. Really work hard on the app, alright? I want a great result. And by the way,
+> for the prayer of Dawood section, I think it might start from Al-Isha, not Al-Maghrib. Like, you're right, the night
+> begins from Al-Maghrib, but how am I going to sleep as soon as Maghrib? Like, Al-Isha prayer will pass me. I wanted to
+> do deep research on this and consider fixing some things. And by the way, for the progress bars for tonight and the
+> prayer of Dawood and stuff like that, I believe they could be visually more appealing and clear. Like, I want
+> something out of the box, something very creative to show the progress of the night leading up to, the last third and
+> stuff like that. Make it very beautiful, but not that it takes so much of the screen space. And by the way, for the
+> next time of dua, I want, the progress to be shown, like time left and stuff like that, and make it look a lot
+> better. Make the performance the best. I want another bug hunt. This time the bug hunt should be very thorough. I want
+> you to catch every single bug in the app and fix it.
+
+## The list, item by item (the lead's reading; the plan and each item's state: `docs/PLAN_035.md`)
+
+1. Home screen: lines at the left and right edges that move, grow and shrink. Fix.
+2. Arabic app, the place's name still in English. Fix.
+3. Every place in the world (towns, villages, areas) named accurately, never missing.
+4. "Support Minhad" at the bottom of Settings: keep it there, make it look special, beautiful, top-notch.
+5. Alarms: turn an alarm off for today only; it comes back on by itself tomorrow (as Samsung's Alarms app does).
+6. Bug fixing: a very thorough bug hunt; fix every bug.
+7. Performance: optimise as much as possible, creatively, even if it takes long.
+8. Widgets: every shape uses all its room (Today's Prayers: Full has empty sides, Row empty top and bottom, List
+   empty sides); fix sizing and spacing everywhere (the countdown); rework them; the progress bar in more of them; a
+   Qibla widget; Minhad Sky shows more; 6 or 7 widgets in all. The widget editor is liked.
+9. The "Galaxy Watch" page: not only Galaxy (every watch); make it obvious that tapping the face opens the editor;
+   improve the editor, its options and the presets.
+10. Minhad onto the watch from the phone in one button, not ten minutes of steps.
+11. Names: "Pacific Northwest" and other names that read oddly (in Arabic and other languages): rename.
+12. Settings: "Refresh location now" gives no feedback (animation, result); the last section has no title.
+13. Feedback: very easy for users (email or in the app), and easy for the owner to read and sort, with many users.
+14. Prayer of Dawud: research deeply whether its night should be counted from Isha rather than Maghrib.
+15. The night's progress (tonight, the prayer of Dawud, the last third): more beautiful, clearer, creative, compact.
+16. The next time of du'a: show its progress and the time left, and look much better.
