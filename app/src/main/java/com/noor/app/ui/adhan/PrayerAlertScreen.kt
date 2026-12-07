@@ -1,5 +1,7 @@
 package com.noor.app.ui.adhan
 
+import com.noor.prayer.text.Lang
+import com.noor.app.util.readsArabicData
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -70,7 +72,7 @@ import com.noor.app.ui.components.ButtonKind
 import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorPage
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.settings.ChoiceDialog
 import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.settings.IconTile
@@ -130,8 +132,8 @@ fun PrayerAlertScreen(
     val custom by vm.custom.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val rings by vm.rings.collectAsStateWithLifecycle()
-    val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val lang = appLang()
+    val f = Formatter(lang, s.numerals, s.timeFormat)
     val snackbar = remember { SnackbarHostState() }
     var stopDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -165,7 +167,7 @@ fun PrayerAlertScreen(
         // off (this prayer's alert, or all alerts) it is shown at 38% and takes no touch.
         OffWhen(!on) { Column(verticalArrangement = Arrangement.spacedBy(com.noor.app.ui.components.Page.GroupGap)) {
             SettingsSection("") {
-                SoundSettings(prayer, alerts, vm, custom, f, ar, onOpenSound = onOpenVoice, stopAfter = stopLabel(a.maxSeconds, f) to { stopDialog = true })
+                SoundSettings(prayer, alerts, vm, custom, f, lang, onOpenSound = onOpenVoice, stopAfter = stopLabel(a.maxSeconds, f) to { stopDialog = true })
             }
             // (0.17: alarms before and after a prayer are on the Adhan tab, under Alarms.) (0.26 review: the days as the
             // alarm editor chooses them, one selector in the whole app.)
@@ -285,14 +287,14 @@ private fun PrayerHead(p: Prayer, title: String, sub: String?, on: Boolean, onTo
  */
 @Composable
 internal fun SoundSettings(
-    target: Prayer?, a: AlertSettings, vm: AdhanViewModel, custom: List<CustomSound>, f: Formatter, ar: Boolean,
+    target: Prayer?, a: AlertSettings, vm: AdhanViewModel, custom: List<CustomSound>, f: Formatter, lang: Lang,
     onOpenSound: () -> Unit, stopAfter: Pair<String, () -> Unit>? = null,
 ) {
     val lib = vm.library
     val plays = if (target != null) playsOf(target, a.alert(target), lib, custom) else sharedPlays(a, lib, custom)
     val (icon, tint) = playsSign(plays)
     SettingsItem(icon, stringResource(R.string.adhan_sound_section), null, onClick = onOpenSound, tint = tint,
-        detail = (if (target != null) prayerFacts(target, a.alert(target), lib, custom, ar) else plays?.let { playsFacts(it, lib, custom, ar) })?.joinToString(" · ") ?: stringResource(R.string.voice_mixed))
+        detail = (if (target != null) prayerFacts(target, a.alert(target), lib, custom, lang) else plays?.let { playsFacts(it, lib, custom, lang) })?.joinToString(" · ") ?: stringResource(R.string.voice_mixed))
     // (For every prayer: the prayers that will sound; when none is on, those that would. 0.26 review: where they differ
     // each control shows it as its own third state, a slider without a thumb, a switch with its thumb in the middle;
     // what was shown "Mixed" and is then set for all can be undone, from the line that says so.)
@@ -360,7 +362,7 @@ internal fun VolumeLine(value: Float, mixed: Boolean, key: Any?, label: String, 
                     Text(label, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
                     if (note != null) Text(note, style = FootnoteStyle, color = c.textSecondary)
                 }
-                Text(if (mixed && !moved) stringResource(R.string.voice_mixed) else f.number(vol.toInt()) + if (f.arabic) "٪" else "%",
+                Text(if (mixed && !moved) stringResource(R.string.voice_mixed) else f.percent(vol.toInt()),
                     style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
             }
             NoorSlider(vol, { v ->
@@ -381,9 +383,9 @@ internal fun stopLabel(seconds: Int, f: Formatter): String = when {
 }
 
 @Composable
-internal fun adhanDetail(e: SoundEntry, short: Boolean, f: Formatter, ar: Boolean): String {
+internal fun adhanDetail(e: SoundEntry, short: Boolean, f: Formatter, lang: Lang): String {
     val len = if (short) e.shortSeconds ?: 0.0 else e.seconds
-    val parts = listOfNotNull(e.place(ar)?.let(f::digits), f.duration(len), if (!e.hasFullRecording) stringResource(R.string.adhan_opening_only) else null)
+    val parts = listOfNotNull(e.place(lang.readsArabicData)?.let(f::digits), f.duration(len), if (!e.hasFullRecording) stringResource(R.string.adhan_opening_only) else null)
     return parts.joinToString(" · ")
 }
 

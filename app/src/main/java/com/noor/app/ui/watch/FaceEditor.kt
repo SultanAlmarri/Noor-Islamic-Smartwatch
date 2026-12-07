@@ -110,7 +110,7 @@ fun FaceEditor(choice: WatchFaces.Choice, onChoose: (WatchFaces.Choice) -> Unit,
 private fun FacePicture(choice: WatchFaces.Choice, config: com.noor.prayer.WatchConfig?, modifier: Modifier, description: String?) {
     val d = pushedDesign(choice)
     if (d == null || config == null) Image(painterResource(facePreview(choice.id)), description, modifier)
-    else com.noor.app.ui.watch.studio.FaceCanvas(d, config, false, modifier, deviceArabic = com.noor.app.ui.components.isArabicUi(), description = description)
+    else com.noor.app.ui.watch.studio.FaceCanvas(d, config, false, modifier, deviceLang = com.noor.app.ui.components.appLang(), description = description)
 }
 
 /** The Studio design each pushed face was made as, in its colour (null: the original, which is a picture). */

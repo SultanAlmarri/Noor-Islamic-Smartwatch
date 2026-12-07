@@ -1,5 +1,7 @@
 package com.noor.app.adhan
 
+import com.noor.app.util.readsArabicData
+import com.noor.prayer.text.Lang
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
@@ -38,7 +40,7 @@ import com.noor.app.data.TimeFormat
 import com.noor.app.rememberSun
 import com.noor.app.ui.adhan.clockAt
 import com.noor.app.ui.components.LocalAmbientMotion
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.systemAllowsAmbientMotion
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
@@ -82,23 +84,23 @@ class AdhanAlertActivity : AppCompatActivity() {
             // moment the screen shows what it can.)
             var waited by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { delay(400); waited = true }
-            val arabic = isArabicUi()
+            val lang = appLang()
             val motion = systemAllowsAmbientMotion()
             // (0.25) The time of day, as the phone's own clock tells it, in the digits and the 12 or 24 hours chosen in
             // Minhad: looked at again each second, so it turns with the minute. (0.33: only what shows the time is
             // composed again, and only when its minute turns.)
             var at by remember { mutableLongStateOf(System.currentTimeMillis()) }
             LaunchedEffect(Unit) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); at = System.currentTimeMillis() } }
-            val formatter = remember(s, arabic) { s?.let { Formatter(arabic, it.numerals, it.timeFormat) } }
+            val formatter = remember(s, lang) { s?.let { Formatter(lang, it.numerals, it.timeFormat) } }
             val zone = remember(s) { s?.let { runCatching { PrayerProvider.place(it)?.zone }.getOrNull() } ?: ZoneId.systemDefault() }
             val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(at).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
-            val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12)).countdown(Duration.ofSeconds(it.toLong())) } } }
+            val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(lang, Numerals.WESTERN, TimeFormat.H12)).countdown(Duration.ofSeconds(it.toLong())) } } }
 
             // What is sounding, or was: kept when the sound ends, for the screen's last state.
             val playing = ring.playing
-            val sound by produceState<RingSound?>(null, playing?.asset, playing?.file, arabic) {
+            val sound by produceState<RingSound?>(null, playing?.asset, playing?.file, lang) {
                 val p = playing
-                value = if (p == null) null else withContext(Dispatchers.Default) { ringSound(context, p.asset, p.file, arabic) }
+                value = if (p == null) null else withContext(Dispatchers.Default) { ringSound(context, p.asset, p.file, lang) }
             }
             LaunchedEffect(now, sound) { if (!ring.onNow(now, System.currentTimeMillis(), ((sound?.seconds ?: 0.0) * 1000).toLong())) finish() }
             // Where the sound is, four times a second while the screen is in sight (a read of the player's position: no drawing).
@@ -124,11 +126,11 @@ class AdhanAlertActivity : AppCompatActivity() {
             val sun = s?.let { rememberSun(it) }
             val sky = remember(sun) { sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown }
             val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
-            val ui = remember(playing, arabic, zone, sky, sound, parted, ring.soundIsTheChosen) {
-                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen) }
+            val ui = remember(playing, lang, zone, sky, sound, parted, ring.soundIsTheChosen) {
+                playing?.let { ringUi(it, lang, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen) }
             }
             val until = ring.snoozedUntilMs.takeIf { it > 0 }?.let { ms ->
-                (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12)).clockAt(Instant.ofEpochMilli(ms), zone)
+                (formatter ?: Formatter(lang, Numerals.WESTERN, TimeFormat.H12)).clockAt(Instant.ofEpochMilli(ms), zone)
             }
             NoorTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
@@ -294,12 +296,12 @@ internal class RingState {
 internal data class RingSound(val name: String?, val seconds: Double, val adhan: Boolean = false)
 
 /** What the library (a bundled file, [asset]) or the user's own sounds ([file]) say of what is asked to play; null if neither knows it. */
-internal fun ringSound(context: Context, asset: String?, file: String?, arabic: Boolean): RingSound? = runCatching {
+internal fun ringSound(context: Context, asset: String?, file: String?, lang: Lang): RingSound? = runCatching {
     when {
         asset != null -> SoundLibrary.get(context).entries.firstNotNullOfOrNull { e ->
             when (asset) {
-                e.file -> RingSound(e.title(arabic), e.seconds, e.kind == SoundKind.ADHAN)
-                e.shortFile -> RingSound(e.title(arabic), e.shortSeconds ?: 0.0, e.kind == SoundKind.ADHAN)
+                e.file -> RingSound(e.title(lang.readsArabicData), e.seconds, e.kind == SoundKind.ADHAN)
+                e.shortFile -> RingSound(e.title(lang.readsArabicData), e.shortSeconds ?: 0.0, e.kind == SoundKind.ADHAN)
                 else -> null
             }
         }
@@ -316,14 +318,14 @@ internal fun ringSound(context: Context, asset: String?, file: String?, arabic: 
  * same time twice. Shuruq keeps the alert's own words: "Shuruq", and "Fajr time has ended" under the clock. [adhan]: what
  * sounds is one of the library's Adhans ("Makkah Adhan"; never at Shuruq, which has none).
  */
-internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false, adhan: Boolean = false): RingUi {
+internal fun ringUi(p: AdhanService.Playing, lang: Lang, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false, adhan: Boolean = false): RingUi {
     val body = p.body.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
     if (p.alarmId != 0) return RingUi(true, null, p.title, p.title, body, null, p.snoozeLabel, sky)
     val parts = p.title.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
     val prayer = p.prayer
     val name = when (prayer) {
         null, Prayer.SHURUQ -> parts.firstOrNull() ?: p.title
-        else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
+        else -> Formatter(lang, Numerals.WESTERN, TimeFormat.H12).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
     }
     val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + (if (parted) body.take(1) else emptyList()) + body.drop(1)
     return RingUi(false, prayer, name, p.title, facts, sound, null, sky, adhan = adhan && prayer != Prayer.SHURUQ)
@@ -337,7 +339,7 @@ internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky:
 internal fun AdhanScreen(now: AdhanService.Playing?, onStop: () -> Unit, onClose: () -> Unit, onSnooze: () -> Unit = {}, clock: Pair<String, String?>? = null,
                          sun: Pair<Double, Boolean>? = null, zone: ZoneId = ZoneId.systemDefault()) {
     now ?: return
-    val arabic = isArabicUi()
-    val ui = remember(now, arabic, sun) { ringUi(now, arabic, zone, sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown) }
+    val lang = appLang()
+    val ui = remember(now, lang, sun) { ringUi(now, lang, zone, sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown) }
     RingScreen(ui, RingPhase.RINGING, { clock }, onStop, onSnooze, onClose, onClose)
 }

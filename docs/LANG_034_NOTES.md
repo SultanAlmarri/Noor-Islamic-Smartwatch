@@ -137,3 +137,58 @@ All through the Gradle lock, in this session (JVM unit tests and Robolectric ren
 - Not run: the release builds, the full app/wear/alerts suites (only `core` and `face` code changed in main sources;
   the face module has no tests of its own; its renderer is exercised by the studio render tests above), any emulator
   workflow.
+
+# Step E: the phone app's screens on `Lang` (widgets and the countdown notification excepted: step F)
+
+Branch `feature/034-lang-phone`, from `release/034` (a47a2405). 7 December 2026. English and Arabic write and draw
+exactly what 0.33 did (evidence below). No language added, no setting changed, no layout touched.
+
+## What changed
+
+- **One place answers "which language"**: `app/.../util/AppLang.kt`. On a screen, `appLang()` (`ui/components/Locale.kt`,
+  replacing `isArabicUi()`) takes the language Android resolved the resources in (the app's language setting, applied
+  by `AppCompatDelegate`, or the phone's) and asks `Langs.of` among the shipped languages; outside a screen
+  `AppLang.current()` (the setting, else the default locale: the Adhan page's view model). Both answer exactly as
+  `isArabicUi()` and the view model's own test did (Arabic for "ar…", English otherwise; `FormatterTextFormatTest`
+  checks every locale the JVM knows). Words, digits and direction therefore always come from one language.
+- **`Formatter` is a thin face of `TextFormat`**: `Formatter(lang, numerals, timeFormat)`, with `text` (the
+  `TextFormat`) and `words`. Every function delegates; the 0.33 Boolean constructor and `arabic` stay only for the
+  widgets and the notification (step F). New: `percent`, `dayMonth`. It is `@Immutable` (Compose keeps skipping rows
+  handed an equal formatter, as when its fields were a Boolean and two enums) and `Lang` is in `compose-stability.conf`.
+- **Month and weekday names**: `AppLang.words(lang)` = `PlatformCalendarWords`: core's built-in words, with the
+  Gregorian months' and weekdays' names taken from the platform exactly as 0.33's `Formatter` took them
+  (`getDisplayName`, the same styles), so that on a phone whose ICU tables differ from the JDK's nothing changes
+  (step A's caution). Two exceptions, both the same text by construction: the English short weekday is the built-in
+  "Mon" (0.33 took the platform's and cut it to three letters, which is those three letters), and the calendar's month
+  under a day no longer goes through `take(3)`/`take(6)` (the platform's English short months are three letters and
+  every Arabic month name has at most six: the cut never cut). On the JVM the platform's names equal the built-in
+  ones (tested); switching English and Arabic to the built-in tables is one line in `AppLang.kt`, once an emulator
+  photograph of a date in each language shows them equal on a phone.
+- **Every `arabic`/`isArabicUi()` in the screens now asks the question it meant**:
+  - direction and order: `lang.rtl` (the timetable's shared lines, the UTC offset's marks, coordinates);
+  - letter-spacing of titles: `lang.joined` (Page, Backgrounds, Support; 0.33 looked for Arabic letters in the title,
+    which for the app's own titles is the same answer); the calendar's weekday heads, smaller where the short weekday
+    is the whole word: `lang.joined`;
+  - fonts and sizes made for Arabic letters (Kufi names, taller lines, the onboarding's point larger, Plex's Arabic
+    figures on the ringing screen, the week's narrow letters, "MINHAD" under the Kufi wordmark): `lang.script == ARABIC`;
+  - words: `Words` (prayers, Jumu'ah, Hijri months and short months, Islamic days, compass letters, list separator,
+    percent, dates, month and year, the language's decimal mark after Arabic-Indic digits on the Moon page);
+  - data held in English and Arabic only (places, regions, methods, authorities, sound titles, hadith books and
+    grades, the privacy policy's half): `lang.pick(en, ar)` / `lang.readsArabicData`, documented as such (a language
+    added later shows the English field until its data has one, plan 2.11);
+  - modules not yet on `Lang` (`StatusNotification.content`, the alerts' `SoundEntry.title/place/note`, core's
+    `WorldPlaces.regions`): `lang.legacyArabic` / `lang.readsArabicData` at the call.
+- **Texts joined from pieces, to resources or `Words`** (`res/values*/strings_lang034.xml`, numbered arguments): the
+  regions' heading (five words that were in the code), "Automatic for my location: …", the Qibla compass's spoken
+  "Qibla 258°", the Moon page's "Fri 18 Dec, 6:05 PM"; to `Words`/`TextFormat`: the Hijri calendar's titles
+  ("Ramadan 1448", "1448 AH", "1448 – 1459 AH": new `Words.hijriMonthYear`, `hijriYear`, `hijriYears` in core), the
+  timetable's spans ("Jumada al-Ula – Jumada al-Akhirah 1448 AH", "18 February – 19 March 2026", via
+  `Words.dateRange`), the short dates of the Moon page, the times of du'a and the home screen's narrow date bar
+  (`TextFormat.date(short = true)`), the calendar's day under a Hijri day, the place's name and its context.
+- **Capitals with the language's locale**: every `uppercase()` of a screen (section heads, Hero's overline, the sky's
+  line) and the settings' search `lowercase()` take `lang.locale` (for English and Arabic the same letters).
+- `WorldStore.countryName(code, lang)`, `searchOnline(query, lang)`, `PlaceText.of(…, lang)`, `ringUi`/`ringSound`,
+  `PrivacyPolicy.parse`, `zoneText`, the Studio previews (`deviceLang`, and `FaceData.build(deviceLang = …)` in core,
+  next to `deviceArabic`, which the watch still passes) take a `Lang`; the tests that called them with `true`/`false`
+  now pass `Langs.AR`/`Langs.EN` (same assertions).
+- `MethodSearch` names countries in each shipped language (`Langs.shipped`: English and Arabic, as before).

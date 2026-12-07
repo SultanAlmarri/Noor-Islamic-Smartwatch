@@ -85,16 +85,18 @@ data class FaceData(
     companion object {
         /**
          * The snapshot at [now]. [config] null: the watch is not set up yet (time, date, battery still show).
-         * [deviceArabic] and [device24h] answer "follow the watch" when neither the design nor the app chose.
+         * [deviceArabic] and [device24h] answer "follow the watch" when neither the design nor the app chose;
+         * [deviceLang] (0.34 step E: the phone's previews give their language) says it as a language.
          */
         fun build(
             design: FaceDesign, config: WatchConfig?, now: Instant, zone: ZoneId = config?.zone ?: ZoneId.systemDefault(),
             battery: Float? = null, deviceArabic: Boolean = false, device24h: Boolean = false,
             /** 0.32: the wearer's heart rate and steps as the watch read them; null: none known. */
             health: FaceHealth? = null,
+            deviceLang: Lang = if (deviceArabic) Langs.AR else Langs.EN,
         ): FaceData {
             // 0.34: the language and digits as [Lang] and [Digits]; "follow" follows the app, else the watch.
-            val lang = design.language.lang ?: Langs.of(config?.language, if (deviceArabic) Langs.AR else Langs.EN)
+            val lang = design.language.lang ?: Langs.of(config?.language, deviceLang)
             val digits = design.digits.set
                 ?: config?.let { if (it.arabicDigits) Digits.ARABIC_INDIC else Digits.WESTERN }
                 // Not set up yet: the language's digits, as 0.33 did (Arabic-Indic for Arabic, Western for English).

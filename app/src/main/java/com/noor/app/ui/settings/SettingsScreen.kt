@@ -1,5 +1,8 @@
 package com.noor.app.ui.settings
 
+import com.noor.app.util.locale
+import com.noor.prayer.text.Lang
+import com.noor.app.util.pick
 import android.Manifest
 import android.os.Build
 import androidx.compose.animation.togetherWith
@@ -87,7 +90,7 @@ import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.NoorSearchField
 import com.noor.app.ui.components.NoorSheet
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import com.noor.prayer.AsrSchool
@@ -145,8 +148,8 @@ private val SettingsPage.parent: SettingsPage get() = when (this) {
 fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: SettingsViewModel = viewModel(),
                    onOpenRoute: (String) -> Unit = {}) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
-    val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val lang = appLang()
+    val f = Formatter(lang, s.numerals, s.timeFormat)
     val c = NoorTheme.colors
     // (Saved: a sheet that was open is open again after the system recreates the screen, e.g. on a theme change.)
     var dialog by rememberSaveable { mutableStateOf(Dialog.NONE) }
@@ -176,14 +179,14 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
 
     val currentPlace = remember(s) { PrayerProvider.place(s.copy(profileId = null)) }
     val autoAuthority = currentPlace?.let { PrayerProvider.authority(s.copy(profileId = null), it) }
-    val autoName = stringResource(R.string.authority_auto) + (autoAuthority?.let { ": " + if (ar) it.nameAr else it.nameEn } ?: "")
+    val autoName = autoAuthority?.let { stringResource(R.string.authority_auto_is, lang.pick(it.nameEn, it.nameAr)) } ?: stringResource(R.string.authority_auto)
     val context = androidx.compose.ui.platform.LocalContext.current
-    val profileName = s.profileId?.let { Profiles.byId(it) }?.let { if (ar) it.nameAr else it.nameEn } ?: autoName
+    val profileName = s.profileId?.let { Profiles.byId(it) }?.let { lang.pick(it.nameEn, it.nameAr) } ?: autoName
     // The name of what the times follow, short: the chosen method, or the authority chosen for the place.
     // (0.25: without what stands in brackets after it: "IACAD — Dubai (Dulook DXB)" broke over two lines on the page's
     // card and left "DXB)" alone on the second; the full name is in the method's own row and in its list.)
-    val timesName = (s.profileId?.let { Profiles.byId(it) }?.let { if (ar) it.nameAr else it.nameEn }
-        ?: autoAuthority?.let { if (ar) it.nameAr else it.nameEn } ?: stringResource(R.string.authority_auto)).substringBefore(" (").trim()
+    val timesName = (s.profileId?.let { Profiles.byId(it) }?.let { lang.pick(it.nameEn, it.nameAr) }
+        ?: autoAuthority?.let { lang.pick(it.nameEn, it.nameAr) } ?: stringResource(R.string.authority_auto)).substringBefore(" (").trim()
 
     // On what grounds today's times stand, for the Prayer times page's card (its title already names the authority).
     val app = context.applicationContext as com.noor.app.NoorApplication
@@ -215,7 +218,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val bgOn = remember(s, resumed) { s.backgroundUpdates && vm.hasBackgroundPermission() }
     val precise = remember(s, resumed) { vm.hasPrecise() }
 
-    val placeTitle = currentPlace?.let { if (ar) it.nameAr ?: it.nameEn else it.nameEn } ?: stringResource(R.string.location_unknown)
+    val placeTitle = currentPlace?.let { lang.pick(it.nameEn, it.nameAr) } ?: stringResource(R.string.location_unknown)
     // 0.15: the school in use, named, also when it is the method's own. (0.27 review: on the row only the choice in a
     // word, "Standard" or "Hanafi", at the row's end; who follows it and "Method default" are in its sheet.)
     val methodAsr = basis?.second?.asrSchool ?: AsrSchool.STANDARD
@@ -237,8 +240,8 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val themes = ThemeMode.entries.map { it to themeLabel(it) }
     val languages = Language.entries.map { it to languageLabel(it) }
     // (Each set of digits written in itself: "0123" and "٠١٢٣".)
-    val numerals = listOf(Numerals.WESTERN to Formatter(ar, Numerals.WESTERN, s.timeFormat).digits("0123"),
-        Numerals.ARABIC_INDIC to Formatter(ar, Numerals.ARABIC_INDIC, s.timeFormat).digits("0123"))
+    val numerals = listOf(Numerals.WESTERN to Formatter(lang, Numerals.WESTERN, s.timeFormat).digits("0123"),
+        Numerals.ARABIC_INDIC to Formatter(lang, Numerals.ARABIC_INDIC, s.timeFormat).digits("0123"))
     val clocks = listOf(TimeFormat.H12 to stringResource(R.string.time_12, f.number(12)), TimeFormat.H24 to stringResource(R.string.time_24, f.number(24)))
     fun words(options: List<Pair<*, String>>) = options.joinToString(" ") { it.second }
 
@@ -366,12 +369,12 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
 
         // ---- Language & numerals (0.27: "Language and region" until then; the owner: "it should be like language &
         // numerals"): the app's language and how numbers and times are written, each chosen on its row.
-        val lang = SettingsPage.LANGUAGE
-        add(SettingRow(0, Icons.Rounded.Language, stringResource(R.string.language), null, stringResource(R.string.kw_language) + " " + words(languages), null, page = lang,
+        val langPage = SettingsPage.LANGUAGE
+        add(SettingRow(0, Icons.Rounded.Language, stringResource(R.string.language), null, stringResource(R.string.kw_language) + " " + words(languages), null, page = langPage,
             choices = { SettingsSegmented(Icons.Rounded.Language, stringResource(R.string.language), languages, s.language) { vm.setLanguage(it) } }))
-        add(SettingRow(0, Icons.Rounded.Numbers, stringResource(R.string.numerals), null, stringResource(R.string.kw_numerals), null, page = lang,
+        add(SettingRow(0, Icons.Rounded.Numbers, stringResource(R.string.numerals), null, stringResource(R.string.kw_numerals), null, page = langPage,
             choices = { SettingsSegmented(Icons.Rounded.Numbers, stringResource(R.string.numerals), numerals, s.numerals) { vm.setNumerals(it) } }))
-        add(SettingRow(0, Icons.Rounded.AccessTime, stringResource(R.string.time_format), null, stringResource(R.string.kw_time) + " " + words(clocks), null, page = lang,
+        add(SettingRow(0, Icons.Rounded.AccessTime, stringResource(R.string.time_format), null, stringResource(R.string.kw_time) + " " + words(clocks), null, page = langPage,
             choices = { SettingsSegmented(Icons.Rounded.AccessTime, stringResource(R.string.time_format), clocks, s.timeFormat) { vm.setTimeFormat(it) } }))
     }
     val footers = mapOf(
@@ -417,11 +420,11 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 if (q.isNotEmpty()) {
                     // Every word typed must appear in the row's title, value, group, page or keywords (in the current
                     // language). A row from another page says which page it is on (a breadcrumb), and works from here.
-                    val words = q.lowercase().split(Regex("\\s+"))
+                    val words = q.lowercase(lang.locale).split(Regex("\\s+"))
                     val pageName = mapOf(SettingsPage.TIMES to stringResource(R.string.settings_calculation), SettingsPage.LANGUAGE to stringResource(R.string.settings_language),
                         SettingsPage.STATUS to stringResource(R.string.status_setting), SettingsPage.ABOUT to stringResource(R.string.about_title))
                     val found = rows.filter { r ->
-                        val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.keywords).joinToString(" ").lowercase()
+                        val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.keywords).joinToString(" ").lowercase(lang.locale)
                         words.all { it in hay }
                     }
                     if (found.isEmpty()) Text(stringResource(R.string.settings_no_results, q), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
@@ -461,7 +464,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 )
                 groups(SettingsPage.TIMES)
             }
-            SettingsPage.METHOD -> MethodPage(contentPadding, autoName, s.profileId, ar, onBack = { page = SettingsPage.TIMES }) { id ->
+            SettingsPage.METHOD -> MethodPage(contentPadding, autoName, s.profileId, lang, onBack = { page = SettingsPage.TIMES }) { id ->
                 vm.setProfile(id); page = SettingsPage.TIMES
             }
             SettingsPage.LANGUAGE -> NoorPage(stringResource(R.string.settings_language), contentPadding, onBack = { page = SettingsPage.ROOT }) {
@@ -531,15 +534,15 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
  * for the place first; the one in use carries the gold check; a touch chooses it and goes back.
  */
 @Composable
-private fun MethodPage(contentPadding: PaddingValues, autoName: String, selected: String?, ar: Boolean, onBack: () -> Unit, onSelect: (String?) -> Unit) {
+private fun MethodPage(contentPadding: PaddingValues, autoName: String, selected: String?, lang: Lang, onBack: () -> Unit, onSelect: (String?) -> Unit) {
     val c = NoorTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
-    val hay = remember { Profiles.ALL.associate { p -> p.id to MethodSearch.haystack(p) { cc, inArabic -> com.noor.app.data.WorldStore.countryName(cc, inArabic) } } }
+    val hay = remember { Profiles.ALL.associate { p -> p.id to MethodSearch.haystack(p) { cc, l -> com.noor.app.data.WorldStore.countryName(cc, l) } } }
     val autoHay = remember(autoName) { MethodSearch.fold(autoName) }
     val q = query.trim()
     val shown = buildList<Pair<String?, String>> {
         if (MethodSearch.matches(autoHay, q)) add(null to autoName)
-        for (p in Profiles.ALL) if (MethodSearch.matches(hay.getValue(p.id), q)) add(p.id to if (ar) p.nameAr else p.nameEn)
+        for (p in Profiles.ALL) if (MethodSearch.matches(hay.getValue(p.id), q)) add(p.id to lang.pick(p.nameEn, p.nameAr))
     }
     NoorPage(stringResource(R.string.authority), contentPadding, onBack = onBack) {
         NoorSearchField(query, { query = it }, stringResource(R.string.method_search))

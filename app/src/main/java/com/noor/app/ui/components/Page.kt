@@ -149,10 +149,10 @@ fun NoorPage(
 /** The large title of a tab's page. Arabic is joined writing, so only Latin titles have their letters tightened. */
 @Composable
 fun LargeTitle(title: String, modifier: Modifier = Modifier) {
-    val arabic = title.any { it in '؀'..'ۿ' }
+    val joined = appLang().joined
     Text(
         title, color = NoorTheme.colors.textPrimary,
-        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = if (arabic) 0.sp else (-0.8).sp),
+        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = if (joined) 0.sp else (-0.8).sp),
         modifier = modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() },
     )
 }

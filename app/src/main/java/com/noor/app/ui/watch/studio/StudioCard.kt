@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.noor.app.R
 import com.noor.app.ui.components.ButtonKind
 import com.noor.app.ui.components.NoorButton
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.watch.WatchCase
@@ -57,7 +57,7 @@ fun StudioCard(design: FaceDesign, config: WatchConfig?, showing: Boolean, glow:
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // (The watch gives under the finger, as the app's buttons do; no ripple: its square would show round the case.)
         WatchCase(Modifier.pressScale(source, 0.98f).clickable(interactionSource = source, indication = null, role = Role.Button, onClickLabel = action, onClick = onOpen), glow = glow) {
-            FaceCanvas(design, config, false, Modifier.fillMaxSize(), deviceArabic = isArabicUi(), description = stringResource(R.string.studio_preview_desc))
+            FaceCanvas(design, config, false, Modifier.fillMaxSize(), deviceLang = appLang(), description = stringResource(R.string.studio_preview_desc))
         }
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,

@@ -40,7 +40,7 @@ internal const val PREVIEW_BATTERY = 0.76f
 @Composable
 fun FaceCanvas(
     design: FaceDesign, config: WatchConfig?, ambient: Boolean, modifier: Modifier = Modifier,
-    clock: ZonedDateTime? = null, deviceArabic: Boolean = false, description: String? = null,
+    clock: ZonedDateTime? = null, deviceLang: com.noor.prayer.text.Lang = com.noor.prayer.text.Langs.EN, description: String? = null,
 ) {
     val context = LocalContext.current
     val renderer = remember { FaceRenderer(context, StudioRepository.fonts(context)) }
@@ -55,11 +55,11 @@ fun FaceCanvas(
     // The second is read only where the face is drawn, so a new second redraws it without composing it again; the
     // composition follows the minute alone (the face's data are built once a minute).
     val minute by remember(live) { derivedStateOf { live.value.toEpochSecond() / 60 } }
-    val data = remember(design, config, minute, deviceArabic) {
+    val data = remember(design, config, minute, deviceLang) {
         // (The moment the minute changed: the same value, read without making this composition follow every second.)
         val at = Snapshot.withoutReadObservation { live.value }
         // (0.32: heart rate and steps are the phone's sample numbers, said to be so beside the preview.)
-        FaceData.build(design, config, at.toInstant(), zone, PREVIEW_BATTERY, deviceArabic = deviceArabic, health = com.noor.prayer.face.FaceHealth.SAMPLE)
+        FaceData.build(design, config, at.toInstant(), zone, PREVIEW_BATTERY, deviceLang = deviceLang, health = com.noor.prayer.face.FaceHealth.SAMPLE)
     }
     Canvas(modifier.aspectRatio(1f).clip(CircleShape).semantics { if (description != null) contentDescription = description }) {
         val t = live.value

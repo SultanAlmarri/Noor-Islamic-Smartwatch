@@ -1,5 +1,7 @@
 package com.noor.app.ui.location
 
+import com.noor.app.util.pick
+import com.noor.prayer.text.Lang
 import com.noor.prayer.geo.WorldPlaces
 import java.text.Normalizer
 
@@ -40,10 +42,10 @@ internal object PlaceText {
     }
 
     /** A place's name as shown: its Arabic name on the Arabic page (its Latin one where it has none), else [en]. */
-    fun of(p: WorldPlaces.Place, ar: Boolean): String = if (ar) p.nameAr ?: en(p.name, p.countryCode) else en(p.name, p.countryCode)
+    fun of(p: WorldPlaces.Place, lang: Lang): String = lang.pick(en(p.name, p.countryCode), p.nameAr)
 
     /** A region's name as shown. */
-    fun of(r: WorldPlaces.Region, ar: Boolean): String = if (ar) r.nameAr ?: en(r.name, r.countryCode) else en(r.name, r.countryCode)
+    fun of(r: WorldPlaces.Region, lang: Lang): String = lang.pick(en(r.name, r.countryCode), r.nameAr)
 
     /**
      * What a typed filter is compared on: [WorldPlaces.fold] (case and accents), and without apostrophes, so a name

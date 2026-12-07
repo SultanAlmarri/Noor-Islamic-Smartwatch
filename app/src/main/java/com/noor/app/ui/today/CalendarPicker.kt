@@ -236,16 +236,14 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
     var month by rememberSaveable(stateSaver = HijriMonthSaver) { mutableStateOf(com.noor.prayer.HijriMonth.of(selected, adjust)) }
     var mode by rememberSaveable { mutableStateOf(PickerMode.DAYS) }
     var yearPage by rememberSaveable { mutableStateOf((month.year - first.year) / 12) }
-    fun monthName(m: com.noor.prayer.HijriMonth) = if (f.arabic) m.nameAr else m.nameEn
-    val era = if (f.arabic) "هـ" else "AH"
 
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 8.dp)) {
             val title = when (mode) {
                 // (0.30 review: "Dhu al-Hijjah 1448 AH" was cut; the month's own title needs no era, the year says it.)
-                PickerMode.DAYS -> "${monthName(month)} ${f.number(month.year)}"
-                PickerMode.MONTHS -> "${f.number(month.year)} $era"
-                PickerMode.YEARS -> (first.year + yearPage * 12).let { y -> "${f.number(y)} – ${f.number(minOf(y + 11, last.year))} $era" }
+                PickerMode.DAYS -> f.text.hijriMonthYear(month, era = false)
+                PickerMode.MONTHS -> f.text.hijriYear(month.year)
+                PickerMode.YEARS -> (first.year + yearPage * 12).let { y -> f.text.hijriYears(y, minOf(y + 11, last.year)) }
             }
             Box(Modifier.weight(1f)) {
                 Row(
@@ -315,7 +313,7 @@ private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate
             for (i in 0 until 7) {
                 val d = firstDow.plus(i.toLong())
                 Text(f.weekdayShort(d), Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Clip,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = if (f.arabic) 9.sp else 11.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = weekdayHeadSize(f)),
                     color = if (d == DayOfWeek.FRIDAY) c.goldText else c.textMuted)
             }
         }
@@ -330,7 +328,7 @@ private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate
                     Box(Modifier.weight(1f).aspectRatio(0.92f), contentAlignment = Alignment.Center) {
                         dates.getOrNull(i)?.let { date ->
                             // The Gregorian day beneath; on the 1st of a Gregorian month (or the first cell), its month too.
-                            val g = if (date.dayOfMonth == 1 || i == 0) "${f.number(date.dayOfMonth)} ${f.monthShort(date.month).take(if (f.arabic) 6 else 3)}"
+                            val g = if (date.dayOfMonth == 1 || i == 0) f.words.date(f.number(date.dayOfMonth), f.monthShort(date.month), null)
                                 else f.number(date.dayOfMonth)
                             DayCell(date, date == selected, date == today, date in DateWindow, HijriDate.of(date, adjust), f,
                                 primary = f.number(i + 1), secondary = g, secondaryAccent = date.dayOfMonth == 1) { onPick(date) }
@@ -358,7 +356,7 @@ private fun DaysGrid(
         Row(Modifier.fillMaxWidth()) {
             for (d in days) Text(
                 f.weekdayShort(d), Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Clip,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = if (f.arabic) 9.sp else 11.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = weekdayHeadSize(f)),
                 color = if (d == DayOfWeek.FRIDAY) c.goldText else c.textMuted,
             )
         }
@@ -411,7 +409,7 @@ private fun DayCell(
             .clickable(enabled = enabled, onClick = onClick)
             .semantics {
                 this.selected = isSelected
-                contentDescription = f.weekday(date) + " " + f.gregorianDate(date) + ", " + f.hijri(hijri) + (occasion?.let { ", " + if (f.arabic) it.ar else it.en } ?: "")
+                contentDescription = f.words.weekdayDate(f.weekday(date), f.gregorianDate(date)) + ", " + f.hijri(hijri) + (occasion?.let { ", " + f.text.event(it) } ?: "")
             },
     )
     // (0.21) The numbers are not cut to the circle: a month's name under its first day ("10 December" in Arabic, in
@@ -438,21 +436,14 @@ private fun DayCell(
     }
 }
 
-/** A Hijri month's short name, unambiguous (the two Rabi's, the two Jumadas, Dhu al-Qa'dah and Dhu al-Hijjah). */
-internal fun hijriShort(month: Int, f: Formatter): String = when (month) {
-    1 -> if (f.arabic) "محرّم" else "Muh."
-    2 -> if (f.arabic) "صفر" else "Safar"
-    3 -> if (f.arabic) "ربيع\u00A0" + f.number(1) else "Rab.\u00A0I"
-    4 -> if (f.arabic) "ربيع\u00A0" + f.number(2) else "Rab.\u00A0II"
-    5 -> if (f.arabic) "جمادى\u00A0" + f.number(1) else "Jum.\u00A0I"
-    6 -> if (f.arabic) "جمادى\u00A0" + f.number(2) else "Jum.\u00A0II"
-    7 -> if (f.arabic) "رجب" else "Rajab"
-    8 -> if (f.arabic) "شعبان" else "Sha‘b."
-    9 -> if (f.arabic) "رمضان" else "Ram."
-    10 -> if (f.arabic) "شوّال" else "Shaw."
-    11 -> if (f.arabic) "القعدة" else "Dhul-Q."
-    else -> if (f.arabic) "الحجة" else "Dhul-H."
-}
+/** A Hijri month's short name, unambiguous (the two Rabi's, the two Jumadas, Dhu al-Qa'dah and Dhu al-Hijjah): `Words.hijriMonth(short)`. */
+internal fun hijriShort(month: Int, f: Formatter): String = f.text.hijriMonth(month, short = true)
+
+/**
+ * The weekdays over a calendar's columns: smaller in a language whose letters join (Arabic), whose short weekday is
+ * the whole word (never cut short), so that "الثلاثاء" fits its column.
+ */
+private fun weekdayHeadSize(f: Formatter) = if (f.lang.joined) 9.sp else 11.sp
 
 /** The significant day of the Islamic year a Hijri date is or falls in, if any (0.27: spans and the White Days too). */
 internal fun occasionOf(h: HijriDate): com.noor.prayer.calendar.IslamicEvent? =

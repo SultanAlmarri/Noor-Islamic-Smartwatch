@@ -1,5 +1,6 @@
 package com.noor.app.ui.settings
 
+import com.noor.app.util.legacyArabic
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -63,7 +64,7 @@ import com.noor.app.notify.StatusNotification
 import com.noor.app.ui.components.ButtonKind
 import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorPage
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
@@ -116,12 +117,12 @@ internal data class LiveSetup(
 @Composable
 private fun liveCountdown(s: AppSettings): Pair<String, String>? {
     val app = LocalContext.current.applicationContext as? NoorApplication
-    val ar = isArabicUi()
-    val f = remember(ar, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat) }
+    val lang = appLang()
+    val f = remember(lang, s.numerals, s.timeFormat) { Formatter(lang, s.numerals, s.timeFormat) }
     val config by produceState<com.noor.prayer.WatchConfig?>(null, s) { value = runCatching { DailyConfig.get(s, app?.container?.timetables) }.getOrNull() }
     val now by produceState(StatusBarPictureClock.now()) { while (true) { delay(1000L - System.currentTimeMillis() % 1000L); value = StatusBarPictureClock.now() } }
     val cfg = config ?: return null
-    val content = runCatching { StatusNotification.content(cfg, s, now, ar) }.getOrNull() ?: return null
+    val content = runCatching { StatusNotification.content(cfg, s, now, lang.legacyArabic) }.getOrNull() ?: return null
     val local = now.atZone(cfg.zone).toLocalTime()
     // A status bar's clock: hours and minutes, no AM/PM.
     val h = if (s.timeFormat == com.noor.app.data.TimeFormat.H24) local.hour else (local.hour % 12).let { if (it == 0) 12 else it }
@@ -237,8 +238,8 @@ internal fun StatusBarSetupPage(s: AppSettings, contentPadding: PaddingValues, o
     }
     val seen = LivePromotion.state.value
     val setup = forced ?: remember(reads, seen) { LiveSetup.read(context) }
-    val ar = isArabicUi()
-    val f = remember(ar, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat) }
+    val lang = appLang()
+    val f = remember(lang, s.numerals, s.timeFormat) { Formatter(lang, s.numerals, s.timeFormat) }
     NoorPage(stringResource(R.string.status_chip_setting), contentPadding, onBack = onBack) {
         Column(Modifier.fillMaxWidth()) {
             if (forced != null) StatusBarPicture(f.digits("−1:41:23"), f.digits("3:58")) else StatusBarPicture(s)

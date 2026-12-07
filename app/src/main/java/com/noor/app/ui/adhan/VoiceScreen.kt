@@ -1,5 +1,7 @@
 package com.noor.app.ui.adhan
 
+import com.noor.prayer.text.Lang
+import com.noor.app.util.readsArabicData
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -51,7 +53,7 @@ import com.noor.alerts.CustomSounds
 import com.noor.alerts.SoundLibrary
 import com.noor.app.R
 import com.noor.app.ui.components.NoorPage
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.settings.SettingsDivider
@@ -106,10 +108,10 @@ internal fun voiceOf(id: String?, vm: AdhanViewModel, custom: List<CustomSound>)
 
 /** A voice's name for a sound id: a voice's, a sound effect's, or one of the user's sounds'. */
 @Composable
-internal fun voiceName(id: String?, vm: AdhanViewModel, custom: List<CustomSound>, ar: Boolean): String? = when {
+internal fun voiceName(id: String?, vm: AdhanViewModel, custom: List<CustomSound>, lang: Lang): String? = when {
     id == null -> null
     id == SoundIds.RANDOM -> stringResource(R.string.voice_random)
-    else -> voiceOf(id, vm, custom)?.let { stringResource(it.label) } ?: vm.library.byId(id)?.title(ar) ?: custom.firstOrNull { it.id == id }?.name
+    else -> voiceOf(id, vm, custom)?.let { stringResource(it.label) } ?: vm.library.byId(id)?.title(lang.readsArabicData) ?: custom.firstOrNull { it.id == id }?.name
 }
 
 /** The voice every prayer that calls the Adhan shares (Fajr's own recording counted as its voice), or null if they differ. */
@@ -134,8 +136,8 @@ fun VoiceScreen(contentPadding: PaddingValues, target: Prayer?, onBack: () -> Un
     val alerts = s.alerts
     val custom by vm.custom.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val lang = appLang()
+    val f = Formatter(lang, s.numerals, s.timeFormat)
     val lib = vm.library
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.consumeMessage() } }
@@ -152,7 +154,7 @@ fun VoiceScreen(contentPadding: PaddingValues, target: Prayer?, onBack: () -> Un
 
     NoorPage(title, contentPadding, onBack = onBack,
         floating = { NoorSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(contentPadding)) }) {
-        SoundPicker(vm, current, parts, volume, custom, f, ar, fajrDefault = true,
+        SoundPicker(vm, current, parts, volume, custom, f, lang, fajrDefault = true,
             onChoose = { vm.choose(target, it) },
             onImport = { uris, voice -> if (voice == null) uris.forEach { vm.importSound(it, forPrayer = target) } else vm.importVoice(uris, voice, target) })
     }

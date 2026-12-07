@@ -1,5 +1,7 @@
 package com.noor.app.ui.adhan
 
+import com.noor.prayer.text.Lang
+import com.noor.app.util.readsArabicData
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.noor.alerts.CustomSound
@@ -180,10 +182,10 @@ internal fun sharedPlays(a: AlertSettings, lib: SoundLibrary, custom: List<Custo
 
 /** The name of a voice's sound ("Makkah", "Random", the user's recording's name). */
 @Composable
-internal fun voiceLabel(voice: String, lib: SoundLibrary, custom: List<CustomSound>, ar: Boolean): String = when {
+internal fun voiceLabel(voice: String, lib: SoundLibrary, custom: List<CustomSound>, lang: Lang): String = when {
     voice == SoundIds.RANDOM -> stringResource(R.string.voice_random)
     else -> ClockVoice.entries.firstOrNull { v -> v.libraryId == voice && lib.byId(voice) != null || v.ownSound(lib, custom)?.id == voice }?.let { stringResource(it.label) }
-        ?: lib.byId(voice)?.title(ar) ?: custom.firstOrNull { it.id == voice }?.name ?: voice
+        ?: lib.byId(voice)?.title(lang.readsArabicData) ?: custom.firstOrNull { it.id == voice }?.name ?: voice
 }
 
 /**
@@ -191,10 +193,10 @@ internal fun voiceLabel(voice: String, lib: SoundLibrary, custom: List<CustomSou
  * "Notification"; "Silent notice").
  */
 @Composable
-internal fun playsFacts(plays: Plays, lib: SoundLibrary, custom: List<CustomSound>, ar: Boolean): List<String> = when (plays) {
-    is Plays.Adhan -> listOf(stringResource(if (plays.opening) R.string.adhan_mode_short else R.string.adhan_mode_adhan), voiceLabel(plays.voice, lib, custom, ar))
+internal fun playsFacts(plays: Plays, lib: SoundLibrary, custom: List<CustomSound>, lang: Lang): List<String> = when (plays) {
+    is Plays.Adhan -> listOf(stringResource(if (plays.opening) R.string.adhan_mode_short else R.string.adhan_mode_adhan), voiceLabel(plays.voice, lib, custom, lang))
     is Plays.Effect -> listOfNotNull(
-        if (plays.id == SoundIds.RANDOM_SOUND) stringResource(R.string.a027_random_sound) else lib.byId(plays.id)?.title(ar) ?: stringResource(R.string.adhan_cat_sounds),
+        if (plays.id == SoundIds.RANDOM_SOUND) stringResource(R.string.a027_random_sound) else lib.byId(plays.id)?.title(lang.readsArabicData) ?: stringResource(R.string.adhan_cat_sounds),
         stringResource(R.string.alarm_length_short).takeIf { plays.short })
     is Plays.Own -> listOf(custom.firstOrNull { it.id == plays.id }?.name ?: stringResource(R.string.adhan_mode_custom))
     Plays.Notification -> listOf(stringResource(R.string.adhan_mode_notification))
@@ -208,8 +210,8 @@ internal fun playsFacts(plays: Plays, lib: SoundLibrary, custom: List<CustomSoun
  * other prayers' "Adhan · Makkah" it says why Fajr's voice differs (Makkah has no Fajr recording).
  */
 @Composable
-internal fun prayerFacts(p: Prayer, a: PrayerAlert, lib: SoundLibrary, custom: List<CustomSound>, ar: Boolean): List<String> {
+internal fun prayerFacts(p: Prayer, a: PrayerAlert, lib: SoundLibrary, custom: List<CustomSound>, lang: Lang): List<String> {
     val plays = playsOf(p, a, lib, custom)
-    val facts = playsFacts(plays, lib, custom, ar)
+    val facts = playsFacts(plays, lib, custom, lang)
     return if (p == Prayer.FAJR && plays is Plays.Adhan && !plays.opening && isFajrRecording(a.soundId, lib, custom)) listOf(stringResource(R.string.a026_fajr_adhan)) + facts.drop(1) else facts
 }

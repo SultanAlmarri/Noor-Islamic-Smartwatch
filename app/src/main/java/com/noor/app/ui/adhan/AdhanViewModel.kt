@@ -707,9 +707,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     /** [n] in the digits the user chose and the app's language (for messages built here). */
     private fun digits(n: Int): String {
         val s = settings.value ?: return n.toString()
-        val ar = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]?.language == "ar" ||
-            (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().isEmpty && java.util.Locale.getDefault().language == "ar")
-        return com.noor.app.util.Formatter(ar, s.numerals, s.timeFormat).number(n)
+        return com.noor.app.util.Formatter(com.noor.app.util.AppLang.current(), s.numerals, s.timeFormat).number(n)
     }
 
     override fun onCleared() { player.stop(notify = false) }

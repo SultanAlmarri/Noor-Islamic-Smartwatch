@@ -54,7 +54,7 @@ import com.noor.app.data.WatchNode
 import com.noor.app.data.WatchSetupState
 import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.Hairline
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.util.Formatter
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.WatchReport
@@ -92,7 +92,7 @@ fun WatchScreen(
     val configAvailable = remember(settings) { vm.configAvailable(settings) }
     WatchContent(
         contentPadding, state, configAvailable, lastSent, installs, faces, syncing, syncFailed, vm.setup.installedFromPlay,
-        Formatter(isArabicUi(), s.numerals, s.timeFormat),
+        Formatter(appLang(), s.numerals, s.timeFormat),
         WatchActions(
             install = vm::installOnWatch, useFace = vm::useNoorFace, open = vm::openOnWatch, sync = vm::syncNow,
             openGuide = onOpenGuide,

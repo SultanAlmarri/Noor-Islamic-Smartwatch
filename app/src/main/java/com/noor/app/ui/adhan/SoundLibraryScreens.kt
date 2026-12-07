@@ -1,5 +1,8 @@
 package com.noor.app.ui.adhan
 
+import com.noor.app.util.locale
+import com.noor.prayer.text.Lang
+import com.noor.app.util.readsArabicData
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,7 +66,7 @@ import com.noor.alerts.CustomSounds
 import com.noor.alerts.SoundEntry
 import com.noor.app.R
 import com.noor.app.ui.components.GlassCard
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.settings.SettingsDivider
 import com.noor.app.ui.settings.SettingsSection
 import com.noor.app.ui.components.NoorPage
@@ -88,8 +91,8 @@ private val REGIONS = listOf(
 fun SoundLibraryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanViewModel = viewModel()) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val preview by vm.preview.collectAsStateWithLifecycle()
-    val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val lang = appLang()
+    val f = Formatter(lang, s.numerals, s.timeFormat)
     val c = NoorTheme.colors
     val lib = vm.library
     var openId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
@@ -102,13 +105,13 @@ fun SoundLibraryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
         SettingsSection(stringResource(R.string.alarm_sounds_adhan)) {
             lib.adhans.forEachIndexed { i, e ->
                 if (i > 0) SettingsDivider()
-                LibraryRow(e, f, ar, playing = preview?.id == e.id, onPlay = { vm.previewLibrary(e.id, short = !e.hasFullRecording) }, onOpen = { openId = e.id })
+                LibraryRow(e, f, lang, playing = preview?.id == e.id, onPlay = { vm.previewLibrary(e.id, short = !e.hasFullRecording) }, onOpen = { openId = e.id })
             }
         }
         if (lib.sounds.isNotEmpty()) SettingsSection(stringResource(R.string.alarm_sounds_effects)) {
             lib.sounds.forEachIndexed { i, e ->
                 if (i > 0) SettingsDivider()
-                LibraryRow(e, f, ar, playing = preview?.id == e.id, onPlay = { vm.previewLibrary(e.id, false) }, onOpen = { openId = e.id })
+                LibraryRow(e, f, lang, playing = preview?.id == e.id, onPlay = { vm.previewLibrary(e.id, false) }, onOpen = { openId = e.id })
             }
         }
     }
@@ -116,7 +119,7 @@ fun SoundLibraryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
     open?.let { e ->
         com.noor.app.ui.components.NoorSheet({ openId = null }, androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-                AdhanCard(e, f, ar, preview, vm)
+                AdhanCard(e, f, lang, preview, vm)
             }
         }
     }
@@ -124,7 +127,7 @@ fun SoundLibraryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
 
 /** One recording in the list: play at once, what and where, favourite, and more. */
 @Composable
-private fun LibraryRow(e: SoundEntry, f: Formatter, ar: Boolean, playing: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
+private fun LibraryRow(e: SoundEntry, f: Formatter, lang: Lang, playing: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
     val c = NoorTheme.colors
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -132,7 +135,7 @@ private fun LibraryRow(e: SoundEntry, f: Formatter, ar: Boolean, playing: Boolea
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(e.title(ar), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1,
+                Text(e.title(lang.readsArabicData), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (e.fajr) {
                     Spacer(Modifier.width(6.dp))
@@ -141,7 +144,7 @@ private fun LibraryRow(e: SoundEntry, f: Formatter, ar: Boolean, playing: Boolea
                 }
             }
             val len = if (e.hasFullRecording) f.duration(e.seconds) else stringResource(R.string.adhan_opening_only) + " · " + f.duration(e.shortSeconds ?: 0.0)
-            Text(listOfNotNull(e.place(ar)?.let(f::digits), len).joinToString(" · "), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary,
+            Text(listOfNotNull(e.place(lang.readsArabicData)?.let(f::digits), len).joinToString(" · "), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f), modifier = Modifier.padding(end = 8.dp).size(22.dp))
@@ -149,15 +152,15 @@ private fun LibraryRow(e: SoundEntry, f: Formatter, ar: Boolean, playing: Boolea
 }
 
 @Composable
-private fun AdhanCard(e: SoundEntry, f: Formatter, ar: Boolean, preview: PreviewKey?, vm: AdhanViewModel) {
+private fun AdhanCard(e: SoundEntry, f: Formatter, lang: Lang, preview: PreviewKey?, vm: AdhanViewModel) {
     val c = NoorTheme.colors
     val context = LocalContext.current
     val label = stringResource(R.string.adhan_preview)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(e.title(ar), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-                e.place(ar)?.let { Text(f.digits(it), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
+                Text(e.title(lang.readsArabicData), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
+                e.place(lang.readsArabicData)?.let { Text(f.digits(it), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -177,10 +180,10 @@ private fun AdhanCard(e: SoundEntry, f: Formatter, ar: Boolean, preview: Preview
                 }
             }
         }
-        e.note(ar)?.let { Spacer(Modifier.height(12.dp)); Text(it, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
+        e.note(lang.readsArabicData)?.let { Spacer(Modifier.height(12.dp)); Text(it, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
         e.credit?.let { cr ->
             Spacer(Modifier.height(14.dp))
-            Text(stringResource(R.string.lib_credit_title).uppercase(), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = c.textMuted)
+            Text(stringResource(R.string.lib_credit_title).uppercase(appLang().locale), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = c.textMuted)
             Spacer(Modifier.height(4.dp))
             // The recordist's name stays as credited (the licence requires it); "Public domain" is translated.
             val licence = if (cr.licence == "Public domain") stringResource(R.string.adhan_public_domain) else cr.licence
@@ -214,8 +217,8 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
     val custom by vm.custom.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val lang = appLang()
+    val f = Formatter(lang, s.numerals, s.timeFormat)
     val c = NoorTheme.colors
     val snackbar = remember { SnackbarHostState() }
     var replaceTarget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
@@ -279,5 +282,5 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
         )
     }
     // (0.27: the same question as the sound picker's, saying what the prayers and the alarms that use it will do.)
-    deleting?.let { cs -> DeleteSoundDialog(cs, vm, f, ar, onDone = { deletingId = null }) }
+    deleting?.let { cs -> DeleteSoundDialog(cs, vm, f, lang, onDone = { deletingId = null }) }
 }

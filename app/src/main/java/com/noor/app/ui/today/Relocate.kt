@@ -1,5 +1,8 @@
 package com.noor.app.ui.today
 
+import com.noor.app.util.AppLang
+import com.noor.app.util.pick
+import com.noor.prayer.text.Lang
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -188,27 +191,27 @@ private fun LocateGlyph(running: Boolean, glyph: Locate.Glyph, modifier: Modifie
 internal data class LocateWords(val line: String, val more: String?, val action: Boolean)
 
 /** How a place is named in the answer: "Al Barsha, Dubai" (the capsule's name, then where it is, when that says more). */
-internal fun answerName(place: ResolvedPlace?, arabic: Boolean): String? {
+internal fun answerName(place: ResolvedPlace?, lang: Lang): String? {
     place ?: return null
-    val name = if (arabic) place.nameAr ?: place.nameEn else place.nameEn
-    val context = (if (arabic) place.contextAr ?: place.contextEn else place.contextEn)?.takeIf { it.isNotBlank() && !it.equals(name, ignoreCase = true) }
-    return if (context == null) name else name + (if (arabic) "، " else ", ") + context
+    val name = lang.pick(place.nameEn, place.nameAr)
+    val context = lang.pick(place.contextEn, place.contextAr)?.takeIf { it.isNotBlank() && !it.equals(name, ignoreCase = true) }
+    return if (context == null) name else name + AppLang.words(lang).listComma + context
 }
 
 @Composable
-internal fun locateWords(e: Relocator.Event, arabic: Boolean): LocateWords? = when (val o = e.outcome) {
+internal fun locateWords(e: Relocator.Event, lang: Lang): LocateWords? = when (val o = e.outcome) {
     is Relocator.Outcome.Found -> {
-        val name = answerName(o.place, arabic) ?: ""
+        val name = answerName(o.place, lang) ?: ""
         when {
             o.switched -> LocateWords(stringResource(R.string.locate_switched, name), if (e.firstTime) stringResource(R.string.locate_first_switched) else null, false)
             o.moved -> LocateWords(stringResource(R.string.locate_updated, name), if (e.firstTime) stringResource(R.string.locate_first_updated) else null, false)
-            else -> LocateWords(stringResource(R.string.locate_same, if (arabic) o.place.nameAr ?: o.place.nameEn else o.place.nameEn),
+            else -> LocateWords(stringResource(R.string.locate_same, lang.pick(o.place.nameEn, o.place.nameAr)),
                 if (e.firstTime) stringResource(R.string.locate_first_same) else null, false)
         }
     }
     Relocator.Outcome.NoFix -> LocateWords(stringResource(R.string.locate_no_fix), null, false)
     Relocator.Outcome.ServicesOff -> LocateWords(stringResource(R.string.locate_off), null, true)
-    is Relocator.Outcome.Refused -> LocateWords(answerName(o.place, arabic)?.let { stringResource(R.string.locate_refused, it) } ?: stringResource(R.string.locate_refused_plain), null, false)
+    is Relocator.Outcome.Refused -> LocateWords(answerName(o.place, lang)?.let { stringResource(R.string.locate_refused, it) } ?: stringResource(R.string.locate_refused_plain), null, false)
     // (No words: the screen asks for the permission instead.)
     Relocator.Outcome.NoPermission -> null
 }
@@ -219,8 +222,8 @@ internal fun locateWords(e: Relocator.Event, arabic: Boolean): LocateWords? = wh
  * it as it comes, and it stays as long as Android asks for people who need longer.
  */
 @Composable
-internal fun LocateAnswer(e: Relocator.Event?, arabic: Boolean, onTurnOn: () -> Unit, modifier: Modifier = Modifier, hold: Boolean = false) {
-    val words = e?.let { locateWords(it, arabic) }
+internal fun LocateAnswer(e: Relocator.Event?, lang: Lang, onTurnOn: () -> Unit, modifier: Modifier = Modifier, hold: Boolean = false) {
+    val words = e?.let { locateWords(it, lang) }
     var shown by remember { mutableStateOf<Pair<Long, LocateWords>?>(null) }
     var visible by remember { mutableStateOf(false) }
     val a11y = LocalAccessibilityManager.current

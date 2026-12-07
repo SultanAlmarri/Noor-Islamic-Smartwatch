@@ -121,16 +121,12 @@ object Timetables {
 
 /** The words a month is headed with: its name, and under it the months of the other calendar it runs through. */
 object MonthWords {
-    private const val DASH = " – "
-
     fun title(m: TableMonth, f: Formatter): String = when (m) {
         is TableMonth.Gregorian -> f.monthYear(m.month)
         is TableMonth.Hijri -> hijri(m.month, f)
     }
 
-    fun hijri(m: HijriMonth, f: Formatter): String = "${if (f.arabic) m.nameAr else m.nameEn} ${f.number(m.year)} ${era(f)}"
-
-    fun era(f: Formatter): String = if (f.arabic) "هـ" else "AH"
+    fun hijri(m: HijriMonth, f: Formatter): String = f.text.hijriMonthYear(m, era = true)
 
     /**
      * "Jumada al-Ula – Jumada al-Akhirah 1448 AH" under a Gregorian month; "18 February – 19 March 2026" under a Hijri
@@ -143,16 +139,14 @@ object MonthWords {
         return when (m) {
             is TableMonth.Gregorian -> {
                 val ha = HijriMonth.of(a, adjust); val hb = HijriMonth.of(b, adjust)
-                fun name(h: HijriMonth) = if (f.arabic) h.nameAr else h.nameEn
                 when {
                     ha == hb -> hijri(ha, f)
-                    ha.year == hb.year -> name(ha) + DASH + hijri(hb, f)
-                    else -> "${name(ha)} ${f.number(ha.year)}" + DASH + hijri(hb, f)
+                    ha.year == hb.year -> f.words.dateRange(f.text.hijriMonth(ha.month), hijri(hb, f), null)
+                    else -> f.words.dateRange(f.text.hijriMonthYear(ha, era = false), hijri(hb, f), null)
                 }
             }
             is TableMonth.Hijri -> {
-                fun dayMonth(d: LocalDate) = "${f.number(d.dayOfMonth)} ${f.monthName(d.month)}"
-                if (a.year == b.year) dayMonth(a) + DASH + f.gregorianDate(b) else f.gregorianDate(a) + DASH + f.gregorianDate(b)
+                f.words.dateRange(if (a.year == b.year) f.dayMonth(a) else f.gregorianDate(a), f.gregorianDate(b), null)
             }
         }
     }
@@ -188,7 +182,7 @@ object TimetableText {
         val cells = Prayer.entries.mapIndexed { i, p -> time(d.minutes[p], f).padStart(widths[i], FIGURE_SPACE) }
         val line = f.number(number).padStart(2, FIGURE_SPACE) + "  " + cells.joinToString("  ") + if (d.friday) "  " + f.prayerName(Prayer.DHUHR, d.date) else ""
         // In Arabic every line reads from the right, as the table does: the day first, then Fajr, on to Isha.
-        return if (f.arabic) RLM + line else line
+        return if (f.lang.rtl) RLM + line else line
     }
 
     private fun widths(table: Table, f: Formatter): List<Int> = Prayer.entries.map { p -> table.days.maxOfOrNull { time(it.minutes[p], f).length } ?: 0 }

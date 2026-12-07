@@ -1,5 +1,7 @@
 package com.noor.app.adhan
 
+import com.noor.prayer.text.Script
+import com.noor.prayer.text.Lang
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -117,7 +119,7 @@ import com.noor.app.R
 import com.noor.app.ui.adhan.ClockText
 import com.noor.app.ui.adhan.FactsLine
 import com.noor.app.ui.components.LocalAmbientMotion
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.prayerIcon
 import com.noor.app.ui.components.pressScale
 import com.noor.app.ui.components.withTick
@@ -213,7 +215,7 @@ private fun grown(base: Float, max: Float = 1.3f): TextUnit = with(LocalDensity.
  * asked for; in Arabic the font's own choice for Arabic stands.
  */
 private val LatinFigures = TextStyle(fontFeatureSettings = "tnum, locl=0")
-private fun figures(arabic: Boolean): TextStyle = if (arabic) Tabular else LatinFigures
+private fun figures(lang: Lang): TextStyle = if (lang.script == Script.ARABIC) Tabular else LatinFigures
 
 /** For tests: how many times the page's own body has been composed (it must not be once a frame, nor once a second). */
 internal object RingDebug {
@@ -372,16 +374,18 @@ internal fun RingScreen(
  */
 @Composable
 private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pair<String, String?>?, snoozeOpen: () -> Float, wide: Boolean, short: Boolean, type: RingType, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
-    val arabic = isArabicUi()
+    val lang = appLang()
+    // (Arabic letters: the name in Kufi, and taller lines for the marks over and under the letters.)
+    val arabicScript = lang.script == Script.ARABIC
     val motion = LocalAmbientMotion.current
     val hero = !ui.alarm
     val k = if (wide) 0.62f else if (short) 0.8f else 1f
     val title: @Composable (Modifier) -> Unit = { m ->
         val style = when {
-            hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, fontWeight = FontWeight.Normal, fontSize = grown(type.nameAr * k, 1.15f), lineHeight = grown(type.nameAr * k * 1.36f, 1.15f))
+            hero && arabicScript -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, fontWeight = FontWeight.Normal, fontSize = grown(type.nameAr * k, 1.15f), lineHeight = grown(type.nameAr * k * 1.36f, 1.15f))
             hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontSize = grown(type.name * k, 1.15f), lineHeight = grown(type.name * k * 1.14f, 1.15f), letterSpacing = (-0.02).em)
             // (Lying down, an alarm's name stands beside its time: a little larger than the rest is drawn there, so it still leads.)
-            else -> MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(type.label * (if (wide) 0.75f else k)), lineHeight = grown(type.label * (if (wide) 0.75f else k) * (if (arabic) 1.5f else 1.18f)),
+            else -> MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(type.label * (if (wide) 0.75f else k)), lineHeight = grown(type.label * (if (wide) 0.75f else k) * (if (arabicScript) 1.5f else 1.18f)),
                 letterSpacing = (-0.01).em, lineBreak = LineBreak.Heading)
         }
         Text(ui.title, style = style, color = Sky.OnSky, textAlign = if (wide) TextAlign.Start else TextAlign.Center, maxLines = if (hero) 1 else if (wide) 2 else 3, overflow = TextOverflow.Ellipsis,
@@ -391,7 +395,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
     // (A prayer's time is a line under its name and grows a little with the text size; an alarm's is already as large as
     // the screen allows. Set in dp, so that no curve of Android's for large text makes them smaller instead.)
     val most = if (hero) 1.2f else 1f
-    val clockStyle = MaterialTheme.typography.displayLarge.merge(figures(arabic)).copy(fontSize = grown(size, most), lineHeight = grown(size * 1.12f, most), fontWeight = FontWeight.Light, letterSpacing = (if (hero) -0.01 else -0.025).em)
+    val clockStyle = MaterialTheme.typography.displayLarge.merge(figures(lang)).copy(fontSize = grown(size, most), lineHeight = grown(size * 1.12f, most), fontWeight = FontWeight.Light, letterSpacing = (if (hero) -0.01 else -0.025).em)
     val markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = grown(size * (if (hero) 0.4f else 0.3f), most), fontWeight = FontWeight.Normal)
     val time: @Composable (Modifier) -> Unit = { m ->
         // (Snoozed, the time it rings again takes the time now's place: the one dissolves into the other.)
@@ -411,7 +415,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
     val spokenUntil = snoozedAt?.let { (t, s) -> stringResource(R.string.ring_snoozed_until, if (s == null) t else "$t $s") }
     val whenGroup: Modifier = if (spokenUntil != null) Modifier.clearAndSetSemantics { contentDescription = spokenUntil } else Modifier
     val facts: @Composable (Modifier) -> Unit = { m ->
-        val style = MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 28f else 24f))
+        val style = MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabicScript) 28f else 24f))
         // (An alarm with a name of its own also says what it is to the prayer: that on a line of its own, the prayer's time
         // and the place under it, rather than the line breaking wherever it fills.)
         if (ui.alarm && ui.facts.size >= 3) Column(m.arrives(3).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -456,7 +460,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
 /** "Snoozed until", in gold, over the time a snoozed alarm rings again. */
 @Composable
 private fun SnoozedCaption(wide: Boolean) {
-    Text(stringResource(R.string.ring_snoozed_caption), style = MaterialTheme.typography.titleMedium.copy(fontSize = grown(17f), lineHeight = grown(if (isArabicUi()) 26f else 22f), fontWeight = FontWeight.Medium),
+    Text(stringResource(R.string.ring_snoozed_caption), style = MaterialTheme.typography.titleMedium.copy(fontSize = grown(17f), lineHeight = grown(if (appLang().script == Script.ARABIC) 26f else 22f), fontWeight = FontWeight.Medium),
         color = Sky.GoldOnSky, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = if (wide) 0.dp else 6.dp))
 }
 
@@ -520,7 +524,7 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.comes(shown: Float) 
  */
 @Composable
 private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runtime.FloatState, remaining: () -> String?) {
-    val style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(15f), lineHeight = grown(22f)).merge(figures(isArabicUi()))
+    val style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(15f), lineHeight = grown(22f)).merge(figures(appLang()))
     val playing = phase == RingPhase.RINGING
     // (Whether there is a time left to write changes once or twice in a sound's life; the time itself is read further in.)
     val left by rememberUpdatedState(remaining)

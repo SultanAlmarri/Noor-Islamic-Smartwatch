@@ -1,5 +1,6 @@
 package com.noor.app.adhan
 
+import com.noor.prayer.text.Langs
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -66,8 +67,8 @@ class RingScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val dubai = ZoneId.of("Asia/Dubai")
-    private val fajr = ringUi(Playing("Time for Fajr", "5:12 AM · Dubai", 0L, prayer = Prayer.FAJR), false, dubai, RingSky.of(-18.0, false), "Makkah", adhan = true)
-    private val alarm = ringUi(Playing("25 minutes before Fajr", "Fajr 5:12 AM · Dubai", 0L, 2, "Snooze 10 min", loop = true, snoozeMinutes = 10), false, dubai, RingSky.of(-23.5, false))
+    private val fajr = ringUi(Playing("Time for Fajr", "5:12 AM · Dubai", 0L, prayer = Prayer.FAJR), Langs.EN, dubai, RingSky.of(-18.0, false), "Makkah", adhan = true)
+    private val alarm = ringUi(Playing("25 minutes before Fajr", "Fajr 5:12 AM · Dubai", 0L, 2, "Snooze 10 min", loop = true, snoozeMinutes = 10), Langs.EN, dubai, RingSky.of(-23.5, false))
 
     private var case by mutableStateOf(0)
     private var ui by mutableStateOf(fajr)

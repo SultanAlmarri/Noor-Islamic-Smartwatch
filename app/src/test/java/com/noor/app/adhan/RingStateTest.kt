@@ -1,5 +1,6 @@
 package com.noor.app.adhan
 
+import com.noor.prayer.text.Langs
 import com.noor.alerts.AdhanService.Playing
 import com.noor.alerts.AdhanService.Progress
 import com.noor.prayer.Prayer
@@ -186,7 +187,7 @@ class RingStateTest {
 
     @Test fun theWords() {
         val sky = RingSky.Unknown
-        var ui = ringUi(fajr, false, dubai, sky, "Makkah")
+        var ui = ringUi(fajr, Langs.EN, dubai, sky, "Makkah")
         assertFalse(ui.alarm)
         assertEquals("Fajr", ui.title)
         assertEquals("Time for Fajr", ui.spoken)
@@ -194,29 +195,29 @@ class RingStateTest {
         assertEquals("Makkah", ui.sound)
         assertNull(ui.snoozeLabel)
         // Once the clock has moved on from the prayer's time, that time is said too.
-        assertEquals(listOf("5:12 AM", "Dubai"), ringUi(fajr, false, dubai, sky, parted = true).facts)
+        assertEquals(listOf("5:12 AM", "Dubai"), ringUi(fajr, Langs.EN, dubai, sky, parted = true).facts)
         // Arabic, and Friday's Dhuhr.
-        assertEquals("الفجر", ringUi(fajr.copy(title = "حان وقت صلاة الفجر", body = "5:12 ص · دبي"), true, dubai, sky).title)
+        assertEquals("الفجر", ringUi(fajr.copy(title = "حان وقت صلاة الفجر", body = "5:12 ص · دبي"), Langs.AR, dubai, sky).title)
         val friday = Playing("Time for Jumu’ah", "12:05 PM · Dubai", at(2026, 11, 6, 12, 5), prayer = Prayer.DHUHR)
-        assertEquals("Jumu’ah", ringUi(friday, false, dubai, sky).title)
-        assertEquals("الجمعة", ringUi(friday, true, dubai, sky).title)
-        assertEquals("Dhuhr", ringUi(friday.copy(atMs = at(2026, 11, 4, 12, 5)), false, dubai, sky).title)
+        assertEquals("Jumu’ah", ringUi(friday, Langs.EN, dubai, sky).title)
+        assertEquals("الجمعة", ringUi(friday, Langs.AR, dubai, sky).title)
+        assertEquals("Dhuhr", ringUi(friday.copy(atMs = at(2026, 11, 4, 12, 5)), Langs.EN, dubai, sky).title)
         // Shuruq keeps the alert's own words (0.33 review: the app's one name for it, "Shuruq", as on the home screen).
-        ui = ringUi(Playing("Shuruq · Fajr time has ended", "6:25 AM · Dubai", 0L, prayer = Prayer.SHURUQ), false, dubai, sky, adhan = true)
+        ui = ringUi(Playing("Shuruq · Fajr time has ended", "6:25 AM · Dubai", 0L, prayer = Prayer.SHURUQ), Langs.EN, dubai, sky, adhan = true)
         assertEquals("Shuruq", ui.title)
         assertEquals(listOf("Fajr time has ended", "Dubai"), ui.facts)
         assertFalse("Shuruq has no Adhan", ui.adhan)
         // A voice of the library is known as an Adhan; nothing else is.
-        assertTrue(ringUi(fajr, false, dubai, sky, "Makkah", adhan = true).adhan)
-        assertFalse(ringUi(fajr, false, dubai, sky, "My recording").adhan)
+        assertTrue(ringUi(fajr, Langs.EN, dubai, sky, "Makkah", adhan = true).adhan)
+        assertFalse(ringUi(fajr, Langs.EN, dubai, sky, "My recording").adhan)
         // An alarm: its name, and the alert's whole line.
-        ui = ringUi(alarm, false, dubai, sky, "Makkah")
+        ui = ringUi(alarm, Langs.EN, dubai, sky, "Makkah")
         assertTrue(ui.alarm)
         assertEquals("25 minutes before Fajr", ui.title)
         assertEquals(listOf("Fajr 5:12 AM", "Dubai"), ui.facts)
         assertEquals("Snooze 10 min", ui.snoozeLabel)
         assertNull("an alarm's sound is not named: it has no end to count to", ui.sound)
         // No place known: nothing under the clock.
-        assertEquals(emptyList<String>(), ringUi(fajr.copy(body = "5:12 AM"), false, dubai, sky).facts)
+        assertEquals(emptyList<String>(), ringUi(fajr.copy(body = "5:12 AM"), Langs.EN, dubai, sky).facts)
     }
 }

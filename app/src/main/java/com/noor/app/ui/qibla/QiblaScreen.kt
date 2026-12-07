@@ -1,5 +1,6 @@
 package com.noor.app.ui.qibla
 
+import com.noor.app.util.pick
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -95,7 +96,7 @@ import com.noor.app.ui.components.Hairline
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.Noor
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
@@ -167,9 +168,9 @@ internal fun QiblaContent(
     calibrationOpenInitially: Boolean = false,
 ) {
     val c = NoorTheme.colors
-    val ar = isArabicUi()
+    val lang = appLang()
     // (Made once for its settings, not with every compass reading: the screen recomposes with each one.)
-    val f = remember(ar, p.settings.numerals, p.settings.timeFormat) { Formatter(ar, p.settings.numerals, p.settings.timeFormat) }
+    val f = remember(lang, p.settings.numerals, p.settings.timeFormat) { Formatter(lang, p.settings.numerals, p.settings.timeFormat) }
     val q = p.qibla
     var showCalibration by rememberSaveable { mutableStateOf(calibrationOpenInitially) }
     val haptics = LocalHapticFeedback.current
@@ -225,7 +226,7 @@ internal fun QiblaContent(
             // 1. The place and how far the Kaaba is: one quiet line that belongs to the title.
             Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Flags.emoji(place.countryCode)?.let { e -> Text(e, fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp)) }
-                PlaceAndDistance(if (ar) place.nameAr ?: place.nameEn else place.nameEn, stringResource(R.string.qibla_distance, f.kilometres(q.distanceKm)))
+                PlaceAndDistance(lang.pick(place.nameEn, place.nameAr), stringResource(R.string.qibla_distance, f.kilometres(q.distanceKm)))
             }
             // 2. The dial, as large as the screen allows (QiblaFit gives it its size).
             Box(Modifier.testTag("qiblaDial"), contentAlignment = Alignment.Center) {
@@ -503,10 +504,10 @@ fun CompassDial(heading: () -> Double?, qibla: Double, aligned: Boolean, f: Form
     val c = NoorTheme.colors
     val kaaba = painterResource(R.drawable.ic_kaaba)
     val density = LocalDensity.current
-    val labels = if (f.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
+    val labels = f.words.compass
     val accent by animateColorAsState(if (aligned) c.success else c.gold, tween(400), label = "dialAccent")
     val glow by androidx.compose.animation.core.animateFloatAsState(if (aligned) 1f else 0f, tween(500), label = "alignedGlow")
-    val qiblaLabel = stringResource(R.string.qibla_title) + " " + f.wholeDegrees(qibla)
+    val qiblaLabel = stringResource(R.string.qibla_bearing_label, f.wholeDegrees(qibla))
     // Made once, not with every frame (the dial is drawn again with each compass reading): the paints of the letters
     // and numbers, the numbers' text, and the two gradients (kept until their colours or the dial's size change).
     // 0.25: in the app's own typeface (a bare Paint draws in the phone's, Roboto: the dial was the one place in the

@@ -136,12 +136,13 @@ import com.noor.app.R
 import com.noor.app.data.ResolvedDay
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.LocalAmbientMotion
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.theme.Kufi
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
+import com.noor.app.util.pick
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.PrayerDay
@@ -378,10 +379,10 @@ fun TodayContent(
     /** (0.34) The locate button's answer "Location is off": its "Turn on" (the phone's location settings). */
     onLocateTurnOn: () -> Unit = {},
 ) {
-    val ar = isArabicUi()
+    val lang = appLang()
     // (Kept between the screen's once-a-second updates: a new formatter each second made every row of the day's
     // times, the date bar and the place look changed, so all of them were worked out again each second. 0.14.)
-    val f = remember(ar, u.settings.numerals, u.settings.timeFormat) { Formatter(ar, u.settings.numerals, u.settings.timeFormat) }
+    val f = remember(lang, u.settings.numerals, u.settings.timeFormat) { Formatter(lang, u.settings.numerals, u.settings.timeFormat) }
     val today = u.today
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -464,7 +465,7 @@ fun TodayContent(
         }
         // (0.34) The locate button's answer, under the place's capsule, over the sky's words for a few seconds.
         Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            LocateAnswer(u.lastRefresh, f.arabic, onLocateTurnOn, Modifier.align(Alignment.TopCenter).padding(top = top + locateAnswerTop(HeroGeometry(top, home.heroHeight).slimPlace)))
+            LocateAnswer(u.lastRefresh, f.lang, onLocateTurnOn, Modifier.align(Alignment.TopCenter).padding(top = top + locateAnswerTop(HeroGeometry(top, home.heroHeight).slimPlace)))
         }
         }
         }
@@ -801,7 +802,7 @@ private fun SkyHeader(
                         AnimatedContent(cd.event.prayer to cd.event.date, transitionSpec = {
                             (fadeIn(tween(NoorMotion.Standard)) + slideInVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { it / 3 }) togetherWith fadeOut(tween(NoorMotion.Quick))
                         }, label = "nextName") { (p, d) ->
-                            PrayerTitle(f.prayerName(p, d), f.arabic, hero.titleSize, time = if (inline) f.timeAt(shownAt, place.zone) else null, spoken = label)
+                            PrayerTitle(f.prayerName(p, d), f.lang, hero.titleSize, time = if (inline) f.timeAt(shownAt, place.zone) else null, spoken = label)
                         }
                     }
                     if (hero.sideBySide) Row(Modifier.fillMaxWidth().arrives(2, Opening.HEADER_AT, lift = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -893,12 +894,12 @@ private fun SkyHeader(
  * countdown and the sky get the height. [spoken] (e.g. "Next prayer") is read out first by TalkBack.
  */
 @Composable
-private fun PrayerTitle(name: String, arabic: Boolean, size: Float, time: String? = null, spoken: String? = null) {
+private fun PrayerTitle(name: String, lang: com.noor.prayer.text.Lang, size: Float, time: String? = null, spoken: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {
         heading()
         if (spoken != null) contentDescription = listOfNotNull(spoken, name, time).joinToString(", ")
     }) {
-        Text(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp)
+        Text(name, style = (if (lang.script == com.noor.prayer.text.Script.ARABIC) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp)
             else MaterialTheme.typography.headlineMedium.copy(fontSize = size.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)).copy(shadow = SkyText.Shadow), color = Sky.OnSky)
         if (time != null) {
             Text("  ·  ", style = MaterialTheme.typography.titleMedium.copy(shadow = SkyText.Shadow), color = Sky.OnSkyMuted)
@@ -928,14 +929,14 @@ private fun ScrubReadout(
     // cut through, half hidden (the owner's screenshot, 18 November 2026).
     Column(modifier.testTag("scrub_readout"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.height((titleSize * 1.4f).dp), contentAlignment = Alignment.Center) {
-            if (prayer != null) PrayerTitle(f.prayerName(prayer, date), f.arabic, titleSize)
+            if (prayer != null) PrayerTitle(f.prayerName(prayer, date), f.lang, titleSize)
             else {
                 val whole = abs(elevation.roundToInt())
                 val deg = f.number(whole)
                 // (0.32 review) Within half a degree of the horizon it says so, never "0° below the horizon".
                 Text(
                     (if (whole == 0) stringResource(R.string.sky_sun_on_horizon)
-                    else if (elevation >= 0) stringResource(R.string.sky_sun_above, deg) else stringResource(R.string.sky_sun_below, deg)).uppercase(),
+                    else if (elevation >= 0) stringResource(R.string.sky_sun_above, deg) else stringResource(R.string.sky_sun_below, deg)).uppercase(f.locale),
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold, shadow = SkyText.Shadow), color = Sky.OnSkyMuted,
                     maxLines = 1,
                 )
@@ -1149,7 +1150,7 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
     val arabicIndic = t.any { it in '٠'..'٩' }
     val twelve = suffix != null
     // (The hour's first slot, the AM/PM's slot and the gap before it, and how far the whole is set off: px.)
-    val fit = remember(plain, small, density, f.arabic, arabicIndic, twelve, slot) {
+    val fit = remember(plain, small, density, f.lang, arabicIndic, twelve, slot) {
         fun w(text: String, st: androidx.compose.ui.text.TextStyle) = measurer.measure(text, st.copy(shadow = null, color = Color.White), maxLines = 1).size.width.toFloat()
         val zero = if (arabicIndic) '٠' else '0'
         // (As wide as the digit's own ink and a little room either side, not its tabular advance: Plex's 1 is as wide as
@@ -1236,8 +1237,8 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
             else Icon(if (place.fromGps) Icons.Rounded.MyLocation else Icons.Rounded.Place, null, tint = Sky.OnSky, modifier = Modifier.padding(end = 8.dp).size(16.dp))
             // 0.15.2: the place alone, on one line (its second line, "Chosen by you" / "Current location", was noise
             // on the sky): a small arrow says the place follows the phone; Settings says the rest.
-            Text(if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, lineHeight = 18.sp),
-                color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = (if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn) + ", " + label })
+            Text(f.lang.pick(place.nameEn, place.nameAr), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, lineHeight = 18.sp),
+                color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = f.lang.pick(place.nameEn, place.nameAr) + ", " + label })
             if (place.fromGps && flag != null) Icon(Icons.Rounded.NearMe, null, tint = Sky.OnSkySecondary, modifier = Modifier.padding(start = 6.dp).size(13.dp))
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sky.OnSkySecondary, modifier = Modifier.size(18.dp))
@@ -1286,7 +1287,7 @@ private fun DateBar(
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.textPrimary)) { append(if (narrow) f.weekdayShort(date.dayOfWeek) else f.weekday(date)) }
                     append("  ")
                     withStyle(SpanStyle(color = c.textSecondary, fontWeight = FontWeight.Normal)) {
-                        append(if (narrow) "${f.number(date.dayOfMonth)} ${f.monthShort(date.month)} ${f.digits(date.year.toString())}" else f.gregorianDate(date))
+                        append(if (narrow) f.text.date(date, short = true) else f.gregorianDate(date))
                     }
                 }, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(2.dp))

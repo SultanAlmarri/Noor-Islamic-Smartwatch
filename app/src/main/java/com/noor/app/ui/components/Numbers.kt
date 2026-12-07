@@ -20,6 +20,6 @@ import com.noor.app.util.Formatter
 fun rememberAppFormatter(): Formatter {
     val app = LocalContext.current.applicationContext as? NoorApplication
     val s by (app?.container?.settings?.settings ?: kotlinx.coroutines.flow.emptyFlow()).collectAsState(initial = null)
-    val ar = isArabicUi()
-    return remember(ar, s?.numerals, s?.timeFormat) { Formatter(ar, s?.numerals ?: Numerals.WESTERN, s?.timeFormat ?: TimeFormat.H12) }
+    val lang = appLang()
+    return remember(lang, s?.numerals, s?.timeFormat) { Formatter(lang, s?.numerals ?: Numerals.WESTERN, s?.timeFormat ?: TimeFormat.H12) }
 }

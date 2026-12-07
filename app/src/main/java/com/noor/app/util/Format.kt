@@ -4,118 +4,100 @@ import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
+import com.noor.prayer.text.Digits
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
+import com.noor.prayer.text.TextFormat
+import com.noor.prayer.text.Words
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
-import java.time.format.TextStyle
 import java.util.Locale
 
-/** Text formatting with numerals chosen independently of the language (as on the watch face). */
-class Formatter(val arabic: Boolean, private val numerals: Numerals, private val timeFormat: TimeFormat) {
+/**
+ * Text formatting with numerals chosen independently of the language (as on the watch face).
+ *
+ * 0.34 step E (docs/LANGUAGES_PLAN.md 2.12 point 3): a thin face of `core`'s [TextFormat], in the app's [lang] (from
+ * [AppLang]) with the words [AppLang.words] gives it (the platform's month and weekday names, as 0.33 took them).
+ * Every function writes exactly what 0.33's wrote (`FormatterTextFormatTest` compares it with a frozen copy of 0.33's
+ * Formatter over about nine million cases). New code may ask [text] directly. (Immutable: every field follows from the
+ * three in [equals]; so Compose skips a row handed an equal formatter, as it did when the fields were a Boolean and
+ * two enums.)
+ */
+@androidx.compose.runtime.Immutable
+class Formatter(val lang: Lang, private val numerals: Numerals, private val timeFormat: TimeFormat) {
+
+    /** 0.33's constructor: English or Arabic. Kept for the widgets and the countdown notification until plan step F. */
+    constructor(arabic: Boolean, numerals: Numerals, timeFormat: TimeFormat) : this(if (arabic) Langs.AR else Langs.EN, numerals, timeFormat)
+
+    /** The words of [lang] the app shows. */
+    val words: Words = AppLang.words(lang)
+
+    /** The one formatter, in [lang], with the digits and the clock chosen in Minhad. */
+    val text: TextFormat = TextFormat(lang, if (numerals == Numerals.ARABIC_INDIC) Digits.ARABIC_INDIC else Digits.WESTERN, timeFormat == TimeFormat.H24, words)
+
+    /** Only for the widgets and the countdown notification, still on 0.33's Boolean until plan step F: nothing else asks it. */
+    val arabic: Boolean get() = lang.legacyArabic
 
     // (0.33) Two formatters for the same language, digits and clock write the same text: they are equal. Most pages
     // make a new one each time they are composed (Settings, the Adhan tab's pages, the location pages, the watch's);
     // compared as two different objects, it made every row and card it was handed to look changed, so each was
     // composed again whenever anything on its page changed. (The home screen, the timetable, the Qibla, the Moon
     // and the times of du'a already kept theirs.)
-    override fun equals(other: Any?): Boolean = this === other || (other is Formatter && arabic == other.arabic && numerals == other.numerals && timeFormat == other.timeFormat)
-    override fun hashCode(): Int = (arabic.hashCode() * 31 + numerals.hashCode()) * 31 + timeFormat.hashCode()
+    override fun equals(other: Any?): Boolean = this === other || (other is Formatter && lang == other.lang && numerals == other.numerals && timeFormat == other.timeFormat)
+    override fun hashCode(): Int = (lang.hashCode() * 31 + numerals.hashCode()) * 31 + timeFormat.hashCode()
 
     /**
      * The digits chosen in Noor, whatever produced [s]: String.format and friends write the process's default
      * locale's digits, which can be the phone's (Arabic-Indic or Persian on a phone in Arabic or Persian) even with
      * Noor in English; an Android 15 emulator set to Arabic showed the notification's countdown that way (0.9.8).
+     * (0.32 bug hunt: any decimal digit, not only Western, Arabic-Indic and Persian: a phone in Bengali, Marathi or
+     * Burmese had String.format write its own digits.)
      */
-    fun digits(s: String): String = buildString(s.length) {
-        for (ch in s) {
-            // (0.32 bug hunt: any decimal digit, not only Western, Arabic-Indic and Persian: with the phone's language
-            // as Minhad's, a phone in Bengali, Marathi or Burmese had String.format write its own digits, which went
-            // through as they were, whatever digits were chosen in Minhad.)
-            val d = if (Character.isDigit(ch)) Character.digit(ch, 10) else -1
-            append(if (d < 0) ch else if (numerals == Numerals.ARABIC_INDIC) '\u0660' + d else '0' + d)
-        }
-    }
+    fun digits(s: String): String = text.digits(s)
 
     /** Minutes after midnight -> "5:09" + suffix, or "05:09". */
-    fun time(minutes: Int): Pair<String, String?> {
-        val m = ((minutes % 1440) + 1440) % 1440
-        val h = m / 60; val mm = m % 60
-        return if (timeFormat == TimeFormat.H24) digits("%02d:%02d".format(h, mm)) to null
-        else {
-            val h12 = if (h % 12 == 0) 12 else h % 12
-            val suffix = if (arabic) (if (h < 12) "ص" else "م") else (if (h < 12) "AM" else "PM")
-            digits("%d:%02d".format(h12, mm)) to suffix
-        }
-    }
+    fun time(minutes: Int): Pair<String, String?> = text.time(minutes)
 
-    fun timeText(minutes: Int): String = time(minutes).let { (t, s) -> if (s == null) t else "$t $s" }
+    fun timeText(minutes: Int): String = text.timeText(minutes)
 
     /** Live countdown h:mm:ss (or m:ss under an hour). */
-    fun countdown(d: Duration): String {
-        val total = maxOf(0L, d.seconds)
-        val h = total / 3600; val m = (total % 3600) / 60; val s = total % 60
-        return digits(if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s))
-    }
+    fun countdown(d: Duration): String = text.countdown(d)
 
     /**
      * The prayer countdown on the home screen and in the notification (0.9.7): h:mm:ss, or mm:ss under an hour, exactly
      * as Android's own Chronometer writes it in the notification, so the two always read alike.
      */
-    fun timer(d: Duration): String {
-        val total = maxOf(0L, d.seconds)
-        val h = total / 3600; val m = (total % 3600) / 60; val s = total % 60
-        return digits(if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s))
-    }
+    fun timer(d: Duration): String = text.timer(d)
 
-    fun hoursMinutes(d: Duration): Pair<Long, Long> {
-        val total = maxOf(0L, d.seconds + 59) / 60
-        return total / 60 to total % 60
-    }
+    fun hoursMinutes(d: Duration): Pair<Long, Long> = text.hoursMinutes(d)
 
-    fun gregorian(date: LocalDate): String {
-        val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
-        val day = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
-        // Format the numbers ourselves so the numeral choice is respected in both languages.
-        val month = date.month.getDisplayName(TextStyle.FULL, locale)
-        return "$day ${digits(date.dayOfMonth.toString())} $month ${digits(date.year.toString())}"
-    }
+    /** "Wednesday 4 November 2026" (numbers in the chosen numerals). */
+    fun gregorian(date: LocalDate): String = text.date(date, weekday = true)
 
-    fun hijri(h: HijriDate): String =
-        "${digits(h.day.toString())} ${if (arabic) h.monthNameAr else h.monthNameEn} ${digits(h.year.toString())}" + if (arabic) " هـ" else " AH"
+    /** "25 Jumada al-Ula 1448 AH". */
+    fun hijri(h: HijriDate): String = text.hijri(h, era = true)
 
-    fun prayerName(p: Prayer): String = if (arabic) p.ar else p.en
+    fun prayerName(p: Prayer): String = text.prayer(p)
 
     /** Dhuhr is shown as Jumu'ah on Fridays. */
-    fun prayerName(p: Prayer, date: LocalDate): String =
-        if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) (if (arabic) "الجمعة" else "Jumu’ah") else prayerName(p)
+    fun prayerName(p: Prayer, date: LocalDate): String = text.prayer(p, date)
 
+    /** The platform's locale for [lang] (the week's first day, the narrow weekday letters, collation). */
+    val locale: Locale get() = lang.locale
 
-    val locale: Locale get() = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
-
-    fun number(n: Int): String = digits(n.toString())
+    fun number(n: Int): String = text.number(n)
 
     /** Length of a sound: "0.5 s", "22 s", "3:05". */
-    fun duration(seconds: Double): String {
-        val unit = if (arabic) " ث" else " s"
-        if (seconds < 1.0) return digits("%.1f".format(Locale.ENGLISH, seconds)).replace('.', if (arabic) '٫' else '.') + unit
-        val t = kotlin.math.round(seconds).toLong().coerceAtLeast(1)
-        return if (t < 60) digits(t.toString()) + unit else digits("%d:%02d".format(t / 60, t % 60))
-    }
+    fun duration(seconds: Double): String = text.soundLength(seconds)
 
     /** Clock time of an instant in [zone], in the user's format. */
-    fun timeAt(at: java.time.Instant, zone: java.time.ZoneId): String {
-        val z = at.atZone(zone)
-        return timeText(z.hour * 60 + z.minute)
-    }
+    fun timeAt(at: java.time.Instant, zone: java.time.ZoneId): String = text.clock(at, zone)
 
     /** Degrees with exactly two decimals, e.g. "259.39°" (Arabic-Indic numerals use the Arabic decimal separator). */
-    fun degrees(d: Double): String {
-        val s = String.format(Locale.US, "%.2f", d)
-        // Left-to-right marks keep "°" and any sign beside the number inside Arabic sentences.
-        return LRM + (if (numerals == Numerals.ARABIC_INDIC) digits(s).replace('.', '٫') else s) + bidiJoin + "°" + LRM
-    }
+    fun degrees(d: Double): String = text.degrees(d)
 
     /**
      * (0.32 bug hunt) What goes between a number and the sign or unit beside it ("°", "′", a minus) to keep them in
@@ -123,32 +105,31 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
      * Unicode's bidirectional rules Arabic-Indic digits are "Arabic numbers", and a unit after them, even inside
      * left-to-right marks, went to their left: the Qibla page read "°٢٥٩" for 259° (Western digits were right).
      */
-    val bidiJoin: String get() = if (numerals == Numerals.ARABIC_INDIC) LRM else ""
+    val bidiJoin: String get() = text.bidiJoin
 
     /** Signed degrees: "+83.49°" / "−43.09°". */
-    fun signedDegrees(d: Double): String = LRM + (if (d > 0) "+" else if (d < 0) "−" else "") + degrees(kotlin.math.abs(d))
+    fun signedDegrees(d: Double): String = text.signedDegrees(d)
 
     /** Whole kilometres with grouping, e.g. "1,633 km". */
-    fun kilometres(km: Double): String {
-        val s = String.format(Locale.US, "%,d", Math.round(km))
-        return (if (numerals == Numerals.ARABIC_INDIC) digits(s).replace(',', '٬') else s) + if (arabic) " كم" else " km"
-    }
+    fun kilometres(km: Double): String = text.kilometres(km)
 
-    fun weekday(date: LocalDate): String = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+    /** A whole percent: "85%", "٨٥٪". */
+    fun percent(n: Int): String = words.percent(number(n))
 
-    fun weekdayShort(d: DayOfWeek): String =
-        if (arabic) d.getDisplayName(TextStyle.FULL, locale) else d.getDisplayName(TextStyle.SHORT, locale).take(3)
+    fun weekday(date: LocalDate): String = text.weekday(date)
 
-    fun monthName(m: Month): String = m.getDisplayName(TextStyle.FULL_STANDALONE, locale)
-        .let { if (it.firstOrNull()?.isDigit() == true) m.getDisplayName(TextStyle.FULL, locale) else it }
+    /** A weekday over a calendar's column: "Mon"; in a language without short names (Arabic), the full name. */
+    fun weekdayShort(d: DayOfWeek): String = text.weekday(d, short = true)
 
-    fun monthShort(m: Month): String = if (arabic) monthName(m) else m.getDisplayName(TextStyle.SHORT, locale)
+    fun monthName(m: Month): String = text.monthName(m)
 
-    /** "4 November 2026" (numbers in the chosen numerals). */
-    fun gregorianDate(date: LocalDate): String =
-        "${digits(date.dayOfMonth.toString())} ${monthName(date.month)} ${digits(date.year.toString())}"
+    fun monthShort(m: Month): String = text.monthShort(m)
 
-    fun monthYear(ym: YearMonth): String = "${monthName(ym.month)} ${digits(ym.year.toString())}"
+    /** "4 November 2026" (numbers in the chosen numerals; the month as it stands alone, as 0.33 wrote it). */
+    fun gregorianDate(date: LocalDate): String = words.date(number(date.dayOfMonth), monthName(date.month), number(date.year))
 
-    private companion object { const val LRM = "\u200E" }
+    /** "4 November" (the month as it stands alone, as 0.33 wrote it). */
+    fun dayMonth(date: LocalDate): String = words.date(number(date.dayOfMonth), monthName(date.month), null)
+
+    fun monthYear(ym: YearMonth): String = text.monthYear(ym)
 }

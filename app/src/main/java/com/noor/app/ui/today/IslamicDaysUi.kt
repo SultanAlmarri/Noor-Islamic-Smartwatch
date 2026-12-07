@@ -126,7 +126,7 @@ object EventLook {
         IslamicEvent.WHITE_DAYS -> R.string.day030_do_white
     }
 
-    fun name(e: IslamicEvent, f: Formatter): String = if (f.arabic) e.ar else e.en
+    fun name(e: IslamicEvent, f: Formatter): String = f.text.event(e)
 }
 
 /** The day's line of what to do; the White Days' three days in the user's numerals. */

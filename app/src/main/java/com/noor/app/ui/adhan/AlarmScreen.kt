@@ -1,5 +1,6 @@
 package com.noor.app.ui.adhan
 
+import com.noor.prayer.text.Lang
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,7 +78,7 @@ import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.Wheel
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.ChoiceDialog
@@ -114,8 +115,8 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     val rings by vm.rings.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val ready by vm.readiness.collectAsStateWithLifecycle()
-    val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val lang = appLang()
+    val f = Formatter(lang, s.numerals, s.timeFormat)
     val c = NoorTheme.colors
     val saved = s.alerts.alarms.firstOrNull { it.id == id }
     val isNew = saved == null
@@ -150,7 +151,7 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
 
     // 0.18: the sound is a page of its own (the phone's sounds, Noor's sounds full or short, the Adhan, the user's own).
     androidx.activity.compose.BackHandler(enabled = soundDialog) { vm.stopPreview(); soundDialog = false }
-    if (soundDialog) { AlarmSoundPage(contentPadding, draft, custom, vm, ar, f, onBack = { vm.stopPreview(); soundDialog = false },
+    if (soundDialog) { AlarmSoundPage(contentPadding, draft, custom, vm, lang, f, onBack = { vm.stopPreview(); soundDialog = false },
         onPick = { x -> set { x } },
         // (Applied to the draft as it is when the file has been added, not as it was when the picker opened.)
         onAdded = { cid -> PrayerAlarm.decode(draftText)?.let { draftText = it.copy(sound = AlarmSound.CUSTOM, customId = cid, short = false).encode() } }); return }
@@ -201,7 +202,7 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
 
         // How it rings, as Samsung's rows: what is chosen in the accent under each name; a switch at the end.
         GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 26.dp) {
-            OptionRow(stringResource(R.string.alarm_sound), soundLabel(draft, custom, vm, ar), gold = true, onOpen = { soundDialog = true })
+            OptionRow(stringResource(R.string.alarm_sound), soundLabel(draft, custom, vm, lang), gold = true, onOpen = { soundDialog = true })
             if (draft.sound != AlarmSound.NOTIFICATION) {
                 // 0.27: its own volume (the owner: "why can't I control the volume of it?"), heard as it is set.
                 OptionDivider()
@@ -397,16 +398,16 @@ internal fun daysLabel(days: Int, f: Formatter): String {
         if (runs.isNotEmpty() && i > 0 && runs.last().last() == week[i - 1]) runs.last().add(d) else runs.add(mutableListOf(d))
     }
     return runs.flatMap { r -> if (r.size >= 3) listOf(f.weekdayShort(r.first()) + "–" + f.weekdayShort(r.last())) else r.map { f.weekdayShort(it) } }
-        .joinToString(if (f.arabic) "، " else ", ")
+        .joinToString(f.text.listComma)
 }
 
 /** What an alarm rings with, in a few words ("Phone’s alarm sound", "Adhan · Dubai", "Fajr Adhan · Dubai", "Birds · Short"). */
 @Composable
-private fun soundLabel(a: PrayerAlarm, custom: List<CustomSound>, vm: AdhanViewModel, ar: Boolean): String {
+private fun soundLabel(a: PrayerAlarm, custom: List<CustomSound>, vm: AdhanViewModel, lang: Lang): String {
     if (a.sound == AlarmSound.NOTIFICATION) return stringResource(R.string.alarm_sound_notification)
     if (a.sound == AlarmSound.CUSTOM && custom.none { it.id == a.customId }) return stringResource(R.string.alarm_sound_phone)
     val plays = a.plays(vm.library, custom)
-    val facts = playsFacts(plays, vm.library, custom, ar)
+    val facts = playsFacts(plays, vm.library, custom, lang)
     return (if (plays is Plays.Adhan && !plays.opening && isFajrRecording(a.customId, vm.library, custom)) listOf(stringResource(R.string.a026_fajr_adhan)) + facts.drop(1) else facts)
         .joinToString(" · ")
 }
@@ -424,7 +425,7 @@ private fun AlarmVolume(percent: Int, f: Formatter, onSet: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), color = c.textPrimary, modifier = Modifier.weight(1f))
-            Text(f.number(vol.toInt()) + if (f.arabic) "٪" else "%", style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, maxLines = 1, softWrap = false)
+            Text(f.percent(vol.toInt()), style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, maxLines = 1, softWrap = false)
         }
         NoorSlider(vol, { v ->
             if ((v / 10).toInt() != (vol / 10).toInt()) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -440,7 +441,7 @@ private fun AlarmVolume(percent: Int, f: Formatter, onSet: (Int) -> Unit) {
  * returns to the alarm.
  */
 @Composable
-private fun AlarmSoundPage(contentPadding: PaddingValues, a: PrayerAlarm, custom: List<CustomSound>, vm: AdhanViewModel, ar: Boolean, f: Formatter,
+private fun AlarmSoundPage(contentPadding: PaddingValues, a: PrayerAlarm, custom: List<CustomSound>, vm: AdhanViewModel, lang: Lang, f: Formatter,
                            onBack: () -> Unit, onPick: (PrayerAlarm) -> Unit, onAdded: (String) -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     val message by vm.message.collectAsStateWithLifecycle()
@@ -449,7 +450,7 @@ private fun AlarmSoundPage(contentPadding: PaddingValues, a: PrayerAlarm, custom
     NoorPage(stringResource(R.string.alarm_sound), contentPadding, onBack = onBack,
         floating = { NoorSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(contentPadding)) }) {
         SoundPicker(vm, a.plays(vm.library, custom), PickerParts(phone = true, adhan = true, fajrChoice = true, fajrHeard = true, notification = false),
-            a.volumePercent, custom, f, ar, fajrDefault = a.prayer == Prayer.FAJR,
+            a.volumePercent, custom, f, lang, fajrDefault = a.prayer == Prayer.FAJR,
             onChoose = { p -> onPick(a.playing(p, vm.library, custom)) },
             onImport = { uris, _ -> uris.firstOrNull()?.let { vm.importForAlarm(it, onAdded) } })
     }

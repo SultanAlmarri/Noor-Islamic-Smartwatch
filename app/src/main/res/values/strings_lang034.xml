@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.34 step E (docs/LANGUAGES_PLAN.md 2.12 point 4): words that were written in the code until 0.33, as they were. -->
+<resources>
+    <!-- A country's list of regions, headed by what the country calls them (the location pages). -->
+    <string name="loc_regions_emirates">Emirates</string>
+    <string name="loc_regions_states">States</string>
+    <string name="loc_regions_governorates">Governorates</string>
+    <string name="loc_regions_provinces">Provinces</string>
+    <string name="loc_regions">Regions</string>
+    <!-- The automatic method, with the authority Minhad chose for the place: "Automatic for my location: Dubai (IACAD)". -->
+    <string name="authority_auto_is">Automatic for my location: %1$s</string>
+    <!-- The Qibla compass, read out: "Qibla 258°". -->
+    <string name="qibla_bearing_label">Qibla %1$s</string>
+    <!-- The Moon page's moments: a short date and the time, "Fri 18 Dec, 6:05 PM". -->
+    <string name="moon_moment">%1$s, %2$s</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.noor.app.ui.settings
 
+import com.noor.app.util.readsArabicData
+import com.noor.prayer.text.Lang
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.NoorPage
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.theme.NoorTheme
 
 /**
@@ -38,10 +40,10 @@ import com.noor.app.ui.theme.NoorTheme
 @Composable
 fun PrivacyScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
-    val ar = isArabicUi()
-    val sections = remember(ar) {
+    val lang = appLang()
+    val sections = remember(lang) {
         runCatching { context.assets.open(PrivacyPolicy.ASSET).bufferedReader().use { it.readText() } }.getOrNull()
-            ?.let { PrivacyPolicy.parse(it, ar) }.orEmpty()
+            ?.let { PrivacyPolicy.parse(it, lang) }.orEmpty()
     }
     NoorPage(stringResource(R.string.privacy_title), contentPadding, onBack = onBack) {
         for (section in sections) PolicySection(section)
@@ -107,9 +109,9 @@ internal object PrivacyPolicy {
         data class Entry(val title: String, val lines: List<Pair<String, String>>) : Block
     }
 
-    fun parse(markdown: String, arabic: Boolean): List<Section> {
+    fun parse(markdown: String, lang: Lang): List<Section> {
         val lines = markdown.lines()
-        val start = lines.indexOfFirst { it.trim() == if (arabic) "## العربية" else "## English" }
+        val start = lines.indexOfFirst { it.trim() == if (lang.readsArabicData) "## العربية" else "## English" }
         if (start < 0) return emptyList()
         val end = lines.drop(start + 1).indexOfFirst { it.trim() == "---" || it.startsWith("## ") }.let { if (it < 0) lines.size else start + 1 + it }
         val sections = mutableListOf<Section>()

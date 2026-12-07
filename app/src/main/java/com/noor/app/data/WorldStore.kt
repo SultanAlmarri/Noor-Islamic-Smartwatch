@@ -1,5 +1,11 @@
 package com.noor.app.data
 
+import com.noor.app.util.readsArabicData
+import com.noor.app.util.pick
+import com.noor.app.util.locale
+import com.noor.app.util.AppLang
+import com.noor.prayer.text.Langs
+import com.noor.prayer.text.Lang
 import android.content.Context
 import android.location.Address
 import android.location.Geocoder
@@ -121,25 +127,25 @@ class WorldStore(private val context: Context) {
             point = p, zoneId = zone,
             nameEn = title ?: label?.primary ?: near?.takeIf { nearKm!! < 3 }?.name ?: coords,
             nameAr = labelAr?.primary ?: near?.takeIf { nearKm!! < 3 }?.let { it.nameAr ?: it.name },
-            contextEn = label?.context ?: near?.let { listOfNotNull(it.regionName.ifBlank { null }, countryName(it.countryCode, false)).joinToString(", ") },
-            contextAr = labelAr?.context ?: near?.let { listOfNotNull(it.regionNameAr, countryName(it.countryCode, true)).joinToString("، ") },
+            contextEn = label?.context ?: near?.let { listOfNotNull(it.regionName.ifBlank { null }, countryName(it.countryCode, Langs.EN)).joinToString(", ") },
+            contextAr = labelAr?.context ?: near?.let { listOfNotNull(it.regionNameAr, countryName(it.countryCode, Langs.AR)).joinToString("، ") },
             countryCode = cc, regionCode = region,
         )
     }
 
     /** Online search: the phone's geocoder (or Photon without one). Empty when offline or nothing is found. */
-    suspend fun searchOnline(query: String, arabic: Boolean): List<FoundPlace> = withContext(Dispatchers.IO) {
+    suspend fun searchOnline(query: String, lang: Lang): List<FoundPlace> = withContext(Dispatchers.IO) {
         val q = query.trim()
         if (q.length < 3) return@withContext emptyList()
-        val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
+        val locale = lang.locale
         val found = if (Geocoder.isPresent()) geocode(q, locale)?.mapNotNull { a ->
             if (!a.hasLatitude() || !a.hasLongitude()) return@mapNotNull null
             val label = PlaceNaming.label(a.parts(), precise = true)
             val title = a.featureName?.takeIf { it.isNotBlank() && !it.matches(Regex("^[0-9\\s\\-]+$")) && it != label?.primary } ?: label?.primary ?: return@mapNotNull null
             val sub = listOfNotNull(label?.primary?.takeIf { it != title }, a.locality?.takeIf { it != title && it != label?.primary }, a.adminArea?.takeIf { it != title }, countryName(a))
-                .distinct().joinToString(if (arabic) "، " else ", ")
+                .distinct().joinToString(AppLang.words(lang).listComma)
             FoundPlace(GeoPoint(a.latitude, a.longitude), title, sub.ifBlank { null }, a.countryCode, online = true)
-        } else photon(q, arabic)
+        } else photon(q, lang)
         found.orEmpty()
     }
 
@@ -180,8 +186,10 @@ class WorldStore(private val context: Context) {
     }
 
     /** Photon (komoot, OpenStreetMap data): only on phones without a geocoder. */
-    private fun photon(q: String, arabic: Boolean): List<FoundPlace>? = runCatching {
-        val url = URL("https://photon.komoot.io/api/?limit=12&q=" + URLEncoder.encode(q, "UTF-8") + if (arabic) "" else "&lang=en")
+    private fun photon(q: String, lang: Lang): List<FoundPlace>? = runCatching {
+        // (Photon answers in English, German or French, or else in the places' own names, which in Arabic is what an
+        // Arabic reader wants: so English for every language but Arabic, as 0.33 did.)
+        val url = URL("https://photon.komoot.io/api/?limit=12&q=" + URLEncoder.encode(q, "UTF-8") + if (lang.readsArabicData) "" else "&lang=en")
         val c = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 6_000; readTimeout = 8_000; setRequestProperty("User-Agent", USER_AGENT)
         }
@@ -194,9 +202,9 @@ class WorldStore(private val context: Context) {
             val name = pr.optString("name").ifBlank { return@mapNotNull null }
             val cc = pr.optString("countrycode").ifBlank { null }?.uppercase()
             val sub = listOf("district", "city", "state", "country").mapNotNull { k ->
-                (if (k == "country" && com.noor.prayer.geo.Flags.displayCountry(cc) == "PS") countryName("PS", arabic) else pr.optString(k)).ifBlank { null }?.takeIf { it != name }
+                (if (k == "country" && com.noor.prayer.geo.Flags.displayCountry(cc) == "PS") countryName("PS", lang) else pr.optString(k)).ifBlank { null }?.takeIf { it != name }
             }.distinct()
-                .joinToString(if (arabic) "، " else ", ")
+                .joinToString(AppLang.words(lang).listComma)
             FoundPlace(GeoPoint(xy.getDouble(1), xy.getDouble(0)), name, sub.ifBlank { null }, cc, online = true)
         }
     }.onFailure { Log.i("NoorPlaces", "photon: ${it.message}") }.getOrNull()
@@ -205,17 +213,19 @@ class WorldStore(private val context: Context) {
         val USER_AGENT = "Minhad/${com.noor.app.BuildConfigInfo.versionName} (Android; prayer times; https://github.com/SultanAlmarri/Noor-Islamic-Smartwatch)"
 
         /**
-         * The country's name in English or Arabic, from Android's own locale data; Israel (IL) and the Palestinian
-         * territories (PS) are both named Palestine (the display rule, as their flag: [com.noor.prayer.geo.Flags]).
+         * The country's name in [lang], from Android's own locale data; Israel (IL) and the Palestinian territories (PS)
+         * are both named Palestine (the display rule, as their flag: [com.noor.prayer.geo.Flags]). (Android's own name for
+         * PS is "Palestinian Territories": the word is written here, in English and Arabic; a language added later needs
+         * its own, plan 2.11.)
          */
-        fun countryName(code: String, arabic: Boolean): String {
+        fun countryName(code: String, lang: Lang): String {
             val cc = com.noor.prayer.geo.Flags.displayCountry(code) ?: code
-            if (cc == "PS") return if (arabic) "فلسطين" else "Palestine"
-            return Locale("", cc).getDisplayCountry(if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH).ifBlank { code }
+            if (cc == "PS") return lang.pick("Palestine", "فلسطين")
+            return Locale("", cc).getDisplayCountry(lang.locale).ifBlank { code }
         }
 
         /** A geocoder's country name, under the same rule as [countryName]. */
         fun countryName(a: Address): String? =
-            if (com.noor.prayer.geo.Flags.displayCountry(a.countryCode) == "PS") countryName("PS", a.locale?.language == "ar") else a.countryName
+            if (com.noor.prayer.geo.Flags.displayCountry(a.countryCode) == "PS") countryName("PS", AppLang.of(a.locale)) else a.countryName
     }
 }

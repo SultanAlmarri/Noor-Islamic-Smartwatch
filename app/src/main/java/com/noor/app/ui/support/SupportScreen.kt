@@ -214,14 +214,15 @@ fun SupportPage(
 @Composable
 private fun Words(headline: String, body: String, modifier: Modifier = Modifier) {
     val c = NoorTheme.colors
-    val arabic = headline.any { it in '؀'..'ۿ' }
+    // (Joined letters are never spaced; Arabic's marks over and under the letters need taller lines.)
+    val lang = com.noor.app.ui.components.appLang()
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(headline, color = c.textPrimary, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp * limitedGrowth(1.3f), lineHeight = 38.sp * limitedGrowth(1.3f), fontWeight = FontWeight.Bold,
-                letterSpacing = if (arabic) 0.sp else (-0.5).sp, lineBreak = Balanced),
+                letterSpacing = if (lang.joined) 0.sp else (-0.5).sp, lineBreak = Balanced),
             modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(10.dp))
-        Text(body, color = SupportInk.sentence(c), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = if (arabic) 28.sp else 24.sp, lineBreak = Balanced),
+        Text(body, color = SupportInk.sentence(c), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = if (lang.script == com.noor.prayer.text.Script.ARABIC) 28.sp else 24.sp, lineBreak = Balanced),
             modifier = Modifier.widthIn(max = 340.dp).padding(horizontal = 8.dp))
     }
 }

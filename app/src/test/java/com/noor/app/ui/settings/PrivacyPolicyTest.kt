@@ -1,5 +1,6 @@
 package com.noor.app.ui.settings
 
+import com.noor.prayer.text.Langs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,8 +15,8 @@ class PrivacyPolicyTest {
     private val md = File("../docs/PRIVACY.md").readText()
 
     @Test fun eachLanguageShowsItsWholeHalfAndNothingUnfinished() {
-        val en = PrivacyPolicy.parse(md, arabic = false)
-        val ar = PrivacyPolicy.parse(md, arabic = true)
+        val en = PrivacyPolicy.parse(md, Langs.EN)
+        val ar = PrivacyPolicy.parse(md, Langs.AR)
         for ((name, policy) in listOf("English" to en, "Arabic" to ar)) {
             assertTrue("$name: nothing read", policy.size >= 8)
             val all = policy.flatMap { s -> listOfNotNull(s.title) + s.blocks.flatMap { b -> when (b) {

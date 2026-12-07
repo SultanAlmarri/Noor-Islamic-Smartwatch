@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.34 step E (docs/LANGUAGES_PLAN.md 2.12 point 4): words that were written in the code until 0.33, as they were. -->
+<resources>
+    <string name="loc_regions_emirates">الإمارات</string>
+    <string name="loc_regions_states">الولايات</string>
+    <string name="loc_regions_governorates">المحافظات</string>
+    <string name="loc_regions_provinces">المقاطعات</string>
+    <string name="loc_regions">المناطق</string>
+    <string name="authority_auto_is">تلقائي حسب موقعي: %1$s</string>
+    <string name="qibla_bearing_label">القبلة %1$s</string>
+    <!-- (As 0.33 wrote it, with a Latin comma; moon_when has the Arabic one: for the Arabic review.) -->
+    <string name="moon_moment">%1$s, %2$s</string>
+</resources>

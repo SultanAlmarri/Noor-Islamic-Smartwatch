@@ -35,7 +35,7 @@ import com.noor.alerts.AlertOutcome
 import com.noor.alerts.AlertRecord
 import com.noor.app.R
 import com.noor.app.ui.components.GlassCard
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import java.time.Instant
@@ -53,8 +53,8 @@ import kotlin.math.roundToInt
 fun AlertHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanViewModel = viewModel()) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val history by vm.history.collectAsStateWithLifecycle()
-    val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val lang = appLang()
+    val f = Formatter(lang, s.numerals, s.timeFormat)
     val c = NoorTheme.colors
     val context = LocalContext.current
     val zone = ZoneId.systemDefault()

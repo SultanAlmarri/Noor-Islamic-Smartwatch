@@ -1,5 +1,8 @@
 package com.noor.app.ui.adhan
 
+import com.noor.prayer.text.Lang
+import com.noor.app.util.readsArabicData
+import com.noor.app.util.AppLang
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.noor.app.ui.components.launchSafely
@@ -103,7 +106,7 @@ internal class PickerParts(val phone: Boolean, val adhan: Boolean, val fajrChoic
  */
 @Composable
 internal fun SoundPicker(
-    vm: AdhanViewModel, current: Plays?, parts: PickerParts, volume: Int, custom: List<CustomSound>, f: Formatter, ar: Boolean,
+    vm: AdhanViewModel, current: Plays?, parts: PickerParts, volume: Int, custom: List<CustomSound>, f: Formatter, lang: Lang,
     /** The voice of a Fajr control not yet touched: its Fajr Adhan (Fajr, every prayer) or its usual one. */
     fajrDefault: Boolean,
     onChoose: (Plays) -> Unit,
@@ -214,7 +217,7 @@ internal fun SoundPicker(
             val choice = Plays.Effect(e.id, short && e.shortFile != null)
             val chosen = (current as? Plays.Effect)?.id == e.id
             val len = if (choice.short) e.shortSeconds ?: e.seconds else e.seconds
-            PickRow(e.title(ar), len.takeIf { it > 0 }?.let { f.duration(it.coerceAtLeast(1.0)) }, chosen, loaded(choice, false), f,
+            PickRow(e.title(lang.readsArabicData), len.takeIf { it > 0 }?.let { f.duration(it.coerceAtLeast(1.0)) }, chosen, loaded(choice, false), f,
                 onTap = { tap(choice, chosen, false) }, onButton = { vm.listen(choice, false, volume) }, onSeek = vm::seekPreview)
         }
         SettingsDivider()
@@ -264,7 +267,7 @@ internal fun SoundPicker(
         }
     }
 
-    deleting?.let { cs -> DeleteSoundDialog(cs, vm, f, ar, onDone = { deleting = null }) }
+    deleting?.let { cs -> DeleteSoundDialog(cs, vm, f, lang, onDone = { deleting = null }) }
 }
 
 /** How long [id] plays (seconds): a library recording whole or [opening]; one of the user's; null when not known. */
@@ -403,13 +406,13 @@ private fun DeleteRow(title: String, detail: String?, onDelete: () -> Unit) {
  * that ring with it to the phone's alarm sound. Once deleted, a line says so.
  */
 @Composable
-internal fun DeleteSoundDialog(cs: CustomSound, vm: AdhanViewModel, f: Formatter, ar: Boolean, onDone: () -> Unit) {
+internal fun DeleteSoundDialog(cs: CustomSound, vm: AdhanViewModel, f: Formatter, lang: Lang, onDone: () -> Unit) {
     val c = NoorTheme.colors
     val users = vm.usersOf(cs.id)
     val alarms = vm.alarmsUsing(cs.id)
     val prayers = users.filter { it != Prayer.SHURUQ }
     val lines = listOfNotNull(
-        if (prayers.isNotEmpty()) stringResource(R.string.a027_delete_prayers, prayers.joinToString(if (ar) "، " else ", ") { f.prayerName(it) }) else null,
+        if (prayers.isNotEmpty()) stringResource(R.string.a027_delete_prayers, prayers.joinToString(AppLang.words(lang).listComma) { f.prayerName(it) }) else null,
         if (Prayer.SHURUQ in users) stringResource(R.string.a027_delete_sunrise) else null,
         if (alarms > 0) pluralStringResource(R.plurals.a027_delete_alarms, alarms, f.number(alarms)) else null,
     )

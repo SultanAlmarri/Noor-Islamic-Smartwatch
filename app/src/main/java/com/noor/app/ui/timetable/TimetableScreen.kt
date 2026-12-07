@@ -1,5 +1,6 @@
 package com.noor.app.ui.timetable
 
+import com.noor.app.util.pick
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -106,7 +107,7 @@ import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.Page
 import com.noor.app.ui.components.glassEdge
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
@@ -169,8 +170,8 @@ fun TimetableContent(
     onShare: (subject: String, text: String) -> Unit,
 ) {
     val c = NoorTheme.colors
-    val ar = isArabicUi()
-    val f = remember(ar, settings.numerals, settings.timeFormat) { Formatter(ar, settings.numerals, settings.timeFormat) }
+    val lang = appLang()
+    val f = remember(lang, settings.numerals, settings.timeFormat) { Formatter(lang, settings.numerals, settings.timeFormat) }
     val adjust = settings.hijriAdjust
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -191,10 +192,10 @@ fun TimetableContent(
     }
     fun turn(to: Int) { scope.launch { pager.animateScrollToPage(to.coerceIn(0, pages.count - 1)) } }
 
-    val placeName = if (ar) place.nameAr ?: place.nameEn else place.nameEn
+    val placeName = lang.pick(place.nameEn, place.nameAr)
     // What the times follow, by name: the method chosen, or the authority of the place (as Settings names it).
-    val method = settings.profileId?.let { Profiles.byId(it) }?.let { if (ar) it.nameAr else it.nameEn }
-        ?: authority?.let { if (ar) it.nameAr else it.nameEn } ?: if (ar) profile.nameAr else profile.nameEn
+    val method = settings.profileId?.let { Profiles.byId(it) }?.let { lang.pick(it.nameEn, it.nameAr) }
+        ?: authority?.let { lang.pick(it.nameEn, it.nameAr) } ?: lang.pick(profile.nameEn, profile.nameAr)
     val words = TimetableText.Words(stringResource(R.string.timetable_share_title), stringResource(R.string.timetable_day), stringResource(R.string.app_name))
     val pageName = stringResource(R.string.timetable_title)
 
@@ -501,7 +502,7 @@ private fun DayRow(
     val ramadan = day.hijri.isRamadan
     val lit = RoundedCornerShape(14.dp)
     val spoken = buildString {
-        val comma = if (f.arabic) "، " else ", "
+        val comma = f.text.listComma
         if (isToday) append(todayWord).append(comma)
         append(f.gregorian(day.date)).append(comma).append(f.hijri(day.hijri))
         if (loaded) for (p in Prayer.entries) {

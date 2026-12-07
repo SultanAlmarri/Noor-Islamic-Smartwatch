@@ -2,6 +2,7 @@ package com.noor.prayer.text
 
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.HijriDate
+import com.noor.prayer.HijriMonth
 import com.noor.prayer.Prayer
 import com.noor.prayer.calendar.IslamicEvent
 import java.time.DayOfWeek
@@ -179,6 +180,15 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
     /** "25 Jumada al-Ula 1448"; [era] adds " AH"/" هـ"; [year] false leaves the year out (the face). */
     fun hijri(h: HijriDate, year: Boolean = true, era: Boolean = false): String =
         words.hijriDate(number(h.day), words.hijriMonth(h.month), if (year) number(h.year) else null, era)
+
+    /** "Jumada al-Ula 1448 AH" ([era]), "Ramadan 1448". */
+    fun hijriMonthYear(m: HijriMonth, era: Boolean): String = words.hijriMonthYear(words.hijriMonth(m.month), number(m.year), era)
+
+    /** "1448 AH". */
+    fun hijriYear(year: Int): String = words.hijriYear(number(year))
+
+    /** "1448 – 1459 AH". */
+    fun hijriYears(from: Int, to: Int): String = words.hijriYears(number(from), number(to))
 
     // ---- Angles, distances, shares ----
 

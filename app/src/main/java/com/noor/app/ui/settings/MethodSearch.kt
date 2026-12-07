@@ -1,5 +1,7 @@
 package com.noor.app.ui.settings
 
+import com.noor.prayer.text.Langs
+import com.noor.prayer.text.Lang
 import com.noor.prayer.CalculationProfile
 import com.noor.prayer.Profiles
 import com.noor.prayer.authority.Authorities
@@ -14,15 +16,15 @@ import com.noor.prayer.geo.WorldPlaces
  * ([WorldPlaces.fold], the location search's own folding).
  */
 internal object MethodSearch {
-    /** The text [p] is found by. [countryName] names a country (ISO code) in English (false) or Arabic (true). */
-    fun haystack(p: CalculationProfile, countryName: (String, Boolean) -> String): String {
+    /** The text [p] is found by. [countryName] names a country (ISO code) in a language: each language Minhad ships. */
+    fun haystack(p: CalculationProfile, countryName: (String, Lang) -> String): String {
         val authorities = Authorities.ALL.filter { it.profile.id == p.id }
         val countries = authorities.flatMap { it.countries }.toMutableSet()
         if (p.id == Profiles.MWL.id) countries += java.util.Locale.getISOCountries().filter { it !in Authorities.mappedCountries }
         return buildList {
             add(p.nameEn); add(p.nameAr)
             for (a in authorities) { add(a.nameEn); add(a.nameAr) }
-            for (c in countries) { add(c); add(countryName(c, false)); add(countryName(c, true)) }
+            for (c in countries) { add(c); for (l in Langs.shipped) add(countryName(c, l)) }
             add(angle(p.fajrAngle)); p.ishaAngle?.let { add(angle(it)) }
         }.joinToString(" ").let(::fold)
     }

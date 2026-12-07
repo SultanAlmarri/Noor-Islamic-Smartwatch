@@ -1,5 +1,7 @@
 package com.noor.app.ui.watch.studio
 
+import com.noor.app.ui.components.appLang
+import com.noor.app.util.locale
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -172,8 +174,8 @@ internal fun PlaceGlyph(slot: Slot, modifier: Modifier = Modifier, size: Dp = 36
 
 /** A small face, still (it does not tick): the choices of a tab are pictures of the face with each choice. */
 @Composable
-internal fun FaceThumb(design: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier = Modifier, ambient: Boolean = false, arabic: Boolean = false) {
-    FaceCanvas(design, config, ambient, modifier.border(1.dp, NoorTheme.colors.glassEdge, CircleShape), clock = clock, deviceArabic = arabic)
+internal fun FaceThumb(design: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier = Modifier, ambient: Boolean = false, lang: com.noor.prayer.text.Lang = com.noor.prayer.text.Langs.EN) {
+    FaceCanvas(design, config, ambient, modifier.border(1.dp, NoorTheme.colors.glassEdge, CircleShape), clock = clock, deviceLang = lang)
 }
 
 /**
@@ -185,10 +187,10 @@ internal fun FaceThumb(design: FaceDesign, config: WatchConfig?, clock: ZonedDat
  * not per frame.)
  */
 @Composable
-internal fun ElementPicture(e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier = Modifier, arabic: Boolean = false) {
+internal fun ElementPicture(e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier = Modifier, lang: com.noor.prayer.text.Lang = com.noor.prayer.text.Langs.EN) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val minute = clock.toEpochSecond() / 60
-    val picture = remember(e, d.theme, d.language, d.digits, d.clock, config, minute, arabic) { elementPicture(context, e, d, config, clock, arabic) }
+    val picture = remember(e, d.theme, d.language, d.digits, d.clock, config, minute, lang) { elementPicture(context, e, d, config, clock, lang) }
     Canvas(modifier) {
         val (image, crop) = picture ?: return@Canvas
         val pad = 4.dp.toPx()
@@ -210,13 +212,13 @@ private const val PICTURE_PX = 360
 
 /** [e] alone on a black face, drawn by the watch's renderer, and the part of the picture it covers (null: nothing drawn). */
 private fun elementPicture(
-    context: android.content.Context, e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean,
+    context: android.content.Context, e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, lang: com.noor.prayer.text.Lang,
 ): Pair<androidx.compose.ui.graphics.ImageBitmap, android.graphics.Rect>? {
     val slot = pictureSlot(e)
     val pd = FaceDesign(slots = mapOf(slot to Placement(e, ElementSize.L)), theme = d.theme.copy(background = Background.BLACK), language = d.language, digits = d.digits, clock = d.clock)
     val px = PICTURE_PX
     val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
-    val data = com.noor.prayer.face.FaceData.build(pd, config, clock.toInstant(), java.time.ZoneId.systemDefault(), PREVIEW_BATTERY, deviceArabic = arabic, health = com.noor.prayer.face.FaceHealth.SAMPLE)
+    val data = com.noor.prayer.face.FaceData.build(pd, config, clock.toInstant(), java.time.ZoneId.systemDefault(), PREVIEW_BATTERY, deviceLang = lang, health = com.noor.prayer.face.FaceHealth.SAMPLE)
     val frame = com.noor.face.FaceFrame().apply { set(clock.hour, clock.minute, clock.second, false) }
     com.noor.face.FaceRenderer(context, StudioRepository.fonts(context)).draw(android.graphics.Canvas(bmp), android.graphics.Rect(0, 0, px, px), pd, data, frame)
     val pixels = IntArray(px * px).also { bmp.getPixels(it, 0, px, 0, 0, px, px) }
@@ -277,7 +279,7 @@ internal fun RowScope.PictureTile(label: String, selected: Boolean, onClick: () 
 internal fun PanelHeader(title: String, value: String? = null) {
     val c = NoorTheme.colors
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = onSky(c.textMuted),
+        Text(title.uppercase(appLang().locale), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = onSky(c.textMuted),
             modifier = Modifier.weight(1f).semantics { heading() })
         if (value != null) Text(value, style = FootnoteStyle, color = onSky(c.textSecondary), maxLines = 1)
     }
@@ -333,7 +335,7 @@ internal fun LayoutPanel(d: FaceDesign, selected: Slot?, open: (Slot) -> Unit, m
  * swatch, the background and the font as pictures, and the face's language and numbers.
  */
 @Composable
-internal fun ColoursPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean, a: StudioActions, ownColours: () -> Unit, language: () -> Unit) {
+internal fun ColoursPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, lang: com.noor.prayer.text.Lang, a: StudioActions, ownColours: () -> Unit, language: () -> Unit) {
     val t = d.theme
     val chosen = FaceTemplates.Palette.of(t)
     PanelHeader(stringResource(R.string.studio_colours), chosen?.let { paletteName(it) } ?: stringResource(R.string.studio_own_colours))
@@ -351,14 +353,14 @@ internal fun ColoursPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateT
     PanelHeader(stringResource(R.string.studio_background))
     Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (b in Background.entries) PictureTile(backgroundName(b), t.background == b, { a.edit { it.copy(theme = it.theme.copy(background = b)) } }) {
-            FaceThumb(remember(t, b) { FaceDesign(theme = t.copy(background = b)) }, config, clock, PictureSize, arabic = arabic)
+            FaceThumb(remember(t, b) { FaceDesign(theme = t.copy(background = b)) }, config, clock, PictureSize, lang = lang)
         }
     }
     Spacer(Modifier.height(16.dp))
     PanelHeader(stringResource(R.string.studio_font))
     Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (f in FaceFont.entries) PictureTile(fontName(f), t.font == f, { a.edit { it.copy(theme = it.theme.copy(font = f)) } }) {
-            ElementPicture(Element.TIME, remember(d, f) { d.copy(theme = t.copy(font = f)) }, config, clock, Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black), arabic)
+            ElementPicture(Element.TIME, remember(d, f) { d.copy(theme = t.copy(font = f)) }, config, clock, Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black), lang)
         }
     }
     Spacer(Modifier.height(16.dp))
@@ -457,7 +459,7 @@ internal fun SteerNote(text: String) {
 
 /** Dial: the hands, the hour marks and the ring round the edge, each choice a picture of it; and the seconds. */
 @Composable
-internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean, a: StudioActions) {
+internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, lang: com.noor.prayer.text.Lang, a: StudioActions) {
     val c = NoorTheme.colors
     // (Ten past ten, as watches are shown: both hands clear of each other.)
     val shown = remember(clock) { clock.withHour(10).withMinute(9).withSecond(30) }
@@ -466,7 +468,7 @@ internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime
     if (d.hasDigitalTime) SteerNote(stringResource(R.string.studio_dial_digital))
     Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (h in Hands.entries) PictureTile(handsName(h), d.hands == h, { a.edit { it.withHands(h) } }) {
-            FaceThumb(remember(bare, h) { bare.copy(hands = h) }, config, shown, PictureSize, arabic = arabic)
+            FaceThumb(remember(bare, h) { bare.copy(hands = h) }, config, shown, PictureSize, lang = lang)
         }
     }
     Spacer(Modifier.height(14.dp))
@@ -474,14 +476,14 @@ internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime
     if (!d.roomForNumbers && d.marks != Marks.NUMERALS) SteerNote(stringResource(R.string.studio_numbers_room))
     Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (m in Marks.entries) PictureTile(marksName(m), d.marks == m, { a.edit { it.withMarks(m) } }, enabled = m != Marks.NUMERALS || d.roomForNumbers) {
-            FaceThumb(remember(bare, m) { bare.copy(marks = m) }, config, shown, PictureSize, arabic = arabic)
+            FaceThumb(remember(bare, m) { bare.copy(marks = m) }, config, shown, PictureSize, lang = lang)
         }
     }
     Spacer(Modifier.height(14.dp))
     PanelHeader(stringResource(R.string.studio_ring))
     Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (e in Edge.entries) PictureTile(ringName(e), d.edge == e, { a.edit { it.copy(edge = e) } }) {
-            FaceThumb(remember(bare, e) { bare.copy(edge = e) }, config, shown, PictureSize, arabic = arabic)
+            FaceThumb(remember(bare, e) { bare.copy(edge = e) }, config, shown, PictureSize, lang = lang)
         }
     }
     Text(stringResource(R.string.studio_ring_desc), style = FootnoteStyle, color = onSky(c.textMuted), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
@@ -498,7 +500,7 @@ internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime
  * choices are pictures of this very face asleep each way. "You choose" lists what is on the face, each with a switch.
  */
 @Composable
-internal fun AodPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean, a: StudioActions) {
+internal fun AodPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, lang: com.noor.prayer.text.Lang, a: StudioActions) {
     val c = NoorTheme.colors
     PanelHeader(stringResource(R.string.studio_aod_when))
     // (Four in a row where each has room for its two lines of name, else two rows of two: round 2, "Time and next
@@ -509,7 +511,7 @@ internal fun AodPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime,
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (row in Ambient.entries.chunked(across)) Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (m in row) PictureTile(ambientName(m), d.ambient == m, { a.edit { it.copy(ambient = m) } }, lines = 2) {
-                    FaceThumb(remember(d, m) { d.copy(ambient = m, pixelShift = false) }, config, clock, PictureSize, ambient = true, arabic = arabic)
+                    FaceThumb(remember(d, m) { d.copy(ambient = m, pixelShift = false) }, config, clock, PictureSize, ambient = true, lang = lang)
                 }
             }
         }

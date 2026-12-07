@@ -110,7 +110,7 @@ import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.Page
 import com.noor.app.ui.components.TonalColors
 import com.noor.app.ui.components.glassEdge
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.pressScale
 import com.noor.app.ui.components.rememberAppFormatter
@@ -209,7 +209,7 @@ internal fun StudioHome(
     clock: ZonedDateTime? = null, startCustomising: Boolean = false, startTab: StudioTab = StudioTab.LAYOUT,
 ) {
     val c = NoorTheme.colors
-    val arabic = isArabicUi()
+    val lang = appLang()
     val motion = LocalAmbientMotion.current
     val f = rememberAppFormatter()
     val scope = rememberCoroutineScope()
@@ -346,7 +346,7 @@ internal fun StudioHome(
                             item.design, config, ambient = here && customising && s.ambient, selected = if (here && customising) s.selected else null,
                             editing = here && customising && !s.ambient,
                             onTap = { slot -> a.select(slot) }, onMove = { from, to -> a.edit { it.move(from, to) } },
-                            modifier = Modifier.fillMaxSize(), deviceArabic = arabic, clock = clock,
+                            modifier = Modifier.fillMaxSize(), deviceLang = lang, clock = clock,
                             description = if (customising && here) stringResource(R.string.studio_stage_desc) else name,
                         )
                     }
@@ -422,9 +422,9 @@ internal fun StudioHome(
                             Column(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().padding(horizontal = Page.Margin).padding(top = 14.dp, bottom = 16.dp)) {
                                 when (shown) {
                                     StudioTab.LAYOUT -> LayoutPanel(s.design, s.selected, { a.select(it) }) { from, to -> a.edit { it.move(from, to) } }
-                                    StudioTab.COLOURS -> ColoursPanel(s.design, config, still, arabic, a, { ownColours = true }, { language = true })
-                                    StudioTab.DIAL -> DialPanel(s.design, config, still, arabic, a)
-                                    StudioTab.AOD -> AodPanel(s.design, config, still, arabic, a)
+                                    StudioTab.COLOURS -> ColoursPanel(s.design, config, still, lang, a, { ownColours = true }, { language = true })
+                                    StudioTab.DIAL -> DialPanel(s.design, config, still, lang, a)
+                                    StudioTab.AOD -> AodPanel(s.design, config, still, lang, a)
                                 }
                             }
                         }
@@ -491,7 +491,7 @@ internal fun StudioHome(
                 },
                 contentAlignment = Alignment.BottomCenter, label = "place",
             ) { slot ->
-                if (slot != null) PlaceSheet(slot, s.design, config, still, arabic, a, { picking = it }, Modifier.fillMaxHeight())
+                if (slot != null) PlaceSheet(slot, s.design, config, still, lang, a, { picking = it }, Modifier.fillMaxHeight())
                 else Spacer(Modifier.fillMaxWidth())
             }
         }

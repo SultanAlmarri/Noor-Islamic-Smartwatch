@@ -1,5 +1,7 @@
 package com.noor.app.ui.settings
 
+import com.noor.app.ui.components.appLang
+import com.noor.app.util.locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -82,7 +84,7 @@ fun SettingsSection(title: String, footer: String? = null, content: @Composable 
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = NoorTheme.colors.textMuted,
+    Text(title.uppercase(appLang().locale), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = NoorTheme.colors.textMuted,
         modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { heading() })
 }
 

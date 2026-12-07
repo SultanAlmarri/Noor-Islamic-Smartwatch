@@ -1,5 +1,6 @@
 package com.noor.app.ui.adhan
 
+import com.noor.app.util.AppLang
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -10,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.noor.app.R
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertMode
 import com.noor.prayer.alerts.AlertSettings
@@ -58,12 +59,12 @@ internal fun bellTone(b: Bell): BellTone = when (b) {
  */
 @Composable
 internal fun rememberBellLine(): (Prayer, AlertSettings) -> String {
-    val ar = isArabicUi()
+    val lang = appLang()
     val now = stringResource(R.string.a027_bell_now)
     val sound = stringResource(R.string.adhan_mode_sound)
     val modes = AlertMode.entries.associateWith { stringResource(modeLabel(it)) }
     val off = stringResource(R.string.adhan_off)
-    return remember(ar, now, sound, modes, off) {
+    return remember(lang, now, sound, modes, off) {
         { p, after ->
             val what = when (after.bell(p)) {
                 Bell.SOUND -> modes[after.alert(p).mode] ?: sound
@@ -71,7 +72,7 @@ internal fun rememberBellLine(): (Prayer, AlertSettings) -> String {
                 Bell.SILENT -> modes.getValue(AlertMode.SILENT)
                 Bell.OFF -> off
             }
-            String.format(now, if (ar) p.ar else p.en, what)
+            String.format(now, AppLang.words(lang).prayer(p), what)
         }
     }
 }

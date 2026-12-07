@@ -1,5 +1,12 @@
 package com.noor.app.ui.location
 
+import com.noor.prayer.text.Script
+import com.noor.prayer.text.Langs
+import com.noor.app.util.readsArabicData
+import com.noor.app.util.locale
+import com.noor.prayer.text.Lang
+import com.noor.app.util.AppLang
+import com.noor.app.util.pick
 import com.noor.app.ui.components.findActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -104,7 +111,7 @@ import com.noor.app.data.WorldStore
 import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.glassEdge
 import com.noor.app.ui.components.Noor
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import com.noor.prayer.GeoPoint
@@ -261,7 +268,7 @@ private fun HomePane(
     onCoords: () -> Unit, onPicked: () -> Unit, onAutomatic: () -> Unit,
 ) {
     val c = NoorTheme.colors
-    val ar = isArabicUi()
+    val lang = appLang()
     val s = vm.settings.collectAsStateWithLifecycle().value
     val search = vm.search.collectAsStateWithLifecycle().value
     // (0.18: precise and approximate together, so Android 12+ offers "precise"; once refused for good, Android's page for the app.)
@@ -279,9 +286,9 @@ private fun HomePane(
     // in the search; with the automatic location that is the nearest of the built-in cities each time.)
     val current = s?.let { st -> remember(st, java.util.TimeZone.getDefault().id) { com.noor.app.data.PrayerProvider.place(st) } }
     Pane(contentPadding, stringResource(R.string.loc_title), onBack) {
-        SearchField(search.query, stringResource(R.string.loc_search_hint), onChange = { vm.setQuery(it, ar) })
+        SearchField(search.query, stringResource(R.string.loc_search_hint), onChange = { vm.setQuery(it, lang) })
         if (search.query.isNotBlank()) {
-            SearchResults(vm, search, ar, onPoint = { p, title -> vm.pin(p, title); onPicked() }, onPlace = { vm.pick(it); onPicked() })
+            SearchResults(vm, search, lang, onPoint = { p, title -> vm.pin(p, title); onPicked() }, onPlace = { vm.pick(it); onPicked() })
             return@Pane
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -292,11 +299,11 @@ private fun HomePane(
                     Text(Flags.emoji(current.countryCode) ?: "", fontSize = 20.sp, modifier = Modifier.padding(end = 10.dp))
                     Column(Modifier.weight(1f)) {
                         val cc = current.countryCode
-                        Text(if (ar) current.nameAr ?: PlaceText.en(current.nameEn, cc) else PlaceText.en(current.nameEn, cc), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                        Text(lang.pick(PlaceText.en(current.nameEn, cc), current.nameAr), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                         // (0.25: no coordinates here: five decimals under a city's name say nothing to the eye. They are
                         // shown where a point is chosen or confirmed: the coordinates' own dialog, the map, the confirmation.)
                         val sub = if (s.locationMode == LocationMode.AUTO) stringResource(R.string.loc_now_auto)
-                            else (if (ar) current.contextAr ?: current.contextEn?.let { PlaceText.en(it, cc) } else current.contextEn?.let { PlaceText.en(it, cc) })
+                            else lang.pick(current.contextEn?.let { PlaceText.en(it, cc) }, current.contextAr)
                                 ?: stringResource(R.string.loc_label_manual)
                         Text(sub, style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary)
                     }
@@ -322,7 +329,7 @@ private fun HomePane(
 }
 
 @Composable
-private fun SearchResults(vm: LocationViewModel, search: SearchState, ar: Boolean, onPoint: (GeoPoint, String?) -> Unit, onPlace: (WorldPlaces.Place) -> Unit) {
+private fun SearchResults(vm: LocationViewModel, search: SearchState, lang: Lang, onPoint: (GeoPoint, String?) -> Unit, onPlace: (WorldPlaces.Place) -> Unit) {
     val c = NoorTheme.colors
     LazyColumn(Modifier.fillMaxSize()) {
         search.coordinates?.let { p ->
@@ -331,7 +338,7 @@ private fun SearchResults(vm: LocationViewModel, search: SearchState, ar: Boolea
         if (search.offline.isNotEmpty()) item { SectionLabel(stringResource(R.string.loc_places)) }
         // (0.33: the rows of one kind named as such, here and in the lists below: a row scrolled out of sight is used
         // again for the next row of its kind.)
-        items(search.offline, key = { "o" + it.row }, contentType = { "place" }) { p -> PlaceItem(p, ar) { onPlace(p) } }
+        items(search.offline, key = { "o" + it.row }, contentType = { "place" }) { p -> PlaceItem(p, lang) { onPlace(p) } }
         if (search.online.isNotEmpty() || search.searchingOnline) item { SectionLabel(stringResource(R.string.loc_online_results)) }
         items(search.online, key = { "n" + it.point.latitude + it.point.longitude + it.title }, contentType = { "found" }) { f ->
             PlaceRow(flag = Flags.emoji(f.countryCode), title = f.title, subtitle = f.subtitle) { onPoint(f.point, f.title) }
@@ -356,15 +363,15 @@ private fun SearchResults(vm: LocationViewModel, search: SearchState, ar: Boolea
 
 @Composable
 private fun CountriesPane(contentPadding: PaddingValues, vm: LocationViewModel, onBack: () -> Unit, onCountry: (String) -> Unit) {
-    val ar = isArabicUi()
+    val lang = appLang()
     val world = vm.world.collectAsStateWithLifecycle().value
     val s = vm.settings.collectAsStateWithLifecycle().value
     var filter by rememberSaveable { mutableStateOf("") }
     // (0.33: kept for the settings in force, as on the location page; it was worked out again for each letter typed.)
     val here = s?.let { st -> remember(st) { com.noor.app.data.PrayerProvider.place(st)?.countryCode } }
-    val all = remember(world, ar) {
-        val collator = Collator.getInstance(if (ar) Locale.forLanguageTag("ar") else Locale.ENGLISH)
-        world?.countries()?.map { it to WorldStore.countryName(it, ar) }?.sortedWith { a, b -> collator.compare(a.second, b.second) }.orEmpty()
+    val all = remember(world, lang) {
+        val collator = Collator.getInstance(lang.locale)
+        world?.countries()?.map { it to WorldStore.countryName(it, lang) }?.sortedWith { a, b -> collator.compare(a.second, b.second) }.orEmpty()
     }
     val shown = remember(all, filter) {
         val f = WorldPlaces.fold(filter.trim())
@@ -382,7 +389,7 @@ private fun CountriesPane(contentPadding: PaddingValues, vm: LocationViewModel, 
             // two rows can be told apart.
             items(shown, key = { it.first }, contentType = { "country" }) { (cc, name) ->
                 val twin = all.count { it.second == name } > 1
-                val sub = if (twin) remember(world, cc, ar) { world?.largest(cc, 3)?.joinToString(if (ar) "، " else ", ") { PlaceText.of(it, ar) } } else null
+                val sub = if (twin) remember(world, cc, lang) { world?.largest(cc, 3)?.joinToString(AppLang.words(lang).listComma) { PlaceText.of(it, lang) } } else null
                 PlaceRow(flag = Flags.emoji(cc), title = name, subtitle = sub, chevron = true) { onCountry(cc) }
             }
             item { Spacer(Modifier.height(32.dp)) }
@@ -391,20 +398,21 @@ private fun CountriesPane(contentPadding: PaddingValues, vm: LocationViewModel, 
 }
 
 /** What a country's regions are called, in English and Arabic (emirates, states, governorates, provinces, regions). */
-private fun regionsWord(cc: String, ar: Boolean): String = when (cc) {
-    "AE" -> if (ar) "الإمارات" else "Emirates"
-    "US", "IN", "MY", "NG", "SD", "SS", "AU", "MX", "BR", "DE", "AT", "VE", "TR" -> if (ar) "الولايات" else "States"
-    "EG", "JO", "IQ", "SY", "YE", "OM", "KW", "BH", "PS", "LB", "TN" -> if (ar) "المحافظات" else "Governorates"
-    "CA", "PK", "IR", "AF", "ID", "CN", "ZA", "IT", "ES", "NL", "AR", "PH", "KR", "DZ" -> if (ar) "المقاطعات" else "Provinces"
-    else -> if (ar) "المناطق" else "Regions"
-}
+@Composable
+private fun regionsWord(cc: String): String = stringResource(when (cc) {
+    "AE" -> R.string.loc_regions_emirates
+    "US", "IN", "MY", "NG", "SD", "SS", "AU", "MX", "BR", "DE", "AT", "VE", "TR" -> R.string.loc_regions_states
+    "EG", "JO", "IQ", "SY", "YE", "OM", "KW", "BH", "PS", "LB", "TN" -> R.string.loc_regions_governorates
+    "CA", "PK", "IR", "AF", "ID", "CN", "ZA", "IT", "ES", "NL", "AR", "PH", "KR", "DZ" -> R.string.loc_regions_provinces
+    else -> R.string.loc_regions
+})
 
 /** One place in a list, opening its areas (or choosing it at once when it has none). */
 @Composable
-private fun OpenablePlace(p: WorldPlaces.Place, ar: Boolean, world: WorldPlaces?, opening: Int?, setOpening: (Int?) -> Unit,
+private fun OpenablePlace(p: WorldPlaces.Place, lang: Lang, world: WorldPlaces?, opening: Int?, setOpening: (Int?) -> Unit,
                           showRegion: Boolean, onCity: (WorldPlaces.Place, List<WorldPlaces.Place>) -> Unit) {
     val scope = rememberCoroutineScope()
-    PlaceItem(p, ar, showRegion = showRegion, inCountry = true, busy = opening == p.row) {
+    PlaceItem(p, lang, showRegion = showRegion, inCountry = true, busy = opening == p.row) {
         if (opening != null) return@PlaceItem
         if (p.neighbourhood || world == null) { onCity(p, emptyList()); return@PlaceItem }
         setOpening(p.row)
@@ -420,39 +428,39 @@ private fun OpenablePlace(p: WorldPlaces.Place, ar: Boolean, world: WorldPlaces?
 @Composable
 private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, countryCode: String, onBack: () -> Unit,
                         onRegion: (WorldPlaces.Region) -> Unit, onCity: (WorldPlaces.Place, List<WorldPlaces.Place>) -> Unit) {
-    val ar = isArabicUi()
+    val lang = appLang()
     val c = NoorTheme.colors
     val world = vm.world.collectAsStateWithLifecycle().value
     var filter by rememberSaveable { mutableStateOf("") }
     var opening by remember { mutableStateOf<Int?>(null) }
-    val country = WorldStore.countryName(countryCode, ar)
-    val regions by produceState<List<WorldPlaces.Region>?>(null, world, countryCode, ar) { value = world?.let { w -> withContext(Dispatchers.Default) { w.regions(countryCode, ar) } } }
+    val country = WorldStore.countryName(countryCode, lang)
+    val regions by produceState<List<WorldPlaces.Region>?>(null, world, countryCode, lang) { value = world?.let { w -> withContext(Dispatchers.Default) { w.regions(countryCode, lang.readsArabicData) } } }
     val largest by produceState<List<WorldPlaces.Place>>(emptyList(), world, countryCode) { value = world?.let { w -> withContext(Dispatchers.Default) { w.largest(countryCode, 6) } }.orEmpty() }
     val found by produceState<List<WorldPlaces.Place>?>(null, world, filter) {
         val f = filter.trim()
         value = if (f.length < 2) null else world?.let { w -> withContext(Dispatchers.Default) { PlaceText.search(w, f, 200, countryCode) } }
     }
-    val f2 = Formatter(ar, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12)
+    val f2 = Formatter(lang, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12)
     Pane(contentPadding, (Flags.emoji(countryCode)?.let { "$it  " } ?: "") + country, onBack) {
         SearchField(filter, stringResource(R.string.loc_find_in, country), onChange = { filter = it })
         if (regions == null) Loading()
         LazyColumn(Modifier.fillMaxSize()) {
             val f = found
             if (f != null) {
-                items(f, key = { "f" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
+                items(f, key = { "f" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, lang, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
                 if (f.isEmpty()) item {
                     Text(stringResource(R.string.search_no_results, filter), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp))
                 }
             } else {
                 if (largest.isNotEmpty()) item { SectionLabel(stringResource(R.string.loc_largest_cities)) }
-                items(largest, key = { "l" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
-                item { SectionLabel(regionsWord(countryCode, ar)) }
+                items(largest, key = { "l" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, lang, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
+                item { SectionLabel(regionsWord(countryCode)) }
                 items(regions.orEmpty(), key = { "r" + it.index }, contentType = { "region" }) { r ->
-                    val name = PlaceText.of(r, ar).ifBlank { stringResource(R.string.loc_other_places) }
+                    val name = PlaceText.of(r, lang).ifBlank { stringResource(R.string.loc_other_places) }
                     // (0.25, second review) The largest place is named only where it says something the region's own
                     // name does not ("Eastern Province: Largest: Dammam"); "Ajman: Largest: Ajman" said it twice.
-                    val largestName = r.largest?.let { PlaceText.of(it, ar) }?.takeIf { l ->
+                    val largestName = r.largest?.let { PlaceText.of(it, lang) }?.takeIf { l ->
                         val a = PlaceText.key(l); val b = PlaceText.key(name)
                         a.isNotEmpty() && !b.contains(a) && !a.contains(b)
                     }
@@ -474,7 +482,7 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
 @Composable
 private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, countryCode: String, region: WorldPlaces.Region?, onBack: () -> Unit,
                        onCity: (WorldPlaces.Place, List<WorldPlaces.Place>) -> Unit) {
-    val ar = isArabicUi()
+    val lang = appLang()
     val world = vm.world.collectAsStateWithLifecycle().value
     var filter by rememberSaveable { mutableStateOf("") }
     var opening by remember { mutableStateOf<Int?>(null) }
@@ -491,10 +499,10 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
             else PlaceText.search(w, f, Int.MAX_VALUE, countryCode).filter { it.admin1Code == region.code }.take(300)
         } }
     }
-    val regionName = region?.let { PlaceText.of(it, ar).ifBlank { stringResource(R.string.loc_other_places) } }
-    val title = regionName ?: ((Flags.emoji(countryCode)?.let { "$it  " } ?: "") + WorldStore.countryName(countryCode, ar))
+    val regionName = region?.let { PlaceText.of(it, lang).ifBlank { stringResource(R.string.loc_other_places) } }
+    val title = regionName ?: ((Flags.emoji(countryCode)?.let { "$it  " } ?: "") + WorldStore.countryName(countryCode, lang))
     Pane(contentPadding, title, onBack) {
-        SearchField(filter, stringResource(R.string.loc_find_in, regionName ?: WorldStore.countryName(countryCode, ar)), onChange = { filter = it })
+        SearchField(filter, stringResource(R.string.loc_find_in, regionName ?: WorldStore.countryName(countryCode, lang)), onChange = { filter = it })
         val all = filtered ?: cities
         if (all == null) Loading()
         // (0.33) Kept until the list changes. Both were worked out again at every recomposition of this page (each
@@ -504,14 +512,14 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
         val towns = remember(all, searched) { all.orEmpty().filter { searched || it.population > 0 } }
         val villages = remember(all, searched) { if (searched) emptyList() else all.orEmpty().filter { it.population <= 0 }.sortedBy { WorldPlaces.sortKey(it.name) } }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(towns, key = { it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
+            items(towns, key = { it.row }, contentType = { "place" }) { p -> OpenablePlace(p, lang, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
             if (villages.isNotEmpty()) {
                 item(key = "villages") {
-                    val f2 = Formatter(ar, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12)
+                    val f2 = Formatter(lang, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12)
                     PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_villages, f2.number(villages.size)), subtitle = null,
                         chevron = !villagesOpen) { villagesOpen = !villagesOpen }
                 }
-                if (villagesOpen) items(villages, key = { "v" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
+                if (villagesOpen) items(villages, key = { "v" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, lang, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
             }
             if (filtered != null && filtered!!.isEmpty()) item {
                 Text(stringResource(R.string.search_no_results, filter), style = MaterialTheme.typography.bodyMedium, color = NoorTheme.colors.textSecondary,
@@ -525,9 +533,9 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
 @Composable
 private fun AreasPane(contentPadding: PaddingValues, vm: LocationViewModel, city: WorldPlaces.Place, areas: List<WorldPlaces.Place>, onBack: () -> Unit,
                       onPick: (WorldPlaces.Place) -> Unit, onMap: () -> Unit) {
-    val ar = isArabicUi()
+    val lang = appLang()
     var filter by rememberSaveable { mutableStateOf("") }
-    val cityName = PlaceText.of(city, ar)
+    val cityName = PlaceText.of(city, lang)
     // (0.33: the filter folded once for the list, not once for each of its places; the same places.)
     val shown = remember(areas, filter) { if (filter.isBlank()) areas else PlaceText.key(filter.trim()).let { f -> areas.filter { PlaceText.matchesKey(it, f) } } }
     Pane(contentPadding, stringResource(R.string.loc_areas_title, cityName), onBack) {
@@ -540,7 +548,7 @@ private fun AreasPane(contentPadding: PaddingValues, vm: LocationViewModel, city
             // (0.25, second review) One heading over the list, where "District" stood under almost every row (and
             // not under the others, so the rows were of two heights).
             if (shown.isNotEmpty()) item { SectionLabel(stringResource(R.string.loc_areas_header)) }
-            items(shown, key = { it.row }, contentType = { "place" }) { p -> PlaceItem(p, ar, showRegion = false, showKind = false) { onPick(p) } }
+            items(shown, key = { it.row }, contentType = { "place" }) { p -> PlaceItem(p, lang, showRegion = false, showKind = false) { onPick(p) } }
             item { Spacer(Modifier.height(32.dp)) }
         }
     }
@@ -552,10 +560,10 @@ private fun AreasPane(contentPadding: PaddingValues, vm: LocationViewModel, city
 @Composable
 private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, onBack: () -> Unit, onAdjust: (GeoPoint) -> Unit, onSaved: () -> Unit) {
     val c = NoorTheme.colors
-    val ar = isArabicUi()
+    val lang = appLang()
     val s = vm.settings.collectAsStateWithLifecycle().value
     val preview = vm.preview.collectAsStateWithLifecycle().value
-    val f = Formatter(ar, s?.numerals ?: com.noor.app.data.Numerals.WESTERN, s?.timeFormat ?: com.noor.app.data.TimeFormat.H12)
+    val f = Formatter(lang, s?.numerals ?: com.noor.app.data.Numerals.WESTERN, s?.timeFormat ?: com.noor.app.data.TimeFormat.H12)
     Pane(contentPadding, stringResource(R.string.loc_confirm_title), onBack) {
         if (preview == null) {
             Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -577,10 +585,10 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                 val cc = p.countryCode
                 // (0.25, second review) A point named after a district leads with its city, the district under it.
                 val city = preview.city
-                val title = if (city != null) PlaceText.of(city, ar) else if (ar) p.nameAr ?: PlaceText.en(p.nameEn, cc) else PlaceText.en(p.nameEn, cc)
-                val under = if (city != null) listOfNotNull(if (ar) p.nameAr ?: PlaceText.en(p.nameEn, cc) else PlaceText.en(p.nameEn, cc),
-                    cc?.let { WorldStore.countryName(it, ar) }).joinToString(if (ar) "، " else ", ")
-                    else (if (ar) p.contextAr ?: p.contextEn else p.contextEn)?.let { PlaceText.en(it, cc) }
+                val title = if (city != null) PlaceText.of(city, lang) else lang.pick(PlaceText.en(p.nameEn, cc), p.nameAr)
+                val under = if (city != null) listOfNotNull(lang.pick(PlaceText.en(p.nameEn, cc), p.nameAr),
+                    cc?.let { WorldStore.countryName(it, lang) }).joinToString(AppLang.words(lang).listComma)
+                    else (lang.pick(p.contextEn, p.contextAr))?.let { PlaceText.en(it, cc) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Flags.emoji(cc)?.let { Text(it, fontSize = 22.sp, modifier = Modifier.padding(end = 10.dp)) }
                     Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary)
@@ -595,7 +603,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                 // (0.25: the zone's name on the line, its offset with the small print under it. On one line they broke
                 // on a phone after the dot between them, which then hung at the end of the first. Second review: the
                 // name as people say it, without the database's "(Asia/Riyadh)", and the offset as "UTC+3".)
-                val (zoneName, offset) = zoneText(p.zoneId, ar, f, now)
+                val (zoneName, offset) = zoneText(p.zoneId, lang, f, now)
                 val utc = stringResource(R.string.loc_utc_offset, offset).trim()
                 Fact(stringResource(R.string.loc_time_zone), zoneName ?: utc)
                 val dst = zone.rules.isDaylightSavings(now)
@@ -616,7 +624,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                             Text(day.minutes[pr]?.let { f.timeText(it) } ?: "—", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = c.textPrimary)
                         }
                     }
-                    val method = if (ar) preview.methodAr else preview.methodEn
+                    val method = lang.pick(preview.methodEn, preview.methodAr)
                     Text(stringResource(if (preview.official) R.string.loc_official else R.string.loc_method, method), style = MaterialTheme.typography.bodySmall,
                         color = c.textMuted, modifier = Modifier.padding(top = 6.dp))
                 }
@@ -646,7 +654,7 @@ private fun Fact(label: String, value: String) {
 @Composable
 private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, onBack: () -> Unit, onPinned: (GeoPoint) -> Unit) {
     val c = NoorTheme.colors
-    val ar = isArabicUi()
+    val lang = appLang()
     val state = remember { MapState(start ?: GeoPoint(21.4225, 39.8262), if (start == null) 2.5 else startZoom) }
     val cache = rememberTileCache()
     var layer by rememberSaveable { mutableStateOf(MapLayer.SATELLITE) }
@@ -666,7 +674,7 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
             val w = world ?: return@collect
             val p = state.center
             val near = withContext(Dispatchers.Default) { w.nearest(p, if (state.zoom > 11) 8.0 else 40.0) }
-            label = near?.let { n -> PlaceText.of(n, ar) + (if (ar) "، " else ", ") + WorldStore.countryName(n.countryCode, ar) }
+            label = near?.let { n -> PlaceText.of(n, lang) + (AppLang.words(lang).listComma) + WorldStore.countryName(n.countryCode, lang) }
         }
     }
     Box(Modifier.fillMaxSize().background(Color(0xFF0B1A2A))) {
@@ -680,7 +688,7 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     com.noor.app.ui.components.BackButton(onBack)
                     Box(Modifier.weight(1f)) {
-                        SearchField(query, stringResource(R.string.loc_map_search), raised = true, onChange = { query = it; searching = it.isNotBlank(); vm.setQuery(it, ar) })
+                        SearchField(query, stringResource(R.string.loc_map_search), raised = true, onChange = { query = it; searching = it.isNotBlank(); vm.setQuery(it, lang) })
                     }
                 }
             }
@@ -689,7 +697,7 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
                     LazyColumn {
                         search.coordinates?.let { p -> item { PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_use_coords), subtitle = coords(p)) {
                             closeSearch(); scope.launch { state.animateTo(p, 17.0) } } } }
-                        items(search.offline.take(25), key = { "o" + it.row }) { p -> PlaceItem(p, ar) {
+                        items(search.offline.take(25), key = { "o" + it.row }) { p -> PlaceItem(p, lang) {
                             closeSearch(); scope.launch { state.animateTo(p.point, if (p.neighbourhood) 15.5 else if (p.population > 200_000) 12.0 else 14.0) } } }
                         items(search.online, key = { "n" + it.point.latitude + it.point.longitude + it.title }) { f ->
                             PlaceRow(flag = Flags.emoji(f.countryCode), title = f.title, subtitle = f.subtitle) { closeSearch(); scope.launch { state.animateTo(f.point, 16.5) } }
@@ -811,22 +819,25 @@ private fun CoordField(value: String, label: String, onChange: (String) -> Unit)
  */
 @Composable
 internal fun coords(p: GeoPoint): String {
-    val ar = isArabicUi()
-    if (!ar) return Coordinates.format(p)
+    val lang = appLang()
+    if (!lang.rtl) return Coordinates.format(p)
     val numerals = (androidx.lifecycle.viewmodel.compose.viewModel<LocationViewModel>().settings.collectAsStateWithLifecycle().value?.numerals)
         ?: com.noor.app.data.Numerals.WESTERN
-    return arabicCoords(p, numerals)
+    return rtlCoords(p, Formatter(lang, numerals, com.noor.app.data.TimeFormat.H24))
 }
 
 /** [coords] in Arabic, with [numerals]. */
-internal fun arabicCoords(p: GeoPoint, numerals: com.noor.app.data.Numerals): String {
-    val f = Formatter(true, numerals, com.noor.app.data.TimeFormat.H24)
+internal fun arabicCoords(p: GeoPoint, numerals: com.noor.app.data.Numerals): String = rtlCoords(p, Formatter(Langs.AR, numerals, com.noor.app.data.TimeFormat.H24))
+
+/** [coords] in a right-to-left language: its cardinal letters and list separator, the digits of [f]. */
+private fun rtlCoords(p: GeoPoint, f: Formatter): String {
     // Left-to-right marks around each number keep "31.20180°" whole inside the Arabic sentence (as Formatter.degrees).
     // (0.32 bug hunt: with Arabic-Indic digits the Arabic decimal separator, as Formatter.degrees and the Qibla and Moon
     // pages write it; it was a Western point between Arabic-Indic digits.)
-    fun sep(s: String) = if (numerals == com.noor.app.data.Numerals.ARABIC_INDIC) s.replace('.', '٫') else s
+    fun sep(s: String) = s.replace('.', f.text.digits.decimal)
     fun n(v: Double) = "\u200E" + sep(f.digits("%.5f".format(Locale.ROOT, kotlin.math.abs(v)))) + f.bidiJoin + "°\u200E"
-    return n(p.latitude) + " " + (if (p.latitude >= 0) "ش" else "ج") + "، " + n(p.longitude) + " " + (if (p.longitude >= 0) "ق" else "غ")
+    val c = f.words.compass
+    return n(p.latitude) + " " + (if (p.latitude >= 0) c[0] else c[2]) + f.text.listComma + n(p.longitude) + " " + (if (p.longitude >= 0) c[1] else c[3])
 }
 
 /**
@@ -836,12 +847,13 @@ internal fun arabicCoords(p: GeoPoint, numerals: com.noor.app.data.Numerals): St
  * review: no longer "Gulf Standard Time (Asia/Dubai) · UTC+04:00": the database's name and the zero-padded hours are a
  * programmer's way to write it.)
  */
-internal fun zoneText(zoneId: String, ar: Boolean, f: Formatter, now: Instant = Instant.now()): Pair<String?, String> {
+internal fun zoneText(zoneId: String, lang: Lang, f: Formatter, now: Instant = Instant.now()): Pair<String?, String> {
     val zone = ZoneId.of(zoneId)
     val offset = zone.rules.getOffset(now)
     val tz = java.util.TimeZone.getTimeZone(zone)
-    val name = tz.getDisplayName(zone.rules.isDaylightSavings(now), java.util.TimeZone.LONG, if (ar) Locale.forLanguageTag("ar") else Locale.ENGLISH)
-        .takeIf { it.isNotBlank() && !it.startsWith("GMT") && !(ar && it.any { c -> c in 'A'..'z' }) }
+    val name = tz.getDisplayName(zone.rules.isDaylightSavings(now), java.util.TimeZone.LONG, lang.locale)
+        // (A name in Latin letters on a page in another script is Android's English fallback: shown as the offset only.)
+        .takeIf { it.isNotBlank() && !it.startsWith("GMT") && !(lang.script != Script.LATIN && it.any { c -> c in 'A'..'z' }) }
     return name to utcOffset(offset.totalSeconds, f)
 }
 
@@ -850,7 +862,7 @@ internal fun utcOffset(totalSeconds: Int, f: Formatter): String {
     if (totalSeconds == 0) return ""
     val m = kotlin.math.abs(totalSeconds) / 60
     val text = (if (totalSeconds < 0) "-" else "+") + f.number(m / 60) + (if (m % 60 != 0) ":" + f.digits("%02d".format(Locale.ROOT, m % 60)) else "")
-    return if (f.arabic) "‎" + text + "‎" else text
+    return if (f.lang.rtl) "‎" + text + "‎" else text
 }
 
 @Composable
@@ -888,15 +900,15 @@ private fun OptionRow(icon: ImageVector, title: String, subtitle: String?, selec
 }
 
 @Composable
-private fun PlaceItem(p: WorldPlaces.Place, ar: Boolean, showRegion: Boolean = true, inCountry: Boolean = false, busy: Boolean = false,
+private fun PlaceItem(p: WorldPlaces.Place, lang: Lang, showRegion: Boolean = true, inCountry: Boolean = false, busy: Boolean = false,
                       showKind: Boolean = true, onClick: () -> Unit) {
-    val region = if (ar) p.regionNameAr else p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.en(it, p.countryCode) }
+    val region = if (lang.readsArabicData) p.regionNameAr else p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.en(it, p.countryCode) }
     val sub = listOfNotNull(
         if (p.neighbourhood && showKind) stringResource(R.string.loc_neighbourhood) else null,
-        region.takeIf { showRegion }, WorldStore.countryName(p.countryCode, ar).takeIf { showRegion && !inCountry },
-    ).joinToString(if (ar) "، " else ", ")
+        region.takeIf { showRegion }, WorldStore.countryName(p.countryCode, lang).takeIf { showRegion && !inCountry },
+    ).joinToString(AppLang.words(lang).listComma)
     PlaceRow(flag = Flags.emoji(p.countryCode).takeIf { showRegion && !inCountry }, icon = if (inCountry || !showRegion) Icons.Rounded.Place else null,
-        title = PlaceText.of(p, ar), subtitle = sub.ifBlank { null }, busy = busy, onClick = onClick)
+        title = PlaceText.of(p, lang), subtitle = sub.ifBlank { null }, busy = busy, onClick = onClick)
 }
 
 @Composable
@@ -919,7 +931,7 @@ private fun PlaceRow(flag: String? = null, icon: ImageVector? = null, title: Str
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = NoorTheme.colors.textMuted,
+    Text(text.uppercase(appLang().locale), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = NoorTheme.colors.textMuted,
         modifier = Modifier.padding(start = 12.dp, top = 14.dp, bottom = 4.dp))
 }
 

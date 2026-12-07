@@ -1,5 +1,6 @@
 package com.noor.app.design
 
+import com.noor.prayer.text.Langs
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
@@ -85,14 +86,14 @@ class RingDesignTest {
         val relation = if (ar) (if (indic) "٢٥ دقيقة قبل الفجر" else "25 دقيقة قبل الفجر") else "25 minutes before Fajr"
         val body = listOfNotNull(if (label != null) relation else null, (if (ar) "الفجر " else "Fajr ") + t, if (ar) "دبي" else "Dubai").joinToString(" · ")
         return ringUi(Playing(label ?: relation, body, at(4, 4, 47), 2, if (!snooze) null else if (ar) (if (indic) "غفوة ١٠ دقائق" else "غفوة 10 دقائق") else "Snooze 10 min",
-            loop = true, maxSeconds = 600, snoozeMinutes = if (snooze) 10 else 0), ar, dubai, sky(sun))
+            loop = true, maxSeconds = 600, snoozeMinutes = if (snooze) 10 else 0), if (ar) Langs.AR else Langs.EN, dubai, sky(sun))
     }
 
     private fun prayer(p: Prayer, ar: Boolean, time: String, sun: Pair<Double, Boolean>, sound: String?, day: Int = 4, parted: Boolean = false, friday: Boolean = false): RingUi {
         val name = if (friday) (if (ar) "الجمعة" else "Jumu’ah") else if (ar) p.ar else p.en
         val title = if (p == Prayer.SHURUQ) (if (ar) "الشروق · انتهى وقت الفجر" else "Shuruq · Fajr time has ended") else if (ar) "حان وقت صلاة $name" else "Time for $name"
         // (Every voice named here is one of the library's Adhans; Shuruq's is an alert sound.)
-        return ringUi(Playing(title, "$time · ${if (ar) "دبي" else "Dubai"}", at(if (friday) 6 else day, 12, 0), prayer = p), ar, dubai, sky(sun), sound, parted, adhan = sound != null)
+        return ringUi(Playing(title, "$time · ${if (ar) "دبي" else "Dubai"}", at(if (friday) 6 else day, 12, 0), prayer = p), if (ar) Langs.AR else Langs.EN, dubai, sky(sun), sound, parted, adhan = sound != null)
     }
 
     private fun set(u: RingUi, time: Pair<String, String?>, p: Float = -1f, left: String? = null, ph: RingPhase = RingPhase.RINGING, lvl: Float = 1f, snoozed: Pair<String, String?>? = null) {

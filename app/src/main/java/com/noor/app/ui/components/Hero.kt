@@ -1,5 +1,6 @@
 package com.noor.app.ui.components
 
+import com.noor.app.util.locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +76,7 @@ fun HeroCard(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 // (0.21: two lines at most; on one, large text cut "PRAYER TIMES ARE FOR" to "PRAYER TIMES".)
-                if (overline != null) Text(overline.uppercase(), color = c.goldText, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                if (overline != null) Text(overline.uppercase(appLang().locale), color = c.goldText, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 1.0.sp, fontWeight = FontWeight.SemiBold))
                 Text(title, color = c.textPrimary,
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = titleSize, lineHeight = titleSize * 1.25f, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp))

@@ -113,7 +113,7 @@ class ColourTarget(val current: Int, val apply: (FaceDesign, Int) -> FaceDesign)
  */
 @Composable
 internal fun PlaceSheet(
-    slot: Slot, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean, a: StudioActions, pick: (ColourTarget) -> Unit, modifier: Modifier = Modifier,
+    slot: Slot, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, lang: com.noor.prayer.text.Lang, a: StudioActions, pick: (ColourTarget) -> Unit, modifier: Modifier = Modifier,
 ) {
     val c = NoorTheme.colors
     val p = d.at(slot)
@@ -138,7 +138,7 @@ internal fun PlaceSheet(
             PanelHeader(stringResource(R.string.studio_show_here))
             if (d.hands != com.noor.prayer.face.Hands.NONE && p?.element != Element.TIME) SteerNote(stringResource(R.string.studio_time_over_hands))
             if (d.marks == com.noor.prayer.face.Marks.NUMERALS && (slot == Slot.UPPER || slot == Slot.LOWER)) SteerNote(stringResource(R.string.studio_edge_over_numbers))
-            ElementGrid(slot, d, config, clock, arabic, a)
+            ElementGrid(slot, d, config, clock, lang, a)
             if (p != null) {
                 // (In the order one needs them: the words of a line of words, how large, the time's seconds, which colour.)
                 if (p.element == Element.LABEL) {
@@ -173,7 +173,7 @@ internal fun PlaceSheet(
 
 /** Everything a place can hold, as the watch draws it, and "Nothing": a grid, all in sight (0.32: a row that ran off the screen). */
 @Composable
-private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean, a: StudioActions) {
+private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, lang: com.noor.prayer.text.Lang, a: StudioActions) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
     val p = d.at(slot)
@@ -204,8 +204,8 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
                     ) {
                         val picture = Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black)
                         if (e == null) Box(picture, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Block, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(18.dp)) }
-                        else if (e == Element.NEXT_PRAYER || e == Element.PRAYER_TIMES) ElementGlyph(e, d, config, clock, picture, arabic)
-                        else ElementPicture(e, d, config, clock, picture, arabic)
+                        else if (e == Element.NEXT_PRAYER || e == Element.PRAYER_TIMES) ElementGlyph(e, d, config, clock, picture, lang)
+                        else ElementPicture(e, d, config, clock, picture, lang)
                         Spacer(Modifier.height(4.dp))
                         Text(if (e == null) stringResource(R.string.studio_nothing) else elementName(e),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp * grow, lineHeight = 14.sp), color = c.textPrimary,
@@ -224,14 +224,14 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
  * as large as the tile allows; today's times as a list of rows, the next one lit. (The watch draws them in full.)
  */
 @Composable
-private fun ElementGlyph(e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier, arabic: Boolean) {
+private fun ElementGlyph(e: Element, d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime, modifier: Modifier, lang: com.noor.prayer.text.Lang) {
     val accent = Color(d.theme.accent); val text = Color(d.theme.text); val soft = Color(d.theme.soft)
     if (e == Element.NEXT_PRAYER) {
         val minute = clock.toEpochSecond() / 60
-        val next = remember(d.language, d.digits, d.clock, config, minute, arabic) {
-            com.noor.prayer.face.FaceData.build(d, config, clock.toInstant(), java.time.ZoneId.systemDefault(), PREVIEW_BATTERY, deviceArabic = arabic, health = com.noor.prayer.face.FaceHealth.SAMPLE).next
+        val next = remember(d.language, d.digits, d.clock, config, minute, lang) {
+            com.noor.prayer.face.FaceData.build(d, config, clock.toInstant(), java.time.ZoneId.systemDefault(), PREVIEW_BATTERY, deviceLang = lang, health = com.noor.prayer.face.FaceHealth.SAMPLE).next
         }
-        if (next == null) { ElementPicture(e, d, config, clock, modifier, arabic); return }
+        if (next == null) { ElementPicture(e, d, config, clock, modifier, lang); return }
         val words = androidx.compose.ui.text.buildAnnotatedString {
             pushStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)); append(next.name); pop()
             append(" "); pushStyle(androidx.compose.ui.text.SpanStyle(color = text)); append(next.time); pop()

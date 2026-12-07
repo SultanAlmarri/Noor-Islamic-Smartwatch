@@ -1,5 +1,6 @@
 package com.noor.app.design
 
+import com.noor.prayer.text.Langs
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -75,7 +76,7 @@ class RingConceptsDesignTest {
             val tag = if (alarm) "alarm" else "adhan"
             h.screen = {
                 if (alarm) AdhanScreen(AdhanService.Playing("25 minutes before Fajr", "Fajr 5:12 AM · Dubai", 0L, 2, "Snooze 10 min", loop = true, snoozeMinutes = 10), {}, {}, {}, "4:47" to "AM", sun = -23.5 to false)
-                else RingScreen(ringUi(AdhanService.Playing("Time for Fajr", "5:12 AM · Dubai", 0L, prayer = Prayer.FAJR), false, ZoneId.of("Asia/Dubai"), fajr, "Makkah"),
+                else RingScreen(ringUi(AdhanService.Playing("Time for Fajr", "5:12 AM · Dubai", 0L, prayer = Prayer.FAJR), Langs.EN, ZoneId.of("Asia/Dubai"), fajr, "Makkah"),
                     RingPhase.RINGING, { "5:12" to "AM" }, {}, {}, {}, {}, progress = { 0.31f }, remaining = { "2:41" })
             }
             pictures["a_$tag"] = h.shot("concept_a_edge_$tag")

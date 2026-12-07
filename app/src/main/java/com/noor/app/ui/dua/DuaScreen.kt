@@ -1,5 +1,7 @@
 package com.noor.app.ui.dua
 
+import com.noor.app.util.readsArabicData
+import com.noor.app.util.pick
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,7 +73,7 @@ import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.Hairline
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.NoorSheet
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.IconTileLook
 import com.noor.app.ui.settings.SectionHeader
@@ -136,8 +138,8 @@ fun DuaScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: DuaViewMode
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, onBack: () -> Unit, initialSheet: DuaItem? = null) {
-    val ar = isArabicUi()
-    val f = remember(ar, u.settings.numerals, u.settings.timeFormat) { Formatter(ar, u.settings.numerals, u.settings.timeFormat) }
+    val lang = appLang()
+    val f = remember(lang, u.settings.numerals, u.settings.timeFormat) { Formatter(lang, u.settings.numerals, u.settings.timeFormat) }
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
     val open: (DuaItem) -> Unit = { sheet = it }
     val zone = u.zone
@@ -238,7 +240,7 @@ private fun LeftBar(w: DuaWindow, clock: () -> Instant) {
 private fun dayText(d: LocalDate, today: LocalDate, f: Formatter): String = when (d) {
     today -> stringResource(R.string.today)
     today.plusDays(1) -> stringResource(R.string.tomorrow)
-    else -> "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}" + if (d.year != today.year) " ${f.digits(d.year.toString())}" else ""
+    else -> f.text.date(d, weekday = true, short = true, year = d.year != today.year)
 }
 
 /** A window's name, with the night of Ramadan's last ten. */
@@ -466,11 +468,12 @@ private fun QuietRow(title: String, onClick: () -> Unit) {
 @Composable
 internal fun referenceLine(e: Evidence, f: Formatter): String {
     val refs = e.sources.joinToString(" · ") { s ->
-        if (f.arabic) "${s.book.ar} ${f.number(s.number)}" else "${s.book.en} ${s.number}${s.letter}"
+        // (The books' names and the grades are held in English and Arabic: the Arabic reference in Arabic, else the English.)
+        if (f.lang.readsArabicData) "${s.book.ar} ${f.number(s.number)}" else "${s.book.en} ${s.number}${s.letter}"
     }
-    val tr = if (!f.arabic && e.english != null && e.translator != null) " · " + stringResource(R.string.dua_translated_by, e.translator!!.en) else ""
+    val tr = if (!f.lang.readsArabicData && e.english != null && e.translator != null) " · " + stringResource(R.string.dua_translated_by, e.translator!!.en) else ""
     // (A text in one of the two Sahihs needs no grading beside its reference: "Sahih Muslim 853 · In Sahih Muslim" said it twice.)
-    val grade = if (e.grade == Grade.IN_BUKHARI || e.grade == Grade.IN_MUSLIM) "" else " · " + (if (f.arabic) e.grade.ar else e.grade.en)
+    val grade = if (e.grade == Grade.IN_BUKHARI || e.grade == Grade.IN_MUSLIM) "" else " · " + f.lang.pick(e.grade.en, e.grade.ar)
     return refs + grade + tr
 }
 
@@ -506,7 +509,7 @@ fun EvidenceTexts(evidence: List<Evidence>, f: Formatter) {
             }
         }
         val english = e.english
-        if (!f.arabic && english != null) {
+        if (!f.lang.readsArabicData && english != null) {
             Text((if (e.englishExcerpt) "… " else "") + com.noor.prayer.dua.Typeset.english(english) + (if (e.englishTrails) " …" else ""), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp), color = c.textSecondary, modifier = Modifier.padding(top = 10.dp))
         }
         Text(referenceLine(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = c.textMuted, modifier = Modifier.padding(top = 10.dp))

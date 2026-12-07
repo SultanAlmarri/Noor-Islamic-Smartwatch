@@ -82,7 +82,7 @@ private const val PLACES_AT_REST = 0.5f
 internal fun StudioStage(
     design: FaceDesign, config: WatchConfig?, ambient: Boolean, selected: Slot?, editing: Boolean,
     onTap: (Slot?) -> Unit, onMove: (Slot, Slot) -> Unit, modifier: Modifier = Modifier,
-    deviceArabic: Boolean = false, description: String? = null, clock: ZonedDateTime? = null,
+    deviceLang: com.noor.prayer.text.Lang = com.noor.prayer.text.Langs.EN, description: String? = null, clock: ZonedDateTime? = null,
 ) {
     val accent = NoorTheme.colors.gold
     val motion = LocalAmbientMotion.current
@@ -109,7 +109,7 @@ internal fun StudioStage(
     }
     BoxWithConstraints(modifier.aspectRatio(1f).clip(CircleShape).background(Color.Black)) {
         val w = constraints.maxWidth
-        FaceCanvas(design, config, ambient, Modifier.fillMaxSize(), clock = clock, deviceArabic = deviceArabic, description = description)
+        FaceCanvas(design, config, ambient, Modifier.fillMaxSize(), clock = clock, deviceLang = deviceLang, description = description)
         if (!editing) return@BoxWithConstraints
         fun slotAt(o: Offset): Slot? = FaceGeometry.slotAt((o.x - w / 2f) / (w / 2f), (o.y - w / 2f) / (w / 2f), current)
         fun centre(s: Slot): Offset = FaceGeometry.extent(s, current).let { Offset(w / 2f + it.cx * w / 2f, w / 2f + it.cy * w / 2f) }
@@ -200,7 +200,7 @@ internal fun StudioStage(
             ) {
                 FaceCanvas(design, config, ambient, Modifier.layout { m, c ->
                     val p = m.measure(Constraints.fixed(w, w)); layout(c.maxWidth, c.maxHeight) { p.place(-left, -top) }
-                }, clock = clock, deviceArabic = deviceArabic)
+                }, clock = clock, deviceLang = deviceLang)
             }
         }
     }

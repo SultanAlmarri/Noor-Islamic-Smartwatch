@@ -578,7 +578,7 @@ internal fun WeekDays(days: Int, f: Formatter, onChange: (Int) -> Unit) {
                     .semantics { contentDescription = d.getDisplayName(java.time.format.TextStyle.FULL, f.locale) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(letter(d, f), style = MaterialTheme.typography.labelLarge.copy(fontSize = (if (f.arabic) 16f else 15f).sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                Text(letter(d, f), style = MaterialTheme.typography.labelLarge.copy(fontSize = (if (f.lang.script == com.noor.prayer.text.Script.ARABIC) 16f else 15f).sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
                     color = if (on) WeekColors.onFill(c) else WeekColors.letter(c), maxLines = 1)
             }
         }

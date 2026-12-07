@@ -1,5 +1,7 @@
 package com.noor.app.ui.onboarding
 
+import com.noor.prayer.text.Script
+import com.noor.app.util.pick
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -155,7 +157,7 @@ import com.noor.app.ui.adhan.open
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.glassEdge
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.pressScale
 import com.noor.app.ui.components.rememberAppFormatter
@@ -243,7 +245,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             val state = runCatching { DailyConfig.get(s, app?.container?.timetables)?.state(WelcomeDay.now()) }.getOrNull()
             val next = state?.next
             PlaceFound(
-                name = if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn, fromPhone = place.fromGps,
+                name = f.lang.pick(place.nameEn, place.nameAr), fromPhone = place.fromGps,
                 prayer = next?.let { f.prayerName(it.prayer, it.date) },
                 time = next?.let { n -> n.at.atZone(place.zone).toLocalTime().let { f.time(it.hour * 60 + it.minute) } },
                 zone = place.zone, since = state?.current, upcoming = next,
@@ -679,8 +681,8 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
     val density = LocalDensity.current
     val type = MaterialTheme.typography
     val top = pad.calculateTopPadding(); val bottom = pad.calculateBottomPadding()
-    val arabic = isArabicUi()
-    return remember(width, height, top, bottom, titles, bodies, warning, turnUp, density, type, arabic) {
+    val lang = appLang()
+    return remember(width, height, top, bottom, titles, bodies, warning, turnUp, density, type, lang) {
         val row = height < 520.dp && width > height
         val wide = width >= 600.dp && !row
         val large = wide && minOf(width, height) >= 720.dp
@@ -696,11 +698,11 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
             lineHeight = (if (large) 57.sp else if (wide) 42.sp else if (tiny) 30.sp else if (compact) 33.sp else 38.sp) * grown(1.2f), lineBreak = LineBreak.Heading, textAlign = align)
         // Arabic: a point larger and its lines a little taller. Plex Sans Arabic at the Latin's size reads a size smaller
         // (its letters sit low in the line), and the marks over and under the letters need the room.
-        val ar = if (arabic) 1 else 0
-        val body = type.bodyLarge.copy(fontSize = ((if (large) 23 else if (wide) 18 else if (tiny) 16 else 17) + ar).sp,
-            lineHeight = ((if (large) 34 else if (wide) 28 else if (tiny) 24 else 26) + 2 * ar).sp,
+        val up = if (lang.script == Script.ARABIC) 1 else 0
+        val body = type.bodyLarge.copy(fontSize = ((if (large) 23 else if (wide) 18 else if (tiny) 16 else 17) + up).sp,
+            lineHeight = ((if (large) 34 else if (wide) 28 else if (tiny) 24 else 26) + 2 * up).sp,
             lineBreak = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced), textAlign = align)
-        val hint = type.bodyMedium.copy(fontSize = ((if (large) 19 else 15) + ar).sp, lineHeight = ((if (large) 27 else 22) + 2 * ar).sp, textAlign = align)
+        val hint = type.bodyMedium.copy(fontSize = ((if (large) 19 else 15) + up).sp, lineHeight = ((if (large) 27 else 22) + 2 * up).sp, textAlign = align)
         val label = type.titleMedium.copy(fontSize = (if (large) 20.sp else 17.sp) * grown(1.3f), textAlign = TextAlign.Center)
         val card = hint.copy(textAlign = TextAlign.Start)
         // (The sign grows with the text, up to half as large again, so it still reads as the words' own at 200 %.)
@@ -846,7 +848,7 @@ private fun Brand(spec: Spec, carry: () -> Float, enter: () -> Float, modifier: 
     } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         LaunchMark(if (spec.large) 68.dp else if (spec.wide) 60.dp else 54.dp, carry)
         Ink("منهاد", style = name, color = Sky.GoldOnSky, modifier = Modifier.arrives(enter, 0, 5))
-        if (!isArabicUi()) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = (if (spec.large) 7.sp else 6.sp) * limitedGrowth(1f), fontSize = (if (spec.large) 13.sp else 11.sp) * limitedGrowth(1f), shadow = SkyShade), color = Sky.OnSky,
+        if (appLang().script != Script.ARABIC) Ink("MINHAD", style = MaterialTheme.typography.labelLarge.copy(letterSpacing = (if (spec.large) 7.sp else 6.sp) * limitedGrowth(1f), fontSize = (if (spec.large) 13.sp else 11.sp) * limitedGrowth(1f), shadow = SkyShade), color = Sky.OnSky,
             modifier = Modifier.padding(start = 6.dp).arrives(enter, 0, 5))
     }
 }

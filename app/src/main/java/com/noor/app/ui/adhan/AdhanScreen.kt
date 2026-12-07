@@ -74,7 +74,7 @@ import com.noor.app.ui.components.HeroCard
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.NoorSheet
 import com.noor.app.ui.components.PrayerIcon
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.ChoiceDialog
 import com.noor.app.ui.settings.FootnoteStyle
@@ -137,8 +137,8 @@ fun AdhanScreen(
     val watches by vm.watches.collectAsStateWithLifecycle()
     val custom by vm.custom.collectAsStateWithLifecycle()
     val rings by vm.rings.collectAsStateWithLifecycle()
-    val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val lang = appLang()
+    val f = Formatter(lang, s.numerals, s.timeFormat)
     val context = LocalContext.current
 
 
@@ -268,7 +268,7 @@ fun AdhanScreen(
                 // (0.26 review: with every alert off, each prayer still says what it would do, dimmed, so its own setting
                 // does not vanish behind six "Off"s; a prayer switched off says Off.)
                 val facts = if (!x.enabled) listOf(stringResource(R.string.adhan_off))
-                    else prayerFacts(p, x, vm.library, custom, ar) + listOfNotNull(daysLabel(x.days, f).takeIf { x.days != PrayerAlert.ALL_DAYS })
+                    else prayerFacts(p, x, vm.library, custom, lang) + listOfNotNull(daysLabel(x.days, f).takeIf { x.days != PrayerAlert.ALL_DAYS })
                 PrayerRow(p, f.prayerName(p), rings.today[p]?.let { f.clockAt(it, rings.zone) }, facts, on = on, live = a.enabled,
                     onOpen = { onOpenPrayer(p) }, onToggle = { v ->
                         if (v && !a.enabled) {
@@ -286,7 +286,7 @@ fun AdhanScreen(
         OffWhen(!a.enabled) {
             // (0.27: without its footnote; the master volume says itself that every prayer follows it.)
             SettingsSection(stringResource(R.string.a026_every_prayer)) {
-                SoundSettings(null, a, vm, custom, f, ar, onOpenSound = onOpenVoice)
+                SoundSettings(null, a, vm, custom, f, lang, onOpenSound = onOpenVoice)
             }
         }
         StopPreviewOnLeave(vm)
@@ -475,7 +475,7 @@ internal fun VolumeRow(value: Float, key: Any?, label: String, f: Formatter, onS
             5f..100f, label, Modifier.weight(1f), onValueChangeFinished = { onSet(vol.toInt()) })
         Spacer(Modifier.width(10.dp))
         // (0.21: on one line; with large text "80%" broke into "80" over "%".)
-        Text(f.number(vol.toInt()) + if (f.arabic) "٪" else "%", style = MaterialTheme.typography.bodyLarge, color = c.textSecondary,
+        Text(f.percent(vol.toInt()), style = MaterialTheme.typography.bodyLarge, color = c.textSecondary,
             modifier = Modifier.widthIn(min = 46.dp), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }

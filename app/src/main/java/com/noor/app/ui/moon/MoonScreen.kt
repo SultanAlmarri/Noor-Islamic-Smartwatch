@@ -1,5 +1,6 @@
 package com.noor.app.ui.moon
 
+import com.noor.app.util.pick
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -63,7 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noor.app.R
 import com.noor.app.data.PrayerProvider
 import com.noor.app.ui.components.NoorPage
-import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.appLang
 import com.noor.app.ui.settings.SettingsSection
 import com.noor.app.ui.settings.SettingsViewModel
 import com.noor.app.ui.theme.NoorTheme
@@ -104,12 +105,12 @@ val LocalOpenMoon = staticCompositionLocalOf<(() -> Unit)?> { null }
  */
 @Composable
 fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? = null, compass: TestCompass? = null) {
-    val ar = isArabicUi()
+    val lang = appLang()
     val c = NoorTheme.colors
     val st = androidx.lifecycle.viewmodel.compose.viewModel<SettingsViewModel>().settings.collectAsStateWithLifecycle().value
     val numerals = st?.numerals ?: com.noor.app.data.Numerals.WESTERN
     val timeFormat = st?.timeFormat ?: com.noor.app.data.TimeFormat.H12
-    val f = remember(ar, numerals, timeFormat) { Formatter(ar, numerals, timeFormat) }
+    val f = remember(lang, numerals, timeFormat) { Formatter(lang, numerals, timeFormat) }
     var now by remember(at) { mutableStateOf(at ?: Instant.now()) }
     if (at == null) LaunchedEffect(Unit) { while (true) { delay(30_000); now = Instant.now() } }
     val place = st?.let { PrayerProvider.place(it) }
@@ -145,9 +146,9 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
         val today = now.atZone(zone).toLocalDate()
         val hijriAdjust = st?.hijriAdjust ?: 0
         val phaseName = stringResource(PHASES[Moon.phaseIndex(shown.elongation)])
-        val lit = percent(f, ar, shown.illuminated)
+        val lit = percent(f, shown.illuminated)
         val litLine = stringResource(R.string.moon_lit, lit)
-        val placeName = if (ar) place.nameAr ?: place.nameEn else place.nameEn
+        val placeName = lang.pick(place.nameEn, place.nameAr)
         val dark = c.isDark
         val sizePx = with(LocalDensity.current) { MOON_BOX.roundToPx() }
         val assets = LocalContext.current.assets
@@ -185,7 +186,7 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
                 val st0 = if (s.isNow) report.now else t.state(s)
                 val at0 = if (s.isNow) now else t.moment(s)
                 whenText(res, f, at0, zone, today) + ", " + res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " +
-                    res.getString(R.string.moon_lit, percent(f, ar, st0.illuminated))
+                    res.getString(R.string.moon_lit, percent(f, st0.illuminated))
             })
             // One line under it (review: two grey lines were one too many): where it is seen from, and at now how to
             // travel. Both laid out, one shown, so nothing below moves when the page leaves now.
@@ -204,7 +205,7 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
         SettingsSection(stringResource(R.string.moon_group_now)) {
             FactRow(stringResource(R.string.moon_distance), f.kilometres(m.distanceKm))
             Divider()
-            FactRow(stringResource(R.string.moon_size), arcminutes(f, ar, 2 * m.semidiameter * 60))
+            FactRow(stringResource(R.string.moon_size), arcminutes(f, 2 * m.semidiameter * 60))
         }
         SettingsSection(stringResource(R.string.moon_group_today)) {
             FactRow(stringResource(R.string.moon_rise), report.rise?.let { f.timeAt(it, zone) } ?: stringResource(R.string.moon_none_today))
@@ -252,15 +253,17 @@ private val PHASES = intArrayOf(
 )
 
 private const val LRM = "‎"
-private fun percent(f: Formatter, ar: Boolean, share: Double) = f.number((share * 100).roundToInt()) + if (ar) "٪" else "%"
-private fun arcminutes(f: Formatter, ar: Boolean, m: Double): String {
-    val s = f.digits(String.format(java.util.Locale.US, "%.1f", m)).let { if (ar && it.any { ch -> ch in '٠'..'٩' }) it.replace('.', '٫') else it }
+private fun percent(f: Formatter, share: Double) = f.percent((share * 100).roundToInt())
+private fun arcminutes(f: Formatter, m: Double): String {
+    // (As 0.33: with Arabic-Indic digits, the language's own decimal mark, "٣١٫٥" in Arabic and "٣١.٥" in English.)
+    val s = f.digits(String.format(java.util.Locale.US, "%.1f", m)).let { if (it.any { ch -> ch in '٠'..'٩' }) it.replace('.', f.words.decimalMark) else it }
     return "$LRM$s${f.bidiJoin}′$LRM"
 }
+@Composable
 private fun moment(f: Formatter, t: Instant, zone: ZoneId): String {
     val d = t.atZone(zone).toLocalDate()
     // (The time kept whole at large text: "10:59 PM" never broken before "PM".)
-    return "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}, ${f.timeAt(t, zone).replace(' ', '\u00A0')}"
+    return stringResource(R.string.moon_moment, f.text.date(d, weekday = true, short = true, year = false), f.timeAt(t, zone).replace(' ', '\u00A0'))
 }
 
 /** "Today, 6:05 PM", "Tomorrow, …", "Yesterday, …", else "Fri 18 Dec, 6:05 PM": the moment shown. */
@@ -270,7 +273,7 @@ private fun whenText(res: android.content.res.Resources, f: Formatter, t: Instan
         0L -> res.getString(R.string.moon_day_today)
         1L -> res.getString(R.string.moon_day_tomorrow)
         -1L -> res.getString(R.string.moon_day_yesterday)
-        else -> "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}"
+        else -> f.text.date(d, weekday = true, short = true, year = false)
     }
     return res.getString(R.string.moon_when, day, f.timeAt(t, zone))
 }
