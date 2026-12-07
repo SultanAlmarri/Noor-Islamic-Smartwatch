@@ -362,7 +362,8 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("Countdown notification")).onFirst().performClick()
         shot("96_settings_status_en", "Show the countdown in notifications")
         screen = Screen.WATCH; rule.waitForIdle(); screen = Screen.SETTINGS
-        rule.onAllNodes(androidx.compose.ui.test.hasText("About Minhad")).onFirst().performClick()
+        // (0.35: Support Minhad's banner and the location row's answer moved About below the fold: scrolled to first.)
+        rule.onAllNodes(androidx.compose.ui.test.hasText("About Minhad")).onFirst().performScrollTo().performClick()
         shot("97_settings_about_en", "Privacy policy")
         rule.onAllNodes(androidx.compose.ui.test.hasText("Acknowledgements")).onFirst().performClick()
         shot("102_settings_credits_en", "IBM Plex Sans Arabic")
@@ -379,7 +380,7 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("أوقات الصلاة")).onFirst().performClick()
         shot("82_settings_times_ar", "طريقة الحساب")
         screen = Screen.WATCH; rule.waitForIdle(); screen = Screen.SETTINGS
-        rule.onAllNodes(androidx.compose.ui.test.hasText("عن منهاد")).onFirst().performClick()
+        rule.onAllNodes(androidx.compose.ui.test.hasText("عن منهاد")).onFirst().performScrollTo().performClick()
         shot("98_settings_about_ar", "الإصدار")
         rule.onAllNodes(androidx.compose.ui.test.hasText("شكر وإسناد")).onFirst().performClick()
         shot("103_settings_credits_ar", "الخطوط")
