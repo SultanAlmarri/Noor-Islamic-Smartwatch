@@ -22,7 +22,8 @@ import org.robolectric.annotation.Config
  * (0.22.4) The tester's notification tests (the owner: "put the longest possible combination for the notification, and
  * test if it works"): each preset, as a Live Update and as Minhad's own notification, in both languages and digit sets,
  * is posted through the real builders under the real id; its first line fits on the owner's 411 dp Galaxy and keeps
- * the prayer, its time and the whole countdown (sign first, the app's digits); "Back to the real notification" ends it.
+ * the prayer and its time, (0.35) its second line opens with the whole countdown (sign first, the app's digits);
+ * "Back to the real notification" ends it.
  * Robolectric (Android 14), not the phone: whether the phone promotes the chip is seen there, and the page reports it.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -58,20 +59,31 @@ class NotificationTestsTest {
                 if (live) {
                     val title = posted.extras.getCharSequence(Notification.EXTRA_TITLE)!!
                     val t = title.toString()
-                    // The prayer, its time and the whole countdown, in that order, all on one line on the owner's phone.
+                    // (0.35, the owner's Now Bar) The first line: the prayer and its time, in that order, on one line on the
+                    // owner's phone, and no countdown (it is the chip's text, the Now Bar's second line).
                     assertTrue("$label: $t", t.contains(c.prayer))
                     assertTrue("$label: $t", t.contains(c.time.substringBefore(' ')))
-                    val cd = t.substringAfter("⁦‎").substringBefore('⁩')
-                    assertTrue("$label: the countdown '$cd'", countdown.matches(cd))
                     assertTrue("$label: $t", t.indexOf(c.prayer) < t.indexOf(c.time.substringBefore(' ')))
+                    assertTrue("$label: a countdown in the first line: $t", !t.contains('⁦') && !t.contains('−') && !t.contains('+'))
                     val ctx = StatusNotification.inLanguage(app, if (arabic) "ar" else "en")
                     assertTrue("$label does not fit: $t", StatusNotification.titleFits(ctx, (411 * ctx.resources.displayMetrics.density).toInt())(title))
-                    assertTrue("$label: seconds dropped", shown!!.form < 4)
+                    assertTrue("$label: the time left the first line", shown!!.form < StatusNotification.TITLE_NAME_ONLY)
                     assertTrue(label, posted.extras.getBoolean(StatusNotification.EXTRA_REQUEST_PROMOTED))
                     // (0.28) The second line says what fits whole on the owner's phone; expanded, the place is always whole.
+                    // (0.35) Both open with the whole countdown, sign first, in the app's digits.
                     val second = posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
                     assertTrue("$label: the second line does not fit: $second", StatusNotification.lineFits(ctx, (411 * ctx.resources.displayMetrics.density).toInt())(second))
-                    assertTrue(label, posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains(c.place!!))
+                    val big = posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
+                    assertTrue(label, big.contains(c.place!!))
+                    for (text in listOf(second, big)) {
+                        val cd = text.substringAfter("⁦‎").substringBefore('⁩')
+                        assertTrue("$label: the countdown '$cd' in '$text'", countdown.matches(cd))
+                        assertTrue("$label: the countdown first in '$text'", text.indexOf('⁦') <= 1)
+                    }
+                    // Expanded: the countdown on a line of its own, then the place.
+                    val firstBig = big.lines().first()
+                    assertTrue("$label: the expanded text's first line '$firstBig'", firstBig.startsWith("⁦‎") && firstBig.endsWith("⁩") && countdown.matches(firstBig.drop(2).dropLast(1)))
+                    assertEquals(label, c.place, big.lines()[1])
                 } else {
                     val v = posted.contentView.apply(app, parent)
                     assertEquals(label, "${c.prayer} ${c.time}", v.findViewById<android.widget.TextView>(R.id.status_prayer).text.toString())
