@@ -113,3 +113,9 @@
 19. Vibration: felt touches at the right moments, as professional apps do, never so many that they annoy.
 20. The du'a page's progress and countdown: too much text and too much room; simpler and smaller. (The Maghrib/Isha
     choice for the prayer of Dawud is liked: keep it.)
+
+> Looking at your previews, I still don't like the dua page. I don't think this is what Apple would ship. I want it
+> totally redesigned, make it look absolutely world class, make it look phenomenal, amazing, great design. Think
+> outside the box.
+
+21. The du'a page, redesigned from nothing (not trimmed): world class.
