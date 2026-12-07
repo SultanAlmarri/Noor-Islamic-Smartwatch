@@ -121,7 +121,8 @@ class FormatterTextFormatTest {
     }
 
     @Test fun theLanguagesFormatterKnowsAreTheShippedOnes() {
-        assertEquals(listOf(Langs.EN, Langs.AR), Langs.shipped)
+        // (0.34: the nine of the first wave ship too; the Formatter's own English and Arabic are unchanged.)
+        assertEquals(listOf(Langs.EN, Langs.AR, Langs.IN, Langs.MS, Langs.TR, Langs.FR, Langs.DE, Langs.ES, Langs.RU, Langs.UR, Langs.BN), Langs.shipped)
         for (arabic in listOf(false, true)) assertEquals(Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).locale.language, (if (arabic) Langs.AR else Langs.EN).tag)
     }
 }

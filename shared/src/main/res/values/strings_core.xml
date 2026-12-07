@@ -45,14 +45,14 @@
         <item>Dhu al-Qadah</item>
         <item>Dhu al-Hijjah</item>
     </string-array>
-    <!-- Short and unambiguous (the calendar's month labels): the two Rabi's, the two Jumadas, the two Dhu al- must differ. -->
+    <!-- Short and unambiguous (the calendar's month labels): the two Rabi's, the two Jumadas, the two Dhu al- must differ. &#160; is a no-break space (never broken there). -->
     <string-array name="core_hijri_months_short">
         <item>Muh.</item>
         <item>Safar</item>
-        <item>Rab. I</item>
-        <item>Rab. II</item>
-        <item>Jum. I</item>
-        <item>Jum. II</item>
+        <item>Rab.&#160;I</item>
+        <item>Rab.&#160;II</item>
+        <item>Jum.&#160;I</item>
+        <item>Jum.&#160;II</item>
         <item>Rajab</item>
         <item>Sha‘b.</item>
         <item>Ram.</item>

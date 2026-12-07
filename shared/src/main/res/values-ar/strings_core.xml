@@ -27,10 +27,10 @@
     <string-array name="core_hijri_months_short">
         <item>محرّم</item>
         <item>صفر</item>
-        <item>ربيع 1</item>
-        <item>ربيع 2</item>
-        <item>جمادى 1</item>
-        <item>جمادى 2</item>
+        <item>ربيع&#160;1</item>
+        <item>ربيع&#160;2</item>
+        <item>جمادى&#160;1</item>
+        <item>جمادى&#160;2</item>
         <item>رجب</item>
         <item>شعبان</item>
         <item>رمضان</item>
