@@ -281,6 +281,9 @@ internal object Routes {
     const val WIDGETS = "widgets"
     /** 0.27: Settings → About Minhad → Privacy policy, shown in the app itself (docs/PRIVACY.md). */
     const val PRIVACY = "settings/privacy"
+    /** 0.35: Settings → Send feedback (ui/feedback); the Language page's "Suggest a correction" opens it on Translation. */
+    const val FEEDBACK = "settings/feedback"
+    const val FEEDBACK_TRANSLATION = "settings/feedback/translation"
     /** 0.34: Settings → Support Minhad (ui/support). */
     const val SUPPORT = "settings/support"
     /** 0.27: the times of du'a (ui/dua), from the home screen's sign and the date sheet. */
@@ -506,6 +509,10 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
                 }
             }
             composable(Routes.PRIVACY) { e -> com.noor.app.ui.settings.PrivacyScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.FEEDBACK) { e -> com.noor.app.ui.feedback.FeedbackScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.FEEDBACK_TRANSLATION) { e ->
+                com.noor.app.ui.feedback.FeedbackScreen(page, onBack = { e.ifTop { nav.popBackStack() } }, initial = com.noor.app.ui.feedback.FeedbackTopic.TRANSLATION)
+            }
             composable(Routes.SUPPORT) { e -> com.noor.app.ui.support.SupportScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
             composable(Routes.CITIES) { e ->
                 com.noor.app.ui.location.LocationScreen(content, onDone = {

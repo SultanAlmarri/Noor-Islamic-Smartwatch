@@ -1020,4 +1020,23 @@
     <string name="dua_dawud_note_maghrib">Separuh dan seperenam malam dikira dari Maghrib, seperti kiraan Ibnu Baz dan Ibnu Uthaimin; tidur bermula selepas Isyak.</string>
     <string name="dua_dawud_note_isha">Pandangan lain yang diiktiraf (al-ʿAbbad): malam dari Isyak hingga Subuh itulah yang dibahagi dua dan dibahagi enam.</string>
     <string name="dua_until_begins">sehingga bermula · %1$s</string>
+    <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
+    <string name="feedback_title">Hantar maklum balas</string>
+    <string name="feedback_kw">maklum balas cadangan idea masalah ralat hubungi e-mel</string>
+    <string name="feedback_intro">Idea, sesuatu yang tidak berjalan, waktu yang kelihatan salah, perkataan yang dibaca salah: beritahu kami. Setiap mesej dibaca.</string>
+    <string name="feedback_about">Tentang apa?</string>
+    <string name="feedback_topic_idea">Idea</string>
+    <string name="feedback_topic_problem">Masalah</string>
+    <string name="feedback_topic_times">Waktu solat</string>
+    <string name="feedback_topic_translation">Terjemahan</string>
+    <string name="feedback_topic_praise">Yang saya suka</string>
+    <string name="feedback_topic_other">Lain-lain</string>
+    <string name="feedback_hint">Tulis mesej anda…</string>
+    <string name="feedback_details">Sertakan butiran apl</string>
+    <string name="feedback_details_note">Membantu kami mencari masalah. Tidak sekali-kali kedudukan anda.</string>
+    <string name="feedback_send">Teruskan dalam e-mel</string>
+    <string name="feedback_how">Apl e-mel anda dibuka dengan mesej sedia kepada %1$s: ketik Hantar di sana. Minhad sendiri tidak menghantar apa-apa.</string>
+    <string name="feedback_no_mail">Tiada apl e-mel pada telefon ini. Tulis kepada kami di %1$s</string>
+    <string name="feedback_copy">Salin alamat</string>
+    <string name="language_suggest">Cadangkan pembetulan</string>
 </resources>

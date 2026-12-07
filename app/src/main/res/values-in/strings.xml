@@ -1014,4 +1014,23 @@
     <string name="dua_dawud_note_maghrib">Separuh dan seperenam malam dihitung dari Maghrib, seperti hitungan Ibnu Baz dan Ibnu Utsaimin; tidur dimulai setelah Isya.</string>
     <string name="dua_dawud_note_isha">Pendapat lain yang diakui (al-ʿAbbad): malam dari Isya sampai Subuh itulah yang dibagi dua dan dibagi enam.</string>
     <string name="dua_until_begins">hingga dimulai · %1$s</string>
+    <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
+    <string name="feedback_title">Kirim masukan</string>
+    <string name="feedback_kw">masukan saran ide masalah galat kontak email</string>
+    <string name="feedback_intro">Ide, sesuatu yang tidak berjalan, waktu yang tampak keliru, kata yang terbaca salah: beri tahu kami. Setiap pesan dibaca.</string>
+    <string name="feedback_about">Tentang apa?</string>
+    <string name="feedback_topic_idea">Ide</string>
+    <string name="feedback_topic_problem">Masalah</string>
+    <string name="feedback_topic_times">Waktu salat</string>
+    <string name="feedback_topic_translation">Terjemahan</string>
+    <string name="feedback_topic_praise">Yang saya suka</string>
+    <string name="feedback_topic_other">Lainnya</string>
+    <string name="feedback_hint">Tulis pesan Anda…</string>
+    <string name="feedback_details">Sertakan detail aplikasi</string>
+    <string name="feedback_details_note">Membantu kami menemukan masalah. Tidak pernah posisi Anda.</string>
+    <string name="feedback_send">Lanjutkan di email</string>
+    <string name="feedback_how">Aplikasi email Anda terbuka dengan pesan siap ke %1$s: ketuk Kirim di sana. Minhad sendiri tidak mengirim apa pun.</string>
+    <string name="feedback_no_mail">Tidak ada aplikasi email di ponsel ini. Tulis kepada kami di %1$s</string>
+    <string name="feedback_copy">Salin alamat</string>
+    <string name="language_suggest">Usulkan koreksi</string>
 </resources>

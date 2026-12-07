@@ -964,4 +964,23 @@
     <string name="dua_dawud_note_maghrib">نصف الليل وأسداسه من المغرب، كما عدّها ابن باز وابن عثيمين، والنوم بعد العشاء.</string>
     <string name="dua_dawud_note_isha">قول آخر معتبر (العبّاد): الليل من العشاء إلى الفجر هو الذي يُنصَّف ويُقسَم أسداسًا.</string>
     <string name="dua_until_begins">حتى يبدأ · %1$s</string>
+    <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
+    <string name="feedback_title">أرسل ملاحظاتك</string>
+    <string name="feedback_kw">ملاحظات اقتراح فكرة مشكلة خطأ تواصل بريد راسلنا</string>
+    <string name="feedback_intro">فكرة، أو شيء لم يعمل كما ينبغي، أو وقت يبدو غير صحيح، أو كلمة تُقرأ خطأً: أخبرنا. كل رسالة تُقرأ.</string>
+    <string name="feedback_about">عمّ تتحدث رسالتك؟</string>
+    <string name="feedback_topic_idea">فكرة</string>
+    <string name="feedback_topic_problem">مشكلة</string>
+    <string name="feedback_topic_times">مواقيت الصلاة</string>
+    <string name="feedback_topic_translation">الترجمة</string>
+    <string name="feedback_topic_praise">شيء أعجبني</string>
+    <string name="feedback_topic_other">أخرى</string>
+    <string name="feedback_hint">اكتب رسالتك…</string>
+    <string name="feedback_details">تضمين تفاصيل التطبيق</string>
+    <string name="feedback_details_note">تساعدنا على إيجاد المشكلة. لا تتضمن موقعك أبدًا.</string>
+    <string name="feedback_send">المتابعة في البريد</string>
+    <string name="feedback_how">يُفتح تطبيق البريد والرسالة جاهزة إلى %1$s: اضغط «إرسال» هناك. منهاد نفسه لا يرسل شيئًا.</string>
+    <string name="feedback_no_mail">لا يوجد تطبيق بريد على هذا الهاتف. راسلنا على %1$s</string>
+    <string name="feedback_copy">نسخ العنوان</string>
+    <string name="language_suggest">اقترح تصحيحًا</string>
 </resources>

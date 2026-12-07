@@ -934,4 +934,23 @@
     <string name="dua_dawud_note_maghrib">The night’s half and sixths from Maghrib, as Ibn Baz and Ibn ʿUthaymin count them; the sleep begins after Isha.</string>
     <string name="dua_dawud_note_isha">Another recognised view (al-ʿAbbad): the night from Isha to Fajr is the one halved and divided into sixths.</string>
     <string name="dua_until_begins">until it begins · %1$s</string>
+    <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
+    <string name="feedback_title">Send feedback</string>
+    <string name="feedback_kw">feedback suggestion idea problem bug error contact e-mail email write</string>
+    <string name="feedback_intro">An idea, something that went wrong, a time that looks off, a word that reads wrong: tell us. Every message is read.</string>
+    <string name="feedback_about">What is it about?</string>
+    <string name="feedback_topic_idea">An idea</string>
+    <string name="feedback_topic_problem">A problem</string>
+    <string name="feedback_topic_times">Prayer times</string>
+    <string name="feedback_topic_translation">Translation</string>
+    <string name="feedback_topic_praise">Something I like</string>
+    <string name="feedback_topic_other">Other</string>
+    <string name="feedback_hint">Write your message…</string>
+    <string name="feedback_details">Include app details</string>
+    <string name="feedback_details_note">They help us find a problem. Never your position.</string>
+    <string name="feedback_send">Continue in e-mail</string>
+    <string name="feedback_how">Your e-mail app opens with the message ready to %1$s: tap Send there. Minhad itself sends nothing.</string>
+    <string name="feedback_no_mail">No e-mail app on this phone. Write to us at %1$s</string>
+    <string name="feedback_copy">Copy the address</string>
+    <string name="language_suggest">Suggest a correction</string>
 </resources>

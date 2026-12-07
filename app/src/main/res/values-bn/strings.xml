@@ -947,4 +947,23 @@
     <string name="dua_dawud_note_maghrib">রাতের অর্ধেক ও ষষ্ঠাংশ মাগরিব থেকে, যেমন ইবনে বায ও ইবনে উসাইমীন গণনা করেন; ঘুম শুরু এশার পরে।</string>
     <string name="dua_dawud_note_isha">আরেকটি স্বীকৃত মত (আল-আব্বাদ): এশা থেকে ফজর পর্যন্ত রাতকেই অর্ধেক ও ষষ্ঠাংশে ভাগ করা হয়।</string>
     <string name="dua_until_begins">শুরু হতে · %1$s</string>
+    <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
+    <string name="feedback_title">মতামত পাঠান</string>
+    <string name="feedback_kw">মতামত পরামর্শ ধারণা সমস্যা ত্রুটি যোগাযোগ ইমেইল</string>
+    <string name="feedback_intro">কোনো ধারণা, কিছু ঠিকমতো চলেনি, কোনো সময় ভুল মনে হচ্ছে, কোনো শব্দ ভুল পড়াচ্ছে: আমাদের জানান। প্রতিটি বার্তা পড়া হয়।</string>
+    <string name="feedback_about">বিষয় কী?</string>
+    <string name="feedback_topic_idea">ধারণা</string>
+    <string name="feedback_topic_problem">সমস্যা</string>
+    <string name="feedback_topic_times">নামাজের সময়</string>
+    <string name="feedback_topic_translation">অনুবাদ</string>
+    <string name="feedback_topic_praise">যা ভালো লেগেছে</string>
+    <string name="feedback_topic_other">অন্যান্য</string>
+    <string name="feedback_hint">আপনার বার্তা লিখুন…</string>
+    <string name="feedback_details">অ্যাপের বিবরণ যুক্ত করুন</string>
+    <string name="feedback_details_note">সমস্যা খুঁজতে সাহায্য করে। আপনার অবস্থান কখনো নয়।</string>
+    <string name="feedback_send">ইমেইলে চালিয়ে যান</string>
+    <string name="feedback_how">আপনার ইমেইল অ্যাপ %1$s ঠিকানায় বার্তা প্রস্তুত করে খুলবে: সেখানে পাঠান চাপুন। মিনহাদ নিজে কিছু পাঠায় না।</string>
+    <string name="feedback_no_mail">এই ফোনে কোনো ইমেইল অ্যাপ নেই। আমাদের লিখুন %1$s ঠিকানায়</string>
+    <string name="feedback_copy">ঠিকানা কপি করুন</string>
+    <string name="language_suggest">সংশোধনের প্রস্তাব দিন</string>
 </resources>

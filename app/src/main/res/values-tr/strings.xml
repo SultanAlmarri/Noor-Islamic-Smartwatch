@@ -985,4 +985,23 @@
     <string name="dua_dawud_note_maghrib">Gecenin yarısı ve altıda birleri, İbn Bâz ile İbn Useymîn’in saydığı gibi akşamdan sayılır; uyku yatsıdan sonra başlar.</string>
     <string name="dua_dawud_note_isha">Kabul gören bir başka görüş (el-Abbâd): ikiye ve altıya bölünen gece, yatsıdan sabaha kadarki gecedir.</string>
     <string name="dua_until_begins">başlamasına · %1$s</string>
+    <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
+    <string name="feedback_title">Geri bildirim gönder</string>
+    <string name="feedback_kw">geri bildirim öneri fikir sorun hata iletişim e-posta</string>
+    <string name="feedback_intro">Bir fikir, ters giden bir şey, yanlış görünen bir vakit, yanlış okunan bir kelime: bize yazın. Her mesaj okunur.</string>
+    <string name="feedback_about">Konu nedir?</string>
+    <string name="feedback_topic_idea">Fikir</string>
+    <string name="feedback_topic_problem">Sorun</string>
+    <string name="feedback_topic_times">Namaz vakitleri</string>
+    <string name="feedback_topic_translation">Çeviri</string>
+    <string name="feedback_topic_praise">Beğendiğim bir şey</string>
+    <string name="feedback_topic_other">Diğer</string>
+    <string name="feedback_hint">Mesajınızı yazın…</string>
+    <string name="feedback_details">Uygulama ayrıntılarını ekle</string>
+    <string name="feedback_details_note">Sorunu bulmamıza yardımcı olur. Konumunuz asla eklenmez.</string>
+    <string name="feedback_send">E-postada devam et</string>
+    <string name="feedback_how">E-posta uygulamanız mesaj %1$s adresine hazır olarak açılır: oradan Gönder’e dokunun. Minhad kendisi hiçbir şey göndermez.</string>
+    <string name="feedback_no_mail">Bu telefonda e-posta uygulaması yok. Bize %1$s adresine yazın</string>
+    <string name="feedback_copy">Adresi kopyala</string>
+    <string name="language_suggest">Düzeltme öner</string>
 </resources>

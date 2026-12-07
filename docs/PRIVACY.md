@@ -115,7 +115,12 @@ Only when you choose to:
    maker, model and Android version, your alert settings and the alert history, and hands it to the app you pick
    (for example e-mail or a messaging app). It contains no position and no place name. Nothing is sent unless you
    send it.
-8. **Links.** Some buttons open a web page or the Play Store in your browser or store app (for example the source
+8. **"Send feedback"** (Settings) writes an e-mail to minhad.app@gmail.com in your own e-mail app, for you to send
+   or not: your words, what they are about, and, if you leave "Include app details" on, Minhad's version and
+   language, your phone's maker, model and Android version, and the calculation method and the name of the place
+   whose times you see (never your position). The page shows exactly what is included. Your e-mail reaches us as any
+   e-mail does, with your address; we use it only to read your message and answer it.
+9. **Links.** Some buttons open a web page or the Play Store in your browser or store app (for example the source
    and licence of a recording, or the watch's set-up guide). What happens there is covered by those sites' own
    policies.
 
@@ -272,7 +277,11 @@ Minhad · minhad.app@gmail.com
 7. **«مشاركة التقرير»** (الأذان ← سجل التنبيهات) يجهّز نصًّا عاديًّا فيه إصدار منهاد، وصانع هاتفك وطرازه وإصدار
    أندرويد، وإعدادات التنبيهات وسجلّها، ويسلّمه إلى التطبيق الذي تختاره (البريد أو تطبيق مراسلة مثلًا). لا يتضمن
    موقعًا ولا اسم مكان، ولا يُرسَل شيء إلا إذا أرسلته أنت.
-8. **الروابط.** بعض الأزرار تفتح صفحة ويب أو متجر Play في متصفحك أو تطبيق المتجر (مثل مصدر تسجيلٍ ورخصته، أو دليل
+8. **«أرسل ملاحظاتك»** (الإعدادات) يكتب رسالة بريد إلى minhad.app@gmail.com في تطبيق البريد لديك، لترسلها أو لا:
+   كلماتك، وموضوعها، وإن أبقيت «تضمين تفاصيل التطبيق» مفعّلًا: إصدار منهاد ولغته، وصانع هاتفك وطرازه وإصدار
+   أندرويد، وطريقة الحساب واسم المكان الذي تعرض مواقيته (لا موقعك أبدًا). وتعرض الصفحة بالضبط ما يُضمَّن. وتصلنا
+   رسالتك كما يصل أي بريد، مع عنوانك، ولا نستعملها إلا لقراءتها والرد عليك.
+9. **الروابط.** بعض الأزرار تفتح صفحة ويب أو متجر Play في متصفحك أو تطبيق المتجر (مثل مصدر تسجيلٍ ورخصته، أو دليل
    إعداد الساعة). وما يجري هناك تحكمه سياسات تلك المواقع.
 
 لا نبيع المعلومات ولا نشاركها مع أحد لأغراض الإعلان، لأنها لا تصل إلينا أصلًا.

@@ -1042,4 +1042,23 @@
     <string name="dua_dawud_note_maghrib">Половина и шестые части ночи — от магриба, как считают Ибн Баз и Ибн Усеймин; сон начинается после иши.</string>
     <string name="dua_dawud_note_isha">Другое признанное мнение (аль-Аббад): пополам и на шестые части делится ночь от иши до фаджра.</string>
     <string name="dua_until_begins">до начала · %1$s</string>
+    <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
+    <string name="feedback_title">Отправить отзыв</string>
+    <string name="feedback_kw">отзыв предложение идея проблема ошибка связь почта</string>
+    <string name="feedback_intro">Идея, что-то не работает, время кажется неверным, слово звучит неправильно — напишите нам. Мы читаем каждое сообщение.</string>
+    <string name="feedback_about">О чём сообщение?</string>
+    <string name="feedback_topic_idea">Идея</string>
+    <string name="feedback_topic_problem">Проблема</string>
+    <string name="feedback_topic_times">Время намаза</string>
+    <string name="feedback_topic_translation">Перевод</string>
+    <string name="feedback_topic_praise">Что мне нравится</string>
+    <string name="feedback_topic_other">Другое</string>
+    <string name="feedback_hint">Напишите сообщение…</string>
+    <string name="feedback_details">Добавить сведения о приложении</string>
+    <string name="feedback_details_note">Помогают найти проблему. Ваше местоположение — никогда.</string>
+    <string name="feedback_send">Продолжить в почте</string>
+    <string name="feedback_how">Откроется почта с готовым письмом на %1$s — нажмите там «Отправить». Сам Minhad ничего не отправляет.</string>
+    <string name="feedback_no_mail">На телефоне нет почтового приложения. Напишите нам на %1$s</string>
+    <string name="feedback_copy">Скопировать адрес</string>
+    <string name="language_suggest">Предложить исправление</string>
 </resources>

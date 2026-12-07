@@ -20,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
@@ -361,6 +363,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         // (0.27: in one group with the watch: two cards of one row each looked like leftovers.)
         add(SettingRow(R.string.settings_group_minhad, Icons.Rounded.Info, stringResource(R.string.about_title), null, stringResource(R.string.about_version_row) + " " + stringResource(R.string.kw_privacy),
             { page = SettingsPage.ABOUT }, detail = f.digits(BuildConfigInfo.versionName)))
+        // (0.35, the owner: "a way for the user to give me feedback easily") Send feedback: an e-mail written for the user.
+        add(SettingRow(R.string.settings_group_minhad, Icons.Rounded.Email, stringResource(R.string.feedback_title), null, stringResource(R.string.feedback_kw),
+            { onOpenRoute(Routes.FEEDBACK) }))
         // (0.34) Support Minhad: always there, last of all (ui/support). Not on a phone that has no store to pay through
         // (com.noor.app.support.Support.storeOnPhone). (0.35: not a row: its own small evening sky, SupportBanner.)
         if (com.noor.app.support.Support.storeOnPhone(context)) add(SettingRow(SUPPORT_BANNER, Icons.Rounded.Favorite, stringResource(R.string.support_title), null,
@@ -401,6 +406,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             choices = { SettingsSegmented(Icons.Rounded.Numbers, stringResource(R.string.numerals), numerals, s.numerals) { vm.setNumerals(it) } }))
         add(SettingRow(0, Icons.Rounded.AccessTime, stringResource(R.string.time_format), null, stringResource(R.string.kw_time) + " " + words(clocks), null, page = lang,
             choices = { SettingsSegmented(Icons.Rounded.AccessTime, stringResource(R.string.time_format), clocks, s.timeFormat) { vm.setTimeFormat(it) } }))
+        // (0.35; docs/LANGUAGES_PLAN.md 5.4) A word that reads wrong: the feedback page, on Translation.
+        add(SettingRow(UNTITLED_3, Icons.Rounded.Edit, stringResource(R.string.language_suggest), null, stringResource(R.string.feedback_kw),
+            { onOpenRoute(Routes.FEEDBACK_TRANSLATION) }, page = lang))
     }
     val footers = mapOf(
         UNTITLED_6 to stringResource(R.string.hijri_today_is, f.hijri(com.noor.prayer.HijriDate.of(java.time.LocalDate.now(currentPlace?.zone ?: java.time.ZoneId.systemDefault()), s.hijriAdjust))),

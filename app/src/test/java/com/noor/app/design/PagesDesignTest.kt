@@ -126,6 +126,8 @@ class PagesDesignTest {
             click("About Minhad", "عن منهاد"); shot("settings_about")
             click("Acknowledgements", "شكر وإسناد"); shot("settings_credits")
             open { com.noor.app.ui.settings.PrivacyScreen(it, {}) }; shot("privacy")
+            // (0.35) Send feedback. (Not language-checked: the details it shows are the e-mail's own, in English for the owner.)
+            open { com.noor.app.ui.feedback.FeedbackScreen(it, {}) }; save("feedback_$tag")
             for (g in SkyGraphics.entries) {
                 runBlocking { repo.setSkyGraphics(g) }
                 open { com.noor.app.ui.settings.SceneryScreen(it, {}) }; shot("scenery_${g.name.lowercase()}")

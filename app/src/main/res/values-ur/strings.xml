@@ -956,4 +956,23 @@
     <string name="dua_dawud_note_maghrib">رات کا نصف اور چھٹے حصے مغرب سے، جیسے ابن باز اور ابن عثیمین شمار کرتے ہیں؛ نیند عشاء کے بعد شروع ہوتی ہے۔</string>
     <string name="dua_dawud_note_isha">ایک اور معتبر رائے (العباد): عشاء سے فجر تک کی رات کو ہی نصف اور چھٹے حصوں میں بانٹا جاتا ہے۔</string>
     <string name="dua_until_begins">شروع ہونے تک · %1$s</string>
+    <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
+    <string name="feedback_title">رائے بھیجیں</string>
+    <string name="feedback_kw">رائے تجویز خیال مسئلہ خرابی رابطہ ای میل</string>
+    <string name="feedback_intro">کوئی خیال، کوئی چیز جو ٹھیک نہ چلی، کوئی وقت جو غلط لگے، کوئی لفظ جو غلط پڑھا جائے: ہمیں بتائیں۔ ہر پیغام پڑھا جاتا ہے۔</string>
+    <string name="feedback_about">یہ کس بارے میں ہے؟</string>
+    <string name="feedback_topic_idea">خیال</string>
+    <string name="feedback_topic_problem">مسئلہ</string>
+    <string name="feedback_topic_times">نماز کے اوقات</string>
+    <string name="feedback_topic_translation">ترجمہ</string>
+    <string name="feedback_topic_praise">جو مجھے پسند ہے</string>
+    <string name="feedback_topic_other">دیگر</string>
+    <string name="feedback_hint">اپنا پیغام لکھیں…</string>
+    <string name="feedback_details">ایپ کی تفصیلات شامل کریں</string>
+    <string name="feedback_details_note">یہ مسئلہ ڈھونڈنے میں مدد دیتی ہیں۔ آپ کا مقام کبھی نہیں۔</string>
+    <string name="feedback_send">ای میل میں جاری رکھیں</string>
+    <string name="feedback_how">آپ کی ای میل ایپ پیغام کے ساتھ %1$s کے لیے تیار کھلے گی: وہاں بھیجیں دبائیں۔ منہاد خود کچھ نہیں بھیجتا۔</string>
+    <string name="feedback_no_mail">اس فون پر کوئی ای میل ایپ نہیں۔ ہمیں %1$s پر لکھیں</string>
+    <string name="feedback_copy">پتہ کاپی کریں</string>
+    <string name="language_suggest">تصحیح تجویز کریں</string>
 </resources>
