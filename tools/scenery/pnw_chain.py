@@ -43,6 +43,9 @@ def luma(c):
 
 
 def load(d, name, mode):
+    # (0.35: a packed scenery's distances are g.webp, a fresh bake's g.png.)
+    if name == 'g.png' and not os.path.exists(os.path.join(d, name)):
+        name = 'g.webp'
     return np.asarray(Image.open(os.path.join(d, name)).convert(mode)).astype(np.float64) / 255.0
 
 

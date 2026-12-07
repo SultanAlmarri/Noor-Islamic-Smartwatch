@@ -619,7 +619,8 @@ def bake_pack(src, dst, suns, eye, aovs=(), quality=80, frame='0001', water=None
     k.webp   the land lit by a plain white sky (sRGB)
     s_*.webp how brightly each pixel is lit by each Sun of sun_set() and by the two glows (square root of 0..S_MAX)
     g.png    R,G = distance (log2 metres / 18, 16 bits), at half size: the nearest thing in each block of four
-             pixels (so that haze never spills from a far thing onto the rim of a near one)
+             pixels (so that haze never spills from a far thing onto the rim of a near one). (0.35) The app reads it as
+             g.webp, lossless: run tools/size/shrink_assets.py after the bake
     m.webp   the 'mask' AOV, if the scenery writes one: R = water, G = moves in the wind (grass, leaves),
              B = takes snow in winter
     land.json  sizes, the camera, the Suns; `water` = the water's level in metres below the eye, if there is any;
@@ -667,6 +668,7 @@ def bake_pack(src, dst, suns, eye, aovs=(), quality=80, frame='0001', water=None
     v = np.round(np.clip(np.log2(np.maximum(near, 1.0)) / 18.0, 0, 1) * 65535.0)
     hi = np.floor(v / 256.0)
     g = np.stack([hi / 255.0, (v - hi * 256.0) / 255.0, np.zeros_like(v)], -1)
+    # (0.35) Blender writes a PNG; tools/size/shrink_assets.py turns it into the lossless g.webp the app reads.
     save8(os.path.join(dst, 'g.png'), g)
     check_skyline(alpha, top)
     if 'mask' in aovs:

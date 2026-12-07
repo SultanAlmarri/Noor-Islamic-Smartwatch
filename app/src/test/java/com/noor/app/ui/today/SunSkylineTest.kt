@@ -1,19 +1,28 @@
 package com.noor.app.ui.today
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import kotlin.math.abs
 
 /**
  * (0.30) Where the real sky's land stands in front of the Sun, the app knows it from the scenery's skyline
  * ([SunLift.skylineY]): the ring on the path shows the Sun behind the land. Here the skyline, as the app reads it, is
- * checked against the land's own picture (its geometry picture, g.png: the sky is one colour), drawn as the renderer
+ * checked against the land's own picture (its geometry picture, g.webp: the sky is one colour), drawn as the renderer
  * draws it (common.glsl, `landUv`: the picture as it is, its first column on the left of the screen). Until 0.29 the app
  * read the skyline reversed: the ring stood where nothing hid the Sun, and where the land did hide it (the red rock
  * mid-afternoon, the forest, the dunes' crest at sunset) the Sun simply vanished (the owner, 29 November 2026: "when it
  * starts setting or rising, it just disappears").
  */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
 class SunSkylineTest {
     private val land = listOf(File("src/main/assets/sky2/land"), File("app/src/main/assets/sky2/land")).first { it.isDirectory }
 
@@ -30,7 +39,7 @@ class SunSkylineTest {
             val sky = skyline(text)
             val width = num(text, "width"); val height = num(text, "height"); val top = num(text, "top"); val horizon = num(text, "horizon")
             val focal = num(text, "focal")
-            val g = Png.read(File(land, "$id/g.png"))
+            val g = Picture.read(File(land, "$id/g.webp"))
             // The land's top in each column of the picture, as a tangent over the horizon (the sky is (250, 114, 0)).
             fun topAt(u: Double): Double {
                 val c = (u * g.width).toInt().coerceIn(0, g.width - 1)
@@ -57,46 +66,21 @@ class SunSkylineTest {
     }
 }
 
-/** A plain PNG (8-bit RGB, not interlaced, as the land's g.png is) read without Android or AWT. */
-private class Png(val width: Int, val height: Int, private val px: ByteArray) {
-    fun rgb(x: Int, y: Int): Int { val o = (y * width + x) * 3; return ((px[o].toInt() and 255) shl 16) or ((px[o + 1].toInt() and 255) shl 8) or (px[o + 2].toInt() and 255) }
+/**
+ * The land's distance picture (g.webp, a lossless WebP since 0.35; a PNG until 0.34) decoded by Android's own decoder
+ * (Robolectric's native graphics) with the options the renderer uses (RealSkyEngine.decode: not premultiplied, 8 bits a
+ * channel, full size).
+ */
+private class Picture(val width: Int, val height: Int, private val px: IntArray) {
+    fun rgb(x: Int, y: Int): Int = px[y * width + x] and 0xFFFFFF
 
     companion object {
-        fun read(f: File): Png {
-            val d = java.io.DataInputStream(f.inputStream().buffered())
-            d.skipBytes(8)
-            var w = 0; var h = 0
-            val idat = java.io.ByteArrayOutputStream()
-            while (true) {
-                val len = d.readInt(); val type = ByteArray(4).also { d.readFully(it) }.toString(Charsets.US_ASCII)
-                val data = ByteArray(len).also { d.readFully(it) }; d.readInt()
-                when (type) {
-                    "IHDR" -> {
-                        val b = java.nio.ByteBuffer.wrap(data); w = b.int; h = b.int
-                        require(data[8].toInt() == 8 && data[9].toInt() == 2 && data[12].toInt() == 0) { "${f.name}: not 8-bit RGB" }
-                    }
-                    "IDAT" -> idat.write(data)
-                    "IEND" -> break
-                }
-            }
-            val raw = java.util.zip.InflaterInputStream(idat.toByteArray().inputStream()).readBytes()
-            val stride = w * 3
-            val out = ByteArray(stride * h)
-            for (y in 0 until h) {
-                val ft = raw[y * (stride + 1)].toInt()
-                for (i in 0 until stride) {
-                    val x = raw[y * (stride + 1) + 1 + i].toInt() and 255
-                    val a = if (i >= 3) out[y * stride + i - 3].toInt() and 255 else 0
-                    val b = if (y > 0) out[(y - 1) * stride + i].toInt() and 255 else 0
-                    val c = if (i >= 3 && y > 0) out[(y - 1) * stride + i - 3].toInt() and 255 else 0
-                    val v = when (ft) {
-                        0 -> x; 1 -> x + a; 2 -> x + b; 3 -> x + (a + b) / 2
-                        else -> { val p = a + b - c; val pa = kotlin.math.abs(p - a); val pb = kotlin.math.abs(p - b); val pc = kotlin.math.abs(p - c); x + if (pa <= pb && pa <= pc) a else if (pb <= pc) b else c }
-                    }
-                    out[y * stride + i] = v.toByte()
-                }
-            }
-            return Png(w, h, out)
+        fun read(f: File): Picture {
+            val opts = BitmapFactory.Options().apply { inPremultiplied = false; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+            val bmp = requireNotNull(BitmapFactory.decodeFile(f.path, opts)) { "${f.name}: unreadable" }
+            val px = IntArray(bmp.width * bmp.height)
+            bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+            return Picture(bmp.width, bmp.height, px)
         }
     }
 }

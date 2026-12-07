@@ -293,7 +293,7 @@ async function loadLand(id) {
     const meta = await (await fetch(LAND_DIR + id + '/land.json?' + Date.now())).json();
     const load = (name, filter, mips) => loadPicture(LAND_DIR + id + '/' + name, filter, mips);
     // (The land's picture and its mask also in smaller, softer copies: water mirrors the land blurred by its ripples.)
-    const L = { meta, a: await load('a.webp', gl.LINEAR, true), k: await load('k.webp'), g: await load('g.png', gl.NEAREST), s: {} };
+    const L = { meta, a: await load('a.webp', gl.LINEAR, true), k: await load('k.webp'), g: await load('g.webp', gl.NEAREST), s: {} };
     for (const sun of meta.suns) L.s[sun.name] = await load('s_' + sun.name + '.webp');
     for (const n of ['gl', 'gr']) { try { L.s[n] = await load('s_' + n + '.webp'); } catch (e) { L.s[n] = T.tZero; } }
     L.m = meta.mask ? await load('m.webp', gl.LINEAR, true) : null;

@@ -640,7 +640,8 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         val seasonal = b.land && (name.startsWith("a_") || name.startsWith("k_"))
         val colour = b.land && (name == "a" || name == "k" || name == "g" || name == "m" || seasonal)
         val file = when {
-            name == "g" && b.land -> "g.png"
+            // (0.35: the land's distances are a lossless WebP, until 0.34 a PNG: the same pixels, tools/size/shrink_assets.py.)
+            name == "g" && b.land -> "g.webp"
             name.length == 1 || seasonal -> "$name.webp"
             else -> "s_$name.webp"
         }
