@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Galaxy Watch page's install guide. Urdu (ur), 0.34 beta. Samsung's watch menus are usually in English for Urdu
+     readers, so their names are given in Urdu with the English in brackets where a reader must find the exact item. -->
+<resources>
+    <string name="watch_no_store">اپنے فون کا ایپ اسٹور کھولیں اور Galaxy Wearable تلاش کریں۔</string>
+
+    <string name="guide_title">آپ کی گھڑی پر Minhad</string>
+    <string name="guide_lead">گھڑی کے لیے Minhad اپنی ایک چھوٹی ایپ ہے۔ جب تک یہ Play Store میں نہیں آتی، اسے ایک بار کمپیوٹر سے گھڑی پر ڈالا جاتا ہے۔ اس میں تقریباً دس منٹ لگتے ہیں؛ دوبارہ صرف اپ ڈیٹ کے لیے کرنا ہوتا ہے۔</string>
+    <string name="guide_picture_desc">ایک فون اور ایک گھڑی، آپس میں منسلک</string>
+    <string name="guide_steps">مرحلہ وار</string>
+    <string name="guide_step_of">مرحلہ %1$s</string>
+
+    <string name="guide_pair_title">اپنی گھڑی اس فون سے جوڑیں</string>
+    <string name="guide_pair_body">Galaxy Wearable ایپ کھولیں اور اپنی گھڑی منسلک کریں۔ Bluetooth آن رکھیں۔</string>
+
+    <string name="guide_dev_title">گھڑی پر ڈویلپر موڈ آن کریں</string>
+    <string name="guide_dev_body">گھڑی پر “ترتیبات” کھولیں، پھر “گھڑی کے بارے میں” (About watch)، پھر “سافٹ ویئر کی معلومات” (Software information)۔ “سافٹ ویئر ورژن” (Software version) پر پانچ بار ٹیپ کریں، یہاں تک کہ گھڑی بتائے کہ ڈویلپر موڈ آن ہو گیا۔</string>
+
+    <string name="guide_wifi_title">وائرلیس ڈی بگنگ آن کریں</string>
+    <string name="guide_wifi_body">گھڑی پر “ترتیبات” کھولیں، پھر “ڈویلپر کے اختیارات” (Developer options)۔ “ADB ڈی بگنگ” اور “وائرلیس ڈی بگنگ” (Wireless debugging) آن کریں۔ گھڑی اور کمپیوٹر ایک ہی Wi-Fi پر رکھیں۔</string>
+    <string name="guide_wifi_pair">پھر “وائرلیس ڈی بگنگ” پر ٹیپ کریں، پھر “نیا آلہ جوڑیں” (Pair new device)۔ گھڑی ایک پتہ اور چھ ہندسوں کا کوڈ دکھاتی ہے۔ وہ اسکرین کھلی رہنے دیں۔</string>
+
+    <string name="guide_files_title">دو چیزیں اپنے کمپیوٹر پر لائیں</string>
+    <string name="guide_files_watch">Minhad کی گھڑی والی فائل۔ اس کا نام Noor-watch.apk ہے: اسے وہیں سے لیں جہاں سے آپ نے اس فون کے لیے Minhad لیا تھا۔</string>
+    <string name="guide_files_tools">آپ کے کمپیوٹر کے لیے Google کے مفت “SDK Platform-Tools”، Google کی Android ڈویلپر ویب سائٹ سے۔ اسے ان زپ کریں۔</string>
+
+    <string name="guide_send_title">Minhad گھڑی پر بھیجیں</string>
+    <string name="guide_send_body">کمپیوٹر پر platform-tools فولڈر میں کمانڈ ونڈو کھولیں اور یہ تین سطریں ٹائپ کریں۔ وہ پتہ، پورٹ اور کوڈ لکھیں جو آپ کی گھڑی دکھاتی ہے۔</string>
+    <string name="guide_send_example">نیچے کے نمبر صرف مثال ہیں: اپنی گھڑی کے نمبر ٹائپ کریں۔</string>
+    <string name="guide_send_note">پہلی سطر میں “نیا آلہ جوڑیں” والا پتہ ہے۔ دوسری میں خود “وائرلیس ڈی بگنگ” اسکرین والا پتہ ہے: اس کا پورٹ مختلف ہے۔</string>
+
+    <string name="guide_open_title">گھڑی پر Minhad کھولیں</string>
+    <string name="guide_open_body">Minhad اب گھڑی کی ایپس میں ہے۔ اسے ایک بار کھولیں۔ اس فون پر واپس، Galaxy Watch صفحے کا ہر مرحلہ سبز ہو جاتا ہے، اور آپ کی نماز کی ترتیبات خود گھڑی تک پہنچ جاتی ہیں۔</string>
+
+    <string name="guide_after">کام مکمل ہونے پر گھڑی پر “وائرلیس ڈی بگنگ” دوبارہ بند کر دیں۔</string>
+    <string name="guide_play">جب Minhad Play Store میں آ جائے گا تو یہ سب Galaxy Watch صفحے پر ایک بٹن بن جائے گا: “گھڑی پر انسٹال کریں”۔ کمپیوٹر کی ضرورت نہیں۔</string>
+    <string name="guide_done">ہو گیا</string>
+</resources>

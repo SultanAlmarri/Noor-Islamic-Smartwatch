@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samsung Health on Minhad Studio's face. Urdu (ur), 0.34 beta. -->
+<resources>
+    <string name="health_allow">فیس پر Samsung Health دکھائیں</string>
+    <string name="health_why">فیس پر آپ کی دل کی دھڑکن اور قدم دکھائی دیں گے۔ Minhad صرف وہی دکھاتا ہے جو Samsung Health ریکارڈ کرتا ہے۔</string>
+    <string name="health_from_samsung">دل کی دھڑکن اور قدم Samsung Health سے آتے ہیں۔ بدلنے کے لیے فیس کو چھو کر دبائے رکھیں، پھر “اپنی مرضی سے بنائیں”۔</string>
+    <string name="health_slot_heart">دل کی دھڑکن</string>
+    <string name="health_slot_steps">قدم</string>
+</resources>

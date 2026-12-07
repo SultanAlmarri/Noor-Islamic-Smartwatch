@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samsung Health on Minhad Studio's face. Russian (ru), 0.34 beta. -->
+<resources>
+    <string name="health_allow">Показывать Samsung Health на циферблате</string>
+    <string name="health_why">Циферблат сможет показывать ваш пульс и шаги. Minhad показывает только то, что записывает Samsung Health.</string>
+    <string name="health_from_samsung">Пульс и шаги берутся из Samsung Health. Чтобы изменить, коснитесь циферблата и удерживайте, затем «Настроить».</string>
+    <string name="health_slot_heart">Пульс</string>
+    <string name="health_slot_steps">Шаги</string>
+</resources>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alerts. Russian (ru), 0.34 beta. A prayer's name is inserted in the nominative, so every frame keeps it on its own
+     ("Аср через 15 минут", "Фаджр · за 10 минут до начала"); noor_remind_minutes is only ever used after "через",
+     "назад" or "за", so its "one" form is the accusative "минуту". -->
+<resources>
+    <string name="noor_alert_jumuah">Джума</string>
+    <string name="noor_alert_title">Время намаза %1$s</string>
+    <string name="noor_alert_title_sunrise">Восход · время Фаджра закончилось</string>
+    <string name="noor_alert_late">Оповещение не прозвучало вовремя: устройство было выключено или в глубоком сне. Время наступило в %1$s.</string>
+    <string name="noor_alert_stop">Стоп</string>
+    <string name="noor_alert_test_note">Пробное оповещение</string>
+    <string name="noor_alert_quiet_dnd">Без звука: включён режим «Не беспокоить».</string>
+    <string name="noor_alert_quiet_ringer">Без звука: устройство в беззвучном режиме или в режиме вибрации.</string>
+    <string name="noor_alert_quiet_call">Без звука во время звонка.</string>
+    <string name="noor_alert_blocked_background">Звук не удалось запустить: точные будильники не разрешены для Minhad. Разрешите их в Minhad › Азан.</string>
+    <string name="noor_alert_short_of">%1$s (коротко)</string>
+    <string name="noor_alert_sub_full">Полной записи нет на этом устройстве, поэтому прозвучала короткая версия.</string>
+    <string name="noor_alert_sub_no_full">У этой записи есть только начало, поэтому прозвучала короткая версия.</string>
+    <string name="noor_alert_sub_custom">Добавленный вами звук не найден, поэтому прозвучал стандартный.</string>
+    <string name="noor_alert_sub_locked">Телефон перезагрузился и ещё не разблокирован, поэтому вашу запись нельзя прочитать: прозвучал стандартный азан.</string>
+    <string name="noor_alert_sub_sound">Выбранный звук недоступен, поэтому прозвучал стандартный.</string>
+    <string name="noor_alert_sub_fajr">Азан Фаджра звучит только в Фаджр, поэтому прозвучал обычный азан.</string>
+    <string name="noor_channel_adhan">Азан</string>
+    <string name="noor_channel_adhan_desc">Показывается, пока звучит азан или сигнал, с кнопкой «Стоп».</string>
+    <string name="noor_channel_notify">Уведомления о времени намаза</string>
+    <string name="noor_channel_notify_desc">Намазы с режимом «Уведомление». Использует ваш звук уведомлений и учитывает режим «Не беспокоить».</string>
+    <string name="noor_channel_silent">Беззвучные уведомления о намазе</string>
+    <string name="noor_channel_silent_desc">Намазы с режимом «Без звука», оповещения, заглушённые режимом «Не беспокоить», и время после окончания звука.</string>
+    <string name="noor_alert_dnd_blocks_alarms">Без звука: режим «Не беспокоить» блокирует будильники. Разрешите будильники в режиме «Не беспокоить», чтобы слышать азан.</string>
+    <string name="noor_alert_backup_played">Android не позволил Minhad запустить полный азан, поэтому прозвучал короткий. Разрешите для Minhad «Будильники и напоминания» в Minhad › Азан.</string>
+    <string name="noor_alert_fallback_played">Выбранный звук не удалось воспроизвести, поэтому прозвучал стандартный азан Minhad.</string>
+    <string name="noor_alert_failed">Не удалось воспроизвести звук на этом телефоне. Подробности: Minhad › Азан › История оповещений.</string>
+    <string name="noor_channel_backup">Азан (резервный)</string>
+    <string name="noor_channel_backup_desc">Только когда Android не позволяет Minhad запустить азан: тогда Android сам проигрывает короткий азан с этим уведомлением.</string>
+    <string name="noor_channel_remind">Напоминания о намазе</string>
+    <string name="noor_channel_remind_desc">Напоминание за несколько минут до каждого намаза, если вы включили его в Minhad. Использует ваш звук уведомлений и учитывает режим «Не беспокоить».</string>
+    <string name="noor_remind_title">%1$s через %2$s</string>
+    <string name="noor_remind_title_sunrise">Время Фаджра закончится через %1$s</string>
+    <plurals name="noor_remind_minutes">
+        <item quantity="one">%1$s минуту</item>
+        <item quantity="few">%1$s минуты</item>
+        <item quantity="many">%1$s минут</item>
+        <item quantity="other">%1$s минуты</item>
+    </plurals>
+    <string name="noor_after_title">%1$s: начало %2$s назад</string>
+    <string name="noor_after_title_sunrise">Восход был %1$s назад</string>
+    <string name="noor_alarm_before">%2$s · за %1$s до начала</string>
+    <string name="noor_alarm_after">%2$s · через %1$s после начала</string>
+    <plurals name="noor_alarm_snooze_for">
+        <item quantity="one">Отложить на %1$s мин</item>
+        <item quantity="few">Отложить на %1$s мин</item>
+        <item quantity="many">Отложить на %1$s мин</item>
+        <item quantity="other">Отложить на %1$s мин</item>
+    </plurals>
+    <string name="noor_alarm_snoozed">Отложено до %1$s</string>
+    <string name="noor_alarm_dismiss">Закрыть</string>
+    <string name="noor_alarm_failed">Будильник не смог воспроизвести звук.</string>
+    <plurals name="noor_alarm_hours">
+        <item quantity="one">%1$s час</item>
+        <item quantity="few">%1$s часа</item>
+        <item quantity="many">%1$s часов</item>
+        <item quantity="other">%1$s часа</item>
+    </plurals>
+    <string name="noor_alarm_hm">%1$s %2$s</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Support Minhad. Russian (ru), 0.34 beta. Never worded as charity: "поддержать разработку", not "пожертвование". -->
+<resources>
+    <string name="support_title">Поддержать Minhad</string>
+    <string name="support_kw">поддержка поддержать оплата чаевые вклад заплатить спасибо donate tip</string>
+    <string name="support_headline">Minhad бесплатен</string>
+    <string name="support_body">Без рекламы и подписок. Если Minhad стал частью вашего дня, вы можете поддержать его разработку.</string>
+    <string name="support_note">Разовый платёж через Google Play.\nОн ничего не открывает и не является благотворительным пожертвованием.</string>
+    <string name="support_give">Внести %1$s</string>
+    <string name="support_thanks_title">Спасибо</string>
+    <string name="support_thanks_body">Ваша поддержка помогает Minhad оставаться бесплатным для всех и становиться лучше.</string>
+    <string name="support_again">Внести ещё раз</string>
+    <string name="support_unavailable_title">Для поддержки нужны интернет и Google Play</string>
+    <string name="support_unavailable_body">Всё остальное в Minhad работает без них.</string>
+    <string name="support_retry">Повторить</string>
+    <string name="support_pending">Платёж обрабатывается. Google Play завершит его. Больше ничего делать не нужно.</string>
+    <string name="support_failed">Не получилось. Попробуйте позже.</string>
+    <string name="support_loading">Загрузка сумм</string>
+    <string name="support_card_title">Minhad бесплатен и без рекламы</string>
+    <string name="support_card_body">Если он вам помогает, вы можете поддержать его разработку.</string>
+    <string name="support_card_dismiss">Не сейчас</string>
+</resources>

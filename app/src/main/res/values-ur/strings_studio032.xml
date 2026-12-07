@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32. Urdu (ur), 0.34 beta. -->
+<resources>
+    <string name="studio_sec_lang">زبان اور ہندسے</string>
+    <string name="studio_add">شامل کریں</string>
+    <string name="studio_reset">ری سیٹ</string>
+    <string name="studio_reset_desc">اس ڈیزائن کی ابتدائی شکل پر واپس</string>
+    <string name="studio_page_of">ڈیزائن %1$s از %2$s</string>
+    <string name="studio_on_watch">آپ کی گھڑی پر</string>
+    <string name="studio_status_changed2">آپ کی تبدیلیاں ابھی گھڑی پر نہیں ہیں۔</string>
+
+    <string name="studio_tpl_sport">اسپورٹ</string>
+    <string name="studio_tpl_classic">کلاسیکی</string>
+
+    <string name="studio_tpl_horizon_desc">Minhad کا اپنا: رات کے ٹیلوں پر وقت اور اگلی نماز</string>
+    <string name="studio_tpl_minimal_desc">صاف اور جدید: تاریخ، وقت، اگلی نماز</string>
+    <string name="studio_tpl_classic_desc">سنہری رنگ میں نفیس سوئیاں اور ہندسے، ہجری تاریخ</string>
+    <string name="studio_tpl_sport_desc">دل کی دھڑکن، قدم، بڑی الٹی گنتی، تیز کنٹراسٹ</string>
+    <string name="studio_tpl_timetable_desc">آج کے سب اوقاتِ نماز ایک نظر میں</string>
+
+    <string name="studio_pal_volt">لیموں</string>
+    <string name="studio_pal_ember">انگارہ</string>
+    <string name="studio_pal_ocean">سمندر</string>
+    <string name="studio_pal_mono">سفید</string>
+
+    <string name="studio_el_heart">دل کی دھڑکن</string>
+    <string name="studio_el_steps">قدم</string>
+    <string name="studio_health_sample">یہاں دل کی دھڑکن اور قدم نمونہ ہیں۔ آپ کی گھڑی آپ کے اپنے دکھاتی ہے۔</string>
+    <string name="studio_reset_title">یہ ڈیزائن ری سیٹ کریں؟</string>
+    <string name="studio_reset_body">یہ اپنی ابتدائی شکل پر واپس چلا جائے گا۔ “واپس لیں” آپ کی تبدیلیاں لوٹا دیتا ہے۔</string>
+    <string name="studio_reset_confirm">ڈیزائن ری سیٹ کریں</string>
+    <string name="studio_size_xl">بہت بڑا</string>
+</resources>

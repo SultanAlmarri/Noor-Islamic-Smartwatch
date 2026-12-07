@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Support Minhad. Urdu (ur), 0.34 beta. Never worded as charity: not صدقہ, خیرات or عطیہ for the payment itself. -->
+<resources>
+    <string name="support_title">Minhad کی معاونت کریں</string>
+    <string name="support_kw">معاونت تعاون ادائیگی ٹپ مدد شکریہ donate tip</string>
+    <string name="support_headline">Minhad مفت ہے</string>
+    <string name="support_body">نہ اشتہارات، نہ سبسکرپشن۔ اگر Minhad آپ کے دن کا حصہ بن گیا ہے تو آپ اس کی تیاری میں معاونت کر سکتے ہیں۔</string>
+    <string name="support_note">Google Play کے ذریعے ایک بار کی ادائیگی۔\nاس سے کچھ نیا نہیں کھلتا، اور یہ خیراتی عطیہ نہیں ہے۔</string>
+    <string name="support_give">%1$s دیں</string>
+    <string name="support_thanks_title">شکریہ</string>
+    <string name="support_thanks_body">آپ کی معاونت Minhad کو سب کے لیے مفت رکھنے اور بہتر بنانے میں مدد کرتی ہے۔</string>
+    <string name="support_again">دوبارہ دیں</string>
+    <string name="support_unavailable_title">معاونت کے لیے انٹرنیٹ اور Google Play درکار ہیں</string>
+    <string name="support_unavailable_body">Minhad کی باقی ہر چیز ان کے بغیر کام کرتی ہے۔</string>
+    <string name="support_retry">دوبارہ کوشش کریں</string>
+    <string name="support_pending">آپ کی ادائیگی پر کارروائی ہو رہی ہے۔ Google Play اسے مکمل کرے گا۔ آپ کو مزید کچھ نہیں کرنا۔</string>
+    <string name="support_failed">یہ مکمل نہیں ہو سکا۔ براہِ کرم بعد میں دوبارہ کوشش کریں۔</string>
+    <string name="support_loading">رقوم لوڈ ہو رہی ہیں</string>
+    <string name="support_card_title">Minhad مفت ہے، بغیر اشتہارات کے</string>
+    <string name="support_card_body">اگر یہ آپ کے کام آتا ہے تو آپ اس کی تیاری میں معاونت کر سکتے ہیں۔</string>
+    <string name="support_card_dismiss">ابھی نہیں</string>
+</resources>
