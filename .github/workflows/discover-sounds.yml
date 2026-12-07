@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "adhan (the Adhan list), alerts (0.27's alert-sound candidates) or alerts035 (0.35's wide range)"
+        description: "adhan (the Adhan list), alerts (0.27's alert-sound candidates), alerts035 (0.35's wide range) or alerts035b (its second round)"
         required: false
         default: adhan
 
@@ -73,7 +73,7 @@ jobs:
   # bells and chimes, clocks and alarms). tools/sounds/discover_035.py lists them and fetches the review audio (mono,
   # 44.1 kHz FLAC, at most 150 s each, the original's SHA-1 checked), packed one archive per kind.
   alerts035:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.what == 'alerts035' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.what == 'alerts035' || inputs.what == 'alerts035b') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -81,7 +81,12 @@ jobs:
       - name: Install ffmpeg
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: Query the Commons catalogue and fetch candidates for review
-        run: python3 tools/sounds/discover_035.py out --download
+        run: |
+          if [ "${{ inputs.what }}" = "alerts035b" ]; then
+            python3 tools/sounds/discover_035.py out --fetch tools/sounds/discover_035_round2.json
+          else
+            python3 tools/sounds/discover_035.py out --download
+          fi
       - name: Pack the audio, one archive per kind
         run: |
           cd out
@@ -90,7 +95,7 @@ jobs:
       - name: Publish the list and the candidates' audio
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sound-research-035
+          tag_name: ${{ inputs.what == 'alerts035b' && 'sound-research-035b' || 'sound-research-035' }}
           name: Alert-sound candidates for 0.35 (research, for review)
           prerelease: true
           body: |

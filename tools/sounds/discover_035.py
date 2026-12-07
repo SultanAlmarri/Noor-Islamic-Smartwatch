@@ -17,7 +17,10 @@ generated or synthesised. This script works like discover_alerts.py (0.27), with
 
 Requests carry a descriptive User-Agent, run one at a time with a pause, and honour 429/Retry-After (fetch_commons.get).
 
-usage: discover_035.py <out_dir> [--download]
+A second round (--fetch <list.json>) downloads only the files named in a list made from the first round's
+candidates.json (title, url, sha1, kind, query, page), the same way, for the kinds and species that deserved more.
+
+usage: discover_035.py <out_dir> [--download] | <out_dir> --fetch <list.json>
 """
 import hashlib
 import json
@@ -160,6 +163,42 @@ def slug(title):
     return re.sub(r"[^A-Za-z0-9]+", "_", title.removeprefix("File:").rsplit(".", 1)[0]).strip("_")[:80]
 
 
+def fetch(r, out):
+    """Downloads r["url"], checks its SHA-1, keeps mono 44.1 kHz FLAC (at most 150 s) in audio/<kind>/."""
+    d = os.path.join(out, "audio", r["kind"])
+    os.makedirs(d, exist_ok=True)
+    s = slug(r["title"])
+    raw = os.path.join(d, s + ".orig")
+    try:
+        time.sleep(2)
+        data = get(r["url"], binary=True)
+        if hashlib.sha1(data).hexdigest() != r["sha1"]:
+            raise RuntimeError("SHA-1 mismatch")
+        open(raw, "wb").write(data)
+        ch = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                             "stream=channels", "-of", "csv=p=0", raw], capture_output=True, text=True).stdout
+        mix = "pan=mono|c0=0.5*c0+0.5*c1" if ch.strip() == "2" else "anull"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-vn", "-t", "150", "-af", mix, "-ac", "1",
+                        "-ar", "44100", "-sample_fmt", "s16", "-c:a", "flac", os.path.join(d, s + ".flac")],
+                       check=True)
+        r["audio"] = f"audio/{r['kind']}/{s}.flac"
+    except Exception as e:  # keep going
+        r["audio_error"] = str(e)
+    finally:
+        if os.path.exists(raw):
+            os.remove(raw)
+    print(f"  {r['title']}: {r.get('audio') or r.get('audio_error')}", flush=True)
+
+
+def fetch_list(out, lst):
+    os.makedirs(out, exist_ok=True)
+    rows = json.load(open(lst, encoding="utf-8"))
+    for r in rows:
+        fetch(r, out)
+    json.dump(rows, open(os.path.join(out, "candidates.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"{sum(1 for r in rows if r.get('audio'))} of {len(rows)} downloaded")
+
+
 def main(out, download):
     os.makedirs(out, exist_ok=True)
     found = {}   # title -> (kind, query)
@@ -212,29 +251,7 @@ def main(out, download):
                 pick += sorted([r for r in kept if r["kind"] == kind and r["query"] == q], key=rank)[:quota]
         print(f"downloading {len(pick)}", flush=True)
         for r in pick:
-            d = os.path.join(out, "audio", r["kind"])
-            os.makedirs(d, exist_ok=True)
-            s = slug(r["title"])
-            raw = os.path.join(d, s + ".orig")
-            try:
-                time.sleep(2)
-                data = get(r["url"], binary=True)
-                if hashlib.sha1(data).hexdigest() != r["sha1"]:
-                    raise RuntimeError("SHA-1 mismatch")
-                open(raw, "wb").write(data)
-                ch = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
-                                     "stream=channels", "-of", "csv=p=0", raw], capture_output=True, text=True).stdout
-                mix = "pan=mono|c0=0.5*c0+0.5*c1" if ch.strip() == "2" else "anull"
-                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-vn", "-t", "150", "-af", mix, "-ac", "1",
-                                "-ar", "44100", "-sample_fmt", "s16", "-c:a", "flac",
-                                os.path.join(d, s + ".flac")], check=True)
-                r["audio"] = f"audio/{r['kind']}/{s}.flac"
-            except Exception as e:  # keep going
-                r["audio_error"] = str(e)
-            finally:
-                if os.path.exists(raw):
-                    os.remove(raw)
-            print(f"  {r['title']}: {r.get('audio') or r.get('audio_error')}", flush=True)
+            fetch(r, out)
     json.dump(rows, open(os.path.join(out, "candidates.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     with open(os.path.join(out, "candidates.md"), "w", encoding="utf-8") as f:
         f.write("| kind | query | file | licence | author | s | set aside | description |\n"
@@ -249,4 +266,7 @@ def main(out, download):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    main(a[0], "--download" in a)
+    if "--fetch" in a:
+        fetch_list(a[0], a[a.index("--fetch") + 1])
+    else:
+        main(a[0], "--download" in a)
