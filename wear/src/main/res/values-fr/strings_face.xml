@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio and the watch's settings (French, 0.34 Beta). -->
+<resources>
+    <string name="studio_face_name">Minhad Studio</string>
+    <string name="settings_face">Cadran</string>
+    <string name="settings_times">Horaires de prière</string>
+    <string name="settings_display">Langue</string>
+    <string name="settings_alerts_phone">Réglées dans Minhad sur votre téléphone.</string>
+    <string name="settings_alerts_off">Désactivées</string>
+    <string name="settings_alerts_on">Activées · %1$s</string>
+    <string name="settings_alerts_from_phone">Réglées sur votre téléphone</string>
+    <string name="studio_in_use">Utilisé</string>
+    <string name="studio_not_in_use">Non utilisé</string>
+    <string name="studio_show">Afficher Minhad Studio</string>
+    <string name="studio_pick_hint">Maintenez le doigt sur votre cadran, puis choisissez Minhad Studio.</string>
+    <string name="studio_design_on_phone">Créez-le dans Minhad sur votre téléphone.</string>
+    <string name="studio_unsupported">Minhad Studio n’est pas disponible sur cette montre. Choisissez un cadran ci-dessous.</string>
+    <string name="faces_classic">Cadrans Minhad (Wear OS 6)</string>
+    <string name="hijri_adjust">Date de l’hégire</string>
+    <string name="hijri_adjust_none">Telle que calculée (Umm al-Qura)</string>
+    <string name="hijri_adjust_days">%1$s jour</string>
+    <string name="display_language">Langue</string>
+    <string name="display_follow">Comme la montre</string>
+    <string name="display_en">English</string>
+    <string name="display_ar">العربية</string>
+    <string name="display_digits">Chiffres</string>
+    <string name="display_digits_western">123</string>
+    <string name="display_digits_arabic">١٢٣</string>
+    <string name="display_clock">Horloge</string>
+    <string name="display_12">12 heures</string>
+    <string name="display_24">24 heures</string>
+    <string name="settings_from_phone_note">La méthode, le lieu et la langue viennent de votre téléphone.</string>
+</resources>

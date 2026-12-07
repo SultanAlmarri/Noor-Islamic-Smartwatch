@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Support Minhad (French, 0.34 Beta): a voluntary payment, never worded as charity (docs/SUPPORT_034_NOTES.md). -->
+<resources>
+    <string name="support_title">Soutenir Minhad</string>
+    <string name="support_kw">don pourboire contribuer donner payer soutenir merci</string>
+    <string name="support_headline">Minhad est gratuit</string>
+    <string name="support_body">Sans publicité ni abonnement. Si Minhad fait désormais partie de votre journée, vous pouvez soutenir son développement.</string>
+    <string name="support_note">Un paiement unique via Google Play.\nIl ne débloque rien et ce n’est pas un don caritatif.</string>
+    <string name="support_give">Donner %1$s</string>
+    <string name="support_thanks_title">Merci</string>
+    <string name="support_thanks_body">Votre soutien aide Minhad à rester gratuit pour tous, et à s’améliorer.</string>
+    <string name="support_again">Donner à nouveau</string>
+    <string name="support_unavailable_title">Le soutien nécessite Internet et Google Play</string>
+    <string name="support_unavailable_body">Tout le reste de Minhad fonctionne sans eux.</string>
+    <string name="support_retry">Réessayer</string>
+    <string name="support_pending">Votre paiement est en cours de traitement. Google Play le finalisera. Vous n’avez rien d’autre à faire.</string>
+    <string name="support_failed">Le paiement n’a pas abouti. Veuillez réessayer plus tard.</string>
+    <string name="support_loading">Chargement des montants</string>
+    <string name="support_card_title">Minhad est gratuit, sans publicité</string>
+    <string name="support_card_body">S’il vous est utile, vous pouvez soutenir son développement.</string>
+    <string name="support_card_dismiss">Plus tard</string>
+</resources>
