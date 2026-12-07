@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "adhan (the Adhan list) or alerts (alert-sound candidates, with their audio for review)"
+        description: "adhan (the Adhan list), alerts (0.27's alert-sound candidates) or alerts035 (0.35's wide range)"
         required: false
         default: adhan
 
@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   discover:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what != 'alerts' }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == 'adhan' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -67,4 +67,40 @@ jobs:
             out/candidates.json
             out/candidates.md
             out/audio/*.flac
+          fail_on_unmatched_files: false
+
+  # 0.35: the owner asked for a long list of alert sounds to listen to (birds, doves, roosters, water, night, wind,
+  # bells and chimes, clocks and alarms). tools/sounds/discover_035.py lists them and fetches the review audio (mono,
+  # 44.1 kHz FLAC, at most 150 s each, the original's SHA-1 checked), packed one archive per kind.
+  alerts035:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.what == 'alerts035' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Query the Commons catalogue and fetch candidates for review
+        run: python3 tools/sounds/discover_035.py out --download
+      - name: Pack the audio, one archive per kind
+        run: |
+          cd out
+          for d in audio/*/; do k=$(basename "$d"); tar -cf "audio_$k.tar" "$d"; done
+          ls -la
+      - name: Publish the list and the candidates' audio
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sound-research-035
+          name: Alert-sound candidates for 0.35 (research, for review)
+          prerelease: true
+          body: |
+            Recordings of birds, water, nature at night, wind, small bells and chimes, clocks and alarms on Wikimedia
+            Commons whose licence allows redistribution and commercial use (public domain, CC0, CC BY, CC BY-SA), with
+            each file's licence, author, page and SHA-1 in candidates.json (tools/sounds/discover_035.py). Review
+            audio (mono FLAC, at most 150 s each), not an app build: a sound reaches the app only through
+            tools/sounds/adhan_sources.json and fetch_commons.py.
+          files: |
+            out/candidates.json
+            out/candidates.md
+            out/audio_*.tar
           fail_on_unmatched_files: false
