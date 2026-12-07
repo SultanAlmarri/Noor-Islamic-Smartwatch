@@ -466,7 +466,7 @@ fun TodayContent(
         }
         // (0.34) The locate button's answer, under the place's capsule, over the sky's words for a few seconds.
         Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            LocateAnswer(u.lastRefresh, f.arabic, onLocateTurnOn, Modifier.align(Alignment.TopCenter).padding(top = top + locateAnswerTop(HeroGeometry(top, home.heroHeight).slimPlace)))
+            LocateAnswer(u.lastRefresh?.takeIf { it.asker == com.noor.app.data.Relocator.Asker.HOME }, f.arabic, onLocateTurnOn, Modifier.align(Alignment.TopCenter).padding(top = top + locateAnswerTop(HeroGeometry(top, home.heroHeight).slimPlace)))
         }
         }
         }

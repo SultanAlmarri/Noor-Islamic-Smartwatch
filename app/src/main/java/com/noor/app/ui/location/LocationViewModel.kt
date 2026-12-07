@@ -143,6 +143,8 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun hasLocationPermission() = container.location.hasForegroundPermission()
+    /** (0.35 bug hunt) Whether the phone's location is switched on (off: "Use my current location" could find nothing). */
+    fun locationServicesOn() = container.location.servicesOn()
     /** Automatic mode at once; the first fix arrives in the background (the home screen shows it when it comes). */
     fun useAutomatic(done: () -> Unit) = viewModelScope.launch {
         container.settings.setLocationMode(com.noor.app.data.LocationMode.AUTO)

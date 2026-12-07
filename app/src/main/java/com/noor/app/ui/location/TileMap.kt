@@ -221,7 +221,10 @@ class TileCache private constructor(context: Context) {
             val bmp = got?.image
             synchronized(lock) { loading -= url; if (bmp == null) failedAt[url] = System.currentTimeMillis() else failedAt.remove(url) }
             if (bmp != null) memory.put(url, bmp)
-            offline = got == null || !got.reached
+            // (0.35 bug hunt) Offline only when the network itself failed (no connection, a time-out); any answer of the
+            // server, a tile or "no such tile" (the open ocean, past the zoom range), says it is there. A 404 counted as
+            // offline and the note flickered over the sea while the phone was online.
+            if (got != null) offline = !got.reached
             // (0.33) Redrawn only when a tile came: a tile that failed changes nothing on screen (the offline note
             // follows [offline] by itself). Offline, every failure redrew the map, several times a second for as long
             // as it stayed open, and each redraw asked for the same tiles again.
@@ -239,20 +242,25 @@ class TileCache private constructor(context: Context) {
         }
     }
 
-    /** A tile as loaded; [reached]: from the network or the fresh cache (false: an old tile kept, the network failing). */
-    private class Loaded(val image: ImageBitmap, val reached: Boolean)
+    /**
+     * A tile as loaded ([image] null: none to show); [reached]: the network answered, or the fresh cache had it (false:
+     * the network failing, an old tile kept or nothing).
+     */
+    private class Loaded(val image: ImageBitmap?, val reached: Boolean)
 
-    private fun load(url: String): Loaded? {
+    private fun load(url: String): Loaded {
         val f = fileFor(url)
         val opaque = !url.contains("/Reference/")
         val opts = BitmapFactory.Options().apply { inPreferredConfig = if (opaque) android.graphics.Bitmap.Config.RGB_565 else android.graphics.Bitmap.Config.ARGB_8888 }
         fun fromDisk() = BitmapFactory.decodeFile(f.path, opts)?.let { it.prepareToDraw(); it.asImageBitmap() }
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30L * 24 * 3600 * 1000) fromDisk()?.let { return Loaded(it, true) }
-        val fetched = runCatching { (fetcher ?: ::fetch)(url) }.getOrNull()
+        // (A thrown error is the network's: no answer at all. Null is the server's answer that it has no such tile.)
+        val answer = runCatching { (fetcher ?: ::fetch)(url) }
+        val fetched = answer.getOrNull()
         // (0.33, offline) A tile kept from more than 30 days ago is still the place: shown when a fresh one cannot be had,
         // rather than nothing. (Fetched again, and replaced, when the network is back and the map is next opened.)
-        if (fetched == null) return if (f.exists()) fromDisk()?.let { Loaded(it, false) } else null
-        val bmp = BitmapFactory.decodeByteArray(fetched, 0, fetched.size, opts) ?: return null
+        if (fetched == null) return Loaded(if (f.exists()) fromDisk() else null, answer.isSuccess)
+        val bmp = BitmapFactory.decodeByteArray(fetched, 0, fetched.size, opts) ?: return Loaded(null, true)
         bmp.prepareToDraw()
         runCatching { dir.mkdirs(); f.writeBytes(fetched) }
         return Loaded(bmp.asImageBitmap(), true)
@@ -262,7 +270,8 @@ class TileCache private constructor(context: Context) {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000; readTimeout = 10_000; setRequestProperty("User-Agent", WorldStore.USER_AGENT)
         }
-        return if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }
+        // (An error of the connection itself is thrown: offline. Any answer that is not a tile: null.)
+        return try { if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() } } finally { c.disconnect() }
     }
 
     /** Keeps the disk cache under about 150 MB, removing the oldest tiles. */

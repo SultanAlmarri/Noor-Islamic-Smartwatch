@@ -66,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -88,6 +89,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.platform.LocalDensity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -642,6 +645,14 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
     }
 }
 
+/** (0.35) The tab names' sizes: at most this much larger with Android's text size; never smaller than this (dp). */
+internal object TabLabel {
+    const val MOST_GROWTH = 1.5f
+    const val MIN_DP = 7.5f
+    /** The line's height for the name's size (16 sp for 10.5 sp, as before), so a smaller name takes a shorter line. */
+    val LINE = (16f / 10.5f).em
+}
+
 @Composable
 private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClick: () -> Unit) {
     val c = NoorTheme.colors
@@ -663,8 +674,19 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
         Box(Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k }
             .drawBehind { with(icon) { draw(size, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint.value)) } })
         Spacer(Modifier.height(2.dp))
-        androidx.compose.foundation.text.BasicText(label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // (0.35 bug hunt) Whole in every language: "Einstellungen" was cut to "Einstellun…" on a 360 dp phone at 130 %
+        // text, "Aujourd'hui" and "Настройки" at 200 %. The name grows with Android's text size up to half as large
+        // again (beyond that it no longer fitted the bar's height either), and where it would not fit its tab it is set
+        // a little smaller, never below [TabLabel.MIN_DP], rather than cut (as an iPhone's tab bar does).
+        val fs = LocalDensity.current.fontScale
+        // (Made again when the text size changes: Compose 1.8 keeps a text's first sizing rule when only the rule changes.)
+        key(fs) {
+            // (Kept off the tab's rounded ends, which would shave the first and last letters of a name that fills it.)
+            androidx.compose.foundation.text.BasicText(label, Modifier.padding(horizontal = 6.dp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = TabLabel.LINE, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = (TabLabel.MIN_DP / fs).sp, maxFontSize = (10.5f * minOf(fs, TabLabel.MOST_GROWTH) / fs).sp, stepSize = (0.25f / fs).sp))
+        }
     }
 }

@@ -47,10 +47,10 @@ class PlaceTextTest {
         assertEquals("", utcOffset(0, en))
         assertEquals("$lrm+٣$lrm", utcOffset(3 * 3600, Formatter(true, Numerals.ARABIC_INDIC, TimeFormat.H12)))
         // (In Arabic the offset is kept left to right; in English it needs no mark.) The name without the database's id.
-        val (name, offset) = zoneText("Asia/Riyadh", false, en, Instant.parse("2026-11-22T12:00:00Z"))
+        val (name, offset) = zoneText("Asia/Riyadh", com.noor.prayer.text.Langs.EN, en, Instant.parse("2026-11-22T12:00:00Z"))
         assertEquals("Arabian Standard Time", name)
         assertEquals("+3", offset)
-        val (dubai, _) = zoneText("Asia/Dubai", false, en, Instant.parse("2026-11-22T12:00:00Z"))
+        val (dubai, _) = zoneText("Asia/Dubai", com.noor.prayer.text.Langs.EN, en, Instant.parse("2026-11-22T12:00:00Z"))
         assertTrue(dubai!!, '/' !in dubai && "Dubai" !in dubai)
     }
 

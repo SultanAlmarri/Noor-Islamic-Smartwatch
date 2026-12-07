@@ -41,6 +41,11 @@ enum class StoreProblem {
     CANCELLED,
     /** The store still holds an earlier purchase of this product that was never used up. */
     OWNED,
+    /**
+     * (0.35 bug hunt) Asked to use up a purchase the store no longer holds: it was used up already (by the other of the
+     * two that settle, or by an earlier try whose answer was lost).
+     */
+    GONE,
     /** Anything else. */
     FAILED,
 }

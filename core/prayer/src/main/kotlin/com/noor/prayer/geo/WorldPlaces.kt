@@ -239,7 +239,8 @@ class WorldPlaces private constructor(
 
         /**
          * Text folded for search, one character at a time: lower case, accents and Arabic diacritics and tatweel
-         * removed; the forms of alef become alef, ta marbuta ha, alef maqsura ya, and the hamza seats their letter.
+         * removed; the forms of alef become alef, ta marbuta ha, alef maqsura ya, and the hamza seats their letter;
+         * Turkish dotless ı becomes i.
          */
         fun fold(s: String): String {
             val t = table
@@ -265,6 +266,9 @@ class WorldPlaces private constructor(
                     ch == 'ى' || ch == 'ئ' -> 'ي'
                     ch == 'ؤ' -> 'و'
                     ch == '’' || ch == '‘' || ch == 'ʼ' || ch == 'ʻ' -> '\''
+                    // (0.35 bug hunt) Turkish dotless i has no accent to take off: "Diyarbakır" typed on a Turkish
+                    // keyboard never found "Diyarbakir". (Dotted capital İ folds to i through its accent, below.)
+                    ch == 'ı' -> 'i'
                     Character.isSurrogate(ch) -> ch
                     else -> {
                         val d = java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD)

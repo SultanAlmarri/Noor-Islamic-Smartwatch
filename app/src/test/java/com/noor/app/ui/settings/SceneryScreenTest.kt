@@ -68,7 +68,7 @@ class SceneryScreenTest {
         // graphics level above keeps its own Automatic, one segment of four).
         val radios = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.RadioButton)).fetchSemanticsNodes()
             .map { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.joinToString(" ") }
-        val sceneries = listOf("Dunes", "Pacific Northwest", "Arctic", "Ocean", "Green hills", "Red rock")
+        val sceneries = listOf("Dunes", "Mountain lake", "Arctic", "Ocean", "Green hills", "Red canyon")
         assertEquals(radios.toString(), sceneries, radios.filter { it in sceneries })
         assertEquals(radios.toString(), 4, radios.filterNot { it in sceneries }.size)   // the graphics levels' segments
         assertTrue(rule.onAllNodesWithText("Changes when you travel", substring = true).fetchSemanticsNodes().isEmpty())
@@ -86,14 +86,14 @@ class SceneryScreenTest {
         // 0.10: the six sceneries of the real sky; the 0.9 names still mean something.
         assertEquals(com.noor.app.sky.Biome.RAINFOREST, com.noor.app.sky.Biome.of(Scenery.HILLS))
         assertEquals(com.noor.app.sky.Biome.CANYON, com.noor.app.sky.Biome.of(Scenery.MOUNTAINS))
-        rule.onAllNodesWithText("Red rock").onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Red canyon").onFirst().performScrollTo().performClick()
         // The choice is saved on the view model's scope (DataStore writes on its own thread): let the main looper run.
         for (i in 0 until 200) {
             if (runBlocking { app.container.settings.current().scenery } == Scenery.CANYON) break
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(25)
         }
         assertEquals(Scenery.CANYON, runBlocking { app.container.settings.current().scenery })
-        rule.onNode(androidx.compose.ui.test.hasText("Red rock") and androidx.compose.ui.test.isSelected()).assertExists()
+        rule.onNode(androidx.compose.ui.test.hasText("Red canyon") and androidx.compose.ui.test.isSelected()).assertExists()
         rule.onNode(androidx.compose.ui.test.hasText("Dunes") and androidx.compose.ui.test.isNotSelected()).assertExists()
         shot("76_scenery_canyon_en")
         // (0.20) The graphics level is chosen at the top of the page, and the pictures show that level at once.

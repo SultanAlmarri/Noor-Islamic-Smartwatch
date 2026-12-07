@@ -115,6 +115,12 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         }
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // (0.35 bug hunt) The phone's language changed: the default clock follows it now (only once Minhad has started).
+        started?.settings?.deviceLocaleChanged()
+    }
+
     override fun onTrimMemory(level: Int) {
         // (0.33) Android is running short of memory while Minhad is in the background: the map's tiles held in memory
         // (up to a sixth of the app's memory, 24 to 96 MB once the map has been used) are let go. They are on the

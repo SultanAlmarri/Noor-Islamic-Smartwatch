@@ -39,6 +39,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
+/** (0.35) The card's own words: its title is also the Support banner's line, which Settings always shows. */
+private const val CARD = "If it helps you, you can support its development."
+
 /**
  * (0.34) Support as the rest of the app meets it, with the app's own storage: the row in Settings (and none on a phone
  * with no store), the one card under the place's card (there after real use, not round a prayer, gone for good when
@@ -90,13 +93,13 @@ class SupportInSettingsTest {
         Support.installedProbe = { System.currentTimeMillis() - 40L * 86_400_000L }
         set(SupportRecord(daysOpened = 30))
         r.open(settings)
-        assertFalse(shows("Minhad is free"))
+        assertFalse(shows(CARD))
 
         // ---- 2. A phone with the Play Store, the app installed by hand (the owner's test builds): the row, no card.
         Support.forget(); Support.storeProbe = { true }; Support.installerProbe = { null }
         set(SupportRecord(daysOpened = 30))
         r.open(settings); r.save("settings_row_en")
-        assertTrue(shows("Support Minhad")); assertFalse(shows("Minhad is free"))
+        assertTrue(shows("Support Minhad")); assertFalse(shows(CARD))
         rule.onAllNodes(hasText("Support Minhad")).onFirst().performClick(); idle()
         assertEquals("the row opens the Support page", "settings/support", opened); opened = null
         r.arabic = true; r.open(settings); r.save("settings_row_ar"); assertTrue(shows("ادعم منهاد")); r.arabic = false
@@ -117,22 +120,22 @@ class SupportInSettingsTest {
         assertEquals(3, Support.minutesFromPrayer(s, app.container.timetables, atDhuhr.minusSeconds(180)))
 
         Support.installedProbe = { System.currentTimeMillis() - 5L * 86_400_000L }
-        set(SupportRecord(daysOpened = 30)); r.open(settings); assertFalse("installed five days ago", shows("Minhad is free"))
+        set(SupportRecord(daysOpened = 30)); r.open(settings); assertFalse("installed five days ago", shows(CARD))
         Support.installedProbe = { System.currentTimeMillis() - 40L * 86_400_000L }
-        set(SupportRecord(daysOpened = 4)); r.open(settings); assertFalse("opened on four days", shows("Minhad is free"))
+        set(SupportRecord(daysOpened = 4)); r.open(settings); assertFalse("opened on four days", shows(CARD))
         // Round a prayer: not now.
         set(SupportRecord(daysOpened = 12))
-        Support.now = { atDhuhr.plusSeconds(120) }; r.open(settings); assertFalse("two minutes after Dhuhr", shows("Minhad is free"))
-        Support.now = { atDhuhr.minusSeconds(60) }; r.open(settings); assertFalse("a minute before Dhuhr", shows("Minhad is free"))
+        Support.now = { atDhuhr.plusSeconds(120) }; r.open(settings); assertFalse("two minutes after Dhuhr", shows(CARD))
+        Support.now = { atDhuhr.minusSeconds(60) }; r.open(settings); assertFalse("a minute before Dhuhr", shows(CARD))
         assertEquals("it was never on show", 0L, record().cardShownDay)
         // Before the record has been read (the first seconds after a start): not this time.
         Support.now = { quiet }
-        Support.recordNow = null; r.open(settings); assertFalse(shows("Minhad is free"))
+        Support.recordNow = null; r.open(settings); assertFalse(shows(CARD))
 
         // After real use, at a quiet moment: there, from the first frame, under the place's card.
         set(SupportRecord(daysOpened = 12))
         r.open(settings); r.save("settings_card_en"); r.checkLanguage("settings_card_en")
-        assertTrue(shows("Minhad is free, with no ads")); assertTrue(shows("If it helps you, you can support its development."))
+        assertTrue(shows(CARD)); assertTrue(shows("If it helps you, you can support its development."))
         until("the card's first day is written down") { record().cardShownDay != 0L }
         assertEquals(Support.today(), record().cardShownDay)
         r.arabic = true; r.open(settings); r.save("settings_card_ar"); r.checkLanguage("settings_card_ar"); assertTrue(shows("منهاد مجاني وبلا إعلانات")); r.arabic = false
@@ -141,28 +144,28 @@ class SupportInSettingsTest {
         r.sun = -30.0 to true; r.open(settings); r.save("settings_card_night_en"); r.sun = 38.0 to true
         // Still there within its week; gone when its days are up, for good.
         val first = record().cardShownDay
-        Support.today = { first + SupportAsk.CARD_DAYS }; r.open(settings); assertTrue(shows("Minhad is free, with no ads"))
-        Support.today = { first + SupportAsk.CARD_DAYS + 1 }; r.open(settings); assertFalse(shows("Minhad is free, with no ads"))
+        Support.today = { first + SupportAsk.CARD_DAYS }; r.open(settings); assertTrue(shows(CARD))
+        Support.today = { first + SupportAsk.CARD_DAYS + 1 }; r.open(settings); assertFalse(shows(CARD))
         Support.today = { first + 1 }
 
         // Closed with its cross: it folds away, and never returns.
-        r.open(settings); assertTrue(shows("Minhad is free, with no ads"))
+        r.open(settings); assertTrue(shows(CARD))
         rule.onAllNodes(hasContentDescription("Not now")).onFirst().performClick(); idle()
-        assertFalse("closed", shows("Minhad is free, with no ads"))
+        assertFalse("closed", shows(CARD))
         until("closing is written down") { record().cardClosed }
-        r.open(settings); assertFalse("it never returns", shows("Minhad is free, with no ads"))
-        Support.today = { first + 400 }; r.open(settings); assertFalse("not a year later either", shows("Minhad is free, with no ads"))
+        r.open(settings); assertFalse("it never returns", shows(CARD))
+        Support.today = { first + 400 }; r.open(settings); assertFalse("not a year later either", shows(CARD))
         Support.today = { first + 1 }
         assertEquals(null, opened)
 
         // Followed: the Support page opens, and the card has done its work.
         set(SupportRecord(daysOpened = 12))
         r.open(settings)
-        rule.onAllNodes(hasText("Minhad is free, with no ads")).onFirst().performClick(); idle()
+        rule.onAllNodes(hasText(CARD)).onFirst().performClick(); idle()
         assertEquals("settings/support", opened); opened = null
         until("following is written down") { record().cardClosed }
         // Someone who has given is never shown it.
-        set(SupportRecord(daysOpened = 40, tips = 1)); r.open(settings); assertFalse(shows("Minhad is free, with no ads"))
+        set(SupportRecord(daysOpened = 40, tips = 1)); r.open(settings); assertFalse(shows(CARD))
         assertTrue("the row stays", shows("Support Minhad"))
 
         // ---- 4. The app's start: the day is counted once, and no store is touched.

@@ -219,6 +219,8 @@ private fun locateWords(e: Relocator.Event, lang: com.noor.prayer.text.Lang): Lo
     Relocator.Outcome.NoFix -> LocateWords(stringResource(R.string.locate_no_fix), null, false)
     Relocator.Outcome.ServicesOff -> LocateWords(stringResource(R.string.locate_off), null, true)
     is Relocator.Outcome.Refused -> LocateWords(answerName(o.place, lang)?.let { stringResource(R.string.locate_refused, it) } ?: stringResource(R.string.locate_refused_plain), null, false)
+    // (Settings' row only: its own action, "Allow", opens Android's page for the app.)
+    Relocator.Outcome.Blocked -> LocateWords(stringResource(R.string.locate_blocked), null, true)
     // (No words: the screen asks for the permission instead.)
     Relocator.Outcome.NoPermission -> null
 }
@@ -272,7 +274,7 @@ internal fun LocateAnswer(e: Relocator.Event?, arabic: Boolean, onTurnOn: () -> 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val icon = when (o) {
-                Relocator.Outcome.ServicesOff, is Relocator.Outcome.Refused -> Icons.Rounded.LocationOff
+                Relocator.Outcome.ServicesOff, Relocator.Outcome.Blocked, is Relocator.Outcome.Refused -> Icons.Rounded.LocationOff
                 Relocator.Outcome.NoFix -> Icons.Rounded.LocationSearching
                 else -> null
             }

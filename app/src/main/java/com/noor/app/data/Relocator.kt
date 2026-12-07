@@ -66,10 +66,24 @@ class Relocator(
         data object NoFix : Outcome
         /** The permission was refused just now: the place on show stays ([place]'s name, for the words). */
         data class Refused(val place: ResolvedPlace?) : Outcome
+        /**
+         * (0.35 bug hunt) The permission refused for good (Android no longer shows its dialog): it can only be allowed in
+         * Android's page for the app. Said first in a line; the next touch opens that page (never at once, unasked).
+         */
+        data object Blocked : Outcome
     }
 
-    /** An answer to show once: [id] tells a new one from the last; [firstTime]: the button's first place found. */
-    data class Event(val id: Long, val outcome: Outcome, val firstTime: Boolean = false)
+    /**
+     * (0.35 bug hunt) Who asked: only that screen shows the answer. A search started from Settings' "Refresh location
+     * now" was announced on Settings and again on the home screen, and used up the home button's first-time words.
+     */
+    enum class Asker { HOME, SETTINGS }
+
+    /**
+     * An answer to show once: [id] tells a new one from the last; [firstTime]: the button's first place found; [asker]:
+     * the screen that asked, the only one that shows it.
+     */
+    data class Event(val id: Long, val outcome: Outcome, val firstTime: Boolean = false, val asker: Asker = Asker.HOME)
 
     private val busy = AtomicBoolean(false)
     private val ids = AtomicLong(0)
@@ -85,14 +99,15 @@ class Relocator(
      * ignored). The answer is also posted to [last], but for [Outcome.NoPermission], which has no words: the caller asks
      * for the permission (once: an answer kept in [last] would ask again each time the screen came back).
      */
-    suspend fun run(): Outcome? {
+    suspend fun run(asker: Asker = Asker.HOME): Outcome? {
         if (!busy.compareAndSet(false, true)) return null
         _running.value = true
         try {
             // (0.35 bug hunt) Naming the place or saving it can fail (the settings file): the answer is "not found", not a
             // closed app; the place on show stays.
             val outcome = try { find() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Outcome.NoFix }
-            if (outcome != Outcome.NoPermission) post(outcome, firstTime = outcome is Outcome.Found && runCatching { firstUse() }.getOrDefault(false))
+            // (The first-time words are the home button's: a search from Settings does not use them up.)
+            if (outcome != Outcome.NoPermission) post(outcome, firstTime = asker == Asker.HOME && outcome is Outcome.Found && runCatching { firstUse() }.getOrDefault(false), asker = asker)
             return outcome
         } finally {
             _running.value = false
@@ -101,8 +116,8 @@ class Relocator(
     }
 
     /** An answer the screen itself knows (the permission refused in Android's dialog). */
-    fun post(outcome: Outcome, firstTime: Boolean = false) {
-        val e = Event(ids.incrementAndGet(), outcome, firstTime)
+    fun post(outcome: Outcome, firstTime: Boolean = false, asker: Asker = Asker.HOME) {
+        val e = Event(ids.incrementAndGet(), outcome, firstTime, asker)
         _last.value = e
         scope.launch {
             delay(EXPIRES_MS)

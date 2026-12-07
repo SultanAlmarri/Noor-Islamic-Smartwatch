@@ -90,6 +90,7 @@ import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.NoorSearchField
 import com.noor.app.ui.components.NoorSheet
+import com.noor.app.ui.components.findActivity
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
@@ -176,6 +177,11 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     }
     val background = com.noor.app.ui.components.rememberPermissionRequest(Manifest.permission.ACCESS_BACKGROUND_LOCATION,
         { com.noor.app.ui.components.appDetailsSettings(it) }) { granted -> vm.setBackgroundUpdates(granted) }
+    // (0.35 bug hunt) "Allow all the time" can only be asked for once the location is allowed at all: Android ignores
+    // the request otherwise, and nothing happened. Without it, the location is asked for first, then the background.
+    val foregroundFirst = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r: Map<String, Boolean> ->
+        if (r.values.any { it }) background()
+    }
     // The persistent notification needs the notification permission (Android 13+); it turns on only once granted.
     val statusPermission = com.noor.app.ui.components.rememberNotificationRequest { granted -> if (granted) vm.setStatusNotification(true) }
     // (0.35) "Refresh location now" (the locate button's search): its state, and the permission asked for in context.
@@ -183,9 +189,18 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val located by vm.located.collectAsStateWithLifecycle()
     // (Precise and approximate together, as every other place asks: Android ignores a request for precise alone.)
     val askContext = androidx.compose.ui.platform.LocalContext.current
+    // (0.35 bug hunt) Refused: the row says the times stay for the place on show. Refused for good (Android no longer
+    // shows its dialog): the row says where it can be allowed, and its next touch opens Android's page for the app.
+    // Until then the first "Don't allow" sent the person straight to Android's App info.
     val locationAsk = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r: Map<String, Boolean> ->
         if (r.values.any { it }) vm.refreshLocation()
-        else runCatching { askContext.startActivity(com.noor.app.ui.components.appDetailsSettings(askContext).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        else {
+            val perm = Manifest.permission.ACCESS_COARSE_LOCATION
+            val a = askContext.findActivity()
+            val forGood = a != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(askContext, perm)
+            com.noor.app.ui.components.markRefused(askContext, perm)
+            vm.locateAnswer(if (forGood) com.noor.app.data.Relocator.Outcome.Blocked else com.noor.app.data.Relocator.Outcome.Refused(vm.currentPlace()))
+        }
     }
     val askLocation = { locationAsk.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
 
@@ -232,6 +247,8 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     LifecycleResumeEffect(Unit) { if (System.nanoTime() - composedAt > 1_000_000_000L) resumed++; onPauseOrDispose { } }
     val bgOn = remember(s, resumed) { s.backgroundUpdates && vm.hasBackgroundPermission() }
     val precise = remember(s, resumed) { vm.hasPrecise() }
+    // (0.35 bug hunt) Without any location permission the precision row said "Approximate".
+    val locationAllowed = remember(s, resumed) { vm.hasForegroundPermission() }
 
     // (0.35) In the app's language, and an English name in plain letters (PlaceText.en), as on the location page.
     val placeLang = com.noor.app.ui.components.uiLang()
@@ -279,22 +296,27 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                         context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             android.net.Uri.fromParts("package", context.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
-                }, detail = stringResource(if (precise) R.string.location_precise_short else R.string.location_approximate_short)))
+                }, detail = stringResource(when { !locationAllowed -> R.string.location_not_allowed_short; precise -> R.string.location_precise_short; else -> R.string.location_approximate_short })))
             // (0.35) While it looks the row says so and turns; its answer stays under it for a while ("Updated · Al Barsha,
             // Dubai", "You're still in Dubai", "Location is off on this phone" with Turn on).
             val words = located?.let { com.noor.app.ui.today.locateWords(it, ar) }
             val off = located?.outcome == com.noor.app.data.Relocator.Outcome.ServicesOff
+            val blocked = located?.outcome == com.noor.app.data.Relocator.Outcome.Blocked
             add(SettingRow(R.string.settings_location, Icons.Rounded.MyLocation, stringResource(R.string.refresh_location),
                 if (locating) stringResource(R.string.locate_busy) else words?.line, kwLocation, {
                     when {
                         locating -> Unit
+                        // (Said first in the row's line; this touch, asked for, opens Android's page for the app.)
+                        !vm.hasForegroundPermission() && blocked -> runCatching {
+                            context.startActivity(com.noor.app.ui.components.appDetailsSettings(context).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
                         !vm.hasForegroundPermission() -> askLocation()
                         !vm.locationServicesOn() -> runCatching {
                             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
                         else -> vm.refreshLocation()
                     }
-                }, trailing = { RefreshMark(locating, located?.outcome, if (off) stringResource(R.string.locate_turn_on) else null) }))
+                }, trailing = { RefreshMark(locating, located, when { off -> stringResource(R.string.locate_turn_on); blocked -> stringResource(R.string.locate_allow); else -> null }) }))
         }
         add(SettingRow(R.string.settings_group_prayer, Icons.Rounded.Schedule, stringResource(R.string.settings_calculation), null,
             stringResource(R.string.kw_authority) + " " + stringResource(R.string.kw_adjust) + " " + stringResource(R.string.kw_hijri), { page = SettingsPage.TIMES }, detail = timesName))
@@ -393,7 +415,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             stringResource(R.string.kw_hijri) + " " + stringResource(R.string.kw_adjust), null, page = times,
             below = {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 12.dp)) {
-                    Stepper(hijriValue, { vm.setHijriAdjust(s.hijriAdjust - 1) }, { vm.setHijriAdjust(s.hijriAdjust + 1) }, widest = hijriAll)
+                    Stepper(hijriValue, { vm.stepHijriAdjust(-1) }, { vm.stepHijriAdjust(+1) }, widest = hijriAll)
                 }
             }))
         // (Only where it can matter, 45° and beyond, or once it has been changed; search finds it anywhere.)
@@ -462,11 +484,13 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 if (q.isNotEmpty()) {
                     // Every word typed must appear in the row's title, value, group, page or keywords (in the current
                     // language). A row from another page says which page it is on (a breadcrumb), and works from here.
-                    val words = q.lowercase().split(Regex("\\s+"))
+                    // (0.35 bug hunt) Folded as the place and method searches are ([MethodSearch.fold]): case, accents, the
+                    // forms of alef, ta marbuta and alef maqsura, Turkish dotless i, Arabic-Indic digits.
+                    val words = MethodSearch.fold(q).split(Regex("\\s+")).filter { it.isNotEmpty() }
                     val pageName = mapOf(SettingsPage.TIMES to stringResource(R.string.settings_calculation), SettingsPage.LANGUAGE to stringResource(R.string.settings_language),
                         SettingsPage.STATUS to stringResource(R.string.status_setting), SettingsPage.ABOUT to stringResource(R.string.about_title))
                     val found = rows.filter { r ->
-                        val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.keywords).joinToString(" ").lowercase()
+                        val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.keywords).joinToString(" ").let(MethodSearch::fold)
                         words.all { it in hay }
                     }
                     if (found.isEmpty()) Text(stringResource(R.string.settings_no_results, q), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
@@ -552,10 +576,12 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         )
         Dialog.LANGUAGE -> {
             val beta = stringResource(R.string.lang_beta)
-            ChoiceDialog(stringResource(R.string.language), languages, s.language, onSelect = { vm.setLanguage(it) }, onDismiss = { dialog = Dialog.NONE },
+            // (0.35 bug hunt) Closed before the language changes: the change remakes the screen, and a sheet still marked open
+            // in the saved state came back open over the new language.
+            ChoiceDialog(stringResource(R.string.language), languages, s.language, onSelect = { if (it != s.language) dialog = Dialog.NONE; vm.setLanguage(it) }, onDismiss = { dialog = Dialog.NONE },
                 tag = { l -> if (l.lang in com.noor.prayer.text.Langs.beta) beta else null })
         }
-        Dialog.OFFSETS -> OffsetsSheet(s.offsets, f, onSet = { p, m -> vm.setOffset(p, m) }, onReset = { vm.resetOffsets() }, onDismiss = { dialog = Dialog.NONE })
+        Dialog.OFFSETS -> OffsetsSheet(s.offsets, f, onStep = { p, d -> vm.stepOffset(p, d) }, onReset = { vm.resetOffsets() }, onDismiss = { dialog = Dialog.NONE })
         Dialog.BACKGROUND -> AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
             containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
@@ -566,6 +592,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                     dialog = Dialog.NONE
                     // (Before Android 10 the location permission already covers the background: there is nothing to ask.)
                     if (vm.hasBackgroundPermission() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) vm.setBackgroundUpdates(true)
+                    else if (!vm.hasForegroundPermission()) foregroundFirst.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                     else background()
                 }) { Text(stringResource(R.string.bg_perm_continue), color = c.goldText) }
             },
@@ -666,7 +693,7 @@ private fun Modifier.androidx_shadow(): Modifier = this.then(Modifier.shadow(16.
 /** Personal adjustments (0.14: a sheet): minutes added to or taken from each time, and Reset. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, onSet: (Prayer, Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
+private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, onStep: (Prayer, Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
     val c = NoorTheme.colors
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -678,7 +705,7 @@ private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, onSet: (Prayer
                 val m = offsets[p] ?: 0
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(f.prayerName(p), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
-                    Stepper(f.digits(if (m > 0) "+$m" else "$m"), { onSet(p, m - 1) }, { onSet(p, m + 1) })
+                    Stepper(f.digits(if (m > 0) "+$m" else "$m"), { onStep(p, -1) }, { onStep(p, +1) })
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -710,17 +737,26 @@ private fun highLatLabelStatic(r: HighLatitudeRule): Int = when (r) {
     when (t) { ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.DARK -> R.string.theme_dark; ThemeMode.LIGHT -> R.string.theme_light },
 )
 
+/** (0.35 bug hunt) The last answer of "Refresh location now" confirmed under the finger (for the whole app's life). */
+internal object RefreshConfirmed {
+    @Volatile private var id = 0L
+    /** True the first time [eventId] is offered (and for no answer older than one already confirmed). */
+    @Synchronized fun take(eventId: Long): Boolean = if (eventId > id) { id = eventId; true } else false
+}
+
 /**
  * (0.35) The end of "Refresh location now": a small ring turning while the search runs; when a place came, a tick that
  * grows in (and the phone's confirm tick under the finger); when the phone's location is off, "Turn on". Nothing else.
  */
 @Composable
-private fun RefreshMark(running: Boolean, outcome: com.noor.app.data.Relocator.Outcome?, turnOn: String?) {
+private fun RefreshMark(running: Boolean, event: com.noor.app.data.Relocator.Event?, turnOn: String?) {
     val c = NoorTheme.colors
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val found = outcome is com.noor.app.data.Relocator.Outcome.Found
-    androidx.compose.runtime.LaunchedEffect(found, running) {
-        if (found && !running) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+    val found = event?.outcome is com.noor.app.data.Relocator.Outcome.Found
+    // (0.35 bug hunt) Once for each answer, by its id: keyed to the state, it confirmed again each time Settings was
+    // opened while the answer was still on show.
+    androidx.compose.runtime.LaunchedEffect(event?.id) {
+        if (event != null && found && RefreshConfirmed.take(event.id)) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
     }
     androidx.compose.animation.AnimatedContent(
         targetState = when { running -> 1; found -> 2; turnOn != null -> 3; else -> 0 },

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35 bug hunt E (Settings, location, onboarding, support): the words its fixes needed. -->
+<resources>
+    <string name="locate_blocked">إذن الموقع متوقف لمنهاد. اسمح به من إعدادات التطبيق.</string>
+    <string name="locate_allow">السماح</string>
+    <string name="location_not_allowed_short">غير مسموح</string>
+    <string name="welcome_location_off_title">خدمة الموقع متوقفة</string>
+    <string name="welcome_location_off_body">شغّل خدمة الموقع في هاتفك ليعرف منهاد مكانك، أو اختر مدينة بدلًا من ذلك.</string>
+    <string name="support_play_only_title">الدعم متاح في نسخة Google Play</string>
+    <string name="support_play_only_body">لم تُثبَّت هذه النسخة من منهاد من Google Play، فلا يمكنها قبول الدفع. وكل ما سوى ذلك يعمل كما هو.</string>
+</resources>

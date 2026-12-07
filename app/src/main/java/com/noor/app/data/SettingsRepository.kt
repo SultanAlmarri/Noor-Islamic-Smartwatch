@@ -80,6 +80,13 @@ class SettingsRepository(
     }
 
     companion object {
+        /** How far a prayer's time can be moved by hand, in minutes, and the Hijri date, in days. */
+        val OFFSET_RANGE = -15..15
+        val HIJRI_RANGE = -2..2
+
+        /** A stepper's step from the value stored, kept within [range] (a stored value out of it is brought back in). */
+        fun stepped(stored: Int, delta: Int, range: IntRange): Int = (stored + delta).coerceIn(range)
+
         /** The clock a user who has not chosen sees (0.34): the language's own ([Lang.default24h]; English and Arabic 12-hour, as 0.33). */
         fun defaultClock(language: Language, device: java.util.Locale): TimeFormat =
             if (com.noor.prayer.text.Langs.of(language.tag, device).default24h) TimeFormat.H24 else TimeFormat.H12
@@ -88,7 +95,15 @@ class SettingsRepository(
     private inline fun <reified T : Enum<T>> Preferences.enum(key: Preferences.Key<String>, default: T): T =
         this[key]?.let { v -> enumValues<T>().firstOrNull { it.name == v } } ?: default
 
-    private val decoded: Flow<AppSettings> = context.dataStore.data.map { p ->
+    /**
+     * (0.35 bug hunt) The phone's language, for the clock of someone who has not chosen one ([defaultClock]): it can
+     * change while Minhad runs (Android's settings), and the clock followed it only at the next change of a setting.
+     */
+    private val deviceLocale = kotlinx.coroutines.flow.MutableStateFlow(java.util.Locale.getDefault())
+    /** The phone's configuration changed (NoorApplication): its language is read again. */
+    fun deviceLocaleChanged() { deviceLocale.value = java.util.Locale.getDefault() }
+
+    private val decoded: Flow<AppSettings> = kotlinx.coroutines.flow.combine(context.dataStore.data, deviceLocale) { p, device ->
         val last = p[K.lastFull]?.let(KnownLocation::decode) ?: if (p[K.lat] != null && p[K.lon] != null) KnownLocation(
             point = GeoPoint(p[K.lat]!!, p[K.lon]!!, p[K.elev] ?: 0.0),
             zoneId = p[K.zone] ?: java.time.ZoneId.systemDefault().id,
@@ -110,7 +125,7 @@ class SettingsRepository(
             numerals = p.enum(K.numerals, Numerals.WESTERN),
             // (0.34) Until the user chooses, the clock of the language in effect: the 24-hour clock where it is the
             // norm (German, French, Spanish, Russian, Turkish, Indonesian), the 12-hour clock otherwise, as before.
-            timeFormat = p.enum(K.timeFormat, defaultClock(p.enum(K.language, Language.SYSTEM), java.util.Locale.getDefault())),
+            timeFormat = p.enum(K.timeFormat, defaultClock(p.enum(K.language, Language.SYSTEM), device)),
             // (0.27: "SUN", Follow the sun, is gone: as an unknown name it reads as the default, the phone's own.)
             theme = p.enum(K.theme, ThemeMode.SYSTEM),
             hijriAdjust = p[K.hijri] ?: 0,
@@ -169,6 +184,11 @@ class SettingsRepository(
     suspend fun setAsrSchool(s: AsrSchool?) = context.dataStore.edit { if (s == null) it.remove(K.asr) else it[K.asr] = s.name }
     suspend fun setHighLatitudeRule(r: HighLatitudeRule) = context.dataStore.edit { it[K.highLat] = r.name }
     suspend fun setOffset(p: Prayer, minutes: Int) = context.dataStore.edit { it[K.offset(p)] = minutes.coerceIn(-15, 15) }
+    /**
+     * (0.35 bug hunt) One step of a stepper, worked out from the value stored, in the same write: the screen's copy of
+     * the settings lags a moment behind, and two quick taps both wrote "shown + 1" (one step lost).
+     */
+    suspend fun stepOffset(p: Prayer, delta: Int) = context.dataStore.edit { it[K.offset(p)] = stepped(it[K.offset(p)] ?: 0, delta, OFFSET_RANGE) }
     suspend fun resetOffsets() = context.dataStore.edit { e -> Prayer.entries.forEach { e.remove(K.offset(it)) } }
     suspend fun setLanguage(l: Language) = context.dataStore.edit { it[K.language] = l.name }
     suspend fun setNumerals(n: Numerals) = context.dataStore.edit { it[K.numerals] = n.name }
@@ -184,6 +204,8 @@ class SettingsRepository(
     suspend fun setDawudFromIsha(on: Boolean) = context.dataStore.edit { it[K.dawudFromIsha] = on }
     suspend fun setSunPathShown(on: Boolean) = context.dataStore.edit { it[K.sunPathShown] = on }
     suspend fun setHijriAdjust(d: Int) = context.dataStore.edit { it[K.hijri] = d.coerceIn(-2, 2) }
+    /** (0.35 bug hunt) As [stepOffset], for the Hijri date's adjustment. */
+    suspend fun stepHijriAdjust(delta: Int) = context.dataStore.edit { it[K.hijri] = stepped(it[K.hijri] ?: 0, delta, HIJRI_RANGE) }
 
     /** Read-modify-write in one transaction, so quick successive changes never overwrite each other. */
     suspend fun updateAlerts(change: (AlertSettings) -> AlertSettings) = context.dataStore.edit {

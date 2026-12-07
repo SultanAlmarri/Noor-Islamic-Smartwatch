@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35 bug hunt E (Settings, location, onboarding, support): the words its fixes needed. -->
+<resources>
+    <string name="locate_blocked">Akses lokasi untuk Minhad dimatikan. Benarkan dalam tetapan apl.</string>
+    <string name="locate_allow">Benarkan</string>
+    <string name="location_not_allowed_short">Tidak dibenarkan</string>
+    <string name="welcome_location_off_title">Lokasi dimatikan</string>
+    <string name="welcome_location_off_body">Hidupkan lokasi telefon anda supaya Minhad dapat mencari tempat anda, atau pilih bandar.</string>
+    <string name="support_play_only_title">Sokongan tersedia dalam versi Google Play</string>
+    <string name="support_play_only_body">Salinan Minhad ini tidak dipasang daripada Google Play, jadi ia tidak boleh menerima bayaran. Yang lain berfungsi seperti biasa.</string>
+</resources>
