@@ -29,6 +29,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.material.icons.rounded.Hotel
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -106,9 +117,9 @@ internal fun DawudCard(n: NightMarks, plan: DawudPlan, zone: ZoneId, f: Formatte
                 Spacer(Modifier.height(8.dp))
                 // Each part's name and start under where it begins on the line; the part under way stands out.
                 DawudLabels(listOf(plan.at(plan.sleepFrom), plan.at(plan.standFrom), plan.at(plan.standTo))) {
-                    DawudSpan(stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false, part == 0)
-                    DawudSpan(stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, part == 1)
-                    DawudSpan(stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false, part == 2)
+                    DawudSpan(SleepIcon, stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false, part == 0)
+                    DawudSpan(DuaHands.painter, stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, part == 1)
+                    DawudSpan(SleepIcon, stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false, part == 2)
                 }
             }
         }
@@ -176,14 +187,35 @@ private fun CountChoice(count: DawudCount, f: Formatter, onCount: (DawudCount) -
     }
 }
 
-/** One part of the prayer of Dawud: its name, and when it begins (it lasts until the next one's start); "Now" when under way. */
+private val SleepIcon: Painter
+    @Composable get() = rememberVectorPainter(Icons.Rounded.Hotel)
+
+/**
+ * One part of the prayer of Dawud: its sign (asleep: a bed; standing in prayer: the raised hands, Minhad's sign of
+ * worship) and when it begins (it lasts until the next one's start). Its name is not written: a tap on the sign shows
+ * it, as does a long press, and TalkBack reads it (the owner, 7 December 2026: "use icons where possible... the user can
+ * click the icons and it would tell them what it means... don't overdo it").
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DawudSpan(name: String, from: String, lit: Boolean, now: Boolean) {
+private fun DawudSpan(icon: Painter, name: String, from: String, lit: Boolean, now: Boolean) {
     val c = NoorTheme.colors
+    val tip = rememberTooltipState()
+    val scope = rememberCoroutineScope()
+    val tint = when { lit -> c.goldText; now -> c.textPrimary; else -> c.textMuted }
     Column {
-        Text(name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Medium),
-            color = when { lit -> c.goldText; now -> c.textPrimary; else -> c.textMuted }, maxLines = 2)
-        Text(from, style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp), color = if (lit) c.goldText else c.textPrimary, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+        TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip { Text(name) } }, state = tip) {
+            Box(
+                Modifier.size(width = 40.dp, height = 32.dp).clip(RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button, onClickLabel = name) { scope.launch { tip.show() } }
+                    .semantics { contentDescription = name },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Icon(icon, null, tint = tint, modifier = Modifier.size(if (now) 24.dp else 22.dp))
+            }
+        }
+        Text(from, style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal),
+            color = if (lit) c.goldText else c.textPrimary, maxLines = 1)
     }
 }
 

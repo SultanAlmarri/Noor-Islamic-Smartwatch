@@ -140,3 +140,17 @@
 
 24. Real weather on the home screen's sky (research: `docs/research/036_WEATHER.md`, branch `research/036-weather`);
     built on the owner's PC when it is on (Blender GPU bakes, a GPU emulator).
+
+## Later the same night: icons in place of words (25)
+
+25. Icons where they say it better than words, across the app; **not overdone**. His words, 7 December 2026: "one thing
+    I want to emphasize in the app's design as a whole is the use of icons when words, when you can use an icon instead
+    of using words, do that. Don't overdo it. Like for example, in the prayer of Dawood section, like instead of putting
+    like sleep and praying and sleep, you can use icons, and maybe the user can click the icons and it would tell them
+    what it means, like sleep, pray, but should be pretty obvious, Incorporate this into the app. Use icons where
+    possible. Don't overdo it. ... Don't be afraid by me saying don't overdo it. So you will be very hesitant to
+    implement this anywhere in the app. No, implement it. Don't worry. Just don't overdo it."
+    The lead's reading: an icon replaces a word only where its meaning is obvious at a glance; a tap (and a long press)
+    on it shows the word, and TalkBack reads it; never an icon whose meaning has to be learned. Done first on the Dawud
+    card (a bed for sleep, the raised hands for standing in prayer); the rest of the app after 0.35's branches are merged
+    (a survey of candidate places first, then one pass).
