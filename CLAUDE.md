@@ -9,6 +9,9 @@ The other documents in `docs/` describe each part in detail and are kept up to d
 New page. Next: the iPhone and Apple Watch app (HANDOVER.md section 50, item 4), and what 0.34 left (section 53:
 place names in the nine, "Suggest a correction", the widgets' own language choice, the pushed faces' languages).
 Decisions waiting for the owner: HANDOVER.md sections 52 and 53.
+Later, only when the owner says to start (on his PC): real weather on the home sky and Minhad's own weather app
+behind a small temperature (`docs/briefs/036_WEATHER_APP.md`, his words and what he does and does not want;
+`docs/research/036_WEATHER.md`).
 
 ## What this is
 

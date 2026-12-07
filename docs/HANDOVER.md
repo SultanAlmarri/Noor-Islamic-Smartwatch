@@ -2770,6 +2770,10 @@ device, and Support Minhad with real Play products.
 
 ## 54. 0.35 in progress (7 December 2026): who is doing what, for any later session
 
+The owner's weather idea for later (not 0.35; not to be started until he says so): the Real weather switch shows
+only a small temperature on the home screen, and a tap on it opens Minhad's own weather app, built around the
+prayers, with a full Moon section. His words, his do's and don'ts, and the proposals: `docs/briefs/036_WEATHER_APP.md`.
+
 The owner's seventeen requests are in `docs/briefs/035_OWNER_REQUEST.md` (verbatim) and the bug hunt's findings
 (five hunters: A home and sky, B alarms, C widgets and watch page, D watch app and core, E settings and location) in
 `docs/briefs/035_BUGHUNT.md`. The lead works on branch `plan/035` (worktree `.claude/worktrees/p035`) and merges each
