@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Galaxy Watch page's install guide. Indonesian (0.34, Beta). Menu names follow Samsung's Indonesian (to confirm on a device). -->
+<resources>
+    <string name="watch_no_store">Buka toko aplikasi di ponsel Anda dan cari Galaxy Wearable.</string>
+
+    <string name="guide_title">Minhad di jam tangan Anda</string>
+    <string name="guide_lead">Minhad untuk jam tangan adalah aplikasi kecil tersendiri. Sampai tersedia di Play Store, aplikasi ini dipasang sekali ke jam tangan dari komputer. Butuh sekitar sepuluh menit; Anda hanya mengulanginya untuk memperbarui.</string>
+    <string name="guide_picture_desc">Ponsel dan jam tangan, tersambung</string>
+    <!-- long -->
+    <string name="guide_steps">Langkah demi langkah</string>
+    <string name="guide_step_of">Langkah %1$s</string>
+
+    <string name="guide_pair_title">Sambungkan jam tangan ke ponsel ini</string>
+    <string name="guide_pair_body">Buka aplikasi Galaxy Wearable dan sambungkan jam tangan Anda. Biarkan Bluetooth tetap aktif.</string>
+
+    <string name="guide_dev_title">Aktifkan mode developer di jam tangan</string>
+    <string name="guide_dev_body">Di jam tangan, buka Setelan, lalu Tentang jam, lalu Informasi perangkat lunak. Ketuk Versi perangkat lunak lima kali, sampai jam tangan menyatakan mode developer aktif.</string>
+
+    <string name="guide_wifi_title">Aktifkan debugging nirkabel</string>
+    <string name="guide_wifi_body">Di jam tangan, buka Setelan, lalu Opsi developer. Aktifkan Debugging ADB dan Debugging nirkabel. Hubungkan jam tangan dan komputer ke Wi-Fi yang sama.</string>
+    <string name="guide_wifi_pair">Lalu ketuk Debugging nirkabel, lalu Sambungkan perangkat baru. Jam tangan menampilkan alamat dan kode enam digit. Biarkan layar itu terbuka.</string>
+
+    <string name="guide_files_title">Siapkan dua hal di komputer Anda</string>
+    <string name="guide_files_watch">File jam tangan Minhad. Namanya Noor-watch.apk: unduh dari tempat yang sama dengan Minhad untuk ponsel ini.</string>
+    <string name="guide_files_tools">“SDK Platform-Tools” gratis dari Google untuk komputer Anda, dari situs developer Android milik Google. Ekstrak filenya.</string>
+
+    <string name="guide_send_title">Kirim Minhad ke jam tangan</string>
+    <string name="guide_send_body">Di komputer, buka jendela perintah di folder platform-tools dan ketik tiga baris ini. Masukkan alamat, port, dan kode yang ditampilkan jam tangan Anda.</string>
+    <string name="guide_send_example">Angka di bawah hanya contoh: ketik angka dari jam tangan Anda sendiri.</string>
+    <string name="guide_send_note">Baris pertama memakai alamat dari Sambungkan perangkat baru. Baris kedua memakai alamat di layar Debugging nirkabel itu sendiri: port-nya berbeda.</string>
+
+    <string name="guide_open_title">Buka Minhad di jam tangan</string>
+    <string name="guide_open_body">Minhad kini ada di antara aplikasi jam tangan. Buka sekali. Kembali di ponsel ini, setiap langkah di halaman Galaxy Watch menjadi hijau, dan setelan salat Anda sampai ke jam tangan dengan sendirinya.</string>
+
+    <string name="guide_after">Setelah selesai, matikan lagi Debugging nirkabel di jam tangan.</string>
+    <string name="guide_play">Setelah Minhad ada di Play Store, semua ini menjadi satu tombol di halaman Galaxy Watch: Instal di jam tangan. Tanpa komputer.</string>
+    <!-- long -->
+    <string name="guide_done">Selesai</string>
+</resources>

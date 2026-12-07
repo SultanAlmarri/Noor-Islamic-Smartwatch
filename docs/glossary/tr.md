@@ -119,3 +119,24 @@ Year mark: Diyanet writes the year bare ("1448"); where a mark is needed: **H.**
 du'a wording and the dhikr meanings are in code, not in these resource files. `adhan_source` and the watch's
 `source_watch` are interface labels and were translated. The Class C wording (`dua_*`, `day030_do_*`, alert
 sentences) is translated and is for the reviewer first.
+
+## Words written from code (`shared/.../values-tr/strings_core.xml`)
+
+Prayers İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı (so every alert frame reads "İkindi vakti", "Öğle vaktinden 15 dk
+önce"); weekdays Monday first; compass letters K, D, G, B (kuzey, doğu, güney, batı); decimal mark ","; percent
+"%48" (Turkish puts the sign first); spans "1 sa 23 dk", "1 sa 23 dk sonra"; seconds "sn"; dates "4 Kasım 2026",
+"4 Kasım 2026 Çarşamba"; Hijri era "H."; AM/PM "ÖÖ"/"ÖS"; Ramadan begins = "Ramazan Başlangıcı" (Diyanet's list of
+religious days); White Days = "Eyyâm-ı Bîz"; heart-rate unit "bpm" (?: "atım/dk" is also seen); Palestine =
+"Filistin".
+
+## Pass 2 (7 December 2026)
+
+Every frame with an inserted name was re-read for suffixes: none falls on a placeholder (prayer names take "vakti",
+watches "cihazında", times "bitiş"/":", sizes "sınırını aşıyor"). Back-translated 40 strings; corrections: "kısa
+sürümü çalındı" → "kısa sürüm çalındı", "Seçiminiz gibi" → "Seçtiğiniz gibi", "kısa geçişler eklendi" (wrong sense
+for "short fades") → "başı ve sonu kısaca yumuşatıldı", "İmsakiye" (reads as Ramadan's timetable) → "Vakit
+çizelgesi" / "Aylık vakitler", "Akrep ve yelkovan" → "İbreler", one Cyrillic letter typed by mistake removed. For the
+reviewer first: İmsak vs Sabah for the first time and for "Fajr" in sentences (`a027_at_fajr` "İmsak’ta",
+`a026_fajr_adhan` "Sabah ezanı", `noor_remind_title_sunrise`), `dua_friday` ("Cuma günü icabet saati": the
+established Turkish name, which says "answered" where the English does not), `dua_midnight_note` ("müstehap vakit"),
+the `day030_do_*` lines, and the Samsung menu names in the install guide (from memory).

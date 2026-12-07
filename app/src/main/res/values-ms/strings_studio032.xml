@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32. Malay (0.34, Beta). -->
+<resources>
+    <string name="studio_sec_lang">Bahasa dan nombor</string>
+    <!-- long -->
+    <string name="studio_add">Tambah</string>
+    <!-- long -->
+    <string name="studio_reset">Tetap semula</string>
+    <string name="studio_reset_desc">Kembali seperti reka bentuk ini bermula</string>
+    <!-- long -->
+    <string name="studio_page_of">Reka bentuk %1$s daripada %2$s</string>
+    <!-- long -->
+    <string name="studio_on_watch">Pada jam tangan anda</string>
+    <string name="studio_status_changed2">Perubahan anda belum ada pada jam tangan.</string>
+
+    <string name="studio_tpl_sport">Sukan</string>
+    <string name="studio_tpl_classic">Klasik</string>
+
+    <string name="studio_tpl_horizon_desc">Khas Minhad: masa dan solat seterusnya di atas bukit pasir malam</string>
+    <string name="studio_tpl_minimal_desc">Kemas dan moden: tarikh, masa, solat seterusnya</string>
+    <string name="studio_tpl_classic_desc">Jarum dan angka anggun berwarna emas, tarikh Hijrah</string>
+    <string name="studio_tpl_sport_desc">Kadar jantung, langkah, kiraan detik besar, kontras tinggi</string>
+    <string name="studio_tpl_timetable_desc">Semua waktu solat hari ini sepintas lalu</string>
+
+    <string name="studio_pal_volt">Limau</string>
+    <string name="studio_pal_ember">Bara</string>
+    <string name="studio_pal_ocean">Lautan</string>
+    <string name="studio_pal_mono">Putih</string>
+
+    <string name="studio_el_heart">Kadar jantung</string>
+    <string name="studio_el_steps">Langkah</string>
+    <!-- long -->
+    <string name="studio_health_sample">Kadar jantung dan langkah di sini hanyalah contoh. Jam tangan anda menunjukkan data anda sendiri.</string>
+    <!-- long -->
+    <string name="studio_reset_title">Tetapkan semula reka bentuk ini?</string>
+    <string name="studio_reset_body">Ia kembali seperti asalnya. Buat asal mengembalikan perubahan anda.</string>
+    <!-- long -->
+    <string name="studio_reset_confirm">Tetapkan semula reka bentuk</string>
+    <string name="studio_size_xl">Sangat besar</string>
+</resources>

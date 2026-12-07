@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio and the watch's settings. Malay (0.34, Beta). -->
+<resources>
+    <string name="studio_face_name">Minhad Studio</string>
+    <string name="settings_face">Muka jam</string>
+    <string name="settings_times">Waktu solat</string>
+    <string name="settings_display">Bahasa</string>
+    <!-- long -->
+    <string name="settings_alerts_phone">Ditetapkan dalam Minhad pada telefon anda.</string>
+    <string name="settings_alerts_off">Mati</string>
+    <string name="settings_alerts_on">Hidup · %1$s</string>
+    <!-- long -->
+    <string name="settings_alerts_from_phone">Ditetapkan pada telefon anda</string>
+    <!-- long -->
+    <string name="studio_in_use">Sedang digunakan</string>
+    <!-- long -->
+    <string name="studio_not_in_use">Tidak digunakan</string>
+    <string name="studio_show">Tunjukkan Minhad Studio</string>
+    <string name="studio_pick_hint">Sentuh lama muka jam, kemudian pilih Minhad Studio.</string>
+    <string name="studio_design_on_phone">Rekanya dalam Minhad pada telefon anda.</string>
+    <string name="studio_unsupported">Minhad Studio tidak tersedia pada jam ini. Pilih muka di bawah.</string>
+    <string name="faces_classic">Muka Minhad (Wear OS 6)</string>
+    <string name="hijri_adjust">Tarikh Hijrah</string>
+    <string name="hijri_adjust_none">Seperti dikira (Ummul Qura)</string>
+    <string name="hijri_adjust_days">%1$s hari</string>
+    <string name="display_language">Bahasa</string>
+    <string name="display_follow">Sama seperti jam</string>
+    <string name="display_en">English</string>
+    <string name="display_ar">العربية</string>
+    <string name="display_digits">Nombor</string>
+    <string name="display_digits_western">123</string>
+    <string name="display_digits_arabic">١٢٣</string>
+    <string name="display_clock">Jam</string>
+    <string name="display_12">12 jam</string>
+    <string name="display_24">24 jam</string>
+    <string name="settings_from_phone_note">Kaedah, tempat dan bahasa datang daripada telefon anda.</string>
+</resources>

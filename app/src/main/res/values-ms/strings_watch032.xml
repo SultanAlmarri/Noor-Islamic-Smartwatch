@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Galaxy Watch page's install guide. Malay (0.34, Beta). Menu names follow Samsung's Malay (to confirm on a device). -->
+<resources>
+    <string name="watch_no_store">Buka gedung apl telefon anda dan cari Galaxy Wearable.</string>
+
+    <string name="guide_title">Minhad pada jam tangan anda</string>
+    <string name="guide_lead">Minhad untuk jam tangan ialah apl kecil tersendiri. Sehingga ia ada di Play Store, ia dipasang pada jam tangan sekali dari komputer. Ia mengambil masa kira-kira sepuluh minit; anda hanya mengulanginya untuk mengemas kininya.</string>
+    <string name="guide_picture_desc">Telefon dan jam tangan, bersambung</string>
+    <!-- long -->
+    <string name="guide_steps">Langkah demi langkah</string>
+    <string name="guide_step_of">Langkah %1$s</string>
+
+    <!-- long -->
+    <string name="guide_pair_title">Pasangkan jam tangan anda dengan telefon ini</string>
+    <string name="guide_pair_body">Buka apl Galaxy Wearable dan sambungkan jam tangan anda. Biarkan Bluetooth hidup.</string>
+
+    <string name="guide_dev_title">Hidupkan mod pembangun pada jam tangan</string>
+    <string name="guide_dev_body">Pada jam tangan, buka Tetapan, kemudian Mengenai jam, kemudian Maklumat perisian. Ketik Versi perisian lima kali, sehingga jam tangan menyatakan mod pembangun telah hidup.</string>
+
+    <string name="guide_wifi_title">Hidupkan penyahpepijatan wayarles</string>
+    <string name="guide_wifi_body">Pada jam tangan, buka Tetapan, kemudian Pilihan pembangun. Hidupkan Penyahpepijatan ADB dan Penyahpepijatan wayarles. Pastikan jam tangan dan komputer pada Wi-Fi yang sama.</string>
+    <string name="guide_wifi_pair">Kemudian ketik Penyahpepijatan wayarles, kemudian Pasangkan peranti baharu. Jam tangan menunjukkan alamat dan kod enam digit. Biarkan skrin itu terbuka.</string>
+
+    <string name="guide_files_title">Dapatkan dua perkara ke komputer anda</string>
+    <string name="guide_files_watch">Fail jam tangan Minhad. Namanya Noor-watch.apk: dapatkannya dari tempat yang sama anda mendapatkan Minhad untuk telefon ini.</string>
+    <string name="guide_files_tools">“SDK Platform-Tools” percuma Google untuk komputer anda, dari laman web pembangun Android Google. Nyahzipkannya.</string>
+
+    <string name="guide_send_title">Hantar Minhad ke jam tangan</string>
+    <string name="guide_send_body">Pada komputer, buka tetingkap arahan dalam folder platform-tools dan taip tiga baris ini. Masukkan alamat, port dan kod yang ditunjukkan oleh jam tangan anda.</string>
+    <string name="guide_send_example">Nombor di bawah hanyalah contoh: taip nombor jam tangan anda sendiri.</string>
+    <string name="guide_send_note">Baris pertama menggunakan alamat daripada Pasangkan peranti baharu. Baris kedua menggunakan alamat pada skrin Penyahpepijatan wayarles itu sendiri: port-nya berbeza.</string>
+
+    <string name="guide_open_title">Buka Minhad pada jam tangan</string>
+    <string name="guide_open_body">Minhad kini berada antara apl jam tangan. Bukanya sekali. Kembali pada telefon ini, setiap langkah di halaman Galaxy Watch bertukar hijau, dan tetapan solat anda sampai ke jam tangan dengan sendirinya.</string>
+
+    <string name="guide_after">Apabila selesai, matikan semula Penyahpepijatan wayarles pada jam tangan.</string>
+    <string name="guide_play">Sebaik sahaja Minhad ada di Play Store, semua ini menjadi satu butang di halaman Galaxy Watch: Pasang pada jam tangan. Tiada komputer diperlukan.</string>
+    <!-- long -->
+    <string name="guide_done">Selesai</string>
+</resources>

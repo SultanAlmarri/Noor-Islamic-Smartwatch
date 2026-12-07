@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Support Minhad: a voluntary payment to the app's maker, never worded as charity. Turkish (0.34, Beta). -->
+<resources>
+    <!-- long -->
+    <string name="support_title">Minhad’a destek olun</string>
+    <string name="support_kw">destek bağış bahşiş katkı ver öde teşekkür donate</string>
+    <string name="support_headline">Minhad ücretsiz</string>
+    <string name="support_body">Reklam yok, abonelik yok. Minhad gününüzün bir parçası olduysa geliştirilmesine destek olabilirsiniz.</string>
+    <string name="support_note">Google Play üzerinden tek seferlik bir ödeme.\nHiçbir özelliğin kilidini açmaz ve bir hayır bağışı değildir.</string>
+    <!-- long -->
+    <string name="support_give">%1$s ile destek ol</string>
+    <string name="support_thanks_title">Teşekkürler</string>
+    <string name="support_thanks_body">Desteğiniz Minhad’ın herkes için ücretsiz kalmasına ve daha iyi olmasına yardım ediyor.</string>
+    <string name="support_again">Yine destek ol</string>
+    <string name="support_unavailable_title">Destek için internet ve Google Play gerekir</string>
+    <string name="support_unavailable_body">Minhad’daki diğer her şey bunlar olmadan çalışır.</string>
+    <!-- long -->
+    <string name="support_retry">Tekrar deneyin</string>
+    <string name="support_pending">Ödemeniz işleniyor. Google Play tamamlayacak. Yapmanız gereken başka bir şey yok.</string>
+    <string name="support_failed">İşlem gerçekleşmedi. Lütfen daha sonra tekrar deneyin.</string>
+    <string name="support_loading">Tutarlar yükleniyor</string>
+    <string name="support_card_title">Minhad ücretsiz ve reklamsız</string>
+    <string name="support_card_body">İşinize yarıyorsa geliştirilmesine destek olabilirsiniz.</string>
+    <!-- long -->
+    <string name="support_card_dismiss">Şimdi değil</string>
+</resources>

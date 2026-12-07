@@ -118,3 +118,21 @@ Two string names contain "source" but are interface labels, not religious source
 watch"). The Class C wording (`dua_*`, `day030_do_*`, the alerts' sentences) was translated, per the plan's 4.2,
 and should be the first thing a native reviewer who knows fiqh terms reads. `dua_translated_by` ("tr. %1$s") is
 translated as "terj. %1$s": the translator it names is the English one.
+
+## Words written from code (`shared/.../values-in/strings_core.xml`)
+
+Prayers as above; Hijri months and short forms as above; weekdays Monday first; compass letters U, T, S, B (utara,
+timur, selatan, barat); decimal mark ","; percent "48%"; spans "1 j 23 mnt", "dalam 1 j 23 mnt"; seconds "dtk";
+dates "4 November 2026", "Rabu, 4 November 2026"; Hijri era "H"; Ramadan begins = "Awal Ramadan"; heart-rate unit
+kept as "bpm" (? Samsung Health's Indonesian label to be read on a watch); Palestine = "Palestina".
+
+## Pass 2 (7 December 2026): what the re-reading and the back-translation changed, and what a reviewer should read first
+
+Back-translated (40 strings: the alert frames, `dua_*`, `day030_do_*`, `basis_*`, `history_o_*`, the permission
+texts): no change of meaning found after these corrections: "%1$s dalam %2$s" → "%1$s %2$s lagi" (the natural
+Indonesian countdown), "%1$s masuk %2$s lalu" → "Waktu %1$s masuk %2$s lalu", "terbitannya" → "yang diterbitkannya",
+"kerasnya disamakan" → "volume diratakan", "sebelum akhirnya tercatat" (ambiguous: "finally") → "sebelum akhir
+pemutarannya tercatat", "terlebih dahulu" → "dulu" (length). For the reviewer first: `dua_midnight_note` ("waktu
+ikhtiyar"), `dua_friday` ("Satu saat di hari Jumat", literal; "waktu mustajab" would add a meaning the English does
+not state), `dua_dawud_*`, `day030_do_*`, and the spellings Dzuhur/Ashar/Maghrib (Kemenag's timetable) against
+Zuhur/Asar/Magrib (KBBI) and salat/shalat/sholat.

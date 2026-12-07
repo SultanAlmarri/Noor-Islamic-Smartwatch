@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32. Indonesian (0.34, Beta). -->
+<resources>
+    <string name="studio_sec_lang">Bahasa dan angka</string>
+    <!-- long -->
+    <string name="studio_add">Tambah</string>
+    <!-- long -->
+    <string name="studio_reset">Atur ulang</string>
+    <string name="studio_reset_desc">Kembali ke awal desain ini</string>
+    <string name="studio_page_of">Desain %1$s dari %2$s</string>
+    <string name="studio_on_watch">Di jam tangan Anda</string>
+    <string name="studio_status_changed2">Perubahan Anda belum ada di jam tangan.</string>
+
+    <string name="studio_tpl_sport">Sport</string>
+    <string name="studio_tpl_classic">Klasik</string>
+
+    <string name="studio_tpl_horizon_desc">Khas Minhad: waktu dan salat berikutnya di atas bukit pasir malam</string>
+    <string name="studio_tpl_minimal_desc">Bersih dan modern: tanggal, waktu, salat berikutnya</string>
+    <string name="studio_tpl_classic_desc">Jarum dan angka anggun berwarna emas, tanggal Hijriah</string>
+    <string name="studio_tpl_sport_desc">Detak jantung, langkah, hitung mundur besar, kontras tinggi</string>
+    <string name="studio_tpl_timetable_desc">Semua waktu salat hari ini sekilas</string>
+
+    <string name="studio_pal_volt">Limau</string>
+    <string name="studio_pal_ember">Bara</string>
+    <string name="studio_pal_ocean">Samudra</string>
+    <string name="studio_pal_mono">Putih</string>
+
+    <string name="studio_el_heart">Detak jantung</string>
+    <string name="studio_el_steps">Langkah</string>
+    <string name="studio_health_sample">Detak jantung dan langkah di sini hanya contoh. Jam tangan Anda menampilkan milik Anda.</string>
+    <string name="studio_reset_title">Atur ulang desain ini?</string>
+    <string name="studio_reset_body">Desain kembali seperti awal. Urungkan akan mengembalikan perubahan Anda.</string>
+    <!-- long -->
+    <string name="studio_reset_confirm">Atur ulang desain</string>
+    <string name="studio_size_xl">Ekstra besar</string>
+</resources>
