@@ -113,6 +113,15 @@ the real weather switch in the settings, or even maybe adding a small button tha
 settings, so you could either open it on the home screen or in the settings." So the Real weather switch has a
 one-line description and a button that opens the weather app; the home screen's temperature opens it too.
 
+**The owner's verdict on the "no weather app has" ideas (7 December 2026):**
+- **Refused:** the crescent-sighting forecast, "leave for the masjid before the rain", Ramadan's Suhoor and Iftar
+  weather, the Eid-morning forecast, and the last third of the night's sky. Do not build them.
+- **Changed:** no special Makkah and Madinah. Instead, his words: "Just like you chose the prayer time location, it
+  would show the weather in that same location": the weather follows the place the prayer times are for, chosen the
+  same ways (GPS, the map, latitude and longitude, or any other option the Location page has).
+- **Accepted:** "Number 7 is not a bad idea": the temperature as a watch complication, and a watch tile with the
+  weather.
+
 ## Not to do (his words, and the rules)
 
 - Not before he says to start.
@@ -127,6 +136,5 @@ one-line description and a button that opens the weather app; the home screen's 
 ## Decisions waiting for him (when work starts)
 
 - Accept MET Norway's terms himself (they require a person in charge to do it: research, step A0).
-- Which of the "no weather app has" ideas go in.
 - Air quality (a second source): yes or no.
 - Who builds it: Claude or Fable 5.2, and on his PC.
