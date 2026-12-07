@@ -133,6 +133,8 @@ internal class Built(val countScale: Float, val design: Design, /** (0.35) What 
     val secondsScale: Float get() = countScale * (design.count?.secondsScale ?: 1f)
     /** The countdown picture handed over with it (Android 12 and later), or null. */
     var countSpec: CountPicture.Spec? = null
+    /** (0.35) Its picture (shared by the sizes that show the same countdown), counted with the others' bytes. */
+    var countPicture: android.graphics.Bitmap? = null
 }
 
 /**
@@ -256,6 +258,7 @@ internal object WidgetRender {
     class Composed {
         val kept = HashMap<Key, Pair<Sheet, WidgetDesigns>>()
         val backs = HashMap<Triple<Int, Int, Int>, android.graphics.Bitmap?>()
+        val counts = HashMap<CountPicture.Spec, android.graphics.Bitmap>()
     }
 
     /** [r]'s composition in [layout] on a surface of [sw]×[sh] dp (its base size or more: [surface]), to be shown at [s] times it. */
@@ -318,14 +321,15 @@ internal object WidgetRender {
     /** Builds the widget at its size; [built] receives what was drawn; [print] (0.33) is given all that its views hold. */
     fun build(r: WidgetCtx, built: (Built) -> Unit = {}, print: Fingerprint? = null, composed: Composed? = null): RemoteViews {
         val design = design(r, composed)
-        val v = views(r, design, print)
-        built(Built(design.count?.scale ?: 0f, design, r.c).also { it.countSpec = if (design.count != null) Widgets.lastCount else null })
+        val v = views(r, design, print, composed = composed)
+        built(Built(design.count?.scale ?: 0f, design, r.c).also { it.countSpec = if (design.count != null) Widgets.lastCount else null; it.countPicture = if (design.count != null) Widgets.lastCountPicture else null })
         return v
     }
 
     /** (0.33: [tap], where a tap leads; [print] is given everything set here, in the order it is set.) */
-    fun views(r: WidgetCtx, design: Design, print: Fingerprint? = null, tap: WidgetTap = r.o.tap): RemoteViews {
+    fun views(r: WidgetCtx, design: Design, print: Fingerprint? = null, tap: WidgetTap = r.o.tap, composed: Composed? = null): RemoteViews {
         val v = RemoteViews(r.app.packageName, R.layout.widget_v3)
+        Widgets.lastCountPicture = null
         val d = r.density
         if (design.back != null) v.setImageViewBitmap(R.id.widget_bg, design.back) else v.setViewVisibility(R.id.widget_bg, View.GONE)
         print?.add(design.back)
@@ -349,7 +353,7 @@ internal object WidgetRender {
             v.setViewVisibility(R.id.widget_count_slot, View.VISIBLE)
             v.setViewPadding(R.id.widget_count_slot, px(spot.left), px(spot.top), 0, 0)
             print?.add(px(spot.left))?.add(px(spot.top))
-            liveCount(v, r, spot.scale, design.looks?.ink ?: WidgetLooks.of(r).ink, spot.secondsScale, print)
+            liveCount(v, r, spot.scale, design.looks?.ink ?: WidgetLooks.of(r).ink, spot.secondsScale, print, composed)
         } else { v.setViewVisibility(R.id.widget_count_slot, View.GONE); print?.add(-4) }
         v.setOnClickPendingIntent(android.R.id.background, Widgets.open(r.app, tap))
         print?.add(tap.ordinal)
@@ -441,13 +445,15 @@ internal object WidgetRender {
      * the seconds a wheel of Minhad's digits that Android's AnalogClock turns as its second hand, seen through a window
      * ([Widgets.wheelFor]); the clock made smaller or larger to draw the wheel at [scale]. Android 12 and later.
      */
-    fun liveCount(v: RemoteViews, r: WidgetCtx, scale: Float, ink: Int, secondsScale: Float = 1f, print: Fingerprint? = null) {
+    fun liveCount(v: RemoteViews, r: WidgetCtx, scale: Float, ink: Int, secondsScale: Float = 1f, print: Fingerprint? = null, composed: Composed? = null) {
         val c = r.c ?: return
         val quiet = (ink and 0x00FFFFFF) or ((((ink ushr 24) * 0.62f).toInt()) shl 24)
         val seconds = r.o.seconds
         val spec = CountPicture.Spec(leading(r), scale, ink, quiet, shadow = false, colon = seconds, secondsScale = secondsScale)
         Widgets.lastCount = spec
-        val picture = CountPicture.draw(r.app, spec)
+        // (0.35) One picture for the sizes that show the same countdown (the sizes a few dp smaller share their size's).
+        val picture = composed?.counts?.getOrPut(spec) { CountPicture.draw(r.app, spec) } ?: CountPicture.draw(r.app, spec)
+        Widgets.lastCountPicture = picture
         v.setImageViewBitmap(R.id.widget_count_main, picture)
         v.setViewVisibility(R.id.widget_count_window, if (seconds) View.VISIBLE else View.GONE)
         print?.add(picture)?.add(seconds)

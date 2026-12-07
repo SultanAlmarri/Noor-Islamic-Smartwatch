@@ -685,7 +685,10 @@ anywhere else"; Minhad Sky "displays nothing more"; "you could have added a widg
   not grow past that, as an AnalogClock scales its hands down only: the seconds shrank against ever larger minutes); it
   is made at 64 dp now (`tools/widget/SecondsWheel.java`, `MADE_DP`). Placed by its digits' height (`countBody`), not its
   picture's, which reserved room under the digits for nothing.
-- **The progress bar** on Compact, Banner, Wide, Row and Columns too (the editor's Show offers it wherever it is drawn).
+- **The progress bar** on Compact, Banner, Wide, Row and Columns too (the editor's Show offers it wherever it is drawn);
+  on the Banner it stands under the countdown, so the name and its time keep the whole height.
+  The countdown's picture is made once for the sizes that share it, and counted with the other pictures against what
+  Android allows (`WidgetCostTest`).
 - **Minhad Sky** (Arc): under the header the place and the dates the options ask for; Dhuhr and Asr marked on the arc
   where they fall (filled once passed); under the horizon the day's prayers, short names over times, the next in the
   accent, the past dimmed or hidden as chosen. Taller, the arc rises, never past a natural arch.

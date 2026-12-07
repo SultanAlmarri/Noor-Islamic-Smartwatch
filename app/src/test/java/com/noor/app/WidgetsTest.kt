@@ -161,7 +161,9 @@ class WidgetsTest {
                 // its clock is made smaller or larger, and Android scales the canvas about the clock's centre, the
                 // label at its intrinsic size; the same here, about the top.
                 label.setTint(0x9EFFFFFF.toInt())
-                val k = Widgets.builtFor(id)!!.secondsScale
+                // (0.35) The labels are made at 1.6 times the 40 dp they are measured at (noor_count_made: the wheel is
+                // made at the largest it is shown, and the clock draws it smaller), so a label shows at secondsScale / 1.6.
+                val k = Widgets.builtFor(id)!!.secondsScale / app.resources.getFloat(R.dimen.noor_count_made)
                 val lw = label.intrinsicWidth; val lh = label.intrinsicHeight
                 val canvas = Canvas(c); canvas.clipRect(r)
                 canvas.scale(k, k, r.exactCenterX(), r.top.toFloat())

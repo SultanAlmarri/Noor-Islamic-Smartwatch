@@ -119,6 +119,7 @@ object Widgets {
 
     /** The countdown's picture last drawn (for the tests). */
     @Volatile internal var lastCount: CountPicture.Spec? = null
+    @Volatile internal var lastCountPicture: android.graphics.Bitmap? = null
 
 
     fun refreshAsync(context: Context) {
@@ -352,7 +353,7 @@ object Widgets {
             val one = Fingerprint().takeIf { print != null && i > 0 }
             val v = build(fr, kind, o, s.first, s.second, { b ->
                 if (i == 0) built(b)
-                for (bm in listOfNotNull(b.design.back) + b.design.blocks.map { it.bitmap }) if (bm !in pictures) { fresh += bm; mine += bm.allocationByteCount }
+                for (bm in listOfNotNull(b.design.back, b.countPicture) + b.design.blocks.map { it.bitmap }) if (bm !in pictures) { fresh += bm; mine += bm.allocationByteCount }
             }, p ?: one?.add(e.key.first)?.add(e.key.second)?.add(s.first)?.add(s.second), composed)
             if (i > 0 && bytes + mine > allowed) { lastLeftOut = entries.size - map.size; break }
             for (bm in fresh) pictures[bm] = true
