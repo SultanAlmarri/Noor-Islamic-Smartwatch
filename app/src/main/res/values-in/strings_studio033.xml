@@ -4,15 +4,18 @@
     <string name="studio_customise">Sesuaikan</string>
     <string name="studio_tag_edited">Diedit</string>
     <string name="studio_tag_mine">Desain saya</string>
+    <!-- long -->
     <string name="studio_rename">Ganti nama</string>
     <string name="studio_rename_title">Ganti nama desain ini</string>
     <string name="studio_deleted">“%1$s” dihapus</string>
     <string name="studio_saved_toast">Disimpan ke desain Anda</string>
     <string name="studio_save_short">Simpan</string>
+    <!-- long -->
     <string name="studio_save_desc">Simpan sebagai desain saya</string>
     <string name="studio_save_changes">Simpan perubahan</string>
     <string name="studio_count">%1$s dari %2$s</string>
 
+    <!-- long -->
     <string name="studio_tab_layout">Tata letak</string>
     <string name="studio_tab_colours">Warna</string>
 
@@ -20,22 +23,27 @@
     <string name="studio_aod_showing">Beginilah tampilannya saat jam tangan Anda tidur.</string>
     <string name="studio_stage_desc">Tampilan jam Anda. Daftar di bawahnya berubah sesuai tempat.</string>
 
+    <!-- long -->
     <string name="studio_place_upper">Paling atas</string>
     <string name="studio_place_top">Atas</string>
     <string name="studio_place_center">Tengah</string>
     <string name="studio_place_bottom">Bawah</string>
+    <!-- long -->
     <string name="studio_place_lower">Paling bawah</string>
     <string name="studio_place_left">Kiri</string>
     <string name="studio_place_right">Kanan</string>
     <string name="studio_place_holds">%1$s: %2$s</string>
     <string name="studio_place_empty">%1$s: kosong</string>
     <string name="studio_empty">Kosong</string>
+    <!-- long -->
     <string name="studio_move_named">Pindahkan ke %1$s</string>
 
+    <!-- long -->
     <string name="studio_show_here">Tampilkan di sini</string>
     <string name="studio_nothing">Tidak ada</string>
     <string name="studio_tap_title">Ketukan di jam membuka</string>
     <string name="studio_tap_minhad">Minhad</string>
+    <!-- long -->
     <string name="studio_move_to">Pindahkan ke</string>
     <string name="studio_seconds_show">Tampilkan detik</string>
 
@@ -49,12 +57,16 @@
     <string name="studio_marks_lines">Garis</string>
     <string name="studio_marks_numbers">Angka</string>
     <string name="studio_ring">Cincin</string>
+    <!-- long -->
     <string name="studio_ring_none">Tidak ada</string>
+    <!-- long -->
     <string name="studio_ring_prayer">Salat berikutnya</string>
+    <!-- long -->
     <string name="studio_ring_day">Sepanjang hari</string>
     <string name="studio_ring_desc">Salat berikutnya: cincin terisi hingga salat berikutnya. Sepanjang hari: semua salat hari ini dan Matahari, di sekeliling tepi.</string>
     <string name="studio_seconds_hand">Detik</string>
     <string name="studio_dial_digital">Tampilan ini menunjukkan waktu dengan angka digital. Memilih jarum, atau angka jam, akan menghapus angka digital.</string>
+    <!-- long -->
     <string name="studio_numbers_room">Angka jam memerlukan bagian Paling atas dan Paling bawah kosong.</string>
     <string name="studio_edge_over_numbers">Angka jam akan bertabrakan dengan tempat ini: memilih sesuatu di sini mengubahnya menjadi garis.</string>
     <string name="studio_time_over_hands">Di tampilan ini jarum menunjukkan waktu. Memilih Waktu akan menghapus jarum.</string>
@@ -68,6 +80,7 @@
     <string name="studio_outline2_desc">Menyalakan lebih sedikit piksel: hemat baterai.</string>
 
     <string name="studio_st_connected">%1$s tersambung</string>
+    <!-- long -->
     <string name="studio_st_none_t">Tidak ada jam tangan tersambung</string>
     <string name="studio_st_none_d">Desain Anda dikirim saat jam tangan tersambung.</string>
     <string name="studio_st_pick_t">Satu langkah lagi, di jam tangan Anda</string>
@@ -79,6 +92,7 @@
     <string name="studio_st_health_d">Di jam tangan Anda: buka Minhad, lalu Setelan, lalu Tampilan jam.</string>
     <string name="studio_st_unsupported_t">Jam tangan ini tidak dapat memakai Minhad Studio</string>
     <string name="studio_st_unsupported_d">Jam tangan yang dirilis dengan Wear OS 6 memakai tampilan Minhad di halaman Galaxy Watch.</string>
+    <!-- long -->
     <string name="studio_st_failed_t">Tidak dapat mengirim</string>
     <string name="studio_st_failed_d">Wear OS tidak menjawab di ponsel ini.</string>
     <string name="studio_try_again">Coba lagi</string>

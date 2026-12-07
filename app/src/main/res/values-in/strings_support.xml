@@ -6,6 +6,7 @@
     <string name="support_headline">Minhad gratis</string>
     <string name="support_body">Tanpa iklan dan tanpa langganan. Jika Minhad sudah menjadi bagian dari hari Anda, Anda bisa mendukung pengembangannya.</string>
     <string name="support_note">Pembayaran sekali lewat Google Play.\nTidak membuka fitur apa pun, dan bukan sumbangan amal.</string>
+    <!-- long -->
     <string name="support_give">Dukung dengan %1$s</string>
     <string name="support_thanks_title">Terima kasih</string>
     <string name="support_thanks_body">Dukungan Anda membantu Minhad tetap gratis untuk semua orang, dan terus menjadi lebih baik.</string>
@@ -18,5 +19,6 @@
     <string name="support_loading">Memuat jumlah</string>
     <string name="support_card_title">Minhad gratis, tanpa iklan</string>
     <string name="support_card_body">Jika bermanfaat bagi Anda, Anda bisa mendukung pengembangannya.</string>
+    <!-- long -->
     <string name="support_card_dismiss">Nanti saja</string>
 </resources>

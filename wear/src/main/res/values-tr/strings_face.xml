@@ -6,10 +6,13 @@
     <string name="settings_times">Namaz vakitleri</string>
     <string name="settings_display">Dil</string>
     <string name="settings_alerts_phone">Telefonunuzdaki Minhad’da ayarlanır.</string>
+    <!-- long -->
     <string name="settings_alerts_off">Kapalı</string>
     <string name="settings_alerts_on">Açık · %1$s</string>
     <string name="settings_alerts_from_phone">Telefonunuzda ayarlanır</string>
+    <!-- long -->
     <string name="studio_in_use">Kullanımda</string>
+    <!-- long -->
     <string name="studio_not_in_use">Kullanımda değil</string>
     <string name="studio_show">Minhad Studio’yu göster</string>
     <string name="studio_pick_hint">Kadrana dokunup basılı tutun, sonra Minhad Studio’yu seçin.</string>

@@ -2,6 +2,7 @@
 <!-- Samsung Health on Minhad Studio's face. Malay (0.34, Beta). -->
 <resources>
     <string name="health_allow">Tunjukkan Samsung Health pada muka jam</string>
+    <!-- long -->
     <string name="health_why">Membolehkan muka jam menunjukkan kadar jantung dan langkah anda. Minhad hanya menunjukkan apa yang direkodkan oleh Samsung Health.</string>
     <string name="health_from_samsung">Kadar jantung dan langkah datang daripada Samsung Health. Untuk menukar, sentuh lama muka jam, kemudian Sesuaikan.</string>
     <string name="health_slot_heart">Kadar jantung</string>

@@ -5,11 +5,15 @@
     <string name="settings_face">Muka jam</string>
     <string name="settings_times">Waktu solat</string>
     <string name="settings_display">Bahasa</string>
+    <!-- long -->
     <string name="settings_alerts_phone">Ditetapkan dalam Minhad pada telefon anda.</string>
     <string name="settings_alerts_off">Mati</string>
     <string name="settings_alerts_on">Hidup · %1$s</string>
+    <!-- long -->
     <string name="settings_alerts_from_phone">Ditetapkan pada telefon anda</string>
+    <!-- long -->
     <string name="studio_in_use">Sedang digunakan</string>
+    <!-- long -->
     <string name="studio_not_in_use">Tidak digunakan</string>
     <string name="studio_show">Tunjukkan Minhad Studio</string>
     <string name="studio_pick_hint">Sentuh lama muka jam, kemudian pilih Minhad Studio.</string>

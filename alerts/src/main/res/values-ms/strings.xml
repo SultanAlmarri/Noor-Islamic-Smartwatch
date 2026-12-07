@@ -34,12 +34,13 @@
     <string name="noor_channel_remind_desc">Peringatan beberapa minit sebelum setiap solat, jika anda menghidupkannya dalam Minhad. Menggunakan bunyi pemberitahuan anda dan mengikut Jangan Ganggu.</string>
     <!-- "Asar dalam 15 minit"; %2$s is noor_remind_minutes. -->
     <string name="noor_remind_title">%1$s dalam %2$s</string>
+    <!-- long -->
     <string name="noor_remind_title_sunrise">Waktu Subuh berakhir dalam %1$s</string>
     <plurals name="noor_remind_minutes">
         <item quantity="other">%1$s minit</item>
     </plurals>
     <string name="noor_after_title">Waktu %1$s masuk %2$s lalu</string>
-    <string name="noor_after_title_sunrise">Syuruk %1$s lalu</string>
+    <string name="noor_after_title_sunrise">Matahari terbit %1$s lalu</string>
     <string name="noor_alarm_before">%1$s sebelum %2$s</string>
     <string name="noor_alarm_after">%1$s selepas %2$s</string>
     <plurals name="noor_alarm_snooze_for">

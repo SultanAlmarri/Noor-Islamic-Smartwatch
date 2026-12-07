@@ -2,7 +2,9 @@
 <!-- Minhad Studio 0.32. Indonesian (0.34, Beta). -->
 <resources>
     <string name="studio_sec_lang">Bahasa dan angka</string>
+    <!-- long -->
     <string name="studio_add">Tambah</string>
+    <!-- long -->
     <string name="studio_reset">Atur ulang</string>
     <string name="studio_reset_desc">Kembali ke awal desain ini</string>
     <string name="studio_page_of">Desain %1$s dari %2$s</string>
@@ -28,6 +30,7 @@
     <string name="studio_health_sample">Detak jantung dan langkah di sini hanya contoh. Jam tangan Anda menampilkan milik Anda.</string>
     <string name="studio_reset_title">Atur ulang desain ini?</string>
     <string name="studio_reset_body">Desain kembali seperti awal. Urungkan akan mengembalikan perubahan Anda.</string>
+    <!-- long -->
     <string name="studio_reset_confirm">Atur ulang desain</string>
     <string name="studio_size_xl">Ekstra besar</string>
 </resources>

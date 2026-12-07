@@ -26,6 +26,7 @@
     <string name="studio_el_heart">Nabız</string>
     <string name="studio_el_steps">Adımlar</string>
     <string name="studio_health_sample">Buradaki nabız ve adımlar örnektir. Saatiniz sizinkini gösterir.</string>
+    <!-- long -->
     <string name="studio_reset_title">Bu tasarım sıfırlansın mı?</string>
     <string name="studio_reset_body">Başlangıç hâline döner. Geri al, değişikliklerinizi geri getirir.</string>
     <string name="studio_reset_confirm">Tasarımı sıfırla</string>

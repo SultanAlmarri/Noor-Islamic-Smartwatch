@@ -5,6 +5,7 @@
     <string name="noor_alert_title">Waktu %1$s</string>
     <string name="noor_alert_title_sunrise">Terbit · waktu Subuh telah berakhir</string>
     <string name="noor_alert_late">Peringatan ini tidak dapat berbunyi tepat waktu karena perangkat mati atau tidur lelap. Waktunya masuk pukul %1$s.</string>
+    <!-- long -->
     <string name="noor_alert_stop">Hentikan</string>
     <string name="noor_alert_test_note">Peringatan uji</string>
     <string name="noor_alert_quiet_dnd">Senyap karena Jangan Ganggu aktif.</string>
@@ -33,12 +34,12 @@
     <string name="noor_channel_remind">Pengingat salat</string>
     <string name="noor_channel_remind_desc">Pengingat beberapa menit sebelum setiap salat, jika Anda mengaktifkannya di Minhad. Memakai suara notifikasi Anda dan mengikuti Jangan Ganggu.</string>
     <!-- "Ashar dalam 15 menit"; %2$s is noor_remind_minutes. -->
-    <string name="noor_remind_title">%1$s dalam %2$s</string>
-    <string name="noor_remind_title_sunrise">Waktu Subuh berakhir dalam %1$s</string>
+    <string name="noor_remind_title">%1$s %2$s lagi</string>
+    <string name="noor_remind_title_sunrise">Waktu Subuh berakhir %1$s lagi</string>
     <plurals name="noor_remind_minutes">
         <item quantity="other">%1$s menit</item>
     </plurals>
-    <string name="noor_after_title">%1$s masuk %2$s lalu</string>
+    <string name="noor_after_title">Waktu %1$s masuk %2$s lalu</string>
     <string name="noor_after_title_sunrise">Matahari terbit %1$s lalu</string>
     <string name="noor_alarm_before">%1$s sebelum %2$s</string>
     <string name="noor_alarm_after">%1$s setelah %2$s</string>

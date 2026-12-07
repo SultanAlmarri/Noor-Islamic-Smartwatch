@@ -6,6 +6,7 @@
     <string name="guide_title">Minhad di jam tangan Anda</string>
     <string name="guide_lead">Minhad untuk jam tangan adalah aplikasi kecil tersendiri. Sampai tersedia di Play Store, aplikasi ini dipasang sekali ke jam tangan dari komputer. Butuh sekitar sepuluh menit; Anda hanya mengulanginya untuk memperbarui.</string>
     <string name="guide_picture_desc">Ponsel dan jam tangan, tersambung</string>
+    <!-- long -->
     <string name="guide_steps">Langkah demi langkah</string>
     <string name="guide_step_of">Langkah %1$s</string>
 
@@ -33,5 +34,6 @@
 
     <string name="guide_after">Setelah selesai, matikan lagi Debugging nirkabel di jam tangan.</string>
     <string name="guide_play">Setelah Minhad ada di Play Store, semua ini menjadi satu tombol di halaman Galaxy Watch: Instal di jam tangan. Tanpa komputer.</string>
+    <!-- long -->
     <string name="guide_done">Selesai</string>
 </resources>

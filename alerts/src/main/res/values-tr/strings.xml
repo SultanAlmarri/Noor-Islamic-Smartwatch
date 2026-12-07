@@ -13,8 +13,8 @@
     <string name="noor_alert_quiet_call">Arama sırasında sessiz.</string>
     <string name="noor_alert_blocked_background">Minhad için tam zamanlı alarmlara izin verilmediğinden ses başlatılamadı. Minhad › Ezan bölümünden izin verin.</string>
     <string name="noor_alert_short_of">%1$s (kısa)</string>
-    <string name="noor_alert_sub_full">Kaydın tamamı bu cihazda yok, bu yüzden kısa sürümü çalındı.</string>
-    <string name="noor_alert_sub_no_full">Bu kaydın yalnızca başı var, bu yüzden kısa sürümü çalındı.</string>
+    <string name="noor_alert_sub_full">Kaydın tamamı bu cihazda yok, bu yüzden kısa sürüm çalındı.</string>
+    <string name="noor_alert_sub_no_full">Bu kaydın yalnızca başı var, bu yüzden kısa sürüm çalındı.</string>
     <string name="noor_alert_sub_custom">İçe aktardığınız ses bulunamadı, bu yüzden varsayılan bir ses çalındı.</string>
     <string name="noor_alert_sub_locked">Telefon yeniden başladı ve kilidi henüz açılmadı, bu yüzden kendi kaydınız okunamadı: varsayılan ezan çalındı.</string>
     <string name="noor_alert_sub_sound">Seçilen ses kullanılamıyor, bu yüzden varsayılan bir ses çalındı.</string>
@@ -34,7 +34,9 @@
     <string name="noor_channel_remind">Namaz hatırlatmaları</string>
     <string name="noor_channel_remind_desc">Minhad’da açtıysanız, her vakitten birkaç dakika önce bir hatırlatma. Bildirim sesinizi kullanır ve Rahatsız Etmeyin’e uyar.</string>
     <!-- "İkindi vaktine 15 dakika kaldı"; %2$s is noor_remind_minutes. -->
+    <!-- long -->
     <string name="noor_remind_title">%1$s vaktine %2$s kaldı</string>
+    <!-- long -->
     <string name="noor_remind_title_sunrise">Sabah namazı vaktinin çıkmasına %1$s kaldı</string>
     <plurals name="noor_remind_minutes">
         <item quantity="one">%1$s dakika</item>
@@ -42,7 +44,9 @@
     </plurals>
     <string name="noor_after_title">%1$s vakti %2$s önce girdi</string>
     <string name="noor_after_title_sunrise">Güneş %1$s önce doğdu</string>
+    <!-- long -->
     <string name="noor_alarm_before">%2$s vaktinden %1$s önce</string>
+    <!-- long -->
     <string name="noor_alarm_after">%2$s vaktinden %1$s sonra</string>
     <plurals name="noor_alarm_snooze_for">
         <item quantity="one">%1$s dk ertele</item>

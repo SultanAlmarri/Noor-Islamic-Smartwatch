@@ -4,8 +4,11 @@
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">Reka muka jam anda</string>
     <string name="studio_card_edit">Edit reka bentuk anda</string>
+    <!-- long -->
     <string name="studio_undo">Buat asal</string>
+    <!-- long -->
     <string name="studio_redo">Buat semula</string>
+    <!-- long -->
     <string name="studio_aod">Sentiasa hidup</string>
     <string name="studio_preview_desc">Pratonton muka jam anda, seperti yang dilukis oleh jam tangan</string>
 
@@ -14,6 +17,7 @@
 
     <string name="studio_size">Saiz</string>
     <string name="studio_size_s">Kecil</string>
+    <!-- long -->
     <string name="studio_size_m">Sederhana</string>
     <string name="studio_size_l">Besar</string>
     <string name="studio_colour">Warna</string>
@@ -22,6 +26,7 @@
     <string name="studio_tap_qibla">Kiblat</string>
     <string name="studio_tap_tasbih">Tasbih</string>
     <string name="studio_tap_calendar">Kalendar</string>
+    <!-- long -->
     <string name="studio_label_text">Perkataan</string>
     <string name="studio_label_hint">Minhad</string>
 
@@ -29,13 +34,16 @@
     <string name="studio_el_date">Tarikh</string>
     <string name="studio_el_weekday">Hari</string>
     <string name="studio_el_hijri">Tarikh Hijrah</string>
+    <!-- long -->
     <string name="studio_el_next">Solat seterusnya</string>
     <string name="studio_el_countdown">Kiraan detik</string>
     <string name="studio_el_times">Waktu hari ini</string>
     <string name="studio_el_gauge">Tolok solat</string>
+    <!-- long -->
     <string name="studio_el_sun">Lengkung Matahari</string>
     <string name="studio_el_qibla">Kiblat</string>
     <string name="studio_el_battery">Bateri</string>
+    <!-- long -->
     <string name="studio_el_label">Perkataan</string>
 
     <string name="studio_tpl_horizon">Ufuk</string>
@@ -44,7 +52,9 @@
     <string name="studio_tpl_day">Dail harian</string>
     <string name="studio_tpl_timetable">Jadual waktu</string>
     <string name="studio_tpl_kufi">Kufi</string>
+    <!-- long -->
     <string name="studio_tpl_sun">Matahari</string>
+    <!-- long -->
     <string name="studio_save_title">Namakan reka bentuk ini</string>
     <string name="studio_saved_default">Muka saya %1$d</string>
     <string name="studio_delete">Padam</string>
@@ -62,6 +72,7 @@
     <string name="studio_bg_black">Hitam</string>
     <string name="studio_bg_solid">Warna</string>
     <string name="studio_bg_gradient">Kecerunan</string>
+    <!-- long -->
     <string name="studio_bg_dunes">Bukit pasir malam</string>
     <string name="studio_bg_colour">Warna latar</string>
     <string name="studio_font">Fon</string>
@@ -73,6 +84,7 @@
     <string name="studio_hands">Jarum</string>
     <string name="studio_hands_none">Tiada</string>
     <string name="studio_hands_classic">Klasik</string>
+    <!-- long -->
     <string name="studio_hands_slim">Ramping</string>
     <string name="studio_hands_bold">Tebal</string>
     <string name="studio_marks_none">Tiada</string>
@@ -95,13 +107,16 @@
     <string name="studio_clock_12">%1$s jam</string>
     <string name="studio_clock_24">%1$s jam</string>
 
+    <!-- long -->
     <string name="studio_send">Tetapkan pada jam tangan</string>
     <string name="studio_sending">Menghantar…</string>
     <string name="studio_status_sent">Dihantar. Menunggu jam tangan anda…</string>
+    <!-- long -->
     <string name="studio_status_showing">Pada jam tangan anda, sedang dipaparkan.</string>
 
     <string name="studio_pick_colour">Pilih warna</string>
     <string name="studio_hue">Warna</string>
     <string name="studio_lightness">Kecerahan</string>
+    <!-- long -->
     <string name="studio_done">Selesai</string>
 </resources>

@@ -2,11 +2,15 @@
 <!-- The watch app. Malay (0.34, Beta). Terms: docs/glossary/ms.md. -->
 <resources>
     <string name="app_name">Minhad</string>
+    <!-- long -->
     <string name="complication_next">Solat seterusnya</string>
     <string name="tile_label">Waktu solat</string>
+    <!-- long -->
     <string name="next">Seterusnya</string>
+    <!-- long -->
     <string name="now">Sekarang</string>
     <string name="remaining">lagi</string>
+    <!-- long -->
     <string name="today">Hari ini</string>
     <string name="open">Buka</string>
     <string name="setup_title">Buka Minhad untuk menyediakannya</string>
@@ -17,11 +21,13 @@
     <string name="face_install">Tambah pada jam</string>
     <string name="face_update">Kemas kini muka jam</string>
     <string name="face_activate">Guna sebagai muka jam</string>
+    <!-- long -->
     <string name="face_active">Sedang digunakan</string>
     <string name="face_added">Ditambah. Tekan lama muka jam untuk memilihnya.</string>
     <string name="face_needs_wear6">Memerlukan Wear OS 6</string>
     <string name="face_unavailable">Tidak disertakan dalam binaan ini</string>
     <string name="face_error">Tidak dapat dipasang: %1$s</string>
+    <!-- long -->
     <string name="face_working">Sedang berfungsi…</string>
     <string name="method">Kaedah</string>
     <string name="face_permission_settings">Kebenaran ditolak. Untuk menggunakan Minhad sebagai muka jam, tekan lama muka jam semasa dan pilih Minhad, atau benarkannya dalam Tetapan › Apl › Minhad.</string>
@@ -30,6 +36,7 @@
     <string name="alerts_title">Amaran solat</string>
     <string name="alerts_need_notifications">Benarkan pemberitahuan supaya amaran solat boleh berbunyi pada jam ini.</string>
     <string name="alerts_need_exact">Benarkan penggera tepat supaya amaran datang tepat pada minitnya.</string>
+    <!-- long -->
     <string name="alerts_allow">Benarkan</string>
     <string name="alerts_next">Seterusnya: %1$s %2$s</string>
     <string name="alerts_none">Tiada amaran solat pada jam.</string>
@@ -51,9 +58,12 @@
     <string name="qibla_true_north">dari utara</string>
     <string name="qibla_summary">%1$s dari utara · %2$s km</string>
     <string name="qibla_facing">Menghadap kiblat</string>
+    <!-- long -->
     <string name="qibla_turn_right">Pusing ke kanan</string>
+    <!-- long -->
     <string name="qibla_turn_left">Pusing ke kiri</string>
     <string name="qibla_starting">Memulakan kompas…</string>
+    <!-- long -->
     <string name="qibla_hold_level">Pegang pergelangan secara mendatar</string>
     <string name="qibla_calibrate">Gerakkan pergelangan membentuk angka 8</string>
     <string name="qibla_no_compass">Jam ini tiada kompas.</string>
@@ -61,15 +71,19 @@
 
     <string name="tasbih">Tasbih</string>
     <string name="tasbih_today">Hari ini %1$s</string>
+    <!-- long -->
     <string name="tasbih_start">Ketik untuk mengira</string>
     <string name="tasbih_count_action">Kira</string>
+    <!-- long -->
     <string name="tasbih_of">%1$s daripada %2$s</string>
+    <!-- long -->
     <string name="tasbih_target">daripada %1$s</string>
     <string name="tasbih_target_step">daripada %1$s · %2$s/%3$s</string>
     <string name="tasbih_free">Kiraan bebas</string>
     <string name="tasbih_free_title">Kiraan bebas</string>
     <string name="tasbih_undo">Tolak satu</string>
     <string name="tasbih_options">Zikir dan pilihan</string>
+    <!-- long -->
     <string name="tasbih_round_done">Selesai</string>
     <string name="tasbih_round_done_body">Semoga Allah menerimanya</string>
     <string name="tasbih_after_prayer">Selepas solat</string>
@@ -82,15 +96,20 @@
 
     <string name="calendar">Kalendar Hijrah</string>
     <string name="hijri_date">Tarikh Hijrah</string>
+    <!-- long -->
     <string name="calendar_day_of_month">Hari ke-%1$s daripada %2$s</string>
+    <!-- long -->
     <string name="calendar_ahead">Akan datang</string>
+    <!-- long -->
     <string name="calendar_under_way">Sekarang</string>
     <string name="calendar_note">Tarikh mengikut kalendar Ummul Qura dengan pelarasan Hijrah anda. Hari sebenar boleh mengikut pengumuman rukyah di tempat anda.</string>
 
     <string name="source_watch">Ditetapkan pada jam ini</string>
+    <!-- long -->
     <string name="sync_now">Segerakkan dengan telefon</string>
     <string name="sync_working">Menghubungi telefon…</string>
     <string name="sync_done">Terkini</string>
+    <!-- long -->
     <string name="sync_failed">Telefon tidak dapat dihubungi</string>
     <string name="sync_failed_body">Buka Minhad pada telefon anda</string>
     <string name="location">Lokasi</string>
@@ -124,8 +143,9 @@
     <string name="cities">Bandar</string>
 
     <string name="tile_tools_label">Minhad</string>
-    <string name="face_in_use">Sedang digunakan: %1$s</string>
+    <string name="face_in_use">Digunakan: %1$s</string>
     <string name="face_pick_hint">Ditambah pada muka jam anda. Untuk menunjukkannya, sentuh lama muka jam, kemudian pilih Minhad.</string>
+    <!-- long -->
     <string name="face_design">Reka bentuk</string>
     <string name="face_colour">Warna</string>
     <string name="face_design_horizon">Ufuk</string>

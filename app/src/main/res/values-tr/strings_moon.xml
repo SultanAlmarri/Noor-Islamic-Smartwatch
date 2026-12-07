@@ -10,6 +10,7 @@
     <string name="moon_phase_waning_gibbous">Küçülen Şişkin Ay</string>
     <string name="moon_phase_last_quarter">Son Dördün</string>
     <string name="moon_phase_waning_crescent">Küçülen Hilal</string>
+    <!-- long -->
     <string name="moon_lit">%1$s aydınlık</string>
     <string name="moon_group_now">Şimdi</string>
     <string name="moon_group_today">Bugün</string>

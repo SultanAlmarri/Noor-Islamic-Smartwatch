@@ -115,3 +115,19 @@ kini), salat (→ solat), Isya (→ Isyak), Zuhur/Dzuhur (→ Zohor), tautan (�
 du'a wording and the dhikr meanings are in code, not in these resource files. `adhan_source` and the watch's
 `source_watch` are interface labels and were translated. The Class C wording (`dua_*`, `day030_do_*`, alert
 sentences) is translated and is for the reviewer first.
+
+## Words written from code (`shared/.../values-ms/strings_core.xml`)
+
+Prayers as above; Hijri months as above; weekdays Monday first (Isnin ... Ahad); compass letters U, T, S, B; decimal
+mark "."; percent "48%"; spans "1 j 23 min", "dalam 1 j 23 min"; seconds "s"; dates "4 November 2026", "Rabu,
+4 November 2026"; Hijri era "H"; AM/PM "PG"/"PTG"; Ramadan begins = "Awal Ramadan" (JAKIM's calendar); heart-rate
+unit "bpm" (?); Palestine = "Palestin".
+
+## Pass 2 (7 December 2026)
+
+Back-translated the same 40 strings as Indonesian; corrections: "Hari berikutnya" → "Hari seterusnya" (Malaysian),
+"Kadar denyutan jantung" → "Kadar jantung" (Samsung Health's Malay, shorter), "Syuruk %1$s lalu" → "Matahari terbit
+%1$s lalu", "terbitannya" → "yang diterbitkannya", "lagi pilihan" → "pilihan lain", and a scan of every Malay file
+for Indonesian words (none left that are not also Malay). For the reviewer first: `dua_midnight_note` ("waktu
+ikhtiyar"), `dua_friday` ("Satu saat pada hari Jumaat"), "Hari Putih" for the White Days, the Samsung menu names in
+the watch install guide (`guide_*`, read from memory), and every `day030_do_*`.

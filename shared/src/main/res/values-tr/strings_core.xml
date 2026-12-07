@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words both apps write from code (com.noor.prayer.text.Words). Turkish (0.34, Beta). Terms: docs/glossary/tr.md. -->
+<resources>
+    <!-- Fajr, Sunrise (Shuruq), Dhuhr, Asr, Maghrib, Isha. -->
+    <string-array name="core_prayers">
+        <item>İmsak</item>
+        <item>Güneş</item>
+        <item>Öğle</item>
+        <item>İkindi</item>
+        <item>Akşam</item>
+        <item>Yatsı</item>
+    </string-array>
+    <string name="core_jumuah">Cuma</string>
+    <string-array name="core_hijri_months">
+        <item>Muharrem</item>
+        <item>Safer</item>
+        <item>Rebiülevvel</item>
+        <item>Rebiülahir</item>
+        <item>Cemaziyelevvel</item>
+        <item>Cemaziyelahir</item>
+        <item>Recep</item>
+        <item>Şaban</item>
+        <item>Ramazan</item>
+        <item>Şevval</item>
+        <item>Zilkade</item>
+        <item>Zilhicce</item>
+    </string-array>
+    <string-array name="core_hijri_months_short">
+        <item>Muh.</item>
+        <item>Safer</item>
+        <item>Reb. I</item>
+        <item>Reb. II</item>
+        <item>Cem. I</item>
+        <item>Cem. II</item>
+        <item>Recep</item>
+        <item>Şaban</item>
+        <item>Ram.</item>
+        <item>Şev.</item>
+        <item>Zilk.</item>
+        <item>Zilh.</item>
+    </string-array>
+    <!-- Monday first. -->
+    <string-array name="core_weekdays">
+        <item>Pazartesi</item>
+        <item>Salı</item>
+        <item>Çarşamba</item>
+        <item>Perşembe</item>
+        <item>Cuma</item>
+        <item>Cumartesi</item>
+        <item>Pazar</item>
+    </string-array>
+    <string-array name="core_weekdays_short">
+        <item>Pzt</item>
+        <item>Sal</item>
+        <item>Çar</item>
+        <item>Per</item>
+        <item>Cum</item>
+        <item>Cmt</item>
+        <item>Paz</item>
+    </string-array>
+    <string-array name="core_months">
+        <item>Ocak</item>
+        <item>Şubat</item>
+        <item>Mart</item>
+        <item>Nisan</item>
+        <item>Mayıs</item>
+        <item>Haziran</item>
+        <item>Temmuz</item>
+        <item>Ağustos</item>
+        <item>Eylül</item>
+        <item>Ekim</item>
+        <item>Kasım</item>
+        <item>Aralık</item>
+    </string-array>
+    <string-array name="core_months_in_date">
+        <item>Ocak</item>
+        <item>Şubat</item>
+        <item>Mart</item>
+        <item>Nisan</item>
+        <item>Mayıs</item>
+        <item>Haziran</item>
+        <item>Temmuz</item>
+        <item>Ağustos</item>
+        <item>Eylül</item>
+        <item>Ekim</item>
+        <item>Kasım</item>
+        <item>Aralık</item>
+    </string-array>
+    <string-array name="core_months_short">
+        <item>Oca</item>
+        <item>Şub</item>
+        <item>Mar</item>
+        <item>Nis</item>
+        <item>May</item>
+        <item>Haz</item>
+        <item>Tem</item>
+        <item>Ağu</item>
+        <item>Eyl</item>
+        <item>Eki</item>
+        <item>Kas</item>
+        <item>Ara</item>
+    </string-array>
+    <string name="core_event_tasua">Tasua</string>
+    <string name="core_event_ashura">Aşure Günü</string>
+    <string name="core_event_ramadan">Ramazan Başlangıcı</string>
+    <string name="core_event_last_ten_nights">Son on gece</string>
+    <string name="core_event_eid_al_fitr">Ramazan Bayramı</string>
+    <string name="core_event_first_ten_dhul_hijjah">Zilhicce’nin ilk on günü</string>
+    <string name="core_event_day_of_arafah">Arefe Günü</string>
+    <string name="core_event_eid_al_adha">Kurban Bayramı</string>
+    <string name="core_event_days_of_tashreeq">Teşrik günleri</string>
+    <string name="core_event_white_days">Eyyâm-ı Bîz</string>
+    <string name="core_am">ÖÖ</string>
+    <string name="core_pm">ÖS</string>
+    <string name="core_hours_minutes">%1$s sa %2$s dk</string>
+    <string name="core_minutes">%1$s dk</string>
+    <!-- long -->
+    <string name="core_in_time">%1$s sonra</string>
+    <string name="core_seconds">%1$s sn</string>
+    <string name="core_kilometres">%1$s km</string>
+    <string name="core_percent">%%%1$s</string>
+    <string name="core_date">%1$s %2$s %3$s</string>
+    <string name="core_date_no_year">%1$s %2$s</string>
+    <string name="core_weekday_date">%2$s %1$s</string>
+    <string name="core_month_year">%1$s %2$s</string>
+    <string name="core_day_range">%1$s–%2$s %3$s</string>
+    <string name="core_day_range_year">%1$s–%2$s %3$s %4$s</string>
+    <string name="core_date_range">%1$s – %2$s</string>
+    <string name="core_date_range_year">%1$s – %2$s %3$s</string>
+    <string name="core_hijri_date">%1$s %2$s %3$s</string>
+    <string name="core_hijri_date_no_year">%1$s %2$s</string>
+    <string name="core_hijri_date_era">%1$s %2$s %3$s H.</string>
+    <string name="core_hijri_era">H.</string>
+    <string name="core_list_comma">", "</string>
+    <string name="core_decimal_mark">,</string>
+    <string name="core_qibla">Kıble</string>
+    <string name="core_qibla_bearing">Kıble %1$s</string>
+    <!-- North, east, south, west. -->
+    <string-array name="core_compass">
+        <item>K</item>
+        <item>D</item>
+        <item>G</item>
+        <item>B</item>
+    </string-array>
+    <string name="core_app_name">Minhad</string>
+    <string name="core_open_app">Minhad’ı açın</string>
+    <string name="core_heart_unit">bpm</string>
+    <string name="core_steps_unit">adım</string>
+    <!-- Rule 9: a place in IL is shown with Palestine's flag and this name. -->
+    <string name="core_palestine">Filistin</string>
+</resources>

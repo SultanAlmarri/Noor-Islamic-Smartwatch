@@ -4,6 +4,7 @@
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">Desain tampilan jam Anda</string>
     <string name="studio_card_edit">Edit desain Anda</string>
+    <!-- long -->
     <string name="studio_undo">Urungkan</string>
     <string name="studio_redo">Ulangi</string>
     <string name="studio_aod">Selalu aktif</string>
@@ -26,13 +27,18 @@
     <string name="studio_label_hint">Minhad</string>
 
     <string name="studio_el_time">Waktu</string>
+    <!-- long -->
     <string name="studio_el_date">Tanggal</string>
     <string name="studio_el_weekday">Hari</string>
+    <!-- long -->
     <string name="studio_el_hijri">Tanggal Hijriah</string>
+    <!-- long -->
     <string name="studio_el_next">Salat berikutnya</string>
+    <!-- long -->
     <string name="studio_el_countdown">Hitung mundur</string>
     <string name="studio_el_times">Waktu hari ini</string>
     <string name="studio_el_gauge">Pengukur salat</string>
+    <!-- long -->
     <string name="studio_el_sun">Busur Matahari</string>
     <string name="studio_el_qibla">Kiblat</string>
     <string name="studio_el_battery">Baterai</string>
@@ -44,8 +50,10 @@
     <string name="studio_tpl_day">Dial harian</string>
     <string name="studio_tpl_timetable">Jadwal</string>
     <string name="studio_tpl_kufi">Kufi</string>
+    <!-- long -->
     <string name="studio_tpl_sun">Matahari</string>
     <string name="studio_save_title">Beri nama desain ini</string>
+    <!-- long -->
     <string name="studio_saved_default">Tampilan saya %1$d</string>
     <string name="studio_delete">Hapus</string>
     <string name="studio_cancel">Batal</string>
@@ -62,6 +70,7 @@
     <string name="studio_bg_black">Hitam</string>
     <string name="studio_bg_solid">Warna</string>
     <string name="studio_bg_gradient">Gradasi</string>
+    <!-- long -->
     <string name="studio_bg_dunes">Bukit pasir malam</string>
     <string name="studio_bg_colour">Warna latar</string>
     <string name="studio_font">Font</string>
@@ -71,10 +80,13 @@
     <string name="studio_font_kufi">Kufi</string>
 
     <string name="studio_hands">Jarum</string>
+    <!-- long -->
     <string name="studio_hands_none">Tidak ada</string>
     <string name="studio_hands_classic">Klasik</string>
+    <!-- long -->
     <string name="studio_hands_slim">Ramping</string>
     <string name="studio_hands_bold">Tebal</string>
+    <!-- long -->
     <string name="studio_marks_none">Tidak ada</string>
     <string name="studio_marks_dots">Titik</string>
     <string name="studio_seconds_desc">Sedikit lebih boros baterai.</string>
@@ -85,6 +97,7 @@
     <string name="studio_aod_keep_desc">Waktu selalu ditampilkan.</string>
 
     <string name="studio_language">Bahasa</string>
+    <!-- long -->
     <string name="studio_follow_app">Seperti aplikasi</string>
     <string name="studio_lang_en">Inggris</string>
     <string name="studio_lang_ar">Arab</string>
@@ -103,5 +116,6 @@
     <string name="studio_pick_colour">Pilih warna</string>
     <string name="studio_hue">Warna</string>
     <string name="studio_lightness">Kecerahan</string>
+    <!-- long -->
     <string name="studio_done">Selesai</string>
 </resources>

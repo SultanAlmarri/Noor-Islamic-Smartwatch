@@ -24,6 +24,7 @@
     <string name="asr_method">İkindi hesabı</string>
     <string name="asr_standard">Standart (Şafii, Maliki, Hanbeli)</string>
     <string name="asr_hanafi">Hanefi</string>
+    <!-- long -->
     <string name="asr_profile_default">Yöntemin varsayılanı</string>
     <string name="high_latitude">Yüksek enlem kuralı</string>
     <string name="hl_angle">Açıya göre</string>
@@ -43,6 +44,7 @@
     <string name="theme">Tema</string>
     <string name="theme_system">Sistem</string>
     <string name="theme_dark">Gece</string>
+    <!-- long -->
     <string name="theme_light">Gündüz</string>
     <string name="hijri_adjust">Hicri tarih</string>
     <string name="about_version">Sürüm %1$s</string>
@@ -84,15 +86,19 @@
     <string name="bg_perm_title">Yolculukta da vakitler doğru kalsın</string>
     <string name="bg_perm_body">Minhad, yolculuk sırasında namaz vakitlerini doğru tutmak için konumunuzu arka planda, uygulama kapalıyken veya kullanılmıyorken bile kullanır. İzin vermek için “Her zaman izin ver”i seçin.</string>
     <string name="bg_perm_continue">Devam</string>
+    <!-- long -->
     <string name="bg_perm_not_now">Şimdi değil</string>
     <string name="watch_checking">Saatiniz aranıyor…</string>
     <string name="watch_no_wear_os">Galaxy Wearable uygulamasını yükleyip saatinizi eşleyin, sonra buraya dönün.</string>
     <string name="watch_not_sent">Ayarlar henüz gönderilmedi</string>
     <string name="watch_sync_failed">Ayarlar Wear OS’e iletilemedi. Tekrar deneyin.</string>
     <string name="watch_needs_location">Önce bir konum seçin</string>
+    <!-- long -->
     <string name="watch_sync_now">Şimdi eşitle</string>
+    <!-- long -->
     <string name="watch_syncing">Eşitleniyor…</string>
     <string name="previous">Önceki</string>
+    <!-- long -->
     <string name="next_page">Sonraki</string>
     <string name="previous_day">Önceki gün</string>
     <string name="next_day">Sonraki gün</string>
@@ -142,6 +148,7 @@
     <string name="step_sync_sent">Gönderildi: %1$s. Saat bekleniyor.</string>
     <string name="step_face_title">Minhad saat kadranı</string>
     <string name="step_face_needs6">Wear OS 6 gerekir (bu saatte %1$s var).</string>
+    <!-- long -->
     <string name="step_face_done">Kullanımda.</string>
     <string name="step_face_waiting">Saatinizde onaylayın.</string>
     <string name="step_face_installed">Saat kadranlarınıza eklendi.</string>
@@ -154,11 +161,13 @@
     <string name="tab_adhan">Ezan</string>
     <string name="adhan_title">Ezan ve uyarılar</string>
     <string name="adhan_master">Namaz uyarıları</string>
+    <!-- long -->
     <string name="adhan_master_off">Kapalı</string>
     <string name="adhan_next_none">Açık vakit yok.</string>
     <string name="adhan_on_watch_only">Saatinizde</string>
     <string name="adhan_no_location">Önce bir konum ayarlayın.</string>
     <string name="adhan_warn_notifications">Minhad’ın bildirimleri kapalı: hiçbir uyarı çalamaz.</string>
+    <!-- long -->
     <string name="adhan_action_allow">İzin ver</string>
     <string name="adhan_action_open">Aç</string>
     <string name="adhan_action_open_watch">Saatte aç</string>
@@ -170,12 +179,15 @@
     <string name="adhan_warn_watch_exact">%1$s cihazında tam zamanlı alarmlar kapalı; oradaki uyarılar birkaç dakika gecikebilir.</string>
     <string name="adhan_watch_ready">%1$s · kurulu uyarı: %2$s</string>
     <string name="adhan_watch_unknown">%1$s henüz bilgi göndermedi. Böyle kalırsa saatteki Minhad’ı güncelleyin.</string>
+    <!-- long -->
     <string name="adhan_device_title">Uyarıların çaldığı yer</string>
     <string name="adhan_device_phone">Telefon</string>
     <string name="adhan_device_watch">Saat</string>
+    <!-- long -->
     <string name="adhan_device_both">İkisi de</string>
     <string name="adhan_device_watch_desc">Saat, telefondan uzakta bile kendi başına uyarır.</string>
     <string name="adhan_prayers">Vakitler</string>
+    <!-- long -->
     <string name="adhan_off">Kapalı</string>
     <string name="adhan_mode_adhan">Ezan</string>
     <string name="adhan_mode_short">Ezanın başı</string>
@@ -191,8 +203,10 @@
     <string name="adhan_alert_for">%1$s uyarısı</string>
     <string name="adhan_badge_fajr">Sabah</string>
     <string name="adhan_opening_only">yalnızca kısa</string>
+    <!-- long -->
     <string name="adhan_volume">Ses düzeyi</string>
     <string name="adhan_vibrate">Titreşim</string>
+    <!-- long -->
     <string name="adhan_stop_after">Durdurma süresi</string>
     <string name="adhan_stop_full">Sonuna kadar çal</string>
     <string name="adhan_stop_seconds">%1$s saniye</string>
@@ -205,9 +219,10 @@
     <string name="adhan_more">Diğer</string>
     <string name="adhan_import_ok">“%1$s” içe aktarıldı</string>
     <string name="adhan_import_unsupported">Bu dosya türü desteklenmiyor. MP3, M4A, AAC veya WAV kullanın.</string>
-    <string name="adhan_import_too_large">Bu dosya %1$s MB’den büyük.</string>
+    <string name="adhan_import_too_large">Bu dosya %1$s MB sınırını aşıyor.</string>
     <string name="adhan_import_not_audio">Bu dosya ses olarak çalınamadı.</string>
     <string name="adhan_import_unreadable">Bu dosya okunamadı.</string>
+    <!-- long -->
     <string name="adhan_rename">Yeniden adlandır</string>
     <string name="adhan_replace">Dosyayı değiştir</string>
     <string name="adhan_delete">Sil</string>
@@ -219,8 +234,9 @@
     <string name="adhan_short_label">Kısa · %1$s</string>
     <string name="adhan_source">Kaynak</string>
     <string name="adhan_licence">Lisans</string>
-    <string name="adhan_changes_generic">Minhad için düzenlendi: ezana göre kırpıldı, kısa geçişler eklendi, ses düzeyi eşitlendi, mono yapıldı.</string>
+    <string name="adhan_changes_generic">Minhad için düzenlendi: ezana göre kırpıldı, başı ve sonu kısaca yumuşatıldı, ses düzeyi eşitlendi, mono yapıldı.</string>
     <string name="adhan_sa_note">Bu düzenlenmiş kayıt aynı lisansla paylaşılmıştır.</string>
+    <!-- long -->
     <string name="today_in">%1$s sonra</string>
     <string name="sky_desc_up">Güneş ufkun %1$s° üstünde. Sonraki vakit altın halkada.</string>
     <string name="sky_desc_down">Güneş ufkun %1$s° altında. Sonraki vakit altın halkada.</string>
@@ -244,6 +260,7 @@
     <string name="history_test_tag">Deneme</string>
     <string name="history_today">Bugün</string>
     <string name="history_on_time">Zamanında</string>
+    <!-- long -->
     <string name="history_exact_off">Tam zamanlı alarmlar kapalıydı</string>
     <string name="history_volume_zero">Alarm ses düzeyi sıfırdı</string>
     <string name="history_o_starting">Çalmaya başladı; Android, bitişi kaydedilemeden Minhad’ı kapattı.</string>
@@ -252,9 +269,9 @@
     <string name="history_o_fallback">Seçilen ses çalınamadı, bu yüzden Minhad’ın varsayılan ezanı %1$s çaldı.</string>
     <string name="history_o_backup">Android, Minhad’ın tam ezanı başlatmasına izin vermedi; bunun yerine kısa bir ezan çaldı.</string>
     <string name="history_o_failed">Hiçbir ses çalınamadı. Bildirim sesi kullanıldı.</string>
-    <string name="history_o_notification">Seçiminiz gibi bildirim.</string>
-    <string name="history_o_silent">Seçiminiz gibi sessiz bildirim.</string>
-    <string name="history_o_quiet">Sessiz: seçiminiz gibi, telefon sessizdeydi.</string>
+    <string name="history_o_notification">Seçtiğiniz gibi bildirim.</string>
+    <string name="history_o_silent">Seçtiğiniz gibi sessiz bildirim.</string>
+    <string name="history_o_quiet">Sessiz: seçtiğiniz gibi, telefon sessiz moddaydı.</string>
     <string name="history_o_dnd">Sessiz: Rahatsız Etmeyin alarmları engelliyordu.</string>
     <string name="history_o_call">Sessiz: bir arama sürüyordu.</string>
     <string name="history_o_no_notifications">Hiçbir şey gösterilemedi veya çalınamadı: Minhad’ın bildirimleri kapalı.</string>
@@ -269,6 +286,7 @@
     <string name="status_chip_setting">Durum çubuğunda geri sayım</string>
     <string name="status_chip_needs_16">Android %1$s veya üstü gerekir.</string>
     <string name="status_chip_refused">Telefonunuz bunu durum çubuğunda göstermedi.</string>
+    <!-- long -->
     <string name="status_channel">Namaz vakitleri (her zaman gösterilir)</string>
     <string name="status_channel_desc">Sonraki vakit ve geri sayımı, bildirim panelinde kalır. Sessiz.</string>
     <string name="acc_calibrate">Önce kalibre edin</string>
@@ -277,11 +295,13 @@
     <string name="calendar_hijri_note">Ümmü’l-Kurâ. Bir ay, yerel hilal gözlemine göre bir gün farklı başlayabilir.</string>
     <string name="settings_alerts">Namaz uyarıları</string>
     <string name="settings_on">Açık</string>
+    <!-- long -->
     <string name="settings_off">Kapalı</string>
     <string name="settings_results">Sonuçlar</string>
     <string name="settings_search">Ayarlarda ara</string>
     <string name="settings_search_clear">Aramayı temizle</string>
     <string name="settings_no_results">“%1$s” ile eşleşen ayar yok.</string>
+    <!-- long -->
     <string name="kw_location">yer şehir konum GPS yolculuk seyahat nerede location</string>
     <string name="kw_authority">yöntem hesaplama kurum açı İmsak Yatsı Fajr Isha Dulook IACAD Awqaf BAE Dubai Muslim World League Rabıta Umm al-Qura Mısır Karaçi ISNA Kuveyt Katar Singapur MUIS Malezya JAKIM Endonezya Türkiye Diyanet Tahran resmî takvim kaynak</string>
     <string name="kw_asr">İkindi Hanefi Şafii Maliki Hanbeli gölge öğleden sonra asr</string>
@@ -290,6 +310,7 @@
     <string name="kw_alerts">ezan adhan ses alarm bildirim uyarı geçmiş deneme</string>
     <string name="kw_status">kalıcı sürekli geri sayım bildirim çubuk durum panel</string>
     <string name="kw_hijri">hicri tarih ay hilal gözlem takvim düzeltme</string>
+    <!-- long -->
     <string name="kw_language">dil Türkçe Arapça İngilizce Arabic English</string>
     <string name="kw_numerals">rakam sayı Arap-Hint</string>
     <string name="kw_time">saat 12 24 ÖÖ ÖS AM PM biçim</string>
@@ -303,6 +324,7 @@
     <string name="lib_credit_title">Künye ve lisans</string>
     <string name="adhan_screen_stop">Durdur</string>
     <string name="adhan_screen_close">Gizle, çalmaya devam et</string>
+    <!-- long -->
     <string name="ring_slide_stop">Durdurmak için kaydırın</string>
     <string name="ring_left">%1$s kaldı</string>
     <string name="ring_snoozed_until">Ertelendi: %1$s</string>
@@ -312,6 +334,7 @@
     <string name="ring_snoozed_caption">Ertelendi</string>
     <string name="ring_stop_alarm">Alarmı durdur</string>
     <string name="since_prayer">Vakit girdiğinden beri geçen süre</string>
+    <!-- long -->
     <string name="since_sunrise">Güneş doğalı beri geçen süre</string>
     <!-- 0.9.7: choosing a location -->
     <string name="loc_title">Konum</string>
@@ -342,7 +365,9 @@
     <string name="loc_adjust_pin">Haritada ayarla</string>
     <string name="loc_use_this">Bu konumu kullan</string>
     <string name="loc_map_satellite">Uydu</string>
+    <!-- long -->
     <string name="loc_map_streets">Harita</string>
+    <!-- long -->
     <string name="loc_map_hint">İğneyi yerleştirmek için haritayı kaydırın</string>
     <string name="loc_map_offline">Harita için internet gerekir. Bunun yerine arayın veya koordinat girin.</string>
     <string name="loc_map_search">Haritada ara</string>
@@ -354,6 +379,7 @@
     <string name="loc_continue">Devam</string>
     <string name="loc_naming">Yerin adı bulunuyor…</string>
     <string name="loc_tz_credit">Saat dilimleri: timezone-boundary-builder, © OpenStreetMap katkıda bulunanlar (ODbL).</string>
+    <!-- long -->
     <string name="loc_zoom_in">Yakınlaştır</string>
     <string name="loc_zoom_out">Uzaklaştır</string>
     <string name="loc_neighbourhood">Semt</string>
@@ -364,17 +390,21 @@
     <string name="loc_villages">Köyler ve küçük yerler (%1$s)</string>
     <string name="loc_find_in">%1$s içinde yer bulun</string>
     <string name="scenery_title">Ana ekran</string>
+    <!-- long -->
     <string name="scenery_dunes">Kum tepeleri</string>
     <!-- 0.10: the real sky's six sceneries -->
     <string name="scenery_rainforest">Kuzeybatı Pasifik</string>
     <string name="scenery_arctic">Arktik</string>
     <string name="scenery_ocean">Okyanus</string>
+    <!-- long -->
     <string name="scenery_canyon">Kızıl kayalar</string>
     <string name="scenery_meadow">Yeşil tepeler</string>
     <string name="scenery_seasons_title">Gerçek mevsimler</string>
+    <!-- long -->
     <string name="scenery_stars_title">Gerçek yıldızlar</string>
     <string name="sky_graphics_title">Grafik</string>
     <string name="sky_graphics_auto">Otomatik</string>
+    <!-- long -->
     <string name="sky_graphics_auto_short">Otomatik</string>
     <string name="sky_graphics_auto_now">Bu telefon için %1$s seçildi.</string>
     <string name="sky_graphics_high">Yüksek</string>
@@ -417,6 +447,7 @@
     <string name="widget_cd_before">%1$s %2$s, %3$s sonra</string>
     <string name="widget_cd_after">%1$s %2$s, %3$s önce</string>
     <string name="w_sky_dawn">Şafak</string>
+    <!-- long -->
     <string name="w_sky_day">Gündüz</string>
     <string name="w_sky_night">Gece</string>
     <string name="w_bg_solid">Renk</string>
@@ -440,6 +471,7 @@
     <string name="w_show_greg">Miladi tarih</string>
     <string name="w_show_later">Sonraki vakitler</string>
     <string name="w_place_full">Bölge ve şehir</string>
+    <!-- long -->
     <string name="w_place_area">Yalnızca bölge</string>
     <string name="w_count_words">Sözcüklerle</string>
     <string name="w_as_app">Uygulamayla aynı</string>
@@ -463,13 +495,16 @@
     <string name="w_shown_black">siyah</string>
     <string name="w_shown_readable">okunabilir bir renkte</string>
     <string name="w_warn_accent">Bu arka planda görmesi zor: görünür bir renkte gösteriliyor.</string>
+    <!-- long -->
     <string name="w_widgets_title">Widget’lar</string>
     <string name="w_widgets_row_note">Ana ekranınızdaki widget’ları özelleştirin</string>
     <string name="w_widgets_placed">Ana ekranınızda</string>
     <string name="w_widgets_how">Ana ekranda boş bir yere dokunup basılı tutun, Widget’lar’a dokunun, sonra Minhad’ı bulun.</string>
     <string name="w_widgets_add">Ana ekrana ekle</string>
     <string name="w_kw_widgets">widget ana ekran</string>
+    <!-- long -->
     <string name="widget_later_today">Bugün daha sonra</string>
+    <!-- long -->
     <string name="widget_words_in">%1$s sonra</string>
     <string name="widget_words_ago">%1$s önce</string>
     <string name="widget_occasion_in">%1$s %2$s</string>
@@ -480,9 +515,11 @@
     </plurals>
     <string name="widget_done">Bitti</string>
     <string name="widget_opt_background">Arka plan</string>
+    <!-- long -->
     <string name="widget_bg_sky">Gökyüzü</string>
     <string name="widget_bg_glass">Cam</string>
     <string name="widget_ac_gold">Altın</string>
+    <!-- long -->
     <string name="widget_ac_teal">Camgöbeği</string>
     <string name="widget_ac_rose">Gül</string>
     <string name="widget_ac_blue">Mavi</string>
@@ -499,6 +536,7 @@
     <string name="widget_preview_fajr">İmsak</string>
     <string name="widget_preview_shuruq">Güneş</string>
     <string name="widget_preview_dhuhr">Öğle</string>
+    <!-- long -->
     <string name="widget_preview_asr">İkindi</string>
     <string name="widget_preview_maghrib">Akşam</string>
     <string name="widget_preview_isha">Yatsı</string>
@@ -520,7 +558,9 @@
     <string name="adhan_turn_on">Namaz uyarılarını aç</string>
     <!-- 0.15 -->
     <string name="settings_group_prayer">Namaz</string>
+    <!-- long -->
     <string name="times_follow">Vakitlerin kaynağı</string>
+    <!-- long -->
     <string name="settings_found_in">%s içinde</string>
     <string name="sky_scrub_hint_short">Güneş’i izlemek için gökyüzünü sürükleyin</string>
     <string name="onb_adhan_title">Her vakitte ezanı duyun</string>
@@ -528,6 +568,7 @@
     <string name="onb_adhan_on">Ezanı aç</string>
     <string name="cd_until">bitiş %s</string>
     <string name="cd_since">%s vaktinden beri</string>
+    <!-- long -->
     <string name="cd_since_sunrise">güneş doğalı beri</string>
     <string name="adhan_hero_blocked">Çalmayacak</string>
     <string name="basis_official">Kendi yayımladığı vakitler, her gün için.</string>
@@ -541,6 +582,7 @@
     <string name="qibla_figure8">Telefonunuzu 8 çizerek hareket ettirin</string>
     <string name="adhan_action_notifications">Bildirimleri aç</string>
     <string name="adhan_action_channel">Ezan kategorisini aç</string>
+    <!-- long -->
     <string name="adhan_action_exact">Tam zamanlı alarmlara izin ver</string>
     <string name="adhan_action_volume">Ses ayarlarını aç</string>
     <string name="cd_today_now">Bugün, şimdi</string>
@@ -561,7 +603,9 @@
     <string name="alarms_empty_footer">Örneğin, İmsak vaktinden %1$s dakika önce.</string>
     <string name="alarm_new">Yeni alarm</string>
     <string name="alarm_edit">Alarmı düzenle</string>
+    <!-- long -->
     <string name="alarm_before">%2$s vaktinden %1$s önce</string>
+    <!-- long -->
     <string name="alarm_after">%2$s vaktinden %1$s sonra</string>
     <string name="alarm_before_word">önce</string>
     <string name="alarm_after_word">sonra</string>
@@ -600,8 +644,9 @@
     <string name="alarm_length_short">Kısa</string>
     <string name="adhan_warn_fullscreen">Ezan ekranı kilit ekranının üstünde gösterilemiyor.</string>
     <!-- The month's timetable -->
-    <string name="timetable_title">İmsakiye</string>
-    <string name="timetable_open">Aylık imsakiye</string>
+    <!-- long -->
+    <string name="timetable_title">Vakit çizelgesi</string>
+    <string name="timetable_open">Aylık vakitler</string>
     <string name="timetable_this_month">Bu ay</string>
     <string name="timetable_previous_month">Önceki ay</string>
     <string name="timetable_next_month">Sonraki ay</string>
@@ -614,6 +659,7 @@
     <string name="loc_chosen">Seçili</string>
     <!-- 0.25 adhan -->
     <string name="adhan_hero_next_at">Sıradaki:&#160;%1$s&#160;%2$s</string>
+    <!-- long -->
     <string name="adhan_fix">Düzelt</string>
     <plurals name="adhan_fix_count">
         <item quantity="one">Düzeltilecek %s şey</item>
@@ -626,6 +672,7 @@
     <string name="alarm_unit_minutes">dk</string>
     <!-- The welcome (0.25) -->
     <string name="welcome_continue">Devam</string>
+    <!-- long -->
     <string name="welcome_not_now">Şimdi değil</string>
     <string name="welcome_sky_desc">Bir gün boyunca gökyüzü, beş vakit Güneş’in yolunda. Güneş’i hareket ettirmek için sürükleyin.</string>
     <string name="welcome_finding">Yeriniz bulunuyor…</string>
@@ -635,6 +682,7 @@
     <string name="welcome_volume_up">Sesi aç</string>
     <string name="welcome_exact_title">Ezan, tam vaktinde</string>
     <string name="welcome_exact_body">Ezanın tam vaktinde okunması için “Alarmlar ve hatırlatıcılar”a izin verin. İzin olmadan gecikebilir.</string>
+    <!-- long -->
     <string name="welcome_exact_allow">Tam zamanlı alarmlara izin ver</string>
     <!-- 0.25 review 2 -->
     <string name="voice_add_named">%1$s ezanını ekle</string>
@@ -679,6 +727,7 @@
     <!-- 0.26 review -->
     <string name="r026_test_in">Deneme %1$s&#160;saniye sonra</string>
     <string name="r026_set_for_all">Her vakit için ayarla</string>
+    <!-- long -->
     <string name="r026_undo">Geri al</string>
     <!-- 0.27 widgets -->
     <string name="w027_add_title">Widget ekle</string>
@@ -705,6 +754,7 @@
     <string name="dua_title">Dua vakitleri</string>
     <string name="dua_sign">Dua vakti</string>
     <string name="dua_sign_desc">Dua vakti: %1$s, %2$s kaldı</string>
+    <!-- long -->
     <string name="dua_next">Sıradaki</string>
     <string name="dua_left_until">%1$s vaktine kalan · %2$s</string>
     <string name="dua_tonight">Bu gece</string>
@@ -736,8 +786,10 @@
     <!-- 0.27 adhan -->
     <string name="a027_master_volume">Ana ses düzeyi</string>
     <string name="a027_random_sound">Rastgele ses</string>
+    <!-- long -->
     <string name="a027_edit">Düzenle</string>
     <string name="a027_done">Bitti</string>
+    <!-- long -->
     <string name="a027_pause">Duraklat</string>
     <string name="a027_position">Konum</string>
     <string name="a027_delete_prayers">Bunun yerine şu vakitlerde ezan çalacak: %1$s.</string>
@@ -763,6 +815,7 @@
     <string name="status027_setup_footer">Her adımdan sonra buraya dönün.</string>
     <string name="status027_step_android">Daha yeni bir Android</string>
     <string name="status027_step_allowed">Minhad’a izin verildi</string>
+    <!-- long -->
     <string name="status027_allow">İzin ver</string>
     <string name="status027_step_dev">Geliştirici seçenekleri</string>
     <string name="status027_step_dev_body">Telefon hakkında’yı, sonra Yazılım bilgileri’ni açın ve Yapım numarasına %1$s kez dokunun. Telefonunuz PIN’inizi isteyebilir.</string>
@@ -773,13 +826,14 @@
     <string name="status027_live_switch">Tüm uygulamalar için canlı bildirimler</string>
     <string name="status027_open_dev">Geliştirici seçeneklerini aç</string>
     <string name="status027_state_on">Açık</string>
+    <!-- long -->
     <string name="status027_state_off">Kapalı</string>
     <string name="status027_state_unknown">Minhad bunu denetleyemiyor</string>
     <string name="status027_result_shown">Android, Minhad’ın geri sayımını ekranınızın üstünde gösteriyor.</string>
     <string name="status027_result_samsung">Geri sayım ekranınızın üstünde değilse son adımı denetleyin.</string>
     <!-- 0.27 what's new -->
     <string name="news27_dua_title">Dua vakitleri</string>
-    <string name="news27_dua_body">Gecenin son üçte biri, Cuma günündeki saat ve dahası; her biri hadisiyle.</string>
+    <string name="news27_dua_body">Gecenin son üçte biri, Cuma günündeki icabet saati ve dahası; her biri hadisiyle.</string>
     <string name="news27_moon_title">Ay</string>
     <string name="news27_moon_body">Gökyüzünüzde tam olarak nerede olduğu. Evresi, doğuşu ve batışı için ona dokunun.</string>
     <string name="news27_adhan_title">Yeni ezanlar</string>
@@ -834,12 +888,15 @@
     <string name="w033_preview_plain">Widget’ınız</string>
     <string name="w033_ready">Hazır</string>
     <string name="w033_shape">Şekil</string>
+    <!-- long -->
     <string name="w033_style_sky">Gökyüzü</string>
+    <!-- long -->
     <string name="w033_style_sunset">Gün batımı</string>
     <string name="w033_style_night">Gece</string>
     <string name="w033_style_dark">Koyu</string>
     <string name="w033_style_light">Açık</string>
     <string name="w033_style_glass">Cam</string>
+    <!-- long -->
     <string name="w033_style_text">Yalnızca yazı</string>
     <string name="w033_position">Yazı konumu</string>
     <string name="w033_position_side">Yanda</string>
@@ -849,6 +906,7 @@
     <string name="w033_bg_two">İki renk</string>
     <string name="w033_bg_wallpaper">Duvar kâğıdı</string>
     <string name="w033_sky_live">Canlı</string>
+    <!-- long -->
     <string name="w033_sky_sunset">Gün batımı</string>
     <string name="w033_transparency">Saydamlık</string>
     <string name="w033_highlight_colour">Vurgu rengi</string>
@@ -858,9 +916,11 @@
     <string name="w033_part_list">Vakit listesi</string>
     <string name="w033_part_ring">Halka</string>
     <string name="w033_part_arc">Güneş’in yolu</string>
+    <!-- long -->
     <string name="w033_part_dates">Tarihler</string>
     <string name="w033_big">Büyük sayı</string>
     <string name="w033_big_left">Kalan süre</string>
+    <!-- long -->
     <string name="w033_left_as">Kalan sürenin gösterimi</string>
     <string name="w033_left_clock">Saat gibi</string>
     <string name="w033_icon_colours">Simge renkleri</string>
@@ -871,13 +931,16 @@
     <string name="w033_after">Ezandan hemen sonra</string>
     <string name="w033_after_since">Ezandan beri geçen süre</string>
     <string name="w033_after_next">Sonraki vakte kalan süre</string>
+    <!-- long -->
     <string name="w033_tap">Dokununca açılır</string>
     <string name="w033_original">Özgün görünüme dön</string>
     <string name="w033_all_alike">Tüm widget’larımı böyle yap</string>
+    <!-- long -->
     <string name="w033_shown">Gösteriliyor</string>
     <string name="w033_hidden">Gizli</string>
     <string name="w033_colour_1">Mavi</string>
     <string name="w033_colour_2">Koyu mavi</string>
+    <!-- long -->
     <string name="w033_colour_3">Lacivert</string>
     <string name="w033_colour_4">Çivit</string>
     <string name="w033_colour_5">Mor</string>

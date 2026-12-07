@@ -6,9 +6,11 @@
     <string name="guide_title">Minhad pada jam tangan anda</string>
     <string name="guide_lead">Minhad untuk jam tangan ialah apl kecil tersendiri. Sehingga ia ada di Play Store, ia dipasang pada jam tangan sekali dari komputer. Ia mengambil masa kira-kira sepuluh minit; anda hanya mengulanginya untuk mengemas kininya.</string>
     <string name="guide_picture_desc">Telefon dan jam tangan, bersambung</string>
+    <!-- long -->
     <string name="guide_steps">Langkah demi langkah</string>
     <string name="guide_step_of">Langkah %1$s</string>
 
+    <!-- long -->
     <string name="guide_pair_title">Pasangkan jam tangan anda dengan telefon ini</string>
     <string name="guide_pair_body">Buka apl Galaxy Wearable dan sambungkan jam tangan anda. Biarkan Bluetooth hidup.</string>
 
@@ -33,5 +35,6 @@
 
     <string name="guide_after">Apabila selesai, matikan semula Penyahpepijatan wayarles pada jam tangan.</string>
     <string name="guide_play">Sebaik sahaja Minhad ada di Play Store, semua ini menjadi satu butang di halaman Galaxy Watch: Pasang pada jam tangan. Tiada komputer diperlukan.</string>
+    <!-- long -->
     <string name="guide_done">Selesai</string>
 </resources>

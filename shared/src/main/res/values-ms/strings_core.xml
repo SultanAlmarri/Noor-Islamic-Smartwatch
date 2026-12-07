@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words both apps write from code (com.noor.prayer.text.Words). Malay (0.34, Beta). Terms: docs/glossary/ms.md. -->
+<resources>
+    <!-- Fajr, Sunrise (Shuruq), Dhuhr, Asr, Maghrib, Isha. -->
+    <string-array name="core_prayers">
+        <item>Subuh</item>
+        <item>Syuruk</item>
+        <item>Zohor</item>
+        <item>Asar</item>
+        <item>Maghrib</item>
+        <item>Isyak</item>
+    </string-array>
+    <string name="core_jumuah">Jumaat</string>
+    <string-array name="core_hijri_months">
+        <item>Muharam</item>
+        <item>Safar</item>
+        <item>Rabiulawal</item>
+        <item>Rabiulakhir</item>
+        <item>Jamadilawal</item>
+        <item>Jamadilakhir</item>
+        <item>Rejab</item>
+        <item>Syaaban</item>
+        <item>Ramadan</item>
+        <item>Syawal</item>
+        <item>Zulkaedah</item>
+        <item>Zulhijah</item>
+    </string-array>
+    <string-array name="core_hijri_months_short">
+        <item>Muh.</item>
+        <item>Safar</item>
+        <item>Rab. I</item>
+        <item>Rab. II</item>
+        <item>Jam. I</item>
+        <item>Jam. II</item>
+        <item>Rejab</item>
+        <item>Sya.</item>
+        <item>Ram.</item>
+        <item>Syaw.</item>
+        <item>Zulk.</item>
+        <item>Zulh.</item>
+    </string-array>
+    <!-- Monday first. -->
+    <string-array name="core_weekdays">
+        <item>Isnin</item>
+        <item>Selasa</item>
+        <item>Rabu</item>
+        <item>Khamis</item>
+        <item>Jumaat</item>
+        <item>Sabtu</item>
+        <item>Ahad</item>
+    </string-array>
+    <string-array name="core_weekdays_short">
+        <item>Isn</item>
+        <item>Sel</item>
+        <item>Rab</item>
+        <item>Kha</item>
+        <item>Jum</item>
+        <item>Sab</item>
+        <item>Ahd</item>
+    </string-array>
+    <string-array name="core_months">
+        <item>Januari</item>
+        <item>Februari</item>
+        <item>Mac</item>
+        <item>April</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Julai</item>
+        <item>Ogos</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Disember</item>
+    </string-array>
+    <string-array name="core_months_in_date">
+        <item>Januari</item>
+        <item>Februari</item>
+        <item>Mac</item>
+        <item>April</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Julai</item>
+        <item>Ogos</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Disember</item>
+    </string-array>
+    <string-array name="core_months_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mac</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Ogo</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Dis</item>
+    </string-array>
+    <string name="core_event_tasua">Tasua</string>
+    <string name="core_event_ashura">Hari Asyura</string>
+    <string name="core_event_ramadan">Awal Ramadan</string>
+    <string name="core_event_last_ten_nights">Sepuluh malam terakhir</string>
+    <!-- long -->
+    <string name="core_event_eid_al_fitr">Hari Raya Aidilfitri</string>
+    <string name="core_event_first_ten_dhul_hijjah">Sepuluh hari pertama Zulhijah</string>
+    <string name="core_event_day_of_arafah">Hari Arafah</string>
+    <!-- long -->
+    <string name="core_event_eid_al_adha">Hari Raya Aidiladha</string>
+    <string name="core_event_days_of_tashreeq">Hari Tasyrik</string>
+    <string name="core_event_white_days">Hari Putih</string>
+    <string name="core_am">PG</string>
+    <string name="core_pm">PTG</string>
+    <string name="core_hours_minutes">%1$s j %2$s min</string>
+    <string name="core_minutes">%1$s min</string>
+    <!-- long -->
+    <string name="core_in_time">dalam %1$s</string>
+    <string name="core_seconds">%1$s s</string>
+    <string name="core_kilometres">%1$s km</string>
+    <string name="core_percent">%1$s%%</string>
+    <string name="core_date">%1$s %2$s %3$s</string>
+    <string name="core_date_no_year">%1$s %2$s</string>
+    <string name="core_weekday_date">%1$s, %2$s</string>
+    <string name="core_month_year">%1$s %2$s</string>
+    <string name="core_day_range">%1$s–%2$s %3$s</string>
+    <string name="core_day_range_year">%1$s–%2$s %3$s %4$s</string>
+    <string name="core_date_range">%1$s – %2$s</string>
+    <string name="core_date_range_year">%1$s – %2$s %3$s</string>
+    <string name="core_hijri_date">%1$s %2$s %3$s</string>
+    <string name="core_hijri_date_no_year">%1$s %2$s</string>
+    <string name="core_hijri_date_era">%1$s %2$s %3$s H</string>
+    <string name="core_hijri_era">H</string>
+    <string name="core_list_comma">", "</string>
+    <string name="core_decimal_mark">.</string>
+    <string name="core_qibla">Kiblat</string>
+    <string name="core_qibla_bearing">Kiblat %1$s</string>
+    <!-- North, east, south, west. -->
+    <string-array name="core_compass">
+        <item>U</item>
+        <item>T</item>
+        <item>S</item>
+        <item>B</item>
+    </string-array>
+    <string name="core_app_name">Minhad</string>
+    <string name="core_open_app">Buka Minhad</string>
+    <string name="core_heart_unit">bpm</string>
+    <string name="core_steps_unit">langkah</string>
+    <!-- Rule 9: a place in IL is shown with Palestine's flag and this name. -->
+    <string name="core_palestine">Palestin</string>
+</resources>

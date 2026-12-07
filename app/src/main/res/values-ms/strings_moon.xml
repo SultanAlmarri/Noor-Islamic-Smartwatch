@@ -6,17 +6,24 @@
     <string name="moon_phase_waxing_crescent">Sabit Muda</string>
     <string name="moon_phase_first_quarter">Suku Pertama</string>
     <string name="moon_phase_waxing_gibbous">Cembung Muda</string>
+    <!-- long -->
     <string name="moon_phase_full">Bulan Purnama</string>
     <string name="moon_phase_waning_gibbous">Cembung Tua</string>
     <string name="moon_phase_last_quarter">Suku Akhir</string>
     <string name="moon_phase_waning_crescent">Sabit Tua</string>
+    <!-- long -->
     <string name="moon_lit">%1$s bercahaya</string>
+    <!-- long -->
     <string name="moon_group_now">Sekarang</string>
+    <!-- long -->
     <string name="moon_group_today">Hari ini</string>
+    <!-- long -->
     <string name="moon_group_next">Akan datang</string>
     <string name="moon_distance">Jarak</string>
     <string name="moon_size">Saiz ketara</string>
+    <!-- long -->
     <string name="moon_rise">Bulan terbit</string>
+    <!-- long -->
     <string name="moon_set">Bulan terbenam</string>
     <string name="moon_none_today">Tiada hari ini</string>
     <string name="moon_open">Buka Bulan</string>
@@ -35,13 +42,16 @@
         <item quantity="other">%s j</item>
     </plurals>
     <string name="moon_age_join">%1$s %2$s</string>
-    <string name="moon_seen_from_then">Seperti dilihat dari %1$s</string>
+    <string name="moon_seen_from_then">Dilihat dari %1$s</string>
     <string name="moon_scrub_label">Jelajah sepanjang bulan</string>
+    <!-- long -->
     <string name="moon_day_today">Hari ini</string>
     <string name="moon_day_tomorrow">Esok</string>
     <string name="moon_day_yesterday">Semalam</string>
     <string name="moon_when">%1$s, %2$s</string>
+    <!-- long -->
     <string name="moon_now">Sekarang</string>
+    <!-- long -->
     <string name="moon_back_now">Kembali ke sekarang</string>
     <string name="moon_age_old">usia %1$s</string>
     <string name="moon_find_title">Cari Bulan</string>
@@ -51,8 +61,10 @@
     <string name="moon_find_rises">Terbit pada %1$s di arah %2$s&#160;(%3$s)</string>
     <string name="moon_find_rises_tomorrow">Terbit esok pada %1$s di arah %2$s&#160;(%3$s)</string>
     <string name="moon_find_rises_on">Terbit pada hari %1$s, %2$s, di arah %3$s&#160;(%4$s)</string>
+    <!-- long -->
     <string name="moon_find_sets_on">Terbenam pada hari %1$s, %2$s</string>
     <string name="moon_find_no_rise">Tidak terbit dalam dua hari akan datang</string>
+    <!-- long -->
     <string name="moon_find_sets">Terbenam pada %1$s</string>
     <string name="moon_find_sets_tomorrow">Terbenam esok pada %1$s</string>
     <string name="moon_find_towards">Di arah %1$s</string>
@@ -62,7 +74,7 @@
     <string name="moon_find_title_now">Bulan sekarang</string>
     <string name="moon_find_up_short">%1$s di atas ufuk, %2$s dari utara</string>
     <string name="moon_find_silent">Kompas tidak bertindak balas.</string>
-    <string name="moon_seen_from_hint">Seperti dilihat dari %1$s sekarang · Seret Bulan untuk menukar hari</string>
+    <string name="moon_seen_from_hint">Dilihat dari %1$s sekarang · Seret Bulan untuk menukar hari</string>
     <plurals name="moon_offset_later">
         <item quantity="other">+%s hari</item>
     </plurals>

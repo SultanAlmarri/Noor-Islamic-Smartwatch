@@ -4,6 +4,7 @@
     <string name="app_name">Minhad</string>
     <string name="complication_next">Sonraki vakit</string>
     <string name="tile_label">Namaz vakitleri</string>
+    <!-- long -->
     <string name="next">Sıradaki</string>
     <string name="now">Şimdi</string>
     <string name="remaining">kaldı</string>
@@ -17,6 +18,7 @@
     <string name="face_install">Saate ekle</string>
     <string name="face_update">Kadranı güncelle</string>
     <string name="face_activate">Kadran olarak kullan</string>
+    <!-- long -->
     <string name="face_active">Kullanımda</string>
     <string name="face_added">Eklendi. Seçmek için kadrana uzun basın.</string>
     <string name="face_needs_wear6">Wear OS 6 gerekir</string>
@@ -25,11 +27,13 @@
     <string name="face_working">İşleniyor…</string>
     <string name="method">Yöntem</string>
     <string name="face_permission_settings">İzin reddedildi. Minhad’ı kadran olarak kullanmak için geçerli kadrana uzun basıp Minhad’ı seçin ya da Ayarlar › Uygulamalar › Minhad bölümünden izin verin.</string>
+    <!-- long -->
     <string name="try_again">Tekrar deneyin</string>
     <string name="face_setup_title">Minhad saat kadranı</string>
     <string name="alerts_title">Namaz uyarıları</string>
     <string name="alerts_need_notifications">Namaz uyarılarının bu saatte çalabilmesi için bildirimlere izin verin.</string>
     <string name="alerts_need_exact">Uyarıların tam dakikasında gelmesi için tam zamanlı alarmlara izin verin.</string>
+    <!-- long -->
     <string name="alerts_allow">İzin ver</string>
     <string name="alerts_next">Sıradaki: %1$s %2$s</string>
     <string name="alerts_none">Saatte namaz uyarısı yok.</string>
@@ -63,6 +67,7 @@
 
     <string name="tasbih">Tesbih</string>
     <string name="tasbih_today">Bugün %1$s</string>
+    <!-- long -->
     <string name="tasbih_start">Saymak için dokunun</string>
     <string name="tasbih_count_action">Say</string>
     <string name="tasbih_of">%1$s / %2$s</string>
@@ -85,6 +90,7 @@
     <string name="calendar">Hicri takvim</string>
     <string name="hijri_date">Hicri tarih</string>
     <string name="calendar_day_of_month">Gün %1$s / %2$s</string>
+    <!-- long -->
     <string name="calendar_ahead">Yaklaşan</string>
     <string name="calendar_under_way">Şimdi</string>
     <string name="calendar_note">Tarihler, Hicri düzeltmenizle birlikte Ümmü’l-Kurâ takvimini izler. Gerçek gün, bulunduğunuz yerdeki hilal gözlemi duyurusuna göre değişebilir.</string>
@@ -97,6 +103,7 @@
     <string name="sync_failed_body">Telefonunuzda Minhad’ı açın</string>
     <string name="location">Konum</string>
     <string name="location_change">Konumunuz veya bir şehir</string>
+    <!-- long -->
     <string name="asr">İkindi</string>
     <string name="asr_standard">Standart</string>
     <string name="asr_hanafi">Hanefi</string>
@@ -106,7 +113,9 @@
     <string name="alert_style_chime">Yumuşak zil</string>
     <string name="alert_style_notification">Bildirim</string>
     <string name="alert_prayers">Vakitler</string>
+    <!-- long -->
     <string name="alert_prayers_none">Hiçbiri</string>
+    <!-- long -->
     <string name="get_phone_app">Telefon uygulamasını edinin</string>
     <string name="get_phone_app_body">Telefonunuzda açılır</string>
 

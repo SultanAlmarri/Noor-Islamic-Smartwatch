@@ -3,9 +3,12 @@
 <resources>
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">Saat kadranınızı tasarlayın</string>
+    <!-- long -->
     <string name="studio_card_edit">Tasarımınızı düzenleyin</string>
+    <!-- long -->
     <string name="studio_undo">Geri al</string>
     <string name="studio_redo">Yinele</string>
+    <!-- long -->
     <string name="studio_aod">Her zaman açık</string>
     <string name="studio_preview_desc">Saat kadranınızın, saatin çizdiği hâliyle önizlemesi</string>
 
@@ -42,6 +45,7 @@
     <string name="studio_tpl_dial">Kadran</string>
     <string name="studio_tpl_minimal">Sade</string>
     <string name="studio_tpl_day">Gün kadranı</string>
+    <!-- long -->
     <string name="studio_tpl_timetable">Vakit çizelgesi</string>
     <string name="studio_tpl_kufi">Kufi</string>
     <string name="studio_tpl_sun">Güneş</string>
@@ -56,14 +60,17 @@
     <string name="studio_pal_rose">Gül</string>
     <string name="studio_pal_silver">Gümüş</string>
     <string name="studio_pal_sand">Kum</string>
+    <!-- long -->
     <string name="studio_pal_dusk">Alacakaranlık</string>
     <string name="studio_colours">Renkler</string>
     <string name="studio_background">Arka plan</string>
     <string name="studio_bg_black">Siyah</string>
     <string name="studio_bg_solid">Renk</string>
     <string name="studio_bg_gradient">Geçişli</string>
+    <!-- long -->
     <string name="studio_bg_dunes">Gece kum tepeleri</string>
     <string name="studio_bg_colour">Arka plan rengi</string>
+    <!-- long -->
     <string name="studio_font">Yazı tipi</string>
     <string name="studio_font_light">İnce</string>
     <string name="studio_font_regular">Normal</string>
@@ -76,10 +83,12 @@
     <string name="studio_hands_slim">İnce</string>
     <string name="studio_hands_bold">Kalın</string>
     <string name="studio_marks_none">Yok</string>
+    <!-- long -->
     <string name="studio_marks_dots">Noktalar</string>
     <string name="studio_seconds_desc">Biraz daha fazla pil kullanır.</string>
 
     <string name="studio_aod_minimal">Saat ve sonraki vakit</string>
+    <!-- long -->
     <string name="studio_aod_time">Yalnızca saat</string>
     <string name="studio_aod_custom">Siz seçin</string>
     <string name="studio_aod_keep_desc">Saat her zaman kalır.</string>
@@ -96,6 +105,7 @@
     <string name="studio_clock_24">%1$s saat</string>
 
     <string name="studio_send">Saatimde ayarla</string>
+    <!-- long -->
     <string name="studio_sending">Gönderiliyor…</string>
     <string name="studio_status_sent">Gönderildi. Saatiniz bekleniyor…</string>
     <string name="studio_status_showing">Saatinizde, şu an gösteriliyor.</string>

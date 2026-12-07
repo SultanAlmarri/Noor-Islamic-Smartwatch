@@ -6,16 +6,20 @@
     <string name="settings_times">Waktu salat</string>
     <string name="settings_display">Bahasa</string>
     <string name="settings_alerts_phone">Diatur di Minhad pada ponsel Anda.</string>
+    <!-- long -->
     <string name="settings_alerts_off">Nonaktif</string>
     <string name="settings_alerts_on">Aktif · %1$s</string>
     <string name="settings_alerts_from_phone">Diatur di ponsel Anda</string>
+    <!-- long -->
     <string name="studio_in_use">Digunakan</string>
+    <!-- long -->
     <string name="studio_not_in_use">Tidak digunakan</string>
     <string name="studio_show">Tampilkan Minhad Studio</string>
     <string name="studio_pick_hint">Sentuh lama tampilan jam, lalu pilih Minhad Studio.</string>
     <string name="studio_design_on_phone">Desain di Minhad pada ponsel Anda.</string>
     <string name="studio_unsupported">Minhad Studio tidak tersedia di jam ini. Pilih tampilan di bawah.</string>
     <string name="faces_classic">Tampilan Minhad (Wear OS 6)</string>
+    <!-- long -->
     <string name="hijri_adjust">Tanggal Hijriah</string>
     <string name="hijri_adjust_none">Sesuai perhitungan (Ummul Qura)</string>
     <string name="hijri_adjust_days">%1$s hari</string>
