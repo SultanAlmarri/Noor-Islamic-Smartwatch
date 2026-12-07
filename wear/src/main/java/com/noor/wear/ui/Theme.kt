@@ -33,6 +33,7 @@ import com.noor.prayer.WatchConfig
 import com.noor.wear.R
 import com.noor.wear.WearText
 import com.noor.wear.localizedFor
+import java.util.Locale
 
 internal val Gold = Color(0xFFE3C27E)
 internal val GoldSoft = Color(0xFFF4E2B8)
@@ -104,10 +105,10 @@ internal object Type {
     fun kufi(size: TextUnit) = base.copy(fontFamily = Kufi, fontSize = size, lineHeight = size * 1.35f)
 }
 
-/** A label in small capitals: upper case in English, as written in Arabic. */
-internal fun WearText.caps(s: String): String = if (arabic) s else s.uppercase()
-/** [Type.caption] for the language: Arabic letters join, so they are never tracked apart. */
-internal fun WearText.captionStyle(): TextStyle = if (arabic) Type.caption.copy(letterSpacing = 0.sp, fontSize = 13.sp) else Type.caption
+/** A label in small capitals: upper case in a language that has capitals, as written in one that has none (Arabic). */
+internal fun WearText.caps(s: String): String = if (lang.cased) s.uppercase(Locale.forLanguageTag(lang.tag)) else s
+/** [Type.caption] for the language: joined letters (Arabic) are never tracked apart. */
+internal fun WearText.captionStyle(): TextStyle = if (lang.joined) Type.caption.copy(letterSpacing = 0.sp, fontSize = 13.sp) else Type.caption
 
 /** The words and digits of the language in use ([NoorWearTheme] provides it), for parts that are not handed one. */
 internal val LocalWearText = staticCompositionLocalOf { WearText(null) }
@@ -145,7 +146,7 @@ internal val NoorWearColors = ColorScheme(
  */
 @Composable
 fun NoorWearTheme(config: WatchConfig?, content: @Composable (WearText) -> Unit) {
-    val t = remember(config?.language, config?.arabicDigits, config?.use24h) { WearText(config) }
+    val t = remember(config?.language, config?.digits, config?.use24h) { WearText(config) }
     val base = LocalContext.current
     val ctx = remember(base, config?.language) { base.localizedFor(config) }
     // Keep the activity's result registry reachable after LocalContext is swapped for the localized one.
@@ -155,7 +156,7 @@ fun NoorWearTheme(config: WatchConfig?, content: @Composable (WearText) -> Unit)
             *listOfNotNull(registry?.let { LocalActivityResultRegistryOwner provides it }).toTypedArray(),
             LocalContext provides ctx,
             LocalConfiguration provides ctx.resources.configuration,
-            LocalLayoutDirection provides if (t.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            LocalLayoutDirection provides if (t.lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             LocalWearText provides t,
         ) { content(t) }
     }

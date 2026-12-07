@@ -30,9 +30,10 @@ class WearTextTest {
     }
 
     @Test fun followsWatchLanguageWhenPhoneSaysSystem() {
-        assertEquals(true, WearText(TestConfigs.dubai(""), Locale.forLanguageTag("ar")).arabic)
-        assertEquals(false, WearText(TestConfigs.dubai(""), Locale.ENGLISH).arabic)
-        assertEquals(false, WearText(null, Locale.ENGLISH).arabic)
+        // (0.34: the language is a Lang, not the Boolean `arabic`.)
+        assertEquals(com.noor.prayer.text.Langs.AR, WearText(TestConfigs.dubai(""), Locale.forLanguageTag("ar")).lang)
+        assertEquals(com.noor.prayer.text.Langs.EN, WearText(TestConfigs.dubai(""), Locale.ENGLISH).lang)
+        assertEquals(com.noor.prayer.text.Langs.EN, WearText(null, Locale.ENGLISH).lang)
     }
 
     @Test fun twentyFourHour() {

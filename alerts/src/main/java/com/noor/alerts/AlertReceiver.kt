@@ -342,8 +342,8 @@ internal object AlertDispatcher {
     private fun describe(text: AlertText, r: ResolvedSound): String? = when {
         r.customName != null -> r.customName
         r.entry == null -> null
-        r.short -> text.string(R.string.noor_alert_short_of, r.entry.title(text.arabic))
-        else -> r.entry.title(text.arabic)
+        r.short -> text.string(R.string.noor_alert_short_of, r.entry.title(text.lang))
+        else -> r.entry.title(text.lang)
     }
 
     private fun substitutionNote(text: AlertText, s: Substitution?): String? = when (s) {

@@ -4,47 +4,50 @@ import android.content.Context
 import android.content.res.Configuration
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
+import com.noor.prayer.text.TextFormat
+import com.noor.prayer.text.Words
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DecimalStyle
 import java.util.Locale
 
-/** Notification wording in the language and number style the user chose in Noor (not just the system's). */
-internal class AlertText(context: Context, private val config: WatchConfig) {
+/**
+ * Notification wording in the language and number style the user chose in Noor (not just the system's).
+ *
+ * 0.34 (docs/LANGUAGES_PLAN.md, step C): the language is a [Lang] chosen by [Langs.of] (among the languages the app
+ * ships: an unknown or unshipped tag falls back to the device's language if shipped, else English, as 0.33 did), and
+ * the names, times and numbers are core's [TextFormat]. The sentences around them are this module's resources, in
+ * [lang]. English and Arabic write exactly what 0.33 wrote (`AlertTextTextFormatTest`, against a frozen copy).
+ */
+internal class AlertText(context: Context, private val config: WatchConfig, words: Words? = null) {
 
-    val arabic: Boolean = when (config.language) {
-        "ar" -> true
-        "en" -> false
-        else -> context.resources.configuration.locales[0].language == "ar"
-    }
-    private val userLocale: Locale = if (arabic) Locale("ar") else Locale.ENGLISH
+    /** The language of the alerts' words. */
+    val lang: Lang = Langs.of(config.language, context.resources.configuration.locales[0])
+
+    val format: TextFormat = TextFormat(lang, config.digits, config.use24h, words ?: Words.builtIn(lang))
+
     // Note: inside Configuration.apply{} a bare `locale` would mean Configuration.locale, hence the distinct name.
+    private val userLocale: Locale = Locale(lang.tag)
     val ctx: Context = context.createConfigurationContext(Configuration(context.resources.configuration).also { it.setLocale(userLocale) })
 
     fun string(id: Int, vararg args: Any): String = ctx.getString(id, *args)
 
-    fun prayer(p: Prayer, date: LocalDate): String = when {
-        p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY -> string(R.string.noor_alert_jumuah)
-        arabic -> p.ar
-        else -> p.en
-    }
+    /** The prayer's name; Dhuhr on a Friday is Jumu'ah, from this module's resources in [lang]. */
+    fun prayer(p: Prayer, date: LocalDate): String =
+        if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) string(R.string.noor_alert_jumuah) else format.prayer(p)
 
-    fun time(at: Instant): String {
-        val pattern = if (config.use24h) "HH:mm" else "h:mm a"
-        var f = DateTimeFormatter.ofPattern(pattern, userLocale).withZone(config.zone)
-        f = f.withDecimalStyle(if (config.arabicDigits) DecimalStyle.STANDARD.withZeroDigit('٠') else DecimalStyle.STANDARD)
-        return f.format(at)
-    }
+    /** "4:52 AM", "16:52", "٤:٥٢ ص" in the place's zone. */
+    fun time(at: Instant): String = format.clock(at, config.zone)
 
-    val place: String get() = (if (arabic) config.placeAr ?: config.placeEn else config.placeEn).ifBlank { "" }
+    val place: String get() = config.placeIn(lang).ifBlank { "" }
 
     fun title(p: Prayer, date: LocalDate): String =
         if (p == Prayer.SHURUQ) string(R.string.noor_alert_title_sunrise) else string(R.string.noor_alert_title, prayer(p, date))
 
     /** A whole number in the digits chosen in Noor. */
-    fun number(n: Int): String = n.toString().let { s -> if (config.arabicDigits) s.map { c -> if (c in '0'..'9') '٠' + (c - '0') else c }.joinToString("") else s }
+    fun number(n: Int): String = format.number(n)
 
     /** 0.9.9: "Asr in 15 minutes", "Jumu’ah in 10 minutes"; before sunrise, "Fajr time ends in 15 minutes". */
     fun reminderTitle(p: Prayer, date: LocalDate, minutes: Int): String {

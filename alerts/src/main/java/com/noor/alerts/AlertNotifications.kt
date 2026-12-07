@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.text.Langs
 import java.time.Instant
 import java.time.LocalDate
 
@@ -51,9 +52,10 @@ object AlertNotifications {
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         // Category names follow the language chosen in the app (renaming a channel is allowed; its sound is not touched).
-        val t = context.alertHost?.alertLanguage?.takeIf { it == "ar" || it == "en" }?.let { lang ->
+        // (0.34: any language the app ships, by [Langs]; another follows the device, as 0.33 did with anything but "ar" and "en".)
+        val t = context.alertHost?.alertLanguage?.let { Langs.byTag(it) }?.takeIf { it in Langs.shipped }?.let { lang ->
             context.applicationContext.createConfigurationContext(
-                android.content.res.Configuration(context.resources.configuration).also { it.setLocale(java.util.Locale(lang)) })
+                android.content.res.Configuration(context.resources.configuration).also { it.setLocale(java.util.Locale(lang.tag)) })
         } ?: context.applicationContext
         nm.createNotificationChannel(NotificationChannel(CHANNEL_ADHAN, t.getString(R.string.noor_channel_adhan), NotificationManager.IMPORTANCE_HIGH).apply {
             description = t.getString(R.string.noor_channel_adhan_desc)

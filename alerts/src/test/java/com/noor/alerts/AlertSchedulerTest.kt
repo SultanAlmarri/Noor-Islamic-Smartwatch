@@ -29,6 +29,9 @@ import java.time.LocalDate
 
 /** Test host: a phone in Dubai. */
 class TestHostApp : Application(), AlertHost {
+    /** (0.34) The language chosen in the app, for the notification categories; null follows the device. */
+    var language: String? = null
+    override val alertLanguage: String? get() = language
     var config: WatchConfig? = null
     var alarmClock = false
     override val alarmClockAlarms: Boolean get() = alarmClock

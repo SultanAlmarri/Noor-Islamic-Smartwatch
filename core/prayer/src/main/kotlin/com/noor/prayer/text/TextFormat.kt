@@ -180,6 +180,14 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
     fun hijri(h: HijriDate, year: Boolean = true, era: Boolean = false): String =
         words.hijriDate(number(h.day), words.hijriMonth(h.month), if (year) number(h.year) else null, era)
 
+    /** "Jumada al-Ula 1448 AH" ([era]) or "Jumada al-Ula 1448". */
+    fun hijriMonthYear(h: HijriDate, era: Boolean = false): String = words.hijriMonthYear(words.hijriMonth(h.month), number(h.year), era)
+
+    /** "25 Shawwal", or "1–3 Shawwal" for days of one month up to [lastDay] (the watch's calendar). */
+    fun hijriDays(h: HijriDate, lastDay: Int? = null): String =
+        if (lastDay == null) words.hijriDate(number(h.day), words.hijriMonth(h.month), null, false)
+        else words.dayRange(number(h.day), number(lastDay), words.hijriMonth(h.month), null)
+
     // ---- Angles, distances, shares ----
 
     /** What keeps a sign or unit beside a number in reading order in a right-to-left line: a left-to-right mark after "Arabic numbers". */

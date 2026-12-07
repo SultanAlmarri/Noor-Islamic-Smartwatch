@@ -64,6 +64,7 @@ import com.noor.prayer.dhikr.TasbihPreset
 import com.noor.prayer.dhikr.TasbihState
 import com.noor.wear.R
 import com.noor.wear.WearText
+import com.noor.prayer.text.arabicScript
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -196,7 +197,7 @@ private fun RoundDone(key: Int, t: WearText) {
             Box(Modifier.align(Alignment.TopCenter).offset(y = h * 0.38f - disc / 2).size(disc).background(Success, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(disc * 0.58f), tint = Color.Black)
             }
-            Text(stringResource(R.string.tasbih_round_done), style = if (t.arabic) Type.kufi(24.sp) else Type.title.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold), color = Ink, maxLines = 1,
+            Text(stringResource(R.string.tasbih_round_done), style = if (t.lang.arabicScript) Type.kufi(24.sp) else Type.title.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold), color = Ink, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopCenter).offset(y = h * 0.62f - 15.dp).height(30.dp).wrapContentHeight(Alignment.CenterVertically, unbounded = true))
             Text(stringResource(R.string.tasbih_round_done_body), style = Type.body.copy(fontWeight = FontWeight.Normal), color = Quiet, textAlign = TextAlign.Center, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopCenter).offset(y = h * 0.74f - 11.dp).height(22.dp).wrapContentHeight(Alignment.CenterVertically, unbounded = true))
@@ -215,17 +216,17 @@ private fun Phrase(step: DhikrStep, t: WearText) {
         Text(stringResource(R.string.tasbih_free_title), style = Type.title, color = Ink)
         return
     }
-    val main = if (t.arabic) d.ar else d.translit
+    val main = if (t.lang.arabicScript) d.ar else d.translit
     val long = main.length > 24
     Text(
         main, style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = if (long) 11.sp else Screen.sp(16f, 19f), lineHeight = if (long) 15.sp else 23.sp),
         color = Ink, textAlign = TextAlign.Center, maxLines = if (long) 3 else 1, overflow = TextOverflow.Ellipsis,
         modifier = if (long) Modifier.padding(horizontal = 6.dp) else Modifier,
     )
-    if (!t.arabic && !long) Text(d.en, style = Type.note, color = Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (!t.lang.arabicScript && !long) Text(d.en, style = Type.note, color = Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private fun phraseLabel(step: DhikrStep, t: WearText): String = step.dhikr?.let { if (t.arabic) it.ar else it.translit } ?: ""
+private fun phraseLabel(step: DhikrStep, t: WearText): String = step.dhikr?.let { if (t.lang.arabicScript) it.ar else it.translit } ?: ""
 
 /** Choose what to count, start again, and see the totals. */
 @Composable
@@ -242,7 +243,7 @@ fun TasbihOptionsScreen(s: TasbihState, t: WearText, vibrate: Boolean, today: Lo
                         label = when {
                             p == TasbihPreset.AFTER_PRAYER -> stringResource(R.string.tasbih_after_prayer)
                             first == null -> stringResource(R.string.tasbih_free_title)
-                            t.arabic -> first.ar
+                            t.lang.arabicScript -> first.ar
                             else -> first.translit
                         },
                         icon = null,
@@ -250,7 +251,7 @@ fun TasbihOptionsScreen(s: TasbihState, t: WearText, vibrate: Boolean, today: Lo
                         secondary = when {
                             p == TasbihPreset.AFTER_PRAYER -> t.digits("33 + 33 + 33 + 1")
                             p.roundTotal == 0 -> stringResource(R.string.tasbih_no_target)
-                            t.arabic -> stringResource(R.string.tasbih_times, t.digits(p.roundTotal.toString()))
+                            t.lang.arabicScript -> stringResource(R.string.tasbih_times, t.digits(p.roundTotal.toString()))
                             else -> first?.en + " · ×" + p.roundTotal
                         },
                         labelLines = 2,

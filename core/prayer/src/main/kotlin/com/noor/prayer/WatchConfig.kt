@@ -2,6 +2,10 @@ package com.noor.prayer
 
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.authority.Timetable
+import com.noor.prayer.text.Digits
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.LangWire
+import com.noor.prayer.text.Langs
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -24,8 +28,12 @@ data class WatchConfig(
     val highLatitudeRule: HighLatitudeRule,
     val offsets: Map<Prayer, Int>,
     val hijriAdjust: Int,
-    /** "en", "ar" or "" for the watch's own language. */
+    /**
+     * The phone's language: a tag ("en", "ar"; 0.34: any language [com.noor.prayer.text.Langs] knows), or "" for the
+     * watch's own language. The watch shows it only if it ships that language (`Langs.of`), else its own.
+     */
     val language: String,
+    /** Arabic-Indic digits (0.33's choice; still what an older watch reads). The digits shown are [digits]. */
     val arabicDigits: Boolean,
     val use24h: Boolean,
     val updatedAtEpochMs: Long,
@@ -35,7 +43,27 @@ data class WatchConfig(
     val official: Timetable? = null,
     /** The user's Adhan and notification choices; the watch alerts only when they include the watch. */
     val alerts: AlertSettings? = null,
+    /**
+     * 0.34: digits [arabicDigits] cannot say (Persian/Urdu, Bengali), sent as `digits=`; null when [arabicDigits] says
+     * them, which is every 0.33 choice ([LangWire.numerals]).
+     */
+    val numerals: Digits? = null,
+    /** 0.34: the place's name in [language] when that is neither English nor Arabic (`placeLocal=`); null for none. */
+    val placeLocal: String? = null,
 ) {
+    /** The digits to show. */
+    val digits: Digits get() = numerals ?: LangWire.digits(arabicDigits)
+
+    /**
+     * The place's name for text in [lang]: Arabic's or English's as 0.33 chose them, [placeLocal] for the language it
+     * was written in, else English.
+     */
+    fun placeIn(lang: Lang): String = when {
+        lang == Langs.AR -> placeAr ?: placeEn
+        lang != Langs.EN && placeLocal != null && Langs.byTag(language) == lang -> placeLocal
+        else -> placeEn
+    }
+
     val zone: ZoneId get() = ZoneId.of(zoneId)
     val profile: CalculationProfile get() = Profiles.byId(profileId) ?: Profiles.MWL
 
@@ -80,11 +108,13 @@ data class WatchConfig(
         put("zone", zoneId); put("placeEn", placeEn); put("placeAr", placeAr); put("gps", fromGps)
         put("profile", profileId); put("asr", asrSchool?.name); put("highLat", highLatitudeRule.name)
         put("offsets", Prayer.entries.joinToString(",") { (offsets[it] ?: 0).toString() })
-        put("hijri", hijriAdjust); put("lang", language); put("arabicDigits", arabicDigits); put("h24", use24h)
+        put("hijri", hijriAdjust); put("lang", language); put("arabicDigits", arabicDigits); put("digits", LangWire.key(digits))
+        put("h24", use24h)
         put("updated", updatedAtEpochMs)
         put("cc", countryCode)
         if (official != null && official.size > 0) put("official", official.id + "|" + official.encode().replace('\n', ';'))
         put("alerts", alerts?.encode())
+        put("placeLocal", placeLocal)
     }
 
     companion object {
@@ -113,7 +143,7 @@ data class WatchConfig(
                 highLatitudeRule = m["highLat"]?.let { n -> HighLatitudeRule.entries.firstOrNull { it.name == n } } ?: HighLatitudeRule.ANGLE_BASED,
                 offsets = Prayer.entries.mapIndexedNotNull { i, p -> offs.getOrNull(i)?.takeIf { it != 0 }?.let { p to it.coerceIn(-30, 30) } }.toMap(),
                 hijriAdjust = (m["hijri"]?.toIntOrNull() ?: 0).coerceIn(-2, 2),
-                language = m["lang"]?.takeIf { it in setOf("", "en", "ar") } ?: "",
+                language = LangWire.tag(m["lang"]),
                 arabicDigits = m["arabicDigits"] == "true",
                 use24h = m["h24"] == "true",
                 updatedAtEpochMs = m["updated"]?.toLongOrNull() ?: 0L,
@@ -122,6 +152,8 @@ data class WatchConfig(
                     val id = v.substringBefore('|'); Timetable.parse(id, v.substringAfter('|').replace(';', '\n')).takeIf { it.size > 0 }
                 },
                 alerts = m["alerts"]?.let(AlertSettings::decode),
+                numerals = LangWire.numerals(LangWire.digits(m["digits"]), m["arabicDigits"] == "true"),
+                placeLocal = m["placeLocal"]?.takeIf { it.isNotBlank() },
             )
         }.getOrNull()
     }

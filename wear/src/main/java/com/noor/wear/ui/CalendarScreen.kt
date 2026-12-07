@@ -33,6 +33,7 @@ import com.noor.prayer.calendar.IslamicEvent
 import com.noor.prayer.calendar.UpcomingEvent
 import com.noor.wear.R
 import com.noor.wear.WearText
+import com.noor.prayer.text.arabicScript
 import java.time.LocalDate
 
 /** Today in the Hijri calendar and the days of the year ahead, each with how far away it is. */
@@ -51,8 +52,8 @@ fun CalendarScreen(c: WatchConfig, t: WearText, today: LocalDate) {
                     val size = Screen.sp(52f, 62f)
                     Numeral(t.digits(h.day.toString()), size, Modifier.padding(bottom = 2.dp), color = Gold)
                     Text(
-                        (if (t.arabic) h.monthNameAr else h.monthNameEn) + " " + t.digits(h.year.toString()) + if (t.arabic) " هـ" else " AH",
-                        style = if (t.arabic) Type.kufi(Screen.sp(16f, 18f)) else Type.title.copy(fontSize = Screen.sp(14f, 17f)),
+                        t.hijriMonthYear(h),
+                        style = if (t.lang.arabicScript) Type.kufi(Screen.sp(16f, 18f)) else Type.title.copy(fontSize = Screen.sp(14f, 17f)),
                         color = Ink, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(horizontal = 6.dp),
                     )
                     Text(t.longDate(today), style = Type.detail, color = Quiet, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 1.dp))
@@ -76,7 +77,7 @@ fun CalendarScreen(c: WatchConfig, t: WearText, today: LocalDate) {
 private fun EventRow(e: UpcomingEvent, t: WearText, today: LocalDate) {
     val soon = e.daysUntil <= 7
     val dates = t.dateRange(e.date, e.endDate, today)
-    val hijri = t.digits(e.hijri.day.toString()) + (if (e.event.span) t.digits("–" + e.event.lastDay) else "") + " " + (if (t.arabic) e.hijri.monthNameAr else e.hijri.monthNameEn)
+    val hijri = t.hijriDays(e.hijri, if (e.event.span) e.event.lastDay else null)
     val until = if (e.event.span && e.daysUntil == 0L) stringResource(R.string.calendar_under_way) else daysUntilText(e.daysUntil, t)
     // From two days on, the number of days stands large at the row's end; "Today", "Tomorrow" and "Now" are words.
     val counted = e.daysUntil >= 2

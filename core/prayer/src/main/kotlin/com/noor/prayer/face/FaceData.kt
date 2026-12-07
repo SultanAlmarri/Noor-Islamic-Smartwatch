@@ -92,11 +92,13 @@ data class FaceData(
             battery: Float? = null, deviceArabic: Boolean = false, device24h: Boolean = false,
             /** 0.32: the wearer's heart rate and steps as the watch read them; null: none known. */
             health: FaceHealth? = null,
+            /** 0.34: the device's language as a [Lang] (the watch passes it; [deviceArabic] says it for the phone until step E). */
+            deviceLang: Lang = if (deviceArabic) Langs.AR else Langs.EN,
         ): FaceData {
             // 0.34: the language and digits as [Lang] and [Digits]; "follow" follows the app, else the watch.
-            val lang = design.language.lang ?: Langs.of(config?.language, if (deviceArabic) Langs.AR else Langs.EN)
+            val lang = design.language.lang ?: Langs.of(config?.language, deviceLang)
             val digits = design.digits.set
-                ?: config?.let { if (it.arabicDigits) Digits.ARABIC_INDIC else Digits.WESTERN }
+                ?: config?.digits
                 // Not set up yet: the language's digits, as 0.33 did (Arabic-Indic for Arabic, Western for English).
                 ?: if (lang == Langs.AR) Digits.ARABIC_INDIC else lang.defaultDigits
             val h24 = when (design.clock) { FaceClock.H24 -> true; FaceClock.H12 -> false; FaceClock.FOLLOW -> config?.use24h ?: device24h }

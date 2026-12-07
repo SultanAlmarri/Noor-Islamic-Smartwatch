@@ -37,6 +37,7 @@ import com.noor.wear.Intervals
 import com.noor.wear.NoorWearApp
 import com.noor.wear.R
 import com.noor.wear.WearText
+import com.noor.prayer.text.Digits
 import com.noor.wear.localizedFor
 import com.noor.wear.ui.MainActivity
 import java.time.Instant
@@ -156,23 +157,53 @@ class PrayerTileService : TileService() {
 
         /**
          * "in 1 h 23 min", kept current by the watch itself every minute (a dynamic expression), so the tile never
-         * shows a stale countdown. Rounded up like the app. With Arabic-Indic digits chosen, the watch's renderer
+         * shows a stale countdown. Rounded up like the app. With digits other than Western chosen, the watch's renderer
          * would format numbers its own way, so the line then says only "Next" in the chosen language.
+         * 0.34: the words around the numbers, and their order, are the language's ([countdownParts]).
          */
         internal fun countdown(context: Context, t: WearText, config: WatchConfig, iv: Interval): LayoutString {
             val fallback = context.getString(R.string.next)
-            if (config.arabicDigits) return LayoutString(fallback)
+            if (config.digits != Digits.WESTERN) return LayoutString(fallback)
             val until = DynamicInstant.platformTimeWithSecondsPrecision().durationUntil(DynamicInstant.withSecondsPrecision(iv.end))
             val minutes = until.toIntSeconds().plus(59).div(60)
             val h = minutes.div(60); val m = minutes.rem(60)
-            val (hu, mu, pre) = if (t.arabic) Triple(" س ", " د", "بعد ") else Triple(" h ", " min", "in ")
-            val withHours = DynamicString.constant(pre).concat(h.format()).concat(DynamicString.constant(hu)).concat(m.format()).concat(DynamicString.constant(mu))
-            val onlyMinutes = DynamicString.constant(pre).concat(m.format()).concat(DynamicString.constant(mu))
+            fun join(parts: List<Any>): DynamicString = parts.map { p ->
+                when (p) { CountdownSlot.HOURS -> h.format(); CountdownSlot.MINUTES -> m.format(); else -> DynamicString.constant(p as String) }
+            }.reduce { a, b -> a.concat(b) }
+            val withHours = join(countdownParts(t, hours = true))
+            val onlyMinutes = join(countdownParts(t, hours = false))
             // Past the time (the tile not yet switched to the next entry): "Now", never a negative countdown.
             val dynamic = DynamicString.onCondition(minutes.lt(1)).use(DynamicString.constant(context.getString(R.string.now)))
                 .elseUse(DynamicString.onCondition(h.gt(0)).use(withHours).elseUse(onlyMinutes))
-            return LayoutString(fallback, dynamic, StringLayoutConstraint.Builder(pre + "88" + hu + "88" + mu).build())
+            val widest = countdownParts(t, hours = true).joinToString("") { if (it is CountdownSlot) "88" else it as String }
+            return LayoutString(fallback, dynamic, StringLayoutConstraint.Builder(widest).build())
         }
+
+        /** Where the watch writes a number into the tile's countdown. */
+        internal enum class CountdownSlot { HOURS, MINUTES }
+
+        /**
+         * The tile's countdown in reading order: words (Strings) and [CountdownSlot]s, from the language's own sentence
+         * ("in 1 h 23 min": "in ", HOURS, " h ", MINUTES, " min"; Turkish would put "sonra" last). Empty words are left out.
+         */
+        internal fun countdownParts(t: WearText, hours: Boolean): List<Any> {
+            val w = t.words
+            val sentence = w.inTime(if (hours) w.hoursMinutes(H_MARK, M_MARK) else w.minutes(M_MARK))
+            val parts = ArrayList<Any>()
+            val word = StringBuilder()
+            for (ch in sentence) {
+                val slot = when (ch.toString()) { H_MARK -> CountdownSlot.HOURS; M_MARK -> CountdownSlot.MINUTES; else -> null }
+                if (slot == null) { word.append(ch); continue }
+                if (word.isNotEmpty()) { parts += word.toString(); word.setLength(0) }
+                parts += slot
+            }
+            if (word.isNotEmpty()) parts += word.toString()
+            return parts
+        }
+
+        /** Stand-ins for the numbers (private-use characters no language's words contain). */
+        private const val H_MARK = "\uE000"
+        private const val M_MARK = "\uE001"
 
         fun setupLayout(context: Context, device: DeviceParameters): LayoutElement = scope(context, device) {
             primaryLayout(

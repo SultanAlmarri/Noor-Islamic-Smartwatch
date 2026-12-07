@@ -7,6 +7,9 @@ import com.noor.prayer.alerts.PrayerAlert
 import com.noor.prayer.alerts.SoundIds
 import com.noor.prayer.authority.Authorities
 import com.noor.prayer.authority.Timetable
+import com.noor.prayer.text.Digits
+import com.noor.prayer.text.LangWire
+import com.noor.prayer.text.Langs
 import java.time.ZoneId
 
 /** A place chosen on the watch itself: from the watch's own location, or from the city list. */
@@ -40,7 +43,7 @@ data class LocalSetup(
     val place: SetupPlace? = null,
     /** null = the authority's own Asr rule. */
     val asrSchool: AsrSchool? = null,
-    /** "", "en" or "ar"; "" follows the watch's language. */
+    /** A language's tag ("en", "ar"; 0.34: any language [Langs] knows), or "" to follow the watch's language. */
     val language: String = "",
     /** null = follow the watch's own 12/24-hour setting. */
     val use24h: Boolean? = null,
@@ -50,7 +53,15 @@ data class LocalSetup(
     val alertStyle: WatchAlertStyle = WatchAlertStyle.ADHAN_SHORT,
     /** Prayers that alert when [alertsOn] (sunrise is off unless chosen). */
     val alertPrayers: Set<Prayer> = Prayer.entries.filter { it.isPrayer }.toSet(),
+    /** 0.34: digits [arabicDigits] cannot say, as in [WatchConfig.numerals]; null for every 0.33 choice. */
+    val numerals: Digits? = null,
 ) {
+    /** The digits chosen. */
+    val digits: Digits get() = numerals ?: LangWire.digits(arabicDigits)
+
+    /** These settings with [d] as the digits ([arabicDigits] for an older reader, [numerals] for the rest). */
+    fun withDigits(d: Digits): LocalSetup = copy(arabicDigits = d == Digits.ARABIC_INDIC, numerals = LangWire.numerals(d, d == Digits.ARABIC_INDIC))
+
     /** The alert settings these choices stand for, in the format the phone uses, so both devices alert the same way. */
     fun alertSettings(): AlertSettings = AlertSettings(
         enabled = alertsOn,
@@ -94,6 +105,7 @@ data class LocalSetup(
             language = language,
             arabicDigits = arabicDigits,
             use24h = use24h ?: device24h,
+            numerals = numerals,
             updatedAtEpochMs = nowMs,
             countryCode = p.countryCode,
             official = official,
@@ -110,6 +122,7 @@ data class LocalSetup(
             put("cc", p.countryCode); put("region", p.regionCode); put("gps", p.fromGps); put("fixed", p.fixedAtEpochMs)
         }
         put("asr", asrSchool?.name); put("lang", language); put("h24", use24h); put("arabicDigits", arabicDigits)
+        put("digits", LangWire.key(digits))
         put("hijri", hijriAdjust); put("alerts", alertsOn); put("style", alertStyle.name)
         put("prayers", alertPrayers.joinToString(",") { it.name })
     }
@@ -132,7 +145,7 @@ data class LocalSetup(
                 LocalSetup(
                     place = place,
                     asrSchool = m["asr"]?.let { n -> AsrSchool.entries.firstOrNull { it.name == n } },
-                    language = m["lang"]?.takeIf { it in setOf("", "en", "ar") } ?: "",
+                    language = LangWire.tag(m["lang"]),
                     use24h = m["h24"]?.let { it == "true" },
                     arabicDigits = m["arabicDigits"] == "true",
                     hijriAdjust = (m["hijri"]?.toIntOrNull() ?: 0).coerceIn(-2, 2),
@@ -140,6 +153,7 @@ data class LocalSetup(
                     alertStyle = m["style"]?.let { n -> WatchAlertStyle.entries.firstOrNull { it.name == n } } ?: WatchAlertStyle.ADHAN_SHORT,
                     alertPrayers = m["prayers"]?.split(',')?.mapNotNull { n -> Prayer.entries.firstOrNull { it.name == n } }?.toSet()
                         ?: Prayer.entries.filter { it.isPrayer }.toSet(),
+                    numerals = LangWire.numerals(LangWire.digits(m["digits"]), m["arabicDigits"] == "true"),
                 )
             }.getOrNull()
         }

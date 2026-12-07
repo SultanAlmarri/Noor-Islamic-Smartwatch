@@ -25,6 +25,8 @@ import com.noor.wear.WearText
 import com.noor.wear.localizedFor
 import com.noor.wear.ui.Dest
 import com.noor.wear.ui.MainActivity
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.pick
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -62,7 +64,8 @@ internal object HijriData {
     private val SHORT_EN = listOf("Muh", "Saf", "Rab I", "Rab II", "Jum I", "Jum II", "Raj", "Sha'b", "Ram", "Shaw", "Dhu Q", "Dhu H")
     private val SHORT_AR = listOf("محرم", "صفر", "ربيع ١", "ربيع ٢", "جمادى ١", "جمادى ٢", "رجب", "شعبان", "رمضان", "شوال", "القعدة", "الحجة")
 
-    fun shortMonth(h: HijriDate, arabic: Boolean): String = (if (arabic) SHORT_AR else SHORT_EN)[h.month - 1]
+    /** The complication's own short Hijri months (docs/LANG_034_NOTES.md, finding 2): Arabic's, else English's until a language has its own. */
+    fun shortMonth(h: HijriDate, lang: Lang): String = lang.pick(SHORT_EN, SHORT_AR)[h.month - 1]
 
     fun data(context: Context, config: WatchConfig?, type: ComplicationType, date: LocalDate): ComplicationData? {
         val t = WearText(config)
@@ -72,10 +75,10 @@ internal object HijriData {
         val described = text(t.hijri(h))
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text(t.digits(h.day.toString())), described)
-                .setTitle(text(shortMonth(h, t.arabic)))
+                .setTitle(text(shortMonth(h, t.lang)))
                 .setMonochromaticImage(icon(context, R.drawable.ic_calendar))
                 .setTapAction(tap).build()
-            ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(text(t.hijri(h) + if (t.arabic) " هـ" else " AH"), described)
+            ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(text(t.hijriWithEra(h)), described)
                 .setTitle(text(ctx.getString(R.string.hijri_date)))
                 .setMonochromaticImage(icon(context, R.drawable.ic_calendar))
                 .setTapAction(tap).build()

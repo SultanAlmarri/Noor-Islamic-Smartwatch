@@ -5,6 +5,9 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertMode
 import com.noor.prayer.alerts.PrayerAlert
 import com.noor.prayer.alerts.SoundIds
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
+import com.noor.prayer.text.pick
 import org.json.JSONObject
 import java.io.File
 
@@ -48,10 +51,18 @@ data class SoundEntry(
 ) {
     /** False when the original recording does not contain the whole Adhan: only the short version exists. */
     val hasFullRecording: Boolean get() = file != null
-    fun note(arabic: Boolean) = if (arabic) noteAr ?: noteEn else noteEn
-    fun title(arabic: Boolean) = if (arabic) titleAr else titleEn
-    fun place(arabic: Boolean) = if (arabic) placeAr ?: placeEn else placeEn
-    fun country(arabic: Boolean) = if (arabic) countryAr ?: countryEn else countryEn
+    /** 0.34: the library is written in English and Arabic; any other language shows the English (plan 2.11). */
+    fun note(lang: Lang): String? = lang.pick(noteEn, noteAr ?: noteEn)
+    fun title(lang: Lang): String = lang.pick(titleEn, titleAr)
+    fun place(lang: Lang): String? = lang.pick(placeEn, placeAr ?: placeEn)
+    fun country(lang: Lang): String? = lang.pick(countryEn, countryAr ?: countryEn)
+
+    // The phone asks with 0.33's Boolean until its own step (E) gives it a Lang; the same answers.
+    fun note(arabic: Boolean) = note(langOf(arabic))
+    fun title(arabic: Boolean) = title(langOf(arabic))
+    fun place(arabic: Boolean) = place(langOf(arabic))
+    fun country(arabic: Boolean) = country(langOf(arabic))
+    private fun langOf(arabic: Boolean): Lang = if (arabic) Langs.AR else Langs.EN
 }
 
 /** Where to read the audio from. */

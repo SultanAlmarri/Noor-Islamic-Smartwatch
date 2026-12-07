@@ -58,6 +58,8 @@ import com.noor.prayer.qibla.Qibla
 import com.noor.wear.R
 import com.noor.wear.WearText
 import com.noor.wear.complication.ComplicationBuilder
+import com.noor.prayer.text.Digits
+import com.noor.prayer.text.arabicScript
 import java.time.Duration
 import java.time.Instant
 
@@ -215,7 +217,7 @@ private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next:
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(ComplicationBuilder.iconRes(next)), null, Modifier.size(Screen.dp(20f, 22f)), tint = GoldSoft)
             Spacer(Modifier.width(6.dp))
-            Text(name, style = if (t.arabic) Type.kufi(Screen.sp(21f, 24f)) else Type.title.copy(fontSize = Screen.sp(18f, 21f)), color = Ink, maxLines = 1)
+            Text(name, style = if (t.lang.arabicScript) Type.kufi(Screen.sp(21f, 24f)) else Type.title.copy(fontSize = Screen.sp(18f, 21f)), color = Ink, maxLines = 1)
         }
         // The owner's format: no leading zero on the hours, "1:07:35", "7:35"; the shorter it is, the larger.
         val size = when {
@@ -223,7 +225,7 @@ private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next:
             countdown.length <= 7 -> Screen.sp(40f, 48f)
             else -> Screen.sp(35f, 42f)
         }
-        Numeral(countdown, size, softColons = c.arabicDigits)
+        Numeral(countdown, size, softColons = c.digits == Digits.ARABIC_INDIC)
         Text(stringResource(R.string.at_time_watch, t.time(at, c.zone)), style = Type.body.copy(fontWeight = FontWeight.SemiBold), color = Ink, maxLines = 1)
     }
 }

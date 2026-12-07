@@ -37,6 +37,8 @@ import com.noor.prayer.geo.Flags
 import com.noor.prayer.geo.GazPlace
 import com.noor.wear.R
 import com.noor.wear.WearText
+import com.noor.prayer.text.Digits
+import com.noor.prayer.text.Langs
 import com.noor.wear.data.ConfigSource
 import com.noor.wear.data.PhoneLink
 import com.noor.wear.data.WatchState
@@ -118,7 +120,7 @@ fun SettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
             if (s.source == ConfigSource.WATCH) {
                 item {
                     NoorChip(stringResource(R.string.settings_display), R.drawable.ic_language, { a.onOpen(Dest.SETTINGS_DISPLAY) }, iconTint = Tint.Teal,
-                        secondary = listOf(languageName(setup.language), stringResource(if (setup.arabicDigits) R.string.display_digits_arabic else R.string.display_digits_western))
+                        secondary = listOf(languageName(setup.language), digitsName(setup.digits))
                             .joinToString(" · "))
                 }
             }
@@ -131,7 +133,7 @@ fun SettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                 // The authority or method by its own name (true whether its timetable or its calculation is in use today).
                 val c = s.config
                 Footnote(listOfNotNull(
-                    c?.let { (if (t.arabic) it.profile.nameAr else it.profile.nameEn) },
+                    c?.let { t.pick(it.profile.nameEn, it.profile.nameAr) },
                     stringResource(R.string.version, ui.versionName),
                 ).joinToString("\n"))
             }
@@ -160,8 +162,21 @@ private fun styleName(s: WatchAlertStyle) = stringResource(when (s) {
     WatchAlertStyle.NOTIFICATION -> R.string.alert_style_notification
 })
 
+/** A language by its own name ("English", "العربية"), or "Same as watch" for "". */
 @Composable
-private fun languageName(l: String) = stringResource(when (l) { "en" -> R.string.display_en; "ar" -> R.string.display_ar; else -> R.string.display_follow })
+private fun languageName(l: String) = Langs.byTag(l)?.autonym ?: stringResource(R.string.display_follow)
+
+/** The digits as they look: "123", "١٢٣". */
+private fun digitsName(d: Digits) = d.write("123")
+
+/**
+ * The watch's language choices: its own language ("") and every language the app ships, in [Langs]' order. 0.34: the
+ * list grows by itself when a language ships; with English and Arabic it is 0.33's "" → "en" → "ar".
+ */
+internal val languageChoices: List<String> get() = listOf("") + Langs.shipped.map { it.tag }
+
+/** The choice after [current], round the list (a value not in it goes to the first: "", as in 0.33). */
+internal fun <T> nextOf(choices: List<T>, current: T): T = choices[(choices.indexOf(current) + 1) % choices.size]
 
 /** Where the times come from, in full: the phone or this watch, the place, Asr and the Hijri date. */
 @Composable
@@ -195,7 +210,7 @@ fun TimesSettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                         else stringResource(R.string.hijri_adjust_days, t.digits((if (setup.hijriAdjust > 0) "+" else "−") + kotlin.math.abs(setup.hijriAdjust))))
                 }
             }
-            s.config?.let { c -> item { Footnote(if (t.arabic) c.profile.nameAr else c.profile.nameEn) } }
+            s.config?.let { c -> item { Footnote(t.pick(c.profile.nameEn, c.profile.nameAr)) } }
         }
     }
 }
@@ -223,7 +238,7 @@ fun AlertSettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                     item { NoorChip(stringResource(R.string.alert_sound), R.drawable.ic_sound, { a.onSetup { it.copy(alertStyle = nextStyle(it.alertStyle)) } }, secondary = styleName(setup.alertStyle), iconTint = Tint.Orange) }
                     item {
                         NoorChip(stringResource(R.string.alert_prayers), R.drawable.ic_prayer_dhuhr, a.onPrayers,
-                            secondary = Prayer.entries.filter { it in setup.alertPrayers }.joinToString(if (t.arabic) "، " else ", ") { t.name(it) }
+                            secondary = t.list(Prayer.entries.filter { it in setup.alertPrayers }.map { t.name(it) })
                                 .ifEmpty { stringResource(R.string.alert_prayers_none) })
                     }
                     s.config?.let { c -> item { AlertSection(c, t) } }
@@ -246,11 +261,11 @@ fun DisplaySettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
             item { Header(stringResource(R.string.settings_display)) }
             item {
                 NoorChip(stringResource(R.string.display_language), R.drawable.ic_language, iconTint = Tint.Teal, onClick =
-                    { a.onSetup { it.copy(language = when (it.language) { "" -> "en"; "en" -> "ar"; else -> "" }) } }, secondary = languageName(setup.language))
+                    { a.onSetup { it.copy(language = nextOf(languageChoices, it.language)) } }, secondary = languageName(setup.language))
             }
             item {
-                NoorChip(stringResource(R.string.display_digits), R.drawable.ic_numbers, { a.onSetup { it.copy(arabicDigits = !it.arabicDigits) } }, iconTint = Tint.Indigo,
-                    secondary = stringResource(if (setup.arabicDigits) R.string.display_digits_arabic else R.string.display_digits_western))
+                NoorChip(stringResource(R.string.display_digits), R.drawable.ic_numbers, { a.onSetup { it.withDigits(nextOf(t.lang.digitChoices, it.digits)) } }, iconTint = Tint.Indigo,
+                    secondary = digitsName(setup.digits))
             }
             item {
                 NoorChip(stringResource(R.string.display_clock), R.drawable.ic_clock, iconTint = Tint.Blue, onClick =
@@ -366,7 +381,7 @@ fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, 
                 if (results.isEmpty()) item { Footnote(stringResource(R.string.search_none)) }
                 results.forEach { g ->
                     item {
-                        NoorChip((Flags.emoji(g.countryCode)?.let { "$it " } ?: "") + (if (t.arabic) g.nameAr ?: g.name else g.name), null,
+                        NoorChip((Flags.emoji(g.countryCode)?.let { "$it " } ?: "") + t.pick(g.name, g.nameAr ?: g.name), null,
                             { onPick(SetupPlace(g.point, g.zoneId, g.name, g.nameAr, g.countryCode, g.region, fromGps = false)) },
                             secondary = g.admin1Name.ifBlank { null })
                     }
@@ -376,7 +391,7 @@ fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, 
             item { Caption(stringResource(R.string.cities), t) }
             Places.ALL.forEach { c ->
                 item {
-                    NoorChip((Flags.emoji(c.countryCode)?.let { "$it " } ?: "") + (if (t.arabic) c.nameAr else c.nameEn), null,
+                    NoorChip((Flags.emoji(c.countryCode)?.let { "$it " } ?: "") + t.pick(c.nameEn, c.nameAr), null,
                         { onPick(SetupPlace(c.point, c.zoneId, c.nameEn, c.nameAr, c.countryCode, c.region, fromGps = false)) })
                 }
             }

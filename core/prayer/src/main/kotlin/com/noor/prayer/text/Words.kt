@@ -81,6 +81,9 @@ interface Words {
     /** "25 Jumada al-Ula 1448", with the era when [era] ("… AH"); "25 Jumada al-Ula" when [year] is null. */
     fun hijriDate(day: String, month: String, year: String?, era: Boolean): String
 
+    /** A Hijri month and year: "Jumada al-Ula 1448", with the era when [era] ("… AH"; the watch's calendar). */
+    fun hijriMonthYear(month: String, year: String, era: Boolean): String
+
     /** Between the items of a list. */
     val listComma: String
 
@@ -141,6 +144,7 @@ object EnglishWords : Words {
     override fun dateRange(from: String, to: String, year: String?): String = "$from – $to" + (year?.let { " $it" } ?: "")
     override fun hijriDate(day: String, month: String, year: String?, era: Boolean): String =
         "$day $month" + (year?.let { " $it" } ?: "") + (if (era && year != null) " AH" else "")
+    override fun hijriMonthYear(month: String, year: String, era: Boolean): String = "$month $year" + (if (era) " AH" else "")
 
     override val listComma: String get() = ", "
     override val decimalMark: Char get() = '.'
@@ -196,6 +200,7 @@ class ArabicWords private constructor(private val monday: String) : Words {
     override fun dateRange(from: String, to: String, year: String?): String = "$from – $to" + (year?.let { " $it" } ?: "")
     override fun hijriDate(day: String, month: String, year: String?, era: Boolean): String =
         "$day $month" + (year?.let { " $it" } ?: "") + (if (era && year != null) " هـ" else "")
+    override fun hijriMonthYear(month: String, year: String, era: Boolean): String = "$month $year" + (if (era) " هـ" else "")
 
     override val listComma: String get() = "، "
     override val decimalMark: Char get() = '٫'
