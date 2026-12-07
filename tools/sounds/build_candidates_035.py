@@ -11,7 +11,12 @@ For every candidate in the selection file this writes, exactly as build_library.
   <page_dir>/index.html                            one self-contained page (no outside links, fonts or scripts)
   <page_dir>/a/NNN_full.mp3, NNN_short.mp3         the same files as 128 kbit/s MP3 for the browser
 
-usage: build_candidates_035.py <selection.json> <ogg_dir> <page_dir>
+usage: build_candidates_035.py <selection.json> <ogg_dir> <page_dir> [<storage_key>]
+
+The page has a "Play all" button that plays every short version in turn (a 1 s pause between them, the playing card
+scrolled into view and highlighted), so the owner can just listen and tap hearts as the sounds pass. The shortlist
+(shortlist_035.json, about 30 of the 105, chosen by the owner's word of 7 December 2026) is built with its own
+storage key so its picks do not mix with the long list's.
 """
 import html
 import json
@@ -31,7 +36,7 @@ GROUPS = [
     ("night", "Night: crickets, frogs, owls", "الليل"),
     ("wind", "Wind", "ريح"),
     ("bells", "Small bells and chimes", "أجراس صغيرة"),
-    ("clocks", "Clocks, alarms and beeps", "ساعات ومنبّهات"),
+    ("clocks", "Alarm clock", "منبّه"),
 ]
 
 
@@ -50,7 +55,7 @@ def dur(path):
     return float(out)
 
 
-def main(sel_path, ogg_dir, page_dir, kbps=128):
+def main(sel_path, ogg_dir, page_dir, key="minhad-sound-picks-035", kbps=128):
     sel = json.load(open(sel_path, encoding="utf-8"))
     os.makedirs(ogg_dir, exist_ok=True)
     os.makedirs(os.path.join(page_dir, "a"), exist_ok=True)
@@ -81,14 +86,14 @@ def main(sel_path, ogg_dir, page_dir, kbps=128):
               f"({si:.1f} LUFS, {st:.1f} dBTP)", flush=True)
     json.dump(records, open(os.path.join(ogg_dir, "candidates.json"), "w", encoding="utf-8"), ensure_ascii=False,
               indent=1)
-    write_page(records, page_dir)
+    write_page(records, page_dir, key)
 
 
 def secs(s):
     return f"{s:.1f} s" if s < 10 else f"{round(s)} s"
 
 
-def write_page(records, page_dir):
+def write_page(records, page_dir, key):
     cards = []
     for gid, gname, gar in GROUPS:
         rs = [r for r in records if r["group"] == gid]
@@ -113,13 +118,18 @@ def write_page(records, page_dir):
         cards.append("</section>")
     nav = "".join(f'<a href="#g-{g}">{html.escape(nm)}</a>' for g, nm, _ in GROUPS
                   if any(r["group"] == g for r in records))
-    page = TEMPLATE.replace("%%COUNT%%", str(len(records))).replace("%%NAV%%", nav).replace("%%CARDS%%",
-                                                                                           "\n".join(cards))
+    kinds = ", ".join(SEARCH_KIND[g] for g, _, _ in GROUPS if any(r["group"] == g for r in records))
+    page = (TEMPLATE.replace("%%COUNT%%", str(len(records))).replace("%%KINDS%%", kinds)
+            .replace("%%KEY%%", key).replace("%%NAV%%", nav).replace("%%CARDS%%", "\n".join(cards)))
     open(os.path.join(page_dir, "index.html"), "w", encoding="utf-8").write(page)
 
 
+SEARCH_KIND = dict(birds="birds", doves="doves", roosters="roosters", water="water", night="night creatures",
+                   wind="wind", bells="small bells", clocks="an alarm clock")
+
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<meta name="claude:search" content="A listening page of %%COUNT%% real nature and everyday recordings (%%KINDS%%), each in a short and a full version. The listener plays each one, taps a heart on the ones they like, and copies the list of picks. Dark cards in groups with play buttons, like a sound picker or ringtone chooser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Minhad · Choose your alert sounds</title>
 <style>
@@ -129,7 +139,7 @@ TEMPLATE = """<!DOCTYPE html>
 html{scroll-behavior:smooth;scroll-padding-top:64px}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",
 Roboto,"Helvetica Neue",Arial,sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-header{padding:28px 18px 8px;max-width:760px;margin:0 auto}
+header{padding:calc(28px + env(safe-area-inset-top)) 18px 8px;max-width:760px;margin:0 auto}
 header h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
 header h1 span{color:var(--gold)}
 header p{color:var(--mute);margin:6px 0}
@@ -189,15 +199,29 @@ background:#0d1118;color:var(--text);border:1px solid var(--line);border-radius:
 background:#2a3446;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;
 pointer-events:none;z-index:10}
 #toast.show{opacity:1}
+.all{display:flex;gap:10px;margin:14px 0 4px}
+.all button{flex:1;height:54px;border-radius:14px;font-size:17px;font-weight:700;cursor:pointer;border:1px solid var(--gold);
+background:var(--gold);color:#1b1406;display:flex;align-items:center;justify-content:center;gap:10px}
+.all button i{width:0;height:0;border-left:13px solid #1b1406;border-top:9px solid transparent;
+border-bottom:9px solid transparent}
+.all button.on{background:var(--card2);color:var(--gold)}
+.all button.on i{width:13px;height:13px;border:0;background:var(--gold);border-radius:2px}
+.all small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+#stopall{display:none;background:var(--card2);color:var(--gold);border:1px solid var(--gold)}
+body.playing #stopall{display:block}
+body.playing #only{display:none}
+.card.now{border-color:var(--gold);box-shadow:0 0 0 2px rgba(226,189,114,.35);background:#1d1a14}
 </style></head>
 <body>
 <header>
 <h1><span>Minhad</span> · Choose your alert sounds</h1>
 <p>%%COUNT%% real recordings, each in its <b>short</b> version and its <b>full</b> version, made exactly as the app
 plays them (the same cut, the same loudness). Pick the ones you like; you can pick more than five.</p>
-<ol class="how"><li>Tap <b>Short</b> or <b>Full</b> to listen. Tap again to stop.</li>
-<li>Tap the heart on every sound you like.</li>
+<ol class="how"><li>Tap <b>Play all</b> and just listen: every short version plays in turn. Or tap <b>Short</b> or
+<b>Full</b> on one sound.</li>
+<li>Tap the heart on every sound you like, even while it plays.</li>
 <li>Tap <b>Copy my picks</b> and paste it in the chat.</li></ol>
+<div class="all"><button id="playall"><i></i><span>Play all</span></button></div>
 </header>
 <nav>%%NAV%%</nav>
 <main>
@@ -208,20 +232,32 @@ domain, CC0, CC BY or CC BY-SA; the authors are credited under each sound. Your 
 <div id="toast"></div>
 <div class="dock"><textarea id="out" rows="3" readonly></textarea><div class="in">
 <div class="c"><b id="n">0</b> picked<small id="list">Tap a heart to pick a sound</small></div>
+<button id="stopall">Stop</button>
 <button id="only" aria-pressed="false">Picked only</button>
 <button id="copy">Copy my picks</button></div></div>
 <script>
 (function(){
-var audio=new Audio(),cur=null,KEY="minhad-sound-picks-035",picks={};
+var audio=new Audio(),cur=null,KEY="%%KEY%%",picks={},seq=-1,timer=null;
 try{picks=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(e){}}
+var pa=document.getElementById("playall");
 function stop(){audio.pause();if(cur){cur.classList.remove("on");cur.querySelector(".bar").style.width="0"}cur=null}
+function unmark(){document.querySelectorAll(".card.now").forEach(function(c){c.classList.remove("now")})}
+function start(b){stop();cur=b;b.classList.add("on");audio.src=b.dataset.src;audio.currentTime=0;
+ var p=audio.play();if(p&&p.catch)p.catch(function(){stopAll()})}
+function stopAll(){seq=-1;clearTimeout(timer);stop();unmark();document.body.classList.remove("playing");pa.classList.remove("on");pa.querySelector("span").textContent="Play all"}
+function visible(){return [].slice.call(document.querySelectorAll(".card")).filter(function(c){return c.offsetParent!==null})}
+function next(){seq++;var vs=visible();if(seq>=vs.length){stopAll();toast("That was all of them");return}
+ var c=vs[seq];unmark();c.classList.add("now");c.scrollIntoView({behavior:"smooth",block:"center"});
+ start(c.querySelector(".play"))}
+pa.addEventListener("click",function(){if(seq>=0){stopAll();return}
+ pa.classList.add("on");pa.querySelector("span").textContent="Stop";document.body.classList.add("playing");seq=-1;next()});
+document.getElementById("stopall").addEventListener("click",stopAll);
 document.querySelectorAll(".play").forEach(function(b){b.addEventListener("click",function(){
- if(cur===b){stop();return}stop();cur=b;b.classList.add("on");audio.src=b.dataset.src;audio.currentTime=0;
- var p=audio.play();if(p&&p.catch)p.catch(function(){stop()});});});
+ var was=cur===b;if(seq>=0)stopAll();if(was){stop();return}start(b)});});
 audio.addEventListener("timeupdate",function(){if(cur&&audio.duration)cur.querySelector(".bar").style.width=
  (100*audio.currentTime/audio.duration)+"%"});
-audio.addEventListener("ended",stop);
+audio.addEventListener("ended",function(){stop();if(seq>=0){timer=setTimeout(next,1000)}});
 var cards=[].slice.call(document.querySelectorAll(".card"));
 function line(){var a=cards.filter(function(c){return picks[c.dataset.n]}).map(function(c){
  return "#"+c.dataset.n+" "+c.dataset.name});return a}
@@ -250,4 +286,4 @@ refresh();
 """
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])

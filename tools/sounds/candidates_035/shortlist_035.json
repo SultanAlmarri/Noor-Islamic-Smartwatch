@@ -1,0 +1,182 @@
+[
+ {
+  "new": 1,
+  "old": 14,
+  "name": "Blue tit",
+  "group": "birds"
+ },
+ {
+  "new": 2,
+  "old": 30,
+  "name": "Hermit thrush",
+  "group": "birds"
+ },
+ {
+  "new": 3,
+  "old": 23,
+  "name": "Yellowhammer",
+  "group": "birds"
+ },
+ {
+  "new": 4,
+  "old": 11,
+  "name": "Goldfinch",
+  "group": "birds"
+ },
+ {
+  "new": 5,
+  "old": 9,
+  "name": "Skylark",
+  "group": "birds"
+ },
+ {
+  "new": 6,
+  "old": 29,
+  "name": "White-throated sparrow",
+  "group": "birds"
+ },
+ {
+  "new": 7,
+  "old": 19,
+  "name": "Bulbul",
+  "group": "birds"
+ },
+ {
+  "new": 8,
+  "old": 3,
+  "name": "Nightingale, long phrases",
+  "group": "birds"
+ },
+ {
+  "new": 9,
+  "old": 7,
+  "name": "Robin",
+  "group": "birds"
+ },
+ {
+  "new": 10,
+  "old": 6,
+  "name": "Blackbird, spring",
+  "group": "birds"
+ },
+ {
+  "new": 11,
+  "old": 21,
+  "name": "Magpie robin",
+  "group": "birds"
+ },
+ {
+  "new": 12,
+  "old": 8,
+  "name": "Song thrush",
+  "group": "birds"
+ },
+ {
+  "new": 13,
+  "old": 37,
+  "name": "Wood pigeon",
+  "group": "doves"
+ },
+ {
+  "new": 14,
+  "old": 36,
+  "name": "Collared dove",
+  "group": "doves"
+ },
+ {
+  "new": 15,
+  "old": 35,
+  "name": "Laughing dove",
+  "group": "doves"
+ },
+ {
+  "new": 16,
+  "old": 38,
+  "name": "Turtle dove",
+  "group": "doves"
+ },
+ {
+  "new": 17,
+  "old": 42,
+  "name": "Rooster and hen",
+  "group": "roosters"
+ },
+ {
+  "new": 18,
+  "old": 43,
+  "name": "Rooster, one crow",
+  "group": "roosters"
+ },
+ {
+  "new": 19,
+  "old": 46,
+  "name": "Rooster on a farm, France",
+  "group": "roosters"
+ },
+ {
+  "new": 20,
+  "old": 51,
+  "name": "Stream, close up",
+  "group": "water"
+ },
+ {
+  "new": 21,
+  "old": 50,
+  "name": "Brook",
+  "group": "water"
+ },
+ {
+  "new": 22,
+  "old": 54,
+  "name": "Waterfall",
+  "group": "water"
+ },
+ {
+  "new": 23,
+  "old": 57,
+  "name": "Rain on a tin roof",
+  "group": "water"
+ },
+ {
+  "new": 24,
+  "old": 59,
+  "name": "Sea waves",
+  "group": "water"
+ },
+ {
+  "new": 25,
+  "old": 67,
+  "name": "Field cricket",
+  "group": "night"
+ },
+ {
+  "new": 26,
+  "old": 77,
+  "name": "Scops owl",
+  "group": "night"
+ },
+ {
+  "new": 27,
+  "old": 74,
+  "name": "Green tree frog",
+  "group": "night"
+ },
+ {
+  "new": 28,
+  "old": 68,
+  "name": "Tree cricket",
+  "group": "night"
+ },
+ {
+  "new": 29,
+  "old": 84,
+  "name": "Wind in the forest",
+  "group": "wind"
+ },
+ {
+  "new": 30,
+  "old": 101,
+  "name": "Alarm clock beeps",
+  "group": "clocks"
+ }
+]
