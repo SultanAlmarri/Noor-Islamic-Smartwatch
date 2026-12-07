@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Moon page (French, 0.34 Beta). Directions are plain nouns used after "direction" (no article, no elision). -->
+<resources>
+    <string name="moon_title">Lune</string>
+    <string name="moon_phase_new">Nouvelle lune</string>
+    <string name="moon_phase_waxing_crescent">Premier croissant</string>
+    <string name="moon_phase_first_quarter">Premier quartier</string>
+    <string name="moon_phase_waxing_gibbous">Gibbeuse croissante</string>
+    <string name="moon_phase_full">Pleine lune</string>
+    <string name="moon_phase_waning_gibbous">Gibbeuse décroissante</string>
+    <string name="moon_phase_last_quarter">Dernier quartier</string>
+    <string name="moon_phase_waning_crescent">Dernier croissant</string>
+    <string name="moon_lit">Éclairée à %1$s</string>
+    <string name="moon_group_now">Maintenant</string>
+    <string name="moon_group_today">Aujourd’hui</string>
+    <string name="moon_group_next">À venir</string>
+    <string name="moon_distance">Distance</string>
+    <string name="moon_size">Taille apparente</string>
+    <string name="moon_rise">Lever de la lune</string>
+    <string name="moon_set">Coucher de la lune</string>
+    <string name="moon_none_today">Aucun aujourd’hui</string>
+    <string name="moon_open">Ouvrir la Lune</string>
+    <string name="moon_dir_n">nord</string>
+    <string name="moon_dir_ne">nord-est</string>
+    <string name="moon_dir_e">est</string>
+    <string name="moon_dir_se">sud-est</string>
+    <string name="moon_dir_s">sud</string>
+    <string name="moon_dir_sw">sud-ouest</string>
+    <string name="moon_dir_w">ouest</string>
+    <string name="moon_dir_nw">nord-ouest</string>
+    <plurals name="moon_age_days">
+        <item quantity="one">%s j</item>
+        <item quantity="many">%s j</item>
+        <item quantity="other">%s j</item>
+    </plurals>
+    <plurals name="moon_age_hours">
+        <item quantity="one">%s h</item>
+        <item quantity="many">%s h</item>
+        <item quantity="other">%s h</item>
+    </plurals>
+    <string name="moon_age_join">%1$s %2$s</string>
+    <string name="moon_seen_from_then">Vue depuis %1$s</string>
+    <string name="moon_scrub_label">Parcourir le mois</string>
+    <string name="moon_day_today">Aujourd’hui</string>
+    <string name="moon_day_tomorrow">Demain</string>
+    <string name="moon_day_yesterday">Hier</string>
+    <string name="moon_when">%1$s, %2$s</string>
+    <string name="moon_now">Maintenant</string>
+    <string name="moon_back_now">Revenir à maintenant</string>
+    <string name="moon_age_old">Âge&#160;: %1$s</string>
+    <string name="moon_find_title">Trouver la Lune</string>
+    <string name="moon_find_ahead">Devant vous</string>
+    <string name="moon_find_up_detail">%1$s au-dessus de l’horizon, direction %2$s&#160;(%3$s)</string>
+    <string name="moon_find_down">Sous l’horizon</string>
+    <string name="moon_find_rises">Se lève à %1$s, direction %2$s&#160;(%3$s)</string>
+    <string name="moon_find_rises_tomorrow">Se lève demain à %1$s, direction %2$s&#160;(%3$s)</string>
+    <string name="moon_find_rises_on">Se lève %1$s à %2$s, direction %3$s&#160;(%4$s)</string>
+    <string name="moon_find_sets_on">Se couche %1$s à %2$s</string>
+    <string name="moon_find_no_rise">Elle ne se lève pas dans les deux prochains jours</string>
+    <string name="moon_find_sets">Se couche à %1$s</string>
+    <string name="moon_find_sets_tomorrow">Se couche demain à %1$s</string>
+    <string name="moon_find_towards">Direction %1$s</string>
+    <string name="moon_find_bearing">%1$s depuis le nord</string>
+    <string name="moon_find_no_compass">Ce téléphone n’a pas de boussole.</string>
+    <string name="moon_find_altitude">Au-dessus de l’horizon</string>
+    <string name="moon_find_title_now">La Lune en ce moment</string>
+    <string name="moon_find_up_short">%1$s au-dessus de l’horizon, %2$s depuis le nord</string>
+    <string name="moon_find_silent">La boussole ne répond pas.</string>
+    <string name="moon_seen_from_hint">Vue depuis %1$s maintenant · Faites glisser la Lune pour changer de jour</string>
+    <plurals name="moon_offset_later">
+        <item quantity="one">+%s jour</item>
+        <item quantity="many">+%s jours</item>
+        <item quantity="other">+%s jours</item>
+    </plurals>
+    <plurals name="moon_offset_earlier">
+        <item quantity="one">−%s jour</item>
+        <item quantity="many">−%s jours</item>
+        <item quantity="other">−%s jours</item>
+    </plurals>
+</resources>

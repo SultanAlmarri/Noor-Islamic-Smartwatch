@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32 (German, 0.34 Beta). -->
+<resources>
+    <string name="studio_sec_lang">Sprache und Zahlen</string>
+    <string name="studio_add">Hinzufügen</string>
+    <string name="studio_reset">Zurücksetzen</string>
+    <string name="studio_reset_desc">Zurück zum Anfangszustand dieses Designs</string>
+    <string name="studio_page_of">Design %1$s von %2$s</string>
+    <string name="studio_on_watch">Auf Ihrer Uhr</string>
+    <string name="studio_status_changed2">Ihre Änderungen sind noch nicht auf Ihrer Uhr.</string>
+
+    <string name="studio_tpl_sport">Sport</string>
+    <string name="studio_tpl_classic">Klassisch</string>
+
+    <string name="studio_tpl_horizon_desc">Minhads eigenes: die Uhrzeit und das nächste Gebet über den Dünen bei Nacht</string>
+    <string name="studio_tpl_minimal_desc">Klar und modern: das Datum, die Uhrzeit, das nächste Gebet</string>
+    <string name="studio_tpl_classic_desc">Elegante Zeiger und Ziffern in Gold, das Hidschri-Datum</string>
+    <string name="studio_tpl_sport_desc">Herzfrequenz, Schritte, ein großer Countdown, hoher Kontrast</string>
+    <string name="studio_tpl_timetable_desc">Alle heutigen Gebetszeiten auf einen Blick</string>
+
+    <string name="studio_pal_volt">Limette</string>
+    <string name="studio_pal_ember">Glut</string>
+    <string name="studio_pal_ocean">Ozean</string>
+    <string name="studio_pal_mono">Weiß</string>
+
+    <string name="studio_el_heart">Herzfrequenz</string>
+    <string name="studio_el_steps">Schritte</string>
+    <string name="studio_health_sample">Herzfrequenz und Schritte sind hier Beispiele. Ihre Uhr zeigt Ihre eigenen.</string>
+    <string name="studio_reset_title">Dieses Design zurücksetzen?</string>
+    <string name="studio_reset_body">Es kehrt zu seinem Anfangszustand zurück. „Rückgängig“ holt Ihre Änderungen zurück.</string>
+    <string name="studio_reset_confirm">Design zurücksetzen</string>
+    <string name="studio_size_xl">Sehr groß</string>
+</resources>

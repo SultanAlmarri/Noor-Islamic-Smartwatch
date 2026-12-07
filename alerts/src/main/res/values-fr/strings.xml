@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alerts (French, 0.34 Beta). Prayer names are kept on their own in each frame (no "de" before them: d’Asr, d’Icha). -->
+<resources>
+    <string name="noor_alert_jumuah">Joumou’a</string>
+    <string name="noor_alert_title">%1$s&#160;: c’est l’heure</string>
+    <string name="noor_alert_title_sunrise">Chourouq · Le temps de Fajr est terminé</string>
+    <string name="noor_alert_late">Cette alerte n’a pas pu sonner à l’heure, car l’appareil était éteint ou en veille profonde. Le temps a commencé à %1$s.</string>
+    <string name="noor_alert_stop">Arrêter</string>
+    <string name="noor_alert_test_note">Alerte de test</string>
+    <string name="noor_alert_quiet_dnd">Muette, car Ne pas déranger est activé.</string>
+    <string name="noor_alert_quiet_ringer">Muette, car l’appareil est en mode silencieux ou vibreur.</string>
+    <string name="noor_alert_quiet_call">Muette pendant un appel.</string>
+    <string name="noor_alert_blocked_background">Le son n’a pas pu démarrer, car les alarmes exactes ne sont pas autorisées pour Minhad. Autorisez-les dans Minhad › Adhan.</string>
+    <string name="noor_alert_short_of">%1$s (court)</string>
+    <string name="noor_alert_sub_full">L’enregistrement complet n’est pas sur cet appareil&#160;: la version courte a été jouée.</string>
+    <string name="noor_alert_sub_no_full">Seul le début de cet enregistrement existe&#160;: la version courte a été jouée.</string>
+    <string name="noor_alert_sub_custom">Votre son importé est introuvable&#160;: un son par défaut a été joué.</string>
+    <string name="noor_alert_sub_locked">Le téléphone a redémarré et n’est pas encore déverrouillé, votre propre enregistrement ne peut donc pas être lu&#160;: l’Adhan par défaut a été joué.</string>
+    <string name="noor_alert_sub_sound">Le son choisi n’est pas disponible&#160;: un son par défaut a été joué.</string>
+    <string name="noor_alert_sub_fajr">L’Adhan de Fajr ne sert que pour Fajr&#160;: l’Adhan habituel a été joué.</string>
+    <string name="noor_channel_adhan">Adhan</string>
+    <string name="noor_channel_adhan_desc">Affichée pendant l’Adhan ou un son d’alerte, avec un bouton Arrêter.</string>
+    <string name="noor_channel_notify">Notifications des heures de prière</string>
+    <string name="noor_channel_notify_desc">Prières réglées sur «&#160;Notification&#160;». Utilise votre son de notification et respecte Ne pas déranger.</string>
+    <string name="noor_channel_silent">Notifications de prière silencieuses</string>
+    <string name="noor_channel_silent_desc">Prières réglées sur «&#160;Muet&#160;», alertes rendues muettes par Ne pas déranger, et le temps qui suit la fin d’un son.</string>
+    <string name="noor_alert_dnd_blocks_alarms">Muette, car Ne pas déranger bloque les alarmes. Autorisez les alarmes dans Ne pas déranger pour entendre l’Adhan.</string>
+    <string name="noor_alert_backup_played">Android n’a pas laissé Minhad lancer l’Adhan complet&#160;: un Adhan court a été joué à la place. Autorisez «&#160;Alarmes et rappels&#160;» pour Minhad dans Minhad › Adhan.</string>
+    <string name="noor_alert_fallback_played">Le son choisi n’a pas pu être joué&#160;: l’Adhan par défaut de Minhad a été joué à la place.</string>
+    <string name="noor_alert_failed">Le son n’a pas pu être joué sur ce téléphone. Ouvrez Minhad › Adhan › Historique des alertes pour en savoir plus.</string>
+    <string name="noor_channel_backup">Adhan (secours)</string>
+    <string name="noor_channel_backup_desc">Utilisée seulement quand Android ne laisse pas Minhad lancer l’Adhan&#160;: Android joue alors lui-même un Adhan court avec cette notification.</string>
+    <string name="noor_channel_remind">Rappels de prière</string>
+    <string name="noor_channel_remind_desc">Un rappel quelques minutes avant chaque prière, si vous l’avez activé dans Minhad. Utilise votre son de notification et respecte Ne pas déranger.</string>
+    <string name="noor_remind_title">%1$s dans %2$s</string>
+    <string name="noor_remind_title_sunrise">Le temps de Fajr se termine dans %1$s</string>
+    <plurals name="noor_remind_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="many">%1$s minutes</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <string name="noor_after_title">%1$s a commencé il y a %2$s</string>
+    <string name="noor_after_title_sunrise">Chourouq, il y a %1$s</string>
+    <string name="noor_alarm_before">%1$s avant %2$s</string>
+    <string name="noor_alarm_after">%1$s après %2$s</string>
+    <plurals name="noor_alarm_snooze_for">
+        <item quantity="one">Répéter dans %1$s min</item>
+        <item quantity="many">Répéter dans %1$s min</item>
+        <item quantity="other">Répéter dans %1$s min</item>
+    </plurals>
+    <string name="noor_alarm_snoozed">Répété jusqu’à %1$s</string>
+    <string name="noor_alarm_dismiss">Ignorer</string>
+    <string name="noor_alarm_failed">L’alarme n’a pas pu jouer son son.</string>
+    <plurals name="noor_alarm_hours">
+        <item quantity="one">%1$s heure</item>
+        <item quantity="many">%1$s heures</item>
+        <item quantity="other">%1$s heures</item>
+    </plurals>
+    <string name="noor_alarm_hm">%1$s %2$s</string>
+</resources>

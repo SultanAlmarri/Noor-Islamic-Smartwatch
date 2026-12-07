@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Galaxy Watch page's install guide (German, 0.34 Beta). Android/One UI setting names as remembered: check. -->
+<resources>
+    <string name="watch_no_store">Öffnen Sie den App-Store Ihres Telefons und suchen Sie nach Galaxy Wearable.</string>
+
+    <string name="guide_title">Minhad auf Ihrer Uhr</string>
+    <string name="guide_lead">Minhad für die Uhr ist eine eigene kleine App. Solange sie nicht im Play Store ist, wird sie einmal von einem Computer aus auf die Uhr gebracht. Das dauert etwa zehn Minuten; wiederholen müssen Sie es nur für ein Update.</string>
+    <string name="guide_picture_desc">Ein Telefon und eine Uhr, verbunden</string>
+    <string name="guide_steps">Schritt für Schritt</string>
+    <string name="guide_step_of">Schritt %1$s</string>
+
+    <string name="guide_pair_title">Koppeln Sie Ihre Uhr mit diesem Telefon</string>
+    <string name="guide_pair_body">Öffnen Sie die App Galaxy Wearable und verbinden Sie Ihre Uhr. Lassen Sie Bluetooth eingeschaltet.</string>
+
+    <string name="guide_dev_title">Entwicklermodus auf der Uhr einschalten</string>
+    <string name="guide_dev_body">Öffnen Sie auf der Uhr „Einstellungen“, dann „Info zur Uhr“, dann „Softwareinformationen“. Tippen Sie fünfmal auf „Softwareversion“, bis die Uhr meldet, dass der Entwicklermodus eingeschaltet ist.</string>
+
+    <string name="guide_wifi_title">Debugging über WLAN einschalten</string>
+    <string name="guide_wifi_body">Öffnen Sie auf der Uhr „Einstellungen“, dann „Entwickleroptionen“. Schalten Sie „ADB-Debugging“ und „Debugging über WLAN“ ein. Uhr und Computer müssen im selben WLAN sein.</string>
+    <string name="guide_wifi_pair">Tippen Sie dann auf „Debugging über WLAN“ und auf „Neues Gerät koppeln“. Die Uhr zeigt eine Adresse und einen sechsstelligen Code. Lassen Sie diesen Bildschirm geöffnet.</string>
+
+    <string name="guide_files_title">Zwei Dinge auf Ihren Computer holen</string>
+    <string name="guide_files_watch">Die Uhr-Datei von Minhad. Sie heißt Noor-watch.apk: Holen Sie sie dort, wo Sie auch Minhad für dieses Telefon bekommen haben.</string>
+    <string name="guide_files_tools">Googles kostenlose „SDK Platform-Tools“ für Ihren Computer, von Googles Android-Entwickler-Website. Entpacken Sie sie.</string>
+
+    <string name="guide_send_title">Minhad an die Uhr senden</string>
+    <string name="guide_send_body">Öffnen Sie auf dem Computer ein Befehlsfenster im Ordner platform-tools und geben Sie diese drei Zeilen ein. Setzen Sie Adresse, Port und Code ein, die Ihre Uhr anzeigt.</string>
+    <string name="guide_send_example">Die Zahlen unten sind nur ein Beispiel: Geben Sie die Ihrer Uhr ein.</string>
+    <string name="guide_send_note">Die erste Zeile verwendet die Adresse aus „Neues Gerät koppeln“. Die zweite die auf dem Bildschirm „Debugging über WLAN“ selbst: Ihr Port ist ein anderer.</string>
+
+    <string name="guide_open_title">Minhad auf der Uhr öffnen</string>
+    <string name="guide_open_body">Minhad ist jetzt unter den Apps der Uhr. Öffnen Sie es einmal. Zurück auf diesem Telefon wird jeder Schritt auf der Seite „Galaxy Watch“ grün, und Ihre Gebetseinstellungen gelangen von selbst auf die Uhr.</string>
+
+    <string name="guide_after">Wenn Sie fertig sind, schalten Sie „Debugging über WLAN“ auf der Uhr wieder aus.</string>
+    <string name="guide_play">Sobald Minhad im Play Store ist, wird all das zu einer einzigen Schaltfläche auf der Seite „Galaxy Watch“: „Auf der Uhr installieren“. Kein Computer nötig.</string>
+    <string name="guide_done">Fertig</string>
+</resources>

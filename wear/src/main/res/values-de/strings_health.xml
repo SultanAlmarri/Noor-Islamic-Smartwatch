@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samsung Health on Minhad Studio's face (German, 0.34 Beta). -->
+<resources>
+    <string name="health_allow">Samsung Health auf dem Zifferblatt zeigen</string>
+    <string name="health_why">Damit das Zifferblatt Ihre Herzfrequenz und Schritte zeigen kann. Minhad zeigt nur, was Samsung Health aufzeichnet.</string>
+    <string name="health_from_samsung">Herzfrequenz und Schritte kommen von Samsung Health. Zum Ändern das Zifferblatt gedrückt halten, dann „Anpassen“.</string>
+    <string name="health_slot_heart">Herzfrequenz</string>
+    <string name="health_slot_steps">Schritte</string>
+</resources>
