@@ -589,7 +589,8 @@ class StatusNotificationFitTest {
                 assertEquals("Maghrib", c.prayer)
                 val n = StatusNotification.buildLive(ctx, app, c, now, Formatter(false, Numerals.WESTERN, s.timeFormat))
                 val title = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)!!
-                assertTrue(title.toString(), title.toString().contains("Maghrib " + c.time.substringBefore(' ')) && !title.toString().contains("PM"))
+                // (0.35: an ordinary space between the name and the time; until 0.35 a thin one in this form.)
+                assertTrue(title.toString(), title.toString().contains("Maghrib " + c.time.substringBefore(' ')) && !title.toString().contains("PM"))
                 val tts = (title as android.text.Spanned).getSpans(0, title.length, android.text.style.TtsSpan::class.java).single()
                 assertEquals(c.time, tts.args.getString(android.text.style.TtsSpan.ARG_TEXT))
                 assertEquals("Maghrib ${c.time}", n.tickerText.toString())
