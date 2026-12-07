@@ -8,28 +8,34 @@
     <string name="now">ابھی</string>
     <string name="remaining">باقی</string>
     <string name="today">آج</string>
+    <!-- long -->
     <string name="open">کھولیں</string>
     <string name="setup_title">سیٹ اپ کے لیے Minhad کھولیں</string>
     <string name="setup_body">آپ کا مقام اور طریقۂ حساب فون کی Minhad ایپ سے آتے ہیں۔ پہلی سنک کے بعد گھڑی خود، آف لائن، حساب کرتی ہے۔</string>
     <string name="setup_waiting">فون کا انتظار ہے…</string>
     <string name="synced_from_phone">فون سے · %1$s</string>
     <string name="watch_face">Minhad واچ فیس</string>
+    <!-- long -->
     <string name="face_install">گھڑی میں شامل کریں</string>
     <string name="face_update">واچ فیس اپ ڈیٹ کریں</string>
     <string name="face_activate">واچ فیس بنائیں</string>
+    <!-- long -->
     <string name="face_active">استعمال میں</string>
     <string name="face_added">شامل ہو گیا۔ منتخب کرنے کے لیے واچ فیس کو دبائے رکھیں۔</string>
     <string name="face_needs_wear6">Wear OS 6 درکار ہے</string>
     <string name="face_unavailable">اس بلڈ میں شامل نہیں</string>
     <string name="face_error">انسٹال نہیں ہو سکا: %1$s</string>
+    <!-- long -->
     <string name="face_working">کام جاری ہے…</string>
     <string name="method">طریقہ</string>
     <string name="face_permission_settings">اجازت نہیں دی گئی۔ Minhad کو واچ فیس بنانے کے لیے موجودہ فیس کو دبائے رکھیں اور Minhad منتخب کریں، یا ترتیبات › ایپس › Minhad میں اجازت دیں۔</string>
+    <!-- long -->
     <string name="try_again">دوبارہ کوشش کریں</string>
     <string name="face_setup_title">Minhad واچ فیس</string>
     <string name="alerts_title">نماز کے الرٹس</string>
     <string name="alerts_need_notifications">اطلاعات کی اجازت دیں تاکہ اس گھڑی پر نماز کے الرٹس بج سکیں۔</string>
     <string name="alerts_need_exact">درست وقت کے الارمز کی اجازت دیں تاکہ الرٹس عین وقت پر آئیں۔</string>
+    <!-- long -->
     <string name="alerts_allow">اجازت دیں</string>
     <string name="alerts_next">اگلا: %1$s %2$s</string>
     <string name="alerts_none">گھڑی پر نماز کا کوئی الرٹ نہیں۔</string>
@@ -63,6 +69,7 @@
 
     <string name="tasbih">تسبیح</string>
     <string name="tasbih_today">آج %1$s</string>
+    <!-- long -->
     <string name="tasbih_start">گننے کے لیے ٹیپ کریں</string>
     <string name="tasbih_count_action">گنیں</string>
     <string name="tasbih_of">%1$s از %2$s</string>
@@ -77,6 +84,7 @@
     <string name="tasbih_after_prayer">نماز کے بعد</string>
     <string name="tasbih_no_target">کوئی ہدف نہیں، ہر 33 پر نشان</string>
     <string name="tasbih_times">%1$s بار</string>
+    <!-- long -->
     <string name="tasbih_reset">دوبارہ شروع کریں</string>
     <string name="tasbih_vibrate">وائبریٹ</string>
     <string name="tasbih_totals">آج %1$s · مجموعی %2$s</string>
@@ -106,12 +114,14 @@
     <string name="alert_style_chime">ہلکی گھنٹی</string>
     <string name="alert_style_notification">اطلاع</string>
     <string name="alert_prayers">نمازیں</string>
+    <!-- long -->
     <string name="alert_prayers_none">کوئی نہیں</string>
     <string name="get_phone_app">فون کی ایپ حاصل کریں</string>
     <string name="get_phone_app_body">آپ کے فون پر کھلتی ہے</string>
 
     <string name="welcome_title">Minhad</string>
     <string name="welcome_body">اوقاتِ نماز، قبلہ اور ذکر۔ آپ کے فون کے بغیر بھی کام کرتی ہے۔</string>
+    <!-- long -->
     <string name="use_my_location">میرا مقام استعمال کریں</string>
     <string name="use_my_location_body">اسی گھڑی پر رہتا ہے</string>
     <string name="locating">آپ کا مقام تلاش کیا جا رہا ہے…</string>
@@ -126,6 +136,7 @@
     <string name="cities">شہر</string>
 
     <string name="tile_tools_label">Minhad</string>
+    <!-- long -->
     <string name="face_in_use">استعمال میں: %1$s</string>
     <string name="face_pick_hint">آپ کے واچ فیسز میں شامل ہو گیا۔ دکھانے کے لیے واچ فیس کو چھو کر دبائے رکھیں، پھر Minhad منتخب کریں۔</string>
     <string name="face_design">ڈیزائن</string>
@@ -141,6 +152,7 @@
     <string name="face_colour_silver">چاندی</string>
     <string name="asr_auto">خودکار · %1$s</string>
     <string name="qibla_bearing_label">قبلہ %1$s</string>
+    <!-- long -->
     <string name="qibla_distance">%1$s کلومیٹر</string>
     <string name="location_unavailable_title">ابھی کوئی مقام نہیں</string>
     <string name="location_denied_title">مقام بند ہے</string>
@@ -153,6 +165,7 @@
     <string name="times_from_phone_plain">فون سے</string>
     <string name="ago_now">ابھی ابھی</string>
     <string name="ago_min">%1$s منٹ پہلے</string>
+    <!-- long -->
     <string name="ago_hours">%1$s گھنٹے پہلے</string>
     <string name="ago_days">%1$s دن پہلے</string>
 </resources>

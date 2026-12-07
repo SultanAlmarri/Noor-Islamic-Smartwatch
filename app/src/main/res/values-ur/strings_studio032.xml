@@ -2,6 +2,7 @@
 <!-- Minhad Studio 0.32. Urdu (ur), 0.34 beta. -->
 <resources>
     <string name="studio_sec_lang">زبان اور ہندسے</string>
+    <!-- long -->
     <string name="studio_add">شامل کریں</string>
     <string name="studio_reset">ری سیٹ</string>
     <string name="studio_reset_desc">اس ڈیزائن کی ابتدائی شکل پر واپس</string>
@@ -28,6 +29,7 @@
     <string name="studio_health_sample">یہاں دل کی دھڑکن اور قدم نمونہ ہیں۔ آپ کی گھڑی آپ کے اپنے دکھاتی ہے۔</string>
     <string name="studio_reset_title">یہ ڈیزائن ری سیٹ کریں؟</string>
     <string name="studio_reset_body">یہ اپنی ابتدائی شکل پر واپس چلا جائے گا۔ “واپس لیں” آپ کی تبدیلیاں لوٹا دیتا ہے۔</string>
+    <!-- long -->
     <string name="studio_reset_confirm">ڈیزائن ری سیٹ کریں</string>
     <string name="studio_size_xl">بہت بڑا</string>
 </resources>

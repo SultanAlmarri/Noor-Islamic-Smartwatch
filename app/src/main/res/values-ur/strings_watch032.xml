@@ -14,6 +14,7 @@
     <string name="guide_pair_body">Galaxy Wearable ایپ کھولیں اور اپنی گھڑی منسلک کریں۔ Bluetooth آن رکھیں۔</string>
 
     <string name="guide_dev_title">گھڑی پر ڈویلپر موڈ آن کریں</string>
+    <!-- long -->
     <string name="guide_dev_body">گھڑی پر “ترتیبات” کھولیں، پھر “گھڑی کے بارے میں” (About watch)، پھر “سافٹ ویئر کی معلومات” (Software information)۔ “سافٹ ویئر ورژن” (Software version) پر پانچ بار ٹیپ کریں، یہاں تک کہ گھڑی بتائے کہ ڈویلپر موڈ آن ہو گیا۔</string>
 
     <string name="guide_wifi_title">وائرلیس ڈی بگنگ آن کریں</string>
@@ -34,5 +35,6 @@
 
     <string name="guide_after">کام مکمل ہونے پر گھڑی پر “وائرلیس ڈی بگنگ” دوبارہ بند کر دیں۔</string>
     <string name="guide_play">جب Minhad Play Store میں آ جائے گا تو یہ سب Galaxy Watch صفحے پر ایک بٹن بن جائے گا: “گھڑی پر انسٹال کریں”۔ کمپیوٹر کی ضرورت نہیں۔</string>
+    <!-- long -->
     <string name="guide_done">ہو گیا</string>
 </resources>

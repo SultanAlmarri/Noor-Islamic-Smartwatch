@@ -2,6 +2,7 @@
 <!-- Minhad Studio 0.32. Bengali (bn), 0.34 beta. -->
 <resources>
     <string name="studio_sec_lang">ভাষা ও সংখ্যা</string>
+    <!-- long -->
     <string name="studio_add">যোগ করুন</string>
     <string name="studio_reset">রিসেট</string>
     <string name="studio_reset_desc">এই ডিজাইন শুরুতে যেমন ছিল তেমন করুন</string>
@@ -18,6 +19,7 @@
     <string name="studio_tpl_sport_desc">হৃদস্পন্দন, পদক্ষেপ, বড় কাউন্টডাউন, উচ্চ কনট্রাস্ট</string>
     <string name="studio_tpl_timetable_desc">আজকের সব নামাজের সময় এক নজরে</string>
 
+    <!-- long -->
     <string name="studio_pal_volt">লেবুরঙা</string>
     <string name="studio_pal_ember">অঙ্গার</string>
     <string name="studio_pal_ocean">সমুদ্র</string>

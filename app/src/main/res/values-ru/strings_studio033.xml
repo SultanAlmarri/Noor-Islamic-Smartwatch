@@ -4,25 +4,32 @@
     <string name="studio_customise">Настроить</string>
     <string name="studio_tag_edited">Изменён</string>
     <string name="studio_tag_mine">Мой дизайн</string>
+    <!-- long -->
     <string name="studio_rename">Переименовать</string>
     <string name="studio_rename_title">Переименовать дизайн</string>
     <string name="studio_deleted">«%1$s» удалён</string>
     <string name="studio_saved_toast">Сохранено в ваших дизайнах</string>
+    <!-- long -->
     <string name="studio_save_short">Сохранить</string>
+    <!-- long -->
     <string name="studio_save_desc">Сохранить как мой дизайн</string>
+    <!-- long -->
     <string name="studio_save_changes">Сохранить изменения</string>
     <string name="studio_count">%1$s из %2$s</string>
 
     <string name="studio_tab_layout">Макет</string>
     <string name="studio_tab_colours">Цвета</string>
 
+    <!-- long -->
     <string name="studio_hint2">Нажмите на любую часть циферблата, чтобы изменить её. Перетащите, чтобы переместить.</string>
     <string name="studio_aod_showing">Так он выглядит, пока часы спят.</string>
     <string name="studio_stage_desc">Ваш циферблат. Список под ним меняется для каждого места.</string>
 
     <string name="studio_place_upper">Верх</string>
+    <!-- long -->
     <string name="studio_place_top">Выше центра</string>
     <string name="studio_place_center">Центр</string>
+    <!-- long -->
     <string name="studio_place_bottom">Ниже центра</string>
     <string name="studio_place_lower">Низ</string>
     <string name="studio_place_left">Слева</string>
@@ -30,16 +37,21 @@
     <string name="studio_place_holds">%1$s: %2$s</string>
     <string name="studio_place_empty">%1$s: пусто</string>
     <string name="studio_empty">Пусто</string>
+    <!-- long -->
     <string name="studio_move_named">Переместить: %1$s</string>
 
+    <!-- long -->
     <string name="studio_show_here">Показывать здесь</string>
     <string name="studio_nothing">Ничего</string>
     <string name="studio_tap_title">Нажатие на часах открывает</string>
     <string name="studio_tap_minhad">Minhad</string>
+    <!-- long -->
     <string name="studio_move_to">Переместить</string>
+    <!-- long -->
     <string name="studio_seconds_show">Показывать секунды</string>
 
     <string name="studio_col_accent">Акценты</string>
+    <!-- long -->
     <string name="studio_col_text">Основной текст</string>
     <string name="studio_col_soft">Мелкий текст</string>
     <string name="studio_own_colours">Свои цвета</string>
@@ -48,6 +60,7 @@
     <string name="studio_marks2">Часовые метки</string>
     <string name="studio_marks_lines">Линии</string>
     <string name="studio_marks_numbers">Цифры</string>
+    <!-- long -->
     <string name="studio_ring">Кольцо</string>
     <string name="studio_ring_none">Нет</string>
     <string name="studio_ring_prayer">Следующий намаз</string>
@@ -61,6 +74,7 @@
 
     <string name="studio_aod_when">Пока часы спят, показывать</string>
     <string name="studio_aod_all">Всё, приглушённо</string>
+    <!-- long -->
     <string name="studio_aod_keep2">Остаётся на экране</string>
     <string name="studio_protect">Защита экрана</string>
     <string name="studio_protect_desc">Каждую минуту немного сдвигает циферблат.</string>
@@ -79,6 +93,7 @@
     <string name="studio_st_health_d">На часах: откройте Minhad, затем «Настройки», затем «Циферблат».</string>
     <string name="studio_st_unsupported_t">Эти часы не поддерживают Minhad Studio</string>
     <string name="studio_st_unsupported_d">Часы, вышедшие с Wear OS 6, используют циферблаты Minhad со страницы Galaxy Watch.</string>
+    <!-- long -->
     <string name="studio_st_failed_t">Не удалось отправить</string>
     <string name="studio_st_failed_d">Wear OS не ответила на этом телефоне.</string>
     <string name="studio_try_again">Повторить</string>

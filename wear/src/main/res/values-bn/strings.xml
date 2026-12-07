@@ -5,6 +5,7 @@
     <string name="app_name">Minhad</string>
     <string name="complication_next">পরবর্তী নামাজ</string>
     <string name="tile_label">নামাজের সময়</string>
+    <!-- long -->
     <string name="next">পরবর্তী</string>
     <string name="now">এখন</string>
     <string name="remaining">বাকি</string>
@@ -17,7 +18,9 @@
     <string name="watch_face">Minhad ওয়াচ ফেস</string>
     <string name="face_install">ঘড়িতে যোগ করুন</string>
     <string name="face_update">ওয়াচ ফেস আপডেট করুন</string>
+    <!-- long -->
     <string name="face_activate">ওয়াচ ফেস হিসেবে ব্যবহার করুন</string>
+    <!-- long -->
     <string name="face_active">ব্যবহার হচ্ছে</string>
     <string name="face_added">যোগ হয়েছে। বেছে নিতে ওয়াচ ফেস চেপে ধরে রাখুন।</string>
     <string name="face_needs_wear6">Wear OS 6 লাগবে</string>
@@ -26,11 +29,13 @@
     <string name="face_working">কাজ চলছে…</string>
     <string name="method">পদ্ধতি</string>
     <string name="face_permission_settings">অনুমতি দেওয়া হয়নি। Minhad-কে ওয়াচ ফেস করতে বর্তমান ফেস চেপে ধরে Minhad বেছে নিন, অথবা সেটিংস › অ্যাপ › Minhad-এ অনুমতি দিন।</string>
+    <!-- long -->
     <string name="try_again">আবার চেষ্টা করুন</string>
     <string name="face_setup_title">Minhad ওয়াচ ফেস</string>
     <string name="alerts_title">নামাজের অ্যালার্ট</string>
     <string name="alerts_need_notifications">এই ঘড়িতে নামাজের অ্যালার্ট বাজাতে বিজ্ঞপ্তির অনুমতি দিন।</string>
     <string name="alerts_need_exact">ঠিক মিনিটে অ্যালার্ট পেতে সঠিক সময়ের অ্যালার্মের অনুমতি দিন।</string>
+    <!-- long -->
     <string name="alerts_allow">অনুমতি দিন</string>
     <string name="alerts_next">পরবর্তী: %1$s %2$s</string>
     <string name="alerts_none">ঘড়িতে কোনো নামাজের অ্যালার্ট নেই।</string>
@@ -94,6 +99,7 @@
     <string name="sync_now">ফোনের সাথে সিঙ্ক করুন</string>
     <string name="sync_working">ফোনকে জিজ্ঞেস করা হচ্ছে…</string>
     <string name="sync_done">হালনাগাদ</string>
+    <!-- long -->
     <string name="sync_failed">ফোনের সাথে যোগাযোগ হচ্ছে না</string>
     <string name="sync_failed_body">আপনার ফোনে Minhad খুলুন</string>
     <string name="location">লোকেশন</string>
@@ -107,12 +113,14 @@
     <string name="alert_style_chime">মৃদু ঘণ্টাধ্বনি</string>
     <string name="alert_style_notification">বিজ্ঞপ্তি</string>
     <string name="alert_prayers">নামাজ</string>
+    <!-- long -->
     <string name="alert_prayers_none">কোনোটি নয়</string>
     <string name="get_phone_app">ফোনের অ্যাপ নিন</string>
     <string name="get_phone_app_body">আপনার ফোনে খুলবে</string>
 
     <string name="welcome_title">Minhad</string>
     <string name="welcome_body">নামাজের সময়, কিবলা ও জিকির। আপনার ফোন ছাড়াই চলে।</string>
+    <!-- long -->
     <string name="use_my_location">আমার লোকেশন ব্যবহার করুন</string>
     <string name="use_my_location_body">এই ঘড়িতেই থাকে</string>
     <string name="locating">আপনার লোকেশন খোঁজা হচ্ছে…</string>
@@ -127,6 +135,7 @@
     <string name="cities">শহর</string>
 
     <string name="tile_tools_label">Minhad</string>
+    <!-- long -->
     <string name="face_in_use">ব্যবহার হচ্ছে: %1$s</string>
     <string name="face_pick_hint">আপনার ওয়াচ ফেসগুলোতে যোগ হয়েছে। দেখাতে, ওয়াচ ফেস স্পর্শ করে ধরে রাখুন, তারপর Minhad বেছে নিন।</string>
     <string name="face_design">ডিজাইন</string>
@@ -135,9 +144,11 @@
     <string name="face_design_dial">ডায়াল</string>
     <string name="face_design_minimal">সাদামাটা</string>
     <string name="face_design_original">আসল</string>
+    <!-- long -->
     <string name="face_colour_gold">সোনালি</string>
     <string name="face_colour_emerald">পান্না</string>
     <string name="face_colour_turquoise">ফিরোজা</string>
+    <!-- long -->
     <string name="face_colour_rose">গোলাপি</string>
     <string name="face_colour_silver">রুপালি</string>
     <string name="asr_auto">অটো · %1$s</string>

@@ -2,7 +2,9 @@
 <!-- Minhad Studio 0.32. Russian (ru), 0.34 beta. -->
 <resources>
     <string name="studio_sec_lang">Язык и цифры</string>
+    <!-- long -->
     <string name="studio_add">Добавить</string>
+    <!-- long -->
     <string name="studio_reset">Сбросить</string>
     <string name="studio_reset_desc">Вернуть дизайн к исходному виду</string>
     <string name="studio_page_of">Дизайн %1$s из %2$s</string>

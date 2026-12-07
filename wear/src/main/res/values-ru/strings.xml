@@ -4,10 +4,13 @@
     <string name="app_name">Minhad</string>
     <string name="complication_next">Следующий намаз</string>
     <string name="tile_label">Время намаза</string>
+    <!-- long -->
     <string name="next">Следующий</string>
+    <!-- long -->
     <string name="now">Сейчас</string>
     <string name="remaining">осталось</string>
     <string name="today">Сегодня</string>
+    <!-- long -->
     <string name="open">Открыть</string>
     <string name="setup_title">Откройте Minhad для настройки</string>
     <string name="setup_body">Местоположение и метод расчёта приходят из приложения Minhad на телефоне. После первой синхронизации часы считают сами, без сети.</string>
@@ -17,19 +20,23 @@
     <string name="face_install">Добавить на часы</string>
     <string name="face_update">Обновить циферблат</string>
     <string name="face_activate">Сделать циферблатом</string>
+    <!-- long -->
     <string name="face_active">Используется</string>
     <string name="face_added">Добавлен. Нажмите и удерживайте циферблат, чтобы выбрать его.</string>
     <string name="face_needs_wear6">Нужна Wear OS 6</string>
     <string name="face_unavailable">Нет в этой сборке</string>
     <string name="face_error">Не удалось установить: %1$s</string>
+    <!-- long -->
     <string name="face_working">Выполняется…</string>
     <string name="method">Метод</string>
     <string name="face_permission_settings">Разрешение отклонено. Чтобы использовать циферблат Minhad, нажмите и удерживайте текущий циферблат и выберите Minhad или разрешите это в «Настройки › Приложения › Minhad».</string>
     <string name="try_again">Повторить</string>
     <string name="face_setup_title">Циферблат Minhad</string>
+    <!-- long -->
     <string name="alerts_title">Оповещения о намазе</string>
     <string name="alerts_need_notifications">Разрешите уведомления, чтобы оповещения звучали на этих часах.</string>
     <string name="alerts_need_exact">Разрешите точные будильники, чтобы оповещения приходили минута в минуту.</string>
+    <!-- long -->
     <string name="alerts_allow">Разрешить</string>
     <string name="alerts_next">Далее: %1$s %2$s</string>
     <string name="alerts_none">На часах нет оповещений о намазе.</string>
@@ -67,6 +74,7 @@
 
     <string name="tasbih">Тасбих</string>
     <string name="tasbih_today">Сегодня %1$s</string>
+    <!-- long -->
     <string name="tasbih_start">Нажмите для счёта</string>
     <string name="tasbih_count_action">Счёт</string>
     <string name="tasbih_of">%1$s из %2$s</string>
@@ -76,6 +84,7 @@
     <string name="tasbih_free_title">Свободный счёт</string>
     <string name="tasbih_undo">Минус один</string>
     <string name="tasbih_options">Зикр и настройки</string>
+    <!-- long -->
     <string name="tasbih_round_done">Готово</string>
     <string name="tasbih_round_done_body">Да примет Аллах</string>
     <string name="tasbih_after_prayer">После намаза</string>
@@ -90,20 +99,25 @@
     <string name="hijri_date">Дата по хиджре</string>
     <string name="calendar_day_of_month">День %1$s из %2$s</string>
     <string name="calendar_ahead">Впереди</string>
+    <!-- long -->
     <string name="calendar_under_way">Сейчас</string>
     <string name="calendar_note">Даты по календарю Умм аль-Кура с вашей поправкой хиджры. Фактический день может зависеть от объявления о наблюдении луны там, где вы живёте.</string>
 
     <string name="source_watch">Задано на этих часах</string>
+    <!-- long -->
     <string name="sync_now">Синхронизировать с телефоном</string>
     <string name="sync_working">Запрос к телефону…</string>
     <string name="sync_done">Всё актуально</string>
     <string name="sync_failed">Нет связи с телефоном</string>
     <string name="sync_failed_body">Откройте Minhad на телефоне</string>
+    <!-- long -->
     <string name="location">Местоположение</string>
     <string name="location_change">Ваше место или город</string>
     <string name="asr">Аср</string>
     <string name="asr_standard">Стандартный</string>
+    <!-- long -->
     <string name="asr_hanafi">Ханафитский</string>
+    <!-- long -->
     <string name="alerts_on_watch">Оповещения о намазе</string>
     <string name="alert_sound">Звук</string>
     <string name="alert_style_adhan">Начало азана</string>
@@ -130,14 +144,18 @@
     <string name="cities">Города</string>
 
     <string name="tile_tools_label">Minhad</string>
+    <!-- long -->
     <string name="face_in_use">Используется: %1$s</string>
     <string name="face_pick_hint">Добавлен к вашим циферблатам. Чтобы показать его, коснитесь циферблата и удерживайте, затем выберите Minhad.</string>
     <string name="face_design">Дизайн</string>
     <string name="face_colour">Цвет</string>
     <string name="face_design_horizon">Горизонт</string>
+    <!-- long -->
     <string name="face_design_dial">Циферблат</string>
+    <!-- long -->
     <string name="face_design_minimal">Минимализм</string>
     <string name="face_design_original">Оригинал</string>
+    <!-- long -->
     <string name="face_colour_gold">Золото</string>
     <string name="face_colour_emerald">Изумруд</string>
     <string name="face_colour_turquoise">Бирюза</string>
@@ -146,6 +164,7 @@
     <string name="asr_auto">Авто · %1$s</string>
     <string name="qibla_bearing_label">Кибла %1$s</string>
     <string name="qibla_distance">%1$s км</string>
+    <!-- long -->
     <string name="location_unavailable_title">Место ещё не определено</string>
     <string name="location_denied_title">Геолокация выключена</string>
     <string name="tile_all_times">Все намазы</string>

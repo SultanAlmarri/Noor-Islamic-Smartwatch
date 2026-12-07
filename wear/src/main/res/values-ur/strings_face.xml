@@ -9,7 +9,9 @@
     <string name="settings_alerts_off">بند</string>
     <string name="settings_alerts_on">آن · %1$s</string>
     <string name="settings_alerts_from_phone">فون پر مقرر</string>
+    <!-- long -->
     <string name="studio_in_use">استعمال میں</string>
+    <!-- long -->
     <string name="studio_not_in_use">استعمال میں نہیں</string>
     <string name="studio_show">Minhad Studio دکھائیں</string>
     <string name="studio_pick_hint">واچ فیس کو چھو کر دبائے رکھیں، پھر Minhad Studio منتخب کریں۔</string>

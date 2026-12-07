@@ -120,6 +120,7 @@
     <string name="core_hours_minutes">%1$s ঘণ্টা %2$s মিনিট</string>
     <string name="core_minutes">%1$s মিনিট</string>
     <string name="core_in_time">%1$s পর</string>
+    <!-- long -->
     <string name="core_seconds">%1$s সেকেন্ড</string>
     <string name="core_kilometres">%1$s কিমি</string>
     <string name="core_percent">%1$s%%</string>
@@ -135,6 +136,7 @@
     <string name="core_hijri_date">%1$s %2$s %3$s</string>
     <string name="core_hijri_date_no_year">%1$s %2$s</string>
     <string name="core_hijri_date_era">%1$s %2$s %3$s হিজরি</string>
+    <!-- long -->
     <string name="core_hijri_era">হিজরি</string>
 
     <string name="core_list_comma">", "</string>

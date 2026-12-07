@@ -44,6 +44,7 @@
     <string name="moon_day_yesterday">গতকাল</string>
     <string name="moon_when">%1$s, %2$s</string>
     <string name="moon_now">এখন</string>
+    <!-- long -->
     <string name="moon_back_now">এখনকার সময়ে ফিরুন</string>
     <string name="moon_age_old">বয়স %1$s</string>
     <string name="moon_find_title">চাঁদ খুঁজুন</string>

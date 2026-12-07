@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Support Minhad. Urdu (ur), 0.34 beta. Never worded as charity: not صدقہ, خیرات or عطیہ for the payment itself. -->
 <resources>
+    <!-- long -->
     <string name="support_title">Minhad کی معاونت کریں</string>
     <string name="support_kw">معاونت تعاون ادائیگی ٹپ مدد شکریہ donate tip</string>
     <string name="support_headline">Minhad مفت ہے</string>
@@ -12,6 +13,7 @@
     <string name="support_again">دوبارہ دیں</string>
     <string name="support_unavailable_title">معاونت کے لیے انٹرنیٹ اور Google Play درکار ہیں</string>
     <string name="support_unavailable_body">Minhad کی باقی ہر چیز ان کے بغیر کام کرتی ہے۔</string>
+    <!-- long -->
     <string name="support_retry">دوبارہ کوشش کریں</string>
     <string name="support_pending">آپ کی ادائیگی پر کارروائی ہو رہی ہے۔ Google Play اسے مکمل کرے گا۔ آپ کو مزید کچھ نہیں کرنا۔</string>
     <string name="support_failed">یہ مکمل نہیں ہو سکا۔ براہِ کرم بعد میں دوبارہ کوشش کریں۔</string>

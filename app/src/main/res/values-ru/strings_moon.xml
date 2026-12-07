@@ -9,20 +9,26 @@
     <string name="moon_phase_waxing_gibbous">Растущая луна</string>
     <string name="moon_phase_full">Полнолуние</string>
     <string name="moon_phase_waning_gibbous">Убывающая луна</string>
+    <!-- long -->
     <string name="moon_phase_last_quarter">Последняя четверть</string>
     <string name="moon_phase_waning_crescent">Старая луна</string>
+    <!-- long -->
     <string name="moon_lit">Освещено: %1$s</string>
+    <!-- long -->
     <string name="moon_group_now">Сейчас</string>
     <string name="moon_group_today">Сегодня</string>
     <string name="moon_group_next">Скоро</string>
     <string name="moon_distance">Расстояние</string>
     <string name="moon_size">Видимый размер</string>
     <string name="moon_rise">Восход Луны</string>
+    <!-- long -->
     <string name="moon_set">Заход Луны</string>
     <string name="moon_none_today">Сегодня нет</string>
     <string name="moon_open">Открыть Луну</string>
     <string name="moon_dir_n">север</string>
+    <!-- long -->
     <string name="moon_dir_ne">северо-восток</string>
+    <!-- long -->
     <string name="moon_dir_e">восток</string>
     <string name="moon_dir_se">юго-восток</string>
     <string name="moon_dir_s">юг</string>
@@ -48,8 +54,11 @@
     <string name="moon_day_tomorrow">Завтра</string>
     <string name="moon_day_yesterday">Вчера</string>
     <string name="moon_when">%1$s, %2$s</string>
+    <!-- long -->
     <string name="moon_now">Сейчас</string>
+    <!-- long -->
     <string name="moon_back_now">Вернуться к текущему моменту</string>
+    <!-- long -->
     <string name="moon_age_old">Возраст: %1$s</string>
     <string name="moon_find_title">Найти Луну</string>
     <string name="moon_find_ahead">Прямо перед вами</string>
@@ -62,6 +71,7 @@
     <string name="moon_find_no_rise">В ближайшие два дня не взойдёт</string>
     <string name="moon_find_sets">Заход в %1$s</string>
     <string name="moon_find_sets_tomorrow">Заход завтра в %1$s</string>
+    <!-- long -->
     <string name="moon_find_towards">Смотрите на %1$s</string>
     <string name="moon_find_bearing">%1$s от севера</string>
     <string name="moon_find_no_compass">В этом телефоне нет компаса.</string>

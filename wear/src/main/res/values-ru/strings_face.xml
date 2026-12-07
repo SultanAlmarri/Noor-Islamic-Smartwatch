@@ -6,10 +6,13 @@
     <string name="settings_times">Время намаза</string>
     <string name="settings_display">Язык</string>
     <string name="settings_alerts_phone">Задаётся в Minhad на телефоне.</string>
+    <!-- long -->
     <string name="settings_alerts_off">Выкл.</string>
     <string name="settings_alerts_on">Вкл. · %1$s</string>
     <string name="settings_alerts_from_phone">Задано на телефоне</string>
+    <!-- long -->
     <string name="studio_in_use">Используется</string>
+    <!-- long -->
     <string name="studio_not_in_use">Не используется</string>
     <string name="studio_show">Показать Minhad Studio</string>
     <string name="studio_pick_hint">Коснитесь циферблата и удерживайте, затем выберите Minhad Studio.</string>
@@ -27,7 +30,9 @@
     <string name="display_digits_western">123</string>
     <string name="display_digits_arabic">١٢٣</string>
     <string name="display_clock">Часы</string>
+    <!-- long -->
     <string name="display_12">12-часовой</string>
+    <!-- long -->
     <string name="display_24">24-часовой</string>
     <string name="settings_from_phone_note">Метод, место и язык приходят с телефона.</string>
 </resources>

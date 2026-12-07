@@ -35,5 +35,6 @@
 
     <string name="guide_after">Когда закончите, снова выключите «Отладку по Wi-Fi» на часах.</string>
     <string name="guide_play">Когда Minhad появится в Play Маркете, всё это станет одной кнопкой на странице Galaxy Watch: «Установить на часы». Без компьютера.</string>
+    <!-- long -->
     <string name="guide_done">Готово</string>
 </resources>

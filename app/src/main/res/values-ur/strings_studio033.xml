@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Minhad Studio 0.33. Urdu (ur), 0.34 beta. -->
 <resources>
+    <!-- long -->
     <string name="studio_customise">اپنی مرضی سے بنائیں</string>
+    <!-- long -->
     <string name="studio_tag_edited">ترمیم شدہ</string>
     <string name="studio_tag_mine">میرا ڈیزائن</string>
+    <!-- long -->
     <string name="studio_rename">نام بدلیں</string>
     <string name="studio_rename_title">اس ڈیزائن کا نام بدلیں</string>
     <string name="studio_deleted">“%1$s” حذف ہو گیا</string>
+    <!-- long -->
     <string name="studio_saved_toast">آپ کے ڈیزائنز میں محفوظ ہو گیا</string>
+    <!-- long -->
     <string name="studio_save_short">محفوظ کریں</string>
+    <!-- long -->
     <string name="studio_save_desc">میرے ڈیزائن کے طور پر محفوظ کریں</string>
+    <!-- long -->
     <string name="studio_save_changes">تبدیلیاں محفوظ کریں</string>
     <string name="studio_count">%1$s از %2$s</string>
 
@@ -20,22 +27,26 @@
     <string name="studio_aod_showing">گھڑی سو رہی ہو تو یہ ایسا دکھتا ہے۔</string>
     <string name="studio_stage_desc">آپ کا واچ فیس۔ اس کے نیچے کی فہرست ہر جگہ کے لیے بدلتی ہے۔</string>
 
+    <!-- long -->
     <string name="studio_place_upper">سب سے اوپر</string>
     <string name="studio_place_top">اوپر</string>
     <string name="studio_place_center">درمیان</string>
     <string name="studio_place_bottom">نیچے</string>
+    <!-- long -->
     <string name="studio_place_lower">سب سے نیچے</string>
     <string name="studio_place_left">بائیں</string>
     <string name="studio_place_right">دائیں</string>
     <string name="studio_place_holds">%1$s: %2$s</string>
     <string name="studio_place_empty">%1$s: خالی</string>
     <string name="studio_empty">خالی</string>
+    <!-- long -->
     <string name="studio_move_named">%1$s پر منتقل کریں</string>
 
     <string name="studio_show_here">یہاں دکھائیں</string>
     <string name="studio_nothing">کچھ نہیں</string>
     <string name="studio_tap_title">گھڑی پر ٹیپ کرنے سے کھلے</string>
     <string name="studio_tap_minhad">Minhad</string>
+    <!-- long -->
     <string name="studio_move_to">منتقل کریں</string>
     <string name="studio_seconds_show">سیکنڈ دکھائیں</string>
 
@@ -49,12 +60,14 @@
     <string name="studio_marks_lines">لکیریں</string>
     <string name="studio_marks_numbers">ہندسے</string>
     <string name="studio_ring">دائرہ</string>
+    <!-- long -->
     <string name="studio_ring_none">کوئی نہیں</string>
     <string name="studio_ring_prayer">اگلی نماز</string>
     <string name="studio_ring_day">پورا دن</string>
     <string name="studio_ring_desc">اگلی نماز: دائرہ اگلی نماز تک بھرتا ہے۔ پورا دن: آج کی تمام نمازیں اور سورج، کنارے کے گرد۔</string>
     <string name="studio_seconds_hand">سیکنڈ</string>
     <string name="studio_dial_digital">یہ فیس وقت ہندسوں میں دکھاتا ہے۔ سوئیاں یا گھنٹوں کے ہندسے منتخب کرنے سے ہندسوں والا وقت ہٹ جاتا ہے۔</string>
+    <!-- long -->
     <string name="studio_numbers_room">گھنٹوں کے ہندسوں کے لیے “سب سے اوپر” اور “سب سے نیچے” خالی ہونے چاہییں۔</string>
     <string name="studio_edge_over_numbers">گھنٹوں کے ہندسے اس جگہ سے ٹکرائیں گے: یہاں کچھ منتخب کرنے سے وہ لکیروں میں بدل جائیں گے۔</string>
     <string name="studio_time_over_hands">اس فیس پر سوئیاں وقت بتاتی ہیں۔ “وقت” منتخب کرنے سے وہ ہٹ جاتی ہیں۔</string>
@@ -81,6 +94,7 @@
     <string name="studio_st_unsupported_d">جو گھڑی Wear OS 6 کے ساتھ آئی ہو وہ Galaxy Watch صفحے کے Minhad فیسز استعمال کرتی ہے۔</string>
     <string name="studio_st_failed_t">بھیجا نہیں جا سکا</string>
     <string name="studio_st_failed_d">اس فون پر Wear OS نے جواب نہیں دیا۔</string>
+    <!-- long -->
     <string name="studio_try_again">دوبارہ کوشش کریں</string>
     <string name="studio_asleep">سویا ہوا</string>
     <string name="studio_asleep_desc">دکھائیں کہ گھڑی سو رہی ہو تو یہ کیسا لگتا ہے</string>
