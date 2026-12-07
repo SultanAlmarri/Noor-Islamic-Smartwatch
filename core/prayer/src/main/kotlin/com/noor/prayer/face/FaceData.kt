@@ -158,7 +158,7 @@ data class FaceData(
                 heartRate = health?.heartRate?.takeIf { it in 25..250 }?.let { t.digits(it.toString()) } ?: FaceHealth.UNKNOWN,
                 heartUnit = w.heartUnit,
                 steps = health?.steps?.takeIf { it >= 0 }?.let(t::grouped) ?: FaceHealth.UNKNOWN,
-                stepsUnit = w.stepsUnit,
+                stepsUnit = health?.steps?.takeIf { it >= 0 }?.let { w.stepsUnit(it) } ?: w.stepsUnit,
                 healthSample = health?.sample == true,
             )
         }

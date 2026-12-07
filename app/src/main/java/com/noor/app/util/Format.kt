@@ -106,6 +106,14 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     fun prayerName(p: Prayer, date: LocalDate): String =
         if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) (other?.jumuah() ?: if (arabic) "الجمعة" else "Jumu’ah") else prayerName(p)
 
+    /**
+     * 0.34: a prayer's name after "until" (the home screen's countdown, `cd_until`): the name itself in English and
+     * Arabic (as 0.33), the language's form for it in the nine (Russian's genitive: "до Асра").
+     */
+    fun prayerNameUntil(p: Prayer, date: LocalDate): String = other?.let { w ->
+        if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) w.jumuah(com.noor.prayer.text.NameForm.BEFORE) else w.prayer(p, com.noor.prayer.text.NameForm.BEFORE)
+    } ?: prayerName(p, date)
+
     /** 0.34: a Hijri month's name ("Jumada al-Ula", "جمادى الأولى", "Cemaziyelevvel"). */
     fun hijriMonth(month: Int): String = other?.hijriMonth(month) ?: if (arabic) HijriDate.MONTHS_AR[month - 1] else HijriDate.MONTHS_EN[month - 1]
 

@@ -822,7 +822,7 @@ private fun SkyHeader(
                         if (hero.caption || !viewingToday) Text(
                             when {
                                 !viewingToday -> stringResource(R.string.cd_today_now)
-                                !cd.elapsed -> stringResource(R.string.cd_until, f.prayerName(cd.event.prayer, cd.event.date))
+                                !cd.elapsed -> stringResource(R.string.cd_until, f.prayerNameUntil(cd.event.prayer, cd.event.date))
                                 cd.event.prayer == com.noor.prayer.Prayer.SHURUQ -> stringResource(R.string.cd_since_sunrise)
                                 else -> stringResource(R.string.cd_since, f.prayerName(cd.event.prayer, cd.event.date))
                             },

@@ -12,6 +12,16 @@
         <item>Иша</item>
     </string-array>
     <string name="core_jumuah">Джума</string>
+    <!-- Genitive forms ("до Асра"), from docs/glossary/ru.md (the translator's table); added by the wiring helper. -->
+    <string-array name="core_prayers_genitive">
+        <item>Фаджра</item>
+        <item>Восхода</item>
+        <item>Зухра</item>
+        <item>Асра</item>
+        <item>Магриба</item>
+        <item>Иши</item>
+    </string-array>
+    <string name="core_jumuah_genitive">Джумы</string>
 
     <string-array name="core_hijri_months">
         <item>Мухаррам</item>
@@ -158,6 +168,12 @@
     <!-- long -->
     <string name="core_heart_unit">уд/мин</string>
     <string name="core_steps_unit">шагов</string>
+    <plurals name="core_steps_unit_count">
+        <item quantity="one">шаг</item>
+        <item quantity="few">шага</item>
+        <item quantity="many">шагов</item>
+        <item quantity="other">шага</item>
+    </plurals>
 
     <string name="core_palestine">Палестина</string>
 </resources>

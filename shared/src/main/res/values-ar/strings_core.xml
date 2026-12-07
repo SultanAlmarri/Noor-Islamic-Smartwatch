@@ -19,6 +19,15 @@
         <item>العشاء</item>
     </string-array>
     <string name="core_jumuah_short">الجمعة</string>
+    <string-array name="core_prayers_genitive">
+        <item>الفجر</item>
+        <item>الشروق</item>
+        <item>الظهر</item>
+        <item>العصر</item>
+        <item>المغرب</item>
+        <item>العشاء</item>
+    </string-array>
+    <string name="core_jumuah_genitive">الجمعة</string>
     <string-array name="core_hijri_months">
         <item>محرم</item>
         <item>صفر</item>
@@ -151,5 +160,13 @@
     <string name="core_open_app">افتح منهاد</string>
     <string name="core_heart_unit">ن/د</string>
     <string name="core_steps_unit">خطوة</string>
+    <plurals name="core_steps_unit_count">
+        <item quantity="zero">خطوة</item>
+        <item quantity="one">خطوة</item>
+        <item quantity="two">خطوة</item>
+        <item quantity="few">خطوة</item>
+        <item quantity="many">خطوة</item>
+        <item quantity="other">خطوة</item>
+    </plurals>
     <string name="core_palestine">فلسطين</string>
 </resources>

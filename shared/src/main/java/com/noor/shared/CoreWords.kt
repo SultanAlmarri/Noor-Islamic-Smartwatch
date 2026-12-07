@@ -33,7 +33,9 @@ object CoreWords {
     /** [lang]'s words: the built-in ones for English and Arabic, else the language's resources. */
     fun of(context: Context, lang: Lang): Words = when (lang) {
         Langs.EN, Langs.AR -> Words.of(lang)
-        else -> cache.getOrPut(lang.tag) { ResWords(localized(context, lang).resources, lang) }
+        // (A translation that cannot be read, an array of the wrong length, never stops the app: English words then.
+        // CoreWordsTest reads every shipped language, so it fails before such a file ships.)
+        else -> cache.getOrPut(lang.tag) { runCatching { ResWords(localized(context, lang).resources, lang) }.getOrElse { com.noor.prayer.text.EnglishWords } }
     }
 
     /** The words of the language a [locale] speaks, among the shipped ones (English when it is none of them). */
@@ -76,6 +78,9 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
      */
     private val prayersShort = arr(R.array.core_prayers_short, 6).takeIf { it != ENGLISH_PRAYERS || prayers == ENGLISH_PRAYERS } ?: prayers
     private val jumuahShort = res.getString(R.string.core_jumuah_short).takeIf { it != ENGLISH_JUMUAH || jumuah == ENGLISH_JUMUAH } ?: jumuah
+    /** After "until", "before", "after" (Russian's genitive); a translation without them yet: its own names. */
+    private val prayersGenitive = arr(R.array.core_prayers_genitive, 6).takeIf { it != ENGLISH_PRAYERS || prayers == ENGLISH_PRAYERS } ?: prayers
+    private val jumuahGenitive = res.getString(R.string.core_jumuah_genitive).takeIf { it != ENGLISH_JUMUAH || jumuah == ENGLISH_JUMUAH } ?: jumuah
 
     private companion object {
         val ENGLISH_PRAYERS = Prayer.entries.map { it.en }
@@ -154,8 +159,9 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
         return b.toString()
     }
 
-    override fun prayer(p: Prayer, form: NameForm, short: Boolean): String = (if (short) prayersShort else prayers)[p.ordinal]
-    override fun jumuah(form: NameForm, short: Boolean): String = if (short) jumuahShort else jumuah
+    override fun prayer(p: Prayer, form: NameForm, short: Boolean): String =
+        (if (short) prayersShort else if (form != NameForm.NAME) prayersGenitive else prayers)[p.ordinal]
+    override fun jumuah(form: NameForm, short: Boolean): String = if (short) jumuahShort else if (form != NameForm.NAME) jumuahGenitive else jumuah
     override fun hijriMonth(month: Int, short: Boolean): String = (if (short) hijriShort else hijri)[month - 1]
     override fun weekday(d: DayOfWeek, short: Boolean): String = (if (short) weekdaysShort else weekdays)[d.value - 1]
     override fun month(m: Month, inDate: Boolean, short: Boolean): String =
@@ -190,4 +196,6 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     override val openApp: String get() = open
     override val heartUnit: String get() = heart
     override val stepsUnit: String get() = steps
+    override fun stepsUnit(count: Int): String =
+        res.getQuantityString(R.plurals.core_steps_unit_count, count).takeIf { it != "steps" || steps == "steps" } ?: steps
 }

@@ -44,6 +44,19 @@
     </string-array>
     <!-- Jumu'ah where room is tightest (as core_prayers_short). -->
     <string name="core_jumuah_short">Jumu’ah</string>
+    <!--
+      The six names as they stand after "until", "before", "after" (the home screen's "until Asr"): the genitive in
+      Russian ("до Асра"). Where the language does not change the name, the same as core_prayers.
+    -->
+    <string-array name="core_prayers_genitive">
+        <item>Fajr</item>
+        <item>Shuruq</item>
+        <item>Dhuhr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Isha</item>
+    </string-array>
+    <string name="core_jumuah_genitive">Jumu’ah</string>
 
     <!-- The twelve Hijri months, Muharram first. -->
     <string-array name="core_hijri_months">
@@ -216,6 +229,11 @@
     <!-- Units on the watch face: heart rate (beats per minute) and steps. -->
     <string name="core_heart_unit">bpm</string>
     <string name="core_steps_unit">steps</string>
+    <!-- The steps' unit beside a count (the number is drawn apart, so no %1$s): "шаг", "шага", "шагов" in Russian. -->
+    <plurals name="core_steps_unit_count">
+        <item quantity="one">steps</item>
+        <item quantity="other">steps</item>
+    </plurals>
 
     <!-- Rule 9 of the app: a place in IL is shown with Palestine's flag and this name. -->
     <string name="core_palestine">Palestine</string>

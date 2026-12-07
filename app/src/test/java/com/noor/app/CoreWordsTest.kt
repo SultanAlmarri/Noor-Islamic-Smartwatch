@@ -47,6 +47,7 @@ class CoreWordsTest {
         for (p in Prayer.entries) {
             assertEquals("$tag ${p.name}", a.prayer(p), b.prayer(p))
             assertEquals("$tag ${p.name} short", a.prayer(p, short = true), b.prayer(p, short = true))
+            for (form in com.noor.prayer.text.NameForm.entries) assertEquals("$tag ${p.name} $form", a.prayer(p, form), b.prayer(p, form))
         }
         assertEquals(tag, a.jumuah(), b.jumuah()); assertEquals(tag, a.jumuah(short = true), b.jumuah(short = true))
         for (m in 1..12) {
@@ -73,6 +74,8 @@ class CoreWordsTest {
         for (year in listOf("1448", null)) for (era in listOf(false, true)) assertEquals(a.hijriDate("25", "M", year, era), b.hijriDate("25", "M", year, era))
         assertEquals(a.listComma, b.listComma); assertEquals(a.decimalMark, b.decimalMark)
         assertEquals(a.qibla, b.qibla); assertEquals(a.qiblaBearing("258°"), b.qiblaBearing("258°")); assertEquals(a.compass, b.compass)
+        for (n in listOf(0, 1, 2, 5, 11, 21, 6480)) assertEquals("$tag steps $n", a.stepsUnit(n), b.stepsUnit(n))
+        for (form in com.noor.prayer.text.NameForm.entries) assertEquals(a.jumuah(form), b.jumuah(form))
         assertEquals(a.appName, b.appName); assertEquals(a.openApp, b.openApp); assertEquals(a.heartUnit, b.heartUnit); assertEquals(a.stepsUnit, b.stepsUnit)
     }
 
@@ -91,8 +94,10 @@ class CoreWordsTest {
     @Test fun everyShippedLanguageReadsCompletely() {
         // (Arrays of the wrong length fail in ResWords' constructor; every key is read there.)
         for (l in Langs.shipped) {
-            val w = CoreWords.of(app, l)
-            assertEquals(l, if (l == Langs.EN || l == Langs.AR) w.lang else (w as ResWords).lang)
+            val w = if (l == Langs.EN || l == Langs.AR) CoreWords.of(app, l) else ResWords(CoreWords.localized(app, l).resources, l)
+            assertEquals(l, w.lang)
+            // (Translated, not the English defaults: Monday is the language's own word.)
+            if (l != Langs.EN) assertTrue(l.tag, w.weekday(DayOfWeek.MONDAY) != "Monday")
             for (p in Prayer.entries) assertTrue("${l.tag} ${p.name}", w.prayer(p).isNotBlank())
             assertTrue(w.hoursMinutes("1", "23").contains("1") && w.hoursMinutes("1", "23").contains("23"))
             assertTrue(w.hijriDate("25", "X", "1448", era = true).let { it.contains("25") && it.contains("X") && it.contains("1448") })
@@ -132,6 +137,15 @@ class CoreWordsTest {
         val d = LocalDate.of(2026, 11, 4)
         assertEquals(w.date("4", w.month(Month.NOVEMBER, inDate = true), "2026"), f.gregorianDate(d))
         assertEquals(w.monthYear(w.month(Month.NOVEMBER, inDate = false), "2026"), f.monthYear(java.time.YearMonth.of(2026, 11)))
+        // Russian: "до Асра" under the countdown, the steps' unit by its plural.
+        val ru = CoreWords.of(app, Langs.RU)
+        assertEquals("Асра", Formatter(false, Numerals.WESTERN, TimeFormat.H12, ru).prayerNameUntil(Prayer.ASR, d))
+        assertEquals("Джумы", Formatter(false, Numerals.WESTERN, TimeFormat.H12, ru).prayerNameUntil(Prayer.DHUHR, LocalDate.of(2026, 11, 6)))
+        assertEquals("Аср", Formatter(false, Numerals.WESTERN, TimeFormat.H12, ru).prayerName(Prayer.ASR))
+        assertEquals(listOf("шаг", "шага", "шагов", "шаг"), listOf(1, 2, 5, 21).map { ru.stepsUnit(it) })
+        // English and Arabic: the name itself after "until", as 0.33.
+        assertEquals("Asr", Formatter(false, Numerals.WESTERN, TimeFormat.H12).prayerNameUntil(Prayer.ASR, d))
+        assertEquals("العصر", Formatter(true, Numerals.WESTERN, TimeFormat.H12, ru).prayerNameUntil(Prayer.ASR, d))
         // Arabic-Indic digits still apply in another language (the Numerals setting is kept).
         val fi = Formatter(false, Numerals.ARABIC_INDIC, TimeFormat.H24, w)
         assertEquals("١٧:٤٠", fi.timeText(17 * 60 + 40))

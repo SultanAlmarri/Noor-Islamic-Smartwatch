@@ -106,6 +106,9 @@ interface Words {
     /** The steps' unit. */
     val stepsUnit: String
 
+    /** (0.34) The steps' unit beside [count] steps, in the language's plural ("шаг", "шага", "шагов"); English and Arabic: [stepsUnit]. */
+    fun stepsUnit(count: Int): String = stepsUnit
+
     companion object {
         /** The built-in words for [lang]: Arabic for Arabic, English for every other language (the last fallback). */
         fun builtIn(lang: Lang): Words = if (lang == Langs.AR) ArabicWords.STANDARD else EnglishWords
