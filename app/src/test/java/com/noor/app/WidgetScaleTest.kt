@@ -80,6 +80,10 @@ class WidgetScaleTest {
                 Widgets.previewBuilt(app, kind, o, layout.baseW, layout.baseH, at) { base = it }
                 val b = base!!.design
                 val what = b.drawn.map { it.role + "|" + it.text }.sorted()
+                // (0.35) The layout's own margins at its own size (the band check allows those, scaled).
+                val baseInk = RectF(); b.blocks.forEach { baseInk.union(it.rect) }
+                b.count?.let { c -> baseInk.union(RectF(c.left, c.top, c.left + c.width, c.top + c.height)) }
+                val ownX = minOf(baseInk.left, layout.baseW - baseInk.right); val ownY = minOf(baseInk.top, layout.baseH - baseInk.bottom)
                 val tag = "${kind.name.lowercase()}_${layout.name.lowercase()}_${lang}_${bg.name.lowercase()}"
                 if (bg == WidgetBackground.SKY) report.append("%s: smallest text %.1f dp at its base size %dx%d\n".format(tag, b.drawn.minOf { it.size }, layout.baseW, layout.baseH))
                 for ((w, h) in grid) {
@@ -98,8 +102,14 @@ class WidgetScaleTest {
                     val ink = RectF(); g.blocks.forEach { ink.union(it.rect) }
                     g.count?.let { c -> ink.union(RectF(c.left, c.top, c.left + c.width, c.top + c.height)) }
                     val (l, r) = ink.left to w - ink.right; val (t, bt) = ink.top to h - ink.bottom
-                    if (w / s <= layout.baseW * WidgetRender.STRETCH + 0.5f && minOf(l, r) > BAND * s) problems += "$name: empty bands at both sides (%.0f and %.0f dp)".format(l, r)
-                    if (h / s <= layout.baseH * WidgetRender.STRETCH + 0.5f && minOf(t, bt) > BAND * s) problems += "$name: empty bands at top and bottom (%.0f and %.0f dp)".format(t, bt)
+                    // (As WidgetFillTest: past the stretch, and a round shape between square and where its words move
+                    // beside or under it, are centred across; a margin under 20 dp is a margin, and so is one no wider
+                    // than the layout's own at its own size, scaled.)
+                    val gx = w / s / layout.baseW; val gy = h / s / layout.baseH
+                    val round = layout == WidgetLayout.RING || layout == WidgetLayout.DIAL
+                    val band = maxOf(BAND * s, 20f)
+                    if (gx <= WidgetRender.STRETCH + 0.003f && (!round || gx >= 1.6f) && minOf(l, r) > maxOf(band, ownX * s + 4f)) problems += "$name: empty bands at both sides (%.0f and %.0f dp)".format(l, r)
+                    if (gy <= WidgetRender.STRETCH + 0.003f && (!round || gy >= 1.12f) && minOf(t, bt) > maxOf(band, ownY * s + 4f)) problems += "$name: empty bands at top and bottom (%.0f and %.0f dp)".format(t, bt)
                     report.append("%s: bands %.0f %.0f %.0f %.0f dp\n".format(name, l, r, t, bt))
                     // The renders to look at: the usual layout of each kind over the sky, every size; the others at a few.
                     val few = (w to h) in listOf(cells(1, 1), cells(2, 1), cells(2, 2), cells(4, 1), cells(4, 2), cells(4, 4), cells(5, 5), cells(5, 1), cells(2, 5))

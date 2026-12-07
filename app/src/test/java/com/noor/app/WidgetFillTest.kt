@@ -36,9 +36,10 @@ import java.time.ZonedDateTime
  *
  * Every kind, every layout it has, at the home screen's usual sizes (2×1, 2×2, 3×2, 4×1, 4×2, 4×3, 4×4 and 5×2 cells,
  * and Samsung's a little shorter), in English and Arabic, over the sky, dark and light:
- * - it fills the widget: where the layout follows the widget's proportions (up to [WidgetRender.STRETCH] times its base
- *   size), what is drawn reaches to within [BAND] dp (of the layout's base size, scaled) of one edge of each pair, and
- *   no empty band stands at both sides of a pair;
+ * - it fills the widget: where the layout follows the widget's proportions ([follows]: up to [WidgetRender.STRETCH]
+ *   times its base size; the round ones from where their words go beside or under them), what is drawn reaches to
+ *   within [BAND] dp (of the layout's base size, scaled; never less than [MIN_BAND], nor than the layout's own margin at
+ *   its own size, scaled, and 4 dp) of one edge of each pair: no empty band stands at both sides of a pair;
  * - nothing is drawn outside the widget, and no two texts overlap;
  * - where it is shown at a scale its layout reads at ([WidgetRender.legibleFrom]): nothing under 11 dp, the countdown
  *   and the marked time 12 dp;
@@ -56,6 +57,21 @@ class WidgetFillTest {
 
     /** The widest empty band allowed at two opposite sides together, in dp of the layout's base size (scaled). */
     private val BAND = 26f
+
+    /** Under this (dp) a margin is a margin, not a band, however small the widget is shown. */
+    private val MIN_BAND = 20f
+
+    /**
+     * Whether [layout] follows a [w]×[h] widget's proportions across and down: up to [WidgetRender.STRETCH] times its
+     * base size; and the round ones (the ring, the Qibla's dial) across only from 1.6 times their width, where the
+     * words go beside them, and down from 1.12 times their height, where they go under: between square and those, a
+     * circle is as large as the shorter side and centred, with the sky at its sides.
+     */
+    private fun follows(layout: WidgetLayout, w: Int, h: Int, s: Float): Pair<Boolean, Boolean> {
+        val gx = w / s / layout.baseW; val gy = h / s / layout.baseH
+        val round = layout == WidgetLayout.RING || layout == WidgetLayout.DIAL
+        return (gx <= WidgetRender.STRETCH + 0.003f && (!round || gx >= 1.6f)) to (gy <= WidgetRender.STRETCH + 0.003f && (!round || gy >= 1.12f))
+    }
 
     /** A launcher cell taken as 90×110 dp with 8 dp between cells (as tools/widgethost does). */
     private fun cells(c: Int, r: Int) = (90 * c + 8 * (c - 1)) to (110 * r + 8 * (r - 1))
@@ -81,6 +97,12 @@ class WidgetFillTest {
             repo.setLanguage(if (lang == "en") Language.ENGLISH else Language.ARABIC); repo.setNumerals(digits)
             for (kind in WidgetKind.entries) for (layout in kind.layouts) for (bg in listOf(WidgetBackground.SKY, WidgetBackground.DARK, WidgetBackground.LIGHT)) {
                 val o = kind.defaults.copy(layout = layout, background = bg, opacity = 100)
+                // The layout's own margins at its own size: a band no wider than those (scaled) is the layout's margin.
+                var own: Built? = null
+                Widgets.previewBuilt(app, kind, o, layout.baseW, layout.baseH, at) { own = it }
+                val ownInk = RectF(); own!!.design.blocks.forEach { ownInk.union(it.rect) }
+                own!!.design.count?.let { c -> ownInk.union(RectF(c.left, c.top, c.left + c.width, c.top + c.height)) }
+                val ownX = minOf(ownInk.left, layout.baseW - ownInk.right); val ownY = minOf(ownInk.top, layout.baseH - ownInk.bottom)
                 for ((sizeName, size) in sizes) {
                     val (w, h) = size
                     var built: Built? = null
@@ -94,12 +116,12 @@ class WidgetFillTest {
                     val ink = RectF(); g.blocks.forEach { ink.union(it.rect) }
                     g.count?.let { c -> ink.union(RectF(c.left, c.top, c.left + c.width, c.top + c.height)) }
                     val l = ink.left; val r = w - ink.right; val t = ink.top; val b = h - ink.bottom
-                    val followsW = w / s <= layout.baseW * WidgetRender.STRETCH + 0.5f
-                    val followsH = h / s <= layout.baseH * WidgetRender.STRETCH + 0.5f
-                    if (followsW && minOf(l, r) > BAND * s) problems += "$name ${w}x$h: empty bands at both sides (%.0f and %.0f dp)".format(l, r)
-                    if (followsH && minOf(t, b) > BAND * s) problems += "$name ${w}x$h: empty bands at top and bottom (%.0f and %.0f dp)".format(t, b)
+                    val (followsW, followsH) = follows(layout, w, h, s)
+                    val band = maxOf(BAND * s, MIN_BAND)
+                    if (followsW && minOf(l, r) > maxOf(band, ownX * s + 4f)) problems += "$name ${w}x$h: empty bands at both sides (%.0f and %.0f dp)".format(l, r)
+                    if (followsH && minOf(t, b) > maxOf(band, ownY * s + 4f)) problems += "$name ${w}x$h: empty bands at top and bottom (%.0f and %.0f dp)".format(t, b)
                     report.append("%s %dx%d: scale %.2f, bands L %.0f R %.0f T %.0f B %.0f dp%s\n".format(name, w, h, s, l, r, t, b,
-                        if (followsW && followsH) "" else " (past the stretch: centred)"))
+                        if (followsW && followsH) "" else " (centred across: past the stretch, or round)"))
                     // Inside, and no two texts over each other.
                     for (x in g.drawn) if (x.ink.left < -0.5f || x.ink.top < -0.5f || x.ink.right > w + 0.5f || x.ink.bottom > h + 0.5f) problems += "$name: ${x.role} outside the widget"
                     for (i in g.drawn.indices) for (j in i + 1 until g.drawn.size) {
@@ -108,7 +130,7 @@ class WidgetFillTest {
                     }
                     g.count?.let { c ->
                         val cr = RectF(c.left, c.top, c.left + c.width, c.top + c.height).apply { inset(0.75f, 0.75f) }
-                        for (x in g.drawn) if (RectF.intersects(cr, RectF(x.ink).apply { inset(0.75f, 0.75f) })) problems += "$name: ${x.role} over the countdown"
+                        for (x in g.drawn) if (x.role != "countdown" && RectF.intersects(cr, RectF(x.ink).apply { inset(0.75f, 0.75f) })) problems += "$name: ${x.role} over the countdown"
                     }
                     // Legible where its layout reads at this scale.
                     if (s >= WidgetRender.legibleFrom(kind, layout) - 0.001f) for (x in g.drawn) {

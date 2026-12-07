@@ -626,7 +626,7 @@ alarm. `WidgetsChangeTest`: the prayer named across the end of a "+" period, a p
 `WidgetOptionsTest`: every option kept and read back; 0.23's lines. Software renders, not a launcher.
 
 **For a debug host** (the emulator harness): the receivers are `com.noor.app.widget.NextPrayerWidget`, `TodayWidget`,
-`SkyWidget`, `RingWidget`, `StripWidget`, `DateWidget`; set a widget's options with
+`SkyWidget`, `RingWidget`, `StripWidget`, `DateWidget`, `QiblaWidget` (0.35); set a widget's options with
 `WidgetOptionsStore.save(context, appWidgetId, WidgetOptions(...))` and then `Widgets.refreshAsync(context)`; or build
 any kind at any size without placing it with `Widgets.preview(context, kind, options, widthDp, heightDp)` (0.24: what
 a widget drew, `Widgets.builtFor(id).design.drawn`). From a shell
@@ -661,6 +661,48 @@ Until 0.32 the page above was one scroll three and a half screens long under a p
   the real page for every kind and layout and fails if the choices on it are not exactly the choices offered.
 - Rules for anything added here: a choice is a picture where it is a look or a shape, a switch where it is yes or no,
   plain words otherwise; rare choices go to More as one line; nothing may push the widget off the screen.
+
+### The widgets of 0.35: every shape fills its widget; a Qibla widget
+
+The owner, 7 December 2026, on 0.34: Today's Full "so much empty space on the right and left", Row "on top and
+bottom", List "on right and left": "fix every single widget to make sure it will use all the screen real estate for
+every type I choose"; "weird sizing and spacing ... the countdown timer"; the progress bar "I don't really see it
+anywhere else"; Minhad Sky "displays nothing more"; "you could have added a widget for the Qibla"; "only 6, maybe 7".
+
+- **Composed on the widget's own proportions** (`WidgetRender.surface`). Until 0.34 a layout was composed at its base
+  size and scaled into the widget, as large as fits and centred, so a widget of other proportions had empty bands at
+  two sides. Now the scale is the same (min of the two ratios: a widget's text is no larger than before) but the
+  surface is the widget's proportions at that scale, its base size in one direction and up to `STRETCH` (2.3) times it
+  in the other; past that it is centred (a list five times wider than tall is no longer a list). Each composition knows
+  how far it is stretched (`gx`, `gy` in `WidgetDesigns`) and spreads and grows into the room (`grow`, `fitGrow`: at
+  most 25 to 100 % larger, as far as everything still fits), keeping its character and the same words at every size
+  (`WidgetScaleTest`): Compact keeps the name at the top and the countdown and bar at the foot; List takes two columns
+  when wide; Full takes two panes when wide (the next prayer and its countdown at the start, the six rows at the end);
+  the 2×1 put wide puts its countdown at the end; the Date's 2×1 put tall stacks the day over the month and year; the
+  ring and the Qibla's dial, round, put their words beside them when wide and under them when tall, and between those
+  stay as large as the shorter side, centred. `WidgetFillTest` checks that no empty band stands at two opposite sides.
+- **The countdown**: the seconds are 0.74 of the minutes' size at every size (until 0.34 the wheel, made at 40 dp, could
+  not grow past that, as an AnalogClock scales its hands down only: the seconds shrank against ever larger minutes); it
+  is made at 64 dp now (`tools/widget/SecondsWheel.java`, `MADE_DP`). Placed by its digits' height (`countBody`), not its
+  picture's, which reserved room under the digits for nothing.
+- **The progress bar** on Compact, Banner, Wide, Row and Columns too (the editor's Show offers it wherever it is drawn).
+- **Minhad Sky** (Arc): under the header the place and the dates the options ask for; Dhuhr and Asr marked on the arc
+  where they fall (filled once passed); under the horizon the day's prayers, short names over times, the next in the
+  accent, the past dimmed or hidden as chosen. Taller, the arc rises, never past a natural arch.
+- **Qibla** (the seventh widget, `QiblaWidget`; layouts Dial and Banner): a dial with North at the top (a small
+  triangle, never mirrored), an arc in the accent from North clockwise to the Kaaba, a small Kaaba on the rim, the
+  bearing from true North in its middle ("258°", "from North") and the distance to the Kaaba under it, in the widget's
+  digits; from `Qibla.from(place)` in `core/prayer`, the same figures as the Qibla page. A widget has no compass: it
+  says the direction from North and a tap opens the Qibla page's live compass. In Makkah itself it says to face the
+  Masjid al-Haram. Without a place it invites the person to open Minhad, as the prayer widgets do.
+- **Sizes a home screen draws a little smaller than it reports** (bug hunt C2, suspicion a): on Android 12 and later
+  the content is a frame sized to the design it holds and centred (`widget_content`), each size is also offered 3 dp
+  smaller with the same pictures (no more pictures to hand over), and at 84 % of its height as since 0.27; before Android 12 a landscape layout is built beside the portrait one (C4).
+- Bug hunt C fixed with it: each widget's own countdown times its updates (C1); the editor's preview turns on the
+  widget's own minute (C5); the Turkish weekday (C6); a shape not saved while the size is unknown (C7); a widget's tap
+  not replayed on a rebuilt screen (C8); a failed update arms the next one (C9); dark mode and wallpaper changes
+  redraw the widgets at once (C10); the editor's More says when exact alarms would keep the minute on time and opens
+  Android's page for them (C3: asked, never assumed).
 
 ## Appearance
 

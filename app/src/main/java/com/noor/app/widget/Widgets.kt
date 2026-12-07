@@ -329,12 +329,12 @@ object Widgets {
         // Android 12 and later show the layout of the largest size that the widget's real size holds, else the smallest.
         // (0.35 bug hunt C2, suspicion a) A home screen may draw a widget a dp or two smaller than it reports (Samsung's
         // height): each size is also offered a few dp smaller, with the same pictures (its content keeps its size and is
-        // centred: [WidgetRender.views]), then composed at 92 % and 84 % of its height while the pictures allowed last.
+        // centred: [WidgetRender.views]), then composed at 84 % of its height (and that a few dp smaller), as since 0.27.
         class Entry(val key: Pair<Int, Int>, val build: Pair<Int, Int>)
         val entries = LinkedHashMap<Pair<Int, Int>, Entry>()
         fun add(key: Pair<Int, Int>, at: Pair<Int, Int>) { if (key.first > 0 && key.second > 0 && key !in entries) entries[key] = Entry(key, at) }
         for (s in sizes) { add(s, s); add(s.first - 3 to s.second - 3, s) }
-        for (s in sizes) for (k in listOf(0.92f, 0.84f)) { val h = (s.second * k).toInt(); add(s.first to h, s.first to h); add(s.first - 3 to h - 3, s.first to h) }
+        for (s in sizes) { val h = (s.second * 0.84f).toInt(); add(s.first to h, s.first to h); add(s.first - 3 to h - 3, s.first to h) }
         val map = LinkedHashMap<android.util.SizeF, RemoteViews>()
         // (0.33 bug hunt) Android refuses a widget's update whose pictures together take more than a screen and a half of
         // pixels (6 bytes for each pixel of the screen: AppWidgetService), and says so only in its log: the widget then
@@ -354,7 +354,7 @@ object Widgets {
                 if (i == 0) built(b)
                 for (bm in listOfNotNull(b.design.back) + b.design.blocks.map { it.bitmap }) if (bm !in pictures) { fresh += bm; mine += bm.allocationByteCount }
             }, p ?: one?.add(e.key.first)?.add(e.key.second)?.add(s.first)?.add(s.second), composed)
-            if (i > 0 && bytes + mine > allowed) { lastLeftOut = entries.size - map.size; continue }
+            if (i > 0 && bytes + mine > allowed) { lastLeftOut = entries.size - map.size; break }
             for (bm in fresh) pictures[bm] = true
             bytes += mine
             if (one != null) print?.add(one.value.toInt())?.add((one.value ushr 32).toInt())

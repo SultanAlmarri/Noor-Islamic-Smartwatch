@@ -371,7 +371,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             val base = p + ns * 0.86f
             if (cp != null) icon(cp, p, base - ns * 0.36f - iconSz / 2, iconSz, iconColor(cp, true))
             sheet.text(nameL, p + iconSz + ig(10f * s), base, avail, Align.START, "name")
-            if (infoOn && 14f * t >= 11f) infoBottom = placeLines(p, base + ns * 0.22f + 6f * s, leftW, 14f * t, ter)
+            if (infoOn && 14f * t >= 11f) infoBottom = placeLines(p, base + ns * 0.22f + 6f * s, leftW, 14f * t, ter,
+                decideW = leftW - (W - baseW) * (if (withList) 1f - 1f / 2.45f else 1f), decideSize = 14f * s * k)
         }
         // (0.35) The bar at the column's foot, the countdown standing on it.
         val foot = H - p - barRoom * s
@@ -485,11 +486,16 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val countSize = if (!bigShown) 0f else if (dates.isEmpty() && !o.showBar) countFit(33f * t, inner)
             else countFit(minOf(33f * t, (H - 10f * s - ns * 1.05f - 4f * s - dh - br) / countBodyK), inner)
         val ch = if (bigShown) countBody(countSize) + 4f * s else 0f
-        val top = (H - (ns * 1.05f + ch + dh + br)) / 2
+        val content = ns * 1.05f + ch + dh + br
+        // (0.35) Where a taller widget leaves room even so, the name keeps to the top and the countdown (its dates and
+        // bar) to the foot, as a phone's own widgets do, instead of the whole floating in the middle with bands over and under.
+        val spread = H - content > 44f * s
+        val top = if (spread) 14f * s else (H - content) / 2
+        val y2 = if (spread) maxOf(top + ns * 1.05f, H - 14f * s - (ch + dh + br)) else top + ns * 1.05f
         sheet.block { sheet.text(l, px, top + ns * 0.86f, inner, al, "name") }
-        if (bigShown) countdown(px, top + ns * 1.05f + 4f * s, countSize, inner, al)
-        if (dates.isNotEmpty()) sheet.block { drawLines(dates, px, top + ns * 1.05f + ch + 4f * s, inner, al) }
-        if (o.showBar) bar(px, top + ns * 1.05f + ch + dh + br - barH * s, inner, barH * s)
+        if (bigShown) countdown(px, y2 + 4f * s, countSize, inner, al)
+        if (dates.isNotEmpty()) sheet.block { drawLines(dates, px, y2 + ch + 4f * s, inner, al) }
+        if (o.showBar) bar(px, y2 + ch + dh + br - barH * s, inner, barH * s)
     }
 
     /** (0.35) Next 2×1 made wide: the name and its time at the start, the countdown at the end, the bar along the foot. */
@@ -558,7 +564,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             fit(line(*countedTime((if (wide) 26f else 22f) * t, Weight.REGULAR, sec).toTypedArray()), inner, 11f)?.let { tl ->
                 sheet.text(tl, p, y + tl.maxSize * 0.86f, inner, al, "time"); y += tl.maxSize * 1.05f
             }
-            if (infoOn) { y += 6f * s; y = maxOf(placeLines(p, y, inner, maxOf(11f, 15f * t), ter, al), y + 15f * t * 1.05f) }
+            if (infoOn) { y += 6f * s; y = maxOf(placeLines(p, y, inner, maxOf(11f, 15f * t), ter, al, decideW = inner - (W - baseW), decideSize = maxOf(11f, 15f * s * k)), y + 15f * t * 1.05f) }
         }
         y += 16f * s
         if (bigShown) {
@@ -599,7 +605,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
      * showed nothing (the owner, 29 November 2026: "when I turn on Hijri date or Gregorian date, it doesn't show up").
      * Returns the bottom of the last line drawn (dp), or [top] when nothing is drawn. [size] is the text's size.
      */
-    fun placeLines(x: Float, top: Float, w: Float, size: Float, color: Int, align: Align = Align.START): Float {
+    fun placeLines(x: Float, top: Float, w: Float, size: Float, color: Int, align: Align = Align.START, decideW: Float = w, decideSize: Float = size): Float {
         fun place(arabic: Boolean): String? {
             if (o.placeShown == PlaceMode.OFF) return null
             val (area, city) = WidgetRender.placeParts(r, arabic)
@@ -608,19 +614,23 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         fun areaOnly(arabic: Boolean): String? = if (o.placeShown == PlaceMode.OFF) null else WidgetRender.placeParts(r, arabic).first
         // (The place alone at its size, as before 0.32; with the dates, at least 11 dp as shown.)
         val sz = if (datesOn) readable(size) else size
-        fun fitsBoth(mine: String, theirs: String?) = sheet.width(line(run(mine, sz, Weight.REGULAR, color))) <= w && (theirs == null || Formatter2.width(sheet, theirs, sz, rtl) <= w)
+        // (0.35) Which words, decided at the layout's own size ([decideW], [decideSize]): a larger widget shows the same
+        // words larger, never more of them (WidgetScaleTest); drawn at [size] in [w], smaller only if they must be.
+        val dz = if (datesOn) readable(decideSize) else decideSize
+        fun fitsBoth(mine: String, theirs: String?) = sheet.width(line(run(mine, dz, Weight.REGULAR, color))) <= decideW && (theirs == null || Formatter2.width(sheet, theirs, dz, rtl) <= decideW)
+        fun drawn(t: String) = fit(line(run(t, sz, Weight.REGULAR, color)), w, 11f) ?: line(run(t, sz, Weight.REGULAR, color))
         val p = place(r.f.arabic); val pOther = place(!r.f.arabic)
         // The place and the dates on one line, where both languages' fit.
         if (p != null && datesOn) for (short in listOf(false, true)) {
             val a = (listOf(p) + dateParts(r.f.arabic, short)).joinToString("  ·  ")
             val b = (listOfNotNull(pOther) + dateParts(!r.f.arabic, short)).joinToString("  ·  ")
-            if (fitsBoth(a, b)) { sheet.text(line(run(a, sz, Weight.REGULAR, color)), x, top + sz * 0.86f, w, align, "place"); return top + sz * 1.05f }
+            if (fitsBoth(a, b)) { sheet.text(drawn(a), x, top + sz * 0.86f, w, align, "place"); return top + sz * 1.05f }
         }
         var y = top
         if (p != null) {
             // The place as it fits in both languages: in full, else the area alone (never a word cut short).
             val text = listOfNotNull(p.takeIf { fitsBoth(it, pOther) }, areaOnly(r.f.arabic)?.takeIf { fitsBoth(it, areaOnly(!r.f.arabic)) }).firstOrNull()
-            if (text != null) { sheet.text(line(run(text, sz, Weight.REGULAR, color)), x, y + sz * 0.86f, w, align, "place"); y += sz * 1.25f }
+            if (text != null) { sheet.text(drawn(text), x, y + sz * 0.86f, w, align, "place"); y += sz * 1.25f }
         }
         if (datesOn) y = drawLines(dateLines(sz, w, color), x, y, w, align) + sz * 0.2f
         return if (y == top) top else y - sz * 0.2f
@@ -861,7 +871,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         }
         y += 12f * s
         bar(p, y, inner, 6f * s); y += 6f * s + 8f * s
-        fullRows(p, y, inner, H - p, s, narrow, wideRows = gx)
+        fullRows(p, y, inner, H - p, s, narrow, wideRows = maxOf(gx, minOf(1.2f, gy)))
     }
 
     /** (0.35) Today 4×4 made wide: the header, countdown and bar in the start pane, the rows over the whole height of the end pane. */
@@ -1028,7 +1038,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val m = 13f * s
         val sw = 9f * s
         val wide = gx >= 1.6f
-        val tall = !wide && gy >= 1.25f
+        val tall = !wide && gy >= 1.12f
         if (wide || tall) { ringOpen(s, m, sw, wide); return }
         // (0.32) The dates under the ring, the ring a little smaller to make the room.
         val dates = dateLines(13f * t, W - 32f * s, sec)
@@ -1061,25 +1071,10 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     /** (0.35) The ring made taller or wider than square: the countdown inside it, the name, time and dates beside or under it. */
     private fun ringOpen(s: Float, m: Float, sw: Float, wide: Boolean) {
         val nameColor = if (clear) ink else looks.markOnBack
-        // The ring: as large as the narrow direction allows, with the words' room in the other.
-        val d = if (wide) H - 2 * m else W - 2 * m
-        val cx = if (wide) m + d / 2 else W / 2
-        val cy = if (wide) H / 2 else m + d / 2
-        val rad = (d - sw) / 2
-        sheet.block { sheet.shape(if (wide) m else cx - d / 2, cy - d / 2, d, d, role = "ring") { cv, b -> WidgetInk.ring(cv, b.centerX(), b.centerY(), rad, sw, r.progress, if (light) 0x1A000000 else 0x2BFFFFFF, gold) } }
-        val innerW = rad * 2 - sw - 18f * s
-        val gr = d / 150f
-        if (bigShown) {
-            val cs = countFit(minOf(34f * s * k * gr, innerW / 2.2f), innerW)
-            countdown(cx - innerW / 2, cy - countBody(cs) / 2, cs, innerW, Align.CENTER)
-        }
         // The name and its time (and the dates) beside the ring or under it, as large as the room allows (at most 40 %).
-        val tx = if (wide) m + d + 18f * s else 16f * s
-        val tw = if (wide) W - tx - 16f * s else W - 32f * s
-        val room = if (wide) H - 2 * m else H - (m + d) - m - 8f * s
+        val tx0 = 16f * s
         val al0 = if (wide) Align.START else Align.CENTER
-        var g = 1.4f
-        fun block(gg: Float): Triple<Line?, Line?, List<Line>> {
+        fun block(gg: Float, tw: Float): Triple<Line?, Line?, List<Line>> {
             val tk = s * k * gg
             val nl = fit(line(run(countedName, maxOf(12f, 20f * tk), Weight.SEMIBOLD, nameColor)), tw, 12f)
             val tl = fit(line(*countedTime(16f * tk, Weight.REGULAR, sec).toTypedArray()), tw, 11f)?.takeIf { it.text.isNotBlank() }
@@ -1087,8 +1082,25 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         }
         fun height(b: Triple<Line?, Line?, List<Line>>) = (b.first?.maxSize?.times(1.1f) ?: 0f) + (b.second?.let { 2f * s + it.maxSize * 1.1f } ?: 0f) +
             (if (b.third.isEmpty()) 0f else 4f * s + linesHeight(b.third))
-        while (g > 1f && height(block(g)) > room) g -= 0.05f
-        val b = block(maxOf(1f, g))
+        // The ring: as large as the narrow direction allows, with the words' room in the other (taller only a little,
+        // the ring a little smaller to leave the words theirs).
+        val d = if (wide) H - 2 * m else minOf(W - 2 * m, H - 2 * m - 8f * s - height(block(1f, W - 2 * tx0)))
+        val cx = if (wide) m + d / 2 else W / 2
+        val cy = if (wide) H / 2 else m + d / 2
+        val rad = (d - sw) / 2
+        sheet.block { sheet.shape(cx - d / 2, cy - d / 2, d, d, role = "ring") { cv, b -> WidgetInk.ring(cv, b.centerX(), b.centerY(), rad, sw, r.progress, if (light) 0x1A000000 else 0x2BFFFFFF, gold) } }
+        val innerW = rad * 2 - sw - 18f * s
+        val gr = d / 150f
+        if (bigShown) {
+            val cs = countFit(minOf(34f * s * k * gr, innerW / 2.2f), innerW)
+            countdown(cx - innerW / 2, cy - countBody(cs) / 2, cs, innerW, Align.CENTER)
+        }
+        val tx = if (wide) m + d + 18f * s else tx0
+        val tw = if (wide) W - tx - 16f * s else W - 2 * tx0
+        val room = if (wide) H - 2 * m else H - (m + d) - m - 8f * s
+        var g = 1.4f
+        while (g > 1f && height(block(g, tw)) > room) g -= 0.05f
+        val b = block(maxOf(1f, g), tw)
         val bh = height(b)
         var y = if (wide) (H - bh) / 2 else m + d + 8f * s + (room - bh) / 2
         sheet.block {
@@ -1112,7 +1124,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val headBottom = header(p + 2f * s, p, W - 2 * (p + 2f * s), 22f * t * gh, 18f * t * gh, 30f * t * gh, s)
         // The place and the dates the options ask for, under the header (the information line of the others).
         var infoBottom = headBottom
-        if (infoOn) sheet.block { infoBottom = placeLines(p + 2f * s, headBottom + 3f * s, W - 2 * (p + 2f * s), maxOf(11f, 13f * t * minOf(gh, 1.15f)), ter) }
+        if (infoOn) sheet.block { infoBottom = placeLines(p + 2f * s, headBottom + 3f * s, W - 2 * (p + 2f * s), maxOf(11f, 13f * t * minOf(gh, 1.15f)), ter,
+            decideW = W - 2 * (p + 2f * s) - (W - baseW), decideSize = maxOf(11f, 13f * t)) }
         val ws = ws ?: return
         // By day the Sun's path today, solid gold as far as the Sun has come. Before sunrise today's path, after
         // sunset tomorrow's, dotted and dim, with no Sun on it.
@@ -1134,7 +1147,9 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val rowBottom = H - 9f * s
         val rowTop = rowBottom - (ns * 1.1f + 2f * s + ts * 1.05f)
         val x0 = 34f * s; val x1 = W - 34f * s; val yH = rowTop - 9f * s
-        val top = maxOf(infoBottom + 14f * s, yH - (yH - 58f * s) * maxOf(1f, gy))
+        // Taller, the arc rises higher, but never past a natural arch (its height at most 0.4 of its width): the sky
+        // above it is sky.
+        val top = maxOf(infoBottom + 14f * s, yH - (yH - 58f * s) * maxOf(1f, gy), yH - 0.4f * (x1 - x0))
         val u = if (daytime) ((r.now.epochSecond - todayRise!!.epochSecond).toFloat() / (todaySet!!.epochSecond - todayRise.epochSecond)).coerceIn(0f, 1f) else -1f
         // (0.32) In the accent chosen (until 0.31 always gold on a dark or sky background: the accent did nothing here).
         val arc = gold
@@ -1302,39 +1317,100 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     fun date4x1() {
         val s = minOf(W / 360f, H / 84f)
         val px = 18f * s
-        val inner = W - 2 * px
         val d = DateWords()
-        val g = fitGrow(1.6f) { g -> val tk = s * k * g
-            50f * tk * 0.95f + 16f * s <= H && (maxOf(12f, 18f * tk) + maxOf(11f, 14f * tk)) * 1.1f + 16f * s <= H }
-        val t = s * k * g * 0.94f
-        sheet.block {
+        val weekdayLine = r.f.weekday(r.today) + (if (r.f.arabic) "، " else ", ") + d.gregorian
+        /** The lines at the text scale [t] in a widget [w] wide: chosen words, or null where a chosen one does not fit. */
+        class Plan(val num: Line, val numW: Float, val ml: Line?, val gl: Line?, val nl: Line?, val dl: Line?, val occW: Float, val midW: Float)
+        fun plan(t: Float, w: Float, month: String? = null, greg: String? = null): Plan {
+            val inner = w - 2 * px
             val numSize = minOf(50f * t, (H - 16f * s) / 0.95f)
             val num = line(run(d.day, numSize, Weight.SEMIBOLD, ink))
             val numW = sheet.width(num)
             val ms = maxOf(12f, 18f * t); val gs = maxOf(11f, 14f * t)
             val occN = maxOf(11f, 12f * t); val occD = maxOf(12f, 16f * t)
             val occW = if (d.occasion != null) minOf(inner * 0.32f, maxOf(sheet.width(line(run(d.occasion, occN, Weight.REGULAR, ter))), sheet.width(line(run(d.days!!, occD, Weight.SEMIBOLD, looks.accentOnBack))))) else 0f
-            val midX = px + numW + 14f * s
             val midW = inner - numW - 14f * s - (if (occW > 0f) occW + 14f * s else 0f)
-            sheet.text(num, px, H / 2 + numSize * 0.36f, numW, Align.START, "day")
-            val ml = fit(line(run("${d.month} ${d.year}", ms, Weight.SEMIBOLD, ink)), midW, 12f) ?: fit(line(run(d.month, ms, Weight.SEMIBOLD, ink)), midW, 12f)
+            val ml = if (month != null) fit(line(run(month, ms, Weight.SEMIBOLD, ink)), midW, 12f)
+                else fit(line(run("${d.month} ${d.year}", ms, Weight.SEMIBOLD, ink)), midW, 12f) ?: fit(line(run(d.month, ms, Weight.SEMIBOLD, ink)), midW, 12f)
             // (0.35 bug hunt C6) The weekday as the language writes it (until 0.34 its capitals lower-cased by English
             // rules: Turkish "SALI" came out "Sali", "PAZARTESİ" with a stray dot).
-            val gl = fit(line(run(r.f.weekday(r.today) + (if (r.f.arabic) "، " else ", ") + d.gregorian, gs, Weight.REGULAR, sec)), midW, 11f)
-                ?: fit(line(run(d.gregorian, gs, Weight.REGULAR, sec)), midW, 11f)
-            val blockH = (ml?.maxSize?.times(1.1f) ?: 0f) + (gl?.maxSize?.times(1.1f) ?: 0f)
+            val gl = if (greg != null) fit(line(run(greg, gs, Weight.REGULAR, sec)), midW, 11f)
+                else fit(line(run(weekdayLine, gs, Weight.REGULAR, sec)), midW, 11f) ?: fit(line(run(d.gregorian, gs, Weight.REGULAR, sec)), midW, 11f)
+            val nl = if (occW > 0f) fit(line(run(d.occasion!!, occN, Weight.REGULAR, ter)), occW, 11f) else null
+            val dl = if (occW > 0f) fit(line(run(d.days!!, occD, Weight.SEMIBOLD, looks.accentOnBack)), occW, 12f) else null
+            return Plan(num, numW, ml, gl, nl, dl, occW, midW)
+        }
+        // (0.35) The words as at the layout's own size, so a larger widget shows the same words, larger.
+        val base = plan(s * k * 0.94f, baseW)
+        val month = base.ml?.text; val greg = base.gl?.text
+        val g = fitGrow(2f) { g -> val tk = s * k * g
+            val pl = plan(tk * 0.94f, W, month, greg)
+            50f * tk * 0.95f + 16f * s <= H && (maxOf(12f, 18f * tk) + maxOf(11f, 14f * tk)) * 1.1f + 16f * s <= H &&
+                (month == null || pl.ml != null) && (greg == null || pl.gl != null) && (base.nl == null || pl.nl != null) && (base.dl == null || pl.dl != null) }
+        if (gy >= 1.2f && date4x1Tall(s, px, month, greg, base.nl?.text, base.dl?.text)) return
+        val p = plan(s * k * g * 0.94f, W, month, greg)
+        sheet.block {
+            val numSize = p.num.maxSize
+            sheet.text(p.num, px, H / 2 + numSize * 0.36f, p.numW, Align.START, "day")
+            val midX = px + p.numW + 14f * s
+            val blockH = (p.ml?.maxSize?.times(1.1f) ?: 0f) + (p.gl?.maxSize?.times(1.1f) ?: 0f)
             var y = (H - blockH) / 2
-            if (ml != null) { sheet.text(ml, midX, y + ml.maxSize * 0.86f, midW, Align.START, "month"); y += ml.maxSize * 1.1f }
-            if (gl != null) sheet.text(gl, midX, y + gl.maxSize * 0.86f, midW, Align.START, "gregorian")
-            if (occW > 0f) {
-                val nl = fit(line(run(d.occasion!!, occN, Weight.REGULAR, ter)), occW, 11f)
-                val dl = fit(line(run(d.days!!, occD, Weight.SEMIBOLD, looks.accentOnBack)), occW, 12f)
-                val oh = (nl?.maxSize?.times(1.1f) ?: 0f) + (dl?.maxSize?.times(1.1f) ?: 0f)
+            if (p.ml != null) { sheet.text(p.ml, midX, y + p.ml.maxSize * 0.86f, p.midW, Align.START, "month"); y += p.ml.maxSize * 1.1f }
+            if (p.gl != null) sheet.text(p.gl, midX, y + p.gl.maxSize * 0.86f, p.midW, Align.START, "gregorian")
+            if (p.occW > 0f) {
+                val inner = W - 2 * px
+                val oh = (p.nl?.maxSize?.times(1.1f) ?: 0f) + (p.dl?.maxSize?.times(1.1f) ?: 0f)
                 var oy = (H - oh) / 2
-                if (nl != null) { sheet.text(nl, px + inner - occW, oy + nl.maxSize * 0.86f, occW, Align.END, "occasion"); oy += nl.maxSize * 1.1f }
-                if (dl != null) sheet.text(dl, px + inner - occW, oy + dl.maxSize * 0.86f, occW, Align.END, "occasion_days")
+                if (p.nl != null) { sheet.text(p.nl, px + inner - p.occW, oy + p.nl.maxSize * 0.86f, p.occW, Align.END, "occasion"); oy += p.nl.maxSize * 1.1f }
+                if (p.dl != null) sheet.text(p.dl, px + inner - p.occW, oy + p.dl.maxSize * 0.86f, p.occW, Align.END, "occasion_days")
             }
         }
+    }
+
+    /**
+     * (0.35) The Date's banner made taller (a fifth or more): the day's number as tall as the widget at the start, and
+     * beside it, one under another, the month and year, the Gregorian date, the occasion and the days to it: the same
+     * words as at its own size ([month], [greg] chosen there), filling the height instead of a band over and under.
+     */
+    private fun date4x1Tall(s: Float, px: Float, month: String?, greg: String?, occasion: String?, days: String?): Boolean {
+        val d = DateWords()
+        val inner = W - 2 * px
+        val pad = 14f * s
+        // As tall as the widget, at most two fifths of its width.
+        val perDp = sheet.width(line(run(d.day, 100f, Weight.SEMIBOLD, ink))) / 100f
+        var numSize = minOf((H - 2 * pad) / 0.74f, inner * 0.4f / perDp)
+        fun w(n: Float) = inner - perDp * n - 20f * s
+        fun lines(g: Float): List<Pair<Line, String>> {
+            val t = s * k * g
+            val out = ArrayList<Pair<Line, String>>()
+            month?.let { out += line(run(it, maxOf(12f, 18f * t), Weight.SEMIBOLD, ink)) to "month" }
+            greg?.let { out += line(run(it, maxOf(11f, 14f * t), Weight.REGULAR, sec)) to "gregorian" }
+            occasion?.let { out += line(run(it, maxOf(11f, 12f * t), Weight.REGULAR, ter)) to "occasion" }
+            days?.let { out += line(run(it, maxOf(12f, 16f * t), Weight.SEMIBOLD, looks.accentOnBack)) to "occasion_days" }
+            return out
+        }
+        fun height(ls: List<Pair<Line, String>>) = ls.sumOf { (it.first.maxSize * 1.15f).toDouble() }.toFloat() + (if (ls.size > 2) 6f * s else 0f)
+        // The words at their smallest must fit beside it: else the number gives way.
+        while (numSize > 30f * s && lines(1f).any { fit(it.first, w(numSize), 11f) == null }) numSize -= 2f * s
+        // (Too narrow for that: the banner as at its own size.)
+        if (lines(1f).any { fit(it.first, w(numSize), 11f) == null } || height(lines(1f)) > H - 2 * pad) return false
+        val num = line(run(d.day, numSize, Weight.SEMIBOLD, ink))
+        val numW = sheet.width(num)
+        val x = px + numW + 20f * s
+        val w = inner - numW - 20f * s
+        var g = 2f
+        while (g > 1f && (height(lines(g)) > H - 2 * pad || lines(g).any { sheet.width(it.first) > w })) g -= 0.05f
+        val ls = lines(maxOf(1f, g)).map { (l, role) -> (fit(l, w, 11f) ?: l) to role }
+        sheet.block {
+            sheet.text(num, px, H / 2 + numSize * 0.36f, numW, Align.START, "day")
+            var y = (H - height(ls)) / 2
+            for ((i, lr) in ls.withIndex()) {
+                val (l, role) = lr
+                if (i == 2) y += 6f * s
+                sheet.text(l, x, y + l.maxSize * 0.86f, w, Align.START, role); y += l.maxSize * 1.15f
+            }
+        }
+        return true
     }
 
     /** Date 2×1 (176×84) and smaller: the day's number beside the month over the year; under 60 dp, one line. (0.35) Growing into a taller widget's room. */
@@ -1343,7 +1419,15 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val px = 16f * s
         val inner = W - 2 * px
         val d = DateWords()
-        val g = fitGrow(1.5f) { g -> val tk = s * k * g; 34f * tk * 0.95f + 14f * s <= H && (maxOf(13f, 17f * tk) + maxOf(13f, 13.5f * tk)) * 1.1f + 14f * s <= H }
+        // (0.35) The words chosen as at the layout's own size (the full month or its short form, the year with the
+        // Gregorian date or alone), so a larger widget shows the same words, larger.
+        val num0 = sheet.width(line(run(d.day, minOf(34f * s * k, (baseH - 14f * s) / 0.95f), Weight.SEMIBOLD, ink)))
+        val midW0 = baseW - 32f * s - num0 - 12f * s
+        val month = if (fit(line(run(d.month, maxOf(13f, 17f * s * k), Weight.SEMIBOLD, ink)), midW0, 13f) != null) d.month else d.monthShort
+        val sub = if (fit(line(run(d.sub, maxOf(13f, 13.5f * s * k), Weight.REGULAR, sec)), midW0, 13f) != null) d.sub else d.year
+        val g = fitGrow(2f) { g -> val tk = s * k * g; 34f * tk * 0.95f + 14f * s <= H && (maxOf(13f, 17f * tk) + maxOf(13f, 13.5f * tk)) * 1.1f + 14f * s <= H &&
+            sheet.width(line(run(d.day, 34f * tk, Weight.SEMIBOLD, ink))) + 12f * s + maxOf(sheet.width(line(run(month, maxOf(13f, 17f * tk), Weight.SEMIBOLD, ink))),
+                sheet.width(line(run(sub, maxOf(13f, 13.5f * tk), Weight.REGULAR, sec)))) <= inner }
         val t = s * k * g
         sheet.block {
             if (H < 60f) {
@@ -1356,6 +1440,20 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 sheet.text(l, 10f, H / 2 + l.maxSize * 0.36f, room, Align.START, "month")
                 return@block
             }
+            // (0.35) Made taller (a tenth or more): the day's number large at the top, the month and the year at the foot,
+            // where that is no smaller than the layout's own.
+            val t2 = minOf(s * k * 1.9f, (H - 32f * s) / (40f * 0.95f + 17f * 1.1f + 13.5f * 1.1f + 4f))
+            if (gy >= 1.1f && t2 >= s * k * 0.8f) {
+                val numSize = 40f * t2
+                val num = line(run(d.day, numSize, Weight.SEMIBOLD, ink))
+                sheet.text(num, px, 14f * s + numSize * 0.76f, inner, Align.START, "day")
+                val ml = fit(line(run(month, maxOf(13f, 17f * t2), Weight.SEMIBOLD, ink)), inner, 13f) ?: line(run(month, 13f, Weight.SEMIBOLD, ink))
+                val gl = fit(line(run(sub, maxOf(13f, 13.5f * t2), Weight.REGULAR, sec)), inner, 11f) ?: line(run(sub, 11f, Weight.REGULAR, sec))
+                val gy0 = H - 14f * s - gl.maxSize * 0.24f
+                sheet.text(gl, px, gy0, inner, Align.START, "gregorian")
+                sheet.text(ml, px, gy0 - gl.maxSize * 0.86f - 4f * s - ml.maxSize * 0.24f, inner, Align.START, "month")
+                return@block
+            }
             // (0.27) The day's number a little smaller than 0.24's 40, so the words beside it keep 13 dp (the widget may
             // be shown somewhat smaller than this, and stays legible: WidgetRender.legibleFrom).
             val numSize = minOf(34f * t, (H - 14f * s) / 0.95f)
@@ -1363,8 +1461,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             val numW = sheet.width(num)
             val midW = inner - numW - 12f * s
             sheet.text(num, px, H / 2 + numSize * 0.36f, numW, Align.START, "day")
-            val ml = fit(line(run(d.month, maxOf(13f, 17f * t), Weight.SEMIBOLD, ink)), midW, 13f) ?: fit(line(run(d.monthShort, maxOf(13f, 17f * t), Weight.SEMIBOLD, ink)), midW, 13f)
-            val gl = fit(line(run(d.sub, maxOf(13f, 13.5f * t), Weight.REGULAR, sec)), midW, 13f) ?: fit(line(run(d.year, maxOf(13f, 13.5f * t), Weight.REGULAR, sec)), midW, 11f)
+            val ml = fit(line(run(month, maxOf(13f, 17f * t), Weight.SEMIBOLD, ink)), midW, 13f)
+            val gl = fit(line(run(sub, maxOf(13f, 13.5f * t), Weight.REGULAR, sec)), midW, 11f)
             val blockH = (ml?.maxSize?.times(1.1f) ?: 0f) + (gl?.maxSize?.times(1.1f) ?: 0f)
             var y = (H - blockH) / 2
             if (ml != null) { sheet.text(ml, px + numW + 12f * s, y + ml.maxSize * 0.86f, midW, Align.START, "month"); y += ml.maxSize * 1.1f }
@@ -1453,17 +1551,18 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val dist = qiblaFoot(q)
         val ds0 = maxOf(11f, 13f * t)
         val distH = ds0 * 1.25f + 4f * s
-        val besideW = W - (H - 2 * p) - 3 * p
-        val beside = besideW >= 120f * s
-        val d = if (beside) H - 2 * p else minOf(W - 2 * p, H - 2 * p - distH)
+        // Wider than tall: the distance beside the dial where it fits there with the dial at least 70 % of the height.
+        val needW = sheet.width(line(run(dist, 14f * t, Weight.MEDIUM, sec)))
+        val beside = W - 3 * p - needW >= 0.7f * (H - 2 * p)
+        val d = if (beside) minOf(H - 2 * p, W - 3 * p - needW) else minOf(W - 2 * p, H - 2 * p - distH)
         val cx = if (beside) p + d / 2 else W / 2
         val cy = if (beside) H / 2 else p + (H - 2 * p - distH - d) / 2 + d / 2
         val dcx = sheet.absLeft(cx - d / 2, d) + d / 2
         sheet.block { dial(dcx, cy, d, q) }
         // In the dial's middle: the bearing large, "from North" under it.
-        val innerW = d * 0.66f
+        val innerW = d * 0.6f
         if (deg.isNotEmpty()) sheet.block {
-            val bs = maxOf(12f, d * 0.21f * k)
+            val bs = maxOf(12f, d * 0.19f * k)
             val cs = maxOf(11f, d * 0.105f * k)
             val bl = fit(line(run(deg, bs, Weight.SEMIBOLD, ink)), innerW, 12f) ?: line(run(deg, 12f, Weight.SEMIBOLD, ink))
             val cl = fit(line(run(caption, cs, Weight.REGULAR, sec)), innerW, 11f)
@@ -1477,8 +1576,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             if (beside) {
                 val x = p + d + p
                 val w = W - x - p
-                val g = minOf(1.5f, grow(1.5f))
-                val dl = fit(line(run(dist, 16f * t * g, Weight.MEDIUM, sec)), w, 11f) ?: line(run(dist, 11f, Weight.MEDIUM, sec))
+                val dl = fit(line(run(dist, minOf(20f * t, maxOf(14f * t, d * 0.1f * k)), Weight.MEDIUM, sec)), w, 11f) ?: line(run(dist, 11f, Weight.MEDIUM, sec))
                 sheet.text(dl, x, H / 2 + dl.maxSize * 0.36f, w, Align.START, "qibla_distance")
             } else {
                 val dl = fit(line(run(dist, ds0, Weight.MEDIUM, sec)), W - 2 * p, 11f) ?: line(run(dist, 11f, Weight.MEDIUM, sec))
