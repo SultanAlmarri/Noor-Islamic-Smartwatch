@@ -85,7 +85,7 @@ fun WatchGuideScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
 
         val noStore = stringResource(R.string.watch_no_store)
         GuideStep(f.number(1), Icons.Rounded.Bluetooth, Tints.Blue, stringResource(R.string.guide_pair_title), stringResource(R.string.guide_pair_body)) {
-            NoorButton(stringResource(R.string.watch_get_wearable), { openWearableInStore(context, noStore) }, Modifier.padding(top = 12.dp), kind = ButtonKind.Tonal, compact = true)
+            NoorButton(stringResource(R.string.watch_get_companion, Companion.forPhone().appName), { openWearableInStore(context, noStore) }, Modifier.padding(top = 12.dp), kind = ButtonKind.Tonal, compact = true)
         }
         GuideStep(f.number(2), Icons.Rounded.DeveloperMode, Tints.Graphite, stringResource(R.string.guide_dev_title), stringResource(R.string.guide_dev_body))
         GuideStep(f.number(3), Icons.Rounded.Wifi, Tints.Teal, stringResource(R.string.guide_wifi_title), stringResource(R.string.guide_wifi_body)) {

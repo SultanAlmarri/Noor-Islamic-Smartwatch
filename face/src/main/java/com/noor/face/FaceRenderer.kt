@@ -200,7 +200,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         when (t.background) {
             Background.BLACK -> Unit
             Background.SOLID -> { fill.shader = null; fill.color = t.bg1; canvas.drawCircle(cx, cy, r, fill) }
-            Background.GRADIENT, Background.DUNES -> {
+            Background.GRADIENT, Background.DUNES, Background.STARS, Background.PATTERN -> {
                 if (bgFor != t.background || bgFor1 != t.bg1 || bgFor2 != t.bg2 || bgForR != r || bgForX != cx || bgForY != cy) {
                     bgFor = t.background; bgFor1 = t.bg1; bgFor2 = t.bg2; bgForR = r; bgForX = cx; bgForY = cy
                     bgShader = if (t.background == Background.DUNES)
@@ -215,8 +215,82 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
                     dst.set(cx - r, cy + r * (318f / 225f - 1f), cx + r, cy + r)
                     canvas.drawBitmap(dunes, src, dst, bmp)
                 }
+                if (t.background == Background.STARS || t.background == Background.PATTERN) {
+                    val layer = groundLayer(t.background, t.text, t.accent)
+                    canvas.drawBitmap(layer, cx - layer.width / 2f, cy - layer.height / 2f, bmp)
+                }
             }
         }
+    }
+
+    // ---- 0.35: the starry sky and the geometric pattern, drawn once into a picture and kept ----
+
+    private var ground: Bitmap? = null
+    private var groundKey = ""
+
+    /**
+     * The stars or the pattern over the gradient, as a transparent picture the size of the face: made once for a size and
+     * colours (a frame only draws it), so the watch spends nothing on them per frame.
+     */
+    private fun groundLayer(b: Background, ink: Int, accent: Int): Bitmap {
+        val size = (2 * r).toInt().coerceAtLeast(2)
+        val key = "${b.id}/$size/$ink/$accent"
+        ground?.let { if (groundKey == key) return it }
+        val bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bm)
+        val rr = size / 2f
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        if (b == Background.STARS) {
+            // Fixed stars (the same sky every time): a scrambled sequence, denser and brighter towards the rim, so the
+            // middle, where the words are, stays quiet. A few tinted with the accent, as real stars have colours.
+            var seed = 0x2545F491L
+            fun next(): Float { seed = (seed * 6364136223846793005L + 1442695040888963407L); return ((seed ushr 33) and 0xFFFFFF).toFloat() / 0xFFFFFF }
+            for (i in 0 until 150) {
+                val a = next() * 2f * Math.PI.toFloat()
+                val d = kotlin.math.sqrt(next()).coerceAtMost(0.97f)
+                val bright = next()
+                val edge = ((d - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                val alpha = (0.18f + 0.8f * bright * bright) * (0.25f + 0.75f * edge)
+                val rad = rr * (0.0035f + 0.009f * bright * bright * bright)
+                val col = if (i % 11 == 0) accent else ink
+                p.color = Color.argb((alpha * 255).toInt().coerceIn(0, 255), Color.red(col), Color.green(col), Color.blue(col))
+                c.drawCircle(rr + d * rr * cos(a), rr + d * rr * sin(a), rad, p)
+            }
+        } else {
+            // The khatam: two squares, one turned by 45 degrees, make an eight-pointed star; a lattice of them, joined at
+            // their points, in the accent at a whisper, fading out towards the middle.
+            p.style = Paint.Style.STROKE; p.strokeWidth = rr * 0.007f; p.strokeJoin = Paint.Join.ROUND
+            p.color = Color.argb(70, Color.red(accent), Color.green(accent), Color.blue(accent))
+            val step = rr * 0.34f
+            val half = step * 0.36f
+            val path = Path()
+            val n = (rr / step).toInt() + 2
+            for (gy in -n..n) for (gx in -n..n) {
+                val x = rr + gx * step; val y = rr + gy * step
+                path.reset()
+                path.addRect(x - half, y - half, x + half, y + half, Path.Direction.CW)
+                c.drawPath(path, p)
+                c.save(); c.rotate(45f, x, y); c.drawPath(path, p); c.restore()
+                // The small square between four stars.
+                c.save(); c.rotate(45f, x + step / 2f, y + step / 2f)
+                val q = step * 0.12f
+                c.drawRect(x + step / 2f - q, y + step / 2f - q, x + step / 2f + q, y + step / 2f + q, p); c.restore()
+            }
+            // Fade to the middle: keep the pattern where the mask is opaque (the rim).
+            val mask = Paint(Paint.ANTI_ALIAS_FLAG)
+            mask.shader = RadialGradient(rr, rr, rr, intArrayOf(0x22000000, 0x55000000, 0xFF000000.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            mask.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+            c.drawRect(0f, 0f, size.toFloat(), size.toFloat(), mask)
+        }
+        // Round, as the face.
+        val clip = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+        val round = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8)
+        Canvas(round).drawCircle(rr, rr, rr, Paint(Paint.ANTI_ALIAS_FLAG))
+        c.drawBitmap(round, 0f, 0f, clip)
+        round.recycle()
+        ground?.recycle()
+        ground = bm; groundKey = key
+        return bm
     }
 
     private fun edge(canvas: Canvas) {
@@ -288,6 +362,44 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
                 stroke.strokeWidth = r * (if (hour) 0.016f else 0.007f)
                 val inner = outer - r * (if (hour) 0.075f else 0.035f)
                 canvas.drawLine(cx + inner * cos(a).toFloat(), cy + inner * sin(a).toFloat(), cx + outer * cos(a).toFloat(), cy + outer * sin(a).toFloat(), stroke)
+            }
+            // 0.35: batons, the quarters wider and longer, over fine minute ticks.
+            Marks.BARS -> {
+                for (i in 0 until 60) {
+                    if (i % 5 == 0) continue
+                    val a = Math.toRadians(i * 6.0 - 90.0)
+                    stroke.color = lit(design.theme.soft, 0.4f); stroke.strokeWidth = r * 0.006f
+                    val inner = outer - r * 0.03f
+                    canvas.drawLine(cx + inner * cos(a).toFloat(), cy + inner * sin(a).toFloat(), cx + outer * cos(a).toFloat(), cy + outer * sin(a).toFloat(), stroke)
+                }
+                for (i in 0 until 12) {
+                    val a = Math.toRadians(i * 30.0 - 90.0)
+                    val quarter = i % 3 == 0
+                    stroke.color = lit(if (i == 0) design.theme.accent else design.theme.text, 0.95f)
+                    stroke.strokeWidth = r * (if (quarter) 0.05f else 0.032f)
+                    val o = outer - r * 0.03f
+                    val inner = o - r * (if (quarter) 0.15f else 0.11f)
+                    canvas.drawLine(cx + inner * cos(a).toFloat(), cy + inner * sin(a).toFloat(), cx + o * cos(a).toFloat(), cy + o * sin(a).toFloat(), stroke)
+                }
+            }
+            // 0.35: 12, 3, 6 and 9 large, a line at the other hours.
+            Marks.QUARTERS -> {
+                for (i in 0 until 12) {
+                    if (i % 3 == 0) continue
+                    val a = Math.toRadians(i * 30.0 - 90.0)
+                    stroke.color = lit(design.theme.soft, 0.8f); stroke.strokeWidth = r * 0.014f
+                    val inner = outer - r * 0.07f
+                    canvas.drawLine(cx + inner * cos(a).toFloat(), cy + inner * sin(a).toFloat(), cx + outer * cos(a).toFloat(), cy + outer * sin(a).toFloat(), stroke)
+                }
+                val nr = outer - r * 0.105f
+                textPaint(fonts.main(design.theme.font), design.theme.text).textSize = r * 0.17f
+                for (q in 0 until 4) {
+                    // numerals[i] is the hour i + 1: 12, 3, 6, 9 are 11, 2, 5, 8.
+                    val i = (q * 3 + 11) % 12
+                    val a = Math.toRadians(q * 90.0 - 90.0)
+                    text.color = lit(if (q == 0) design.theme.accent else design.theme.text)
+                    centred(canvas, data.text.numerals[i], cx + nr * cos(a).toFloat(), cy + nr * sin(a).toFloat())
+                }
             }
             Marks.NUMERALS -> {
                 val nr = outer - r * 0.08f
@@ -389,6 +501,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             Element.DATE -> single(canvas, data.date, x, y, w, h, k, color)
             Element.WEEKDAY -> single(canvas, data.weekday, x, y, w, h, k, color)
             Element.HIJRI -> single(canvas, data.hijri, x, y, w, h, k, color)
+            Element.MOON -> moonElement(canvas, x, y, w, h, k, color, compact, slot == Slot.UPPER || slot == Slot.LOWER, rtl)
             Element.LABEL -> single(canvas, p.text.ifEmpty { data.appName }, x, y, w, h, k, color, fonts.strong(design.theme.font))
             Element.NEXT_PRAYER -> when {
                 next == null -> single(canvas, data.setupHint, x, y, w, h, k * 0.8f, design.theme.soft)
@@ -685,6 +798,69 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         fill.shader = null; fill.color = lit(design.theme.accent)
         canvas.save(); canvas.translate(ax + (if (rtl) -a * 0.8f else a * 0.8f), y); canvas.rotate(deg); canvas.scale(a, a); canvas.drawPath(qiblaArrow, fill); canvas.restore()
     }
+
+    /**
+     * 0.35: the Moon. In a small place, its disc over the day of the Hijri month; elsewhere the disc beside the Hijri date
+     * (leading in the reading direction). The disc is the Moon as it is seen from the place: lit as much as it is, its
+     * bright side turned as it is on the sky now.
+     */
+    private fun moonElement(canvas: Canvas, x: Float, y: Float, w: Float, h: Float, k: Float, color: Int, compact: Boolean, narrow: Boolean, rtl: Boolean) {
+        val m = data.moon
+        if (compact) {
+            val rr = min(w, h) * 0.24f * k.coerceAtMost(1.15f)
+            moonDisc(canvas, x, y - h * 0.16f, rr, m, color)
+            if (m != null) {
+                textPaint(fonts.strong(design.theme.font), design.theme.text)
+                fit(m.day, h * 0.26f * k, w * 0.9f); centred(canvas, m.day, x, y + h * 0.3f)
+            }
+            return
+        }
+        // (At the narrow Top and Bottom of the round face the whole Hijri date would be tiny: the day alone beside the disc.)
+        val s = if (narrow) m?.day ?: "" else data.hijri
+        textPaint(fonts.body(design.theme.font), design.theme.text)
+        val tw = fit(s, h * (if (narrow) 0.7f else 0.56f) * k, w * 0.78f)
+        val rr = text.textSize * 0.5f
+        val gap = rr * 0.9f
+        val total = rr * 2f + gap + tw
+        val left = x - total / 2f
+        val discX = if (rtl) left + total - rr else left + rr
+        val textX = if (rtl) left + tw / 2f else left + rr * 2f + gap + tw / 2f
+        moonDisc(canvas, discX, y, rr, m, color)
+        textPaint(fonts.body(design.theme.font), design.theme.text)
+        fit(s, h * (if (narrow) 0.7f else 0.56f) * k, w * 0.78f)
+        centred(canvas, s, textX, y)
+    }
+
+    /** The Moon's disc: its dark part faint, its lit part in [color], the terminator an ellipse. */
+    private fun moonDisc(canvas: Canvas, x: Float, y: Float, rr: Float, m: FaceData.Lunar?, color: Int) {
+        fill.shader = null; fill.style = Paint.Style.FILL
+        fill.color = lit(design.theme.soft, if (ambient) 0.12f else 0.2f)
+        canvas.drawCircle(x, y, rr, fill)
+        if (m == null) return
+        val f = m.lit.coerceIn(0f, 1f)
+        fill.style = if (outline) Paint.Style.STROKE else Paint.Style.FILL; fill.strokeWidth = r * 0.006f
+        fill.color = lit(color)
+        if (f > 0.985f) { canvas.drawCircle(x, y, rr, fill); fill.style = Paint.Style.FILL; return }
+        if (f > 0.015f) {
+            // Drawn lit on the right, then turned so that the lit side faces where it does on the sky.
+            val t = Math.toRadians(m.limbDeg.toDouble())
+            val turn = Math.toDegrees(kotlin.math.atan2(-cos(t), -sin(t))).toFloat()
+            val a = rr * abs(1f - 2f * f)
+            moonPath.reset()
+            oval.set(-rr, -rr, rr, rr)
+            moonPath.arcTo(oval, -90f, 180f, true)
+            oval.set(-a, -rr, a, rr)
+            // Back from the foot to the top: through the right for a crescent, through the left past half.
+            moonPath.arcTo(oval, 90f, if (f < 0.5f) -180f else 180f, false)
+            moonPath.close()
+            canvas.save(); canvas.translate(x, y); canvas.rotate(turn); canvas.drawPath(moonPath, fill); canvas.restore()
+        }
+        stroke.shader = null; stroke.strokeWidth = r * 0.004f; stroke.color = lit(design.theme.soft, 0.35f)
+        canvas.drawCircle(x, y, rr, stroke)
+        fill.style = Paint.Style.FILL
+    }
+
+    private val moonPath = Path()
 
     private fun battery(canvas: Canvas, x: Float, y: Float, w: Float, h: Float, k: Float, color: Int, compact: Boolean) {
         val level = data.batteryLevel

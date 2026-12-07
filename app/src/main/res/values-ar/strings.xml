@@ -12,7 +12,7 @@
     <string name="location_unknown">لم يُحدَّد الموقع</string>
     <string name="set_location">تحديد الموقع</string>
 
-    <string name="watch_title">ساعة جالاكسي</string>
+    <string name="watch_title">الساعة</string>
 
     <string name="settings_location">الموقع</string>
     <string name="background_updates">التحديث في الخلفية</string>
@@ -93,7 +93,7 @@
     <string name="bg_perm_continue">متابعة</string>
     <string name="bg_perm_not_now">ليس الآن</string>
     <string name="watch_checking">جارٍ البحث عن ساعتك…</string>
-    <string name="watch_no_wear_os">ثبّت تطبيق Galaxy Wearable واربط ساعتك، ثم عد إلى هنا.</string>
+    <string name="watch_no_wear_os">ثبّت تطبيق ساعتك على هذا الهاتف (Galaxy Wearable أو Pixel Watch أو Wear OS) واربط ساعتك، ثم عد إلى هنا.</string>
     <string name="watch_not_sent">لم تُرسل الإعدادات بعد</string>
     <string name="watch_sync_failed">تعذّر تسليم الإعدادات إلى Wear OS. حاول مرة أخرى.</string>
     <string name="watch_needs_location">اختر الموقع أولاً</string>
@@ -130,7 +130,7 @@
     <string name="cal_live">الدقة الحالية: %1$s</string>
     <string name="watch_no_wear_os_title">اضبط ساعتك أولًا</string>
     <string name="watch_none_title">ساعتك غير متصلة بعد</string>
-    <string name="watch_none_body">اربط ساعتك بتطبيق Galaxy Wearable، ثم عد إلى هنا.</string>
+    <string name="watch_none_body">اربط ساعتك بتطبيقها على هذا الهاتف (Galaxy Wearable أو Pixel Watch أو Wear OS)، ثم عد إلى هنا.</string>
     <string name="watch_generic_name">ساعتك</string>
     <string name="watch_connected_short">متصلة</string>
     <string name="watch_not_connected_short">غير متصلة الآن</string>
@@ -304,7 +304,7 @@
     <string name="kw_numerals">أرقام هندية عربية</string>
     <string name="kw_time">ساعة 12 24 ١٢ ٢٤ صباحا مساء</string>
     <string name="kw_theme">داكن فاتح ليلي نهاري مظهر النظام</string>
-    <string name="kw_watch">ساعة ذكية واجهة بلاطة جالكسي</string>
+    <string name="kw_watch">ساعة ذكية واجهة بلاطة جالكسي بكسل Wear OS</string>
     <string name="lib_region_haramain">مكة والمدينة</string>
     <string name="lib_region_middle_east">الشرق الأوسط</string>
     <string name="lib_region_africa">أفريقيا</string>
@@ -549,7 +549,6 @@
     <string name="basis_recognised">طريقة شائعة الاستخدام، ولا يُقصد بها جدول رسمي هنا.</string>
     <string name="basis_manual">الطريقة التي اخترتها.</string>
     <string name="hijri_today_is">اليوم: %s</string>
-    <string name="watch_get_wearable">تنزيل Galaxy Wearable</string>
     <string name="watch_how_to">كيف تضع منهاد على ساعتك</string>
     <string name="qibla_figure8">حرّك هاتفك على شكل الرقم 8</string>
     <string name="adhan_action_notifications">تفعيل الإشعارات</string>

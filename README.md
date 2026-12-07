@@ -1,6 +1,6 @@
 # Minhad (منهاد) — formerly Noor
 
-Prayer-time app for Android phones and Wear OS watches (Samsung Galaxy Watch), with an offline prayer-time engine
+Prayer-time app for Android phones and Wear OS watches (any Wear OS 4+ watch; made on a Samsung Galaxy Watch), with an offline prayer-time engine
 tuned to Dubai's official IACAD timetable and the world's prayer-time authorities. Renamed from Noor to Minhad on 16
 November 2026 (0.18); the repository, package ids and code keep the old name so installed builds keep updating.
 

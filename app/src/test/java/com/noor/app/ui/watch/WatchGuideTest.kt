@@ -76,7 +76,7 @@ class WatchGuideTest {
             root.draw(Canvas(bmp))
             File(File("build/screenshots").apply { mkdirs() }, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val allowed = listOf("Galaxy Wearable", "Galaxy Watch", "Noor-watch.apk", "SDK Platform-Tools", "platform-tools", "Google", "Android", "Wi-Fi", "ADB", "Play")
+        val allowed = listOf("Galaxy Wearable", "Galaxy Watch", "Pixel Watch", "Wear OS", "Noor-watch.apk", "SDK Platform-Tools", "platform-tools", "Google", "Android", "Wi-Fi", "ADB", "Play")
         for (ar in listOf(false, true)) {
             arabic = ar; rule.waitForIdle()
             val lang = if (ar) "ar" else "en"

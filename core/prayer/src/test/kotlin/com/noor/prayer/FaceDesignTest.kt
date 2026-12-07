@@ -167,7 +167,7 @@ class FaceDesignTest {
     private fun texts(d: FaceData): List<String> = listOfNotNull(
         d.time, d.ampm, d.date, d.weekday, d.hijri, d.next?.name, d.next?.time, d.next?.countdown, d.next?.countdownShort, d.next?.currentName,
         d.qibla, d.battery, d.appName, d.setupHint, d.next?.detail, d.next?.nameAndShort, d.sun?.sunriseTime, d.sun?.sunsetTime,
-        d.heartRate, d.heartUnit, d.steps, d.stepsUnit,
+        d.heartRate, d.heartUnit, d.steps, d.stepsUnit, d.moon?.day,
     ) + d.prayers.flatMap { listOf(it.name, it.time) } + d.text.numerals + (0..59).map(d.text::twoDigits)
 
     /**
@@ -181,30 +181,36 @@ class FaceDesignTest {
         val keys = setOf("v", "id", "name", "hands", "marks", "edge", "sec", "accent", "text", "soft", "bg", "bg1", "bg2", "font", "aod", "aodSlots",
             "shift", "outline", "lang", "digits", "clock") + listOf("upper", "top", "center", "bottom", "lower", "left", "right").map { "slot.$it" }
         val values = mapOf(
-            "v" to setOf("1", "2"), "hands" to setOf("none", "classic", "slim", "bold"), "marks" to setOf("none", "dots", "minutes", "numerals"),
+            "v" to setOf("1", "2", "3"), "hands" to setOf("none", "classic", "slim", "bold"), "marks" to setOf("none", "dots", "minutes", "numerals"),
             "edge" to setOf("none", "ring", "day"), "bg" to setOf("black", "solid", "gradient", "dunes"), "font" to setOf("light", "regular", "medium", "kufi"),
             "aod" to setOf("dimmed", "minimal", "time", "custom"), "lang" to setOf("follow", "en", "ar"), "digits" to setOf("follow", "western", "arabic"),
             "clock" to setOf("follow", "12", "24"), "sec" to setOf("true", "false"), "shift" to setOf("true", "false"), "outline" to setOf("true", "false"),
         )
         val elements = setOf("time", "date", "weekday", "hijri", "next", "countdown", "times", "gauge", "sun", "qibla", "battery", "label")
         val parts = mapOf("size" to setOf("s", "m", "l"), "color" to setOf("accent", "text", "soft", "custom"), "tap" to setOf("none", "app", "qibla", "tasbih", "calendar"))
-        assertEquals(5, FaceTemplates.all.size, "the gallery holds five presets")
+        // (0.32: five; 0.35: those five first, as they were, and four more.)
+        assertEquals(9, FaceTemplates.all.size, "the gallery holds nine presets")
+        assertEquals(FaceTemplates.FIVE, FaceTemplates.all.take(5), "0.32's five come first, unchanged")
         val every = FaceTemplates.all + FaceTemplates.retired
         assertEquals(every.size, every.map { it.id }.toSet().size, "preset ids are unique")
         assertNotNull(FaceTemplates.byId("tpl_sport"))
         // The presets of 0.31 the gallery no longer offers are still found (names, Reset).
         for (id in listOf("tpl_horizon", "tpl_dial", "tpl_minimal", "tpl_day", "tpl_timetable", "tpl_kufi", "tpl_sun")) assertNotNull(FaceTemplates.byId(id), id)
-        assertEquals(setOf(FaceTemplates.MINIMAL, FaceTemplates.SPORT), every.filter { it.level > 1 }.toSet(), "only Minimal (the extra-large time) and Sport (heart rate, steps) need level 2")
+        assertEquals(setOf(FaceTemplates.MINIMAL, FaceTemplates.SPORT), every.filter { it.level == 2 }.toSet(), "only Minimal (the extra-large time) and Sport (heart rate, steps) need level 2")
+        assertEquals(setOf(FaceTemplates.NIGHT, FaceTemplates.MOSAIC, FaceTemplates.PILOT), every.filter { it.level == 3 }.toSet(), "Night, Mosaic and Pilot need level 3")
         for (t in every) {
             assertTrue(t.id.startsWith("tpl_"), t.id)
             assertTrue(t.showsTime, "${t.id} tells the time")
             for (line in t.encode().lines().filter { it.isNotEmpty() }) {
                 val k = line.substringBefore('='); val v = line.substringAfter('=')
                 assertTrue(k in keys, "${t.id}: key $k is newer than the watch's format")
-                values[k]?.let { assertTrue(v in it, "${t.id}: $k=$v is newer than the watch's format") }
+                // (0.35: a preset of level 3 may use what level 3 adds, and only that: the starry and geometric grounds, bars
+                // and quarters.)
+                val level3 = mapOf("bg" to setOf("stars", "pattern"), "marks" to setOf("bars", "quarters"))
+                values[k]?.let { assertTrue(v in it || (t.level == 3 && v in level3[k].orEmpty()), "${t.id}: $k=$v is newer than the watch's format") }
                 if (k.startsWith("slot.")) {
                     val ps = v.split('|')
-                    assertTrue(ps[0] in elements || (t.level == 2 && ps[0] in setOf("heart", "steps")), "${t.id}: element ${ps[0]}")
+                    assertTrue(ps[0] in elements || (t.level >= 2 && ps[0] in setOf("heart", "steps")) || (t.level == 3 && ps[0] == "moon"), "${t.id}: element ${ps[0]}")
                     for (p in ps.drop(1)) {
                         val pk = p.substringBefore(':')
                         assertTrue(pk in parts.keys + setOf("rgb", "txt"), "${t.id}: $p")
@@ -263,6 +269,64 @@ class FaceDesignTest {
             for (s in texts(d)) assertFalse(western.containsMatchIn(s), "${t.id}: Western digit in \"$s\"")
         }
         assertEquals("Mon ١٦ Nov", FaceData.build(FaceTemplates.HORIZON.copy(language = FaceLanguage.EN, digits = FaceDigits.ARABIC), dubai, now).date)
+    }
+
+    /**
+     * 0.35: a watch app of 0.34 (level 2), sent a design with what level 3 adds, draws the rest: its decoder does not know
+     * "stars" or "pattern" (black), "bars" or "quarters" (no marks) or "moon" (the place empty), and never fails. (Its
+     * decoder is this one but for the new values: they are stood in for by values no decoder knows.) The level is said.
+     */
+    @Test fun anOlderWatchDrawsTheNewOptionsWithout() {
+        assertEquals(3, FaceDesign.LEVEL)
+        for (t in listOf(FaceTemplates.NIGHT, FaceTemplates.MOSAIC, FaceTemplates.PILOT)) {
+            assertEquals(3, t.level, t.id); assertEquals("v=3", t.encode().lines().first(), t.id)
+            val asOld = t.encode().replace("bg=stars", "bg=nebula2026").replace("bg=pattern", "bg=tiles2026")
+                .replace("marks=bars", "marks=batons2026").replace("marks=quarters", "marks=four2026").replace("=moon|", "=luna2026|")
+            val d = FaceDesign.decode(asOld)!!
+            assertEquals(t.hands, d.hands, t.id); assertEquals(t.edge, d.edge, t.id)
+            assertTrue(d.theme.background == t.theme.background || d.theme.background == Background.BLACK, t.id)
+            assertTrue(d.marks == t.marks || d.marks == com.noor.prayer.face.Marks.NONE, t.id)
+            for (s in Slot.entries) if (t.at(s)?.element == Element.MOON) assertNull(d.at(s), "${t.id}: the Moon's place") else assertEquals(t.at(s), d.at(s), "${t.id} ${s.id}")
+            assertEquals(t, FaceDesign.decode(t.encode()), t.id)
+        }
+        // Each new option alone makes a design level 3; none of the old ones does.
+        val h = FaceTemplates.HORIZON
+        assertEquals(1, h.level)
+        assertEquals(3, h.copy(theme = h.theme.copy(background = Background.STARS)).level)
+        assertEquals(3, h.copy(theme = h.theme.copy(background = Background.PATTERN)).level)
+        assertEquals(3, h.copy(marks = com.noor.prayer.face.Marks.BARS).level)
+        assertEquals(3, h.copy(marks = com.noor.prayer.face.Marks.QUARTERS).level)
+        assertEquals(3, h.with(Slot.UPPER, Placement(Element.MOON)).level)
+        // New colour sets are only numbers: any watch draws them.
+        for (p in listOf(FaceTemplates.Palette.RUBY, FaceTemplates.Palette.SAGE, FaceTemplates.Palette.COPPER, FaceTemplates.Palette.IVORY))
+            assertEquals(1, h.copy(theme = p.apply(h.theme)).level, p.id)
+        assertEquals(FaceTemplates.Palette.entries.size, FaceTemplates.Palette.entries.map { it.id }.toSet().size, "palette ids are unique")
+    }
+
+    /**
+     * 0.35: the Moon on the face is the Moon of the app's own engine at the place, worked out only for a design that shows
+     * it; its day is the day of the Hijri month in the face's digits, and the lit part follows the month: little at its
+     * start and end, nearly all in the middle.
+     */
+    @Test fun theMoon() {
+        assertNull(FaceData.build(FaceTemplates.HORIZON, dubai, now).moon, "not worked out for a face without it")
+        val night = FaceData.build(FaceTemplates.NIGHT, dubai, now).moon!!
+        val m = com.noor.prayer.astro.Moon.at(now, dubai.point)
+        assertEquals(m.illuminated.toFloat(), night.lit, 1e-6f); assertEquals(m.brightLimb.toFloat(), night.limbDeg, 1e-6f); assertEquals(m.waxing, night.waxing)
+        val zone = ZoneId.of("Asia/Dubai")
+        for (day in 0 until 60) {
+            val at = ZonedDateTime.of(2026, 10, 1, 21, 0, 0, 0, zone).plusDays(day.toLong()).toInstant()
+            val hijri = com.noor.prayer.HijriDate.of(at.atZone(zone).toLocalDate())
+            val moon = FaceData.build(FaceTemplates.NIGHT, dubai, at).moon!!
+            assertEquals(hijri.day.toString(), moon.day)
+            assertTrue(moon.lit in 0f..1f)
+            if (hijri.day in 13..16) assertTrue(moon.lit > 0.8f, "day ${hijri.day}: ${moon.lit}")
+            if (hijri.day <= 2 || hijri.day >= 28) assertTrue(moon.lit < 0.2f, "day ${hijri.day}: ${moon.lit}")
+        }
+        // Arabic-Indic digits, and before the watch has a place (seen from Makkah).
+        assertEquals(FaceData.build(FaceTemplates.NIGHT, dubai, now).moon!!.day.map { '٠' + (it - '0') }.joinToString(""),
+            FaceData.build(FaceTemplates.NIGHT.copy(digits = FaceDigits.ARABIC), dubai, now).moon!!.day)
+        assertNotNull(FaceData.build(FaceTemplates.NIGHT, null, now).moon)
     }
 
     @Test fun edgeAndDialEnumsAreAllOffered() {

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the Watch page for every Wear OS watch ("Edit face", "All faces", the companion app by the phone's maker),
+     and Minhad Studio's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
+     four presets). -->
+<resources>
+    <string name="watch_get_companion">%1$s uygulamasını edinin</string>
+    <string name="watch_edit_face">Kadranı düzenle</string>
+    <string name="watch_all_faces">Tüm kadranlar</string>
+    <string name="studio_el_moon">Ay</string>
+    <string name="studio_bg_stars">Yıldızlar</string>
+    <string name="studio_bg_pattern">Geometrik</string>
+    <string name="studio_marks_bars">Çubuklar</string>
+    <string name="studio_marks_quarters">Çeyrekler</string>
+    <string name="studio_pal_ruby">Yakut</string>
+    <string name="studio_pal_sage">Adaçayı</string>
+    <string name="studio_pal_copper">Bakır</string>
+    <string name="studio_pal_ivory">Fildişi</string>
+    <string name="studio_tpl_night">Gece</string>
+    <string name="studio_tpl_mosaic">Mozaik</string>
+    <string name="studio_tpl_daylight">Gündüz</string>
+    <string name="studio_tpl_pilot">Pilot</string>
+    <string name="studio_tpl_night_desc">Bu gecenin Ay’ı ve Hicri gün, yıldızlı bir gökte</string>
+    <string name="studio_tpl_mosaic_desc">Geometrik yıldız deseni üzerinde akrep ve yelkovan, Ay ile</string>
+    <string name="studio_tpl_daylight_desc">Güneş’in yolu ve kenarda bütün gün</string>
+    <string name="studio_tpl_pilot_desc">Kalın akrep, yelkovan ve çubuklar, namaz göstergesi ve pil</string>
+</resources>

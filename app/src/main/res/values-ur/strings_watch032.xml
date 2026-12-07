@@ -2,7 +2,7 @@
 <!-- The Galaxy Watch page's install guide. Urdu (ur), 0.34 beta. Samsung's watch menus are usually in English for Urdu
      readers, so their names are given in Urdu with the English in brackets where a reader must find the exact item. -->
 <resources>
-    <string name="watch_no_store">اپنے فون کا ایپ اسٹور کھولیں اور Galaxy Wearable تلاش کریں۔</string>
+    <string name="watch_no_store">اپنے فون کا ایپ اسٹور کھولیں اور اپنی گھڑی کی ایپ تلاش کریں: Galaxy Wearable، Pixel Watch یا Wear OS۔</string>
 
     <string name="guide_title">آپ کی گھڑی پر Minhad</string>
     <string name="guide_lead">گھڑی کے لیے Minhad اپنی ایک چھوٹی ایپ ہے۔ جب تک یہ Play Store میں نہیں آتی، اسے ایک بار کمپیوٹر سے گھڑی پر ڈالا جاتا ہے۔ اس میں تقریباً دس منٹ لگتے ہیں؛ دوبارہ صرف اپ ڈیٹ کے لیے کرنا ہوتا ہے۔</string>
@@ -11,7 +11,7 @@
     <string name="guide_step_of">مرحلہ %1$s</string>
 
     <string name="guide_pair_title">اپنی گھڑی اس فون سے جوڑیں</string>
-    <string name="guide_pair_body">Galaxy Wearable ایپ کھولیں اور اپنی گھڑی منسلک کریں۔ Bluetooth آن رکھیں۔</string>
+    <string name="guide_pair_body">اس فون پر اپنی گھڑی کی ایپ کھولیں (Galaxy Watch کے لیے Galaxy Wearable، Pixel Watch کے لیے Pixel Watch، باقی گھڑیوں کے لیے Wear OS) اور گھڑی منسلک کریں۔ Bluetooth آن رکھیں۔</string>
 
     <string name="guide_dev_title">گھڑی پر ڈویلپر موڈ آن کریں</string>
     <!-- long -->
@@ -31,10 +31,10 @@
     <string name="guide_send_note">پہلی سطر میں “نیا آلہ جوڑیں” والا پتہ ہے۔ دوسری میں خود “وائرلیس ڈی بگنگ” اسکرین والا پتہ ہے: اس کا پورٹ مختلف ہے۔</string>
 
     <string name="guide_open_title">گھڑی پر Minhad کھولیں</string>
-    <string name="guide_open_body">Minhad اب گھڑی کی ایپس میں ہے۔ اسے ایک بار کھولیں۔ اس فون پر واپس، Galaxy Watch صفحے کا ہر مرحلہ سبز ہو جاتا ہے، اور آپ کی نماز کی ترتیبات خود گھڑی تک پہنچ جاتی ہیں۔</string>
+    <string name="guide_open_body">Minhad اب گھڑی کی ایپس میں ہے۔ اسے ایک بار کھولیں۔ اس فون پر واپس، گھڑی والے صفحے کا ہر مرحلہ سبز ہو جاتا ہے، اور آپ کی نماز کی ترتیبات خود گھڑی تک پہنچ جاتی ہیں۔</string>
 
     <string name="guide_after">کام مکمل ہونے پر گھڑی پر “وائرلیس ڈی بگنگ” دوبارہ بند کر دیں۔</string>
-    <string name="guide_play">جب Minhad Play Store میں آ جائے گا تو یہ سب Galaxy Watch صفحے پر ایک بٹن بن جائے گا: “گھڑی پر انسٹال کریں”۔ کمپیوٹر کی ضرورت نہیں۔</string>
+    <string name="guide_play">جب Minhad Play Store میں آ جائے گا تو یہ سب گھڑی والے صفحے پر ایک بٹن بن جائے گا: “گھڑی پر انسٹال کریں”۔ کمپیوٹر کی ضرورت نہیں۔</string>
     <!-- long -->
     <string name="guide_done">ہو گیا</string>
 </resources>

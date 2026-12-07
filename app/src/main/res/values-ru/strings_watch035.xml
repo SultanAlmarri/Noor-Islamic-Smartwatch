@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the Watch page for every Wear OS watch ("Edit face", "All faces", the companion app by the phone's maker),
+     and Minhad Studio's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
+     four presets). -->
+<resources>
+    <string name="watch_get_companion">Установить %1$s</string>
+    <string name="watch_edit_face">Изменить циферблат</string>
+    <string name="watch_all_faces">Все циферблаты</string>
+    <string name="studio_el_moon">Луна</string>
+    <string name="studio_bg_stars">Звёзды</string>
+    <string name="studio_bg_pattern">Узор</string>
+    <string name="studio_marks_bars">Полосы</string>
+    <string name="studio_marks_quarters">Четверти</string>
+    <string name="studio_pal_ruby">Рубин</string>
+    <string name="studio_pal_sage">Шалфей</string>
+    <string name="studio_pal_copper">Медь</string>
+    <string name="studio_pal_ivory">Слоновая кость</string>
+    <string name="studio_tpl_night">Ночь</string>
+    <string name="studio_tpl_mosaic">Мозаика</string>
+    <string name="studio_tpl_daylight">День</string>
+    <string name="studio_tpl_pilot">Пилот</string>
+    <string name="studio_tpl_night_desc">Луна этой ночью и день по хиджре на звёздном небе</string>
+    <string name="studio_tpl_mosaic_desc">Стрелки на геометрическом звёздном узоре и Луна</string>
+    <string name="studio_tpl_daylight_desc">Путь Солнца и весь день по краю</string>
+    <string name="studio_tpl_pilot_desc">Толстые стрелки и полосы, шкала молитвы и батарея</string>
+</resources>

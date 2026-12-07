@@ -3,7 +3,7 @@
      One UI Watch where known ("Сведения о часах", "Сведения о ПО", "Параметры разработчика"); a reviewer should
      check them on a watch in Russian. -->
 <resources>
-    <string name="watch_no_store">Откройте магазин приложений на телефоне и найдите Galaxy Wearable.</string>
+    <string name="watch_no_store">Откройте магазин приложений на телефоне и найдите приложение для часов: Galaxy Wearable, Pixel Watch или Wear OS.</string>
 
     <string name="guide_title">Minhad на ваших часах</string>
     <string name="guide_lead">Minhad для часов — отдельное небольшое приложение. Пока его нет в Play Маркете, его один раз устанавливают на часы с компьютера. Это занимает около десяти минут; повторять нужно только для обновления.</string>
@@ -12,7 +12,7 @@
     <string name="guide_step_of">Шаг %1$s</string>
 
     <string name="guide_pair_title">Подключите часы к этому телефону</string>
-    <string name="guide_pair_body">Откройте приложение Galaxy Wearable и подключите часы. Не выключайте Bluetooth.</string>
+    <string name="guide_pair_body">Откройте на этом телефоне приложение для часов (Galaxy Wearable для Galaxy Watch, Pixel Watch для Pixel Watch, Wear OS для остальных) и подключите часы. Не выключайте Bluetooth.</string>
 
     <string name="guide_dev_title">Включите режим разработчика на часах</string>
     <string name="guide_dev_body">На часах откройте «Настройки», затем «Сведения о часах», затем «Сведения о ПО». Нажмите «Версия ПО» пять раз, пока часы не сообщат, что режим разработчика включён.</string>
@@ -31,10 +31,10 @@
     <string name="guide_send_note">В первой строке — адрес из «Сопряжения нового устройства». Во второй — адрес с самого экрана «Отладка по Wi-Fi»: у него другой порт.</string>
 
     <string name="guide_open_title">Откройте Minhad на часах</string>
-    <string name="guide_open_body">Теперь Minhad есть среди приложений часов. Откройте его один раз. На этом телефоне каждый шаг на странице Galaxy Watch станет зелёным, а ваши настройки намаза сами попадут на часы.</string>
+    <string name="guide_open_body">Теперь Minhad есть среди приложений часов. Откройте его один раз. На этом телефоне каждый шаг на странице «Часы» станет зелёным, а ваши настройки намаза сами попадут на часы.</string>
 
     <string name="guide_after">Когда закончите, снова выключите «Отладку по Wi-Fi» на часах.</string>
-    <string name="guide_play">Когда Minhad появится в Play Маркете, всё это станет одной кнопкой на странице Galaxy Watch: «Установить на часы». Без компьютера.</string>
+    <string name="guide_play">Когда Minhad появится в Play Маркете, всё это станет одной кнопкой на странице «Часы»: «Установить на часы». Без компьютера.</string>
     <!-- long -->
     <string name="guide_done">Готово</string>
 </resources>

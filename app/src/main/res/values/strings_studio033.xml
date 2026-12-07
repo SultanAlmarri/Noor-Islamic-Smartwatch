@@ -78,7 +78,7 @@
     <string name="studio_st_health_t">Allow heart rate and steps</string>
     <string name="studio_st_health_d">On your watch: open Minhad, then Settings, then Watch face.</string>
     <string name="studio_st_unsupported_t">This watch cannot use Minhad Studio</string>
-    <string name="studio_st_unsupported_d">A watch that came with Wear OS 6 uses the Minhad faces on the Galaxy Watch page.</string>
+    <string name="studio_st_unsupported_d">A watch that came with Wear OS 6 uses the Minhad faces on the Watch page.</string>
     <string name="studio_st_failed_t">Could not send</string>
     <string name="studio_st_failed_d">Wear OS did not answer on this phone.</string>
     <string name="studio_try_again">Try again</string>

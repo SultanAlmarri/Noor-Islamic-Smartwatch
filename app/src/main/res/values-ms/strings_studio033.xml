@@ -96,7 +96,7 @@
     <string name="studio_st_health_d">Pada jam tangan anda: buka Minhad, kemudian Tetapan, kemudian Muka jam.</string>
     <!-- long -->
     <string name="studio_st_unsupported_t">Jam tangan ini tidak boleh menggunakan Minhad Studio</string>
-    <string name="studio_st_unsupported_d">Jam tangan yang datang dengan Wear OS 6 menggunakan muka Minhad di halaman Galaxy Watch.</string>
+    <string name="studio_st_unsupported_d">Jam tangan yang datang dengan Wear OS 6 menggunakan muka Minhad di halaman Jam Tangan.</string>
     <!-- long -->
     <string name="studio_st_failed_t">Tidak dapat menghantar</string>
     <string name="studio_st_failed_d">Wear OS tidak menjawab pada telefon ini.</string>

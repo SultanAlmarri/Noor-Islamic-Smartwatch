@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Galaxy Watch page's install guide. Turkish (0.34, Beta). Menu names follow Samsung's Turkish (to confirm on a device). -->
 <resources>
-    <string name="watch_no_store">Telefonunuzun uygulama mağazasını açıp Galaxy Wearable’ı arayın.</string>
+    <string name="watch_no_store">Telefonunuzun uygulama mağazasını açıp saatinizin uygulamasını arayın: Galaxy Wearable, Pixel Watch veya Wear OS.</string>
 
     <string name="guide_title">Saatinizde Minhad</string>
     <string name="guide_lead">Saat için Minhad, kendi başına küçük bir uygulamadır. Play Store’da yer alana kadar saate bir kez bilgisayardan yüklenir. Yaklaşık on dakika sürer; yalnızca güncellemek için yeniden yaparsınız.</string>
@@ -10,7 +10,7 @@
     <string name="guide_step_of">Adım %1$s</string>
 
     <string name="guide_pair_title">Saatinizi bu telefonla eşleyin</string>
-    <string name="guide_pair_body">Galaxy Wearable uygulamasını açın ve saatinizi bağlayın. Bluetooth’u açık tutun.</string>
+    <string name="guide_pair_body">Bu telefonda saatinizin uygulamasını açın (Galaxy Watch için Galaxy Wearable, Pixel Watch için Pixel Watch, diğer saatler için Wear OS) ve saatinizi bağlayın. Bluetooth’u açık tutun.</string>
 
     <string name="guide_dev_title">Saatte geliştirici modunu açın</string>
     <string name="guide_dev_body">Saatte Ayarlar’ı, sonra Saat hakkında’yı, sonra Yazılım bilgileri’ni açın. Saat geliştirici modunun açık olduğunu söyleyene kadar Yazılım sürümü’ne beş kez dokunun.</string>
@@ -29,9 +29,9 @@
     <string name="guide_send_note">İlk satır, Yeni cihaz eşle’deki adresi kullanır. İkincisi, Kablosuz hata ayıklama ekranının kendisindeki adresi kullanır: bağlantı noktası farklıdır.</string>
 
     <string name="guide_open_title">Minhad’ı saatte açın</string>
-    <string name="guide_open_body">Minhad artık saatin uygulamaları arasında. Bir kez açın. Bu telefona döndüğünüzde Galaxy Watch sayfasındaki her adım yeşile döner ve namaz ayarlarınız saate kendiliğinden ulaşır.</string>
+    <string name="guide_open_body">Minhad artık saatin uygulamaları arasında. Bir kez açın. Bu telefona döndüğünüzde Saat sayfasındaki her adım yeşile döner ve namaz ayarlarınız saate kendiliğinden ulaşır.</string>
 
     <string name="guide_after">İşiniz bitince saatte Kablosuz hata ayıklama’yı yeniden kapatın.</string>
-    <string name="guide_play">Minhad Play Store’a girdiğinde tüm bunlar Galaxy Watch sayfasında tek bir düğme olacak: Saate yükle. Bilgisayar gerekmez.</string>
+    <string name="guide_play">Minhad Play Store’a girdiğinde tüm bunlar Saat sayfasında tek bir düğme olacak: Saate yükle. Bilgisayar gerekmez.</string>
     <string name="guide_done">Bitti</string>
 </resources>

@@ -93,7 +93,7 @@ abstract class EveryPhone(private val kind: String, private val fontScale: Float
             tab("Adhan"); waitFor("Fajr"); shot("adhan")
             tab("Settings"); waitFor("Search settings"); shot("settings")
             // The Watch page on a phone without Google Play services (Robolectric has none): its calm state.
-            rule.onAllNodes(hasText("Galaxy Watch")).onFirst().performScrollTo().performClick()
+            rule.onAllNodes(hasText("Watch")).onFirst().performScrollTo().performClick()
             waitFor("Set up your watch first"); shot("watch")
             tab("Today"); waitFor("Maghrib")
         }

@@ -65,6 +65,8 @@ import java.time.ZoneId
 @Composable
 fun WatchScreen(
     contentPadding: PaddingValues, vm: WatchViewModel = viewModel(), onOpenAdhan: () -> Unit = {}, onBack: (() -> Unit)? = null, onOpenStudio: () -> Unit = {},
+    /** 0.35: the Studio straight into editing the face in use (the watch at the top of the page, and "Edit face"). */
+    onEditStudio: () -> Unit = onOpenStudio,
     /** 0.32: the install guide, a page of the app (until 0.31 a link to GitHub, which is private). */
     onOpenGuide: () -> Unit = {},
 ) {
@@ -75,7 +77,7 @@ fun WatchScreen(
     val faces by vm.faces.collectAsStateWithLifecycle()
     val faceChoice by vm.faceChoice.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
-    val syncFailed by vm.syncFailed.collectAsStateWithLifecycle()
+    val syncFailedAt by vm.syncFailedAt.collectAsStateWithLifecycle()
     // (Worked out off the main thread once for the settings and the day: eight weeks of times. Until the view model
     // has it, the one already kept for these settings, if any, so a page opened again is whole at once.)
     val worked by vm.config.collectAsStateWithLifecycle()
@@ -93,13 +95,13 @@ fun WatchScreen(
     val configAvailable = remember(settings) { vm.configAvailable(settings) }
     val uiw = uiWords()
     WatchContent(
-        contentPadding, state, configAvailable, lastSent, installs, faces, syncing, syncFailed, vm.setup.installedFromPlay,
+        contentPadding, state, configAvailable, lastSent, installs, faces, syncing, syncFailedAt, vm.setup.installedFromPlay,
         Formatter(isArabicUi(), s.numerals, s.timeFormat, uiw),
         WatchActions(
             install = vm::installOnWatch, useFace = vm::useNoorFace, open = vm::openOnWatch, sync = vm::syncNow,
             openGuide = onOpenGuide,
             faceChoice = faceChoice, selectFace = vm::selectFace, sendFace = vm::sendFace, openAdhan = onOpenAdhan,
-            openStudio = onOpenStudio, studioDesign = studioDesign, studioConfig = config, glow = glow,
+            openStudio = onOpenStudio, editStudio = onEditStudio, studioDesign = studioDesign, studioConfig = config, glow = glow,
             alertsOn = stringResource(when {
                 !s.alerts.enabled -> R.string.settings_off
                 s.alerts.device == com.noor.prayer.alerts.AlertDevice.WATCH -> R.string.adhan_device_watch
@@ -119,15 +121,48 @@ internal fun skyGlow(config: com.noor.prayer.WatchConfig, now: Instant): android
 }.getOrNull()
 
 /**
- * Samsung's Galaxy Wearable in the phone's store app (market://), never in a browser (0.32, the owner: no button of
- * Minhad goes to a website; until 0.31 it fell back to Google Play's web page). Without a store app, where to look.
+ * The app that pairs a watch with this phone, in the phone's store app (market://), never in a browser (0.32, the owner:
+ * no button of Minhad goes to a website). 0.35 (the owner: "it shouldn't only be made for the Galaxy Watch ... every
+ * single watch type"): until 0.34 always Samsung's Galaxy Wearable; now the one for this phone ([Companion.forPhone]).
+ * Without a store app, where to look.
  */
 internal fun openWearableInStore(context: android.content.Context, noStore: String) {
-    val i = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$WEARABLE_PACKAGE")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val i = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${Companion.forPhone().pkg}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(i) }.onFailure { android.widget.Toast.makeText(context, noStore, android.widget.Toast.LENGTH_LONG).show() }
 }
 
-internal const val WEARABLE_PACKAGE = "com.samsung.android.app.watchmanager"
+/**
+ * (0.35 bug hunt C11) Whether a watch's settings step says the last "Sync now" failed: only while that watch has not
+ * received the settings since ([receivedAt], its own receipt, later than [failedAt]). Until 0.34 a failure outranked
+ * every receipt and stayed until the next manual sync.
+ */
+internal fun syncFailedShows(failedAt: Long?, receivedAt: Long?): Boolean = failedAt != null && (receivedAt == null || receivedAt < failedAt)
+
+/**
+ * The watch companion apps (0.35): Samsung's Galaxy Wearable on a Samsung phone (Galaxy Watches pair through it),
+ * Google's Pixel Watch app on a Pixel, and Google's Wear OS app on any other phone (it pairs every other Wear OS watch).
+ * Their names are the apps' own, the same in every language.
+ */
+internal enum class Companion(val pkg: String, val appName: String) {
+    GALAXY("com.samsung.android.app.watchmanager", "Galaxy Wearable"),
+    PIXEL("com.google.android.apps.wear.companion", "Pixel Watch"),
+    WEAR_OS("com.google.android.wearable.app", "Wear OS"),
+    ;
+
+    companion object {
+        /** By the phone's maker (android.os.Build): [manufacturer] and [brand] as Build gives them. */
+        fun of(manufacturer: String?, brand: String?): Companion {
+            val m = (manufacturer.orEmpty() + " " + brand.orEmpty()).lowercase(java.util.Locale.ROOT)
+            return when {
+                "samsung" in m -> GALAXY
+                "google" in m -> PIXEL
+                else -> WEAR_OS
+            }
+        }
+
+        fun forPhone(): Companion = of(android.os.Build.MANUFACTURER, android.os.Build.BRAND)
+    }
+}
 
 class WatchActions(
     val install: (String) -> Unit, val useFace: (String) -> Unit, val open: (String) -> Unit, val sync: () -> Unit, val openGuide: () -> Unit,
@@ -145,6 +180,8 @@ class WatchActions(
      * the configuration the phone sends the watch; 0.25: the sky's colour of the moment, for the light under it.
      */
     val openStudio: () -> Unit = {},
+    /** 0.35: the Studio straight into editing the face in use. */
+    val editStudio: () -> Unit = openStudio,
     val studioDesign: com.noor.prayer.face.FaceDesign? = null,
     val studioConfig: com.noor.prayer.WatchConfig? = null,
     val glow: androidx.compose.ui.graphics.Color? = null,
@@ -167,7 +204,8 @@ fun WatchContent(
     installs: Map<String, Pending>,
     faces: Map<String, Pending>,
     syncing: Boolean,
-    syncFailed: Boolean,
+    /** When the last "Sync now" failed (null: it did not); a watch that received the settings since says so instead. */
+    syncFailedAt: Long?,
     fromPlay: Boolean,
     f: Formatter,
     actions: WatchActions,
@@ -182,7 +220,7 @@ fun WatchContent(
         // it, its picture and name only: the page led with an invitation to design a face before the watch had Minhad.
         val studioOn = state?.reports?.values?.any { it.studioActive == true } == true
         val setUp = state != null && state.reports.values.any { r -> r.configReceivedAtMs != null && (r.faceActive == true || r.studioActive == true) }
-        if (setUp) actions.studioDesign?.let { d -> com.noor.app.ui.watch.studio.StudioCard(d, actions.studioConfig, studioOn, actions.glow, onOpen = actions.openStudio) }
+        if (setUp) actions.studioDesign?.let { d -> com.noor.app.ui.watch.studio.StudioCard(d, actions.studioConfig, studioOn, actions.glow, onOpen = actions.openStudio, onEdit = actions.editStudio) }
 
         when {
             state == null -> GlassCard(Modifier.fillMaxWidth(), corner = 24.dp, padding = 16.dp) {
@@ -198,11 +236,11 @@ fun WatchContent(
                 val known = state.connected + state.withNoor.filter { id -> state.connected.none { it.id == id } }.map { WatchNode(it, "") }
                 if (known.isEmpty()) EmptyCard(stringResource(R.string.watch_none_title), stringResource(R.string.watch_none_body), actions.openGuide)
                 for (node in known) WatchCard(node, node.id in state.connected.map { it.id }, node.id in state.withNoor, state.reports[node.id],
-                    configAvailable, lastSent, installs[node.id], faces[node.id], syncing, syncFailed, fromPlay, f, actions, now)
+                    configAvailable, lastSent, installs[node.id], faces[node.id], syncing, syncFailedAt, fromPlay, f, actions, now)
             }
         }
 
-        if (!setUp) actions.studioDesign?.let { d -> com.noor.app.ui.watch.studio.StudioCard(d, actions.studioConfig, studioOn, actions.glow, compact = true, onOpen = actions.openStudio) }
+        if (!setUp) actions.studioDesign?.let { d -> com.noor.app.ui.watch.studio.StudioCard(d, actions.studioConfig, studioOn, actions.glow, compact = true, onOpen = actions.openStudio, onEdit = actions.editStudio) }
 
         // Where the prayer alerts sound, as the Adhan tab has it ("Alert on   Phone ›"), which the row opens. (0.27, the
         // owner: "so much unnecessary text": the list of what Minhad puts on the watch, five rows that went nowhere,
@@ -222,7 +260,7 @@ fun WatchContent(
 @Composable
 private fun WatchCard(
     node: WatchNode, connected: Boolean, hasNoor: Boolean, report: WatchReport?, configAvailable: Boolean, lastSent: Long?,
-    install: Pending?, face: Pending?, syncing: Boolean, syncFailed: Boolean, fromPlay: Boolean, f: Formatter, actions: WatchActions, now: Long,
+    install: Pending?, face: Pending?, syncing: Boolean, syncFailedAt: Long?, fromPlay: Boolean, f: Formatter, actions: WatchActions, now: Long,
 ) {
     val c = NoorTheme.colors
     fun clock(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).let { f.timeText(it.hour * 60 + it.minute) }
@@ -273,7 +311,8 @@ private fun WatchCard(
             body = when {
                 !configAvailable -> stringResource(R.string.watch_needs_location)
                 !hasNoor -> stringResource(R.string.step_after_install)
-                syncFailed -> stringResource(R.string.watch_sync_failed)
+                // (0.35 bug hunt C11) Only while this watch has not received the settings since the failed attempt.
+                syncFailedShows(syncFailedAt, received) -> stringResource(R.string.watch_sync_failed)
                 report?.usingWatchSettings == true -> stringResource(R.string.step_sync_own)
                 received != null -> stringResource(R.string.step_sync_done, clock(received))
                 lastSent != null -> stringResource(R.string.step_sync_sent, clock(lastSent))
@@ -387,7 +426,7 @@ private fun EmptyCard(title: String, body: String, openGuide: () -> Unit = {}) {
         // 0.15: what to do next, as buttons, not only said: the watch's own app from the Play Store, and Noor's guide.
         Spacer(Modifier.height(16.dp))
         val noStore = stringResource(R.string.watch_no_store)
-        com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_get_wearable), { openWearableInStore(context, noStore) }, Modifier.fillMaxWidth())
+        com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_get_companion, Companion.forPhone().appName), { openWearableInStore(context, noStore) }, Modifier.fillMaxWidth())
         com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_how_to), openGuide, Modifier.fillMaxWidth(), kind = com.noor.app.ui.components.ButtonKind.Plain)
     }
 }

@@ -16,7 +16,7 @@
     <string name="location_unknown">Lokasi belum diatur</string>
     <string name="set_location">Atur lokasi</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">Jam Tangan</string>
 
     <string name="settings_location">Lokasi</string>
     <string name="background_updates">Perbarui di latar belakang</string>
@@ -97,7 +97,7 @@
     <!-- long -->
     <string name="bg_perm_not_now">Nanti saja</string>
     <string name="watch_checking">Mencari jam tangan Anda…</string>
-    <string name="watch_no_wear_os">Instal aplikasi Galaxy Wearable dan sambungkan jam tangan Anda, lalu kembali ke sini.</string>
+    <string name="watch_no_wear_os">Instal aplikasi jam tangan Anda di ponsel ini (Galaxy Wearable, Pixel Watch, atau Wear OS) dan sambungkan jam tangan, lalu kembali ke sini.</string>
     <string name="watch_not_sent">Setelan belum dikirim</string>
     <string name="watch_sync_failed">Setelan tidak dapat diserahkan ke Wear OS. Coba lagi.</string>
     <string name="watch_needs_location">Pilih lokasi terlebih dahulu</string>
@@ -138,7 +138,7 @@
     <string name="cal_live">Akurasi saat ini: %1$s</string>
     <string name="watch_no_wear_os_title">Siapkan jam tangan Anda dulu</string>
     <string name="watch_none_title">Jam tangan Anda belum tersambung</string>
-    <string name="watch_none_body">Sambungkan jam tangan Anda dengan aplikasi Galaxy Wearable, lalu kembali ke sini.</string>
+    <string name="watch_none_body">Sambungkan jam tangan Anda dengan aplikasinya di ponsel ini (Galaxy Wearable, Pixel Watch, atau Wear OS), lalu kembali ke sini.</string>
     <!-- long -->
     <string name="watch_generic_name">Jam tangan Anda</string>
     <string name="watch_connected_short">Tersambung</string>
@@ -331,7 +331,7 @@
     <string name="kw_numerals">angka digit Arab-Indik</string>
     <string name="kw_time">jam waktu 12 24 AM PM format</string>
     <string name="kw_theme">gelap terang malam siang tema tampilan sistem</string>
-    <string name="kw_watch">Galaxy Wear OS jam tangan pintar tampilan jam kartu komplikasi</string>
+    <string name="kw_watch">Wear OS jam tangan pintar tampilan jam kartu komplikasi Galaxy Pixel</string>
     <string name="lib_region_haramain">Makkah dan Madinah</string>
     <string name="lib_region_middle_east">Timur Tengah</string>
     <string name="lib_region_africa">Afrika</string>
@@ -596,7 +596,6 @@
     <string name="basis_recognised">Metode yang banyak dipakai: tidak menyiratkan jadwal resmi apa pun.</string>
     <string name="basis_manual">Metode pilihan Anda.</string>
     <string name="hijri_today_is">Hari ini: %s</string>
-    <string name="watch_get_wearable">Dapatkan Galaxy Wearable</string>
     <string name="watch_how_to">Cara memasang Minhad di jam tangan</string>
     <string name="qibla_figure8">Gerakkan ponsel membentuk angka 8</string>
     <string name="adhan_action_notifications">Aktifkan notifikasi</string>

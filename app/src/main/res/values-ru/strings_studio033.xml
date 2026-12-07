@@ -92,7 +92,7 @@
     <string name="studio_st_health_t">Разрешите пульс и шаги</string>
     <string name="studio_st_health_d">На часах: откройте Minhad, затем «Настройки», затем «Циферблат».</string>
     <string name="studio_st_unsupported_t">Эти часы не поддерживают Minhad Studio</string>
-    <string name="studio_st_unsupported_d">Часы, вышедшие с Wear OS 6, используют циферблаты Minhad со страницы Galaxy Watch.</string>
+    <string name="studio_st_unsupported_d">Часы, вышедшие с Wear OS 6, используют циферблаты Minhad со страницы «Часы».</string>
     <!-- long -->
     <string name="studio_st_failed_t">Не удалось отправить</string>
     <string name="studio_st_failed_d">Wear OS не ответила на этом телефоне.</string>

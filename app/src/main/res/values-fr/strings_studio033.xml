@@ -99,7 +99,7 @@
     <string name="studio_st_health_t">Autoriser la fréquence cardiaque et les pas</string>
     <string name="studio_st_health_d">Sur votre montre&#160;: ouvrez Minhad, puis Réglages, puis Cadran.</string>
     <string name="studio_st_unsupported_t">Cette montre ne peut pas utiliser Minhad Studio</string>
-    <string name="studio_st_unsupported_d">Une montre livrée avec Wear OS 6 utilise les cadrans Minhad de la page Galaxy Watch.</string>
+    <string name="studio_st_unsupported_d">Une montre livrée avec Wear OS 6 utilise les cadrans Minhad de la page Montre.</string>
     <string name="studio_st_failed_t">Envoi impossible</string>
     <string name="studio_st_failed_d">Wear OS n’a pas répondu sur ce téléphone.</string>
     <string name="studio_try_again">Réessayer</string>

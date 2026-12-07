@@ -17,7 +17,7 @@
     <!-- long -->
     <string name="set_location">Standort festlegen</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">Uhr</string>
 
     <string name="settings_location">Standort</string>
     <string name="background_updates">Im Hintergrund aktualisieren</string>
@@ -101,7 +101,7 @@
     <!-- long -->
     <string name="bg_perm_not_now">Nicht jetzt</string>
     <string name="watch_checking">Suche nach Ihrer Uhr…</string>
-    <string name="watch_no_wear_os">Installieren Sie die App Galaxy Wearable und koppeln Sie Ihre Uhr. Kommen Sie dann hierher zurück.</string>
+    <string name="watch_no_wear_os">Installieren Sie die App Ihrer Uhr auf diesem Telefon (Galaxy Wearable, Pixel Watch oder Wear OS) und koppeln Sie die Uhr. Kommen Sie dann hierher zurück.</string>
     <!-- long -->
     <string name="watch_not_sent">Einstellungen noch nicht gesendet</string>
     <!-- long -->
@@ -151,7 +151,7 @@
     <string name="cal_live">Aktuelle Genauigkeit: %1$s</string>
     <string name="watch_no_wear_os_title">Richten Sie zuerst Ihre Uhr ein</string>
     <string name="watch_none_title">Ihre Uhr ist noch nicht verbunden</string>
-    <string name="watch_none_body">Koppeln Sie Ihre Uhr mit der App Galaxy Wearable und kommen Sie dann hierher zurück.</string>
+    <string name="watch_none_body">Koppeln Sie Ihre Uhr mit ihrer App auf diesem Telefon (Galaxy Wearable, Pixel Watch oder Wear OS) und kommen Sie dann hierher zurück.</string>
     <string name="watch_generic_name">Ihre Uhr</string>
     <string name="watch_connected_short">Verbunden</string>
     <string name="watch_not_connected_short">Gerade nicht verbunden</string>
@@ -354,7 +354,7 @@
     <!-- long -->
     <string name="kw_time">Uhr 12 24 Stunden AM PM Zeitformat</string>
     <string name="kw_theme">dunkel hell Nacht Tag Design Erscheinungsbild System</string>
-    <string name="kw_watch">Galaxy Wear OS Smartwatch Uhr Zifferblatt Kachel Komplikation</string>
+    <string name="kw_watch">Wear OS Smartwatch Uhr Zifferblatt Kachel Komplikation Galaxy Pixel</string>
     <string name="lib_region_haramain">Mekka und Medina</string>
     <string name="lib_region_middle_east">Naher Osten</string>
     <string name="lib_region_africa">Afrika</string>
@@ -617,7 +617,6 @@
     <!-- long -->
     <string name="basis_manual">Die von Ihnen gewählte Methode.</string>
     <string name="hijri_today_is">Heute: %s</string>
-    <string name="watch_get_wearable">Galaxy Wearable holen</string>
     <string name="watch_how_to">So kommt Minhad auf Ihre Uhr</string>
     <!-- long -->
     <string name="qibla_figure8">Bewegen Sie Ihr Telefon in Form einer Acht</string>

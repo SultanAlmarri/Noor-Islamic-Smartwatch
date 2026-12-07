@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 0.32: دليل تثبيت منهاد على الساعة (داخل التطبيق) وزر متجر التطبيقات. -->
 <resources>
-    <string name="watch_no_store">افتح متجر التطبيقات في هاتفك وابحث عن Galaxy Wearable.</string>
+    <string name="watch_no_store">افتح متجر التطبيقات في هاتفك وابحث عن تطبيق ساعتك: Galaxy Wearable أو Pixel Watch أو Wear OS.</string>
 
     <string name="guide_title">منهاد على ساعتك</string>
     <string name="guide_lead">منهاد للساعة تطبيق صغير مستقل. إلى أن يصبح في متجر Play، يُثبَّت على الساعة مرة واحدة من حاسوب. يستغرق ذلك نحو عشر دقائق، ولا تعيده إلا لتحديثه.</string>
@@ -10,7 +10,7 @@
     <string name="guide_step_of">الخطوة %1$s</string>
 
     <string name="guide_pair_title">اربط ساعتك بهذا الهاتف</string>
-    <string name="guide_pair_body">افتح تطبيق Galaxy Wearable وصِل ساعتك. أبقِ البلوتوث مُشغَّلًا.</string>
+    <string name="guide_pair_body">افتح تطبيق ساعتك على هذا الهاتف (Galaxy Wearable لساعة جالاكسي، وPixel Watch لساعة بكسل، وWear OS لغيرهما) وصِل ساعتك. أبقِ البلوتوث مُشغَّلًا.</string>
 
     <string name="guide_dev_title">شغّل وضع المطوّر في الساعة</string>
     <string name="guide_dev_body">في الساعة افتح الإعدادات، ثم «حول الساعة»، ثم «معلومات البرنامج». اضغط «إصدار البرنامج» خمس مرات حتى تقول الساعة إن وضع المطوّر قد شُغِّل.</string>
@@ -29,9 +29,9 @@
     <string name="guide_send_note">يستعمل السطر الأول العنوان الظاهر في «إقران جهاز جديد»، ويستعمل الثاني العنوان الظاهر في شاشة «تصحيح الأخطاء اللاسلكي» نفسها: منفذه مختلف.</string>
 
     <string name="guide_open_title">افتح منهاد في الساعة</string>
-    <string name="guide_open_body">أصبح منهاد بين تطبيقات الساعة. افتحه مرة واحدة. وفي هذا الهاتف تصير كل خطوة في صفحة ساعة جالاكسي خضراء، وتصل إعدادات صلاتك إلى الساعة وحدها.</string>
+    <string name="guide_open_body">أصبح منهاد بين تطبيقات الساعة. افتحه مرة واحدة. وفي هذا الهاتف تصير كل خطوة في صفحة الساعة خضراء، وتصل إعدادات صلاتك إلى الساعة وحدها.</string>
 
     <string name="guide_after">عند الانتهاء أوقف «تصحيح الأخطاء اللاسلكي» في الساعة.</string>
-    <string name="guide_play">حين يصبح منهاد في متجر Play يصير كل هذا زرًا واحدًا في صفحة ساعة جالاكسي: «التثبيت على الساعة». بلا حاسوب.</string>
+    <string name="guide_play">حين يصبح منهاد في متجر Play يصير كل هذا زرًا واحدًا في صفحة الساعة: «التثبيت على الساعة». بلا حاسوب.</string>
     <string name="guide_done">تم</string>
 </resources>

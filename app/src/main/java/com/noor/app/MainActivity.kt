@@ -271,6 +271,8 @@ internal object Routes {
     const val WATCH = "watch"
     /** 0.18: Minhad Studio, the watch-face editor (from the Watch page). */
     const val WATCH_STUDIO = "watch/studio"
+    /** 0.35: the Studio opened straight into editing the face in use (the Watch page's watch and its "Edit face"). */
+    const val WATCH_STUDIO_EDIT = "watch/studio/edit"
     /** 0.32: how to put Minhad on the watch, in the app itself (until 0.31 a page on GitHub, which is private). */
     const val WATCH_GUIDE = "watch/guide"
     const val QIBLA = "qibla"
@@ -311,7 +313,7 @@ internal object Routes {
      * Pages that are a task of their own, shown without the tab bar (0.15: every other page keeps it). 0.26: the alarm
      * editor too, as Samsung's Clock has it: its Cancel and Save are at its foot, where the tab bar would be.
      */
-    val withoutTabBar = setOf(ONBOARDING, CITIES, WATCH_STUDIO, ADHAN_ALARM)
+    val withoutTabBar = setOf(ONBOARDING, CITIES, WATCH_STUDIO, WATCH_STUDIO_EDIT, ADHAN_ALARM)
 }
 
 // How pages come and go (0.25), as on an iPhone. Tabs are siblings: they cross-fade, the new one settling from a touch
@@ -485,7 +487,7 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             composable(Routes.ADHAN_HISTORY) { e -> com.noor.app.ui.adhan.AlertHistoryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
             composable(Routes.WATCH) { e ->
                 WatchScreen(page, onOpenAdhan = { e.ifTop { nav.navigate(Routes.ADHAN_DEVICES) { launchSingleTop = true } } }, onBack = { e.ifTop { nav.popBackStack() } },
-                    onOpenStudio = { e.ifTop { nav.navigate(Routes.WATCH_STUDIO) } }, onOpenGuide = { e.ifTop { nav.navigate(Routes.WATCH_GUIDE) { launchSingleTop = true } } })
+                    onOpenStudio = { e.ifTop { nav.navigate(Routes.WATCH_STUDIO) } }, onEditStudio = { e.ifTop { nav.navigate(Routes.WATCH_STUDIO_EDIT) } }, onOpenGuide = { e.ifTop { nav.navigate(Routes.WATCH_GUIDE) { launchSingleTop = true } } })
             }
             composable(Routes.WATCH_GUIDE) { e -> com.noor.app.ui.watch.WatchGuideScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
             composable(Routes.ADHAN_DEVICES) { e ->
@@ -496,6 +498,7 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
                     onLeave = { e.ifTop { nav.popBackStack() } })
             }
             composable(Routes.WATCH_STUDIO) { e -> com.noor.app.ui.watch.studio.StudioScreen(content, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.WATCH_STUDIO_EDIT) { e -> com.noor.app.ui.watch.studio.StudioScreen(content, onBack = { e.ifTop { nav.popBackStack() } }, startCustomising = true) }
             composable(Routes.SETTINGS) { e ->
                 CompositionLocalProvider(LocalTabReselect provides (taps[Routes.SETTINGS] ?: 0)) {
                     SettingsScreen(page, onOpenCities = { e.ifTop { nav.navigate(Routes.CITIES) } },

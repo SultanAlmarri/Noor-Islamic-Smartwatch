@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the Watch page for every Wear OS watch ("Edit face", "All faces", the companion app by the phone's maker),
+     and Minhad Studio's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
+     four presets). -->
+<resources>
+    <string name="watch_get_companion">Obtenir %1$s</string>
+    <string name="watch_edit_face">Modifier le cadran</string>
+    <string name="watch_all_faces">Tous les cadrans</string>
+    <string name="studio_el_moon">Lune</string>
+    <string name="studio_bg_stars">Étoiles</string>
+    <string name="studio_bg_pattern">Géométrique</string>
+    <string name="studio_marks_bars">Bâtons</string>
+    <string name="studio_marks_quarters">Quarts</string>
+    <string name="studio_pal_ruby">Rubis</string>
+    <string name="studio_pal_sage">Sauge</string>
+    <string name="studio_pal_copper">Cuivre</string>
+    <string name="studio_pal_ivory">Ivoire</string>
+    <string name="studio_tpl_night">Nuit</string>
+    <string name="studio_tpl_mosaic">Mosaïque</string>
+    <string name="studio_tpl_daylight">Jour</string>
+    <string name="studio_tpl_pilot">Pilote</string>
+    <string name="studio_tpl_night_desc">La Lune de ce soir et le jour hégirien, sur un ciel étoilé</string>
+    <string name="studio_tpl_mosaic_desc">Des aiguilles sur un motif géométrique d’étoiles, avec la Lune</string>
+    <string name="studio_tpl_daylight_desc">La course du Soleil, et toute la journée autour du bord</string>
+    <string name="studio_tpl_pilot_desc">Aiguilles et bâtons épais, la jauge de prière et la batterie</string>
+</resources>

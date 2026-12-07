@@ -53,6 +53,10 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.semantics.selected
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -207,6 +211,11 @@ internal fun StudioHome(
     contentPadding: PaddingValues, s: StudioState, config: WatchConfig?, status: StudioStatus, link: WatchLink, a: StudioActions, onBack: () -> Unit,
     /** For pictures that must not move (tests): the moment the faces show. */
     clock: ZonedDateTime? = null, startCustomising: Boolean = false, startTab: StudioTab = StudioTab.LAYOUT,
+    /**
+     * 0.35: the page was opened to edit the face in use (the Watch page's watch, or its "Edit face"): Done and Back leave
+     * the page, back to where one came from, instead of going on to the gallery (reached there by "All faces").
+     */
+    doneLeaves: Boolean = false,
 ) {
     val c = NoorTheme.colors
     val arabic = isArabicUi()
@@ -233,7 +242,8 @@ internal fun StudioHome(
     val editing by remember { derivedStateOf { t.value > 0.005f } }
     // Always-on: the watch sleeps while its tab is open (and whenever its tool is on).
     LaunchedEffect(tab, customising) { a.ambient(customising && tab == StudioTab.AOD) }
-    BackHandler(customising) { if (s.selected != null) a.select(null) else customising = false }
+    BackHandler(customising) { if (s.selected != null) a.select(null) else if (doneLeaves) onBack() else customising = false }
+    var grid by rememberSaveable { mutableStateOf(false) }
 
     var picking by remember { mutableStateOf<ColourTarget?>(null) }
     var ownColours by rememberSaveable { mutableStateOf(false) }
@@ -445,11 +455,14 @@ internal fun StudioHome(
                     // the hand to guess.)
                     end = {
                         val over = s.selected != null || picking != null || ownColours || language
-                        if (!over) com.noor.app.ui.components.EditorDone({ a.select(null); customising = false })
+                        if (!over) com.noor.app.ui.components.EditorDone({ a.select(null); if (doneLeaves) onBack() else customising = false })
                         else Spacer(Modifier.size(48.dp))
                     })
                 else com.noor.app.ui.components.EditorBar(stringResource(R.string.studio_title),
-                    start = { BackButton(onBack, Modifier.padding(start = 4.dp)) })
+                    start = { BackButton(onBack, Modifier.padding(start = 4.dp)) },
+                    // (0.35) Every face at once, as Apple's face gallery shows them: nine presets and one's own are many
+                    // to swipe through.
+                    end = { GridButton { grid = true } })
             }
 
             // ---- the bar at the foot: the watch's answer and the button, in the same place in both modes ----
@@ -497,6 +510,10 @@ internal fun StudioHome(
         }
 
         // ---- sheets and questions over the whole page ----
+        if (grid && !customising) FaceGrid(items, pager.currentPage, config, still, arabic, { grid = false }) { i ->
+            grid = false
+            scope.launch { if (motion) pager.animateScrollToPage(i) else pager.scrollToPage(i) }
+        }
         picking?.let { target -> ColourSheet(target.current, { picking = null }) { argb -> a.edit { target.apply(it, argb) }; picking = null } }
         if (ownColours) OwnColoursSheet(s.design, { ownColours = false }) { picking = it }
         if (language) LanguageSheet(s.design, a) { language = false }
@@ -520,6 +537,66 @@ internal fun StudioHome(
             if (d == null) renaming = null
             else NameDialog(stringResource(R.string.studio_rename_title), d.name, stringResource(R.string.studio_rename), { renaming = null }) { name ->
                 if (name.isNotBlank()) a.rename(id, name); renaming = null
+            }
+        }
+    }
+}
+
+/** The bar's button that shows every face at once ([FaceGrid]). */
+@Composable
+private fun GridButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.watch_all_faces)
+    Box(
+        Modifier.padding(end = 4.dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = com.noor.app.ui.components.withTick(onClick))
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.GridView, null, tint = com.noor.app.ui.components.editorSkyInk(NoorTheme.colors.textPrimary), modifier = Modifier.size(24.dp))
+    }
+}
+
+/**
+ * (0.35) Every face of the gallery at once, as small live pictures with their names, three to a row: the one in view
+ * ringed in gold. A touch brings that face to the middle of the gallery. Over the page, as the questions are: Back or a
+ * touch beside it closes it.
+ */
+@Composable
+private fun FaceGrid(items: List<GalleryItem>, current: Int, config: WatchConfig?, clock: ZonedDateTime, arabic: Boolean, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val c = NoorTheme.colors
+    BackHandler(onBack = onDismiss)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = null, indication = null, onClick = onDismiss).clearAndSetSemantics { })
+    Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 40.dp), contentAlignment = Alignment.Center) {
+        val shape = RoundedCornerShape(28.dp)
+        val title = stringResource(R.string.watch_all_faces)
+        Column(
+            Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().clip(shape)
+                .background(c.glassRaised.compositeOver(LocalBackdrop.current.at(0.4f))).glassEdge(shape, c.glassEdge, Color.Transparent)
+                .clickable(interactionSource = null, indication = null) {}
+                .semantics { paneTitle = title }.padding(top = 8.dp, bottom = 12.dp),
+        ) {
+            com.noor.app.ui.components.EditorBar(title, end = { com.noor.app.ui.components.EditorDone(onDismiss) })
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+                for (row in items.indices.chunked(3)) Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (i in row) {
+                        val item = items[i]
+                        val name = designName(item.design)
+                        val here = i == current
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClickLabel = name) { onPick(i) }.padding(vertical = 6.dp)
+                                .semantics(mergeDescendants = true) { contentDescription = name; selected = here },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(Modifier.fillMaxWidth(0.9f).widthIn(max = 120.dp).aspectRatio(1f)
+                                .border(if (here) 2.5.dp else 1.dp, if (here) c.goldFill else c.glassEdge, CircleShape).padding(if (here) 4.dp else 2.dp)) {
+                                FaceCanvas(item.design, config, false, Modifier.fillMaxSize().clip(CircleShape), clock = clock, deviceArabic = arabic)
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp * limitedGrowth(1.2f)), color = if (here) c.textPrimary else c.textSecondary,
+                                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }

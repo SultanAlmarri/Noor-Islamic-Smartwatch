@@ -195,7 +195,7 @@ class ScreenshotTest {
                             // (As the app opens it: from Settings, with the way back; at its top the user's watch face,
                             // here Minhad Studio's first design, drawn from the configuration the phone sends the watch.)
                             Screen.WATCH_STATE -> watch?.let { w ->
-                                WatchContent(pad, w.state, true, w.lastSent, w.installs, w.faces, false, false, w.fromPlay,
+                                WatchContent(pad, w.state, true, w.lastSent, w.installs, w.faces, false, null, w.fromPlay,
                                     Formatter(arabic, Numerals.WESTERN, TimeFormat.H12),
                                     WatchActions({}, {}, {}, {}, {}, studioDesign = com.noor.prayer.face.FaceTemplates.DEFAULT,
                                         studioConfig = remember(s) { com.noor.app.data.WearSync.configFor(s, clock.toEpochMilli()) },
@@ -372,7 +372,7 @@ class ScreenshotTest {
         // (The preview's configuration is worked out off the main thread: wait for it, as the eye would.)
         screen = Screen.WATCH; rule.waitForIdle()
         rule.waitUntil(20_000) { androidx.lifecycle.ViewModelProvider(rule.activity)[com.noor.app.ui.watch.WatchViewModel::class.java].config.value != null }
-        shot("09_watch_night_en", "Galaxy")
+        shot("09_watch_night_en", "Watch")
         // Arabic versions of the text-heavy pages, so the language check covers them (0.9).
         arabic = true
         screen = Screen.SETTINGS; shot("51_settings_night_ar", "الإعدادات")

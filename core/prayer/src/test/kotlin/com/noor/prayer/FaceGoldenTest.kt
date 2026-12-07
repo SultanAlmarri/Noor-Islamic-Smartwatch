@@ -85,7 +85,8 @@ class FaceGoldenTest {
     }
 
     @Test fun exportedFacesAreWhat033Wrote() {
-        val base = FaceTemplates.all + FaceTemplates.HORIZON.with(Slot.LOWER, Placement(Element.LABEL)) +
+        // (0.32's five: what 0.33 exported; 0.35's four presets are new and have no 0.33 bytes to match.)
+        val base = FaceTemplates.FIVE + FaceTemplates.HORIZON.with(Slot.LOWER, Placement(Element.LABEL)) +
             FaceTemplates.CLASSIC.with(Slot.UPPER, Placement(Element.LABEL)).with(Slot.LOWER, Placement(Element.QIBLA))
         val sb = StringBuilder()
         for (d in base) for (l in FaceLanguage.entries) for (g in FaceDigits.entries) for (c in FaceClock.entries) {

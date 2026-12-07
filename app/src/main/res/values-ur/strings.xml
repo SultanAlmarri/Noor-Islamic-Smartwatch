@@ -13,7 +13,7 @@
     <string name="location_unknown">مقام منتخب نہیں</string>
     <string name="set_location">مقام منتخب کریں</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">گھڑی</string>
 
     <string name="settings_location">مقام</string>
     <string name="background_updates">پس منظر میں اپ ڈیٹ کریں</string>
@@ -94,7 +94,7 @@
     <string name="bg_perm_continue">جاری رکھیں</string>
     <string name="bg_perm_not_now">ابھی نہیں</string>
     <string name="watch_checking">آپ کی گھڑی تلاش کی جا رہی ہے…</string>
-    <string name="watch_no_wear_os">Galaxy Wearable ایپ انسٹال کریں اور اپنی گھڑی جوڑیں، پھر یہاں واپس آئیں۔</string>
+    <string name="watch_no_wear_os">اس فون پر اپنی گھڑی کی ایپ (Galaxy Wearable، Pixel Watch یا Wear OS) انسٹال کریں اور گھڑی جوڑیں، پھر یہاں واپس آئیں۔</string>
     <string name="watch_not_sent">ترتیبات ابھی نہیں بھیجی گئیں</string>
     <string name="watch_sync_failed">ترتیبات Wear OS کو نہیں دی جا سکیں۔ دوبارہ کوشش کریں۔</string>
     <string name="watch_needs_location">پہلے مقام منتخب کریں</string>
@@ -134,7 +134,7 @@
     <string name="cal_live">موجودہ درستی: %1$s</string>
     <string name="watch_no_wear_os_title">پہلے اپنی گھڑی سیٹ اپ کریں</string>
     <string name="watch_none_title">آپ کی گھڑی ابھی منسلک نہیں</string>
-    <string name="watch_none_body">Galaxy Wearable ایپ سے اپنی گھڑی جوڑیں، پھر یہاں واپس آئیں۔</string>
+    <string name="watch_none_body">اپنی گھڑی کو اس فون پر اس کی ایپ (Galaxy Wearable، Pixel Watch یا Wear OS) سے جوڑیں، پھر یہاں واپس آئیں۔</string>
     <string name="watch_generic_name">آپ کی گھڑی</string>
     <string name="watch_connected_short">منسلک</string>
     <string name="watch_not_connected_short">ابھی منسلک نہیں</string>
@@ -314,7 +314,7 @@
     <!-- long -->
     <string name="kw_time">گھڑی وقت 12 24 گھنٹے AM PM صبح شام</string>
     <string name="kw_theme">تاریک روشن رات دن تھیم ظاہری شکل سسٹم</string>
-    <string name="kw_watch">Galaxy Wear OS اسمارٹ واچ گھڑی واچ فیس ٹائل</string>
+    <string name="kw_watch">Wear OS اسمارٹ واچ گھڑی واچ فیس ٹائل Galaxy Pixel</string>
     <string name="lib_region_haramain">مکہ اور مدینہ</string>
     <string name="lib_region_middle_east">مشرقِ وسطیٰ</string>
     <string name="lib_region_africa">افریقہ</string>
@@ -561,7 +561,6 @@
     <string name="basis_recognised">ایک عام استعمال ہونے والا طریقہ: یہاں کسی سرکاری نظام الاوقات کا دعویٰ نہیں۔</string>
     <string name="basis_manual">آپ کا منتخب کردہ طریقہ۔</string>
     <string name="hijri_today_is">آج: %s</string>
-    <string name="watch_get_wearable">Galaxy Wearable حاصل کریں</string>
     <string name="watch_how_to">Minhad اپنی گھڑی پر کیسے لائیں</string>
     <string name="qibla_figure8">فون کو 8 کی شکل میں گھمائیں</string>
     <string name="adhan_action_notifications">اطلاعات آن کریں</string>

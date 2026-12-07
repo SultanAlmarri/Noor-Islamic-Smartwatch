@@ -91,7 +91,7 @@
     <string name="studio_st_health_t">Izinkan detak jantung dan langkah</string>
     <string name="studio_st_health_d">Di jam tangan Anda: buka Minhad, lalu Setelan, lalu Tampilan jam.</string>
     <string name="studio_st_unsupported_t">Jam tangan ini tidak dapat memakai Minhad Studio</string>
-    <string name="studio_st_unsupported_d">Jam tangan yang dirilis dengan Wear OS 6 memakai tampilan Minhad di halaman Galaxy Watch.</string>
+    <string name="studio_st_unsupported_d">Jam tangan yang dirilis dengan Wear OS 6 memakai tampilan Minhad di halaman Jam Tangan.</string>
     <!-- long -->
     <string name="studio_st_failed_t">Tidak dapat mengirim</string>
     <string name="studio_st_failed_d">Wear OS tidak menjawab di ponsel ini.</string>

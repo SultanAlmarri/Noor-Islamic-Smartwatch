@@ -91,7 +91,7 @@
     <string name="studio_st_health_t">دل کی دھڑکن اور قدموں کی اجازت دیں</string>
     <string name="studio_st_health_d">اپنی گھڑی پر: Minhad کھولیں، پھر “ترتیبات”، پھر “واچ فیس”۔</string>
     <string name="studio_st_unsupported_t">یہ گھڑی Minhad Studio استعمال نہیں کر سکتی</string>
-    <string name="studio_st_unsupported_d">جو گھڑی Wear OS 6 کے ساتھ آئی ہو وہ Galaxy Watch صفحے کے Minhad فیسز استعمال کرتی ہے۔</string>
+    <string name="studio_st_unsupported_d">جو گھڑی Wear OS 6 کے ساتھ آئی ہو وہ گھڑی والے صفحے کے Minhad فیسز استعمال کرتی ہے۔</string>
     <string name="studio_st_failed_t">بھیجا نہیں جا سکا</string>
     <string name="studio_st_failed_d">اس فون پر Wear OS نے جواب نہیں دیا۔</string>
     <!-- long -->

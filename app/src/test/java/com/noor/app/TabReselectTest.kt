@@ -88,21 +88,21 @@ class TabReselectTest {
             // (0.31: the page's last row reads "Prayer alerts   Off" while the alerts are off, as here, and "Prayer
             // alerts" is also a row of Settings' first page; the Studio card's line is the Galaxy Watch page's own.)
             // (0.32: the card's own line went, its button "Design your watch face" says it.)
-            tap("Galaxy Watch"); waitFor("Design your watch face")
-            tab("Settings"); waitGone("Design your watch face"); atRoot("from Galaxy Watch")
+            tap("Watch"); waitFor("Design your watch face")
+            tab("Settings"); waitGone("Design your watch face"); atRoot("from the Watch page")
 
             // (0.32, the owner: "it should take me to the page that says Devices and silent mode ... immediately") The
             // Galaxy Watch page's alerts row ("Prayer alerts   Off" here) opens the Adhan tab's "Devices and silent mode"
             // page itself, not the tab's first page; there Phone | Watch | Both and the alerts' switch; Back returns to
             // the Galaxy Watch page, and Settings' tab still takes it home.
-            tap("Galaxy Watch"); waitFor("Design your watch face")
+            tap("Watch"); waitFor("Design your watch face")
             tap("Prayer alerts"); waitFor("Play in silent mode")
             assertTrue("the Adhan tab's first page opened, not Devices and silent mode", !seen("Alert history") && seen("Devices and silent mode"))
             assertTrue("no Phone | Watch | Both on the page", seen("Phone") && seen("Watch") && seen("Both"))
             assertTrue("the alerts' own switch is not there", seen("Prayer alerts"))
             rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Back")).onFirst().performClick(); rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
             waitFor("Design your watch face"); waitGone("Play in silent mode")
-            tab("Settings"); waitGone("Design your watch face"); atRoot("from Galaxy Watch, after its alerts page")
+            tab("Settings"); waitGone("Design your watch face"); atRoot("from the Watch page, after its alerts page")
 
             // Another tab, tapped while one is in it, leaves Settings where it was; Settings' own tab then takes it home.
             tap("About Minhad"); waitFor("Privacy policy")

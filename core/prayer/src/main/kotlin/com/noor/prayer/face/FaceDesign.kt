@@ -58,10 +58,17 @@ data class FaceDesign(
 
     /**
      * 0.32: the lowest format level a watch must read to draw all of this design: 1 (0.18 to 0.31), or 2 with heart rate,
-     * steps or the extra-large time. Written as `v`, which every watch app accepts; the watch reports the level it reads
+     * steps or the extra-large time; 0.35: 3 with the Moon, the starry or geometric background, bars or quarter numerals.
+     * A watch that reads a lower level draws the rest: an unknown background is black, unknown marks none, the Moon's
+     * place empty (`FaceDesignTest`). Written as `v`, which every watch app accepts; the watch reports the level it reads
      * ([com.noor.prayer.WatchReport.studioLevel]) and the phone's editor says when a watch needs updating.
      */
-    val level: Int get() = if (usesHealth || slots.values.any { it.size == ElementSize.XL }) 2 else VERSION
+    val level: Int get() = when {
+        // 0.35: the starry and the geometric backgrounds, bars and quarter numerals round the dial, the Moon.
+        theme.background.level >= 3 || marks.level >= 3 || slots.values.any { it.element == Element.MOON } -> 3
+        usesHealth || slots.values.any { it.size == ElementSize.XL } -> 2
+        else -> VERSION
+    }
 
     fun encode(): String = buildString {
         fun put(k: String, v: Any?) { if (v != null) append(k).append('=').append(v.toString()).append('\n') }
@@ -84,8 +91,8 @@ data class FaceDesign(
 
     companion object {
         const val VERSION = 1
-        /** 0.32: the highest format level this build reads and draws (2: heart rate and steps). */
-        const val LEVEL = 2
+        /** The highest format level this build reads and draws (0.32: 2, heart rate and steps; 0.35: 3, see [level]). */
+        const val LEVEL = 3
         /** Data Layer item the phone publishes and the watch's studio face draws. */
         const val PATH = "/noor/studio"
         const val KEY = "design"
@@ -198,6 +205,11 @@ enum class Element(val id: String, val defaultColor: ColorRole, val defaultTap: 
     DATE("date", ColorRole.SOFT, TapAction.CALENDAR),
     WEEKDAY("weekday", ColorRole.SOFT, TapAction.CALENDAR),
     HIJRI("hijri", ColorRole.ACCENT, TapAction.CALENDAR),
+    /**
+     * 0.35: the Moon tonight, its lit part as it is seen from the place, with the day of the Hijri month (a lunar month:
+     * the two go together). Format level 3: an earlier watch leaves its place empty.
+     */
+    MOON("moon", ColorRole.TEXT, TapAction.CALENDAR),
     NEXT_PRAYER("next", ColorRole.ACCENT, TapAction.APP),
     COUNTDOWN("countdown", ColorRole.TEXT, TapAction.APP),
     PRAYER_TIMES("times", ColorRole.SOFT, TapAction.APP),
@@ -246,8 +258,19 @@ enum class TapAction(val id: String) { NONE("none"), APP("app"), QIBLA("qibla"),
 
 enum class Hands(val id: String) { NONE("none"), CLASSIC("classic"), SLIM("slim"), BOLD("bold") }
 
-/** The marks round the dial. */
-enum class Marks(val id: String) { NONE("none"), DOTS("dots"), MINUTES("minutes"), NUMERALS("numerals") }
+/** The marks round the dial; [level]: the format level that draws them (0.35: bars and quarters, 3). */
+enum class Marks(val id: String, val level: Int = 1) {
+    NONE("none"), DOTS("dots"), MINUTES("minutes"),
+    /** 0.35: twelve bold batons, the quarters wider, and the minutes as fine ticks (a pilot's or a diver's dial). */
+    BARS("bars", 3),
+    /** 0.35: 12, 3, 6 and 9 as large numerals, a line at every other hour. */
+    QUARTERS("quarters", 3),
+    NUMERALS("numerals"),
+    ;
+
+    /** Numerals stand round the edge: they need its room (the editor's steering treats both the same). */
+    val numbers: Boolean get() = this == NUMERALS || this == QUARTERS
+}
 
 /** What runs round the edge. */
 enum class Edge(val id: String) {
@@ -258,7 +281,14 @@ enum class Edge(val id: String) {
     DAY_DIAL("day"),
 }
 
-enum class Background(val id: String) { BLACK("black"), SOLID("solid"), GRADIENT("gradient"), DUNES("dunes") }
+/** The face's ground; [level]: the format level that draws it (0.35: the stars and the pattern, 3; earlier: black). */
+enum class Background(val id: String, val level: Int = 1) {
+    BLACK("black"), SOLID("solid"), GRADIENT("gradient"), DUNES("dunes"),
+    /** 0.35: the gradient with a sky of fixed stars, brighter towards the edge. */
+    STARS("stars", 3),
+    /** 0.35: the gradient with a faint lattice of eight-pointed stars (the khatam of Islamic geometric art), fading to the centre. */
+    PATTERN("pattern", 3),
+}
 
 /** The bundled typefaces (IBM Plex Sans Arabic and Reem Kufi, both SIL Open Font License; licences/). */
 enum class FaceFont(val id: String) { LIGHT("light"), REGULAR("regular"), MEDIUM("medium"), KUFI("kufi") }
