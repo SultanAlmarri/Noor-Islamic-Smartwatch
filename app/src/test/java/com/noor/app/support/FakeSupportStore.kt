@@ -26,6 +26,14 @@ class FakeSupportStore(var catalog: StoreAnswer<List<SupportProduct>> = StoreAns
     var closed = false
     /** How many times the store was asked anything (a connection). */
     var asked = 0
+    /**
+     * (0.35) As Google Play answers a purchase used up already (by another try, or by one whose answer was lost):
+     * finishing a purchase the store no longer holds says [StoreProblem.GONE]. Off by default (the older tests finish
+     * whatever they are given).
+     */
+    var strict = false
+    /** (0.35) How long finishing takes (two settlings at once overlap in it). */
+    var finishDelayMs = 0L
     /** When set, [products] waits for it (the page's loading state). */
     var gate: CompletableDeferred<Unit>? = null
 
@@ -45,6 +53,8 @@ class FakeSupportStore(var catalog: StoreAnswer<List<SupportProduct>> = StoreAns
     override suspend fun finish(purchase: StorePurchase): StoreAnswer<Unit> {
         asked++
         finishProblem?.let { return StoreAnswer.No(it) }
+        if (finishDelayMs > 0) kotlinx.coroutines.delay(finishDelayMs)
+        if (strict && held.none { it.token == purchase.token }) return StoreAnswer.No(StoreProblem.GONE)
         held.removeAll { it.token == purchase.token }
         finished += purchase.token
         return StoreAnswer.Ok(Unit)

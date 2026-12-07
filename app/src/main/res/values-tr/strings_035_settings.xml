@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35 bug hunt E (Settings, location, onboarding, support): the words its fixes needed. -->
+<resources>
+    <string name="locate_blocked">Minhad için konum izni kapalı. Uygulama ayarlarından izin verin.</string>
+    <string name="locate_allow">İzin ver</string>
+    <string name="location_not_allowed_short">İzin yok</string>
+    <string name="welcome_location_off_title">Konum kapalı</string>
+    <string name="welcome_location_off_body">Minhad’ın bulunduğunuz yeri bulabilmesi için telefonunuzun konumunu açın ya da bunun yerine bir şehir seçin.</string>
+    <string name="support_play_only_title">Destek, Google Play sürümünde mümkün</string>
+    <string name="support_play_only_body">Minhad’ın bu kopyası Google Play’den yüklenmedi, bu yüzden ödeme alamaz. Diğer her şey aynı şekilde çalışır.</string>
+    <string name="loc_regions_emirates">Emirlikler</string>
+    <string name="loc_regions_states">Eyaletler</string>
+    <string name="loc_regions_lands">Eyaletler</string>
+    <string name="loc_regions_governorates">Muhafazalar</string>
+    <string name="loc_regions_provinces">İller</string>
+    <string name="loc_regions_regions">Bölgeler</string>
+</resources>

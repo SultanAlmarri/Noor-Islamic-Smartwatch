@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -12,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -34,6 +36,9 @@ class SupportMachineTest {
         fun close() { scope.cancel(); store.close() }
     }
     private fun open(store: FakeSupportStore = FakeSupportStore(), book: MemorySupportBook = MemorySupportBook()) = Page(store, book)
+
+    /** (0.35) What the settlings of one run of the app share is forgotten between tests. */
+    @Before fun freshApp() = SupportSettling.forget()
 
     @Test fun theAmountsAreReadSmallestFirst() = runBlocking {
         val gate = CompletableDeferred<Unit>()
@@ -342,5 +347,51 @@ class SupportMachineTest {
         for (n in listOf("BILLING_UNAVAILABLE", "FEATURE_NOT_SUPPORTED", "ITEM_UNAVAILABLE")) assertEquals(n, StoreProblem.NO_STORE, PlaySupportStore.problem(code(n)))
         for (n in listOf("SERVICE_UNAVAILABLE", "SERVICE_DISCONNECTED", "NETWORK_ERROR", "SERVICE_TIMEOUT")) assertEquals(n, StoreProblem.OFFLINE, PlaySupportStore.problem(code(n)))
         for (n in listOf("ERROR", "DEVELOPER_ERROR", "ITEM_NOT_OWNED")) assertEquals(n, StoreProblem.FAILED, PlaySupportStore.problem(code(n)))
+    }
+
+    // ---- (0.35 bug hunt, finding 7) One purchase is counted once, however many paths settle it.
+
+    @Test fun twoSettlingsAtOnceCountOnePurchaseOnce() = runBlocking {
+        val store = FakeSupportStore().apply { strict = true; finishDelayMs = 50 }
+        val book = MemorySupportBook()
+        store.held += StorePurchase("both-1", listOf(tier2.id), paid = true)
+        // The app's start and the page's opening settle at the same moment, each with its own settling.
+        val a = async(Dispatchers.Default) { SupportSettling(store, book).run(onPage = false) }
+        val b = async(Dispatchers.Default) { SupportSettling(store, book).run(onPage = false) }
+        val finished = a.await().finished + b.await().finished
+        assertEquals("finished once in all", 1, finished)
+        assertEquals(listOf("both-1"), store.finished)
+        assertEquals(1, book.now.tips)
+        assertTrue(book.now.thanksOwed)
+    }
+
+    @Test fun aPurchaseUsedUpByThePageIsNotCountedAgainByTheStart() = runBlocking {
+        val store = FakeSupportStore().apply { strict = true }
+        val book = MemorySupportBook()
+        val page = open(store, book)
+        page.machine.buy(activity, tier2)
+        val p = StorePurchase("page-1", listOf(tier2.id), paid = true)
+        store.pays(tier2.id, "page-1")
+        assertEquals(1, page.ui.thanks); assertEquals(1, book.now.tips)
+        // The start's settling read the store's list before the page used the purchase up: the store now says "used up".
+        val r = SupportSettling(store, book).run(purchases = listOf(p), onPage = false)
+        assertEquals(0, r.finished); assertFalse(r.left)
+        assertEquals("counted once", 1, book.now.tips)
+        assertFalse("the thanks were said on the page; none are owed", book.now.thanksOwed)
+        page.close()
+    }
+
+    @Test fun anAnswerLostEarlierIsCountedOnceWhenTheStoreSaysUsedUp() = runBlocking {
+        val store = FakeSupportStore().apply { strict = true }
+        val book = MemorySupportBook(SupportRecord(unsettled = true))
+        // A purchase the store used up while its answer never reached the app (it is no longer held).
+        val p = StorePurchase("lost-1", listOf(tier4.id), paid = true)
+        var r = SupportSettling(store, book).run(purchases = listOf(p), onPage = false)
+        assertEquals(1, r.finished); assertFalse(r.left)
+        assertEquals(SupportRecord(tips = 1, thanksOwed = true), book.now)
+        // Seen again (a stale list): not counted twice.
+        r = SupportSettling(store, book).run(purchases = listOf(p), onPage = false)
+        assertEquals(0, r.finished)
+        assertEquals(1, book.now.tips)
     }
 }

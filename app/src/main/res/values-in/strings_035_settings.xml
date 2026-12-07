@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35 bug hunt E (Settings, location, onboarding, support): the words its fixes needed. -->
+<resources>
+    <string name="locate_blocked">Akses lokasi untuk Minhad dinonaktifkan. Izinkan di setelan aplikasi.</string>
+    <string name="locate_allow">Izinkan</string>
+    <string name="location_not_allowed_short">Tidak diizinkan</string>
+    <string name="welcome_location_off_title">Lokasi nonaktif</string>
+    <string name="welcome_location_off_body">Aktifkan lokasi ponsel Anda agar Minhad dapat menemukan tempat Anda, atau pilih kota.</string>
+    <string name="support_play_only_title">Dukungan tersedia di versi Google Play</string>
+    <string name="support_play_only_body">Salinan Minhad ini tidak dipasang dari Google Play, jadi tidak dapat menerima pembayaran. Semua hal lain tetap berfungsi sama.</string>
+    <string name="loc_regions_emirates">Emirat</string>
+    <string name="loc_regions_states">Negara bagian</string>
+    <string name="loc_regions_lands">Negara bagian</string>
+    <string name="loc_regions_governorates">Kegubernuran</string>
+    <string name="loc_regions_provinces">Provinsi</string>
+    <string name="loc_regions_regions">Wilayah</string>
+</resources>

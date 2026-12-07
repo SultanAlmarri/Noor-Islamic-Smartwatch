@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35 bug hunt E (Settings, location, onboarding, support): the words its fixes needed. -->
+<resources>
+    <string name="locate_blocked">L’accès à la position est désactivé pour Minhad. Autorisez-le dans les paramètres de l’application.</string>
+    <string name="locate_allow">Autoriser</string>
+    <string name="location_not_allowed_short">Non autorisée</string>
+    <string name="welcome_location_off_title">Localisation désactivée</string>
+    <string name="welcome_location_off_body">Activez la localisation du téléphone pour que Minhad trouve où vous êtes, ou choisissez plutôt une ville.</string>
+    <string name="support_play_only_title">Le soutien est possible dans la version Google Play</string>
+    <string name="support_play_only_body">Cette copie de Minhad n’a pas été installée depuis Google Play : elle ne peut donc pas accepter de paiement. Tout le reste fonctionne de la même façon.</string>
+    <string name="loc_regions_emirates">Émirats</string>
+    <string name="loc_regions_states">États</string>
+    <string name="loc_regions_lands">Länder</string>
+    <string name="loc_regions_governorates">Gouvernorats</string>
+    <string name="loc_regions_provinces">Provinces</string>
+    <string name="loc_regions_regions">Régions</string>
+</resources>

@@ -1,11 +1,5 @@
 package com.noor.app.ui.support
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,9 +21,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +41,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -72,25 +73,55 @@ import kotlin.math.sin
  * Everything that moves is read while drawing only (nothing is composed again for it), and nothing moves at all when
  * the phone asks for no animations ([LocalAmbientMotion]). The words stand on the dark middle of the sky (white on
  * at worst #3A2152: over 12:1).
+ *
+ * (0.35 bug hunt) What it costs: its sky moves only while the banner is on the screen (Settings is a long page and the
+ * banner is at its foot; until then it was redrawn some 60 to 120 times a second for as long as Settings was open,
+ * wherever the page was scrolled), and at most [FPS] times a second (a twinkle and a slow light need no more). Every
+ * motion of it comes round whole at the end of its period ([BannerSky]): the stars turned back by 30° at each restart.
+ * Whether support has been given is followed as it changes ([Support.record]): read once, in the first seconds after
+ * a start, it stayed "not yet" until Settings was opened again.
  */
 @Composable
 fun SupportBanner(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val supported = remember { Support.recordNow?.let { it.tips > 0 || it.thankedAhead } ?: false }
+    val record by Support.record.collectAsState()
+    val supported = record?.let { it.tips > 0 || it.thankedAhead } ?: false
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // (Not read yet, the first seconds after a start: read now, off the main thread.)
+    LaunchedEffect(Unit) {
+        if (Support.record.value == null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { Support.book(context).read() }.getOrNull()?.let { r -> if (Support.record.value == null) Support.recordNow = r }
+        }
+    }
     val motion = LocalAmbientMotion.current
-    val clock: State<Float> = if (motion) {
-        rememberInfiniteTransition(label = "supportSky").animateFloat(0f, 1f,
-            infiniteRepeatable(tween(PERIOD_MS, easing = LinearEasing), RepeatMode.Restart), label = "supportSkyT")
-    } else remember { mutableFloatStateOf(0.18f) }
+    var onScreen by remember { mutableStateOf(false) }
+    val clock = remember { mutableFloatStateOf(BannerSky.STILL) }
+    LaunchedEffect(motion, onScreen) {
+        if (!motion) { clock.floatValue = BannerSky.STILL; return@LaunchedEffect }
+        if (!onScreen) return@LaunchedEffect
+        // The sky's own time runs on from where it stopped (no jump when the banner comes back into sight).
+        var phase = clock.floatValue
+        var last = -1L
+        var shown = 0L
+        while (true) {
+            withFrameNanos { now ->
+                if (last >= 0) phase = BannerSky.advance(phase, (now - last) / 1_000_000L)
+                last = now
+                if (now - shown >= 1_000_000_000L / BannerSky.FPS) { shown = now; clock.floatValue = phase }
+            }
+        }
+    }
     val shape = RoundedCornerShape(28.dp)
     val source = remember { MutableInteractionSource() }
     val title = stringResource(R.string.support_title)
     Box(
         modifier
             .fillMaxWidth()
+            // (On the screen at all: its bounds within the scrolling page's, which clips it.)
+            .onGloballyPositioned { c -> onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f } }
             .pressScale(source, 0.98f)
             .shadow(14.dp, shape, ambientColor = Glow.copy(alpha = 0.55f), spotColor = Glow.copy(alpha = 0.55f))
             .clip(shape)
-            .drawBehind { dusk(clock.value, motion) }
+            .drawBehind { dusk(clock.floatValue, motion) }
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f), Gold.copy(alpha = 0.30f))), shape)
             .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClickLabel = title, onClick = withTick(onOpen))
             .heightIn(min = 112.dp),
@@ -98,7 +129,7 @@ fun SupportBanner(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Row(Modifier.padding(start = 18.dp, end = 16.dp, top = 18.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             // The heart beats twice, then rests (a heartbeat, not a pulse), as long as the page is open.
-            SupportHeart(lit = supported, moment = { 0f }, pulse = { if (motion) beat(clock.value) else 1f }, side = 60.dp)
+            SupportHeart(lit = supported, moment = { 0f }, pulse = { if (motion) beat(clock.floatValue) else 1f }, side = 60.dp)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
@@ -115,7 +146,24 @@ fun SupportBanner(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-private const val PERIOD_MS = 9_000
+/**
+ * (0.35) The banner's sky's time: a phase 0..1 over [PERIOD_MS]. Every motion drawn from it comes round whole at the
+ * end of the period, so its restart cannot be seen: the twinkles and the beat repeat a whole number of times in it,
+ * and the stars, eight-pointed (alike every 45°), turn a whole number of eighths of a turn.
+ */
+internal object BannerSky {
+    /** The phase when nothing moves (animations off). */
+    const val STILL = 0.18f
+    /** At most this many new pictures a second. */
+    const val FPS = 30
+    fun advance(phase: Float, ms: Long): Float = ((phase + ms.toFloat() / PERIOD_MS) % 1f).let { if (it < 0f) it + 1f else it }
+    /** A star's turn at [t] (degrees), for a star that twinkles [speed] times a period (a whole number). */
+    fun starTurn(t: Float, speed: Float): Float = 22.5f + STAR_TURN * t * speed
+    /** How far a star turns in a period, per twinkle: one eighth of a turn, the star's own symmetry. */
+    const val STAR_TURN = 45f
+}
+
+internal const val PERIOD_MS = 9_000
 
 private val Night = Color(0xFF16184A)
 private val Plum = Color(0xFF3A2152)
@@ -127,8 +175,8 @@ private val Pale = Color(0xFFFBEBC6)
 private val Glow = Color(0xFF8E3F6E)
 private val Ink = Color(0xFF2A1A3A)
 
-/** The heart's size at [t] of the sky's period: two beats close together, then a long rest. */
-private fun beat(t: Float): Float {
+/** The heart's size at [t] of the sky's period: two beats close together, then a long rest (every 3 s: three to a period). */
+internal fun beat(t: Float): Float {
     fun one(at: Float, depth: Float): Float {
         val x = ((t * PERIOD_MS / 1000f) % 3f - at) / 0.16f
         return if (x < 0f || x > 1f) 0f else depth * sin(PI * x).toFloat()
@@ -158,7 +206,7 @@ private fun DrawScope.dusk(t: Float, motion: Boolean) {
     // Minhad's stars, each twinkling at its own pace (still when animations are off).
     for (s in STARS) {
         val a = if (motion) 0.35f + 0.65f * (0.5f + 0.5f * sin(2 * PI * (t * s.speed + s.phase)).toFloat()) else 0.8f
-        star(Offset(x(s.x), h * s.y), s.size.dp.toPx(), Pale.copy(alpha = a * s.bright), 22.5f + (if (motion) 30f * t * s.speed else 0f))
+        star(Offset(x(s.x), h * s.y), s.size.dp.toPx(), Pale.copy(alpha = a * s.bright), if (motion) BannerSky.starTurn(t, s.speed) else 22.5f)
     }
     // Now and then a soft light passes over the glass, from the near side to the far, once a period.
     if (motion) {

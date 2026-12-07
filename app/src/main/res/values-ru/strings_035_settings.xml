@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35 bug hunt E (Settings, location, onboarding, support): the words its fixes needed. -->
+<resources>
+    <string name="locate_blocked">Доступ к геопозиции для Minhad выключен. Разрешите его в настройках приложения.</string>
+    <string name="locate_allow">Разрешить</string>
+    <string name="location_not_allowed_short">Не разрешено</string>
+    <string name="welcome_location_off_title">Геолокация выключена</string>
+    <string name="welcome_location_off_body">Включите геолокацию на телефоне, чтобы Minhad определил, где вы находитесь, или выберите город.</string>
+    <string name="support_play_only_title">Поддержать можно в версии из Google Play</string>
+    <string name="support_play_only_body">Эта копия Minhad установлена не из Google Play, поэтому не может принимать платежи. Всё остальное работает так же.</string>
+    <string name="loc_regions_emirates">Эмираты</string>
+    <string name="loc_regions_states">Штаты</string>
+    <string name="loc_regions_lands">Земли</string>
+    <string name="loc_regions_governorates">Мухафазы</string>
+    <string name="loc_regions_provinces">Провинции</string>
+    <string name="loc_regions_regions">Регионы</string>
+</resources>

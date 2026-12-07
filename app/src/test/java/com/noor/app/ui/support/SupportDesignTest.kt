@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
 import com.noor.app.support.FakeSupportStore
@@ -43,11 +44,12 @@ class SupportDesignTest {
     private var ui by mutableStateOf(SupportUi())
     private var numerals by mutableStateOf(Numerals.WESTERN)
     private var momentAt by mutableStateOf<Float?>(null)
+    private var playBuild by mutableStateOf(true)
     private lateinit var render: SupportRender
 
     @Test fun support() {
         val r = SupportRender(rule); render = r
-        val page: @Composable (PaddingValues) -> Unit = { pad -> SupportPage(ui, numerals, pad, {}, {}, {}, momentAt) }
+        val page: @Composable (PaddingValues) -> Unit = { pad -> SupportPage(ui, numerals, pad, {}, {}, {}, momentAt, playBuild = playBuild) }
         val ready = SupportUi(SupportUi.Phase.READY, FakeSupportStore.aed())
         val readyAr = SupportUi(SupportUi.Phase.READY, FakeSupportStore.aedArabic())
         r.start()
@@ -82,6 +84,13 @@ class SupportDesignTest {
         ui = SupportUi(SupportUi.Phase.UNAVAILABLE); r.open(page); r.save("page_unavailable_en"); r.checkLanguage("page_unavailable_en")
         present("Support needs the internet and Google Play"); present("Everything else in Minhad works without them."); present("Try again")
         r.arabic = true; r.open(page); r.save("page_unavailable_ar"); r.checkLanguage("page_unavailable_ar"); r.arabic = false
+        // (0.35 bug hunt) A build not installed by Google Play (the owner's test builds): where support is given, and no
+        // "Try again" that could never work.
+        playBuild = false; r.open(page); r.save("page_not_from_play_en"); r.checkLanguage("page_not_from_play_en")
+        present("Support is available in the Google Play version")
+        assertTrue("no Try again in a build not from Play", rule.onAllNodesWithText("Try again", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        r.arabic = true; r.open(page); r.save("page_not_from_play_ar"); r.checkLanguage("page_not_from_play_ar"); r.arabic = false
+        playBuild = true
         ui = ready.copy(buying = "support_tier_3"); r.open(page); r.save("page_buying_en"); check.amounts("page_buying_en", 6)
         ui = ready.copy(pending = true); r.open(page); r.save("page_pending_en"); r.checkLanguage("page_pending_en"); check.amounts("page_pending_en", 6)
         present("Your payment is being processed")

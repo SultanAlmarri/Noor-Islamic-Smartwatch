@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35 bug hunt E (Settings, location, onboarding, support): the words its fixes needed. -->
+<resources>
+    <string name="locate_blocked">Minhad-এর জন্য লোকেশনের অনুমতি বন্ধ। অ্যাপের সেটিংসে অনুমতি দিন।</string>
+    <string name="locate_allow">অনুমতি দিন</string>
+    <string name="location_not_allowed_short">অনুমতি নেই</string>
+    <string name="welcome_location_off_title">লোকেশন বন্ধ</string>
+    <string name="welcome_location_off_body">Minhad যেন আপনি কোথায় আছেন খুঁজে পায়, সেজন্য ফোনের লোকেশন চালু করুন, অথবা একটি শহর বেছে নিন।</string>
+    <string name="support_play_only_title">Google Play সংস্করণে সমর্থন দেওয়া যায়</string>
+    <string name="support_play_only_body">Minhad-এর এই কপিটি Google Play থেকে ইনস্টল করা হয়নি, তাই এটি পেমেন্ট নিতে পারে না। বাকি সবকিছু একইভাবে কাজ করে।</string>
+    <string name="loc_regions_emirates">আমিরাত</string>
+    <string name="loc_regions_states">রাজ্য</string>
+    <string name="loc_regions_lands">রাজ্য</string>
+    <string name="loc_regions_governorates">গভর্নরেট</string>
+    <string name="loc_regions_provinces">প্রদেশ</string>
+    <string name="loc_regions_regions">অঞ্চল</string>
+</resources>

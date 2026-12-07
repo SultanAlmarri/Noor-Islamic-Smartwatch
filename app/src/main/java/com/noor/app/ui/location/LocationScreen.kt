@@ -267,8 +267,15 @@ private fun HomePane(
     val search = vm.search.collectAsStateWithLifecycle().value
     // (0.18: precise and approximate together, so Android 12+ offers "precise"; once refused for good, Android's page for the app.)
     val context = androidx.compose.ui.platform.LocalContext.current
+    // (0.35 bug hunt) With the phone's location switched off, "Use my current location" made the place automatic and
+    // came back with nothing found, without a word: it now says so first and offers Android's location settings.
+    var locationOff by rememberSaveable { mutableStateOf(false) }
+    val locationSettings = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.StartActivityForResult()) { _ ->
+        if (vm.locationServicesOn() && vm.hasLocationPermission()) vm.useAutomatic(onAutomatic)
+    }
+    fun useHere() { if (vm.locationServicesOn()) vm.useAutomatic(onAutomatic) else locationOff = true }
     val permission = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.any { it }) vm.useAutomatic(onAutomatic)
+        if (r.values.any { it }) useHere()
         else context.findActivity()?.let { a ->
             val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION
             if (!androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(context, perm))
@@ -306,7 +313,7 @@ private fun HomePane(
             GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
                 OptionRow(Icons.Rounded.MyLocation, stringResource(R.string.loc_current), null,
                     selected = s?.locationMode == LocationMode.AUTO) {
-                    if (vm.hasLocationPermission()) vm.useAutomatic(onAutomatic) else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                    if (vm.hasLocationPermission()) useHere() else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
                 // (0.25: the dividers of every grouped list: from under the text to the card's edge.)
                 com.noor.app.ui.settings.SettingsDivider()
@@ -320,6 +327,19 @@ private fun HomePane(
             // they are in Settings → About Minhad → Acknowledgements, with every other source. The map keeps its own.)
         }
     }
+    if (locationOff) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { locationOff = false },
+        containerColor = c.surfaceRaised,
+        title = { Text(stringResource(R.string.welcome_location_off_title), color = c.textPrimary) },
+        text = { Text(stringResource(R.string.welcome_location_off_body), color = c.textSecondary) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                locationOff = false
+                runCatching { locationSettings.launch(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+            }) { Text(stringResource(R.string.locate_turn_on), color = c.goldText) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { locationOff = false }) { Text(stringResource(android.R.string.cancel), color = c.textSecondary) } },
+    )
 }
 
 @Composable
@@ -363,9 +383,10 @@ private fun CountriesPane(contentPadding: PaddingValues, vm: LocationViewModel, 
     var filter by rememberSaveable { mutableStateOf("") }
     // (0.33: kept for the settings in force, as on the location page; it was worked out again for each letter typed.)
     val here = s?.let { st -> remember(st) { com.noor.app.data.PrayerProvider.place(st)?.countryCode } }
-    val all = remember(world, ar) {
-        val collator = Collator.getInstance(if (ar) Locale.forLanguageTag("ar") else Locale.ENGLISH)
-        world?.countries()?.map { it to WorldStore.countryName(it, ar) }?.sortedWith { a, b -> collator.compare(a.second, b.second) }.orEmpty()
+    val ui = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val all = remember(world, ui) {
+        val collator = Collator.getInstance(RegionNames.appLocale(ui))
+        world?.countries()?.map { it to RegionNames.country(it, ui) }?.sortedWith { a, b -> collator.compare(a.second, b.second) }.orEmpty()
     }
     val shown = remember(all, filter) {
         val f = WorldPlaces.fold(filter.trim())
@@ -389,15 +410,6 @@ private fun CountriesPane(contentPadding: PaddingValues, vm: LocationViewModel, 
             item { Spacer(Modifier.height(32.dp)) }
         }
     }
-}
-
-/** What a country's regions are called, in English and Arabic (emirates, states, governorates, provinces, regions). */
-private fun regionsWord(cc: String, ar: Boolean): String = when (cc) {
-    "AE" -> if (ar) "الإمارات" else "Emirates"
-    "US", "IN", "MY", "NG", "SD", "SS", "AU", "MX", "BR", "DE", "AT", "VE", "TR" -> if (ar) "الولايات" else "States"
-    "EG", "JO", "IQ", "SY", "YE", "OM", "KW", "BH", "PS", "LB", "TN" -> if (ar) "المحافظات" else "Governorates"
-    "CA", "PK", "IR", "AF", "ID", "CN", "ZA", "IT", "ES", "NL", "AR", "PH", "KR", "DZ" -> if (ar) "المقاطعات" else "Provinces"
-    else -> if (ar) "المناطق" else "Regions"
 }
 
 /** One place in a list, opening its areas (or choosing it at once when it has none). */
@@ -426,7 +438,7 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
     val world = vm.world.collectAsStateWithLifecycle().value
     var filter by rememberSaveable { mutableStateOf("") }
     var opening by remember { mutableStateOf<Int?>(null) }
-    val country = WorldStore.countryName(countryCode, ar)
+    val country = RegionNames.country(countryCode, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
     val regions by produceState<List<WorldPlaces.Region>?>(null, world, countryCode, ar) { value = world?.let { w -> withContext(Dispatchers.Default) { w.regions(countryCode, ar) } } }
     val largest by produceState<List<WorldPlaces.Place>>(emptyList(), world, countryCode) { value = world?.let { w -> withContext(Dispatchers.Default) { w.largest(countryCode, 6) } }.orEmpty() }
     val found by produceState<List<WorldPlaces.Place>?>(null, world, filter) {
@@ -449,7 +461,7 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
             } else {
                 if (largest.isNotEmpty()) item { SectionLabel(stringResource(R.string.loc_largest_cities)) }
                 items(largest, key = { "l" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
-                item { SectionLabel(regionsWord(countryCode, ar)) }
+                item { SectionLabel(stringResource(RegionNames.word(countryCode))) }
                 items(regions.orEmpty(), key = { "r" + it.index }, contentType = { "region" }) { r ->
                     val name = PlaceText.of(r, ar).ifBlank { stringResource(R.string.loc_other_places) }
                     // (0.25, second review) The largest place is named only where it says something the region's own
@@ -494,9 +506,10 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
         } }
     }
     val regionName = region?.let { PlaceText.of(it, ar).ifBlank { stringResource(R.string.loc_other_places) } }
-    val title = regionName ?: ((Flags.emoji(countryCode)?.let { "$it  " } ?: "") + WorldStore.countryName(countryCode, ar))
+    val countryName = RegionNames.country(countryCode, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
+    val title = regionName ?: ((Flags.emoji(countryCode)?.let { "$it  " } ?: "") + countryName)
     Pane(contentPadding, title, onBack) {
-        SearchField(filter, stringResource(R.string.loc_find_in, regionName ?: WorldStore.countryName(countryCode, ar)), onChange = { filter = it })
+        SearchField(filter, stringResource(R.string.loc_find_in, regionName ?: countryName), onChange = { filter = it })
         val all = filtered ?: cities
         if (all == null) Loading()
         // (0.33) Kept until the list changes. Both were worked out again at every recomposition of this page (each
@@ -583,7 +596,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                 val city = preview.city
                 val title = if (city != null) PlaceText.of(city, ar) else if (ar) p.nameAr ?: PlaceText.en(p.nameEn, cc) else PlaceText.en(p.nameEn, cc)
                 val under = if (city != null) listOfNotNull(if (ar) p.nameAr ?: PlaceText.en(p.nameEn, cc) else PlaceText.en(p.nameEn, cc),
-                    cc?.let { WorldStore.countryName(it, ar) }).joinToString(if (ar) "، " else ", ")
+                    cc?.let { RegionNames.country(it, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]) }).joinToString(if (ar) "، " else ", ")
                     else (if (ar) p.contextAr ?: p.contextEn else p.contextEn)?.let { PlaceText.en(it, cc) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Flags.emoji(cc)?.let { Text(it, fontSize = 22.sp, modifier = Modifier.padding(end = 10.dp)) }
@@ -599,7 +612,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                 // (0.25: the zone's name on the line, its offset with the small print under it. On one line they broke
                 // on a phone after the dot between them, which then hung at the end of the first. Second review: the
                 // name as people say it, without the database's "(Asia/Riyadh)", and the offset as "UTC+3".)
-                val (zoneName, offset) = zoneText(p.zoneId, ar, f, now)
+                val (zoneName, offset) = zoneText(p.zoneId, androidx.compose.ui.platform.LocalConfiguration.current.locales[0], f, now)
                 val utc = stringResource(R.string.loc_utc_offset, offset).trim()
                 Fact(stringResource(R.string.loc_time_zone), zoneName ?: utc)
                 val dst = zone.rules.isDaylightSavings(now)
@@ -651,6 +664,7 @@ private fun Fact(label: String, value: String) {
 private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, onBack: () -> Unit, onPinned: (GeoPoint) -> Unit) {
     val c = NoorTheme.colors
     val ar = isArabicUi()
+    val ui = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val state = remember { MapState(start ?: GeoPoint(21.4225, 39.8262), if (start == null) 2.5 else startZoom) }
     val cache = rememberTileCache()
     var layer by rememberSaveable { mutableStateOf(MapLayer.SATELLITE) }
@@ -660,6 +674,10 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
     var query by rememberSaveable { mutableStateOf("") }
     val search = vm.search.collectAsStateWithLifecycle().value
     var searching by remember { mutableStateOf(false) }
+    // (0.35 bug hunt) The map's search shares the location page's search state: what was typed here appeared as a
+    // filter on the page's list after Back. The page's own search is given back when the map goes.
+    val pageQuery = remember { vm.search.value.query }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (vm.search.value.query != pageQuery) vm.setQuery(pageQuery, ar) } }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     fun closeSearch() { searching = false; keyboard?.hide(); focus.clearFocus() }
@@ -670,7 +688,7 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
             val w = world ?: return@collect
             val p = state.center
             val near = withContext(Dispatchers.Default) { w.nearest(p, if (state.zoom > 11) 8.0 else 40.0) }
-            label = near?.let { n -> PlaceText.of(n, ar) + (if (ar) "، " else ", ") + WorldStore.countryName(n.countryCode, ar) }
+            label = near?.let { n -> PlaceText.of(n, ar) + (if (ar) "، " else ", ") + RegionNames.country(n.countryCode, ui) }
         }
     }
     Box(Modifier.fillMaxSize().background(Color(0xFF0B1A2A))) {
@@ -840,12 +858,15 @@ internal fun arabicCoords(p: GeoPoint, numerals: com.noor.app.data.Numerals): St
  * review: no longer "Gulf Standard Time (Asia/Dubai) · UTC+04:00": the database's name and the zero-padded hours are a
  * programmer's way to write it.)
  */
-internal fun zoneText(zoneId: String, ar: Boolean, f: Formatter, now: Instant = Instant.now()): Pair<String?, String> {
+internal fun zoneText(zoneId: String, ui: Locale, f: Formatter, now: Instant = Instant.now()): Pair<String?, String> {
     val zone = ZoneId.of(zoneId)
     val offset = zone.rules.getOffset(now)
     val tz = java.util.TimeZone.getTimeZone(zone)
-    val name = tz.getDisplayName(zone.rules.isDaylightSavings(now), java.util.TimeZone.LONG, if (ar) Locale.forLanguageTag("ar") else Locale.ENGLISH)
-        .takeIf { it.isNotBlank() && !it.startsWith("GMT") && !(ar && it.any { c -> c in 'A'..'z' }) }
+    // (0.35 bug hunt) In the language of the screen (it was English for every language but Arabic). A name Android
+    // gives only as an offset ("GMT+04:00"), or in Latin letters where the language has its own (Android's data has
+    // no Urdu or Bengali name for some zones), is left out: the offset is said on its own.
+    val name = tz.getDisplayName(zone.rules.isDaylightSavings(now), java.util.TimeZone.LONG, RegionNames.appLocale(ui))
+        .takeIf { it.isNotBlank() && !it.startsWith("GMT") && !(RegionNames.ownScript(ui) && it.any { c -> c in 'A'..'z' }) }
     return name to utcOffset(offset.totalSeconds, f)
 }
 
@@ -897,7 +918,7 @@ private fun PlaceItem(p: WorldPlaces.Place, ar: Boolean, showRegion: Boolean = t
     val region = if (ar) p.regionNameAr else p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.en(it, p.countryCode) }
     val sub = listOfNotNull(
         if (p.neighbourhood && showKind) stringResource(R.string.loc_neighbourhood) else null,
-        region.takeIf { showRegion }, WorldStore.countryName(p.countryCode, ar).takeIf { showRegion && !inCountry },
+        region.takeIf { showRegion }, RegionNames.country(p.countryCode, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).takeIf { showRegion && !inCountry },
     ).joinToString(if (ar) "، " else ", ")
     PlaceRow(flag = Flags.emoji(p.countryCode).takeIf { showRegion && !inCountry }, icon = if (inCountry || !showRegion) Icons.Rounded.Place else null,
         title = PlaceText.of(p, ar), subtitle = sub.ifBlank { null }, busy = busy, onClick = onClick)

@@ -78,6 +78,19 @@ class TileCacheOfflineTest {
             assertTrue(!cache.offline)
             assertNotNull(cache.get(old))
 
+            // (0.35 bug hunt) Online, a tile the server does not have (the open sea, past the zoom range: a 404) is not
+            // "offline": the note flickered over the sea while the phone was online.
+            val sea = url(5, 23, 13); cache.fileFor(sea).delete()
+            val seaAsked = java.util.concurrent.atomic.AtomicBoolean(false)
+            val network = TileCache.fetcher
+            TileCache.fetcher = { u -> if (u == sea) { seaAsked.set(true); null } else network!!(u) }
+            cache.beginFrame(); cache.want(sea, 0f); cache.endFrame()
+            assertTrue("the sea's tile was never asked for", until(3_000) { seaAsked.get() })
+            run(300)
+            assertNull(cache.get(sea))
+            assertTrue("a tile the server does not have made the map say it is offline", !cache.offline)
+            TileCache.fetcher = network
+
             // With no map on screen, nothing more is tried.
             cache.shown(false)
             cache.release()
