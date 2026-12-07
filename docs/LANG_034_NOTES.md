@@ -129,7 +129,7 @@ All through the Gradle lock, in this session (JVM unit tests and Robolectric ren
 - `:core:prayer:test`, all of it, after step B: 46 classes, 226 tests, 0 failed (4 skipped: the research tools, which
   run only with `-Pnoor.research=true`).
 - app: `FormatterTextFormatTest`, `FormatterTest`, every test in `com.noor.app.ui.watch` (Studio render, preset render,
-  editor, logic, outline, restore, `FaceEditorTest`...), `design.Studio*`, `StudioContrastTest`: 17 classes, 28 tests,
+  editor, logic, outline, restore, `FaceEditorTest`...), `design.Studio*`, `StudioContrastTest`: 16 classes, 28 tests,
   0 failed.
 - wear: `WearTextTextFormatTest`, `WearTextTest`, `StudioWearTest`, `StudioHealthWearTest`, `Wear033Test`,
   `Bugs032SurfacesTest`, `Bugs032TextTest`, `Bugs032ScreensTest`, `FacePushTest`: 0 failed.
