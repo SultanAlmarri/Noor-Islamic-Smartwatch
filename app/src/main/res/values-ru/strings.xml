@@ -59,6 +59,7 @@
     <string name="scenery_group">Пейзаж</string>
     <!-- long -->
     <string name="privacy_title">Политика конфиденциальности</string>
+    <string name="privacy_english_only">Эта политика конфиденциальности доступна только на английском языке.</string>
     <!-- long -->
     <string name="kw_privacy">конфиденциальность данные местоположение политика privacy</string>
     <string name="credits_title">Благодарности</string>
@@ -735,10 +736,10 @@
     <string name="voice_add_named">Добавить азан: %1$s</string>
     <string name="loc_areas_header">Районы и места</string>
     <plurals name="loc_places_count">
-        <item quantity="one">%1$s место</item>
-        <item quantity="few">%1$s места</item>
-        <item quantity="many">%1$s мест</item>
-        <item quantity="other">%1$s места</item>
+        <item quantity="one">%1$s&#160;место</item>
+        <item quantity="few">%1$s&#160;места</item>
+        <item quantity="many">%1$s&#160;мест</item>
+        <item quantity="other">%1$s&#160;места</item>
     </plurals>
     <string name="loc_utc_offset">UTC%1$s</string>
     <string name="qibla_cell_qibla">Кибла</string>
@@ -849,10 +850,10 @@
     <string name="a027_delete_prayers">%1$s: вместо этого будет звучать азан.</string>
     <string name="a027_delete_sunrise">Для восхода вместо этого будет звучать сигнал.</string>
     <plurals name="a027_delete_alarms">
-        <item quantity="one">%1$s будильник зазвонит звуком будильника телефона.</item>
-        <item quantity="few">%1$s будильника зазвонят звуком будильника телефона.</item>
-        <item quantity="many">%1$s будильников зазвонят звуком будильника телефона.</item>
-        <item quantity="other">%1$s будильника зазвонят звуком будильника телефона.</item>
+        <item quantity="one">%1$s&#160;будильник зазвонит звуком будильника телефона.</item>
+        <item quantity="few">%1$s&#160;будильника зазвонят звуком будильника телефона.</item>
+        <item quantity="many">%1$s&#160;будильников зазвонят звуком будильника телефона.</item>
+        <item quantity="other">%1$s&#160;будильника зазвонят звуком будильника телефона.</item>
     </plurals>
     <string name="a027_deleted">«%1$s» удалён</string>
     <string name="a027_custom">Своё</string>

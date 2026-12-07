@@ -150,6 +150,7 @@
 
     <string name="core_list_comma">"، "</string>
     <string name="core_decimal_mark">.</string>
+    <string name="core_group_mark">,</string>
 
     <string name="core_qibla">قبلہ</string>
     <string name="core_qibla_bearing">قبلہ %1$s</string>

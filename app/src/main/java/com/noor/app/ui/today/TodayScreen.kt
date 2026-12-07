@@ -1274,7 +1274,15 @@ private fun DateBar(
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     // On narrow phones the date takes its short form ("Wed 4 Nov 2026") so it stays on one line.
     // (0.14: with large text too, where the long form broke the year onto a line of its own.)
-    val narrow = maxWidth < 380.dp || LocalDensity.current.fontScale > 1.15f
+    // (0.34 review) In the nine languages, also where the long form would not fit on one line beside the arrows (the
+    // Spanish "miércoles 4 de noviembre de 2026" left "2026" alone on a second line). English and Arabic as before.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val titleStyle = MaterialTheme.typography.titleMedium
+    val room = with(LocalDensity.current) { (maxWidth - 2 * 48.dp - 24.dp).roundToPx() }
+    val longFits = f.other == null || remember(date, f, room, titleStyle) {
+        measurer.measure(f.weekday(date) + "  " + f.gregorianDate(date), titleStyle.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width <= room
+    }
+    val narrow = maxWidth < 380.dp || LocalDensity.current.fontScale > 1.15f || !longFits
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         DayArrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.previous_day), canPrev, onPrev, tag = "day_prev")
         // The date itself opens the calendar.

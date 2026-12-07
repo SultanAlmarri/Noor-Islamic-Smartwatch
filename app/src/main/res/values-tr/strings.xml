@@ -54,6 +54,7 @@
     <string name="face_choose_ready">Bunun yerine bir Minhad kadranı seçin</string>
     <string name="scenery_group">Manzara</string>
     <string name="privacy_title">Gizlilik politikası</string>
+    <string name="privacy_english_only">Bu gizlilik politikası yalnızca İngilizce olarak sunulmaktadır.</string>
     <string name="kw_privacy">gizlilik veri konum politika privacy</string>
     <string name="credits_title">Teşekkürler</string>
     <string name="credits_type">Yazı tipleri</string>

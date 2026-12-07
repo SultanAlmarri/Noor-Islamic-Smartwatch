@@ -60,6 +60,7 @@
     <string name="scenery_group">Landschaft</string>
     <!-- long -->
     <string name="privacy_title">Datenschutzerklärung</string>
+    <string name="privacy_english_only">Diese Datenschutzerklärung gibt es nur auf Englisch.</string>
     <!-- long -->
     <string name="kw_privacy">Datenschutz Daten Standort Richtlinie Privatsphäre</string>
     <string name="credits_title">Danksagungen</string>
@@ -182,7 +183,7 @@
 
     <string name="tab_adhan">Adhan</string>
     <string name="adhan_title">Adhan &amp; Hinweise</string>
-    <string name="adhan_master">Gebetshinweise</string>
+    <string name="adhan_master">Gebetserinnerungen</string>
     <string name="adhan_master_off">Aus</string>
     <!-- long -->
     <string name="adhan_next_none">Kein Gebet ist eingeschaltet.</string>
@@ -327,7 +328,7 @@
     <string name="calendar_hijri">Hidschri</string>
     <!-- long -->
     <string name="calendar_hijri_note">Umm al-Qura. Ein Monat kann je nach örtlicher Mondsichtung einen Tag früher oder später beginnen.</string>
-    <string name="settings_alerts">Gebetshinweise</string>
+    <string name="settings_alerts">Gebetserinnerungen</string>
     <!-- long -->
     <string name="settings_on">Ein</string>
     <string name="settings_off">Aus</string>
@@ -595,8 +596,8 @@
     <!-- long -->
     <string name="opening_skip">Überspringen</string>
     <string name="size_megabytes">%1$s MB</string>
-    <string name="adhan_master_off_here">Gebetshinweise sind aus.</string>
-    <string name="adhan_turn_on">Gebetshinweise einschalten</string>
+    <string name="adhan_master_off_here">Gebetserinnerungen sind aus.</string>
+    <string name="adhan_turn_on">Gebetserinnerungen einschalten</string>
     <string name="settings_group_prayer">Gebet</string>
     <string name="times_follow">Zeiten nach</string>
     <string name="settings_found_in">In %s</string>

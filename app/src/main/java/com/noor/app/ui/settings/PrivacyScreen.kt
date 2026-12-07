@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,8 +46,15 @@ fun PrivacyScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         runCatching { context.assets.open(PrivacyPolicy.ASSET).bufferedReader().use { it.readText() } }.getOrNull()
             ?.let { PrivacyPolicy.parse(it, ar) }.orEmpty()
     }
+    // (0.34 review) In the nine languages the policy is the English text (until each is checked, plan item 7): said in
+    // the reader's language above it, and laid out left to right whatever the page's direction (Urdu's).
+    val other = com.noor.app.ui.components.uiLang().let { it != com.noor.prayer.text.Langs.EN && it != com.noor.prayer.text.Langs.AR }
     NoorPage(stringResource(R.string.privacy_title), contentPadding, onBack = onBack) {
-        for (section in sections) PolicySection(section)
+        if (other) Text(stringResource(R.string.privacy_english_only), style = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 20.sp), color = NoorTheme.colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 16.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(com.noor.app.ui.components.Page.GroupGap)) { for (section in sections) PolicySection(section) }
+        }
     }
 }
 

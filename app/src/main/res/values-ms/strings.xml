@@ -58,6 +58,7 @@
     <!-- long -->
     <string name="scenery_group">Pemandangan</string>
     <string name="privacy_title">Dasar privasi</string>
+    <string name="privacy_english_only">Dasar privasi ini hanya tersedia dalam bahasa Inggeris.</string>
     <string name="kw_privacy">privasi data lokasi dasar privacy</string>
     <string name="credits_title">Penghargaan</string>
     <string name="credits_type">Muka taip</string>

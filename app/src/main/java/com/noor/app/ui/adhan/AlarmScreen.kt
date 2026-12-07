@@ -281,7 +281,8 @@ private fun AlarmWheels(
         Wheel(listOf(stringResource(R.string.alarm_before_word), stringResource(R.string.alarm_after_word)), if (a.after) 1 else 0,
             { i -> onAfter(i == 1) }, stringResource(R.string.alarm_before_word) + " / " + stringResource(R.string.alarm_after_word),
             Modifier.weight(w[2]), band = false, size = words, awaySize = 16f, weight = FontWeight.Medium, visible = 3, rowHeight = row)
-        Wheel(Prayer.entries.map { f.prayerName(it) }, a.prayer.ordinal, { i -> onPrayer(Prayer.entries[i]) },
+        Wheel(Prayer.entries.map { f.prayerNameShort(it) }, a.prayer.ordinal, // (0.34 review: the short name, "Sonnenaufgang" was cut)
+            { i -> onPrayer(Prayer.entries[i]) },
             stringResource(R.string.alarm_prayer), Modifier.weight(w[3]), band = false, size = words, awaySize = 16f, weight = FontWeight.Medium, visible = 3, rowHeight = row)
     }
 }
@@ -695,6 +696,8 @@ private fun DayLetters(days: Int, f: Formatter) {
     val style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp * grow, letterSpacing = 0.sp)
     if (days == PrayerAlert.ALL_DAYS) { Text(stringResource(R.string.days_every), style = style.copy(fontWeight = FontWeight.Medium), color = c.goldText, maxLines = 1); return }
     val said = daysLabel(days, f)
+    // (0.34 review) A language without one-letter days says them in words ("پیر–جمعہ").
+    if (!hasLetters(f)) { Text(said, style = style.copy(fontWeight = FontWeight.Medium), color = c.goldText, maxLines = 1, overflow = TextOverflow.Ellipsis); return }
     // (Each letter's place grows with the letters, to the same limit.)
     val slot = minOf(androidx.compose.ui.platform.LocalDensity.current.fontScale, 1.15f).coerceAtLeast(1f)
     Row(Modifier.semantics(mergeDescendants = true) { contentDescription = said }) {

@@ -87,6 +87,9 @@ interface Words {
     /** The language's own decimal mark, where the language and not the digits decide it (a sound's length). */
     val decimalMark: Char
 
+    /** (0.34) The language's own thousands mark with Western digits ("." in German); null: the digits' own (English, Arabic). */
+    val groupMark: Char? get() = null
+
     val qibla: String
 
     /** "Qibla 258°" from the bearing already written ("258°"). */

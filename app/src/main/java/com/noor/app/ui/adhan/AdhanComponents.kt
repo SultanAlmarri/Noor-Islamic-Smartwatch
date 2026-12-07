@@ -552,7 +552,19 @@ internal fun week(f: Formatter): List<java.time.DayOfWeek> {
 }
 
 /** A day's one letter, as Samsung writes the week ("S M T W T F S"; in Arabic ح ن ث ر خ ج س). */
-internal fun letter(d: java.time.DayOfWeek, f: Formatter): String = d.getDisplayName(java.time.format.TextStyle.NARROW, f.locale)
+internal fun letter(d: java.time.DayOfWeek, f: Formatter): String =
+    if (hasLetters(f)) d.getDisplayName(java.time.format.TextStyle.NARROW, f.locale) else f.weekdayShort(d)
+
+/**
+ * (0.34 review) Whether the language writes its days as single letters. Urdu has none (Java's narrow names for it are
+ * the Latin "S M T W T F S"): its days are written as short names instead, smaller ([WeekDays]), or the days are said
+ * in words where seven single letters stood ([letter]'s other users).
+ */
+internal fun hasLetters(f: Formatter): Boolean {
+    val other = f.other ?: return true
+    if (other.lang.script == com.noor.prayer.text.Script.LATIN) return true
+    return java.time.DayOfWeek.MONDAY.getDisplayName(java.time.format.TextStyle.NARROW, f.locale).any { it.code >= 0x80 }
+}
 
 /**
  * The days of the week something rings or alerts on (0.26 review: the one selector of the app, in the alarm editor
@@ -578,7 +590,8 @@ internal fun WeekDays(days: Int, f: Formatter, onChange: (Int) -> Unit) {
                     .semantics { contentDescription = d.getDisplayName(java.time.format.TextStyle.FULL, f.locale) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(letter(d, f), style = MaterialTheme.typography.labelLarge.copy(fontSize = (if (f.arabic) 16f else 15f).sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                val word = letter(d, f)
+                Text(word, style = MaterialTheme.typography.labelLarge.copy(fontSize = (if (word.length > 2) 10.5f else if (f.arabic) 16f else 15f).sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
                     color = if (on) WeekColors.onFill(c) else WeekColors.letter(c), maxLines = 1)
             }
         }

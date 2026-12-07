@@ -210,6 +210,8 @@
     <string name="core_list_comma">", "</string>
     <!-- The language's decimal mark in a sound's length ("0.5 s"): one character. -->
     <string name="core_decimal_mark">.</string>
+    <!-- (0.34) The thousands mark with Western digits ("1,633 km"). -->
+    <string name="core_group_mark">,</string>
 
     <string name="core_qibla">Qibla</string>
     <!-- %1$s is a bearing already written: "Qibla 258°". -->

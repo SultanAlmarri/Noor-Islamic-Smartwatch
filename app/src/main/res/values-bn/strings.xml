@@ -56,6 +56,7 @@
     <string name="face_choose_ready">এর বদলে Minhad-এর একটি ওয়াচ ফেস বেছে নিন</string>
     <string name="scenery_group">দৃশ্য</string>
     <string name="privacy_title">গোপনীয়তা নীতি</string>
+    <string name="privacy_english_only">এই গোপনীয়তা নীতি শুধু ইংরেজিতে পাওয়া যায়।</string>
     <string name="kw_privacy">গোপনীয়তা ডেটা লোকেশন নীতি privacy</string>
     <string name="credits_title">কৃতজ্ঞতা</string>
     <string name="credits_type">ফন্ট</string>

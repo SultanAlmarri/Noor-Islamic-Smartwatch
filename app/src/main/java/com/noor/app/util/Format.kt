@@ -111,6 +111,9 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
         if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) w.jumuah(short = true) else w.prayer(p, short = true)
     } ?: prayerName(p, date)
 
+    /** 0.34: the short name without a date (the alarm's wheel): the name itself in English and Arabic, the short form in the nine. */
+    fun prayerNameShort(p: Prayer): String = other?.prayer(p, short = true) ?: prayerName(p)
+
     /**
      * 0.34: a prayer's name after "until" (the home screen's countdown, `cd_until`): the name itself in English and
      * Arabic (as 0.33), the language's form for it in the nine (Russian's genitive: "до Асра").
@@ -158,8 +161,9 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     /** Degrees with exactly two decimals, e.g. "259.39°" (Arabic-Indic numerals use the Arabic decimal separator). */
     fun degrees(d: Double): String {
         val s = String.format(Locale.US, "%.2f", d)
-        // Left-to-right marks keep "°" and any sign beside the number inside Arabic sentences.
-        return LRM + (if (numerals == Numerals.ARABIC_INDIC) digits(s).replace('.', '٫') else s) + bidiJoin + "°" + LRM
+        // Left-to-right marks keep "°" and any sign beside the number inside Arabic sentences. (0.34: the nine with
+        // Western digits write their own decimal mark, "259,39°" in German.)
+        return LRM + (if (numerals == Numerals.ARABIC_INDIC) digits(s).replace('.', '٫') else other?.let { s.replace('.', it.decimalMark) } ?: s) + bidiJoin + "°" + LRM
     }
 
     /**
@@ -176,7 +180,8 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     /** Whole kilometres with grouping, e.g. "1,633 km". */
     fun kilometres(km: Double): String {
         val s = String.format(Locale.US, "%,d", Math.round(km))
-        val n = if (numerals == Numerals.ARABIC_INDIC) digits(s).replace(',', '٬') else s
+        // (0.34) In the nine with Western digits, the language's own thousands mark ("1.633 km" in German).
+        val n = if (numerals == Numerals.ARABIC_INDIC) digits(s).replace(',', '٬') else other?.groupMark?.let { s.replace(',', it) } ?: s
         return other?.kilometres(n) ?: (n + if (arabic) " كم" else " km")
     }
 

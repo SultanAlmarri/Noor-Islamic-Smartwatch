@@ -36,13 +36,13 @@
     <!-- long -->
     <string name="try_again">Erneut versuchen</string>
     <string name="face_setup_title">Minhad-Zifferblatt</string>
-    <string name="alerts_title">Gebetshinweise</string>
-    <string name="alerts_need_notifications">Lassen Sie Benachrichtigungen zu, damit Gebetshinweise auf dieser Uhr ertönen können.</string>
+    <string name="alerts_title">Gebetserinnerungen</string>
+    <string name="alerts_need_notifications">Lassen Sie Benachrichtigungen zu, damit Gebetserinnerungen auf dieser Uhr ertönen können.</string>
     <string name="alerts_need_exact">Lassen Sie genaue Wecker zu, damit Hinweise auf die Minute kommen.</string>
     <!-- long -->
     <string name="alerts_allow">Zulassen</string>
     <string name="alerts_next">Nächstes: %1$s %2$s</string>
-    <string name="alerts_none">Keine Gebetshinweise auf der Uhr.</string>
+    <string name="alerts_none">Keine Gebetserinnerungen auf der Uhr.</string>
     <string name="at_time_watch">um %1$s</string>
 
     <string name="tomorrow">Morgen</string>
@@ -121,7 +121,7 @@
     <string name="asr_standard">Standard</string>
     <!-- long -->
     <string name="asr_hanafi">Hanafitisch</string>
-    <string name="alerts_on_watch">Gebetshinweise</string>
+    <string name="alerts_on_watch">Gebetserinnerungen</string>
     <string name="alert_sound">Ton</string>
     <string name="alert_style_adhan">Anfang des Adhan</string>
     <string name="alert_style_chime">Sanfter Klang</string>

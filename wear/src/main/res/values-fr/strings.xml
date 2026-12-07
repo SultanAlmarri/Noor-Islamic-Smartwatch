@@ -101,7 +101,7 @@
     <string name="tasbih_private">Les comptes restent sur cette montre.</string>
 
     <!-- long -->
-    <string name="calendar">Calendrier de l’hégire</string>
+    <string name="calendar">Calendrier hégirien</string>
     <!-- long -->
     <string name="hijri_date">Date de l’hégire</string>
     <string name="calendar_day_of_month">Jour %1$s sur %2$s</string>

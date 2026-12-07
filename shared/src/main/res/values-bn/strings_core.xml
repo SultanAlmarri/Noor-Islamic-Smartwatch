@@ -135,12 +135,13 @@
     <string name="core_date_range_year">%1$s – %2$s %3$s</string>
     <string name="core_hijri_date">%1$s %2$s %3$s</string>
     <string name="core_hijri_date_no_year">%1$s %2$s</string>
-    <string name="core_hijri_date_era">%1$s %2$s %3$s হিজরি</string>
+    <string name="core_hijri_date_era">%1$s %2$s %3$s&#160;হিজরি</string>
     <!-- long -->
     <string name="core_hijri_era">হিজরি</string>
 
     <string name="core_list_comma">", "</string>
     <string name="core_decimal_mark">.</string>
+    <string name="core_group_mark">,</string>
 
     <string name="core_qibla">কিবলা</string>
     <string name="core_qibla_bearing">কিবলা %1$s</string>

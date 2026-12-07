@@ -95,7 +95,7 @@
     <string name="tasbih_totals">Сегодня %1$s · Всего %2$s</string>
     <string name="tasbih_private">Счёт хранится только на этих часах.</string>
 
-    <string name="calendar">Календарь хиджры</string>
+    <string name="calendar">Хиджра</string>
     <string name="hijri_date">Дата по хиджре</string>
     <string name="calendar_day_of_month">День %1$s из %2$s</string>
     <string name="calendar_ahead">Впереди</string>

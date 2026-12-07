@@ -53,10 +53,14 @@ object CoreWords {
     fun eras(): List<String> = listOf("AH", "هـ") + cache.values.mapNotNull { (it as? ResWords)?.era }
 
     /** [hijri] without its era at the end, if it has one ("1448 AH" → "1448"). */
-    fun withoutEra(hijri: String): String = eras().firstOrNull { hijri.endsWith(" $it") }?.let { hijri.removeSuffix(" $it") } ?: hijri
+    fun withoutEra(hijri: String): String = eraSuffix(hijri)?.let { hijri.removeSuffix(it) } ?: hijri
+
+    /** (0.34 review) The era at the end of [hijri] with the space before it, a plain or a no-break one (the nine keep it with the year). */
+    private fun eraSuffix(hijri: String): String? =
+        eras().firstNotNullOfOrNull { e -> listOf(" $e", "\u00a0$e").firstOrNull { hijri.endsWith(it) } }
 
     /** [hijri] with a no-break space before its era, so the year and era are never broken apart. */
-    fun eraKept(hijri: String): String = eras().firstOrNull { hijri.endsWith(" $it") }?.let { hijri.removeSuffix(" $it") + "\u00a0" + it } ?: hijri
+    fun eraKept(hijri: String): String = eraSuffix(hijri)?.let { hijri.removeSuffix(it) + "\u00a0" + it.drop(1) } ?: hijri
 
     /** The name Rule 9 shows for a place in IL (and in PS), in [lang]. */
     fun palestine(context: Context, lang: Lang): String = when (lang) {
@@ -130,6 +134,7 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     val era: String = res.getString(R.string.core_hijri_era)
     private val comma = res.getString(R.string.core_list_comma)
     private val decimal = res.getString(R.string.core_decimal_mark).firstOrNull() ?: '.'
+    private val group = res.getString(R.string.core_group_mark).firstOrNull() ?: ','
     private val qiblaWord = res.getString(R.string.core_qibla)
     private val tQibla = res.getString(R.string.core_qibla_bearing)
     private val compassLetters = arr(R.array.core_compass, 4)
@@ -189,6 +194,7 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     }
     override val listComma: String get() = comma
     override val decimalMark: Char get() = decimal
+    override val groupMark: Char get() = group
     override val qibla: String get() = qiblaWord
     override fun qiblaBearing(bearing: String): String = fill(tQibla, bearing)
     override val compass: List<String> get() = compassLetters

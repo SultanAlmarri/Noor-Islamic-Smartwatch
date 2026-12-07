@@ -59,6 +59,7 @@
     <string name="scenery_group">Paisaje</string>
     <!-- long -->
     <string name="privacy_title">Política de privacidad</string>
+    <string name="privacy_english_only">Esta política de privacidad solo está disponible en inglés.</string>
     <string name="kw_privacy">privacidad datos ubicación política</string>
     <string name="credits_title">Agradecimientos</string>
     <string name="credits_type">Tipografías</string>
@@ -363,7 +364,7 @@
     <string name="loc_title">Ubicación</string>
     <string name="loc_search_hint">Ciudad, zona, dirección o coordenadas</string>
     <!-- long -->
-    <string name="loc_now_for">Los horarios de oración son para</string>
+    <string name="loc_now_for">Horarios de oración para</string>
     <string name="loc_now_auto">Tu ubicación actual (automática)</string>
     <string name="loc_current">Usar mi ubicación actual</string>
     <string name="loc_map">Elegir en el mapa</string>

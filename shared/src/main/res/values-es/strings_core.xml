@@ -115,7 +115,7 @@
 
     <string name="core_event_tasua">Tasua</string>
     <string name="core_event_ashura">Día de Ashura</string>
-    <string name="core_event_ramadan">Comienza el Ramadán</string>
+    <string name="core_event_ramadan">Inicio del Ramadán</string>
     <string name="core_event_last_ten_nights">Las últimas diez noches</string>
     <string name="core_event_eid_al_fitr">Eid al-Fitr</string>
     <string name="core_event_first_ten_dhul_hijjah">Los primeros diez días de Dhu&#160;al-Hiyya</string>
@@ -148,11 +148,12 @@
     <!-- long -->
     <string name="core_hijri_date">%1$s de %2$s de %3$s</string>
     <string name="core_hijri_date_no_year">%1$s de %2$s</string>
-    <string name="core_hijri_date_era">%1$s de %2$s de %3$s H</string>
+    <string name="core_hijri_date_era">%1$s de %2$s de %3$s&#160;H</string>
     <string name="core_hijri_era">H</string>
 
     <string name="core_list_comma">", "</string>
     <string name="core_decimal_mark">,</string>
+    <string name="core_group_mark">.</string>
 
     <string name="core_qibla">Qibla</string>
     <string name="core_qibla_bearing">Qibla %1$s</string>

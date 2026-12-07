@@ -53,6 +53,7 @@
     <string name="face_choose_ready">اختر واجهة من واجهات منهاد بدلًا منها</string>
     <string name="scenery_group">المشهد</string>
     <string name="privacy_title">سياسة الخصوصية</string>
+    <string name="privacy_english_only">سياسة الخصوصية هذه متاحة بالإنجليزية فقط.</string>
     <string name="kw_privacy">الخصوصية البيانات الموقع سياسة</string>
     <!-- 0.27: the acknowledgements, reached only from the foot of About Minhad (the owner: "keep it hidden in the About Minhad section"). -->
     <string name="credits_title">شكر وإسناد</string>

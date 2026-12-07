@@ -59,6 +59,7 @@
     <!-- long -->
     <string name="scenery_group">Pemandangan</string>
     <string name="privacy_title">Kebijakan privasi</string>
+    <string name="privacy_english_only">Kebijakan privasi ini hanya tersedia dalam bahasa Inggris.</string>
     <string name="kw_privacy">privasi data lokasi kebijakan privacy</string>
     <string name="credits_title">Ucapan terima kasih</string>
     <string name="credits_type">Jenis huruf</string>

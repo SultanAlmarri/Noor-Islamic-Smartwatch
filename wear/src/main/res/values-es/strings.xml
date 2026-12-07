@@ -94,7 +94,7 @@
     <string name="tasbih_private">Los recuentos se quedan en este reloj.</string>
 
     <!-- long -->
-    <string name="calendar">Calendario de la hégira</string>
+    <string name="calendar">Calendario islámico</string>
     <!-- long -->
     <string name="hijri_date">Fecha de la hégira</string>
     <string name="calendar_day_of_month">Día %1$s de %2$s</string>

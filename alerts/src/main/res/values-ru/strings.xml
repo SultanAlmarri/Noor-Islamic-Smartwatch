@@ -39,10 +39,10 @@
     <!-- long -->
     <string name="noor_remind_title_sunrise">Время Фаджра закончится через %1$s</string>
     <plurals name="noor_remind_minutes">
-        <item quantity="one">%1$s минуту</item>
-        <item quantity="few">%1$s минуты</item>
-        <item quantity="many">%1$s минут</item>
-        <item quantity="other">%1$s минуты</item>
+        <item quantity="one">%1$s&#160;минуту</item>
+        <item quantity="few">%1$s&#160;минуты</item>
+        <item quantity="many">%1$s&#160;минут</item>
+        <item quantity="other">%1$s&#160;минуты</item>
     </plurals>
     <!-- long -->
     <string name="noor_after_title">%1$s: время наступило %2$s назад</string>
@@ -61,10 +61,10 @@
     <string name="noor_alarm_dismiss">Закрыть</string>
     <string name="noor_alarm_failed">Будильник не смог воспроизвести звук.</string>
     <plurals name="noor_alarm_hours">
-        <item quantity="one">%1$s час</item>
-        <item quantity="few">%1$s часа</item>
-        <item quantity="many">%1$s часов</item>
-        <item quantity="other">%1$s часа</item>
+        <item quantity="one">%1$s&#160;час</item>
+        <item quantity="few">%1$s&#160;часа</item>
+        <item quantity="many">%1$s&#160;часов</item>
+        <item quantity="other">%1$s&#160;часа</item>
     </plurals>
     <string name="noor_alarm_hm">%1$s %2$s</string>
 </resources>

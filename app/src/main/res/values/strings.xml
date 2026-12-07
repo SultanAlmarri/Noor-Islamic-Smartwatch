@@ -53,6 +53,7 @@
     <string name="face_choose_ready">Choose a Minhad face instead</string>
     <string name="scenery_group">Scenery</string>
     <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_english_only">This privacy policy is available in English only.</string>
     <string name="kw_privacy">privacy data location policy</string>
     <!-- 0.27: the acknowledgements, reached only from the foot of About Minhad (the owner: "keep it hidden in the About Minhad section"). -->
     <string name="credits_title">Acknowledgements</string>

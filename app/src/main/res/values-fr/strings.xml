@@ -63,6 +63,7 @@
     <string name="scenery_group">Paysage</string>
     <!-- long -->
     <string name="privacy_title">Politique de confidentialité</string>
+    <string name="privacy_english_only">Cette politique de confidentialité n’est disponible qu’en anglais.</string>
     <!-- long -->
     <string name="kw_privacy">confidentialité données lieu localisation politique vie privée</string>
     <string name="credits_title">Remerciements</string>
@@ -788,7 +789,7 @@
     <string name="alarms_delete_selected">Supprimer</string>
     <!-- long -->
     <string name="alarms_select">Sélectionner</string>
-    <string name="alarm_vibration">Vibreur</string>
+    <string name="alarm_vibration">Vibrer</string>
     <string name="alarm_amount_hm">%1$s&#160;h %2$s&#160;min</string>
     <string name="alarm_amount_h">%1$s&#160;h</string>
     <!-- long -->

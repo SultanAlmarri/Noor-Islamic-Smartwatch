@@ -51,7 +51,8 @@ fun CalendarScreen(c: WatchConfig, t: WearText, today: LocalDate) {
                     val size = Screen.sp(52f, 62f)
                     Numeral(t.digits(h.day.toString()), size, Modifier.padding(bottom = 2.dp), color = Gold)
                     Text(
-                        t.hijriMonth(h.month) + " " + t.digits(h.year.toString()) + " " + t.era,
+                        // (0.34 review) In the nine the year and its era never part (German "1448 n. H." left "n. H." alone).
+                        t.hijriMonth(h.month) + " " + t.digits(h.year.toString()) + (if (t.other != null) "\u00a0" else " ") + t.era,
                         style = if (t.arabic) Type.kufi(Screen.sp(16f, 18f)) else Type.title.copy(fontSize = Screen.sp(14f, 17f)),
                         color = Ink, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(horizontal = 6.dp),
                     )

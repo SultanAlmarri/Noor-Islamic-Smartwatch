@@ -147,12 +147,13 @@
     <string name="core_date_range_year">%1$s – %2$s %3$s г.</string>
     <string name="core_hijri_date">%1$s %2$s %3$s</string>
     <string name="core_hijri_date_no_year">%1$s %2$s</string>
-    <string name="core_hijri_date_era">%1$s %2$s %3$s г. х.</string>
+    <string name="core_hijri_date_era">%1$s %2$s %3$s&#160;г.&#160;х.</string>
     <!-- long -->
-    <string name="core_hijri_era">г. х.</string>
+    <string name="core_hijri_era">г.&#160;х.</string>
 
     <string name="core_list_comma">", "</string>
     <string name="core_decimal_mark">,</string>
+    <string name="core_group_mark">"&#160;"</string>
 
     <string name="core_qibla">Кибла</string>
     <string name="core_qibla_bearing">Кибла %1$s</string>

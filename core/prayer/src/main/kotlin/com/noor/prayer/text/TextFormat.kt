@@ -44,10 +44,17 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
     /** "05"/"٠٥" (0..59), without allocating. */
     fun twoDigits(n: Int): String = two[n.coerceIn(0, 59)]
 
-    /** "1,234", "١٬٢٣٤" (the digits' own thousands mark). */
+    /**
+     * In one of the nine (0.34) with Western digits, the language's own marks decide ("1.633 km" in German, "259,39°");
+     * English, Arabic and any non-Western digits keep the digits' own marks, as 0.33 wrote them.
+     */
+    private val ownMarks: Boolean get() = digits == Digits.WESTERN && lang != Langs.EN && lang != Langs.AR
+
+    /** "1,234", "١٬٢٣٤" (the digits' own thousands mark); "1.234" in German (the language's, [ownMarks]). */
     fun grouped(n: Long): String {
         val s = String.format(Locale.ROOT, "%,d", n)
-        return if (digits.group == ',') digits(s) else digits(s).replace(',', digits.group)
+        val group = if (ownMarks) words.groupMark ?: digits.group else digits.group
+        return if (group == ',') digits(s) else digits(s).replace(',', group)
     }
 
     /** The twelve numerals of a dial. */
@@ -188,7 +195,7 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
     /** The phone's degrees, two decimals, in left-to-right marks: "259.39°", "٢٥٩٫٣٩°" (the digits' own decimal mark). */
     fun degrees(d: Double): String {
         val s = String.format(Locale.US, "%.2f", d)
-        return LRM + digits(s).replace('.', digits.decimal) + bidiJoin + "°" + LRM
+        return LRM + digits(s).replace('.', if (ownMarks) words.decimalMark else digits.decimal) + bidiJoin + "°" + LRM
     }
 
     /** "+83.49°" / "−43.09°". */

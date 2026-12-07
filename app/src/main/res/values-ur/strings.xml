@@ -55,6 +55,7 @@
     <string name="face_choose_ready">اس کے بجائے Minhad کا واچ فیس منتخب کریں</string>
     <string name="scenery_group">منظر</string>
     <string name="privacy_title">رازداری کی پالیسی</string>
+    <string name="privacy_english_only">یہ رازداری کی پالیسی صرف انگریزی میں دستیاب ہے۔</string>
     <string name="kw_privacy">رازداری ڈیٹا مقام پالیسی privacy</string>
     <string name="credits_title">اعترافات</string>
     <string name="credits_type">فونٹس</string>

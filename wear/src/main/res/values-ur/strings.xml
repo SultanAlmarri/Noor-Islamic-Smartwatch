@@ -72,7 +72,7 @@
     <!-- long -->
     <string name="tasbih_start">گننے کے لیے ٹیپ کریں</string>
     <string name="tasbih_count_action">گنیں</string>
-    <string name="tasbih_of">%1$s از %2$s</string>
+    <string name="tasbih_of">%1$s/%2$s</string>
     <string name="tasbih_target">از %1$s</string>
     <string name="tasbih_target_step">از %1$s · %2$s/%3$s</string>
     <string name="tasbih_free">آزاد گنتی</string>
@@ -92,7 +92,7 @@
 
     <string name="calendar">ہجری کیلنڈر</string>
     <string name="hijri_date">ہجری تاریخ</string>
-    <string name="calendar_day_of_month">دن %1$s از %2$s</string>
+    <string name="calendar_day_of_month">دن %1$s/%2$s</string>
     <string name="calendar_ahead">آئندہ</string>
     <string name="calendar_under_way">ابھی</string>
     <string name="calendar_note">تاریخیں ام القریٰ کیلنڈر کے مطابق، آپ کی ہجری ترمیم کے ساتھ ہیں۔ اصل دن آپ کے علاقے میں رویتِ ہلال کے اعلان کے مطابق ہو سکتا ہے۔</string>
