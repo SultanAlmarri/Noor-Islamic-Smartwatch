@@ -29,6 +29,7 @@
     <string name="hl_angle">زاویے کے مطابق</string>
     <string name="hl_middle">نصف شب</string>
     <string name="hl_seventh">رات کا ساتواں حصہ</string>
+    <!-- long -->
     <string name="hl_none">کوئی نہیں</string>
     <string name="adjustments">ذاتی ترمیم</string>
     <string name="adjustments_body">منٹوں میں</string>
@@ -46,9 +47,11 @@
     <string name="theme_light">دن</string>
     <string name="hijri_adjust">ہجری تاریخ</string>
     <string name="about_version">ورژن %1$s</string>
+    <!-- long -->
     <string name="about_title">Minhad کے بارے میں</string>
     <string name="about_version_row">ورژن</string>
     <string name="status_chip_group">اسٹیٹس بار</string>
+    <!-- long -->
     <string name="face_choose_ready">اس کے بجائے Minhad کا واچ فیس منتخب کریں</string>
     <string name="scenery_group">منظر</string>
     <string name="privacy_title">رازداری کی پالیسی</string>
@@ -73,12 +76,16 @@
     </plurals>
     <string name="news_title">Minhad میں نیا کیا ہے</string>
     <string name="news_continue">جاری رکھیں</string>
+    <!-- long -->
     <string name="done">ہو گیا</string>
+    <!-- long -->
     <string name="cancel">منسوخ کریں</string>
+    <!-- long -->
     <string name="reset">ری سیٹ کریں</string>
 
     <string name="perm_title">آپ جہاں ہیں وہاں کے اوقاتِ نماز</string>
     <string name="perm_body">Minhad آپ کے اوقاتِ نماز نکالنے کے لیے آپ کا مقام استعمال کرتا ہے۔ آپ کا مقام کبھی Minhad کو نہیں بھیجا جاتا۔</string>
+    <!-- long -->
     <string name="perm_allow">میرا مقام استعمال کریں</string>
     <string name="perm_manual">اس کے بجائے شہر منتخب کریں</string>
     <string name="bg_perm_title">سفر میں بھی اوقات درست رکھیں</string>
@@ -90,7 +97,9 @@
     <string name="watch_not_sent">ترتیبات ابھی نہیں بھیجی گئیں</string>
     <string name="watch_sync_failed">ترتیبات Wear OS کو نہیں دی جا سکیں۔ دوبارہ کوشش کریں۔</string>
     <string name="watch_needs_location">پہلے مقام منتخب کریں</string>
+    <!-- long -->
     <string name="watch_sync_now">ابھی سنک کریں</string>
+    <!-- long -->
     <string name="watch_syncing">سنک ہو رہا ہے…</string>
     <string name="previous">پچھلا</string>
     <string name="next_page">اگلا</string>
@@ -114,6 +123,7 @@
     <string name="qibla_turn_right">%1$s دائیں مڑیں</string>
     <string name="qibla_turn_left">%1$s بائیں مڑیں</string>
     <string name="acc_good">اچھی</string>
+    <!-- long -->
     <string name="acc_fair">درمیانی</string>
     <string name="acc_poor">کمزور</string>
     <string name="cal_title">قطب نما کیلیبریٹ کریں</string>
@@ -142,6 +152,7 @@
     <string name="step_sync_sent">%1$s پر بھیجی گئیں۔ گھڑی کا انتظار ہے۔</string>
     <string name="step_face_title">Minhad واچ فیس</string>
     <string name="step_face_needs6">Wear OS 6 درکار ہے (اس گھڑی میں %1$s ہے)۔</string>
+    <!-- long -->
     <string name="step_face_done">استعمال میں ہے۔</string>
     <string name="step_face_waiting">اپنی گھڑی پر تصدیق کریں۔</string>
     <string name="step_face_installed">آپ کے واچ فیسز میں شامل ہو گیا۔</string>
@@ -154,11 +165,14 @@
     <string name="adhan_title">اذان اور الرٹس</string>
     <string name="adhan_master">نماز کے الرٹس</string>
     <string name="adhan_master_off">بند</string>
+    <!-- long -->
     <string name="adhan_next_none">کسی نماز کا الرٹ آن نہیں۔</string>
     <string name="adhan_on_watch_only">آپ کی گھڑی پر</string>
     <string name="adhan_no_location">پہلے مقام منتخب کریں۔</string>
     <string name="adhan_warn_notifications">Minhad کی اطلاعات بند ہیں: کوئی الرٹ نہیں بجے گا۔</string>
+    <!-- long -->
     <string name="adhan_action_allow">اجازت دیں</string>
+    <!-- long -->
     <string name="adhan_action_open">کھولیں</string>
     <string name="adhan_action_open_watch">گھڑی پر کھولیں</string>
     <string name="adhan_warn_channel">اذان کی اطلاعات Android کی ترتیبات میں بند ہیں۔</string>
@@ -191,6 +205,7 @@
     <string name="adhan_opening_only">صرف مختصر</string>
     <string name="adhan_volume">والیوم</string>
     <string name="adhan_vibrate">وائبریٹ</string>
+    <!-- long -->
     <string name="adhan_stop_after">اتنی دیر بعد روکیں</string>
     <string name="adhan_stop_full">آخر تک بجائیں</string>
     <string name="adhan_stop_seconds">%1$s سیکنڈ</string>
@@ -198,6 +213,7 @@
     <string name="adhan_test_sent">آزمائشی الرٹ %1$s سیکنڈ میں</string>
     <string name="adhan_test_failed">آزمائشی الرٹ مقرر نہیں ہو سکا۔</string>
     <string name="adhan_import">آواز شامل کریں</string>
+    <!-- long -->
     <string name="adhan_custom_empty">ابھی کوئی آواز نہیں۔</string>
     <string name="adhan_preview">سنیں</string>
     <string name="adhan_more">مزید</string>
@@ -206,11 +222,13 @@
     <string name="adhan_import_too_large">یہ فائل %1$s MB سے بڑی ہے۔</string>
     <string name="adhan_import_not_audio">یہ فائل آڈیو کے طور پر نہیں چل سکی۔</string>
     <string name="adhan_import_unreadable">یہ فائل پڑھی نہیں جا سکی۔</string>
+    <!-- long -->
     <string name="adhan_rename">نام بدلیں</string>
     <string name="adhan_replace">فائل بدلیں</string>
     <string name="adhan_delete">حذف کریں</string>
     <string name="adhan_delete_confirm">“%1$s” حذف کریں؟</string>
     <string name="adhan_name">نام</string>
+    <!-- long -->
     <string name="adhan_save">محفوظ کریں</string>
     <string name="adhan_cat_sounds">الرٹ کی آوازیں</string>
     <string name="adhan_full_label">مکمل · %1$s</string>
@@ -230,15 +248,17 @@
     <string name="time_ago">%1$s پہلے</string>
     <string name="today_set_location_title">اوقاتِ نماز آپ کے مقام سے شروع ہوتے ہیں</string>
     <string name="today_set_location_body">آج کے اوقات دیکھنے کے لیے اپنا مقام منتخب کریں۔</string>
-    <string name="step_sync_own">گھڑی کی اپنی ترتیبات استعمال ہو رہی ہیں۔ اس فون کی پیروی کے لیے گھڑی پر “اس گھڑی کی ترتیبات استعمال کریں” بند کریں۔</string>
+    <string name="step_sync_own">گھڑی کی اپنی ترتیبات استعمال ہو رہی ہیں۔ اس فون کی پیروی کے لیے گھڑی پر “اس گھڑی پر مقرر” بند کریں۔</string>
     <string name="onboarding_tagline">آپ کے اوپر کے آسمان سے اوقاتِ نماز</string>
     <string name="adhan_custom_empty_title">آپ کی اپنی آوازیں</string>
     <string name="today_suhoor">سحری ختم</string>
     <string name="today_iftar">افطار</string>
     <string name="search_no_results">“%1$s” سے کوئی مقام نہیں ملا۔</string>
     <string name="history_title">الرٹس کی تاریخچہ</string>
+    <!-- long -->
     <string name="history_empty">ابھی کوئی الرٹ نہیں۔</string>
     <string name="history_share">رپورٹ شیئر کریں</string>
+    <!-- long -->
     <string name="history_test_tag">آزمائش</string>
     <string name="history_today">آج</string>
     <string name="history_on_time">بروقت</string>
@@ -290,6 +310,7 @@
     <string name="kw_hijri">ہجری تاریخ چاند رویت ہلال کیلنڈر مہینہ ترمیم</string>
     <string name="kw_language">زبان اردو انگریزی عربی</string>
     <string name="kw_numerals">ہندسے نمبر اعداد عربی</string>
+    <!-- long -->
     <string name="kw_time">گھڑی وقت 12 24 گھنٹے AM PM صبح شام</string>
     <string name="kw_theme">تاریک روشن رات دن تھیم ظاہری شکل سسٹم</string>
     <string name="kw_watch">Galaxy Wear OS اسمارٹ واچ گھڑی واچ فیس ٹائل</string>
@@ -301,6 +322,7 @@
     <string name="lib_credit_title">حوالہ اور لائسنس</string>
     <string name="adhan_screen_stop">روکیں</string>
     <string name="adhan_screen_close">چھپائیں اور بجنے دیں</string>
+    <!-- long -->
     <string name="ring_slide_stop">روکنے کے لیے سلائیڈ کریں</string>
     <string name="ring_left">%1$s باقی</string>
     <string name="ring_snoozed_until">%1$s تک مؤخر</string>
@@ -362,6 +384,7 @@
     <string name="scenery_title">ہوم اسکرین</string>
     <string name="scenery_dunes">ٹیلے</string>
     <string name="scenery_rainforest">بحرالکاہل کا شمال مغرب</string>
+    <!-- long -->
     <string name="scenery_arctic">قطب شمالی</string>
     <string name="scenery_ocean">سمندر</string>
     <string name="scenery_canyon">سرخ چٹانیں</string>
@@ -370,6 +393,7 @@
     <string name="scenery_stars_title">حقیقی ستارے</string>
     <string name="sky_graphics_title">گرافکس</string>
     <string name="sky_graphics_auto">خودکار</string>
+    <!-- long -->
     <string name="sky_graphics_auto_short">خودکار</string>
     <string name="sky_graphics_auto_now">اس فون کے لیے %1$s منتخب کیا گیا۔</string>
     <string name="sky_graphics_high">اعلیٰ</string>
@@ -398,6 +422,7 @@
     <string name="widget_next_desc">اگلی نماز اور براہِ راست الٹی گنتی، آسمان کے پس منظر پر</string>
     <string name="widget_today_name">آج کی نمازیں</string>
     <string name="widget_today_desc">آج کے اوقاتِ نماز، اگلی نماز نمایاں</string>
+    <!-- long -->
     <string name="widget_sky_name">Minhad کا آسمان</string>
     <string name="widget_sky_desc">ابھی آپ کی جگہ کا آسمان، اگلی نماز کے ساتھ</string>
     <string name="widget_choose_place">اپنی جگہ منتخب کرنے کے لیے Minhad کھولیں</string>
@@ -446,13 +471,16 @@
     <string name="w_lang_ar">العربية</string>
     <string name="w_past_dim">مدھم</string>
     <string name="w_past_normal">عام</string>
+    <!-- long -->
     <string name="w_past_hide">چھپی ہوئی</string>
     <string name="w_hl_filled">بھرا ہوا</string>
     <string name="w_hl_outline">خاکہ</string>
     <string name="w_hl_color">صرف رنگ</string>
     <string name="w_applied">Minhad کے ہر ویجیٹ پر لاگو</string>
     <string name="w_warn_text_shown">اس پس منظر پر پڑھنا مشکل ہے: %1$s دکھایا گیا۔</string>
+    <!-- long -->
     <string name="w_shown_white">سفید میں</string>
+    <!-- long -->
     <string name="w_shown_black">سیاہ میں</string>
     <string name="w_shown_readable">پڑھنے کے قابل رنگ میں</string>
     <string name="w_warn_accent">اس پس منظر پر دیکھنا مشکل ہے: نمایاں رنگ میں دکھایا گیا۔</string>
@@ -471,11 +499,14 @@
         <item quantity="one">کل</item>
         <item quantity="other">%1$s دن میں</item>
     </plurals>
+    <!-- long -->
     <string name="widget_done">ہو گیا</string>
     <string name="widget_opt_background">پس منظر</string>
+    <!-- long -->
     <string name="widget_bg_sky">آسمان</string>
     <string name="widget_bg_glass">شیشہ</string>
     <string name="widget_ac_gold">سنہرا</string>
+    <!-- long -->
     <string name="widget_ac_teal">فیروزی</string>
     <string name="widget_ac_rose">گلابی</string>
     <string name="widget_ac_blue">نیلا</string>
@@ -489,6 +520,7 @@
     <string name="widget_tap_qibla">قبلہ</string>
     <string name="widget_tap_adhan">اذان</string>
     <string name="widget_preview_fajr">فجر</string>
+    <!-- long -->
     <string name="widget_preview_shuruq">طلوعِ آفتاب</string>
     <string name="widget_preview_dhuhr">ظہر</string>
     <string name="widget_preview_asr">عصر</string>
@@ -505,6 +537,7 @@
     <string name="settings_language">زبان اور ہندسے</string>
     <string name="today_row_alert">الرٹ: %1$s</string>
     <string name="today_row_open">الرٹ کی ترتیبات</string>
+    <!-- long -->
     <string name="opening_skip">چھوڑیں</string>
     <string name="size_megabytes">%1$s MB</string>
     <string name="adhan_master_off_here">نماز کے الرٹس بند ہیں۔</string>
@@ -512,6 +545,7 @@
     <string name="settings_group_prayer">نماز</string>
     <string name="times_follow">اوقات بمطابق</string>
     <string name="settings_found_in">%s میں</string>
+    <!-- long -->
     <string name="sky_scrub_hint_short">سورج کے ساتھ چلنے کے لیے آسمان پر انگلی پھیریں</string>
     <string name="onb_adhan_title">ہر نماز پر اذان سنیں</string>
     <string name="onb_adhan_body">اذان کے ٹیب میں کسی بھی وقت بدلیں۔</string>
@@ -531,6 +565,7 @@
     <string name="qibla_figure8">فون کو 8 کی شکل میں گھمائیں</string>
     <string name="adhan_action_notifications">اطلاعات آن کریں</string>
     <string name="adhan_action_channel">اذان کی کیٹیگری آن کریں</string>
+    <!-- long -->
     <string name="adhan_action_exact">درست وقت کے الارمز کی اجازت دیں</string>
     <string name="adhan_action_volume">آواز کی ترتیبات کھولیں</string>
     <string name="cd_today_now">آج، ابھی</string>
@@ -539,15 +574,18 @@
     <string name="voice_madinah">مدینہ</string>
     <string name="voice_alquds">القدس</string>
     <string name="voice_egypt">مصر</string>
+    <!-- long -->
     <string name="voice_random">بدلتی ہوئی</string>
     <string name="voice_mixed">مختلف</string>
     <string name="days_every">ہر دن</string>
     <string name="minutes_short">%s منٹ</string>
     <string name="alarms_title">الارمز</string>
+    <!-- long -->
     <string name="alarm_add">الارم شامل کریں</string>
     <string name="alarm_full">%1$s الارمز: Minhad میں زیادہ سے زیادہ یہی</string>
     <string name="alarms_empty_footer">مثلاً فجر سے %1$s منٹ پہلے۔</string>
     <string name="alarm_new">نیا الارم</string>
+    <!-- long -->
     <string name="alarm_edit">الارم میں ترمیم</string>
     <string name="alarm_before">%2$s سے %1$s پہلے</string>
     <string name="alarm_after">%2$s کے %1$s بعد</string>
@@ -561,7 +599,9 @@
     <string name="alarm_sound">آواز</string>
     <string name="alarm_sound_phone">فون کے الارم کی آواز</string>
     <string name="alarm_sound_notification">صرف اطلاع</string>
+    <!-- long -->
     <string name="alarm_snooze">مؤخر کریں</string>
+    <!-- long -->
     <string name="alarm_save">محفوظ کریں</string>
     <string name="alarm_delete">الارم حذف کریں</string>
     <string name="alarm_try_sent">الارم %1$s سیکنڈ میں بجے گا۔</string>
@@ -569,6 +609,7 @@
         <item quantity="one">%s منٹ</item>
         <item quantity="other">%s منٹ</item>
     </plurals>
+    <!-- long -->
     <string name="alarm_cancel">منسوخ کریں</string>
     <string name="alarm_at_least">کم از کم ایک منٹ منتخب کریں</string>
     <string name="alarm_hours">گھنٹے</string>
@@ -576,6 +617,7 @@
     <string name="alarm_prayer">نماز</string>
     <string name="alarm_day_today">آج</string>
     <string name="alarm_day_tomorrow">کل</string>
+    <!-- long -->
     <string name="alarms_none">ابھی کوئی الارم نہیں</string>
     <string name="voice_dubai">دبئی</string>
     <string name="alarm_sound_ringtone">فون کی رنگ ٹون</string>
@@ -597,6 +639,7 @@
     <string name="timetable_basis_some">جہاں دیے گئے وہاں اس کے اپنے شائع کردہ اوقات؛ باقی دن اس کے طریقے سے۔</string>
     <string name="loc_chosen">منتخب</string>
     <string name="adhan_hero_next_at">اگلی:&#160;%1$s&#160;%2$s</string>
+    <!-- long -->
     <string name="adhan_fix">درست کریں</string>
     <plurals name="adhan_fix_count">
         <item quantity="one">%s چیز درست کرنی ہے</item>
@@ -605,18 +648,22 @@
     <string name="alarms_fix_blocked">الارمز نہیں بجیں گے</string>
     <string name="alarm_warn_fullscreen">الارم کی اسکرین لاک اسکرین کے اوپر نہیں آ سکتی۔</string>
     <string name="alarm_warn_volume">الارم کا والیوم صفر ہے: الارمز خاموش رہیں گے۔</string>
+    <!-- long -->
     <string name="alarm_unit_hours">گھنٹے</string>
     <string name="alarm_unit_minutes">منٹ</string>
     <string name="welcome_continue">جاری رکھیں</string>
     <string name="welcome_not_now">ابھی نہیں</string>
     <string name="welcome_sky_desc">دن بھر کا آسمان، سورج کے راستے پر پانچ نمازیں۔ سورج ہلانے کے لیے انگلی پھیریں۔</string>
+    <!-- long -->
     <string name="welcome_finding">آپ کی جگہ تلاش کی جا رہی ہے…</string>
     <string name="welcome_place_next">%1$s۔ اگلی نماز: %2$s، %3$s۔</string>
     <string name="welcome_listen">اذان سنیں</string>
     <string name="welcome_stop">روکیں</string>
+    <!-- long -->
     <string name="welcome_volume_up">آواز بڑھائیں</string>
     <string name="welcome_exact_title">اذان، عین وقت پر</string>
     <string name="welcome_exact_body">“الارمز اور یاد دہانیاں” کی اجازت دیں تاکہ اذان عین وقت پر بجے۔ اس کے بغیر یہ دیر سے آ سکتی ہے۔</string>
+    <!-- long -->
     <string name="welcome_exact_allow">درست وقت کے الارمز کی اجازت دیں</string>
     <string name="voice_add_named">%1$s کی اذان شامل کریں</string>
     <string name="loc_areas_header">علاقے اور مقامات</string>
@@ -637,9 +684,11 @@
     <string name="alarms_selected">%1$s منتخب</string>
     <string name="alarms_select_all">سب</string>
     <string name="alarms_delete_selected">حذف کریں</string>
+    <!-- long -->
     <string name="alarms_select">منتخب کریں</string>
     <string name="alarm_vibration">وائبریشن</string>
     <string name="alarm_amount_hm">%1$s&#160;گھنٹے %2$s&#160;منٹ</string>
+    <!-- long -->
     <string name="alarm_amount_h">%1$s&#160;گھنٹے</string>
     <string name="a026_every_prayer">ہر نماز</string>
     <string name="a026_devices">آلات اور خاموش موڈ</string>
@@ -656,6 +705,7 @@
     <string name="a026_fajr_adhan">فجر کی اذان</string>
     <string name="r026_test_in">%1$s&#160;سیکنڈ میں آزمائش</string>
     <string name="r026_set_for_all">ہر نماز کے لیے مقرر کریں</string>
+    <!-- long -->
     <string name="r026_undo">واپس لیں</string>
     <string name="w027_add_title">ویجیٹ شامل کریں</string>
     <string name="w027_layout_auto">خودکار</string>
@@ -709,6 +759,7 @@
     <string name="a027_master_volume">مرکزی والیوم</string>
     <string name="a027_random_sound">بدلتی ہوئی آواز</string>
     <string name="a027_edit">ترمیم</string>
+    <!-- long -->
     <string name="a027_done">ہو گیا</string>
     <string name="a027_pause">توقف</string>
     <string name="a027_position">پوزیشن</string>
@@ -721,6 +772,7 @@
     <string name="a027_deleted">“%1$s” حذف ہو گئی</string>
     <string name="a027_custom">حسبِ منشا</string>
     <string name="a027_seconds_head">سیکنڈ</string>
+    <!-- long -->
     <string name="a027_unit_seconds">سیکنڈ</string>
     <string name="a027_stop_min_sec">%1$s&#160;منٹ %2$s&#160;سیکنڈ</string>
     <string name="a027_bell_now">%1$s: %2$s</string>
@@ -734,10 +786,12 @@
     <string name="status027_setup_footer">ہر مرحلے کے بعد یہاں واپس آئیں۔</string>
     <string name="status027_step_android">نیا Android</string>
     <string name="status027_step_allowed">Minhad کے لیے اجازت</string>
+    <!-- long -->
     <string name="status027_allow">اجازت دیں</string>
     <string name="status027_step_dev">ڈویلپر کے اختیارات</string>
     <string name="status027_step_dev_body">“فون کے بارے میں” کھولیں، پھر “سافٹ ویئر کی معلومات”، اور “بلڈ نمبر” پر %1$s بار ٹیپ کریں۔ فون آپ کا PIN مانگ سکتا ہے۔</string>
     <string name="status027_build_number">بلڈ نمبر</string>
+    <!-- long -->
     <string name="status027_open_about">“فون کے بارے میں” کھولیں</string>
     <string name="status027_step_live">تمام ایپس کے لیے لائیو اطلاعات</string>
     <string name="status027_step_live_body">ڈویلپر کے اختیارات میں “Live notifications” تلاش کریں اور اسے آن کریں۔</string>
@@ -792,15 +846,19 @@
     <string name="w032_hidden_note">صرف وہی دکھایا گیا ہے جو یہ شکل دکھا سکتی ہے۔ دوسری شکلیں زیادہ دکھاتی ہیں۔</string>
     <string name="w033_tab_style">انداز</string>
     <string name="w033_tab_colours">رنگ</string>
+    <!-- long -->
     <string name="w033_tab_show">دکھائیں</string>
     <string name="w033_tab_more">مزید</string>
     <string name="w033_hint">بدلنے کے لیے ویجیٹ پر کسی بھی چیز کو ٹیپ کریں۔</string>
+    <!-- long -->
     <string name="w033_redo">دوبارہ کریں</string>
     <string name="w033_preview">آپ کا ویجیٹ: %1$s</string>
     <string name="w033_preview_plain">آپ کا ویجیٹ</string>
     <string name="w033_ready">تیار ڈیزائن</string>
     <string name="w033_shape">شکل</string>
+    <!-- long -->
     <string name="w033_style_sky">آسمان</string>
+    <!-- long -->
     <string name="w033_style_sunset">غروبِ آفتاب</string>
     <string name="w033_style_night">رات</string>
     <string name="w033_style_dark">گہرا</string>
@@ -811,13 +869,17 @@
     <string name="w033_position_side">ایک طرف</string>
     <string name="w033_position_middle">درمیان میں</string>
     <string name="w033_bg_phone">فون جیسا</string>
+    <!-- long -->
     <string name="w033_bg_none">کوئی نہیں</string>
     <string name="w033_bg_two">دو رنگ</string>
     <string name="w033_bg_wallpaper">وال پیپر</string>
+    <!-- long -->
     <string name="w033_sky_live">بدلتا ہوا</string>
+    <!-- long -->
     <string name="w033_sky_sunset">غروبِ آفتاب</string>
     <string name="w033_transparency">شفافیت</string>
     <string name="w033_highlight_colour">نمایاں رنگ</string>
+    <!-- long -->
     <string name="w033_shuruq">طلوعِ آفتاب</string>
     <string name="w033_seconds">سیکنڈ</string>
     <string name="w033_more_choices">%1$s، مزید انتخاب</string>
@@ -837,18 +899,24 @@
     <string name="w033_after">اذان کے فوراً بعد</string>
     <string name="w033_after_since">اذان کے بعد کا وقت</string>
     <string name="w033_after_next">اگلی نماز تک کا وقت</string>
+    <!-- long -->
     <string name="w033_tap">ٹیپ کرنے سے کھلے</string>
     <string name="w033_original">اصل شکل پر واپس</string>
     <string name="w033_all_alike">میرے سب ویجیٹس ایسے بنا دیں</string>
+    <!-- long -->
     <string name="w033_shown">دکھایا گیا</string>
+    <!-- long -->
     <string name="w033_hidden">چھپایا گیا</string>
     <string name="w033_colour_1">نیلا</string>
     <string name="w033_colour_2">گہرا نیلا</string>
+    <!-- long -->
     <string name="w033_colour_3">سرمئی نیلا</string>
     <string name="w033_colour_4">نیلگوں</string>
     <string name="w033_colour_5">جامنی</string>
+    <!-- long -->
     <string name="w033_colour_6">ہلکا جامنی</string>
     <string name="w033_colour_7">مرجانی</string>
+    <!-- long -->
     <string name="w033_colour_8">اینٹ جیسا</string>
     <string name="w033_colour_9">سبز</string>
     <string name="w033_colour_10">گہرا سبز</string>
@@ -857,6 +925,7 @@
     <string name="w033_own_colour">اپنا رنگ</string>
     <string name="locate_desc">میرے موجودہ مقام پر اپ ڈیٹ کریں</string>
     <string name="locate_busy">آپ کا مقام تلاش کیا جا رہا ہے…</string>
+    <!-- long -->
     <string name="locate_updated">اپ ڈیٹ ہو گیا · %1$s</string>
     <string name="locate_same">آپ اب بھی %1$s میں ہیں</string>
     <string name="locate_switched">اب آپ کا مقام استعمال ہو رہا ہے: %1$s</string>

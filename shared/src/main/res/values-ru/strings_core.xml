@@ -104,6 +104,7 @@
         <item>дек.</item>
     </string-array>
 
+    <!-- long -->
     <string name="core_event_tasua">День Тасуа</string>
     <string name="core_event_ashura">День Ашура</string>
     <string name="core_event_ramadan">Начало Рамадана</string>
@@ -120,6 +121,7 @@
 
     <string name="core_hours_minutes">%1$s ч %2$s мин</string>
     <string name="core_minutes">%1$s мин</string>
+    <!-- long -->
     <string name="core_in_time">через %1$s</string>
     <string name="core_seconds">%1$s с</string>
     <string name="core_kilometres">%1$s км</string>
@@ -136,6 +138,7 @@
     <string name="core_hijri_date">%1$s %2$s %3$s</string>
     <string name="core_hijri_date_no_year">%1$s %2$s</string>
     <string name="core_hijri_date_era">%1$s %2$s %3$s г. х.</string>
+    <!-- long -->
     <string name="core_hijri_era">г. х.</string>
 
     <string name="core_list_comma">", "</string>
@@ -152,6 +155,7 @@
 
     <string name="core_app_name">Minhad</string>
     <string name="core_open_app">Откройте Minhad</string>
+    <!-- long -->
     <string name="core_heart_unit">уд/мин</string>
     <string name="core_steps_unit">шагов</string>
 

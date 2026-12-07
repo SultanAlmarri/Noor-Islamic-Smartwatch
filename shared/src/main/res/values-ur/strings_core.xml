@@ -103,6 +103,7 @@
         <item>دسمبر</item>
     </string-array>
 
+    <!-- long -->
     <string name="core_event_tasua">یومِ تاسوعا</string>
     <string name="core_event_ashura">یومِ عاشورہ</string>
     <string name="core_event_ramadan">رمضان کا آغاز</string>
@@ -120,7 +121,9 @@
     <string name="core_hours_minutes">%1$s گھنٹے %2$s منٹ</string>
     <string name="core_minutes">%1$s منٹ</string>
     <string name="core_in_time">%1$s میں</string>
+    <!-- long -->
     <string name="core_seconds">%1$s سیکنڈ</string>
+    <!-- long -->
     <string name="core_kilometres">%1$s کلومیٹر</string>
     <string name="core_percent">%1$s%%</string>
 

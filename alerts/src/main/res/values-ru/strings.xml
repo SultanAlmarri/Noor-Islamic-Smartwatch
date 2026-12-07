@@ -8,6 +8,7 @@
     <string name="noor_alert_title_sunrise">Восход · время Фаджра закончилось</string>
     <string name="noor_alert_late">Оповещение не прозвучало вовремя: устройство было выключено или в глубоком сне. Время наступило в %1$s.</string>
     <string name="noor_alert_stop">Стоп</string>
+    <!-- long -->
     <string name="noor_alert_test_note">Пробное оповещение</string>
     <string name="noor_alert_quiet_dnd">Без звука: включён режим «Не беспокоить».</string>
     <string name="noor_alert_quiet_ringer">Без звука: устройство в беззвучном режиме или в режиме вибрации.</string>
@@ -35,6 +36,7 @@
     <string name="noor_channel_remind">Напоминания о намазе</string>
     <string name="noor_channel_remind_desc">Напоминание за несколько минут до каждого намаза, если вы включили его в Minhad. Использует ваш звук уведомлений и учитывает режим «Не беспокоить».</string>
     <string name="noor_remind_title">%1$s через %2$s</string>
+    <!-- long -->
     <string name="noor_remind_title_sunrise">Время Фаджра закончится через %1$s</string>
     <plurals name="noor_remind_minutes">
         <item quantity="one">%1$s минуту</item>
@@ -42,9 +44,12 @@
         <item quantity="many">%1$s минут</item>
         <item quantity="other">%1$s минуты</item>
     </plurals>
+    <!-- long -->
     <string name="noor_after_title">%1$s: время наступило %2$s назад</string>
     <string name="noor_after_title_sunrise">Восход был %1$s назад</string>
+    <!-- long -->
     <string name="noor_alarm_before">%2$s · за %1$s до начала</string>
+    <!-- long -->
     <string name="noor_alarm_after">%2$s · через %1$s после начала</string>
     <plurals name="noor_alarm_snooze_for">
         <item quantity="one">Отложить на %1$s мин</item>

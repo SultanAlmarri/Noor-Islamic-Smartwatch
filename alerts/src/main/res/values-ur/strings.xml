@@ -38,6 +38,7 @@
         <item quantity="one">%1$s منٹ</item>
         <item quantity="other">%1$s منٹ</item>
     </plurals>
+    <!-- long -->
     <string name="noor_after_title">%1$s کا وقت %2$s پہلے شروع ہوا</string>
     <string name="noor_after_title_sunrise">طلوعِ آفتاب %1$s پہلے ہوا</string>
     <string name="noor_alarm_before">%2$s سے %1$s پہلے</string>

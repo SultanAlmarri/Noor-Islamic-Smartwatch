@@ -5,6 +5,7 @@
     <string name="tab_settings">Настройки</string>
 
     <string name="next_prayer">Следующий намаз</string>
+    <!-- long -->
     <string name="now">Сейчас</string>
     <string name="hours_minutes">%1$s ч %2$s мин</string>
     <string name="minutes_only">%1$s мин</string>
@@ -15,6 +16,7 @@
 
     <string name="watch_title">Galaxy Watch</string>
 
+    <!-- long -->
     <string name="settings_location">Местоположение</string>
     <string name="background_updates">Обновлять в фоне</string>
     <string name="refresh_location">Обновить местоположение</string>
@@ -23,6 +25,7 @@
     <string name="authority_auto">Автоматически по месту</string>
     <string name="asr_method">Расчёт Асра</string>
     <string name="asr_standard">Стандартный (шафииты, маликиты, ханбалиты)</string>
+    <!-- long -->
     <string name="asr_hanafi">Ханафитский</string>
     <string name="asr_profile_default">Как в методе</string>
     <string name="high_latitude">Правило для высоких широт</string>
@@ -33,6 +36,7 @@
     <string name="adjustments">Личные поправки</string>
     <string name="adjustments_body">В минутах</string>
     <string name="language">Язык</string>
+    <!-- long -->
     <string name="lang_system">Системный</string>
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
@@ -41,6 +45,7 @@
     <string name="time_12">%1$s-часовой</string>
     <string name="time_24">%1$s-часовой</string>
     <string name="theme">Тема</string>
+    <!-- long -->
     <string name="theme_system">Системная</string>
     <string name="theme_dark">Ночь</string>
     <string name="theme_light">День</string>
@@ -48,10 +53,13 @@
     <string name="about_version">Версия %1$s</string>
     <string name="about_title">О Minhad</string>
     <string name="about_version_row">Версия</string>
+    <!-- long -->
     <string name="status_chip_group">Строка состояния</string>
     <string name="face_choose_ready">Выбрать циферблат Minhad</string>
     <string name="scenery_group">Пейзаж</string>
+    <!-- long -->
     <string name="privacy_title">Политика конфиденциальности</string>
+    <!-- long -->
     <string name="kw_privacy">конфиденциальность данные местоположение политика privacy</string>
     <string name="credits_title">Благодарности</string>
     <string name="credits_type">Шрифты</string>
@@ -75,12 +83,15 @@
     </plurals>
     <string name="news_title">Что нового в Minhad</string>
     <string name="news_continue">Продолжить</string>
+    <!-- long -->
     <string name="done">Готово</string>
     <string name="cancel">Отменить</string>
+    <!-- long -->
     <string name="reset">Сбросить</string>
 
     <string name="perm_title">Время намаза там, где вы находитесь</string>
     <string name="perm_body">Minhad использует ваше местоположение, чтобы рассчитать время намаза. Ваше местоположение никогда не передаётся Minhad.</string>
+    <!-- long -->
     <string name="perm_allow">Использовать мою геопозицию</string>
     <string name="perm_manual">Выбрать город</string>
     <string name="bg_perm_title">Точное время в поездках</string>
@@ -92,13 +103,17 @@
     <string name="watch_not_sent">Настройки ещё не отправлены</string>
     <string name="watch_sync_failed">Не удалось передать настройки в Wear OS. Попробуйте ещё раз.</string>
     <string name="watch_needs_location">Сначала выберите место</string>
+    <!-- long -->
     <string name="watch_sync_now">Синхронизировать</string>
+    <!-- long -->
     <string name="watch_syncing">Синхронизация…</string>
     <string name="previous">Назад</string>
     <string name="next_page">Далее</string>
     <string name="previous_day">Предыдущий день</string>
+    <!-- long -->
     <string name="next_day">Следующий день</string>
     <string name="open_calendar">Выбрать дату</string>
+    <!-- long -->
     <string name="go_to_today">К сегодняшнему дню</string>
     <string name="loc_label_auto">Текущее местоположение</string>
     <string name="loc_label_manual">Выбрано вами</string>
@@ -109,18 +124,24 @@
     <string name="qibla_distance">%1$s до Каабы</string>
     <string name="qibla_no_sensor">В этом телефоне нет компаса. Используйте азимут ниже с отдельным компасом.</string>
     <string name="qibla_very_close">Вы рядом с Каабой: повернитесь к Заповедной мечети.</string>
+    <!-- long -->
     <string name="qibla_antipode">Вы на противоположной от Мекки стороне Земли: все направления почти одинаково коротки.</string>
     <string name="qibla_starting">Запуск компаса…</string>
+    <!-- long -->
     <string name="qibla_hold_flat">Держите телефон горизонтально</string>
     <string name="qibla_aligned">Вы лицом к кибле</string>
     <string name="qibla_turn_right">Вправо на %1$s</string>
     <string name="qibla_turn_left">Влево на %1$s</string>
+    <!-- long -->
     <string name="acc_good">Хорошая</string>
+    <!-- long -->
     <string name="acc_fair">Средняя</string>
+    <!-- long -->
     <string name="acc_poor">Низкая</string>
     <string name="cal_title">Откалибруйте компас</string>
     <string name="cal_step1">Отойдите от металла и магнитов: машины, колонки, магнитного чехла.</string>
     <string name="cal_step2">Несколько раз опишите в воздухе восьмёрку, поворачивая запястье.</string>
+    <!-- long -->
     <string name="cal_step3">Положите телефон горизонтально и подождите несколько секунд.</string>
     <string name="cal_live">Текущая точность: %1$s</string>
     <string name="watch_no_wear_os_title">Сначала настройте часы</string>
@@ -144,6 +165,7 @@
     <string name="step_sync_sent">Отправлено в %1$s. Ожидание часов.</string>
     <string name="step_face_title">Циферблат Minhad</string>
     <string name="step_face_needs6">Нужна Wear OS 6 (на этих часах %1$s).</string>
+    <!-- long -->
     <string name="step_face_done">Используется.</string>
     <string name="step_face_waiting">Подтвердите на часах.</string>
     <string name="step_face_installed">Добавлен к вашим циферблатам.</string>
@@ -154,13 +176,18 @@
 
     <string name="tab_adhan">Азан</string>
     <string name="adhan_title">Азан и оповещения</string>
+    <!-- long -->
     <string name="adhan_master">Оповещения о намазе</string>
+    <!-- long -->
     <string name="adhan_master_off">Выкл.</string>
+    <!-- long -->
     <string name="adhan_next_none">Оповещения выключены для всех намазов.</string>
     <string name="adhan_on_watch_only">На часах</string>
     <string name="adhan_no_location">Сначала выберите место.</string>
     <string name="adhan_warn_notifications">Уведомления Minhad выключены: оповещения не прозвучат.</string>
+    <!-- long -->
     <string name="adhan_action_allow">Разрешить</string>
+    <!-- long -->
     <string name="adhan_action_open">Открыть</string>
     <string name="adhan_action_open_watch">Открыть на часах</string>
     <string name="adhan_warn_channel">Уведомления азана выключены в настройках Android.</string>
@@ -168,31 +195,38 @@
     <string name="adhan_warn_volume">Громкость будильника на нуле: азан будет беззвучным.</string>
     <string name="adhan_warn_battery">Если оповещения опаздывают, установите для Minhad расход батареи «Без ограничений».</string>
     <string name="adhan_warn_watch_notifications">Уведомления выключены на часах %1$s. Откройте Minhad на часах, чтобы разрешить их.</string>
+    <!-- long -->
     <string name="adhan_warn_watch_exact">Точные будильники выключены на часах %1$s, поэтому оповещения там могут опаздывать на несколько минут.</string>
     <string name="adhan_watch_ready">%1$s · оповещений: %2$s</string>
     <string name="adhan_watch_unknown">%1$s: данных пока нет. Если так и останется, обновите Minhad на часах.</string>
+    <!-- long -->
     <string name="adhan_device_title">Где звучат оповещения</string>
     <string name="adhan_device_phone">Телефон</string>
     <string name="adhan_device_watch">Часы</string>
     <string name="adhan_device_both">Оба</string>
     <string name="adhan_device_watch_desc">Часы оповещают сами, даже вдали от телефона.</string>
     <string name="adhan_prayers">Намазы</string>
+    <!-- long -->
     <string name="adhan_off">Выкл.</string>
     <string name="adhan_mode_adhan">Азан</string>
     <string name="adhan_mode_short">Начало азана</string>
     <string name="adhan_mode_sound">Звук</string>
     <string name="adhan_mode_custom">Мой звук</string>
     <string name="adhan_mode_notification">Уведомление</string>
+    <!-- long -->
     <string name="adhan_mode_silent">Без звука</string>
     <string name="adhan_sound_section">Звук</string>
+    <!-- long -->
     <string name="adhan_dnd">Звучать в беззвучном режиме и в режиме «Не беспокоить»</string>
     <string name="adhan_library">Библиотека азанов</string>
     <string name="adhan_my_sounds">Мои звуки</string>
     <string name="adhan_alert_for">Оповещение: %1$s</string>
     <string name="adhan_badge_fajr">Фаджр</string>
     <string name="adhan_opening_only">только начало</string>
+    <!-- long -->
     <string name="adhan_volume">Громкость</string>
     <string name="adhan_vibrate">Вибрация</string>
+    <!-- long -->
     <string name="adhan_stop_after">Остановить через</string>
     <string name="adhan_stop_full">До конца</string>
     <string name="adhan_stop_seconds">%1$s с</string>
@@ -201,6 +235,7 @@
     <string name="adhan_test_failed">Не удалось установить пробное оповещение.</string>
     <string name="adhan_import">Добавить звук</string>
     <string name="adhan_custom_empty">Звуков пока нет.</string>
+    <!-- long -->
     <string name="adhan_preview">Прослушать</string>
     <string name="adhan_more">Ещё</string>
     <string name="adhan_import_ok">Добавлено: «%1$s»</string>
@@ -208,11 +243,14 @@
     <string name="adhan_import_too_large">Файл больше %1$s МБ.</string>
     <string name="adhan_import_not_audio">Этот файл не удалось воспроизвести как аудио.</string>
     <string name="adhan_import_unreadable">Этот файл не удалось прочитать.</string>
+    <!-- long -->
     <string name="adhan_rename">Переименовать</string>
     <string name="adhan_replace">Заменить файл</string>
     <string name="adhan_delete">Удалить</string>
     <string name="adhan_delete_confirm">Удалить «%1$s»?</string>
+    <!-- long -->
     <string name="adhan_name">Название</string>
+    <!-- long -->
     <string name="adhan_save">Сохранить</string>
     <string name="adhan_cat_sounds">Сигналы</string>
     <string name="adhan_full_label">Полный · %1$s</string>
@@ -221,6 +259,7 @@
     <string name="adhan_licence">Лицензия</string>
     <string name="adhan_changes_generic">Изменено для Minhad: обрезано до азана, короткие затухания, выровненная громкость, преобразовано в моно.</string>
     <string name="adhan_sa_note">Эта изменённая запись распространяется по той же лицензии.</string>
+    <!-- long -->
     <string name="today_in">через %1$s</string>
     <string name="sky_desc_up">Солнце на %1$s° над горизонтом. Следующий намаз — у золотого кольца.</string>
     <string name="sky_desc_down">Солнце на %1$s° под горизонтом. Следующий намаз — у золотого кольца.</string>
@@ -232,19 +271,24 @@
     <string name="time_ago">%1$s назад</string>
     <string name="today_set_location_title">Время намаза зависит от того, где вы</string>
     <string name="today_set_location_body">Выберите местоположение, чтобы увидеть время на сегодня.</string>
-    <string name="step_sync_own">Используются собственные настройки часов. Выключите на часах «Настройки этих часов», чтобы следовать телефону.</string>
+    <string name="step_sync_own">Используются собственные настройки часов. Выключите на часах «Задано на этих часах», чтобы следовать телефону.</string>
     <string name="onboarding_tagline">Время намаза по небу над вами</string>
     <string name="adhan_custom_empty_title">Ваши звуки</string>
     <string name="today_suhoor">Конец сухура</string>
     <string name="today_iftar">Ифтар</string>
     <string name="search_no_results">Нет мест по запросу «%1$s».</string>
     <string name="history_title">История оповещений</string>
+    <!-- long -->
     <string name="history_empty">Оповещений пока нет.</string>
+    <!-- long -->
     <string name="history_share">Поделиться отчётом</string>
+    <!-- long -->
     <string name="history_test_tag">Проверка</string>
     <string name="history_today">Сегодня</string>
     <string name="history_on_time">Вовремя</string>
+    <!-- long -->
     <string name="history_exact_off">Точные будильники были выключены</string>
+    <!-- long -->
     <string name="history_volume_zero">Громкость будильника была на нуле</string>
     <string name="history_o_starting">Воспроизведение началось; Android закрыл Minhad раньше, чем удалось записать окончание.</string>
     <string name="history_o_played">Звучало %1$s.</string>
@@ -266,6 +310,7 @@
         <item quantity="many">опоздание %1$s мин</item>
         <item quantity="other">опоздание %1$s мин</item>
     </plurals>
+    <!-- long -->
     <string name="adhan_public_domain">Общественное достояние</string>
     <string name="status_setting">Уведомление с отсчётом</string>
     <string name="status_chip_setting">Отсчёт в строке состояния</string>
@@ -274,18 +319,25 @@
     <string name="status_channel">Время намаза (всегда видно)</string>
     <string name="status_channel_desc">Следующий намаз и отсчёт до него в панели уведомлений. Без звука.</string>
     <string name="acc_calibrate">Сначала откалибруйте</string>
+    <!-- long -->
     <string name="calendar_gregorian">Григорианский</string>
     <string name="calendar_hijri">Хиджра</string>
     <string name="calendar_hijri_note">Умм аль-Кура. Месяц может начаться на день раньше или позже по местному наблюдению луны.</string>
+    <!-- long -->
     <string name="settings_alerts">Оповещения о намазе</string>
+    <!-- long -->
     <string name="settings_on">Вкл.</string>
+    <!-- long -->
     <string name="settings_off">Выкл.</string>
+    <!-- long -->
     <string name="settings_results">Результаты</string>
     <string name="settings_search">Поиск в настройках</string>
     <string name="settings_search_clear">Очистить поиск</string>
     <string name="settings_no_results">Нет настроек по запросу «%1$s».</string>
+    <!-- long -->
     <string name="kw_location">место город местоположение геопозиция GPS поездка путешествие где</string>
     <string name="kw_authority">метод расчёт организация угол Фаджр Иша Дулук IACAD Авкаф ОАЭ Дубай Всемирная исламская лига Умм аль-Кура Египет Карачи ISNA Кувейт Катар Сингапур MUIS Малайзия JAKIM Индонезия Турция Диянет Тегеран официальное расписание источник</string>
+    <!-- long -->
     <string name="kw_asr">Ханафи ханафитский Шафии шафиитский маликитский ханбалитский тень Аср послеполуденный</string>
     <string name="kw_high_latitude">север высокие широты лето ночь полночное солнце белые ночи</string>
     <string name="kw_adjust">минуты поправка сдвиг раньше позже исправить</string>
@@ -305,16 +357,20 @@
     <string name="lib_credit_title">Авторство и лицензия</string>
     <string name="adhan_screen_stop">Стоп</string>
     <string name="adhan_screen_close">Скрыть, продолжая звучать</string>
+    <!-- long -->
     <string name="ring_slide_stop">Проведите, чтобы остановить</string>
+    <!-- long -->
     <string name="ring_left">Осталось: %1$s</string>
     <string name="ring_snoozed_until">Отложено до %1$s</string>
     <string name="ring_voice_adhan">Азан — %1$s</string>
     <string name="ring_finished_adhan">Азан завершён</string>
     <string name="ring_finished_sound">Звук завершён</string>
     <string name="ring_snoozed_caption">Отложено до</string>
+    <!-- long -->
     <string name="ring_stop_alarm">Остановить будильник</string>
     <string name="since_prayer">Прошло с начала намаза</string>
     <string name="since_sunrise">Прошло с восхода</string>
+    <!-- long -->
     <string name="loc_title">Местоположение</string>
     <string name="loc_search_hint">Город, район, адрес или координаты</string>
     <string name="loc_now_for">Время намаза для места</string>
@@ -343,10 +399,12 @@
     <string name="loc_adjust_pin">Уточнить на карте</string>
     <string name="loc_use_this">Использовать это место</string>
     <string name="loc_map_satellite">Спутник</string>
+    <!-- long -->
     <string name="loc_map_streets">Карта</string>
     <string name="loc_map_hint">Двигайте карту, чтобы поставить метку</string>
     <string name="loc_map_offline">Для карты нужен интернет. Воспользуйтесь поиском или введите координаты.</string>
     <string name="loc_map_search">Поиск на карте</string>
+    <!-- long -->
     <string name="loc_my_location">Моё местоположение</string>
     <string name="loc_coords_lat">Широта</string>
     <string name="loc_coords_lon">Долгота</string>
@@ -355,6 +413,7 @@
     <string name="loc_continue">Продолжить</string>
     <string name="loc_naming">Определение названия места…</string>
     <string name="loc_tz_credit">Часовые пояса: timezone-boundary-builder, © участники OpenStreetMap (ODbL).</string>
+    <!-- long -->
     <string name="loc_zoom_in">Приблизить</string>
     <string name="loc_zoom_out">Отдалить</string>
     <string name="loc_neighbourhood">Район</string>
@@ -365,29 +424,39 @@
     <string name="loc_find_in">Найти место: %1$s</string>
     <string name="scenery_title">Главный экран</string>
     <string name="scenery_dunes">Дюны</string>
+    <!-- long -->
     <string name="scenery_rainforest">Тихоокеанский северо-запад</string>
     <string name="scenery_arctic">Арктика</string>
     <string name="scenery_ocean">Океан</string>
+    <!-- long -->
     <string name="scenery_canyon">Красные скалы</string>
     <string name="scenery_meadow">Зелёные холмы</string>
+    <!-- long -->
     <string name="scenery_seasons_title">Настоящие времена года</string>
+    <!-- long -->
     <string name="scenery_stars_title">Настоящие звёзды</string>
     <string name="sky_graphics_title">Графика</string>
+    <!-- long -->
     <string name="sky_graphics_auto">Автоматически</string>
     <string name="sky_graphics_auto_short">Авто</string>
     <string name="sky_graphics_auto_now">Для этого телефона выбрано: %1$s.</string>
+    <!-- long -->
     <string name="sky_graphics_high">Высокая</string>
     <string name="sky_graphics_high_desc">Самое реалистичное небо.</string>
     <string name="sky_graphics_medium">Средняя</string>
     <string name="sky_graphics_medium_desc">Меньше нагружает телефон.</string>
+    <!-- long -->
     <string name="sky_graphics_low">Низкая</string>
     <string name="sky_graphics_low_desc">Самая лёгкая, для любого телефона.</string>
     <string name="kw_scenery">пейзаж ландшафт фон дюны лес дождевой арктика лёд океан море саванна каньон красные скалы пустыня главный экран небо качество графика облака</string>
     <string name="face_preview_desc">Циферблат Minhad: %1$s</string>
     <string name="face_design_horizon">Горизонт</string>
+    <!-- long -->
     <string name="face_design_dial">Циферблат</string>
+    <!-- long -->
     <string name="face_design_minimal">Минимализм</string>
     <string name="face_design_original">Оригинал</string>
+    <!-- long -->
     <string name="face_colour_gold">Золото</string>
     <string name="face_colour_emerald">Изумруд</string>
     <string name="face_colour_turquoise">Бирюза</string>
@@ -413,23 +482,28 @@
     <string name="widget_date_desc">Дата по хиджре и ближайший исламский день</string>
     <string name="widget_cd_before">%1$s в %2$s, через %3$s</string>
     <string name="widget_cd_after">%1$s в %2$s, %3$s назад</string>
+    <!-- long -->
     <string name="w_sky_dawn">Рассвет</string>
     <string name="w_sky_day">День</string>
     <string name="w_sky_night">Ночь</string>
     <string name="w_bg_solid">Цвет</string>
+    <!-- long -->
     <string name="w_gradient_top">Сверху</string>
     <string name="w_gradient_bottom">Снизу</string>
     <string name="w_custom">Свой</string>
+    <!-- long -->
     <string name="w_hue">Оттенок</string>
     <string name="w_saturation">Насыщенность</string>
     <string name="w_brightness">Яркость</string>
     <string name="w_text_color">Цвет текста</string>
+    <!-- long -->
     <string name="w_auto">Автоматически</string>
     <string name="w_white">Белый</string>
     <string name="w_black">Чёрный</string>
     <string name="w_icons_color">Цветные</string>
     <string name="w_icons_mono">Один цвет</string>
     <string name="w_main_adhan">Время азана</string>
+    <!-- long -->
     <string name="w_show_icon">Значок</string>
     <string name="w_show_name">Название намаза</string>
     <string name="w_show_time">Время азана</string>
@@ -448,6 +522,7 @@
     <string name="w_language">Язык</string>
     <string name="w_lang_en">English</string>
     <string name="w_lang_ar">العربية</string>
+    <!-- long -->
     <string name="w_past_dim">Приглушённые</string>
     <string name="w_past_normal">Обычные</string>
     <string name="w_past_hide">Скрытые</string>
@@ -467,6 +542,7 @@
     <string name="w_widgets_add">Добавить на главный экран</string>
     <string name="w_kw_widgets">виджет виджеты главный экран</string>
     <string name="widget_later_today">Позже сегодня</string>
+    <!-- long -->
     <string name="widget_words_in">через %1$s</string>
     <string name="widget_words_ago">%1$s назад</string>
     <string name="widget_occasion_in">%1$s %2$s</string>
@@ -477,16 +553,20 @@
         <item quantity="many">Через %1$s дней</item>
         <item quantity="other">Через %1$s дня</item>
     </plurals>
+    <!-- long -->
     <string name="widget_done">Готово</string>
     <string name="widget_opt_background">Фон</string>
     <string name="widget_bg_sky">Небо</string>
     <string name="widget_bg_glass">Стекло</string>
+    <!-- long -->
     <string name="widget_ac_gold">Золото</string>
+    <!-- long -->
     <string name="widget_ac_teal">Бирюза</string>
     <string name="widget_ac_rose">Роза</string>
     <string name="widget_ac_blue">Синий</string>
     <string name="widget_ac_white">Белый</string>
     <string name="widget_ac_you">Обои</string>
+    <!-- long -->
     <string name="widget_opt_text">Размер текста</string>
     <string name="widget_opt_countdown">Отсчёт</string>
     <string name="widget_opt_place">Место</string>
@@ -502,6 +582,7 @@
     <string name="widget_preview_isha">Иша</string>
     <string name="widget_preview_place">Дубай</string>
     <string name="widget_preview_hijri">24 Джумада аль-уля</string>
+    <!-- long -->
     <string name="widget_preview_hijri_year">1448 г. х.</string>
     <string name="widget_preview_gregorian">Среда, 4 ноября 2026 г.</string>
     <string name="back">Назад</string>
@@ -509,17 +590,22 @@
     <string name="increase">Увеличить</string>
     <string name="settings_appearance">Оформление</string>
     <string name="settings_language">Язык и цифры</string>
+    <!-- long -->
     <string name="today_row_alert">Оповещение: %1$s</string>
+    <!-- long -->
     <string name="today_row_open">Настройки оповещения</string>
+    <!-- long -->
     <string name="opening_skip">Пропустить</string>
     <string name="size_megabytes">%1$s МБ</string>
     <string name="adhan_master_off_here">Оповещения о намазе выключены.</string>
     <string name="adhan_turn_on">Включить оповещения о намазе</string>
     <string name="settings_group_prayer">Намаз</string>
     <string name="times_follow">Время по методу</string>
+    <!-- long -->
     <string name="settings_found_in">В разделе «%s»</string>
     <string name="sky_scrub_hint_short">Проведите по небу за Солнцем</string>
     <string name="onb_adhan_title">Азан к каждому намазу</string>
+    <!-- long -->
     <string name="onb_adhan_body">Изменить это можно в любой момент на вкладке «Азан».</string>
     <string name="onb_adhan_on">Включить азан</string>
     <string name="cd_until">до %s</string>
@@ -537,25 +623,34 @@
     <string name="qibla_figure8">Опишите телефоном восьмёрку</string>
     <string name="adhan_action_notifications">Включить уведомления</string>
     <string name="adhan_action_channel">Включить категорию «Азан»</string>
+    <!-- long -->
     <string name="adhan_action_exact">Разрешить точные будильники</string>
     <string name="adhan_action_volume">Открыть настройки звука</string>
+    <!-- long -->
     <string name="cd_today_now">Сегодня, сейчас</string>
     <string name="history_fix_dnd">Пропускать будильники в режиме «Не беспокоить»</string>
     <string name="voice_makkah">Мекка</string>
     <string name="voice_madinah">Медина</string>
     <string name="voice_alquds">Аль-Кудс</string>
     <string name="voice_egypt">Египет</string>
+    <!-- long -->
     <string name="voice_random">Случайный</string>
     <string name="voice_mixed">Разные</string>
     <string name="days_every">Каждый день</string>
     <string name="minutes_short">%s мин</string>
+    <!-- long -->
     <string name="alarms_title">Будильники</string>
+    <!-- long -->
     <string name="alarm_add">Добавить будильник</string>
     <string name="alarm_full">Будильников: %1$s — это максимум в Minhad</string>
     <string name="alarms_empty_footer">Например, за %1$s минут до Фаджра.</string>
+    <!-- long -->
     <string name="alarm_new">Новый будильник</string>
+    <!-- long -->
     <string name="alarm_edit">Изменить будильник</string>
+    <!-- long -->
     <string name="alarm_before">%2$s · за %1$s до начала</string>
+    <!-- long -->
     <string name="alarm_after">%2$s · через %1$s после начала</string>
     <string name="alarm_before_word">до</string>
     <string name="alarm_after_word">после</string>
@@ -563,12 +658,15 @@
     <string name="alarm_rings_tomorrow">Завтра в %1$s</string>
     <string name="alarm_rings_on">%1$s, %2$s</string>
     <string name="alarm_none_week">Не зазвонит в ближайшую неделю</string>
+    <!-- long -->
     <string name="alarm_label_hint">Название будильника</string>
     <string name="alarm_sound">Звук</string>
     <string name="alarm_sound_phone">Звук будильника телефона</string>
     <string name="alarm_sound_notification">Только уведомление</string>
     <string name="alarm_snooze">Отложить</string>
+    <!-- long -->
     <string name="alarm_save">Сохранить</string>
+    <!-- long -->
     <string name="alarm_delete">Удалить будильник</string>
     <string name="alarm_try_sent">Будильник зазвонит через %1$s с.</string>
     <plurals name="alarm_minutes">
@@ -584,19 +682,23 @@
     <string name="alarm_prayer">Намаз</string>
     <string name="alarm_day_today">Сегодня</string>
     <string name="alarm_day_tomorrow">Завтра</string>
+    <!-- long -->
     <string name="alarms_none">Будильников пока нет</string>
     <string name="voice_dubai">Дубай</string>
     <string name="alarm_sound_ringtone">Рингтон телефона</string>
     <string name="alarm_sounds_phone">Телефон</string>
     <string name="alarm_sounds_effects">Звуки</string>
     <string name="alarm_sounds_adhan">Азан</string>
+    <!-- long -->
     <string name="alarm_length_full">Полный</string>
+    <!-- long -->
     <string name="alarm_length_short">Короткий</string>
     <string name="adhan_warn_fullscreen">Экран азана не может появиться поверх экрана блокировки.</string>
     <string name="timetable_title">Расписание</string>
     <string name="timetable_open">Расписание на месяц</string>
     <string name="timetable_this_month">Этот месяц</string>
     <string name="timetable_previous_month">Предыдущий месяц</string>
+    <!-- long -->
     <string name="timetable_next_month">Следующий месяц</string>
     <string name="timetable_share">Поделиться месяцем</string>
     <string name="timetable_share_title">Время намаза</string>
@@ -605,6 +707,7 @@
     <string name="timetable_basis_some">Опубликованное время там, где оно дано; остальные дни — по методу.</string>
     <string name="loc_chosen">Выбрано</string>
     <string name="adhan_hero_next_at">Далее:&#160;%1$s&#160;%2$s</string>
+    <!-- long -->
     <string name="adhan_fix">Исправить</string>
     <plurals name="adhan_fix_count">
         <item quantity="one">%s проблема</item>
@@ -627,6 +730,7 @@
     <string name="welcome_volume_up">Громче</string>
     <string name="welcome_exact_title">Азан минута в минуту</string>
     <string name="welcome_exact_body">Разрешите «Будильники и напоминания», чтобы азан звучал точно в срок. Без этого он может опаздывать.</string>
+    <!-- long -->
     <string name="welcome_exact_allow">Разрешить точные будильники</string>
     <string name="voice_add_named">Добавить азан: %1$s</string>
     <string name="loc_areas_header">Районы и места</string>
@@ -640,6 +744,7 @@
     <string name="qibla_cell_qibla">Кибла</string>
     <string name="qibla_cell_phone">Телефон</string>
     <string name="qibla_cell_accuracy">Точность</string>
+    <!-- long -->
     <string name="alarm_header_in">Будильник через %1$s</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;минута</item>
@@ -657,6 +762,7 @@
     <string name="alarm_amount_h">%1$s&#160;ч</string>
     <string name="a026_every_prayer">Каждый намаз</string>
     <string name="a026_devices">Устройства и беззвучный режим</string>
+    <!-- long -->
     <string name="a026_some_prayers">Включено для некоторых намазов</string>
     <string name="a026_start_softly">Начинать тихо</string>
     <string name="a026_today_at">Сегодня в %1$s</string>
@@ -670,18 +776,27 @@
     <string name="a026_fajr_adhan">Азан Фаджра</string>
     <string name="r026_test_in">Проверка через %1$s&#160;с</string>
     <string name="r026_set_for_all">Для всех намазов</string>
+    <!-- long -->
     <string name="r026_undo">Отменить</string>
     <string name="w027_add_title">Добавить виджет</string>
+    <!-- long -->
     <string name="w027_layout_auto">Автоматически</string>
+    <!-- long -->
     <string name="w027_layout_compact">Компактный</string>
     <string name="w027_layout_square">Квадрат</string>
     <string name="w027_layout_banner">Баннер</string>
+    <!-- long -->
     <string name="w027_layout_wide">Широкий</string>
+    <!-- long -->
     <string name="w027_layout_tall">Высокий</string>
+    <!-- long -->
     <string name="w027_layout_list">Список</string>
+    <!-- long -->
     <string name="w027_layout_row">Строка</string>
     <string name="w027_layout_columns">Столбцы</string>
+    <!-- long -->
     <string name="w027_layout_full">Полный</string>
+    <!-- long -->
     <string name="w027_layout_ring">Кольцо</string>
     <string name="w027_layout_arc">Дуга</string>
     <string name="sun_path_switch">Путь Солнца</string>
@@ -694,6 +809,7 @@
     <string name="dua_sign_desc">Время дуа: %1$s, осталось %2$s</string>
     <string name="dua_next">Далее</string>
     <string name="dua_left_until">осталось до намаза %1$s · %2$s</string>
+    <!-- long -->
     <string name="dua_tonight">Этой ночью</string>
     <string name="dua_midnight">Полночь</string>
     <string name="dua_midnight_note">Конец предпочтительного времени Иши</string>
@@ -716,13 +832,17 @@
     <string name="dua_prayer">В каждом намазе</string>
     <string name="dua_adhan">Во время азана и до икамата</string>
     <string name="dua_after_prayer">В конце обязательных намазов</string>
+    <!-- long -->
     <string name="dua_prostration">В земном поклоне (суджуде)</string>
     <string name="dua_view">Другое мнение</string>
     <string name="dua_translated_by">пер. %1$s</string>
+    <!-- long -->
     <string name="dua_last_third_short">Последняя треть</string>
     <string name="a027_master_volume">Общая громкость</string>
     <string name="a027_random_sound">Случайный звук</string>
+    <!-- long -->
     <string name="a027_edit">Изменить</string>
+    <!-- long -->
     <string name="a027_done">Готово</string>
     <string name="a027_pause">Пауза</string>
     <string name="a027_position">Позиция</string>
@@ -750,16 +870,20 @@
     <string name="status027_setup_footer">Возвращайтесь сюда после каждого шага.</string>
     <string name="status027_step_android">Более новый Android</string>
     <string name="status027_step_allowed">Разрешено для Minhad</string>
+    <!-- long -->
     <string name="status027_allow">Разрешить</string>
     <string name="status027_step_dev">Параметры разработчика</string>
     <string name="status027_step_dev_body">Откройте «Сведения о телефоне», затем «Сведения о ПО» и нажмите «Номер сборки» %1$s раз. Телефон может попросить PIN-код.</string>
     <string name="status027_build_number">Номер сборки</string>
+    <!-- long -->
     <string name="status027_open_about">Открыть «Сведения о телефоне»</string>
     <string name="status027_step_live">Живые уведомления для всех приложений</string>
     <string name="status027_step_live_body">В параметрах разработчика найдите «Live notifications» и включите.</string>
     <string name="status027_live_switch">Живые уведомления для всех приложений</string>
     <string name="status027_open_dev">Открыть параметры разработчика</string>
+    <!-- long -->
     <string name="status027_state_on">Вкл.</string>
+    <!-- long -->
     <string name="status027_state_off">Выкл.</string>
     <string name="status027_state_unknown">Minhad не может это проверить</string>
     <string name="status027_result_shown">Android показывает отсчёт Minhad вверху экрана.</string>
@@ -813,6 +937,7 @@
     <string name="w033_tab_show">Показ</string>
     <string name="w033_tab_more">Ещё</string>
     <string name="w033_hint">Нажмите на любую часть виджета, чтобы изменить её.</string>
+    <!-- long -->
     <string name="w033_redo">Повторить</string>
     <string name="w033_preview">Ваш виджет: %1$s</string>
     <string name="w033_preview_plain">Ваш виджет</string>
@@ -821,6 +946,7 @@
     <string name="w033_style_sky">Небо</string>
     <string name="w033_style_sunset">Закат</string>
     <string name="w033_style_night">Ночь</string>
+    <!-- long -->
     <string name="w033_style_dark">Тёмный</string>
     <string name="w033_style_light">Светлый</string>
     <string name="w033_style_glass">Стекло</string>
@@ -840,11 +966,14 @@
     <string name="w033_seconds">Секунды</string>
     <string name="w033_more_choices">%1$s, другие варианты</string>
     <string name="w033_part_list">Список намазов</string>
+    <!-- long -->
     <string name="w033_part_ring">Кольцо</string>
     <string name="w033_part_arc">Путь Солнца</string>
     <string name="w033_part_dates">Даты</string>
     <string name="w033_big">Крупное число</string>
+    <!-- long -->
     <string name="w033_big_left">Оставшееся время</string>
+    <!-- long -->
     <string name="w033_left_as">Вид оставшегося времени</string>
     <string name="w033_left_clock">Как часы</string>
     <string name="w033_icon_colours">Цвета значка</string>
@@ -855,18 +984,25 @@
     <string name="w033_after">Сразу после азана</string>
     <string name="w033_after_since">Время после азана</string>
     <string name="w033_after_next">Время до следующего намаза</string>
+    <!-- long -->
     <string name="w033_tap">Нажатие открывает</string>
     <string name="w033_original">Вернуть исходный вид</string>
     <string name="w033_all_alike">Сделать все мои виджеты такими</string>
+    <!-- long -->
     <string name="w033_shown">Показано</string>
     <string name="w033_hidden">Скрыто</string>
+    <!-- long -->
     <string name="w033_colour_1">Голубой</string>
     <string name="w033_colour_2">Синий</string>
+    <!-- long -->
     <string name="w033_colour_3">Тёмно-синий</string>
     <string name="w033_colour_4">Индиго</string>
+    <!-- long -->
     <string name="w033_colour_5">Фиолетовый</string>
     <string name="w033_colour_6">Лиловый</string>
+    <!-- long -->
     <string name="w033_colour_7">Коралловый</string>
+    <!-- long -->
     <string name="w033_colour_8">Кирпичный</string>
     <string name="w033_colour_9">Зелёный</string>
     <string name="w033_colour_10">Тёмно-зелёный</string>
@@ -874,6 +1010,7 @@
     <string name="w033_colour_12">Белый</string>
     <string name="w033_own_colour">Свой цвет</string>
     <string name="locate_desc">Обновить на текущее местоположение</string>
+    <!-- long -->
     <string name="locate_busy">Определяем ваше местоположение…</string>
     <string name="locate_updated">Обновлено · %1$s</string>
     <string name="locate_same">Вы всё ещё здесь: %1$s</string>

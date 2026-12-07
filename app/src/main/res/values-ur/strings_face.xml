@@ -3,8 +3,11 @@
 <resources>
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">اپنا واچ فیس ڈیزائن کریں</string>
+    <!-- long -->
     <string name="studio_card_edit">اپنے ڈیزائن میں ترمیم کریں</string>
+    <!-- long -->
     <string name="studio_undo">واپس لیں</string>
+    <!-- long -->
     <string name="studio_redo">دوبارہ کریں</string>
     <string name="studio_aod">ہمیشہ آن</string>
     <string name="studio_preview_desc">آپ کے واچ فیس کا پیش منظر، جیسا گھڑی اسے بناتی ہے</string>
@@ -47,6 +50,7 @@
     <string name="studio_save_title">اس ڈیزائن کا نام رکھیں</string>
     <string name="studio_saved_default">میرا فیس %1$d</string>
     <string name="studio_delete">حذف کریں</string>
+    <!-- long -->
     <string name="studio_cancel">منسوخ کریں</string>
 
     <string name="studio_pal_gold">سنہرا</string>
@@ -54,6 +58,7 @@
     <string name="studio_pal_turquoise">فیروزی</string>
     <string name="studio_pal_rose">گلابی</string>
     <string name="studio_pal_silver">چاندی</string>
+    <!-- long -->
     <string name="studio_pal_sand">ریتیلا</string>
     <string name="studio_pal_dusk">شفق</string>
     <string name="studio_colours">رنگ</string>
@@ -70,10 +75,12 @@
     <string name="studio_font_kufi">کوفی</string>
 
     <string name="studio_hands">سوئیاں</string>
+    <!-- long -->
     <string name="studio_hands_none">کوئی نہیں</string>
     <string name="studio_hands_classic">کلاسیکی</string>
     <string name="studio_hands_slim">پتلی</string>
     <string name="studio_hands_bold">موٹی</string>
+    <!-- long -->
     <string name="studio_marks_none">کوئی نہیں</string>
     <string name="studio_marks_dots">نقطے</string>
     <string name="studio_seconds_desc">تھوڑی زیادہ بیٹری استعمال کرتا ہے۔</string>
@@ -95,6 +102,7 @@
     <string name="studio_clock_24">%1$s گھنٹے</string>
 
     <string name="studio_send">میری گھڑی پر لگائیں</string>
+    <!-- long -->
     <string name="studio_sending">بھیجا جا رہا ہے…</string>
     <string name="studio_status_sent">بھیج دیا۔ آپ کی گھڑی کا انتظار ہے…</string>
     <string name="studio_status_showing">آپ کی گھڑی پر، ابھی دکھ رہا ہے۔</string>
@@ -102,5 +110,6 @@
     <string name="studio_pick_colour">رنگ منتخب کریں</string>
     <string name="studio_hue">رنگ</string>
     <string name="studio_lightness">چمک</string>
+    <!-- long -->
     <string name="studio_done">ہو گیا</string>
 </resources>

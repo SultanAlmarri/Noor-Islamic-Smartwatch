@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Minhad Studio 0.33. Bengali (bn), 0.34 beta. -->
 <resources>
+    <!-- long -->
     <string name="studio_customise">নিজের মতো সাজান</string>
     <string name="studio_tag_edited">সম্পাদিত</string>
     <string name="studio_tag_mine">আমার ডিজাইন</string>
+    <!-- long -->
     <string name="studio_rename">নাম বদলান</string>
     <string name="studio_rename_title">এই ডিজাইনের নাম বদলান</string>
+    <!-- long -->
     <string name="studio_deleted">“%1$s” মুছে ফেলা হয়েছে</string>
     <string name="studio_saved_toast">আপনার ডিজাইনে সেভ হয়েছে</string>
     <string name="studio_save_short">সেভ</string>
+    <!-- long -->
     <string name="studio_save_desc">আমার ডিজাইন হিসেবে সেভ করুন</string>
     <string name="studio_save_changes">পরিবর্তন সেভ করুন</string>
     <string name="studio_count">%1$s / %2$s</string>
@@ -20,10 +24,12 @@
     <string name="studio_aod_showing">আপনার ঘড়ি ঘুমিয়ে থাকলে এটি এমন দেখায়।</string>
     <string name="studio_stage_desc">আপনার ওয়াচ ফেস। নিচের তালিকা প্রতিটি জায়গার জন্য বদলায়।</string>
 
+    <!-- long -->
     <string name="studio_place_upper">একদম উপরে</string>
     <string name="studio_place_top">উপরে</string>
     <string name="studio_place_center">মাঝখানে</string>
     <string name="studio_place_bottom">নিচে</string>
+    <!-- long -->
     <string name="studio_place_lower">একদম নিচে</string>
     <string name="studio_place_left">বাঁয়ে</string>
     <string name="studio_place_right">ডানে</string>
@@ -49,6 +55,7 @@
     <string name="studio_marks_lines">রেখা</string>
     <string name="studio_marks_numbers">সংখ্যা</string>
     <string name="studio_ring">রিং</string>
+    <!-- long -->
     <string name="studio_ring_none">কিছু নয়</string>
     <string name="studio_ring_prayer">পরবর্তী নামাজ</string>
     <string name="studio_ring_day">সারা দিন</string>
@@ -81,6 +88,7 @@
     <string name="studio_st_unsupported_d">যে ঘড়ি Wear OS 6 নিয়ে এসেছে, সেটি Galaxy Watch পাতার Minhad ফেসগুলো ব্যবহার করে।</string>
     <string name="studio_st_failed_t">পাঠানো যায়নি</string>
     <string name="studio_st_failed_d">এই ফোনে Wear OS সাড়া দেয়নি।</string>
+    <!-- long -->
     <string name="studio_try_again">আবার চেষ্টা করুন</string>
     <string name="studio_asleep">ঘুমন্ত</string>
     <string name="studio_asleep_desc">আপনার ঘড়ি ঘুমিয়ে থাকলে এটি কেমন দেখায় তা দেখান</string>

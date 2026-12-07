@@ -3,8 +3,11 @@
 <resources>
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">আপনার ওয়াচ ফেস ডিজাইন করুন</string>
+    <!-- long -->
     <string name="studio_card_edit">আপনার ডিজাইন সম্পাদনা করুন</string>
+    <!-- long -->
     <string name="studio_undo">পূর্বাবস্থায় ফেরান</string>
+    <!-- long -->
     <string name="studio_redo">আবার করুন</string>
     <string name="studio_aod">সব সময় চালু</string>
     <string name="studio_preview_desc">আপনার ওয়াচ ফেসের প্রিভিউ, ঘড়ি যেভাবে আঁকে</string>
@@ -49,11 +52,14 @@
     <string name="studio_delete">মুছুন</string>
     <string name="studio_cancel">বাতিল</string>
 
+    <!-- long -->
     <string name="studio_pal_gold">সোনালি</string>
     <string name="studio_pal_emerald">পান্না</string>
     <string name="studio_pal_turquoise">ফিরোজা</string>
+    <!-- long -->
     <string name="studio_pal_rose">গোলাপি</string>
     <string name="studio_pal_silver">রুপালি</string>
+    <!-- long -->
     <string name="studio_pal_sand">বালুরঙা</string>
     <string name="studio_pal_dusk">গোধূলি</string>
     <string name="studio_colours">রং</string>
@@ -70,10 +76,12 @@
     <string name="studio_font_kufi">কুফি</string>
 
     <string name="studio_hands">কাঁটা</string>
+    <!-- long -->
     <string name="studio_hands_none">কিছু নয়</string>
     <string name="studio_hands_classic">ক্লাসিক</string>
     <string name="studio_hands_slim">সরু</string>
     <string name="studio_hands_bold">মোটা</string>
+    <!-- long -->
     <string name="studio_marks_none">কিছু নয়</string>
     <string name="studio_marks_dots">বিন্দু</string>
     <string name="studio_seconds_desc">একটু বেশি ব্যাটারি খরচ করে।</string>
@@ -95,6 +103,7 @@
     <string name="studio_clock_24">%1$s ঘণ্টা</string>
 
     <string name="studio_send">আমার ঘড়িতে সেট করুন</string>
+    <!-- long -->
     <string name="studio_sending">পাঠানো হচ্ছে…</string>
     <string name="studio_status_sent">পাঠানো হয়েছে। আপনার ঘড়ির অপেক্ষায়…</string>
     <string name="studio_status_showing">আপনার ঘড়িতে, এখন দেখাচ্ছে।</string>

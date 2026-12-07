@@ -4,14 +4,20 @@
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">Создайте свой циферблат</string>
     <string name="studio_card_edit">Изменить дизайн</string>
+    <!-- long -->
     <string name="studio_undo">Отменить</string>
+    <!-- long -->
     <string name="studio_redo">Повторить</string>
+    <!-- long -->
     <string name="studio_aod">Всегда на экране</string>
     <string name="studio_preview_desc">Предпросмотр циферблата, как его рисуют часы</string>
 
+    <!-- long -->
     <string name="studio_tab_dial">Циферблат</string>
 
+    <!-- long -->
     <string name="studio_size">Размер</string>
+    <!-- long -->
     <string name="studio_size_s">Маленький</string>
     <string name="studio_size_m">Средний</string>
     <string name="studio_size_l">Большой</string>
@@ -26,6 +32,7 @@
 
     <string name="studio_el_time">Время</string>
     <string name="studio_el_date">Дата</string>
+    <!-- long -->
     <string name="studio_el_weekday">День недели</string>
     <string name="studio_el_hijri">Дата по хиджре</string>
     <string name="studio_el_next">Следующий намаз</string>
@@ -38,23 +45,30 @@
     <string name="studio_el_label">Надпись</string>
 
     <string name="studio_tpl_horizon">Горизонт</string>
+    <!-- long -->
     <string name="studio_tpl_dial">Циферблат</string>
+    <!-- long -->
     <string name="studio_tpl_minimal">Минимализм</string>
+    <!-- long -->
     <string name="studio_tpl_day">Дневной круг</string>
     <string name="studio_tpl_timetable">Расписание</string>
     <string name="studio_tpl_kufi">Куфи</string>
+    <!-- long -->
     <string name="studio_tpl_sun">Солнце</string>
     <string name="studio_save_title">Назовите этот дизайн</string>
+    <!-- long -->
     <string name="studio_saved_default">Мой циферблат %1$d</string>
     <string name="studio_delete">Удалить</string>
     <string name="studio_cancel">Отменить</string>
 
+    <!-- long -->
     <string name="studio_pal_gold">Золото</string>
     <string name="studio_pal_emerald">Изумруд</string>
     <string name="studio_pal_turquoise">Бирюза</string>
     <string name="studio_pal_rose">Роза</string>
     <string name="studio_pal_silver">Серебро</string>
     <string name="studio_pal_sand">Песок</string>
+    <!-- long -->
     <string name="studio_pal_dusk">Сумерки</string>
     <string name="studio_colours">Цвета</string>
     <string name="studio_background">Фон</string>
@@ -66,13 +80,17 @@
     <string name="studio_font">Шрифт</string>
     <string name="studio_font_light">Светлый</string>
     <string name="studio_font_regular">Обычный</string>
+    <!-- long -->
     <string name="studio_font_medium">Жирный</string>
     <string name="studio_font_kufi">Куфи</string>
 
     <string name="studio_hands">Стрелки</string>
     <string name="studio_hands_none">Нет</string>
+    <!-- long -->
     <string name="studio_hands_classic">Классические</string>
+    <!-- long -->
     <string name="studio_hands_slim">Тонкие</string>
+    <!-- long -->
     <string name="studio_hands_bold">Толстые</string>
     <string name="studio_marks_none">Нет</string>
     <string name="studio_marks_dots">Точки</string>
@@ -84,11 +102,14 @@
     <string name="studio_aod_keep_desc">Время показывается всегда.</string>
 
     <string name="studio_language">Язык</string>
+    <!-- long -->
     <string name="studio_follow_app">Как в приложении</string>
+    <!-- long -->
     <string name="studio_lang_en">Английский</string>
     <string name="studio_lang_ar">Арабский</string>
     <string name="studio_digits">Цифры</string>
     <string name="studio_digits_western">Западные</string>
+    <!-- long -->
     <string name="studio_digits_arabic">Арабско-индийские</string>
     <string name="studio_clock">Часы</string>
     <string name="studio_clock_12">%1$s-часовой</string>
@@ -102,5 +123,6 @@
     <string name="studio_pick_colour">Выберите цвет</string>
     <string name="studio_hue">Цвет</string>
     <string name="studio_lightness">Яркость</string>
+    <!-- long -->
     <string name="studio_done">Готово</string>
 </resources>

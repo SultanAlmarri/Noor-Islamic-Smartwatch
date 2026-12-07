@@ -9,6 +9,7 @@
     <string name="settings_alerts_off">বন্ধ</string>
     <string name="settings_alerts_on">চালু · %1$s</string>
     <string name="settings_alerts_from_phone">ফোনে সেট করা</string>
+    <!-- long -->
     <string name="studio_in_use">ব্যবহার হচ্ছে</string>
     <string name="studio_not_in_use">ব্যবহার হচ্ছে না</string>
     <string name="studio_show">Minhad Studio দেখান</string>

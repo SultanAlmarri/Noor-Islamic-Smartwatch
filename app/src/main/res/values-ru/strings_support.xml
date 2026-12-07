@@ -2,6 +2,7 @@
 <!-- Support Minhad. Russian (ru), 0.34 beta. Never worded as charity: "поддержать разработку", not "пожертвование". -->
 <resources>
     <string name="support_title">Поддержать Minhad</string>
+    <!-- long -->
     <string name="support_kw">поддержка поддержать оплата чаевые вклад заплатить спасибо donate tip</string>
     <string name="support_headline">Minhad бесплатен</string>
     <string name="support_body">Без рекламы и подписок. Если Minhad стал частью вашего дня, вы можете поддержать его разработку.</string>

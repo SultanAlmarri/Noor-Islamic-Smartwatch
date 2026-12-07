@@ -31,6 +31,7 @@
     <string name="hl_angle">কোণভিত্তিক</string>
     <string name="hl_middle">রাতের মধ্যভাগ</string>
     <string name="hl_seventh">রাতের এক-সপ্তমাংশ</string>
+    <!-- long -->
     <string name="hl_none">কোনোটি নয়</string>
     <string name="adjustments">ব্যক্তিগত সমন্বয়</string>
     <string name="adjustments_body">মিনিটে</string>
@@ -51,6 +52,7 @@
     <string name="about_title">Minhad সম্পর্কে</string>
     <string name="about_version_row">সংস্করণ</string>
     <string name="status_chip_group">স্ট্যাটাস বার</string>
+    <!-- long -->
     <string name="face_choose_ready">এর বদলে Minhad-এর একটি ওয়াচ ফেস বেছে নিন</string>
     <string name="scenery_group">দৃশ্য</string>
     <string name="privacy_title">গোপনীয়তা নীতি</string>
@@ -81,6 +83,7 @@
 
     <string name="perm_title">আপনি যেখানে আছেন সেখানকার নামাজের সময়</string>
     <string name="perm_body">আপনার নামাজের সময় হিসাব করতে Minhad আপনার লোকেশন ব্যবহার করে। আপনার লোকেশন কখনো Minhad-এর কাছে পাঠানো হয় না।</string>
+    <!-- long -->
     <string name="perm_allow">আমার লোকেশন ব্যবহার করুন</string>
     <string name="perm_manual">এর বদলে শহর বেছে নিন</string>
     <string name="bg_perm_title">ভ্রমণেও সময় সঠিক রাখুন</string>
@@ -92,6 +95,7 @@
     <string name="watch_not_sent">সেটিংস এখনো পাঠানো হয়নি</string>
     <string name="watch_sync_failed">সেটিংস Wear OS-কে দেওয়া যায়নি। আবার চেষ্টা করুন।</string>
     <string name="watch_needs_location">আগে লোকেশন বেছে নিন</string>
+    <!-- long -->
     <string name="watch_sync_now">এখনই সিঙ্ক করুন</string>
     <string name="watch_syncing">সিঙ্ক হচ্ছে…</string>
     <string name="previous">আগের</string>
@@ -116,6 +120,7 @@
     <string name="qibla_turn_right">%1$s ডানে ঘুরুন</string>
     <string name="qibla_turn_left">%1$s বাঁয়ে ঘুরুন</string>
     <string name="acc_good">ভালো</string>
+    <!-- long -->
     <string name="acc_fair">মোটামুটি</string>
     <string name="acc_poor">দুর্বল</string>
     <string name="cal_title">কম্পাস ক্যালিব্রেট করুন</string>
@@ -144,6 +149,7 @@
     <string name="step_sync_sent">%1$s-এ পাঠানো হয়েছে। ঘড়ির অপেক্ষায়।</string>
     <string name="step_face_title">Minhad ওয়াচ ফেস</string>
     <string name="step_face_needs6">Wear OS 6 লাগবে (এই ঘড়িতে আছে %1$s)।</string>
+    <!-- long -->
     <string name="step_face_done">ব্যবহার হচ্ছে।</string>
     <string name="step_face_waiting">আপনার ঘড়িতে নিশ্চিত করুন।</string>
     <string name="step_face_installed">আপনার ওয়াচ ফেসগুলোতে যোগ হয়েছে।</string>
@@ -156,10 +162,12 @@
     <string name="adhan_title">আজান ও অ্যালার্ট</string>
     <string name="adhan_master">নামাজের অ্যালার্ট</string>
     <string name="adhan_master_off">বন্ধ</string>
+    <!-- long -->
     <string name="adhan_next_none">কোনো নামাজের অ্যালার্ট চালু নেই।</string>
     <string name="adhan_on_watch_only">আপনার ঘড়িতে</string>
     <string name="adhan_no_location">আগে লোকেশন সেট করুন।</string>
     <string name="adhan_warn_notifications">Minhad-এর বিজ্ঞপ্তি বন্ধ: কোনো অ্যালার্ট বাজবে না।</string>
+    <!-- long -->
     <string name="adhan_action_allow">অনুমতি দিন</string>
     <string name="adhan_action_open">খুলুন</string>
     <string name="adhan_action_open_watch">ঘড়িতে খুলুন</string>
@@ -174,6 +182,7 @@
     <string name="adhan_device_title">অ্যালার্ট বাজবে</string>
     <string name="adhan_device_phone">ফোনে</string>
     <string name="adhan_device_watch">ঘড়িতে</string>
+    <!-- long -->
     <string name="adhan_device_both">দুটোতেই</string>
     <string name="adhan_device_watch_desc">ঘড়ি নিজেই অ্যালার্ট দেয়, ফোন থেকে দূরে থাকলেও।</string>
     <string name="adhan_prayers">নামাজ</string>
@@ -200,6 +209,7 @@
     <string name="adhan_test_sent">%1$s সেকেন্ড পর পরীক্ষামূলক অ্যালার্ট</string>
     <string name="adhan_test_failed">পরীক্ষামূলক অ্যালার্ট সেট করা যায়নি।</string>
     <string name="adhan_import">সাউন্ড যোগ করুন</string>
+    <!-- long -->
     <string name="adhan_custom_empty">এখনো কোনো সাউন্ড নেই।</string>
     <string name="adhan_preview">শুনুন</string>
     <string name="adhan_more">আরও</string>
@@ -208,11 +218,13 @@
     <string name="adhan_import_too_large">ফাইলটি %1$s MB-এর চেয়ে বড়।</string>
     <string name="adhan_import_not_audio">ফাইলটি অডিও হিসেবে চালানো যায়নি।</string>
     <string name="adhan_import_unreadable">ফাইলটি পড়া যায়নি।</string>
+    <!-- long -->
     <string name="adhan_rename">নাম বদলান</string>
     <string name="adhan_replace">ফাইল বদলান</string>
     <string name="adhan_delete">মুছুন</string>
     <string name="adhan_delete_confirm">“%1$s” মুছবেন?</string>
     <string name="adhan_name">নাম</string>
+    <!-- long -->
     <string name="adhan_save">সেভ করুন</string>
     <string name="adhan_cat_sounds">অ্যালার্টের সাউন্ড</string>
     <string name="adhan_full_label">পূর্ণ · %1$s</string>
@@ -232,15 +244,17 @@
     <string name="time_ago">%1$s আগে</string>
     <string name="today_set_location_title">নামাজের সময় শুরু হয় আপনার অবস্থান থেকে</string>
     <string name="today_set_location_body">আজকের সময় দেখতে আপনার লোকেশন বেছে নিন।</string>
-    <string name="step_sync_own">ঘড়ির নিজের সেটিংস ব্যবহার হচ্ছে। এই ফোন অনুসরণ করতে ঘড়িতে “এই ঘড়ির সেটিংস ব্যবহার করুন” বন্ধ করুন।</string>
+    <string name="step_sync_own">ঘড়ির নিজের সেটিংস ব্যবহার হচ্ছে। এই ফোন অনুসরণ করতে ঘড়িতে “এই ঘড়িতে সেট করা” বন্ধ করুন।</string>
     <string name="onboarding_tagline">আপনার মাথার উপরের আকাশ থেকে নামাজের সময়</string>
     <string name="adhan_custom_empty_title">আপনার নিজের সাউন্ড</string>
     <string name="today_suhoor">সেহরির শেষ</string>
     <string name="today_iftar">ইফতার</string>
     <string name="search_no_results">“%1$s”-এর সাথে কোনো স্থান মেলেনি।</string>
     <string name="history_title">অ্যালার্টের ইতিহাস</string>
+    <!-- long -->
     <string name="history_empty">এখনো কোনো অ্যালার্ট নেই।</string>
     <string name="history_share">রিপোর্ট শেয়ার করুন</string>
+    <!-- long -->
     <string name="history_test_tag">পরীক্ষা</string>
     <string name="history_today">আজ</string>
     <string name="history_on_time">সময়মতো</string>
@@ -276,6 +290,7 @@
     <string name="calendar_hijri">হিজরি</string>
     <string name="calendar_hijri_note">উম্মুল কুরা। স্থানীয় চাঁদ দেখা অনুযায়ী মাস এক দিন আগে-পরে শুরু হতে পারে।</string>
     <string name="settings_alerts">নামাজের অ্যালার্ট</string>
+    <!-- long -->
     <string name="settings_on">চালু</string>
     <string name="settings_off">বন্ধ</string>
     <string name="settings_results">ফলাফল</string>
@@ -341,6 +356,7 @@
     <string name="loc_adjust_pin">মানচিত্রে ঠিক করুন</string>
     <string name="loc_use_this">এই লোকেশন ব্যবহার করুন</string>
     <string name="loc_map_satellite">স্যাটেলাইট</string>
+    <!-- long -->
     <string name="loc_map_streets">মানচিত্র</string>
     <string name="loc_map_hint">পিন বসাতে মানচিত্র সরান</string>
     <string name="loc_map_offline">মানচিত্রের জন্য ইন্টারনেট লাগে। এর বদলে খুঁজুন বা স্থানাঙ্ক লিখুন।</string>
@@ -362,7 +378,9 @@
     <string name="loc_villages">গ্রাম ও ছোট স্থান (%1$s)</string>
     <string name="loc_find_in">%1$s-এ স্থান খুঁজুন</string>
     <string name="scenery_title">হোম স্ক্রিন</string>
+    <!-- long -->
     <string name="scenery_dunes">বালিয়াড়ি</string>
+    <!-- long -->
     <string name="scenery_rainforest">প্রশান্ত মহাসাগরীয় উত্তর-পশ্চিম</string>
     <string name="scenery_arctic">আর্কটিক</string>
     <string name="scenery_ocean">সমুদ্র</string>
@@ -386,9 +404,11 @@
     <string name="face_design_dial">ডায়াল</string>
     <string name="face_design_minimal">সাদামাটা</string>
     <string name="face_design_original">আসল</string>
+    <!-- long -->
     <string name="face_colour_gold">সোনালি</string>
     <string name="face_colour_emerald">পান্না</string>
     <string name="face_colour_turquoise">ফিরোজা</string>
+    <!-- long -->
     <string name="face_colour_rose">গোলাপি</string>
     <string name="face_colour_silver">রুপালি</string>
     <string name="face_send">আমার ঘড়িতে দেখান</string>
@@ -417,7 +437,9 @@
     <string name="w_bg_solid">রং</string>
     <string name="w_gradient_top">উপরে</string>
     <string name="w_gradient_bottom">নিচে</string>
+    <!-- long -->
     <string name="w_custom">নিজের মতো</string>
+    <!-- long -->
     <string name="w_hue">রঙের ধরন</string>
     <string name="w_saturation">গাঢ়তা</string>
     <string name="w_brightness">উজ্জ্বলতা</string>
@@ -477,8 +499,11 @@
     <string name="widget_opt_background">পটভূমি</string>
     <string name="widget_bg_sky">আকাশ</string>
     <string name="widget_bg_glass">কাচ</string>
+    <!-- long -->
     <string name="widget_ac_gold">সোনালি</string>
+    <!-- long -->
     <string name="widget_ac_teal">ফিরোজা</string>
+    <!-- long -->
     <string name="widget_ac_rose">গোলাপি</string>
     <string name="widget_ac_blue">নীল</string>
     <string name="widget_ac_white">সাদা</string>
@@ -498,8 +523,10 @@
     <string name="widget_preview_isha">এশা</string>
     <string name="widget_preview_place">দুবাই</string>
     <string name="widget_preview_hijri">২৪ জমাদিউল আউয়াল</string>
+    <!-- long -->
     <string name="widget_preview_hijri_year">১৪৪৮ হিজরি</string>
     <string name="widget_preview_gregorian">বুধবার, ৪ নভেম্বর ২০২৬</string>
+    <!-- long -->
     <string name="back">ফিরে যান</string>
     <string name="decrease">কমান</string>
     <string name="increase">বাড়ান</string>
@@ -507,6 +534,7 @@
     <string name="settings_language">ভাষা ও সংখ্যা</string>
     <string name="today_row_alert">অ্যালার্ট: %1$s</string>
     <string name="today_row_open">অ্যালার্টের সেটিংস</string>
+    <!-- long -->
     <string name="opening_skip">বাদ দিন</string>
     <string name="size_megabytes">%1$s MB</string>
     <string name="adhan_master_off_here">নামাজের অ্যালার্ট বন্ধ।</string>
@@ -533,6 +561,7 @@
     <string name="qibla_figure8">ফোনটি ৮-এর মতো করে ঘোরান</string>
     <string name="adhan_action_notifications">বিজ্ঞপ্তি চালু করুন</string>
     <string name="adhan_action_channel">আজানের বিভাগ চালু করুন</string>
+    <!-- long -->
     <string name="adhan_action_exact">সঠিক সময়ের অ্যালার্মের অনুমতি দিন</string>
     <string name="adhan_action_volume">সাউন্ড সেটিংস খুলুন</string>
     <string name="cd_today_now">আজ, এখন</string>
@@ -541,15 +570,18 @@
     <string name="voice_madinah">মদিনা</string>
     <string name="voice_alquds">আল-কুদস</string>
     <string name="voice_egypt">মিসর</string>
+    <!-- long -->
     <string name="voice_random">বদলাতে থাকে</string>
     <string name="voice_mixed">বিভিন্ন</string>
     <string name="days_every">প্রতিদিন</string>
     <string name="minutes_short">%s মিনিট</string>
     <string name="alarms_title">অ্যালার্ম</string>
+    <!-- long -->
     <string name="alarm_add">অ্যালার্ম যোগ করুন</string>
     <string name="alarm_full">%1$sটি অ্যালার্ম: Minhad এর বেশি রাখতে পারে না</string>
     <string name="alarms_empty_footer">যেমন, ফজরের %1$s মিনিট আগে।</string>
     <string name="alarm_new">নতুন অ্যালার্ম</string>
+    <!-- long -->
     <string name="alarm_edit">অ্যালার্ম সম্পাদনা</string>
     <string name="alarm_before">%2$s-এর %1$s আগে</string>
     <string name="alarm_after">%2$s-এর %1$s পরে</string>
@@ -564,6 +596,7 @@
     <string name="alarm_sound_phone">ফোনের অ্যালার্মের সাউন্ড</string>
     <string name="alarm_sound_notification">শুধু বিজ্ঞপ্তি</string>
     <string name="alarm_snooze">স্নুজ</string>
+    <!-- long -->
     <string name="alarm_save">সেভ করুন</string>
     <string name="alarm_delete">অ্যালার্ম মুছুন</string>
     <string name="alarm_try_sent">অ্যালার্ম %1$s সেকেন্ড পর বাজবে।</string>
@@ -578,6 +611,7 @@
     <string name="alarm_prayer">নামাজ</string>
     <string name="alarm_day_today">আজ</string>
     <string name="alarm_day_tomorrow">আগামীকাল</string>
+    <!-- long -->
     <string name="alarms_none">এখনো কোনো অ্যালার্ম নেই</string>
     <string name="voice_dubai">দুবাই</string>
     <string name="alarm_sound_ringtone">ফোনের রিংটোন</string>
@@ -597,8 +631,10 @@
     <string name="timetable_day">দিন</string>
     <string name="timetable_ramadan_note">রমজান: সেহরি শেষ হয় ফজরে, ইফতার মাগরিবে।</string>
     <string name="timetable_basis_some">যেখানে তাদের প্রকাশিত সময় আছে সেখানে সেটিই; বাকি দিন তাদের পদ্ধতিতে।</string>
+    <!-- long -->
     <string name="loc_chosen">বেছে নেওয়া</string>
     <string name="adhan_hero_next_at">পরবর্তী:&#160;%1$s&#160;%2$s</string>
+    <!-- long -->
     <string name="adhan_fix">ঠিক করুন</string>
     <plurals name="adhan_fix_count">
         <item quantity="one">%sটি বিষয় ঠিক করতে হবে</item>
@@ -607,7 +643,9 @@
     <string name="alarms_fix_blocked">অ্যালার্ম বাজবে না</string>
     <string name="alarm_warn_fullscreen">অ্যালার্মের স্ক্রিন লক স্ক্রিনের উপরে দেখাতে পারে না।</string>
     <string name="alarm_warn_volume">অ্যালার্মের ভলিউম শূন্য: অ্যালার্ম নীরব থাকবে।</string>
+    <!-- long -->
     <string name="alarm_unit_hours">ঘণ্টা</string>
+    <!-- long -->
     <string name="alarm_unit_minutes">মিনিট</string>
     <string name="welcome_continue">চালিয়ে যান</string>
     <string name="welcome_not_now">এখন নয়</string>
@@ -616,9 +654,11 @@
     <string name="welcome_place_next">%1$s। পরবর্তী নামাজ: %2$s, %3$s।</string>
     <string name="welcome_listen">আজান শুনুন</string>
     <string name="welcome_stop">থামান</string>
+    <!-- long -->
     <string name="welcome_volume_up">আওয়াজ বাড়ান</string>
     <string name="welcome_exact_title">আজান, ঠিক সময়ে</string>
     <string name="welcome_exact_body">“অ্যালার্ম ও রিমাইন্ডার”-এর অনুমতি দিন, যাতে আজান ঠিক সময়ে বাজে। না দিলে দেরি হতে পারে।</string>
+    <!-- long -->
     <string name="welcome_exact_allow">সঠিক সময়ের অ্যালার্মের অনুমতি দিন</string>
     <string name="voice_add_named">%1$s আজান যোগ করুন</string>
     <string name="loc_areas_header">এলাকা ও স্থান</string>
@@ -636,12 +676,14 @@
         <item quantity="other">%s&#160;মিনিট</item>
     </plurals>
     <string name="alarms_all_off">সব অ্যালার্ম বন্ধ</string>
+    <!-- long -->
     <string name="alarms_selected">%1$sটি বেছে নেওয়া হয়েছে</string>
     <string name="alarms_select_all">সব</string>
     <string name="alarms_delete_selected">মুছুন</string>
     <string name="alarms_select">বেছে নিন</string>
     <string name="alarm_vibration">ভাইব্রেশন</string>
     <string name="alarm_amount_hm">%1$s&#160;ঘণ্টা %2$s&#160;মিনিট</string>
+    <!-- long -->
     <string name="alarm_amount_h">%1$s&#160;ঘণ্টা</string>
     <string name="a026_every_prayer">প্রতি নামাজ</string>
     <string name="a026_devices">ডিভাইস ও নীরব মোড</string>
@@ -658,6 +700,7 @@
     <string name="a026_fajr_adhan">ফজরের আজান</string>
     <string name="r026_test_in">%1$s&#160;সেকেন্ড পর পরীক্ষা</string>
     <string name="r026_set_for_all">সব নামাজে সেট করুন</string>
+    <!-- long -->
     <string name="r026_undo">ফিরিয়ে আনুন</string>
     <string name="w027_add_title">উইজেট যোগ করুন</string>
     <string name="w027_layout_auto">স্বয়ংক্রিয়</string>
@@ -666,11 +709,13 @@
     <string name="w027_layout_banner">ব্যানার</string>
     <string name="w027_layout_wide">চওড়া</string>
     <string name="w027_layout_tall">লম্বা</string>
+    <!-- long -->
     <string name="w027_layout_list">তালিকা</string>
     <string name="w027_layout_row">সারি</string>
     <string name="w027_layout_columns">কলাম</string>
     <string name="w027_layout_full">পূর্ণ</string>
     <string name="w027_layout_ring">রিং</string>
+    <!-- long -->
     <string name="w027_layout_arc">বৃত্তচাপ</string>
     <string name="sun_path_switch">সূর্যের পথ</string>
     <string name="location_precise_short">সুনির্দিষ্ট</string>
@@ -680,6 +725,7 @@
     <string name="dua_title">দোয়ার সময়</string>
     <string name="dua_sign">দোয়ার সময়</string>
     <string name="dua_sign_desc">দোয়ার সময়: %1$s, %2$s বাকি</string>
+    <!-- long -->
     <string name="dua_next">পরবর্তী</string>
     <string name="dua_left_until">%1$s পর্যন্ত বাকি · %2$s</string>
     <string name="dua_tonight">আজ রাতে</string>
@@ -688,6 +734,7 @@
     <string name="dua_last_third">রাতের শেষ তৃতীয়াংশ</string>
     <string name="dua_dawud">দাউদ (আ.)-এর নামাজ</string>
     <string name="dua_dawud_sleep_half">রাতের অর্ধেক ঘুম</string>
+    <!-- long -->
     <string name="dua_dawud_stand">এক-তৃতীয়াংশ নামাজে দাঁড়ানো</string>
     <string name="dua_dawud_sleep_sixth">এক-ষষ্ঠাংশ ঘুম</string>
     <string name="dua_range">%1$s – %2$s</string>
@@ -710,6 +757,7 @@
     <string name="dua_last_third_short">শেষ তৃতীয়াংশ</string>
     <string name="a027_master_volume">মূল ভলিউম</string>
     <string name="a027_random_sound">বদলানো সাউন্ড</string>
+    <!-- long -->
     <string name="a027_edit">সম্পাদনা</string>
     <string name="a027_done">সম্পন্ন</string>
     <string name="a027_pause">বিরতি</string>
@@ -720,10 +768,14 @@
         <item quantity="one">%1$sটি অ্যালার্ম ফোনের অ্যালার্মের সাউন্ডে বাজবে।</item>
         <item quantity="other">%1$sটি অ্যালার্ম ফোনের অ্যালার্মের সাউন্ডে বাজবে।</item>
     </plurals>
+    <!-- long -->
     <string name="a027_deleted">“%1$s” মুছে ফেলা হয়েছে</string>
+    <!-- long -->
     <string name="a027_custom">নিজের মতো</string>
     <string name="a027_seconds_head">সেকেন্ড</string>
+    <!-- long -->
     <string name="a027_unit_seconds">সে.</string>
+    <!-- long -->
     <string name="a027_stop_min_sec">%1$s&#160;মিনিট %2$s&#160;সেকেন্ড</string>
     <string name="a027_bell_now">%1$s: %2$s</string>
     <string name="a027_bell_change">বদলান</string>
@@ -736,6 +788,7 @@
     <string name="status027_setup_footer">প্রতিটি ধাপের পরে এখানে ফিরে আসুন।</string>
     <string name="status027_step_android">নতুনতর Android</string>
     <string name="status027_step_allowed">Minhad-এর জন্য অনুমোদিত</string>
+    <!-- long -->
     <string name="status027_allow">অনুমতি দিন</string>
     <string name="status027_step_dev">ডেভেলপার অপশন</string>
     <string name="status027_step_dev_body">“ফোন সম্পর্কে” খুলুন, তারপর “সফটওয়্যার তথ্য”, এবং “বিল্ড নম্বর”-এ %1$s বার ট্যাপ করুন। ফোন আপনার PIN চাইতে পারে।</string>
@@ -745,6 +798,7 @@
     <string name="status027_step_live_body">ডেভেলপার অপশনে “Live notifications” খুঁজে চালু করুন।</string>
     <string name="status027_live_switch">সব অ্যাপের জন্য লাইভ বিজ্ঞপ্তি</string>
     <string name="status027_open_dev">ডেভেলপার অপশন খুলুন</string>
+    <!-- long -->
     <string name="status027_state_on">চালু</string>
     <string name="status027_state_off">বন্ধ</string>
     <string name="status027_state_unknown">Minhad এটি যাচাই করতে পারে না</string>
@@ -797,6 +851,7 @@
     <string name="w033_tab_show">দেখান</string>
     <string name="w033_tab_more">আরও</string>
     <string name="w033_hint">বদলাতে উইজেটের যেকোনো কিছুতে ট্যাপ করুন।</string>
+    <!-- long -->
     <string name="w033_redo">আবার করুন</string>
     <string name="w033_preview">আপনার উইজেট: %1$s</string>
     <string name="w033_preview_plain">আপনার উইজেট</string>
@@ -813,6 +868,7 @@
     <string name="w033_position_side">পাশে</string>
     <string name="w033_position_middle">মাঝখানে</string>
     <string name="w033_bg_phone">ফোনের মতো</string>
+    <!-- long -->
     <string name="w033_bg_none">কিছু নয়</string>
     <string name="w033_bg_two">দুই রং</string>
     <string name="w033_bg_wallpaper">ওয়ালপেপার</string>
@@ -847,8 +903,10 @@
     <string name="w033_colour_1">নীল</string>
     <string name="w033_colour_2">গাঢ় নীল</string>
     <string name="w033_colour_3">নেভি</string>
+    <!-- long -->
     <string name="w033_colour_4">নীলাভ বেগুনি</string>
     <string name="w033_colour_5">বেগুনি</string>
+    <!-- long -->
     <string name="w033_colour_6">হালকা বেগুনি</string>
     <string name="w033_colour_7">প্রবাল</string>
     <string name="w033_colour_8">ইটরঙা</string>
