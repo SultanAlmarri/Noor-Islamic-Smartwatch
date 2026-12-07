@@ -267,3 +267,7 @@ conjuncts, generated in the worktree and removed: not committed), then with the 
   "23 de Yumada al-Ula de 1448" touched the edge); a date that fits keeps its size (English: the same size, the line
   drawn by `BasicText` now, a pixel's difference).
 - The clock default above.
+- The design review's findings (`docs/briefs/034_DESIGN_REVIEW.md`, branch `feature/034-review-fixes`): the
+  language's own number marks, Urdu's days, the privacy policy's direction and its English-only line, short names in
+  the alarm's wheel (every language now writes `core_prayers_short` and `core_jumuah_short`, read as given), the
+  home date's short form where the long one does not fit, the year and its era kept together, and the smaller items.

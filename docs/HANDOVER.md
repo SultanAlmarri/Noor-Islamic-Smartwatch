@@ -2724,3 +2724,44 @@ twilight): ask the owner if it reads as the Sun still up.
 **Not tested anywhere but in software:** everything on his phone and watch; in particular the drag's smoothness on a
 real GPU, Samsung's font in the notification, the Live Update's alignment on One UI, Samsung Health on the Sport face,
 the new ringing screen over a real lock screen, the editors in the hand, battery over a day.
+
+## 53. 0.34.0 released (phone 0.34.0 / 58, watch 0.34.0 / 41; 7 December 2026)
+
+**What it holds** (branch `release/034`, then `main`):
+- **Nine more languages, each marked Beta**: Indonesian (`in`, `id` accepted), Malay, Turkish, French, German, Spanish,
+  Russian, Urdu (right to left) and Bengali, on the phone, the watch, the widgets, the notification, the alerts and the
+  Studio face. The way it was done (the owner: "there has to be a more efficient way"): the groundwork in core
+  (`text/`: `Lang`, `Langs`, `Digits`, `Words`, `TextFormat`; English and Arabic proved identical to 0.33 over about 17
+  million cases), then three translation helpers in parallel (three languages each: a glossary, a translation, a
+  second pass as a native reader, the hardest strings translated back; `docs/glossary/<tag>.md`,
+  `docs/briefs/034_TRANSLATE_BRIEF.md`), then one helper wiring them in and fixing what the renders showed
+  (`docs/LANG_034_NOTES.md`), then the lead's pass and an independent design review
+  (`docs/briefs/034_DESIGN_REVIEW.md`, every must-fix fixed). English and Arabic keep their own code paths for text.
+  Hadith stay in their published English translation, credited "English translation (Muhsin Khan)" in the nine.
+  The clock follows the language until the user chooses one (`Lang.default24h`: 24-hour in de/fr/es/ru/tr/in).
+  Numbers take the language's own marks with Western digits ("1.633 km" in German).
+- **The locate button** beside the place on Today (the owner's request): a fresh position, its name, its times
+  (`docs/RELOCATE_034_NOTES.md`).
+- **Support Minhad** («ادعم منهاد»): a tip jar through Google Play Billing, a row under the place's card in Settings;
+  it works only once the owner creates the products in Play Console (`docs/SUPPORT_SETUP.md`,
+  `docs/SUPPORT_034_NOTES.md`). In a build not installed from Google Play the page says so.
+- **What's New** (edition 34): the nine languages, the locate button, and 0.33's speed and battery (never announced).
+
+**Tests on the final code:** TESTS_LINE
+
+**Not done, for later** (none blocks):
+- Place names stay English in the nine (the place data has English and Arabic only).
+- "Suggest a correction" (plan 5.4) is not built; the widgets' own language option still offers only the app's
+  language, English or Arabic; the pushed WFF watch faces carry English and Arabic only; the watch's tasbih shows the
+  dhikr meanings in English in the nine; Bengali and Urdu digits are not offered (Western and Arabic-Indic are).
+- Urdu's AM/PM marker stands on the leading side in the rows (as Arabic's), after the time in the header.
+- The calendar's first weekday comes from the language, not the region.
+
+**Decisions waiting for the owner** (besides section 52's):
+- In Urdu and Bengali, the app's name in their letters (منہاد / মিনহাদ) or "Minhad" (kept "Minhad" for now).
+- The nine have had no native reader. A native speaker's look at each, before the Play Store, would turn Beta into a
+  plain language.
+
+**Not tested anywhere but in software:** everything on a phone or watch; in particular Android's per-app language
+list with Indonesian's "in", whether a Galaxy Watch has Bengali and Cyrillic letters, Urdu's right-to-left layout on a
+device, and Support Minhad with real Play products.
