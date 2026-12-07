@@ -803,8 +803,13 @@ void main() {
             for (int k = 0; k < 2; k++) {
                 vec3 dd = normalize(vec3(r.x, (tei - 2.0 * h / D) * lenxz, r.z));
                 uvi = landUv(viewPoint(dd).xy);
+                // (0.35) Near the screen's sides a ripple turns the mirrored ray a few pixels past the picture's edge:
+                // the land there is taken to go on as it is at the edge. Until 0.34 such a ray found no land, and the
+                // bright sky stood in the water instead of the shore's dark image, in ragged lines along both sides of
+                // the screen that came and went with the ripples (the owner, 7 December 2026).
+                uvi.x = clamp(uvi.x, 0.0005, 0.9995);
                 if (k == 0) uv0 = uvi;
-                on = uvi.y > 0.0 && uvi.y < 1.0 && uvi.x > 0.0 && uvi.x < 1.0;
+                on = uvi.y > 0.0 && uvi.y < 1.0;
                 if (!on) break;
                 D = max(landDist(uvi) * length(dd.xz), tw + 1.0);
                 if (D > 800.0) break;                 // (so far off that it lies where a far thing would)

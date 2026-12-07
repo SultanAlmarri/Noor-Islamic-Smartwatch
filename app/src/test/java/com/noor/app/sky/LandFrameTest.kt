@@ -66,4 +66,21 @@ class LandFrameTest {
         val engine = listOf(File("src/main/java/com/noor/app/sky/RealSkyEngine.kt"), File("app/src/main/java/com/noor/app/sky/RealSkyEngine.kt")).first { it.isFile }.readText()
         for (b in listOf("b4", "b8a", "b8b")) assertTrue("$b mirrored", Regex("$b = hdr\\([^\\n]*GL_MIRRORED_REPEAT").containsMatchIn(engine))
     }
+
+    /**
+     * (0.35) The water's mirror image of the land reaches the screen's sides (the owner, 7 December 2026: "weird
+     * artifacts on the edge of my screen ... lines coming in and out ... on the right and left edge"). A ripple near a
+     * side turns the mirrored ray a few pixels past the land picture's edge; until 0.34 such a ray found no land, and the
+     * bright sky stood in the water in ragged lines along both sides, moving with the ripples. Now the land is read at
+     * the picture's edge there; only a ray above the land (into the sky) finds none.
+     */
+    @Test fun theWaterMirrorsTheLandRightUpToTheScreensSides() {
+        val src = File(sky2, "scene.frag").readText()
+        val at = src.indexOf("uvi = landUv(viewPoint(dd).xy);")
+        assertTrue("the mirrored ray's place on the land picture", at >= 0)
+        val loop = src.substring(at, src.indexOf("if (!on) break;", at))
+        assertTrue("its x is held on the picture", loop.contains("uvi.x = clamp(uvi.x, 0.0005, 0.9995);"))
+        assertTrue("only its height decides whether it meets land", loop.contains("on = uvi.y > 0.0 && uvi.y < 1.0;"))
+        assertTrue("no ray is turned away for its x", !Regex("on = [^;]*uvi\\.x").containsMatchIn(loop))
+    }
 }
