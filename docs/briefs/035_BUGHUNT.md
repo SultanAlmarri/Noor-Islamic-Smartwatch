@@ -297,3 +297,211 @@ I edited no files and ran no Gradle; everything here comes from reading the code
 - **Malay and Indonesian "Bukit pasir" / "Bukit hijau"** are odd scenery names ("sand hill", "green hill"). "Gumuk pasir" is the usual Indonesian word for dunes.
 - **"Red rock" / "Roca roja"**: Roca roja reads as a single stone. "Rocas rojas" or "Cañón rojo" is better.
 - **Words that stay in English in the nine** (findings 3 and 12): the regions word, country names, time-zone names, and place names from the Photon or English geocoder.
+
+
+## C. Widgets, Watch page, the Studio face (the hunter's report, as written)
+
+I found 11 real bugs; none is critical. The worst is a countdown that shows one minute too many for 30 minutes after every prayer, when a widget's own option differs from the app's setting. I read the code only: nothing was built, run or tested on a device, and the size numbers in the audit are worked out from the code. "Base size" below means the fixed size each widget shape is designed at (for example Today "Full" is 360×372 dp).
+
+### Bugs, most serious first
+
+**1. Medium-High: the countdown shows one minute too many for 30 minutes after each prayer** (`Widgets.kt:367-382`, with `ctxFor` at 171-185)
+- **When:** the app's "time since the Adhan" is on (the default) and a widget's own "After the Adhan" is set to "Next prayer".
+- **Why:** `ctxFor` gives that widget its own countdown to the next prayer, but `nextChange` schedules updates only from the app's countdown (`val c = p.content`, which is `fr.c`). The app's "+mm" display changes at second :00, while a countdown to the next prayer changes one second later.
+- **Effect:** the widget is redrawn at about :00.02 and keeps showing "−1:24" from :01 to :59 while the seconds wheel shows 58, 57 and so on. The correct reading is −1:23:xx.
+- **Fix:** collect every widget's own content in `prepare` and take the earliest next change across all of them.
+
+**2. Medium: on Samsung the widgets shrink by up to 16% and sit off-centre** (`Widgets.kt:286`)
+- **How sizes are chosen:** each size gets one extra layout at 84% of its height. Android shows the closest layout that fits, and a layout only fits if the real size is at least as large in both directions.
+- **When:** the real height is just 1–2 dp under what the launcher reports, which is the Samsung case that comment describes. The full-height layout then no longer fits, and Android uses the 84% one.
+- **Effect:**
+  - Shapes limited by their height lose up to 16% of their scale. Example: Today Full at 380×400 goes from scale 1.056 to 0.903, leaving about 27 dp of empty space on each side.
+  - Shapes limited by their width stay the same size but are centred in the top 84%, so the extra space collects at the bottom.
+  - The editor's preview, drawn at the reported size, never shows this.
+- **Fix:** offer finer height steps (for example 0.98, 0.95, 0.90, 0.84) and also widths a few dp narrower.
+
+**3. Medium (likely, not checked on a device): the minute can lag the seconds by up to about 45 s** (`Widgets.kt:549-557`, 342-345)
+- **Why:** the minute update relies on a timer inside the app plus an alarm as a backstop. On Android 14, a fresh install does not get the exact-alarm permission unless the user grants it, so the code falls back to an inexact alarm (`am.set(RTC)`). Android may deliver that up to 75% of the wait late, about 45 s for a one-minute wait.
+- **When:** Android 14 also freezes apps running in the background, which stops the in-app timer.
+- **Effect:** the hours and minutes picture can be up to about 45 s behind the seconds wheel.
+- **Fix:** at least tell the user that exact alarms keep the widget's minute on time, or find a way to tick the minutes on the home screen's side.
+
+**4. Medium-Low: Android 8–11 tablets and landscape home screens show broken widgets** (`Widgets.kt:284`, `WidgetRender.views:307`, `widget_v3.xml`)
+- **Why:** before Android 12 only the first size is built: the portrait one (minWidth × maxHeight). Each picture sits in a full-size image view, placed by padding and scaled with `fitStart`.
+- **Effect:** in landscape (wider and shorter) each picture's box loses the height difference, so pictures shrink by different amounts or vanish entirely. The countdown, which is not scaled, drifts away from the text around it.
+- The same thing happens on Android 12+ whenever the layout shown is not the real size (see suspicion a).
+- **Fix:** give each picture a fixed size and a margin (Android 12+) or use a gravity-based container. Before Android 12, build for landscape too and pick one by orientation.
+
+**5. Low-Medium: the editor's preview countdown is a minute too high for 59 seconds of every minute** (`EditorStage.kt:109`)
+- **Why:** the preview is rebuilt at :00.04 each minute, but a countdown's minute changes one second after the whole minute.
+- **Effect:** the preview shows "−1:24" next to a turning wheel at :59, :58 and so on.
+- **Fix:** time the rebuild with `Widgets.nextMinute(c, now)`.
+
+**6. Low: Turkish date banner shows "Sali" and "Pazartesi̇"** (`WidgetDesigns.kt:1003`)
+- `d.weekday` is upper-cased in Turkish ("SALI", "PAZARTESİ") and then lower-cased with `.lowercase()`, which does not use Turkish rules.
+- The result is "sali" instead of "salı", and "pazartesi" with a stray combining dot.
+- **Fix:** use `f.weekday(today)` directly.
+
+**7. Low (depends on the launcher): the editor can fix the wrong shape at placement** (`WidgetConfigActivity.kt:49-52`, `Widgets.sizeDp:468-473`)
+- **When:** before Android 12, the settings page opens as the widget is placed. Launchers that don't report a size at that point make `sizeDp` fall back to the preview size, so the page picks a shape for that size (for example Columns for Today).
+- **Effect:** the first change made on the page saves that shape for good. A 2×2 Today can end up permanently in Columns: tiny, with large empty bands.
+- **Fix:** don't save a shape chosen while the size is unknown; leave it on Auto.
+
+**8. Low: a widget tap is replayed when the app's screen is rebuilt** (`MainActivity.kt:153`)
+- `widgetOpen` is read from the launch intent on every `onCreate`, including after Android restores the app or the app's language changes.
+- Rotation and dark mode don't trigger it (`configChanges` covers them).
+- **Effect:** the app jumps back to the tab the widget opened (by default Today).
+- **Fix:** ignore it when `savedInstanceState != null`.
+
+**9. Low: one failed update stops all further updates** (`Widgets.kt:77`, 344)
+- If `frame` or `prepare` throws, the error is swallowed and `armNext` never runs.
+- With the alarm already used up, the widgets freeze until Android's own half-hourly update.
+- **Fix:** arm a fallback alarm (for example one minute later) in `finally`.
+
+**10. Low: Date widgets lag after dark mode or wallpaper changes**
+- Nothing listens for a dark-mode or wallpaper change.
+- A Date widget with the "As the phone is" or "Wallpaper colours" background updates only at the next quarter hour (`QUARTER`). Prayer widgets catch up within a minute.
+
+**11. Low: Watch page messages can be wrong or flicker**
+- **"Sync failed" sticks** (`WatchScreen.kt:276`): it outranks "received", is shared by every watch, and stays until the next manual sync, even after the watch confirms it received the settings.
+- **"Sending" when nothing was sent** (`WatchViewModel.sendFace:79-80`): if sending fails but opening the face page on the watch works, the step shows "Sending…" for 5 minutes.
+- **"No Wear OS" flicker** (`WatchSetup.snapshot`): any single failed check returns "unavailable", so the page briefly shows "No Wear OS" between the 15-second checks.
+
+### Suspicions I could not confirm
+- **a.** If the launcher draws a widget even 1 dp narrower than it reports, no layout fits and Android uses the smallest one. Each picture is then rescaled on its own and misaligned.
+- **b.** On large widgets or foldables, the memory cap for pictures (`allowed`) can drop the landscape layouts, which then leads to (a).
+- **c.** Several fallbacks draw text at a fixed 12 dp without checking it fits (for example `next4x1` line 377). Long names in the new languages, with a two-digit hour, may run into the countdown.
+- **d.** At 130% text size with the phone's font size at 115% or more, Today Full's rows are 32 dp apart but 34 dp tall, so the highlight on the next prayer overlaps its neighbours.
+
+### Empty-space audit
+
+**How every widget is sized (`WidgetRender.design`, 208-221):**
+1. Each shape is drawn once at its base size: Compact 176×84; Square, List and Ring 176×176; Banner and Row 360×84; Wide, Columns and Arc 360×176; Tall and Full 360×372.
+2. The drawing surface is always exactly the base size (`compose`, line 233). So none of the layout code ever sees the widget's real proportions. The branches written for narrow or short widgets are dead code (`today4x4` narrow, `next2x1` under 64 dp, `date2x1` under 60 dp, `strip4x1` under 64 dp, `nextTall` narrow).
+3. The drawing is then scaled evenly by s = min(width ÷ base width, height ÷ base height) and centred. Whichever direction has room to spare gets an empty band on both sides.
+4. On top of that:
+   - The shape is fixed when the widget is first placed and kept at every size (`withLayout`).
+   - The editor offers any shape at any size.
+   - Samsung's 84% layout (bug 2) adds shrinkage.
+
+**Today, Full (360×372, about square):** any widget whose height is less than about 1.03 × its width is limited by height, and the leftover goes to the left and right.
+- A 4×3 at 380×300 scales to 0.81: about 45 dp empty each side, plus 16 dp of inner padding.
+- A 4×4 hit by bug 2 loses about 27 dp each side.
+- Inside, the rows are a fixed 34 dp and text never grows past its designed size (`f = min(1, …)`).
+
+**Row (360×84, 4.3:1):** a 4×1 widget is taller than that ratio, so it is limited by width and the leftover goes to top and bottom.
+- At 380×110: 13 dp bands, plus 10.6 dp padding, plus about 14 dp of slack inside each cell (a 37 dp block of text centred in a 64 dp cell). That is about 38 dp empty above the names.
+- Bug 2 adds more space at the bottom. Resized to two rows, the empty bands double.
+
+**List (176×176 square):**
+- In a wide widget the leftover is left and right: about 90 dp each side at 4×2.
+- The rows use a fixed 22 dp height and text stops at its designed size, so even a square List never grows its text.
+
+**Columns, Wide, Arc (360×176):** these roughly fit a 4×2. Taller widgets get bands at top and bottom.
+
+**Next Tall (360×372):** same behaviour as Full.
+
+**Compact (176×84, also Today's Compact):** limited by width on most 2×1 widgets. Inside, the name and countdown block (about 50 dp) is centred in 84 dp, and the left alignment leaves the right side empty.
+
+**Ring:** the ring is a fixed 150 dp in 176 dp. Non-square widgets get side or top/bottom bands.
+
+**Date Banner:** drawn at H ÷ 96, so only 87.5% even at its exact base size. Date at 4×2 automatically picks Banner (360×84 in about 360×176), leaving about 46 dp empty at top and bottom. The code comment says "4×2 the same enlarged", but the even scaling can never enlarge it.
+
+**Why the countdown looks odd:**
+- The seconds wheel's pictures are made for at most 40 dp text, so when a widget is enlarged the seconds stop growing while the minutes keep growing. At 1.3× scale they are about 57% of the minutes' size instead of the designed 74%.
+- The countdown then comes out narrower than the room reserved for it, and the gap stays (for example beside the name in Today's header).
+- The countdown picture's height also includes empty room below the digits (0.848 × size against a 0.773 × size baseline), so there is a few dp of extra gap under it.
+
+**What a fill-the-space layout would need:**
+- **Draw on the real proportions.** Keep the same scale s, but make the drawing surface (width ÷ s) × (height ÷ s) instead of the base size. The layout code already lays out from W and H (row spacing, bottom-anchored countdowns, centring, column widths), so List, Full and Row would spread to fill. The picture cache key (`Composed`) would have to include the proportions.
+- **Let text grow, within limits.** Allow text to grow into spare room up to a cap: for example Row's times, List's rows (`f = min(1, …)`) and Full's 34 dp rows.
+- **Limit stretching.** Cap the stretch (for example 1.5× the base proportions) and centre beyond that, so a List at 4×1 is still sensible.
+- **Re-check.** Re-run the size and render tests at many proportions.
+- **Seconds wheel and Samsung fit.** Generate larger wheel pictures (or limit the minutes to the same ratio). Replace the 84% step with finer heights and widths (bug 2).
+- **Owner's decision:** whether a resized widget may re-pick its shape. He asked on 28 November that it "remain the same", and that rule is a big part of why the space is empty. It should be put to him.
+
+
+## D. Watch app and the core engine (the hunter's report, as written)
+
+I read every file in my area. I did not edit anything or run Gradle; all findings come from reading the code. Below are four confirmed bugs, four smaller confirmed issues, and a short list of things I could not confirm without a watch.
+
+### Confirmed bugs, most serious first
+
+### 1. Wrong time shown: a chosen Hanafi Asr is ignored wherever an official timetable applies
+- **Where:** `core/prayer/.../WatchConfig.kt:60` and `core/prayer/.../authority/Timetable.kt:35-44`. The phone does the same in `app/.../data/PrayerProvider.kt` (`resolve`).
+- **Scenario:** The place is inside an authority's area (Singapore, whose table runs to 31 Dec 2026, or a Dubai table day). The user sets Asr to Hanafi, either on the phone or with the watch's own Asr chip. Asr is still shown at the table's Standard time, about an hour early. The watch's Times page says "Hanafi" right next to the wrong time. The tile, complication, face and alerts all use this same time.
+- **Why:** `compute()` returns `official?.day(date, zone, profileId, user)` whenever the date is in the table. `Timetable.day` only applies `user.minuteOffsets`; it never looks at `user.asrSchool`. `TimetableTest` only checks that the table matches the home screen, so it does not catch this.
+- **Fix:** When `user.asrSchool` is set and differs from the profile's, don't use the table's Asr. Either calculate that day with the engine, or keep the table's other five times and take Asr from `PrayerEngine.compute(...)`. Put the same rule in `PrayerProvider.resolve` so phone and watch still agree.
+
+### 2. Wrong order: with the "Middle of the night" rule, Fajr can come before the previous night's Isha
+- **Where:** `PrayerEngine.kt:177-199`, which then feeds `Schedule.state`, `WatchConfig.events` and `AlertPlanner`.
+- **Scenario:** Oslo in August, MWL, rule set to Middle of the night. Neither 17° nor 18° is reached, so both times are clamped.
+  - Isha(day N) works out to `mid_N + 43200 + (sunrise_N + sunset_N)/2`.
+  - Fajr(day N+1) works out to `mid_N + 43200 + (sunrise_N+1 + sunset_N+1)/2`.
+  - So Fajr(N+1) minus Isha(N) equals the day-to-day drift of solar noon, which is about −12 s a day in mid-August.
+  - MWL rounds both to the nearest minute, so on roughly one day in five Fajr lands a minute before Isha. The countdown and alerts then go Maghrib → Fajr → Isha → Shuruq: the Fajr Adhan rings, then the Isha Adhan a minute later.
+- **Why:** each day is calculated on its own night (`86400 - (sunset - shuruq)`), never on the real night between sunset N and sunrise N+1. The other rules can't overlap (angle-based uses at most 18/60 + 18/60 of the night; one-seventh uses 2/7), so only this rule is affected.
+- **Fix:** In `WatchConfig.events` / `Schedule.state`, clamp each Fajr to be no earlier than the previous day's Isha. Or, for this rule, calculate Fajr from the previous day's sunset to this day's sunrise.
+
+### 3. Wrong number on the Studio face: steps of 1,000 or more are misread in several 0.34 languages
+- **Where:** `wear/.../studio/HealthSlots.kt:155-167` (`parse` and `NUMBER`).
+- **Scenario:** The health slots ask for SHORT_TEXT, so the provider's own locale-formatted text is parsed.
+  - **French or Russian watch:** "6 480" uses a no-break space (U+202F or U+00A0). The regex only accepts `[,٬ ]`, so it falls back to `\d+`, which matches "6". The rest is trimmed as whitespace, so the face shows **6 steps**.
+  - **German, Turkish or Indonesian watch:** "6.480" also matches "6", but what follows starts with ".", so it returns null and the face shows "--" all day once steps pass 999.
+  - **Bengali digits:** `\d` matches ASCII only, so there is never a match.
+- **Fix:** Accept `.`, `'`, U+00A0, U+202F and U+2009 as group marks when exactly three digits follow. Convert any Unicode digit with `Character.digit` before matching. Treat "6.4" (one or two digits after the dot) as a decimal, not "6.480".
+
+### 4. Choosing a tasbih preset or resetting can be lost (likely; needs an emulator check)
+- **Where:** `wear/.../ui/TasbihScreen.kt:85` together with `NoorWearNav.kt:101, 109-110`.
+- **Scenario:** Counter → ⋯ → pick "Astaghfirullah". `onChoose` starts a DataStore write and pops straight back. The counter screen is composed again with `tasbih?.let { initial -> ... }` and `var s by remember { mutableStateOf(initial) }`. That `remember` has no key, so `s` is fixed to whatever `tasbih` held at that frame. The DataStore write, which includes an fsync, often lands after that frame. The counter then still shows the old preset, and the next tap saves `s.increment(...)` with the old preset, overwriting the user's choice. Reset is affected the same way.
+- **Fix:** Key the remember on the stored state (`remember(initial.preset, initial.stepIndex, initial.rounds) { ... }`). Better: keep the counter's state in the ViewModel, update it at once there, and let DataStore save it.
+
+### Smaller issues (confirmed in code)
+
+### 5. A time zone the watch doesn't recognise becomes UTC with no warning
+- **Where:** `WatchConfig.kt:107` and `LocalSetup.kt:124`.
+- **Problem:** The phone sends the IANA id from its own tzdata or from the timezone-boundary-builder map (e.g. "Europe/Kyiv", "America/Ciudad_Juarez"). If the watch's tzdata is older, `ZoneId.of` throws and every time is shown in UTC, hours off. This is unlikely while the watch's minimum is SDK 33 (tzdata is updatable there), but the fallback is the worst possible choice.
+- **Fix:** Fall back to the watch's own time zone, or also send the offset at noon and fall back to `ZoneOffset`.
+
+### 6. A race can bring back old watch settings
+- **Where:** `ConfigRepository.refreshLocal` (lines 133-147).
+- **Problem:** It reads the setup, builds a config (timetable I/O included), then writes `keyLocal` without checking the setup again. If the user saves new settings while a time-zone/12-24 h/weekly rebuild is running, the old config is written over the new one. The watch then calculates from the old settings (for example the old city) until the next rebuild, which can be up to 7 days.
+- **Fix:** Do the build and write inside one `store.edit {}`, or only write if `p[keySetup]` still equals the setup that was read.
+
+### 7. The DATE_CHANGED entry in the watch manifest never fires
+- **Where:** `wear/src/main/AndroidManifest.xml:224`.
+- **Problem:** `ACTION_DATE_CHANGED` is not on Android 8+'s list of broadcasts a manifest receiver can still get, so it is never delivered there. Today's timelines cover midnight, so nothing visible breaks, but this backup does not exist.
+- **Fix:** Remove it, or rely only on the timelines.
+
+### 8. Day boundaries disagree when the chosen city is in another time zone
+- **Tools tile tasbih count:** `ToolsTileService` reads the count with the watch's date (`todayOn(LocalDate.now())`) but places it in the entry for the city's date (`s.date == today`). Between the two midnights the tile shows 0, or yesterday's count.
+- **Studio face Hijri date:** `FaceData.kt:151` uses the watch's own date (`today = local.toLocalDate()`). The home screen, tile and Hijri complication use the city's date. For example, with the watch in Dubai and the city set to London, the face shows the next Hijri day from 20:00 to 24:00 Dubai time.
+- **Fix:** Pick one rule (the city's date, as 0.25 decided) for both.
+
+### Small cost and race issues
+- **Daily rebuild of the watch's own settings.** The `moreOfficial` check (`ConfigRepository.kt:144`) is true every day while the table runs past today+56, because the window end moves forward daily. Once a day the watch then:
+  - rewrites `keyLocal`,
+  - refreshes every complication and tile,
+  - reschedules alerts,
+  - sends an urgent status item to the phone.
+
+  It does nothing visible. Comparing against the table's own last date instead of the window's end would stop it.
+- **Sound download cut short.** `ReceivedSounds.prune` deletes `*.part` files, so a settings arrival during a sound download removes the file being written. The rename then fails, the receive returns false, and the phone sends it again.
+- **Face file shared between two calls.** `FacePush.installOrUpdate` always writes `cacheDir/noor_face.apk`. If the phone's choice (`ConfigListenerService`) and `FaceUpdateReceiver` run at the same time, one call can delete the file while the other reads it. Use a temporary file per call.
+
+### Not confirmed (needs a device)
+- **Tile countdown digits:** `PrayerTileService.countdown` uses `DynamicInt32.format()`, which the tile renderer formats in the watch's system language. With Western digits chosen in Minhad but the watch set to Arabic or Bengali, the tile may read "in ٢ h ٣ min". The code already guards the opposite case (Arabic-Indic chosen), not this one.
+- **Ranged complication over 100%:** The NextPrayer RANGED_VALUE live value is not clamped to its maximum. Third-party faces might draw more than 100% for a moment before the next entry takes over. The pushed WFF faces clamp it themselves.
+
+### Checked and found correct
+- Next/current prayer at the exact minute, across midnight and after Isha (`!isAfter` / `isAfter` agree in `Schedule` and `Intervals`).
+- Clock-change days: minutes are counted on the noon offset and converted back the same way; neither bundled timetable is in a zone with clock changes.
+- Countdowns rounding up on the watch, tile, face and in `TextFormat`.
+- Old and new message formats between phone and watch: unknown keys are ignored, unknown languages fall back to "follow the watch", the alarm label is percent-encoded so it can't break the format.
+- Zero-length intervals are skipped; `Schedule` never runs out of events because Dhuhr always exists.
+- Polar Asr is already guarded (Engine033Test).
+- The Qibla's Vincenty fallback near the antipode.
+- Gazetteer region codes (AE-DU).
+- The Israel→Palestine flag mapping.
+
+One data note, not a code bug: the bundled `iacad_dubai.csv` holds 100 days ending 2026-11-30, so Dubai's times are calculated now; `muis_singapore.csv` ends 2026-12-31.
