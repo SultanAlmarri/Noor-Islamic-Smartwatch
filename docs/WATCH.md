@@ -257,17 +257,20 @@ Builds from GitHub only (the `dev-latest` APKs): Google Play installs Minhad on 
 that installs others, so the phone's Watch page shows none of this when the phone app came from Play
 (`WatchInstallViewModel.fromPlay`). Where the watch app comes from:
 
-- **Carried**, with `./gradlew :app:assembleRelease -Pminhad.carryWatchApp=true`: the release build then carries the
+- **Carried** (the default; the owner's choice in 0.35, over the phone app's size): the release build carries the
   watch app's release APK as an asset (`assets/watch/minhad-watch.apk` and `.properties`: package, version, size,
   SHA-256; written by `WatchApkAsset` in `app/build.gradle.kts` from `:wear:assembleRelease`, checked with aapt2). It
-  adds the watch APK's size to the phone app. **Off by default** (0.35: the owner is making the phone app smaller; his
-  decision is pending).
-- **A file the user chose** otherwise (`PickedWatchApp`): the Watch page asks for Noor-watch.apk, downloaded to the
+  adds the watch APK's size to the phone app.
+- **A file the user chose** with `-Pminhad.carryWatchApp=false` (`PickedWatchApp`): the Watch page asks for Noor-watch.apk, downloaded to the
   phone, through Android's own file picker (no storage permission), copies it into Minhad's private storage and keeps
   it only if it is Minhad's package, made for watches (`android.hardware.type.watch`: not the phone APK, which has the
   same package) and signed with the phone app's own key.
 
-What the phone offers for each watch is `WatchUpdate.offer` (core, tested):
+What the phone offers for each watch is `WatchUpdate.offer` (core, tested). It offers it by itself: the Watch page shows
+it, and `WatchUpdateNotifier` posts "Update Minhad on your watch" once per watch and version when a watch reports an
+older Minhad (it opens the Watch page). One tap updates by the quietest route there is: over Wi-Fi when this phone is
+paired with the watch's Wireless debugging (`WifiPairing`) and finds it on the Wi-Fi (Android installs it with nothing
+to do on the watch), else over Bluetooth:
 
 - **Update over Bluetooth**, when the watch's Minhad is older than the one the phone carries and says it can take one
   (`WatchReport.updateLevel` ≥ 1: watch apps from 0.35 on). The phone sends the APK on a Data Layer channel,
@@ -285,7 +288,8 @@ What the phone offers for each watch is `WatchUpdate.offer` (core, tested):
   Wireless debugging with Android's service discovery (`WatchFinder`: `_adb-tls-pairing._tcp`, `_adb-tls-connect._tcp`;
   typed addresses as a fallback), pairs (`AdbPairing`: TLS 1.3, then SPAKE2 over Ed25519 with the code and the TLS
   keying material, then the phone's adb public key, encrypted with AES-128-GCM), connects (`AdbConnection`: CNXN, STLS,
-  TLS with the paired key) and streams the APK to `cmd package install -S <size>`, as `adb install` does. Public APIs
+  TLS with the paired key), streams the APK to `cmd package install -S <size>`, as `adb install` does, and opens Minhad
+  on the watch (`am start`). The pairing is remembered (`WifiPairing`): later, with Wireless debugging on, no code. Public APIs
   only; the keying material needs `android.net.ssl.SSLSockets` (Android 12+: older phones are told to use a computer).
   The phone's adb key is made once and kept sealed by an Android keystore key in no-backup storage (`AdbKeyStore`), so
   later installs need no code while the watch remembers the pairing.

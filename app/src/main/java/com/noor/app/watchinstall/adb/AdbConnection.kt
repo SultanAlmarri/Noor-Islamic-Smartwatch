@@ -147,6 +147,26 @@ class AdbConnection private constructor(private val socket: Socket) : Closeable 
         return answer.toString().trim()
     }
 
+    /** Runs [command] on the watch (`exec:`, as `adb exec-out`) and returns what it printed. */
+    fun exec(command: String): String {
+        val local = nextLocalId++
+        send(AdbMessage(AdbMessage.OPEN, local, 0, "exec:$command\u0000".toByteArray()))
+        var m = read()
+        if (m.command != AdbMessage.OKAY) throw IOException("the watch answered ${AdbMessage.name(m.command)} to OPEN")
+        val remote = m.arg0
+        val out = StringBuilder()
+        while (true) {
+            m = read()
+            when (m.command) {
+                AdbMessage.WRTE -> { out.append(String(m.data)); send(AdbMessage(AdbMessage.OKAY, local, remote)) }
+                AdbMessage.CLSE -> { runCatching { send(AdbMessage(AdbMessage.CLSE, local, remote)) }; break }
+                AdbMessage.OKAY -> {}
+                else -> throw IOException("unexpected ${AdbMessage.name(m.command)} from $command")
+            }
+        }
+        return out.toString().trim()
+    }
+
     override fun close() {
         runCatching { tls?.close() }
         runCatching { socket.close() }

@@ -84,17 +84,21 @@ class WatchInstallDesignTest {
 
         // The Wi-Fi install's steps: ready (the watch found), sending, failed, done.
         val steps = listOf(
-            "ready" to WifiState(pairAt = HostPort("192.168.1.23", 41111)),
-            "sending" to WifiState(step = WifiStep.Working(WifiInstaller.Step.Sending(0.62f))),
-            "wrong_code" to WifiState(step = WifiStep.Failed(WifiInstaller.Failure.WRONG_CODE, "")),
-            "done" to WifiState(step = WifiStep.Done),
+            "ready" to (WifiState(pairAt = HostPort("192.168.1.23", 41111)) to false),
+            // Paired before, Wireless debugging in sight: no code.
+            "paired" to (WifiState(connectAt = HostPort("192.168.1.23", 37159)) to true),
+            "sending" to (WifiState(step = WifiStep.Working(WifiInstaller.Step.Sending(0.62f))) to false),
+            "wrong_code" to (WifiState(step = WifiStep.Failed(WifiInstaller.Failure.WRONG_CODE, "")) to false),
+            "forgotten" to (WifiState(step = WifiStep.Failed(WifiInstaller.Failure.NOT_PAIRED, "", wasPaired = true)) to false),
+            "done" to (WifiState(step = WifiStep.Done) to true),
         )
         for (arabic in listOf(false, true)) {
             h.arabic = arabic
-            for ((name, s) in steps) {
+            for ((name, sp) in steps) {
+                val (s, paired) = sp
                 h.screen = { pad ->
                     val f = Formatter(isArabicUi(), Numerals.WESTERN, TimeFormat.H12, uiWords())
-                    Column(Modifier.fillMaxSize().padding(pad)) { WifiInstallContent(s, f, { _, _, _ -> }, {}, {}, {}) }
+                    Column(Modifier.fillMaxSize().padding(pad)) { WifiInstallContent(s, f, paired, { _, _, _ -> }, {}, {}, {}) }
                 }
                 h.shot("watch_install_wifi_${name}_${if (arabic) "ar" else "en"}")
             }

@@ -4,7 +4,7 @@
     <string name="wi_title_update">Обновить Minhad на часах</string>
     <string name="wi_title_install">Установить Minhad на часы</string>
     <string name="wi_percent">%1$s %%</string>
-    <string name="wi_bt_ready">Minhad %1$s готов для ваших часов, на которых %2$s. Передаётся по Bluetooth.</string>
+    <string name="wi_bt_ready">Minhad %1$s готов для ваших часов, на которых %2$s.</string>
     <string name="wi_bt_button">Обновить часы</string>
     <string name="wi_bt_sending">Отправка на часы · %1$s</string>
     <string name="wi_bt_receiving">Часы принимают обновление…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">Установка на часы…</string>
     <string name="wi_keep_open">Не закрывайте эту страницу и не давайте часам уснуть.</string>
     <string name="wi_done_title">Minhad на ваших часах</string>
-    <string name="wi_done_body">Теперь можно выключить отладку по Wi-Fi. Откройте Minhad на часах один раз — дальше он следует за этим телефоном.</string>
+    <string name="wi_done_body">Minhad теперь открыт на часах. Отныне этот телефон обновляет его одним нажатием. Отладку по Wi-Fi можно выключить.</string>
     <string name="wi_done">Готово</string>
     <string name="wi_err_code">Код не подошёл. «Сопряжение нового устройства» каждый раз показывает новый код: введите тот, что сейчас на часах.</string>
     <string name="wi_err_address">Сопряжение выполнено, но сама отладка по Wi-Fi не найдена. Нажмите «Ввести адрес вручную» и введите адрес с её экрана.</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">Выбрать другой файл</string>
     <string name="wi_file_wrong">Этот файл — не Minhad для часов. Выберите Noor-watch.apk на странице загрузки.</string>
     <string name="wi_file_current">На часах уже версия из выбранного файла (Minhad %1$s).</string>
+    <string name="wi_paired_lead">Этот телефон уже сопряжён с часами: код не нужен. Убедитесь, что на часах включена отладка по Wi-Fi, и нажмите «Установить».</string>
+    <string name="wi_pair_again">Сопрячь с новым кодом</string>
+    <string name="wi_err_forgot">Часы забывают сопряжённый телефон через %1$s дней без подключения. Чтобы этого не было, включите «Отключить тайм-аут авторизации adb» в параметрах разработчика на часах.</string>
+    <string name="wi_note_channel">Обновления часов</string>
+    <string name="wi_note_text">Minhad %1$s готов для ваших часов (на них %2$s). Нажмите, чтобы обновить.</string>
 </resources>

@@ -4,7 +4,7 @@
     <string name="wi_title_update">Minhad auf der Uhr aktualisieren</string>
     <string name="wi_title_install">Minhad auf der Uhr installieren</string>
     <string name="wi_percent">%1$s %%</string>
-    <string name="wi_bt_ready">Minhad %1$s ist für Ihre Uhr bereit, auf der %2$s läuft. Es kommt per Bluetooth.</string>
+    <string name="wi_bt_ready">Minhad %1$s ist für Ihre Uhr bereit, auf der %2$s läuft.</string>
     <string name="wi_bt_button">Uhr aktualisieren</string>
     <string name="wi_bt_sending">Wird an die Uhr gesendet · %1$s</string>
     <string name="wi_bt_receiving">Ihre Uhr empfängt es…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">Wird auf der Uhr installiert…</string>
     <string name="wi_keep_open">Lassen Sie diese Seite offen und die Uhr wach.</string>
     <string name="wi_done_title">Minhad ist auf Ihrer Uhr</string>
-    <string name="wi_done_body">Sie können „Debugging über WLAN“ jetzt ausschalten. Öffnen Sie Minhad einmal auf der Uhr: Danach folgt es diesem Telefon.</string>
+    <string name="wi_done_body">Minhad ist jetzt auf Ihrer Uhr geöffnet. Ab jetzt aktualisiert dieses Telefon es mit einem Tippen. Sie können „Debugging über WLAN“ ausschalten.</string>
     <string name="wi_done">Fertig</string>
     <string name="wi_err_code">Der Code passte nicht. „Neues Gerät koppeln“ zeigt jedes Mal einen neuen Code: Geben Sie den ein, der jetzt auf der Uhr steht.</string>
     <string name="wi_err_address">Gekoppelt, aber „Debugging über WLAN“ selbst wurde nicht gefunden. Tippen Sie auf „Stattdessen die Adresse eingeben“ und geben Sie die Adresse auf seinem Bildschirm ein.</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">Andere Datei auswählen</string>
     <string name="wi_file_wrong">Diese Datei ist kein Minhad für die Uhr. Wählen Sie Noor-watch.apk von der Download-Seite.</string>
     <string name="wi_file_current">Ihre Uhr ist auf dem Stand der gewählten Datei (Minhad %1$s).</string>
+    <string name="wi_paired_lead">Dieses Telefon ist bereits mit Ihrer Uhr gekoppelt: kein Code nötig. Prüfen Sie, dass „Debugging über WLAN“ auf der Uhr an ist, und tippen Sie auf Installieren.</string>
+    <string name="wi_pair_again">Mit neuem Code koppeln</string>
+    <string name="wi_err_forgot">Eine Uhr vergisst ein gekoppeltes Telefon nach %1$s Tagen ohne Verbindung. Damit es bleibt, schalten Sie in den Entwickleroptionen der Uhr „Zeitüberschreitung für ADB-Autorisierung deaktivieren“ ein.</string>
+    <string name="wi_note_channel">Uhr-Updates</string>
+    <string name="wi_note_text">Minhad %1$s ist bereit für Ihre Uhr, auf der %2$s ist. Tippen zum Aktualisieren.</string>
 </resources>

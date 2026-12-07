@@ -123,6 +123,7 @@ fun WatchInstallSection(state: WatchSetupState?, f: Formatter, openGuide: () -> 
     val carried by vm.carried.collectAsStateWithLifecycle()
     val fromFile by vm.fromFile.collectAsStateWithLifecycle()
     val wrongFile by vm.wrongFile.collectAsStateWithLifecycle()
+    val paired by vm.paired.collectAsStateWithLifecycle()
     if (vm.fromPlay) return
     // (A phone app that carries no watch app: the user downloads Noor-watch.apk and chooses it, with Android's own file
     // picker: no storage permission.)
@@ -140,6 +141,8 @@ fun WatchInstallSection(state: WatchSetupState?, f: Formatter, openGuide: () -> 
     var sheet by rememberSaveable { mutableStateOf(false) }
     val now by produceState(System.currentTimeMillis()) { while (true) { delay(15_000); value = System.currentTimeMillis() } }
 
+    // Paired over Wi-Fi before: look for the watch there while an update is offered, so the tap can take the quiet way.
+    if (paired && offers.bluetooth.isNotEmpty()) DisposableEffect(Unit) { vm.startFinding(); onDispose { vm.stopFinding() } }
     for (o in offers.bluetooth) WatchUpdateCard(o, app, sends[o.nodeId], f, now, onUpdate = { vm.update(o.nodeId) }, onShow = { vm.showOnWatch(o.nodeId) })
     offers.wifi?.let { w -> WifiInstallCard(w, app, f, oldPhone = Build.VERSION.SDK_INT < 31, onOpen = { sheet = true }, onGuide = openGuide) }
 
@@ -147,7 +150,7 @@ fun WatchInstallSection(state: WatchSetupState?, f: Formatter, openGuide: () -> 
         DisposableEffect(Unit) { vm.startFinding(); onDispose { vm.stopFinding() } }
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         NoorSheet({ sheet = false; vm.resetWifi() }, sheetState) {
-            WifiInstallContent(wifi, f, onInstall = vm::installOverWifi, onRetry = vm::resetWifi, onGuide = { sheet = false; openGuide() },
+            WifiInstallContent(wifi, f, paired, onInstall = vm::installOverWifi, onRetry = vm::resetWifi, onGuide = { sheet = false; openGuide() },
                 onClose = { sheet = false; vm.resetWifi() })
         }
     }
@@ -255,7 +258,7 @@ internal fun WifiInstallCard(o: WifiOffer, app: CarriedWatchApp, f: Formatter, o
  */
 @Composable
 fun WifiInstallContent(
-    state: WifiState, f: Formatter,
+    state: WifiState, f: Formatter, paired: Boolean,
     onInstall: (code: String, pair: HostPort?, connect: HostPort?) -> Unit, onRetry: () -> Unit, onGuide: () -> Unit, onClose: () -> Unit,
 ) {
     val c = NoorTheme.colors
@@ -263,6 +266,7 @@ fun WifiInstallContent(
     var typing by rememberSaveable { mutableStateOf(false) }
     var pairText by rememberSaveable { mutableStateOf("") }
     var connectText by rememberSaveable { mutableStateOf("") }
+    var pairAgain by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -275,9 +279,16 @@ fun WifiInstallContent(
                 is WifiStep.Working -> Working(step.step, f)
                 WifiStep.Done -> Finished(onClose)
                 is WifiStep.Failed -> {
-                    Failure(step, onRetry, onGuide)
+                    Failure(step, f, onRetry, onGuide)
                 }
-                WifiStep.Ready -> {
+                // Paired before, and the watch's Wireless debugging is in sight: no code, one tap.
+                WifiStep.Ready -> if (paired && !pairAgain && state.connectAt != null) {
+                    Text(stringResource(R.string.wi_paired_lead), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
+                    NoorButton(stringResource(R.string.wi_install), { onInstall("", null, null) }, Modifier.fillMaxWidth())
+                    NoorButton(stringResource(R.string.wi_pair_again), { pairAgain = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Plain)
+                    Text(stringResource(R.string.wi_privacy), style = FootnoteStyle, color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                } else {
                     Text(stringResource(R.string.wi_sheet_lead), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
                         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
                     Steps(f)
@@ -305,7 +316,6 @@ fun WifiInstallContent(
                     Spacer(Modifier.height(16.dp))
                     NoorButton(stringResource(R.string.wi_install), { onInstall(code, typedPair, typedConnect) }, Modifier.fillMaxWidth(), enabled = ready)
                     if (!typing) NoorButton(stringResource(R.string.wi_type_address), { typing = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Plain)
-                    NoorButton(stringResource(R.string.wi_guide), onGuide, Modifier.fillMaxWidth(), kind = ButtonKind.Plain)
                     Text(stringResource(R.string.wi_privacy), style = FootnoteStyle, color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                 }
             }
@@ -421,7 +431,7 @@ private fun Finished(onClose: () -> Unit) {
 }
 
 @Composable
-private fun Failure(failed: WifiStep.Failed, onRetry: () -> Unit, onGuide: () -> Unit) {
+private fun Failure(failed: WifiStep.Failed, f: Formatter, onRetry: () -> Unit, onGuide: () -> Unit) {
     val c = NoorTheme.colors
     val text = when (failed.why) {
         WifiInstaller.Failure.OLD_PHONE -> stringResource(R.string.wi_wifi_old_phone)
@@ -433,11 +443,14 @@ private fun Failure(failed: WifiStep.Failed, onRetry: () -> Unit, onGuide: () ->
     }
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(20.dp))
-        if (failed.why == WifiInstaller.Failure.OLD_PHONE) NoorButton(stringResource(R.string.step_app_guide), onGuide, Modifier.fillMaxWidth())
-        else {
-            NoorButton(stringResource(R.string.wi_try_again), onRetry, Modifier.fillMaxWidth())
-            NoorButton(stringResource(R.string.wi_guide), onGuide, Modifier.fillMaxWidth(), kind = ButtonKind.Plain)
+        // Refused on a pairing made before: the watch forgot it (Android's 7 days), and how to keep the next one.
+        if (failed.why == WifiInstaller.Failure.NOT_PAIRED && failed.wasPaired) {
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.wi_err_forgot, f.number(7)), style = FootnoteStyle, color = c.textSecondary, textAlign = TextAlign.Center)
         }
+        Spacer(Modifier.height(20.dp))
+        // (No computer: the owner's word. Only a phone older than Android 12 has no other way.)
+        if (failed.why == WifiInstaller.Failure.OLD_PHONE) NoorButton(stringResource(R.string.wi_guide), onGuide, Modifier.fillMaxWidth())
+        else NoorButton(stringResource(R.string.wi_try_again), onRetry, Modifier.fillMaxWidth())
     }
 }

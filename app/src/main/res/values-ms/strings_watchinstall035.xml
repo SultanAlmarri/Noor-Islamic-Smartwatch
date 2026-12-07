@@ -4,7 +4,7 @@
     <string name="wi_title_update">Kemas kini Minhad pada jam tangan</string>
     <string name="wi_title_install">Pasang Minhad pada jam tangan</string>
     <string name="wi_percent">%1$s%%</string>
-    <string name="wi_bt_ready">Minhad %1$s sedia untuk jam tangan anda, yang ada %2$s. Ia dihantar melalui Bluetooth.</string>
+    <string name="wi_bt_ready">Minhad %1$s sedia untuk jam tangan anda, yang ada %2$s.</string>
     <string name="wi_bt_button">Kemas kini jam tangan</string>
     <string name="wi_bt_sending">Menghantar ke jam tangan · %1$s</string>
     <string name="wi_bt_receiving">Jam tangan sedang menerimanya…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">Sedang dipasang pada jam tangan…</string>
     <string name="wi_keep_open">Biarkan halaman ini terbuka dan jam tangan berjaga.</string>
     <string name="wi_done_title">Minhad sudah ada pada jam tangan</string>
-    <string name="wi_done_body">Anda boleh matikan Penyahpepijatan wayarles sekarang. Buka Minhad pada jam tangan sekali: selepas itu ia mengikut telefon ini.</string>
+    <string name="wi_done_body">Minhad kini dibuka pada jam anda. Mulai sekarang telefon ini mengemas kininya dengan satu ketikan. Anda boleh matikan Penyahpepijatan wayarles.</string>
     <string name="wi_done">Selesai</string>
     <string name="wi_err_code">Kod tidak sepadan. Pasangkan peranti baharu menunjukkan kod baharu setiap kali: taip kod yang ada pada jam tangan sekarang.</string>
     <string name="wi_err_address">Sudah dipasangkan, tetapi Penyahpepijatan wayarles sendiri tidak ditemui. Ketik Taip alamatnya sahaja, kemudian taip alamat pada skrinnya.</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">Pilih fail lain</string>
     <string name="wi_file_wrong">Fail itu bukan Minhad untuk jam. Pilih Noor-watch.apk daripada halaman muat turun.</string>
     <string name="wi_file_current">Jam anda sudah terkini dengan fail yang anda pilih (Minhad %1$s).</string>
+    <string name="wi_paired_lead">Telefon ini sudah berpasangan dengan jam anda: tiada kod diperlukan. Pastikan Penyahpepijatan wayarles hidup pada jam, kemudian ketik Pasang.</string>
+    <string name="wi_pair_again">Pasangkan dengan kod baharu</string>
+    <string name="wi_err_forgot">Jam melupakan telefon berpasangan selepas %1$s hari tanpa sambungan. Untuk mengekalkannya, hidupkan Lumpuhkan tamat masa kebenaran adb dalam Pilihan pembangun jam.</string>
+    <string name="wi_note_channel">Kemas kini jam</string>
+    <string name="wi_note_text">Minhad %1$s sedia untuk jam anda, yang mempunyai %2$s. Ketik untuk mengemas kini.</string>
 </resources>

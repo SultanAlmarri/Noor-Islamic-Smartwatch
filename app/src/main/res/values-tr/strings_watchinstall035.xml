@@ -4,7 +4,7 @@
     <string name="wi_title_update">Saatteki Minhad’ı güncelleyin</string>
     <string name="wi_title_install">Minhad’ı saate yükleyin</string>
     <string name="wi_percent">%%%1$s</string>
-    <string name="wi_bt_ready">Minhad %1$s saatiniz için hazır; saatte %2$s var. Bluetooth ile gider.</string>
+    <string name="wi_bt_ready">Minhad %1$s saatiniz için hazır; saatte %2$s var.</string>
     <string name="wi_bt_button">Saati güncelle</string>
     <string name="wi_bt_sending">Saate gönderiliyor · %1$s</string>
     <string name="wi_bt_receiving">Saatiniz alıyor…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">Saate yükleniyor…</string>
     <string name="wi_keep_open">Bu sayfayı açık, saati uyanık tutun.</string>
     <string name="wi_done_title">Minhad saatinizde</string>
-    <string name="wi_done_body">Artık Kablosuz hata ayıklamayı kapatabilirsiniz. Minhad’ı saatte bir kez açın: o andan itibaren bu telefonu izler.</string>
+    <string name="wi_done_body">Minhad şimdi saatinizde açık. Bundan sonra bu telefon onu tek dokunuşla günceller. Kablosuz hata ayıklamayı kapatabilirsiniz.</string>
     <string name="wi_done">Tamam</string>
     <string name="wi_err_code">Kod eşleşmedi. Yeni cihaz eşle her seferinde yeni bir kod gösterir: saatte şu an görünen kodu yazın.</string>
     <string name="wi_err_address">Eşlendi, ama Kablosuz hata ayıklamanın kendisi bulunamadı. Bunun yerine adresi yazın’a dokunun ve onun ekranındaki adresi yazın.</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">Başka dosya seçin</string>
     <string name="wi_file_wrong">Bu dosya saat için Minhad değil. İndirme sayfasından Noor-watch.apk seçin.</string>
     <string name="wi_file_current">Saatiniz seçtiğiniz dosyayla güncel (Minhad %1$s).</string>
+    <string name="wi_paired_lead">Bu telefon saatinizle zaten eşlendi: kod gerekmez. Saatte Kablosuz hata ayıklamanın açık olduğundan emin olun, sonra Yükle\'ye dokunun.</string>
+    <string name="wi_pair_again">Yeni kodla eşle</string>
+    <string name="wi_err_forgot">Saat, %1$s gün bağlantı olmazsa eşlenen telefonu unutur. Unutmasın diye saatin Geliştirici seçeneklerinde adb yetkilendirme zaman aşımını devre dışı bırak seçeneğini açın.</string>
+    <string name="wi_note_channel">Saat güncellemeleri</string>
+    <string name="wi_note_text">Minhad %1$s saatiniz için hazır; saatte %2$s var. Güncellemek için dokunun.</string>
 </resources>

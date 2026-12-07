@@ -54,10 +54,16 @@ class WifiInstaller(private val context: Context) {
      * asked only once paired (the watch announces it then; null: not found). [step] says how far it has got.
      */
     suspend fun install(app: CarriedWatchApp, pairAt: HostPort?, code: String?, connectAt: suspend () -> HostPort?, step: (Step) -> Unit) =
-        install({ app.open(context) }, app.size, pairAt, code, connectAt, step)
+        install({ app.open(context) }, app.size, pairAt, code, connectAt, step, launch = WATCH_MAIN)
 
-    /** The same with any APK ([open], [size] bytes): for the device test's hook (tools/devicetest/watch_wifi_install.sh). */
-    internal suspend fun install(open: () -> InputStream, size: Long, pairAt: HostPort?, code: String?, connectAt: suspend () -> HostPort?, step: (Step) -> Unit) {
+    /**
+     * The same with any APK ([open], [size] bytes; for the device test's hook, tools/devicetest/watch_wifi_install.sh).
+     * [launch]: the activity to open once installed (package/class), or null.
+     */
+    internal suspend fun install(
+        open: () -> InputStream, size: Long, pairAt: HostPort?, code: String?, connectAt: suspend () -> HostPort?, step: (Step) -> Unit,
+        launch: String? = null,
+    ) {
         val keying: KeyingMaterial = if (Build.VERSION.SDK_INT >= 31) AndroidKeying else throw Failed(Failure.OLD_PHONE)
         withContext(Dispatchers.IO) {
             val key = AdbKeyStore(context).key()
@@ -65,6 +71,7 @@ class WifiInstaller(private val context: Context) {
                 step(Step.Pairing)
                 try {
                     runInterruptible { AdbPairing(key, keying).pair(pairAt.host, pairAt.port, code) }
+                    WifiPairing(context).remember(pairAt)
                 } catch (e: AdbPairing.WrongCode) {
                     throw Failed(Failure.WRONG_CODE, e.message.orEmpty())
                 } catch (e: IOException) {
@@ -78,6 +85,7 @@ class WifiInstaller(private val context: Context) {
                 runInterruptible { AdbConnection.connect(at.host, at.port, key) }
             } catch (e: SSLException) {
                 Log.w(TAG, "The watch at $at did not let the phone in", e)
+                WifiPairing(context).forget()
                 throw Failed(Failure.NOT_PAIRED, e.message.orEmpty())
             } catch (e: IOException) {
                 Log.w(TAG, "No connection to $at", e)
@@ -86,13 +94,18 @@ class WifiInstaller(private val context: Context) {
             val answer = conn.use { c ->
                 step(Step.Sending(0f))
                 runInterruptible {
-                    open().use { apk ->
+                    val said = open().use { apk ->
                         c.install(apk, size) { sent -> step(if (sent >= size) Step.Installing else Step.Sending(sent.toFloat() / size)) }
                     }
+                    // Installed: Minhad opens on the watch, as if the user had tapped it there.
+                    if (launch != null && AdbConnection.succeeded(said)) runCatching { c.exec("am start -n $launch") }
+                        .onFailure { Log.w(TAG, "Minhad did not open on the watch", it) }
+                    said
                 }
             }
             Log.i(TAG, "The watch's package manager: $answer")
             if (!AdbConnection.succeeded(answer)) throw Failed(Failure.REFUSED, answer)
+            WifiPairing(context).remember(at)
         }
     }
 
@@ -102,5 +115,9 @@ class WifiInstaller(private val context: Context) {
             android.net.ssl.SSLSockets.exportKeyingMaterial(socket, label, null, length) ?: throw SSLException("no TLS keying material")
     }
 
-    private companion object { const val TAG = "NoorWifiInstall" }
+    private companion object {
+        const val TAG = "NoorWifiInstall"
+        /** Minhad's first screen on the watch. */
+        const val WATCH_MAIN = "com.noor.smartwatch/com.noor.wear.ui.MainActivity"
+    }
 }

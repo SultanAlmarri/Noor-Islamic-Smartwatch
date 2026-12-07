@@ -16,6 +16,7 @@ import com.noor.app.watchinstall.PickedWatchApp
 import com.noor.app.watchinstall.WatchApkSender
 import com.noor.app.watchinstall.WatchFinder
 import com.noor.app.watchinstall.WifiInstaller
+import com.noor.app.watchinstall.WifiPairing
 import com.noor.prayer.WatchUpdate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,7 +49,8 @@ sealed interface WifiStep {
     data object Ready : WifiStep
     data class Working(val step: WifiInstaller.Step) : WifiStep
     data object Done : WifiStep
-    data class Failed(val why: WifiInstaller.Failure, val detail: String) : WifiStep
+    /** [wasPaired]: tried without a code, on a pairing made before (a refusal then means the watch forgot it). */
+    data class Failed(val why: WifiInstaller.Failure, val detail: String, val wasPaired: Boolean = false) : WifiStep
 }
 
 /**
@@ -81,7 +83,12 @@ class WatchInstallViewModel(app: Application) : AndroidViewModel(app) {
     private val _wrongFile = MutableStateFlow(false)
     val wrongFile: StateFlow<Boolean> = _wrongFile.asStateFlow()
 
+    /** This phone is paired with a watch's Wireless debugging (later installs need no code). */
+    private val _paired = MutableStateFlow(false)
+    val paired: StateFlow<Boolean> = _paired.asStateFlow()
+
     init {
+        viewModelScope.launch { _paired.value = withContext(Dispatchers.IO) { WifiPairing(context).paired } }
         viewModelScope.launch {
             val carried = withContext(Dispatchers.IO) { CarriedWatchApp.read(context) }
             _carried.value = carried ?: withContext(Dispatchers.IO) { PickedWatchApp.load(context) }?.also { _fromFile.value = true }
@@ -103,15 +110,46 @@ class WatchInstallViewModel(app: Application) : AndroidViewModel(app) {
     private val _sends = MutableStateFlow<Map<String, BluetoothSend>>(emptyMap())
     val sends: StateFlow<Map<String, BluetoothSend>> = _sends.asStateFlow()
 
+    /**
+     * Updates the watch [nodeId] with one tap, the quietest way there is: over Wi-Fi when this phone is paired with the
+     * watch's Wireless debugging and finds it on the Wi-Fi (Android installs it at once, nothing to do on the watch);
+     * otherwise, or if that fails, over Bluetooth (the watch app installs it itself; Android asks on the watch once).
+     */
     fun update(nodeId: String) {
         val app = _carried.value ?: return
         if (_sends.value[nodeId] is BluetoothSend.Sending) return
         _sends.update { it + (nodeId to BluetoothSend.Sending(0f)) }
+        val progress: (Float) -> Unit = { p -> _sends.update { it + (nodeId to BluetoothSend.Sending(p)) } }
         viewModelScope.launch {
-            val ok = WatchApkSender(context).send(nodeId, app) { p -> _sends.update { it + (nodeId to BluetoothSend.Sending(p)) } }
+            val wifiAt = quietRoute()
+            if (wifiAt != null) {
+                val ok = try {
+                    WifiInstaller(context).install(app, null, null, connectAt = { wifiAt }, step = { s -> if (s is WifiInstaller.Step.Sending) progress(s.progress) })
+                    true
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                    Log.w(TAG, "Update over Wi-Fi failed; over Bluetooth instead", e); false
+                }
+                _paired.value = WifiPairing(context).paired
+                if (ok) { _sends.update { it + (nodeId to BluetoothSend.Sent(System.currentTimeMillis())) }; return@launch }
+                progress(0f)
+            }
+            val ok = WatchApkSender(context).send(nodeId, app, progress)
             _sends.update { it + (nodeId to if (ok) BluetoothSend.Sent(System.currentTimeMillis()) else BluetoothSend.Failed) }
         }
     }
+
+    /** Where the paired watch's Wireless debugging listens, if this phone is paired and finds it now (else null). */
+    private suspend fun quietRoute(): HostPort? {
+        if (!_paired.value || Build.VERSION.SDK_INT < 31) return null
+        val host = WifiPairing(context).host
+        _wifi.value.connectAt?.takeIf { host == null || it.host == host }?.let { return it }
+        // Not found yet: a few seconds' look.
+        startFinding()
+        try {
+            return withTimeoutOrNull(4_000) { _wifi.first { w -> w.connectAt != null && (host == null || w.connectAt.host == host) }.connectAt }
+        } finally { stopFinding() }
+    }
+
 
     /** Opens Minhad's update screen on the watch (to allow the install there, or to confirm it). */
     fun showOnWatch(nodeId: String) {
@@ -131,8 +169,11 @@ class WatchInstallViewModel(app: Application) : AndroidViewModel(app) {
     private var finding: Job? = null
     private var installing: Job? = null
 
-    /** Looks for the watch's Wireless debugging on the Wi-Fi while the install sheet is open. */
+    private var finders = 0
+
+    /** Looks for the watch's Wireless debugging on the Wi-Fi (while the install sheet is open, or an update offered). */
     fun startFinding() {
+        finders++
         if (finding?.isActive == true) return
         finding = viewModelScope.launch {
             runCatching {
@@ -144,7 +185,8 @@ class WatchInstallViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun stopFinding() { finding?.cancel(); finding = null }
+    /** One less looking; the looking stops when none is left. */
+    fun stopFinding() { finders = (finders - 1).coerceAtLeast(0); if (finders == 0) { finding?.cancel(); finding = null } }
 
     /**
      * Pairs (when a [code] is given) and installs. [typedPair] and [typedConnect]: addresses the user typed, when the
@@ -163,8 +205,10 @@ class WatchInstallViewModel(app: Application) : AndroidViewModel(app) {
                     ?: withTimeoutOrNull(12_000) { _wifi.first { w -> w.connectAt != null && (pairAt == null || w.connectAt.host == pairAt.host) }.connectAt }
                 }, step = step)
                 _wifi.update { it.copy(step = WifiStep.Done) }
+                _paired.value = true
             } catch (e: WifiInstaller.Failed) {
-                _wifi.update { it.copy(step = WifiStep.Failed(e.why, e.detail)) }
+                _paired.value = WifiPairing(context).paired
+                _wifi.update { it.copy(step = WifiStep.Failed(e.why, e.detail, wasPaired = code.isBlank())) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

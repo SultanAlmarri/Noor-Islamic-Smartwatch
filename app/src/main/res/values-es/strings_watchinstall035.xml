@@ -4,7 +4,7 @@
     <string name="wi_title_update">Actualizar Minhad en el reloj</string>
     <string name="wi_title_install">Instalar Minhad en el reloj</string>
     <string name="wi_percent">%1$s %%</string>
-    <string name="wi_bt_ready">Minhad %1$s está listo para tu reloj, que tiene la %2$s. Va por Bluetooth.</string>
+    <string name="wi_bt_ready">Minhad %1$s está listo para tu reloj, que tiene la %2$s.</string>
     <string name="wi_bt_button">Actualizar reloj</string>
     <string name="wi_bt_sending">Enviando al reloj · %1$s</string>
     <string name="wi_bt_receiving">Tu reloj lo está recibiendo…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">Instalando en el reloj…</string>
     <string name="wi_keep_open">Deja esta página abierta y el reloj despierto.</string>
     <string name="wi_done_title">Minhad está en tu reloj</string>
-    <string name="wi_done_body">Ya puedes desactivar la depuración inalámbrica. Abre Minhad una vez en el reloj: desde entonces sigue a este teléfono.</string>
+    <string name="wi_done_body">Minhad ya está abierto en tu reloj. Desde ahora este teléfono lo actualiza con un toque. Puedes desactivar la depuración inalámbrica.</string>
     <string name="wi_done">Listo</string>
     <string name="wi_err_code">El código no coincide. Vincular nuevo dispositivo muestra un código nuevo cada vez: escribe el que se ve ahora en el reloj.</string>
     <string name="wi_err_address">Vinculado, pero no se encontró la depuración inalámbrica en sí. Toca Escribir la dirección y escribe la dirección de su pantalla.</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">Elegir otro archivo</string>
     <string name="wi_file_wrong">Ese archivo no es Minhad para el reloj. Elige Noor-watch.apk desde la página de descarga.</string>
     <string name="wi_file_current">Tu reloj está al día con el archivo que elegiste (Minhad %1$s).</string>
+    <string name="wi_paired_lead">Este teléfono ya está vinculado con tu reloj: no hace falta código. Comprueba que la depuración inalámbrica esté activada en el reloj y toca Instalar.</string>
+    <string name="wi_pair_again">Vincular con un código nuevo</string>
+    <string name="wi_err_forgot">Un reloj olvida un teléfono vinculado tras %1$s días sin conexión. Para conservarlo, activa «Inhabilitar tiempo de espera de autorización de adb» en las opciones para desarrolladores del reloj.</string>
+    <string name="wi_note_channel">Actualizaciones del reloj</string>
+    <string name="wi_note_text">Minhad %1$s está listo para tu reloj, que tiene %2$s. Toca para actualizarlo.</string>
 </resources>

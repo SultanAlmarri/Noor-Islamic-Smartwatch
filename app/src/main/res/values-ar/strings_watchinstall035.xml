@@ -4,7 +4,7 @@
     <string name="wi_title_update">حدّث منهاد على ساعتك</string>
     <string name="wi_title_install">ثبّت منهاد على ساعتك</string>
     <string name="wi_percent">%1$s٪</string>
-    <string name="wi_bt_ready">منهاد %1$s جاهز لساعتك، وفيها الإصدار %2$s. يصلها عبر البلوتوث.</string>
+    <string name="wi_bt_ready">منهاد %1$s جاهز لساعتك، وفيها الإصدار %2$s.</string>
     <string name="wi_bt_button">حدّث الساعة</string>
     <string name="wi_bt_sending">يُرسَل إلى ساعتك · %1$s</string>
     <string name="wi_bt_receiving">ساعتك تستقبله…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">يُثبَّت على ساعتك…</string>
     <string name="wi_keep_open">أبقِ هذه الصفحة مفتوحة والساعة مستيقظة.</string>
     <string name="wi_done_title">منهاد على ساعتك</string>
-    <string name="wi_done_body">يمكنك الآن إيقاف «تصحيح الأخطاء اللاسلكي». افتح منهاد في الساعة مرة واحدة، فيتبع هذا الهاتف من بعدها.</string>
+    <string name="wi_done_body">منهاد مفتوح الآن على ساعتك. من الآن يحدّثه هذا الهاتف بلمسة واحدة. يمكنك إيقاف «تصحيح الأخطاء اللاسلكي».</string>
     <string name="wi_done">تم</string>
     <string name="wi_err_code">لم يتطابق الرمز. تعرض «إقران جهاز جديد» رمزًا جديدًا في كل مرة: اكتب الرمز الظاهر على الساعة الآن.</string>
     <string name="wi_err_address">تمّ الإقران، لكن لم يُعثر على «تصحيح الأخطاء اللاسلكي» نفسه. اضغط «اكتب العنوان بدلًا من ذلك» واكتب العنوان الظاهر في شاشته.</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">اختر ملفًا آخر</string>
     <string name="wi_file_wrong">هذا الملف ليس منهاد للساعة. اختر Noor-watch.apk من صفحة التنزيل.</string>
     <string name="wi_file_current">ساعتك محدّثة بالملف الذي اخترته (منهاد %1$s).</string>
+    <string name="wi_paired_lead">هذا الهاتف مقترن بساعتك من قبل: لا حاجة إلى رمز. تأكد أن «تصحيح الأخطاء اللاسلكي» مفعّل في الساعة، ثم المس «تثبيت».</string>
+    <string name="wi_pair_again">اقتران برمز جديد</string>
+    <string name="wi_err_forgot">تنسى الساعة الهاتف المقترن بعد %1$s أيام بلا اتصال. لإبقائه فعّل «إيقاف مهلة تفويض adb» في خيارات المطوّر بالساعة.</string>
+    <string name="wi_note_channel">تحديثات الساعة</string>
+    <string name="wi_note_text">منهاد %1$s جاهز لساعتك، وفيها %2$s. المس للتحديث.</string>
 </resources>

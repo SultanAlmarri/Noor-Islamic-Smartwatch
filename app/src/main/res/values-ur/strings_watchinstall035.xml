@@ -4,7 +4,7 @@
     <string name="wi_title_update">گھڑی پر Minhad اپ ڈیٹ کریں</string>
     <string name="wi_title_install">گھڑی پر Minhad انسٹال کریں</string>
     <string name="wi_percent">%1$s%%</string>
-    <string name="wi_bt_ready">Minhad %1$s آپ کی گھڑی کے لیے تیار ہے، جس پر %2$s ہے۔ یہ بلوٹوتھ سے جاتا ہے۔</string>
+    <string name="wi_bt_ready">Minhad %1$s آپ کی گھڑی کے لیے تیار ہے، جس پر %2$s ہے۔</string>
     <string name="wi_bt_button">گھڑی اپ ڈیٹ کریں</string>
     <string name="wi_bt_sending">گھڑی کو بھیجا جا رہا ہے · %1$s</string>
     <string name="wi_bt_receiving">آپ کی گھڑی اسے وصول کر رہی ہے…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">گھڑی پر انسٹال ہو رہا ہے…</string>
     <string name="wi_keep_open">یہ صفحہ کھلا اور گھڑی جاگتی رکھیں۔</string>
     <string name="wi_done_title">Minhad آپ کی گھڑی پر ہے</string>
-    <string name="wi_done_body">اب آپ وائرلیس ڈی بگنگ بند کر سکتے ہیں۔ گھڑی پر Minhad ایک بار کھولیں: اس کے بعد وہ اس فون کے ساتھ چلتا ہے۔</string>
+    <string name="wi_done_body">Minhad اب آپ کی گھڑی پر کھلا ہے۔ اب سے یہ فون ایک ٹچ سے اسے اپ ڈیٹ کرے گا۔ آپ وائرلیس ڈی بگنگ بند کر سکتے ہیں۔</string>
     <string name="wi_done">ہو گیا</string>
     <string name="wi_err_code">کوڈ میل نہیں کھایا۔ “نیا آلہ جوڑیں” ہر بار نیا کوڈ دکھاتا ہے: وہ کوڈ لکھیں جو ابھی گھڑی پر ہے۔</string>
     <string name="wi_err_address">جوڑ دیا گیا، لیکن وائرلیس ڈی بگنگ خود نہیں ملی۔ “اس کے بجائے پتہ لکھیں” پر ٹیپ کریں اور اس کی اسکرین والا پتہ لکھیں۔</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">کوئی اور فائل منتخب کریں</string>
     <string name="wi_file_wrong">یہ فائل گھڑی کا Minhad نہیں ہے۔ ڈاؤن لوڈ صفحے سے Noor-watch.apk منتخب کریں۔</string>
     <string name="wi_file_current">آپ کی گھڑی منتخب کردہ فائل کے مطابق اپ ٹو ڈیٹ ہے (Minhad %1$s)۔</string>
+    <string name="wi_paired_lead">یہ فون پہلے سے آپ کی گھڑی سے جڑا ہے: کوڈ کی ضرورت نہیں۔ دیکھ لیں کہ گھڑی پر وائرلیس ڈی بگنگ آن ہے، پھر انسٹال کریں پر ٹیپ کریں۔</string>
+    <string name="wi_pair_again">نئے کوڈ سے جوڑیں</string>
+    <string name="wi_err_forgot">گھڑی %1$s دن تک رابطہ نہ ہونے پر جڑے ہوئے فون کو بھول جاتی ہے۔ اسے یاد رکھنے کے لیے گھڑی کے ڈویلپر آپشنز میں adb اجازت کا ٹائم آؤٹ غیر فعال کریں کو آن کریں۔</string>
+    <string name="wi_note_channel">گھڑی کی اپ ڈیٹس</string>
+    <string name="wi_note_text">Minhad %1$s آپ کی گھڑی کے لیے تیار ہے، جس پر %2$s ہے۔ اپ ڈیٹ کے لیے ٹیپ کریں۔</string>
 </resources>

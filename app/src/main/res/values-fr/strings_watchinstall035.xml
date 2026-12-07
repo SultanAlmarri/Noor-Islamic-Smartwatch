@@ -4,7 +4,7 @@
     <string name="wi_title_update">Mettre à jour Minhad sur la montre</string>
     <string name="wi_title_install">Installer Minhad sur la montre</string>
     <string name="wi_percent">%1$s %%</string>
-    <string name="wi_bt_ready">Minhad %1$s est prêt pour votre montre, qui a la version %2$s. Il passe par Bluetooth.</string>
+    <string name="wi_bt_ready">Minhad %1$s est prêt pour votre montre, qui a la version %2$s.</string>
     <string name="wi_bt_button">Mettre à jour la montre</string>
     <string name="wi_bt_sending">Envoi à la montre · %1$s</string>
     <string name="wi_bt_receiving">Votre montre le reçoit…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">Installation sur la montre…</string>
     <string name="wi_keep_open">Gardez cette page ouverte et la montre éveillée.</string>
     <string name="wi_done_title">Minhad est sur votre montre</string>
-    <string name="wi_done_body">Vous pouvez désactiver le débogage sans fil. Ouvrez Minhad une fois sur la montre : il suit ensuite ce téléphone.</string>
+    <string name="wi_done_body">Minhad est maintenant ouvert sur votre montre. Désormais, ce téléphone le met à jour d’une seule touche. Vous pouvez désactiver le débogage sans fil.</string>
     <string name="wi_done">OK</string>
     <string name="wi_err_code">Le code ne correspond pas. Associer un nouvel appareil affiche un nouveau code à chaque fois : tapez celui qui est sur la montre maintenant.</string>
     <string name="wi_err_address">Associée, mais le débogage sans fil lui-même est introuvable. Touchez Taper plutôt l’adresse et tapez l’adresse affichée sur son écran.</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">Choisir un autre fichier</string>
     <string name="wi_file_wrong">Ce fichier n\'est pas Minhad pour la montre. Choisissez Noor-watch.apk depuis la page de téléchargement.</string>
     <string name="wi_file_current">Votre montre est à jour avec le fichier choisi (Minhad %1$s).</string>
+    <string name="wi_paired_lead">Ce téléphone est déjà associé à votre montre : aucun code n’est nécessaire. Vérifiez que le débogage sans fil est activé sur la montre, puis touchez Installer.</string>
+    <string name="wi_pair_again">Associer avec un nouveau code</string>
+    <string name="wi_err_forgot">Une montre oublie un téléphone associé après %1$s jours sans connexion. Pour le garder, activez « Désactiver l’expiration des autorisations adb » dans les options pour les développeurs de la montre.</string>
+    <string name="wi_note_channel">Mises à jour de la montre</string>
+    <string name="wi_note_text">Minhad %1$s est prêt pour votre montre, qui a %2$s. Touchez pour la mettre à jour.</string>
 </resources>

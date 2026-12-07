@@ -116,11 +116,11 @@ val privacyPolicyAsset = tasks.register<PrivacyPolicyAsset>("privacyPolicyAsset"
 }
 androidComponents {
     onVariants { v -> v.sources.assets?.addGeneratedSourceDirectory(privacyPolicyAsset, PrivacyPolicyAsset::out) }
-    // (0.35) With -Pminhad.carryWatchApp=true the release build carries the watch app (WatchApkAsset, below: about the
-    // watch APK's size more). Off by default while the owner decides (the phone app's size): the Watch page then takes
-    // the watch app from a Noor-watch.apk the user downloaded and picks (PickedWatchApp). Debug and bench builds never
-    // carry it (their tests would otherwise build the watch's release first).
-    if (providers.gradleProperty("minhad.carryWatchApp").orNull == "true")
+    // (0.35) The release build carries the watch app (WatchApkAsset, below), which adds the watch APK's size to the phone
+    // app: the owner's choice ("click one button ... even from the first time"). -Pminhad.carryWatchApp=false leaves it
+    // out: the Watch page then takes the watch app from a Noor-watch.apk the user downloaded and picks (PickedWatchApp).
+    // Debug and bench builds never carry it (their tests would otherwise build the watch's release first).
+    if (providers.gradleProperty("minhad.carryWatchApp").orNull != "false")
         onVariants(selector().withBuildType("release")) { v -> v.sources.assets?.addGeneratedSourceDirectory(watchApkAsset, WatchApkAsset::out) }
 }
 

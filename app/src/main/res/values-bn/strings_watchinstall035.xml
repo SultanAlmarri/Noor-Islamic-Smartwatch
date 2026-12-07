@@ -4,7 +4,7 @@
     <string name="wi_title_update">ঘড়িতে Minhad আপডেট করুন</string>
     <string name="wi_title_install">ঘড়িতে Minhad ইনস্টল করুন</string>
     <string name="wi_percent">%1$s%%</string>
-    <string name="wi_bt_ready">Minhad %1$s আপনার ঘড়ির জন্য প্রস্তুত, যাতে আছে %2$s। এটি ব্লুটুথে যায়।</string>
+    <string name="wi_bt_ready">Minhad %1$s আপনার ঘড়ির জন্য প্রস্তুত, যাতে আছে %2$s।</string>
     <string name="wi_bt_button">ঘড়ি আপডেট করুন</string>
     <string name="wi_bt_sending">ঘড়িতে পাঠানো হচ্ছে · %1$s</string>
     <string name="wi_bt_receiving">আপনার ঘড়ি এটি গ্রহণ করছে…</string>
@@ -44,7 +44,7 @@
     <string name="wi_installing">ঘড়িতে ইনস্টল হচ্ছে…</string>
     <string name="wi_keep_open">এই পাতাটি খোলা রাখুন এবং ঘড়ি জাগিয়ে রাখুন।</string>
     <string name="wi_done_title">Minhad আপনার ঘড়িতে আছে</string>
-    <string name="wi_done_body">এখন ওয়্যারলেস ডিবাগিং বন্ধ করতে পারেন। ঘড়িতে একবার Minhad খুলুন: তারপর থেকে এটি এই ফোনকে অনুসরণ করবে।</string>
+    <string name="wi_done_body">Minhad এখন আপনার ঘড়িতে খোলা। এখন থেকে এই ফোন এক ট্যাপে এটি আপডেট করবে। ওয়্যারলেস ডিবাগিং বন্ধ করতে পারেন।</string>
     <string name="wi_done">সম্পন্ন</string>
     <string name="wi_err_code">কোড মেলেনি। “নতুন ডিভাইস পেয়ার করুন” প্রতিবার নতুন কোড দেখায়: এখন ঘড়িতে যে কোড আছে সেটি লিখুন।</string>
     <string name="wi_err_address">পেয়ার হয়েছে, কিন্তু ওয়্যারলেস ডিবাগিং নিজে পাওয়া যায়নি। “এর বদলে ঠিকানা লিখুন”-এ ট্যাপ করে তার স্ক্রিনের ঠিকানা লিখুন।</string>
@@ -59,4 +59,9 @@
     <string name="wi_file_again">অন্য ফাইল বেছে নিন</string>
     <string name="wi_file_wrong">এই ফাইলটি ঘড়ির Minhad নয়। ডাউনলোড পাতা থেকে Noor-watch.apk বেছে নিন।</string>
     <string name="wi_file_current">আপনার ঘড়ি বেছে নেওয়া ফাইলের সংস্করণে হালনাগাদ আছে (Minhad %1$s)।</string>
+    <string name="wi_paired_lead">এই ফোন আগে থেকেই আপনার ঘড়ির সাথে যুক্ত: কোড লাগবে না। ঘড়িতে ওয়্যারলেস ডিবাগিং চালু আছে কিনা দেখুন, তারপর ইনস্টল করুন ট্যাপ করুন।</string>
+    <string name="wi_pair_again">নতুন কোড দিয়ে যুক্ত করুন</string>
+    <string name="wi_err_forgot">সংযোগ ছাড়া %1$s দিন পরে ঘড়ি যুক্ত ফোনকে ভুলে যায়। মনে রাখতে ঘড়ির ডেভেলপার বিকল্পে adb অনুমোদনের সময়সীমা বন্ধ করুন চালু করুন।</string>
+    <string name="wi_note_channel">ঘড়ির আপডেট</string>
+    <string name="wi_note_text">Minhad %1$s আপনার ঘড়ির জন্য প্রস্তুত, যাতে %2$s আছে। আপডেট করতে ট্যাপ করুন।</string>
 </resources>

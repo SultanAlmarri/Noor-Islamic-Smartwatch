@@ -22,18 +22,21 @@ builds before 0.2.0 were signed with a temporary key.
 
 ## Watch from the phone, without a computer (0.35)
 
-Download `Noor-watch.apk` on the phone (the link above), then on the phone: Minhad → Settings → **Watch** → **Choose
-Noor-watch.apk**, and pick the file in Downloads. (A phone build made with `-Pminhad.carryWatchApp=true` carries the
-watch app and skips this.) If the watch has no Minhad, or one from 0.34 or earlier, the page then shows **Install on
-watch**: it lists the three things to turn on on the watch (Developer options,
-ADB debugging and Wireless debugging, the watch on the same Wi-Fi as the phone) and asks for the six-digit code the watch
-shows under **Wireless debugging → Pair new device**. Type it, and the phone installs Minhad on the watch. The phone
-needs Android 12 or newer for this.
+The phone app carries the watch app. On the phone: Minhad → Settings → **Watch** → **Install on watch**. The first time,
+Android requires three things on the watch, which the page explains in plain words: turn on Developer options (tap
+Software version several times), turn on ADB debugging and Wireless debugging (the watch on the same Wi-Fi as the phone),
+and open **Pair new device**. The phone finds the watch on the Wi-Fi by itself; type the six-digit code the watch shows,
+and the phone installs Minhad and opens it on the watch. The phone needs Android 12 or newer for this.
 
-Once the watch has Minhad 0.35 or newer, later versions go over Bluetooth: the Watch page shows **Update watch**; one tap
-sends it. The first time, the watch asks you to let Minhad install its own updates (Android's own "Install unknown apps"
-page: turn on the switch for Minhad and go back). After that, updates install by themselves, or after one confirmation
-if Android asks for it.
+After that, updates are one tap: the phone notices that the watch has an older Minhad, says so in a notification and on
+the Watch page (**Update watch**), and sends it the quietest way available: over Wi-Fi if Wireless debugging is still on
+and the pairing remembered (nothing to do on the watch), otherwise over Bluetooth (the first time, the watch asks you to
+let Minhad install its own updates on Android's "Install unknown apps" page: turn on the switch for Minhad and go back).
+A watch forgets a paired phone after 7 days without a connection unless **Disable adb authorization timeout** is on in
+its Developer options; the Bluetooth route does not need the pairing.
+
+(A phone build made with `-Pminhad.carryWatchApp=false` does not carry the watch app: the Watch page then asks for a
+`Noor-watch.apk` downloaded to the phone, through Android's file picker.)
 
 ## Watch (same method as Noor Prayer 1.3.2)
 
