@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.34: the words both apps write from code. Bengali (bn), beta. Terms: docs/glossary/bn.md. Months and weekdays
+     follow the Unicode CLDR's Bengali; the Hijri months follow the Islamic Foundation Bangladesh's usual spelling. -->
+<resources>
+    <string-array name="core_prayers">
+        <item>ফজর</item>
+        <item>সূর্যোদয়</item>
+        <item>জোহর</item>
+        <item>আসর</item>
+        <item>মাগরিব</item>
+        <item>এশা</item>
+    </string-array>
+    <string name="core_jumuah">জুমা</string>
+
+    <string-array name="core_hijri_months">
+        <item>মহররম</item>
+        <item>সফর</item>
+        <item>রবিউল আউয়াল</item>
+        <item>রবিউস সানি</item>
+        <item>জমাদিউল আউয়াল</item>
+        <item>জমাদিউস সানি</item>
+        <item>রজব</item>
+        <item>শাবান</item>
+        <item>রমজান</item>
+        <item>শাওয়াল</item>
+        <item>জিলকদ</item>
+        <item>জিলহজ</item>
+    </string-array>
+    <string-array name="core_hijri_months_short">
+        <item>মহররম</item>
+        <item>সফর</item>
+        <item>রবি. আউ.</item>
+        <item>রবি. সানি</item>
+        <item>জমা. আউ.</item>
+        <item>জমা. সানি</item>
+        <item>রজব</item>
+        <item>শাবান</item>
+        <item>রমজান</item>
+        <item>শাওয়াল</item>
+        <item>জিলকদ</item>
+        <item>জিলহজ</item>
+    </string-array>
+
+    <string-array name="core_weekdays">
+        <item>সোমবার</item>
+        <item>মঙ্গলবার</item>
+        <item>বুধবার</item>
+        <item>বৃহস্পতিবার</item>
+        <item>শুক্রবার</item>
+        <item>শনিবার</item>
+        <item>রবিবার</item>
+    </string-array>
+    <string-array name="core_weekdays_short">
+        <item>সোম</item>
+        <item>মঙ্গল</item>
+        <item>বুধ</item>
+        <item>বৃহস্পতি</item>
+        <item>শুক্র</item>
+        <item>শনি</item>
+        <item>রবি</item>
+    </string-array>
+
+    <string-array name="core_months">
+        <item>জানুয়ারি</item>
+        <item>ফেব্রুয়ারি</item>
+        <item>মার্চ</item>
+        <item>এপ্রিল</item>
+        <item>মে</item>
+        <item>জুন</item>
+        <item>জুলাই</item>
+        <item>আগস্ট</item>
+        <item>সেপ্টেম্বর</item>
+        <item>অক্টোবর</item>
+        <item>নভেম্বর</item>
+        <item>ডিসেম্বর</item>
+    </string-array>
+    <string-array name="core_months_in_date">
+        <item>জানুয়ারি</item>
+        <item>ফেব্রুয়ারি</item>
+        <item>মার্চ</item>
+        <item>এপ্রিল</item>
+        <item>মে</item>
+        <item>জুন</item>
+        <item>জুলাই</item>
+        <item>আগস্ট</item>
+        <item>সেপ্টেম্বর</item>
+        <item>অক্টোবর</item>
+        <item>নভেম্বর</item>
+        <item>ডিসেম্বর</item>
+    </string-array>
+    <string-array name="core_months_short">
+        <item>জানু</item>
+        <item>ফেব</item>
+        <item>মার্চ</item>
+        <item>এপ্রি</item>
+        <item>মে</item>
+        <item>জুন</item>
+        <item>জুল</item>
+        <item>আগ</item>
+        <item>সেপ</item>
+        <item>অক্টো</item>
+        <item>নভে</item>
+        <item>ডিসে</item>
+    </string-array>
+
+    <string name="core_event_tasua">তাসুআ</string>
+    <string name="core_event_ashura">আশুরা</string>
+    <string name="core_event_ramadan">রমজানের শুরু</string>
+    <string name="core_event_last_ten_nights">শেষ দশ রাত</string>
+    <string name="core_event_eid_al_fitr">ঈদুল ফিতর</string>
+    <string name="core_event_first_ten_dhul_hijjah">জিলহজের প্রথম দশ দিন</string>
+    <string name="core_event_day_of_arafah">আরাফার দিন</string>
+    <string name="core_event_eid_al_adha">ঈদুল আজহা</string>
+    <string name="core_event_days_of_tashreeq">আইয়ামে তাশরিক</string>
+    <string name="core_event_white_days">আইয়ামে বীজ</string>
+
+    <string name="core_am">AM</string>
+    <string name="core_pm">PM</string>
+
+    <string name="core_hours_minutes">%1$s ঘণ্টা %2$s মিনিট</string>
+    <string name="core_minutes">%1$s মিনিট</string>
+    <string name="core_in_time">%1$s পর</string>
+    <string name="core_seconds">%1$s সেকেন্ড</string>
+    <string name="core_kilometres">%1$s কিমি</string>
+    <string name="core_percent">%1$s%%</string>
+
+    <string name="core_date">%1$s %2$s %3$s</string>
+    <string name="core_date_no_year">%1$s %2$s</string>
+    <string name="core_weekday_date">%1$s, %2$s</string>
+    <string name="core_month_year">%1$s %2$s</string>
+    <string name="core_day_range">%1$s–%2$s %3$s</string>
+    <string name="core_day_range_year">%1$s–%2$s %3$s %4$s</string>
+    <string name="core_date_range">%1$s – %2$s</string>
+    <string name="core_date_range_year">%1$s – %2$s %3$s</string>
+    <string name="core_hijri_date">%1$s %2$s %3$s</string>
+    <string name="core_hijri_date_no_year">%1$s %2$s</string>
+    <string name="core_hijri_date_era">%1$s %2$s %3$s হিজরি</string>
+    <string name="core_hijri_era">হিজরি</string>
+
+    <string name="core_list_comma">", "</string>
+    <string name="core_decimal_mark">.</string>
+
+    <string name="core_qibla">কিবলা</string>
+    <string name="core_qibla_bearing">কিবলা %1$s</string>
+    <string-array name="core_compass">
+        <item>উ</item>
+        <item>পূ</item>
+        <item>দ</item>
+        <item>প</item>
+    </string-array>
+
+    <string name="core_app_name">Minhad</string>
+    <string name="core_open_app">Minhad খুলুন</string>
+    <string name="core_heart_unit">bpm</string>
+    <string name="core_steps_unit">পদক্ষেপ</string>
+
+    <string name="core_palestine">ফিলিস্তিন</string>
+</resources>

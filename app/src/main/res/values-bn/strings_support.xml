@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Support Minhad. Bengali (bn), 0.34 beta. Never worded as charity: not দান, সদকা or অনুদান for the payment itself. -->
+<resources>
+    <string name="support_title">Minhad-কে সমর্থন করুন</string>
+    <string name="support_kw">সমর্থন সহায়তা পেমেন্ট টিপ অবদান দিন ধন্যবাদ donate tip</string>
+    <string name="support_headline">Minhad বিনামূল্যে</string>
+    <string name="support_body">কোনো বিজ্ঞাপন নেই, কোনো সাবস্ক্রিপশন নেই। Minhad যদি আপনার দিনের অংশ হয়ে থাকে, আপনি এর উন্নয়নে সমর্থন দিতে পারেন।</string>
+    <string name="support_note">Google Play-এর মাধ্যমে এককালীন পেমেন্ট।\nএতে কিছু আনলক হয় না, এবং এটি দাতব্য দান নয়।</string>
+    <string name="support_give">%1$s দিন</string>
+    <string name="support_thanks_title">ধন্যবাদ</string>
+    <string name="support_thanks_body">আপনার সমর্থন Minhad-কে সবার জন্য বিনামূল্যে রাখতে এবং আরও ভালো করতে সাহায্য করে।</string>
+    <string name="support_again">আবার দিন</string>
+    <string name="support_unavailable_title">সমর্থনের জন্য ইন্টারনেট ও Google Play লাগবে</string>
+    <string name="support_unavailable_body">Minhad-এর বাকি সবকিছু এগুলো ছাড়াই চলে।</string>
+    <string name="support_retry">আবার চেষ্টা করুন</string>
+    <string name="support_pending">আপনার পেমেন্ট প্রক্রিয়াধীন। Google Play এটি সম্পন্ন করবে। আপনাকে আর কিছু করতে হবে না।</string>
+    <string name="support_failed">এটি সম্পন্ন হয়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।</string>
+    <string name="support_loading">পরিমাণগুলো লোড হচ্ছে</string>
+    <string name="support_card_title">Minhad বিনামূল্যে, কোনো বিজ্ঞাপন নেই</string>
+    <string name="support_card_body">এটি আপনার কাজে এলে আপনি এর উন্নয়নে সমর্থন দিতে পারেন।</string>
+    <string name="support_card_dismiss">এখন নয়</string>
+</resources>

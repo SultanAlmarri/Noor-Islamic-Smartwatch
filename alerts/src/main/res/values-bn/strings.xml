@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alerts. Bengali (bn), 0.34 beta. A prayer's name is inserted as it is; frames either need no case ending
+     ("আসর, ১৫ মিনিট পর"; "ফজর নামাজের সময়") or take a hyphenated one ("ফজর-এর ১০ মিনিট আগে"). -->
+<resources>
+    <string name="noor_alert_jumuah">জুমা</string>
+    <string name="noor_alert_title">%1$s নামাজের সময়</string>
+    <string name="noor_alert_title_sunrise">সূর্যোদয় · ফজরের সময় শেষ</string>
+    <string name="noor_alert_late">ডিভাইস বন্ধ বা গভীর ঘুমে থাকায় এই অ্যালার্ট সময়মতো বাজতে পারেনি। সময় শুরু হয়েছিল %1$s-এ।</string>
+    <string name="noor_alert_stop">থামান</string>
+    <string name="noor_alert_test_note">পরীক্ষামূলক অ্যালার্ট</string>
+    <string name="noor_alert_quiet_dnd">নীরব, কারণ “বিরক্ত করবে না” চালু।</string>
+    <string name="noor_alert_quiet_ringer">নীরব, কারণ ডিভাইস নীরব বা ভাইব্রেট মোডে।</string>
+    <string name="noor_alert_quiet_call">কলের সময় নীরব।</string>
+    <string name="noor_alert_blocked_background">সাউন্ড শুরু হতে পারেনি, কারণ Minhad-এর জন্য সঠিক সময়ের অ্যালার্মের অনুমতি নেই। Minhad › আজান-এ অনুমতি দিন।</string>
+    <string name="noor_alert_short_of">%1$s (ছোট)</string>
+    <string name="noor_alert_sub_full">পূর্ণ রেকর্ডিং এই ডিভাইসে নেই, তাই ছোট সংস্করণ বেজেছে।</string>
+    <string name="noor_alert_sub_no_full">এই রেকর্ডিংয়ের শুধু শুরুটুকু আছে, তাই ছোট সংস্করণ বেজেছে।</string>
+    <string name="noor_alert_sub_custom">আপনার যোগ করা সাউন্ডটি পাওয়া যাচ্ছে না, তাই একটি ডিফল্ট সাউন্ড বেজেছে।</string>
+    <string name="noor_alert_sub_locked">ফোন রিস্টার্ট হয়েছে এবং এখনো আনলক হয়নি, তাই আপনার নিজের রেকর্ডিং পড়া যায়নি: ডিফল্ট আজান বেজেছে।</string>
+    <string name="noor_alert_sub_sound">বেছে নেওয়া সাউন্ডটি নেই, তাই একটি ডিফল্ট সাউন্ড বেজেছে।</string>
+    <string name="noor_alert_sub_fajr">ফজরের আজান শুধু ফজরের জন্য, তাই সাধারণ আজান বেজেছে।</string>
+    <string name="noor_channel_adhan">আজান</string>
+    <string name="noor_channel_adhan_desc">আজান বা অ্যালার্টের সাউন্ড বাজার সময় দেখানো হয়, “থামান” বোতামসহ।</string>
+    <string name="noor_channel_notify">নামাজের সময়ের বিজ্ঞপ্তি</string>
+    <string name="noor_channel_notify_desc">যে নামাজগুলো “বিজ্ঞপ্তি”-তে সেট করা। আপনার বিজ্ঞপ্তির সাউন্ড ব্যবহার করে এবং “বিরক্ত করবে না” মেনে চলে।</string>
+    <string name="noor_channel_silent">নামাজের নীরব বিজ্ঞপ্তি</string>
+    <string name="noor_channel_silent_desc">যে নামাজগুলো “নীরব”-এ সেট করা, “বিরক্ত করবে না”-র কারণে নীরব হওয়া অ্যালার্ট, এবং সাউন্ড শেষ হওয়ার পরের সময়।</string>
+    <string name="noor_alert_dnd_blocks_alarms">নীরব, কারণ “বিরক্ত করবে না” অ্যালার্ম আটকাতে সেট করা। আজান শুনতে “বিরক্ত করবে না”-তে অ্যালার্মের অনুমতি দিন।</string>
+    <string name="noor_alert_backup_played">Android, Minhad-কে পূর্ণ আজান শুরু করতে দেয়নি, তাই এর বদলে ছোট আজান বেজেছে। Minhad › আজান-এ Minhad-এর জন্য “অ্যালার্ম ও রিমাইন্ডার”-এর অনুমতি দিন।</string>
+    <string name="noor_alert_fallback_played">বেছে নেওয়া সাউন্ড চালানো যায়নি, তাই এর বদলে Minhad-এর ডিফল্ট আজান বেজেছে।</string>
+    <string name="noor_alert_failed">এই ফোনে সাউন্ড চালানো যায়নি। বিস্তারিত জানতে Minhad › আজান › অ্যালার্টের ইতিহাস খুলুন।</string>
+    <string name="noor_channel_backup">আজান (বিকল্প)</string>
+    <string name="noor_channel_backup_desc">শুধু তখন, যখন Android, Minhad-কে আজান শুরু করতে দেয় না: তখন Android নিজেই এই বিজ্ঞপ্তির সাথে ছোট আজান বাজায়।</string>
+    <string name="noor_channel_remind">নামাজের রিমাইন্ডার</string>
+    <string name="noor_channel_remind_desc">প্রতিটি নামাজের কয়েক মিনিট আগে একটি রিমাইন্ডার, যদি আপনি Minhad-এ চালু করে থাকেন। আপনার বিজ্ঞপ্তির সাউন্ড ব্যবহার করে এবং “বিরক্ত করবে না” মেনে চলে।</string>
+    <string name="noor_remind_title">%1$s, %2$s পর</string>
+    <string name="noor_remind_title_sunrise">ফজরের সময় শেষ হবে %1$s পর</string>
+    <plurals name="noor_remind_minutes">
+        <item quantity="one">%1$s মিনিট</item>
+        <item quantity="other">%1$s মিনিট</item>
+    </plurals>
+    <string name="noor_after_title">%1$s শুরু হয়েছে %2$s আগে</string>
+    <string name="noor_after_title_sunrise">সূর্যোদয় হয়েছে %1$s আগে</string>
+    <string name="noor_alarm_before">%2$s-এর %1$s আগে</string>
+    <string name="noor_alarm_after">%2$s-এর %1$s পরে</string>
+    <plurals name="noor_alarm_snooze_for">
+        <item quantity="one">%1$s মিনিট স্নুজ</item>
+        <item quantity="other">%1$s মিনিট স্নুজ</item>
+    </plurals>
+    <string name="noor_alarm_snoozed">%1$s পর্যন্ত স্নুজ</string>
+    <string name="noor_alarm_dismiss">বন্ধ করুন</string>
+    <string name="noor_alarm_failed">অ্যালার্ম তার সাউন্ড বাজাতে পারেনি।</string>
+    <plurals name="noor_alarm_hours">
+        <item quantity="one">%1$s ঘণ্টা</item>
+        <item quantity="other">%1$s ঘণ্টা</item>
+    </plurals>
+    <string name="noor_alarm_hm">%1$s %2$s</string>
+</resources>

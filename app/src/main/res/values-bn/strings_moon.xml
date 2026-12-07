@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Moon page. Bengali (bn), 0.34 beta. Directions are plain nouns (উত্তর-পূর্ব); the sentences put "দিকে" after them. -->
+<resources>
+    <string name="moon_title">চাঁদ</string>
+    <string name="moon_phase_new">অমাবস্যা</string>
+    <string name="moon_phase_waxing_crescent">বর্ধমান বাঁকা চাঁদ</string>
+    <string name="moon_phase_first_quarter">প্রথম পাদ</string>
+    <string name="moon_phase_waxing_gibbous">বর্ধমান কুঁজো চাঁদ</string>
+    <string name="moon_phase_full">পূর্ণিমা</string>
+    <string name="moon_phase_waning_gibbous">ক্ষীয়মাণ কুঁজো চাঁদ</string>
+    <string name="moon_phase_last_quarter">শেষ পাদ</string>
+    <string name="moon_phase_waning_crescent">ক্ষীয়মাণ বাঁকা চাঁদ</string>
+    <string name="moon_lit">%1$s আলোকিত</string>
+    <string name="moon_group_now">এখন</string>
+    <string name="moon_group_today">আজ</string>
+    <string name="moon_group_next">আসন্ন</string>
+    <string name="moon_distance">দূরত্ব</string>
+    <string name="moon_size">দৃশ্যমান আকার</string>
+    <string name="moon_rise">চন্দ্রোদয়</string>
+    <string name="moon_set">চন্দ্রাস্ত</string>
+    <string name="moon_none_today">আজ নেই</string>
+    <string name="moon_open">চাঁদ খুলুন</string>
+    <string name="moon_dir_n">উত্তর</string>
+    <string name="moon_dir_ne">উত্তর-পূর্ব</string>
+    <string name="moon_dir_e">পূর্ব</string>
+    <string name="moon_dir_se">দক্ষিণ-পূর্ব</string>
+    <string name="moon_dir_s">দক্ষিণ</string>
+    <string name="moon_dir_sw">দক্ষিণ-পশ্চিম</string>
+    <string name="moon_dir_w">পশ্চিম</string>
+    <string name="moon_dir_nw">উত্তর-পশ্চিম</string>
+    <plurals name="moon_age_days">
+        <item quantity="one">%s দিন</item>
+        <item quantity="other">%s দিন</item>
+    </plurals>
+    <plurals name="moon_age_hours">
+        <item quantity="one">%s ঘণ্টা</item>
+        <item quantity="other">%s ঘণ্টা</item>
+    </plurals>
+    <string name="moon_age_join">%1$s %2$s</string>
+    <string name="moon_seen_from_then">%1$s থেকে যেমন দেখা যায়</string>
+    <string name="moon_scrub_label">মাসের মধ্য দিয়ে এগোন</string>
+    <string name="moon_day_today">আজ</string>
+    <string name="moon_day_tomorrow">আগামীকাল</string>
+    <string name="moon_day_yesterday">গতকাল</string>
+    <string name="moon_when">%1$s, %2$s</string>
+    <string name="moon_now">এখন</string>
+    <string name="moon_back_now">এখনকার সময়ে ফিরুন</string>
+    <string name="moon_age_old">বয়স %1$s</string>
+    <string name="moon_find_title">চাঁদ খুঁজুন</string>
+    <string name="moon_find_ahead">আপনার সামনে</string>
+    <string name="moon_find_up_detail">দিগন্তের %1$s উপরে, %2$s দিকে&#160;(%3$s)</string>
+    <string name="moon_find_down">দিগন্তের নিচে</string>
+    <string name="moon_find_rises">%1$s-এ %2$s দিকে উঠবে&#160;(%3$s)</string>
+    <string name="moon_find_rises_tomorrow">আগামীকাল %1$s-এ %2$s দিকে উঠবে&#160;(%3$s)</string>
+    <string name="moon_find_rises_on">%1$s %2$s-এ %3$s দিকে উঠবে&#160;(%4$s)</string>
+    <string name="moon_find_sets_on">%1$s %2$s-এ অস্ত যাবে</string>
+    <string name="moon_find_no_rise">আগামী দুই দিনে উঠবে না</string>
+    <string name="moon_find_sets">%1$s-এ অস্ত যাবে</string>
+    <string name="moon_find_sets_tomorrow">আগামীকাল %1$s-এ অস্ত যাবে</string>
+    <string name="moon_find_towards">%1$s দিকে</string>
+    <string name="moon_find_bearing">উত্তর থেকে %1$s</string>
+    <string name="moon_find_no_compass">এই ফোনে কম্পাস নেই।</string>
+    <string name="moon_find_altitude">দিগন্তের উপরে</string>
+    <string name="moon_find_title_now">এই মুহূর্তে চাঁদ</string>
+    <string name="moon_find_up_short">দিগন্তের %1$s উপরে, উত্তর থেকে %2$s</string>
+    <string name="moon_find_silent">কম্পাস সাড়া দিচ্ছে না।</string>
+    <string name="moon_seen_from_hint">এখন %1$s থেকে যেমন দেখা যায় · দিন বদলাতে চাঁদ টানুন</string>
+    <plurals name="moon_offset_later">
+        <item quantity="one">+%s দিন</item>
+        <item quantity="other">+%s দিন</item>
+    </plurals>
+    <plurals name="moon_offset_earlier">
+        <item quantity="one">−%s দিন</item>
+        <item quantity="other">−%s দিন</item>
+    </plurals>
+</resources>

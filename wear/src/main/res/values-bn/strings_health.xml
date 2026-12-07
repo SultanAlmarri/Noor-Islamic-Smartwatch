@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samsung Health on Minhad Studio's face. Bengali (bn), 0.34 beta. -->
+<resources>
+    <string name="health_allow">ফেসে Samsung Health দেখান</string>
+    <string name="health_why">ফেসে আপনার হৃদস্পন্দন ও পদক্ষেপ দেখা যাবে। Samsung Health যা রেকর্ড করে, Minhad শুধু সেটুকুই দেখায়।</string>
+    <string name="health_from_samsung">হৃদস্পন্দন ও পদক্ষেপ আসে Samsung Health থেকে। বদলাতে ফেস স্পর্শ করে ধরে রাখুন, তারপর “নিজের মতো সাজান”।</string>
+    <string name="health_slot_heart">হৃদস্পন্দন</string>
+    <string name="health_slot_steps">পদক্ষেপ</string>
+</resources>

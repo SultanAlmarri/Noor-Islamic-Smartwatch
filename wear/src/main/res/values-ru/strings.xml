@@ -80,7 +80,7 @@
     <string name="tasbih_round_done_body">Да примет Аллах</string>
     <string name="tasbih_after_prayer">После намаза</string>
     <string name="tasbih_no_target">Без цели, отметка каждые 33</string>
-    <string name="tasbih_times">%1$s раз</string>
+    <string name="tasbih_times">Повторов: %1$s</string>
     <string name="tasbih_reset">Начать заново</string>
     <string name="tasbih_vibrate">Вибрация</string>
     <string name="tasbih_totals">Сегодня %1$s · Всего %2$s</string>
