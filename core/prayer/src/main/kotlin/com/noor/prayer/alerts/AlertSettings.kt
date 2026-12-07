@@ -1,6 +1,7 @@
 package com.noor.prayer.alerts
 
 import com.noor.prayer.Prayer
+import java.time.LocalDate
 
 /** What happens at a prayer time. */
 enum class AlertMode {
@@ -151,6 +152,13 @@ data class AlertSettings(
     }
 
     fun withoutAlarm(id: Int): AlertSettings = copy(alarms = alarms.filterNot { it.id == id })
+
+    /**
+     * 0.35: the alarm [id]'s ring of the prayer date [date] skipped ("Off for today"), or ([date] null) nothing skipped
+     * any more (Undo). Skips gone by ([today], the place's date) are cleared from every alarm at the same time.
+     */
+    fun withSkip(id: Int, date: LocalDate?, today: LocalDate): AlertSettings =
+        copy(alarms = alarms.map { a -> if (a.id == id) a.copy(skipDate = date) else a.withoutStaleSkip(today) })
 
     /** The id a new alarm gets, or null when there are [PrayerAlarm.MAX] already. */
     fun nextAlarmId(): Int? = (1..PrayerAlarm.MAX).firstOrNull { id -> alarms.none { it.id == id } }

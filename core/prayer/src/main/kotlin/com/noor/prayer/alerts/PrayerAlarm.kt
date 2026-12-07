@@ -60,11 +60,31 @@ data class PrayerAlarm(
      * new alarm, why can't I control the volume of it?"). 100, the default, is how every alarm rang until 0.26.
      */
     val volumePercent: Int = 100,
+    /**
+     * 0.35: "Off for today" (the owner: "turn off an alarm just for today, and I want it to automatically turn on for
+     * tomorrow, just like in the Samsung Alarms app"): the one ring of the prayer date [skipDate] does not ring; every
+     * other ring does. Named by the ring's PRAYER date ([PlannedAlarm.date]), never by its time or the phone's calendar
+     * date: "30 min after Isha" rings after midnight, "24 h before Fajr" the day before, and the time moves with the
+     * place and the settings; the prayer date of one ring does not. Null: nothing skipped. A date gone by means nothing
+     * (prayer dates never come back) and is cleared ([withoutStaleSkip]); turning the alarm off or on, or editing it,
+     * clears it, as Samsung's and Pixel's clocks do.
+     */
+    val skipDate: LocalDate? = null,
 ) {
     /** From the prayer's time to the alarm's: negative before it. */
     val offset: Duration get() = Duration.ofMinutes(if (after) minutes.toLong() else -minutes.toLong())
 
     fun on(day: DayOfWeek): Boolean = days and (1 shl (day.value - 1)) != 0
+
+    /** 0.35: whether the ring of the prayer date [date] is the one skipped ([skipDate]). */
+    fun skips(date: LocalDate): Boolean = skipDate == date
+
+    /**
+     * 0.35: without a skip that can no longer matter: one more than two days before [today] (the place's date). A ring
+     * is at most a day from its prayer date (24 hours before or after the prayer), so two days leaves a margin.
+     */
+    fun withoutStaleSkip(today: LocalDate): PrayerAlarm =
+        if (skipDate != null && skipDate.isBefore(today.minusDays(2))) copy(skipDate = null) else this
 
     fun normalized(): PrayerAlarm = copy(
         minutes = minutes.coerceIn(1, MAX_MINUTES), days = days.coerceIn(0, PrayerAlert.ALL_DAYS),
@@ -79,12 +99,13 @@ data class PrayerAlarm(
 
     /**
      * One entry of the "alarms" field: commas between fields; the label percent-encoded (no , ; | = left in it). (New
-     * fields go at the end: 0.18 the length, 0.27 the volume; a reader that stops before them reads the rest as before.)
+     * fields go at the end: 0.18 the length, 0.27 the volume, 0.35 the date skipped; a reader that stops before them reads
+     * the rest as before. The date is written only when there is one, so an alarm with none encodes exactly as in 0.34.)
      */
-    fun encode(): String = listOf(
+    fun encode(): String = (listOf(
         id, if (enabled) 1 else 0, prayer.name, if (after) "A" else "B", minutes, days, sound.name, customId ?: "",
         if (vibrate) 1 else 0, snoozeMinutes, URLEncoder.encode(label, "UTF-8"), if (short) 1 else 0, volumePercent,
-    ).joinToString(",")
+    ) + listOfNotNull(skipDate?.toString())).joinToString(",")
 
     companion object {
         /** At most this many alarms (each holds one of Android's alarms, and another while snoozed). */
@@ -116,6 +137,8 @@ data class PrayerAlarm(
                 label = f.getOrNull(10)?.let { URLDecoder.decode(it, "UTF-8") } ?: "",
                 short = f.getOrNull(11) == "1",
                 volumePercent = f.getOrNull(12)?.toIntOrNull() ?: 100,
+                // (0.35; a date that cannot be read is no skip: the alarm rings.)
+                skipDate = f.getOrNull(13)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             ).normalized()
         }.getOrNull()
     }
@@ -149,11 +172,20 @@ object AlarmPlanner {
 
     private fun nextIn(events: List<com.noor.prayer.TimedEvent>, alarm: PrayerAlarm, now: Instant): PlannedAlarm? {
         if (alarm.days == 0) return null
+        // (0.35: the ring of the prayer date skipped is passed over, and with it the plan, the list, the header and
+        // Android's next alarm all name the ring after it.)
         return events.asSequence()
-            .filter { it.prayer == alarm.prayer && alarm.on(it.date.dayOfWeek) }
+            .filter { it.prayer == alarm.prayer && alarm.on(it.date.dayOfWeek) && !alarm.skips(it.date) }
             .map { PlannedAlarm(alarm, it.date, it.at, it.at.plus(alarm.offset)) }
             .firstOrNull { it.at.isAfter(now) }
     }
+
+    /**
+     * 0.35: the ring "Skip" would skip: the next one strictly after [now], as if nothing were skipped (so a second Skip
+     * names the same ring, never the one after it). Skipping while an alarm rings, or in the minutes it may still ring
+     * late, skips the next ring, not the one sounding.
+     */
+    fun skipTarget(config: WatchConfig, alarm: PrayerAlarm, now: Instant): PlannedAlarm? = next(config, alarm.copy(skipDate = null), now)
 
     /** The next ring of every alarm that is on, soonest first. */
     fun plan(config: WatchConfig, alerts: AlertSettings, now: Instant): List<PlannedAlarm> {
@@ -171,12 +203,12 @@ object AlarmPlanner {
     }
 
     /**
-     * Re-checks an alarm as it fires: null when it was turned off or deleted, its prayer moved (it is armed again at
+     * Re-checks an alarm as it fires: null when it was turned off, deleted or skipped for that day (0.35), its prayer moved (it is armed again at
      * the new time), or it is too late to be of use; otherwise when it is due.
      */
     fun onFire(config: WatchConfig, alerts: AlertSettings, id: Int, date: LocalDate, now: Instant): PlannedAlarm? {
         val alarm = alerts.alarms.firstOrNull { it.id == id && it.enabled } ?: return null
-        if (!alarm.on(date.dayOfWeek)) return null
+        if (!alarm.on(date.dayOfWeek) || alarm.skips(date)) return null
         val prayerAt = config.day(date).instant(alarm.prayer) ?: return null
         val at = prayerAt.plus(alarm.offset)
         val late = Duration.between(at, now)
