@@ -524,7 +524,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         val shore: FloatArray by lazy { meta.optJSONArray("shore")?.let { a -> FloatArray(4) { a.optDouble(it, 0.0).toFloat() } } ?: floatArrayOf(0f, 0f, 0f, 0f) }
         val eyeZ: Float? by lazy { meta.optJSONArray("eye")?.optDouble(2, 2.0)?.toFloat() }
     }
-    private class Loaded(val set: Baked?, val name: String, val w: Int, val h: Int, val grey: Boolean, val nearest: Boolean, val pixels: ByteBuffer?)
+    private class Loaded(val set: Baked?, val name: String, val w: Int, val h: Int, val grey: Boolean, val nearest: Boolean, val pixels: ByteBuffer?, val gen: Int = 0)
     private class Slot { var live: List<Baked> = emptyList(); var out: Tex? = null; var outT: Target? = null; var drawnKey = ""; var drawnAt = 0L }
 
     private val baked = HashMap<String, Baked?>()
@@ -710,21 +710,29 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
     private val nightPictures = listOf("tMilky" to "milkyway.webp", "tMilkyHi" to "starfield.webp", "tMoon" to "moon.jpg")
     private var nightAsked = false
     private var nightLeft = 0
+    /**
+     * (0.35) Which asking the night's pictures belong to: a context lost while they were being read asks for them again,
+     * and the first asking's pictures, arriving late, must not be counted or uploaded a second time (until 0.34 they
+     * were: [nightLeft] went below zero, the stars were taken as ready before their pictures, and a texture leaked).
+     */
+    private var nightGen = 0
     private fun askNight() {
         if (nightAsked) return
         nightAsked = true
         nightLeft = nightPictures.size
+        val gen = ++nightGen
         for ((name, file) in nightPictures) {
             val sample = if (name != "tMoon" && tier.ordinal >= RealSky.Tier.MEDIUM.ordinal) 2 else 1
             loader.execute(Job(true, jobOrder.incrementAndGet()) {
-                val out = runCatching { decode("sky2/night/$file", sample, false).let { (w, h, px) -> Loaded(null, name, w, h, false, false, px) } }
-                    .getOrElse { Log.w(TAG, "No picture $file", it); Loaded(null, name, 0, 0, false, false, null) }
+                val out = runCatching { decode("sky2/night/$file", sample, false).let { (w, h, px) -> Loaded(null, name, w, h, false, false, px, gen) } }
+                    .getOrElse { Log.w(TAG, "No picture $file", it); Loaded(null, name, 0, 0, false, false, null, gen) }
                 loaded.add(out)
                 wake()
             })
         }
     }
     private fun night(l: Loaded) {
+        if (l.gen != nightGen) { giveBack(l.pixels); return }    // read for a context that is gone
         nightLeft--
         val px = l.pixels ?: return
         if (!glReady) { giveBack(px); return }

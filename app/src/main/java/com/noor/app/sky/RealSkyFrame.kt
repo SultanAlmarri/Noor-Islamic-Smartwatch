@@ -1006,6 +1006,11 @@ internal class RealSkyFrame(
             var light = if (moonLight && !moonUp) floatArrayOf(0f, 1f, 0f) else lw.dir
             if (flip) { lw = lw.mirrored(); cw = cw.mirrored(); light = floatArrayOf(-light[0], light[1], light[2]) }
             // (The hours the Sun rises and sets at, for the day's programme of skies: SkyDirector.programme.)
+            // (0.35, bug hunt A.8) The programme's "hours" are the day's fraction × 24, also on a daylight-saving day of
+            // 23 or 25 hours: there they run up to an hour off the clock, on purpose. The clock's own hour jumps at the
+            // change, and the hours since midnight jump at the next midnight (25 → 0); either would change the clouds at
+            // a stroke (SkyDirectorTest.theCloudsNeverChangeAtAStroke). The Sun's hours are counted the same way, so the
+            // hours of colour still fall on sunrise and sunset.
             var rise = 6f; var set = 18f
             val sm = scene.samples
             for (i in 1 until sm.size) {
