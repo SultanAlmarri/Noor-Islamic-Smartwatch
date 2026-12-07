@@ -10,6 +10,15 @@
         <item>Maghrib</item>
         <item>Isya</item>
     </string-array>
+<string-array name="core_prayers_short">
+        <item>Subuh</item>
+        <item>Terbit</item>
+        <item>Dzuhur</item>
+        <item>Ashar</item>
+        <item>Maghrib</item>
+        <item>Isya</item>
+    </string-array>
+    <string name="core_jumuah_short">Jumat</string>
     <string name="core_jumuah">Jumat</string>
     <string-array name="core_hijri_months">
         <item>Muharam</item>

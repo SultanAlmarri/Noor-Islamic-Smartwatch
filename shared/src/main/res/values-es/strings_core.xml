@@ -11,6 +11,7 @@
         <item>Maghrib</item>
         <item>Isha</item>
     </string-array>
+    <string name="core_jumuah_short">Yumu’a</string>
     <string-array name="core_prayers_short">
         <item>Fajr</item>
         <item>Shuruq</item>

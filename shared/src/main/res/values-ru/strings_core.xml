@@ -11,6 +11,15 @@
         <item>Магриб</item>
         <item>Иша</item>
     </string-array>
+<string-array name="core_prayers_short">
+        <item>Фаджр</item>
+        <item>Восход</item>
+        <item>Зухр</item>
+        <item>Аср</item>
+        <item>Магриб</item>
+        <item>Иша</item>
+    </string-array>
+    <string name="core_jumuah_short">Джума</string>
     <string name="core_jumuah">Джума</string>
     <!-- Genitive forms ("до Асра"), from docs/glossary/ru.md (the translator's table); added by the wiring helper. -->
     <string-array name="core_prayers_genitive">

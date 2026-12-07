@@ -10,6 +10,15 @@
         <item>Maghrib</item>
         <item>Icha</item>
     </string-array>
+<string-array name="core_prayers_short">
+        <item>Fajr</item>
+        <item>Chourouq</item>
+        <item>Dhohr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Icha</item>
+    </string-array>
+    <string name="core_jumuah_short">Joumou’a</string>
     <string name="core_jumuah">Joumou’a</string>
 
     <string-array name="core_hijri_months">

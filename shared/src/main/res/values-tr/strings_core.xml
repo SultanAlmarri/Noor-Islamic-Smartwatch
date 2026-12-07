@@ -10,6 +10,15 @@
         <item>Akşam</item>
         <item>Yatsı</item>
     </string-array>
+<string-array name="core_prayers_short">
+        <item>İmsak</item>
+        <item>Güneş</item>
+        <item>Öğle</item>
+        <item>İkindi</item>
+        <item>Akşam</item>
+        <item>Yatsı</item>
+    </string-array>
+    <string name="core_jumuah_short">Cuma</string>
     <string name="core_jumuah">Cuma</string>
     <string-array name="core_hijri_months">
         <item>Muharrem</item>

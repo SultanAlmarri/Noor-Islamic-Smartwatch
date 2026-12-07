@@ -1278,7 +1278,7 @@ private fun DateBar(
     // Spanish "miércoles 4 de noviembre de 2026" left "2026" alone on a second line). English and Arabic as before.
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val titleStyle = MaterialTheme.typography.titleMedium
-    val room = with(LocalDensity.current) { (maxWidth - 2 * 48.dp - 24.dp).roundToPx() }
+    val room = with(LocalDensity.current) { (maxWidth - 120.dp).roundToPx() }
     val longFits = f.other == null || remember(date, f, room, titleStyle) {
         measurer.measure(f.weekday(date) + "  " + f.gregorianDate(date), titleStyle.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width <= room
     }

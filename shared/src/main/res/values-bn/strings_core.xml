@@ -10,6 +10,15 @@
         <item>মাগরিব</item>
         <item>এশা</item>
     </string-array>
+<string-array name="core_prayers_short">
+        <item>ফজর</item>
+        <item>সূর্যোদয়</item>
+        <item>জোহর</item>
+        <item>আসর</item>
+        <item>মাগরিব</item>
+        <item>এশা</item>
+    </string-array>
+    <string name="core_jumuah_short">জুমা</string>
     <string name="core_jumuah">জুমা</string>
 
     <string-array name="core_hijri_months">

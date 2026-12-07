@@ -80,8 +80,10 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
      * The short forms. A translation without them yet gets the English ones from `values/`: then its own full names
      * stand in for them (never English short names under a translated full name).
      */
-    private val prayersShort = arr(R.array.core_prayers_short, 6).takeIf { it != ENGLISH_PRAYERS || prayers == ENGLISH_PRAYERS } ?: prayers
-    private val jumuahShort = res.getString(R.string.core_jumuah_short).takeIf { it != ENGLISH_JUMUAH || jumuah == ENGLISH_JUMUAH } ?: jumuah
+    // (0.34 review) Read as given: every language writes its short names (German's "Shuruq" equals English's, which the
+    // "not translated" test below took for a missing translation, so the cut "Sonnenaufgang" stood in the alarm's wheel).
+    private val prayersShort = arr(R.array.core_prayers_short, 6)
+    private val jumuahShort = res.getString(R.string.core_jumuah_short)
     /** After "until", "before", "after" (Russian's genitive); a translation without them yet: its own names. */
     private val prayersGenitive = arr(R.array.core_prayers_genitive, 6).takeIf { it != ENGLISH_PRAYERS || prayers == ENGLISH_PRAYERS } ?: prayers
     private val jumuahGenitive = res.getString(R.string.core_jumuah_genitive).takeIf { it != ENGLISH_JUMUAH || jumuah == ENGLISH_JUMUAH } ?: jumuah
