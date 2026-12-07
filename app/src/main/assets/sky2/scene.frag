@@ -225,11 +225,14 @@ vec4 layerAt(sampler2D t, vec4 f, float slide, vec2 vp) {
     // Each layer is kept as a window of the sky in equal angles (layer.frag): the point of the view, as a direction.
     float fpx = 1.15 * uView.x, dx = vp.x - 0.5 * uView.x;
     float az = atan(dx / fpx) / DEG, el = atan((uCam.y - vp.y) / sqrt(fpx * fpx + dx * dx)) / DEG;
-    vec2 uv = vec2(0.5 + az / (2.0 * SKYWIN_AZ), (SKYWIN_EL1 - el) / (SKYWIN_EL1 - SKYWIN_EL0));
-    if (uv.y >= 1.0 || uv.y <= 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return vec4(0.0);
+    // (Over the window's top: its last rows, mirrored, thinning out: SKYWIN_TOP.)
+    float over = max(el - SKYWIN_EL1, 0.0);
+    if (over >= SKYWIN_TOP) return vec4(0.0);
+    vec2 uv = vec2(0.5 + az / (2.0 * SKYWIN_AZ), (SKYWIN_EL1 - el + 2.0 * over) / (SKYWIN_EL1 - SKYWIN_EL0));
+    if (uv.y >= 1.0 || uv.y < 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return vec4(0.0);
     // (Where one set passes out and the next comes in, the two are added: together never more than solid.)
     vec4 c = texture(t, vec2(uv.x, 1.0 - uv.y));
-    return c / max(c.a, 1.0);
+    return c / max(c.a, 1.0) * smoothstep(SKYWIN_TOP, 0.0, over);
 }
 
 // Round the Sun the lower clouds stand apart when the weather lets it through (uSunPart.x). Not as a round hole: in
