@@ -161,7 +161,18 @@ private fun styleName(s: WatchAlertStyle) = stringResource(when (s) {
 })
 
 @Composable
-private fun languageName(l: String) = stringResource(when (l) { "en" -> R.string.display_en; "ar" -> R.string.display_ar; else -> R.string.display_follow })
+private fun languageName(l: String) = when (l) {
+    "en" -> stringResource(R.string.display_en)
+    "ar" -> stringResource(R.string.display_ar)
+    // (0.34) The other languages in their own names ("Türkçe").
+    else -> com.noor.prayer.text.Langs.byTag(l)?.takeIf { it in com.noor.prayer.text.Langs.shipped }?.autonym ?: stringResource(R.string.display_follow)
+}
+
+/** (0.34) The watch's language chip steps through the watch's own, English, Arabic and the other shipped languages. */
+internal fun nextLanguage(l: String): String {
+    val tags = listOf("") + com.noor.prayer.text.Langs.shipped.map { it.tag }
+    return tags[(tags.indexOf(l).coerceAtLeast(0) + 1) % tags.size]
+}
 
 /** Where the times come from, in full: the phone or this watch, the place, Asr and the Hijri date. */
 @Composable
@@ -223,7 +234,7 @@ fun AlertSettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                     item { NoorChip(stringResource(R.string.alert_sound), R.drawable.ic_sound, { a.onSetup { it.copy(alertStyle = nextStyle(it.alertStyle)) } }, secondary = styleName(setup.alertStyle), iconTint = Tint.Orange) }
                     item {
                         NoorChip(stringResource(R.string.alert_prayers), R.drawable.ic_prayer_dhuhr, a.onPrayers,
-                            secondary = Prayer.entries.filter { it in setup.alertPrayers }.joinToString(if (t.arabic) "، " else ", ") { t.name(it) }
+                            secondary = Prayer.entries.filter { it in setup.alertPrayers }.joinToString(t.comma) { t.name(it) }
                                 .ifEmpty { stringResource(R.string.alert_prayers_none) })
                     }
                     s.config?.let { c -> item { AlertSection(c, t) } }
@@ -246,7 +257,7 @@ fun DisplaySettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
             item { Header(stringResource(R.string.settings_display)) }
             item {
                 NoorChip(stringResource(R.string.display_language), R.drawable.ic_language, iconTint = Tint.Teal, onClick =
-                    { a.onSetup { it.copy(language = when (it.language) { "" -> "en"; "en" -> "ar"; else -> "" }) } }, secondary = languageName(setup.language))
+                    { a.onSetup { it.copy(language = nextLanguage(it.language)) } }, secondary = languageName(setup.language))
             }
             item {
                 NoorChip(stringResource(R.string.display_digits), R.drawable.ic_numbers, { a.onSetup { it.copy(arabicDigits = !it.arabicDigits) } }, iconTint = Tint.Indigo,

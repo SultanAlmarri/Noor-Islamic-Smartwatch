@@ -292,7 +292,7 @@ private fun MoonDial(headingNow: () -> Double?, target: Double?, up: Boolean, ah
     val density = LocalDensity.current
     val context = LocalContext.current
     val accent by animateColorAsState(if (ahead) c.success else c.gold, tween(300), label = "moonDialAccent")
-    val labels = if (f.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
+    val labels = f.other?.compass ?: if (f.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
     val paint = remember(density, context) {
         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = android.graphics.Paint.Align.CENTER; textSize = with(density) { 14.sp.toPx() }

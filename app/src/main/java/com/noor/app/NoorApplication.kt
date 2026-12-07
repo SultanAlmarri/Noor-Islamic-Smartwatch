@@ -124,6 +124,8 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
+        // 0.34: the words of the languages other than English and Arabic (resources; works before the first unlock too).
+        com.noor.shared.CoreWords.install(this)
         if (androidx.core.os.UserManagerCompat.isUserUnlocked(this)) { start(); return }
         // 0.22, Direct Boot: started by a prayer alarm (or the boot) before the first unlock. Everything else waits for it.
         val unlocked = object : android.content.BroadcastReceiver() {

@@ -21,5 +21,6 @@ fun rememberAppFormatter(): Formatter {
     val app = LocalContext.current.applicationContext as? NoorApplication
     val s by (app?.container?.settings?.settings ?: kotlinx.coroutines.flow.emptyFlow()).collectAsState(initial = null)
     val ar = isArabicUi()
-    return remember(ar, s?.numerals, s?.timeFormat) { Formatter(ar, s?.numerals ?: Numerals.WESTERN, s?.timeFormat ?: TimeFormat.H12) }
+    val words = uiWords()
+    return remember(ar, words, s?.numerals, s?.timeFormat) { Formatter(ar, s?.numerals ?: Numerals.WESTERN, s?.timeFormat ?: TimeFormat.H12, words) }
 }

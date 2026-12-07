@@ -86,7 +86,7 @@ internal const val WAITING = 0.42f
 @Composable
 internal fun GroupLabel(text: String, modifier: Modifier = Modifier, trailing: String? = null) {
     Row(modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = pageInk(NoorTheme.colors.textMuted),
+        Text(text.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = pageInk(NoorTheme.colors.textMuted),
             modifier = Modifier.weight(1f).semantics { heading() })
         if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = pageInk(NoorTheme.colors.textSecondary))
     }

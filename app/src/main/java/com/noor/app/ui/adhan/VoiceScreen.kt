@@ -1,6 +1,7 @@
 package com.noor.app.ui.adhan
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.noor.app.ui.components.uiWords
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -135,7 +136,8 @@ fun VoiceScreen(contentPadding: PaddingValues, target: Prayer?, onBack: () -> Un
     val custom by vm.custom.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val uiw = uiWords()
+    val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val lib = vm.library
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.consumeMessage() } }

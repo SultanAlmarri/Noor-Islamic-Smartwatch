@@ -277,7 +277,7 @@ internal fun RowScope.PictureTile(label: String, selected: Boolean, onClick: () 
 internal fun PanelHeader(title: String, value: String? = null) {
     val c = NoorTheme.colors
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = onSky(c.textMuted),
+        Text(title.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = onSky(c.textMuted),
             modifier = Modifier.weight(1f).semantics { heading() })
         if (value != null) Text(value, style = FootnoteStyle, color = onSky(c.textSecondary), maxLines = 1)
     }

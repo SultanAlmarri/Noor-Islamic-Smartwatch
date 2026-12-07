@@ -4,6 +4,10 @@ import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
+import com.noor.prayer.calendar.IslamicEvent
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
+import com.noor.prayer.text.Words
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -13,15 +17,25 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /** Text formatting with numerals chosen independently of the language (as on the watch face). */
-class Formatter(val arabic: Boolean, private val numerals: Numerals, private val timeFormat: TimeFormat) {
+class Formatter(val arabic: Boolean, private val numerals: Numerals, private val timeFormat: TimeFormat, words: Words? = null) {
+
+    /**
+     * 0.34: the words of a language other than English and Arabic (Turkish, Urdu...), from its resources; null in
+     * English and Arabic, whose texts are written by 0.33's own code below, unchanged. Every function that writes a
+     * word asks this first.
+     */
+    val other: Words? = words?.takeIf { !arabic && it.lang != Langs.EN && it.lang != Langs.AR }
+
+    /** The language this formatter writes. */
+    val lang: Lang get() = other?.lang ?: if (arabic) Langs.AR else Langs.EN
 
     // (0.33) Two formatters for the same language, digits and clock write the same text: they are equal. Most pages
     // make a new one each time they are composed (Settings, the Adhan tab's pages, the location pages, the watch's);
     // compared as two different objects, it made every row and card it was handed to look changed, so each was
     // composed again whenever anything on its page changed. (The home screen, the timetable, the Qibla, the Moon
     // and the times of du'a already kept theirs.)
-    override fun equals(other: Any?): Boolean = this === other || (other is Formatter && arabic == other.arabic && numerals == other.numerals && timeFormat == other.timeFormat)
-    override fun hashCode(): Int = (arabic.hashCode() * 31 + numerals.hashCode()) * 31 + timeFormat.hashCode()
+    override fun equals(other: Any?): Boolean = this === other || (other is Formatter && arabic == other.arabic && numerals == other.numerals && timeFormat == other.timeFormat && this.other?.lang == other.other?.lang)
+    override fun hashCode(): Int = ((arabic.hashCode() * 31 + numerals.hashCode()) * 31 + timeFormat.hashCode()) * 31 + (other?.lang?.hashCode() ?: 0)
 
     /**
      * The digits chosen in Noor, whatever produced [s]: String.format and friends write the process's default
@@ -45,7 +59,7 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
         return if (timeFormat == TimeFormat.H24) digits("%02d:%02d".format(h, mm)) to null
         else {
             val h12 = if (h % 12 == 0) 12 else h % 12
-            val suffix = if (arabic) (if (h < 12) "ص" else "م") else (if (h < 12) "AM" else "PM")
+            val suffix = other?.ampm(h >= 12) ?: if (arabic) (if (h < 12) "ص" else "م") else (if (h < 12) "AM" else "PM")
             digits("%d:%02d".format(h12, mm)) to suffix
         }
     }
@@ -75,6 +89,7 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     }
 
     fun gregorian(date: LocalDate): String {
+        other?.let { w -> return w.weekdayDate(w.weekday(date.dayOfWeek), w.date(number(date.dayOfMonth), w.month(date.month, inDate = true), number(date.year))) }
         val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
         val day = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
         // Format the numbers ourselves so the numeral choice is respected in both languages.
@@ -82,22 +97,39 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
         return "$day ${digits(date.dayOfMonth.toString())} $month ${digits(date.year.toString())}"
     }
 
-    fun hijri(h: HijriDate): String =
+    fun hijri(h: HijriDate): String = other?.let { w -> w.hijriDate(number(h.day), w.hijriMonth(h.month), number(h.year), era = true) } ?:
         "${digits(h.day.toString())} ${if (arabic) h.monthNameAr else h.monthNameEn} ${digits(h.year.toString())}" + if (arabic) " هـ" else " AH"
 
-    fun prayerName(p: Prayer): String = if (arabic) p.ar else p.en
+    fun prayerName(p: Prayer): String = other?.prayer(p) ?: if (arabic) p.ar else p.en
 
     /** Dhuhr is shown as Jumu'ah on Fridays. */
     fun prayerName(p: Prayer, date: LocalDate): String =
-        if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) (if (arabic) "الجمعة" else "Jumu’ah") else prayerName(p)
+        if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) (other?.jumuah() ?: if (arabic) "الجمعة" else "Jumu’ah") else prayerName(p)
+
+    /** 0.34: a Hijri month's name ("Jumada al-Ula", "جمادى الأولى", "Cemaziyelevvel"). */
+    fun hijriMonth(month: Int): String = other?.hijriMonth(month) ?: if (arabic) HijriDate.MONTHS_AR[month - 1] else HijriDate.MONTHS_EN[month - 1]
+
+    /** 0.34: the Hijri era after a year ("AH", "هـ"). */
+    val era: String get() = (other as? com.noor.shared.ResWords)?.era ?: if (arabic) "هـ" else "AH"
+
+    /** 0.34: an Islamic day's name. */
+    fun event(e: IslamicEvent): String = other?.event(e) ?: if (arabic) e.ar else e.en
+
+    /** 0.34: between the items of a list. */
+    val listComma: String get() = other?.listComma ?: if (arabic) "، " else ", "
 
 
-    val locale: Locale get() = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
+    val locale: Locale get() = other?.let { Locale.forLanguageTag(it.lang.tag) } ?: if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
 
     fun number(n: Int): String = digits(n.toString())
 
     /** Length of a sound: "0.5 s", "22 s", "3:05". */
     fun duration(seconds: Double): String {
+        other?.let { w ->
+            if (seconds < 1.0) return w.seconds(digits("%.1f".format(Locale.ENGLISH, seconds)).replace('.', w.decimalMark))
+            val t = kotlin.math.round(seconds).toLong().coerceAtLeast(1)
+            return if (t < 60) w.seconds(digits(t.toString())) else digits("%d:%02d".format(Locale.ROOT, t / 60, t % 60))
+        }
         val unit = if (arabic) " ث" else " s"
         if (seconds < 1.0) return digits("%.1f".format(Locale.ENGLISH, seconds)).replace('.', if (arabic) '٫' else '.') + unit
         val t = kotlin.math.round(seconds).toLong().coerceAtLeast(1)
@@ -131,24 +163,25 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     /** Whole kilometres with grouping, e.g. "1,633 km". */
     fun kilometres(km: Double): String {
         val s = String.format(Locale.US, "%,d", Math.round(km))
-        return (if (numerals == Numerals.ARABIC_INDIC) digits(s).replace(',', '٬') else s) + if (arabic) " كم" else " km"
+        val n = if (numerals == Numerals.ARABIC_INDIC) digits(s).replace(',', '٬') else s
+        return other?.kilometres(n) ?: (n + if (arabic) " كم" else " km")
     }
 
-    fun weekday(date: LocalDate): String = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+    fun weekday(date: LocalDate): String = other?.weekday(date.dayOfWeek) ?: date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
 
     fun weekdayShort(d: DayOfWeek): String =
-        if (arabic) d.getDisplayName(TextStyle.FULL, locale) else d.getDisplayName(TextStyle.SHORT, locale).take(3)
+        if (other != null) other.weekday(d, short = true) else if (arabic) d.getDisplayName(TextStyle.FULL, locale) else d.getDisplayName(TextStyle.SHORT, locale).take(3)
 
-    fun monthName(m: Month): String = m.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+    fun monthName(m: Month): String = other?.month(m, inDate = false) ?: m.getDisplayName(TextStyle.FULL_STANDALONE, locale)
         .let { if (it.firstOrNull()?.isDigit() == true) m.getDisplayName(TextStyle.FULL, locale) else it }
 
-    fun monthShort(m: Month): String = if (arabic) monthName(m) else m.getDisplayName(TextStyle.SHORT, locale)
+    fun monthShort(m: Month): String = if (other != null) other.month(m, inDate = false, short = true) else if (arabic) monthName(m) else m.getDisplayName(TextStyle.SHORT, locale)
 
     /** "4 November 2026" (numbers in the chosen numerals). */
-    fun gregorianDate(date: LocalDate): String =
+    fun gregorianDate(date: LocalDate): String = other?.let { w -> w.date(number(date.dayOfMonth), w.month(date.month, inDate = true), number(date.year)) } ?:
         "${digits(date.dayOfMonth.toString())} ${monthName(date.month)} ${digits(date.year.toString())}"
 
-    fun monthYear(ym: YearMonth): String = "${monthName(ym.month)} ${digits(ym.year.toString())}"
+    fun monthYear(ym: YearMonth): String = other?.monthYear(monthName(ym.month), number(ym.year)) ?: "${monthName(ym.month)} ${digits(ym.year.toString())}"
 
     private companion object { const val LRM = "\u200E" }
 }

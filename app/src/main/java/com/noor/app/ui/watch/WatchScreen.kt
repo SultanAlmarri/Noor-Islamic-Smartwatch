@@ -1,6 +1,7 @@
 package com.noor.app.ui.watch
 
 import androidx.compose.runtime.produceState
+import com.noor.app.ui.components.uiWords
 import androidx.compose.runtime.remember
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.CloudOff
@@ -90,9 +91,10 @@ fun WatchScreen(
     var studioDesign by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.noor.app.ui.watch.studio.StudioRepository(context).draft) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { studioDesign = com.noor.app.ui.watch.studio.StudioRepository(context).draft; onPauseOrDispose { } }
     val configAvailable = remember(settings) { vm.configAvailable(settings) }
+    val uiw = uiWords()
     WatchContent(
         contentPadding, state, configAvailable, lastSent, installs, faces, syncing, syncFailed, vm.setup.installedFromPlay,
-        Formatter(isArabicUi(), s.numerals, s.timeFormat),
+        Formatter(isArabicUi(), s.numerals, s.timeFormat, uiw),
         WatchActions(
             install = vm::installOnWatch, useFace = vm::useNoorFace, open = vm::openOnWatch, sync = vm::syncNow,
             openGuide = onOpenGuide,

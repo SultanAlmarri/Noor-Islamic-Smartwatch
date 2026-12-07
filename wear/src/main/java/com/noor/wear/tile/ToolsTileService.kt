@@ -155,11 +155,11 @@ class ToolsTileService : TileService() {
                     },
                     mainSlot = {
                         column(
-                            hijriLine(t.digits(h.day.toString()) + " " + (if (t.arabic) h.monthNameAr else h.monthNameEn), small),
+                            hijriLine(t.digits(h.day.toString()) + " " + t.hijriMonth(h.month), small),
                             spacer(height = dp(if (small) 5f else 8f)),
                             buttonGroup {
                                 // Read in the language's direction: Qibla first, on the right in Arabic.
-                                for (x in if (t.arabic) tools.reversed() else tools) buttonGroupItem { tool(x) }
+                                for (x in if (t.lang.rtl) tools.reversed() else tools) buttonGroupItem { tool(x) }
                             },
                             spacer(height = dp(4f)),
                             // (Written in reading order: in Arabic the line itself runs from the right, like the buttons.)

@@ -105,9 +105,9 @@ internal object Type {
 }
 
 /** A label in small capitals: upper case in English, as written in Arabic. */
-internal fun WearText.caps(s: String): String = if (arabic) s else s.uppercase()
+internal fun WearText.caps(s: String): String = if (arabic) s else if (other != null) (if (lang.cased) s.uppercase(locale) else s) else s.uppercase()
 /** [Type.caption] for the language: Arabic letters join, so they are never tracked apart. */
-internal fun WearText.captionStyle(): TextStyle = if (arabic) Type.caption.copy(letterSpacing = 0.sp, fontSize = 13.sp) else Type.caption
+internal fun WearText.captionStyle(): TextStyle = if (arabic || lang.joined) Type.caption.copy(letterSpacing = 0.sp, fontSize = 13.sp) else Type.caption
 
 /** The words and digits of the language in use ([NoorWearTheme] provides it), for parts that are not handed one. */
 internal val LocalWearText = staticCompositionLocalOf { WearText(null) }
@@ -155,7 +155,7 @@ fun NoorWearTheme(config: WatchConfig?, content: @Composable (WearText) -> Unit)
             *listOfNotNull(registry?.let { LocalActivityResultRegistryOwner provides it }).toTypedArray(),
             LocalContext provides ctx,
             LocalConfiguration provides ctx.resources.configuration,
-            LocalLayoutDirection provides if (t.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            LocalLayoutDirection provides if (t.lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             LocalWearText provides t,
         ) { content(t) }
     }

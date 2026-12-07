@@ -1,6 +1,7 @@
 package com.noor.app.ui.adhan
 
 import android.content.Context
+import com.noor.app.ui.components.uiWords
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -138,7 +139,8 @@ fun AdhanScreen(
     val custom by vm.custom.collectAsStateWithLifecycle()
     val rings by vm.rings.collectAsStateWithLifecycle()
     val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val uiw = uiWords()
+    val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val context = LocalContext.current
 
 

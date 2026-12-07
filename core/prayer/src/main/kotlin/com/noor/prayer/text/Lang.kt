@@ -94,10 +94,17 @@ object Langs {
     val all: List<Lang> = listOf(EN, AR, IN, MS, TR, FR, DE, ES, RU, UR, BN, FA)
 
     /**
-     * The languages the app has every text for, today English and Arabic. [of] chooses among these by default, so
-     * that nothing changes for anyone until a language is complete in every module (plan section 6).
+     * The languages the app offers: English, Arabic and (0.34) the nine of the first wave, the nine marked "Beta" in
+     * the language list ([beta]). [of] chooses among these by default. For English and Arabic it answers exactly as
+     * 0.33 did; a tag of one of the nine, which 0.33 sent to the device's language, now names that language.
      */
-    val shipped: List<Lang> = listOf(EN, AR)
+    val shipped: List<Lang> = listOf(EN, AR, IN, MS, TR, FR, DE, ES, RU, UR, BN)
+
+    /** 0.34: the languages translated by AI and not yet read by a native speaker (docs/LANGUAGES_PLAN.md 5.4). */
+    val beta: Set<Lang> = setOf(IN, MS, TR, FR, DE, ES, RU, UR, BN)
+
+    /** The shipped language a stored or sent tag names ("" or an unknown tag: null, i.e. "the device's own"). */
+    fun shippedTag(tag: String?): String? = byTag(tag)?.takeIf { it in shipped }?.tag
 
     /**
      * The known language a tag names, whatever its form: "tr", "TR", "tr-TR", "tr_TR", "in" or "id" (Indonesian:

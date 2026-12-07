@@ -128,7 +128,7 @@ private fun Dial(heading: Double?, qibla: Double, turn: Double?, aligned: Boolea
     val arrival by animateFloatAsState(if (aligned) 1f else 0f, tween(450), label = "qiblaArrival")
     val measurer = rememberTextMeasurer()
     val kaaba = painterResource(R.drawable.ic_qibla)
-    val cardinals = if (t.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
+    val cardinals = t.other?.compass ?: if (t.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
     val cardinalStyle = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     Canvas(Modifier.fillMaxSize()) {
         val r = size.minDimension / 2f

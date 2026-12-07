@@ -247,7 +247,9 @@ class TextFormatTest {
         assertNull(Langs.byTag("")); assertNull(Langs.byTag(null)); assertNull(Langs.byTag("xx")); assertNull(Langs.byTag("fil"))
         assertEquals(12, Langs.all.size); assertEquals(Langs.all.size, Langs.all.map { it.tag }.toSet().size)
         assertEquals(listOf(Langs.FA), Langs.all.filter { !it.offered })
-        assertEquals(listOf(Langs.EN, Langs.AR), Langs.shipped)
+        // (0.34: the nine of the first wave ship, marked Beta; Persian is prepared and not offered.)
+        assertEquals(listOf(Langs.EN, Langs.AR, Langs.IN, Langs.MS, Langs.TR, Langs.FR, Langs.DE, Langs.ES, Langs.RU, Langs.UR, Langs.BN), Langs.shipped)
+        assertEquals(Langs.shipped.toSet() - setOf(Langs.EN, Langs.AR), Langs.beta)
 
         // Plan 1.4, row by row: script, direction, digits by default and offered, clock.
         data class Row(val tag: String, val rtl: Boolean, val default: Digits, val own: Digits?, val h24: Boolean)
@@ -272,18 +274,24 @@ class TextFormatTest {
         assertEquals(com.noor.prayer.text.Script.BENGALI, Langs.BN.script)
         assertEquals(setOf("ar", "ur", "fa"), Langs.all.filter { it.script == com.noor.prayer.text.Script.ARABIC }.map { it.tag }.toSet())
 
-        // Langs.of among the shipped languages answers as 0.33's WearText, AlertText and FaceData do for every tag
-        // the formats let through ("", "en", "ar"; WatchConfig and LocalSetup turn anything else into ""), whatever
-        // the device's language.
+        // Langs.of among the shipped languages answers as 0.33's WearText, AlertText and FaceData did for every tag
+        // the formats let through in 0.33 ("", "en", "ar"), on a device in a language that is not one of the nine:
+        // "en" English, "ar" Arabic, "" the device's if Arabic, else English. (0.34) On a device in one of the nine, ""
+        // is now that language (0.33 made it English), and its tag names it.
         for (device in listOf("en", "ar", "tr", "in", "id", "fr", "ur", "bn", "fa", "zz", "")) {
             val loc = Locale.forLanguageTag(device)
+            val nine = Langs.byTag(device)?.takeIf { it in Langs.beta }
             for (tag in listOf("", "en", "ar", null)) {
                 val old = when (tag) { "ar" -> true; "en" -> false; else -> loc.language == "ar" }
-                assertEquals(if (old) Langs.AR else Langs.EN, Langs.of(tag, loc), "tag=$tag device=$device")
+                val expected = if (nine != null && tag.isNullOrEmpty()) nine else if (old) Langs.AR else Langs.EN
+                assertEquals(expected, Langs.of(tag, loc), "tag=$tag device=$device")
             }
-            // A language the app does not ship yet is the device's language, as the formats' readers make it today.
-            assertEquals(Langs.of("", loc), Langs.of("tr", loc))
+            // A language the app does not ship (Persian, prepared) is the device's language, as the formats' readers make it.
+            assertEquals(Langs.of("", loc), Langs.of("fa", loc))
+            assertEquals(Langs.TR, Langs.of("tr", loc))
         }
+        assertEquals(listOf("", "en", "ar", "in", "ms", "tr", "fr", "de", "es", "ru", "ur", "bn"), listOf("", "en", "ar", "id", "ms", "TR", "fr-FR", "de", "es", "ru", "ur_PK", "bn").map { Langs.shippedTag(it) ?: "" })
+        assertNull(Langs.shippedTag("fa")); assertNull(Langs.shippedTag("xx")); assertNull(Langs.shippedTag(""))
         // Once a language ships, it is chosen by its tag, and by the device's language when the tag says "the device's".
         assertEquals(Langs.TR, Langs.of("tr", Locale.ENGLISH, among = Langs.all))
         assertEquals(Langs.IN, Langs.of("", Locale.forLanguageTag("id"), among = Langs.all))

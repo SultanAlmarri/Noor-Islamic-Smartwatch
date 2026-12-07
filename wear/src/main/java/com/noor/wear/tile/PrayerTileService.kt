@@ -165,6 +165,26 @@ class PrayerTileService : TileService() {
             val until = DynamicInstant.platformTimeWithSecondsPrecision().durationUntil(DynamicInstant.withSecondsPrecision(iv.end))
             val minutes = until.toIntSeconds().plus(59).div(60)
             val h = minutes.div(60); val m = minutes.rem(60)
+            val w = t.other
+            if (w != null) {
+                // (0.34) Another language: its own frame round the numbers ("1 sa 23 dk sonra"), in its own order, from its
+                // words' templates cut at the numbers' places. (Western digits only, as above.)
+                fun pieces(text: String): DynamicString {
+                    var out: DynamicString? = null
+                    fun add(d: DynamicString) { out = out?.concat(d) ?: d }
+                    val b = StringBuilder()
+                    for (ch in text) when (ch) {
+                        '\u0001', '\u0002' -> { if (b.isNotEmpty()) add(DynamicString.constant(b.toString())); b.clear(); add(if (ch == '\u0001') h.format() else m.format()) }
+                        else -> b.append(ch)
+                    }
+                    if (b.isNotEmpty()) add(DynamicString.constant(b.toString()))
+                    return out ?: DynamicString.constant("")
+                }
+                val longest = w.inTime(w.hoursMinutes("88", "88"))
+                val dyn = DynamicString.onCondition(minutes.lt(1)).use(DynamicString.constant(context.getString(R.string.now)))
+                    .elseUse(DynamicString.onCondition(h.gt(0)).use(pieces(w.inTime(w.hoursMinutes("\u0001", "\u0002")))).elseUse(pieces(w.inTime(w.minutes("\u0002")))))
+                return LayoutString(fallback, dyn, StringLayoutConstraint.Builder(longest).build())
+            }
             val (hu, mu, pre) = if (t.arabic) Triple(" س ", " د", "بعد ") else Triple(" h ", " min", "in ")
             val withHours = DynamicString.constant(pre).concat(h.format()).concat(DynamicString.constant(hu)).concat(m.format()).concat(DynamicString.constant(mu))
             val onlyMinutes = DynamicString.constant(pre).concat(m.format()).concat(DynamicString.constant(mu))

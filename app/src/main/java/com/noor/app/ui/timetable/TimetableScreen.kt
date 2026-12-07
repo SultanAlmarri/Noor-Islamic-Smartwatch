@@ -1,6 +1,7 @@
 package com.noor.app.ui.timetable
 
 import android.content.Intent
+import com.noor.app.ui.components.uiWords
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -170,7 +171,8 @@ fun TimetableContent(
 ) {
     val c = NoorTheme.colors
     val ar = isArabicUi()
-    val f = remember(ar, settings.numerals, settings.timeFormat) { Formatter(ar, settings.numerals, settings.timeFormat) }
+    val uiw = uiWords()
+    val f = remember(ar, uiw, settings.numerals, settings.timeFormat) { Formatter(ar, settings.numerals, settings.timeFormat, uiw) }
     val adjust = settings.hijriAdjust
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current

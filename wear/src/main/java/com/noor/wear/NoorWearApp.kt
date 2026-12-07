@@ -47,6 +47,8 @@ class NoorWearApp : Application(), AlertHost {
 
     override fun onCreate() {
         super.onCreate()
+        // 0.34: the words of the languages other than English and Arabic (resources).
+        com.noor.shared.CoreWords.install(this)
         AlertNotifications.ensureChannels(this)
         com.noor.wear.studio.StudioStore.enableForDevice(this)
     }

@@ -1,6 +1,7 @@
 package com.noor.app.ui.adhan
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import com.noor.app.ui.components.uiWords
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,7 +116,8 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     val message by vm.message.collectAsStateWithLifecycle()
     val ready by vm.readiness.collectAsStateWithLifecycle()
     val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val uiw = uiWords()
+    val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val c = NoorTheme.colors
     val saved = s.alerts.alarms.firstOrNull { it.id == id }
     val isNew = saved == null

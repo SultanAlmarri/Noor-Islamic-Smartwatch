@@ -79,7 +79,7 @@ fun ScreenTitle(title: String, subtitle: String? = null, leading: (@Composable (
     val c = NoorTheme.colors
     // Tightened letters suit Latin titles only: Arabic is joined writing, and Android measures spaced Arabic shorter
     // than it draws it, so "الإعدادات" broke its last letter onto a second line (0.9.8).
-    val arabic = title.any { it in '\u0600'..'\u06FF' }
+    val arabic = title.any { it in '\u0600'..'\u06FF' || it in '\u0980'..'\u09FF' } // (0.34: Bengali's stacked letters too)
     Column(Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp)) {
         androidx.compose.material3.Text(title, style = androidx.compose.material3.MaterialTheme.typography.headlineLarge.copy(
             fontSize = androidx.compose.ui.unit.TextUnit(32f, androidx.compose.ui.unit.TextUnitType.Sp),

@@ -136,6 +136,7 @@
     <string name="core_event_day_of_arafah">Day of Arafah</string>
     <string name="core_event_eid_al_adha">Eid al-Adha</string>
     <string name="core_event_days_of_tashreeq">Days of Tashreeq</string>
+    <string name="core_event_white_days">White Days</string>
 
     <!-- The 12-hour clock's marks, as short as the language allows. -->
     <string name="core_am">AM</string>

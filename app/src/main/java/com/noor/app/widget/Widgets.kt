@@ -152,13 +152,15 @@ object Widgets {
         val ctx = localized(app, s)
         val arabic = ctx.resources.configuration.locales[0].language == "ar"
         val rtl = ctx.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        val f = Formatter(arabic, s.numerals, s.timeFormat)
+        // (0.34) The words of the widgets' language when it is neither English nor Arabic.
+        val words = com.noor.shared.CoreWords.forLocale(app, ctx.resources.configuration.locales[0])
+        val f = Formatter(arabic, s.numerals, s.timeFormat, words)
         val config = WearSync.configFor(s, now.toEpochMilli(), app.container.timetables)
         val place = PrayerProvider.place(s)
         // (0.24) Before Android 12, Minhad's countdown to the minute (Android's own ticking one is in the phone's font).
         val mode = if (wheelSupported()) CountMode.WHEEL else CountMode.MINUTES
         if (config == null || place == null) return Frame(app, ctx, s, f, rtl, now, null, null, mode)
-        return Frame(app, ctx, s, f, rtl, now, StatusNotification.content(config, s, now, arabic), WidgetScene(s, place, config, now), mode, config)
+        return Frame(app, ctx, s, f, rtl, now, StatusNotification.content(config, s, now, arabic, words), WidgetScene(s, place, config, now), mode, config)
     }
 
     internal fun ctxFor(fr: Frame, kind: WidgetKind, o: WidgetOptions, wDp: Int, hDp: Int): WidgetCtx {
@@ -177,8 +179,9 @@ object Widgets {
         val ctx = if (o.language == LanguageChoice.APP) fr.ctx else localized(fr.app, s)
         val arabic = ctx.resources.configuration.locales[0].language == "ar"
         val rtl = ctx.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        val f = Formatter(arabic, s.numerals, s.timeFormat)
-        val c = fr.config?.let { cfg -> runCatching { StatusNotification.content(cfg, s, fr.now, arabic) }.getOrNull() } ?: fr.c
+        val words = com.noor.shared.CoreWords.forLocale(fr.app, ctx.resources.configuration.locales[0])
+        val f = Formatter(arabic, s.numerals, s.timeFormat, words)
+        val c = fr.config?.let { cfg -> runCatching { StatusNotification.content(cfg, s, fr.now, arabic, words) }.getOrNull() } ?: fr.c
         return WidgetCtx(kind, ctx, fr.app, s, f, rtl, c, fr.now, fr.mode, fr.ws, fr.zone, wDp, hDp, opts, WidgetPalette.of(ctx, opts), fr.s.elapsedAfterPrayer)
     }
 
@@ -532,7 +535,7 @@ object Widgets {
 
     /** The language chosen in Noor (or the phone's). */
     private fun localized(app: Context, s: AppSettings): Context {
-        val tag = when (s.language) { Language.ARABIC -> "ar"; Language.ENGLISH -> "en"; Language.SYSTEM -> null } ?: return app
+        val tag = s.language.tag.ifEmpty { null } ?: return app
         return app.createConfigurationContext(Configuration(app.resources.configuration).also { it.setLocale(Locale(tag)) })
     }
 

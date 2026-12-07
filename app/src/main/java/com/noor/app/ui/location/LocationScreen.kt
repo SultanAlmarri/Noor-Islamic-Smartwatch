@@ -1,6 +1,7 @@
 package com.noor.app.ui.location
 
 import com.noor.app.ui.components.findActivity
+import com.noor.app.ui.components.uiWords
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -432,7 +433,8 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
         val f = filter.trim()
         value = if (f.length < 2) null else world?.let { w -> withContext(Dispatchers.Default) { PlaceText.search(w, f, 200, countryCode) } }
     }
-    val f2 = Formatter(ar, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12)
+    val uiw = uiWords()
+    val f2 = Formatter(ar, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12, uiw)
     Pane(contentPadding, (Flags.emoji(countryCode)?.let { "$it  " } ?: "") + country, onBack) {
         SearchField(filter, stringResource(R.string.loc_find_in, country), onChange = { filter = it })
         if (regions == null) Loading()
@@ -507,7 +509,8 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
             items(towns, key = { it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
             if (villages.isNotEmpty()) {
                 item(key = "villages") {
-                    val f2 = Formatter(ar, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12)
+                    val uiw = uiWords()
+                    val f2 = Formatter(ar, vm.settings.collectAsStateWithLifecycle().value?.numerals ?: com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12, uiw)
                     PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_villages, f2.number(villages.size)), subtitle = null,
                         chevron = !villagesOpen) { villagesOpen = !villagesOpen }
                 }
@@ -555,7 +558,8 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
     val ar = isArabicUi()
     val s = vm.settings.collectAsStateWithLifecycle().value
     val preview = vm.preview.collectAsStateWithLifecycle().value
-    val f = Formatter(ar, s?.numerals ?: com.noor.app.data.Numerals.WESTERN, s?.timeFormat ?: com.noor.app.data.TimeFormat.H12)
+    val uiw = uiWords()
+    val f = Formatter(ar, s?.numerals ?: com.noor.app.data.Numerals.WESTERN, s?.timeFormat ?: com.noor.app.data.TimeFormat.H12, uiw)
     Pane(contentPadding, stringResource(R.string.loc_confirm_title), onBack) {
         if (preview == null) {
             Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -919,7 +923,7 @@ private fun PlaceRow(flag: String? = null, icon: ImageVector? = null, title: Str
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = NoorTheme.colors.textMuted,
+    Text(text.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = NoorTheme.colors.textMuted,
         modifier = Modifier.padding(start = 12.dp, top = 14.dp, bottom = 4.dp))
 }
 

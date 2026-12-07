@@ -109,6 +109,23 @@ interface Words {
     companion object {
         /** The built-in words for [lang]: Arabic for Arabic, English for every other language (the last fallback). */
         fun builtIn(lang: Lang): Words = if (lang == Langs.AR) ArabicWords.STANDARD else EnglishWords
+
+        /**
+         * 0.34: where the words of the other languages come from. The apps install it once at start
+         * (`com.noor.shared.CoreWords.install`: the `strings_core.xml` of each language); `core` has no resources.
+         * Never asked for English or Arabic, whose words stay the built-in ones (exactly 0.33's).
+         */
+        @Volatile var provider: ((Lang) -> Words?)? = null
+
+        /**
+         * The words for [lang]: English and Arabic built in (as 0.33), every other language from [provider], or the
+         * English words when there is none (core's own tests, a JVM without resources).
+         */
+        fun of(lang: Lang): Words = when (lang) {
+            Langs.EN -> EnglishWords
+            Langs.AR -> ArabicWords.STANDARD
+            else -> provider?.invoke(lang) ?: EnglishWords
+        }
     }
 }
 

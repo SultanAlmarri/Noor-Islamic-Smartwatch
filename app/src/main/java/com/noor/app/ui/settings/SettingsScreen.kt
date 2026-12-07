@@ -1,6 +1,7 @@
 package com.noor.app.ui.settings
 
 import android.Manifest
+import com.noor.app.ui.components.uiWords
 import android.os.Build
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
@@ -96,7 +97,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.Profiles
 import kotlinx.coroutines.launch
 
-private enum class Dialog { NONE, ASR, HIGH_LAT, OFFSETS, BACKGROUND }
+private enum class Dialog { NONE, ASR, HIGH_LAT, OFFSETS, BACKGROUND, LANGUAGE }
 
 /**
  * One row of Settings: a link (a chevron), a choice (its value at the end of the row), a switch (the whole row
@@ -146,7 +147,8 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                    onOpenRoute: (String) -> Unit = {}) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val uiw = uiWords()
+    val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val c = NoorTheme.colors
     // (Saved: a sheet that was open is open again after the system recreates the screen, e.g. on a theme change.)
     var dialog by rememberSaveable { mutableStateOf(Dialog.NONE) }
@@ -367,8 +369,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         // ---- Language & numerals (0.27: "Language and region" until then; the owner: "it should be like language &
         // numerals"): the app's language and how numbers and times are written, each chosen on its row.
         val lang = SettingsPage.LANGUAGE
-        add(SettingRow(0, Icons.Rounded.Language, stringResource(R.string.language), null, stringResource(R.string.kw_language) + " " + words(languages), null, page = lang,
-            choices = { SettingsSegmented(Icons.Rounded.Language, stringResource(R.string.language), languages, s.language) { vm.setLanguage(it) } }))
+        // (0.34: eleven languages and the phone's own: a list, each language in its own name, not a segmented control.)
+        add(SettingRow(0, Icons.Rounded.Language, stringResource(R.string.language), null, stringResource(R.string.kw_language) + " " + words(languages),
+            { dialog = Dialog.LANGUAGE }, page = lang, detail = languageLabel(s.language)))
         add(SettingRow(0, Icons.Rounded.Numbers, stringResource(R.string.numerals), null, stringResource(R.string.kw_numerals), null, page = lang,
             choices = { SettingsSegmented(Icons.Rounded.Numbers, stringResource(R.string.numerals), numerals, s.numerals) { vm.setNumerals(it) } }))
         add(SettingRow(0, Icons.Rounded.AccessTime, stringResource(R.string.time_format), null, stringResource(R.string.kw_time) + " " + words(clocks), null, page = lang,
@@ -505,6 +508,11 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             HighLatitudeRule.entries.map { it to highLatLabelStatic(it) }.map { (r, id) -> r to stringResource(id) },
             s.highLatitudeRule, onSelect = { vm.setHighLatitude(it) }, onDismiss = { dialog = Dialog.NONE },
         )
+        Dialog.LANGUAGE -> {
+            val beta = stringResource(R.string.lang_beta)
+            ChoiceDialog(stringResource(R.string.language), languages, s.language, onSelect = { vm.setLanguage(it) }, onDismiss = { dialog = Dialog.NONE },
+                tag = { l -> if (l.lang in com.noor.prayer.text.Langs.beta) beta else null })
+        }
         Dialog.OFFSETS -> OffsetsSheet(s.offsets, f, onSet = { p, m -> vm.setOffset(p, m) }, onReset = { vm.resetOffsets() }, onDismiss = { dialog = Dialog.NONE })
         Dialog.BACKGROUND -> AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
@@ -648,9 +656,13 @@ private fun highLatLabelStatic(r: HighLatitudeRule): Int = when (r) {
 
 @Composable private fun highLatLabel(r: HighLatitudeRule) = stringResource(highLatLabelStatic(r))
 
-@Composable private fun languageLabel(l: Language) = stringResource(
-    when (l) { Language.SYSTEM -> R.string.lang_system; Language.ENGLISH -> R.string.lang_en; Language.ARABIC -> R.string.lang_ar },
-)
+/** A language in its own name ("Türkçe", "اردو"); the phone's own in the screen's language. */
+@Composable private fun languageLabel(l: Language) = when (l) {
+    Language.SYSTEM -> stringResource(R.string.lang_system)
+    Language.ENGLISH -> stringResource(R.string.lang_en)
+    Language.ARABIC -> stringResource(R.string.lang_ar)
+    else -> l.lang?.autonym ?: l.tag
+}
 
 @Composable private fun themeLabel(t: ThemeMode) = stringResource(
     when (t) { ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.DARK -> R.string.theme_dark; ThemeMode.LIGHT -> R.string.theme_light },

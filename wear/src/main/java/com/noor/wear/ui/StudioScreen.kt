@@ -101,7 +101,7 @@ fun StudioPreview(config: WatchConfig?, design: FaceDesign, modifier: Modifier =
     val bounds = remember { Rect() }
     val now by ticking(1000L) { ZonedDateTime.now() }
     val data = remember(design, config, now.minute, now.hour) {
-        FaceData.build(design, config, now.toInstant(), now.zone, deviceArabic = java.util.Locale.getDefault().language == "ar",
+        FaceData.build(design, config, now.toInstant(), now.zone, deviceArabic = java.util.Locale.getDefault().language == "ar", deviceLang = com.noor.prayer.text.Langs.byTag(java.util.Locale.getDefault().language)?.takeIf { it in com.noor.prayer.text.Langs.shipped },
             // (0.32: Samsung Health's numbers as the face last showed them; the page cannot read the face's slots.)
             health = if (design.usesHealth) com.noor.wear.studio.HealthSlots.kept(context) else null)
     }

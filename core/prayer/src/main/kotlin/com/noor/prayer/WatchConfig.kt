@@ -24,7 +24,7 @@ data class WatchConfig(
     val highLatitudeRule: HighLatitudeRule,
     val offsets: Map<Prayer, Int>,
     val hijriAdjust: Int,
-    /** "en", "ar" or "" for the watch's own language. */
+    /** "en", "ar", (0.34) the tag of another shipped language ([com.noor.prayer.text.Langs.shipped]), or "" for the watch's own language. */
     val language: String,
     val arabicDigits: Boolean,
     val use24h: Boolean,
@@ -113,7 +113,7 @@ data class WatchConfig(
                 highLatitudeRule = m["highLat"]?.let { n -> HighLatitudeRule.entries.firstOrNull { it.name == n } } ?: HighLatitudeRule.ANGLE_BASED,
                 offsets = Prayer.entries.mapIndexedNotNull { i, p -> offs.getOrNull(i)?.takeIf { it != 0 }?.let { p to it.coerceIn(-30, 30) } }.toMap(),
                 hijriAdjust = (m["hijri"]?.toIntOrNull() ?: 0).coerceIn(-2, 2),
-                language = m["lang"]?.takeIf { it in setOf("", "en", "ar") } ?: "",
+                language = com.noor.prayer.text.Langs.shippedTag(m["lang"]) ?: "",
                 arabicDigits = m["arabicDigits"] == "true",
                 use24h = m["h24"] == "true",
                 updatedAtEpochMs = m["updated"]?.toLongOrNull() ?: 0L,

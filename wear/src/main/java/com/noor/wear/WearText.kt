@@ -11,11 +11,16 @@ import java.util.Locale
 
 /** Text on the watch follows the phone's language, numeral and clock choices, with the watch's language as fallback. */
 class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.getDefault()) {
-    val arabic: Boolean = when (config?.language) {
-        "ar" -> true
-        "en" -> false
-        else -> deviceLocale.language == "ar"
-    }
+    /**
+     * 0.34: the language chosen on the phone (or the watch's own), among those Minhad ships; English when it is none
+     * of them. For "en", "ar" and "" it answers as 0.33 did between English and Arabic.
+     */
+    val lang: com.noor.prayer.text.Lang = com.noor.prayer.text.Langs.of(config?.language, deviceLocale)
+    val arabic: Boolean = lang == com.noor.prayer.text.Langs.AR
+    /** 0.34: the words of a language other than English and Arabic (null in those two, which keep 0.33's own code below). */
+    val other: com.noor.prayer.text.Words? = if (arabic || lang == com.noor.prayer.text.Langs.EN) null else com.noor.prayer.text.Words.of(lang)
+    /** The locale of [lang] (capitals, the platform's names where still used). */
+    val locale: Locale get() = if (arabic) Locale.forLanguageTag("ar") else if (other != null) Locale.forLanguageTag(lang.tag) else Locale.ENGLISH
     private val arabicDigits = config?.arabicDigits == true
     private val h24 = config?.use24h == true
 
@@ -28,14 +33,14 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
         }
     }
 
-    fun name(p: Prayer): String = if (arabic) p.ar else p.en
+    fun name(p: Prayer): String = other?.prayer(p) ?: if (arabic) p.ar else p.en
 
     /** Between the parts of what a screen reader says (0.32: Arabic was read with a Latin comma). */
-    val comma: String get() = if (arabic) "، " else ", "
+    val comma: String get() = other?.listComma ?: if (arabic) "، " else ", "
 
     /** 0.18: Dhuhr on a Friday is Jumu'ah, as on the phone and in the watch's own alerts. */
     fun name(p: Prayer, date: java.time.LocalDate): String =
-        if (p == Prayer.DHUHR && date.dayOfWeek == java.time.DayOfWeek.FRIDAY) (if (arabic) "الجمعة" else "Jumu’ah") else name(p)
+        if (p == Prayer.DHUHR && date.dayOfWeek == java.time.DayOfWeek.FRIDAY) (other?.jumuah() ?: if (arabic) "الجمعة" else "Jumu’ah") else name(p)
 
     fun name(e: com.noor.prayer.TimedEvent): String = name(e.prayer, e.date)
 
@@ -50,7 +55,7 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
         // (0.18: two-digit hours, as on the phone: "05:09".)
         if (h24) return digits("%02d:%02d".format(Locale.ROOT, t.hour, t.minute))
         val h = (t.hour + 11) % 12 + 1
-        val suffix = if (arabic) (if (t.hour < 12) "ص" else "م") else (if (t.hour < 12) "AM" else "PM")
+        val suffix = other?.ampm(t.hour >= 12) ?: if (arabic) (if (t.hour < 12) "ص" else "م") else (if (t.hour < 12) "AM" else "PM")
         return digits("%d:%02d".format(Locale.ROOT, h, t.minute)) + " " + suffix
     }
 
@@ -73,6 +78,7 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
     fun remaining(d: Duration): String {
         val total = (maxOf(0L, d.seconds) + 59) / 60
         val h = total / 60; val m = total % 60
+        other?.let { w -> return if (h > 0) w.hoursMinutes(digits(h.toString()), digits(m.toString())) else w.minutes(digits(m.toString())) }
         return digits(
             when {
                 arabic && h > 0 -> "$h س $m د"
@@ -83,15 +89,25 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
         )
     }
 
-    fun hijri(h: HijriDate): String =
+    fun hijri(h: HijriDate): String = other?.let { w -> w.hijriDate(digits(h.day.toString()), w.hijriMonth(h.month), digits(h.year.toString()), era = false) } ?:
         digits("${h.day} ") + (if (arabic) h.monthNameAr else h.monthNameEn) + digits(" ${h.year}")
+
+    /** 0.34: a Hijri month's name. */
+    fun hijriMonth(month: Int): String = other?.hijriMonth(month) ?: if (arabic) HijriDate.MONTHS_AR[month - 1] else HijriDate.MONTHS_EN[month - 1]
+
+    /** 0.34: the Hijri era after a year: "AH", "هـ". */
+    val era: String get() = (other as? com.noor.shared.ResWords)?.era ?: if (arabic) "هـ" else "AH"
 
     fun eventLine(e: TimedEvent, zone: ZoneId): String = name(e.prayer) + "  " + time(e.at, zone)
 
-    fun eventName(e: com.noor.prayer.calendar.IslamicEvent): String = if (arabic) e.ar else e.en
+    fun eventName(e: com.noor.prayer.calendar.IslamicEvent): String = other?.event(e) ?: if (arabic) e.ar else e.en
 
     /** "Thu 8 Feb", "الإثنين ٨ فبراير" (the year only when it is not this year). */
     fun date(d: java.time.LocalDate, today: java.time.LocalDate): String {
+        other?.let { w ->
+            val core = w.date(digits(d.dayOfMonth.toString()), w.month(d.month, inDate = true, short = true), if (d.year != today.year) digits(d.year.toString()) else null)
+            return w.weekdayDate(w.weekday(d.dayOfWeek, short = true), core)
+        }
         val loc = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
         val day = d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, loc)
         val month = d.month.getDisplayName(java.time.format.TextStyle.SHORT, loc)
@@ -101,6 +117,7 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
 
     /** Full Gregorian date for the calendar header: "Thursday 5 November". */
     fun longDate(d: java.time.LocalDate): String {
+        other?.let { w -> return w.weekdayDate(w.weekday(d.dayOfWeek), w.date(digits(d.dayOfMonth.toString()), w.month(d.month, inDate = true), null)) }
         val loc = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
         return digits(d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, loc) + " " + d.dayOfMonth + " " +
             d.month.getDisplayName(java.time.format.TextStyle.FULL, loc))
@@ -118,6 +135,12 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
      */
     fun dateRange(a: java.time.LocalDate, b: java.time.LocalDate, today: java.time.LocalDate): String {
         if (a == b) return date(a, today)
+        other?.let { w ->
+            val year = if (b.year != today.year) digits(b.year.toString()) else null
+            val ma = w.month(a.month, inDate = true, short = true)
+            return if (a.month == b.month && a.year == b.year) w.dayRange(digits(a.dayOfMonth.toString()), digits(b.dayOfMonth.toString()), ma, year)
+            else w.dateRange(w.date(digits(a.dayOfMonth.toString()), ma, null), w.date(digits(b.dayOfMonth.toString()), w.month(b.month, inDate = true, short = true), null), year)
+        }
         val loc = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
         val ma = a.month.getDisplayName(java.time.format.TextStyle.SHORT, loc)
         val mb = b.month.getDisplayName(java.time.format.TextStyle.SHORT, loc)

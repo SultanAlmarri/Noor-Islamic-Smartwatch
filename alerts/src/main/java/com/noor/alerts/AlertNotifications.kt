@@ -51,7 +51,7 @@ object AlertNotifications {
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         // Category names follow the language chosen in the app (renaming a channel is allowed; its sound is not touched).
-        val t = context.alertHost?.alertLanguage?.takeIf { it == "ar" || it == "en" }?.let { lang ->
+        val t = context.alertHost?.alertLanguage?.let { com.noor.prayer.text.Langs.shippedTag(it) }?.let { lang ->  // (0.34: any shipped language)
             context.applicationContext.createConfigurationContext(
                 android.content.res.Configuration(context.resources.configuration).also { it.setLocale(java.util.Locale(lang)) })
         } ?: context.applicationContext

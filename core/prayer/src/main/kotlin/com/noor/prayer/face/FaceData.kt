@@ -92,13 +92,16 @@ data class FaceData(
             battery: Float? = null, deviceArabic: Boolean = false, device24h: Boolean = false,
             /** 0.32: the wearer's heart rate and steps as the watch read them; null: none known. */
             health: FaceHealth? = null,
+            /** 0.34: the watch's own language when it is one of the shipped ones (wins over [deviceArabic]); null: as [deviceArabic] says. */
+            deviceLang: Lang? = null,
         ): FaceData {
             // 0.34: the language and digits as [Lang] and [Digits]; "follow" follows the app, else the watch.
-            val lang = design.language.lang ?: Langs.of(config?.language, if (deviceArabic) Langs.AR else Langs.EN)
+            val lang = design.language.lang ?: Langs.of(config?.language, deviceLang ?: if (deviceArabic) Langs.AR else Langs.EN)
             val digits = design.digits.set
                 ?: config?.let { if (it.arabicDigits) Digits.ARABIC_INDIC else Digits.WESTERN }
-                // Not set up yet: the language's digits, as 0.33 did (Arabic-Indic for Arabic, Western for English).
-                ?: if (lang == Langs.AR) Digits.ARABIC_INDIC else lang.defaultDigits
+                // Not set up yet: the language's digits, as 0.33 did (Arabic-Indic for Arabic, Western for English and,
+                // 0.34, for every other language: the Numerals choice offers only Western and Arabic-Indic in 0.34).
+                ?: if (lang == Langs.AR) Digits.ARABIC_INDIC else if (lang == Langs.EN) lang.defaultDigits else Digits.WESTERN
             val h24 = when (design.clock) { FaceClock.H24 -> true; FaceClock.H12 -> false; FaceClock.FOLLOW -> config?.use24h ?: device24h }
             val t = FaceText(TextFormat(lang, digits, h24, FaceText.wordsFor(lang)))
             val w = t.words
@@ -242,6 +245,6 @@ class FaceText(val format: TextFormat) {
 
     companion object {
         /** The face's words in [lang]: its Arabic writes Monday with a hamza (الإثنين), as its own table always has. */
-        fun wordsFor(lang: Lang): Words = if (lang == Langs.AR) ArabicWords.FACE else Words.builtIn(lang)
+        fun wordsFor(lang: Lang): Words = if (lang == Langs.AR) ArabicWords.FACE else Words.of(lang)
     }
 }

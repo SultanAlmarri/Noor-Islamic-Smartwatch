@@ -126,7 +126,7 @@ object EventLook {
         IslamicEvent.WHITE_DAYS -> R.string.day030_do_white
     }
 
-    fun name(e: IslamicEvent, f: Formatter): String = if (f.arabic) e.ar else e.en
+    fun name(e: IslamicEvent, f: Formatter): String = f.event(e)
 }
 
 /** The day's line of what to do; the White Days' three days in the user's numerals. */
@@ -442,7 +442,7 @@ private fun ComingRow(u: UpcomingEvent, f: Formatter, onClick: () -> Unit) {
             val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
             Text(f.weekdayShort(u.date.dayOfWeek) + " " + f.number(u.date.dayOfMonth) + " " + f.monthShort(u.date.month) + "\u00A0" + f.digits(u.date.year.toString()),
                 style = small, color = c.textSecondary)
-            Text(f.hijri(u.hijri).replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"), style = small, color = c.textMuted)
+            Text(com.noor.shared.CoreWords.eraKept(f.hijri(u.hijri)), style = small, color = c.textMuted)
             if (under) Box(Modifier.padding(top = 2.dp)) { soon() }
         }
         Spacer(Modifier.width(10.dp))

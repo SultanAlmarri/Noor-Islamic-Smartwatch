@@ -1,6 +1,7 @@
 package com.noor.app.ui.dua
 
 import androidx.compose.foundation.Canvas
+import com.noor.app.ui.components.uiWords
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -137,7 +138,8 @@ fun DuaScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: DuaViewMode
 @Composable
 fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, onBack: () -> Unit, initialSheet: DuaItem? = null) {
     val ar = isArabicUi()
-    val f = remember(ar, u.settings.numerals, u.settings.timeFormat) { Formatter(ar, u.settings.numerals, u.settings.timeFormat) }
+    val uiw = uiWords()
+    val f = remember(ar, uiw, u.settings.numerals, u.settings.timeFormat) { Formatter(ar, u.settings.numerals, u.settings.timeFormat, uiw) }
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
     val open: (DuaItem) -> Unit = { sheet = it }
     val zone = u.zone

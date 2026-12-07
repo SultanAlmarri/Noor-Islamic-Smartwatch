@@ -97,12 +97,12 @@ object StatusNotification {
      * give the era a line of its own. Its year and era never broken apart where they are shown.
      */
     internal fun hijriFor(hijri: String, fits: (String) -> Boolean): String {
-        val whole = hijri.replace(" AH", "\u00a0AH").replace(" \u0647\u0640", "\u00a0\u0647\u0640")
-        return if (fits(whole)) whole else hijri.removeSuffix(" AH").removeSuffix(" \u0647\u0640")
+        val whole = com.noor.shared.CoreWords.eraKept(hijri)
+        return if (fits(whole)) whole else com.noor.shared.CoreWords.withoutEra(hijri)
     }
 
-    fun content(config: WatchConfig, s: AppSettings, now: Instant, arabic: Boolean): Content {
-        val f = Formatter(arabic, s.numerals, s.timeFormat)
+    fun content(config: WatchConfig, s: AppSettings, now: Instant, arabic: Boolean, words: com.noor.prayer.text.Words? = null): Content {
+        val f = Formatter(arabic, s.numerals, s.timeFormat, words)
         val st = config.state(now)
         val cd = Countdowns.of(st, now, s.elapsedAfterPrayer)
         val today = now.atZone(config.zone).toLocalDate()
@@ -186,14 +186,16 @@ object StatusNotification {
         }
         val ctx = localized(app, s)
         val arabic = ctx.resources.configuration.locales[0].language == "ar"
+        // (0.34) The words of the notification's language when it is neither English nor Arabic.
+        val words = com.noor.shared.CoreWords.forLocale(app, ctx.resources.configuration.locales[0])
         val now = Instant.now()
-        val c = content(config, s, now, arabic).let { k -> k.copy(place = withCity(k.place, PrayerProvider.place(s), arabic)) }
+        val c = content(config, s, now, arabic, words).let { k -> k.copy(place = withCity(k.place, PrayerProvider.place(s), arabic)) }
         // (0.22) As a chip in the status bar (Android 16's Live Updates), Android's own chronometer counts, in the phone's
         // digits, as the chip and the Now Bar show them: Minhad does not draw it then.
         // (0.22) Only while the phone really shows it there ([LivePromotion]): where it does not, Minhad's own notification,
         // its large countdown in the app's digits.
         val live = liveWanted(app, s) && !LivePromotion.refused(app)
-        show(app, ctx, c, Formatter(arabic, s.numerals, s.timeFormat), live, s.numerals, now)
+        show(app, ctx, c, Formatter(arabic, s.numerals, s.timeFormat, words), live, s.numerals, now)
     }
 
     /**
@@ -346,7 +348,7 @@ object StatusNotification {
         // its own name, the part before its first comma ("Al Barsha South" of "Al Barsha South, Dubai"; 0.22: the whole did
         // not fit beside the date on a Galaxy's narrow row); the expanded view always shows it whole.
         // (Collapsed, the year without "AH": the month names a Hijri date, and the place keeps its room; expanded, whole.)
-        val line = CountdownFit.line(ctx, c.hijri.removeSuffix(" AH").removeSuffix(" هـ"), c.place, c.place?.let(::shortPlace), room.collapsedPx, planSmall.prayerPx)
+        val line = CountdownFit.line(ctx, com.noor.shared.CoreWords.withoutEra(c.hijri), c.place, c.place?.let(::shortPlace), room.collapsedPx, planSmall.prayerPx)
         small.setTextViewText(R.id.status_line, line.text)
         weigh(small, R.id.status_line_box, 1f / line.share)
         countdown(ctx, app, small, c, now, drawn, seconds, planSmall, expanded = false)
@@ -750,7 +752,7 @@ object StatusNotification {
      */
     internal fun secondLine(moved: String?, place: String?, short: String?, hijri: String, fits: (CharSequence) -> Boolean): String {
         val sep = "  ·  "
-        val day = CountdownFit.withoutYear(hijri.removeSuffix(" AH").removeSuffix(" هـ"))
+        val day = CountdownFit.withoutYear(com.noor.shared.CoreWords.withoutEra(hijri))
         val forms = listOfNotNull(
             listOfNotNull(moved, place, hijri), short?.let { listOfNotNull(moved, it, hijri) }, short?.let { listOfNotNull(moved, it, day) },
             short?.let { listOfNotNull(moved, it) }, listOfNotNull(moved, hijri), listOfNotNull(moved ?: hijri),
@@ -878,7 +880,7 @@ object StatusNotification {
 
     /** The language chosen in Noor (or the device's), as AlertNotifications does for the alert categories. */
     private fun localized(app: Context, s: AppSettings): Context {
-        val tag = when (s.language) { Language.ARABIC -> "ar"; Language.ENGLISH -> "en"; Language.SYSTEM -> null } ?: return app
+        val tag = s.language.tag.ifEmpty { null } ?: return app
         return app.createConfigurationContext(Configuration(app.resources.configuration).also { it.setLocale(Locale(tag)) })
     }
 

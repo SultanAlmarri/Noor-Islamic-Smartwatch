@@ -152,7 +152,7 @@ private class StudioRenderer(
         } else health = null
         if (dirty || d == null || StudioSnapshot.stale(d.validUntil, builtAt, builtZone, now, zonedDateTime.zone)) {
             data = FaceData.build(design, config, now, zonedDateTime.zone, battery,
-                deviceArabic = Locale.getDefault().language == "ar", device24h = DateFormat.is24HourFormat(context), health = health)
+                deviceArabic = Locale.getDefault().language == "ar", deviceLang = com.noor.prayer.text.Langs.byTag(Locale.getDefault().language)?.takeIf { it in com.noor.prayer.text.Langs.shipped }, device24h = DateFormat.is24HourFormat(context), health = health)
             builtAt = now; builtZone = zonedDateTime.zone
             dirty = false
         }

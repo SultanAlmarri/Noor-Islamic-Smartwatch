@@ -1,6 +1,7 @@
 package com.noor.app.ui.adhan
 
 import android.content.Intent
+import com.noor.app.ui.components.uiWords
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +55,8 @@ fun AlertHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val history by vm.history.collectAsStateWithLifecycle()
     val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val uiw = uiWords()
+    val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val c = NoorTheme.colors
     val context = LocalContext.current
     val zone = ZoneId.systemDefault()

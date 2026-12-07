@@ -130,7 +130,7 @@ object MonthWords {
 
     fun hijri(m: HijriMonth, f: Formatter): String = "${if (f.arabic) m.nameAr else m.nameEn} ${f.number(m.year)} ${era(f)}"
 
-    fun era(f: Formatter): String = if (f.arabic) "هـ" else "AH"
+    fun era(f: Formatter): String = f.era
 
     /**
      * "Jumada al-Ula – Jumada al-Akhirah 1448 AH" under a Gregorian month; "18 February – 19 March 2026" under a Hijri

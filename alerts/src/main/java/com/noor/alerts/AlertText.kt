@@ -14,12 +14,16 @@ import java.util.Locale
 /** Notification wording in the language and number style the user chose in Noor (not just the system's). */
 internal class AlertText(context: Context, private val config: WatchConfig) {
 
-    val arabic: Boolean = when (config.language) {
-        "ar" -> true
-        "en" -> false
-        else -> context.resources.configuration.locales[0].language == "ar"
-    }
-    private val userLocale: Locale = if (arabic) Locale("ar") else Locale.ENGLISH
+    /**
+     * 0.34: the language chosen in Minhad, or the device's, among the languages Minhad ships (English when it is none
+     * of them). For "en", "ar" and "" this answers exactly as 0.33 did between English and Arabic.
+     */
+    val lang: com.noor.prayer.text.Lang = com.noor.prayer.text.Langs.of(config.language, context.resources.configuration.locales[0])
+    val arabic: Boolean = lang == com.noor.prayer.text.Langs.AR
+    /** 0.34: the words of a language other than English and Arabic (null in those two, which keep 0.33's own code). */
+    private val other: com.noor.prayer.text.Words? =
+        if (arabic || lang == com.noor.prayer.text.Langs.EN) null else com.noor.prayer.text.Words.of(lang)
+    private val userLocale: Locale = if (arabic) Locale("ar") else if (other != null) Locale.forLanguageTag(lang.tag) else Locale.ENGLISH
     // Note: inside Configuration.apply{} a bare `locale` would mean Configuration.locale, hence the distinct name.
     val ctx: Context = context.createConfigurationContext(Configuration(context.resources.configuration).also { it.setLocale(userLocale) })
 
@@ -28,10 +32,18 @@ internal class AlertText(context: Context, private val config: WatchConfig) {
     fun prayer(p: Prayer, date: LocalDate): String = when {
         p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY -> string(R.string.noor_alert_jumuah)
         arabic -> p.ar
+        other != null -> other.prayer(p)
         else -> p.en
     }
 
     fun time(at: Instant): String {
+        if (other != null) {
+            // (0.34) The language's own AM/PM (from its words, not the platform's data), the digits chosen in Minhad.
+            val t = at.atZone(config.zone)
+            val clock = if (config.use24h) String.format(Locale.ROOT, "%02d:%02d", t.hour, t.minute)
+                else String.format(Locale.ROOT, "%d:%02d", (t.hour + 11) % 12 + 1, t.minute) + " " + other.ampm(t.hour >= 12)
+            return if (config.arabicDigits) clock.map { c -> if (c in '0'..'9') '٠' + (c - '0') else c }.joinToString("") else clock
+        }
         val pattern = if (config.use24h) "HH:mm" else "h:mm a"
         var f = DateTimeFormatter.ofPattern(pattern, userLocale).withZone(config.zone)
         f = f.withDecimalStyle(if (config.arabicDigits) DecimalStyle.STANDARD.withZeroDigit('٠') else DecimalStyle.STANDARD)

@@ -51,7 +51,7 @@ fun CalendarScreen(c: WatchConfig, t: WearText, today: LocalDate) {
                     val size = Screen.sp(52f, 62f)
                     Numeral(t.digits(h.day.toString()), size, Modifier.padding(bottom = 2.dp), color = Gold)
                     Text(
-                        (if (t.arabic) h.monthNameAr else h.monthNameEn) + " " + t.digits(h.year.toString()) + if (t.arabic) " هـ" else " AH",
+                        t.hijriMonth(h.month) + " " + t.digits(h.year.toString()) + " " + t.era,
                         style = if (t.arabic) Type.kufi(Screen.sp(16f, 18f)) else Type.title.copy(fontSize = Screen.sp(14f, 17f)),
                         color = Ink, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(horizontal = 6.dp),
                     )
@@ -76,7 +76,7 @@ fun CalendarScreen(c: WatchConfig, t: WearText, today: LocalDate) {
 private fun EventRow(e: UpcomingEvent, t: WearText, today: LocalDate) {
     val soon = e.daysUntil <= 7
     val dates = t.dateRange(e.date, e.endDate, today)
-    val hijri = t.digits(e.hijri.day.toString()) + (if (e.event.span) t.digits("–" + e.event.lastDay) else "") + " " + (if (t.arabic) e.hijri.monthNameAr else e.hijri.monthNameEn)
+    val hijri = t.digits(e.hijri.day.toString()) + (if (e.event.span) t.digits("–" + e.event.lastDay) else "") + " " + t.hijriMonth(e.hijri.month)
     val until = if (e.event.span && e.daysUntil == 0L) stringResource(R.string.calendar_under_way) else daysUntilText(e.daysUntil, t)
     // From two days on, the number of days stands large at the row's end; "Today", "Tomorrow" and "Now" are words.
     val counted = e.daysUntil >= 2

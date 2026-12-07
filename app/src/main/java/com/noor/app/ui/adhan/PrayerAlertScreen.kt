@@ -1,6 +1,7 @@
 package com.noor.app.ui.adhan
 
 import androidx.compose.foundation.background
+import com.noor.app.ui.components.uiWords
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
@@ -131,7 +132,8 @@ fun PrayerAlertScreen(
     val message by vm.message.collectAsStateWithLifecycle()
     val rings by vm.rings.collectAsStateWithLifecycle()
     val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val uiw = uiWords()
+    val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val snackbar = remember { SnackbarHostState() }
     var stopDialog by rememberSaveable { mutableStateOf(false) }
 

@@ -132,7 +132,7 @@ data class LocalSetup(
                 LocalSetup(
                     place = place,
                     asrSchool = m["asr"]?.let { n -> AsrSchool.entries.firstOrNull { it.name == n } },
-                    language = m["lang"]?.takeIf { it in setOf("", "en", "ar") } ?: "",
+                    language = com.noor.prayer.text.Langs.shippedTag(m["lang"]) ?: "",
                     use24h = m["h24"]?.let { it == "true" },
                     arabicDigits = m["arabicDigits"] == "true",
                     hijriAdjust = (m["hijri"]?.toIntOrNull() ?: 0).coerceIn(-2, 2),

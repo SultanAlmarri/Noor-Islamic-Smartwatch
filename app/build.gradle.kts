@@ -74,6 +74,8 @@ android {
                 // (0.31) On a machine with many cores, -PtestForks=N runs N test classes at once (the owner's PC:
                 // tools/pc/gradle.sh). Unset, as on GitHub's small machines, one at a time.
                 providers.gradleProperty("testForks").orNull?.toIntOrNull()?.let { t.maxParallelForks = it }
+                // (0.34) The languages LanguageScreensTest draws: -Pnoor.langs=tr,ur or all (default: one per kind of writing).
+                providers.gradleProperty("noor.langs").orNull?.let { t.systemProperty("noor.langs", it) }
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.noor.app.ui.settings
 
 import android.content.Context
+import com.noor.app.ui.components.uiWords
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -117,11 +118,12 @@ internal data class LiveSetup(
 private fun liveCountdown(s: AppSettings): Pair<String, String>? {
     val app = LocalContext.current.applicationContext as? NoorApplication
     val ar = isArabicUi()
-    val f = remember(ar, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat) }
+    val uiw = uiWords()
+    val f = remember(ar, uiw, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat, uiw) }
     val config by produceState<com.noor.prayer.WatchConfig?>(null, s) { value = runCatching { DailyConfig.get(s, app?.container?.timetables) }.getOrNull() }
     val now by produceState(StatusBarPictureClock.now()) { while (true) { delay(1000L - System.currentTimeMillis() % 1000L); value = StatusBarPictureClock.now() } }
     val cfg = config ?: return null
-    val content = runCatching { StatusNotification.content(cfg, s, now, ar) }.getOrNull() ?: return null
+    val content = runCatching { StatusNotification.content(cfg, s, now, ar, uiw) }.getOrNull() ?: return null
     val local = now.atZone(cfg.zone).toLocalTime()
     // A status bar's clock: hours and minutes, no AM/PM.
     val h = if (s.timeFormat == com.noor.app.data.TimeFormat.H24) local.hour else (local.hour % 12).let { if (it == 0) 12 else it }
@@ -238,7 +240,8 @@ internal fun StatusBarSetupPage(s: AppSettings, contentPadding: PaddingValues, o
     val seen = LivePromotion.state.value
     val setup = forced ?: remember(reads, seen) { LiveSetup.read(context) }
     val ar = isArabicUi()
-    val f = remember(ar, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat) }
+    val uiw = uiWords()
+    val f = remember(ar, uiw, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat, uiw) }
     NoorPage(stringResource(R.string.status_chip_setting), contentPadding, onBack = onBack) {
         Column(Modifier.fillMaxWidth()) {
             if (forced != null) StatusBarPicture(f.digits("−1:41:23"), f.digits("3:58")) else StatusBarPicture(s)

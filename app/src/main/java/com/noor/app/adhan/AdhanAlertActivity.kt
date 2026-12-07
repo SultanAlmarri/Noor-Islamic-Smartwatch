@@ -83,16 +83,17 @@ class AdhanAlertActivity : AppCompatActivity() {
             var waited by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { delay(400); waited = true }
             val arabic = isArabicUi()
+            val uiw = com.noor.app.ui.components.uiWords()
             val motion = systemAllowsAmbientMotion()
             // (0.25) The time of day, as the phone's own clock tells it, in the digits and the 12 or 24 hours chosen in
             // Minhad: looked at again each second, so it turns with the minute. (0.33: only what shows the time is
             // composed again, and only when its minute turns.)
             var at by remember { mutableLongStateOf(System.currentTimeMillis()) }
             LaunchedEffect(Unit) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); at = System.currentTimeMillis() } }
-            val formatter = remember(s, arabic) { s?.let { Formatter(arabic, it.numerals, it.timeFormat) } }
+            val formatter = remember(s, arabic, uiw) { s?.let { Formatter(arabic, it.numerals, it.timeFormat, uiw) } }
             val zone = remember(s) { s?.let { runCatching { PrayerProvider.place(it)?.zone }.getOrNull() } ?: ZoneId.systemDefault() }
             val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(at).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
-            val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12)).countdown(Duration.ofSeconds(it.toLong())) } } }
+            val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).countdown(Duration.ofSeconds(it.toLong())) } } }
 
             // What is sounding, or was: kept when the sound ends, for the screen's last state.
             val playing = ring.playing
@@ -124,11 +125,11 @@ class AdhanAlertActivity : AppCompatActivity() {
             val sun = s?.let { rememberSun(it) }
             val sky = remember(sun) { sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown }
             val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
-            val ui = remember(playing, arabic, zone, sky, sound, parted, ring.soundIsTheChosen) {
-                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen) }
+            val ui = remember(playing, arabic, uiw, zone, sky, sound, parted, ring.soundIsTheChosen) {
+                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
             }
             val until = ring.snoozedUntilMs.takeIf { it > 0 }?.let { ms ->
-                (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12)).clockAt(Instant.ofEpochMilli(ms), zone)
+                (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).clockAt(Instant.ofEpochMilli(ms), zone)
             }
             NoorTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
@@ -316,14 +317,15 @@ internal fun ringSound(context: Context, asset: String?, file: String?, arabic: 
  * same time twice. Shuruq keeps the alert's own words: "Shuruq", and "Fajr time has ended" under the clock. [adhan]: what
  * sounds is one of the library's Adhans ("Makkah Adhan"; never at Shuruq, which has none).
  */
-internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false, adhan: Boolean = false): RingUi {
+internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false, adhan: Boolean = false,
+                    /** (0.34) The words of a language other than English and Arabic. */ words: com.noor.prayer.text.Words? = null): RingUi {
     val body = p.body.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
     if (p.alarmId != 0) return RingUi(true, null, p.title, p.title, body, null, p.snoozeLabel, sky)
     val parts = p.title.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
     val prayer = p.prayer
     val name = when (prayer) {
         null, Prayer.SHURUQ -> parts.firstOrNull() ?: p.title
-        else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
+        else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, words).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
     }
     val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + (if (parted) body.take(1) else emptyList()) + body.drop(1)
     return RingUi(false, prayer, name, p.title, facts, sound, null, sky, adhan = adhan && prayer != Prayer.SHURUQ)

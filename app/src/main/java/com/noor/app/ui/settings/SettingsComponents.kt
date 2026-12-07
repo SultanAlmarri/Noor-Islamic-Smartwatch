@@ -82,7 +82,7 @@ fun SettingsSection(title: String, footer: String? = null, content: @Composable 
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = NoorTheme.colors.textMuted,
+    Text(title.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.9.sp), color = NoorTheme.colors.textMuted,
         modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { heading() })
 }
 
@@ -317,7 +317,9 @@ fun NoorSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)?) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, onDismiss: () -> Unit, note: String? = null) {
+fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, onDismiss: () -> Unit, note: String? = null,
+                     /** (0.34) A small tag after a label ("Beta" beside a language), or null. */
+                     tag: (T) -> String? = { null }) {
     val c = NoorTheme.colors
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -343,7 +345,14 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(lines[0], style = MaterialTheme.typography.bodyLarge, color = if (on) c.goldText else c.textPrimary)
+                        val badge = tag(value)
+                        if (badge == null) Text(lines[0], style = MaterialTheme.typography.bodyLarge, color = if (on) c.goldText else c.textPrimary)
+                        else Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(lines[0], style = MaterialTheme.typography.bodyLarge, color = if (on) c.goldText else c.textPrimary, modifier = Modifier.weight(1f, fill = false))
+                            Text(badge, style = FootnoteStyle, color = c.textSecondary, maxLines = 1,
+                                modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(6.dp))
+                                    .background(c.textMuted.copy(alpha = if (c.isDark) 0.20f else 0.14f)).padding(horizontal = 6.dp, vertical = 1.dp))
+                        }
                         if (lines.size > 1) Text(lines[1], style = FootnoteStyle, color = c.textSecondary)
                     }
                     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {

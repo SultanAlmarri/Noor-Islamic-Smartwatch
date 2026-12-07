@@ -107,6 +107,7 @@
     <string name="core_event_day_of_arafah">يوم عرفة</string>
     <string name="core_event_eid_al_adha">عيد الأضحى</string>
     <string name="core_event_days_of_tashreeq">أيام التشريق</string>
+    <string name="core_event_white_days">الأيام البيض</string>
     <string name="core_am">ص</string>
     <string name="core_pm">م</string>
     <string name="core_hours_minutes">%1$s س %2$s د</string>

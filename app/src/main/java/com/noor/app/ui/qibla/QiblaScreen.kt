@@ -1,6 +1,7 @@
 package com.noor.app.ui.qibla
 
 import androidx.compose.animation.AnimatedVisibility
+import com.noor.app.ui.components.uiWords
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -169,7 +170,8 @@ internal fun QiblaContent(
     val c = NoorTheme.colors
     val ar = isArabicUi()
     // (Made once for its settings, not with every compass reading: the screen recomposes with each one.)
-    val f = remember(ar, p.settings.numerals, p.settings.timeFormat) { Formatter(ar, p.settings.numerals, p.settings.timeFormat) }
+    val uiw = uiWords()
+    val f = remember(ar, uiw, p.settings.numerals, p.settings.timeFormat) { Formatter(ar, p.settings.numerals, p.settings.timeFormat, uiw) }
     val q = p.qibla
     var showCalibration by rememberSaveable { mutableStateOf(calibrationOpenInitially) }
     val haptics = LocalHapticFeedback.current
@@ -503,7 +505,7 @@ fun CompassDial(heading: () -> Double?, qibla: Double, aligned: Boolean, f: Form
     val c = NoorTheme.colors
     val kaaba = painterResource(R.drawable.ic_kaaba)
     val density = LocalDensity.current
-    val labels = if (f.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
+    val labels = f.other?.compass ?: if (f.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
     val accent by animateColorAsState(if (aligned) c.success else c.gold, tween(400), label = "dialAccent")
     val glow by androidx.compose.animation.core.animateFloatAsState(if (aligned) 1f else 0f, tween(500), label = "alignedGlow")
     val qiblaLabel = stringResource(R.string.qibla_title) + " " + f.wholeDegrees(qibla)

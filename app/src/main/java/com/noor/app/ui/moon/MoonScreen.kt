@@ -1,6 +1,7 @@
 package com.noor.app.ui.moon
 
 import androidx.compose.foundation.Canvas
+import com.noor.app.ui.components.uiWords
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -109,7 +110,8 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
     val st = androidx.lifecycle.viewmodel.compose.viewModel<SettingsViewModel>().settings.collectAsStateWithLifecycle().value
     val numerals = st?.numerals ?: com.noor.app.data.Numerals.WESTERN
     val timeFormat = st?.timeFormat ?: com.noor.app.data.TimeFormat.H12
-    val f = remember(ar, numerals, timeFormat) { Formatter(ar, numerals, timeFormat) }
+    val uiw = uiWords()
+    val f = remember(ar, uiw, numerals, timeFormat) { Formatter(ar, numerals, timeFormat, uiw) }
     var now by remember(at) { mutableStateOf(at ?: Instant.now()) }
     if (at == null) LaunchedEffect(Unit) { while (true) { delay(30_000); now = Instant.now() } }
     val place = st?.let { PrayerProvider.place(it) }

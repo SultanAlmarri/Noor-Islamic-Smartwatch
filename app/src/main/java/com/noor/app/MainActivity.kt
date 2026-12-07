@@ -239,7 +239,9 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         val tag = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]?.language ?: ""
-        val lang = com.noor.app.data.Language.entries.firstOrNull { it.tag == tag } ?: com.noor.app.data.Language.SYSTEM
+        // (0.34: by the language a tag names, so Indonesian's "in" and "id" are one.)
+        val named = com.noor.prayer.text.Langs.byTag(tag)
+        val lang = com.noor.app.data.Language.entries.firstOrNull { named != null && it.lang == named } ?: com.noor.app.data.Language.SYSTEM
         val repo = (application as NoorApplication).container.settings
         lifecycleScope.launch {
             if (repo.current().language != lang) { repo.setLanguage(lang); com.noor.alerts.AlertNotifications.ensureChannels(this@MainActivity) }

@@ -236,8 +236,8 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
     var month by rememberSaveable(stateSaver = HijriMonthSaver) { mutableStateOf(com.noor.prayer.HijriMonth.of(selected, adjust)) }
     var mode by rememberSaveable { mutableStateOf(PickerMode.DAYS) }
     var yearPage by rememberSaveable { mutableStateOf((month.year - first.year) / 12) }
-    fun monthName(m: com.noor.prayer.HijriMonth) = if (f.arabic) m.nameAr else m.nameEn
-    val era = if (f.arabic) "هـ" else "AH"
+    fun monthName(m: com.noor.prayer.HijriMonth) = f.hijriMonth(m.month)
+    val era = f.era
 
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 8.dp)) {
@@ -330,7 +330,7 @@ private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate
                     Box(Modifier.weight(1f).aspectRatio(0.92f), contentAlignment = Alignment.Center) {
                         dates.getOrNull(i)?.let { date ->
                             // The Gregorian day beneath; on the 1st of a Gregorian month (or the first cell), its month too.
-                            val g = if (date.dayOfMonth == 1 || i == 0) "${f.number(date.dayOfMonth)} ${f.monthShort(date.month).take(if (f.arabic) 6 else 3)}"
+                            val g = if (date.dayOfMonth == 1 || i == 0) "${f.number(date.dayOfMonth)} ${f.monthShort(date.month).let { if (f.other != null) it else it.take(if (f.arabic) 6 else 3) }}"
                                 else f.number(date.dayOfMonth)
                             DayCell(date, date == selected, date == today, date in DateWindow, HijriDate.of(date, adjust), f,
                                 primary = f.number(i + 1), secondary = g, secondaryAccent = date.dayOfMonth == 1) { onPick(date) }
@@ -411,7 +411,7 @@ private fun DayCell(
             .clickable(enabled = enabled, onClick = onClick)
             .semantics {
                 this.selected = isSelected
-                contentDescription = f.weekday(date) + " " + f.gregorianDate(date) + ", " + f.hijri(hijri) + (occasion?.let { ", " + if (f.arabic) it.ar else it.en } ?: "")
+                contentDescription = f.weekday(date) + " " + f.gregorianDate(date) + ", " + f.hijri(hijri) + (occasion?.let { ", " + f.event(it) } ?: "")
             },
     )
     // (0.21) The numbers are not cut to the circle: a month's name under its first day ("10 December" in Arabic, in
@@ -439,7 +439,7 @@ private fun DayCell(
 }
 
 /** A Hijri month's short name, unambiguous (the two Rabi's, the two Jumadas, Dhu al-Qa'dah and Dhu al-Hijjah). */
-internal fun hijriShort(month: Int, f: Formatter): String = when (month) {
+internal fun hijriShort(month: Int, f: Formatter): String = f.other?.let { f.digits(it.hijriMonth(month, short = true)) } ?: when (month) {
     1 -> if (f.arabic) "محرّم" else "Muh."
     2 -> if (f.arabic) "صفر" else "Safar"
     3 -> if (f.arabic) "ربيع\u00A0" + f.number(1) else "Rab.\u00A0I"

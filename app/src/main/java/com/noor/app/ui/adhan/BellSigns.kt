@@ -59,11 +59,12 @@ internal fun bellTone(b: Bell): BellTone = when (b) {
 @Composable
 internal fun rememberBellLine(): (Prayer, AlertSettings) -> String {
     val ar = isArabicUi()
+    val words = com.noor.app.ui.components.uiWords()
     val now = stringResource(R.string.a027_bell_now)
     val sound = stringResource(R.string.adhan_mode_sound)
     val modes = AlertMode.entries.associateWith { stringResource(modeLabel(it)) }
     val off = stringResource(R.string.adhan_off)
-    return remember(ar, now, sound, modes, off) {
+    return remember(ar, words, now, sound, modes, off) {
         { p, after ->
             val what = when (after.bell(p)) {
                 Bell.SOUND -> modes[after.alert(p).mode] ?: sound
@@ -71,7 +72,7 @@ internal fun rememberBellLine(): (Prayer, AlertSettings) -> String {
                 Bell.SILENT -> modes.getValue(AlertMode.SILENT)
                 Bell.OFF -> off
             }
-            String.format(now, if (ar) p.ar else p.en, what)
+            String.format(now, words?.prayer(p) ?: if (ar) p.ar else p.en, what)
         }
     }
 }

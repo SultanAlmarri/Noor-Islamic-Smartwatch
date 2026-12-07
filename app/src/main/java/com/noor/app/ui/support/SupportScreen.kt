@@ -214,7 +214,7 @@ fun SupportPage(
 @Composable
 private fun Words(headline: String, body: String, modifier: Modifier = Modifier) {
     val c = NoorTheme.colors
-    val arabic = headline.any { it in '؀'..'ۿ' }
+    val arabic = headline.any { it in '؀'..'ۿ' || it in '\u0980'..'\u09FF' } // (0.34: Bengali's stacked letters too)
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(headline, color = c.textPrimary, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp * limitedGrowth(1.3f), lineHeight = 38.sp * limitedGrowth(1.3f), fontWeight = FontWeight.Bold,

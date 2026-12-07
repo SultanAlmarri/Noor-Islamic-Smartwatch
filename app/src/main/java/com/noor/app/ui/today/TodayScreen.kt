@@ -1,6 +1,7 @@
 package com.noor.app.ui.today
 
 import androidx.compose.animation.AnimatedContent
+import com.noor.app.ui.components.uiWords
 import java.time.temporal.ChronoUnit
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -381,7 +382,8 @@ fun TodayContent(
     val ar = isArabicUi()
     // (Kept between the screen's once-a-second updates: a new formatter each second made every row of the day's
     // times, the date bar and the place look changed, so all of them were worked out again each second. 0.14.)
-    val f = remember(ar, u.settings.numerals, u.settings.timeFormat) { Formatter(ar, u.settings.numerals, u.settings.timeFormat) }
+    val uiw = uiWords()
+    val f = remember(ar, uiw, u.settings.numerals, u.settings.timeFormat) { Formatter(ar, u.settings.numerals, u.settings.timeFormat, uiw) }
     val today = u.today
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current

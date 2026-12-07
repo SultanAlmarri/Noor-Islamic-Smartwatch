@@ -1,6 +1,7 @@
 package com.noor.app.ui.adhan
 
 import android.content.Intent
+import com.noor.app.ui.components.uiWords
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.noor.app.ui.components.launchSafely
@@ -89,7 +90,8 @@ fun SoundLibraryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val preview by vm.preview.collectAsStateWithLifecycle()
     val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val uiw = uiWords()
+    val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val c = NoorTheme.colors
     val lib = vm.library
     var openId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
@@ -180,7 +182,7 @@ private fun AdhanCard(e: SoundEntry, f: Formatter, ar: Boolean, preview: Preview
         e.note(ar)?.let { Spacer(Modifier.height(12.dp)); Text(it, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
         e.credit?.let { cr ->
             Spacer(Modifier.height(14.dp))
-            Text(stringResource(R.string.lib_credit_title).uppercase(), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = c.textMuted)
+            Text(stringResource(R.string.lib_credit_title).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = c.textMuted)
             Spacer(Modifier.height(4.dp))
             // The recordist's name stays as credited (the licence requires it); "Public domain" is translated.
             val licence = if (cr.licence == "Public domain") stringResource(R.string.adhan_public_domain) else cr.licence
@@ -215,7 +217,8 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
     val preview by vm.preview.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val ar = isArabicUi()
-    val f = Formatter(ar, s.numerals, s.timeFormat)
+    val uiw = uiWords()
+    val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val c = NoorTheme.colors
     val snackbar = remember { SnackbarHostState() }
     var replaceTarget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }

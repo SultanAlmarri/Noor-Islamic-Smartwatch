@@ -7,7 +7,17 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertSettings
 
 enum class LocationMode { AUTO, MANUAL }
-enum class Language(val tag: String) { SYSTEM(""), ENGLISH("en"), ARABIC("ar") }
+/**
+ * The app's language, stored by name (0.33's SYSTEM, ENGLISH, ARABIC keep their meaning). 0.34: the nine of the first
+ * wave (docs/LANGUAGES_PLAN.md), each by the tag of its resource folder (Indonesian "in": `values-in`).
+ */
+enum class Language(val tag: String) {
+    SYSTEM(""), ENGLISH("en"), ARABIC("ar"),
+    INDONESIAN("in"), MALAY("ms"), TURKISH("tr"), FRENCH("fr"), GERMAN("de"), SPANISH("es"), RUSSIAN("ru"), URDU("ur"), BENGALI("bn");
+
+    /** The language this choice names (null: the phone's own). */
+    val lang: com.noor.prayer.text.Lang? get() = com.noor.prayer.text.Langs.byTag(tag)
+}
 enum class Numerals { WESTERN, ARABIC_INDIC }
 enum class TimeFormat { H12, H24 }
 /**

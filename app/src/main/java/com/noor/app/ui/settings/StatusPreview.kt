@@ -1,6 +1,7 @@
 package com.noor.app.ui.settings
 
 import androidx.compose.foundation.background
+import com.noor.app.ui.components.uiWords
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,11 +59,12 @@ internal fun StatusPreview(s: AppSettings, on: Boolean, modifier: Modifier = Mod
     val c = NoorTheme.colors
     val app = LocalContext.current.applicationContext as? NoorApplication
     val ar = isArabicUi()
-    val f = androidx.compose.runtime.remember(ar, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat) }
+    val uiw = uiWords()
+    val f = androidx.compose.runtime.remember(ar, uiw, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat, uiw) }
     val config by produceState<com.noor.prayer.WatchConfig?>(null, s) { value = runCatching { DailyConfig.get(s, app?.container?.timetables) }.getOrNull() }
     val now by produceState(Instant.now()) { while (true) { delay(1000L - System.currentTimeMillis() % 1000L); value = Instant.now() } }
     val cfg = config ?: return
-    val content = runCatching { StatusNotification.content(cfg, s, now, ar) }.getOrNull() ?: return
+    val content = runCatching { StatusNotification.content(cfg, s, now, ar, uiw) }.getOrNull() ?: return
     val countdown = content.countdown(now, f)
     Column(
         modifier.fillMaxWidth().graphicsLayer { alpha = if (on) 1f else 0.38f }

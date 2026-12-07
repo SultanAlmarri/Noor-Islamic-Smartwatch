@@ -340,7 +340,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             val rowH = 33f * s
             val x0 = p + leftW + gap
             var y = H - p - rowH * later.size
-            val head = fit(line(run(r.ctx.getString(R.string.widget_later_today).let { if (r.f.arabic) it else it.uppercase() }, maxOf(11f, 12f * t), Weight.SEMIBOLD, ter)), rightW, 11f)
+            val head = fit(line(run(r.ctx.getString(R.string.widget_later_today).let { if (r.f.arabic) it else it.uppercase(r.f.locale) }, maxOf(11f, 12f * t), Weight.SEMIBOLD, ter)), rightW, 11f)
             if (head != null) sheet.text(head, x0, y - 4f * s, rightW, Align.START, "later_head")
             for ((lp, lt) in later) {
                 sheet.shape(x0, y, rightW, 1f) { cv, b -> cv.drawRect(b, android.graphics.Paint().apply { color = divider }) }
@@ -531,7 +531,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val fmt = if (arabic == r.f.arabic) r.f else r.other
         val today = r.today
         val h = HijriDate.of(today, r.s.hijriAdjust)
-        val month = if (arabic) h.monthNameAr else if (short) HIJRI_SHORT[h.month - 1] else h.monthNameEn
+        val month = if (arabic) h.monthNameAr else fmt.other?.let { fmt.digits(it.hijriMonth(h.month, short)) } ?: if (short) HIJRI_SHORT[h.month - 1] else h.monthNameEn
         return listOfNotNull(if (o.hijri) "${fmt.number(h.day)} $month" else null,
             if (o.gregorian) "${fmt.number(today.dayOfMonth)} ${fmt.monthShort(today.month)}" else null)
     }
@@ -935,16 +935,17 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val today = r.today
         val h = HijriDate.of(today, r.s.hijriAdjust)
         val day = f.number(h.day)
-        val month = if (f.arabic) h.monthNameAr else h.monthNameEn
+        val month = f.hijriMonth(h.month)
         /** The month's short form (English: "Jum I"; Arabic's names are short already). */
-        val monthShort = if (f.arabic) h.monthNameAr else HIJRI_SHORT[h.month - 1]
-        val year = f.digits(h.year.toString()) + if (f.arabic) " هـ" else " AH"
-        val weekday = f.weekday(today).let { if (f.arabic) it else it.uppercase() }
+        val monthShort = f.other?.let { f.digits(it.hijriMonth(h.month, short = true)) } ?: if (f.arabic) h.monthNameAr else HIJRI_SHORT[h.month - 1]
+        val year = f.digits(h.year.toString()) + (if (f.other != null) " " + f.era else if (f.arabic) " هـ" else " AH")
+        // (0.34: capitals in the language's own rules, Turkish "İ"; none in a script without them.)
+        val weekday = f.weekday(today).let { if (f.arabic) it else if (f.other != null) (if (f.lang.cased) it.uppercase(f.locale) else it) else it.uppercase() }
         /** "1448 AH · 4 Nov" / "٤ نوفمبر ١٤٤٨ هـ". */
         val sub = if (f.arabic) "${f.number(today.dayOfMonth)} ${f.monthName(today.month)} $year" else "$year · ${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
         val gregorian = "${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
         val next = WidgetRender.nextOccasion(today, r.s.hijriAdjust)
-        val occasion = next?.let { e -> if (f.arabic) e.event.ar else e.event.en }
+        val occasion = next?.let { e -> f.event(e.event) }
         val days = next?.let { e -> if (e.daysUntil == 0L) r.ctx.getString(R.string.widget_occasion_today)
             else r.ctx.resources.getQuantityString(R.plurals.widget_in_days, e.daysUntil.toInt(), f.number(e.daysUntil.toInt())) }
         /** "Ramadan in 96 days". */

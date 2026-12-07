@@ -63,7 +63,11 @@ class FaceWireCompatTest {
         assertNull(FaceDigits.FOLLOW.set); assertEquals(Digits.WESTERN, FaceDigits.WESTERN.set); assertEquals(Digits.ARABIC_INDIC, FaceDigits.ARABIC.set)
     }
 
-    /** The face follows the app's language as the watch's text does: "tr" from a later phone is the watch's own language. */
+    /**
+     * The face follows the app's language as the watch's text does: a language the watch does not ship, from a later
+     * phone, is the watch's own language. (0.34: Turkish ships, so the example is now Persian, prepared but not offered;
+     * "tr" itself now goes through, below.)
+     */
     @Test fun followingALanguageTheWatchDoesNotHave() {
         val dubai = WatchConfig(
             GeoPoint(25.2048, 55.2708, 5.0), "Asia/Dubai", "Dubai", "دبي", false, Profiles.DUBAI_IACAD.id, null,
@@ -71,10 +75,12 @@ class FaceWireCompatTest {
         )
         val at = Instant.parse("2026-11-16T10:07:30Z")
         // What the readers make of an unknown language ("": the watch's own) and what a config holding it shows.
-        assertEquals("", WatchConfig.decode(dubai.copy(language = "tr").encode())!!.language)
+        assertEquals("", WatchConfig.decode(dubai.copy(language = "fa").encode())!!.language)
+        assertEquals("tr", WatchConfig.decode(dubai.copy(language = "tr").encode())!!.language)
+        assertEquals(Langs.TR, FaceData.build(FaceTemplates.HORIZON, dubai.copy(language = "tr"), at, deviceArabic = false).text.lang)
         for (deviceArabic in listOf(false, true)) {
             val own = FaceData.build(FaceTemplates.HORIZON, dubai.copy(language = ""), at, deviceArabic = deviceArabic)
-            val tr = FaceData.build(FaceTemplates.HORIZON, dubai.copy(language = "tr"), at, deviceArabic = deviceArabic)
+            val tr = FaceData.build(FaceTemplates.HORIZON, dubai.copy(language = "fa"), at, deviceArabic = deviceArabic)
             assertEquals(own.text.lang, tr.text.lang)
             assertEquals(if (deviceArabic) Langs.AR else Langs.EN, tr.text.lang)
             assertEquals(own.date, tr.date); assertEquals(own.next!!.name, tr.next!!.name)
