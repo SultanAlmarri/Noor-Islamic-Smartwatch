@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  0.34: the words both apps write from code (com.noor.prayer.text.Words), for every language other than English and
+  Arabic: prayer names, Hijri and Gregorian months, weekdays, AM/PM, "in 1 h 23 min", dates, the Islamic days.
+  Used by the notification, the widgets, the watch (screens, tiles, complications, Minhad Studio's face) and the alerts.
+
+  English and Arabic are written by the built-in words in core (EnglishWords, ArabicWords) and these values equal them
+  exactly (a test holds it); a translation goes in shared/src/main/res/values-<tag>/strings_core.xml.
+
+  For translators:
+  - Every %1$s, %2$s... is a piece already written (a number in the chosen digits, a month's name, a whole date):
+    reorder them freely, keep each one exactly once.
+  - Prayer names, months and days: the language's own established names (docs/LANGUAGES_PLAN.md 1.5 and 1.6, and the
+    glossary). "Short" forms must stay short: they are shown on watch complications and small widgets (about 5 to 7
+    letters).
+  - core_months_in_date is the month's form INSIDE a date ("4 ноября"), core_months the form standing alone
+    ("ноябрь"); in most languages the two are the same.
+  - Spaces at the start or end of a value are kept only inside double quotes (see core_list_comma).
+-->
+<resources>
+    <!-- The six times of the day, in the order Fajr, Sunrise (Shuruq), Dhuhr, Asr, Maghrib, Isha. -->
+    <string-array name="core_prayers">
+        <item>Fajr</item>
+        <item>Shuruq</item>
+        <item>Dhuhr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Isha</item>
+    </string-array>
+    <!-- Dhuhr's name on a Friday. -->
+    <string name="core_jumuah">Jumu’ah</string>
+
+    <!-- The twelve Hijri months, Muharram first. -->
+    <string-array name="core_hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi al-Awwal</item>
+        <item>Rabi al-Thani</item>
+        <item>Jumada al-Ula</item>
+        <item>Jumada al-Akhirah</item>
+        <item>Rajab</item>
+        <item>Sha\'ban</item>
+        <item>Ramadan</item>
+        <item>Shawwal</item>
+        <item>Dhu al-Qadah</item>
+        <item>Dhu al-Hijjah</item>
+    </string-array>
+    <!-- Short and unambiguous (the calendar's month labels): the two Rabi's, the two Jumadas, the two Dhu al- must differ. -->
+    <string-array name="core_hijri_months_short">
+        <item>Muh.</item>
+        <item>Safar</item>
+        <item>Rab. I</item>
+        <item>Rab. II</item>
+        <item>Jum. I</item>
+        <item>Jum. II</item>
+        <item>Rajab</item>
+        <item>Sha‘b.</item>
+        <item>Ram.</item>
+        <item>Shaw.</item>
+        <item>Dhul-Q.</item>
+        <item>Dhul-H.</item>
+    </string-array>
+
+    <!-- Weekdays, MONDAY FIRST. -->
+    <string-array name="core_weekdays">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+    <string-array name="core_weekdays_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+
+    <!-- Gregorian months standing alone ("November 2026", a calendar's title). -->
+    <string-array name="core_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <!-- Gregorian months inside a date ("4 November 2026"): the genitive in Russian. -->
+    <string-array name="core_months_in_date">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="core_months_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+
+    <!-- The Islamic days the app names (the calendar, the widgets, the watch). -->
+    <string name="core_event_tasua">Tasu\'a</string>
+    <string name="core_event_ashura">Day of Ashura</string>
+    <string name="core_event_ramadan">Ramadan begins</string>
+    <string name="core_event_last_ten_nights">The last ten nights</string>
+    <string name="core_event_eid_al_fitr">Eid al-Fitr</string>
+    <string name="core_event_first_ten_dhul_hijjah">The first ten days of Dhu&#160;al-Hijjah</string>
+    <string name="core_event_day_of_arafah">Day of Arafah</string>
+    <string name="core_event_eid_al_adha">Eid al-Adha</string>
+    <string name="core_event_days_of_tashreeq">Days of Tashreeq</string>
+
+    <!-- The 12-hour clock's marks, as short as the language allows. -->
+    <string name="core_am">AM</string>
+    <string name="core_pm">PM</string>
+
+    <!-- Spans of time; %1$s and %2$s are numbers. "1 h 23 min". -->
+    <string name="core_hours_minutes">%1$s h %2$s min</string>
+    <!-- "23 min". -->
+    <string name="core_minutes">%1$s min</string>
+    <!-- "in 1 h 23 min": %1$s is a span made by core_hours_minutes or core_minutes. -->
+    <string name="core_in_time">in %1$s</string>
+    <!-- A sound's length: "22 s". -->
+    <string name="core_seconds">%1$s s</string>
+    <string name="core_kilometres">%1$s km</string>
+    <string name="core_percent">%1$s%%</string>
+
+    <!-- Dates. %1$s day number, %2$s month (core_months_in_date or core_months_short), %3$s year: "4 November 2026". -->
+    <string name="core_date">%1$s %2$s %3$s</string>
+    <!-- "4 November". -->
+    <string name="core_date_no_year">%1$s %2$s</string>
+    <!-- %1$s weekday, %2$s a whole date from core_date: "Thursday 4 November 2026". -->
+    <string name="core_weekday_date">%1$s %2$s</string>
+    <!-- %1$s month (core_months), %2$s year: "November 2026". -->
+    <string name="core_month_year">%1$s %2$s</string>
+    <!-- Days of one month: %1$s first day, %2$s last day, %3$s short month: "24–26 Nov". -->
+    <string name="core_day_range">%1$s–%2$s %3$s</string>
+    <!-- The same with the year %4$s: "24–26 Nov 2027". -->
+    <string name="core_day_range_year">%1$s–%2$s %3$s %4$s</string>
+    <!-- Across months: %1$s and %2$s are dates without a year: "30 Nov – 2 Dec". -->
+    <string name="core_date_range">%1$s – %2$s</string>
+    <!-- The same with the year %3$s: "30 Nov – 2 Dec 2027". -->
+    <string name="core_date_range_year">%1$s – %2$s %3$s</string>
+    <!-- Hijri dates: %1$s day, %2$s Hijri month, %3$s year. "25 Jumada al-Ula 1448". -->
+    <string name="core_hijri_date">%1$s %2$s %3$s</string>
+    <!-- "25 Jumada al-Ula". -->
+    <string name="core_hijri_date_no_year">%1$s %2$s</string>
+    <!-- With the era (AH, "after the Hijra"): "25 Jumada al-Ula 1448 AH". -->
+    <string name="core_hijri_date_era">%1$s %2$s %3$s AH</string>
+    <!-- The era alone, after a Hijri year: "1448 AH". -->
+    <string name="core_hijri_era">AH</string>
+
+    <!-- Between the items of a list (keep the quotes: they keep the space). -->
+    <string name="core_list_comma">", "</string>
+    <!-- The language's decimal mark in a sound's length ("0.5 s"): one character. -->
+    <string name="core_decimal_mark">.</string>
+
+    <string name="core_qibla">Qibla</string>
+    <!-- %1$s is a bearing already written: "Qibla 258°". -->
+    <string name="core_qibla_bearing">Qibla %1$s</string>
+    <!-- The four cardinal letters: north, east, south, west. -->
+    <string-array name="core_compass">
+        <item>N</item>
+        <item>E</item>
+        <item>S</item>
+        <item>W</item>
+    </string-array>
+
+    <!-- The app's name: "Minhad" is never translated (it may be written in the language's letters). -->
+    <string name="core_app_name">Minhad</string>
+    <!-- On the watch face when the watch has no place yet. -->
+    <string name="core_open_app">Open Minhad</string>
+    <!-- Units on the watch face: heart rate (beats per minute) and steps. -->
+    <string name="core_heart_unit">bpm</string>
+    <string name="core_steps_unit">steps</string>
+
+    <!-- Rule 9 of the app: a place in IL is shown with Palestine's flag and this name. -->
+    <string name="core_palestine">Palestine</string>
+</resources>

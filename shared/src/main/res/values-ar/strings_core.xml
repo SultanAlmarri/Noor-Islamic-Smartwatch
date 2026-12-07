@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.34: Arabic exactly as the built-in ArabicWords.STANDARD writes it (see values/strings_core.xml; a test holds it). -->
+<resources>
+    <string-array name="core_prayers">
+        <item>الفجر</item>
+        <item>الشروق</item>
+        <item>الظهر</item>
+        <item>العصر</item>
+        <item>المغرب</item>
+        <item>العشاء</item>
+    </string-array>
+    <string name="core_jumuah">الجمعة</string>
+    <string-array name="core_hijri_months">
+        <item>محرم</item>
+        <item>صفر</item>
+        <item>ربيع الأول</item>
+        <item>ربيع الآخر</item>
+        <item>جمادى الأولى</item>
+        <item>جمادى الآخرة</item>
+        <item>رجب</item>
+        <item>شعبان</item>
+        <item>رمضان</item>
+        <item>شوال</item>
+        <item>ذو القعدة</item>
+        <item>ذو الحجة</item>
+    </string-array>
+    <string-array name="core_hijri_months_short">
+        <item>محرّم</item>
+        <item>صفر</item>
+        <item>ربيع 1</item>
+        <item>ربيع 2</item>
+        <item>جمادى 1</item>
+        <item>جمادى 2</item>
+        <item>رجب</item>
+        <item>شعبان</item>
+        <item>رمضان</item>
+        <item>شوّال</item>
+        <item>القعدة</item>
+        <item>الحجة</item>
+    </string-array>
+    <string-array name="core_weekdays">
+        <item>الاثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+        <item>السبت</item>
+        <item>الأحد</item>
+    </string-array>
+    <string-array name="core_weekdays_short">
+        <item>الاثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+        <item>السبت</item>
+        <item>الأحد</item>
+    </string-array>
+    <string-array name="core_months">
+        <item>يناير</item>
+        <item>فبراير</item>
+        <item>مارس</item>
+        <item>أبريل</item>
+        <item>مايو</item>
+        <item>يونيو</item>
+        <item>يوليو</item>
+        <item>أغسطس</item>
+        <item>سبتمبر</item>
+        <item>أكتوبر</item>
+        <item>نوفمبر</item>
+        <item>ديسمبر</item>
+    </string-array>
+    <string-array name="core_months_in_date">
+        <item>يناير</item>
+        <item>فبراير</item>
+        <item>مارس</item>
+        <item>أبريل</item>
+        <item>مايو</item>
+        <item>يونيو</item>
+        <item>يوليو</item>
+        <item>أغسطس</item>
+        <item>سبتمبر</item>
+        <item>أكتوبر</item>
+        <item>نوفمبر</item>
+        <item>ديسمبر</item>
+    </string-array>
+    <string-array name="core_months_short">
+        <item>يناير</item>
+        <item>فبراير</item>
+        <item>مارس</item>
+        <item>أبريل</item>
+        <item>مايو</item>
+        <item>يونيو</item>
+        <item>يوليو</item>
+        <item>أغسطس</item>
+        <item>سبتمبر</item>
+        <item>أكتوبر</item>
+        <item>نوفمبر</item>
+        <item>ديسمبر</item>
+    </string-array>
+    <string name="core_event_tasua">تاسوعاء</string>
+    <string name="core_event_ashura">يوم عاشوراء</string>
+    <string name="core_event_ramadan">بداية رمضان</string>
+    <string name="core_event_last_ten_nights">العشر الأواخر</string>
+    <string name="core_event_eid_al_fitr">عيد الفطر</string>
+    <string name="core_event_first_ten_dhul_hijjah">العشر الأوائل من ذي&#160;الحجة</string>
+    <string name="core_event_day_of_arafah">يوم عرفة</string>
+    <string name="core_event_eid_al_adha">عيد الأضحى</string>
+    <string name="core_event_days_of_tashreeq">أيام التشريق</string>
+    <string name="core_am">ص</string>
+    <string name="core_pm">م</string>
+    <string name="core_hours_minutes">%1$s س %2$s د</string>
+    <string name="core_minutes">%1$s د</string>
+    <string name="core_in_time">بعد %1$s</string>
+    <string name="core_seconds">%1$s ث</string>
+    <string name="core_kilometres">%1$s كم</string>
+    <string name="core_percent">%1$s٪</string>
+    <string name="core_date">%1$s %2$s %3$s</string>
+    <string name="core_date_no_year">%1$s %2$s</string>
+    <string name="core_weekday_date">%1$s %2$s</string>
+    <string name="core_month_year">%1$s %2$s</string>
+    <string name="core_day_range">%1$s–%2$s %3$s</string>
+    <string name="core_day_range_year">%1$s–%2$s %3$s %4$s</string>
+    <string name="core_date_range">%1$s – %2$s</string>
+    <string name="core_date_range_year">%1$s – %2$s %3$s</string>
+    <string name="core_hijri_date">%1$s %2$s %3$s</string>
+    <string name="core_hijri_date_no_year">%1$s %2$s</string>
+    <string name="core_hijri_date_era">%1$s %2$s %3$s هـ</string>
+    <string name="core_hijri_era">هـ</string>
+    <string name="core_list_comma">"، "</string>
+    <string name="core_decimal_mark">٫</string>
+    <string name="core_qibla">القبلة</string>
+    <string name="core_qibla_bearing">القبلة %1$s</string>
+    <string-array name="core_compass">
+        <item>ش</item>
+        <item>ق</item>
+        <item>ج</item>
+        <item>غ</item>
+    </string-array>
+    <string name="core_app_name">منهاد</string>
+    <string name="core_open_app">افتح منهاد</string>
+    <string name="core_heart_unit">ن/د</string>
+    <string name="core_steps_unit">خطوة</string>
+    <string name="core_palestine">فلسطين</string>
+</resources>
