@@ -1033,4 +1033,12 @@
     <string name="news34_speed_body">Плавнее на любом телефоне и бережнее к батарее.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">Кибла</string>
+    <string name="widget_qibla_desc">Направление киблы от севера и расстояние до Каабы</string>
+    <string name="widget_qibla_from_north">от севера</string>
+    <string name="w035_layout_dial">Циферблат</string>
+    <string name="widget_qibla_cd">Кибла %1$s от севера, %2$s до Каабы</string>
+    <string name="widget_qibla_close">Повернитесь к Заповедной мечети</string>
+    <string name="w035_exact_note">Без точных будильников виджет может менять минуту с небольшой задержкой.</string>
 </resources>

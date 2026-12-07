@@ -976,4 +976,12 @@
     <string name="news34_speed_body">Her telefonda daha akıcı ve pile daha dost.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">Kıble</string>
+    <string name="widget_qibla_desc">Kuzeyden kıble yönü ve Kâbe’ye uzaklık</string>
+    <string name="widget_qibla_from_north">kuzeyden</string>
+    <string name="w035_layout_dial">Kadran</string>
+    <string name="widget_qibla_cd">Kıble kuzeyden %1$s, Kâbe’ye %2$s</string>
+    <string name="widget_qibla_close">Mescid-i Haram’a yönelin</string>
+    <string name="w035_exact_note">Tam zamanlı alarmlar olmadan widget dakikayı biraz geç değiştirebilir.</string>
 </resources>

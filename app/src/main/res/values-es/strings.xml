@@ -1020,4 +1020,12 @@
     <string name="news34_speed_body">Más fluida en cualquier teléfono, y gasta menos batería.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">Qibla</string>
+    <string name="widget_qibla_desc">La dirección de la qibla desde el norte y la distancia hasta la Kaaba</string>
+    <string name="widget_qibla_from_north">desde el norte</string>
+    <string name="w035_layout_dial">Esfera</string>
+    <string name="widget_qibla_cd">Qibla a %1$s desde el norte, %2$s hasta la Kaaba</string>
+    <string name="widget_qibla_close">Oriéntate hacia Masjid al-Haram</string>
+    <string name="w035_exact_note">Sin alarmas exactas, el widget puede cambiar de minuto con un poco de retraso.</string>
 </resources>

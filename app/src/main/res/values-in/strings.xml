@@ -1005,4 +1005,12 @@
     <string name="news34_speed_body">Lebih lancar di semua ponsel, dan lebih hemat baterai.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">Kiblat</string>
+    <string name="widget_qibla_desc">Arah kiblat dari utara dan jarak ke Ka’bah</string>
+    <string name="widget_qibla_from_north">dari utara</string>
+    <string name="w035_layout_dial">Piringan</string>
+    <string name="widget_qibla_cd">Kiblat %1$s dari utara, %2$s ke Ka’bah</string>
+    <string name="widget_qibla_close">Menghadaplah ke Masjidilharam</string>
+    <string name="w035_exact_note">Tanpa alarm tepat waktu, widget mungkin sedikit terlambat mengganti menitnya.</string>
 </resources>

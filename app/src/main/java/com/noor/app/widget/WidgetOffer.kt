@@ -63,7 +63,9 @@ internal data class WidgetFacts(
 
 internal object WidgetOffers {
     /** The parts a layout draws. */
-    enum class Part { NAME, TIME, BIG, ICON, SUN_SIGNS, BAR, RING, ARC, PLACE, DATES, LATER, LIST, ROWS_WITH_AMPM, COLUMNS, ALIGN, DATE_ACCENT }
+    enum class Part { NAME, TIME, BIG, ICON, SUN_SIGNS, BAR, RING, ARC, PLACE, DATES, LATER, LIST, ROWS_WITH_AMPM, COLUMNS, ALIGN, DATE_ACCENT,
+        /** (0.35) The day's prayers written small under the sky's arc: which are shown and how the past look, no highlight style. */
+        DAY_TIMES }
 
     fun parts(kind: WidgetKind, layout: WidgetLayout): Set<Part> {
         if (kind == WidgetKind.DATE) return when (layout) {
@@ -71,19 +73,25 @@ internal object WidgetOffers {
             WidgetLayout.BANNER -> setOf(Part.DATE_ACCENT)
             else -> emptySet()
         }
+        // (0.35) The Qibla's dial draws North and the Kaaba's arc in the accent.
+        if (kind == WidgetKind.QIBLA) return setOf(Part.DATE_ACCENT)
         val head = setOf(Part.NAME, Part.TIME, Part.BIG, Part.DATES)
         return when (layout) {
-            WidgetLayout.COMPACT, WidgetLayout.AUTO -> head + Part.ALIGN
+            // (0.35) The bar (until 0.34 on the 2×2, the 4×4 and Full only: the owner, 7 December 2026, "I really like the
+            // progress bar ... but I don't really see it anywhere else").
+            WidgetLayout.COMPACT, WidgetLayout.AUTO -> head + setOf(Part.BAR, Part.ALIGN)
             WidgetLayout.SQUARE -> head + setOf(Part.ICON, Part.BAR, Part.ALIGN)
-            WidgetLayout.BANNER -> head + Part.ICON
-            WidgetLayout.WIDE -> head + setOf(Part.ICON, Part.PLACE, Part.LATER)
+            WidgetLayout.BANNER -> head + setOf(Part.ICON, Part.BAR)
+            WidgetLayout.WIDE -> head + setOf(Part.ICON, Part.BAR, Part.PLACE, Part.LATER)
             WidgetLayout.TALL -> head + setOf(Part.ICON, Part.BAR, Part.PLACE, Part.LATER, Part.ALIGN)
             WidgetLayout.LIST -> setOf(Part.LIST, Part.ROWS_WITH_AMPM, Part.DATES)
-            WidgetLayout.ROW -> setOf(Part.LIST, Part.COLUMNS, Part.DATES)
-            WidgetLayout.COLUMNS -> head + setOf(Part.ICON, Part.LIST, Part.COLUMNS)
+            WidgetLayout.ROW -> setOf(Part.LIST, Part.COLUMNS, Part.DATES, Part.BAR)
+            WidgetLayout.COLUMNS -> head + setOf(Part.ICON, Part.BAR, Part.LIST, Part.COLUMNS)
             WidgetLayout.FULL -> head + setOf(Part.ICON, Part.BAR, Part.LIST, Part.ROWS_WITH_AMPM)
             WidgetLayout.RING -> head + Part.RING
-            WidgetLayout.ARC -> head + setOf(Part.SUN_SIGNS, Part.ARC)
+            // (0.35) The sky's place line and its row of the day's prayers.
+            WidgetLayout.ARC -> head + setOf(Part.SUN_SIGNS, Part.ARC, Part.PLACE, Part.DAY_TIMES)
+            WidgetLayout.DIAL -> emptySet()
         }
     }
 
@@ -129,11 +137,12 @@ internal object WidgetOffers {
             WidgetControl.PLACE -> yes(prayers && Part.PLACE in p)
             WidgetControl.PRAYERS -> when {
                 !prayers -> Offer.No
-                Part.LIST in p -> Offer.Yes
+                Part.LIST in p || Part.DAY_TIMES in p -> Offer.Yes
                 Part.LATER in p -> if (o.showLater) Offer.Yes else Offer.Needs(R.string.w032_needs_later)
                 else -> Offer.No
             }
-            WidgetControl.PAST, WidgetControl.HIGHLIGHT -> yes(prayers && Part.LIST in p)
+            WidgetControl.PAST -> yes(prayers && (Part.LIST in p || Part.DAY_TIMES in p))
+            WidgetControl.HIGHLIGHT -> yes(prayers && Part.LIST in p)
             WidgetControl.AFTER -> if (!prayers) Offer.No else if (f.appElapsed) Offer.Yes else Offer.Needs(R.string.w032_needs_elapsed)
             WidgetControl.SHOW_ICON -> yes(prayers && (Part.ICON in p || Part.SUN_SIGNS in p))
             WidgetControl.SHOW_NAME -> yes(prayers && Part.NAME in p)

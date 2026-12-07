@@ -955,4 +955,12 @@
     <string name="news34_speed_body">أكثر سلاسة على كل هاتف، وأرفق بالبطارية.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">منهاد</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">القبلة</string>
+    <string name="widget_qibla_desc">اتجاه القبلة من الشمال والمسافة إلى الكعبة</string>
+    <string name="widget_qibla_from_north">من الشمال</string>
+    <string name="w035_layout_dial">قرص</string>
+    <string name="widget_qibla_cd">القبلة %1$s من الشمال، %2$s إلى الكعبة</string>
+    <string name="widget_qibla_close">استقبل المسجد الحرام</string>
+    <string name="w035_exact_note">بدون المنبّهات الدقيقة قد تتأخر الأداة قليلًا في تغيير الدقيقة.</string>
 </resources>

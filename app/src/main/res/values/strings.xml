@@ -925,4 +925,12 @@
     <string name="news34_speed_body">Smoother on every phone, and easier on the battery.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">Qibla</string>
+    <string name="widget_qibla_desc">The Qibla\'s direction from North and the distance to the Kaaba</string>
+    <string name="widget_qibla_from_north">from North</string>
+    <string name="w035_layout_dial">Dial</string>
+    <string name="widget_qibla_cd">Qibla %1$s from North, %2$s to the Kaaba</string>
+    <string name="widget_qibla_close">Face the Masjid al-Haram</string>
+    <string name="w035_exact_note">Without exact alarms, the widget may change its minute a little late.</string>
 </resources>

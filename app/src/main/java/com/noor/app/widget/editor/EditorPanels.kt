@@ -268,6 +268,19 @@ internal fun MoreTab(m: EditorModel, onApplyAll: ((com.noor.app.widget.WidgetOpt
             else PickBlock(m, c, open == c.name) { open = if (open == c.name) null else c.name }
         }
     }
+    // (0.35 bug hunt C3) Without "Alarms & reminders" Android may deliver the widgets' minute late (it times the seconds
+    // itself, the minutes come from Minhad): said plainly, with the way to allow it. Asked, never assumed.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var exact by remember { mutableStateOf(com.noor.alerts.AlertScheduler.canScheduleExact(context)) }
+    // (Asked again on coming back from Android's page.)
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { exact = com.noor.alerts.AlertScheduler.canScheduleExact(context); onPauseOrDispose { } }
+    if (m.kind.prayers && !exact && android.os.Build.VERSION.SDK_INT >= 31) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Notice(stringResource(R.string.w035_exact_note))
+        NoorButton(stringResource(R.string.adhan_action_exact), {
+            runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                android.net.Uri.parse("package:" + context.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (onAdd != null) NoorButton(stringResource(R.string.w_widgets_add), onAdd, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
         if (onApplyAll != null) {

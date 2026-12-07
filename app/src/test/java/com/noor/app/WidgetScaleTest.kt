@@ -34,7 +34,12 @@ import java.time.ZonedDateTime
  * like it. I want consistency. No matter how I resize it ... it should remain the same." Every layout of every kind,
  * built at a grid of sizes from one launcher cell to five by five, wide and tall, in English and Arabic, light and dark:
  * - it shows the same things (each text's role and words) at every size as at its own base size;
- * - each in the same place, scaled: its ink where the base size puts it, times the widget's scale, centred (0.75 dp);
+ * - (0.35) it fills the widget: until 0.34 every text stood where the base size put it, scaled and centred, so a widget
+ *   of other proportions than its layout's had empty bands at two sides (the owner, 7 December 2026: "so much empty
+ *   space on the right and left ... use all the screen real estate"). Now, up to [WidgetRender.STRETCH] times the
+ *   layout's base size in either direction, what is drawn reaches to within [BAND] of both edges of the widget in at
+ *   least one of each pair (left or right, top or bottom), and the narrower of the two gaps is no wider than [BAND]:
+ *   no empty band on both sides. (That check replaces 0.27's "in the same place, scaled", which is what made the bands.)
  * - nothing outside the widget;
  * - at each kind's smallest size (the minResizeWidth × minResizeHeight its res/xml allows) the layout it takes there
  *   reads: nothing under 11 dp, the countdown and the marked time 12 dp;
@@ -46,6 +51,9 @@ import java.time.ZonedDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WidgetScaleTest {
     private val out = File("build/widgets027").apply { mkdirs() }
+
+    /** (0.35) The widest empty band allowed at two opposite sides together, in dp of the layout's base size (scaled). */
+    private val BAND = 26f
 
     /** A launcher cell taken as 90×110 dp with 8 dp between cells (as tools/widgethost does). */
     private fun cells(c: Int, r: Int) = (90 * c + 8 * (c - 1)) to (110 * r + 8 * (r - 1))
@@ -82,15 +90,17 @@ class WidgetScaleTest {
                     if (g.layout != layout) problems += "$name: drawn as ${g.layout}"
                     val now = g.drawn.map { it.role + "|" + it.text }.sorted()
                     if (now != what) problems += "$name: shows ${now - what.toSet()} / lacks ${what - now.toSet()}"
-                    val s = minOf(w.toFloat() / layout.baseW, h.toFloat() / layout.baseH)
-                    val ox = (w - layout.baseW * s) / 2; val oy = (h - layout.baseH * s) / 2
-                    for ((i, t) in g.drawn.withIndex()) {
-                        val e = b.drawn.getOrNull(i) ?: continue
-                        val want = RectF(ox + e.ink.left * s, oy + e.ink.top * s, ox + e.ink.right * s, oy + e.ink.bottom * s)
-                        val off = maxOf(Math.abs(want.left - t.ink.left), Math.abs(want.top - t.ink.top), Math.abs(want.right - t.ink.right), Math.abs(want.bottom - t.ink.bottom))
-                        if (off > 0.75f) problems += "$name: ${t.role} moved %.1f dp from its place".format(off)
+                    for (t in g.drawn) {
                         if (t.ink.left < -0.5f || t.ink.top < -0.5f || t.ink.right > w + 0.5f || t.ink.bottom > h + 0.5f) problems += "$name: ${t.role} outside the widget"
                     }
+                    // (0.35) No empty band at two opposite sides, where the layout follows the widget's proportions.
+                    val s = minOf(w.toFloat() / layout.baseW, h.toFloat() / layout.baseH)
+                    val ink = RectF(); g.blocks.forEach { ink.union(it.rect) }
+                    g.count?.let { c -> ink.union(RectF(c.left, c.top, c.left + c.width, c.top + c.height)) }
+                    val (l, r) = ink.left to w - ink.right; val (t, bt) = ink.top to h - ink.bottom
+                    if (w / s <= layout.baseW * WidgetRender.STRETCH + 0.5f && minOf(l, r) > BAND * s) problems += "$name: empty bands at both sides (%.0f and %.0f dp)".format(l, r)
+                    if (h / s <= layout.baseH * WidgetRender.STRETCH + 0.5f && minOf(t, bt) > BAND * s) problems += "$name: empty bands at top and bottom (%.0f and %.0f dp)".format(t, bt)
+                    report.append("%s: bands %.0f %.0f %.0f %.0f dp\n".format(name, l, r, t, bt))
                     // The renders to look at: the usual layout of each kind over the sky, every size; the others at a few.
                     val few = (w to h) in listOf(cells(1, 1), cells(2, 1), cells(2, 2), cells(4, 1), cells(4, 2), cells(4, 4), cells(5, 5), cells(5, 1), cells(2, 5))
                     if (bg == WidgetBackground.SKY && (layout == kind.layouts.first() || few)) save(app, name, views, w, h, d)
@@ -145,6 +155,7 @@ class WidgetScaleTest {
         val res = when (kind) {
             WidgetKind.NEXT -> R.xml.widget_next_info; WidgetKind.TODAY -> R.xml.widget_today_info; WidgetKind.SKY -> R.xml.widget_sky_info
             WidgetKind.RING -> R.xml.widget_ring_info; WidgetKind.STRIP -> R.xml.widget_strip_info; WidgetKind.DATE -> R.xml.widget_date_info
+            WidgetKind.QIBLA -> R.xml.widget_qibla_info
         }
         val p = app.resources.getXml(res)
         var w = 0; var h = 0

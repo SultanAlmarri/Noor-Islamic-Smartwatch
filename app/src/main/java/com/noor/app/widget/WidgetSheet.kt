@@ -47,7 +47,8 @@ internal class Design(val wDp: Float, val hDp: Float, val back: Bitmap?, val blo
         fun t(r: RectF) = RectF(ox + r.left * s, oy + r.top * s, ox + r.right * s, oy + r.bottom * s)
         val c = count?.let { c ->
             val scale = c.scale * s
-            val ss = minOf(c.secondsScale, 1f / scale)
+            // (0.35) The wheel is made at WidgetDesigns.MAX_WHEEL (64 dp), 1.6 times the 40 dp of [scale] 1.
+            val ss = minOf(c.secondsScale, WidgetDesigns.MAX_WHEEL / 40f / scale)
             val w0 = c.width * s
             val w1 = if (ss < c.secondsScale && seconds) CountPicture.widthDp(context, leading(), scale, true, secondsScale = ss) + 1f else w0
             CountSpot(ox + c.left * s + (w0 - w1) * c.anchor, oy + c.top * s, scale, w1, c.height * s, ss, c.anchor)
@@ -144,18 +145,19 @@ internal class Sheet(val context: Context, val wDp: Float, val hDp: Float, val r
     }
 
     /** A picture (the countdown before Android 12) in a start-relative box. */
-    fun picture(bmp: Bitmap, x: Float, top: Float, w: Float, h: Float, role: String, text: String, size: Float, color: Int) {
+    fun picture(bmp: Bitmap, x: Float, top: Float, w: Float, h: Float, role: String, text: String, size: Float, color: Int, inkH: Float = h) {
         val r = RectF(absLeft(x, w), top, absLeft(x, w) + w, top + h)
-        drawn += Drawn(role, text, size, RectF(r), RectF(r), color, -1)
+        drawn += Drawn(role, text, size, RectF(r.left, r.top, r.right, r.top + inkH), RectF(r), color, -1)
         op(RectF(r)) { c -> if (!WidgetInk.hideText) c.drawBitmap(bmp, null, r, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) }
     }
 
     /** The live countdown at a start-relative box. */
-    fun countAt(x: Float, top: Float, scale: Float, w: Float, h: Float, text: String, size: Float, color: Int, secondsScale: Float = 1f, align: Align = Align.START) {
+    fun countAt(x: Float, top: Float, scale: Float, w: Float, h: Float, text: String, size: Float, color: Int, secondsScale: Float = 1f, align: Align = Align.START, inkH: Float = h) {
         val left = absLeft(x, w)
         val anchor = when (align) { Align.CENTER -> 0.5f; Align.START -> if (rtl && mirror) 1f else 0f; Align.END -> if (rtl && mirror) 0f else 1f }
         count = CountSpot(left, top, scale, w, h, secondsScale, anchor)
-        drawn += Drawn("countdown", text, size, RectF(left, top, left + w, top + h), RectF(left, top, left + w, top + h), color, -1)
+        // (0.35) Its ink: from its picture's top to the digits' foot (the picture's foot is air under them).
+        drawn += Drawn("countdown", text, size, RectF(left, top, left + w, top + inkH), RectF(left, top, left + w, top + h), color, -1)
     }
 
     /** (0.33) Where a part stands that is drawn inside a larger shape (the sky's arc inside its whole-widget picture). */

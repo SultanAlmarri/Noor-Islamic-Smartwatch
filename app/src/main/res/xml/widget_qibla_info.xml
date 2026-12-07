@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.35) The Qibla widget. (0.23) The widget's settings page opens from the widget's own menu (long press, Settings) on Android 12 and later,
+     and is optional when placing it; before Android 12 it opens when the widget is placed. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.noor.app.widget.WidgetConfigActivity"
+    android:description="@string/widget_qibla_desc"
+    android:initialLayout="@layout/widget_v3"
+    android:minWidth="150dp"
+    android:minHeight="150dp"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="150dp"
+    android:previewImage="@drawable/widget_preview_qibla"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

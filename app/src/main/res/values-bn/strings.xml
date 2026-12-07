@@ -938,4 +938,12 @@
     <string name="news34_speed_body">সব ফোনে আরও মসৃণ, আর ব্যাটারি খরচ কম।</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">কিবলা</string>
+    <string name="widget_qibla_desc">উত্তর থেকে কিবলার দিক ও কাবা পর্যন্ত দূরত্ব</string>
+    <string name="widget_qibla_from_north">উত্তর থেকে</string>
+    <string name="w035_layout_dial">ডায়াল</string>
+    <string name="widget_qibla_cd">কিবলা উত্তর থেকে %1$s, কাবা পর্যন্ত %2$s</string>
+    <string name="widget_qibla_close">মসজিদুল হারামের দিকে মুখ করুন</string>
+    <string name="w035_exact_note">সঠিক সময়ের অ্যালার্ম ছাড়া উইজেটের মিনিট একটু দেরিতে বদলাতে পারে।</string>
 </resources>
