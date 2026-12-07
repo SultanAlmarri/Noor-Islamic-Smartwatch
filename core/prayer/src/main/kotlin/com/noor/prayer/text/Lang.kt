@@ -117,4 +117,8 @@ object Langs {
      */
     fun of(tag: String?, device: Locale, among: List<Lang> = shipped): Lang =
         byTag(tag)?.takeIf { it in among } ?: byTag(device.language)?.takeIf { it in among } ?: EN
+
+    /** As [of], with the device's language already known ([device]; the face is told only whether the watch is in Arabic). */
+    fun of(tag: String?, device: Lang, among: List<Lang> = shipped): Lang =
+        byTag(tag)?.takeIf { it in among } ?: device.takeIf { it in among } ?: EN
 }
