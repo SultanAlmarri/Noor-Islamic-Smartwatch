@@ -2767,3 +2767,39 @@ the new ringing screen over a real lock screen, the editors in the hand, battery
 **Not tested anywhere but in software:** everything on a phone or watch; in particular Android's per-app language
 list with Indonesian's "in", whether a Galaxy Watch has Bengali and Cyrillic letters, Urdu's right-to-left layout on a
 device, and Support Minhad with real Play products.
+
+## 54. 0.35 in progress (7 December 2026): who is doing what, for any later session
+
+The owner's seventeen requests are in `docs/briefs/035_OWNER_REQUEST.md` (verbatim) and the bug hunt's findings
+(five hunters: A home and sky, B alarms, C widgets and watch page, D watch app and core, E settings and location) in
+`docs/briefs/035_BUGHUNT.md`. The lead works on branch `plan/035` (worktree `.claude/worktrees/p035`) and merges each
+helper's `fix/035-*` branch into it once its tests and renders are checked; `plan/035` goes to `main` at the release.
+
+**On `plan/035` already:**
+- Edge lines on the home screen (request 1): the water reflection read outside its picture at the frame's edges
+  (`scene.frag`, also `textureGrad` for the noise, the clouds' top rows, the rain's wrap); `LandFrameTest` locks it;
+  before/after in `docs/briefs/035_edges/`. Not yet seen on a phone.
+- Prayer of Dawud (request 14): research in `docs/research/035_DAWUD_NIGHT_A.md`, `docs/DUA_TIMES.md` 3.4. The night's
+  halves and last sixth stay counted from Maghrib (Ibn Baz, Ibn 'Uthaymin); the sleep begins after Isha; "count from
+  Isha" (al-'Abbad's reading) is an option on the du'a page (`DuaTimes.dawud(DawudCount)`, `AppSettings.dawudFromIsha`).
+- Night progress and the next du'a time (requests 15, 16): `ui/dua/NightSky.kt` (Tonight: the night's sky band at
+  its real hours, the last third lit, the moon at now, a ruler, the Dawud lane) and the du'a page's `SpanBar` (progress
+  and time left in a window, and the time since the last one while waiting).
+- Send feedback (request 13): Settings → Send feedback and Language → Suggest a correction open
+  `ui/feedback/FeedbackScreen.kt`; the phone's own mail app sends a tagged e-mail to minhad.app@gmail.com;
+  `docs/FEEDBACK.md` tells the owner how to sort it with Gmail filters; `docs/PRIVACY.md` item 8.
+- Names (request 11): "Pacific Northwest" was already gone; Indonesian/Malay scenery names; "Phone's language" for
+  the language that follows the phone, in every language.
+
+**With helpers (branches):** `fix/035-alarms` (skip once: off today, back tomorrow; bug hunt B), `fix/035-settings`
+(bug hunt E, the refresh button's feedback, the last group's title, a cheaper Support banner), `fix/035-widgets`
+(request 8), `fix/035-core` (bug hunt D), `fix/035-places` (requests 2 and 3: the Arabic name bug first, then names for
+every place, research in `docs/research/035_PLACES.md`), `fix/035-nowbar` (request 17: Samsung's Now Bar showed the
+countdown twice and cut the prayer's name), `fix/035-watch` (request 9: the page is no longer "Galaxy Watch", the face
+opens the editor, presets), `fix/035-perf` (request 7 and bug hunt A 3, 4, 8, 9, 10), `fix/035-install` (request 10:
+the watch app updated from the phone over Bluetooth, then a first install over Wireless debugging;
+`docs/briefs/035_WATCH_INSTALL_RESEARCH.md`).
+
+**Release steps still to do:** version 0.35.0 (phone 59, watch 42), the full tests and both release builds, What's
+New, the independent "would Apple ship this?" review of the renders, README/ARCHITECTURE, then `main` and the
+`dev-latest` links.
