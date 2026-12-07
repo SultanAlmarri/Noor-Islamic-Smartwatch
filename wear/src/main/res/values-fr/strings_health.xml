@@ -4,6 +4,7 @@
     <string name="health_allow">Afficher Samsung Health sur le cadran</string>
     <string name="health_why">Permet au cadran d’afficher votre fréquence cardiaque et vos pas. Minhad affiche seulement ce que Samsung Health enregistre.</string>
     <string name="health_from_samsung">La fréquence cardiaque et les pas viennent de Samsung Health. Pour modifier, maintenez le doigt sur le cadran, puis Personnaliser.</string>
+    <!-- long -->
     <string name="health_slot_heart">Fréquence cardiaque</string>
     <string name="health_slot_steps">Pas</string>
 </resources>

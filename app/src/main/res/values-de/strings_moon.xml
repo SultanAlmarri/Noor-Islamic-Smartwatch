@@ -10,13 +10,17 @@
     <string name="moon_phase_waning_gibbous">Abnehmender Mond</string>
     <string name="moon_phase_last_quarter">Letztes Viertel</string>
     <string name="moon_phase_waning_crescent">Abnehmende Sichel</string>
+    <!-- long -->
     <string name="moon_lit">%1$s beleuchtet</string>
+    <!-- long -->
     <string name="moon_group_now">Jetzt</string>
     <string name="moon_group_today">Heute</string>
+    <!-- long -->
     <string name="moon_group_next">Demnächst</string>
     <string name="moon_distance">Entfernung</string>
     <string name="moon_size">Scheinbare Größe</string>
     <string name="moon_rise">Mondaufgang</string>
+    <!-- long -->
     <string name="moon_set">Monduntergang</string>
     <string name="moon_none_today">Heute keiner</string>
     <string name="moon_open">Mond öffnen</string>
@@ -26,6 +30,7 @@
     <string name="moon_dir_se">Südosten</string>
     <string name="moon_dir_s">Süden</string>
     <string name="moon_dir_sw">Südwesten</string>
+    <!-- long -->
     <string name="moon_dir_w">Westen</string>
     <string name="moon_dir_nw">Nordwesten</string>
     <plurals name="moon_age_days">
@@ -43,6 +48,7 @@
     <string name="moon_day_tomorrow">Morgen</string>
     <string name="moon_day_yesterday">Gestern</string>
     <string name="moon_when">%1$s, %2$s</string>
+    <!-- long -->
     <string name="moon_now">Jetzt</string>
     <string name="moon_back_now">Zurück zu jetzt</string>
     <string name="moon_age_old">Alter: %1$s</string>
@@ -55,6 +61,7 @@
     <string name="moon_find_rises_on">Geht am %1$s um %2$s im %3$s auf&#160;(%4$s)</string>
     <string name="moon_find_sets_on">Geht am %1$s um %2$s unter</string>
     <string name="moon_find_no_rise">Er geht in den nächsten zwei Tagen nicht auf</string>
+    <!-- long -->
     <string name="moon_find_sets">Geht um %1$s unter</string>
     <string name="moon_find_sets_tomorrow">Geht morgen um %1$s unter</string>
     <string name="moon_find_towards">Im %1$s</string>

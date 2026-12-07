@@ -5,9 +5,11 @@
     <string name="settings_face">Zifferblatt</string>
     <string name="settings_times">Gebetszeiten</string>
     <string name="settings_display">Sprache</string>
+    <!-- long -->
     <string name="settings_alerts_phone">In Minhad auf Ihrem Telefon eingestellt.</string>
     <string name="settings_alerts_off">Aus</string>
     <string name="settings_alerts_on">Ein · %1$s</string>
+    <!-- long -->
     <string name="settings_alerts_from_phone">Auf Ihrem Telefon eingestellt</string>
     <string name="studio_in_use">Aktiv</string>
     <string name="studio_not_in_use">Nicht aktiv</string>
@@ -27,7 +29,9 @@
     <string name="display_digits_western">123</string>
     <string name="display_digits_arabic">١٢٣</string>
     <string name="display_clock">Uhr</string>
+    <!-- long -->
     <string name="display_12">12 Stunden</string>
+    <!-- long -->
     <string name="display_24">24 Stunden</string>
     <string name="settings_from_phone_note">Methode, Ort und Sprache kommen von Ihrem Telefon.</string>
 </resources>

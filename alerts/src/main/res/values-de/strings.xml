@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Alerts (German, 0.34 Beta). vor/nach/seit take the dative; "15 Minuten", "1 Stunde", "2 Stunden" keep their form. -->
 <resources>
+    <!-- long -->
     <string name="noor_alert_jumuah">Freitagsgebet</string>
     <string name="noor_alert_title">Zeit für %1$s</string>
+    <!-- long -->
     <string name="noor_alert_title_sunrise">Sonnenaufgang · Die Fajr-Zeit ist vorbei</string>
     <string name="noor_alert_late">Dieser Hinweis konnte nicht rechtzeitig ertönen, weil das Gerät aus oder im Tiefschlaf war. Die Zeit begann um %1$s.</string>
+    <!-- long -->
     <string name="noor_alert_stop">Stoppen</string>
     <string name="noor_alert_test_note">Testhinweis</string>
     <string name="noor_alert_quiet_dnd">Lautlos, weil „Nicht stören“ eingeschaltet ist.</string>

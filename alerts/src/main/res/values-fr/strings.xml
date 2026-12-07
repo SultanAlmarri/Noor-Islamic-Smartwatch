@@ -2,9 +2,11 @@
 <!-- Alerts (French, 0.34 Beta). Prayer names are kept on their own in each frame (no "de" before them: d’Asr, d’Icha). -->
 <resources>
     <string name="noor_alert_jumuah">Joumou’a</string>
+    <!-- long -->
     <string name="noor_alert_title">%1$s&#160;: c’est l’heure</string>
     <string name="noor_alert_title_sunrise">Chourouq · Le temps de Fajr est terminé</string>
     <string name="noor_alert_late">Cette alerte n’a pas pu sonner à l’heure, car l’appareil était éteint ou en veille profonde. Le temps a commencé à %1$s.</string>
+    <!-- long -->
     <string name="noor_alert_stop">Arrêter</string>
     <string name="noor_alert_test_note">Alerte de test</string>
     <string name="noor_alert_quiet_dnd">Muette, car Ne pas déranger est activé.</string>
@@ -33,12 +35,14 @@
     <string name="noor_channel_remind">Rappels de prière</string>
     <string name="noor_channel_remind_desc">Un rappel quelques minutes avant chaque prière, si vous l’avez activé dans Minhad. Utilise votre son de notification et respecte Ne pas déranger.</string>
     <string name="noor_remind_title">%1$s dans %2$s</string>
+    <!-- long -->
     <string name="noor_remind_title_sunrise">Le temps de Fajr se termine dans %1$s</string>
     <plurals name="noor_remind_minutes">
         <item quantity="one">%1$s minute</item>
         <item quantity="many">%1$s minutes</item>
         <item quantity="other">%1$s minutes</item>
     </plurals>
+    <!-- long -->
     <string name="noor_after_title">%1$s a commencé il y a %2$s</string>
     <string name="noor_after_title_sunrise">Chourouq, il y a %1$s</string>
     <string name="noor_alarm_before">%1$s avant %2$s</string>

@@ -3,8 +3,11 @@
 <resources>
     <string name="app_name">Minhad</string>
     <string name="complication_next">Próxima oración</string>
+    <!-- long -->
     <string name="tile_label">Horarios de oración</string>
+    <!-- long -->
     <string name="next">Próxima</string>
+    <!-- long -->
     <string name="now">Ahora</string>
     <string name="remaining">restante</string>
     <string name="today">Hoy</string>
@@ -30,6 +33,7 @@
     <string name="alerts_title">Avisos de oración</string>
     <string name="alerts_need_notifications">Permite las notificaciones para que los avisos de oración suenen en este reloj.</string>
     <string name="alerts_need_exact">Permite las alarmas exactas para que los avisos lleguen al minuto.</string>
+    <!-- long -->
     <string name="alerts_allow">Permitir</string>
     <string name="alerts_next">Próxima: %1$s %2$s</string>
     <string name="alerts_none">No hay avisos de oración en el reloj.</string>
@@ -55,7 +59,9 @@
     <string name="qibla_true_north">desde el norte</string>
     <string name="qibla_summary">%1$s desde el norte · %2$s km</string>
     <string name="qibla_facing">Orientado a la Qibla</string>
+    <!-- long -->
     <string name="qibla_turn_right">Gira a la derecha</string>
+    <!-- long -->
     <string name="qibla_turn_left">Gira a la izquierda</string>
     <string name="qibla_starting">Iniciando la brújula…</string>
     <string name="qibla_hold_level">Mantén la muñeca horizontal</string>
@@ -76,25 +82,36 @@
     <string name="tasbih_options">Dhikr y opciones</string>
     <string name="tasbih_round_done">Hecho</string>
     <string name="tasbih_round_done_body">Que Allah lo acepte</string>
+    <!-- long -->
     <string name="tasbih_after_prayer">Después de la oración</string>
     <string name="tasbih_no_target">Sin objetivo, una marca cada 33</string>
     <string name="tasbih_times">%1$s veces</string>
+    <!-- long -->
     <string name="tasbih_reset">Empezar de nuevo</string>
     <string name="tasbih_vibrate">Vibrar</string>
     <string name="tasbih_totals">Hoy %1$s · Total %2$s</string>
+    <!-- long -->
     <string name="tasbih_private">Los recuentos se quedan en este reloj.</string>
 
+    <!-- long -->
     <string name="calendar">Calendario de la hégira</string>
+    <!-- long -->
     <string name="hijri_date">Fecha de la hégira</string>
     <string name="calendar_day_of_month">Día %1$s de %2$s</string>
+    <!-- long -->
     <string name="calendar_ahead">Próximos</string>
+    <!-- long -->
     <string name="calendar_under_way">Ahora</string>
     <string name="calendar_note">Las fechas siguen el calendario Umm al-Qura con tu ajuste de la fecha de la hégira. El día real puede depender del anuncio del avistamiento de la luna donde vives.</string>
 
+    <!-- long -->
     <string name="source_watch">Configurado en este reloj</string>
+    <!-- long -->
     <string name="sync_now">Sincronizar con el teléfono</string>
+    <!-- long -->
     <string name="sync_working">Consultando al teléfono…</string>
     <string name="sync_done">Actualizado</string>
+    <!-- long -->
     <string name="sync_failed">Sin conexión con el teléfono</string>
     <string name="sync_failed_body">Abre Minhad en tu teléfono</string>
     <string name="location">Ubicación</string>
@@ -105,10 +122,13 @@
     <string name="alerts_on_watch">Avisos de oración</string>
     <string name="alert_sound">Sonido</string>
     <string name="alert_style_adhan">Inicio del Adhan</string>
+    <!-- long -->
     <string name="alert_style_chime">Campanilla suave</string>
     <string name="alert_style_notification">Notificación</string>
     <string name="alert_prayers">Oraciones</string>
+    <!-- long -->
     <string name="alert_prayers_none">Ninguna</string>
+    <!-- long -->
     <string name="get_phone_app">Obtener la app del teléfono</string>
     <string name="get_phone_app_body">Se abre en tu teléfono</string>
 
@@ -117,6 +137,7 @@
     <string name="use_my_location">Usar mi ubicación</string>
     <string name="use_my_location_body">Se queda en este reloj</string>
     <string name="locating">Buscando tu ubicación…</string>
+    <!-- long -->
     <string name="locating_body">Al aire libre es más rápido</string>
     <string name="location_denied">Permítela o elige una ciudad</string>
     <string name="location_unavailable">Prueba al aire libre o elige una ciudad</string>
@@ -124,6 +145,7 @@
     <string name="welcome_phone">¿Usas Minhad en tu teléfono? Ábrelo una vez y sus ajustes aparecerán aquí.</string>
     <string name="welcome_phone_waiting">Tu teléfono está conectado. Abre Minhad en él para enviar sus ajustes, o configúralo aquí.</string>
     <string name="search_city">Buscar una ciudad</string>
+    <!-- long -->
     <string name="search_none">No se encontró ningún lugar. Prueba otra forma de escribirlo.</string>
     <string name="cities">Ciudades</string>
 
@@ -133,7 +155,9 @@
     <string name="face_design">Diseño</string>
     <string name="face_colour">Color</string>
     <string name="face_design_horizon">Horizonte</string>
+    <!-- long -->
     <string name="face_design_dial">Analógica</string>
+    <!-- long -->
     <string name="face_design_minimal">Minimalista</string>
     <string name="face_design_original">Original</string>
     <string name="face_colour_gold">Oro</string>
@@ -146,6 +170,7 @@
     <string name="qibla_distance">%1$s km</string>
     <string name="location_unavailable_title">Aún sin ubicación</string>
     <string name="location_denied_title">Ubicación desactivada</string>
+    <!-- long -->
     <string name="tile_all_times">Todos los horarios</string>
     <string name="tile_tasbih_count">Tasbih %1$s</string>
     <string name="tile_next">%1$s · %2$s</string>

@@ -4,11 +4,14 @@
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">Gestalten Sie Ihr Zifferblatt</string>
     <string name="studio_card_edit">Ihr Design bearbeiten</string>
+    <!-- long -->
     <string name="studio_undo">Rückgängig</string>
+    <!-- long -->
     <string name="studio_redo">Wiederholen</string>
     <string name="studio_aod">Always-On</string>
     <string name="studio_preview_desc">Vorschau Ihres Zifferblatts, wie die Uhr es zeichnet</string>
 
+    <!-- long -->
     <string name="studio_tab_dial">Zifferblatt</string>
 
     <string name="studio_size">Größe</string>
@@ -24,6 +27,7 @@
     <string name="studio_label_text">Text</string>
     <string name="studio_label_hint">Minhad</string>
 
+    <!-- long -->
     <string name="studio_el_time">Uhrzeit</string>
     <string name="studio_el_date">Datum</string>
     <string name="studio_el_weekday">Wochentag</string>
@@ -38,15 +42,20 @@
     <string name="studio_el_label">Text</string>
 
     <string name="studio_tpl_horizon">Horizont</string>
+    <!-- long -->
     <string name="studio_tpl_dial">Analog</string>
     <string name="studio_tpl_minimal">Minimal</string>
+    <!-- long -->
     <string name="studio_tpl_day">Tagesscheibe</string>
     <string name="studio_tpl_timetable">Gebetsplan</string>
     <string name="studio_tpl_kufi">Kufi</string>
+    <!-- long -->
     <string name="studio_tpl_sun">Sonne</string>
     <string name="studio_save_title">Design benennen</string>
+    <!-- long -->
     <string name="studio_saved_default">Mein Zifferblatt %1$d</string>
     <string name="studio_delete">Löschen</string>
+    <!-- long -->
     <string name="studio_cancel">Abbrechen</string>
 
     <string name="studio_pal_gold">Gold</string>
@@ -55,6 +64,7 @@
     <string name="studio_pal_rose">Rosé</string>
     <string name="studio_pal_silver">Silber</string>
     <string name="studio_pal_sand">Sand</string>
+    <!-- long -->
     <string name="studio_pal_dusk">Dämmerung</string>
     <string name="studio_colours">Farben</string>
     <string name="studio_background">Hintergrund</string>
@@ -63,6 +73,7 @@
     <string name="studio_bg_gradient">Verlauf</string>
     <string name="studio_bg_dunes">Dünen bei Nacht</string>
     <string name="studio_bg_colour">Hintergrundfarbe</string>
+    <!-- long -->
     <string name="studio_font">Schrift</string>
     <string name="studio_font_light">Leicht</string>
     <string name="studio_font_regular">Normal</string>
@@ -72,9 +83,12 @@
     <string name="studio_hands">Zeiger</string>
     <string name="studio_hands_none">Keine</string>
     <string name="studio_hands_classic">Klassisch</string>
+    <!-- long -->
     <string name="studio_hands_slim">Schmal</string>
+    <!-- long -->
     <string name="studio_hands_bold">Kräftig</string>
     <string name="studio_marks_none">Keine</string>
+    <!-- long -->
     <string name="studio_marks_dots">Punkte</string>
     <string name="studio_seconds_desc">Braucht etwas mehr Akku.</string>
 
@@ -94,7 +108,9 @@
     <string name="studio_clock_12">%1$s Stunden</string>
     <string name="studio_clock_24">%1$s Stunden</string>
 
+    <!-- long -->
     <string name="studio_send">Auf meiner Uhr einstellen</string>
+    <!-- long -->
     <string name="studio_sending">Wird gesendet…</string>
     <string name="studio_status_sent">Gesendet. Warten auf Ihre Uhr…</string>
     <string name="studio_status_showing">Auf Ihrer Uhr, wird jetzt angezeigt.</string>
@@ -102,5 +118,6 @@
     <string name="studio_pick_colour">Farbe wählen</string>
     <string name="studio_hue">Farbe</string>
     <string name="studio_lightness">Helligkeit</string>
+    <!-- long -->
     <string name="studio_done">Fertig</string>
 </resources>

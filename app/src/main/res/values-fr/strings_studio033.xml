@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Minhad Studio 0.33 (French, 0.34 Beta). -->
 <resources>
+    <!-- long -->
     <string name="studio_customise">Personnaliser</string>
     <string name="studio_tag_edited">Modifié</string>
     <string name="studio_tag_mine">Ma création</string>
@@ -8,49 +9,65 @@
     <string name="studio_rename_title">Renommer cette création</string>
     <string name="studio_deleted">«&#160;%1$s&#160;» supprimé</string>
     <string name="studio_saved_toast">Enregistré dans vos créations</string>
+    <!-- long -->
     <string name="studio_save_short">Enregistrer</string>
+    <!-- long -->
     <string name="studio_save_desc">Enregistrer comme ma création</string>
+    <!-- long -->
     <string name="studio_save_changes">Enregistrer les modifications</string>
     <string name="studio_count">%1$s sur %2$s</string>
 
+    <!-- long -->
     <string name="studio_tab_layout">Disposition</string>
     <string name="studio_tab_colours">Couleurs</string>
 
+    <!-- long -->
     <string name="studio_hint2">Touchez un élément de la montre pour le modifier. Faites-le glisser pour le déplacer.</string>
     <string name="studio_aod_showing">Voici son aspect quand votre montre est en veille.</string>
     <string name="studio_stage_desc">Votre cadran. La liste en dessous change selon l’emplacement.</string>
 
     <string name="studio_place_upper">Haut</string>
+    <!-- long -->
     <string name="studio_place_top">Supérieur</string>
     <string name="studio_place_center">Centre</string>
+    <!-- long -->
     <string name="studio_place_bottom">Inférieur</string>
     <string name="studio_place_lower">Bas</string>
+    <!-- long -->
     <string name="studio_place_left">Gauche</string>
     <string name="studio_place_right">Droite</string>
     <string name="studio_place_holds">%1$s&#160;: %2$s</string>
     <string name="studio_place_empty">%1$s&#160;: vide</string>
     <string name="studio_empty">Vide</string>
+    <!-- long -->
     <string name="studio_move_named">Déplacer vers %1$s</string>
 
     <string name="studio_show_here">Afficher ici</string>
     <string name="studio_nothing">Rien</string>
     <string name="studio_tap_title">Une touche sur la montre ouvre</string>
     <string name="studio_tap_minhad">Minhad</string>
+    <!-- long -->
     <string name="studio_move_to">Déplacer vers</string>
+    <!-- long -->
     <string name="studio_seconds_show">Afficher les secondes</string>
 
     <string name="studio_col_accent">Accents</string>
+    <!-- long -->
     <string name="studio_col_text">Texte principal</string>
     <string name="studio_col_soft">Petit texte</string>
     <string name="studio_own_colours">Vos couleurs</string>
     <string name="studio_swatch_n">Couleur %1$s</string>
 
+    <!-- long -->
     <string name="studio_marks2">Repères des heures</string>
     <string name="studio_marks_lines">Traits</string>
     <string name="studio_marks_numbers">Chiffres</string>
+    <!-- long -->
     <string name="studio_ring">Anneau</string>
     <string name="studio_ring_none">Aucun</string>
+    <!-- long -->
     <string name="studio_ring_prayer">Prochaine prière</string>
+    <!-- long -->
     <string name="studio_ring_day">Toute la journée</string>
     <string name="studio_ring_desc">Prochaine prière&#160;: l’anneau se remplit jusqu’à la prochaine prière. Toute la journée&#160;: toutes les prières du jour et le Soleil, sur le pourtour.</string>
     <string name="studio_seconds_hand">Secondes</string>
@@ -59,8 +76,10 @@
     <string name="studio_edge_over_numbers">Les chiffres des heures empiéteraient sur cet emplacement&#160;: choisir quelque chose ici les remplace par des traits.</string>
     <string name="studio_time_over_hands">Sur ce cadran, les aiguilles donnent l’heure. Choisir Heure les retire.</string>
 
+    <!-- long -->
     <string name="studio_aod_when">Quand votre montre est en veille, afficher</string>
     <string name="studio_aod_all">Tout, atténué</string>
+    <!-- long -->
     <string name="studio_aod_keep2">Toujours afficher</string>
     <string name="studio_protect">Protéger l’écran</string>
     <string name="studio_protect_desc">Déplace légèrement le cadran chaque minute.</string>
@@ -72,9 +91,11 @@
     <string name="studio_st_none_d">Votre création sera envoyée quand votre montre se connectera.</string>
     <string name="studio_st_pick_t">Une dernière étape, sur votre montre</string>
     <string name="studio_st_pick_d">Maintenez le doigt sur le cadran, puis choisissez Minhad Studio.</string>
+    <!-- long -->
     <string name="studio_st_update_t">Votre montre a besoin d’une mise à jour</string>
     <string name="studio_st_update_d">Mettez à jour Minhad sur votre montre pour utiliser Minhad Studio.</string>
     <string name="studio_st_level_d">Mettez à jour Minhad sur votre montre pour afficher toute cette création. Le reste s’affiche déjà.</string>
+    <!-- long -->
     <string name="studio_st_health_t">Autoriser la fréquence cardiaque et les pas</string>
     <string name="studio_st_health_d">Sur votre montre&#160;: ouvrez Minhad, puis Réglages, puis Cadran.</string>
     <string name="studio_st_unsupported_t">Cette montre ne peut pas utiliser Minhad Studio</string>
@@ -82,6 +103,7 @@
     <string name="studio_st_failed_t">Envoi impossible</string>
     <string name="studio_st_failed_d">Wear OS n’a pas répondu sur ce téléphone.</string>
     <string name="studio_try_again">Réessayer</string>
+    <!-- long -->
     <string name="studio_asleep">En veille</string>
     <string name="studio_asleep_desc">Voir son aspect quand votre montre est en veille</string>
 </resources>

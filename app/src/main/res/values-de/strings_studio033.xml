@@ -2,41 +2,53 @@
 <!-- Minhad Studio 0.33 (German, 0.34 Beta). -->
 <resources>
     <string name="studio_customise">Anpassen</string>
+    <!-- long -->
     <string name="studio_tag_edited">Bearbeitet</string>
     <string name="studio_tag_mine">Mein Design</string>
+    <!-- long -->
     <string name="studio_rename">Umbenennen</string>
     <string name="studio_rename_title">Design umbenennen</string>
     <string name="studio_deleted">„%1$s“ gelöscht</string>
     <string name="studio_saved_toast">In Ihren Designs gespeichert</string>
+    <!-- long -->
     <string name="studio_save_short">Speichern</string>
+    <!-- long -->
     <string name="studio_save_desc">Als mein Design speichern</string>
+    <!-- long -->
     <string name="studio_save_changes">Änderungen speichern</string>
     <string name="studio_count">%1$s von %2$s</string>
 
     <string name="studio_tab_layout">Layout</string>
     <string name="studio_tab_colours">Farben</string>
 
+    <!-- long -->
     <string name="studio_hint2">Tippen Sie auf etwas auf der Uhr, um es zu ändern. Ziehen Sie es, um es zu verschieben.</string>
     <string name="studio_aod_showing">So sieht es aus, während Ihre Uhr ruht.</string>
     <string name="studio_stage_desc">Ihr Zifferblatt. Die Liste darunter ändert sich je nach Platz.</string>
 
+    <!-- long -->
     <string name="studio_place_upper">Ganz oben</string>
     <string name="studio_place_top">Oben</string>
     <string name="studio_place_center">Mitte</string>
     <string name="studio_place_bottom">Unten</string>
+    <!-- long -->
     <string name="studio_place_lower">Ganz unten</string>
     <string name="studio_place_left">Links</string>
     <string name="studio_place_right">Rechts</string>
     <string name="studio_place_holds">%1$s: %2$s</string>
     <string name="studio_place_empty">%1$s: leer</string>
     <string name="studio_empty">Leer</string>
+    <!-- long -->
     <string name="studio_move_named">Verschieben nach: %1$s</string>
 
+    <!-- long -->
     <string name="studio_show_here">Hier anzeigen</string>
     <string name="studio_nothing">Nichts</string>
     <string name="studio_tap_title">Ein Tippen auf die Uhr öffnet</string>
     <string name="studio_tap_minhad">Minhad</string>
+    <!-- long -->
     <string name="studio_move_to">Verschieben nach</string>
+    <!-- long -->
     <string name="studio_seconds_show">Sekunden anzeigen</string>
 
     <string name="studio_col_accent">Akzente</string>
@@ -49,6 +61,7 @@
     <string name="studio_marks_lines">Striche</string>
     <string name="studio_marks_numbers">Zahlen</string>
     <string name="studio_ring">Ring</string>
+    <!-- long -->
     <string name="studio_ring_none">Keiner</string>
     <string name="studio_ring_prayer">Nächstes Gebet</string>
     <string name="studio_ring_day">Ganzer Tag</string>
@@ -57,6 +70,7 @@
     <string name="studio_dial_digital">Dieses Zifferblatt zeigt die Uhrzeit in Ziffern. Wenn Sie Zeiger oder Stundenzahlen wählen, entfallen die Ziffern.</string>
     <string name="studio_numbers_room">Stundenzahlen brauchen „Ganz oben“ und „Ganz unten“ leer.</string>
     <string name="studio_edge_over_numbers">Stundenzahlen würden in diesen Platz ragen: Wenn Sie hier etwas wählen, werden sie zu Strichen.</string>
+    <!-- long -->
     <string name="studio_time_over_hands">Auf diesem Zifferblatt zeigen Zeiger die Uhrzeit. Wenn Sie „Uhrzeit“ wählen, entfallen sie.</string>
 
     <string name="studio_aod_when">Während Ihre Uhr ruht, anzeigen</string>
@@ -73,15 +87,19 @@
     <string name="studio_st_pick_t">Noch ein Schritt, auf Ihrer Uhr</string>
     <string name="studio_st_pick_d">Halten Sie das Zifferblatt gedrückt und wählen Sie dann Minhad Studio.</string>
     <string name="studio_st_update_t">Ihre Uhr braucht ein Update</string>
+    <!-- long -->
     <string name="studio_st_update_d">Aktualisieren Sie Minhad auf Ihrer Uhr, um Minhad Studio zu verwenden.</string>
     <string name="studio_st_level_d">Aktualisieren Sie Minhad auf Ihrer Uhr, um dieses Design ganz anzuzeigen. Der Rest wird schon angezeigt.</string>
     <string name="studio_st_health_t">Herzfrequenz und Schritte zulassen</string>
     <string name="studio_st_health_d">Auf Ihrer Uhr: Minhad öffnen, dann Einstellungen, dann Zifferblatt.</string>
     <string name="studio_st_unsupported_t">Diese Uhr kann Minhad Studio nicht verwenden</string>
     <string name="studio_st_unsupported_d">Eine Uhr, die mit Wear OS 6 ausgeliefert wurde, verwendet die Minhad-Zifferblätter auf der Seite „Galaxy Watch“.</string>
+    <!-- long -->
     <string name="studio_st_failed_t">Senden fehlgeschlagen</string>
     <string name="studio_st_failed_d">Wear OS hat auf diesem Telefon nicht geantwortet.</string>
+    <!-- long -->
     <string name="studio_try_again">Erneut versuchen</string>
+    <!-- long -->
     <string name="studio_asleep">Ruhezustand</string>
     <string name="studio_asleep_desc">Zeigen, wie es aussieht, während Ihre Uhr ruht</string>
 </resources>

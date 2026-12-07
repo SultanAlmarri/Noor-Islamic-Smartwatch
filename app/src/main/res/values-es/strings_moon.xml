@@ -10,13 +10,18 @@
     <string name="moon_phase_waning_gibbous">Gibosa menguante</string>
     <string name="moon_phase_last_quarter">Cuarto menguante</string>
     <string name="moon_phase_waning_crescent">Menguante</string>
+    <!-- long -->
     <string name="moon_lit">%1$s iluminada</string>
+    <!-- long -->
     <string name="moon_group_now">Ahora</string>
     <string name="moon_group_today">Hoy</string>
+    <!-- long -->
     <string name="moon_group_next">Próximamente</string>
     <string name="moon_distance">Distancia</string>
     <string name="moon_size">Tamaño aparente</string>
+    <!-- long -->
     <string name="moon_rise">Salida de la luna</string>
+    <!-- long -->
     <string name="moon_set">Puesta de la luna</string>
     <string name="moon_none_today">Hoy no hay</string>
     <string name="moon_open">Abrir la Luna</string>
@@ -45,6 +50,7 @@
     <string name="moon_day_tomorrow">Mañana</string>
     <string name="moon_day_yesterday">Ayer</string>
     <string name="moon_when">%1$s, %2$s</string>
+    <!-- long -->
     <string name="moon_now">Ahora</string>
     <string name="moon_back_now">Volver a ahora</string>
     <string name="moon_age_old">Edad: %1$s</string>

@@ -3,11 +3,15 @@
 <resources>
     <string name="studio_face_name">Minhad Studio</string>
     <string name="settings_face">Esfera</string>
+    <!-- long -->
     <string name="settings_times">Horarios de oración</string>
     <string name="settings_display">Idioma</string>
     <string name="settings_alerts_phone">Se configuran en Minhad en tu teléfono.</string>
+    <!-- long -->
     <string name="settings_alerts_off">Desactivados</string>
+    <!-- long -->
     <string name="settings_alerts_on">Activados · %1$s</string>
+    <!-- long -->
     <string name="settings_alerts_from_phone">Configurados en tu teléfono</string>
     <string name="studio_in_use">En uso</string>
     <string name="studio_not_in_use">Sin usar</string>
@@ -16,6 +20,7 @@
     <string name="studio_design_on_phone">Diséñala en Minhad en tu teléfono.</string>
     <string name="studio_unsupported">Minhad Studio no está disponible en este reloj. Elige una esfera abajo.</string>
     <string name="faces_classic">Esferas de Minhad (Wear OS 6)</string>
+    <!-- long -->
     <string name="hijri_adjust">Fecha de la hégira</string>
     <string name="hijri_adjust_none">Según el cálculo (Umm al-Qura)</string>
     <string name="hijri_adjust_days">%1$s día</string>

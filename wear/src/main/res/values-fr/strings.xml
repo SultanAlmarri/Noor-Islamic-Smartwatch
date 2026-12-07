@@ -2,18 +2,25 @@
 <!-- Watch app (French, 0.34 Beta): made by AI, not yet reviewed by a native speaker. Terms: docs/glossary/fr.md. -->
 <resources>
     <string name="app_name">Minhad</string>
+    <!-- long -->
     <string name="complication_next">Prochaine prière</string>
+    <!-- long -->
     <string name="tile_label">Horaires de prière</string>
+    <!-- long -->
     <string name="next">Prochaine</string>
+    <!-- long -->
     <string name="now">Maintenant</string>
     <string name="remaining">restant</string>
+    <!-- long -->
     <string name="today">Aujourd’hui</string>
+    <!-- long -->
     <string name="open">Ouvrir</string>
     <string name="setup_title">Ouvrez Minhad pour le configurer</string>
     <string name="setup_body">Votre lieu et la méthode de calcul viennent de l’application Minhad du téléphone. Après la première synchronisation, la montre calcule seule, hors connexion.</string>
     <string name="setup_waiting">En attente du téléphone…</string>
     <string name="synced_from_phone">Du téléphone · %1$s</string>
     <string name="watch_face">Cadran Minhad</string>
+    <!-- long -->
     <string name="face_install">Ajouter à la montre</string>
     <string name="face_update">Mettre à jour le cadran</string>
     <string name="face_activate">Utiliser comme cadran</string>
@@ -29,7 +36,9 @@
     <string name="face_setup_title">Cadran Minhad</string>
     <string name="alerts_title">Alertes de prière</string>
     <string name="alerts_need_notifications">Autorisez les notifications pour que les alertes de prière sonnent sur cette montre.</string>
+    <!-- long -->
     <string name="alerts_need_exact">Autorisez les alarmes exactes pour que les alertes arrivent à la minute près.</string>
+    <!-- long -->
     <string name="alerts_allow">Autoriser</string>
     <string name="alerts_next">Prochaine&#160;: %1$s %2$s</string>
     <string name="alerts_none">Aucune alerte de prière sur la montre.</string>
@@ -55,16 +64,21 @@
     <string name="qibla_true_north">depuis le nord</string>
     <string name="qibla_summary">%1$s depuis le nord · %2$s km</string>
     <string name="qibla_facing">Face à la Qibla</string>
+    <!-- long -->
     <string name="qibla_turn_right">Tournez à droite</string>
+    <!-- long -->
     <string name="qibla_turn_left">Tournez à gauche</string>
     <string name="qibla_starting">Démarrage de la boussole…</string>
     <string name="qibla_hold_level">Gardez le poignet à plat</string>
     <string name="qibla_calibrate">Décrivez un 8 avec le poignet</string>
     <string name="qibla_no_compass">Pas de boussole sur cette montre.</string>
+    <!-- long -->
     <string name="qibla_in_makkah">Vous êtes à La Mecque&#160;: tournez-vous vers la Kaaba.</string>
 
     <string name="tasbih">Tasbih</string>
+    <!-- long -->
     <string name="tasbih_today">Aujourd’hui %1$s</string>
+    <!-- long -->
     <string name="tasbih_start">Touchez pour compter</string>
     <string name="tasbih_count_action">Compter</string>
     <string name="tasbih_of">%1$s sur %2$s</string>
@@ -74,6 +88,7 @@
     <string name="tasbih_free_title">Compte libre</string>
     <string name="tasbih_undo">Retirer un</string>
     <string name="tasbih_options">Dhikr et options</string>
+    <!-- long -->
     <string name="tasbih_round_done">Terminé</string>
     <string name="tasbih_round_done_body">Qu’Allah l’accepte</string>
     <string name="tasbih_after_prayer">Après la prière</string>
@@ -82,17 +97,23 @@
     <string name="tasbih_reset">Recommencer</string>
     <string name="tasbih_vibrate">Vibrer</string>
     <string name="tasbih_totals">Aujourd’hui %1$s · Total %2$s</string>
+    <!-- long -->
     <string name="tasbih_private">Les comptes restent sur cette montre.</string>
 
+    <!-- long -->
     <string name="calendar">Calendrier de l’hégire</string>
+    <!-- long -->
     <string name="hijri_date">Date de l’hégire</string>
     <string name="calendar_day_of_month">Jour %1$s sur %2$s</string>
     <string name="calendar_ahead">À venir</string>
+    <!-- long -->
     <string name="calendar_under_way">En cours</string>
     <string name="calendar_note">Les dates suivent le calendrier Umm al-Qura avec votre ajustement de la date de l’hégire. Le jour réel peut suivre l’annonce de l’observation de la lune là où vous vivez.</string>
 
     <string name="source_watch">Réglé sur cette montre</string>
+    <!-- long -->
     <string name="sync_now">Synchroniser avec le téléphone</string>
+    <!-- long -->
     <string name="sync_working">Interrogation du téléphone…</string>
     <string name="sync_done">À jour</string>
     <string name="sync_failed">Téléphone injoignable</string>
@@ -108,8 +129,11 @@
     <string name="alert_style_chime">Carillon doux</string>
     <string name="alert_style_notification">Notification</string>
     <string name="alert_prayers">Prières</string>
+    <!-- long -->
     <string name="alert_prayers_none">Aucune</string>
+    <!-- long -->
     <string name="get_phone_app">Obtenir l’appli pour téléphone</string>
+    <!-- long -->
     <string name="get_phone_app_body">S’ouvre sur votre téléphone</string>
 
     <string name="welcome_title">Minhad</string>
@@ -118,6 +142,7 @@
     <string name="use_my_location_body">Reste sur cette montre</string>
     <string name="locating">Recherche de votre position…</string>
     <string name="locating_body">Plus rapide à l’extérieur</string>
+    <!-- long -->
     <string name="location_denied">Autorisez-la, ou choisissez une ville</string>
     <string name="location_unavailable">Essayez dehors, ou choisissez une ville</string>
     <string name="choose_city">Choisir une ville</string>
@@ -133,6 +158,7 @@
     <string name="face_design">Style</string>
     <string name="face_colour">Couleur</string>
     <string name="face_design_horizon">Horizon</string>
+    <!-- long -->
     <string name="face_design_dial">Cadran</string>
     <string name="face_design_minimal">Minimal</string>
     <string name="face_design_original">Original</string>
@@ -144,8 +170,11 @@
     <string name="asr_auto">Auto · %1$s</string>
     <string name="qibla_bearing_label">Qibla %1$s</string>
     <string name="qibla_distance">%1$s km</string>
+    <!-- long -->
     <string name="location_unavailable_title">Pas encore de position</string>
+    <!-- long -->
     <string name="location_denied_title">Localisation désactivée</string>
+    <!-- long -->
     <string name="tile_all_times">Tous les horaires</string>
     <string name="tile_tasbih_count">Tasbih %1$s</string>
     <string name="tile_next">%1$s · %2$s</string>

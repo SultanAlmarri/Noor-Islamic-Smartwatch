@@ -4,10 +4,13 @@
     <string name="app_name">Minhad</string>
     <string name="tab_settings">Réglages</string>
 
+    <!-- long -->
     <string name="next_prayer">Prochaine prière</string>
+    <!-- long -->
     <string name="now">Maintenant</string>
     <string name="hours_minutes">%1$s h %2$s min</string>
     <string name="minutes_only">%1$s min</string>
+    <!-- long -->
     <string name="today">Aujourd’hui</string>
     <string name="tomorrow">Demain</string>
     <string name="location_unknown">Lieu non défini</string>
@@ -18,17 +21,21 @@
     <string name="settings_location">Lieu</string>
     <string name="background_updates">Mettre à jour en arrière-plan</string>
     <string name="refresh_location">Actualiser le lieu</string>
+    <!-- long -->
     <string name="settings_calculation">Horaires de prière</string>
     <string name="authority">Méthode de calcul</string>
     <string name="authority_auto">Automatique selon mon lieu</string>
+    <!-- long -->
     <string name="asr_method">Méthode pour Asr</string>
     <string name="asr_standard">Standard (chaféite, malékite, hanbalite)</string>
     <string name="asr_hanafi">Hanafite</string>
     <string name="asr_profile_default">Selon la méthode</string>
+    <!-- long -->
     <string name="high_latitude">Règle des hautes latitudes</string>
     <string name="hl_angle">Selon l’angle</string>
     <string name="hl_middle">Milieu de la nuit</string>
     <string name="hl_seventh">Un septième de la nuit</string>
+    <!-- long -->
     <string name="hl_none">Aucune</string>
     <string name="adjustments">Ajustements personnels</string>
     <string name="adjustments_body">En minutes</string>
@@ -37,6 +44,7 @@
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">Chiffres</string>
+    <!-- long -->
     <string name="time_format">Format de l’heure</string>
     <string name="time_12">%1$s heures</string>
     <string name="time_24">%1$s heures</string>
@@ -44,14 +52,18 @@
     <string name="theme_system">Système</string>
     <string name="theme_dark">Nuit</string>
     <string name="theme_light">Jour</string>
+    <!-- long -->
     <string name="hijri_adjust">Date de l’hégire</string>
     <string name="about_version">Version %1$s</string>
+    <!-- long -->
     <string name="about_title">À propos de Minhad</string>
     <string name="about_version_row">Version</string>
     <string name="status_chip_group">Barre d’état</string>
     <string name="face_choose_ready">Choisir plutôt un cadran Minhad</string>
     <string name="scenery_group">Paysage</string>
+    <!-- long -->
     <string name="privacy_title">Politique de confidentialité</string>
+    <!-- long -->
     <string name="kw_privacy">confidentialité données lieu localisation politique vie privée</string>
     <string name="credits_title">Remerciements</string>
     <string name="credits_type">Polices</string>
@@ -62,10 +74,12 @@
     <string name="credits_times_body">Horaires officiels&#160;: IACAD Dubaï (iacad.gov.ae) et MUIS Singapour (data.gov.sg, Singapore Open Data Licence). La position du Soleil suit l’algorithme Solar Position Algorithm d’I. Reda et A. Andreas (NREL).</string>
     <string name="credits_sky">Le ciel et la terre</string>
     <string name="credits_sky_body">Numérisations de roches, de sols et de plantes&#160;: Poly Haven et ambientCG (CC0). Relief&#160;: USGS 3DEP. Cartes des étoiles et de la Lune&#160;: NASA/Goddard Space Flight Center Scientific Visualization Studio. Contient des données de Kartverket (l’autorité cartographique norvégienne), Nasjonal høydemodell, CC BY 4.0. Contient des données Copernicus DEM modifiées&#160;: © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fournies dans le cadre de COPERNICUS par l’Union européenne et l’ESA&#160;; tous droits réservés. Nuages rendus à partir de volumes de nuages de CGHEVEN.</string>
+    <!-- long -->
     <string name="credits_sounds">Enregistrements</string>
     <string name="credits_sounds_body">L’auteur, la source et la licence de chaque enregistrement figurent dans la bibliothèque d’Adhans, sur la page de l’enregistrement.</string>
     <string name="credits_software">Logiciels</string>
     <string name="credits_software_body">Icônes&#160;: Material Symbols de Google. Conçu avec Android Jetpack et Kotlin. Le tout sous licence Apache 2.0.</string>
+    <!-- long -->
     <string name="status_show">Afficher le compte à rebours dans les notifications</string>
     <plurals name="days_signed">
         <item quantity="one">%s jour</item>
@@ -76,6 +90,7 @@
     <string name="news_continue">Continuer</string>
     <string name="done">OK</string>
     <string name="cancel">Annuler</string>
+    <!-- long -->
     <string name="reset">Réinitialiser</string>
 
     <string name="perm_title">Les horaires de prière là où vous êtes</string>
@@ -91,16 +106,22 @@
     <string name="watch_not_sent">Réglages pas encore envoyés</string>
     <string name="watch_sync_failed">Impossible de transmettre les réglages à Wear OS. Réessayez.</string>
     <string name="watch_needs_location">Choisissez d’abord un lieu</string>
+    <!-- long -->
     <string name="watch_sync_now">Synchroniser</string>
+    <!-- long -->
     <string name="watch_syncing">Synchronisation…</string>
     <string name="previous">Précédent</string>
+    <!-- long -->
     <string name="next_page">Suivant</string>
     <string name="previous_day">Jour précédent</string>
+    <!-- long -->
     <string name="next_day">Jour suivant</string>
     <string name="open_calendar">Choisir une date</string>
+    <!-- long -->
     <string name="go_to_today">Aller à aujourd’hui</string>
     <string name="loc_label_auto">Position actuelle</string>
     <string name="loc_label_manual">Choisi par vous</string>
+    <!-- long -->
     <string name="tab_today">Aujourd’hui</string>
     <string name="tab_qibla">Qibla</string>
     <string name="qibla_title">Qibla</string>
@@ -108,14 +129,19 @@
     <string name="qibla_distance">%1$s jusqu’à la Kaaba</string>
     <string name="qibla_no_sensor">Ce téléphone n’a pas de boussole. Utilisez l’orientation ci-dessous avec une boussole séparée.</string>
     <string name="qibla_very_close">Vous êtes près de la Kaaba&#160;: tournez-vous vers Masjid al-Haram.</string>
+    <!-- long -->
     <string name="qibla_antipode">Vous êtes à l’opposé de La Mecque&#160;: toutes les directions sont presque aussi courtes.</string>
     <string name="qibla_starting">Démarrage de la boussole…</string>
     <string name="qibla_hold_flat">Tenez votre téléphone à plat</string>
     <string name="qibla_aligned">Face à la Qibla</string>
+    <!-- long -->
     <string name="qibla_turn_right">Tournez à droite de %1$s</string>
+    <!-- long -->
     <string name="qibla_turn_left">Tournez à gauche de %1$s</string>
     <string name="acc_good">Bonne</string>
+    <!-- long -->
     <string name="acc_fair">Moyenne</string>
+    <!-- long -->
     <string name="acc_poor">Faible</string>
     <string name="cal_title">Étalonner la boussole</string>
     <string name="cal_step1">Éloignez-vous du métal et des aimants&#160;: une voiture, un haut-parleur, un étui magnétique.</string>
@@ -134,6 +160,7 @@
     <string name="step_app_waiting">Touchez Installer sur votre montre.</string>
     <string name="step_app_timeout">Pas encore installée.</string>
     <string name="step_app_dev">Cette copie de Minhad ne vient pas du Play Store&#160;: installez l’application de la montre avec le guide.</string>
+    <!-- long -->
     <string name="step_app_button">Installer sur la montre</string>
     <string name="step_app_again">Rouvrir le Play Store</string>
     <string name="step_app_guide">Ouvrir le guide d’installation</string>
@@ -154,28 +181,40 @@
     <string name="tab_adhan">Adhan</string>
     <string name="adhan_title">Adhan et alertes</string>
     <string name="adhan_master">Alertes de prière</string>
+    <!-- long -->
     <string name="adhan_master_off">Désactivées</string>
     <string name="adhan_next_none">Aucune prière activée.</string>
     <string name="adhan_on_watch_only">Sur votre montre</string>
     <string name="adhan_no_location">Définissez d’abord un lieu.</string>
+    <!-- long -->
     <string name="adhan_warn_notifications">Les notifications de Minhad sont désactivées&#160;: aucune alerte ne peut sonner.</string>
+    <!-- long -->
     <string name="adhan_action_allow">Autoriser</string>
+    <!-- long -->
     <string name="adhan_action_open">Ouvrir</string>
+    <!-- long -->
     <string name="adhan_action_open_watch">Ouvrir sur la montre</string>
     <string name="adhan_warn_channel">Les notifications de l’Adhan sont désactivées dans les paramètres d’Android.</string>
+    <!-- long -->
     <string name="adhan_warn_exact">Les alertes peuvent arriver en retard. Autorisez les alarmes exactes.</string>
     <string name="adhan_warn_volume">Le volume des alarmes est à zéro&#160;: l’Adhan sera muet.</string>
+    <!-- long -->
     <string name="adhan_warn_battery">Si une alerte arrive en retard, réglez l’utilisation de la batterie de Minhad sur «&#160;Non restreinte&#160;».</string>
     <string name="adhan_warn_watch_notifications">Les notifications sont désactivées sur %1$s. Ouvrez Minhad sur la montre pour les autoriser.</string>
+    <!-- long -->
     <string name="adhan_warn_watch_exact">Les alarmes exactes sont désactivées sur %1$s&#160;: les alertes peuvent y arriver avec quelques minutes de retard.</string>
     <string name="adhan_watch_ready">%1$s · alertes réglées&#160;: %2$s</string>
     <string name="adhan_watch_unknown">%1$s n’a pas encore répondu. Si cela persiste, mettez à jour Minhad sur la montre.</string>
+    <!-- long -->
     <string name="adhan_device_title">Les alertes sonnent sur</string>
+    <!-- long -->
     <string name="adhan_device_phone">Téléphone</string>
     <string name="adhan_device_watch">Montre</string>
+    <!-- long -->
     <string name="adhan_device_both">Les deux</string>
     <string name="adhan_device_watch_desc">La montre sonne seule, même loin du téléphone.</string>
     <string name="adhan_prayers">Prières</string>
+    <!-- long -->
     <string name="adhan_off">Désactivé</string>
     <string name="adhan_mode_adhan">Adhan</string>
     <string name="adhan_mode_short">Début de l’Adhan</string>
@@ -185,10 +224,12 @@
     <string name="adhan_mode_silent">Muet</string>
     <string name="adhan_sound_section">Son</string>
     <string name="adhan_dnd">Sonner en mode silencieux et Ne pas déranger</string>
+    <!-- long -->
     <string name="adhan_library">Bibliothèque d’Adhans</string>
     <string name="adhan_my_sounds">Mes sons</string>
     <string name="adhan_alert_for">Alerte&#160;: %1$s</string>
     <string name="adhan_badge_fajr">Fajr</string>
+    <!-- long -->
     <string name="adhan_opening_only">court seulement</string>
     <string name="adhan_volume">Volume</string>
     <string name="adhan_vibrate">Vibrer</string>
@@ -199,6 +240,7 @@
     <string name="adhan_test_sent">Alerte de test dans %1$s secondes</string>
     <string name="adhan_test_failed">L’alerte de test n’a pas pu être programmée.</string>
     <string name="adhan_import">Importer un son</string>
+    <!-- long -->
     <string name="adhan_custom_empty">Aucun son pour l’instant.</string>
     <string name="adhan_preview">Écouter</string>
     <string name="adhan_more">Plus</string>
@@ -208,10 +250,14 @@
     <string name="adhan_import_not_audio">Ce fichier n’a pas pu être lu comme un son.</string>
     <string name="adhan_import_unreadable">Ce fichier n’a pas pu être lu.</string>
     <string name="adhan_rename">Renommer</string>
+    <!-- long -->
     <string name="adhan_replace">Remplacer le fichier</string>
+    <!-- long -->
     <string name="adhan_delete">Supprimer</string>
+    <!-- long -->
     <string name="adhan_delete_confirm">Supprimer «&#160;%1$s&#160;»&#160;?</string>
     <string name="adhan_name">Nom</string>
+    <!-- long -->
     <string name="adhan_save">Enregistrer</string>
     <string name="adhan_cat_sounds">Sons d’alerte</string>
     <string name="adhan_full_label">Complet · %1$s</string>
@@ -224,6 +270,7 @@
     <string name="sky_desc_up">Le soleil est à %1$s° au-dessus de l’horizon. Prochaine prière à l’anneau doré.</string>
     <string name="sky_desc_down">Le soleil est à %1$s° sous l’horizon. Prochaine prière à l’anneau doré.</string>
     <string name="change_location">Changer de lieu</string>
+    <!-- long -->
     <string name="sky_scrub_hint">Faites glisser le doigt sur le ciel pour suivre le Soleil au fil de la journée.</string>
     <string name="sky_sun_above">Soleil à %1$s° au-dessus de l’horizon</string>
     <string name="sky_sun_below">Soleil à %1$s° sous l’horizon</string>
@@ -232,18 +279,26 @@
     <string name="today_set_location_title">Les horaires de prière partent de là où vous êtes</string>
     <string name="today_set_location_body">Choisissez votre lieu pour voir les horaires du jour.</string>
     <string name="step_sync_own">La montre utilise ses propres réglages. Désactivez «&#160;Utiliser les réglages de cette montre&#160;» sur la montre pour suivre ce téléphone.</string>
+    <!-- long -->
     <string name="onboarding_tagline">Les horaires de prière d’après le ciel au-dessus de vous</string>
     <string name="adhan_custom_empty_title">Vos propres sons</string>
     <string name="today_suhoor">Fin du souhour</string>
     <string name="today_iftar">Iftar</string>
+    <!-- long -->
     <string name="search_no_results">Aucun lieu ne correspond à «&#160;%1$s&#160;».</string>
+    <!-- long -->
     <string name="history_title">Historique des alertes</string>
+    <!-- long -->
     <string name="history_empty">Aucune alerte pour l’instant.</string>
+    <!-- long -->
     <string name="history_share">Partager le rapport</string>
     <string name="history_test_tag">Test</string>
+    <!-- long -->
     <string name="history_today">Aujourd’hui</string>
     <string name="history_on_time">À l’heure</string>
+    <!-- long -->
     <string name="history_exact_off">Les alarmes exactes étaient désactivées</string>
+    <!-- long -->
     <string name="history_volume_zero">Le volume des alarmes était à zéro</string>
     <string name="history_o_starting">La lecture a commencé&#160;; Android a fermé Minhad avant que la fin puisse être enregistrée.</string>
     <string name="history_o_played">Joué pendant %1$s.</string>
@@ -251,8 +306,11 @@
     <string name="history_o_fallback">Le son choisi n’a pas pu être joué&#160;: l’Adhan par défaut de Minhad a été joué pendant %1$s.</string>
     <string name="history_o_backup">Android n’a pas laissé Minhad lancer l’Adhan complet&#160;: un Adhan court a été joué à la place.</string>
     <string name="history_o_failed">Aucun son n’a pu être joué. Le son de notification a été utilisé.</string>
+    <!-- long -->
     <string name="history_o_notification">Notification, comme vous l’avez choisi.</string>
+    <!-- long -->
     <string name="history_o_silent">Notification silencieuse, comme vous l’avez choisi.</string>
+    <!-- long -->
     <string name="history_o_quiet">Muet&#160;: le téléphone était en mode silencieux, comme vous l’avez choisi.</string>
     <string name="history_o_dnd">Muet&#160;: Ne pas déranger bloquait les alarmes.</string>
     <string name="history_o_call">Muet&#160;: un appel était en cours.</string>
@@ -265,33 +323,48 @@
         <item quantity="other">%1$s min de retard</item>
     </plurals>
     <string name="adhan_public_domain">Domaine public</string>
+    <!-- long -->
     <string name="status_setting">Notification du compte à rebours</string>
+    <!-- long -->
     <string name="status_chip_setting">Compte à rebours dans la barre d’état</string>
+    <!-- long -->
     <string name="status_chip_needs_16">Nécessite Android %1$s ou version ultérieure.</string>
     <string name="status_chip_refused">Votre téléphone ne l’a pas affiché dans la barre d’état.</string>
+    <!-- long -->
     <string name="status_channel">Horaires de prière (toujours affichés)</string>
     <string name="status_channel_desc">La prochaine prière et son compte à rebours, dans le volet des notifications. Silencieux.</string>
     <string name="acc_calibrate">Étalonnez d’abord</string>
     <string name="calendar_gregorian">Grégorien</string>
+    <!-- long -->
     <string name="calendar_hijri">Hégirien</string>
+    <!-- long -->
     <string name="calendar_hijri_note">Umm al-Qura. Un mois peut commencer un jour plus tôt ou plus tard selon l’observation locale de la lune.</string>
     <string name="settings_alerts">Alertes de prière</string>
+    <!-- long -->
     <string name="settings_on">Activé</string>
+    <!-- long -->
     <string name="settings_off">Désactivé</string>
     <string name="settings_results">Résultats</string>
+    <!-- long -->
     <string name="settings_search">Rechercher dans les réglages</string>
+    <!-- long -->
     <string name="settings_search_clear">Effacer la recherche</string>
+    <!-- long -->
     <string name="settings_no_results">Aucun réglage ne correspond à «&#160;%1$s&#160;».</string>
+    <!-- long -->
     <string name="kw_location">lieu ville position localisation GPS voyage où place</string>
     <string name="kw_authority">méthode calcul autorité angle Fajr Icha Isha Dulook IACAD Awqaf EAU Émirats Dubaï Ligue islamique mondiale Muslim World League Umm al-Qura Égypte Karachi ISNA Koweït Qatar Singapour MUIS Malaisie JAKIM Indonésie Turquie Diyanet Téhéran horaire officiel source</string>
+    <!-- long -->
     <string name="kw_asr">hanafite chaféite malékite hanbalite Hanafi Shafi Maliki Hanbali ombre après-midi Asr</string>
     <string name="kw_high_latitude">nord latitude élevée été nuit soleil de minuit</string>
+    <!-- long -->
     <string name="kw_adjust">minutes décalage modifier plus tôt plus tard corriger ajustement</string>
     <string name="kw_alerts">adhan azan athan son alarme alerte notification historique test</string>
     <string name="kw_status">permanente en cours compte à rebours notification barre état volet</string>
     <string name="kw_hijri">hégire hégirien hijri date lune observation calendrier mois ajustement</string>
     <string name="kw_language">arabe anglais français langue</string>
     <string name="kw_numerals">chiffres nombres arabes indiens</string>
+    <!-- long -->
     <string name="kw_time">horloge 12 24 heures AM PM format</string>
     <string name="kw_theme">sombre clair nuit jour thème apparence système</string>
     <string name="kw_watch">Galaxy Wear OS montre connectée cadran vignette complication</string>
@@ -301,8 +374,10 @@
     <string name="lib_region_asia">Asie</string>
     <string name="lib_region_europe">Europe</string>
     <string name="lib_credit_title">Crédits et licence</string>
+    <!-- long -->
     <string name="adhan_screen_stop">Arrêter</string>
     <string name="adhan_screen_close">Masquer et continuer</string>
+    <!-- long -->
     <string name="ring_slide_stop">Glisser pour arrêter</string>
     <string name="ring_left">Encore %1$s</string>
     <string name="ring_snoozed_until">Répété jusqu’à %1$s</string>
@@ -310,8 +385,11 @@
     <string name="ring_finished_adhan">Adhan terminé</string>
     <string name="ring_finished_sound">Son terminé</string>
     <string name="ring_snoozed_caption">Répété jusqu’à</string>
+    <!-- long -->
     <string name="ring_stop_alarm">Arrêter l’alarme</string>
+    <!-- long -->
     <string name="since_prayer">Temps écoulé depuis le début de la prière</string>
+    <!-- long -->
     <string name="since_sunrise">Temps écoulé depuis Chourouq</string>
     <string name="loc_title">Lieu</string>
     <string name="loc_search_hint">Ville, quartier, adresse ou coordonnées</string>
@@ -332,9 +410,11 @@
     <string name="loc_use_coords">Utiliser ces coordonnées</string>
     <string name="loc_confirm_title">Confirmer le lieu</string>
     <string name="loc_coordinates">Coordonnées</string>
+    <!-- long -->
     <string name="loc_time_zone">Fuseau horaire</string>
     <string name="loc_dst_now">Heure d’été en ce moment</string>
     <string name="loc_dst_rule">Passage à l’heure d’été</string>
+    <!-- long -->
     <string name="loc_today_times">Horaires de prière d’aujourd’hui ici</string>
     <string name="loc_method">Calculés avec %1$s</string>
     <string name="loc_official">Horaires officiels publiés par %1$s</string>
@@ -344,6 +424,7 @@
     <string name="loc_map_streets">Plan</string>
     <string name="loc_map_hint">Déplacez la carte pour placer le repère</string>
     <string name="loc_map_offline">La carte nécessite Internet. Cherchez ou saisissez plutôt des coordonnées.</string>
+    <!-- long -->
     <string name="loc_map_search">Chercher sur la carte</string>
     <string name="loc_my_location">Ma position</string>
     <string name="loc_coords_lat">Latitude</string>
@@ -353,7 +434,9 @@
     <string name="loc_continue">Continuer</string>
     <string name="loc_naming">Recherche du nom du lieu…</string>
     <string name="loc_tz_credit">Fuseaux horaires&#160;: timezone-boundary-builder, © contributeurs d’OpenStreetMap (ODbL).</string>
+    <!-- long -->
     <string name="loc_zoom_in">Zoom avant</string>
+    <!-- long -->
     <string name="loc_zoom_out">Zoom arrière</string>
     <string name="loc_neighbourhood">Quartier</string>
     <string name="loc_largest_cities">Plus grandes villes</string>
@@ -374,15 +457,20 @@
     <string name="sky_graphics_auto">Automatique</string>
     <string name="sky_graphics_auto_short">Auto</string>
     <string name="sky_graphics_auto_now">«&#160;%1$s&#160;» choisi pour ce téléphone.</string>
+    <!-- long -->
     <string name="sky_graphics_high">Élevés</string>
     <string name="sky_graphics_high_desc">Le ciel le plus réaliste.</string>
     <string name="sky_graphics_medium">Moyens</string>
+    <!-- long -->
     <string name="sky_graphics_medium_desc">Plus léger pour votre téléphone.</string>
+    <!-- long -->
     <string name="sky_graphics_low">Faibles</string>
+    <!-- long -->
     <string name="sky_graphics_low_desc">Le plus léger, pour tous les téléphones.</string>
     <string name="kw_scenery">paysage décor fond dunes forêt pluviale forêt arctique glace océan mer savane canyon roche rouge désert accueil ciel qualité graphismes nuages</string>
     <string name="face_preview_desc">Le cadran Minhad&#160;: %1$s</string>
     <string name="face_design_horizon">Horizon</string>
+    <!-- long -->
     <string name="face_design_dial">Cadran</string>
     <string name="face_design_minimal">Minimal</string>
     <string name="face_design_original">Original</string>
@@ -396,17 +484,23 @@
     <string name="face_sending">Envoi à votre montre…</string>
     <string name="face_pick_on_watch">Pour l’afficher, maintenez le doigt sur votre cadran, puis choisissez Minhad.</string>
 
+    <!-- long -->
     <string name="widget_next_name">Prochaine prière</string>
     <string name="widget_next_desc">La prochaine prière et un compte à rebours en direct, sur le ciel</string>
     <string name="widget_today_name">Prières du jour</string>
+    <!-- long -->
     <string name="widget_today_desc">Les horaires de prière du jour, la prochaine mise en évidence</string>
     <string name="widget_sky_name">Ciel Minhad</string>
+    <!-- long -->
     <string name="widget_sky_desc">Le ciel au-dessus de chez vous en ce moment, avec la prochaine prière</string>
     <string name="widget_choose_place">Ouvrez Minhad pour choisir votre lieu</string>
+    <!-- long -->
     <string name="widget_ring_name">Anneau du compte à rebours</string>
     <string name="widget_ring_desc">Un anneau qui se remplit jusqu’à la prochaine prière</string>
+    <!-- long -->
     <string name="widget_strip_name">Bandeau des prières</string>
     <string name="widget_strip_desc">Les prières du jour sur une seule ligne fine</string>
+    <!-- long -->
     <string name="widget_date_name">Date de l’hégire</string>
     <string name="widget_date_desc">La date de l’hégire et la prochaine occasion islamique</string>
     <string name="widget_cd_before">%1$s à %2$s, dans %3$s</string>
@@ -417,25 +511,34 @@
     <string name="w_bg_solid">Couleur</string>
     <string name="w_gradient_top">Haut</string>
     <string name="w_gradient_bottom">Bas</string>
+    <!-- long -->
     <string name="w_custom">Personnalisé</string>
+    <!-- long -->
     <string name="w_hue">Teinte</string>
     <string name="w_saturation">Saturation</string>
     <string name="w_brightness">Luminosité</string>
+    <!-- long -->
     <string name="w_text_color">Couleur du texte</string>
     <string name="w_auto">Automatique</string>
     <string name="w_white">Blanc</string>
     <string name="w_black">Noir</string>
     <string name="w_icons_color">Colorées</string>
     <string name="w_icons_mono">Une couleur</string>
+    <!-- long -->
     <string name="w_main_adhan">Heure de l’Adhan</string>
     <string name="w_show_icon">Icône</string>
+    <!-- long -->
     <string name="w_show_name">Nom de la prière</string>
+    <!-- long -->
     <string name="w_show_time">Heure de l’Adhan</string>
+    <!-- long -->
     <string name="w_show_bar">Barre de progression</string>
     <string name="w_show_greg">Date grégorienne</string>
     <string name="w_show_later">Les prières suivantes</string>
     <string name="w_place_full">Quartier et ville</string>
+    <!-- long -->
     <string name="w_place_area">Quartier seul</string>
+    <!-- long -->
     <string name="w_count_words">En toutes lettres</string>
     <string name="w_as_app">Comme l’application</string>
     <string name="w_12h">%1$s heures</string>
@@ -446,6 +549,7 @@
     <string name="w_language">Langue</string>
     <string name="w_lang_en">English</string>
     <string name="w_lang_ar">العربية</string>
+    <!-- long -->
     <string name="w_past_dim">Atténuées</string>
     <string name="w_past_normal">Normales</string>
     <string name="w_past_hide">Masquées</string>
@@ -462,12 +566,15 @@
     <string name="w_widgets_row_note">Personnalisez les widgets de votre écran d’accueil</string>
     <string name="w_widgets_placed">Sur votre écran d’accueil</string>
     <string name="w_widgets_how">Maintenez le doigt sur un espace vide de l’écran d’accueil, touchez Widgets, puis trouvez Minhad.</string>
+    <!-- long -->
     <string name="w_widgets_add">Ajouter à l’écran d’accueil</string>
     <string name="w_kw_widgets">widget widgets écran d’accueil</string>
+    <!-- long -->
     <string name="widget_later_today">Plus tard aujourd’hui</string>
     <string name="widget_words_in">dans %1$s</string>
     <string name="widget_words_ago">il y a %1$s</string>
     <string name="widget_occasion_in">%1$s %2$s</string>
+    <!-- long -->
     <string name="widget_occasion_today">Aujourd’hui</string>
     <plurals name="widget_in_days">
         <item quantity="one">Demain</item>
@@ -479,15 +586,20 @@
     <string name="widget_bg_sky">Ciel</string>
     <string name="widget_bg_glass">Verre</string>
     <string name="widget_ac_gold">Or</string>
+    <!-- long -->
     <string name="widget_ac_teal">Bleu sarcelle</string>
     <string name="widget_ac_rose">Rose</string>
     <string name="widget_ac_blue">Bleu</string>
     <string name="widget_ac_white">Blanc</string>
     <string name="widget_ac_you">Fond d’écran</string>
+    <!-- long -->
     <string name="widget_opt_text">Taille du texte</string>
+    <!-- long -->
     <string name="widget_opt_countdown">Compte à rebours</string>
     <string name="widget_opt_place">Lieu</string>
+    <!-- long -->
     <string name="widget_opt_hijri">Date de l’hégire</string>
+    <!-- long -->
     <string name="widget_tap_home">Aujourd’hui</string>
     <string name="widget_tap_qibla">Qibla</string>
     <string name="widget_tap_adhan">Adhan</string>
@@ -501,20 +613,25 @@
     <string name="widget_preview_hijri">24 Joumada al-oula</string>
     <string name="widget_preview_hijri_year">1448 H</string>
     <string name="widget_preview_gregorian">mercredi 4 novembre 2026</string>
+    <!-- long -->
     <string name="back">Retour</string>
     <string name="decrease">Diminuer</string>
     <string name="increase">Augmenter</string>
     <string name="settings_appearance">Apparence</string>
     <string name="settings_language">Langue et chiffres</string>
     <string name="today_row_alert">Alerte&#160;: %1$s</string>
+    <!-- long -->
     <string name="today_row_open">Réglages des alertes</string>
+    <!-- long -->
     <string name="opening_skip">Passer</string>
     <string name="size_megabytes">%1$s Mo</string>
+    <!-- long -->
     <string name="adhan_master_off_here">Les alertes de prière sont désactivées.</string>
     <string name="adhan_turn_on">Activer les alertes de prière</string>
     <string name="settings_group_prayer">Prière</string>
     <string name="times_follow">Horaires selon</string>
     <string name="settings_found_in">Dans %s</string>
+    <!-- long -->
     <string name="sky_scrub_hint_short">Faites glisser le ciel pour suivre le Soleil</string>
     <string name="onb_adhan_title">Entendre l’Adhan à chaque prière</string>
     <string name="onb_adhan_body">Modifiable à tout moment dans l’onglet Adhan.</string>
@@ -527,30 +644,41 @@
     <string name="basis_validated">Sa propre méthode, vérifiée avec ses horaires publiés.</string>
     <string name="basis_parameters">La méthode qu’elle est censée utiliser&#160;; pas encore vérifiée avec ses horaires.</string>
     <string name="basis_recognised">Une méthode très utilisée&#160;: aucun horaire officiel n’est sous-entendu ici.</string>
+    <!-- long -->
     <string name="basis_manual">La méthode que vous avez choisie.</string>
+    <!-- long -->
     <string name="hijri_today_is">Aujourd’hui&#160;: %s</string>
     <string name="watch_get_wearable">Obtenir Galaxy Wearable</string>
     <string name="watch_how_to">Comment installer Minhad sur votre montre</string>
     <string name="qibla_figure8">Décrivez un 8 avec votre téléphone</string>
     <string name="adhan_action_notifications">Activer les notifications</string>
     <string name="adhan_action_channel">Activer la catégorie Adhan</string>
+    <!-- long -->
     <string name="adhan_action_exact">Autoriser les alarmes exactes</string>
     <string name="adhan_action_volume">Ouvrir les réglages du son</string>
+    <!-- long -->
     <string name="cd_today_now">Aujourd’hui, maintenant</string>
+    <!-- long -->
     <string name="history_fix_dnd">Laisser passer les alarmes en mode Ne pas déranger</string>
+    <!-- long -->
     <string name="voice_makkah">La Mecque</string>
     <string name="voice_madinah">Médine</string>
     <string name="voice_alquds">Al-Qods</string>
     <string name="voice_egypt">Égypte</string>
+    <!-- long -->
     <string name="voice_random">Aléatoire</string>
     <string name="voice_mixed">Varié</string>
+    <!-- long -->
     <string name="days_every">Tous les jours</string>
     <string name="minutes_short">%s min</string>
     <string name="alarms_title">Alarmes</string>
+    <!-- long -->
     <string name="alarm_add">Ajouter une alarme</string>
     <string name="alarm_full">%1$s alarmes&#160;: le maximum pour Minhad</string>
     <string name="alarms_empty_footer">Par exemple, %1$s minutes avant Fajr.</string>
+    <!-- long -->
     <string name="alarm_new">Nouvelle alarme</string>
+    <!-- long -->
     <string name="alarm_edit">Modifier l’alarme</string>
     <string name="alarm_before">%1$s avant %2$s</string>
     <string name="alarm_after">%1$s après %2$s</string>
@@ -560,12 +688,15 @@
     <string name="alarm_rings_tomorrow">Demain à %1$s</string>
     <string name="alarm_rings_on">%1$s à %2$s</string>
     <string name="alarm_none_week">Ne sonne pas dans la semaine à venir</string>
+    <!-- long -->
     <string name="alarm_label_hint">Nom de l’alarme</string>
     <string name="alarm_sound">Son</string>
     <string name="alarm_sound_phone">Son d’alarme du téléphone</string>
     <string name="alarm_sound_notification">Notification seule</string>
     <string name="alarm_snooze">Répéter</string>
+    <!-- long -->
     <string name="alarm_save">Enregistrer</string>
+    <!-- long -->
     <string name="alarm_delete">Supprimer l’alarme</string>
     <string name="alarm_try_sent">L’alarme sonne dans %1$s secondes.</string>
     <plurals name="alarm_minutes">
@@ -578,14 +709,17 @@
     <string name="alarm_hours">Heures</string>
     <string name="alarm_minutes_head">Minutes</string>
     <string name="alarm_prayer">Prière</string>
+    <!-- long -->
     <string name="alarm_day_today">Aujourd’hui</string>
     <string name="alarm_day_tomorrow">Demain</string>
     <string name="alarms_none">Aucune alarme</string>
     <string name="voice_dubai">Dubaï</string>
     <string name="alarm_sound_ringtone">Sonnerie du téléphone</string>
+    <!-- long -->
     <string name="alarm_sounds_phone">Téléphone</string>
     <string name="alarm_sounds_effects">Sons</string>
     <string name="alarm_sounds_adhan">Adhan</string>
+    <!-- long -->
     <string name="alarm_length_full">Complet</string>
     <string name="alarm_length_short">Court</string>
     <string name="adhan_warn_fullscreen">L’écran de l’Adhan ne peut pas s’afficher sur l’écran de verrouillage.</string>
@@ -595,12 +729,14 @@
     <string name="timetable_previous_month">Mois précédent</string>
     <string name="timetable_next_month">Mois suivant</string>
     <string name="timetable_share">Partager ce mois</string>
+    <!-- long -->
     <string name="timetable_share_title">Horaires de prière</string>
     <string name="timetable_day">Jour</string>
     <string name="timetable_ramadan_note">Ramadan&#160;: le souhour se termine à Fajr, l’iftar est à Maghrib.</string>
     <string name="timetable_basis_some">Ses propres horaires publiés là où elle les a donnés&#160;; les autres jours selon sa méthode.</string>
     <string name="loc_chosen">Choisi</string>
     <string name="adhan_hero_next_at">Prochaine&#160;: %1$s&#160;%2$s</string>
+    <!-- long -->
     <string name="adhan_fix">Corriger</string>
     <plurals name="adhan_fix_count">
         <item quantity="one">%s point à corriger</item>
@@ -618,10 +754,13 @@
     <string name="welcome_finding">Recherche de votre lieu…</string>
     <string name="welcome_place_next">%1$s. Prochaine prière&#160;: %2$s, %3$s.</string>
     <string name="welcome_listen">Écouter l’Adhan</string>
+    <!-- long -->
     <string name="welcome_stop">Arrêter</string>
+    <!-- long -->
     <string name="welcome_volume_up">Monter le son</string>
     <string name="welcome_exact_title">L’Adhan, à la minute près</string>
     <string name="welcome_exact_body">Autorisez «&#160;Alarmes et rappels&#160;» pour que l’Adhan sonne à la minute près. Sans cela, il peut arriver en retard.</string>
+    <!-- long -->
     <string name="welcome_exact_allow">Autoriser les alarmes exactes</string>
     <string name="voice_add_named">Ajouter l’Adhan&#160;: %1$s</string>
     <string name="loc_areas_header">Quartiers et lieux</string>
@@ -632,6 +771,7 @@
     </plurals>
     <string name="loc_utc_offset">UTC%1$s</string>
     <string name="qibla_cell_qibla">Qibla</string>
+    <!-- long -->
     <string name="qibla_cell_phone">Téléphone</string>
     <string name="qibla_cell_accuracy">Précision</string>
     <string name="alarm_header_in">Alarme dans %1$s</string>
@@ -640,17 +780,23 @@
         <item quantity="many">%s&#160;minutes</item>
         <item quantity="other">%s&#160;minutes</item>
     </plurals>
+    <!-- long -->
     <string name="alarms_all_off">Toutes les alarmes sont désactivées</string>
     <string name="alarms_selected">Sélection&#160;: %1$s</string>
     <string name="alarms_select_all">Tout</string>
+    <!-- long -->
     <string name="alarms_delete_selected">Supprimer</string>
+    <!-- long -->
     <string name="alarms_select">Sélectionner</string>
     <string name="alarm_vibration">Vibreur</string>
     <string name="alarm_amount_hm">%1$s&#160;h %2$s&#160;min</string>
     <string name="alarm_amount_h">%1$s&#160;h</string>
+    <!-- long -->
     <string name="a026_every_prayer">Toutes les prières</string>
     <string name="a026_devices">Appareils et mode silencieux</string>
+    <!-- long -->
     <string name="a026_some_prayers">Activé pour certaines prières</string>
+    <!-- long -->
     <string name="a026_start_softly">Démarrer doucement</string>
     <string name="a026_today_at">Aujourd’hui à %1$s</string>
     <string name="a026_sound_for_all">Son pour toutes les prières</string>
@@ -662,8 +808,11 @@
     <string name="a026_silent">Avis silencieux</string>
     <string name="a026_fajr_adhan">Adhan de Fajr</string>
     <string name="r026_test_in">Test dans %1$s&#160;secondes</string>
+    <!-- long -->
     <string name="r026_set_for_all">Appliquer à toutes les prières</string>
+    <!-- long -->
     <string name="r026_undo">Annuler</string>
+    <!-- long -->
     <string name="w027_add_title">Ajouter un widget</string>
     <string name="w027_layout_auto">Automatique</string>
     <string name="w027_layout_compact">Compact</string>
@@ -672,21 +821,28 @@
     <string name="w027_layout_wide">Large</string>
     <string name="w027_layout_tall">Haut</string>
     <string name="w027_layout_list">Liste</string>
+    <!-- long -->
     <string name="w027_layout_row">Ligne</string>
     <string name="w027_layout_columns">Colonnes</string>
+    <!-- long -->
     <string name="w027_layout_full">Complet</string>
+    <!-- long -->
     <string name="w027_layout_ring">Anneau</string>
     <string name="w027_layout_arc">Arc</string>
+    <!-- long -->
     <string name="sun_path_switch">Course du Soleil</string>
     <string name="location_precise_short">Précise</string>
     <string name="location_approximate_short">Approximative</string>
     <string name="method_search">Rechercher par nom ou pays</string>
+    <!-- long -->
     <string name="method_no_results">Aucune méthode ne correspond à «&#160;%1$s&#160;».</string>
     <string name="dua_title">Moments de dou’a</string>
     <string name="dua_sign">Moment de dou’a</string>
     <string name="dua_sign_desc">Moment de dou’a&#160;: %1$s, encore %2$s</string>
+    <!-- long -->
     <string name="dua_next">Prochain</string>
     <string name="dua_left_until">restant jusqu’à %1$s · %2$s</string>
+    <!-- long -->
     <string name="dua_tonight">Cette nuit</string>
     <string name="dua_midnight">Minuit</string>
     <string name="dua_midnight_note">Fin du temps préférable d’Icha</string>
@@ -715,6 +871,7 @@
     <string name="dua_last_third_short">Dernier tiers</string>
     <string name="a027_master_volume">Volume général</string>
     <string name="a027_random_sound">Son aléatoire</string>
+    <!-- long -->
     <string name="a027_edit">Modifier</string>
     <string name="a027_done">OK</string>
     <string name="a027_pause">Pause</string>
@@ -727,6 +884,7 @@
         <item quantity="other">%1$s alarmes sonneront avec le son d’alarme du téléphone.</item>
     </plurals>
     <string name="a027_deleted">«&#160;%1$s&#160;» supprimé</string>
+    <!-- long -->
     <string name="a027_custom">Personnalisé</string>
     <string name="a027_seconds_head">Secondes</string>
     <string name="a027_unit_seconds">s</string>
@@ -737,21 +895,32 @@
     <string name="status027_picture_desc">Le compte à rebours en haut de l’écran, à côté de l’horloge</string>
     <string name="status027_setup_row">Le configurer sur ce téléphone</string>
     <string name="status027_setup_ready">Prêt</string>
+    <!-- long -->
     <string name="status027_setup_todo">Étapes restantes&#160;: %1$s</string>
     <string name="status027_setup_on_phone">Sur ce téléphone</string>
     <string name="status027_setup_footer">Revenez ici après chaque étape.</string>
+    <!-- long -->
     <string name="status027_step_android">Un Android plus récent</string>
     <string name="status027_step_allowed">Autorisé pour Minhad</string>
+    <!-- long -->
     <string name="status027_allow">Autoriser</string>
+    <!-- long -->
     <string name="status027_step_dev">Options pour les développeurs</string>
     <string name="status027_step_dev_body">Ouvrez À propos du téléphone, puis Informations sur le logiciel, et touchez %1$s fois Numéro de version. Votre téléphone peut demander votre code PIN.</string>
+    <!-- long -->
     <string name="status027_build_number">Numéro de version</string>
+    <!-- long -->
     <string name="status027_open_about">Ouvrir À propos du téléphone</string>
+    <!-- long -->
     <string name="status027_step_live">Notifications en direct pour toutes les applis</string>
     <string name="status027_step_live_body">Dans Options pour les développeurs, recherchez «&#160;Notifications en direct&#160;» et activez-les.</string>
+    <!-- long -->
     <string name="status027_live_switch">Notifications en direct pour toutes les applis</string>
+    <!-- long -->
     <string name="status027_open_dev">Ouvrir les Options pour les développeurs</string>
+    <!-- long -->
     <string name="status027_state_on">Activé</string>
+    <!-- long -->
     <string name="status027_state_off">Désactivé</string>
     <string name="status027_state_unknown">Minhad ne peut pas le vérifier</string>
     <string name="status027_result_shown">Android affiche le compte à rebours de Minhad en haut de votre écran.</string>
@@ -760,10 +929,12 @@
     <string name="news27_dua_body">Le dernier tiers de la nuit, l’heure du vendredi et d’autres, chacun avec son hadith.</string>
     <string name="news27_moon_title">La Lune</string>
     <string name="news27_moon_body">Exactement là où elle est dans votre ciel. Touchez-la pour sa phase, son lever et son coucher.</string>
+    <!-- long -->
     <string name="news27_adhan_title">Nouveaux Adhans</string>
     <string name="news27_adhan_body">La Mecque, Médine, Al-Qods et l’Égypte, chacun avec son Adhan de Fajr, et un lecteur.</string>
     <string name="news27_days_title">Les jours de l’année</string>
     <string name="news27_days_body">Le calendrier nomme les jours que la Sunna distingue.</string>
+    <!-- long -->
     <string name="news27_settings_title">Des réglages plus simples</string>
     <string name="news27_settings_body">Moins à lire, et le thème en une touche.</string>
     <string name="r027_asr_standard_short">Standard</string>
@@ -778,7 +949,7 @@
     <string name="day030_do_first_ten">Bonnes actions · si vous allez sacrifier, ne coupez ni cheveux ni ongles</string>
     <string name="day030_do_arafah">Jeûne · dou’a</string>
     <string name="day030_do_adha">La prière, puis le sacrifice · pas de jeûne</string>
-    <string name="day030_do_tashreeq">Manger, boire et invoquer Allah · pas de jeûne</string>
+    <string name="day030_do_tashreeq">Manger, boire et se souvenir d’Allah · pas de jeûne</string>
     <string name="day030_do_white">Jeûne des %1$s, %2$s et %3$s</string>
     <string name="day030_coming">Jours à venir</string>
     <string name="day030_dua_quiet_desc">Moments de dou’a. Prochain&#160;: %1$s, dans %2$s</string>
@@ -787,6 +958,7 @@
         <item quantity="many">dans&#160;%1$s&#160;jours</item>
         <item quantity="other">dans&#160;%1$s&#160;jours</item>
     </plurals>
+    <!-- long -->
     <string name="day030_today_mid">aujourd’hui</string>
     <string name="w032_needs_mono">Visible quand l’icône est d’une seule couleur</string>
     <string name="w032_needs_icon">Activez d’abord Icône</string>
@@ -801,17 +973,21 @@
     <string name="w032_hidden_note">Seul ce que cette forme peut afficher est listé. D’autres formes en montrent plus.</string>
     <string name="w033_tab_style">Style</string>
     <string name="w033_tab_colours">Couleurs</string>
+    <!-- long -->
     <string name="w033_tab_show">Afficher</string>
     <string name="w033_tab_more">Plus</string>
     <string name="w033_hint">Touchez un élément du widget pour le modifier.</string>
+    <!-- long -->
     <string name="w033_redo">Rétablir</string>
     <string name="w033_preview">Votre widget&#160;: %1$s</string>
     <string name="w033_preview_plain">Votre widget</string>
+    <!-- long -->
     <string name="w033_ready">Prêts à l’emploi</string>
     <string name="w033_shape">Forme</string>
     <string name="w033_style_sky">Ciel</string>
     <string name="w033_style_sunset">Couchant</string>
     <string name="w033_style_night">Nuit</string>
+    <!-- long -->
     <string name="w033_style_dark">Sombre</string>
     <string name="w033_style_light">Clair</string>
     <string name="w033_style_glass">Verre</string>
@@ -823,6 +999,7 @@
     <string name="w033_bg_none">Aucun</string>
     <string name="w033_bg_two">Deux couleurs</string>
     <string name="w033_bg_wallpaper">Fond d’écran</string>
+    <!-- long -->
     <string name="w033_sky_live">En direct</string>
     <string name="w033_sky_sunset">Couchant</string>
     <string name="w033_transparency">Transparence</string>
@@ -830,14 +1007,20 @@
     <string name="w033_shuruq">Chourouq</string>
     <string name="w033_seconds">Secondes</string>
     <string name="w033_more_choices">%1$s, plus de choix</string>
+    <!-- long -->
     <string name="w033_part_list">Liste des prières</string>
+    <!-- long -->
     <string name="w033_part_ring">Anneau</string>
+    <!-- long -->
     <string name="w033_part_arc">Course du Soleil</string>
     <string name="w033_part_dates">Dates</string>
     <string name="w033_big">Le grand nombre</string>
+    <!-- long -->
     <string name="w033_big_left">Temps restant</string>
     <string name="w033_left_as">Temps restant affiché</string>
+    <!-- long -->
     <string name="w033_left_clock">Comme une horloge</string>
+    <!-- long -->
     <string name="w033_icon_colours">Couleurs des icônes</string>
     <string name="w033_past">Prières déjà passées</string>
     <string name="w033_mark">Repère de la prochaine prière</string>
@@ -845,7 +1028,9 @@
     <string name="w033_clock">Horloge</string>
     <string name="w033_after">Juste après l’Adhan</string>
     <string name="w033_after_since">Temps depuis l’Adhan</string>
+    <!-- long -->
     <string name="w033_after_next">Temps jusqu’à la prochaine prière</string>
+    <!-- long -->
     <string name="w033_tap">Une touche ouvre</string>
     <string name="w033_original">Revenir à l’aspect d’origine</string>
     <string name="w033_all_alike">Appliquer à tous mes widgets</string>
@@ -853,6 +1038,7 @@
     <string name="w033_hidden">Masqué</string>
     <string name="w033_colour_1">Bleu</string>
     <string name="w033_colour_2">Bleu profond</string>
+    <!-- long -->
     <string name="w033_colour_3">Marine</string>
     <string name="w033_colour_4">Indigo</string>
     <string name="w033_colour_5">Violet</string>
@@ -869,10 +1055,12 @@
     <string name="locate_updated">Mis à jour · %1$s</string>
     <string name="locate_same">Vous êtes toujours à %1$s</string>
     <string name="locate_switched">Votre position est utilisée&#160;: %1$s</string>
+    <!-- long -->
     <string name="locate_first_updated">Les horaires de prière sont maintenant pour ce lieu.</string>
     <string name="locate_first_same">Vos horaires de prière sont déjà pour ce lieu.</string>
     <string name="locate_first_switched">Minhad suivra désormais l’endroit où vous êtes.</string>
     <string name="locate_no_fix">Position introuvable. Réessayez à l’extérieur.</string>
+    <!-- long -->
     <string name="locate_off">La localisation est désactivée sur ce téléphone.</string>
     <string name="locate_turn_on">Activer</string>
     <string name="locate_refused">Sans accès à la position, les horaires restent pour %1$s.</string>

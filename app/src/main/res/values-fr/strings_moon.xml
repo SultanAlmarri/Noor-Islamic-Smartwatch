@@ -2,22 +2,30 @@
 <!-- The Moon page (French, 0.34 Beta). Directions are plain nouns used after "direction" (no article, no elision). -->
 <resources>
     <string name="moon_title">Lune</string>
+    <!-- long -->
     <string name="moon_phase_new">Nouvelle lune</string>
     <string name="moon_phase_waxing_crescent">Premier croissant</string>
     <string name="moon_phase_first_quarter">Premier quartier</string>
     <string name="moon_phase_waxing_gibbous">Gibbeuse croissante</string>
     <string name="moon_phase_full">Pleine lune</string>
+    <!-- long -->
     <string name="moon_phase_waning_gibbous">Gibbeuse décroissante</string>
     <string name="moon_phase_last_quarter">Dernier quartier</string>
     <string name="moon_phase_waning_crescent">Dernier croissant</string>
+    <!-- long -->
     <string name="moon_lit">Éclairée à %1$s</string>
+    <!-- long -->
     <string name="moon_group_now">Maintenant</string>
+    <!-- long -->
     <string name="moon_group_today">Aujourd’hui</string>
     <string name="moon_group_next">À venir</string>
     <string name="moon_distance">Distance</string>
     <string name="moon_size">Taille apparente</string>
+    <!-- long -->
     <string name="moon_rise">Lever de la lune</string>
+    <!-- long -->
     <string name="moon_set">Coucher de la lune</string>
+    <!-- long -->
     <string name="moon_none_today">Aucun aujourd’hui</string>
     <string name="moon_open">Ouvrir la Lune</string>
     <string name="moon_dir_n">nord</string>
@@ -41,11 +49,14 @@
     <string name="moon_age_join">%1$s %2$s</string>
     <string name="moon_seen_from_then">Vue depuis %1$s</string>
     <string name="moon_scrub_label">Parcourir le mois</string>
+    <!-- long -->
     <string name="moon_day_today">Aujourd’hui</string>
     <string name="moon_day_tomorrow">Demain</string>
     <string name="moon_day_yesterday">Hier</string>
     <string name="moon_when">%1$s, %2$s</string>
+    <!-- long -->
     <string name="moon_now">Maintenant</string>
+    <!-- long -->
     <string name="moon_back_now">Revenir à maintenant</string>
     <string name="moon_age_old">Âge&#160;: %1$s</string>
     <string name="moon_find_title">Trouver la Lune</string>

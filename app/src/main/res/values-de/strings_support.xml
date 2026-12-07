@@ -2,7 +2,9 @@
 <!-- Support Minhad (German, 0.34 Beta): a voluntary payment, never worded as charity (docs/SUPPORT_034_NOTES.md). -->
 <resources>
     <string name="support_title">Minhad unterstützen</string>
+    <!-- long -->
     <string name="support_kw">spenden Spende Trinkgeld beitragen geben bezahlen unterstützen danke</string>
+    <!-- long -->
     <string name="support_headline">Minhad ist kostenlos</string>
     <string name="support_body">Keine Werbung und keine Abos. Wenn Minhad Teil Ihres Tages geworden ist, können Sie seine Entwicklung unterstützen.</string>
     <string name="support_note">Eine einmalige Zahlung über Google Play.\nSie schaltet nichts frei und ist keine gemeinnützige Spende.</string>
@@ -12,11 +14,13 @@
     <string name="support_again">Erneut geben</string>
     <string name="support_unavailable_title">Unterstützen braucht Internet und Google Play</string>
     <string name="support_unavailable_body">Alles andere in Minhad funktioniert ohne sie.</string>
+    <!-- long -->
     <string name="support_retry">Erneut versuchen</string>
     <string name="support_pending">Ihre Zahlung wird bearbeitet. Google Play schließt sie ab. Sie müssen nichts weiter tun.</string>
     <string name="support_failed">Das hat nicht geklappt. Bitte versuchen Sie es später erneut.</string>
     <string name="support_loading">Beträge werden geladen</string>
     <string name="support_card_title">Minhad ist kostenlos, ohne Werbung</string>
     <string name="support_card_body">Wenn es Ihnen hilft, können Sie seine Entwicklung unterstützen.</string>
+    <!-- long -->
     <string name="support_card_dismiss">Nicht jetzt</string>
 </resources>

@@ -4,10 +4,13 @@
     <string name="studio_customise">Personalizar</string>
     <string name="studio_tag_edited">Editado</string>
     <string name="studio_tag_mine">Mi diseño</string>
+    <!-- long -->
     <string name="studio_rename">Cambiar nombre</string>
+    <!-- long -->
     <string name="studio_rename_title">Cambiar el nombre del diseño</string>
     <string name="studio_deleted">«%1$s» eliminado</string>
     <string name="studio_saved_toast">Guardado en tus diseños</string>
+    <!-- long -->
     <string name="studio_save_short">Guardar</string>
     <string name="studio_save_desc">Guardar como mi diseño</string>
     <string name="studio_save_changes">Guardar cambios</string>
@@ -20,11 +23,15 @@
     <string name="studio_aod_showing">Así se ve mientras tu reloj está en reposo.</string>
     <string name="studio_stage_desc">Tu esfera. La lista de abajo cambia según el lugar.</string>
 
+    <!-- long -->
     <string name="studio_place_upper">Arriba</string>
+    <!-- long -->
     <string name="studio_place_top">Superior</string>
     <string name="studio_place_center">Centro</string>
+    <!-- long -->
     <string name="studio_place_bottom">Inferior</string>
     <string name="studio_place_lower">Abajo</string>
+    <!-- long -->
     <string name="studio_place_left">Izquierda</string>
     <string name="studio_place_right">Derecha</string>
     <string name="studio_place_holds">%1$s: %2$s</string>
@@ -40,15 +47,19 @@
     <string name="studio_seconds_show">Mostrar segundos</string>
 
     <string name="studio_col_accent">Resaltes</string>
+    <!-- long -->
     <string name="studio_col_text">Texto principal</string>
     <string name="studio_col_soft">Texto pequeño</string>
     <string name="studio_own_colours">Tus propios colores</string>
     <string name="studio_swatch_n">Color %1$s</string>
 
+    <!-- long -->
     <string name="studio_marks2">Marcas de las horas</string>
     <string name="studio_marks_lines">Líneas</string>
     <string name="studio_marks_numbers">Números</string>
+    <!-- long -->
     <string name="studio_ring">Anillo</string>
+    <!-- long -->
     <string name="studio_ring_none">Ninguno</string>
     <string name="studio_ring_prayer">Próxima oración</string>
     <string name="studio_ring_day">Todo el día</string>
@@ -59,6 +70,7 @@
     <string name="studio_edge_over_numbers">Los números de las horas invadirían este lugar: si eliges algo aquí, se convierten en líneas.</string>
     <string name="studio_time_over_hands">En esta esfera, las agujas dan la hora. Si eliges Hora, desaparecen.</string>
 
+    <!-- long -->
     <string name="studio_aod_when">Mientras tu reloj está en reposo, mostrar</string>
     <string name="studio_aod_all">Todo, atenuado</string>
     <string name="studio_aod_keep2">Seguir mostrando</string>
@@ -82,6 +94,7 @@
     <string name="studio_st_failed_t">No se pudo enviar</string>
     <string name="studio_st_failed_d">Wear OS no respondió en este teléfono.</string>
     <string name="studio_try_again">Reintentar</string>
+    <!-- long -->
     <string name="studio_asleep">En reposo</string>
     <string name="studio_asleep_desc">Mostrar cómo se ve mientras tu reloj está en reposo</string>
 </resources>

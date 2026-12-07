@@ -4,6 +4,7 @@
     <string name="health_allow">Mostrar Samsung Health en la esfera</string>
     <string name="health_why">Permite que la esfera muestre tu frecuencia cardiaca y tus pasos. Minhad solo muestra lo que registra Samsung Health.</string>
     <string name="health_from_samsung">La frecuencia cardiaca y los pasos vienen de Samsung Health. Para cambiarlos, mantén pulsada la esfera y toca Personalizar.</string>
+    <!-- long -->
     <string name="health_slot_heart">Frecuencia cardiaca</string>
     <string name="health_slot_steps">Pasos</string>
 </resources>

@@ -3,12 +3,16 @@
 <resources>
     <string name="noor_alert_jumuah">Yumu’a</string>
     <string name="noor_alert_title">Hora de %1$s</string>
+    <!-- long -->
     <string name="noor_alert_title_sunrise">Salida del sol · Terminó el tiempo de Fajr</string>
     <string name="noor_alert_late">Este aviso no pudo sonar a tiempo porque el dispositivo estaba apagado o en reposo profundo. Hora de inicio: %1$s.</string>
+    <!-- long -->
     <string name="noor_alert_stop">Detener</string>
+    <!-- long -->
     <string name="noor_alert_test_note">Aviso de prueba</string>
     <string name="noor_alert_quiet_dnd">En silencio porque No molestar está activado.</string>
     <string name="noor_alert_quiet_ringer">En silencio porque el dispositivo está en silencio o vibración.</string>
+    <!-- long -->
     <string name="noor_alert_quiet_call">En silencio durante una llamada.</string>
     <string name="noor_alert_blocked_background">El sonido no pudo empezar porque las alarmas exactas no están permitidas para Minhad. Permítelas en Minhad › Adhan.</string>
     <string name="noor_alert_short_of">%1$s (corto)</string>
@@ -20,6 +24,7 @@
     <string name="noor_alert_sub_fajr">El Adhan de Fajr solo se usa en Fajr, así que sonó el Adhan habitual.</string>
     <string name="noor_channel_adhan">Adhan</string>
     <string name="noor_channel_adhan_desc">Se muestra mientras suena el Adhan o un sonido de aviso, con un botón Detener.</string>
+    <!-- long -->
     <string name="noor_channel_notify">Notificaciones de horarios de oración</string>
     <string name="noor_channel_notify_desc">Oraciones configuradas en «Notificación». Usa tu sonido de notificación y respeta No molestar.</string>
     <string name="noor_channel_silent">Notificaciones de oración silenciosas</string>
@@ -30,9 +35,11 @@
     <string name="noor_alert_failed">No se pudo reproducir el sonido en este teléfono. Abre Minhad › Adhan › Historial de avisos para ver los detalles.</string>
     <string name="noor_channel_backup">Adhan (respaldo)</string>
     <string name="noor_channel_backup_desc">Solo se usa cuando Android no deja a Minhad iniciar el Adhan: entonces Android mismo reproduce un Adhan corto con esta notificación.</string>
+    <!-- long -->
     <string name="noor_channel_remind">Recordatorios de oración</string>
     <string name="noor_channel_remind_desc">Un recordatorio unos minutos antes de cada oración, si lo activaste en Minhad. Usa tu sonido de notificación y respeta No molestar.</string>
     <string name="noor_remind_title">%1$s en %2$s</string>
+    <!-- long -->
     <string name="noor_remind_title_sunrise">El tiempo de Fajr termina en %1$s</string>
     <plurals name="noor_remind_minutes">
         <item quantity="one">%1$s minuto</item>
@@ -40,6 +47,7 @@
         <item quantity="other">%1$s minutos</item>
     </plurals>
     <string name="noor_after_title">%1$s comenzó hace %2$s</string>
+    <!-- long -->
     <string name="noor_after_title_sunrise">La salida del sol fue hace %1$s</string>
     <string name="noor_alarm_before">%1$s antes de %2$s</string>
     <string name="noor_alarm_after">%1$s después de %2$s</string>

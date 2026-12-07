@@ -4,13 +4,18 @@
     <string name="studio_title">Minhad Studio</string>
     <string name="studio_card_open">Diseña tu esfera</string>
     <string name="studio_card_edit">Editar tu diseño</string>
+    <!-- long -->
     <string name="studio_undo">Deshacer</string>
+    <!-- long -->
     <string name="studio_redo">Rehacer</string>
+    <!-- long -->
     <string name="studio_aod">Siempre activa</string>
     <string name="studio_preview_desc">Vista previa de tu esfera, tal como la dibuja el reloj</string>
 
+    <!-- long -->
     <string name="studio_tab_dial">Esfera</string>
 
+    <!-- long -->
     <string name="studio_size">Tamaño</string>
     <string name="studio_size_s">Pequeño</string>
     <string name="studio_size_m">Mediano</string>
@@ -26,11 +31,14 @@
 
     <string name="studio_el_time">Hora</string>
     <string name="studio_el_date">Fecha</string>
+    <!-- long -->
     <string name="studio_el_weekday">Día de la semana</string>
+    <!-- long -->
     <string name="studio_el_hijri">Fecha de la hégira</string>
     <string name="studio_el_next">Próxima oración</string>
     <string name="studio_el_countdown">Cuenta atrás</string>
     <string name="studio_el_times">Horarios de hoy</string>
+    <!-- long -->
     <string name="studio_el_gauge">Indicador de oración</string>
     <string name="studio_el_sun">Arco del Sol</string>
     <string name="studio_el_qibla">Qibla</string>
@@ -38,12 +46,17 @@
     <string name="studio_el_label">Texto</string>
 
     <string name="studio_tpl_horizon">Horizonte</string>
+    <!-- long -->
     <string name="studio_tpl_dial">Analógica</string>
+    <!-- long -->
     <string name="studio_tpl_minimal">Minimalista</string>
+    <!-- long -->
     <string name="studio_tpl_day">Esfera del día</string>
     <string name="studio_tpl_timetable">Horario</string>
+    <!-- long -->
     <string name="studio_tpl_kufi">Cúfica</string>
     <string name="studio_tpl_sun">Sol</string>
+    <!-- long -->
     <string name="studio_save_title">Pon nombre a este diseño</string>
     <string name="studio_saved_default">Mi esfera %1$d</string>
     <string name="studio_delete">Eliminar</string>
@@ -55,6 +68,7 @@
     <string name="studio_pal_rose">Rosa</string>
     <string name="studio_pal_silver">Plata</string>
     <string name="studio_pal_sand">Arena</string>
+    <!-- long -->
     <string name="studio_pal_dusk">Crepúsculo</string>
     <string name="studio_colours">Colores</string>
     <string name="studio_background">Fondo</string>
@@ -63,18 +77,25 @@
     <string name="studio_bg_gradient">Degradado</string>
     <string name="studio_bg_dunes">Dunas de noche</string>
     <string name="studio_bg_colour">Color de fondo</string>
+    <!-- long -->
     <string name="studio_font">Fuente</string>
     <string name="studio_font_light">Fina</string>
     <string name="studio_font_regular">Normal</string>
+    <!-- long -->
     <string name="studio_font_medium">Negrita</string>
+    <!-- long -->
     <string name="studio_font_kufi">Cúfica</string>
 
     <string name="studio_hands">Agujas</string>
+    <!-- long -->
     <string name="studio_hands_none">Ninguna</string>
     <string name="studio_hands_classic">Clásicas</string>
     <string name="studio_hands_slim">Finas</string>
+    <!-- long -->
     <string name="studio_hands_bold">Gruesas</string>
+    <!-- long -->
     <string name="studio_marks_none">Ninguna</string>
+    <!-- long -->
     <string name="studio_marks_dots">Puntos</string>
     <string name="studio_seconds_desc">Gasta un poco más de batería.</string>
 
@@ -88,6 +109,7 @@
     <string name="studio_lang_en">Inglés</string>
     <string name="studio_lang_ar">Árabe</string>
     <string name="studio_digits">Números</string>
+    <!-- long -->
     <string name="studio_digits_western">Occidentales</string>
     <string name="studio_digits_arabic">Arábigo-índicos</string>
     <string name="studio_clock">Reloj</string>
