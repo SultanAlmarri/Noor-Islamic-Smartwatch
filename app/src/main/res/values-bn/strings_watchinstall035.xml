@@ -53,4 +53,10 @@
     <string name="wi_err_refused">আপনার ঘড়ি এটি ইনস্টল করেনি। সে বলেছে: %1$s</string>
     <string name="wi_privacy">Minhad শুধু আপনার ঘড়ির সঙ্গে কথা বলে, আপনার নিজের Wi-Fi-তে।</string>
     <string name="credits_adb_body">ফোন থেকে ঘড়িতে ইনস্টল করা adb-এর পেয়ারিং ও প্রোটোকল (© The Android Open Source Project), BoringSSL-এর SPAKE2 (© The BoringSSL Authors) এবং Shizuku (© RikkaW and RikkaApps) অনুসরণ করে, সবই Apache License 2.0-এর অধীনে।</string>
+    <string name="wi_file_title">আপনার ঘড়ির জন্য Minhad</string>
+    <string name="wi_file_body">এই ফোনে Noor-watch.apk ডাউনলোড করুন, তারপর এখানে বেছে নিন। Minhad এটি আপনার ঘড়িতে ইনস্টল করবে, বা এটি দিয়ে ঘড়ি আপডেট করবে।</string>
+    <string name="wi_file_button">Noor-watch.apk বেছে নিন</string>
+    <string name="wi_file_again">অন্য ফাইল বেছে নিন</string>
+    <string name="wi_file_wrong">এই ফাইলটি ঘড়ির Minhad নয়। ডাউনলোড পাতা থেকে Noor-watch.apk বেছে নিন।</string>
+    <string name="wi_file_current">আপনার ঘড়ি বেছে নেওয়া ফাইলের সংস্করণে হালনাগাদ আছে (Minhad %1$s)।</string>
 </resources>

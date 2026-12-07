@@ -1,3 +1,6 @@
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -113,9 +116,12 @@ val privacyPolicyAsset = tasks.register<PrivacyPolicyAsset>("privacyPolicyAsset"
 }
 androidComponents {
     onVariants { v -> v.sources.assets?.addGeneratedSourceDirectory(privacyPolicyAsset, PrivacyPolicyAsset::out) }
-    // (0.35) The release build carries the watch app (WatchApkAsset, below). The debug and bench builds do not: their
-    // tests would otherwise build the watch's release first, and the Watch page then offers no install or update.
-    onVariants(selector().withBuildType("release")) { v -> v.sources.assets?.addGeneratedSourceDirectory(watchApkAsset, WatchApkAsset::out) }
+    // (0.35) With -Pminhad.carryWatchApp=true the release build carries the watch app (WatchApkAsset, below: about the
+    // watch APK's size more). Off by default while the owner decides (the phone app's size): the Watch page then takes
+    // the watch app from a Noor-watch.apk the user downloaded and picks (PickedWatchApp). Debug and bench builds never
+    // carry it (their tests would otherwise build the watch's release first).
+    if (providers.gradleProperty("minhad.carryWatchApp").orNull == "true")
+        onVariants(selector().withBuildType("release")) { v -> v.sources.assets?.addGeneratedSourceDirectory(watchApkAsset, WatchApkAsset::out) }
 }
 
 /**
@@ -135,13 +141,13 @@ abstract class WatchApkAsset : DefaultTask() {
         dir.deleteRecursively()
         val w = dir.resolve("watch").apply { mkdirs() }
         val src = apk.get().asFile
-        val badging = java.io.ByteArrayOutputStream()
+        val badging = ByteArrayOutputStream()
         exec.exec { commandLine(aapt2.get(), "dump", "badging", src.absolutePath); standardOutput = badging }
         val line = badging.toString().lineSequence().first { it.startsWith("package:") }
         fun attr(n: String) = Regex("\\b$n='([^']*)'").find(line)?.groupValues?.get(1) ?: throw GradleException("aapt2 gave no $n for $src: $line")
         val pkg = attr("name")
         if (pkg != expectedPackage.get()) throw GradleException("The watch app is $pkg, not ${expectedPackage.get()}")
-        val sha = java.security.MessageDigest.getInstance("SHA-256").let { md ->
+        val sha = MessageDigest.getInstance("SHA-256").let { md ->
             src.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
             md.digest().joinToString("") { "%02x".format(it) }
         }

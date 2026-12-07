@@ -53,4 +53,10 @@
     <string name="wi_err_refused">Tu reloj no lo instaló. Respondió: %1$s</string>
     <string name="wi_privacy">Minhad solo habla con tu reloj, en tu propia red Wi-Fi.</string>
     <string name="credits_adb_body">La instalación en el reloj desde el teléfono sigue la vinculación y el protocolo de adb (© The Android Open Source Project), el SPAKE2 de BoringSSL (© The BoringSSL Authors) y Shizuku (© RikkaW and RikkaApps), todos bajo la Apache License 2.0.</string>
+    <string name="wi_file_title">Minhad para tu reloj</string>
+    <string name="wi_file_body">Descarga Noor-watch.apk en este teléfono y elígelo aquí. Minhad lo instala en tu reloj o actualiza tu reloj con él.</string>
+    <string name="wi_file_button">Elegir Noor-watch.apk</string>
+    <string name="wi_file_again">Elegir otro archivo</string>
+    <string name="wi_file_wrong">Ese archivo no es Minhad para el reloj. Elige Noor-watch.apk desde la página de descarga.</string>
+    <string name="wi_file_current">Tu reloj está al día con el archivo que elegiste (Minhad %1$s).</string>
 </resources>

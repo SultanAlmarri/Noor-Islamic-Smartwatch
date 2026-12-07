@@ -6,6 +6,7 @@ import com.noor.app.ui.watch.InstallOffers
 import com.noor.app.ui.watch.WifiOffer
 import com.noor.prayer.WatchReport
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,6 +25,18 @@ class WatchInstallLogicTest {
         assertNull(CarriedWatchApp.parse(text.replace("size=12000000", "size=0")))
         assertNull(CarriedWatchApp.parse(text.replace(sha, sha.drop(2))))
         assertNull(CarriedWatchApp.parse(""))
+    }
+
+    @Test fun aChosenFileIsMinhadsWatchAppOrNothing() {
+        val key = setOf("k".repeat(64)); val watch = setOf("android.hardware.type.watch")
+        assertTrue(PickedWatchApp.accept("com.noor.smartwatch", "com.noor.smartwatch", watch, key, key))
+        // Noor-phone.apk: the same package and key, but not for watches.
+        assertFalse(PickedWatchApp.accept("com.noor.smartwatch", "com.noor.smartwatch", emptySet(), key, key))
+        // Another app, another key, no key, or not readable.
+        assertFalse(PickedWatchApp.accept("com.example.watch", "com.noor.smartwatch", watch, key, key))
+        assertFalse(PickedWatchApp.accept("com.noor.smartwatch", "com.noor.smartwatch", watch, setOf("x".repeat(64)), key))
+        assertFalse(PickedWatchApp.accept("com.noor.smartwatch", "com.noor.smartwatch", watch, emptySet(), emptySet()))
+        assertFalse(PickedWatchApp.accept(null, "com.noor.smartwatch", watch, key, key))
     }
 
     @Test fun addressesAsTheWatchShowsThem() {

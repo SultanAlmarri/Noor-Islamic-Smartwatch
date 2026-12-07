@@ -53,4 +53,10 @@
     <string name="wi_err_refused">Часы не установили приложение. Ответ: %1$s</string>
     <string name="wi_privacy">Minhad общается только с вашими часами, в вашей собственной сети Wi-Fi.</string>
     <string name="credits_adb_body">Установка на часы с телефона следует сопряжению и протоколу adb (© The Android Open Source Project), SPAKE2 из BoringSSL (© The BoringSSL Authors) и Shizuku (© RikkaW and RikkaApps); все — по лицензии Apache License 2.0.</string>
+    <string name="wi_file_title">Minhad для ваших часов</string>
+    <string name="wi_file_body">Скачайте Noor-watch.apk на этот телефон и выберите его здесь. Minhad установит его на часы или обновит им часы.</string>
+    <string name="wi_file_button">Выбрать Noor-watch.apk</string>
+    <string name="wi_file_again">Выбрать другой файл</string>
+    <string name="wi_file_wrong">Этот файл — не Minhad для часов. Выберите Noor-watch.apk на странице загрузки.</string>
+    <string name="wi_file_current">На часах уже версия из выбранного файла (Minhad %1$s).</string>
 </resources>

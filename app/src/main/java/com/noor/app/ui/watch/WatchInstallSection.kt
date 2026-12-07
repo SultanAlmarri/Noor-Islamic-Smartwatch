@@ -1,6 +1,8 @@
 package com.noor.app.ui.watch
 
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,9 +121,20 @@ internal data class InstallOffers(val bluetooth: List<BluetoothOffer>, val wifi:
 fun WatchInstallSection(state: WatchSetupState?, f: Formatter, openGuide: () -> Unit) {
     val vm: WatchInstallViewModel = viewModel()
     val carried by vm.carried.collectAsStateWithLifecycle()
-    val app = carried ?: return
+    val fromFile by vm.fromFile.collectAsStateWithLifecycle()
+    val wrongFile by vm.wrongFile.collectAsStateWithLifecycle()
     if (vm.fromPlay) return
+    // (A phone app that carries no watch app: the user downloads Noor-watch.apk and chooses it, with Android's own file
+    // picker: no storage permission.)
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::pick) }
+    val choose = { runCatching { pick.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream")) }; Unit }
+    val app = carried
+    if (app == null) {
+        if (fromFile && state != null) WatchFileCard(null, wrongFile, f, choose)
+        return
+    }
     val offers = InstallOffers.of(state, app)
+    if (fromFile && offers.bluetooth.isEmpty() && offers.wifi == null && state != null) WatchFileCard(app, wrongFile, f, choose)
     val sends by vm.sends.collectAsStateWithLifecycle()
     val wifi by vm.wifi.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf(false) }
@@ -137,6 +150,24 @@ fun WatchInstallSection(state: WatchSetupState?, f: Formatter, openGuide: () -> 
             WifiInstallContent(wifi, f, onInstall = vm::installOverWifi, onRetry = vm::resetWifi, onGuide = { sheet = false; openGuide() },
                 onClose = { sheet = false; vm.resetWifi() })
         }
+    }
+}
+
+/**
+ * The watch app from a file: what to download and a button to choose it ([chosen] null), or, once the watch has the
+ * version chosen, that it is up to date and a way to choose a newer file. [wrong]: the last file was not Minhad's watch app.
+ */
+@Composable
+internal fun WatchFileCard(chosen: CarriedWatchApp?, wrong: Boolean, f: Formatter, onChoose: () -> Unit) {
+    val body = when {
+        wrong -> stringResource(R.string.wi_file_wrong)
+        chosen == null -> stringResource(R.string.wi_file_body)
+        else -> stringResource(R.string.wi_file_current, f.digits(chosen.versionName))
+    }
+    InstallCard(Icons.Rounded.SystemUpdate, stringResource(R.string.wi_file_title), body) {
+        Spacer(Modifier.height(14.dp))
+        NoorButton(stringResource(if (chosen == null) R.string.wi_file_button else R.string.wi_file_again), onChoose, Modifier.fillMaxWidth(),
+            kind = if (chosen == null) ButtonKind.Filled else ButtonKind.Tonal)
     }
 }
 
@@ -166,7 +197,11 @@ private fun percent(f: Formatter, p: Float): String = stringResource(R.string.wi
 internal fun WatchUpdateCard(o: BluetoothOffer, app: CarriedWatchApp, send: BluetoothSend?, f: Formatter, now: Long, onUpdate: () -> Unit, onShow: () -> Unit) {
     val c = NoorTheme.colors
     // What the watch says of this very update (an older one's state is not this one's).
+    // Once sent again, a failure the watch reported before the file arrived is an earlier attempt's (the clocks of a
+    // phone and its watch agree to the second).
+    val stale = send is BluetoothSend.Sent && o.report.updatedAtMs < send.atMs - 5_000
     val watchSays = o.report.updateState?.takeIf { o.report.updateVersion == app.versionCode }
+        ?.takeUnless { stale && (it == WatchUpdate.FAILED || it == WatchUpdate.REFUSED) }
     val sentLongAgo = send is BluetoothSend.Sent && now - send.atMs > WatchViewModel.PENDING_TIMEOUT_MS
     val body: String
     var working = false

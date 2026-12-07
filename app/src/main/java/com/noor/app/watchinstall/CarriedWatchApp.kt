@@ -1,14 +1,20 @@
 package com.noor.app.watchinstall
 
 import android.content.Context
+import java.io.File
 import java.io.InputStream
 
 /**
- * (0.35) The watch app this phone app carries (assets/watch, put there by the build: app/build.gradle.kts,
- * WatchApkAsset; release builds only). What is known of it without opening it: its package, version, size and SHA-256.
+ * (0.35) The watch app the phone installs or updates the watch with: carried in assets/watch (put there by the build
+ * with -Pminhad.carryWatchApp: app/build.gradle.kts, WatchApkAsset), or a file the user chose ([file]: PickedWatchApp).
+ * What is known of it without opening it: its package, version, size and SHA-256.
  */
-data class CarriedWatchApp(val packageName: String, val versionCode: Long, val versionName: String, val size: Long, val sha256: String) {
-    fun open(context: Context): InputStream = context.assets.open(APK)
+data class CarriedWatchApp(
+    val packageName: String, val versionCode: Long, val versionName: String, val size: Long, val sha256: String,
+    /** The chosen file it is in (null: carried in the phone app's assets). */
+    val file: File? = null,
+) {
+    fun open(context: Context): InputStream = file?.inputStream() ?: context.assets.open(APK)
 
     companion object {
         const val APK = "watch/minhad-watch.apk"

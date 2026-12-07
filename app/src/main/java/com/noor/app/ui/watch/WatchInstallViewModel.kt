@@ -12,6 +12,7 @@ import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.noor.app.data.PlayServices
 import com.noor.app.watchinstall.CarriedWatchApp
 import com.noor.app.watchinstall.HostPort
+import com.noor.app.watchinstall.PickedWatchApp
 import com.noor.app.watchinstall.WatchApkSender
 import com.noor.app.watchinstall.WatchFinder
 import com.noor.app.watchinstall.WifiInstaller
@@ -72,8 +73,29 @@ class WatchInstallViewModel(app: Application) : AndroidViewModel(app) {
         }.getOrDefault(false)
     }
 
+    /** Whether the watch app comes from a file the user chose (the phone app carries none). */
+    private val _fromFile = MutableStateFlow(false)
+    val fromFile: StateFlow<Boolean> = _fromFile.asStateFlow()
+
+    /** The last file chosen was not Minhad's watch app. */
+    private val _wrongFile = MutableStateFlow(false)
+    val wrongFile: StateFlow<Boolean> = _wrongFile.asStateFlow()
+
     init {
-        viewModelScope.launch { _carried.value = withContext(Dispatchers.IO) { CarriedWatchApp.read(context) } }
+        viewModelScope.launch {
+            val carried = withContext(Dispatchers.IO) { CarriedWatchApp.read(context) }
+            _carried.value = carried ?: withContext(Dispatchers.IO) { PickedWatchApp.load(context) }?.also { _fromFile.value = true }
+            if (carried == null) _fromFile.value = true
+        }
+    }
+
+    /** The file the user chose with Android's file picker ([uri]): kept if it is Minhad's watch app. */
+    fun pick(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val app = withContext(Dispatchers.IO) { PickedWatchApp.take(context, uri) }
+            _wrongFile.value = app == null
+            if (app != null) { _carried.value = app; _sends.value = emptyMap() }
+        }
     }
 
     // ---- Over Bluetooth ----

@@ -22,8 +22,10 @@ builds before 0.2.0 were signed with a temporary key.
 
 ## Watch from the phone, without a computer (0.35)
 
-The phone app carries the watch app. On the phone: Minhad → Settings → **Watch**. If the watch has no Minhad, or one from
-0.34 or earlier, the page shows **Install on watch**: it lists the three things to turn on on the watch (Developer options,
+Download `Noor-watch.apk` on the phone (the link above), then on the phone: Minhad → Settings → **Watch** → **Choose
+Noor-watch.apk**, and pick the file in Downloads. (A phone build made with `-Pminhad.carryWatchApp=true` carries the
+watch app and skips this.) If the watch has no Minhad, or one from 0.34 or earlier, the page then shows **Install on
+watch**: it lists the three things to turn on on the watch (Developer options,
 ADB debugging and Wireless debugging, the watch on the same Wi-Fi as the phone) and asks for the six-digit code the watch
 shows under **Wireless debugging → Pair new device**. Type it, and the phone installs Minhad on the watch. The phone
 needs Android 12 or newer for this.

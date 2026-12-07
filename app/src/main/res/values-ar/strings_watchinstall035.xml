@@ -53,4 +53,10 @@
     <string name="wi_err_refused">لم تثبّته ساعتك. قالت: %1$s</string>
     <string name="wi_privacy">لا يتحدث منهاد إلا إلى ساعتك، على شبكة Wi-Fi الخاصة بك.</string>
     <string name="credits_adb_body">التثبيت على الساعة من الهاتف يتبع إقران adb وبروتوكوله (© The Android Open Source Project)، وSPAKE2 من BoringSSL (© The BoringSSL Authors)، وShizuku (© RikkaW and RikkaApps)، وكلها برخصة Apache 2.0.</string>
+    <string name="wi_file_title">منهاد لساعتك</string>
+    <string name="wi_file_body">نزّل الملف Noor-watch.apk على هذا الهاتف، ثم اختره هنا. يثبّته منهاد على ساعتك، أو يحدّث به ساعتك.</string>
+    <string name="wi_file_button">اختر Noor-watch.apk</string>
+    <string name="wi_file_again">اختر ملفًا آخر</string>
+    <string name="wi_file_wrong">هذا الملف ليس منهاد للساعة. اختر Noor-watch.apk من صفحة التنزيل.</string>
+    <string name="wi_file_current">ساعتك محدّثة بالملف الذي اخترته (منهاد %1$s).</string>
 </resources>

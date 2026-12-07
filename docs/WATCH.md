@@ -255,9 +255,17 @@ The watch is declared standalone (`com.google.android.wearable.standalone = true
 
 Builds from GitHub only (the `dev-latest` APKs): Google Play installs Minhad on a watch itself and does not allow an app
 that installs others, so the phone's Watch page shows none of this when the phone app came from Play
-(`WatchInstallViewModel.fromPlay`). A release build of the phone app carries the watch app's release APK as an asset
-(`assets/watch/minhad-watch.apk` and `.properties`: package, version, size, SHA-256; written by `WatchApkAsset` in
-`app/build.gradle.kts` from `:wear:assembleRelease`, checked with aapt2). Debug builds carry none, and the section hides.
+(`WatchInstallViewModel.fromPlay`). Where the watch app comes from:
+
+- **Carried**, with `./gradlew :app:assembleRelease -Pminhad.carryWatchApp=true`: the release build then carries the
+  watch app's release APK as an asset (`assets/watch/minhad-watch.apk` and `.properties`: package, version, size,
+  SHA-256; written by `WatchApkAsset` in `app/build.gradle.kts` from `:wear:assembleRelease`, checked with aapt2). It
+  adds the watch APK's size to the phone app. **Off by default** (0.35: the owner is making the phone app smaller; his
+  decision is pending).
+- **A file the user chose** otherwise (`PickedWatchApp`): the Watch page asks for Noor-watch.apk, downloaded to the
+  phone, through Android's own file picker (no storage permission), copies it into Minhad's private storage and keeps
+  it only if it is Minhad's package, made for watches (`android.hardware.type.watch`: not the phone APK, which has the
+  same package) and signed with the phone app's own key.
 
 What the phone offers for each watch is `WatchUpdate.offer` (core, tested):
 

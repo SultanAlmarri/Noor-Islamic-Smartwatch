@@ -99,7 +99,7 @@ class WifiInstaller(private val context: Context) {
     @RequiresApi(31)
     private object AndroidKeying : KeyingMaterial {
         override fun export(socket: SSLSocket, label: String, length: Int): ByteArray =
-            android.net.ssl.SSLSockets.exportKeyingMaterial(socket, label, null, length)
+            android.net.ssl.SSLSockets.exportKeyingMaterial(socket, label, null, length) ?: throw SSLException("no TLS keying material")
     }
 
     private companion object { const val TAG = "NoorWifiInstall" }

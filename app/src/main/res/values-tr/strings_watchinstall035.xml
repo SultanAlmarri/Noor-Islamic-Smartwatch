@@ -53,4 +53,10 @@
     <string name="wi_err_refused">Saatiniz yüklemedi. Şunu söyledi: %1$s</string>
     <string name="wi_privacy">Minhad yalnızca saatinizle, kendi Wi-Fi ağınızda konuşur.</string>
     <string name="credits_adb_body">Telefondan saate yükleme; adb’nin eşleme ve protokolünü (© The Android Open Source Project), BoringSSL’in SPAKE2’sini (© The BoringSSL Authors) ve Shizuku’yu (© RikkaW and RikkaApps) izler; hepsi Apache License 2.0 altındadır.</string>
+    <string name="wi_file_title">Saatiniz için Minhad</string>
+    <string name="wi_file_body">Noor-watch.apk dosyasını bu telefona indirin, sonra burada seçin. Minhad onu saatinize yükler ya da saatinizi onunla günceller.</string>
+    <string name="wi_file_button">Noor-watch.apk seçin</string>
+    <string name="wi_file_again">Başka dosya seçin</string>
+    <string name="wi_file_wrong">Bu dosya saat için Minhad değil. İndirme sayfasından Noor-watch.apk seçin.</string>
+    <string name="wi_file_current">Saatiniz seçtiğiniz dosyayla güncel (Minhad %1$s).</string>
 </resources>

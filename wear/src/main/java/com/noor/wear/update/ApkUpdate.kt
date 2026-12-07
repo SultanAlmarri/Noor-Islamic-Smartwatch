@@ -116,6 +116,8 @@ object ApkUpdate {
         synchronized(this) {
             try {
                 setState(context, WatchUpdate.RECEIVING, version)
+                // (The phone then stops showing what an earlier attempt came to.)
+                runBlocking { com.noor.wear.data.StatusPublisher.publish(context) }
                 val digest = MessageDigest.getInstance("SHA-256")
                 var total = 0L
                 Tasks.await(client.getInputStream(channel), 30, TimeUnit.SECONDS).use { inp ->

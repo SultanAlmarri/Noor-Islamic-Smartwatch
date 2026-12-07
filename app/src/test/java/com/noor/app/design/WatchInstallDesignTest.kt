@@ -16,6 +16,7 @@ import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.uiWords
 import com.noor.app.ui.watch.BluetoothOffer
 import com.noor.app.ui.watch.BluetoothSend
+import com.noor.app.ui.watch.WatchFileCard
 import com.noor.app.ui.watch.WatchUpdateCard
 import com.noor.app.ui.watch.WifiInstallCard
 import com.noor.app.ui.watch.WifiInstallContent
@@ -68,6 +69,18 @@ class WatchInstallDesignTest {
         h.start()
         h.shot("watch_install_cards_en", "Allow")
         h.arabic = true; h.shot("watch_install_cards_ar")
+
+        // A phone app that carries no watch app: the file the user downloads and chooses.
+        h.screen = { pad ->
+            val f = Formatter(isArabicUi(), Numerals.WESTERN, TimeFormat.H12, uiWords())
+            Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                WatchFileCard(null, wrong = false, f) {}
+                WatchFileCard(null, wrong = true, f) {}
+                WatchFileCard(app, wrong = false, f) {}
+            }
+        }
+        h.arabic = false; h.shot("watch_install_file_en", "Choose Noor-watch.apk")
+        h.arabic = true; h.shot("watch_install_file_ar")
 
         // The Wi-Fi install's steps: ready (the watch found), sending, failed, done.
         val steps = listOf(
