@@ -137,3 +137,67 @@ All through the Gradle lock, in this session (JVM unit tests and Robolectric ren
 - Not run: the release builds, the full app/wear/alerts suites (only `core` and `face` code changed in main sources;
   the face module has no tests of its own; its renderer is exercised by the studio render tests above), any emulator
   workflow.
+
+---
+
+# 0.34 languages: the wiring (branch `feature/034-lang-wire`, 7 December 2026)
+
+The lead's faster plan: not the full migration of plan 2.13 first, but the nine languages through Android's own
+resources, with only what visibly breaks fixed. **English and Arabic take exactly 0.33's code paths**: every place that
+chose between English and Arabic text keeps both branches untouched and gains a third, taken only for the nine.
+
+## What was wired
+
+- **The choice.** `Language` gains INDONESIAN ("in"), MALAY, TURKISH, FRENCH, GERMAN, SPANISH, RUSSIAN, URDU, BENGALI;
+  the stored names of 0.33 (SYSTEM, ENGLISH, ARABIC) keep their meaning, an unknown name still reads as SYSTEM. Settings
+  → Language & numerals → Language is now a row that opens the list sheet (`ChoiceDialog`): "System" (the existing
+  `lang_system`), English, العربية and the nine in their own names (`Lang.autonym`), the nine with a small "Beta" tag
+  (`lang_beta`; `Langs.beta`). This is the one visible change in English and Arabic: the three-part segmented control
+  could not hold twelve choices. `AppCompatDelegate.setApplicationLocales` with the tag, as before;
+  `generateLocaleConfig` lists every `values-*` folder by itself (it reads the project's own resources only: checked
+  in the generated `_generated_res_locale_config.xml`), so no list to maintain. `MainActivity.onResume` matches the
+  system's per-app choice by `Langs.byTag` (Indonesian is "in" on Android, "id" on newer JVMs).
+- **core**: `Langs.shipped` = English, Arabic and the nine; `Langs.shippedTag`; `WatchConfig`/`LocalSetup` carry any
+  shipped tag (0.33 dropped all but "", "en", "ar"; a 0.33 watch still turns "tr" into "the watch's own language").
+  `Words.provider` (installed by both apps: `CoreWords.install`), `Words.of(lang)`: the built-in words for English and
+  Arabic, the resources for the others, English when there are none. `Words.stepsUnit(count)` (plural; en/ar = the
+  word as before). `FaceData.build(deviceLang = …)` lets a watch in one of the nine follow its own language; the face
+  without a place uses Western digits in the nine (0.33: Arabic-Indic for Arabic, Western for English).
+- **shared/res `strings_core.xml`**: the words `core` writes (prayers, short and "until" forms, Jumu'ah, Hijri and
+  Gregorian months, weekdays, events, AM/PM, spans, date templates, era, list comma, decimal mark, Qibla, compass,
+  face words, steps plural, Palestine). `values/` and `values-ar/` equal the built-in words exactly (`CoreWordsTest`).
+  `ResWords` reads it; a missing short or genitive form falls back to the language's own full name, never to English;
+  a file that cannot be read (an array of the wrong length) gives English words instead of a crash.
+- **Phone**: `Formatter(arabic, numerals, timeFormat, words)`, `words` from `uiWords()` (null in English and Arabic):
+  prayer names, Jumu'ah, AM/PM, dates, months, weekdays, Hijri dates and era, events, km, sound lengths, the compass,
+  `prayerNameUntil` (Russian "до Асра" under the countdown), `prayerNameShort` (widget columns). Passed in every screen
+  that builds a Formatter, the notification (`StatusNotification.content(..., words)`, the era trimmed by
+  `CoreWords.withoutEra` for any language), the widgets (`Widgets.frame`/`ctxFor`), the ringing screen, the calendar
+  (short Hijri months, event names, era), the Islamic days, the timetable's era, the bell line, Qibla and Moon compass
+  letters. Section headers' capitals in the screen's locale (Turkish İ). No letter-spacing on Bengali titles.
+- **Watch**: `WearText.lang` (= `Langs.of(config.language, device)`), `other` words for the nine (names, AM/PM, spans,
+  dates, ranges, Hijri, events, comma), direction from `lang.rtl` (Urdu), capitals by locale, the tile's dynamic
+  countdown in the language's own order (its template cut at the numbers), complication titles and the tile's line
+  of following prayers from the short names, the Hijri complication's short month and era, the tools tile mirrored for
+  any right-to-left language, the watch's own language chip stepping through all twelve.
+- **Alerts**: `AlertText.lang` the same way; the nine take their words (and their own AM/PM: not the platform's);
+  notification channels named in any shipped language.
+- **Du'a and Islamic days evidence** in the nine: the published English translation, credited on the reference line as
+  "English translation (Muhsin Khan)" (`dua_english_translation_by`; `dua_english_translation` where no translator is
+  named), never a translation of ours (rule 7, plan 4.2). English and Arabic unchanged ("tr. …", none in Arabic).
+
+## Digits (a choice, noted)
+
+The Numerals setting stays Western / Arabic-Indic for 0.34; every new language starts on Western (the setting's
+default, which 0.33 users keep). Bengali's own ০–৯ and Urdu's ۰–۹ are not offered yet; Arabic-Indic still works in
+every language (tested). `Lang.BN.defaultDigits` in core says Bengali; nothing in the apps reads it except the face
+without a place, which was made Western for the nine.
+
+## Fonts (looked at)
+
+`FontFallbackTest` draws Turkish (İ ğ ş), Russian, Bengali, Urdu, French, German, Spanish and Indonesian through the
+app's Plex Arabic, in Compose (three weights) and on a plain Canvas (widgets', notification's, face's way), and checks
+`Paint.hasGlyph` for every letter: no boxes; the missing letters come from the system's fonts letter by letter, as
+the plan said. Under Robolectric those are Robolectric's fonts, not a phone's; Bengali has fewer weights (its light
+looks regular). Urdu digits drawn on a Canvas without a locale take the Persian shapes (the font's `locl` needs the
+text marked Urdu): only visible with Urdu digits, which 0.34 does not offer.

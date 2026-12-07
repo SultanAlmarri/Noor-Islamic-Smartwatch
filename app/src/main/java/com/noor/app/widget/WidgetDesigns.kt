@@ -661,7 +661,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val cw = (w - gap * (list.size - 1)) / list.size
         // One size for all columns: what the widest name or time allows, never under the floor.
         var ns = nameSize0 * t; var ts = timeSize0 * t
-        val nf = list.minOf { p -> minOf(1f, (cw - 4f) / sheet.width(line(run(name(p, listDate), ns, Weight.SEMIBOLD, ink)))) }
+        // (0.34: the short names, the same as the names in English and Arabic: "Sonnenaufgang" does not fit a column.)
+        val nf = list.minOf { p -> minOf(1f, (cw - 4f) / sheet.width(line(run(r.f.prayerNameShort(p, listDate), ns, Weight.SEMIBOLD, ink)))) }
         val tf = list.minOf { p -> minOf(1f, (cw - 4f) / sheet.width(line(*time(at(p), ts, Weight.SEMIBOLD, ink, suffix = false).toTypedArray()))) }
         ns = maxOf(11f, ns * nf); ts = maxOf(11f, ts * tf)
         var iconSz = iconSize(26f * s)
@@ -682,8 +683,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 var y = top + padV * s
                 val tone = if (on) markText else pastColor(sec, p)
                 if (icons) { icon(p, cx + (cw - iconSz) / 2, y, iconSz, iconColor(p, on)); y += iconSz + ig(4f * s) }
-                val nl = line(run(name(p, listDate), ns, if (on) Weight.SEMIBOLD else Weight.REGULAR, tone))
-                sheet.text(nl, cx, y + ns * 0.86f, cw, Align.CENTER, if (on) "col_name_marked" else "col_name"); y += ns * 1.1f + 4f * s
+                val nl = line(run(r.f.prayerNameShort(p, listDate), ns, if (on) Weight.SEMIBOLD else Weight.REGULAR, tone))
+                sheet.text(fit(nl, cw - 2f, 11f) ?: nl, cx, y + ns * 0.86f, cw, Align.CENTER, if (on) "col_name_marked" else "col_name"); y += ns * 1.1f + 4f * s
                 val tl = line(*time(at(p), if (on) maxOf(ts, 12f) else ts, Weight.SEMIBOLD, if (on) markInk else pastColor(ink, p), suffix = false).toTypedArray())
                 sheet.text(fit(tl, cw - 2f, 11f) ?: tl, cx, y + ts * 0.86f, cw, Align.CENTER, if (on) "col_time_marked" else "col_time")
             }

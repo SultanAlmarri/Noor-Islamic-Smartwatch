@@ -106,6 +106,11 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     fun prayerName(p: Prayer, date: LocalDate): String =
         if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) (other?.jumuah() ?: if (arabic) "الجمعة" else "Jumu’ah") else prayerName(p)
 
+    /** 0.34: the name where room is tightest (a widget's columns): the name itself in English and Arabic (as 0.33), the short form in the nine. */
+    fun prayerNameShort(p: Prayer, date: LocalDate): String = other?.let { w ->
+        if (p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) w.jumuah(short = true) else w.prayer(p, short = true)
+    } ?: prayerName(p, date)
+
     /**
      * 0.34: a prayer's name after "until" (the home screen's countdown, `cd_until`): the name itself in English and
      * Arabic (as 0.33), the language's form for it in the nine (Russian's genitive: "до Асра").
