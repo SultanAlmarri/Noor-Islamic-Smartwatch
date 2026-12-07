@@ -119,3 +119,13 @@
 > outside the box.
 
 21. The du'a page, redesigned from nothing (not trimmed): world class.
+
+> I want you to show me any previews as soon as they're available. And another thing is, I don't like the sound
+> effects. Like the 5 sound effects you chose, I don't like them. ... I want you to give me a long [list of] sound
+> effects I can listen to here on the Claude Code app. And then I will choose which ones I want to use in my app. I
+> want to replace all 5. Give me lots of sound effects, and I mean a lot. ... Make sure to put the short version for
+> each one. I want you to make my job as easy as possible, so I don't waste my time too much.
+
+22. Previews: shown to the owner as soon as each is ready.
+23. The five alert sounds: replaced by five the owner picks from a long listening page of licensed candidates (each
+    full and short); branch `fix/035-sounds`.
