@@ -35,17 +35,19 @@ data class ResolvedPlace(
      * the English one. Every screen asks this (until 0.34 each wrote `if (ar) nameAr ?: nameEn else nameEn`, and the
      * nine always showed the English name).
      */
-    fun name(lang: com.noor.prayer.text.Lang): String = when (lang) {
-        com.noor.prayer.text.Langs.EN -> nameEn
-        com.noor.prayer.text.Langs.AR -> nameAr ?: nameEn
-        else -> names[lang.tag]?.name ?: nameEn
-    }
+    fun name(lang: com.noor.prayer.text.Lang): String = label(lang).primary
 
-    /** Where the place is ("Dubai" for Al Barsha), in [lang]; the English context where [lang] has no name of its own. */
-    fun context(lang: com.noor.prayer.text.Lang): String? = when (lang) {
-        com.noor.prayer.text.Langs.EN -> contextEn
-        com.noor.prayer.text.Langs.AR -> if (nameAr != null) contextAr else contextAr ?: contextEn
-        else -> names[lang.tag].let { n -> if (n != null) n.context else contextEn }
+    /**
+     * Where the place is ("Dubai" for Al Barsha), in [lang]. Name and context follow the owner's rule
+     * ([com.noor.prayer.geo.PlaceNaming.shown]): the place's own name in [lang] where a source has one, else the
+     * English name and context; never two scripts in one line.
+     */
+    fun context(lang: com.noor.prayer.text.Lang): String? = label(lang).context
+
+    private fun label(lang: com.noor.prayer.text.Lang): com.noor.prayer.geo.PlaceLabel {
+        val own = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]?.name
+        val ownContext = if (lang == com.noor.prayer.text.Langs.AR) contextAr else names[lang.tag]?.context
+        return com.noor.prayer.geo.PlaceNaming.shown(lang, own, ownContext, nameEn, contextEn)
     }
 
     /** Every name known, by language tag (English and Arabic included), as the watch receives them. */
@@ -78,10 +80,10 @@ object PrayerProvider {
             // In automatic mode the phone's own zone is authoritative (it follows the network when travelling).
             zone = ZoneId.systemDefault(),
             nameEn = last.placeName ?: if (closeToCity) near.nameEn else "%.3f, %.3f".format(java.util.Locale.ROOT, last.point.latitude, last.point.longitude),
-            // (0.35) The nearby city's Arabic name whenever the place has none of its own (its parent, in the script the
-            // user reads). Until 0.34 only when the place had no English name either, so a district named in English
-            // only was shown in English on the Arabic home screen.
-            nameAr = last.placeNameAr ?: if (closeToCity) near.nameAr else null,
+            // The nearby city's Arabic name only where the English name is that city's too (the place has no name of
+            // its own). A district with no Arabic name is shown by its English name (the owner, 7 December 2026: never
+            // the city in its place).
+            nameAr = last.placeNameAr ?: if (last.placeName == null && closeToCity) near.nameAr else null,
             fromGps = true,
             countryCode = last.countryCode,
             regionCode = last.regionCode,

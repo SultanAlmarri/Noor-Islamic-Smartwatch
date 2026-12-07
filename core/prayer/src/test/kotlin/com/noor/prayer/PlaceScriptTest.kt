@@ -35,9 +35,14 @@ class PlaceScriptTest {
     }
 
     @Test fun aGeocodersPartsInAnotherScriptAreLeftOut() {
-        // Asked for Arabic, the geocoder names the district in Latin letters and the city in Arabic: the city is kept.
+        // Asked for Arabic, the geocoder names the district in Latin letters and the city in Arabic: the district has
+        // no Arabic name, so none (the English one is shown; the owner, 7 December 2026: never the city in its place).
         val ar = AddressParts("Al Barsha First", "دبي", null, "دبي", "AE", "الإمارات العربية المتحدة")
-        assertEquals(PlaceLabel("دبي", "الإمارات العربية المتحدة"), PlaceNaming.label(ar, precise = true, lang = Langs.AR))
+        assertNull(PlaceNaming.label(ar, precise = true, lang = Langs.AR))
+        // Approximate: the city, named in Arabic.
+        assertEquals(PlaceLabel("دبي", "الإمارات العربية المتحدة"), PlaceNaming.label(ar, precise = false, lang = Langs.AR))
+        // An Arabic district beside a Latin city: the context is left out, never two scripts.
+        assertEquals(PlaceLabel("البرشاء", "الإمارات"), PlaceNaming.label(AddressParts("البرشاء", "Dubai", null, "Dubai", "AE", "الإمارات"), true, Langs.AR))
         // Nothing in the script: no name (the offline list is asked instead).
         assertNull(PlaceNaming.label(AddressParts("Al Barsha First", "Dubai", null, "Dubai", "AE", "United Arab Emirates"), true, Langs.AR))
         // In its script, as before.
@@ -67,5 +72,21 @@ class PlaceScriptTest {
         assertEquals(emptyMap(), old.placeNames)
         assertEquals("البرشاء", old.place(Langs.AR)); assertEquals("Al Barsha", old.place(Langs.FR))
         assertFalse(c.copy(placeNames = emptyMap()).encode().contains("names="))
+    }
+    @Test fun theOwnersRuleForALine() {
+        // The owner, 7 December 2026: the name in the user's language where a real source has one, else the English
+        // name. Never translated, never the city in its place, never two scripts in one line.
+        val ar = Langs.AR
+        assertEquals(PlaceLabel("البرشاء", "دبي"), PlaceNaming.shown(ar, "البرشاء", "دبي", "Al Barsha", "Dubai"))
+        assertEquals(PlaceLabel("Al Barsha First", "Dubai"), PlaceNaming.shown(ar, null, "دبي", "Al Barsha First", "Dubai"))
+        // An Arabic name with a Latin context: the context is left out, never "البرشاء، Dubai".
+        assertEquals(PlaceLabel("البرشاء", null), PlaceNaming.shown(ar, "البرشاء", "Dubai", "Al Barsha", "Dubai"))
+        // A Latin name stored in the Arabic slot by 0.34 is not shown as Arabic: the English line instead.
+        assertEquals(PlaceLabel("Al Barsha First", "Dubai"), PlaceNaming.shown(ar, "Al Barsha First", "دبي", "Al Barsha First", "Dubai"))
+        // In English too, a name the source has in its own script keeps no context in another.
+        assertEquals(PlaceLabel("Москва", null), PlaceNaming.shown(Langs.EN, null, null, "Москва", "Moscow Oblast"))
+        assertEquals(PlaceLabel("Al Barsha First", "Dubai"), PlaceNaming.shown(Langs.RU, null, "Дубай", "Al Barsha First", "Dubai"))
+        assertEquals(PlaceLabel("Dubaï", null), PlaceNaming.shown(Langs.FR, "Dubaï", null, "Dubai", "United Arab Emirates"))
+        assertTrue(PlaceNaming.sameScript("Dubai", "Émirats")); assertFalse(PlaceNaming.sameScript("دبي", "Dubai"))
     }
 }

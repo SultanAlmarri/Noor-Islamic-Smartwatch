@@ -121,26 +121,66 @@ object PlaceNaming {
 
     private fun clean(s: String?): String? = s?.trim()?.takeIf { it.isNotEmpty() && !junk.matches(it) }
 
-    fun label(a: AddressParts, precise: Boolean): PlaceLabel? = label(a, precise, null)
-
-    /**
-     * (0.35) As [label], keeping only the parts written in [lang]'s script ([PlaceScript.fits]): a geocoder asked for
-     * Arabic often answers a district in Latin letters ("Al Barsha First") beside its city in Arabic («دبي»). The part
-     * in the language's own script is kept (the city, a name the user can read); a part in another script is never
-     * stored as this language's name. Null when no part is in the script.
-     */
-    fun label(a: AddressParts, precise: Boolean, lang: com.noor.prayer.text.Lang?): PlaceLabel? {
-        fun ok(s: String?): String? = clean(s)?.takeIf { lang == null || PlaceScript.fits(it, lang) }
-        val sub = ok(a.subLocality)
-        val city = ok(a.locality) ?: ok(a.subAdminArea)
-        val admin = ok(a.adminArea)
-        val country = ok(a.countryName)
+    fun label(a: AddressParts, precise: Boolean): PlaceLabel? {
+        val sub = clean(a.subLocality)
+        val city = clean(a.locality) ?: clean(a.subAdminArea)
+        val admin = clean(a.adminArea)
+        val country = clean(a.countryName)
         if (precise && sub != null && !sub.equals(city, true)) {
             return PlaceLabel(sub, city ?: admin ?: country)
         }
         val primary = city ?: admin ?: return null
         val context = listOf(admin, country).firstOrNull { it != null && !it.equals(primary, true) }
         return PlaceLabel(primary, context)
+    }
+
+    /**
+     * (0.35) A saved place's line in [lang], by the owner's rule (7 December 2026): the place's own name in [lang] where
+     * a real source has one ([own], in [lang]'s script, with [ownContext] where that is in the script too), else the
+     * English name and its context ([en], [enContext]: "Al Barsha First, Dubai" in the Arabic app). Minhad never
+     * translates or transliterates a name, and never puts two scripts in one line ("Al Barsha First، دبي").
+     */
+    fun shown(lang: com.noor.prayer.text.Lang, own: String?, ownContext: String?, en: String, enContext: String?): PlaceLabel {
+        if (lang != com.noor.prayer.text.Langs.EN) {
+            own?.trim()?.takeIf { PlaceScript.fits(it, lang) }?.let { o ->
+                return PlaceLabel(o, ownContext?.trim()?.takeIf { PlaceScript.fits(it, lang) && !it.equals(o, true) })
+            }
+        }
+        return PlaceLabel(en, enContext?.takeIf { sameScript(en, it) })
+    }
+
+    /** True if [a] and [b] are written in the same script (by their first letters; a text with no letters fits any). */
+    fun sameScript(a: String, b: String): Boolean {
+        fun script(s: String): Character.UnicodeScript? {
+            var i = 0
+            while (i < s.length) {
+                val cp = s.codePointAt(i); i += Character.charCount(cp)
+                if (!Character.isLetter(cp)) continue
+                val sc = Character.UnicodeScript.of(cp)
+                if (sc != Character.UnicodeScript.COMMON && sc != Character.UnicodeScript.INHERITED) return sc
+            }
+            return null
+        }
+        val x = script(a) ?: return true
+        val y = script(b) ?: return true
+        return x == y
+    }
+
+    /**
+     * (0.35) As [label], in [lang]: the place's name is kept only where it is written in [lang]'s script
+     * ([PlaceScript.fits]), and the context only from the parts in that script. A geocoder asked for Arabic often
+     * answers a district in Latin letters ("Al Barsha First") beside its city in Arabic («دبي»): that district has no
+     * Arabic name, so the answer is null and the app shows the English name (the owner's rule: the name in the user's
+     * language where a real source has one, else the English one; never the city in its place). Until 0.34 the Latin
+     * answer was stored as the Arabic name.
+     */
+    fun label(a: AddressParts, precise: Boolean, lang: com.noor.prayer.text.Lang?): PlaceLabel? {
+        if (lang == null) return label(a, precise)
+        val primary = label(a, precise) ?: return null
+        if (!PlaceScript.fits(primary.primary, lang)) return null
+        fun ok(s: String?): String? = clean(s)?.takeIf { PlaceScript.fits(it, lang) && !it.equals(primary.primary, true) }
+        val context = primary.context?.let(::ok) ?: listOf(a.locality, a.subAdminArea, a.adminArea, a.countryName).firstNotNullOfOrNull(::ok)
+        return PlaceLabel(primary.primary, context)
     }
 
     /**

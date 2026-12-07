@@ -71,18 +71,17 @@ internal object PlaceText {
     fun contextOf(p: com.noor.app.data.ResolvedPlace, lang: Lang): String? = p.context(lang)?.let { c -> if (c == p.contextEn) en(c, p.countryCode) else c }
 
     /** (0.35) A place about to be chosen, named in [lang]. */
-    fun of(p: com.noor.app.data.PickedPlace, lang: Lang): String = when (lang) {
-        Langs.EN -> en(p.nameEn, p.countryCode)
-        Langs.AR -> p.nameAr ?: en(p.nameEn, p.countryCode)
-        else -> p.names[lang.tag]?.name ?: en(p.nameEn, p.countryCode)
-    }
+    fun of(p: com.noor.app.data.PickedPlace, lang: Lang): String = shown(p, lang).primary.let { if (it == p.nameEn) en(it, p.countryCode) else it }
 
-    /** (0.35) Where a place about to be chosen is, in [lang]. */
-    fun contextOf(p: com.noor.app.data.PickedPlace, lang: Lang): String? = when (lang) {
-        Langs.EN -> p.contextEn
-        Langs.AR -> p.contextAr ?: p.contextEn
-        else -> p.names[lang.tag]?.let { it.context } ?: p.contextEn.takeIf { p.names[lang.tag] == null }
-    }?.let { en(it, p.countryCode) }
+    /** (0.35) Where a place about to be chosen is, in [lang] (in the name's script only: the owner's rule). */
+    fun contextOf(p: com.noor.app.data.PickedPlace, lang: Lang): String? =
+        shown(p, lang).context?.let { if (it == p.contextEn) en(it, p.countryCode) else it }
+
+    private fun shown(p: com.noor.app.data.PickedPlace, lang: Lang): com.noor.prayer.geo.PlaceLabel {
+        val own = if (lang == Langs.AR) p.nameAr else p.names[lang.tag]?.name
+        val ownContext = if (lang == Langs.AR) p.contextAr else p.names[lang.tag]?.context
+        return com.noor.prayer.geo.PlaceNaming.shown(lang, own, ownContext, p.nameEn, p.contextEn)
+    }
 
     /** The comma between the parts of a place's line: the Arabic comma in Arabic and Urdu. */
     fun comma(lang: Lang): String = if (lang.script == com.noor.prayer.text.Script.ARABIC) "، " else ", "

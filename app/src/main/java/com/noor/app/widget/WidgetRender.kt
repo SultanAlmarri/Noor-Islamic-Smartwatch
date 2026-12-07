@@ -441,8 +441,10 @@ internal object WidgetRender {
         val lang = if (arabic == r.f.arabic) r.f.lang else if (arabic) com.noor.prayer.text.Langs.AR else com.noor.prayer.text.Langs.EN
         val area = (if (arabic == r.f.arabic) r.c?.place else p?.name(lang))?.let { StatusNotification.shortPlace(it) }
         // (0.35) The context in the widget's language, the nine included (never an English one beside a name in it).
-        val context = if (arabic) p?.contextAr else if (lang == com.noor.prayer.text.Langs.EN) p?.contextEn else p?.context(lang)
+        val context = p?.context(if (arabic) com.noor.prayer.text.Langs.AR else lang)
+        // (0.35) Never two scripts in one line (the owner's rule): a city in another script than the area is left out.
         val city = context?.split(',', '\u060C')?.map { it.trim() }?.firstOrNull { it.isNotEmpty() && it != area }
+            ?.takeIf { area == null || com.noor.prayer.geo.PlaceNaming.sameScript(area, it) }
         return area to city
     }
 

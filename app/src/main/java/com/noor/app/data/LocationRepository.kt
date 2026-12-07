@@ -210,7 +210,9 @@ class LocationRepository(
         val labels = byLang.mapValues { (l, a) -> a?.let { PlaceNaming.label(it.parts(), precise, l) } }
         val off = offline(point, precise)
         val label = labels[Langs.EN] ?: off?.en
-        val labelAr = labels[Langs.AR] ?: off?.ar
+        // The offline list's Arabic name only where it names the same place as the English one (never another place's
+        // Arabic name beside this one's English: the owner's rule, its own name in the language or the English one).
+        val labelAr = labels[Langs.AR] ?: off?.ar?.takeIf { off.isPlaceOf(label) }
         val names = HashMap<String, PlaceName>()
         if (ui != Langs.EN && ui != Langs.AR) (labels[ui]?.let { PlaceName(it.primary, it.context) } ?: off?.names?.get(ui.tag))?.let { names[ui.tag] = it }
 
@@ -239,7 +241,9 @@ class LocationRepository(
     suspend fun complete(k: KnownLocation, lang: Lang): KnownLocation {
         if (k.nameIn(lang) != null) return k
         val a = reverseGeocode(k.point, lang.locale(), timeoutMs = 5_000)
-        val found = a?.let { PlaceNaming.label(it.parts(), k.precise, lang) } ?: offline(k.point, k.precise)?.let { o ->
+        val found = a?.let { PlaceNaming.label(it.parts(), k.precise, lang) } ?: offline(k.point, k.precise)?.takeIf { o ->
+            lang == Langs.EN || k.placeName == null || o.isPlaceOf(PlaceLabel(k.placeName, null))
+        }?.let { o ->
             when (lang) { Langs.EN -> o.en; Langs.AR -> o.ar; else -> o.names[lang.tag]?.let { PlaceLabel(it.name, it.context) } }
         } ?: return k
         return when (lang) {
@@ -264,17 +268,21 @@ class LocationRepository(
     internal class Offline(
         val en: PlaceLabel?, val ar: PlaceLabel?, val names: Map<String, PlaceName>,
         val countryCode: String?, val countryCloseBy: String?, val region: String?,
-    )
+    ) {
+        /** (0.35) True if this is the place [label] names (or [label] is null): its other names may stand beside it. */
+        fun isPlaceOf(label: PlaceLabel?): Boolean =
+            label == null || en == null || Gazetteer.fold(label.primary) == Gazetteer.fold(en.primary)
+    }
 
     /**
-     * The offline gazetteer's place for [point]; its Arabic name, else the larger town's around it (its parent, in
-     * Arabic: never a Latin name in the Arabic slot).
+     * The offline gazetteer's place for [point] (offline, at least the town or city the user is in): its English name
+     * and its Arabic one where GeoNames has one (never a Latin name in the Arabic slot; never the larger town's Arabic
+     * name in its place: the screens then show the English name, the owner's rule).
      */
     private suspend fun offline(point: GeoPoint, precise: Boolean): Offline? {
         val g = runCatching { gazetteer.get() }.getOrNull() ?: return null
         val gaz = g.nearest(point, 30.0, specific = precise) ?: return null
-        val ar = PlaceNaming.label(gaz, true) ?: g.nearest(point, 30.0, specific = false)?.let { PlaceNaming.label(it, true) }
-        return Offline(PlaceNaming.label(gaz, false), ar, emptyMap(), gaz.countryCode,
+        return Offline(PlaceNaming.label(gaz, false), PlaceNaming.label(gaz, true), emptyMap(), gaz.countryCode,
             gaz.countryCode.takeIf { Gazetteer.distanceKm(gaz.point, point) <= 5.0 }, gaz.region)
     }
 

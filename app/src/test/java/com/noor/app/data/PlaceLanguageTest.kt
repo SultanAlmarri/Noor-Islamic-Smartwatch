@@ -39,16 +39,20 @@ class PlaceLanguageTest {
         val barsha = GeoPoint(25.1135, 55.1990)
         val jebelAli = GeoPoint(25.01, 55.11)
 
-        // 1. Asked for Arabic, the geocoder names the district in Latin letters, the city in Arabic: the Arabic name is the
-        // city («دبي»), never "Al Barsha First" (0.34 stored the Latin answer as the Arabic name).
+        // 1. Asked for Arabic, the geocoder names the district in Latin letters, the city in Arabic: the district has no
+        // Arabic name (0.34 stored the Latin answer as the Arabic name), so the Arabic app shows the English line, whole
+        // ("Al Barsha First, Dubai": the owner, 7 December 2026, never the city in its place, never two scripts).
         repo.geocoderForTest = { _, l ->
             if (l.language == "ar") address(l, "Al Barsha First", "دبي", "دبي", "الإمارات العربية المتحدة")
             else address(l, "Al Barsha First", "Dubai", "Dubai", "United Arab Emirates")
         }
         val a = repo.describe(barsha, precise = true, previous = null)
         assertEquals("Al Barsha First", a.placeName)
-        assertEquals("دبي", a.placeNameAr)
+        assertNull(a.placeNameAr)
         assertEquals("AE-DU", a.regionCode)
+        val aShown = PrayerProvider.place(AppSettings(locationMode = LocationMode.AUTO, lastLocation = a))!!
+        assertEquals("Al Barsha First", aShown.name(Langs.AR))
+        assertEquals("Dubai", aShown.context(Langs.AR))
 
         // 2. The Arabic answer fails while the English one comes: the offline list's Arabic name (0.34: none, so English).
         repo.geocoderForTest = { _, l -> if (l.language == "ar") null else address(l, null, "Jebel Ali", "Dubai", "United Arab Emirates") }
@@ -80,14 +84,14 @@ class PlaceLanguageTest {
         val shown = PrayerProvider.place(AppSettings(locationMode = LocationMode.AUTO, lastLocation = e))!!
         assertEquals("Dubaï", shown.name(Langs.FR))
         assertEquals("دبي", shown.name(Langs.AR))
-        assertEquals("Dubai", shown.name(Langs.DE), "no German name: the English one")
+        assertEquals("no German name: the English one", "Dubai", shown.name(Langs.DE))
 
         // 6. The language changes: the saved place is named in it where it has no name yet.
         settings.saveLocation(e)
         repo.geocoderForTest = { _, l -> address(l, null, if (l.language == "ru") "Дубай" else "Dubai", null, null) }
         repo.nameIn(Langs.RU)
         assertEquals("Дубай", settings.current().lastLocation!!.names["ru"]?.name)
-        assertEquals("Dubaï", settings.current().lastLocation!!.names["fr"]?.name, "the other names are kept")
+        assertEquals("the other names are kept", "Dubaï", settings.current().lastLocation!!.names["fr"]?.name)
 
         // 7. Stored and read back (a 13th field; a 0.34 record of 12 reads with none).
         val back = KnownLocation.decode(e.encode())!!
@@ -95,10 +99,11 @@ class PlaceLanguageTest {
         val old = e.encode().split('\t').take(12).joinToString("\t")
         assertEquals(emptyMap<String, PlaceName>(), KnownLocation.decode(old)!!.names)
 
-        // 8. The nearby city's Arabic name when the place has none (0.34: only when it had no English name either).
-        val noAr = PrayerProvider.place(AppSettings(locationMode = LocationMode.AUTO, lastLocation = b.copy(placeNameAr = null)))!!
-        assertNotNull(noAr.nameAr)
-        assertTrue(noAr.nameAr, PlaceScript.fits(noAr.nameAr, Langs.AR))
+        // 8. A place with no Arabic name is shown by its English name, never the nearby city's Arabic one.
+        val noAr = PrayerProvider.place(AppSettings(locationMode = LocationMode.AUTO, lastLocation = b.copy(placeNameAr = null, placeContextAr = null)))!!
+        assertNull(noAr.nameAr)
+        assertEquals("Jebel Ali", noAr.name(Langs.AR))
+        noAr.context(Langs.AR)?.let { assertTrue(it, PlaceScript.fits(it, Langs.EN)) }
         Unit
     }
 }

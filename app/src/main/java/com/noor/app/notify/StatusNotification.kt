@@ -792,8 +792,11 @@ object StatusNotification {
         if (area == null || area.contains(',') || area.contains('\u060C')) return area
         // (0.35) In the nine: the context in that language (none rather than an English one beside a name in it).
         val other = lang?.takeIf { it != com.noor.prayer.text.Langs.EN && it != com.noor.prayer.text.Langs.AR }
-        val context = (if (other != null) place?.context(other) else if (arabic) place?.contextAr ?: place?.contextEn else place?.contextEn) ?: return area
+        // (0.35) The context as the screens show it (ResolvedPlace.context: in the name's script only, the owner's rule).
+        val context = place?.context(other ?: if (arabic) com.noor.prayer.text.Langs.AR else com.noor.prayer.text.Langs.EN) ?: return area
         val city = context.split(',', '\u060C').map { it.trim() }.firstOrNull { it.isNotEmpty() && it != area } ?: return area
+        // Never two scripts in one line ("Al Barsha First، دبي").
+        if (!com.noor.prayer.geo.PlaceNaming.sameScript(area, city)) return area
         return area + (if (arabic) "\u060C " else ", ") + city
     }
 

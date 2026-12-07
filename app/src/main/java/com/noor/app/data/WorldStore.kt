@@ -99,7 +99,8 @@ class WorldStore(private val context: Context) {
         val city = if (p.neighbourhood) place.cityOf(p.point, p.countryCode)?.takeIf { it.row != p.row } else null
         return PickedPlace(p.point, zone, p.name, p.nameAr,
             city?.let { listOf(it.name, countryName(p.countryCode, false)).joinToString(", ") } ?: context.ifBlank { null },
-            city?.let { listOf(it.nameAr ?: it.name, countryName(p.countryCode, true)).joinToString("، ") } ?: contextAr.ifBlank { null },
+            // (0.35) A city with no Arabic name is left out of the Arabic line (never two scripts in one line).
+            city?.let { listOfNotNull(it.nameAr, countryName(p.countryCode, true)).joinToString("، ") } ?: contextAr.ifBlank { null },
             p.countryCode, p.region)
     }
 
@@ -136,10 +137,12 @@ class WorldStore(private val context: Context) {
         if (lang != Langs.EN && lang != Langs.AR) {
             (titleIn(lang)?.let { PlaceName(it, labels[lang]?.context) } ?: labels[lang]?.let { PlaceName(it.primary, it.context) })?.let { names[lang.tag] = it }
         }
+        val nameEn = titleIn(Langs.EN) ?: label?.primary ?: close?.name ?: coords
         PickedPlace(
             point = p, zoneId = zone,
-            nameEn = titleIn(Langs.EN) ?: label?.primary ?: close?.name ?: coords,
-            nameAr = titleIn(Langs.AR) ?: labelAr?.primary ?: close?.nameAr,
+            nameEn = nameEn,
+            // (0.35) The offline place's Arabic name only where it is the place named in English (never another place's).
+            nameAr = titleIn(Langs.AR) ?: labelAr?.primary ?: close?.nameAr?.takeIf { Gazetteer.fold(close.name) == Gazetteer.fold(nameEn) },
             contextEn = label?.context ?: near?.let { listOfNotNull(it.regionName.ifBlank { null }, countryName(it.countryCode, false)).joinToString(", ") },
             contextAr = labelAr?.context ?: near?.let { listOfNotNull(it.regionNameAr, countryName(it.countryCode, true)).joinToString("، ") },
             countryCode = cc, regionCode = region, names = names,
