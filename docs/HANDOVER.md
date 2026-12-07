@@ -2747,7 +2747,7 @@ the new ringing screen over a real lock screen, the editors in the hand, battery
   `docs/SUPPORT_034_NOTES.md`). In a build not installed from Google Play the page says so.
 - **What's New** (edition 34): the nine languages, the locate button, and 0.33's speed and battery (never announced).
 
-**Tests on the final code:** TESTS_LINE
+**Tests on the final code:** prayer engine 226 (4 research tools skipped, as always: they run on request), alerts 53, watch 69 and phone 405, all passing, with every language's renders (`-Pnoor.langs=all`); both release builds (phone 0.34.0/58, 69 MB; watch 0.34.0/41, 11.5 MB, checked with `aapt2`). An independent design review of every phone, widget, notification and watch render in the nine (`docs/briefs/034_DESIGN_REVIEW.md`); its must-fix items were fixed and checked in fresh renders (the Turkish "ÖÖ/ÖS" it took for lower case are capitals: Plex's round Ö at 12 sp, the height of English "AM"). Software renders and unit tests only: nothing was run on a phone or a watch.
 
 **Not done, for later** (none blocks):
 - Place names stay English in the nine (the place data has English and Arabic only).

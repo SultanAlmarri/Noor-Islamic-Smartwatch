@@ -22,8 +22,8 @@ of `feature/034-lang-wire`, not a device). Its findings and what was done (`feat
 
 ## Should-fix
 
-1. Turkish "öö/ös" in the time columns against "ÖÖ/ÖS" elsewhere: the strings say "ÖÖ/ÖS" and no code lowercases them;
-   to be checked against fresh renders (see HANDOVER section 53).
+1. Turkish "öö/ös" in the time columns against "ÖÖ/ÖS" elsewhere: checked in fresh renders: they are capitals
+   ("ÖÖ/ÖS", no code lowercases them); Plex's capital Ö is round, and at 12 sp it stands exactly as tall as English "AM".
 2. Urdu AM/PM order differs between the header ("3:14 PM") and the rows ("PM 5:09"): kept. The rows put the marker
    on the leading side as Arabic's rows do ("ص 5:09"); a change would touch Arabic's look too.
 3. Spanish home date leaving "2026" alone on a line: fixed (the short form where the long one does not fit, the nine
