@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """(0.33) Packs the APKs' lossless assets smaller without changing what the apps read from them, and proves it.
 
-  - The gzip data files (app/src/main/assets/world.bin, tzmap.bin, shared/src/main/assets/gazetteer.bin): gzip again
+  - The gzip data files (app/src/main/assets/tzmap.bin, shared/src/main/assets/gazetteer.bin; world.bin until 0.34): gzip again
     by zopfli (a slower, better deflate; any gzip reader reads it). The file is replaced only if its decompressed bytes
     are byte for byte the same and it is smaller. (tools/geo/build_*.py already write them this way when zopfli is
     installed.)
@@ -17,7 +17,7 @@ Run it after making any of these files again:  pip install zopfli pyoxipng pillo
 import glob, gzip, os, struct, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-GZ = ['app/src/main/assets/world.bin', 'app/src/main/assets/tzmap.bin', 'shared/src/main/assets/gazetteer.bin']
+GZ = ['app/src/main/assets/tzmap.bin', 'shared/src/main/assets/gazetteer.bin']  # (0.35: world.bin removed from the phone)
 PNGS = 'app/src/main/assets/sky2/land/*/g.png'
 
 

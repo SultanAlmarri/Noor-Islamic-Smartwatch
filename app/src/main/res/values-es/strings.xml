@@ -408,6 +408,12 @@
     <!-- long -->
     <string name="loc_largest_cities">Ciudades más grandes</string>
     <string name="loc_other_places">Otros lugares</string>
+    <string name="loc_regions_emirates">Emiratos</string>
+    <string name="loc_regions_states">Estados</string>
+    <string name="loc_regions_governorates">Gobernaciones</string>
+    <string name="loc_regions_provinces">Provincias</string>
+    <string name="loc_regions_regions">Regiones</string>
+    <string name="loc_near_place">Cerca de %1$s</string>
     <string name="loc_region_sub">Mayores: %1$s · %2$s</string>
     <string name="loc_villages">Pueblos y lugares pequeños (%1$s)</string>
     <string name="loc_find_in">Buscar un lugar en %1$s</string>

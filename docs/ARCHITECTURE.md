@@ -102,9 +102,10 @@ Full details and sources: `AUTHORITIES.md`.
 - **Precise or approximate**: Android asks the user; Noor works with either. Precise → high-accuracy fix and
   neighbourhood names; approximate → balanced-power fix and town names.
 - **Names**: Android Geocoder in English and Arabic, cached while the user stays within 300 m (precise) or 3 km
-  (approximate); offline fallback to the bundled GeoNames gazetteer (34,197 places). Manual mode (0.9.7, phone): the
-  location screen ([LOCATION.md](LOCATION.md)) with the phone's own offline world places (`core/prayer` `WorldPlaces`,
-  839,301 places, `app/src/main/assets/world.bin`), offline time-zone boundaries (`TimeZoneMap`, `tzmap.bin`), typed
+  (approximate); offline fallback to the bundled GeoNames gazetteer (43,425 places since 0.35, about 1 MB, phone and
+  watch). Manual mode (0.9.7, phone): the location screen ([LOCATION.md](LOCATION.md)) with the offline places
+  (`core/prayer` `WorldPlaces`: since 0.35 the gazetteer's, `WorldPlaces.of`; world.bin, 839,301 places and 7.8 MB, was
+  removed at the owner's word), offline time-zone boundaries (`TimeZoneMap`, `tzmap.bin`), typed
   coordinates (`Coordinates`), online search through Android's Geocoder (`app` `WorldStore`) and a satellite map
   (`ui/location/TileMap.kt`, Esri tiles, Web Mercator, own gesture handling and tile cache). The exact point and its
   zone are stored.

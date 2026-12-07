@@ -370,6 +370,12 @@
     <!-- 0.9.8 -->
     <string name="loc_largest_cities">أكبر المدن</string>
     <string name="loc_other_places">أماكن أخرى</string>
+    <string name="loc_regions_emirates">الإمارات</string>
+    <string name="loc_regions_states">الولايات</string>
+    <string name="loc_regions_governorates">المحافظات</string>
+    <string name="loc_regions_provinces">المقاطعات</string>
+    <string name="loc_regions_regions">المناطق</string>
+    <string name="loc_near_place">قرب %1$s</string>
     <string name="loc_region_sub">أكبرها: %1$s · %2$s</string>
     <string name="loc_villages">القرى والأماكن الصغيرة (%1$s)</string>
     <string name="loc_find_in">ابحث عن مكان في %1$s</string>

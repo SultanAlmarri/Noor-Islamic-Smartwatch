@@ -35,7 +35,16 @@ data class WatchConfig(
     val official: Timetable? = null,
     /** The user's Adhan and notification choices; the watch alerts only when they include the watch. */
     val alerts: AlertSettings? = null,
+    /**
+     * (0.35) The place's name in every language the phone knows one for, by tag ("en", "ar", "fr", ...): the watch shows
+     * the one of its language. A watch of 0.34 reads only [placeEn] and [placeAr], which are still sent.
+     */
+    val placeNames: Map<String, String> = emptyMap(),
 ) {
+    /** (0.35) The place's name in [lang]: its own name in it, else (Arabic) [placeAr], else [placeEn]. */
+    fun place(lang: com.noor.prayer.text.Lang): String =
+        placeNames[lang.tag]?.takeIf { it.isNotBlank() } ?: (if (lang == com.noor.prayer.text.Langs.AR) placeAr else null) ?: placeEn
+
     val zone: ZoneId get() = ZoneId.of(zoneId)
     val profile: CalculationProfile get() = Profiles.byId(profileId) ?: Profiles.MWL
 
@@ -88,6 +97,7 @@ data class WatchConfig(
         put("cc", countryCode)
         if (official != null && official.size > 0) put("official", official.id + "|" + official.encode().replace('\n', ';'))
         put("alerts", alerts?.encode())
+        if (placeNames.isNotEmpty()) put("names", placeNames.entries.joinToString("\u001E") { (k, v) -> k + "\u001F" + v.replace('\u001E', ' ').replace('\u001F', ' ') })
     }
 
     companion object {
@@ -135,6 +145,10 @@ data class WatchConfig(
                     val id = v.substringBefore('|'); Timetable.parse(id, v.substringAfter('|').replace(';', '\n')).takeIf { it.size > 0 }
                 },
                 alerts = m["alerts"]?.let(AlertSettings::decode),
+                placeNames = m["names"]?.split('\u001E')?.mapNotNull { e ->
+                    val k = e.substringBefore('\u001F', ""); val v = e.substringAfter('\u001F', "")
+                    if (k.isEmpty() || v.isBlank()) null else k to v
+                }?.toMap().orEmpty(),
             )
         }.getOrNull()
     }

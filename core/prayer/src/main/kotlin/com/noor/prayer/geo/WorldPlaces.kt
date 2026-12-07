@@ -1,18 +1,14 @@
 package com.noor.prayer.geo
 
 import com.noor.prayer.GeoPoint
-import java.io.DataInputStream
-import java.io.InputStream
-import java.util.zip.GZIPInputStream
 import kotlin.math.pow
 
 /**
- * The phone's offline world places (0.9.7, GeoNames, CC BY 4.0, built by tools/geo/build_world.py): every town and city
- * of 500+ people or that is the seat of an administrative division, every district, neighbourhood and quarter GeoNames
- * lists, and every populated place of the countries GeoNames lists fewer than 12,000 of (about 840,000 places).
+ * The phone's offline places (GeoNames, CC BY 4.0). Since 0.35 the offline gazetteer's ([of]: 43,425 towns, cities and
+ * districts, tools/geo/build_gazetteer.py); from 0.9.7 to 0.34 world.bin's 839,301 (7.8 MB, removed: the owner finds
+ * the app large enough). The online search finds the places it does not hold.
  *
- * Kept compact (names as UTF-8 bytes, numbers in flat arrays: about 35 MB), and loaded only while the location screens
- * are open. Browse: [countries] → [cities] of a country → [areas] of a city. Search: [search], in English (accents
+ * Kept compact (names as UTF-8 bytes, numbers in flat arrays), and loaded only while the location screens are open. Browse: [countries] → [cities] of a country → [areas] of a city. Search: [search], in English (accents
  * and case ignored) or Arabic (diacritics and letter forms ignored). Each place carries its time zone.
  */
 class WorldPlaces private constructor(
@@ -28,26 +24,22 @@ class WorldPlaces private constructor(
 ) {
     val size: Int get() = lat.size
 
-    /**
-     * (0.33) A CRC-32 of everything read, in a fixed order (tools/geo/world_digest.py computes the same from a world.bin):
-     * a test holds it to the value of the 0.32 file, so a re-encoding of world.bin cannot change a single place.
-     */
-    internal fun digest(): Long {
-        val c = java.util.zip.CRC32()
-        for (l in arrayOf(zones, adminKeys, adminNames, adminNamesAr)) c.update(l.joinToString("\n").toByteArray(Charsets.UTF_8))
-        c.update(names); c.update(namesAr)
-        val b = java.nio.ByteBuffer.allocate(size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        fun put(get: (Int) -> Int) { b.clear(); for (i in 0 until size) b.putInt(get(i)); c.update(b.array(), 0, size * 4) }
-        put { lat[it] }; put { lon[it] }; put { admin[it].toInt() }; put { pop[it] }; put { zone[it].toInt() }; put { elev[it].toInt() }; put { kind[it].toInt() }
-        return c.value
-    }
-
     /** A place, by its row. */
     data class Place(
         val row: Int, val name: String, val nameAr: String?, val point: GeoPoint, val countryCode: String,
         val admin1Code: String, val regionName: String, val regionNameAr: String?, val population: Int, val zoneId: String,
         val neighbourhood: Boolean,
+        /** (0.35) Its names in the languages other than English and Arabic, by tag (only where the list has one). */
+        val names: Map<String, String> = emptyMap(),
+        /** (0.35) Its region's names in the languages other than English and Arabic, by tag. */
+        val regionNames: Map<String, String> = emptyMap(),
     ) {
+        /** (0.35) Its name in [lang] (Arabic or one of the nine), or null when the list has none. */
+        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]
+
+        /** (0.35) Its region's name in [lang] (Arabic or one of the nine), or null when the list has none. */
+        fun regionNameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) regionNameAr else regionNames[lang.tag]
+
         /** "AE-DU"-style region code where Noor needs one (Dubai emirate for IACAD), as [GazPlace.region]. */
         val region: String? get() = if (countryCode == "AE" && admin1Code == "03") "AE-DU" else if (countryCode == "AE") "AE-OTHER" else null
     }
@@ -86,7 +78,12 @@ class WorldPlaces private constructor(
         val places: Int,
         /** Its largest town or city. */
         val largest: Place?,
-    )
+        /** (0.35) Its names in the languages other than English and Arabic, by tag. */
+        val names: Map<String, String> = emptyMap(),
+    ) {
+        /** (0.35) Its name in [lang] (Arabic or one of the nine), or null when the list has none. */
+        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]
+    }
 
     private val adminRanges: Map<Int, IntRange> by lazy {
         val m = HashMap<Int, IntRange>()
@@ -279,45 +276,42 @@ class WorldPlaces private constructor(
         }
 
         /**
-         * Reads world.bin (gzip), as written by tools/geo/build_world.py. (0.33) "NWP2" holds the same columns as "NWP1",
-         * the large number columns as byte planes rather than varints (lowest bytes of every row, then the next ...), which
-         * deflate packs about 0.9 MB smaller; the places read are the same ([digest] is locked by a test).
+         * (0.35) The places of the offline gazetteer (assets/gazetteer.bin, [Gazetteer]), in the order the list needs:
+         * by country, region, kind (towns first), then population, largest first. world.bin (7.8 MB, 839,301 places),
+         * read here until 0.34, was removed from the phone (the owner: the app is large enough); the gazetteer, about
+         * 1 MB and 43,425 places, is what is left offline, and the online search finds the rest.
          */
-        fun read(input: InputStream): WorldPlaces {
-            val d = DataInputStream(GZIPInputStream(input, 1 shl 16).buffered(1 shl 16))
-            val magic = String(ByteArray(4).also { d.readFully(it) }, Charsets.US_ASCII)
-            require(magic == "NWP1" || magic == "NWP2") { "not Noor world places" }
-            val planes = magic == "NWP2"
-            fun block(): ByteArray = ByteArray(TimeZoneMap.varint(d)).also { d.readFully(it) }
-            fun list(): Array<String> = block().toString(Charsets.UTF_8).split('\n').toTypedArray()
-            val zones = list(); val adminKeys = list(); val adminNames = list(); val adminNamesAr = list()
-            val n = TimeZoneMap.varint(d)
-            fun withEnd(b: ByteArray): ByteArray = b.copyOf(b.size + 1).also { it[b.size] = '\n'.code.toByte() }
-            val names = withEnd(block()); val namesAr = withEnd(block())
-            fun starts(b: ByteArray): IntArray {
-                val st = IntArray(n + 1); var k = 1
-                for (i in b.indices) if (b[i] == '\n'.code.toByte() && k <= n) st[k++] = i + 1
-                return st
+        fun of(gazetteer: List<GazPlace>): WorldPlaces {
+            val rows = gazetteer.sortedWith(compareBy<GazPlace>({ it.countryCode }, { it.admin1Code }, { if (it.neighbourhood) 1 else 0 })
+                .thenByDescending { it.population }.thenBy { it.name })
+            val n = rows.size
+            val zones = rows.map { it.zoneId }.distinct().sorted()
+            val zi = zones.withIndex().associate { it.value to it.index }
+            val keys = ArrayList<String>(); val keyNames = ArrayList<String>(); val keyNamesAr = ArrayList<String>()
+            val ki = HashMap<String, Int>()
+            val admin = ShortArray(n)
+            for ((r, g) in rows.withIndex()) {
+                val key = "${g.countryCode}.${g.admin1Code}"
+                admin[r] = ki.getOrPut(key) { keys += key; keyNames += g.admin1Name; keyNamesAr += g.admin1NameAr.orEmpty(); keys.size - 1 }.toShort()
             }
-            fun ints(delta: Boolean, signed: Boolean, bytes: Int = 0): IntArray {
-                val a = IntArray(n)
-                if (planes && bytes > 0) {
-                    // n values of [bytes] bytes, stored plane by plane (all the lowest bytes first).
-                    val raw = ByteArray(n * bytes).also { d.readFully(it) }
-                    for (k in 0 until bytes) { val o = k * n; val sh = 8 * k; for (i in 0 until n) a[i] = a[i] or ((raw[o + i].toInt() and 255) shl sh) }
-                } else for (i in 0 until n) a[i] = TimeZoneMap.varint(d)
-                var prev = 0
-                for (i in 0 until n) {
-                    val v = if (delta || signed) TimeZoneMap.unzig(a[i]) else a[i]
-                    a[i] = if (delta) { prev += v; prev } else v
+            fun column(get: (GazPlace) -> String): Pair<ByteArray, IntArray> {
+                val out = java.io.ByteArrayOutputStream(n * 12)
+                val st = IntArray(n + 1)
+                for ((r, g) in rows.withIndex()) {
+                    st[r] = out.size()
+                    out.write(get(g).replace('\n', ' ').toByteArray(Charsets.UTF_8)); out.write('\n'.code)
                 }
-                return a
+                st[n] = out.size()
+                return out.toByteArray() to st
             }
-            fun IntArray.short() = ShortArray(size) { this[it].coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort() }
-            val lat = ints(true, true, 3); val lon = ints(true, true, 3)
-            val admin = ints(true, true).short(); val pop = ints(false, false, 4); val zone = ints(false, false).short(); val elev = ints(false, true, 2).short()
-            val kind = if (planes) ByteArray(n).also { d.readFully(it) } else ByteArray(n) { TimeZoneMap.varint(d).toByte() }
-            return WorldPlaces(zones, adminKeys, adminNames, adminNamesAr, names, starts(names), namesAr, starts(namesAr), lat, lon, admin, pop, zone, elev, kind)
+            val (names, nameStart) = column { it.name }
+            val (namesAr, nameArStart) = column { it.nameAr.orEmpty() }
+            return WorldPlaces(zones.toTypedArray(), keys.toTypedArray(), keyNames.toTypedArray(), keyNamesAr.toTypedArray(),
+                names, nameStart, namesAr, nameArStart,
+                IntArray(n) { Math.round(rows[it].point.latitude * Q).toInt() }, IntArray(n) { Math.round(rows[it].point.longitude * Q).toInt() },
+                admin, IntArray(n) { rows[it].population }, ShortArray(n) { zi.getValue(rows[it].zoneId).toShort() },
+                ShortArray(n) { rows[it].point.elevationM.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort() },
+                ByteArray(n) { if (rows[it].neighbourhood) 1 else 0 })
         }
     }
 }

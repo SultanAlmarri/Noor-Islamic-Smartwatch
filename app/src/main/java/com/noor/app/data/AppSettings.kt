@@ -85,17 +85,50 @@ data class KnownLocation(
     val placeContextAr: String? = null,
     /** True when the fix came from precise (fine) location. */
     val precise: Boolean = false,
+    /**
+     * (0.35) The place's name in the languages other than English and Arabic (keyed by [com.noor.prayer.text.Lang.tag]):
+     * the geocoder's answer in the language, or the offline list's name; only names in the language's own script.
+     */
+    val names: Map<String, PlaceName> = emptyMap(),
 ) {
     /** Compact one-line encoding for storage (tab-separated; tabs never occur in place names from our sources). */
     fun encode(): String = listOf(point.latitude, point.longitude, point.elevationM, zoneId, placeName ?: "", countryCode ?: "",
-        regionCode ?: "", fixedAtEpochMs, placeNameAr ?: "", placeContext ?: "", placeContextAr ?: "", precise).joinToString("\t")
+        regionCode ?: "", fixedAtEpochMs, placeNameAr ?: "", placeContext ?: "", placeContextAr ?: "", precise,
+        PlaceName.encode(names)).joinToString("\t")
+
+    /** The name stored for [lang] (English, Arabic or one of the nine), or null when there is none in its script. */
+    fun nameIn(lang: com.noor.prayer.text.Lang): String? = when (lang) {
+        com.noor.prayer.text.Langs.EN -> placeName
+        com.noor.prayer.text.Langs.AR -> placeNameAr
+        else -> names[lang.tag]?.name
+    }?.takeIf { com.noor.prayer.geo.PlaceScript.fits(it, lang) }
 
     companion object {
+        // (0.35) A 13th field, the names in the nine; a record written by 0.34 (12 fields) reads with none, and 0.34
+        // reads a 0.35 record (it reads the first 12 fields only).
         fun decode(s: String): KnownLocation? = runCatching {
             val f = s.split('\t')
             KnownLocation(GeoPoint(f[0].toDouble(), f[1].toDouble(), f[2].toDouble()), f[3], f[4].ifEmpty { null }, f[5].ifEmpty { null },
-                f[6].ifEmpty { null }, f[7].toLong(), f[8].ifEmpty { null }, f[9].ifEmpty { null }, f[10].ifEmpty { null }, f[11] == "true")
+                f[6].ifEmpty { null }, f[7].toLong(), f[8].ifEmpty { null }, f[9].ifEmpty { null }, f[10].ifEmpty { null }, f[11] == "true",
+                PlaceName.decode(f.getOrNull(12)))
         }.getOrNull()
+    }
+}
+
+/** (0.35) A place's name and where it is ("Al Barsha", "Dubai"), in one language. */
+data class PlaceName(val name: String, val context: String? = null) {
+    companion object {
+        private const val ENTRY = '\u001E'
+        private const val PART = '\u001F'
+
+        fun encode(m: Map<String, PlaceName>): String = m.entries.joinToString(ENTRY.toString()) { (tag, n) ->
+            listOf(tag, n.name, n.context ?: "").joinToString(PART.toString()) { it.replace('\t', ' ').replace(ENTRY, ' ').replace(PART, ' ') }
+        }
+
+        fun decode(s: String?): Map<String, PlaceName> = s?.takeIf { it.isNotEmpty() }?.split(ENTRY)?.mapNotNull { e ->
+            val p = e.split(PART)
+            if (p.size < 2 || p[0].isEmpty() || p[1].isEmpty()) null else p[0] to PlaceName(p[1], p.getOrNull(2)?.ifEmpty { null })
+        }?.toMap().orEmpty()
     }
 }
 

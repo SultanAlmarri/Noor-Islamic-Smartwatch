@@ -1,7 +1,7 @@
 # Choosing a location (0.9.7)
 
 How the phone app lets the user say where prayer times are for, where the data comes from, and why those providers.
-The watch is unchanged (it still uses the 34,000-place gazetteer in `shared`; see [WATCH.md](WATCH.md)).
+The watch uses the same offline gazetteer (`shared`; since 0.35 also the phone's only offline list; see [WATCH.md](WATCH.md)).
 
 ## What the user sees
 
@@ -34,6 +34,26 @@ shown in plain letters ("Abu Hayl", "Al Usbij"), and every other name exactly as
 matches both forms. A point named after a district (the map, coordinates) is confirmed under its city, the district
 under it. The time zone reads "Arabian Standard Time" and "UTC+3", without the database's id.
 
+## Names in the app's language, and the offline places (0.35)
+
+The owner, 7 December 2026: the area was shown in English in the Arabic app, and "the app is large enough".
+
+- **The rule** (`PlaceNaming.shown`, used by every screen, the notification and the widgets through
+  `ResolvedPlace.name/context` and `PlaceText`): the place's own name in the app's language where a real source has
+  one (Android's geocoder asked in that language, or GeoNames' name in it), written in that language's script
+  (`PlaceScript`); otherwise the English name with its English context ("Al Barsha First, Dubai" in the Arabic app).
+  Never a name translated or transliterated by Minhad, never the city put in a district's place, never two scripts in
+  one line ("Al Barsha First، دبي"). A geocoder's answer in another script than the language asked for is never stored
+  as that language's name (0.34 did, and showed it).
+- **Online** (the main source for the user's own position): Android's geocoder names the precise neighbourhood, in
+  English, Arabic and the app's language; the online search finds small places when choosing by hand.
+- **Offline**: world.bin (7.8 MB, 839,301 places) was removed. What is left is the gazetteer (`gazetteer.bin`, about
+  1 MB, shared with the watch, `tools/geo/build_gazetteer.py`): every place of 15,000+ people, every capital and
+  regional seat, then as many smaller towns and city districts as the megabyte holds, the Arab world's with Arabic names
+  first (43,425 places, 18,617 named in Arabic; 0.34's had 34,197 and 9,668; in the Arab world 5,432 places, 0.34's
+  1,617). Offline, the position is named after the nearest of them (at least the city), the search and the browse by
+  country show what it holds, without a word about being offline (the owner's choice).
+
 ## What is saved, and how times follow
 
 `KnownLocation` (unchanged format): the exact point (full double precision), the IANA zone id, names in English and
@@ -52,7 +72,7 @@ Alerts, the notification and the watch follow automatically (they already react 
 
 | Need | Chosen | Why | Alternatives considered |
 |---|---|---|---|
-| Offline places | **GeoNames** (CC BY 4.0), built by `tools/geo/build_world.py` into `app/src/main/assets/world.bin` (8.2 MB since 0.33: `tools/geo/worldbin.py`) | Free, worldwide, includes districts (PPLX), Arabic names (tagged `ar`), time zones; works with no network and sends nothing | OSM extracts (much larger, heavy processing); Who's On First (good but larger, fewer Arabic names) |
+| Offline places | **GeoNames** (CC BY 4.0). Since 0.35 the gazetteer only, `tools/geo/build_gazetteer.py` into `shared/src/main/assets/gazetteer.bin` (about 1 MB, 43,425 places, phone and watch); from 0.9.7 to 0.34 also `app/src/main/assets/world.bin` (839,301 places, 7.8 MB, `tools/geo/build_world.py`), removed in 0.35 (the owner: the app is large enough) | Free, worldwide, includes districts (PPLX), Arabic names (tagged `ar`), time zones; works with no network and sends nothing | OSM extracts (much larger, heavy processing); Who's On First (good but larger, fewer Arabic names) |
 | Online search and naming | **Android's Geocoder** (the platform service; Google's on phones with Play services) | No account, key or cost; strong coverage of addresses, neighbourhoods and villages; Arabic results; Noor sends only the words typed | Google Places (key, billing, per-request cost); Mapbox (key; its terms forbid keeping results); HERE (key); Nominatim (1 request/s, no type-ahead) |
 | Online search without a geocoder | **Photon** (komoot, OpenStreetMap data) | No key; designed for search-as-you-type; used only on phones without a Geocoder | Nominatim (stricter policy) |
 | Map imagery | **Esri World Imagery** + **World Boundaries and Places** (labels); **World Street Map** | Sub-metre imagery in most cities, worldwide; free for non-commercial use with attribution (shown under the map); no key | Google Maps SDK (needs a Cloud project with billing, the owner's decision); Mapbox/MapTiler satellite (keys, quotas); Sentinel-2 cloudless (10 m: too coarse to place a pin on a house) |

@@ -51,7 +51,7 @@ internal class AlertText(context: Context, private val config: WatchConfig) {
         return f.format(at)
     }
 
-    val place: String get() = (if (arabic) config.placeAr ?: config.placeEn else config.placeEn).ifBlank { "" }
+    val place: String get() = config.place(lang).ifBlank { "" }
 
     fun title(p: Prayer, date: LocalDate): String =
         if (p == Prayer.SHURUQ) string(R.string.noor_alert_title_sunrise) else string(R.string.noor_alert_title, prayer(p, date))

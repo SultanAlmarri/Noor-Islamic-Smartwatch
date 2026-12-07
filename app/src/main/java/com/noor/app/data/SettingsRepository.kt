@@ -150,6 +150,20 @@ class SettingsRepository(
     suspend fun setManualPlace(place: KnownLocation) = context.dataStore.edit {
         it[K.manualPlace] = place.encode(); it[K.locationMode] = LocationMode.MANUAL.name
     }
+    /**
+     * (0.35) The place chosen by hand, named again (its name in another language added): written only if it is still the
+     * place chosen, and the mode is left as it is.
+     */
+    suspend fun renameManualPlace(old: KnownLocation, new: KnownLocation) = context.dataStore.edit {
+        if (it[K.manualPlace] == old.encode()) it[K.manualPlace] = new.encode()
+    }
+    /** (0.35) The last position, named again: written only if no other position was saved meanwhile. */
+    suspend fun renameLocation(old: KnownLocation, new: KnownLocation) = context.dataStore.edit {
+        if (it[K.lastFull] == old.encode()) {
+            if (new.placeName != null) it[K.place] = new.placeName
+            it[K.lastFull] = new.encode()
+        }
+    }
     suspend fun setBackgroundUpdates(on: Boolean) = context.dataStore.edit { it[K.background] = on }
     suspend fun setProfile(id: String?) = context.dataStore.edit { if (id == null) it.remove(K.profile) else it[K.profile] = id }
     suspend fun setAsrSchool(s: AsrSchool?) = context.dataStore.edit { if (s == null) it.remove(K.asr) else it[K.asr] = s.name }

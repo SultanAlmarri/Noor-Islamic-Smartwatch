@@ -33,7 +33,7 @@ class AppContainer(private val app: Application) {
     val settings = SettingsRepository(app)
     val gazetteer = GazetteerStore(app)
     /** 0.9.7: the offline world places and time-zone map, and online place search, for choosing a location by hand. */
-    val world = com.noor.app.data.WorldStore(app)
+    val world = com.noor.app.data.WorldStore(app, gazetteer)
     val location = LocationRepository(app, settings, gazetteer, world)
     val timetables = OfficialTimetables(app)
     // (0.35 bug hunt) With no handler, an error in any of the app's own jobs (a locate search, a refresh, a settings write

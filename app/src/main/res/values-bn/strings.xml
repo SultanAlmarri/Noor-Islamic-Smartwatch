@@ -375,6 +375,12 @@
     <string name="loc_neighbourhood">এলাকা</string>
     <string name="loc_largest_cities">সবচেয়ে বড় শহর</string>
     <string name="loc_other_places">অন্যান্য স্থান</string>
+    <string name="loc_regions_emirates">আমিরাত</string>
+    <string name="loc_regions_states">রাজ্য</string>
+    <string name="loc_regions_governorates">গভর্নরেট</string>
+    <string name="loc_regions_provinces">প্রদেশ</string>
+    <string name="loc_regions_regions">অঞ্চল</string>
+    <string name="loc_near_place">%1$s-এর কাছে</string>
     <string name="loc_region_sub">সবচেয়ে বড়: %1$s · %2$s</string>
     <string name="loc_villages">গ্রাম ও ছোট স্থান (%1$s)</string>
     <string name="loc_find_in">%1$s-এ স্থান খুঁজুন</string>
