@@ -129,3 +129,14 @@
 22. Previews: shown to the owner as soon as each is ready.
 23. The five alert sounds: replaced by five the owner picks from a long listening page of licensed candidates (each
     full and short); branch `fix/035-sounds`.
+
+## Later the same evening: real weather (for 0.36)
+
+> I want you to add a feature to the app which shows the current weather. In your specific area, real-time weather.
+> ... Even the clouds should match up to your exact location and real life. This should be a feature in the settings
+> next to the show real sky and show season ... when you scroll through the day using your thumb, it would show the
+> weather that truly happened earlier in the day and the expected weather later ... I want it to be extremely
+> accurate, just like real life. ... I will turn on my gaming PC tomorrow [or the day after] ... My PC is yours.
+
+24. Real weather on the home screen's sky (research: `docs/research/036_WEATHER.md`, branch `research/036-weather`);
+    built on the owner's PC when it is on (Blender GPU bakes, a GPU emulator).
