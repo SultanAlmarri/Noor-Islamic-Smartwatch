@@ -108,6 +108,11 @@ Claude. Whoever builds it reads this file, `docs/briefs/035_OWNER_REQUEST.md` (r
 description in Settings could say "tap the temperature for the full forecast", so that a user who turned it on is not
 left guessing. Otherwise only the tap reveals it.
 
+**Decided by the owner (7 December 2026):** yes to the description, and more: "putting, a small description and
+the real weather switch in the settings, or even maybe adding a small button that will open it directly in the
+settings, so you could either open it on the home screen or in the settings." So the Real weather switch has a
+one-line description and a button that opens the weather app; the home screen's temperature opens it too.
+
 ## Not to do (his words, and the rules)
 
 - Not before he says to start.
@@ -122,7 +127,6 @@ left guessing. Otherwise only the tap reveals it.
 ## Decisions waiting for him (when work starts)
 
 - Accept MET Norway's terms himself (they require a person in charge to do it: research, step A0).
-- The Settings description that mentions the tap: yes or no.
 - Which of the "no weather app has" ideas go in.
 - Air quality (a second source): yes or no.
 - Who builds it: Claude or Fable 5.2, and on his PC.
