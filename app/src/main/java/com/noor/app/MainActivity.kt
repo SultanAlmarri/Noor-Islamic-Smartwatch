@@ -66,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -671,10 +672,14 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
         // again (beyond that it no longer fitted the bar's height either), and where it would not fit its tab it is set
         // a little smaller, never below [TabLabel.MIN_DP], rather than cut (as an iPhone's tab bar does).
         val fs = LocalDensity.current.fontScale
-        androidx.compose.foundation.text.BasicText(label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = TabLabel.LINE, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                minFontSize = (TabLabel.MIN_DP / fs).sp, maxFontSize = (10.5f * minOf(fs, TabLabel.MOST_GROWTH) / fs).sp, stepSize = (0.25f / fs).sp))
+        // (Made again when the text size changes: Compose 1.8 keeps a text's first sizing rule when only the rule changes.)
+        key(fs) {
+            // (Kept off the tab's rounded ends, which would shave the first and last letters of a name that fills it.)
+            androidx.compose.foundation.text.BasicText(label, Modifier.padding(horizontal = 6.dp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = TabLabel.LINE, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = (TabLabel.MIN_DP / fs).sp, maxFontSize = (10.5f * minOf(fs, TabLabel.MOST_GROWTH) / fs).sp, stepSize = (0.25f / fs).sp))
+        }
     }
 }
