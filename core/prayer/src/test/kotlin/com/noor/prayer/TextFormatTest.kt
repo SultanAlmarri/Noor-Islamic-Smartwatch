@@ -38,12 +38,60 @@ class TextFormatTest {
 
     private val combos = listOf(false, true).flatMap { ar -> listOf(false, true).flatMap { ad -> listOf(false, true).map { h -> Triple(ar, ad, h) } } }
 
+    /** What the face asks of its text, from [TextFormat] directly or through the face's own [FaceText]. */
+    private interface FaceApi {
+        fun ampm(h: Int): String; fun hour(h: Int): Int; fun hhmm(h: Int, m: Int): String; fun clock(t: ZonedDateTime): String
+        fun twoDigits(n: Int): String; val numerals: List<String>; fun name(p: Prayer): String; fun name(p: Prayer, d: LocalDate): String
+        fun weekday(d: LocalDate): String; fun date(d: LocalDate): String; fun hijri(h: HijriDate): String
+        fun countdown(d: Duration): String; fun countdownShort(d: Duration): String; fun qibla(deg: Double): String; fun qiblaShort(deg: Float): String
+        fun grouped(n: Int): String; fun percent(level: Float): String; fun digits(s: String): String
+    }
+
+    private fun api(t: TextFormat) = object : FaceApi {
+        override fun ampm(h: Int) = t.ampm(h); override fun hour(h: Int) = t.hour(h); override fun hhmm(h: Int, m: Int) = t.hhmm(h, m)
+        override fun clock(t2: ZonedDateTime) = t.clock(t2); override fun twoDigits(n: Int) = t.twoDigits(n); override val numerals get() = t.numerals
+        override fun name(p: Prayer) = t.prayer(p); override fun name(p: Prayer, d: LocalDate) = t.prayer(p, d)
+        override fun weekday(d: LocalDate) = t.weekday(d); override fun date(d: LocalDate) = t.date(d, weekday = true, short = true, year = false)
+        override fun hijri(h: HijriDate) = t.hijri(h, year = false); override fun countdown(d: Duration) = t.remaining(d)
+        override fun countdownShort(d: Duration) = t.spanShort(d); override fun qibla(deg: Double) = t.qibla(deg)
+        override fun qiblaShort(deg: Float) = t.bearingRounded(deg); override fun grouped(n: Int) = t.grouped(n.toLong())
+        override fun percent(level: Float) = t.percent(level); override fun digits(s: String) = t.digits(s)
+    }
+
+    private fun api(f: FaceText) = object : FaceApi {
+        override fun ampm(h: Int) = f.ampm(h); override fun hour(h: Int) = f.hour(h); override fun hhmm(h: Int, m: Int) = f.hhmm(h, m)
+        override fun clock(t2: ZonedDateTime) = f.clock(t2); override fun twoDigits(n: Int) = f.twoDigits(n); override val numerals get() = f.numerals
+        override fun name(p: Prayer) = f.name(p); override fun name(p: Prayer, d: LocalDate) = f.name(p, d)
+        override fun weekday(d: LocalDate) = f.weekday(d); override fun date(d: LocalDate) = f.date(d)
+        override fun hijri(h: HijriDate) = f.hijri(h); override fun countdown(d: Duration) = f.countdown(d)
+        override fun countdownShort(d: Duration) = f.countdownShort(d); override fun qibla(deg: Double) = f.qibla(deg)
+        override fun qiblaShort(deg: Float) = f.qiblaShort(deg); override fun grouped(n: Int) = f.grouped(n)
+        override fun percent(level: Float) = f.percent(level); override fun digits(s: String) = f.digits(s)
+    }
+
+    /** [TextFormat] with the face's words writes what 0.33's FaceText ([FaceText033], frozen) wrote. */
     @Test fun faceTextIsReproducedExactly() {
-        val zone = ZoneId.of("Asia/Dubai")
         for ((arabic, arabicDigits, h24) in combos) {
-            val old = FaceText(arabic, arabicDigits, h24)
-            val new = TextFormat.of(arabic, arabicDigits, h24, if (arabic) ArabicWords.FACE else EnglishWords)
-            val tag = { "ar=$arabic digits=$arabicDigits h24=$h24" }
+            faceSweep(FaceText033(arabic, arabicDigits, h24), api(TextFormat.of(arabic, arabicDigits, h24, if (arabic) ArabicWords.FACE else EnglishWords)),
+                "TextFormat ar=$arabic digits=$arabicDigits h24=$h24")
+        }
+        println("TextFormatTest: FaceText (0.33) against TextFormat compared over $compared cases")
+        assertTrue(compared > 1_000_000)
+    }
+
+    /** 0.34 step B: the face's FaceText, now on [TextFormat], still writes what 0.33's wrote. */
+    @Test fun faceTextStillWritesWhat033Wrote() {
+        for ((arabic, arabicDigits, h24) in combos) {
+            faceSweep(FaceText033(arabic, arabicDigits, h24), api(FaceText(arabic, arabicDigits, h24)), "FaceText ar=$arabic digits=$arabicDigits h24=$h24")
+        }
+        println("TextFormatTest: FaceText (0.33) against FaceText (now) compared over $compared cases")
+        assertTrue(compared > 1_000_000)
+    }
+
+    private fun faceSweep(old: FaceText033, new: FaceApi, label: String) {
+        val zone = ZoneId.of("Asia/Dubai")
+        run {
+            val tag = { label }
             for (h in 0..23) {
                 same(old.ampm(h), new.ampm(h)) { "${tag()} ampm($h)" }
                 same(old.hour(h), new.hour(h)) { "${tag()} hour($h)" }
@@ -56,42 +104,42 @@ class TextFormatTest {
             for (n in 0..59) same(old.twoDigits(n), new.twoDigits(n)) { "${tag()} twoDigits($n)" }
             same(old.numerals, new.numerals) { "${tag()} numerals" }
             for (p in Prayer.entries) {
-                same(old.name(p), new.prayer(p)) { "${tag()} name($p)" }
+                same(old.name(p), new.name(p)) { "${tag()} name($p)" }
                 for (k in 0L..6L) {
                     val d = LocalDate.of(2026, 11, 2).plusDays(k)
-                    same(old.name(p, d), new.prayer(p, d)) { "${tag()} name($p, $d)" }
+                    same(old.name(p, d), new.name(p, d)) { "${tag()} name($p, $d)" }
                 }
             }
             var d = LocalDate.of(2025, 1, 1)
             while (d.year < 2029) {
                 same(old.weekday(d), new.weekday(d)) { "${tag()} weekday($d)" }
-                same(old.date(d), new.date(d, weekday = true, short = true, year = false)) { "${tag()} date($d)" }
+                same(old.date(d), new.date(d)) { "${tag()} date($d)" }
                 val hd = HijriDate.of(d)
-                same(old.hijri(hd), new.hijri(hd, year = false)) { "${tag()} hijri($hd)" }
+                same(old.hijri(hd), new.hijri(hd)) { "${tag()} hijri($hd)" }
                 d = d.plusDays(1)
             }
             for (month in 1..12) for (day in listOf(1, 9, 10, 29, 30)) {
                 val hd = HijriDate(day, month, 1448)
-                same(old.hijri(hd), new.hijri(hd, year = false)) { "${tag()} hijri($hd)" }
+                same(old.hijri(hd), new.hijri(hd)) { "${tag()} hijri($hd)" }
             }
             val seconds = (-120L..200_000L step 7) + (0L..90_000L step 60).flatMap { listOf(it, it + 1, it + 59) }
             for (s in seconds) {
                 val dur = Duration.ofSeconds(s)
-                same(old.countdown(dur), new.remaining(dur)) { "${tag()} countdown(${s}s)" }
-                same(old.countdownShort(dur), new.spanShort(dur)) { "${tag()} countdownShort(${s}s)" }
+                same(old.countdown(dur), new.countdown(dur)) { "${tag()} countdown(${s}s)" }
+                same(old.countdownShort(dur), new.countdownShort(dur)) { "${tag()} countdownShort(${s}s)" }
             }
             var deg = -1.0
             while (deg <= 361.0) {
                 same(old.qibla(deg), new.qibla(deg)) { "${tag()} qibla($deg)" }
-                same(old.qiblaShort(deg.toFloat()), new.bearingRounded(deg.toFloat())) { "${tag()} qiblaShort($deg)" }
+                same(old.qiblaShort(deg.toFloat()), new.qiblaShort(deg.toFloat())) { "${tag()} qiblaShort($deg)" }
                 deg += 0.0125
             }
             for (x in listOf(0.5, 1.5, 2.5, 258.5, 359.5, 359.6)) {
                 same(old.qibla(x), new.qibla(x)) { "${tag()} qibla($x)" }
-                same(old.qiblaShort(x.toFloat()), new.bearingRounded(x.toFloat())) { "${tag()} qiblaShort($x)" }
+                same(old.qiblaShort(x.toFloat()), new.qiblaShort(x.toFloat())) { "${tag()} qiblaShort($x)" }
             }
             for (n in (0..20_000) + (0..2_000_000 step 997) + listOf(Int.MAX_VALUE, -1, -1234567)) {
-                same(old.grouped(n), new.grouped(n.toLong())) { "${tag()} grouped($n)" }
+                same(old.grouped(n), new.grouped(n)) { "${tag()} grouped($n)" }
             }
             for (i in 0..2000) {
                 val level = i / 2000f
@@ -103,8 +151,6 @@ class TextFormatTest {
                 if (s.all { it !in '٠'..'۹' }) same(old.digits(s), new.digits(s)) { "${tag()} digits($s)" }
             }
         }
-        println("TextFormatTest: FaceText compared over $compared cases")
-        assertTrue(compared > 1_000_000)
     }
 
     /** FaceData's own words ("Minhad", "Open Minhad", "bpm", "steps", "Qibla") are the Words' (FaceData.build, FaceRenderer). */
@@ -120,12 +166,12 @@ class TextFormatTest {
         for (d in DayOfWeek.entries.drop(1)) assertEquals(ArabicWords.FACE.weekday(d), ArabicWords.STANDARD.weekday(d))
         // The face's own tables, from which [EnglishWords] and [ArabicWords.FACE] were written.
         for (d in DayOfWeek.entries) {
-            assertEquals(FaceText.WEEKDAYS_EN[d.value - 1], EnglishWords.weekday(d))
-            assertEquals(FaceText.WEEKDAYS_AR[d.value - 1], ArabicWords.FACE.weekday(d))
+            assertEquals(FaceText033.WEEKDAYS_EN[d.value - 1], EnglishWords.weekday(d))
+            assertEquals(FaceText033.WEEKDAYS_AR[d.value - 1], ArabicWords.FACE.weekday(d))
         }
         for (m in Month.entries) {
-            assertEquals(FaceText.MONTHS_EN[m.value - 1], EnglishWords.month(m, inDate = true))
-            assertEquals(FaceText.MONTHS_AR[m.value - 1], ArabicWords.FACE.month(m, inDate = true))
+            assertEquals(FaceText033.MONTHS_EN[m.value - 1], EnglishWords.month(m, inDate = true))
+            assertEquals(FaceText033.MONTHS_AR[m.value - 1], ArabicWords.FACE.month(m, inDate = true))
         }
     }
 

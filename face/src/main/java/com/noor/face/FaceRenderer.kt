@@ -381,7 +381,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val k = p.size.scale.coerceAtMost(ElementSize.L.scale)
         val compact = slot.small || (slot == Slot.CENTER && b.hw < 0.5f)
         val color = colorOf(p)
-        val rtl = data.text.arabic
+        val rtl = data.text.lang.rtl
         val next = data.next
         when (p.element) {
             Element.NONE -> Unit
@@ -458,7 +458,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val sec = if (showSec) data.text.twoDigits(f.second) else null
         val wSec = if (sec != null) text.measureText(sec) else 0f
         val wAm = if (small != null) text.measureText(small) else 0f
-        val rtl = data.text.arabic
+        val rtl = data.text.lang.rtl
         // (0.32) The seconds always follow the minutes, on the line, beside them. AM/PM stands on the other side when
         // the seconds are shown (until 0.31 it stood over them and read "PM 30"), and in Arabic always (before the time).
         val amLeft = small != null && (rtl || sec != null)
@@ -513,7 +513,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val am = data.ampm ?: return
         val big = text.textSize
         text.typeface = fonts.body(design.theme.font); text.textSize = big * 0.2f; text.color = lit(design.theme.soft)
-        val rtl = data.text.arabic
+        val rtl = data.text.lang.rtl
         text.textAlign = if (rtl) Paint.Align.RIGHT else Paint.Align.LEFT
         val ax = if (rtl) x - hoursW / 2f - big * 0.08f else x + hoursW / 2f + big * 0.08f
         drawWords(canvas, am, ax, y - lineH * 0.5f + off, text)
@@ -536,7 +536,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     private fun times(canvas: Canvas, slot: Slot, b: FaceGeometry.Box, x: Float, y: Float, w: Float, h0: Float, k: Float, color: Int, compact: Boolean) {
         val lines = data.prayers
         if (lines.isEmpty()) { single(canvas, data.setupHint, x, y, w, h0, k * 0.8f, design.theme.soft); return }
-        val rtl = data.text.arabic
+        val rtl = data.text.lang.rtl
         if (slot == Slot.CENTER && !compact) {
             // The whole day: one row per time; it takes the space above and below when those are free (0.32: and the
             // bottom edge too when that is free, for larger rows).
@@ -663,7 +663,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
 
     private fun qibla(canvas: Canvas, x: Float, y: Float, w: Float, h: Float, k: Float, color: Int, compact: Boolean) {
         val deg = data.qiblaDeg
-        if (deg == null) { single(canvas, data.text.let { if (it.arabic) "القبلة" else "Qibla" }, x, y, w, h, k, color); return }
+        if (deg == null) { single(canvas, data.text.words.qibla, x, y, w, h, k, color); return }
         if (compact) {
             val a = min(w, h) * 0.2f * k
             fill.shader = null; fill.color = lit(color)
@@ -679,7 +679,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         textPaint(fonts.body(design.theme.font), color)
         val tw = fit(s, h * 0.58f * k, w * 0.82f)
         val a = text.textSize * 0.42f
-        val rtl = data.text.arabic
+        val rtl = data.text.lang.rtl
         val ax = if (rtl) x + tw / 2f + a * 1.6f else x - tw / 2f - a * 1.6f
         centred(canvas, s, x + (if (rtl) -a * 0.8f else a * 0.8f), y)
         fill.shader = null; fill.color = lit(design.theme.accent)
