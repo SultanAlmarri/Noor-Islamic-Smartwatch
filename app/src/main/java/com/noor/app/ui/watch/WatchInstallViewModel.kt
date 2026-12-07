@@ -1,0 +1,159 @@
+package com.noor.app.ui.watch
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import androidx.concurrent.futures.await
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.wear.remote.interactions.RemoteActivityHelper
+import com.noor.app.data.PlayServices
+import com.noor.app.watchinstall.CarriedWatchApp
+import com.noor.app.watchinstall.HostPort
+import com.noor.app.watchinstall.WatchApkSender
+import com.noor.app.watchinstall.WatchFinder
+import com.noor.app.watchinstall.WifiInstaller
+import com.noor.prayer.WatchUpdate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** (0.35) A send of the watch app over Bluetooth, as the phone sees it. */
+sealed interface BluetoothSend {
+    data class Sending(val progress: Float) : BluetoothSend
+    /** The whole file went at [atMs]; the watch says the rest ([com.noor.prayer.WatchReport.updateState]). */
+    data class Sent(val atMs: Long) : BluetoothSend
+    data object Failed : BluetoothSend
+}
+
+/** (0.35) The install over Wi-Fi, as the page shows it. */
+data class WifiState(
+    /** What Wireless debugging the phone sees on the Wi-Fi: where to pair, where to connect. */
+    val pairAt: HostPort? = null,
+    val connectAt: HostPort? = null,
+    val step: WifiStep = WifiStep.Ready,
+)
+
+sealed interface WifiStep {
+    data object Ready : WifiStep
+    data class Working(val step: WifiInstaller.Step) : WifiStep
+    data object Done : WifiStep
+    data class Failed(val why: WifiInstaller.Failure, val detail: String) : WifiStep
+}
+
+/**
+ * (0.35) Installing and updating Minhad on the watch from the phone (builds from GitHub: the phone carries the watch app,
+ * [CarriedWatchApp]). Over Bluetooth for a watch whose Minhad takes its updates from the phone ([WatchApkSender]); over
+ * Wi-Fi otherwise ([WifiInstaller]). Nothing of it in a build from Google Play, which installs Minhad on the watch itself.
+ */
+class WatchInstallViewModel(app: Application) : AndroidViewModel(app) {
+    private val context = app
+
+    /** The watch app this phone carries (null: none, as in a debug build), read once. */
+    private val _carried = MutableStateFlow<CarriedWatchApp?>(null)
+    val carried: StateFlow<CarriedWatchApp?> = _carried.asStateFlow()
+
+    /** From Google Play: Play installs Minhad on the watch; none of this is offered. */
+    val fromPlay: Boolean by lazy {
+        runCatching {
+            val pm = context.packageManager
+            val installer = if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(context.packageName).installingPackageName
+            else @Suppress("DEPRECATION") pm.getInstallerPackageName(context.packageName)
+            installer == "com.android.vending"
+        }.getOrDefault(false)
+    }
+
+    init {
+        viewModelScope.launch { _carried.value = withContext(Dispatchers.IO) { CarriedWatchApp.read(context) } }
+    }
+
+    // ---- Over Bluetooth ----
+
+    private val _sends = MutableStateFlow<Map<String, BluetoothSend>>(emptyMap())
+    val sends: StateFlow<Map<String, BluetoothSend>> = _sends.asStateFlow()
+
+    fun update(nodeId: String) {
+        val app = _carried.value ?: return
+        if (_sends.value[nodeId] is BluetoothSend.Sending) return
+        _sends.update { it + (nodeId to BluetoothSend.Sending(0f)) }
+        viewModelScope.launch {
+            val ok = WatchApkSender(context).send(nodeId, app) { p -> _sends.update { it + (nodeId to BluetoothSend.Sending(p)) } }
+            _sends.update { it + (nodeId to if (ok) BluetoothSend.Sent(System.currentTimeMillis()) else BluetoothSend.Failed) }
+        }
+    }
+
+    /** Opens Minhad's update screen on the watch (to allow the install there, or to confirm it). */
+    fun showOnWatch(nodeId: String) {
+        viewModelScope.launch {
+            if (!PlayServices.available(context)) return@launch
+            runCatching {
+                val intent = Intent(Intent.ACTION_VIEW).addCategory(Intent.CATEGORY_BROWSABLE).setData(Uri.parse(WatchUpdate.LINK))
+                withTimeoutOrNull(20_000) { RemoteActivityHelper(context).startRemoteActivity(intent, nodeId).await() }
+            }.onFailure { Log.w(TAG, "Could not open the update screen on $nodeId", it) }
+        }
+    }
+
+    // ---- Over Wi-Fi ----
+
+    private val _wifi = MutableStateFlow(WifiState())
+    val wifi: StateFlow<WifiState> = _wifi.asStateFlow()
+    private var finding: Job? = null
+    private var installing: Job? = null
+
+    /** Looks for the watch's Wireless debugging on the Wi-Fi while the install sheet is open. */
+    fun startFinding() {
+        if (finding?.isActive == true) return
+        finding = viewModelScope.launch {
+            runCatching {
+                WatchFinder(context).watch().collect { found ->
+                    val (pair, connect) = WatchFinder.choose(found)
+                    _wifi.update { it.copy(pairAt = pair, connectAt = connect ?: it.connectAt?.takeIf { c -> pair == null || c.host == pair.host }) }
+                }
+            }.onFailure { Log.w(TAG, "Wi-Fi discovery failed", it) }
+        }
+    }
+
+    fun stopFinding() { finding?.cancel(); finding = null }
+
+    /**
+     * Pairs (when a [code] is given) and installs. [typedPair] and [typedConnect]: addresses the user typed, when the
+     * phone did not find the watch by itself.
+     */
+    fun installOverWifi(code: String, typedPair: HostPort? = null, typedConnect: HostPort? = null) {
+        val app = _carried.value ?: return
+        if (installing?.isActive == true) return
+        installing = viewModelScope.launch {
+            val pairAt = typedPair ?: _wifi.value.pairAt
+            val step: (WifiInstaller.Step) -> Unit = { s -> _wifi.update { it.copy(step = WifiStep.Working(s)) } }
+            try {
+                WifiInstaller(context).install(app, pairAt, code.filter(Char::isDigit).takeIf { it.isNotEmpty() }, connectAt = {
+                    typedConnect ?: _wifi.value.connectAt?.takeIf { pairAt == null || it.host == pairAt.host }
+                    // Once paired, the watch announces where it listens: give it a few seconds to be found.
+                    ?: withTimeoutOrNull(12_000) { _wifi.first { w -> w.connectAt != null && (pairAt == null || w.connectAt.host == pairAt.host) }.connectAt }
+                }, step = step)
+                _wifi.update { it.copy(step = WifiStep.Done) }
+            } catch (e: WifiInstaller.Failed) {
+                _wifi.update { it.copy(step = WifiStep.Failed(e.why, e.detail)) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Install over Wi-Fi failed", e)
+                _wifi.update { it.copy(step = WifiStep.Failed(WifiInstaller.Failure.UNREACHABLE, e.message.orEmpty())) }
+            }
+        }
+    }
+
+    /** Back to the start (after a failure, or when the sheet closes). An install under way is left to finish. */
+    fun resetWifi() { if (installing?.isActive != true) _wifi.update { it.copy(step = WifiStep.Ready) } }
+
+    private companion object { const val TAG = "NoorWatchInstall" }
+}

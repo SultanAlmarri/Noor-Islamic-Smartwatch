@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: Install on watch over Wi-Fi, Update watch over Bluetooth (ui/watch/WatchInstallSection.kt). Kept apart from strings.xml, which other work edits. -->
+<resources>
+    <string name="wi_title_update">Actualizar Minhad en el reloj</string>
+    <string name="wi_title_install">Instalar Minhad en el reloj</string>
+    <string name="wi_percent">%1$s %%</string>
+    <string name="wi_bt_ready">Minhad %1$s está listo para tu reloj, que tiene la %2$s. Va por Bluetooth.</string>
+    <string name="wi_bt_button">Actualizar reloj</string>
+    <string name="wi_bt_sending">Enviando al reloj · %1$s</string>
+    <string name="wi_bt_receiving">Tu reloj lo está recibiendo…</string>
+    <string name="wi_bt_installing">Instalando en el reloj. Minhad se reinicia allí solo.</string>
+    <string name="wi_bt_consent">En el reloj, permite que Minhad instale sus actualizaciones. Solo una vez.</string>
+    <string name="wi_bt_confirm">Toca Instalar en el reloj.</string>
+    <string name="wi_bt_show">Mostrar en el reloj</string>
+    <string name="wi_bt_refused">Tu reloj no aceptó el archivo. Inténtalo de nuevo.</string>
+    <string name="wi_bt_failed">La actualización no terminó en el reloj.</string>
+    <string name="wi_bt_unsent">No llegó al reloj. Acerca el reloj al teléfono y vuelve a intentarlo.</string>
+    <string name="wi_try_again">Reintentar</string>
+    <string name="wi_wifi_install_body">Desde este teléfono, por Wi-Fi, sin ordenador. Unos dos minutos en el reloj la primera vez.</string>
+    <string name="wi_wifi_update_body">Tu reloj tiene la %1$s. Para recibir la %2$s necesita Wi-Fi solo esta vez; después, las actualizaciones llegan por Bluetooth.</string>
+    <string name="wi_wifi_button">Instalar en el reloj</string>
+    <string name="wi_wifi_update_button">Actualizar por Wi-Fi</string>
+    <string name="wi_wifi_old_phone">Instalar desde el teléfono requiere Android 12 o posterior en el teléfono. Usa la guía de instalación.</string>
+    <string name="wi_guide">Instalar con un ordenador</string>
+    <string name="wi_sheet_title">Instalar en el reloj</string>
+    <string name="wi_sheet_lead">Android solo deja que un teléfono instale una app en un reloj mediante las opciones de desarrollador del propio reloj. Actívalas una vez; Minhad hace el resto.</string>
+    <string name="wi_step1_title">Activa las opciones de desarrollador</string>
+    <string name="wi_step1_body">En el reloj, abre Ajustes, luego Acerca del reloj y luego Información de software. Toca Versión de software hasta que el reloj diga que el modo desarrollador está activado.</string>
+    <string name="wi_step2_title">Activa la depuración inalámbrica</string>
+    <string name="wi_step2_body">En Ajustes, abre Opciones de desarrollador. Activa Depuración ADB y Depuración inalámbrica. Mantén el reloj en la misma red Wi-Fi que este teléfono.</string>
+    <string name="wi_step3_title">Vincúlalo con este teléfono</string>
+    <string name="wi_step3_body">Toca Depuración inalámbrica, luego Vincular nuevo dispositivo, y escribe aquí el código de seis dígitos que muestra el reloj.</string>
+    <string name="wi_code_hint">Código de seis dígitos</string>
+    <string name="wi_searching">Buscando tu reloj en la red Wi-Fi…</string>
+    <string name="wi_found">Tu reloj se encontró en la red Wi-Fi.</string>
+    <string name="wi_type_address">Escribir la dirección</string>
+    <string name="wi_pair_address">La dirección de Vincular nuevo dispositivo</string>
+    <string name="wi_connect_address">La dirección de la pantalla Depuración inalámbrica</string>
+    <string name="wi_address_hint">192.168.1.23:37159</string>
+    <string name="wi_install">Instalar</string>
+    <string name="wi_pairing">Vinculando con el reloj…</string>
+    <string name="wi_connecting">Conectando con el reloj…</string>
+    <string name="wi_sending">Enviando Minhad al reloj · %1$s</string>
+    <string name="wi_installing">Instalando en el reloj…</string>
+    <string name="wi_keep_open">Deja esta página abierta y el reloj despierto.</string>
+    <string name="wi_done_title">Minhad está en tu reloj</string>
+    <string name="wi_done_body">Ya puedes desactivar la depuración inalámbrica. Abre Minhad una vez en el reloj: desde entonces sigue a este teléfono.</string>
+    <string name="wi_done">Listo</string>
+    <string name="wi_err_code">El código no coincide. Vincular nuevo dispositivo muestra un código nuevo cada vez: escribe el que se ve ahora en el reloj.</string>
+    <string name="wi_err_address">Vinculado, pero no se encontró la depuración inalámbrica en sí. Toca Escribir la dirección y escribe la dirección de su pantalla.</string>
+    <string name="wi_err_not_paired">Tu reloj no dejó entrar a este teléfono. Vincúlalo de nuevo: toca Vincular nuevo dispositivo en el reloj y escribe su código.</string>
+    <string name="wi_err_unreachable">Tu reloj no respondió. Comprueba que esté en la misma red Wi-Fi que este teléfono, que la depuración inalámbrica esté activada y que su pantalla esté despierta.</string>
+    <string name="wi_err_refused">Tu reloj no lo instaló. Respondió: %1$s</string>
+    <string name="wi_privacy">Minhad solo habla con tu reloj, en tu propia red Wi-Fi.</string>
+    <string name="credits_adb_body">La instalación en el reloj desde el teléfono sigue la vinculación y el protocolo de adb (© The Android Open Source Project), el SPAKE2 de BoringSSL (© The BoringSSL Authors) y Shizuku (© RikkaW and RikkaApps), todos bajo la Apache License 2.0.</string>
+</resources>

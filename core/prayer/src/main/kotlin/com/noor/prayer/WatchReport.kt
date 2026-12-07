@@ -55,6 +55,15 @@ data class WatchReport(
     val studioLevel: Int? = null,
     /** 0.32: the watch may read heart rate and steps for the face (null = not reported, or no design asks for them). */
     val healthAllowed: Boolean? = null,
+    /**
+     * 0.35: the watch app takes its own updates from the phone over Bluetooth ([WatchUpdate.LEVEL]; null = a watch app
+     * of 0.34 or earlier, which cannot: it is updated once over Wi-Fi or from a computer).
+     */
+    val updateLevel: Int? = null,
+    /** 0.35: where an update sent from the phone stands on the watch ([WatchUpdate] states; null = none under way). */
+    val updateState: String? = null,
+    /** 0.35: the version code of that update. */
+    val updateVersion: Long? = null,
 ) {
     fun encode(): String = buildString {
         fun put(k: String, v: Any?) { if (v != null) append(k).append('=').append(v).append('\n') }
@@ -67,6 +76,7 @@ data class WatchReport(
         put("faceVar", faceVariant); put("faceChosen", faceChosen); put("facePick", faceNeedsPick)
         put("studio", studioSupported); put("studioOn", studioActive); put("studioAt", studioStamp)
         put("studioLevel", studioLevel); put("health", healthAllowed)
+        put("upd", updateLevel); put("updState", updateState?.takeIf(WatchUpdate::isState)); put("updVer", updateVersion)
     }
 
     companion object {
@@ -103,6 +113,9 @@ data class WatchReport(
                 studioStamp = m["studioAt"]?.toLongOrNull(),
                 studioLevel = m["studioLevel"]?.toIntOrNull(),
                 healthAllowed = m["health"]?.let { it == "true" },
+                updateLevel = m["upd"]?.toIntOrNull(),
+                updateState = m["updState"]?.takeIf(WatchUpdate::isState),
+                updateVersion = m["updVer"]?.toLongOrNull(),
             )
         }.getOrNull()
     }

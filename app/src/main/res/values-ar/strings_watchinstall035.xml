@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: Install on watch over Wi-Fi, Update watch over Bluetooth (ui/watch/WatchInstallSection.kt). Kept apart from strings.xml, which other work edits. -->
+<resources>
+    <string name="wi_title_update">حدّث منهاد على ساعتك</string>
+    <string name="wi_title_install">ثبّت منهاد على ساعتك</string>
+    <string name="wi_percent">%1$s٪</string>
+    <string name="wi_bt_ready">منهاد %1$s جاهز لساعتك، وفيها الإصدار %2$s. يصلها عبر البلوتوث.</string>
+    <string name="wi_bt_button">حدّث الساعة</string>
+    <string name="wi_bt_sending">يُرسَل إلى ساعتك · %1$s</string>
+    <string name="wi_bt_receiving">ساعتك تستقبله…</string>
+    <string name="wi_bt_installing">يُثبَّت على ساعتك. يعيد منهاد تشغيل نفسه هناك.</string>
+    <string name="wi_bt_consent">في ساعتك، اسمح لمنهاد بتثبيت تحديثاته. تفعل ذلك مرة واحدة فقط.</string>
+    <string name="wi_bt_confirm">اضغط «تثبيت» على ساعتك.</string>
+    <string name="wi_bt_show">اعرضه على الساعة</string>
+    <string name="wi_bt_refused">لم تقبل ساعتك الملف. أعد المحاولة.</string>
+    <string name="wi_bt_failed">لم يكتمل التحديث على ساعتك.</string>
+    <string name="wi_bt_unsent">لم يصل إلى ساعتك. قرّب الساعة من الهاتف ثم أعد المحاولة.</string>
+    <string name="wi_try_again">أعد المحاولة</string>
+    <string name="wi_wifi_install_body">من هذا الهاتف عبر Wi-Fi، بلا حاسوب. نحو دقيقتين على الساعة في المرة الأولى.</string>
+    <string name="wi_wifi_update_body">في ساعتك الإصدار %1$s. ليصلها %2$s تحتاج إلى Wi-Fi هذه المرة فقط، وبعدها تصل التحديثات عبر البلوتوث.</string>
+    <string name="wi_wifi_button">ثبّت على الساعة</string>
+    <string name="wi_wifi_update_button">حدّث عبر Wi-Fi</string>
+    <string name="wi_wifi_old_phone">التثبيت من الهاتف يحتاج إلى Android 12 أو أحدث في الهاتف. استعمل دليل التثبيت بدلًا منه.</string>
+    <string name="wi_guide">التثبيت بحاسوب بدلًا من ذلك</string>
+    <string name="wi_sheet_title">التثبيت على ساعتك</string>
+    <string name="wi_sheet_lead">لا يسمح Android للهاتف بتثبيت تطبيق على الساعة إلا عبر مفاتيح المطوّر في الساعة نفسها. شغّلها مرة واحدة، ومنهاد يتولى الباقي.</string>
+    <string name="wi_step1_title">شغّل خيارات المطوّر</string>
+    <string name="wi_step1_body">في الساعة افتح الإعدادات، ثم «حول الساعة»، ثم «معلومات البرنامج». اضغط «إصدار البرنامج» حتى تقول الساعة إن وضع المطوّر قد شُغِّل.</string>
+    <string name="wi_step2_title">شغّل تصحيح الأخطاء اللاسلكي</string>
+    <string name="wi_step2_body">في الإعدادات افتح «خيارات المطوّر». شغّل «تصحيح أخطاء ADB» و«تصحيح الأخطاء اللاسلكي». أبقِ الساعة على شبكة Wi-Fi نفسها التي عليها هذا الهاتف.</string>
+    <string name="wi_step3_title">أقرِنها بهذا الهاتف</string>
+    <string name="wi_step3_body">اضغط «تصحيح الأخطاء اللاسلكي»، ثم «إقران جهاز جديد»، واكتب هنا الرمز المكوّن من ستة أرقام الذي تعرضه الساعة.</string>
+    <string name="wi_code_hint">رمز من ستة أرقام</string>
+    <string name="wi_searching">يبحث عن ساعتك في شبكة Wi-Fi…</string>
+    <string name="wi_found">وُجدت ساعتك في شبكة Wi-Fi.</string>
+    <string name="wi_type_address">اكتب العنوان بدلًا من ذلك</string>
+    <string name="wi_pair_address">العنوان الظاهر في «إقران جهاز جديد»</string>
+    <string name="wi_connect_address">العنوان الظاهر في شاشة «تصحيح الأخطاء اللاسلكي»</string>
+    <string name="wi_address_hint">192.168.1.23:37159</string>
+    <string name="wi_install">ثبّت</string>
+    <string name="wi_pairing">يقترن بساعتك…</string>
+    <string name="wi_connecting">يتصل بساعتك…</string>
+    <string name="wi_sending">يُرسَل منهاد إلى ساعتك · %1$s</string>
+    <string name="wi_installing">يُثبَّت على ساعتك…</string>
+    <string name="wi_keep_open">أبقِ هذه الصفحة مفتوحة والساعة مستيقظة.</string>
+    <string name="wi_done_title">منهاد على ساعتك</string>
+    <string name="wi_done_body">يمكنك الآن إيقاف «تصحيح الأخطاء اللاسلكي». افتح منهاد في الساعة مرة واحدة، فيتبع هذا الهاتف من بعدها.</string>
+    <string name="wi_done">تم</string>
+    <string name="wi_err_code">لم يتطابق الرمز. تعرض «إقران جهاز جديد» رمزًا جديدًا في كل مرة: اكتب الرمز الظاهر على الساعة الآن.</string>
+    <string name="wi_err_address">تمّ الإقران، لكن لم يُعثر على «تصحيح الأخطاء اللاسلكي» نفسه. اضغط «اكتب العنوان بدلًا من ذلك» واكتب العنوان الظاهر في شاشته.</string>
+    <string name="wi_err_not_paired">لم تسمح ساعتك لهذا الهاتف بالدخول. أقرِنها من جديد: اضغط «إقران جهاز جديد» في الساعة واكتب رمزها.</string>
+    <string name="wi_err_unreachable">لم تستجب ساعتك. تأكّد أنها على شبكة Wi-Fi نفسها التي عليها الهاتف، وأن «تصحيح الأخطاء اللاسلكي» مُشغَّل، وأن شاشتها مستيقظة.</string>
+    <string name="wi_err_refused">لم تثبّته ساعتك. قالت: %1$s</string>
+    <string name="wi_privacy">لا يتحدث منهاد إلا إلى ساعتك، على شبكة Wi-Fi الخاصة بك.</string>
+    <string name="credits_adb_body">التثبيت على الساعة من الهاتف يتبع إقران adb وبروتوكوله (© The Android Open Source Project)، وSPAKE2 من BoringSSL (© The BoringSSL Authors)، وShizuku (© RikkaW and RikkaApps)، وكلها برخصة Apache 2.0.</string>
+</resources>

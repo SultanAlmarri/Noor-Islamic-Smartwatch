@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: Install on watch over Wi-Fi, Update watch over Bluetooth (ui/watch/WatchInstallSection.kt). Kept apart from strings.xml, which other work edits. -->
+<resources>
+    <string name="wi_title_update">Minhad auf der Uhr aktualisieren</string>
+    <string name="wi_title_install">Minhad auf der Uhr installieren</string>
+    <string name="wi_percent">%1$s %%</string>
+    <string name="wi_bt_ready">Minhad %1$s ist für Ihre Uhr bereit, auf der %2$s läuft. Es kommt per Bluetooth.</string>
+    <string name="wi_bt_button">Uhr aktualisieren</string>
+    <string name="wi_bt_sending">Wird an die Uhr gesendet · %1$s</string>
+    <string name="wi_bt_receiving">Ihre Uhr empfängt es…</string>
+    <string name="wi_bt_installing">Wird auf der Uhr installiert. Minhad startet dort von selbst neu.</string>
+    <string name="wi_bt_consent">Erlauben Sie Minhad auf der Uhr, seine Updates zu installieren. Nur dieses eine Mal.</string>
+    <string name="wi_bt_confirm">Tippen Sie auf der Uhr auf „Installieren“.</string>
+    <string name="wi_bt_show">Auf der Uhr zeigen</string>
+    <string name="wi_bt_refused">Ihre Uhr hat die Datei nicht angenommen. Versuchen Sie es erneut.</string>
+    <string name="wi_bt_failed">Das Update wurde auf der Uhr nicht abgeschlossen.</string>
+    <string name="wi_bt_unsent">Es kam nicht auf der Uhr an. Halten Sie die Uhr nahe am Telefon und versuchen Sie es erneut.</string>
+    <string name="wi_try_again">Erneut versuchen</string>
+    <string name="wi_wifi_install_body">Von diesem Telefon, über WLAN, ohne Computer. Beim ersten Mal etwa zwei Minuten an der Uhr.</string>
+    <string name="wi_wifi_update_body">Auf Ihrer Uhr läuft %1$s. Für %2$s braucht es dieses eine Mal WLAN; danach kommen Updates per Bluetooth.</string>
+    <string name="wi_wifi_button">Auf der Uhr installieren</string>
+    <string name="wi_wifi_update_button">Über WLAN aktualisieren</string>
+    <string name="wi_wifi_old_phone">Die Installation vom Telefon aus braucht Android 12 oder neuer auf dem Telefon. Nutzen Sie stattdessen die Installationsanleitung.</string>
+    <string name="wi_guide">Stattdessen mit einem Computer installieren</string>
+    <string name="wi_sheet_title">Auf der Uhr installieren</string>
+    <string name="wi_sheet_lead">Android lässt ein Telefon nur über die eigenen Entwicklerschalter der Uhr eine App auf ihr installieren. Schalten Sie sie einmal ein; den Rest erledigt Minhad.</string>
+    <string name="wi_step1_title">Entwickleroptionen einschalten</string>
+    <string name="wi_step1_body">Öffnen Sie auf der Uhr „Einstellungen“, dann „Info zur Uhr“, dann „Softwareinformationen“. Tippen Sie auf „Softwareversion“, bis die Uhr meldet, dass der Entwicklermodus eingeschaltet ist.</string>
+    <string name="wi_step2_title">Debugging über WLAN einschalten</string>
+    <string name="wi_step2_body">Öffnen Sie in den Einstellungen „Entwickleroptionen“. Schalten Sie „ADB-Debugging“ und „Debugging über WLAN“ ein. Die Uhr muss im selben WLAN sein wie dieses Telefon.</string>
+    <string name="wi_step3_title">Mit diesem Telefon koppeln</string>
+    <string name="wi_step3_body">Tippen Sie auf „Debugging über WLAN“, dann auf „Neues Gerät koppeln“, und geben Sie hier den sechsstelligen Code ein, den die Uhr zeigt.</string>
+    <string name="wi_code_hint">Sechsstelliger Code</string>
+    <string name="wi_searching">Ihre Uhr wird im WLAN gesucht…</string>
+    <string name="wi_found">Ihre Uhr wurde im WLAN gefunden.</string>
+    <string name="wi_type_address">Stattdessen die Adresse eingeben</string>
+    <string name="wi_pair_address">Die Adresse unter „Neues Gerät koppeln“</string>
+    <string name="wi_connect_address">Die Adresse auf dem Bildschirm „Debugging über WLAN“</string>
+    <string name="wi_address_hint">192.168.1.23:37159</string>
+    <string name="wi_install">Installieren</string>
+    <string name="wi_pairing">Kopplung mit der Uhr…</string>
+    <string name="wi_connecting">Verbindung zur Uhr…</string>
+    <string name="wi_sending">Minhad wird an die Uhr gesendet · %1$s</string>
+    <string name="wi_installing">Wird auf der Uhr installiert…</string>
+    <string name="wi_keep_open">Lassen Sie diese Seite offen und die Uhr wach.</string>
+    <string name="wi_done_title">Minhad ist auf Ihrer Uhr</string>
+    <string name="wi_done_body">Sie können „Debugging über WLAN“ jetzt ausschalten. Öffnen Sie Minhad einmal auf der Uhr: Danach folgt es diesem Telefon.</string>
+    <string name="wi_done">Fertig</string>
+    <string name="wi_err_code">Der Code passte nicht. „Neues Gerät koppeln“ zeigt jedes Mal einen neuen Code: Geben Sie den ein, der jetzt auf der Uhr steht.</string>
+    <string name="wi_err_address">Gekoppelt, aber „Debugging über WLAN“ selbst wurde nicht gefunden. Tippen Sie auf „Stattdessen die Adresse eingeben“ und geben Sie die Adresse auf seinem Bildschirm ein.</string>
+    <string name="wi_err_not_paired">Ihre Uhr hat dieses Telefon nicht hereingelassen. Koppeln Sie erneut: Tippen Sie auf der Uhr auf „Neues Gerät koppeln“ und geben Sie den Code ein.</string>
+    <string name="wi_err_unreachable">Ihre Uhr hat nicht geantwortet. Prüfen Sie, ob sie im selben WLAN ist wie dieses Telefon, ob „Debugging über WLAN“ an ist und ob ihr Bildschirm wach ist.</string>
+    <string name="wi_err_refused">Ihre Uhr hat es nicht installiert. Ihre Antwort: %1$s</string>
+    <string name="wi_privacy">Minhad spricht nur mit Ihrer Uhr, in Ihrem eigenen WLAN.</string>
+    <string name="credits_adb_body">Die Installation auf der Uhr vom Telefon aus folgt der Kopplung und dem Protokoll von adb (© The Android Open Source Project), dem SPAKE2 von BoringSSL (© The BoringSSL Authors) und Shizuku (© RikkaW and RikkaApps), alle unter der Apache License 2.0.</string>
+</resources>

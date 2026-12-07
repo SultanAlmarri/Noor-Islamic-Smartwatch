@@ -202,6 +202,7 @@ fun WatchContent(
             }
         }
 
+        WatchInstallSection(state, f, actions.openGuide) // (0.35) Install on watch / Update watch: WatchInstallSection.kt
         if (!setUp) actions.studioDesign?.let { d -> com.noor.app.ui.watch.studio.StudioCard(d, actions.studioConfig, studioOn, actions.glow, compact = true, onOpen = actions.openStudio) }
 
         // Where the prayer alerts sound, as the Adhan tab has it ("Alert on   Phone ›"), which the row opens. (0.27, the

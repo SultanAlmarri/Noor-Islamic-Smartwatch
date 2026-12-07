@@ -527,7 +527,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 Credit(R.string.credits_times, stringResource(R.string.credits_times_body))
                 Credit(R.string.credits_sky, stringResource(R.string.credits_sky_body))
                 Credit(R.string.credits_sounds, stringResource(R.string.credits_sounds_body))
-                Credit(R.string.credits_software, stringResource(R.string.credits_software_body))
+                Credit(R.string.credits_software, stringResource(R.string.credits_software_body) + "\n" + stringResource(R.string.credits_adb_body))
             }
         }
     }

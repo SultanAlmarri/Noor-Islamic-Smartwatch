@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: Install on watch over Wi-Fi, Update watch over Bluetooth (ui/watch/WatchInstallSection.kt). Kept apart from strings.xml, which other work edits. -->
+<resources>
+    <string name="wi_title_update">Обновить Minhad на часах</string>
+    <string name="wi_title_install">Установить Minhad на часы</string>
+    <string name="wi_percent">%1$s %%</string>
+    <string name="wi_bt_ready">Minhad %1$s готов для ваших часов, на которых %2$s. Передаётся по Bluetooth.</string>
+    <string name="wi_bt_button">Обновить часы</string>
+    <string name="wi_bt_sending">Отправка на часы · %1$s</string>
+    <string name="wi_bt_receiving">Часы принимают обновление…</string>
+    <string name="wi_bt_installing">Устанавливается на часы. Minhad перезапустится там сам.</string>
+    <string name="wi_bt_consent">На часах разрешите Minhad устанавливать свои обновления. Это нужно один раз.</string>
+    <string name="wi_bt_confirm">Нажмите «Установить» на часах.</string>
+    <string name="wi_bt_show">Показать на часах</string>
+    <string name="wi_bt_refused">Часы не приняли файл. Попробуйте ещё раз.</string>
+    <string name="wi_bt_failed">Обновление на часах не завершилось.</string>
+    <string name="wi_bt_unsent">Файл не дошёл до часов. Поднесите часы ближе к телефону и попробуйте ещё раз.</string>
+    <string name="wi_try_again">Повторить</string>
+    <string name="wi_wifi_install_body">С этого телефона, по Wi-Fi, без компьютера. В первый раз — около двух минут на часах.</string>
+    <string name="wi_wifi_update_body">На ваших часах %1$s. Чтобы получить %2$s, нужен Wi-Fi только в этот раз; потом обновления приходят по Bluetooth.</string>
+    <string name="wi_wifi_button">Установить на часы</string>
+    <string name="wi_wifi_update_button">Обновить по Wi-Fi</string>
+    <string name="wi_wifi_old_phone">Для установки с телефона нужен Android 12 или новее на телефоне. Воспользуйтесь инструкцией по установке.</string>
+    <string name="wi_guide">Установить с компьютера</string>
+    <string name="wi_sheet_title">Установка на часы</string>
+    <string name="wi_sheet_lead">Android позволяет телефону установить приложение на часы только через переключатели разработчика на самих часах. Включите их один раз — остальное сделает Minhad.</string>
+    <string name="wi_step1_title">Включите параметры разработчика</string>
+    <string name="wi_step1_body">На часах откройте «Настройки», затем «Сведения о часах», затем «Сведения о ПО». Нажимайте «Версия ПО», пока часы не сообщат, что режим разработчика включён.</string>
+    <string name="wi_step2_title">Включите отладку по Wi-Fi</string>
+    <string name="wi_step2_body">В «Настройках» откройте «Параметры разработчика». Включите «Отладка ADB» и «Отладка по Wi-Fi». Часы должны быть в той же сети Wi-Fi, что и этот телефон.</string>
+    <string name="wi_step3_title">Подключите к этому телефону</string>
+    <string name="wi_step3_body">Нажмите «Отладка по Wi-Fi», затем «Сопряжение нового устройства» и введите здесь шестизначный код, который показывают часы.</string>
+    <string name="wi_code_hint">Шестизначный код</string>
+    <string name="wi_searching">Поиск часов в сети Wi-Fi…</string>
+    <string name="wi_found">Часы найдены в сети Wi-Fi.</string>
+    <string name="wi_type_address">Ввести адрес вручную</string>
+    <string name="wi_pair_address">Адрес в «Сопряжении нового устройства»</string>
+    <string name="wi_connect_address">Адрес на экране «Отладка по Wi-Fi»</string>
+    <string name="wi_address_hint">192.168.1.23:37159</string>
+    <string name="wi_install">Установить</string>
+    <string name="wi_pairing">Сопряжение с часами…</string>
+    <string name="wi_connecting">Подключение к часам…</string>
+    <string name="wi_sending">Отправка Minhad на часы · %1$s</string>
+    <string name="wi_installing">Установка на часы…</string>
+    <string name="wi_keep_open">Не закрывайте эту страницу и не давайте часам уснуть.</string>
+    <string name="wi_done_title">Minhad на ваших часах</string>
+    <string name="wi_done_body">Теперь можно выключить отладку по Wi-Fi. Откройте Minhad на часах один раз — дальше он следует за этим телефоном.</string>
+    <string name="wi_done">Готово</string>
+    <string name="wi_err_code">Код не подошёл. «Сопряжение нового устройства» каждый раз показывает новый код: введите тот, что сейчас на часах.</string>
+    <string name="wi_err_address">Сопряжение выполнено, но сама отладка по Wi-Fi не найдена. Нажмите «Ввести адрес вручную» и введите адрес с её экрана.</string>
+    <string name="wi_err_not_paired">Часы не впустили этот телефон. Выполните сопряжение снова: нажмите на часах «Сопряжение нового устройства» и введите код.</string>
+    <string name="wi_err_unreachable">Часы не ответили. Проверьте, что они в той же сети Wi-Fi, что и телефон, что отладка по Wi-Fi включена и экран часов не спит.</string>
+    <string name="wi_err_refused">Часы не установили приложение. Ответ: %1$s</string>
+    <string name="wi_privacy">Minhad общается только с вашими часами, в вашей собственной сети Wi-Fi.</string>
+    <string name="credits_adb_body">Установка на часы с телефона следует сопряжению и протоколу adb (© The Android Open Source Project), SPAKE2 из BoringSSL (© The BoringSSL Authors) и Shizuku (© RikkaW and RikkaApps); все — по лицензии Apache License 2.0.</string>
+</resources>
