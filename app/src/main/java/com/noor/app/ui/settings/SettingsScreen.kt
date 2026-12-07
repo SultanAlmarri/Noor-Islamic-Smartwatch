@@ -116,7 +116,8 @@ private data class SettingRow(
 /** Groups with no title (a row whose name says it all), by number. */
 private const val UNTITLED_2 = -2
 private const val UNTITLED_3 = -3
-private const val UNTITLED_4 = -4
+/** (0.35) Not a group: Support Minhad's own card ([com.noor.app.ui.support.SupportBanner]), last on the first page. */
+private const val SUPPORT_BANNER = -4
 private const val UNTITLED_6 = -6
 
 /**
@@ -175,6 +176,15 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         { com.noor.app.ui.components.appDetailsSettings(it) }) { granted -> vm.setBackgroundUpdates(granted) }
     // The persistent notification needs the notification permission (Android 13+); it turns on only once granted.
     val statusPermission = com.noor.app.ui.components.rememberNotificationRequest { granted -> if (granted) vm.setStatusNotification(true) }
+    // (0.35) "Refresh location now" (the locate button's search): its state, and the permission asked for in context.
+    val locating by vm.locating.collectAsStateWithLifecycle()
+    val located by vm.located.collectAsStateWithLifecycle()
+    // (Precise and approximate together, as every other place asks: Android ignores a request for precise alone.)
+    val locationAsk = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.any { it }) vm.refreshLocation()
+        else runCatching { context.startActivity(com.noor.app.ui.components.appDetailsSettings(context).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+    val askLocation = { locationAsk.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
 
     val currentPlace = remember(s) { PrayerProvider.place(s.copy(profileId = null)) }
     val autoAuthority = currentPlace?.let { PrayerProvider.authority(s.copy(profileId = null), it) }
@@ -262,7 +272,21 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                             android.net.Uri.fromParts("package", context.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                 }, detail = stringResource(if (precise) R.string.location_precise_short else R.string.location_approximate_short)))
-            add(SettingRow(R.string.settings_location, Icons.Rounded.MyLocation, stringResource(R.string.refresh_location), null, kwLocation, { vm.refreshLocation() }))
+            // (0.35) While it looks the row says so and turns; its answer stays under it for a while ("Updated · Al Barsha,
+            // Dubai", "You're still in Dubai", "Location is off on this phone" with Turn on).
+            val words = located?.let { com.noor.app.ui.today.locateWords(it, ar) }
+            val off = located?.outcome == com.noor.app.data.Relocator.Outcome.ServicesOff
+            add(SettingRow(R.string.settings_location, Icons.Rounded.MyLocation, stringResource(R.string.refresh_location),
+                if (locating) stringResource(R.string.locate_busy) else words?.line, kwLocation, {
+                    when {
+                        locating -> Unit
+                        !vm.hasForegroundPermission() -> askLocation()
+                        !vm.locationServicesOn() -> runCatching {
+                            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                        else -> vm.refreshLocation()
+                    }
+                }, trailing = { RefreshMark(locating, located?.outcome, if (off) stringResource(R.string.locate_turn_on) else null) }))
         }
         add(SettingRow(R.string.settings_group_prayer, Icons.Rounded.Schedule, stringResource(R.string.settings_calculation), null,
             stringResource(R.string.kw_authority) + " " + stringResource(R.string.kw_adjust) + " " + stringResource(R.string.kw_hijri), { page = SettingsPage.TIMES }, detail = timesName))
@@ -331,14 +355,14 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             stringResource(R.string.kw_language) + " " + stringResource(R.string.kw_numerals) + " " + stringResource(R.string.kw_time) + " " + words(clocks),
             { page = SettingsPage.LANGUAGE }, detail = languageLabel(s.language)))
         // 0.15.2: the watch's page lives here (set up once), no longer a tab.
-        add(SettingRow(UNTITLED_4, Icons.Rounded.Watch, stringResource(R.string.watch_title), null, stringResource(R.string.kw_watch), { onOpenRoute(Routes.WATCH) }))
+        add(SettingRow(R.string.settings_group_minhad, Icons.Rounded.Watch, stringResource(R.string.watch_title), null, stringResource(R.string.kw_watch), { onOpenRoute(Routes.WATCH) }))
         // 0.25: About is a page (Minhad's mark and name, its version; 0.27: and the privacy policy, in the app itself).
         // (0.27: in one group with the watch: two cards of one row each looked like leftovers.)
-        add(SettingRow(UNTITLED_4, Icons.Rounded.Info, stringResource(R.string.about_title), null, stringResource(R.string.about_version_row) + " " + stringResource(R.string.kw_privacy),
+        add(SettingRow(R.string.settings_group_minhad, Icons.Rounded.Info, stringResource(R.string.about_title), null, stringResource(R.string.about_version_row) + " " + stringResource(R.string.kw_privacy),
             { page = SettingsPage.ABOUT }, detail = f.digits(BuildConfigInfo.versionName)))
-        // (0.34) Support Minhad: a quiet row, always there, after About (ui/support). Not on a phone that has no store
-        // to pay through (com.noor.app.support.Support.storeOnPhone).
-        if (com.noor.app.support.Support.storeOnPhone(context)) add(SettingRow(UNTITLED_4, Icons.Rounded.Favorite, stringResource(R.string.support_title), null,
+        // (0.34) Support Minhad: always there, last of all (ui/support). Not on a phone that has no store to pay through
+        // (com.noor.app.support.Support.storeOnPhone). (0.35: not a row: its own small evening sky, SupportBanner.)
+        if (com.noor.app.support.Support.storeOnPhone(context)) add(SettingRow(SUPPORT_BANNER, Icons.Rounded.Favorite, stringResource(R.string.support_title), null,
             stringResource(R.string.support_kw), { onOpenRoute(Routes.SUPPORT) }))
         add(SettingRow(UNTITLED_3, Icons.Rounded.Lock, stringResource(R.string.privacy_title), null, stringResource(R.string.kw_privacy), { onOpenRoute(Routes.PRIVACY) }, page = SettingsPage.ABOUT))
 
@@ -395,6 +419,10 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     @Composable
     fun groups(of: SettingsPage) {
         rows.filter { it.page == of && it.listed }.groupBy { it.group }.forEach { (group, list) ->
+            if (group == SUPPORT_BANNER) {
+                for (r in list) com.noor.app.ui.support.SupportBanner(onOpen = { r.onClick?.invoke() }, modifier = Modifier.padding(top = 6.dp))
+                return@forEach
+            }
             SettingsSection(if (group <= 0) "" else stringResource(group), footer = footers[group]) {
                 list.forEachIndexed { i, r -> if (i > 0) SettingsDivider(); item(r) }
             }
@@ -667,3 +695,29 @@ private fun highLatLabelStatic(r: HighLatitudeRule): Int = when (r) {
 @Composable private fun themeLabel(t: ThemeMode) = stringResource(
     when (t) { ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.DARK -> R.string.theme_dark; ThemeMode.LIGHT -> R.string.theme_light },
 )
+
+/**
+ * (0.35) The end of "Refresh location now": a small ring turning while the search runs; when a place came, a tick that
+ * grows in (and the phone's confirm tick under the finger); when the phone's location is off, "Turn on". Nothing else.
+ */
+@Composable
+private fun RefreshMark(running: Boolean, outcome: com.noor.app.data.Relocator.Outcome?, turnOn: String?) {
+    val c = NoorTheme.colors
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val found = outcome is com.noor.app.data.Relocator.Outcome.Found
+    androidx.compose.runtime.LaunchedEffect(found, running) {
+        if (found && !running) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+    }
+    androidx.compose.animation.AnimatedContent(
+        targetState = when { running -> 1; found -> 2; turnOn != null -> 3; else -> 0 },
+        transitionSpec = { (androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f)) togetherWith androidx.compose.animation.fadeOut() },
+        label = "refreshMark",
+    ) { state ->
+        when (state) {
+            1 -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), color = c.goldText, strokeWidth = 2.dp)
+            2 -> androidx.compose.material3.Icon(Icons.Rounded.Check, null, tint = c.goldText, modifier = Modifier.size(22.dp))
+            3 -> Text(turnOn ?: "", style = MaterialTheme.typography.labelLarge, color = c.goldText)
+            else -> androidx.compose.foundation.layout.Spacer(Modifier.size(0.dp))
+        }
+    }
+}

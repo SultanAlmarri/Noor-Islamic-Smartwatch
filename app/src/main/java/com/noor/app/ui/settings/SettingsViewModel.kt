@@ -50,7 +50,15 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             ),
         )
     }
-    fun refreshLocation() = container.scope.launch { runCatching { container.location.refresh() } }
+    /**
+     * (0.35, the owner: "when I click on refresh location now, it's like nothing happening ... no animation or no feedback")
+     * "Refresh location now" is the home screen's locate button ([com.noor.app.data.Relocator]): a fresh position, never
+     * a remembered one, named and saved; while it looks the row turns, and its answer is written under it.
+     */
+    val locating: StateFlow<Boolean> = container.relocator.running
+    val located: StateFlow<com.noor.app.data.Relocator.Event?> = container.relocator.last
+    fun refreshLocation() { container.scope.launch { runCatching { container.relocator.run() } } }
+    fun locationServicesOn() = container.location.servicesOn()
     fun setBackgroundUpdates(on: Boolean) = viewModelScope.launch {
         repo.setBackgroundUpdates(on)
         LocationWorker.sync(getApplication(), on && container.location.hasBackgroundPermission())

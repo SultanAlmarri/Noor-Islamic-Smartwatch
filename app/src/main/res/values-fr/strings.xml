@@ -1073,4 +1073,6 @@
     <string name="news34_locate_body">Le petit bouton à côté de votre lieu trouve où vous êtes et calcule ses horaires de prière.</string>
     <string name="news34_speed_title">Plus rapide et plus léger</string>
     <string name="news34_speed_body">Plus fluide sur tous les téléphones, et plus économe en batterie.</string>
+    <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
+    <string name="settings_group_minhad">Minhad</string>
 </resources>

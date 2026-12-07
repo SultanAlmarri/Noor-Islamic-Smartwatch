@@ -974,4 +974,6 @@
     <string name="news34_locate_body">Konumunuzun yanındaki küçük düğme nerede olduğunuzu bulur ve oranın namaz vakitlerini hesaplar.</string>
     <string name="news34_speed_title">Daha hızlı, daha hafif</string>
     <string name="news34_speed_body">Her telefonda daha akıcı ve pile daha dost.</string>
+    <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
+    <string name="settings_group_minhad">Minhad</string>
 </resources>

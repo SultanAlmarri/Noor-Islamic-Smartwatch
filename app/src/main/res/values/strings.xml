@@ -923,4 +923,6 @@
     <string name="news34_locate_body">The small button beside your place finds where you are and works out its prayer times.</string>
     <string name="news34_speed_title">Faster and lighter</string>
     <string name="news34_speed_body">Smoother on every phone, and easier on the battery.</string>
+    <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
+    <string name="settings_group_minhad">Minhad</string>
 </resources>

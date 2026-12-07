@@ -945,4 +945,6 @@
     <string name="news34_locate_body">آپ کے مقام کے ساتھ والا چھوٹا بٹن آپ کا موجودہ مقام معلوم کر کے وہاں کے اوقاتِ نماز نکالتا ہے۔</string>
     <string name="news34_speed_title">زیادہ تیز، زیادہ ہلکی</string>
     <string name="news34_speed_body">ہر فون پر زیادہ رواں، اور بیٹری کی بچت۔</string>
+    <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
+    <string name="settings_group_minhad">Minhad</string>
 </resources>

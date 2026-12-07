@@ -936,4 +936,6 @@
     <string name="news34_locate_body">আপনার জায়গার পাশের ছোট বোতামটি আপনি কোথায় আছেন তা খুঁজে সেখানকার নামাজের সময় হিসাব করে।</string>
     <string name="news34_speed_title">আরও দ্রুত, আরও হালকা</string>
     <string name="news34_speed_body">সব ফোনে আরও মসৃণ, আর ব্যাটারি খরচ কম।</string>
+    <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
+    <string name="settings_group_minhad">Minhad</string>
 </resources>

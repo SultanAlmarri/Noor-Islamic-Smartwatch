@@ -1016,4 +1016,6 @@
     <string name="news34_locate_body">Die kleine Taste neben Ihrem Ort findet heraus, wo Sie sind, und berechnet die Gebetszeiten dafür.</string>
     <string name="news34_speed_title">Schneller und leichter</string>
     <string name="news34_speed_body">Flüssiger auf jedem Handy und sparsamer mit dem Akku.</string>
+    <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
+    <string name="settings_group_minhad">Minhad</string>
 </resources>

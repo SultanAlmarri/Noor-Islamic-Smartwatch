@@ -1009,4 +1009,6 @@
     <string name="news34_locate_body">Butang kecil di sebelah lokasi anda mencari kedudukan anda dan mengira waktu solatnya.</string>
     <string name="news34_speed_title">Lebih pantas dan ringan</string>
     <string name="news34_speed_body">Lebih lancar pada setiap telefon, dan lebih jimat bateri.</string>
+    <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
+    <string name="settings_group_minhad">Minhad</string>
 </resources>
