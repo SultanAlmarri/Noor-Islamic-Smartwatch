@@ -230,12 +230,28 @@ def cut_events(e, events, floor, thr, intr, broadband, dur, short_max, full_max,
     return best
 
 
+def digital_silence(path, a=0.0, b=None):
+    """Share of 20 ms frames between a and b s at or below -80 dBFS: a recording that falls to digital silence
+    between its calls has been noise-gated or edited (0.35: such files are left out)."""
+    x = load(path, SR, maxs=(b or 240) + 1)
+    x = x[int(a * SR):int(b * SR) if b else None]
+    n = len(x) // HOP
+    if n < 5:
+        return 0.0
+    fr = x[:n * HOP].reshape(n, HOP)
+    rms = 10 * np.log10((fr ** 2).mean(1) + 1e-20)
+    return round(float((rms[2:-2] <= -80).mean()), 3)
+
+
 def main(lst, out):
     items = json.load(open(lst))
     res = {}
     for it in items:
         try:
             r = analyse(it["path"], it["kind"])
+            r["dig_all"] = digital_silence(it["path"])
+            if r.get("cut_ok"):
+                r["dig_cut"] = digital_silence(it["path"], r["start"], r["full_end"])
         except Exception as ex:  # keep going
             r = dict(ok=False, why=str(ex)[:200])
         r.update(id=it["id"], kind=it["kind"], path=it["path"])

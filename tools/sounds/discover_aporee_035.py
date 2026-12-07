@@ -8,7 +8,11 @@ BY or BY-SA, CC0, or the Public Domain Mark; never NC or ND. archive.org's own s
 /download/<id>/<file>, its SHA-1 checked against the item's metadata, and kept for review as mono 44.1 kHz FLAC, at
 most the first 240 s (mixed as build_library.py mixes: left and right averaged).
 
-usage: discover_aporee_035.py <out_dir>
+usage: discover_aporee_035.py <out_dir> [--round2]
+
+--round2 (the owner asked for many more sounds): other searches, more items per search, and Creative Commons BY,
+BY-SA or CC0 only (the Public Domain Mark is a label, not a waiver, so it is left out); items fetched before are
+skipped.
 """
 import hashlib
 import json
@@ -30,6 +34,14 @@ QUERIES = {   # (birds come from Commons and the NPS libraries; archive.org is s
     "roosters": (5, ["rooster", "cock"]),
     "wind": (4, ["wind", "desert", "dunes"]),
 }
+QUERIES2 = {
+    "water": (8, ["stream", "brook", "creek", "river", "rain", "waves", "sea", "waterfall"]),
+    "wind": (8, ["wind", "leaves", "forest", "breeze"]),
+    "night": (6, ["crickets", "frogs", "cicadas", "night", "owl"]),
+    "birds": (6, ["birds", "birdsong", "nightingale", "blackbird", "dawn"]),
+    "roosters": (4, ["rooster"]),
+}
+FREE2 = re.compile(r"creativecommons\.org/(licenses/(by|by-sa)/|publicdomain/zero/)", re.I)
 AVOID = re.compile(r"traffic|road|street|car\b|cars\b|city|urban|market|people|voices|talk|children|kids|church|"
                    r"temple|bells|music|concert|train|station|airport|construction|industrial|motorway|autobahn|"
                    r"highway|festival|crowd|mosque|adhan|azan|prayer|tram|bus\b|harbour|harbor|engine|machine|"
@@ -68,12 +80,13 @@ def search(q):
     return json.loads(get(url))["response"]["docs"]
 
 
-def main(out):
+def main(out, round2=False, skip=()):
     os.makedirs(os.path.join(out, "audio"), exist_ok=True)
-    rows, seen = [], set()
-    for kind, (quota, qs) in QUERIES.items():
+    rows, seen = [], set(skip)
+    free = FREE2 if round2 else FREE
+    for kind, (quota, qs) in (QUERIES2 if round2 else QUERIES).items():
         for q in qs:
-            docs = [d for d in search(q) if d["identifier"] not in seen and FREE.search(d.get("licenseurl") or "")
+            docs = [d for d in search(q) if d["identifier"] not in seen and free.search(d.get("licenseurl") or "")
                     and not AVOID.search(d.get("title") or "")]
             print(f"{kind}: {q!r}: {len(docs)} free", flush=True)
             for d in docs[:quota]:
@@ -123,4 +136,7 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    skip = ()
+    if "--round2" in sys.argv and os.path.exists(os.path.join(sys.argv[1], "..", "aporee", "aporee.json")):
+        skip = [r["id"] for r in json.load(open(os.path.join(sys.argv[1], "..", "aporee", "aporee.json")))]
+    main(sys.argv[1], "--round2" in sys.argv, skip)
