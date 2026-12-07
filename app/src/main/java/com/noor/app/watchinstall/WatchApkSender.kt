@@ -15,7 +15,7 @@ import java.io.InputStream
 
 /**
  * (0.35) Sends the watch app this phone carries to a watch whose Minhad is older, over the Wear OS Data Layer (a channel,
- * as [WatchSoundSender] sends sounds): /noor/apk/<version code>. The watch app checks it and installs it itself
+ * as [WatchSoundSender] sends sounds): /noor/apk/<version code>/<SHA-256>. The watch app checks it and installs it itself
  * (wear: update/ApkUpdate.kt), and reports where it stands ([com.noor.prayer.WatchReport.updateState]).
  */
 class WatchApkSender(private val context: Context) {
@@ -24,7 +24,7 @@ class WatchApkSender(private val context: Context) {
         if (!PlayServices.available(context)) return@withContext false
         runCatching {
             val channels = Wearable.getChannelClient(context)
-            val channel = withTimeout(OPEN_LIMIT_MS) { channels.openChannel(nodeId, WatchUpdate.channelPath(app.versionCode)).await() }
+            val channel = withTimeout(OPEN_LIMIT_MS) { channels.openChannel(nodeId, WatchUpdate.channelPath(app.versionCode, app.sha256)).await() }
             try {
                 val out = channels.getOutputStream(channel).await()
                 // Closing the stream marks the file whole (WatchSoundSender.transfer); cut short, the channel is closed

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the watch app updated from the phone (update/UpdateActivity.kt). -->
+<resources>
+    <string name="upd_title">تحديث منهاد</string>
+    <string name="upd_current">على هذه الساعة منهاد %1$s.</string>
+    <string name="upd_consent">أرسل هاتفك نسخة جديدة من منهاد. يطلب منك أندرويد، مرة واحدة، أن تسمح لمنهاد بتثبيت تحديثاته.</string>
+    <string name="upd_allow">سماح</string>
+    <string name="upd_allow_how">فعّل المفتاح الخاص بمنهاد، ثم ارجع.</string>
+    <string name="upd_ready">أرسل هاتفك نسخة جديدة من منهاد، وهي جاهزة للتثبيت.</string>
+    <string name="upd_install">تثبيت</string>
+    <string name="upd_installing">جارٍ التثبيت. يُغلق منهاد ثم يُفتح بالإصدار الجديد.</string>
+    <string name="upd_failed">لم يُثبَّت التحديث.</string>
+    <string name="upd_try_again">أعد المحاولة</string>
+    <string name="upd_refused">الملف الذي أرسله الهاتف ليس نسخة أحدث من منهاد، فلم يُثبَّت.</string>
+    <string name="upd_from_phone">تصل التحديثات من منهاد على هاتفك، من صفحة الساعة.</string>
+    <string name="upd_channel">التحديثات</string>
+    <string name="upd_notify_consent">اسمح لمنهاد بالتحديث</string>
+    <string name="upd_notify_confirm">أكّد تحديث منهاد</string>
+    <string name="upd_notify_text">المس لإكمال التحديث.</string>
+</resources>

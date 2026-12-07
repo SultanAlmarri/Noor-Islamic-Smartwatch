@@ -27,12 +27,19 @@ class WatchUpdateTest {
     }
 
     @Test fun channelPath() {
-        assertEquals("/noor/apk/42", WatchUpdate.channelPath(42))
-        assertEquals(42L, WatchUpdate.versionOf("/noor/apk/42"))
+        val sha = "0123456789abcdef".repeat(4)
+        assertEquals("/noor/apk/42/$sha", WatchUpdate.channelPath(42, sha.uppercase()))
+        assertEquals(42L, WatchUpdate.versionOf("/noor/apk/42/$sha"))
+        assertEquals(sha, WatchUpdate.sha256Of("/noor/apk/42/$sha"))
         assertNull(WatchUpdate.versionOf("/noor/sound/x/ogg"))
         assertNull(WatchUpdate.versionOf("/noor/apk/"))
-        assertNull(WatchUpdate.versionOf("/noor/apk/-3"))
-        assertNull(WatchUpdate.versionOf("/noor/apk/x"))
+        // Without the file's digest, or with a broken one, it is not an update (the watch could not tell it whole).
+        assertNull(WatchUpdate.versionOf("/noor/apk/42"))
+        assertNull(WatchUpdate.versionOf("/noor/apk/42/" + sha.dropLast(1)))
+        assertNull(WatchUpdate.versionOf("/noor/apk/42/" + sha.uppercase()))
+        assertNull(WatchUpdate.versionOf("/noor/apk/42/$sha/x"))
+        assertNull(WatchUpdate.versionOf("/noor/apk/-3/$sha"))
+        assertNull(WatchUpdate.versionOf("/noor/apk/x/$sha"))
     }
 
     @Test fun reportCarriesTheUpdate() {

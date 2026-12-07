@@ -11,7 +11,7 @@ object WatchUpdate {
     /** The level of this exchange a watch app reports ([WatchReport.updateLevel]). */
     const val LEVEL = 1
 
-    /** The channel a watch app is sent on: /noor/apk/<its version code>. */
+    /** The channel a watch app is sent on: /noor/apk/<its version code>/<the SHA-256 of the file, in hex>. */
     const val PATH_PREFIX = "/noor/apk/"
 
     /** The watch app's update screen, opened from the phone when the watch needs the user. */
@@ -34,10 +34,25 @@ object WatchUpdate {
     private val states = setOf(RECEIVING, CONSENT, CONFIRM, INSTALLING, REFUSED, FAILED)
     fun isState(s: String): Boolean = s in states
 
-    fun channelPath(versionCode: Long): String = "$PATH_PREFIX$versionCode"
+    /** The path [sha256] (the file's SHA-256, 64 hex digits) is sent on: the watch keeps the file only if it is that file. */
+    fun channelPath(versionCode: Long, sha256: String): String = "$PATH_PREFIX$versionCode/${sha256.lowercase()}"
 
     /** The version code a channel path announces, or null if it is not an update's path. */
-    fun versionOf(path: String): Long? = path.takeIf { it.startsWith(PATH_PREFIX) }?.removePrefix(PATH_PREFIX)?.toLongOrNull()?.takeIf { it > 0 }
+    fun versionOf(path: String): Long? = parts(path)?.first
+
+    /** The SHA-256 a channel path announces (lower-case hex), or null if it is not an update's path. */
+    fun sha256Of(path: String): String? = parts(path)?.second
+
+    private val hex64 = Regex("[0-9a-f]{64}")
+
+    private fun parts(path: String): Pair<Long, String>? {
+        if (!path.startsWith(PATH_PREFIX)) return null
+        val rest = path.removePrefix(PATH_PREFIX).split('/')
+        if (rest.size != 2) return null
+        val code = rest[0].toLongOrNull()?.takeIf { it > 0 } ?: return null
+        val sha = rest[1].takeIf { hex64.matches(it) } ?: return null
+        return code to sha
+    }
 
     /** What the phone offers for one watch. */
     enum class Offer {

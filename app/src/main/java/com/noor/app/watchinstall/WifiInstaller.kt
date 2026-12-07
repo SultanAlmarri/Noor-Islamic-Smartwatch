@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.InputStream
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSocket
 
@@ -52,7 +53,11 @@ class WifiInstaller(private val context: Context) {
      * [pairAt] and [code]: pair first (null: use a pairing made before). [connectAt]: where Wireless debugging listens,
      * asked only once paired (the watch announces it then; null: not found). [step] says how far it has got.
      */
-    suspend fun install(app: CarriedWatchApp, pairAt: HostPort?, code: String?, connectAt: suspend () -> HostPort?, step: (Step) -> Unit) {
+    suspend fun install(app: CarriedWatchApp, pairAt: HostPort?, code: String?, connectAt: suspend () -> HostPort?, step: (Step) -> Unit) =
+        install({ app.open(context) }, app.size, pairAt, code, connectAt, step)
+
+    /** The same with any APK ([open], [size] bytes): for the device test's hook (tools/devicetest/watch_wifi_install.sh). */
+    internal suspend fun install(open: () -> InputStream, size: Long, pairAt: HostPort?, code: String?, connectAt: suspend () -> HostPort?, step: (Step) -> Unit) {
         val keying: KeyingMaterial = if (Build.VERSION.SDK_INT >= 31) AndroidKeying else throw Failed(Failure.OLD_PHONE)
         withContext(Dispatchers.IO) {
             val key = AdbKeyStore(context).key()
@@ -81,8 +86,8 @@ class WifiInstaller(private val context: Context) {
             val answer = conn.use { c ->
                 step(Step.Sending(0f))
                 runInterruptible {
-                    app.open(context).use { apk ->
-                        c.install(apk, app.size) { sent -> step(if (sent >= app.size) Step.Installing else Step.Sending(sent.toFloat() / app.size)) }
+                    open().use { apk ->
+                        c.install(apk, size) { sent -> step(if (sent >= size) Step.Installing else Step.Sending(sent.toFloat() / size)) }
                     }
                 }
             }

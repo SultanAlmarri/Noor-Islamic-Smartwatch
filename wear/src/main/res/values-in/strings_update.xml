@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the watch app updated from the phone (update/UpdateActivity.kt). -->
+<resources>
+    <string name="upd_title">Perbarui Minhad</string>
+    <string name="upd_current">Minhad %1$s ada di jam ini.</string>
+    <string name="upd_consent">Ponsel Anda mengirim Minhad baru. Android meminta Anda, sekali saja, mengizinkan Minhad memasang pembaruannya sendiri.</string>
+    <string name="upd_allow">Izinkan</string>
+    <string name="upd_allow_how">Nyalakan tombol untuk Minhad, lalu kembali.</string>
+    <string name="upd_ready">Ponsel Anda mengirim Minhad baru. Siap dipasang.</string>
+    <string name="upd_install">Pasang</string>
+    <string name="upd_installing">Memasang. Minhad akan menutup lalu terbuka lagi sebagai versi baru.</string>
+    <string name="upd_failed">Pembaruan tidak terpasang.</string>
+    <string name="upd_try_again">Coba lagi</string>
+    <string name="upd_refused">Berkas dari ponsel bukan Minhad yang lebih baru, jadi tidak dipasang.</string>
+    <string name="upd_from_phone">Pembaruan datang dari Minhad di ponsel Anda, di halaman Jam.</string>
+    <string name="upd_channel">Pembaruan</string>
+    <string name="upd_notify_consent">Izinkan Minhad memperbarui</string>
+    <string name="upd_notify_confirm">Konfirmasi pembaruan Minhad</string>
+    <string name="upd_notify_text">Ketuk untuk menyelesaikan pembaruan.</string>
+</resources>

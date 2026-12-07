@@ -251,6 +251,46 @@ The watch is declared standalone (`com.google.android.wearable.standalone = true
   which opens the download page on the paired phone (RemoteActivityHelper).
 - Status publishing to the phone is bounded by a timeout so alarms and set-up never wait on the connection.
 
+## Installed from the phone (0.35)
+
+Builds from GitHub only (the `dev-latest` APKs): Google Play installs Minhad on a watch itself and does not allow an app
+that installs others, so the phone's Watch page shows none of this when the phone app came from Play
+(`WatchInstallViewModel.fromPlay`). A release build of the phone app carries the watch app's release APK as an asset
+(`assets/watch/minhad-watch.apk` and `.properties`: package, version, size, SHA-256; written by `WatchApkAsset` in
+`app/build.gradle.kts` from `:wear:assembleRelease`, checked with aapt2). Debug builds carry none, and the section hides.
+
+What the phone offers for each watch is `WatchUpdate.offer` (core, tested):
+
+- **Update over Bluetooth**, when the watch's Minhad is older than the one the phone carries and says it can take one
+  (`WatchReport.updateLevel` ≥ 1: watch apps from 0.35 on). The phone sends the APK on a Data Layer channel,
+  `/noor/apk/<versionCode>/<sha256>` (`WatchApkSender`, built on `WatchSoundSender.transfer`). The watch
+  (`update/ApkUpdate.kt`) keeps the file only if its SHA-256 is the one announced and `ApkCheck` passes it: the same
+  package, the same signing certificate as the running app, a higher versionCode, the one announced. It then gives it to
+  Android's installer (a `PackageInstaller` session with `USER_ACTION_NOT_REQUIRED`: Android 12+ lets an app update
+  itself without asking once the user allowed it to install apps). Without that leave, the watch asks on Android's own
+  "Install unknown apps" page (`UpdateActivity`, `noor://update`, opened by a notification or from the phone's "Show on
+  watch"); if Android still wants a confirmation, its own dialog is shown. Where it stands goes back to the phone in
+  `WatchReport.updateState` (receiving, consent, confirm, installing, refused, failed) and `updateVersion`.
+- **Install over Wi-Fi**, when the watch has no Minhad, or one from 0.34 or earlier (which has no receiver for the
+  above: the first update to 0.35 is always over Wi-Fi or a computer). The user turns on the watch's Developer options,
+  ADB debugging and Wireless debugging, and types the six-digit code from "Pair new device". The phone finds the watch's
+  Wireless debugging with Android's service discovery (`WatchFinder`: `_adb-tls-pairing._tcp`, `_adb-tls-connect._tcp`;
+  typed addresses as a fallback), pairs (`AdbPairing`: TLS 1.3, then SPAKE2 over Ed25519 with the code and the TLS
+  keying material, then the phone's adb public key, encrypted with AES-128-GCM), connects (`AdbConnection`: CNXN, STLS,
+  TLS with the paired key) and streams the APK to `cmd package install -S <size>`, as `adb install` does. Public APIs
+  only; the keying material needs `android.net.ssl.SSLSockets` (Android 12+: older phones are told to use a computer).
+  The phone's adb key is made once and kept sealed by an Android keystore key in no-backup storage (`AdbKeyStore`), so
+  later installs need no code while the watch remembers the pairing.
+
+The SPAKE2 is Minhad's own Kotlin (`Spake2.kt`), written from BoringSSL's `spake25519.cc` and AOSP's `pairing_auth`
+(Apache 2.0; no LGPL code: spake2-java was not used). Tests (JVM): `Spake2Test` checks the curve and BoringSSL's
+precomputed tables; `AdbPairingInteropTest` pairs Minhad's server with the real `adb pair` of the Android SDK (and a
+wrong code fails on both sides); `AdbConnectionTest` installs over TLS against a stand-in adbd; `AdbKeyTest` checks
+the key format against `adb keygen`; `PairingCipherTest`, `WatchInstallLogicTest`, core `WatchUpdateTest`, wear
+`UpdateCheckTest`. Renders: `WatchInstallDesignTest` (phone), `UpdateScreenTest` (watch). The whole Wi-Fi path on a real
+adbd is `tools/devicetest/watch_wifi_install.sh` (an emulator pairing with its own Wireless debugging). None of this has
+run on a Galaxy Watch yet: see "Needs a real watch".
+
 ## Code map (wear)
 
 | File | Role |
@@ -316,6 +356,11 @@ Not verifiable here (no emulator or device in this environment):
 - Ongoing Activity icon on the watch face during an Adhan.
 - "Sync with phone" round trip and "Noor for your phone" opening the browser on the phone.
 - Battery: sensors only on the Qibla screen, keep-screen-on capped at 3 minutes, no periodic wakeups added.
+- 0.35, installed from the phone: whether Samsung's Wear OS shows the "Install unknown apps" page for Minhad (if not,
+  the watch opens Minhad's app info page instead, and the update over Bluetooth may need Android's confirmation each
+  time or be refused); whether Android lets the update go through without a confirmation; how long 12 MB takes over
+  Bluetooth; and the Wi-Fi install against a Galaxy Watch's Wireless debugging (its pairing dialog, its service
+  discovery on a home router, the watch's Wi-Fi going to sleep part way).
 
 ## Not done (deliberately or for later)
 

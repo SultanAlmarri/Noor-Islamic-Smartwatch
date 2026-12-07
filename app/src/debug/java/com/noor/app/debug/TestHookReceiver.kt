@@ -30,6 +30,10 @@ import kotlinx.coroutines.launch
  * - LANG: Noor's own language (en, ar, or the system's) and digits (western, arabic), whatever the phone's; for
  *   tools/devicetest/phone_098.sh (Noor in English on a phone set to Arabic).
  * - SYSTEM_LOCALE: the phone's language (e.g. ar-SA), without a restart.
+ * - WIFI_INSTALL (0.35): installs files/test.apk (put there with `run-as`) over Wi-Fi through this device's own Wireless
+ *   debugging, as "Install on watch" does on a watch: `pair` (ip:port) and `code` from "Pair device with pairing code",
+ *   `connect` (ip:port) from the Wireless debugging page. Logs WIFI_INSTALL done ok=<true|false> why=<failure> detail=...
+ *   (tools/devicetest/watch_wifi_install.sh).
  * - STATUS: turns the persistent prayer notification on and logs the moments its countdown changes next
  *   (STATUS done next=<epoch ms> prayer=<P> since=<epoch ms or -1>), for tools/devicetest/phone_097.sh.
  */
@@ -102,6 +106,18 @@ class TestHookReceiver : BroadcastReceiver() {
                             .recoverCatching { am.javaClass.getMethod("updateConfiguration", android.content.res.Configuration::class.java).invoke(am, cfg) }
                             .getOrThrow()
                         Log.i(TAG, "SYSTEM_LOCALE done $tag")
+                    }
+                    "com.noor.smartwatch.debug.WIFI_INSTALL" -> {
+                        val apk = java.io.File(app.filesDir, "test.apk")
+                        val pair = intent.getStringExtra("pair")?.let(com.noor.app.watchinstall.HostPort::parse)
+                        val connect = intent.getStringExtra("connect")?.let(com.noor.app.watchinstall.HostPort::parse)
+                        val result = runCatching {
+                            com.noor.app.watchinstall.WifiInstaller(app).install({ apk.inputStream() }, apk.length(), pair, intent.getStringExtra("code"),
+                                connectAt = { connect }, step = { Log.i(TAG, "WIFI_INSTALL step $it") })
+                        }
+                        val e = result.exceptionOrNull()
+                        Log.i(TAG, "WIFI_INSTALL done ok=${result.isSuccess} why=${(e as? com.noor.app.watchinstall.WifiInstaller.Failed)?.why} " +
+                            "detail=${(e as? com.noor.app.watchinstall.WifiInstaller.Failed)?.detail ?: e?.toString()}")
                     }
                     "com.noor.smartwatch.debug.DUMP" -> AlertLog.all(app).forEach { r ->
                         Log.i(TAG, "RECORD prayer=${r.prayer} test=${r.test} outcome=${r.outcome} playedMs=${r.playedMs} " +

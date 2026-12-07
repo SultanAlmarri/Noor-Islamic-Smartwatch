@@ -18,6 +18,7 @@
                 <action android:name="com.noor.smartwatch.debug.LANG" />
                 <action android:name="com.noor.smartwatch.debug.SYSTEM_LOCALE" />
                 <action android:name="com.noor.smartwatch.debug.WIDGET_OPTIONS" />
+                <action android:name="com.noor.smartwatch.debug.WIFI_INSTALL" />
             </intent-filter>
         </receiver>
     </application>
