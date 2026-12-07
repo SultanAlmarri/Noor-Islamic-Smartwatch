@@ -1535,11 +1535,10 @@ private fun TimelineRow(
         }
         Spacer(Modifier.width(12.dp))
         // (0.25: with larger text a row grows before its words touch its edge: "Now" sat on the lit row's lower edge.)
-        Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
+        RowWords(Modifier.weight(1f).padding(vertical = 3.dp), name = {
             Text(name, style = (if (minor) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium).copy(fontWeight = if (isCurrent || isNext) FontWeight.SemiBold else FontWeight.Medium),
                 color = if (minor && !isNext && !isCurrent) c.textSecondary else fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            RowStatus(status, if (isCurrent) c.textSecondary else c.goldText, answer)
-        }
+        }, status = status, color = if (isCurrent) c.textSecondary else c.goldText, answer = answer)
         if (time == null) Text("—", color = c.textMuted)
         else Row(verticalAlignment = Alignment.Bottom) {
             Text(time.first, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = if (minor) 18.sp else 22.sp, letterSpacing = (-0.3).sp,
@@ -1596,44 +1595,63 @@ internal const val BELL_ANSWER_MS = 2_000L
  * (0.18.2) A row's status line in a scope of its own: the next prayer's "in 2 h 5 min" follows the clock alone.
  *
  * (0.35, the owner: the toast at the screen's foot "covers some of the information ... implement it into the app
- * itself") A touched bell's answer takes the line's place for two seconds, rising in as the line goes up and out, and
- * gives it back the same way; a second touch changes the word in place. The row keeps its height (a row without a line
- * has the room for one: its name moves up to make it), nothing is covered, and only this line is composed again: the
- * answer is a state of its own, read here alone, and its time runs here.
+ * itself") The row's name and line, and a touched bell's answer: for two seconds the answer takes the line's place,
+ * rising in as the line rises out, then gives it back the same way; a second touch changes the word in place. A row
+ * without a line makes room by lifting its name by half the answer's height. The row never changes size, in any
+ * language or text size: this layout reports the height of the name and the line alone (the answer stands where the
+ * line is, or in the room the lifted name leaves), and the movement is placement only, done in the layout phase from
+ * [answerIn] without composing anything again. Only this part reads the answer, and its time runs here.
  */
 @Composable
-private fun RowStatus(status: @Composable () -> String?, color: Color, answer: androidx.compose.runtime.MutableState<BellAnswer?> = NoAnswer) {
+private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @Composable () -> String?, color: Color, answer: androidx.compose.runtime.MutableState<BellAnswer?>) {
     val a = answer.value
-    if (a != null) {
-        val a11y = androidx.compose.ui.platform.LocalAccessibilityManager.current
-        LaunchedEffect(a) {
+    // The answer on show (kept while it leaves) and how far it is in (0..1).
+    val shown = remember { androidx.compose.runtime.mutableStateOf<BellAnswer?>(null) }
+    val answerIn = remember { androidx.compose.animation.core.Animatable(0f) }
+    val a11y = androidx.compose.ui.platform.LocalAccessibilityManager.current
+    LaunchedEffect(a) {
+        if (a != null) {
+            shown.value = a
+            launch { answerIn.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f)) }
             kotlinx.coroutines.delay(a11y?.calculateRecommendedTimeoutMillis(BELL_ANSWER_MS, containsIcons = true, containsText = true) ?: BELL_ANSWER_MS)
             if (answer.value == a) answer.value = null
+        } else if (shown.value != null) {
+            answerIn.animateTo(0f, tween(220))
+            shown.value = null
         }
     }
-    androidx.compose.animation.AnimatedContent(
-        targetState = a,
-        transitionSpec = {
-            (if (initialState != null && targetState != null) {
+    androidx.compose.ui.layout.Layout(
+        content = {
+            name()
+            Box { status()?.let { Text(it, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+            Box {
                 // One answer to the next: the word changes in place.
-                androidx.compose.animation.fadeIn(tween(180, delayMillis = 60)) togetherWith androidx.compose.animation.fadeOut(tween(120))
-            } else {
-                // The answer rises in as the line rises out; back again the same way, as a page turns up.
-                (androidx.compose.animation.fadeIn(tween(220, delayMillis = 40)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f)) { it / 2 }) togetherWith
-                    (androidx.compose.animation.fadeOut(tween(140)) + androidx.compose.animation.slideOutVertically(tween(200)) { -it / 2 })
-            }) using androidx.compose.animation.SizeTransform(clip = false)
+                shown.value?.let { s -> androidx.compose.animation.Crossfade(s, label = "bellAnswer") { BellAnswerLine(it) } }
+            }
         },
-        contentKey = { it?.serial },
-        label = "rowStatus",
-    ) { shown ->
-        if (shown == null) {
-            val text = status()
-            if (text != null) Text(text, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), color = color)
-        } else BellAnswerLine(shown)
+        modifier = modifier,
+    ) { parts, c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val n = parts[0].measure(loose)
+        val line = parts[1].measure(loose)
+        val ans = parts[2].measure(loose)
+        val h = n.height + line.height
+        val w = c.constrainWidth(maxOf(n.width, line.width, ans.width))
+        layout(w, c.constrainHeight(h)) {
+            val t = answerIn.value
+            val top = (c.constrainHeight(h) - h) / 2
+            if (line.height > 0) {
+                n.placeRelative(0, top)
+                line.placeRelativeWithLayer(0, top + n.height) { alpha = 1f - t; translationY = -t * line.height * 0.5f }
+                ans.placeRelativeWithLayer(0, top + n.height) { alpha = t; translationY = (1f - t) * ans.height * 0.5f }
+            } else {
+                val lift = t * ans.height / 2f
+                n.placeRelative(0, top - kotlin.math.round(lift).toInt())
+                ans.placeRelativeWithLayer(0, top + n.height - kotlin.math.round(lift).toInt()) { alpha = t; translationY = (1f - t) * ans.height * 0.4f }
+            }
+        }
     }
 }
-
-private val NoAnswer: androidx.compose.runtime.MutableState<BellAnswer?> = androidx.compose.runtime.mutableStateOf(null)
 
 /** (0.35) The answer itself: the bell's small sign and its word, in the bell's colour (gold when it will sound). */
 @Composable

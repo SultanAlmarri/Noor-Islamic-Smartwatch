@@ -48,7 +48,7 @@ import org.robolectric.annotation.GraphicsMode
  * (0.35, the owner: the toast at the screen's foot covered the times) The touched row answers itself: its status line
  * gives way for two seconds to the new kind's sign and word (`rememberBellWord`), then comes back. Checked here: the
  * word is the new kind's, nothing moves (every bell stays where it was: no row grows), the answer leaves by itself,
- * a row without a line (Dhuhr, passed) answers too, and the bells are polite live regions for TalkBack. Rendered in
+ * a row without a line (Dhuhr, passed) answers too, its name lifted to make room, and the bells are polite live regions for TalkBack. Rendered in
  * English and Arabic, dark and light, mid-answer (build/design/bell035_*). Software renders, not photos of a phone.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -145,7 +145,7 @@ class HomeBellDesignTest {
         assertEquals("Fajr's word", listOf("Notification"), answers())
         h.frame("bell035_fajr_light_en")
         // A quick second touch: the word changes in place (Silent), and its two seconds start again.
-        rule.mainClock.advanceTimeBy(800)
+        rule.mainClock.advanceTimeBy(500)
         touch(0)
         assertEquals("one answer, changed in place", listOf("Silent"), answers())
         rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
