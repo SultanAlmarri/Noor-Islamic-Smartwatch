@@ -1001,4 +1001,11 @@
     <string name="locate_turn_on">Hidupkan</string>
     <string name="locate_refused">Tanpa akses lokasi, waktu kekal untuk %1$s.</string>
     <string name="locate_refused_plain">Tanpa akses lokasi, waktu kekal seperti sedia ada.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">Sembilan bahasa baharu</string>
+    <string name="news34_lang_body">Indonesia, Melayu, Turki, Perancis, Jerman, Sepanyol, Rusia, Urdu dan Bengali, dalam Tetapan.</string>
+    <string name="news34_locate_title">Berpindah? Sekali ketik</string>
+    <string name="news34_locate_body">Butang kecil di sebelah lokasi anda mencari kedudukan anda dan mengira waktu solatnya.</string>
+    <string name="news34_speed_title">Lebih pantas dan ringan</string>
+    <string name="news34_speed_body">Lebih lancar pada setiap telefon, dan lebih jimat bateri.</string>
 </resources>

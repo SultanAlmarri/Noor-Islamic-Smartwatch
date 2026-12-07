@@ -20,6 +20,9 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -63,7 +66,7 @@ import kotlinx.coroutines.launch
  */
 object WhatsNew {
     /** The number of the page below. Raise it when the page is written anew for a later version. */
-    const val EDITION = 27
+    const val EDITION = 34
 
     fun due(onboardingDone: Boolean, seen: Int): Boolean = onboardingDone && seen < EDITION
 }
@@ -82,14 +85,13 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
 @Composable
 fun WhatsNewContent(onContinue: () -> Unit) {
     val c = NoorTheme.colors
-    // (0.27) The page written anew for 0.27, its signs the app's own discs of sky (IconTile's look).
+    // (0.34) The page written anew for 0.34: the nine languages, the locate button, and 0.33's speed and battery
+    // (shown to no one until now: 0.28-0.33 kept 0.27's page, already seen). The 0.27 page's strings stay for history.
     val items = remember {
         listOf(
-            NewsItem({ rememberVectorPainter(Icons.Rounded.VolunteerActivism) }, Tints.Gold, R.string.news27_dua_title, R.string.news27_dua_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.NightlightRound) }, Tints.Indigo, R.string.news27_moon_title, R.string.news27_moon_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.Mosque) }, Tints.Purple, R.string.news27_adhan_title, R.string.news27_adhan_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.CalendarMonth) }, Tints.Teal, R.string.news27_days_title, R.string.news27_days_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.Tune) }, Tints.Blue, R.string.news27_settings_title, R.string.news27_settings_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.Translate) }, Tints.Blue, R.string.news34_lang_title, R.string.news34_lang_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.MyLocation) }, Tints.Teal, R.string.news34_locate_title, R.string.news34_locate_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.Bolt) }, Tints.Gold, R.string.news34_speed_title, R.string.news34_speed_body),
         )
     }
     run {

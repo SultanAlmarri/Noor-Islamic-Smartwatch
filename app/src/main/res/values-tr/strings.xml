@@ -966,4 +966,11 @@
     <string name="locate_turn_on">Aç</string>
     <string name="locate_refused">Konum izni olmadan vakitler şu yer için kalır: %1$s.</string>
     <string name="locate_refused_plain">Konum izni olmadan vakitler olduğu gibi kalır.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">Dokuz yeni dil</string>
+    <string name="news34_lang_body">Endonezce, Malayca, Türkçe, Fransızca, Almanca, İspanyolca, Rusça, Urduca ve Bengalce, Ayarlar’da.</string>
+    <string name="news34_locate_title">Taşındınız mı? Tek dokunuş</string>
+    <string name="news34_locate_body">Konumunuzun yanındaki küçük düğme nerede olduğunuzu bulur ve oranın namaz vakitlerini hesaplar.</string>
+    <string name="news34_speed_title">Daha hızlı, daha hafif</string>
+    <string name="news34_speed_body">Her telefonda daha akıcı ve pile daha dost.</string>
 </resources>

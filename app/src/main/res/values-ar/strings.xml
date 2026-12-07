@@ -945,4 +945,11 @@
     <string name="locate_turn_on">تشغيل</string>
     <string name="locate_refused">دون الإذن بالموقع تبقى الأوقات لـ%1$s.</string>
     <string name="locate_refused_plain">دون الإذن بالموقع تبقى الأوقات كما هي.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">تسع لغات جديدة</string>
+    <string name="news34_lang_body">الإندونيسية والملايوية والتركية والفرنسية والألمانية والإسبانية والروسية والأردية والبنغالية، في الإعدادات.</string>
+    <string name="news34_locate_title">انتقلت؟ لمسة واحدة</string>
+    <string name="news34_locate_body">الزر الصغير بجانب مكانك يحدّد موقعك ويحسب مواقيت الصلاة فيه.</string>
+    <string name="news34_speed_title">أسرع وأخف</string>
+    <string name="news34_speed_body">أكثر سلاسة على كل هاتف، وأرفق بالبطارية.</string>
 </resources>

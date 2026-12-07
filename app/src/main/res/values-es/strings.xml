@@ -1010,4 +1010,11 @@
     <string name="locate_turn_on">Activar</string>
     <string name="locate_refused">Sin acceso a la ubicación, los horarios siguen siendo para %1$s.</string>
     <string name="locate_refused_plain">Sin acceso a la ubicación, los horarios siguen como están.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">Nueve idiomas nuevos</string>
+    <string name="news34_lang_body">Indonesio, malayo, turco, francés, alemán, español, ruso, urdu y bengalí, en Ajustes.</string>
+    <string name="news34_locate_title">¿Te has movido? Un toque</string>
+    <string name="news34_locate_body">El botón pequeño junto a tu lugar encuentra dónde estás y calcula sus horarios de oración.</string>
+    <string name="news34_speed_title">Más rápida y ligera</string>
+    <string name="news34_speed_body">Más fluida en cualquier teléfono, y gasta menos batería.</string>
 </resources>

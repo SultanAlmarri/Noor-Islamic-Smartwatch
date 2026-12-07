@@ -1023,4 +1023,11 @@
     <string name="locate_turn_on">Включить</string>
     <string name="locate_refused">Без доступа к геопозиции время остаётся для места: %1$s.</string>
     <string name="locate_refused_plain">Без доступа к геопозиции время остаётся прежним.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">Девять новых языков</string>
+    <string name="news34_lang_body">Индонезийский, малайский, турецкий, французский, немецкий, испанский, русский, урду и бенгальский — в настройках.</string>
+    <string name="news34_locate_title">Переехали? Одно касание</string>
+    <string name="news34_locate_body">Маленькая кнопка рядом с местом находит, где вы, и рассчитывает время намаза для этого места.</string>
+    <string name="news34_speed_title">Быстрее и легче</string>
+    <string name="news34_speed_body">Плавнее на любом телефоне и бережнее к батарее.</string>
 </resources>

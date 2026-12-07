@@ -1065,4 +1065,11 @@
     <string name="locate_turn_on">Activer</string>
     <string name="locate_refused">Sans accès à la position, les horaires restent pour %1$s.</string>
     <string name="locate_refused_plain">Sans accès à la position, les horaires restent tels quels.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">Neuf nouvelles langues</string>
+    <string name="news34_lang_body">Indonésien, malais, turc, français, allemand, espagnol, russe, ourdou et bengali, dans Réglages.</string>
+    <string name="news34_locate_title">Vous avez bougé ? Une touche</string>
+    <string name="news34_locate_body">Le petit bouton à côté de votre lieu trouve où vous êtes et calcule ses horaires de prière.</string>
+    <string name="news34_speed_title">Plus rapide et plus léger</string>
+    <string name="news34_speed_body">Plus fluide sur tous les téléphones, et plus économe en batterie.</string>
 </resources>

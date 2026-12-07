@@ -937,4 +937,11 @@
     <string name="locate_turn_on">آن کریں</string>
     <string name="locate_refused">مقام کی اجازت کے بغیر، اوقات %1$s کے ہی رہیں گے۔</string>
     <string name="locate_refused_plain">مقام کی اجازت کے بغیر، اوقات جیسے ہیں ویسے ہی رہیں گے۔</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">نو نئی زبانیں</string>
+    <string name="news34_lang_body">انڈونیشیائی، ملائی، ترکی، فرانسیسی، جرمن، ہسپانوی، روسی، اردو اور بنگالی، ترتیبات میں۔</string>
+    <string name="news34_locate_title">جگہ بدلی؟ بس ایک ٹیپ</string>
+    <string name="news34_locate_body">آپ کے مقام کے ساتھ والا چھوٹا بٹن آپ کا موجودہ مقام معلوم کر کے وہاں کے اوقاتِ نماز نکالتا ہے۔</string>
+    <string name="news34_speed_title">زیادہ تیز، زیادہ ہلکی</string>
+    <string name="news34_speed_body">ہر فون پر زیادہ رواں، اور بیٹری کی بچت۔</string>
 </resources>

@@ -915,4 +915,11 @@
     <string name="locate_turn_on">Turn on</string>
     <string name="locate_refused">Without location access, the times stay for %1$s.</string>
     <string name="locate_refused_plain">Without location access, the times stay as they are.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">Nine more languages</string>
+    <string name="news34_lang_body">Indonesian, Malay, Turkish, French, German, Spanish, Russian, Urdu and Bengali, in Settings.</string>
+    <string name="news34_locate_title">Moved? One tap</string>
+    <string name="news34_locate_body">The small button beside your place finds where you are and works out its prayer times.</string>
+    <string name="news34_speed_title">Faster and lighter</string>
+    <string name="news34_speed_body">Smoother on every phone, and easier on the battery.</string>
 </resources>

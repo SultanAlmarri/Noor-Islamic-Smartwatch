@@ -995,4 +995,11 @@
     <string name="locate_turn_on">Aktifkan</string>
     <string name="locate_refused">Tanpa akses lokasi, waktu tetap untuk %1$s.</string>
     <string name="locate_refused_plain">Tanpa akses lokasi, waktu tetap seperti sekarang.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">Sembilan bahasa baru</string>
+    <string name="news34_lang_body">Indonesia, Melayu, Turki, Prancis, Jerman, Spanyol, Rusia, Urdu, dan Bengali, di Setelan.</string>
+    <string name="news34_locate_title">Pindah tempat? Sekali ketuk</string>
+    <string name="news34_locate_body">Tombol kecil di samping lokasi Anda mencari posisi Anda dan menghitung waktu salatnya.</string>
+    <string name="news34_speed_title">Lebih cepat dan ringan</string>
+    <string name="news34_speed_body">Lebih lancar di semua ponsel, dan lebih hemat baterai.</string>
 </resources>

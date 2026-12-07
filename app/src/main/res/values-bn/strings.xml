@@ -928,4 +928,11 @@
     <string name="locate_turn_on">চালু করুন</string>
     <string name="locate_refused">লোকেশনের অনুমতি ছাড়া সময় %1$s-এরই থাকবে।</string>
     <string name="locate_refused_plain">লোকেশনের অনুমতি ছাড়া সময় যেমন আছে তেমনই থাকবে।</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">নয়টি নতুন ভাষা</string>
+    <string name="news34_lang_body">ইন্দোনেশীয়, মালয়, তুর্কি, ফরাসি, জার্মান, স্প্যানিশ, রুশ, উর্দু ও বাংলা, সেটিংসে।</string>
+    <string name="news34_locate_title">জায়গা বদলেছেন? এক ট্যাপেই</string>
+    <string name="news34_locate_body">আপনার জায়গার পাশের ছোট বোতামটি আপনি কোথায় আছেন তা খুঁজে সেখানকার নামাজের সময় হিসাব করে।</string>
+    <string name="news34_speed_title">আরও দ্রুত, আরও হালকা</string>
+    <string name="news34_speed_body">সব ফোনে আরও মসৃণ, আর ব্যাটারি খরচ কম।</string>
 </resources>

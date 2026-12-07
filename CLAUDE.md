@@ -3,11 +3,12 @@
 Read this file, then `docs/HANDOVER.md` (history, decisions, current state, open work) before changing anything.
 The other documents in `docs/` describe each part in detail and are kept up to date with the code.
 
-## Next (after 0.33, 6 December 2026)
+## Next (after 0.34, 7 December 2026)
 
-0.33 is released (HANDOVER.md sections 50–52). Next: **0.34** — the nine languages (`docs/LANGUAGES_PLAN.md`, branch
-`plan/034-languages`) and "Support Minhad" (`feature/034-support`, `docs/SUPPORT_SETUP.md`); then the iPhone and
-Apple Watch app (HANDOVER.md section 50, item 4). Decisions waiting for the owner: HANDOVER.md section 52.
+0.34 is released (HANDOVER.md section 53): nine languages marked Beta, the locate button, "Support Minhad", a What's
+New page. Next: the iPhone and Apple Watch app (HANDOVER.md section 50, item 4), and what 0.34 left (section 53:
+place names in the nine, "Suggest a correction", the widgets' own language choice, the pushed faces' languages).
+Decisions waiting for the owner: HANDOVER.md sections 52 and 53.
 
 ## What this is
 
@@ -26,7 +27,7 @@ Minhad, while package ids (`com.noor.smartwatch`), code packages (`com.noor.*`),
   `alerts` (Adhan and alerts), `shared` (compass, offline gazetteer, official timetables).
 - **The original watch face v1.3.2** (`com.noorface.prayer`), frozen in `legacy/`. It still runs on the owner's watch.
 
-Current version: phone **0.33.0** (versionCode 57), watch **0.33.0** (versionCode 40; 0.28.0, 0.30.0 and 0.31.0 changed only the phone; 0.29.0 was folded into 0.30.0 and never released); 0.9.7, 0.9.9–0.9.11,
+Current version: phone **0.34.0** (versionCode 58), watch **0.34.0** (versionCode 41; 0.28.0, 0.30.0 and 0.31.0 changed only the phone; 0.29.0 was folded into 0.30.0 and never released); 0.9.7, 0.9.9–0.9.11,
 0.9.13, 0.9.14 and 0.10.0 to 0.15.2 changed only the phone (0.16.0 to 0.24.1 rebuilt the watch with the shared alert
 engine and, in 0.18, its new sounds; the alarms ring on the phone only; 0.25.0 redesigned the watch app; 0.26.0 rebuilt
 it with the new alert sounds and Adhan openings; 0.27.0 with the owner's purchased Adhans and the new alert sounds, full and short). Everything is on `main`. The merged work
@@ -129,7 +130,11 @@ in this file's history.
   ship this?" review of its renders, and its findings are acted on before the release is called done.
 - Demands honesty: say exactly what was tested and how. Software renders and unit tests are not device tests. Never
   claim that something works on a phone or watch unless it has been run there.
-- Time zone: Asia/Dubai. Languages in the app: English and Arabic (right-to-left), Western and Arabic-Indic digits.
+- Time zone: Asia/Dubai. Languages in the app: English and Arabic (right-to-left), Western and Arabic-Indic digits;
+  since 0.34 nine more marked Beta (Indonesian `in`, Malay, Turkish, French, German, Spanish, Russian, Urdu right to
+  left, Bengali: docs/LANG_034_NOTES.md). The owner reads English and Arabic himself; the nine had no native reader.
+  English and Arabic keep their own code paths for text (`EnglishWords`/`ArabicWords`); the nine read
+  `shared/.../strings_core.xml` and the apps' `values-<tag>/`. A new string needs all eleven.
 
 ## Non-negotiable rules
 

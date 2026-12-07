@@ -1008,4 +1008,11 @@
     <string name="locate_turn_on">Einschalten</string>
     <string name="locate_refused">Ohne Standortzugriff bleiben die Zeiten für %1$s.</string>
     <string name="locate_refused_plain">Ohne Standortzugriff bleiben die Zeiten, wie sie sind.</string>
+    <!-- 0.34's "What's new" page. -->
+    <string name="news34_lang_title">Neun neue Sprachen</string>
+    <string name="news34_lang_body">Indonesisch, Malaiisch, Türkisch, Französisch, Deutsch, Spanisch, Russisch, Urdu und Bengalisch, in den Einstellungen.</string>
+    <string name="news34_locate_title">Unterwegs? Ein Tippen genügt</string>
+    <string name="news34_locate_body">Die kleine Taste neben Ihrem Ort findet heraus, wo Sie sind, und berechnet die Gebetszeiten dafür.</string>
+    <string name="news34_speed_title">Schneller und leichter</string>
+    <string name="news34_speed_body">Flüssiger auf jedem Handy und sparsamer mit dem Akku.</string>
 </resources>
