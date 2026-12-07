@@ -20,6 +20,19 @@ nothing here replaces or changes it.
 If an earlier development build is installed and Android refuses the update ("package conflicts"), uninstall Noor first:
 builds before 0.2.0 were signed with a temporary key.
 
+## Watch from the phone, without a computer (0.35)
+
+The phone app carries the watch app. On the phone: Minhad → Settings → **Watch**. If the watch has no Minhad, or one from
+0.34 or earlier, the page shows **Install on watch**: it lists the three things to turn on on the watch (Developer options,
+ADB debugging and Wireless debugging, the watch on the same Wi-Fi as the phone) and asks for the six-digit code the watch
+shows under **Wireless debugging → Pair new device**. Type it, and the phone installs Minhad on the watch. The phone
+needs Android 12 or newer for this.
+
+Once the watch has Minhad 0.35 or newer, later versions go over Bluetooth: the Watch page shows **Update watch**; one tap
+sends it. The first time, the watch asks you to let Minhad install its own updates (Android's own "Install unknown apps"
+page: turn on the switch for Minhad and go back). After that, updates install by themselves, or after one confirmation
+if Android asks for it.
+
 ## Watch (same method as Noor Prayer 1.3.2)
 
 On the watch: **Settings → Developer options → ADB debugging** on, and **Wireless debugging** on. Under
