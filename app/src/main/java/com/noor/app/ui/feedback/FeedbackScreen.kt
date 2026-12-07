@@ -135,14 +135,15 @@ fun FeedbackContent(
     var noMail by rememberSaveable { mutableStateOf(false) }
     val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].toLanguageTag()
     val lines = remember(settings, language) { settings?.let { FeedbackMail.details(it, language) }.orEmpty() }
-    NoorPage(stringResource(R.string.feedback_title), contentPadding, onBack = onBack) {
+    // (The page's own gap between its parts: 18 dp. Its default, made for groups of settings, left this short page loose.)
+    NoorPage(stringResource(R.string.feedback_title), contentPadding, onBack = onBack, spacing = 18.dp) {
         Text(stringResource(R.string.feedback_intro), style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
-        Spacer(Modifier.height(20.dp))
-        Text(stringResource(R.string.feedback_about), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-        Spacer(Modifier.height(8.dp))
-        val labels = FeedbackTopic.entries.map { it to stringResource(it.label) }
-        ChoiceChips(labels, topic, { topic = it })
-        Spacer(Modifier.height(16.dp))
+        Column {
+            Text(stringResource(R.string.feedback_about), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+            Spacer(Modifier.height(4.dp))
+            val labels = FeedbackTopic.entries.map { it to stringResource(it.label) }
+            ChoiceChips(labels, topic, { topic = it })
+        }
         // The message: a quiet glass field that grows with what is written.
         Box(
             Modifier.fillMaxWidth().heightIn(min = 160.dp).background(c.glassRaised, RoundedCornerShape(20.dp))
@@ -156,33 +157,38 @@ fun FeedbackContent(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         }
-        Spacer(Modifier.height(16.dp))
         GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 20.dp) {
             SettingsSwitch(Icons.Rounded.Info, stringResource(R.string.feedback_details), stringResource(R.string.feedback_details_note), details) { details = it }
             if (details && lines.isNotEmpty()) {
                 // Exactly what goes with the message, as it will read.
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                     lines.forEach { (k, v) ->
-                        Text("$k: $v", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp), color = c.textMuted)
+                        // (English, for the owner: read left to right even on a right-to-left page.)
+                        Text("$k: $v", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp,
+                            textDirection = androidx.compose.ui.text.style.TextDirection.Ltr), color = c.textMuted, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Column {
         NoorButton(stringResource(R.string.feedback_send), {
             val subject = FeedbackMail.subject(topic, language, BuildConfig.VERSION_NAME, message)
             noMail = !send(subject, FeedbackMail.body(message, if (details) lines else null))
         }, Modifier.fillMaxWidth().testTag("feedback_send"), enabled = message.isNotBlank() || topic == FeedbackTopic.PRAISE)
         Spacer(Modifier.height(10.dp))
-        Text(stringResource(R.string.feedback_how, FeedbackMail.ADDRESS), style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+        Text(stringResource(R.string.feedback_how, Isolated), style = MaterialTheme.typography.bodySmall, color = c.textMuted)
         if (noMail) {
             val clip = LocalClipboardManager.current
             Spacer(Modifier.height(14.dp))
-            Text(stringResource(R.string.feedback_no_mail, FeedbackMail.ADDRESS), style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
+            Text(stringResource(R.string.feedback_no_mail, Isolated), style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
             Spacer(Modifier.height(8.dp))
             NoorButton(stringResource(R.string.feedback_copy), { clip.setText(AnnotatedString(FeedbackMail.ADDRESS)) }, Modifier.fillMaxWidth(),
                 kind = com.noor.app.ui.components.ButtonKind.Tonal)
         }
-        Spacer(Modifier.height(24.dp))
+        }
+        Spacer(Modifier.height(6.dp))
     }
 }
+
+/** The address as one left-to-right piece in any sentence (in Arabic its colon stood on its far side). */
+private const val Isolated = "\u2066" + FeedbackMail.ADDRESS + "\u2069"
