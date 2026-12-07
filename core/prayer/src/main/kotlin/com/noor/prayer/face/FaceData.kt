@@ -9,6 +9,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import com.noor.prayer.text.ArabicWords
+import com.noor.prayer.text.Digits
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
+import com.noor.prayer.text.TextFormat
+import com.noor.prayer.text.Words
 
 /**
  * Everything a Minhad Studio face shows, already written in the design's language and digits. Built from the same
@@ -87,16 +93,15 @@ data class FaceData(
             /** 0.32: the wearer's heart rate and steps as the watch read them; null: none known. */
             health: FaceHealth? = null,
         ): FaceData {
-            val arabic = when (design.language) {
-                FaceLanguage.AR -> true; FaceLanguage.EN -> false
-                FaceLanguage.FOLLOW -> when (config?.language) { "ar" -> true; "en" -> false; else -> deviceArabic }
-            }
-            val arabicDigits = when (design.digits) {
-                FaceDigits.ARABIC -> true; FaceDigits.WESTERN -> false
-                FaceDigits.FOLLOW -> config?.arabicDigits ?: arabic
-            }
+            // 0.34: the language and digits as [Lang] and [Digits]; "follow" follows the app, else the watch.
+            val lang = design.language.lang ?: Langs.of(config?.language, if (deviceArabic) Langs.AR else Langs.EN)
+            val digits = design.digits.set
+                ?: config?.let { if (it.arabicDigits) Digits.ARABIC_INDIC else Digits.WESTERN }
+                // Not set up yet: the language's digits, as 0.33 did (Arabic-Indic for Arabic, Western for English).
+                ?: if (lang == Langs.AR) Digits.ARABIC_INDIC else lang.defaultDigits
             val h24 = when (design.clock) { FaceClock.H24 -> true; FaceClock.H12 -> false; FaceClock.FOLLOW -> config?.use24h ?: device24h }
-            val t = FaceText(arabic, arabicDigits, h24)
+            val t = FaceText(TextFormat(lang, digits, h24, FaceText.wordsFor(lang)))
+            val w = t.words
             val local = now.atZone(zone)
             val today = local.toLocalDate()
             // Prayer times are written in the place's zone, as everywhere in the app (a city chosen elsewhere keeps its own).
@@ -144,13 +149,13 @@ data class FaceData(
                 next = next, prayers = prayers, sun = sun,
                 qibla = qibla?.let { t.qibla(it.bearingDeg) }, qiblaDeg = qibla?.bearingDeg?.toFloat(),
                 battery = battery?.let { t.percent(it) }, batteryLevel = battery,
-                appName = if (arabic) "منهاد" else "Minhad",
-                setupHint = if (arabic) "افتح منهاد" else "Open Minhad",
+                appName = w.appName,
+                setupHint = w.openApp,
                 validUntil = validUntil,
                 heartRate = health?.heartRate?.takeIf { it in 25..250 }?.let { t.digits(it.toString()) } ?: FaceHealth.UNKNOWN,
-                heartUnit = if (arabic) "ن/د" else "bpm",
+                heartUnit = w.heartUnit,
                 steps = health?.steps?.takeIf { it >= 0 }?.let(t::grouped) ?: FaceHealth.UNKNOWN,
-                stepsUnit = if (arabic) "خطوة" else "steps",
+                stepsUnit = w.stepsUnit,
                 healthSample = health?.sample == true,
             )
         }
@@ -171,88 +176,72 @@ data class FaceHealth(val heartRate: Int? = null, val steps: Int? = null, val sa
 }
 
 /**
- * The face's words and numbers, in English or Arabic, with Western or Arabic-Indic digits. Its own tables (not the
- * platform's locale data), so the phone's preview, the watch and the JVM tests write exactly the same text.
+ * The face's words and numbers, in the design's language and digits. Its own words (not the platform's locale data),
+ * so the phone's preview, the watch and the JVM tests write exactly the same text. 0.34 (step B of
+ * docs/LANGUAGES_PLAN.md): a thin face of [TextFormat], with the face's [Words] ([wordsFor]); it writes exactly what
+ * 0.33's FaceText wrote (`TextFormatTest`, `FaceGoldenTest`).
  */
-class FaceText(val arabic: Boolean, val arabicDigits: Boolean, val h24: Boolean) {
-    /** "0".."59" in the chosen digits, two-digit forms "00".."59", made once. */
-    private val two = Array(60) { digits(String.format(java.util.Locale.ROOT, "%02d", it)) }
-    private val one = Array(60) { digits(it.toString()) }
+class FaceText(val format: TextFormat) {
+    /** 0.33's constructor: English or Arabic, Western or Arabic-Indic digits, 12 or 24 h. */
+    constructor(arabic: Boolean, arabicDigits: Boolean, h24: Boolean) :
+        this(TextFormat.of(arabic, arabicDigits, h24, wordsFor(if (arabic) Langs.AR else Langs.EN)))
 
-    fun digits(s: String): String {
-        if (!arabicDigits) return s
-        val b = StringBuilder(s.length)
-        for (ch in s) b.append(if (ch in '0'..'9') '٠' + (ch - '0') else ch)
-        return b.toString()
-    }
+    val lang: Lang get() = format.lang
+    val words: Words get() = format.words
+
+    /** 0.33's question, for code not yet asking [lang]: the face is in Arabic. */
+    val arabic: Boolean get() = format.lang == Langs.AR
+    val arabicDigits: Boolean get() = format.digits == Digits.ARABIC_INDIC
+    val h24: Boolean get() = format.h24
+
+    fun digits(s: String): String = format.digits(s)
 
     /** "05"/"٠٥", without allocating (for seconds on every frame). */
-    fun twoDigits(n: Int): String = two[n.coerceIn(0, 59)]
+    fun twoDigits(n: Int): String = format.twoDigits(n)
 
-    fun hour(h: Int): Int = if (h24) h else (h + 11) % 12 + 1
+    fun hour(h: Int): Int = format.hour(h)
 
-    fun hhmm(h: Int, m: Int): String = (if (h24) two[h.coerceIn(0, 23)] else one[hour(h)]) + ":" + two[m.coerceIn(0, 59)]
+    fun hhmm(h: Int, m: Int): String = format.hhmm(h, m)
 
-    fun ampm(h: Int): String = if (arabic) (if (h < 12) "ص" else "م") else (if (h < 12) "AM" else "PM")
+    fun ampm(h: Int): String = format.ampm(h)
 
     /** A prayer's time: "3:14 PM", "15:14", "٣:١٤ م". */
-    fun clock(t: ZonedDateTime): String = hhmm(t.hour, t.minute) + (if (h24) "" else " " + ampm(t.hour))
+    fun clock(t: ZonedDateTime): String = format.clock(t)
 
-    fun name(p: Prayer): String = if (arabic) p.ar else p.en
+    fun name(p: Prayer): String = format.prayer(p)
 
     /** 0.22: Dhuhr on a Friday is Jumu'ah, as in the rest of the app on the phone and the watch (the face said Dhuhr). */
-    fun name(p: Prayer, date: LocalDate): String =
-        if (p == Prayer.DHUHR && date.dayOfWeek == java.time.DayOfWeek.FRIDAY) (if (arabic) "الجمعة" else "Jumu’ah") else name(p)
+    fun name(p: Prayer, date: LocalDate): String = format.prayer(p, date)
 
-    fun weekday(d: LocalDate): String = (if (arabic) WEEKDAYS_AR else WEEKDAYS_EN)[d.dayOfWeek.value - 1]
+    fun weekday(d: LocalDate): String = format.weekday(d)
 
-    /** "Mon 16 Nov", "الإثنين ١٦ نوفمبر". */
-    fun date(d: LocalDate): String = if (arabic) WEEKDAYS_AR[d.dayOfWeek.value - 1] + " " + digits(d.dayOfMonth.toString()) + " " + MONTHS_AR[d.monthValue - 1]
-    // (0.32: the day in the chosen digits in English too; with Arabic-Indic digits an English face wrote "Mon 16 Nov".)
-    else WEEKDAYS_EN[d.dayOfWeek.value - 1].take(3) + " " + digits(d.dayOfMonth.toString()) + " " + MONTHS_EN[d.monthValue - 1].take(3)
+    /** "Mon 16 Nov", "الإثنين ١٦ نوفمبر". (0.32: the day in the chosen digits in English too.) */
+    fun date(d: LocalDate): String = format.date(d, weekday = true, short = true, year = false)
 
     /** "25 Jumada al-Ula", "٢٥ جمادى الأولى" (without the year: it fits a watch). */
-    fun hijri(h: HijriDate): String = digits(h.day.toString()) + " " + (if (arabic) h.monthNameAr else h.monthNameEn)
+    fun hijri(h: HijriDate): String = format.hijri(h, year = false)
 
     /** Rounded up to the minute, like the app: "in 1 h 23 min", "بعد ١ س ٢٣ د". */
-    fun countdown(d: Duration): String {
-        val total = (maxOf(0L, d.seconds) + 59) / 60
-        val h = total / 60; val m = total % 60
-        return digits(when {
-            arabic && h > 0 -> "بعد $h س $m د"
-            arabic -> "بعد $m د"
-            h > 0 -> "in $h h $m min"
-            else -> "in $m min"
-        })
-    }
+    fun countdown(d: Duration): String = format.remaining(d)
 
     /** "1:23", or "23 min"/"٢٣ د" under an hour. */
-    fun countdownShort(d: Duration): String {
-        val total = (maxOf(0L, d.seconds) + 59) / 60
-        val h = total / 60; val m = total % 60
-        return if (h > 0) digits("$h:") + two[m.toInt()] else digits("$m") + (if (arabic) " د" else " min")
-    }
+    fun countdownShort(d: Duration): String = format.spanShort(d)
 
     /** "Qibla 258°" kept as one left-to-right run for the number. */
-    fun qibla(deg: Double): String = (if (arabic) "القبلة " else "Qibla ") + "⁦" + digits(String.format(java.util.Locale.ROOT, "%.0f", deg)) + "°⁩"
+    fun qibla(deg: Double): String = format.qibla(deg)
 
-    fun qiblaShort(deg: Float): String = "⁦" + digits(String.format(java.util.Locale.ROOT, "%.0f", deg)) + "°⁩"
+    fun qiblaShort(deg: Float): String = format.bearingRounded(deg)
 
     /** "6,480", "٦٬٤٨٠" (the Arabic thousands sign with Arabic-Indic digits). */
-    fun grouped(n: Int): String {
-        val s = String.format(java.util.Locale.ROOT, "%,d", n)
-        return if (arabicDigits) digits(s).replace(',', '٬') else s
-    }
+    fun grouped(n: Int): String = format.grouped(n.toLong())
 
-    fun percent(level: Float): String = digits(String.format(java.util.Locale.ROOT, "%.0f", level * 100)) + if (arabic) "٪" else "%"
+    fun percent(level: Float): String = format.percent(level)
 
     /** The twelve numerals of a dial. */
-    val numerals: List<String> = (1..12).map { digits(it.toString()) }
+    val numerals: List<String> get() = format.numerals
 
     companion object {
-        val WEEKDAYS_EN = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-        val WEEKDAYS_AR = listOf("الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
-        val MONTHS_EN = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-        val MONTHS_AR = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+        /** The face's words in [lang]: its Arabic writes Monday with a hamza (الإثنين), as its own table always has. */
+        fun wordsFor(lang: Lang): Words = if (lang == Langs.AR) ArabicWords.FACE else Words.builtIn(lang)
     }
 }

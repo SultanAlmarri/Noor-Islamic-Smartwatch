@@ -1,5 +1,6 @@
 package com.noor.prayer.face
 
+import com.noor.prayer.text.Langs
 import kotlin.math.roundToInt
 
 /**
@@ -81,7 +82,7 @@ object FaceWff {
                 // (0.32) WFF reads the wearer's heart rate and steps itself (the system's health data sources).
                 Element.HEART_RATE -> text("""%s<Parameter expression="[HEART_RATE]"/>""")
                 Element.STEPS -> text("""%s<Parameter expression="[STEP_COUNT]"/>""")
-                Element.LABEL -> text(xmlEscape(p.text.ifEmpty { if (d.language == FaceLanguage.AR) "منهاد" else "Minhad" }))
+                Element.LABEL -> text(xmlEscape(p.text.ifEmpty { FaceText.wordsFor(d.language.lang ?: Langs.EN).appName }))
                 Element.HIJRI -> complication(HIJRI, "LONG_TEXT", "TEXT")
                 Element.NEXT_PRAYER, Element.COUNTDOWN, Element.PRAYER_GAUGE -> complication(NEXT, "SHORT_TEXT", if (p.element == Element.NEXT_PRAYER) "TITLE" else "TEXT")
                 Element.QIBLA -> complication(QIBLA, "SHORT_TEXT", "TEXT")

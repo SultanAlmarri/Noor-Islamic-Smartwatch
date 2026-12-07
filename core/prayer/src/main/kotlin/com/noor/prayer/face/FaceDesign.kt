@@ -1,5 +1,9 @@
 package com.noor.prayer.face
 
+import com.noor.prayer.text.Digits
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
+
 /**
  * Minhad Studio (0.18): a watch face the user designs on the phone and the watch app draws itself.
  *
@@ -271,8 +275,22 @@ enum class Ambient(val id: String) {
     CUSTOM("custom"),
 }
 
-enum class FaceLanguage(val id: String) { FOLLOW("follow"), EN("en"), AR("ar") }
-enum class FaceDigits(val id: String) { FOLLOW("follow"), WESTERN("western"), ARABIC("arabic") }
+/**
+ * The face's language: follow the app (or the watch), or a language of its own. [id] is what the design stores (the
+ * language's tag); 0.34: [lang] is the [Lang] it names (null: follow). A value a watch does not know reads as FOLLOW.
+ */
+enum class FaceLanguage(val id: String) {
+    FOLLOW("follow"), EN("en"), AR("ar");
+
+    val lang: Lang? get() = if (this == FOLLOW) null else Langs.byTag(id)
+}
+
+/** The face's digits; 0.34: [set] is the [Digits] chosen (null: follow). */
+enum class FaceDigits(val id: String) {
+    FOLLOW("follow"), WESTERN("western"), ARABIC("arabic");
+
+    val set: Digits? get() = when (this) { FOLLOW -> null; WESTERN -> Digits.WESTERN; ARABIC -> Digits.ARABIC_INDIC }
+}
 enum class FaceClock(val id: String) { FOLLOW("follow"), H12("12"), H24("24") }
 
 /** Colours are ARGB ints. */
