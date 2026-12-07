@@ -29,11 +29,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -132,7 +134,13 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     // (Snooze's switch turned off and on again gives back the interval it had.)
     var lastSnooze by rememberSaveable { mutableStateOf(draft.snoozeMinutes.takeIf { it > 0 } ?: 10) }
     val leave = rememberUpdatedState(onBack)
-    val notifPermission = com.noor.app.ui.components.rememberNotificationRequest { vm.refresh(); leave.value() }
+    // (0.35 bug hunt) An alarm that rings (not a notification only) needs "Alarms & reminders" on Android 12 and later:
+    // without it Android does not let Minhad start the alarm's sound, and the alarm did not ring. Asked for on Save, as
+    // the notifications are: a word on why, then Android's own page for it (never a way around it).
+    val needsExact = rememberUpdatedState(android.os.Build.VERSION.SDK_INT >= 31 && !ready.exactAlarms && draft.sound != AlarmSound.NOTIFICATION)
+    var askExact by rememberSaveable { mutableStateOf(false) }
+    val exactPage = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { vm.refresh(); leave.value() }
+    val notifPermission = com.noor.app.ui.components.rememberNotificationRequest { vm.refresh(); if (needsExact.value) askExact = true else leave.value() }
     // (Hours and minutes as the wheels show them: 0 h 0 min is allowed on the wheels, not saved.)
     var hours by rememberSaveable { mutableStateOf(draft.minutes / 60) }
     var mins by rememberSaveable { mutableStateOf(draft.minutes % 60) }
@@ -145,8 +153,9 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     val save = {
         if (saved1.compareAndSet(false, true)) {
             vm.saveAlarm(draft.copy(id = if (isNew) 0 else id, enabled = true))
-            // (An alarm can only ring with notifications allowed: asked here, where it is wanted.)
-            if (ready.canRequestNotifications) notifPermission() else onBack()
+            // (An alarm can only ring with notifications allowed: asked here, where it is wanted; 0.35, and on time, with
+            // exact alarms allowed.)
+            if (ready.canRequestNotifications) notifPermission() else if (needsExact.value) askExact = true else onBack()
         }
     }
 
@@ -224,6 +233,26 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
                 kind = ButtonKind.Plain, compact = true, enabled = total > 0)
             if (!isNew) NoorButton(stringResource(R.string.alarm_delete), { vm.deleteAlarm(id); onBack() }, kind = ButtonKind.Plain, compact = true, danger = true)
         }
+    }
+
+    if (askExact) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askExact = false; onBack() },
+            containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
+            title = { Text(stringResource(R.string.alarm_exact_title)) },
+            text = { Text(stringResource(R.string.alarm_exact_body)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    askExact = false
+                    val page = android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + context.packageName))
+                    if (!exactPage.launchSafely(page)) onBack()
+                }) { Text(stringResource(R.string.adhan_action_allow), color = c.goldText) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { askExact = false; onBack() }) { Text(stringResource(R.string.bg_perm_not_now), color = c.textSecondary) }
+            },
+        )
     }
 
     if (snoozeDialog) ChoiceDialog(stringResource(R.string.alarm_snooze),
@@ -498,12 +527,16 @@ internal fun AlarmsList(
         when {
             selecting -> title = if (picked.isEmpty()) stringResource(R.string.alarms_select) else stringResource(R.string.alarms_selected, f.number(picked.size))
             next != null -> {
-                val left = java.time.Duration.between(java.time.Instant.now(), next.at).coerceAtLeast(java.time.Duration.ZERO)
+                // (0.35 bug hunt: from a clock that ticks each minute; worked out from the moment the list was last
+                // worked out, it stood still for up to an hour while the page was open.)
+                val left = java.time.Duration.between(minuteNow(), next.at).coerceAtLeast(java.time.Duration.ZERO)
                 val (h, m) = f.hoursMinutes(left)
                 // (0.27 review: "Alarm in 8 hours / 42 minutes" broke over two lines: "Alarm in 8 h 42 min", as the
                 // alarms themselves write an amount, "1 h 30 min after Asr".)
                 title = stringResource(R.string.alarm_header_in, when {
-                    h == 0L -> pluralStringResource(R.plurals.alarm_minutes, m.toInt(), f.number(m.toInt()))
+                    // (0.35 bug hunt: minutes alone in full, "Alarm in 42 minutes": the form that follows "in" in every
+                    // language; in Arabic after بعد, "دقيقتين", where the short form's "دقيقتان" was wrong.)
+                    h == 0L -> pluralStringResource(R.plurals.alarm_minutes_long, m.toInt(), f.number(m.toInt()))
                     m == 0L -> stringResource(R.string.alarm_amount_h, f.number(h.toInt()))
                     else -> stringResource(R.string.alarm_amount_hm, f.number(h.toInt()), f.number(m.toInt()))
                 })
@@ -557,7 +590,10 @@ internal fun AlarmsList(
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     if (!selecting) { choice.selecting = true; choice.chosen = setOf(al.id) } else choice.chosen = if (mine) picked - al.id else picked + al.id
                 },
-                onToggle = { on -> onToggle(al.id, on) })
+                onToggle = { on -> onToggle(al.id, on) },
+                skipped = rings.skipped[al.id],
+                onSkip = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); vm.skipNext(al.id) },
+                onUndo = { vm.unskip(al.id) })
         }
         if (full && !selecting) com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_full, f.number(PrayerAlarm.MAX)))
     }
@@ -620,10 +656,19 @@ private fun PickMark(on: Boolean) {
 private fun AlarmCard(
     a: PrayerAlarm, next: PlannedAlarm?, zone: ZoneId, f: Formatter, selecting: Boolean, picked: Boolean,
     onOpen: () -> Unit, onLongPress: () -> Unit, onToggle: (Boolean) -> Unit,
+    /** 0.35: the ring skipped ("Off for today"), while it is still to come; null when none is. */
+    skipped: PlannedAlarm? = null, onSkip: () -> Unit = {}, onUndo: () -> Unit = {},
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(26.dp)
-    val dim = if (a.enabled) 1f else 0.45f
+    // (0.35: skipped, a little dimmed, less than off: it is on, and rings again by itself.)
+    val skipping = skipped != null && a.enabled && !selecting
+    val dim = if (!a.enabled) 0.45f else if (skipping) 0.62f else 1f
+    // 0.35: "Skip", one touch, on every alarm that is on (the owner: "turn off an alarm just for today ... just like in
+    // the Samsung Alarms app"): its next ring does not ring; the card then says so, with Undo.
+    val canSkip = a.enabled && !selecting && skipped == null && next != null
+    val skipSaid = if (canSkip && next != null) stringResource(R.string.alarm_skip_desc, ringWhen(next, zone, f)) else ""
+    val skippedSaid = skipped?.let { skippedLine(it, next, zone, f) }
     val selectLabel = stringResource(R.string.alarms_select)
     GlassCard(
         Modifier.fillMaxWidth().clip(shape).combinedClickable(role = Role.Button, onLongClickLabel = selectLabel, onLongClick = onLongPress, onClick = withTick(onOpen)),
@@ -641,6 +686,8 @@ private fun AlarmCard(
                 Box(Modifier.alpha(dim)) { Text(alarmRelation(a, f), style = small, color = c.textSecondary) }
                 Box(Modifier.alpha(dim)) { DayLetters(a.days, f) }
                 Box { if (!selecting) NoorSwitch(a.enabled, onToggle) }
+                Box { if (canSkip) CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip) }
+                Box { if (skipping && skippedSaid != null) SkippedStrip(skippedSaid, onUndo) }
             },
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 15.dp),
         ) { m, cs ->
@@ -652,27 +699,38 @@ private fun AlarmCard(
             val toggle = m[5].measure(loose)
             val tail = if (toggle.width > 0) toggle.width + gap else 0
             val room = (width - lead).coerceAtLeast(0)
+            // (0.35) Skip, between the time and the switch where both fit beside it, else at the end of a line of its
+            // own under the rest; while a ring is skipped, the line that says so, with Undo, under the rest.
+            val pill = m[6].measure(loose)
+            val strip = m[7].measure(Constraints(maxWidth = room))
             // The name over the time and the time beside the switch keep clear of it; the line under the time runs the
             // card's width, what it is at its start and the days at its end (under the switch), as long as both fit;
             // otherwise the days go on a line of their own under it. Every card is built the same way.
             val label = m[1].measure(Constraints(maxWidth = (room - tail).coerceAtLeast(0)))
-            val time = m[2].measure(Constraints(maxWidth = (room - tail).coerceAtLeast(0)))
+            val timeWants = m[2].maxIntrinsicWidth(Constraints.Infinity)
+            val pillBeside = pill.width > 0 && timeWants + gap + pill.width + tail <= room
+            val time = m[2].measure(Constraints(maxWidth = (room - tail - if (pillBeside) pill.width + gap else 0).coerceAtLeast(0)))
             val lineWants = m[3].maxIntrinsicWidth(Constraints.Infinity)
             val daysWants = m[4].maxIntrinsicWidth(Constraints.Infinity)
             val beside = lineWants + gap + daysWants <= room
             val line = m[3].measure(Constraints(maxWidth = if (beside) lineWants else room))
             val days = m[4].measure(Constraints(maxWidth = room))
             val labelGap = if (label.height > 0) 1.dp.roundToPx() else 0
-            val upper = label.height + labelGap + maxOf(time.height, toggle.height)
+            val rowH = maxOf(time.height, toggle.height, if (pillBeside) pill.height else 0)
+            val upper = label.height + labelGap + rowH
             val lower = if (beside) maxOf(line.height, days.height) else line.height + 4.dp.roundToPx() + days.height
-            val height = upper + lower
+            val pillBelow = if (pill.width > 0 && !pillBeside) pill.height else 0
+            val stripGap = if (strip.height > 0) 8.dp.roundToPx() else 0
+            val height = upper + lower + pillBelow + stripGap + strip.height
             layout(width, height) {
                 check.placeRelative(0, (height - check.height) / 2)
                 label.placeRelative(lead, 0)
                 val row = label.height + labelGap
-                val rowH = maxOf(time.height, toggle.height)
                 time.placeRelative(lead, row + (rowH - time.height) / 2)
                 toggle.placeRelative(width - toggle.width, row + (rowH - toggle.height) / 2)
+                if (pillBeside) pill.placeRelative(width - tail - pill.width, row + (rowH - pill.height) / 2)
+                else if (pillBelow > 0) pill.placeRelative(width - pill.width, upper + lower)
+                if (strip.height > 0) strip.placeRelative(lead, upper + lower + stripGap)
                 if (beside) {
                     line.placeRelative(lead, upper + (lower - line.height) / 2)
                     days.placeRelative(width - days.width, upper + (lower - days.height) / 2)
@@ -683,6 +741,74 @@ private fun AlarmCard(
             }
         }
     }
+}
+
+/**
+ * (0.35) A small capsule on an alarm's card ("Skip", "Undo"): the accent's words on a faint wash of it, as quiet as a
+ * chip in Samsung's and Apple's clocks; a touch target of the usual size around it. [said]: what TalkBack reads, when
+ * the words alone do not say it ("Skip the ring of tomorrow at 4:27 AM").
+ */
+@Composable
+private fun CardPill(text: String, said: String?, onClick: () -> Unit) {
+    val c = NoorTheme.colors
+    Box(
+        Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(50)).background(c.goldText.copy(alpha = 0.14f))
+            .clickable(role = Role.Button, onClick = withTick(onClick))
+            .then(if (said != null && said.isNotEmpty()) Modifier.semantics { contentDescription = said } else Modifier)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold),
+            color = c.goldText, maxLines = 1, softWrap = false)
+    }
+}
+
+/** (0.35) "Skipped today · Rings again Wed 4:27 AM", under a skipped alarm's card, and Undo at its end. */
+@Composable
+private fun SkippedStrip(said: List<String>, onUndo: () -> Unit) {
+    val c = NoorTheme.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.AlarmOff, null, tint = c.textSecondary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        FactsLine(said, FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium), c.textPrimary, Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        CardPill(stringResource(R.string.r026_undo), null, onUndo)
+    }
+}
+
+/**
+ * (0.35) What a skipped alarm's card says: which ring is skipped, by the day it rings ("Skipped today", "Skipped
+ * tomorrow", "Skipped Wednesday"), and when it rings again ([next]: "Rings again Thu 4:27 AM").
+ */
+@Composable
+private fun skippedLine(skipped: PlannedAlarm, next: PlannedAlarm?, zone: ZoneId, f: Formatter): List<String> {
+    val day = skipped.at.atZone(zone).toLocalDate()
+    val today = minuteNow().atZone(zone).toLocalDate()
+    val first = when (day) {
+        today -> stringResource(R.string.alarm_skipped_today)
+        today.plusDays(1) -> stringResource(R.string.alarm_skipped_tomorrow)
+        else -> stringResource(R.string.alarm_skipped_on, f.weekday(day))
+    }
+    val again = next?.let { n ->
+        stringResource(R.string.alarm_rings_again, f.weekdayShort(n.at.atZone(zone).dayOfWeek) + NBSP + f.timeAt(n.at, zone).together())
+    }
+    return listOfNotNull(first, again)
+}
+
+/**
+ * (0.35 bug hunt) The time now, again at the start of each minute while it is shown: what counts down to an alarm
+ * ("Alarm in 8 h 42 min") follows the clock instead of the last time the list was worked out.
+ */
+@Composable
+private fun minuteNow(): java.time.Instant {
+    val now by androidx.compose.runtime.produceState(java.time.Instant.now()) {
+        while (true) {
+            val ms = System.currentTimeMillis()
+            kotlinx.coroutines.delay(60_000L - ms % 60_000L + 50L)
+            value = java.time.Instant.now()
+        }
+    }
+    return now
 }
 
 /**

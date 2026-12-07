@@ -200,6 +200,8 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         container.scope.launch {
             val s = container.settings.current()
             LocationWorker.sync(this@NoorApplication, s.backgroundUpdates && container.location.hasBackgroundPermission())
+            // (0.35 bug hunt) The alarms armed again twice a day, should Android have removed them (exact alarms revoked).
+            runCatching { com.noor.app.data.AlertsSafetyWorker.ensure(this@NoorApplication) }
         }
         // Re-arm alerts whenever anything that changes the times or the choices changes (place, authority, offsets,
         // alert settings). Debounced so dragging a slider does not re-arm on every step.

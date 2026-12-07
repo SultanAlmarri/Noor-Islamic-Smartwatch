@@ -699,6 +699,15 @@
     <string name="qibla_cell_accuracy">Doğruluk</string>
     <!-- 0.26 alarms -->
     <string name="alarm_header_in">Alarm %1$s sonra</string>
+    <string name="alarm_skip">Atla</string>
+    <string name="alarm_skip_desc">Bu çalmayı atla: %1$s</string>
+    <string name="alarm_skipped_today">Bugün çalmayacak</string>
+    <string name="alarm_skipped_tomorrow">Yarın çalmayacak</string>
+    <string name="alarm_skipped_on">%1$s çalmayacak</string>
+    <string name="alarm_rings_again">Tekrar çalacak: %1$s</string>
+    <string name="alarm_warn_exact">Minhad için tam zamanlı alarmlara izin verilene kadar alarmlar çalamaz.</string>
+    <string name="alarm_exact_title">Alarmlar zamanında çalsın</string>
+    <string name="alarm_exact_body">Android, Minhad için “Alarmlar ve hatırlatıcılar” izni vermenizi istiyor. Bu izin olmadan alarmlarınız çalamaz.</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;dakika</item>
         <item quantity="other">%s&#160;dakika</item>

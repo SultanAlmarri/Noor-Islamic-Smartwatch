@@ -747,6 +747,15 @@
     <string name="qibla_cell_accuracy">Точность</string>
     <!-- long -->
     <string name="alarm_header_in">Будильник через %1$s</string>
+    <string name="alarm_skip">Пропустить</string>
+    <string name="alarm_skip_desc">Пропустить этот сигнал: %1$s</string>
+    <string name="alarm_skipped_today">Пропущен сегодня</string>
+    <string name="alarm_skipped_tomorrow">Пропущен завтра</string>
+    <string name="alarm_skipped_on">Пропущен: %1$s</string>
+    <string name="alarm_rings_again">Снова зазвонит: %1$s</string>
+    <string name="alarm_warn_exact">Будильники не зазвонят, пока для Minhad не разрешены точные будильники.</string>
+    <string name="alarm_exact_title">Чтобы будильники звонили вовремя</string>
+    <string name="alarm_exact_body">Android просит разрешить Minhad «Будильники и напоминания». Без этого ваши будильники не смогут зазвонить.</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;минута</item>
         <item quantity="few">%s&#160;минуты</item>

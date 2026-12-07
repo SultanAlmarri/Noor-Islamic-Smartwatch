@@ -723,6 +723,15 @@
     <!-- 0.26 alarms -->
     <!-- long -->
     <string name="alarm_header_in">Penggera dalam %1$s</string>
+    <string name="alarm_skip">Langkau</string>
+    <string name="alarm_skip_desc">Langkau deringan ini: %1$s</string>
+    <string name="alarm_skipped_today">Dilangkau hari ini</string>
+    <string name="alarm_skipped_tomorrow">Dilangkau esok</string>
+    <string name="alarm_skipped_on">Dilangkau %1$s</string>
+    <string name="alarm_rings_again">Berbunyi lagi %1$s</string>
+    <string name="alarm_warn_exact">Penggera tidak dapat berbunyi sehingga penggera tepat dibenarkan untuk Minhad.</string>
+    <string name="alarm_exact_title">Biar penggera berbunyi tepat pada masanya</string>
+    <string name="alarm_exact_body">Android meminta anda membenarkan “Penggera &amp; peringatan” untuk Minhad. Tanpanya, penggera anda tidak dapat berbunyi.</string>
     <plurals name="alarm_minutes_long">
         <item quantity="other">%s&#160;minit</item>
     </plurals>

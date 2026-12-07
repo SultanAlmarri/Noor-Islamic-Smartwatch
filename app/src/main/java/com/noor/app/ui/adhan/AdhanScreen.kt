@@ -440,9 +440,12 @@ private fun phoneIssues(ready: Readiness, a: AlertSettings, context: Context, fo
         }))
     }
     if (!ready.exactAlarms && Build.VERSION.SDK_INT >= 31) {
-        add(Issue(stringResource(R.string.adhan_warn_exact), stringResource(R.string.adhan_action_exact), {
+        // (0.35 bug hunt) For an alarm that rings this stops it altogether, not only makes it late: Android does not let
+        // Minhad start an alarm's sound from an alarm that is not exact. (The prayers have the backup Adhan.)
+        val stops = forAlarms && audible
+        add(Issue(stringResource(if (stops) R.string.alarm_warn_exact else R.string.adhan_warn_exact), stringResource(R.string.adhan_action_exact), {
             context.open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName)))
-        }))
+        }, blocking = stops))
     }
     if (audible && ready.alarmVolume <= 0f) {
         add(Issue(stringResource(if (forAlarms) R.string.alarm_warn_volume else R.string.adhan_warn_volume), stringResource(R.string.adhan_action_volume),

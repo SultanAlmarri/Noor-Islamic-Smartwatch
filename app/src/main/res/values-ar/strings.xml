@@ -676,6 +676,15 @@
     <string name="qibla_cell_accuracy">الدقة</string>
     <!-- 0.26 alarms -->
     <string name="alarm_header_in">المنبه بعد %1$s</string>
+    <string name="alarm_skip">تخطّي</string>
+    <string name="alarm_skip_desc">تخطّي هذا الرنين: %1$s</string>
+    <string name="alarm_skipped_today">لن يرنّ اليوم</string>
+    <string name="alarm_skipped_tomorrow">لن يرنّ غدًا</string>
+    <string name="alarm_skipped_on">لن يرنّ يوم %1$s</string>
+    <string name="alarm_rings_again">يرنّ مجددًا %1$s</string>
+    <string name="alarm_warn_exact">لن ترنّ المنبهات حتى تسمح بالمنبّهات الدقيقة لمنهاد.</string>
+    <string name="alarm_exact_title">ليرنّ المنبه في وقته</string>
+    <string name="alarm_exact_body">يطلب أندرويد أن تسمح لمنهاد بـ«المنبّهات والتذكيرات». بدونها لا يمكن أن ترنّ منبهاتك.</string>
     <plurals name="alarm_minutes_long">
         <item quantity="zero">%s&#160;دقيقة</item>
         <item quantity="one">دقيقة</item>

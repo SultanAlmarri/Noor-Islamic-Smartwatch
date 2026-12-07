@@ -734,6 +734,15 @@
     <string name="qibla_cell_phone">Telefon</string>
     <string name="qibla_cell_accuracy">Genauigkeit</string>
     <string name="alarm_header_in">Wecker in %1$s</string>
+    <string name="alarm_skip">Überspringen</string>
+    <string name="alarm_skip_desc">Dieses Klingeln überspringen: %1$s</string>
+    <string name="alarm_skipped_today">Heute übersprungen</string>
+    <string name="alarm_skipped_tomorrow">Morgen übersprungen</string>
+    <string name="alarm_skipped_on">%1$s übersprungen</string>
+    <string name="alarm_rings_again">Klingelt wieder %1$s</string>
+    <string name="alarm_warn_exact">Wecker können nicht klingeln, bis genaue Wecker für Minhad zugelassen sind.</string>
+    <string name="alarm_exact_title">Wecker pünktlich klingeln lassen</string>
+    <string name="alarm_exact_body">Android bittet Sie, „Wecker und Erinnerungen“ für Minhad zuzulassen. Ohne das können Ihre Wecker nicht klingeln.</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;Minute</item>
         <item quantity="other">%s&#160;Minuten</item>

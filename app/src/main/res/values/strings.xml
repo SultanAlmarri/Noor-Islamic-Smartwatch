@@ -658,6 +658,15 @@
     <string name="qibla_cell_accuracy">Accuracy</string>
     <!-- 0.26 alarms -->
     <string name="alarm_header_in">Alarm in %1$s</string>
+    <string name="alarm_skip">Skip</string>
+    <string name="alarm_skip_desc">Skip this ring: %1$s</string>
+    <string name="alarm_skipped_today">Skipped today</string>
+    <string name="alarm_skipped_tomorrow">Skipped tomorrow</string>
+    <string name="alarm_skipped_on">Skipped %1$s</string>
+    <string name="alarm_rings_again">Rings again %1$s</string>
+    <string name="alarm_warn_exact">Alarms cannot ring until exact alarms are allowed for Minhad.</string>
+    <string name="alarm_exact_title">Let alarms ring on time</string>
+    <string name="alarm_exact_body">Android asks you to allow “Alarms &amp; reminders” for Minhad. Without it, your alarms cannot ring.</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;minute</item>
         <item quantity="other">%s&#160;minutes</item>

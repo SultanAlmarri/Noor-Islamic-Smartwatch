@@ -68,8 +68,12 @@ data class Readiness(
 /** The watch's side, from its last report. */
 data class WatchAlertState(val node: WatchNode, val report: WatchReport?)
 
-/** 0.17: each alarm's next ring (by id), today's prayer times, and the zone they are told in. */
-data class Rings(val next: Map<Int, PlannedAlarm> = emptyMap(), val today: Map<Prayer, Instant> = emptyMap(), val zone: ZoneId = ZoneId.systemDefault())
+/**
+ * 0.17: each alarm's next ring (by id), today's prayer times, and the zone they are told in. 0.35: [skipped], each alarm
+ * that is on and has a ring skipped still to come ("Off for today"), by id: that ring, which will not ring.
+ */
+data class Rings(val next: Map<Int, PlannedAlarm> = emptyMap(), val today: Map<Prayer, Instant> = emptyMap(), val zone: ZoneId = ZoneId.systemDefault(),
+                 val skipped: Map<Int, PlannedAlarm> = emptyMap())
 
 /** The next alert this phone will give. */
 data class NextAlert(val planned: PlannedAlert, val zone: ZoneId)
@@ -124,9 +128,11 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
             val r = if (c == null) Rings() else Rings(
                 AlarmPlanner.nextOfEach(c, c.alerts?.alarms.orEmpty(), now),
                 c.day(java.time.LocalDate.now(c.zone)).let { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { p to it } }.toMap() },
-                c.zone)
+                c.zone,
+                skippedRings(c, c.alerts?.alarms.orEmpty(), now))
             emit(r)
-            val soonest = (r.next.values.map { it.at } + listOfNotNull(java.time.LocalDate.now(r.zone).plusDays(1).atStartOfDay(r.zone).toInstant())).minOrNull() ?: break
+            // (Worked out again when a skipped ring's time has passed too: the card is then as before.)
+            val soonest = (r.next.values.map { it.at } + r.skipped.values.map { it.at } + listOfNotNull(java.time.LocalDate.now(r.zone).plusDays(1).atStartOfDay(r.zone).toInstant())).minOrNull() ?: break
             kotlinx.coroutines.delay((java.time.Duration.between(Instant.now(), soonest).toMillis() + 1_000).coerceIn(1_000, 3_600_000))
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, Rings())
@@ -138,7 +144,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun nextRing(alarm: PrayerAlarm): PlannedAlarm? = withContext(Dispatchers.Default) {
         val s = settings.value ?: return@withContext null
         val c = DailyConfig.get(s, container.timetables) ?: return@withContext null
-        AlarmPlanner.next(c, alarm.normalized(), Instant.now())
+        // (0.35: as it will be once saved: saving an alarm ends its skip.)
+        AlarmPlanner.next(c, alarm.normalized().copy(skipDate = null), Instant.now())
     }
 
     /**
@@ -148,7 +155,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     fun nextRingIfReady(alarm: PrayerAlarm): PlannedAlarm? {
         val s = settings.value ?: return null
         val c = DailyConfig.peek(s, container.timetables) ?: return null
-        return AlarmPlanner.next(c, alarm.normalized(), Instant.now())
+        return AlarmPlanner.next(c, alarm.normalized().copy(skipDate = null), Instant.now())
     }
 
     /**
@@ -156,19 +163,52 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
      * the app's scope, not the screen's: the editor closes at once.
      */
     fun saveAlarm(alarm: PrayerAlarm) = container.scope.launch {
-        repo.updateAlerts { it.withAlarm(alarm) }
+        // (0.35: an alarm edited and saved rings as set from its next ring on: a skip ends, as Samsung's and Pixel's do.)
+        repo.updateAlerts { it.withAlarm(alarm.copy(skipDate = null)) }
         if (alarm.id != 0) AlertScheduler.cancelSnooze(getApplication(), alarm.id)
     }
 
     fun setAlarmOn(id: Int, on: Boolean) = viewModelScope.launch {
-        repo.updateAlerts { s -> s.alarms.firstOrNull { it.id == id }?.let { s.withAlarm(it.copy(enabled = on)) } ?: s }
+        // (0.35: turned off or on, it rings as set again: a skip ends.)
+        repo.updateAlerts { s -> s.alarms.firstOrNull { it.id == id }?.let { s.withAlarm(it.copy(enabled = on, skipDate = null)) } ?: s }
         if (!on) AlertScheduler.cancelSnooze(getApplication(), id)
+    }
+
+    /**
+     * 0.35: "Skip" on an alarm's card (the owner: "turn off an alarm just for today, and I want it to automatically turn
+     * on for tomorrow"): its next ring, the one after now, does not ring; the one after it does, with nothing to turn
+     * back on. Named by that ring's prayer date ([PrayerAlarm.skipDate]). A snooze of the alarm is cancelled with it.
+     * In the app's scope: the list may be left at once.
+     */
+    fun skipNext(id: Int) = container.scope.launch {
+        val s = settings.value ?: repo.current()
+        val c = withContext(Dispatchers.Default) { DailyConfig.get(s, container.timetables) } ?: return@launch
+        val now = Instant.now()
+        repo.updateAlerts { a ->
+            val alarm = a.alarms.firstOrNull { it.id == id && it.enabled } ?: return@updateAlerts a
+            val target = AlarmPlanner.skipTarget(c, alarm, now) ?: return@updateAlerts a
+            a.withSkip(id, target.date, java.time.LocalDate.now(c.zone))
+        }
+        AlertScheduler.cancelSnooze(getApplication(), id)
+    }
+
+    /** 0.35: Undo on a skipped alarm's card: it rings as set again. */
+    fun unskip(id: Int) = container.scope.launch {
+        repo.updateAlerts { a -> a.withSkip(id, null, java.time.LocalDate.now(rings.value.zone)) }
     }
 
     fun deleteAlarm(id: Int) = container.scope.launch {
         repo.updateAlerts { it.withoutAlarm(id) }
         AlertScheduler.cancelSnooze(getApplication(), id)
     }
+
+    /** (0.35) The ring each alarm on has skipped, by id, while it is still to come (its time not yet passed). */
+    private fun skippedRings(c: com.noor.prayer.WatchConfig, alarms: List<PrayerAlarm>, now: Instant): Map<Int, PlannedAlarm> =
+        alarms.mapNotNull { a ->
+            val date = a.skipDate?.takeIf { a.enabled } ?: return@mapNotNull null
+            val prayerAt = c.day(date).instant(a.prayer) ?: return@mapNotNull null
+            PlannedAlarm(a, date, prayerAt, prayerAt.plus(a.offset)).takeIf { it.at.isAfter(now) }
+        }.associateBy { it.alarm.id }
 
     /** [alarm] rings in five seconds, as it will (saved or not). */
     fun tryAlarm(alarm: PrayerAlarm) {

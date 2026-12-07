@@ -717,6 +717,15 @@
     <string name="qibla_cell_accuracy">Akurasi</string>
     <!-- 0.26 alarms -->
     <string name="alarm_header_in">Alarm dalam %1$s</string>
+    <string name="alarm_skip">Lewati</string>
+    <string name="alarm_skip_desc">Lewati dering ini: %1$s</string>
+    <string name="alarm_skipped_today">Dilewati hari ini</string>
+    <string name="alarm_skipped_tomorrow">Dilewati besok</string>
+    <string name="alarm_skipped_on">Dilewati %1$s</string>
+    <string name="alarm_rings_again">Berbunyi lagi %1$s</string>
+    <string name="alarm_warn_exact">Alarm tidak dapat berbunyi sampai alarm tepat waktu diizinkan untuk Minhad.</string>
+    <string name="alarm_exact_title">Biarkan alarm berbunyi tepat waktu</string>
+    <string name="alarm_exact_body">Android meminta Anda mengizinkan “Alarm &amp; pengingat” untuk Minhad. Tanpanya, alarm Anda tidak dapat berbunyi.</string>
     <plurals name="alarm_minutes_long">
         <item quantity="other">%s&#160;menit</item>
     </plurals>
