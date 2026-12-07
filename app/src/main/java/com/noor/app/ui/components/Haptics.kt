@@ -113,10 +113,10 @@ object Haptics {
     fun allowed(inApp: Boolean, systemTouch: Int, hasVibrator: Boolean): Boolean = inApp && systemTouch != 0 && hasVibrator
 
     private val plans = arrayOfNulls<Plan>(Feel.entries.size)
-    @Volatile private var lastTick = 0L
+    @Volatile private var lastTick = -1_000_000L
 
     /** Tests: forgets the plans worked out for this phone (another Android version, another vibrator) and the last tick. */
-    internal fun forget() { plans.fill(null); lastTick = 0L }
+    internal fun forget() { plans.fill(null); lastTick = -1_000_000L }
 
     /** Plays [feel] under the finger on [view], if the user allows it (see [allowed]). */
     fun play(view: View, feel: Feel) {

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -82,17 +83,17 @@ class HomeBellDesignTest {
         h.arabic = true; h.shot("bell027_kinds_ar", "المغرب"); h.arabic = false
         h.theme = com.noor.app.data.ThemeMode.LIGHT; h.shot("bell027_kinds_light_en", "Maghrib"); h.theme = com.noor.app.data.ThemeMode.DARK
 
-        // (Every row's bell is named for what it does now, "Alert: …"; the other days' rows are not placed on the
-        // screen. In order: Fajr, Shuruq, Dhuhr, Asr, Maghrib, Isha.)
+        // (Every row's bell, in English and Arabic; the other days' rows are not placed on the screen. In order:
+        // Fajr, Shuruq, Dhuhr, Asr, Maghrib, Isha. Each is named for what it does now, "Alert: …".)
         fun bellsOnScreen(): List<androidx.compose.ui.semantics.SemanticsNode> {
             val width = rule.activity.window.decorView.width
-            return rule.onAllNodes(hasContentDescription("Alert:", substring = true)).fetchSemanticsNodes()
+            return rule.onAllNodes(androidx.compose.ui.test.hasTestTag("row_bell")).fetchSemanticsNodes()
                 .filter { n -> n.boundsInRoot.width > 0f && n.boundsInRoot.left >= 0f && n.boundsInRoot.right <= width }
         }
         fun touch(index: Int) {
             val target = bellsOnScreen()[index]
-            rule.onAllNodes(hasContentDescription("Alert:", substring = true)).fetchSemanticsNodes().indexOfFirst { it.id == target.id }
-                .let { rule.onAllNodes(hasContentDescription("Alert:", substring = true))[it].performClick() }
+            rule.onAllNodes(androidx.compose.ui.test.hasTestTag("row_bell")).fetchSemanticsNodes().indexOfFirst { it.id == target.id }
+                .let { rule.onAllNodes(androidx.compose.ui.test.hasTestTag("row_bell"))[it].performClick() }
             rule.waitForIdle()
             // Well inside the answer's two seconds: the movement has settled.
             rule.mainClock.advanceTimeBy(700)
@@ -170,6 +171,6 @@ class HomeBellDesignTest {
         assertEquals(com.noor.app.ui.adhan.BellTone.GOLD, com.noor.app.ui.adhan.bellTone(Bell.NOTIFICATION))
         assertTrue("Off fainter than Silent", tone.first { it.name == "FAINT" }.alpha < tone.first { it.name == "GREY" }.alpha)
         assertEquals("its sound comes back as it was", on.alert(Prayer.MAGHRIB), h.settings.alerts.alert(Prayer.MAGHRIB))
-        assertEquals("Fajr's sound kept through Notification and Silent", on.alert(Prayer.FAJR).sound, h.settings.alerts.alert(Prayer.FAJR).sound)
+        assertEquals("Fajr's sound kept through Notification and Silent", on.alert(Prayer.FAJR).soundId, h.settings.alerts.alert(Prayer.FAJR).soundId)
     }
 }

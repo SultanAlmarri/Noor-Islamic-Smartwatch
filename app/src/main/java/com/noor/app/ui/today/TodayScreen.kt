@@ -26,7 +26,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.using
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1556,7 +1555,7 @@ private fun TimelineRow(
             val pop = remember { androidx.compose.animation.core.Animatable(1f) }
             val scope = androidx.compose.runtime.rememberCoroutineScope()
             Box(
-                Modifier.size(48.dp).clip(CircleShape)
+                Modifier.size(48.dp).clip(CircleShape).testTag("row_bell")
                     .then(if (onBell != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = change) {
                         haptics.feel(Feel.CLICK)
                         bellAfter?.let { answer.value = it().copy(serial = System.nanoTime()) }
