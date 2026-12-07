@@ -239,6 +239,10 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
                 .debounce(300)
                 .collect { com.noor.app.notify.StatusNotification.refresh(this@NoorApplication) }
         }
+        // (0.35) The in-app Vibration switch, kept where a touch reads it without waiting (ui/components/Haptics.kt).
+        container.scope.launch {
+            container.settings.settings.map { it.vibration }.distinctUntilChanged().collect { com.noor.app.ui.components.Haptics.inApp = it }
+        }
         // The home-screen widgets follow the place, the times and the display choices, and the scenery.
         container.scope.launch {
             container.settings.settings

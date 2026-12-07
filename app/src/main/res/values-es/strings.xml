@@ -339,6 +339,9 @@
     <!-- long -->
     <string name="kw_time">reloj 12 24 horas a. m. p. m. AM PM formato</string>
     <string name="kw_theme">oscuro claro noche día tema apariencia sistema</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">Vibración</string>
+    <string name="kw_vibration">vibración vibrar háptica toque respuesta</string>
     <string name="kw_watch">Galaxy Wear OS reloj inteligente esfera tarjeta complicación</string>
     <string name="lib_region_haramain">La Meca y Medina</string>
     <string name="lib_region_middle_east">Oriente Medio</string>

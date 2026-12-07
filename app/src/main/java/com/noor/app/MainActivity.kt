@@ -597,7 +597,7 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
     val routeNow = rememberUpdatedState(route)
     val selectNow = rememberUpdatedState(onSelect)
     val go: (String) -> Unit = remember(view) { { r ->
-        if (r != routeNow.value) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        if (r != routeNow.value) com.noor.app.ui.components.Haptics.systemTap(view, HapticFeedbackConstants.CLOCK_TICK)
         selectNow.value(r)
     } }
     val index = Routes.tabs.indexOf(route).coerceAtLeast(0)

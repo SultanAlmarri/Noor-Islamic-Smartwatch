@@ -156,4 +156,10 @@ data class AppSettings(
      * the default: the night's half and sixths from Maghrib, as Ibn Baz and Ibn 'Uthaymin count them (docs/DUA_TIMES.md 3.4).
      */
     val dawudFromIsha: Boolean = false,
+    /**
+     * (0.35) Felt touches at the moments that matter (docs/HAPTICS.md; the owner: "professional apps ... have vibrations
+     * ... but don't make it so much that it becomes really annoying"). On by default; the phone's own touch-feedback
+     * setting is respected as well.
+     */
+    val vibration: Boolean = true,
 )

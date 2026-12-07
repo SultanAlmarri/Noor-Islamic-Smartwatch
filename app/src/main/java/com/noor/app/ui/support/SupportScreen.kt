@@ -154,7 +154,7 @@ fun SupportPage(
         if (ui.thanks > seen) {
             seen = ui.thanks
             // A confirming tap under the finger, with animations on or off.
-            view.performHapticFeedback(if (android.os.Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.CONFIRM else android.view.HapticFeedbackConstants.LONG_PRESS)
+            com.noor.app.ui.components.Haptics.play(view, com.noor.app.ui.components.Feel.CONFIRM)
             if (motion && momentAt == null) {
                 moment.snapTo(0f)
                 launch { pulse.animateTo(1.16f, spring(dampingRatio = 0.9f, stiffness = 900f)); pulse.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 260f)) }

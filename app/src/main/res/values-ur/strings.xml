@@ -314,6 +314,9 @@
     <!-- long -->
     <string name="kw_time">گھڑی وقت 12 24 گھنٹے AM PM صبح شام</string>
     <string name="kw_theme">تاریک روشن رات دن تھیم ظاہری شکل سسٹم</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">وائبریشن</string>
+    <string name="kw_vibration">وائبریشن ارتعاش لمس</string>
     <string name="kw_watch">Galaxy Wear OS اسمارٹ واچ گھڑی واچ فیس ٹائل</string>
     <string name="lib_region_haramain">مکہ اور مدینہ</string>
     <string name="lib_region_middle_east">مشرقِ وسطیٰ</string>

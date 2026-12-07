@@ -205,7 +205,7 @@ fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T, onSelect: (T) -
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
-                Modifier.heightIn(min = 48.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton, onClick = withTick { onSelect(value) })
+                Modifier.heightIn(min = 48.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton, onClick = withFeel(Feel.TICK) { onSelect(value) })
                     .semantics { this.selected = on },
                 contentAlignment = Alignment.Center,
             ) {

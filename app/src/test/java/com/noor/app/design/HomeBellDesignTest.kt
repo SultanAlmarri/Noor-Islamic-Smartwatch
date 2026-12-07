@@ -42,10 +42,13 @@ import org.robolectric.annotation.GraphicsMode
  * Sound → Notification → Silent → Sound. The home screen's own [TodayContent], given a settings holder in place of
  * the app's (the touch's saving is the app's: `TodayScreen`'s `rememberBellCycle`). (0.27 review) Each kind its own
  * shape (0.30, the owner: silent the solid struck-through bell again, as before the review's bell with a "z"; off the
- * hollow struck-through bell, in faint grey: Isha here), and the line said after each touch, in the words the app
- * shows (`rememberBellLine`), drawn here as a stand-in for Android's toast at the screen's foot (the toast itself is
- * a window of the system's, which a render does not hold). Software renders (build/design/bell027_*), not photos of a
- * phone.
+ * hollow struck-through bell, in faint grey: Isha here).
+ *
+ * (0.35, the owner: the toast at the screen's foot covered the times) The touched row answers itself: its status line
+ * gives way for two seconds to the new kind's sign and word (`rememberBellWord`), then comes back. Checked here: the
+ * word is the new kind's, nothing moves (every bell stays where it was: no row grows), the answer leaves by itself,
+ * a row without a line (Dhuhr, passed) answers too, and the bells are polite live regions for TalkBack. Rendered in
+ * English and Arabic, dark and light, mid-answer (build/design/bell035_*). Software renders, not photos of a phone.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -64,53 +67,93 @@ class HomeBellDesignTest {
         assertEquals(listOf(Bell.SOUND, Bell.NOTIFICATION, Bell.SILENT, Bell.SOUND, Bell.OFF),
             listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA).map { h.settings.alerts.bell(it) })
         h.tabRoute = com.noor.app.Routes.PRAYERS
-        var line by androidx.compose.runtime.mutableStateOf<String?>(null)
         h.screen = { pad ->
-            val lineOf = com.noor.app.ui.adhan.rememberBellLine()
             val s = h.settings.copy(theme = h.theme)
             val place = PrayerProvider.place(s)!!
             val profile = PrayerProvider.profile(s, place)
             val cache = DayCache(tables)
             val state = Schedule.state(h.clock, place.zone) { cache.get(s, place, profile, it) }
             val u = TodayUi(s, place, profile, PrayerProvider.authority(s, place), h.clock, state, h.clock.atZone(place.zone).toLocalDate(), refreshing = false, lastRefresh = null)
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                TodayContent(u, pad, { cache.resolved(s, place, profile, it) }, {}, {}, {},
-                    onToggleAlert = { p, _ ->
-                        val after = h.settings.alerts.bellNext(p)
-                        h.settings = h.settings.copy(alerts = after)
-                        line = lineOf(p, after)
-                    })
-                // (Android's toast, as Android 12+ draws it: a small rounded card at the foot, over the tab bar.)
-                line?.let { t ->
-                    androidx.compose.material3.Text(t, color = androidx.compose.ui.graphics.Color(0xFF1B1B1F),
-                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                        modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 132.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(0xFFF1F1F4))
-                            .padding(horizontal = 16.dp, vertical = 10.dp))
-                }
-            }
+            TodayContent(u, pad, { cache.resolved(s, place, profile, it) }, {}, {}, {},
+                onToggleAlert = { p, _ -> h.settings = h.settings.copy(alerts = h.settings.alerts.bellNext(p)) })
         }
         h.start()
         h.shot("bell027_kinds_en", "Maghrib")
         h.arabic = true; h.shot("bell027_kinds_ar", "المغرب"); h.arabic = false
         h.theme = com.noor.app.data.ThemeMode.LIGHT; h.shot("bell027_kinds_light_en", "Maghrib"); h.theme = com.noor.app.data.ThemeMode.DARK
-        // Maghrib's bell, touched three times: Notification, Silent, and its Adhan again.
-        val seen = mutableListOf<Bell>()
-        val said = mutableListOf<String?>()
-        repeat(3) { i ->
-            // (Every row's bell is named for what it does now, "Alert: …"; the other days' rows are not placed on the
-            // screen: Maghrib's is the fifth of those that are.)
-            val bells = rule.onAllNodes(hasContentDescription("Alert:", substring = true))
+
+        // (Every row's bell is named for what it does now, "Alert: …"; the other days' rows are not placed on the
+        // screen. In order: Fajr, Shuruq, Dhuhr, Asr, Maghrib, Isha.)
+        fun bellsOnScreen(): List<androidx.compose.ui.semantics.SemanticsNode> {
             val width = rule.activity.window.decorView.width
-            val onScreen = bells.fetchSemanticsNodes().withIndex().filter { (_, n) -> n.boundsInRoot.width > 0f && n.boundsInRoot.left >= 0f && n.boundsInRoot.right <= width }.map { it.index }
-            bells[onScreen[4]].performClick()
+            return rule.onAllNodes(hasContentDescription("Alert:", substring = true)).fetchSemanticsNodes()
+                .filter { n -> n.boundsInRoot.width > 0f && n.boundsInRoot.left >= 0f && n.boundsInRoot.right <= width }
+        }
+        fun touch(index: Int) {
+            val target = bellsOnScreen()[index]
+            rule.onAllNodes(hasContentDescription("Alert:", substring = true)).fetchSemanticsNodes().indexOfFirst { it.id == target.id }
+                .let { rule.onAllNodes(hasContentDescription("Alert:", substring = true))[it].performClick() }
             rule.waitForIdle()
+            // Well inside the answer's two seconds: the movement has settled.
+            rule.mainClock.advanceTimeBy(700)
+        }
+        fun answers(): List<String> = rule.onAllNodes(androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("bell_answer")), useUnmergedTree = true)
+            .fetchSemanticsNodes().mapNotNull { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text } }
+        val tops = bellsOnScreen().map { it.boundsInRoot.top }
+        assertEquals("six bells on the screen", 6, tops.size)
+        assertTrue("the bells are polite live regions (TalkBack says their new name)", bellsOnScreen().all {
+            it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion) == androidx.compose.ui.semantics.LiveRegionMode.Polite })
+
+        // Maghrib's bell, touched three times: Notification, Silent, and its Adhan again; each said in its row.
+        val seen = mutableListOf<Bell>()
+        val said = mutableListOf<String>()
+        repeat(3) { i ->
+            touch(4)
             seen += h.settings.alerts.bell(Prayer.MAGHRIB)
-            said += line
-            h.shot("bell027_maghrib_${i + 1}_en", "Maghrib")
+            said += answers().joinToString()
+            assertEquals("no row grew: every bell where it was", tops, bellsOnScreen().map { it.boundsInRoot.top })
+            h.frame("bell035_maghrib_${i + 1}_en")
         }
         assertEquals(listOf(Bell.NOTIFICATION, Bell.SILENT, Bell.SOUND), seen)
-        assertEquals("the line after each touch", listOf("Maghrib: Notification", "Maghrib: Silent", "Maghrib: Adhan"), said)
+        assertEquals("the word after each touch, in Maghrib's row", listOf("Notification", "Silent", "Adhan"), said)
+        assertEquals("the bell's name for TalkBack", "Alert: Adhan", bellsOnScreen()[4].config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first())
+        // The answer goes by itself, and the line it stood in for comes back.
+        rule.mainClock.advanceTimeBy(2_500); rule.waitForIdle()
+        assertTrue("the answer has gone", answers().isEmpty())
+        h.frame("bell035_after_en")
+
+        // A row without a line (Dhuhr, passed): its name moves up to make room; the row keeps its height. In Arabic.
+        h.arabic = true; h.shot("bell035_before_ar", "المغرب")
+        val topsAr = bellsOnScreen().map { it.boundsInRoot.top }
+        touch(2)
+        assertEquals(Bell.SILENT, h.settings.alerts.bell(Prayer.DHUHR))
+        assertEquals("one answer, in Dhuhr's row", 1, answers().size)
+        assertEquals("no row grew (Arabic)", topsAr, bellsOnScreen().map { it.boundsInRoot.top })
+        h.frame("bell035_dhuhr_ar")
+        rule.mainClock.advanceTimeBy(2_500); rule.waitForIdle()
+
+        // Light, both languages: Asr (Silent → its sound, gold) in Arabic; Fajr (Adhan → Notification) in English.
+        h.theme = com.noor.app.data.ThemeMode.LIGHT; h.shot("bell035_before_light_ar", "المغرب")
+        touch(3)
+        assertEquals(Bell.SOUND, h.settings.alerts.bell(Prayer.ASR))
+        h.frame("bell035_asr_light_ar")
+        rule.mainClock.advanceTimeBy(2_500); rule.waitForIdle()
+        h.arabic = false; h.shot("bell035_before_light_en", "Maghrib")
+        touch(0)
+        assertEquals(Bell.NOTIFICATION, h.settings.alerts.bell(Prayer.FAJR))
+        assertEquals("Fajr's word", listOf("Notification"), answers())
+        h.frame("bell035_fajr_light_en")
+        // A quick second touch: the word changes in place (Silent), and its two seconds start again.
+        rule.mainClock.advanceTimeBy(800)
+        touch(0)
+        assertEquals("one answer, changed in place", listOf("Silent"), answers())
+        rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
+        assertEquals("still there: its time started again", listOf("Silent"), answers())
+        h.frame("bell035_fajr_again_light_en")
+        rule.mainClock.advanceTimeBy(2_500); rule.waitForIdle()
+        assertTrue(answers().isEmpty())
+        h.theme = com.noor.app.data.ThemeMode.DARK
+
         // Four kinds, four shapes (colour is not the only difference). (0.30) Silent is the struck-through bell of 0.27
         // (the owner's choice), Off its outline; no bell with a "z".
         assertEquals(4, Bell.entries.map { com.noor.app.ui.adhan.bellSign(it) }.toSet().size)
@@ -127,5 +170,6 @@ class HomeBellDesignTest {
         assertEquals(com.noor.app.ui.adhan.BellTone.GOLD, com.noor.app.ui.adhan.bellTone(Bell.NOTIFICATION))
         assertTrue("Off fainter than Silent", tone.first { it.name == "FAINT" }.alpha < tone.first { it.name == "GREY" }.alpha)
         assertEquals("its sound comes back as it was", on.alert(Prayer.MAGHRIB), h.settings.alerts.alert(Prayer.MAGHRIB))
+        assertEquals("Fajr's sound kept through Notification and Silent", on.alert(Prayer.FAJR).sound, h.settings.alerts.alert(Prayer.FAJR).sound)
     }
 }

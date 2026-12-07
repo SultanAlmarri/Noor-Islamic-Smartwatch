@@ -331,6 +331,9 @@
     <!-- long -->
     <string name="kw_time">jam masa 12 24 PG PTG AM PM format</string>
     <string name="kw_theme">gelap cerah malam siang tema penampilan sistem</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">Getaran</string>
+    <string name="kw_vibration">getaran getar haptik sentuhan maklum balas</string>
     <string name="kw_watch">Galaxy Wear OS jam tangan pintar muka jam jubin komplikasi</string>
     <string name="lib_region_haramain">Makkah dan Madinah</string>
     <string name="lib_region_middle_east">Timur Tengah</string>

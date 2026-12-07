@@ -129,6 +129,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** Where the ringing screen is in its life. */
 internal enum class RingPhase {
@@ -621,10 +623,10 @@ internal fun SlideToStop(label: String, action: String, onStop: () -> Unit, modi
     // (Read where it is used, so a touch handler set up once always has the track's present length.)
     val reach = with(density) { (knob + pad * 2).toPx() }
     fun travel(): Float = (width - reach).coerceAtLeast(1f)
-    fun commit() { if (!done && enabled) { done = true; haptics.performHapticFeedback(HapticFeedbackType.LongPress); stop() } }
+    fun commit() { if (!done && enabled) { done = true; haptics.feel(Feel.CONFIRM); stop() } }
     fun nudge() {
         if (done || !enabled) return
-        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+        haptics.feel(Feel.TICK)
         if (motion) scope.launch { offset.animateTo(travel() * 0.16f, spring(dampingRatio = 0.9f, stiffness = 900f)); offset.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 320f)) }
     }
     val drag = rememberDraggableState { d -> if (!done) scope.launch { offset.snapTo((offset.value + d).coerceIn(0f, travel())) } }
@@ -673,7 +675,7 @@ internal fun SlideToStop(label: String, action: String, onStop: () -> Unit, modi
         Box(
             Modifier.align(Alignment.CenterStart).padding(pad).offset { IntOffset(offset.value.roundToInt(), 0) }.size(knob)
                 .draggable(drag, Orientation.Horizontal, enabled = enabled && !done, reverseDirection = rtl,
-                    onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.ContextClick) },
+                    onDragStarted = { haptics.feel(Feel.TICK) },
                     onDragStopped = { v ->
                         // (The speed comes turned as the drag is: along the knob's way in either language.)
                         if (offset.value >= travel() * COMMIT || (v > with(density) { 1400.dp.toPx() } && offset.value > travel() * 0.3f)) {

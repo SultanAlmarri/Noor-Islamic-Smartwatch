@@ -61,6 +61,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** A home screen's wallpaper where the phone's own is not known: dusk over warm land, neither light nor dark. */
 internal val NeutralWall = listOf(Color(0xFF2B3550), Color(0xFF6B5A6E), Color(0xFFB08670))
@@ -161,7 +163,7 @@ internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Mod
                 Box(Modifier.matchParentSize().semantics { contentDescription = described }.pointerInput(m.kind, scale) {
                     detectTapGestures { p ->
                         val hit = PartSpots.hit(spots, p.x / (density * scale), p.y / (density * scale))
-                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        haptics.feel(Feel.TICK)
                         when {
                             hit != null -> m.choose(if (hit == m.part) null else hit)
                             // The background: its choices are the Colours tab.

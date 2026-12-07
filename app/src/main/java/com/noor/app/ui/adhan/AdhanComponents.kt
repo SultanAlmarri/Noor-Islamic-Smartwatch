@@ -77,6 +77,8 @@ import com.noor.app.ui.settings.Tints
 import com.noor.app.ui.theme.NoorColors
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** The slim bar of a page pushed from a tab: a back chevron (mirrored in Arabic) and the title. */
 @Composable
@@ -181,7 +183,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                 Box(
                     Modifier.weight(1f).heightIn(min = 42.dp).clip(thumbShape)
                         .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.RadioButton) {
-                            if (!on) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            if (!on) haptics.feel(Feel.TICK)
                             onSelect(value)
                         }
                         .semantics { this.selected = on }.padding(horizontal = if (many) 2.dp else 6.dp, vertical = 6.dp),
@@ -504,7 +506,7 @@ internal fun TriSwitchRow(icon: ImageVector, title: String, value: String?, stat
             .triStateToggleable(
                 when (state) { Shared.ON -> ToggleableState.On; Shared.OFF -> ToggleableState.Off; Shared.MIXED -> ToggleableState.Indeterminate },
                 role = Role.Switch,
-            ) { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onChange(state != Shared.ON) }
+            ) { haptics.feel(Feel.CLICK); onChange(state != Shared.ON) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

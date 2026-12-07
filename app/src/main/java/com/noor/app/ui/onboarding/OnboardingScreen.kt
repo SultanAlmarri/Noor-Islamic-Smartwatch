@@ -179,6 +179,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /**
  * First run (0.33: three moments on the home screen's own sky; docs/WELCOME_033_NOTES.md).
@@ -231,7 +233,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
 
     // ---- The day -------------------------------------------------------------------------------------------------
     val clock = remember { DayClock(if (ambient && !arrived) WelcomeDay.dawn else momentOf(step, ambient)) }
-    LaunchedEffect(ambient) { clock.run(ambient) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
+    LaunchedEffect(ambient) { clock.run(ambient) { haptics.feel(Feel.TICK) } }
 
     // ---- The place, once it is known: its name and its next prayer -------------------------------------------------
     val f = rememberAppFormatter()
@@ -379,7 +381,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         if (!seeking) return@LaunchedEffect
         val place = withTimeoutOrNull(SEEK_MS) { snapshotFlow { foundNow }.first { it != null } }
         if (place != null) {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            haptics.feel(Feel.CONFIRM)
             if (ambient) launch { foundPulse.snapTo(0f); foundPulse.animateTo(1f, tween(1100, easing = NoorMotion.Ease)) }
             delay(FOUND_MS)
         }
