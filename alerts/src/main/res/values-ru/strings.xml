@@ -42,7 +42,7 @@
         <item quantity="many">%1$s минут</item>
         <item quantity="other">%1$s минуты</item>
     </plurals>
-    <string name="noor_after_title">%1$s: начало %2$s назад</string>
+    <string name="noor_after_title">%1$s: время наступило %2$s назад</string>
     <string name="noor_after_title_sunrise">Восход был %1$s назад</string>
     <string name="noor_alarm_before">%2$s · за %1$s до начала</string>
     <string name="noor_alarm_after">%2$s · через %1$s после начала</string>

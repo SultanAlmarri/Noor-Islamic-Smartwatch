@@ -317,7 +317,7 @@
     <string name="since_sunrise">Прошло с восхода</string>
     <string name="loc_title">Местоположение</string>
     <string name="loc_search_hint">Город, район, адрес или координаты</string>
-    <string name="loc_now_for">Время намаза для</string>
+    <string name="loc_now_for">Время намаза для места</string>
     <string name="loc_now_auto">Ваше текущее местоположение (автоматически)</string>
     <string name="loc_current">Моё текущее местоположение</string>
     <string name="loc_map">Выбрать на карте</string>
@@ -455,7 +455,7 @@
     <string name="w_hl_outline">Контур</string>
     <string name="w_hl_color">Только цвет</string>
     <string name="w_applied">Применено ко всем виджетам Minhad</string>
-    <string name="w_warn_text_shown">На этом фоне плохо читается, поэтому показан %1$s.</string>
+    <string name="w_warn_text_shown">На этом фоне плохо читается, поэтому текст показан %1$s.</string>
     <string name="w_shown_white">белым</string>
     <string name="w_shown_black">чёрным</string>
     <string name="w_shown_readable">читаемым цветом</string>
@@ -501,7 +501,7 @@
     <string name="widget_preview_maghrib">Магриб</string>
     <string name="widget_preview_isha">Иша</string>
     <string name="widget_preview_place">Дубай</string>
-    <string name="widget_preview_hijri">24 джумада аль-уля</string>
+    <string name="widget_preview_hijri">24 Джумада аль-уля</string>
     <string name="widget_preview_hijri_year">1448 г. х.</string>
     <string name="widget_preview_gregorian">Среда, 4 ноября 2026 г.</string>
     <string name="back">Назад</string>
@@ -516,7 +516,7 @@
     <string name="adhan_master_off_here">Оповещения о намазе выключены.</string>
     <string name="adhan_turn_on">Включить оповещения о намазе</string>
     <string name="settings_group_prayer">Намаз</string>
-    <string name="times_follow">Время по</string>
+    <string name="times_follow">Время по методу</string>
     <string name="settings_found_in">В разделе «%s»</string>
     <string name="sky_scrub_hint_short">Проведите по небу за Солнцем</string>
     <string name="onb_adhan_title">Азан к каждому намазу</string>
@@ -707,7 +707,7 @@
     <string name="dua_friday">Час в пятницу</string>
     <string name="dua_friday_when">Пятница, от Асра до Магриба</string>
     <string name="dua_arafah">День Арафа</string>
-    <string name="dua_arafah_when">%1$s зуль-хиджа, от Фаджра до Магриба</string>
+    <string name="dua_arafah_when">%1$s Зуль-хиджа, от Фаджра до Магриба</string>
     <string name="dua_last_ten">Последние десять ночей</string>
     <string name="dua_last_ten_when">Рамадан, от Магриба до Фаджра</string>
     <string name="dua_last_ten_night">%1$s-я ночь Рамадана</string>
@@ -780,8 +780,8 @@
     <string name="day030_open_desc">%1$s. Показать хадис</string>
     <string name="day030_do_tasua">Пост 9-го числа</string>
     <string name="day030_do_ashura">Пост</string>
-    <string name="day030_do_ramadan">Пост, с появления молодого месяца</string>
-    <string name="day030_do_last_ten">Ночной намаз и поиск Ночи предопределения</string>
+    <string name="day030_do_ramadan">Пост, по наблюдению молодого месяца</string>
+    <string name="day030_do_last_ten">Ночной намаз и поиск Ляйлят аль-Кадр</string>
     <string name="day030_do_fitr">Закят аль-фитр до намаза · финики перед выходом · без поста</string>
     <string name="day030_do_first_ten">Благие дела · если будете приносить жертву, не стригите волосы и ногти</string>
     <string name="day030_do_arafah">Пост · дуа</string>

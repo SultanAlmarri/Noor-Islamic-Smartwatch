@@ -336,8 +336,8 @@
     <string name="loc_dst_now">এখন ডেলাইট সেভিং টাইম</string>
     <string name="loc_dst_rule">ডেলাইট সেভিংয়ের জন্য ঘড়ির সময় বদলায়</string>
     <string name="loc_today_times">এখানে আজকের নামাজের সময়</string>
-    <string name="loc_method">%1$s দিয়ে হিসাব করা</string>
-    <string name="loc_official">%1$s প্রকাশিত সরকারি সময়</string>
+    <string name="loc_method">%1$s পদ্ধতিতে হিসাব করা</string>
+    <string name="loc_official">%1$s কর্তৃক প্রকাশিত সরকারি সময়</string>
     <string name="loc_adjust_pin">মানচিত্রে ঠিক করুন</string>
     <string name="loc_use_this">এই লোকেশন ব্যবহার করুন</string>
     <string name="loc_map_satellite">স্যাটেলাইট</string>
@@ -636,7 +636,7 @@
         <item quantity="other">%s&#160;মিনিট</item>
     </plurals>
     <string name="alarms_all_off">সব অ্যালার্ম বন্ধ</string>
-    <string name="alarms_selected">%1$sটি বেছে নেওয়া</string>
+    <string name="alarms_selected">%1$sটি বেছে নেওয়া হয়েছে</string>
     <string name="alarms_select_all">সব</string>
     <string name="alarms_delete_selected">মুছুন</string>
     <string name="alarms_select">বেছে নিন</string>
@@ -684,7 +684,7 @@
     <string name="dua_left_until">%1$s পর্যন্ত বাকি · %2$s</string>
     <string name="dua_tonight">আজ রাতে</string>
     <string name="dua_midnight">মধ্যরাত</string>
-    <string name="dua_midnight_note">এশার মুস্তাহাব সময়ের শেষ</string>
+    <string name="dua_midnight_note">এশার পছন্দনীয় সময়ের শেষ</string>
     <string name="dua_last_third">রাতের শেষ তৃতীয়াংশ</string>
     <string name="dua_dawud">দাউদ (আ.)-এর নামাজ</string>
     <string name="dua_dawud_sleep_half">রাতের অর্ধেক ঘুম</string>
@@ -766,13 +766,13 @@
     <string name="day030_open_desc">%1$s। এর হাদিস দেখান</string>
     <string name="day030_do_tasua">৯ তারিখের রোজা</string>
     <string name="day030_do_ashura">রোজা</string>
-    <string name="day030_do_ramadan">রোজা, চাঁদ দেখা থেকে</string>
+    <string name="day030_do_ramadan">রোজা, চাঁদ দেখে</string>
     <string name="day030_do_last_ten">রাতের নামাজ, ও লাইলাতুল কদর অন্বেষণ</string>
-    <string name="day030_do_fitr">নামাজের আগে সদকাতুল ফিতর · বের হওয়ার আগে খেজুর · রোজা নয়</string>
+    <string name="day030_do_fitr">নামাজের আগে সদকাতুল ফিতর · বের হওয়ার আগে খেজুর · রোজা নেই</string>
     <string name="day030_do_first_ten">নেক আমল · কোরবানি দিতে চাইলে চুল ও নখ কাটবেন না</string>
     <string name="day030_do_arafah">রোজা · দোয়া</string>
-    <string name="day030_do_adha">নামাজ, তারপর কোরবানি · রোজা নয়</string>
-    <string name="day030_do_tashreeq">খাওয়া, পান করা ও আল্লাহর জিকির · রোজা নয়</string>
+    <string name="day030_do_adha">নামাজ, তারপর কোরবানি · রোজা নেই</string>
+    <string name="day030_do_tashreeq">খাওয়া, পান করা ও আল্লাহর জিকির · রোজা নেই</string>
     <string name="day030_do_white">%1$s, %2$s ও %3$s তারিখে রোজা</string>
     <string name="day030_coming">আসন্ন দিন</string>
     <string name="day030_dua_quiet_desc">দোয়ার সময়। পরবর্তী: %1$s, %2$s পর</string>

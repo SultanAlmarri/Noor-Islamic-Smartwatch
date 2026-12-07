@@ -79,7 +79,7 @@
     <string name="tasbih_times">%1$s بار</string>
     <string name="tasbih_reset">دوبارہ شروع کریں</string>
     <string name="tasbih_vibrate">وائبریٹ</string>
-    <string name="tasbih_totals">آج %1$s · کل تعداد %2$s</string>
+    <string name="tasbih_totals">آج %1$s · مجموعی %2$s</string>
     <string name="tasbih_private">گنتی اسی گھڑی پر رہتی ہے۔</string>
 
     <string name="calendar">ہجری کیلنڈر</string>

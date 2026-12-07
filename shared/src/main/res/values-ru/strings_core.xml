@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.34: the words both apps write from code. Russian (ru), beta. Terms: docs/glossary/ru.md.
+     Weekdays and stand-alone months are capitalised (they head lines and titles: "Среда, 4 ноября 2026 г.",
+     "Ноябрь 2026"); a month inside a date is in the genitive, lower case ("4 ноября"). -->
+<resources>
+    <string-array name="core_prayers">
+        <item>Фаджр</item>
+        <item>Восход</item>
+        <item>Зухр</item>
+        <item>Аср</item>
+        <item>Магриб</item>
+        <item>Иша</item>
+    </string-array>
+    <string name="core_jumuah">Джума</string>
+
+    <string-array name="core_hijri_months">
+        <item>Мухаррам</item>
+        <item>Сафар</item>
+        <item>Раби аль-авваль</item>
+        <item>Раби ас-сани</item>
+        <item>Джумада аль-уля</item>
+        <item>Джумада ас-сани</item>
+        <item>Раджаб</item>
+        <item>Шаабан</item>
+        <item>Рамадан</item>
+        <item>Шавваль</item>
+        <item>Зуль-када</item>
+        <item>Зуль-хиджа</item>
+    </string-array>
+    <string-array name="core_hijri_months_short">
+        <item>Мух.</item>
+        <item>Сафар</item>
+        <item>Раби I</item>
+        <item>Раби II</item>
+        <item>Джум. I</item>
+        <item>Джум. II</item>
+        <item>Раджаб</item>
+        <item>Шаабан</item>
+        <item>Рамад.</item>
+        <item>Шавв.</item>
+        <item>Зуль-К.</item>
+        <item>Зуль-Х.</item>
+    </string-array>
+
+    <string-array name="core_weekdays">
+        <item>Понедельник</item>
+        <item>Вторник</item>
+        <item>Среда</item>
+        <item>Четверг</item>
+        <item>Пятница</item>
+        <item>Суббота</item>
+        <item>Воскресенье</item>
+    </string-array>
+    <string-array name="core_weekdays_short">
+        <item>Пн</item>
+        <item>Вт</item>
+        <item>Ср</item>
+        <item>Чт</item>
+        <item>Пт</item>
+        <item>Сб</item>
+        <item>Вс</item>
+    </string-array>
+
+    <string-array name="core_months">
+        <item>Январь</item>
+        <item>Февраль</item>
+        <item>Март</item>
+        <item>Апрель</item>
+        <item>Май</item>
+        <item>Июнь</item>
+        <item>Июль</item>
+        <item>Август</item>
+        <item>Сентябрь</item>
+        <item>Октябрь</item>
+        <item>Ноябрь</item>
+        <item>Декабрь</item>
+    </string-array>
+    <string-array name="core_months_in_date">
+        <item>января</item>
+        <item>февраля</item>
+        <item>марта</item>
+        <item>апреля</item>
+        <item>мая</item>
+        <item>июня</item>
+        <item>июля</item>
+        <item>августа</item>
+        <item>сентября</item>
+        <item>октября</item>
+        <item>ноября</item>
+        <item>декабря</item>
+    </string-array>
+    <string-array name="core_months_short">
+        <item>янв.</item>
+        <item>февр.</item>
+        <item>мар.</item>
+        <item>апр.</item>
+        <item>мая</item>
+        <item>июн.</item>
+        <item>июл.</item>
+        <item>авг.</item>
+        <item>сент.</item>
+        <item>окт.</item>
+        <item>нояб.</item>
+        <item>дек.</item>
+    </string-array>
+
+    <string name="core_event_tasua">День Тасуа</string>
+    <string name="core_event_ashura">День Ашура</string>
+    <string name="core_event_ramadan">Начало Рамадана</string>
+    <string name="core_event_last_ten_nights">Последние десять ночей</string>
+    <string name="core_event_eid_al_fitr">Ураза-байрам</string>
+    <string name="core_event_first_ten_dhul_hijjah">Первые десять дней месяца Зуль-хиджа</string>
+    <string name="core_event_day_of_arafah">День Арафа</string>
+    <string name="core_event_eid_al_adha">Курбан-байрам</string>
+    <string name="core_event_days_of_tashreeq">Дни ат-ташрик</string>
+    <string name="core_event_white_days">Белые дни</string>
+
+    <string name="core_am">AM</string>
+    <string name="core_pm">PM</string>
+
+    <string name="core_hours_minutes">%1$s ч %2$s мин</string>
+    <string name="core_minutes">%1$s мин</string>
+    <string name="core_in_time">через %1$s</string>
+    <string name="core_seconds">%1$s с</string>
+    <string name="core_kilometres">%1$s км</string>
+    <string name="core_percent">%1$s&#160;%%</string>
+
+    <string name="core_date">%1$s %2$s %3$s г.</string>
+    <string name="core_date_no_year">%1$s %2$s</string>
+    <string name="core_weekday_date">%1$s, %2$s</string>
+    <string name="core_month_year">%1$s %2$s</string>
+    <string name="core_day_range">%1$s–%2$s %3$s</string>
+    <string name="core_day_range_year">%1$s–%2$s %3$s %4$s г.</string>
+    <string name="core_date_range">%1$s – %2$s</string>
+    <string name="core_date_range_year">%1$s – %2$s %3$s г.</string>
+    <string name="core_hijri_date">%1$s %2$s %3$s</string>
+    <string name="core_hijri_date_no_year">%1$s %2$s</string>
+    <string name="core_hijri_date_era">%1$s %2$s %3$s г. х.</string>
+    <string name="core_hijri_era">г. х.</string>
+
+    <string name="core_list_comma">", "</string>
+    <string name="core_decimal_mark">,</string>
+
+    <string name="core_qibla">Кибла</string>
+    <string name="core_qibla_bearing">Кибла %1$s</string>
+    <string-array name="core_compass">
+        <item>С</item>
+        <item>В</item>
+        <item>Ю</item>
+        <item>З</item>
+    </string-array>
+
+    <string name="core_app_name">Minhad</string>
+    <string name="core_open_app">Откройте Minhad</string>
+    <string name="core_heart_unit">уд/мин</string>
+    <string name="core_steps_unit">шагов</string>
+
+    <string name="core_palestine">Палестина</string>
+</resources>
