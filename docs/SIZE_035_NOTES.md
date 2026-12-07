@@ -40,6 +40,12 @@ Changed with it: `RealSkyEngine.want` and `tools/sky3d/bench.js` read `g.webp`; 
 a g.png is left); `open_horizon.py`, `fix_distance.py` and `pnw_chain.py` read either and write `g.png`
 (`tools/scenery/README.md`).
 
+Measured APKs (`:app:assembleRelease`, `:wear:assembleRelease` of this branch, entry by entry against the released 0.34
+APKs): the phone's distance pictures take exactly **331,788 bytes less** (they are stored uncompressed, as every
+picture is); the phone APK of plan/035 with this change is 68,662,773 bytes (the rest of its difference from 0.34 is
+other 0.35 work: code, shaders, texts; world.bin was still in it). The watch APK is unchanged (11,471,260 bytes): it
+carries no sky pictures.
+
 ## Looked at again, and nothing left to gain without a change
 
 - **Every picture is read.** As in 0.33: each file under `sky2` matches a name the engine and the bench ask for (the
