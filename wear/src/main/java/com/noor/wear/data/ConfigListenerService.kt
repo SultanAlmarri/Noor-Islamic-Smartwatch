@@ -37,8 +37,15 @@ class ConfigListenerService : WearableListenerService() {
         runBlocking { repo.save(payloads.last()) }
     }
 
-    /** The phone sends a full Adhan or an imported sound for a prayer that alerts on the watch. */
+    /**
+     * The phone sends a full Adhan or an imported sound for a prayer that alerts on the watch; or (0.35) a newer watch
+     * app, which the watch checks and installs (update/ApkUpdate.kt).
+     */
     override fun onChannelOpened(channel: ChannelClient.Channel) {
+        if (channel.path.startsWith(com.noor.prayer.WatchUpdate.PATH_PREFIX)) {
+            if (com.noor.wear.update.ApkUpdate.receive(this, channel)) runBlocking { StatusPublisher.publish(this@ConfigListenerService) }
+            return
+        }
         if (!channel.path.startsWith(ReceivedSounds.PATH_PREFIX)) return
         if (ReceivedSounds.receive(this, channel)) runBlocking { StatusPublisher.publish(this@ConfigListenerService) }
     }

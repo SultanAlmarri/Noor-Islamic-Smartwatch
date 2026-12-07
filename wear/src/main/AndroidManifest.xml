@@ -28,6 +28,12 @@
          asked on the watch's face page. -->
     <uses-permission android:name="com.google.android.wearable.permission.RECEIVE_COMPLICATION_DATA" />
 
+    <!-- 0.35 (builds from GitHub): the watch app updates itself with the newer one the phone sends it (update/ApkUpdate.kt).
+         Android asks the user once, on its own "Install unknown apps" page, before Minhad may install anything; with that
+         leave, Android 12 and later let an app update itself without asking each time. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <!-- 0.32: to find Samsung Health's complication sources for the face's defaults (Android 11 package visibility). -->
     <queries>
         <package android:name="com.samsung.android.wear.shealth" />
@@ -108,7 +114,29 @@
                 <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/noor/sound/" />
             </intent-filter>
+            <!-- 0.35: a newer watch app sent from the phone. -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/noor/apk/" />
+            </intent-filter>
         </service>
+
+        <!-- 0.35: the update from the phone: Android's leave to install it, and its confirmation (noor://update, opened
+             from the phone or the update's notification). -->
+        <activity
+            android:name=".update.UpdateActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Noor.Wear">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="noor" android:host="update" />
+            </intent-filter>
+        </activity>
+        <!-- 0.35: what Android's installer says of that update (only through the PendingIntent this app gives it). -->
+        <receiver android:name=".update.UpdateResultReceiver" android:exported="false" />
 
         <!-- "Next prayer" complication for any watch face. -->
         <service

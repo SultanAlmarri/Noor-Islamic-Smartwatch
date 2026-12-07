@@ -415,8 +415,10 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     LaunchedEffect(widgetOpen) {
         val open = widgetOpen ?: return@LaunchedEffect
         if (s.onboardingDone) {
-            val r = when (open) { "QIBLA" -> Routes.QIBLA; "ADHAN" -> Routes.ADHAN; else -> Routes.PRAYERS }
+            val r = when (open) { "QIBLA" -> Routes.QIBLA; "ADHAN" -> Routes.ADHAN; "WATCH" -> Routes.SETTINGS; else -> Routes.PRAYERS }
             runCatching { openTab(r) }
+            // (0.35) "Update Minhad on your watch" (watchinstall/WatchUpdateNotifier.kt): the Watch page.
+            if (open == "WATCH") runCatching { nav.navigate(Routes.WATCH) }
         }
         onWidgetOpened()
     }

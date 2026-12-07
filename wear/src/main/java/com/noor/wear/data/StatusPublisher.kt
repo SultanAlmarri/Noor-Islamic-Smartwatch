@@ -27,6 +27,8 @@ object StatusPublisher {
             val app = context.applicationContext as NoorWearApp
             val face = FacePush(context).state()
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            // 0.35: this watch app takes its updates from the phone (level), and where one stands.
+            val update = com.noor.wear.update.ApkUpdate.status(context)
             val report = WatchReport(
                 appVersionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong(),
                 appVersionName = info.versionName ?: "",
@@ -53,6 +55,9 @@ object StatusPublisher {
                 // 0.32: the Studio format this watch draws, and whether its face may show Samsung Health's heart rate and steps.
                 studioLevel = com.noor.prayer.face.FaceDesign.LEVEL,
                 healthAllowed = if (com.noor.wear.studio.StudioStore.design(context).usesHealth) com.noor.wear.studio.HealthSlots.allowed(context) else null,
+                updateLevel = com.noor.prayer.WatchUpdate.LEVEL,
+                updateState = update.state,
+                updateVersion = update.version,
             )
             val req = PutDataMapRequest.create(WatchReport.PATH).apply { dataMap.putString(WatchReport.KEY, report.encode()) }
                 .asPutDataRequest().setUrgent()

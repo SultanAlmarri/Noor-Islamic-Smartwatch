@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the watch app updated from the phone (update/UpdateActivity.kt). -->
+<resources>
+    <string name="upd_title">Minhad aktualisieren</string>
+    <string name="upd_current">Auf dieser Uhr ist Minhad %1$s.</string>
+    <string name="upd_consent">Ihr Telefon hat ein neues Minhad gesendet. Android bittet Sie einmalig, Minhad die Installation eigener Updates zu erlauben.</string>
+    <string name="upd_allow">Erlauben</string>
+    <string name="upd_allow_how">Schalten Sie den Schalter für Minhad ein und kehren Sie dann zurück.</string>
+    <string name="upd_ready">Ihr Telefon hat ein neues Minhad gesendet. Es ist bereit zur Installation.</string>
+    <string name="upd_install">Installieren</string>
+    <string name="upd_installing">Wird installiert. Minhad schließt sich und öffnet sich als neue Version wieder.</string>
+    <string name="upd_failed">Das Update wurde nicht installiert.</string>
+    <string name="upd_try_again">Erneut versuchen</string>
+    <string name="upd_refused">Die Datei vom Telefon war kein neueres Minhad und wurde nicht installiert.</string>
+    <string name="upd_from_phone">Updates kommen von Minhad auf Ihrem Telefon, Seite „Uhr“.</string>
+    <string name="upd_channel">Updates</string>
+    <string name="upd_notify_consent">Minhad das Aktualisieren erlauben</string>
+    <string name="upd_notify_confirm">Update von Minhad bestätigen</string>
+    <string name="upd_notify_text">Tippen, um das Update abzuschließen.</string>
+</resources>

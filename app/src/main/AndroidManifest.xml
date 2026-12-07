@@ -175,6 +175,16 @@
             </intent-filter>
         </service>
 
+        <!-- (0.35) A watch reports a Minhad older than the one this phone carries: "Update Minhad on your watch". -->
+        <service
+            android:name=".watchinstall.WatchUpdateNotifier"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:path="/noor/watch/status" />
+            </intent-filter>
+        </service>
+
         <!-- (0.33) WorkManager is made ready when first asked for (NoorApplication.workManagerConfiguration), not by its
              start-up provider on the main thread at every start of the process. The other libraries' entries stay. -->
         <provider

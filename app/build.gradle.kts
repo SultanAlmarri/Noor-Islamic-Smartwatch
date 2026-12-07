@@ -1,3 +1,6 @@
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -61,7 +64,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
-    androidResources { generateLocaleConfig = true }
+    // (0.35) The watch app the phone carries (assets/watch, release builds only) is itself a zip: stored, not squeezed again.
+    androidResources { generateLocaleConfig = true; noCompress += "apk" }
     testOptions {
         unitTests {
             isReturnDefaultValues = true
@@ -76,6 +80,9 @@ android {
                 providers.gradleProperty("testForks").orNull?.toIntOrNull()?.let { t.maxParallelForks = it }
                 // (0.34) The languages LanguageScreensTest draws: -Pnoor.langs=tr,ur or all (default: one per kind of writing).
                 providers.gradleProperty("noor.langs").orNull?.let { t.systemProperty("noor.langs", it) }
+                // (0.35) Conscrypt (the TLS keying material the adb pairing tests need on the JVM) reads a socket's host
+                // through java.net's internals.
+                t.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
             }
         }
     }
@@ -112,6 +119,56 @@ val privacyPolicyAsset = tasks.register<PrivacyPolicyAsset>("privacyPolicyAsset"
 }
 androidComponents {
     onVariants { v -> v.sources.assets?.addGeneratedSourceDirectory(privacyPolicyAsset, PrivacyPolicyAsset::out) }
+    // (0.35) The release build carries the watch app (WatchApkAsset, below), which adds the watch APK's size to the phone
+    // app: the owner's choice ("click one button ... even from the first time"). -Pminhad.carryWatchApp=false leaves it
+    // out: the Watch page then takes the watch app from a Noor-watch.apk the user downloaded and picks (PickedWatchApp).
+    // Debug and bench builds never carry it (their tests would otherwise build the watch's release first).
+    if (providers.gradleProperty("minhad.carryWatchApp").orNull != "false")
+        onVariants(selector().withBuildType("release")) { v -> v.sources.assets?.addGeneratedSourceDirectory(watchApkAsset, WatchApkAsset::out) }
+}
+
+/**
+ * (0.35) The watch app, carried inside the phone app (the repository is private: the phone cannot download it), so the
+ * phone can install it on the watch over Wi-Fi and update it over Bluetooth (docs/WATCH.md, "Installed from the
+ * phone"). The watch's release build is copied to assets/watch/minhad-watch.apk with what the phone needs to know of it
+ * without opening it (its package, version and SHA-256), read from the APK itself with the SDK's aapt2.
+ */
+abstract class WatchApkAsset : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val apk: RegularFileProperty
+    @get:Input abstract val aapt2: Property<String>
+    @get:Input abstract val expectedPackage: Property<String>
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @get:javax.inject.Inject abstract val exec: org.gradle.process.ExecOperations
+    @TaskAction fun copy() {
+        val dir = out.get().asFile
+        dir.deleteRecursively()
+        val w = dir.resolve("watch").apply { mkdirs() }
+        val src = apk.get().asFile
+        val badging = ByteArrayOutputStream()
+        exec.exec { commandLine(aapt2.get(), "dump", "badging", src.absolutePath); standardOutput = badging }
+        val line = badging.toString().lineSequence().first { it.startsWith("package:") }
+        fun attr(n: String) = Regex("\\b$n='([^']*)'").find(line)?.groupValues?.get(1) ?: throw GradleException("aapt2 gave no $n for $src: $line")
+        val pkg = attr("name")
+        if (pkg != expectedPackage.get()) throw GradleException("The watch app is $pkg, not ${expectedPackage.get()}")
+        val sha = MessageDigest.getInstance("SHA-256").let { md ->
+            src.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
+            md.digest().joinToString("") { "%02x".format(it) }
+        }
+        src.copyTo(w.resolve("minhad-watch.apk"), overwrite = true)
+        w.resolve("minhad-watch.properties").writeText(
+            "package=$pkg\nversionCode=${attr("versionCode")}\nversionName=${attr("versionName")}\nsize=${src.length()}\nsha256=$sha\n")
+    }
+}
+val watchApkAsset = tasks.register<WatchApkAsset>("watchApkAsset") {
+    dependsOn(":wear:assembleRelease")
+    apk.set(rootProject.layout.projectDirectory.file("wear/build/outputs/apk/release/wear-release.apk"))
+    expectedPackage.set("com.noor.smartwatch")
+    aapt2.set(provider {
+        val tools = android.sdkDirectory.resolve("build-tools").listFiles().orEmpty().filter { it.resolve("aapt2").isFile || it.resolve("aapt2.exe").isFile }
+        val best = tools.maxByOrNull { d -> d.name.split('.', '-').map { it.toIntOrNull() ?: 0 }.fold(0L) { a, n -> a * 1000 + n } }
+            ?: throw GradleException("No aapt2 in ${android.sdkDirectory}/build-tools")
+        (best.resolve("aapt2").takeIf { it.isFile } ?: best.resolve("aapt2.exe")).absolutePath
+    })
 }
 
 dependencies {
@@ -149,6 +206,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.conscrypt.openjdk)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
