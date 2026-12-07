@@ -736,7 +736,6 @@
     <string name="dua_sign">وقت إجابة</string>
     <string name="dua_sign_desc">وقت إجابة: %1$s، بقي %2$s</string>
     <string name="dua_next">التالي</string>
-    <string name="dua_left_until">باقٍ حتى %1$s · %2$s</string>
     <string name="dua_tonight">الليلة</string>
     <string name="dua_midnight">نصف الليل</string>
     <string name="dua_midnight_note">آخر وقت العشاء المختار</string>
@@ -956,14 +955,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">منهاد</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">يبدأ الليل بعد %1$s</string>
-    <string name="dua_third_begins_in">يبدأ الثلث الأخير بعد %1$s</string>
-    <string name="dua_third_left">الثلث الأخير · باقٍ %1$s</string>
     <string name="dua_dawud_sleep_isha">ينام بعد العشاء</string>
     <string name="dua_dawud_count">يُعدّ الليل من</string>
     <string name="dua_dawud_note_maghrib">نصف الليل وأسداسه من المغرب، كما عدّها ابن باز وابن عثيمين، والنوم بعد العشاء.</string>
     <string name="dua_dawud_note_isha">قول آخر معتبر (العبّاد): الليل من العشاء إلى الفجر هو الذي يُنصَّف ويُقسَم أسداسًا.</string>
-    <string name="dua_until_begins">حتى يبدأ · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">أرسل ملاحظاتك</string>
     <string name="feedback_kw">ملاحظات اقتراح فكرة مشكلة خطأ تواصل بريد راسلنا</string>
@@ -983,4 +978,6 @@
     <string name="feedback_no_mail">لا يوجد تطبيق بريد على هذا الهاتف. راسلنا على %1$s</string>
     <string name="feedback_copy">نسخ العنوان</string>
     <string name="language_suggest">اقترح تصحيحًا</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">يبدأ بعد</string>
 </resources>

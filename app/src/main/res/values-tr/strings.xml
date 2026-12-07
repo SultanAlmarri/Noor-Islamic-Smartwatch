@@ -757,7 +757,6 @@
     <string name="dua_sign_desc">Dua vakti: %1$s, %2$s kaldı</string>
     <!-- long -->
     <string name="dua_next">Sıradaki</string>
-    <string name="dua_left_until">%1$s vaktine kalan · %2$s</string>
     <string name="dua_tonight">Bu gece</string>
     <string name="dua_midnight">Gece yarısı</string>
     <string name="dua_midnight_note">Yatsının müstehap vaktinin sonu</string>
@@ -977,14 +976,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">Gece %1$s sonra başlıyor</string>
-    <string name="dua_third_begins_in">Son üçte bir %1$s sonra başlıyor</string>
-    <string name="dua_third_left">Son üçte bir · %1$s kaldı</string>
     <string name="dua_dawud_sleep_isha">Yatsıdan sonra uyku</string>
     <string name="dua_dawud_count">Geceyi şuradan say</string>
     <string name="dua_dawud_note_maghrib">Gecenin yarısı ve altıda birleri, İbn Bâz ile İbn Useymîn’in saydığı gibi akşamdan sayılır; uyku yatsıdan sonra başlar.</string>
     <string name="dua_dawud_note_isha">Kabul gören bir başka görüş (el-Abbâd): ikiye ve altıya bölünen gece, yatsıdan sabaha kadarki gecedir.</string>
-    <string name="dua_until_begins">başlamasına · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">Geri bildirim gönder</string>
     <string name="feedback_kw">geri bildirim öneri fikir sorun hata iletişim e-posta</string>
@@ -1004,4 +999,6 @@
     <string name="feedback_no_mail">Bu telefonda e-posta uygulaması yok. Bize %1$s adresine yazın</string>
     <string name="feedback_copy">Adresi kopyala</string>
     <string name="language_suggest">Düzeltme öner</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">Başlamasına</string>
 </resources>

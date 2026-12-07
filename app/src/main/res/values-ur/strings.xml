@@ -730,7 +730,6 @@
     <string name="dua_sign">دعا کا وقت</string>
     <string name="dua_sign_desc">دعا کا وقت: %1$s، %2$s باقی</string>
     <string name="dua_next">اگلا</string>
-    <string name="dua_left_until">%1$s تک باقی · %2$s</string>
     <string name="dua_tonight">آج رات</string>
     <string name="dua_midnight">نصف شب</string>
     <string name="dua_midnight_note">عشاء کے مختار وقت کا اختتام</string>
@@ -948,14 +947,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">رات %1$s میں شروع ہوگی</string>
-    <string name="dua_third_begins_in">آخری تہائی %1$s میں شروع ہوگی</string>
-    <string name="dua_third_left">آخری تہائی · %1$s باقی</string>
     <string name="dua_dawud_sleep_isha">عشاء کے بعد نیند</string>
     <string name="dua_dawud_count">رات کا شمار</string>
     <string name="dua_dawud_note_maghrib">رات کا نصف اور چھٹے حصے مغرب سے، جیسے ابن باز اور ابن عثیمین شمار کرتے ہیں؛ نیند عشاء کے بعد شروع ہوتی ہے۔</string>
     <string name="dua_dawud_note_isha">ایک اور معتبر رائے (العباد): عشاء سے فجر تک کی رات کو ہی نصف اور چھٹے حصوں میں بانٹا جاتا ہے۔</string>
-    <string name="dua_until_begins">شروع ہونے تک · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">رائے بھیجیں</string>
     <string name="feedback_kw">رائے تجویز خیال مسئلہ خرابی رابطہ ای میل</string>
@@ -975,4 +970,6 @@
     <string name="feedback_no_mail">اس فون پر کوئی ای میل ایپ نہیں۔ ہمیں %1$s پر لکھیں</string>
     <string name="feedback_copy">پتہ کاپی کریں</string>
     <string name="language_suggest">تصحیح تجویز کریں</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">شروع ہونے میں</string>
 </resources>

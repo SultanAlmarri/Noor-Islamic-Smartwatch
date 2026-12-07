@@ -86,28 +86,12 @@ internal fun TonightCard(
     open: (DuaItem) -> Unit, onCount: (DawudCount) -> Unit,
 ) {
     GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
-        NightHeadline(n, f, clock, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
-        NightBand(n, plan, clock, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+        // (0.35: no headline over it. The card above already says the time left; the band shows where the night stands.)
+        NightBand(n, plan, clock, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
         NightRuler(n, zone, f, open, Modifier.padding(horizontal = 10.dp).padding(top = 4.dp, bottom = 4.dp))
         Hairline(inset = 16.dp)
         DawudPart(n, plan, zone, f, clock, open, onCount)
     }
-}
-
-/** Where the night stands, in words, changed once a minute. */
-@Composable
-private fun NightHeadline(n: NightMarks, f: Formatter, clock: () -> Instant, modifier: Modifier) {
-    val c = NoorTheme.colors
-    val minute by remember(n) { derivedStateOf { clock().epochSecond / 60 } }
-    val now = Instant.ofEpochSecond(minute * 60)
-    val inThird = !now.isBefore(n.lastThird) && now.isBefore(n.fajr)
-    val text = when {
-        now.isBefore(n.maghrib) -> stringResource(R.string.dua_night_begins_in, duaDuration(Duration.between(now, n.maghrib), f))
-        now.isBefore(n.lastThird) -> stringResource(R.string.dua_third_begins_in, duaDuration(Duration.between(now, n.lastThird), f))
-        else -> stringResource(R.string.dua_third_left, duaDuration(Duration.between(now, n.fajr), f))
-    }
-    Text(text, modifier = modifier, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        color = if (inThird) c.goldText else c.textPrimary)
 }
 
 // The night's colours, Maghrib to Fajr: the afterglow, plum, the deep of the night, the blue before dawn.
@@ -278,11 +262,11 @@ private fun DawudPart(n: NightMarks, plan: DawudPlan, zone: ZoneId, f: Formatter
         DawudLane(n, plan, clock)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-            DawudSpan(stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), f.timeAt(plan.standFrom, zone), false, Modifier.weight(1f))
+            DawudSpan(stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false, Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
-            DawudSpan(stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), f.timeAt(plan.standTo, zone), true, Modifier.weight(1f))
+            DawudSpan(stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
-            DawudSpan(stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), f.timeAt(plan.fajr, zone), false, Modifier.weight(1f))
+            DawudSpan(stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false, Modifier.weight(1f))
         }
     }
     // How the night is counted: Maghrib (the default) or Isha, with a line on whose reckoning it is.
@@ -291,9 +275,8 @@ private fun DawudPart(n: NightMarks, plan: DawudPlan, zone: ZoneId, f: Formatter
         Spacer(Modifier.width(8.dp))
         CountChoice(plan.count, f, onCount)
     }
-    Text(stringResource(if (plan.count == DawudCount.ISHA) R.string.dua_dawud_note_isha else R.string.dua_dawud_note_maghrib),
-        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp), color = c.textMuted,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp))
+    // (0.35: whose reckoning each is, in the sheet the (i) opens: the card keeps to times.)
+    Spacer(Modifier.height(12.dp))
 }
 
 /** Maghrib or Isha, as a small two-part capsule. */
@@ -316,9 +299,9 @@ private fun CountChoice(count: DawudCount, f: Formatter, onCount: (DawudCount) -
     }
 }
 
-/** One span of the prayer of Dawud: its mark, its name, when it begins and until when. */
+/** One span of the prayer of Dawud: its mark, its name, when it begins (it lasts until the next one's start). */
 @Composable
-private fun DawudSpan(name: String, from: String, to: String, lit: Boolean, modifier: Modifier) {
+private fun DawudSpan(name: String, from: String, lit: Boolean, modifier: Modifier) {
     val c = NoorTheme.colors
     // The name on top (one or two lines), the times at the foot: the three spans' times stay on one line across.
     Column(modifier.fillMaxHeight(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
@@ -327,10 +310,7 @@ private fun DawudSpan(name: String, from: String, to: String, lit: Boolean, modi
             Text(name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp), color = if (lit) c.goldText else c.textMuted, maxLines = 2,
                 modifier = Modifier.padding(top = 5.dp))
         }
-        Column {
-        Text(from, style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp), color = c.textPrimary, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
-        Text(stringResource(R.string.cd_until, to), style = MaterialTheme.typography.bodySmall.merge(Tabular), color = c.textSecondary, maxLines = 1)
-        }
+        Text(from, style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp), color = if (lit) c.goldText else c.textPrimary, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

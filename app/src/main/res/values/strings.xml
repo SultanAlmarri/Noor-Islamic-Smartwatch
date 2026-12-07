@@ -714,7 +714,6 @@
     <string name="dua_sign">Time of du’a</string>
     <string name="dua_sign_desc">Time of du’a: %1$s, %2$s left</string>
     <string name="dua_next">Next</string>
-    <string name="dua_left_until">left until %1$s · %2$s</string>
     <string name="dua_tonight">Tonight</string>
     <string name="dua_midnight">Midnight</string>
     <string name="dua_midnight_note">End of Isha’s preferred time</string>
@@ -926,14 +925,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">The night begins in %1$s</string>
-    <string name="dua_third_begins_in">The last third begins in %1$s</string>
-    <string name="dua_third_left">The last third · %1$s left</string>
     <string name="dua_dawud_sleep_isha">Sleep after Isha</string>
     <string name="dua_dawud_count">Count the night from</string>
     <string name="dua_dawud_note_maghrib">The night’s half and sixths from Maghrib, as Ibn Baz and Ibn ʿUthaymin count them; the sleep begins after Isha.</string>
     <string name="dua_dawud_note_isha">Another recognised view (al-ʿAbbad): the night from Isha to Fajr is the one halved and divided into sixths.</string>
-    <string name="dua_until_begins">until it begins · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">Send feedback</string>
     <string name="feedback_kw">feedback suggestion idea problem bug error contact e-mail email write</string>
@@ -953,4 +948,6 @@
     <string name="feedback_no_mail">No e-mail app on this phone. Write to us at %1$s</string>
     <string name="feedback_copy">Copy the address</string>
     <string name="language_suggest">Suggest a correction</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">Begins in</string>
 </resources>

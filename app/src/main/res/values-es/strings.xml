@@ -788,7 +788,6 @@
     <string name="dua_sign_desc">Momento de dua: %1$s, quedan %2$s</string>
     <!-- long -->
     <string name="dua_next">Siguiente</string>
-    <string name="dua_left_until">restante hasta %1$s · %2$s</string>
     <!-- long -->
     <string name="dua_tonight">Esta noche</string>
     <string name="dua_midnight">Medianoche</string>
@@ -1021,14 +1020,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">La noche empieza en %1$s</string>
-    <string name="dua_third_begins_in">El último tercio empieza en %1$s</string>
-    <string name="dua_third_left">Último tercio · quedan %1$s</string>
     <string name="dua_dawud_sleep_isha">Dormir tras el Isha</string>
     <string name="dua_dawud_count">Contar la noche desde</string>
     <string name="dua_dawud_note_maghrib">La mitad y los sextos de la noche desde el Maghrib, como los cuentan Ibn Baz e Ibn ʿUthaymin; el sueño empieza tras el Isha.</string>
     <string name="dua_dawud_note_isha">Otra opinión reconocida (al-ʿAbbad): la noche del Isha al Fajr es la que se divide en mitades y sextos.</string>
-    <string name="dua_until_begins">hasta que empiece · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">Enviar comentarios</string>
     <string name="feedback_kw">comentarios sugerencia idea problema error contacto correo</string>
@@ -1048,4 +1043,6 @@
     <string name="feedback_no_mail">No hay app de correo en este teléfono. Escríbenos a %1$s</string>
     <string name="feedback_copy">Copiar la dirección</string>
     <string name="language_suggest">Sugerir una corrección</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">Empieza en</string>
 </resources>

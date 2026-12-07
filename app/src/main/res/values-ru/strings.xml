@@ -809,7 +809,6 @@
     <string name="dua_sign">Время дуа</string>
     <string name="dua_sign_desc">Время дуа: %1$s, осталось %2$s</string>
     <string name="dua_next">Далее</string>
-    <string name="dua_left_until">осталось до намаза %1$s · %2$s</string>
     <!-- long -->
     <string name="dua_tonight">Этой ночью</string>
     <string name="dua_midnight">Полночь</string>
@@ -1034,14 +1033,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">Ночь начнётся через %1$s</string>
-    <string name="dua_third_begins_in">Последняя треть начнётся через %1$s</string>
-    <string name="dua_third_left">Последняя треть · осталось %1$s</string>
     <string name="dua_dawud_sleep_isha">Сон после иши</string>
     <string name="dua_dawud_count">Считать ночь от</string>
     <string name="dua_dawud_note_maghrib">Половина и шестые части ночи — от магриба, как считают Ибн Баз и Ибн Усеймин; сон начинается после иши.</string>
     <string name="dua_dawud_note_isha">Другое признанное мнение (аль-Аббад): пополам и на шестые части делится ночь от иши до фаджра.</string>
-    <string name="dua_until_begins">до начала · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">Отправить отзыв</string>
     <string name="feedback_kw">отзыв предложение идея проблема ошибка связь почта</string>
@@ -1061,4 +1056,6 @@
     <string name="feedback_no_mail">На телефоне нет почтового приложения. Напишите нам на %1$s</string>
     <string name="feedback_copy">Скопировать адрес</string>
     <string name="language_suggest">Предложить исправление</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">Начнётся через</string>
 </resources>
