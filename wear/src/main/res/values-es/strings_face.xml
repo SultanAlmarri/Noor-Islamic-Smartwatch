@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio and the watch's settings (Spanish, 0.34 Beta). -->
+<resources>
+    <string name="studio_face_name">Minhad Studio</string>
+    <string name="settings_face">Esfera</string>
+    <string name="settings_times">Horarios de oración</string>
+    <string name="settings_display">Idioma</string>
+    <string name="settings_alerts_phone">Se configuran en Minhad en tu teléfono.</string>
+    <string name="settings_alerts_off">Desactivados</string>
+    <string name="settings_alerts_on">Activados · %1$s</string>
+    <string name="settings_alerts_from_phone">Configurados en tu teléfono</string>
+    <string name="studio_in_use">En uso</string>
+    <string name="studio_not_in_use">Sin usar</string>
+    <string name="studio_show">Mostrar Minhad Studio</string>
+    <string name="studio_pick_hint">Mantén pulsada la esfera y elige Minhad Studio.</string>
+    <string name="studio_design_on_phone">Diséñala en Minhad en tu teléfono.</string>
+    <string name="studio_unsupported">Minhad Studio no está disponible en este reloj. Elige una esfera abajo.</string>
+    <string name="faces_classic">Esferas de Minhad (Wear OS 6)</string>
+    <string name="hijri_adjust">Fecha de la hégira</string>
+    <string name="hijri_adjust_none">Según el cálculo (Umm al-Qura)</string>
+    <string name="hijri_adjust_days">%1$s día</string>
+    <string name="display_language">Idioma</string>
+    <string name="display_follow">Igual que el reloj</string>
+    <string name="display_en">English</string>
+    <string name="display_ar">العربية</string>
+    <string name="display_digits">Números</string>
+    <string name="display_digits_western">123</string>
+    <string name="display_digits_arabic">١٢٣</string>
+    <string name="display_clock">Reloj</string>
+    <string name="display_12">12 horas</string>
+    <string name="display_24">24 horas</string>
+    <string name="settings_from_phone_note">El método, el lugar y el idioma vienen de tu teléfono.</string>
+</resources>

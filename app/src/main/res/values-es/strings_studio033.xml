@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.33 (Spanish, 0.34 Beta). -->
+<resources>
+    <string name="studio_customise">Personalizar</string>
+    <string name="studio_tag_edited">Editado</string>
+    <string name="studio_tag_mine">Mi diseño</string>
+    <string name="studio_rename">Cambiar nombre</string>
+    <string name="studio_rename_title">Cambiar el nombre del diseño</string>
+    <string name="studio_deleted">«%1$s» eliminado</string>
+    <string name="studio_saved_toast">Guardado en tus diseños</string>
+    <string name="studio_save_short">Guardar</string>
+    <string name="studio_save_desc">Guardar como mi diseño</string>
+    <string name="studio_save_changes">Guardar cambios</string>
+    <string name="studio_count">%1$s de %2$s</string>
+
+    <string name="studio_tab_layout">Diseño</string>
+    <string name="studio_tab_colours">Colores</string>
+
+    <string name="studio_hint2">Toca cualquier parte del reloj para cambiarla. Arrástrala para moverla.</string>
+    <string name="studio_aod_showing">Así se ve mientras tu reloj está en reposo.</string>
+    <string name="studio_stage_desc">Tu esfera. La lista de abajo cambia según el lugar.</string>
+
+    <string name="studio_place_upper">Arriba</string>
+    <string name="studio_place_top">Superior</string>
+    <string name="studio_place_center">Centro</string>
+    <string name="studio_place_bottom">Inferior</string>
+    <string name="studio_place_lower">Abajo</string>
+    <string name="studio_place_left">Izquierda</string>
+    <string name="studio_place_right">Derecha</string>
+    <string name="studio_place_holds">%1$s: %2$s</string>
+    <string name="studio_place_empty">%1$s: vacío</string>
+    <string name="studio_empty">Vacío</string>
+    <string name="studio_move_named">Mover a %1$s</string>
+
+    <string name="studio_show_here">Mostrar aquí</string>
+    <string name="studio_nothing">Nada</string>
+    <string name="studio_tap_title">Un toque en el reloj abre</string>
+    <string name="studio_tap_minhad">Minhad</string>
+    <string name="studio_move_to">Mover a</string>
+    <string name="studio_seconds_show">Mostrar segundos</string>
+
+    <string name="studio_col_accent">Resaltes</string>
+    <string name="studio_col_text">Texto principal</string>
+    <string name="studio_col_soft">Texto pequeño</string>
+    <string name="studio_own_colours">Tus propios colores</string>
+    <string name="studio_swatch_n">Color %1$s</string>
+
+    <string name="studio_marks2">Marcas de las horas</string>
+    <string name="studio_marks_lines">Líneas</string>
+    <string name="studio_marks_numbers">Números</string>
+    <string name="studio_ring">Anillo</string>
+    <string name="studio_ring_none">Ninguno</string>
+    <string name="studio_ring_prayer">Próxima oración</string>
+    <string name="studio_ring_day">Todo el día</string>
+    <string name="studio_ring_desc">Próxima oración: el anillo se llena hasta la próxima oración. Todo el día: todas las oraciones de hoy y el Sol, alrededor del borde.</string>
+    <string name="studio_seconds_hand">Segundos</string>
+    <string name="studio_dial_digital">Esta esfera muestra la hora en dígitos. Si eliges agujas o números de las horas, los dígitos desaparecen.</string>
+    <string name="studio_numbers_room">Los números de las horas necesitan Arriba y Abajo vacíos.</string>
+    <string name="studio_edge_over_numbers">Los números de las horas invadirían este lugar: si eliges algo aquí, se convierten en líneas.</string>
+    <string name="studio_time_over_hands">En esta esfera, las agujas dan la hora. Si eliges Hora, desaparecen.</string>
+
+    <string name="studio_aod_when">Mientras tu reloj está en reposo, mostrar</string>
+    <string name="studio_aod_all">Todo, atenuado</string>
+    <string name="studio_aod_keep2">Seguir mostrando</string>
+    <string name="studio_protect">Proteger la pantalla</string>
+    <string name="studio_protect_desc">Mueve la esfera un poco cada minuto.</string>
+    <string name="studio_outline2">Números con contorno</string>
+    <string name="studio_outline2_desc">Enciende menos píxeles: ahorra batería.</string>
+
+    <string name="studio_st_connected">%1$s está conectado</string>
+    <string name="studio_st_none_t">Ningún reloj conectado</string>
+    <string name="studio_st_none_d">Tu diseño se enviará cuando tu reloj se conecte.</string>
+    <string name="studio_st_pick_t">Falta un paso, en tu reloj</string>
+    <string name="studio_st_pick_d">Mantén pulsada la esfera y elige Minhad Studio.</string>
+    <string name="studio_st_update_t">Tu reloj necesita una actualización</string>
+    <string name="studio_st_update_d">Actualiza Minhad en tu reloj para usar Minhad Studio.</string>
+    <string name="studio_st_level_d">Actualiza Minhad en tu reloj para mostrar todo este diseño. El resto ya se muestra.</string>
+    <string name="studio_st_health_t">Permitir frecuencia cardiaca y pasos</string>
+    <string name="studio_st_health_d">En tu reloj: abre Minhad, luego Ajustes y luego Esfera.</string>
+    <string name="studio_st_unsupported_t">Este reloj no puede usar Minhad Studio</string>
+    <string name="studio_st_unsupported_d">Un reloj que vino con Wear OS 6 usa las esferas de Minhad de la página Galaxy Watch.</string>
+    <string name="studio_st_failed_t">No se pudo enviar</string>
+    <string name="studio_st_failed_d">Wear OS no respondió en este teléfono.</string>
+    <string name="studio_try_again">Reintentar</string>
+    <string name="studio_asleep">En reposo</string>
+    <string name="studio_asleep_desc">Mostrar cómo se ve mientras tu reloj está en reposo</string>
+</resources>
