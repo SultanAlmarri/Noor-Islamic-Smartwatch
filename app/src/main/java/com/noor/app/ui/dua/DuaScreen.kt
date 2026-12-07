@@ -470,7 +470,14 @@ internal fun referenceLine(e: Evidence, f: Formatter): String {
     val refs = e.sources.joinToString(" · ") { s ->
         if (f.arabic) "${s.book.ar} ${f.number(s.number)}" else "${s.book.en} ${s.number}${s.letter}"
     }
-    val tr = if (!f.arabic && e.english != null && e.translator != null) " · " + stringResource(R.string.dua_translated_by, e.translator!!.en) else ""
+    val tr = when {
+        f.arabic || e.english == null -> ""
+        // (0.34) In the nine new languages the English shown is the published English translation, said in the screen's
+        // language: "English translation (Muhsin Khan)" (never a translation of ours: rule 7, docs/LANGUAGES_PLAN.md 4.2).
+        f.other != null -> " · " + (e.translator?.let { stringResource(R.string.dua_english_translation_by, it.en) } ?: stringResource(R.string.dua_english_translation))
+        e.translator != null -> " · " + stringResource(R.string.dua_translated_by, e.translator!!.en)
+        else -> ""
+    }
     // (A text in one of the two Sahihs needs no grading beside its reference: "Sahih Muslim 853 · In Sahih Muslim" said it twice.)
     val grade = if (e.grade == Grade.IN_BUKHARI || e.grade == Grade.IN_MUSLIM) "" else " · " + (if (f.arabic) e.grade.ar else e.grade.en)
     return refs + grade + tr

@@ -44,8 +44,11 @@ class CoreWordsTest {
 
     private fun sameAs(a: Words, b: Words) {
         val tag = b.lang.tag
-        for (p in Prayer.entries) assertEquals("$tag ${p.name}", a.prayer(p), b.prayer(p))
-        assertEquals(tag, a.jumuah(), b.jumuah())
+        for (p in Prayer.entries) {
+            assertEquals("$tag ${p.name}", a.prayer(p), b.prayer(p))
+            assertEquals("$tag ${p.name} short", a.prayer(p, short = true), b.prayer(p, short = true))
+        }
+        assertEquals(tag, a.jumuah(), b.jumuah()); assertEquals(tag, a.jumuah(short = true), b.jumuah(short = true))
         for (m in 1..12) {
             assertEquals("$tag hijri $m", a.hijriMonth(m), b.hijriMonth(m))
             assertEquals("$tag hijri short $m", a.hijriMonth(m, true), b.hijriMonth(m, true))

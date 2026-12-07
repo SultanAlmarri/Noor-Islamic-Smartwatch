@@ -70,6 +70,17 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
 
     private val prayers = arr(R.array.core_prayers, 6)
     private val jumuah = res.getString(R.string.core_jumuah)
+    /**
+     * The short forms. A translation without them yet gets the English ones from `values/`: then its own full names
+     * stand in for them (never English short names under a translated full name).
+     */
+    private val prayersShort = arr(R.array.core_prayers_short, 6).takeIf { it != ENGLISH_PRAYERS || prayers == ENGLISH_PRAYERS } ?: prayers
+    private val jumuahShort = res.getString(R.string.core_jumuah_short).takeIf { it != ENGLISH_JUMUAH || jumuah == ENGLISH_JUMUAH } ?: jumuah
+
+    private companion object {
+        val ENGLISH_PRAYERS = Prayer.entries.map { it.en }
+        const val ENGLISH_JUMUAH = "Jumu’ah"
+    }
     private val hijri = arr(R.array.core_hijri_months, 12)
     private val hijriShort = arr(R.array.core_hijri_months_short, 12)
     private val weekdays = arr(R.array.core_weekdays, 7)
@@ -143,8 +154,8 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
         return b.toString()
     }
 
-    override fun prayer(p: Prayer, form: NameForm, short: Boolean): String = prayers[p.ordinal]
-    override fun jumuah(form: NameForm, short: Boolean): String = jumuah
+    override fun prayer(p: Prayer, form: NameForm, short: Boolean): String = (if (short) prayersShort else prayers)[p.ordinal]
+    override fun jumuah(form: NameForm, short: Boolean): String = if (short) jumuahShort else jumuah
     override fun hijriMonth(month: Int, short: Boolean): String = (if (short) hijriShort else hijri)[month - 1]
     override fun weekday(d: DayOfWeek, short: Boolean): String = (if (short) weekdaysShort else weekdays)[d.value - 1]
     override fun month(m: Month, inDate: Boolean, short: Boolean): String =

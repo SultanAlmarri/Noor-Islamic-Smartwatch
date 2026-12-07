@@ -40,7 +40,7 @@ class WearTextTextFormatTest {
                     val config = TestConfigs.dubai(language, arabicDigits).copy(use24h = h24)
                     val old = WearText(config, loc)
                     val lang = Langs.of(config.language, loc)
-                    val new = TextFormat(lang, if (config.arabicDigits) Digits.ARABIC_INDIC else Digits.WESTERN, config.use24h, Words.builtIn(lang))
+                    val new = TextFormat(lang, if (config.arabicDigits) Digits.ARABIC_INDIC else Digits.WESTERN, config.use24h, Words.of(lang)) // (0.34: Words.of: the built-in words for English and Arabic, the resources for the nine)
                     sweep(old, new, "device=$device lang=$language digits=$arabicDigits h24=$h24")
                 }
             }
@@ -48,7 +48,7 @@ class WearTextTextFormatTest {
             for (device in listOf("en", "ar", "tr")) {
                 val loc = Locale.forLanguageTag(device)
                 val lang = Langs.of(null, loc)
-                sweep(WearText(null, loc), TextFormat(lang, Digits.WESTERN, false, Words.builtIn(lang)), "no config, device=$device")
+                sweep(WearText(null, loc), TextFormat(lang, Digits.WESTERN, false, Words.of(lang)), "no config, device=$device")
             }
         } finally {
             Locale.setDefault(saved)

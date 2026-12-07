@@ -217,7 +217,7 @@ class LanguageScreensTest {
             // (The words core writes come from the language's resources: the prayer's name must be its own, not English,
             // once the language's strings_core.xml exists.)
             val w = CoreWords.of(app, l)
-            translated[l.tag] = w.prayer(Prayer.MAGHRIB) != "Maghrib" || l == Langs.EN
+            translated[l.tag] = w.weekday(java.time.DayOfWeek.MONDAY) != "Monday" || l == Langs.EN
             shot("01_today_night")
             screen = Screen.TODAY_OTHER_DATE; shot("02_other_date_night")
             screen = Screen.CALENDAR; hijriCalendar = false; shot("03_calendar_night")

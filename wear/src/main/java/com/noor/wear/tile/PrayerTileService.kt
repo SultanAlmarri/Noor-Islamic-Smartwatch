@@ -144,7 +144,7 @@ class PrayerTileService : TileService() {
                             label(t.time(iv.end, zone), if (small) 29f else 40f, INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
                             text(countdown(context, t, config, iv), typography = if (small) Typography.TITLE_SMALL else Typography.TITLE_MEDIUM, color = colorScheme.primary),
                             spacer(height = dp(if (small) 1f else 4f)),
-                            label(following.joinToString("  ·  ") { t.name(it.next) + " " + t.timeShort(it.end, zone) }, if (small) 12f else 13f, QUIET, maxLines = 2),
+                            label(following.joinToString("  ·  ") { t.shortName(it.next) + " " + t.timeShort(it.end, zone) }, if (small) 12f else 13f, QUIET, maxLines = 2),
                         )
                     },
                     bottomSlot = {

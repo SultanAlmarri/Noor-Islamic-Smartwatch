@@ -739,6 +739,11 @@
     <string name="dua_prostration">In prostration</string>
     <string name="dua_view">Another view</string>
     <string name="dua_translated_by">tr. %1$s</string>
+    <!-- 0.34: over a hadith's published English translation where the app is in a language other than English and
+         Arabic: hadith are never translated by us (rule 7), so the English one is shown and says what it is. Translate this label. -->
+    <string name="dua_english_translation">English translation</string>
+    <!-- 0.34: the same, with the published translation's translator, on the reference line (in place of "tr. %1$s"). -->
+    <string name="dua_english_translation_by">English translation (%1$s)</string>
     <string name="dua_last_third_short">Last third</string>
     <!-- 0.27 adhan -->
     <string name="a027_master_volume">Master volume</string>

@@ -10,6 +10,15 @@
         <item>العشاء</item>
     </string-array>
     <string name="core_jumuah">الجمعة</string>
+    <string-array name="core_prayers_short">
+        <item>الفجر</item>
+        <item>الشروق</item>
+        <item>الظهر</item>
+        <item>العصر</item>
+        <item>المغرب</item>
+        <item>العشاء</item>
+    </string-array>
+    <string name="core_jumuah_short">الجمعة</string>
     <string-array name="core_hijri_months">
         <item>محرم</item>
         <item>صفر</item>

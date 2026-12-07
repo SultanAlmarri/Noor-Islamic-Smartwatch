@@ -44,6 +44,14 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
 
     fun name(e: com.noor.prayer.TimedEvent): String = name(e.prayer, e.date)
 
+    /**
+     * (0.34) The name where room is tightest (a complication's title, the tile's line of the prayers that follow): in
+     * English and Arabic the name itself, as 0.33; in the nine, the language's short form (`core_prayers_short`).
+     */
+    fun shortName(e: com.noor.prayer.TimedEvent): String = other?.let { w ->
+        if (e.prayer == Prayer.DHUHR && e.date.dayOfWeek == java.time.DayOfWeek.FRIDAY) w.jumuah(short = true) else w.prayer(e.prayer, short = true)
+    } ?: name(e)
+
     fun place(c: WatchConfig): String = if (arabic) c.placeAr ?: c.placeEn else c.placeEn
 
     /** Place with its country flag (shared mapping with the phone: com.noor.prayer.geo.Flags). */

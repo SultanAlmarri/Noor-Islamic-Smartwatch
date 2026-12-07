@@ -44,7 +44,7 @@ class AlertTextTextFormatTest {
                     val config = SimPhone.DUBAI.copy(zoneId = zone, language = language, arabicDigits = arabicDigits, use24h = h24)
                     val old = AlertText(context, config)
                     val lang = Langs.of(config.language, context.resources.configuration.locales[0])
-                    val new = TextFormat(lang, if (config.arabicDigits) Digits.ARABIC_INDIC else Digits.WESTERN, config.use24h, Words.builtIn(lang))
+                    val new = TextFormat(lang, if (config.arabicDigits) Digits.ARABIC_INDIC else Digits.WESTERN, config.use24h, Words.of(lang)) // (0.34: Words.of: the built-in words for English and Arabic, the resources for the nine)
                     val tag = "device=$device lang=$language digits=$arabicDigits h24=$h24 $zone"
                     same(old.arabic, new.lang.rtl) { "$tag arabic" }
                     for (p in Prayer.entries) for (k in 0L..6L) {

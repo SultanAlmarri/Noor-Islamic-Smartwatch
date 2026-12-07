@@ -29,6 +29,21 @@
     </string-array>
     <!-- Dhuhr's name on a Friday. -->
     <string name="core_jumuah">Jumu’ah</string>
+    <!--
+      The same six names where room is tightest: a watch complication's title (about 7 letters), the tile's line of the
+      prayers that follow. In English and Arabic the names are already short, so these equal core_prayers. Where a
+      language's name is long ("Sonnenaufgang", "Salida del sol"), give its established short form.
+    -->
+    <string-array name="core_prayers_short">
+        <item>Fajr</item>
+        <item>Shuruq</item>
+        <item>Dhuhr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Isha</item>
+    </string-array>
+    <!-- Jumu'ah where room is tightest (as core_prayers_short). -->
+    <string name="core_jumuah_short">Jumu’ah</string>
 
     <!-- The twelve Hijri months, Muharram first. -->
     <string-array name="core_hijri_months">

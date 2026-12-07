@@ -30,7 +30,8 @@ internal class AlertText(context: Context, private val config: WatchConfig) {
     fun string(id: Int, vararg args: Any): String = ctx.getString(id, *args)
 
     fun prayer(p: Prayer, date: LocalDate): String = when {
-        p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY -> string(R.string.noor_alert_jumuah)
+        // (0.34: in the nine, Jumu'ah from the same words as every other prayer name, as on the phone's screens.)
+        p == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY -> other?.jumuah() ?: string(R.string.noor_alert_jumuah)
         arabic -> p.ar
         other != null -> other.prayer(p)
         else -> p.en

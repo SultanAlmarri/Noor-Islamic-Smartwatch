@@ -340,6 +340,7 @@ internal fun AdhanScreen(now: AdhanService.Playing?, onStop: () -> Unit, onClose
                          sun: Pair<Double, Boolean>? = null, zone: ZoneId = ZoneId.systemDefault()) {
     now ?: return
     val arabic = isArabicUi()
-    val ui = remember(now, arabic, sun) { ringUi(now, arabic, zone, sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown) }
+    val words = com.noor.app.ui.components.uiWords()
+    val ui = remember(now, arabic, words, sun) { ringUi(now, arabic, zone, sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown, words = words) }
     RingScreen(ui, RingPhase.RINGING, { clock }, onStop, onSnooze, onClose, onClose)
 }

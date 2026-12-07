@@ -94,9 +94,11 @@ internal class ComplicationBuilder(private val context: Context, private val con
 
     fun data(type: ComplicationType, iv: Interval, at: Instant): ComplicationData? {
         val name = text.name(iv.next)
+        // (0.34) The titles of the short and ranged complications take the short name (the same in English and Arabic).
+        val short = text.shortName(iv.next)
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(countdown(iv), description(iv))
-                .setTitle(PlainComplicationText.Builder(name).build())
+                .setTitle(PlainComplicationText.Builder(short).build())
                 .setMonochromaticImage(icon(iv.next.prayer))
                 .setTapAction(tap)
                 .build()
@@ -119,7 +121,7 @@ internal class ComplicationBuilder(private val context: Context, private val con
                     .toIntSeconds().asFloat()
                 RangedValueComplicationData.Builder(dynamic, elapsedNow, 0f, total, description(iv))
                     .setText(countdown(iv))
-                    .setTitle(PlainComplicationText.Builder(name).build())
+                    .setTitle(PlainComplicationText.Builder(short).build())
                     .setMonochromaticImage(icon(iv.next.prayer))
                     .setTapAction(tap)
                     .build()
