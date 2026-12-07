@@ -734,6 +734,15 @@
     <string name="qibla_cell_phone">Teléfono</string>
     <string name="qibla_cell_accuracy">Precisión</string>
     <string name="alarm_header_in">Alarma en %1$s</string>
+    <string name="alarm_skip">Omitir</string>
+    <string name="alarm_skip_desc">Omitir este aviso: %1$s</string>
+    <string name="alarm_skipped_today">Omitida hoy</string>
+    <string name="alarm_skipped_tomorrow">Omitida mañana</string>
+    <string name="alarm_skipped_on">Omitida el %1$s</string>
+    <string name="alarm_rings_again">Vuelve a sonar el %1$s</string>
+    <string name="alarm_warn_exact">Las alarmas no pueden sonar hasta que se permitan las alarmas exactas para Minhad.</string>
+    <string name="alarm_exact_title">Que las alarmas suenen a tiempo</string>
+    <string name="alarm_exact_body">Android te pide permitir «Alarmas y recordatorios» para Minhad. Sin ello, tus alarmas no pueden sonar.</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;minuto</item>
         <item quantity="many">%s&#160;minutos</item>

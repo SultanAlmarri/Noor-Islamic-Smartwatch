@@ -684,6 +684,15 @@
     <string name="qibla_cell_phone">فون</string>
     <string name="qibla_cell_accuracy">درستی</string>
     <string name="alarm_header_in">الارم %1$s میں</string>
+    <string name="alarm_skip">چھوڑیں</string>
+    <string name="alarm_skip_desc">یہ گھنٹی چھوڑیں: %1$s</string>
+    <string name="alarm_skipped_today">آج نہیں بجے گا</string>
+    <string name="alarm_skipped_tomorrow">کل نہیں بجے گا</string>
+    <string name="alarm_skipped_on">%1$s کو نہیں بجے گا</string>
+    <string name="alarm_rings_again">دوبارہ بجے گا: %1$s</string>
+    <string name="alarm_warn_exact">جب تک Minhad کو درست وقت کے الارمز کی اجازت نہ ہو، الارمز نہیں بجیں گے۔</string>
+    <string name="alarm_exact_title">الارمز وقت پر بجنے دیں</string>
+    <string name="alarm_exact_body">Android آپ سے Minhad کے لیے “الارمز اور یاد دہانیاں” کی اجازت مانگتا ہے۔ اس کے بغیر آپ کے الارمز نہیں بج سکتے۔</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;منٹ</item>
         <item quantity="other">%s&#160;منٹ</item>

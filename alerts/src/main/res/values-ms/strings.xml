@@ -49,6 +49,11 @@
     <string name="noor_alarm_snoozed">Ditunda hingga %1$s</string>
     <string name="noor_alarm_dismiss">Ketepikan</string>
     <string name="noor_alarm_failed">Penggera tidak dapat memainkan bunyinya.</string>
+    <string name="noor_alarm_call_snoozed">Ada panggilan masuk: ditunda hingga %1$s</string>
+    <string name="noor_alarm_failed_exact">Penggera tidak dapat berbunyi kerana penggera tepat tidak dibenarkan untuk Minhad. Benarkannya dalam Minhad › Azan › Penggera.</string>
+    <string name="noor_alarm_failed_channel">Penggera tidak dapat berbunyi kerana pemberitahuan “Azan” Minhad dimatikan.</string>
+    <string name="noor_channel_alarm_backup">Penggera (sandaran)</string>
+    <string name="noor_channel_alarm_backup_desc">Digunakan hanya apabila Android tidak membenarkan Minhad membunyikan penggera sendiri: Android kemudian membunyikan bunyi penggera telefon dengan pemberitahuan ini.</string>
     <plurals name="noor_alarm_hours">
         <item quantity="other">%1$s jam</item>
     </plurals>

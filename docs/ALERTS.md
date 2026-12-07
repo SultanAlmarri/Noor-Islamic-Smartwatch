@@ -110,6 +110,30 @@ Snooze. An alarm never plays the Adhan, and never falls back to the backup Adhan
 the reminder channel. Snooze arms a one-off alarm (request code 7100 + 200 + id) and posts "Snoozed until …" with
 Dismiss. "Try it" arms a one-off alarm in 5 seconds that carries the alarm itself.
 
+0.35, "Skip" (off for one ring, back by itself, as Samsung's Clock does): `PrayerAlarm.skipDate`, the 14th field of
+its entry (written only when set, so an alarm with none encodes exactly as in 0.34; older readers stop before it),
+names the skipped ring by its **prayer date** (`PlannedAlarm.date`), never by its time or the phone's calendar date
+("3 h after Isha" rings after midnight, "24 h before Fajr" the day before). `AlarmPlanner.nextIn` passes that ring
+over (so the plan, the list, the header and Android's next alarm follow), `onFire` and `AlertScheduler.keepDue` refuse
+it, and a snooze of that day does not ring. Skip targets `AlarmPlanner.skipTarget`, the next ring strictly after now;
+it cancels the alarm's snooze. Turning the alarm off or on, or saving it from the editor, clears the skip; a skip more
+than two days gone is cleared when another is set. The card shows "Skip"; skipped, it is a little dimmed and says
+"Skipped today · Rings again Thu 4:27 AM" with Undo (`AlarmCard`, `Rings.skipped`).
+
+0.35 bug hunt, the alarms' failures: a snooze is claimed as it is delivered (`AlertScheduler.claimSnooze`, as
+`AlertStore.claimAlarm` claims a ring): one dismissed, replaced or delivered twice does not ring, and `rearmSnoozes`
+works under the same lock. A call no longer drops an alarm: one due during a call, or ringing when a call comes, is put
+off 5 minutes ("A call came in: snoozed until …"), for at most an hour after its time (a call app that leaves the phone
+"in a call"); then the silent note as before. The Adhan keeps its rule (a call ends it). Where Minhad cannot start the
+player for an alarm (no exact alarms on Android 12+, or the player failed), Android rings the phone's alarm sound with
+an insistent notification on `noor_alarm_backup` (`postAlarmBackup`), and the note says why. Without exact alarms the
+Alarms page shows a blocking "Alarms cannot ring…", and the editor asks for them on Save (a word on why, then Android's
+own "Alarms & reminders" page). Before the first unlock an alarm rings with `DEFAULT_ALARM_ALERT_URI` (the media file's
+own address cannot be read then). `AdhanService` holds a 15 s wake lock from a play request until the sound has started,
+stops for its latest start only (`stopSelf(startId)`), and a sound that takes another's place alerts again (its screen
+and heads-up come back). A tried alarm's notes use slot 0. A periodic job (`AlertsSafetyWorker`, every 12 h) re-arms
+everything, should Android have removed the exact alarms when "Alarms & reminders" was turned off.
+
 ## The ringing screen (0.33)
 
 The full-screen alert of the Adhan and of the alarms (`app/.../adhan/AdhanAlertActivity.kt`, `RingScreen.kt`,

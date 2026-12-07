@@ -57,6 +57,11 @@ internal data class PlayRequest(
     val alarmText: String? = null,
     /** 0.22: when the next prayer begins (0 = unknown): the prayer's notification left after the sound goes then. */
     val nextPrayerAtMs: Long = 0L,
+    /**
+     * (0.35 bug hunt) An alarm that a call ends before this time (ms) is put off for a few minutes rather than dropped;
+     * 0 (the Adhan, a tried alarm): a call ends it, as before.
+     */
+    val callSnoozeUntilMs: Long = 0L,
 ) {
     fun toIntent(context: Context): Intent = Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_PLAY)
         .putExtra("id", notificationId).putExtra("title", title).putExtra("body", body).putExtra("at", atMs)
@@ -68,7 +73,7 @@ internal data class PlayRequest(
         .putExtra("vibrate", vibrate).putExtra("keep", keepNotification)
         .putExtra("log", logId)
         .putExtra("fbAsset", (fallback as? SoundSource.Asset)?.path).putExtra("fbFile", (fallback as? SoundSource.LocalFile)?.file?.absolutePath)
-        .putExtra("fbNote", fallbackNote).putExtra("failNote", failedNote).putExtra("nextAt", nextPrayerAtMs)
+        .putExtra("fbNote", fallbackNote).putExtra("failNote", failedNote).putExtra("nextAt", nextPrayerAtMs).putExtra("callUntil", callSnoozeUntilMs)
 
     companion object {
         fun from(i: Intent): PlayRequest? {
@@ -85,7 +90,7 @@ internal data class PlayRequest(
                 fallbackNote = i.getStringExtra("fbNote"), failedNote = i.getStringExtra("failNote"),
                 alarmId = i.getIntExtra("alarm", 0), snoozeMinutes = i.getIntExtra("snooze", 0), loop = i.getBooleanExtra("loop", false),
                 alarmDate = i.getStringExtra("alarmDate"), snoozeLabel = i.getStringExtra("snoozeLabel"),
-                alarmText = i.getStringExtra("alarmText"), nextPrayerAtMs = i.getLongExtra("nextAt", 0L))
+                alarmText = i.getStringExtra("alarmText"), nextPrayerAtMs = i.getLongExtra("nextAt", 0L), callSnoozeUntilMs = i.getLongExtra("callUntil", 0L))
         }
     }
 }
@@ -100,6 +105,18 @@ class AdhanService : Service() {
     /** Whether [current] is sounding with its fallback (the chosen sound could not be played). */
     private var currentFallback = false
     private val main = Handler(Looper.getMainLooper())
+    /**
+     * (0.35 bug hunt) The latest start delivered: the service stops for it only ([shutdown]), so a start Android has
+     * queued and not yet delivered (an alarm due just as an Adhan ends) is not stopped with the service before it calls
+     * startForeground, which Android answers by closing the app (and the alarm is lost).
+     */
+    private var lastStartId = 0
+    /**
+     * (0.35 bug hunt) Held from the moment a sound is asked for until it has had time to start (the player holds its
+     * own once playing): with the screen off nothing kept the processor awake between the alarm's delivery and the
+     * sound's start (up to a second waiting for the foreground, and the player's preparing).
+     */
+    private var starting: android.os.PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -111,10 +128,23 @@ class AdhanService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         when (intent?.action) {
             ACTION_PLAY -> {
                 val req = intent.let(PlayRequest::from)
-                if (req == null) { stopSelf(); return START_NOT_STICKY }
+                if (req == null) {
+                    // (0.35 bug hunt) Started with startForegroundService: in the foreground first (or Android closes the
+                    // app), then stopped, unless something is sounding.
+                    runCatching {
+                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it)) }
+                            ?: AlertNotifications.placeholder(this)
+                        ServiceCompat.startForeground(this, AlertNotifications.ID_PLAYING, n,
+                            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+                    }
+                    if (current == null) shutdown()
+                    return START_NOT_STICKY
+                }
+                holdAwake()
                 // (0.33 bug hunt) An Adhan sounding now is never cut short by an alarm. The dispatcher sends an alarm
                 // as a notification while an Adhan plays, but an alarm due in the same minute as a prayer is sent before
                 // the Adhan has begun (both alarms arrive at once): it reached here second and replaced the Adhan a
@@ -127,7 +157,9 @@ class AdhanService : Service() {
                         timeoutMs = if (req.nextPrayerAtMs > 0) AlertNotifications.prayerNoteStays(req.nextPrayerAtMs) else AlertNotifications.NOTE_STAYS_MS)
                     return START_NOT_STICKY
                 }
-                val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs), req.detail, req.stopLabel, snooze(req))
+                // (0.35 bug hunt: one taking another's place alerts again, so its screen and heads-up come.)
+                val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs), req.detail, req.stopLabel, snooze(req),
+                    alertAgain = current != null)
                 ServiceCompat.startForeground(this, AlertNotifications.ID_PLAYING, n,
                     if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
                 current?.let { old ->
@@ -219,6 +251,16 @@ class AdhanService : Service() {
     /** One play ended: record it, or, if nothing was heard, try the next way of making the prayer heard. */
     private fun ended(req: PlayRequest, result: PlayResult, usingFallback: Boolean) {
         if (current !== req) return
+        // (0.35 bug hunt) One of the user's alarms ended by a call is put off for a few minutes, as an alarm clock does,
+        // not dropped (until 0.34: a silent note, and no wake-up). The Adhan keeps its rule: a call ends it.
+        if (result.byCall && req.alarmId != 0 && AlertClock.nowMs() < req.callSnoozeUntilMs) {
+            current = null
+            stopVibration(this)
+            AlertScheduler.snoozeAlarm(this, AlertScheduler.snoozeSlot(req), req.alarmId, req.alarmDate ?: java.time.LocalDate.now().toString(),
+                AlertScheduler.CALL_SNOOZE_MINUTES, req.title, req.alarmText, byCall = true)
+            shutdown()
+            return
+        }
         if (result.played) {
             log(req) { it.copy(outcome = if (usingFallback) AlertOutcome.PLAYED_FALLBACK else AlertOutcome.PLAYED,
                 playedMs = result.playedMs, stoppedByUser = result.stoppedByUser,
@@ -247,10 +289,11 @@ class AdhanService : Service() {
         log(req) { it.copy(outcome = AlertOutcome.BACKUP_SOUND, detail = listOfNotNull(it.detail, "player: ${result.error}", result.report).joinToString("; ")) }
         stopVibration(this)
         current = null
-        // (An alarm never falls back to the backup Adhan: an Adhan before or after its time would mislead. A plain
-        // notification, with the phone's notification sound, says the alarm's time instead.)
-        if (req.alarmId != 0) AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_NOTIFY, req.title, req.body,
-            Instant.ofEpochMilli(req.atMs), req.failedNote, AlertNotifications.prayerNoteStays(req.nextPrayerAtMs))
+        // (An alarm never falls back to the backup Adhan: an Adhan before or after its time would mislead. 0.35 bug hunt:
+        // Android rings the phone's own alarm sound with a notification instead, the alarms' backup; until 0.34 a plain
+        // notification ding.)
+        if (req.alarmId != 0) AlertNotifications.postAlarmBackup(this, req.notificationId, req.title, req.body,
+            Instant.ofEpochMilli(req.atMs), req.failedNote)
         else AlertNotifications.postBackup(this, req.notificationId, req.title, req.body, Instant.ofEpochMilli(req.atMs),
             listOfNotNull(req.detail, req.failedNote).joinToString("\n").ifEmpty { null }, AlertNotifications.prayerNoteStays(req.nextPrayerAtMs))
         shutdown()
@@ -294,11 +337,24 @@ class AdhanService : Service() {
     private fun shutdown() {
         current = null
         playing.value = null
+        letSleep()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelf(lastStartId)
     }
 
+    private fun holdAwake() {
+        runCatching {
+            val lock = starting ?: getSystemService(android.os.PowerManager::class.java)
+                ?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "Minhad:alertStart")?.also { it.setReferenceCounted(false); starting = it }
+            // (Long enough for the wait for the foreground and the player's preparing, with its own time limit.)
+            lock?.acquire(START_AWAKE_MS)
+        }
+    }
+
+    private fun letSleep() { runCatching { starting?.takeIf { it.isHeld }?.release() } }
+
     override fun onDestroy() {
+        letSleep()
         main.removeCallbacksAndMessages(null)
         player.stop(notify = false)
         stopVibration(this)
@@ -315,6 +371,8 @@ class AdhanService : Service() {
         const val ACTION_CANCEL_SNOOZE = "com.noor.alerts.CANCEL_SNOOZE"
         private const val EXTRA_SLOT = "slot"
         private const val FOREGROUND_WAIT_MS = 1_000L
+        /** (0.35) How long [holdAwake] keeps the processor awake at most: the foreground's wait and the player's preparing. */
+        private const val START_AWAKE_MS = 15_000L
 
         private val playing = MutableStateFlow<Playing?>(null)
         /** The alert sounding now (null when none), for the Adhan screen. */

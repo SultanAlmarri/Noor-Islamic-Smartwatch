@@ -114,7 +114,8 @@ object AlertScheduler {
             if (was.at.isAfter(now) || java.time.Duration.between(was.at, now) > AlarmPlanner.MAX_LATENESS) return@mapNotNull null
             // (Still the same alarm at the same time: one changed since, or whose prayer moved, is planned afresh.)
             val prayerAt = config.day(was.date).instant(a.prayer) ?: return@mapNotNull null
-            if (!a.on(was.date.dayOfWeek) || java.time.Duration.between(prayerAt.plus(a.offset), was.at).abs() > AlertPlanner.TOLERANCE) return@mapNotNull null
+            // (0.35: nor one whose ring of that day was skipped meanwhile.)
+            if (!a.on(was.date.dayOfWeek) || a.skips(was.date) || java.time.Duration.between(prayerAt.plus(a.offset), was.at).abs() > AlertPlanner.TOLERANCE) return@mapNotNull null
             PlannedAlarm(a, was.date, prayerAt, was.at)
         }
         if (due.isEmpty()) return planned
@@ -161,14 +162,30 @@ object AlertScheduler {
     private val snoozeNotes = Any()
 
     /** 0.17: the alarm that was ringing ([req]) rings again in its snooze minutes; a note says until when. */
-    internal fun snooze(context: Context, req: PlayRequest) {
+    internal fun snooze(context: Context, req: PlayRequest) =
+        snoozeAlarm(context, snoozeSlot(req), req.alarmId, req.alarmDate ?: LocalDate.now().toString(), req.snoozeMinutes, req.title, req.alarmText)
+
+    /**
+     * (0.35 bug hunt) How long an alarm that a call interrupted, or that came during a call, is put off by: it rings
+     * again when the call has most likely ended (until 0.34 it was dropped for good: one silent note, no wake-up).
+     */
+    const val CALL_SNOOZE_MINUTES = 5
+    /** (0.35) A ring put off by calls again and again (a call app that leaves the phone "in a call") stops after this. */
+    internal const val CALL_SNOOZE_LIMIT_MS = 60 * 60_000L
+
+    /**
+     * 0.17: the alarm [alarmId] (its prayer date [date]; [alarmText]: a tried alarm) rings again in [minutes]; a note
+     * says until when ([byCall]: 0.35, put off because of a call, and the note says so).
+     */
+    internal fun snoozeAlarm(context: Context, slot: Int, alarmId: Int, date: String, minutes: Int, title: String, alarmText: String?, byCall: Boolean = false) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        val at = AlertClock.nowMs() + req.snoozeMinutes * 60_000L
-        val slot = snoozeSlot(req)
-        val date = req.alarmDate ?: LocalDate.now().toString()
-        armSnooze(context, am, slot, req.alarmId, date, at, req.alarmText)
-        // (0.18: kept, so a restart of the phone during the snooze arms it again.)
-        snoozes(context).edit().putString(slot.toString(), listOf(req.alarmId, date, at, req.alarmText ?: "").joinToString("|")).apply()
+        val at = AlertClock.nowMs() + minutes * 60_000L
+        // (0.18: kept, so a restart of the phone during the snooze arms it again; 0.35: kept before it is armed, so the
+        // ring that comes finds it and claims it ([claimSnooze]).)
+        synchronized(snoozeNotes) {
+            snoozes(context).edit().putString(slot.toString(), listOf(alarmId, date, at, alarmText ?: "").joinToString("|")).apply()
+            armSnooze(context, am, slot, alarmId, date, at, alarmText)
+        }
         alertScope.launch {
             // (0.32 bug hunt: through configFor, as every other path, so a snooze before the first unlock after a
             // restart also gets its "Snoozed until … / Dismiss" note; the app's own settings cannot be read then.)
@@ -179,8 +196,8 @@ object AlertScheduler {
             // ever take away.)
             synchronized(snoozeNotes) {
                 if (snoozes(context).getString(slot.toString(), null)?.split('|')?.getOrNull(2)?.toLongOrNull() != at) return@launch
-                AlertNotifications.postSnoozed(context, slot, req.title, text.string(R.string.noor_alarm_snoozed, text.time(Instant.ofEpochMilli(at))),
-                    Instant.ofEpochMilli(at), text.string(R.string.noor_alarm_dismiss))
+                AlertNotifications.postSnoozed(context, slot, title, text.string(if (byCall) R.string.noor_alarm_call_snoozed else R.string.noor_alarm_snoozed,
+                    text.time(Instant.ofEpochMilli(at))), Instant.ofEpochMilli(at), text.string(R.string.noor_alarm_dismiss))
             }
         }
     }
@@ -207,16 +224,37 @@ object AlertScheduler {
     /** 0.18: a snooze has rung (or was cancelled): forget it. */
     internal fun snoozeDone(context: Context, slot: Int) { snoozes(context).edit().remove(slot.toString()).apply() }
 
-    /** 0.18: the snoozes still to come, armed again (after a restart, alarms set before it are gone). */
+    /**
+     * (0.35 bug hunt) A snooze being delivered ([slot], due [at]) is claimed at once, as the alarms' own rings are
+     * ([AlertStore.claimAlarm]): true, and it is forgotten, when it is the snooze kept for that slot; false when it is
+     * not (cancelled by its note's Dismiss or by the ringing screen, replaced by a newer one, or already claimed): then
+     * it does not ring. Until 0.34 it was forgotten only once the ring had begun, a moment later: a re-arming in that
+     * moment ([rearmSnoozes]) armed it again, Android delivered it at once, and the alarm began a second time.
+     */
+    internal fun claimSnooze(context: Context, slot: Int, at: Long): Boolean = synchronized(snoozeNotes) {
+        val kept = snoozes(context).getString(slot.toString(), null)?.split('|', limit = 4)?.getOrNull(2)?.toLongOrNull()
+        if (kept != at) return false
+        snoozeDone(context, slot)
+        true
+    }
+
+    /**
+     * 0.18: the snoozes still to come, armed again (after a restart, alarms set before it are gone). (0.35 bug hunt: one
+     * at a time with a snooze made, claimed or cancelled, each entry read again under the lock: an entry claimed or
+     * cancelled meanwhile is not armed again.)
+     */
     private fun rearmSnoozes(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val now = AlertClock.nowMs()
-        for ((key, v) in snoozes(context).all) {
-            val f = (v as? String)?.split('|', limit = 4) ?: continue
-            val slot = key.toIntOrNull() ?: continue
-            val at = f.getOrNull(2)?.toLongOrNull() ?: continue
-            if (at + AlarmPlanner.MAX_LATENESS.toMillis() < now) { snoozeDone(context, slot); continue }
-            armSnooze(context, am, slot, f[0].toIntOrNull() ?: continue, f[1], at, f.getOrNull(3)?.ifEmpty { null })
+        synchronized(snoozeNotes) {
+            val store = snoozes(context)
+            for (key in store.all.keys) {
+                val f = store.getString(key, null)?.split('|', limit = 4) ?: continue
+                val slot = key.toIntOrNull() ?: continue
+                val at = f.getOrNull(2)?.toLongOrNull() ?: continue
+                if (at + AlarmPlanner.MAX_LATENESS.toMillis() < now) { snoozeDone(context, slot); continue }
+                armSnooze(context, am, slot, f[0].toIntOrNull() ?: continue, f[1], at, f.getOrNull(3)?.ifEmpty { null })
+            }
         }
     }
 

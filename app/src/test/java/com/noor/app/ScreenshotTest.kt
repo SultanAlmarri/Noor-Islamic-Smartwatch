@@ -362,7 +362,7 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("Countdown notification")).onFirst().performClick()
         shot("96_settings_status_en", "Show the countdown in notifications")
         screen = Screen.WATCH; rule.waitForIdle(); screen = Screen.SETTINGS
-        // (0.35: below the new Minhad section's banner, under the screen's edge: scrolled to first.)
+        // (0.35: Support Minhad's banner and the location row's answer moved About below the fold: scrolled to first.)
         rule.onAllNodes(androidx.compose.ui.test.hasText("About Minhad")).onFirst().performScrollTo().performClick()
         shot("97_settings_about_en", "Privacy policy")
         rule.onAllNodes(androidx.compose.ui.test.hasText("Acknowledgements")).onFirst().performClick()
@@ -380,7 +380,7 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("أوقات الصلاة")).onFirst().performClick()
         shot("82_settings_times_ar", "طريقة الحساب")
         screen = Screen.WATCH; rule.waitForIdle(); screen = Screen.SETTINGS
-        rule.onAllNodes(androidx.compose.ui.test.hasText("عن منهاد")).onFirst().performClick()
+        rule.onAllNodes(androidx.compose.ui.test.hasText("عن منهاد")).onFirst().performScrollTo().performClick()
         shot("98_settings_about_ar", "الإصدار")
         rule.onAllNodes(androidx.compose.ui.test.hasText("شكر وإسناد")).onFirst().performClick()
         shot("103_settings_credits_ar", "الخطوط")
@@ -446,6 +446,15 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("Alarms")).onFirst().performClick()
         shot("87_adhan_alarms_night_en", "25 min before Fajr")
         arabic = true; shot("88_adhan_alarms_night_ar", "قبل الفجر")
+        // 0.35: "Skip" on an alarm's card: its next ring is off, the card says so, with Undo; Undo gives it back.
+        arabic = false; rule.waitUntil(20_000) { rule.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(androidx.compose.ui.test.hasText("Skip")).onFirst().performClick()
+        shot("107_adhan_alarms_skipped_night_en", "Undo")
+        assertTrue("the skipped card says when it rings again", shown("Rings again") >= 1)
+        arabic = true; shot("108_adhan_alarms_skipped_night_ar", "تراجع")
+        rule.onAllNodes(androidx.compose.ui.test.hasText("تراجع")).onFirst().performClick()
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("تراجع").fetchSemanticsNodes().isEmpty() }
+        assertTrue("Undo: nothing skipped", runBlocking { app.container.settings.current().alerts.alarms.all { it.skipDate == null } })
         rule.onAllNodes(androidx.compose.ui.test.hasText("الصلوات")).onFirst().performClick(); rule.waitForIdle(); arabic = false
         // (When it rings is worked out off the main thread: wait for it in place of the "–" shown until then.)
         fun ringShown() { rule.waitForIdle(); rule.waitUntil(20_000) { rule.onAllNodesWithText("–").fetchSemanticsNodes().isEmpty() } }

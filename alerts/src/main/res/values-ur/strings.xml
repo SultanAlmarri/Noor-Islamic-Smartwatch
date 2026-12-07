@@ -50,6 +50,11 @@
     <string name="noor_alarm_snoozed">%1$s تک مؤخر</string>
     <string name="noor_alarm_dismiss">بند کریں</string>
     <string name="noor_alarm_failed">الارم اپنی آواز نہیں بجا سکا۔</string>
+    <string name="noor_alarm_call_snoozed">کال آئی: %1$s تک مؤخر</string>
+    <string name="noor_alarm_failed_exact">الارم نہیں بج سکا کیونکہ Minhad کو درست وقت کے الارمز کی اجازت نہیں۔ Minhad › اذان › الارمز میں اجازت دیں۔</string>
+    <string name="noor_alarm_failed_channel">الارم نہیں بج سکا کیونکہ Minhad کی “اذان” اطلاعات بند ہیں۔</string>
+    <string name="noor_channel_alarm_backup">الارمز (متبادل)</string>
+    <string name="noor_channel_alarm_backup_desc">صرف تب جب Android، Minhad کو الارم خود بجانے نہ دے: پھر Android اس اطلاع کے ساتھ فون کی الارم کی آواز بجاتا ہے۔</string>
     <plurals name="noor_alarm_hours">
         <item quantity="one">%1$s گھنٹہ</item>
         <item quantity="other">%1$s گھنٹے</item>

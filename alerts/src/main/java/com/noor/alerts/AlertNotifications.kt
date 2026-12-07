@@ -39,6 +39,13 @@ object AlertNotifications {
      * a shader) and the backup Adhan could not be played. Deleted; the new channel names the file.
      */
     internal const val CHANNEL_BACKUP_OLD = "noor_adhan_backup"
+    /**
+     * (0.35 bug hunt) The alarms' backup: the phone's own alarm sound is the channel's sound, played by Android itself on
+     * the alarm stream, over and over until the notification is seen. Used only when Minhad cannot start its player for
+     * one of the user's alarms (Android refuses it without "Alarms & reminders"), so a sleeper is still woken. Never the
+     * backup Adhan: an Adhan before or after its time would mislead.
+     */
+    const val CHANNEL_ALARM_BACKUP = "noor_alarm_backup"
     /** 0.9.9: reminders before a prayer. The system notification sound; follows Do Not Disturb like any notification. */
     const val CHANNEL_REMIND = "noor_reminder"
     private const val ID_REMIND_BASE = 4300
@@ -77,6 +84,13 @@ object AlertNotifications {
         nm.createNotificationChannel(NotificationChannel(CHANNEL_BACKUP, t.getString(R.string.noor_channel_backup), NotificationManager.IMPORTANCE_HIGH).apply {
             description = t.getString(R.string.noor_channel_backup_desc)
             setSound(backupSound(t), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            enableVibration(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        })
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ALARM_BACKUP, t.getString(R.string.noor_channel_alarm_backup), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = t.getString(R.string.noor_channel_alarm_backup_desc)
+            setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             enableVibration(true)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -145,7 +159,8 @@ object AlertNotifications {
             .setLocalOnly(true)
 
     /** The ongoing notification while a sound plays, with Stop. */
-    internal fun playing(context: Context, title: String, body: String, at: Instant, detail: String?, stopLabel: String, snoozeLabel: String? = null): Notification {
+    internal fun playing(context: Context, title: String, body: String, at: Instant, detail: String?, stopLabel: String, snoozeLabel: String? = null,
+                         alertAgain: Boolean = false): Notification {
         val stop = PendingIntent.getService(context, 1, Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return base(context, CHANNEL_ADHAN, title, body, at)
@@ -154,8 +169,9 @@ object AlertNotifications {
             .setOngoing(true)
             // Not setSilent(): that makes it a "silent" group child, which Android never lets interrupt, so the
             // full-screen Adhan would never open. The channel itself has no sound or vibration (the player plays the
-            // Adhan), and updates do not alert again.
-            .setOnlyAlertOnce(true)
+            // Adhan), and updates do not alert again. (0.35 bug hunt: except [alertAgain], when another alert takes the place
+            // of the one sounding: until 0.34 its screen and heads-up never came if the one before had been put away.)
+            .setOnlyAlertOnce(!alertAgain)
             .apply { if (detail != null) setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$detail")) }
             .apply {
                 // 0.17: an alarm's Snooze, before its Stop (as the Clock app has them).
@@ -168,6 +184,13 @@ object AlertNotifications {
             .also { b -> runCatching { context.alertHost?.decoratePlaying(context, ID_PLAYING, b, title) } }
             .build()
     }
+
+    /**
+     * (0.35) What the player's service shows for the moment it needs to be in the foreground and has nothing to play
+     * (a request it cannot read): quiet, no screen, gone at once.
+     */
+    internal fun placeholder(context: Context): Notification =
+        base(context, CHANNEL_SILENT, context.applicationInfo.loadLabel(context.packageManager).toString(), "", Instant.ofEpochMilli(AlertClock.nowMs())).build()
 
     /** The Adhan screen, shown over the lock screen while the Adhan plays (Android shows a heads-up instead if in use). */
     private fun fullScreen(context: Context): PendingIntent? {
@@ -255,6 +278,25 @@ object AlertNotifications {
 
     internal fun cancel(context: Context, notificationId: Int) {
         runCatching { NotificationManagerCompat.from(context).cancel(notificationId) }
+    }
+
+    /**
+     * (0.35 bug hunt) One of the user's alarms that Minhad could not ring itself: Android rings the phone's alarm sound
+     * with this notification ([CHANNEL_ALARM_BACKUP]), again and again until it is opened or swiped away, for at most the
+     * ten minutes an alarm rings; [note] says why. Where that channel is turned off, a plain notification.
+     */
+    internal fun postAlarmBackup(context: Context, id: Int, title: String, body: String, at: Instant, note: String?) {
+        ensureChannels(context)
+        if (!canPost(context, CHANNEL_ALARM_BACKUP)) { post(context, id, CHANNEL_NOTIFY, title, body, at, note, NOTE_STAYS_MS); return }
+        val n = base(context, CHANNEL_ALARM_BACKUP, title, body, at)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setTimeoutAfter(AlarmDispatcher.RING_SECONDS * 1000L)
+            .apply { if (note != null) setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$note")) }
+            .build()
+        n.flags = n.flags or Notification.FLAG_INSISTENT
+        runCatching { NotificationManagerCompat.from(context).notify(id, n) }
     }
 
     /** The backup alert: Android plays the short Adhan of [CHANNEL_BACKUP] with it. Alarm category, so DND treats it as an alarm. */

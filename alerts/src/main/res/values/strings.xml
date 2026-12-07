@@ -52,6 +52,11 @@
     <string name="noor_alarm_snoozed">Snoozed until %1$s</string>
     <string name="noor_alarm_dismiss">Dismiss</string>
     <string name="noor_alarm_failed">The alarm could not play its sound.</string>
+    <string name="noor_alarm_call_snoozed">A call came in: snoozed until %1$s</string>
+    <string name="noor_alarm_failed_exact">The alarm could not ring because exact alarms are not allowed for Minhad. Allow them in Minhad › Adhan › Alarms.</string>
+    <string name="noor_alarm_failed_channel">The alarm could not ring because Minhad’s “Adhan” notifications are turned off.</string>
+    <string name="noor_channel_alarm_backup">Alarms (backup)</string>
+    <string name="noor_channel_alarm_backup_desc">Used only when Android does not let Minhad ring an alarm itself: Android then rings the phone’s alarm sound with this notification.</string>
     <!-- 0.27: an alarm up to 24 hours from its prayer: "1 hour 30 minutes before Fajr"; %1$s hours, %2$s noor_remind_minutes. -->
     <plurals name="noor_alarm_hours">
         <item quantity="one">%1$s hour</item>

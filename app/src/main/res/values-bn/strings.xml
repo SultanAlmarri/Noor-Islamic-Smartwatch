@@ -679,6 +679,15 @@
     <string name="qibla_cell_phone">ফোন</string>
     <string name="qibla_cell_accuracy">নির্ভুলতা</string>
     <string name="alarm_header_in">অ্যালার্ম %1$s পর</string>
+    <string name="alarm_skip">এড়িয়ে যান</string>
+    <string name="alarm_skip_desc">এই রিংটি এড়িয়ে যান: %1$s</string>
+    <string name="alarm_skipped_today">আজ বাজবে না</string>
+    <string name="alarm_skipped_tomorrow">কাল বাজবে না</string>
+    <string name="alarm_skipped_on">%1$s বাজবে না</string>
+    <string name="alarm_rings_again">আবার বাজবে %1$s</string>
+    <string name="alarm_warn_exact">Minhad-এর জন্য সঠিক সময়ের অ্যালার্মের অনুমতি না দেওয়া পর্যন্ত অ্যালার্ম বাজবে না।</string>
+    <string name="alarm_exact_title">অ্যালার্ম সময়মতো বাজতে দিন</string>
+    <string name="alarm_exact_body">Android আপনাকে Minhad-এর জন্য “অ্যালার্ম ও রিমাইন্ডার” অনুমতি দিতে বলে। এটি ছাড়া আপনার অ্যালার্ম বাজতে পারবে না।</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;মিনিট</item>
         <item quantity="other">%s&#160;মিনিট</item>
