@@ -56,7 +56,8 @@ a[:row, :, :3] = a[row:row + 1, :, :3]
 a[:row, :, 3] = 0.0
 bake.save8(os.path.join(d, 'a.webp'), a, quality=90)
 
-g = load(os.path.join(d, 'g.png'))
+# (0.35: the packed scenery's distances are g.webp; this writes g.png: run tools/size/shrink_assets.py afterwards.)
+g = load(os.path.join(d, 'g.png') if os.path.exists(os.path.join(d, 'g.png')) else os.path.join(d, 'g.webp'))
 scale = a.shape[0] / g.shape[0]
 grow = int(row / scale)
 v = int(round(np.log2(FAR) / 18.0 * 65535.0))

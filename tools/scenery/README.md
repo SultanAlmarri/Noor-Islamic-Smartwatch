@@ -118,7 +118,7 @@ water_level=...)` and pass `aovs=('mask',)` to `bake.run`.
 | `k.webp` | the land lit by a plain white sky |
 | `s_l0..l7`, `s_r0..r7`, `s_top` | how brightly each pixel is lit by a Sun on the left / right at 0.7, 2.5, 5, 9, 14, 22, 34, 50 degrees, and from high in front |
 | `s_gl`, `s_gr` | ... and by the glow of the sky round a Sun just under the horizon, left and right |
-| `g.png` | how far each pixel is (16 bits, log scale, half size); (0.33) after writing it, run `python3 tools/size/shrink_assets.py` (Blender's PNG is a quarter larger than it need be; the pixels stay the same) |
+| `g.webp` | how far each pixel is (16 bits, log scale, half size). The bake writes `g.png`; then run `python3 tools/size/shrink_assets.py`, which turns it into a lossless WebP (0.35; the same pixels, a fifth smaller than the best PNG) and removes the PNG. The app and the bench read only `g.webp`; `open_horizon.py`, `fix_distance.py` and `pnw_chain.py` read either and write `g.png` |
 | `m.webp` | the mask: R water, G wind, B snow |
 | `land.json` | sizes, the camera's height, the water's level, the Suns |
 | `a_<season>.webp`, `k_<season>.webp` | a scenery with seasons: the two colour pictures again, in another season |
