@@ -566,7 +566,7 @@
     <string name="onb_adhan_title">Her vakitte ezanı duyun</string>
     <string name="onb_adhan_body">İstediğiniz zaman Ezan sekmesinden değiştirin.</string>
     <string name="onb_adhan_on">Ezanı aç</string>
-    <string name="cd_until">bitiş %s</string>
+    <string name="cd_until">%s vaktine kadar</string>
     <string name="cd_since">%s vaktinden beri</string>
     <!-- long -->
     <string name="cd_since_sunrise">güneş doğalı beri</string>

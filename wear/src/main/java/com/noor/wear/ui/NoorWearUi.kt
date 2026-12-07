@@ -2,6 +2,8 @@ package com.noor.wear.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -193,8 +195,12 @@ private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, 
         HeroCountdown(Modifier.align(Alignment.Center).offset(y = -h * 0.06f), c, t, next, at, clock, name)
         // On the dunes: the Hijri date, and the place below it where the round screen is narrowest (it is the shorter).
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = h * 0.07f)) {
-            Text(t.hijri(hijri), style = Type.detail.copy(fontSize = Screen.sp(11f, 12.5f)), color = Ink, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = Screen.dp(10f, 20f)))
+            // 0.34: kept inside the round screen's chord at this height, the size stepping down for a long date (the
+            // Spanish "23 de Yumada al-Ula de 1448"); a date that fits keeps its size.
+            val size = Screen.sp(11f, 12.5f)
+            BasicText(t.hijri(hijri), style = Type.detail.copy(fontSize = size, color = Ink, textAlign = TextAlign.Center), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = size, stepSize = 0.5.sp),
+                modifier = Modifier.padding(horizontal = Screen.dp(20f, 30f)))
             Text(t.placeWithFlag(c), style = Type.note.copy(fontWeight = FontWeight.Medium), color = Mist, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 46.dp))
         }

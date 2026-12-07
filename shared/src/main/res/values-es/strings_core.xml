@@ -11,6 +11,14 @@
         <item>Maghrib</item>
         <item>Isha</item>
     </string-array>
+    <string-array name="core_prayers_short">
+        <item>Fajr</item>
+        <item>Shuruq</item>
+        <item>Dhuhr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Isha</item>
+    </string-array>
     <string name="core_jumuah">Yumu’a</string>
 
     <string-array name="core_hijri_months">

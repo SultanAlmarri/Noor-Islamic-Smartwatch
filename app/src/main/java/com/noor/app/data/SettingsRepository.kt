@@ -77,6 +77,12 @@ class SettingsRepository(
         fun offset(p: Prayer) = intPreferencesKey("offset_${p.name.lowercase()}")
     }
 
+    companion object {
+        /** The clock a user who has not chosen sees (0.34): the language's own ([Lang.default24h]; English and Arabic 12-hour, as 0.33). */
+        fun defaultClock(language: Language, device: java.util.Locale): TimeFormat =
+            if (com.noor.prayer.text.Langs.of(language.tag, device).default24h) TimeFormat.H24 else TimeFormat.H12
+    }
+
     private inline fun <reified T : Enum<T>> Preferences.enum(key: Preferences.Key<String>, default: T): T =
         this[key]?.let { v -> enumValues<T>().firstOrNull { it.name == v } } ?: default
 
@@ -100,7 +106,9 @@ class SettingsRepository(
             offsets = Prayer.entries.associateWith { p[K.offset(it)] ?: 0 }.filterValues { it != 0 },
             language = p.enum(K.language, Language.SYSTEM),
             numerals = p.enum(K.numerals, Numerals.WESTERN),
-            timeFormat = p.enum(K.timeFormat, TimeFormat.H12),
+            // (0.34) Until the user chooses, the clock of the language in effect: the 24-hour clock where it is the
+            // norm (German, French, Spanish, Russian, Turkish, Indonesian), the 12-hour clock otherwise, as before.
+            timeFormat = p.enum(K.timeFormat, defaultClock(p.enum(K.language, Language.SYSTEM), java.util.Locale.getDefault())),
             // (0.27: "SUN", Follow the sun, is gone: as an unknown name it reads as the default, the phone's own.)
             theme = p.enum(K.theme, ThemeMode.SYSTEM),
             hijriAdjust = p[K.hijri] ?: 0,

@@ -234,8 +234,9 @@ conjuncts, generated in the worktree and removed: not committed), then with the 
   date line can take two lines with +40 % pseudo-text; the real German does not).
 - Not fixed (each needs a decision or data, not wiring): place names stay English in the nine (the place data has
   English and Arabic only: plan 2.11); the calendar's first weekday comes from the language without a region (Sunday
-  for "de"); AM/PM: a new language starts on the 12-hour clock as 0.33 users did (German shows "PM"); the plan's
-  "take the phone's 12/24 setting" is a separate change; the widgets' own language option still offers only As the
+  for "de"); AM/PM: since the lead's pass, a user who has not chosen a clock gets the language's own
+  (`Lang.default24h`: German, French, Spanish, Russian, Turkish, Indonesian 24-hour; English, Arabic, Malay, Urdu, Bengali
+  12-hour, as 0.33; `SettingsRepository.defaultClock`, `DefaultClockTest`; the renders set their clock themselves); the widgets' own language option still offers only As the
   app / English / Arabic; the watch face's pushed WFF faces (`tools/watchface`) still carry English and Arabic only
   (their date line is the watch's own language); the dhikr meanings on the watch's tasbih stay English in the nine;
   "Suggest a correction" and the "This translation is new" line of plan 5.4 are not built.
@@ -256,3 +257,13 @@ conjuncts, generated in the worktree and removed: not committed), then with the 
   now chooses it, the 0.33 rule kept for every other device; Persian still falls back), `FaceWireCompatTest` (the
   "language the watch does not have" is now Persian; "tr" now goes through), `FormatterTextFormatTest` (shipped list),
   `WearTextTextFormatTest`/`AlertTextTextFormatTest` (compare with `Words.of`, which is the built-in words for en/ar).
+
+## The lead's pass (7 December 2026)
+
+- Short names filled where the full ones are long: German and Spanish Sunrise "Shuruq" (as English's short form),
+  German Jumu'ah "Jumu’a", Urdu "طلوع" (the timetables' own short form). The other six languages' names are already short.
+- Turkish "until": "%s vaktine kadar" (the old "bitiş %s" read "end İkindi"), as its "since" ("%s vaktinden beri").
+- The watch's Hijri date on the first screen steps its size down to stay inside the round screen (the Spanish
+  "23 de Yumada al-Ula de 1448" touched the edge); a date that fits keeps its size (English: the same size, the line
+  drawn by `BasicText` now, a pixel's difference).
+- The clock default above.
