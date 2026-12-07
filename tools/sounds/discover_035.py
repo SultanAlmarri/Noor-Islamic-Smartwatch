@@ -199,10 +199,10 @@ def fetch_list(out, lst):
     print(f"{sum(1 for r in rows if r.get('audio'))} of {len(rows)} downloaded")
 
 
-def main(out, download):
+def main(out, download, kinds=KINDS, exclude=frozenset(), name="candidates"):
     os.makedirs(out, exist_ok=True)
     found = {}   # title -> (kind, query)
-    for kind, (_, queries) in KINDS.items():
+    for kind, (_, queries) in kinds.items():
         for q in queries:
             try:
                 hits = search(q)
@@ -210,7 +210,8 @@ def main(out, download):
                 print(f"search {q!r} failed: {e}", flush=True)
                 continue
             for t in hits:
-                found.setdefault(t, (kind, q))
+                if t not in exclude:
+                    found.setdefault(t, (kind, q))
             print(f"{kind}: {q!r}: {len(hits)}", flush=True)
     titles = sorted(found)
     print(f"{len(titles)} files found", flush=True)
@@ -246,14 +247,14 @@ def main(out, download):
             return (not (8 <= n <= 150), not lossless, abs((n or 1) - 40))
         kept = [r for r in rows if not r["set_aside"] and (r["bytes"] or 0) <= MAX_BYTES]
         pick = []
-        for kind, (quota, queries) in KINDS.items():
+        for kind, (quota, queries) in kinds.items():
             for q in queries:
                 pick += sorted([r for r in kept if r["kind"] == kind and r["query"] == q], key=rank)[:quota]
         print(f"downloading {len(pick)}", flush=True)
         for r in pick:
             fetch(r, out)
-    json.dump(rows, open(os.path.join(out, "candidates.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    with open(os.path.join(out, "candidates.md"), "w", encoding="utf-8") as f:
+    json.dump(rows, open(os.path.join(out, name + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(os.path.join(out, name + ".md"), "w", encoding="utf-8") as f:
         f.write("| kind | query | file | licence | author | s | set aside | description |\n"
                 "|---|---|---|---|---|---|---|---|\n")
         for r in rows:
@@ -268,5 +269,9 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if "--fetch" in a:
         fetch_list(a[0], a[a.index("--fetch") + 1])
-    else:
+    if "--search" in a:   # more searches (0.35's third round): {"kinds": {kind: [quota, [queries]]}, "exclude": [titles]}
+        spec = json.load(open(a[a.index("--search") + 1], encoding="utf-8"))
+        main(a[0], True, {k: tuple(v) for k, v in spec["kinds"].items()}, frozenset(spec["exclude"]),
+             "candidates_search")
+    if "--fetch" not in a and "--search" not in a:
         main(a[0], "--download" in a)
