@@ -38,7 +38,7 @@
     <string name="adjustments">Penyesuaian pribadi</string>
     <string name="adjustments_body">Dalam menit</string>
     <string name="language">Bahasa</string>
-    <string name="lang_system">Sistem</string>
+    <string name="lang_system">Bahasa ponsel</string>
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">Angka</string>
@@ -404,13 +404,13 @@
     <string name="loc_find_in">Cari tempat di %1$s</string>
     <string name="scenery_title">Layar utama</string>
     <!-- long -->
-    <string name="scenery_dunes">Bukit pasir</string>
+    <string name="scenery_dunes">Gumuk pasir</string>
     <!-- 0.10: the real sky's six sceneries -->
     <string name="scenery_rainforest">Danau pegunungan</string>
     <string name="scenery_arctic">Arktik</string>
     <string name="scenery_ocean">Samudra</string>
     <string name="scenery_canyon">Ngarai merah</string>
-    <string name="scenery_meadow">Bukit hijau</string>
+    <string name="scenery_meadow">Perbukitan hijau</string>
     <string name="scenery_seasons_title">Musim nyata</string>
     <string name="scenery_stars_title">Bintang nyata</string>
     <string name="sky_graphics_title">Grafis</string>

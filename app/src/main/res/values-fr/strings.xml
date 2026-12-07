@@ -40,7 +40,7 @@
     <string name="adjustments">Ajustements personnels</string>
     <string name="adjustments_body">En minutes</string>
     <string name="language">Langue</string>
-    <string name="lang_system">Système</string>
+    <string name="lang_system">Langue du téléphone</string>
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">Chiffres</string>

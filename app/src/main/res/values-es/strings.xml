@@ -37,7 +37,7 @@
     <string name="adjustments">Ajustes personales</string>
     <string name="adjustments_body">En minutos</string>
     <string name="language">Idioma</string>
-    <string name="lang_system">Sistema</string>
+    <string name="lang_system">Idioma del teléfono</string>
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">Números</string>

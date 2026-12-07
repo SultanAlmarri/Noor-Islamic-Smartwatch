@@ -38,7 +38,7 @@
     <string name="adjustments">Pelarasan peribadi</string>
     <string name="adjustments_body">Dalam minit</string>
     <string name="language">Bahasa</string>
-    <string name="lang_system">Sistem</string>
+    <string name="lang_system">Bahasa telefon</string>
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">Angka</string>
@@ -413,7 +413,7 @@
     <string name="scenery_arctic">Artik</string>
     <string name="scenery_ocean">Lautan</string>
     <string name="scenery_canyon">Ngarai merah</string>
-    <string name="scenery_meadow">Bukit hijau</string>
+    <string name="scenery_meadow">Bukit-bukau hijau</string>
     <string name="scenery_seasons_title">Musim sebenar</string>
     <!-- long -->
     <string name="scenery_stars_title">Bintang sebenar</string>

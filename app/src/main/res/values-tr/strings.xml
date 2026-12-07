@@ -34,7 +34,7 @@
     <string name="adjustments">Kişisel düzeltmeler</string>
     <string name="adjustments_body">Dakika olarak</string>
     <string name="language">Dil</string>
-    <string name="lang_system">Sistem</string>
+    <string name="lang_system">Telefonun dili</string>
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <string name="numerals">Rakamlar</string>

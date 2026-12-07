@@ -32,7 +32,7 @@
     <string name="adjustments">Personal adjustments</string>
     <string name="adjustments_body">In minutes</string>
     <string name="language">Language</string>
-    <string name="lang_system">System</string>
+    <string name="lang_system">Phone\'s language</string>
     <string name="lang_en">English</string>
     <string name="lang_ar">العربية</string>
     <!-- 0.34: beside a language translated by AI and not yet read by a native speaker. -->
