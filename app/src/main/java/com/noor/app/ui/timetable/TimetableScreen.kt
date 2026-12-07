@@ -193,7 +193,7 @@ fun TimetableContent(
     }
     fun turn(to: Int) { scope.launch { pager.animateScrollToPage(to.coerceIn(0, pages.count - 1)) } }
 
-    val placeName = if (ar) place.nameAr ?: place.nameEn else place.nameEn
+    val placeName = place.name(com.noor.app.ui.components.uiLang())
     // What the times follow, by name: the method chosen, or the authority of the place (as Settings names it).
     val method = settings.profileId?.let { Profiles.byId(it) }?.let { if (ar) it.nameAr else it.nameEn }
         ?: authority?.let { if (ar) it.nameAr else it.nameEn } ?: if (ar) profile.nameAr else profile.nameEn

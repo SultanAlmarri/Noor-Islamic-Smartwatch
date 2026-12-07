@@ -27,7 +27,33 @@ data class ResolvedPlace(
     val contextEn: String? = null,
     val contextAr: String? = null,
     val precise: Boolean = false,
-)
+    /** (0.35) The names in the languages other than English and Arabic ([KnownLocation.names]). */
+    val names: Map<String, PlaceName> = emptyMap(),
+) {
+    /**
+     * (0.35) The place's name in [lang]: its own name in that language when there is one, else (Arabic and the nine)
+     * the English one. Every screen asks this (until 0.34 each wrote `if (ar) nameAr ?: nameEn else nameEn`, and the
+     * nine always showed the English name).
+     */
+    fun name(lang: com.noor.prayer.text.Lang): String = when (lang) {
+        com.noor.prayer.text.Langs.EN -> nameEn
+        com.noor.prayer.text.Langs.AR -> nameAr ?: nameEn
+        else -> names[lang.tag]?.name ?: nameEn
+    }
+
+    /** Where the place is ("Dubai" for Al Barsha), in [lang]; the English context where [lang] has no name of its own. */
+    fun context(lang: com.noor.prayer.text.Lang): String? = when (lang) {
+        com.noor.prayer.text.Langs.EN -> contextEn
+        com.noor.prayer.text.Langs.AR -> if (nameAr != null) contextAr else contextAr ?: contextEn
+        else -> names[lang.tag].let { n -> if (n != null) n.context else contextEn }
+    }
+
+    /** Every name known, by language tag (English and Arabic included), as the watch receives them. */
+    val allNames: Map<String, String> get() = buildMap {
+        put("en", nameEn); nameAr?.let { put("ar", it) }
+        for ((tag, n) in names) put(tag, n.name)
+    }
+}
 
 /** One day of times and where they come from. */
 data class ResolvedDay(val day: PrayerDay, val official: Boolean)
@@ -39,7 +65,7 @@ object PrayerProvider {
             s.manualPlace?.let { m ->
                 return ResolvedPlace(m.point, runCatching { ZoneId.of(m.zoneId) }.getOrDefault(ZoneId.systemDefault()),
                     m.placeName ?: "%.3f, %.3f".format(java.util.Locale.ROOT, m.point.latitude, m.point.longitude), m.placeNameAr, false,
-                    m.countryCode, m.regionCode, null, m.placeContext, m.placeContextAr)
+                    m.countryCode, m.regionCode, null, m.placeContext, m.placeContextAr, names = m.names)
             }
             val city = s.manualCityId?.let { Places.byId(it) } ?: return null
             return ResolvedPlace(city.point, ZoneId.of(city.zoneId), city.nameEn, city.nameAr, false, city.countryCode, city.region, null)
@@ -52,7 +78,10 @@ object PrayerProvider {
             // In automatic mode the phone's own zone is authoritative (it follows the network when travelling).
             zone = ZoneId.systemDefault(),
             nameEn = last.placeName ?: if (closeToCity) near.nameEn else "%.3f, %.3f".format(java.util.Locale.ROOT, last.point.latitude, last.point.longitude),
-            nameAr = last.placeNameAr ?: if (closeToCity && last.placeName == null) near.nameAr else null,
+            // (0.35) The nearby city's Arabic name whenever the place has none of its own (its parent, in the script the
+            // user reads). Until 0.34 only when the place had no English name either, so a district named in English
+            // only was shown in English on the Arabic home screen.
+            nameAr = last.placeNameAr ?: if (closeToCity) near.nameAr else null,
             fromGps = true,
             countryCode = last.countryCode,
             regionCode = last.regionCode,
@@ -60,6 +89,7 @@ object PrayerProvider {
             contextEn = last.placeContext,
             contextAr = last.placeContextAr,
             precise = last.precise,
+            names = last.names,
         )
     }
 

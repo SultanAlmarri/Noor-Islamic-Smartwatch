@@ -19,7 +19,10 @@ import com.noor.prayer.Places
 import com.noor.prayer.authority.Authorities
 import com.noor.prayer.geo.AddressParts
 import com.noor.prayer.geo.Gazetteer
+import com.noor.prayer.geo.PlaceLabel
 import com.noor.prayer.geo.PlaceNaming
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
 import com.noor.prayer.geo.ZoneCountries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -173,26 +176,43 @@ class LocationRepository(
     private suspend fun platformFix(precise: Boolean): android.location.Location? =
         runCatching { PlatformLocation.current(context, precise) }.getOrNull()
 
-    /** Names a position, reusing the previous name when the user has not moved meaningfully. */
+    /** (0.35) The language the app is shown in: the one chosen in Minhad, else the phone's. */
+    suspend fun uiLang(): Lang = Langs.of(settings.current().language.tag, android.content.res.Resources.getSystem().configuration.locales[0])
+
+    /**
+     * Names a position, reusing the previous name when the user has not moved meaningfully.
+     *
+     * (0.35, the owner: "even though I have the app language set in Arabic, the area that I'm in is still displayed in
+     * English") Each language's name is kept only if it is written in that language's script ([PlaceScript]); a name
+     * the geocoder did not give in a language is taken from the offline list on its own (until 0.34 only when the
+     * English one was missing too); a reused name missing in the app's language is looked up again.
+     */
     suspend fun describe(point: GeoPoint, precise: Boolean, previous: KnownLocation?, fixedAt: Long = System.currentTimeMillis()): KnownLocation {
         val now = fixedAt
+        val ui = uiLang()
         val reuseKm = if (precise) 0.3 else 3.0
         if (previous != null && previous.placeName != null && previous.precise == precise &&
             Gazetteer.distanceKm(previous.point, point) <= reuseKm
-        ) return previous.copy(point = point, zoneId = ZoneId.systemDefault().id, fixedAtEpochMs = now,
-            countryCode = previous.countryCode ?: offlineCountry(point))
-
-        // (0.33) The two names at once, not one after the other: the same answers, in half the wait (each may wait up to
-        // 8 s for the geocoder; offline or on a slow network a new place waited for both in turn).
-        val (en, ar) = kotlinx.coroutines.coroutineScope {
-            val enAsk = async { reverseGeocode(point, Locale.ENGLISH) }
-            val arAsk = async { reverseGeocode(point, Locale.forLanguageTag("ar")) }
-            enAsk.await() to arAsk.await()
+        ) {
+            val kept = previous.copy(point = point, zoneId = ZoneId.systemDefault().id, fixedAtEpochMs = now,
+                countryCode = previous.countryCode ?: offlineCountry(point))
+            // (0.35) Until 0.34 a missing Arabic name was carried forward for as long as the user stayed put.
+            return if (kept.nameIn(ui) != null) kept else complete(kept, ui)
         }
-        var label = en?.let { PlaceNaming.label(it.parts(), precise) }
-        var labelAr = ar?.let { PlaceNaming.label(it.parts(), precise) }
-        val gaz = runCatching { gazetteer.get().nearest(point, 30.0, specific = precise) }.getOrNull()
-        if (label == null && gaz != null) { label = PlaceNaming.label(gaz, false); labelAr = PlaceNaming.label(gaz, true) }
+
+        // (0.33) The names at once, not one after the other: the same answers, in a fraction of the wait (each may wait
+        // up to 8 s for the geocoder; offline or on a slow network a new place waited for each in turn).
+        val langs = linkedSetOf(Langs.EN, Langs.AR, ui).toList()
+        val answers = kotlinx.coroutines.coroutineScope {
+            langs.map { l -> async { reverseGeocode(point, l.locale()) } }.map { it.await() }
+        }
+        val byLang = langs.zip(answers).toMap()
+        val labels = byLang.mapValues { (l, a) -> a?.let { PlaceNaming.label(it.parts(), precise, l) } }
+        val off = offline(point, precise)
+        val label = labels[Langs.EN] ?: off?.en
+        val labelAr = labels[Langs.AR] ?: off?.ar
+        val names = HashMap<String, PlaceName>()
+        if (ui != Langs.EN && ui != Langs.AR) (labels[ui]?.let { PlaceName(it.primary, it.context) } ?: off?.names?.get(ui.tag))?.let { names[ui.tag] = it }
 
         val near = Places.nearest(point)
         // The country chooses the prayer-time authority (Authorities.forPlace), so it must be right wherever the user
@@ -200,15 +220,62 @@ class LocationRepository(
         // border (ZoneCountries); else the nearest town of the gazetteer; else a bundled city within 150 km.
         // (0.18 review: a gazetteer town within 5 km comes before the map, whose simplified borders can put the other
         // half of a twin border town, Al Ain and Al Buraimi say, in the wrong country.)
-        val gazClose = gaz?.takeIf { Gazetteer.distanceKm(it.point, point) <= 5.0 }
-        val country = en?.countryCode ?: gazClose?.countryCode ?: offlineCountry(point) ?: gaz?.countryCode
+        val geo = byLang[Langs.EN] ?: answers.firstOrNull { it?.countryCode != null }
+        val country = geo?.countryCode ?: off?.countryCloseBy ?: offlineCountry(point) ?: off?.countryCode
             ?: near.countryCode.takeIf { Places.distanceKm(near.point, point) < 150 }
-        val region = regionCode(en) ?: gaz?.region ?: near.region.takeIf { Places.distanceKm(near.point, point) < 40 }
+        val region = regionCode(geo) ?: off?.region ?: near.region.takeIf { Places.distanceKm(near.point, point) < 40 }
         return KnownLocation(
             point = point, zoneId = ZoneId.systemDefault().id,
             placeName = label?.primary, countryCode = country, regionCode = region, fixedAtEpochMs = now,
             placeNameAr = labelAr?.primary, placeContext = label?.context, placeContextAr = labelAr?.context, precise = precise,
+            names = names,
         )
+    }
+
+    /**
+     * (0.35) [k] with its name in [lang] added where it has none: the geocoder asked in that language, else the offline
+     * list. Unchanged when neither knows one (the screens then show the English name: a name is never made up).
+     */
+    suspend fun complete(k: KnownLocation, lang: Lang): KnownLocation {
+        if (k.nameIn(lang) != null) return k
+        val a = reverseGeocode(k.point, lang.locale(), timeoutMs = 5_000)
+        val found = a?.let { PlaceNaming.label(it.parts(), k.precise, lang) } ?: offline(k.point, k.precise)?.let { o ->
+            when (lang) { Langs.EN -> o.en; Langs.AR -> o.ar; else -> o.names[lang.tag]?.let { PlaceLabel(it.name, it.context) } }
+        } ?: return k
+        return when (lang) {
+            Langs.EN -> k.copy(placeName = found.primary, placeContext = found.context)
+            Langs.AR -> k.copy(placeNameAr = found.primary, placeContextAr = found.context)
+            else -> k.copy(names = k.names + (lang.tag to PlaceName(found.primary, found.context)))
+        }
+    }
+
+    /**
+     * (0.35) After the app's language changes: the saved places (the automatic one and the one chosen by hand) named in
+     * [lang] where they have no name in it yet. Until 0.34 nothing was looked up again: a place named while the app was
+     * in English stayed English in Arabic.
+     */
+    suspend fun nameIn(lang: Lang) {
+        val s = settings.current()
+        s.lastLocation?.let { l -> complete(l, lang).takeIf { it != l }?.let { settings.renameLocation(l, it) } }
+        s.manualPlace?.let { m -> complete(m, lang).takeIf { it != m }?.let { settings.renameManualPlace(m, it) } }
+    }
+
+    /** What the offline data says of a point: its names (in every language it has), country and region. */
+    internal class Offline(
+        val en: PlaceLabel?, val ar: PlaceLabel?, val names: Map<String, PlaceName>,
+        val countryCode: String?, val countryCloseBy: String?, val region: String?,
+    )
+
+    /**
+     * The offline gazetteer's place for [point]; its Arabic name, else the larger town's around it (its parent, in
+     * Arabic: never a Latin name in the Arabic slot).
+     */
+    private suspend fun offline(point: GeoPoint, precise: Boolean): Offline? {
+        val g = runCatching { gazetteer.get() }.getOrNull() ?: return null
+        val gaz = g.nearest(point, 30.0, specific = precise) ?: return null
+        val ar = PlaceNaming.label(gaz, true) ?: g.nearest(point, 30.0, specific = false)?.let { PlaceNaming.label(it, true) }
+        return Offline(PlaceNaming.label(gaz, false), ar, emptyMap(), gaz.countryCode,
+            gaz.countryCode.takeIf { Gazetteer.distanceKm(gaz.point, point) <= 5.0 }, gaz.region)
     }
 
     /** The country of the time zone at [p] on the offline map; null at sea or if the map cannot be read. */
@@ -228,10 +295,16 @@ class LocationRepository(
         }
     }
 
-    private suspend fun reverseGeocode(p: GeoPoint, locale: Locale): Address? = withContext(Dispatchers.IO) {
+    private fun Lang.locale(): Locale = Locale.forLanguageTag(if (this == Langs.IN) "id" else tag)
+
+    /** For tests (0.35): what the geocoder answers, by language (null: Android's own geocoder). */
+    internal var geocoderForTest: (suspend (GeoPoint, Locale) -> Address?)? = null
+
+    private suspend fun reverseGeocode(p: GeoPoint, locale: Locale, timeoutMs: Long = 8_000): Address? = withContext(Dispatchers.IO) {
+        geocoderForTest?.let { return@withContext it(p, locale) }
         if (!Geocoder.isPresent()) return@withContext null
         val geocoder = Geocoder(context, locale)
-        withTimeoutOrNull(8_000) {
+        withTimeoutOrNull(timeoutMs) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 suspendCancellableCoroutine { cont ->
                     geocoder.getFromLocation(p.latitude, p.longitude, 1, object : Geocoder.GeocodeListener {

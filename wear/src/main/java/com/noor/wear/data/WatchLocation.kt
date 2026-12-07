@@ -104,8 +104,11 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
     suspend fun describe(point: GeoPoint, precise: Boolean): SetupPlace {
         val gaz = runCatching { gazetteer.get().nearest(point, 30.0, specific = precise) }.getOrNull()
         val near = Places.nearest(point)
-        val en = gaz?.let { PlaceNaming.label(it, false).primary } ?: "%.3f, %.3f".format(java.util.Locale.ROOT, point.latitude, point.longitude)
-        val ar = gaz?.let { PlaceNaming.label(it, true).primary }
+        val en = gaz?.let { PlaceNaming.label(it, false)?.primary } ?: "%.3f, %.3f".format(java.util.Locale.ROOT, point.latitude, point.longitude)
+        // (0.35) The place's Arabic name, else the larger town around it in Arabic (its parent, in the script the user
+        // reads); never its Latin name in the Arabic slot (until 0.34: the Arabic watch showed "Al Barsha First").
+        val ar = gaz?.let { PlaceNaming.label(it, true)?.primary }
+            ?: gaz?.let { runCatching { gazetteer.get().nearest(point, 30.0, specific = false) }.getOrNull() }?.let { PlaceNaming.label(it, true)?.primary }
         val elevation = if (point.elevationM != 0.0) point.elevationM else gaz?.point?.elevationM ?: 0.0
         return SetupPlace(
             point = GeoPoint(point.latitude, point.longitude, elevation),

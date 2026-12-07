@@ -52,7 +52,8 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
         if (e.prayer == Prayer.DHUHR && e.date.dayOfWeek == java.time.DayOfWeek.FRIDAY) w.jumuah(short = true) else w.prayer(e.prayer, short = true)
     } ?: name(e)
 
-    fun place(c: WatchConfig): String = if (arabic) c.placeAr ?: c.placeEn else c.placeEn
+    // (0.35) In the watch's language, the nine included (until 0.34 English unless it was Arabic).
+    fun place(c: WatchConfig): String = c.place(lang)
 
     /** Place with its country flag (shared mapping with the phone: com.noor.prayer.geo.Flags). */
     fun placeWithFlag(c: WatchConfig): String = (com.noor.prayer.geo.Flags.emoji(c.countryCode)?.let { "$it " } ?: "") + place(c)

@@ -103,6 +103,7 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
                 zoneId = place.zone.id,
                 placeEn = place.nameEn,
                 placeAr = place.nameAr,
+                placeNames = place.allNames,
                 fromGps = place.fromGps,
                 profileId = profile.id,
                 asrSchool = s.asrSchool,

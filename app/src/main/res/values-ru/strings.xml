@@ -420,6 +420,12 @@
     <string name="loc_neighbourhood">Район</string>
     <string name="loc_largest_cities">Крупнейшие города</string>
     <string name="loc_other_places">Другие места</string>
+    <string name="loc_regions_emirates">Эмираты</string>
+    <string name="loc_regions_states">Штаты</string>
+    <string name="loc_regions_governorates">Мухафазы</string>
+    <string name="loc_regions_provinces">Провинции</string>
+    <string name="loc_regions_regions">Регионы</string>
+    <string name="loc_near_place">Рядом с %1$s</string>
     <string name="loc_region_sub">Крупнейшие: %1$s · %2$s</string>
     <string name="loc_villages">Сёла и небольшие места (%1$s)</string>
     <string name="loc_find_in">Найти место: %1$s</string>

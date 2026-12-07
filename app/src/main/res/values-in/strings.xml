@@ -399,6 +399,12 @@
     <!-- 0.9.8 -->
     <string name="loc_largest_cities">Kota terbesar</string>
     <string name="loc_other_places">Tempat lain</string>
+    <string name="loc_regions_emirates">Emirat</string>
+    <string name="loc_regions_states">Negara bagian</string>
+    <string name="loc_regions_governorates">Kegubernuran</string>
+    <string name="loc_regions_provinces">Provinsi</string>
+    <string name="loc_regions_regions">Wilayah</string>
+    <string name="loc_near_place">Dekat %1$s</string>
     <string name="loc_region_sub">Terbesar: %1$s · %2$s</string>
     <string name="loc_villages">Desa dan tempat kecil (%1$s)</string>
     <string name="loc_find_in">Cari tempat di %1$s</string>

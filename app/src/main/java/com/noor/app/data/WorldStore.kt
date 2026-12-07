@@ -11,6 +11,9 @@ import com.noor.prayer.geo.AddressParts
 import com.noor.prayer.geo.Coordinates
 import com.noor.prayer.geo.Gazetteer
 import com.noor.prayer.geo.PlaceNaming
+import com.noor.prayer.geo.PlaceScript
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
 import com.noor.prayer.geo.TimeZoneMap
 import com.noor.prayer.geo.WorldPlaces
 import kotlinx.coroutines.Dispatchers
@@ -42,8 +45,10 @@ data class PickedPlace(
     val contextAr: String?,
     val countryCode: String?,
     val regionCode: String?,
+    /** (0.35) Its names in the languages other than English and Arabic. */
+    val names: Map<String, PlaceName> = emptyMap(),
 ) {
-    fun toKnown(): KnownLocation = KnownLocation(point, zoneId, nameEn, countryCode, regionCode, 0L, nameAr, contextEn, contextAr, precise = true)
+    fun toKnown(): KnownLocation = KnownLocation(point, zoneId, nameEn, countryCode, regionCode, 0L, nameAr, contextEn, contextAr, precise = true, names = names)
 }
 
 /** One search result: offline (GeoNames) or online (the phone's geocoder). */
@@ -101,37 +106,52 @@ class WorldStore(private val context: Context) {
     /**
      * A point picked on the map, typed as coordinates or found online: named by the phone's geocoder (the
      * neighbourhood when it knows one), else by the nearest place in the offline list, else by its coordinates.
+     *
+     * (0.35) [title], an online result's own name, is kept as the name of the language it is written in ([lang], the
+     * app's, when it is in its script; else English or Arabic by its script): until 0.34 it was stored as the English
+     * name whatever its language, and an Arabic search left an Arabic "English" name. A name in a language's slot is
+     * always in that language's script ([PlaceScript]); never the English name in the Arabic one.
      */
-    suspend fun pinned(p: GeoPoint, title: String? = null): PickedPlace = withContext(Dispatchers.Default) {
-        // (0.33) The two names are asked for at once, not one after the other: the same answers, in half the wait (each
-        // may wait up to 6 s for the geocoder; offline or on a slow network the confirmation waited for both in turn).
-        val enAsk = async { reverse(p, Locale.ENGLISH) }
-        val arAsk = async { reverse(p, Locale.forLanguageTag("ar")) }
+    suspend fun pinned(p: GeoPoint, title: String? = null, lang: Lang = Langs.EN): PickedPlace = withContext(Dispatchers.Default) {
+        // (0.33) The names are asked for at once, not one after the other: the same answers, in a fraction of the wait
+        // (each may wait up to 6 s for the geocoder; offline or on a slow network the confirmation waited for each in turn).
+        val langs = linkedSetOf(Langs.EN, Langs.AR, lang).toList()
+        val asks = langs.map { l -> async { reverse(p, l.locale()) } }
         val zone = zoneAt(p)
-        val en = enAsk.await()
-        val ar = arAsk.await()
-        val label = en?.let { PlaceNaming.label(it.parts(), precise = true) }
-        val labelAr = ar?.let { PlaceNaming.label(it.parts(), precise = true) }
+        val answers = asks.map { it.await() }
+        val byLang = langs.zip(answers).toMap()
+        val labels = byLang.mapValues { (l, a) -> a?.let { PlaceNaming.label(it.parts(), precise = true, lang = l) } }
+        val label = labels[Langs.EN]
+        val labelAr = labels[Langs.AR]
         val near = places().nearest(p, 25.0)
         val nearKm = near?.let { Gazetteer.distanceKm(it.point, p) }
-        val cc = en?.countryCode ?: near?.countryCode?.takeIf { nearKm!! < 25 }
-        val region = regionCode(en) ?: near?.region?.takeIf { nearKm!! < 5 }
+        val geo = byLang[Langs.EN] ?: answers.firstOrNull { it?.countryCode != null }
+        val cc = geo?.countryCode ?: near?.countryCode?.takeIf { nearKm!! < 25 }
+        val region = regionCode(geo) ?: near?.region?.takeIf { nearKm!! < 5 }
         val coords = Coordinates.format(p)
+        val titleLang = title?.let { t -> langs.firstOrNull { PlaceScript.fits(t, it) } }
+        fun titleIn(l: Lang) = title?.takeIf { titleLang == l }
+        val close = near?.takeIf { nearKm!! < 3 }
+        val names = HashMap<String, PlaceName>()
+        if (lang != Langs.EN && lang != Langs.AR) {
+            (titleIn(lang)?.let { PlaceName(it, labels[lang]?.context) } ?: labels[lang]?.let { PlaceName(it.primary, it.context) })?.let { names[lang.tag] = it }
+        }
         PickedPlace(
             point = p, zoneId = zone,
-            nameEn = title ?: label?.primary ?: near?.takeIf { nearKm!! < 3 }?.name ?: coords,
-            nameAr = labelAr?.primary ?: near?.takeIf { nearKm!! < 3 }?.let { it.nameAr ?: it.name },
+            nameEn = titleIn(Langs.EN) ?: label?.primary ?: close?.name ?: coords,
+            nameAr = titleIn(Langs.AR) ?: labelAr?.primary ?: close?.nameAr,
             contextEn = label?.context ?: near?.let { listOfNotNull(it.regionName.ifBlank { null }, countryName(it.countryCode, false)).joinToString(", ") },
             contextAr = labelAr?.context ?: near?.let { listOfNotNull(it.regionNameAr, countryName(it.countryCode, true)).joinToString("، ") },
-            countryCode = cc, regionCode = region,
+            countryCode = cc, regionCode = region, names = names,
         )
     }
 
     /** Online search: the phone's geocoder (or Photon without one). Empty when offline or nothing is found. */
-    suspend fun searchOnline(query: String, arabic: Boolean): List<FoundPlace> = withContext(Dispatchers.IO) {
+    suspend fun searchOnline(query: String, arabic: Boolean, lang: Lang? = null): List<FoundPlace> = withContext(Dispatchers.IO) {
         val q = query.trim()
         if (q.length < 3) return@withContext emptyList()
-        val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
+        // (0.35) In the app's language (the nine included: until 0.34 English unless the app was in Arabic).
+        val locale = lang?.locale() ?: if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
         val found = if (Geocoder.isPresent()) geocode(q, locale)?.mapNotNull { a ->
             if (!a.hasLatitude() || !a.hasLongitude()) return@mapNotNull null
             val label = PlaceNaming.label(a.parts(), precise = true)
@@ -153,6 +173,8 @@ class WorldStore(private val context: Context) {
             else -> null
         }
     }
+
+    private fun Lang.locale(): Locale = Locale.forLanguageTag(if (this == Langs.IN) "id" else tag)
 
     private suspend fun reverse(p: GeoPoint, locale: Locale): Address? = withContext(Dispatchers.IO) {
         if (!Geocoder.isPresent()) return@withContext null
@@ -208,14 +230,26 @@ class WorldStore(private val context: Context) {
          * The country's name in English or Arabic, from Android's own locale data; Israel (IL) and the Palestinian
          * territories (PS) are both named Palestine (the display rule, as their flag: [com.noor.prayer.geo.Flags]).
          */
-        fun countryName(code: String, arabic: Boolean): String {
+        fun countryName(code: String, arabic: Boolean): String = countryName(code, if (arabic) Langs.AR else Langs.EN)
+
+        /**
+         * (0.35, bug hunt E12) The country's name in any of the app's languages, from Android's own locale data (until
+         * 0.34 English for every language but Arabic); Palestine as above, in each language's own word.
+         */
+        fun countryName(code: String, lang: Lang): String {
             val cc = com.noor.prayer.geo.Flags.displayCountry(code) ?: code
-            if (cc == "PS") return if (arabic) "فلسطين" else "Palestine"
-            return Locale("", cc).getDisplayCountry(if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH).ifBlank { code }
+            if (cc == "PS") return PALESTINE[lang.tag] ?: "Palestine"
+            return Locale("", cc).getDisplayCountry(Locale.forLanguageTag(if (lang == Langs.IN) "id" else lang.tag)).ifBlank { code }
         }
+
+        /** "Palestine" in each language (Android's own data says "Palestinian Territories"). */
+        private val PALESTINE = mapOf(
+            "en" to "Palestine", "ar" to "فلسطين", "in" to "Palestina", "ms" to "Palestin", "tr" to "Filistin", "fr" to "Palestine",
+            "de" to "Palästina", "es" to "Palestina", "ru" to "Палестина", "ur" to "فلسطین", "bn" to "ফিলিস্তিন",
+        )
 
         /** A geocoder's country name, under the same rule as [countryName]. */
         fun countryName(a: Address): String? =
-            if (com.noor.prayer.geo.Flags.displayCountry(a.countryCode) == "PS") countryName("PS", a.locale?.language == "ar") else a.countryName
+            if (com.noor.prayer.geo.Flags.displayCountry(a.countryCode) == "PS") countryName("PS", Langs.of(a.locale?.language, Locale.ENGLISH)) else a.countryName
     }
 }

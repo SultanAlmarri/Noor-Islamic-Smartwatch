@@ -46,7 +46,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             com.noor.app.data.KnownLocation(
                 point = g.point, zoneId = g.zoneId, placeName = g.name, countryCode = g.countryCode, regionCode = g.region,
                 fixedAtEpochMs = 0L, placeNameAr = g.nameAr, placeContext = g.admin1Name.takeIf { it.isNotBlank() && it != g.name },
-                placeContextAr = null, precise = false,
+                // (0.35) The country in Arabic: the gazetteer has the province in English only, and an English line
+                // under an Arabic name was what the Arabic page showed.
+                placeContextAr = com.noor.app.data.WorldStore.countryName(g.countryCode, true), precise = false,
             ),
         )
     }
@@ -90,5 +92,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         )
         // Rename Noor's notification categories in Android's settings to the new language.
         com.noor.alerts.AlertNotifications.ensureChannels(getApplication())
+        // (0.35) The saved places named in the new language where they have no name in it yet (bug hunt E3: a place named
+        // while the app was in English stayed English after the switch to Arabic).
+        val lang = com.noor.prayer.text.Langs.of(l.tag, android.content.res.Resources.getSystem().configuration.locales[0])
+        container.scope.launch { runCatching { container.location.nameIn(lang) } }
     }
 }

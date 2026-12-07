@@ -1,6 +1,8 @@
 package com.noor.app.ui.location
 
 import com.noor.prayer.geo.WorldPlaces
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
 import java.text.Normalizer
 
 /**
@@ -44,6 +46,46 @@ internal object PlaceText {
 
     /** A region's name as shown. */
     fun of(r: WorldPlaces.Region, ar: Boolean): String = if (ar) r.nameAr ?: en(r.name, r.countryCode) else en(r.name, r.countryCode)
+
+    /**
+     * (0.35) A place's name as shown in [lang]: its own name in that language where the list has one, else the Latin
+     * name in plain letters ([en]). Until 0.34 the nine languages always had the English name.
+     */
+    fun of(p: WorldPlaces.Place, lang: Lang): String = when (lang) {
+        Langs.EN -> en(p.name, p.countryCode)
+        Langs.AR -> p.nameAr ?: en(p.name, p.countryCode)
+        else -> p.nameIn(lang) ?: en(p.name, p.countryCode)
+    }
+
+    /** (0.35) A region's name as shown in [lang]. */
+    fun of(r: WorldPlaces.Region, lang: Lang): String = when (lang) {
+        Langs.EN -> en(r.name, r.countryCode)
+        Langs.AR -> r.nameAr ?: en(r.name, r.countryCode)
+        else -> r.nameIn(lang) ?: en(r.name, r.countryCode)
+    }
+
+    /** (0.35) The place the times are for, named in [lang]; an English name in plain letters. */
+    fun of(p: com.noor.app.data.ResolvedPlace, lang: Lang): String = p.name(lang).let { n -> if (n == p.nameEn) en(n, p.countryCode) else n }
+
+    /** (0.35) Where that place is, in [lang] (null when nothing is known). */
+    fun contextOf(p: com.noor.app.data.ResolvedPlace, lang: Lang): String? = p.context(lang)?.let { c -> if (c == p.contextEn) en(c, p.countryCode) else c }
+
+    /** (0.35) A place about to be chosen, named in [lang]. */
+    fun of(p: com.noor.app.data.PickedPlace, lang: Lang): String = when (lang) {
+        Langs.EN -> en(p.nameEn, p.countryCode)
+        Langs.AR -> p.nameAr ?: en(p.nameEn, p.countryCode)
+        else -> p.names[lang.tag]?.name ?: en(p.nameEn, p.countryCode)
+    }
+
+    /** (0.35) Where a place about to be chosen is, in [lang]. */
+    fun contextOf(p: com.noor.app.data.PickedPlace, lang: Lang): String? = when (lang) {
+        Langs.EN -> p.contextEn
+        Langs.AR -> p.contextAr ?: p.contextEn
+        else -> p.names[lang.tag]?.let { it.context } ?: p.contextEn.takeIf { p.names[lang.tag] == null }
+    }?.let { en(it, p.countryCode) }
+
+    /** The comma between the parts of a place's line: the Arabic comma in Arabic and Urdu. */
+    fun comma(lang: Lang): String = if (lang.script == com.noor.prayer.text.Script.ARABIC) "، " else ", "
 
     /**
      * What a typed filter is compared on: [WorldPlaces.fold] (case and accents), and without apostrophes, so a name

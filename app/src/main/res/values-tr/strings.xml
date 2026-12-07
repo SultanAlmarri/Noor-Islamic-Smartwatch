@@ -387,6 +387,12 @@
     <!-- 0.9.8 -->
     <string name="loc_largest_cities">En büyük şehirler</string>
     <string name="loc_other_places">Diğer yerler</string>
+    <string name="loc_regions_emirates">Emirlikler</string>
+    <string name="loc_regions_states">Eyaletler</string>
+    <string name="loc_regions_governorates">Muhafazalar</string>
+    <string name="loc_regions_provinces">İller</string>
+    <string name="loc_regions_regions">Bölgeler</string>
+    <string name="loc_near_place">%1$s yakını</string>
     <string name="loc_region_sub">En büyüğü: %1$s · %2$s</string>
     <string name="loc_villages">Köyler ve küçük yerler (%1$s)</string>
     <string name="loc_find_in">%1$s içinde yer bulun</string>

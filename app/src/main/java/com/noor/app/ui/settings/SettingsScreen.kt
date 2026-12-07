@@ -228,7 +228,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val bgOn = remember(s, resumed) { s.backgroundUpdates && vm.hasBackgroundPermission() }
     val precise = remember(s, resumed) { vm.hasPrecise() }
 
-    val placeTitle = currentPlace?.let { if (ar) it.nameAr ?: it.nameEn else it.nameEn } ?: stringResource(R.string.location_unknown)
+    // (0.35) In the app's language, and an English name in plain letters (PlaceText.en), as on the location page.
+    val placeLang = com.noor.app.ui.components.uiLang()
+    val placeTitle = currentPlace?.let { p -> p.name(placeLang).let { n -> if (n == p.nameEn) com.noor.app.ui.location.PlaceText.en(n, p.countryCode) else n } } ?: stringResource(R.string.location_unknown)
     // 0.15: the school in use, named, also when it is the method's own. (0.27 review: on the row only the choice in a
     // word, "Standard" or "Hanafi", at the row's end; who follows it and "Method default" are in its sheet.)
     val methodAsr = basis?.second?.asrSchool ?: AsrSchool.STANDARD

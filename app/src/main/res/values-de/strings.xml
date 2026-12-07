@@ -425,6 +425,12 @@
     <string name="loc_neighbourhood">Stadtteil</string>
     <string name="loc_largest_cities">Größte Städte</string>
     <string name="loc_other_places">Weitere Orte</string>
+    <string name="loc_regions_emirates">Emirate</string>
+    <string name="loc_regions_states">Bundesstaaten</string>
+    <string name="loc_regions_governorates">Gouvernements</string>
+    <string name="loc_regions_provinces">Provinzen</string>
+    <string name="loc_regions_regions">Regionen</string>
+    <string name="loc_near_place">Nahe %1$s</string>
     <string name="loc_region_sub">Größte: %1$s · %2$s</string>
     <string name="loc_villages">Dörfer und kleine Orte (%1$s)</string>
     <string name="loc_find_in">Ort finden: %1$s</string>

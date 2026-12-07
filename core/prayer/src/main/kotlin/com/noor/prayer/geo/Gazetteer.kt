@@ -121,11 +121,20 @@ object PlaceNaming {
 
     private fun clean(s: String?): String? = s?.trim()?.takeIf { it.isNotEmpty() && !junk.matches(it) }
 
-    fun label(a: AddressParts, precise: Boolean): PlaceLabel? {
-        val sub = clean(a.subLocality)
-        val city = clean(a.locality) ?: clean(a.subAdminArea)
-        val admin = clean(a.adminArea)
-        val country = clean(a.countryName)
+    fun label(a: AddressParts, precise: Boolean): PlaceLabel? = label(a, precise, null)
+
+    /**
+     * (0.35) As [label], keeping only the parts written in [lang]'s script ([PlaceScript.fits]): a geocoder asked for
+     * Arabic often answers a district in Latin letters ("Al Barsha First") beside its city in Arabic («دبي»). The part
+     * in the language's own script is kept (the city, a name the user can read); a part in another script is never
+     * stored as this language's name. Null when no part is in the script.
+     */
+    fun label(a: AddressParts, precise: Boolean, lang: com.noor.prayer.text.Lang?): PlaceLabel? {
+        fun ok(s: String?): String? = clean(s)?.takeIf { lang == null || PlaceScript.fits(it, lang) }
+        val sub = ok(a.subLocality)
+        val city = ok(a.locality) ?: ok(a.subAdminArea)
+        val admin = ok(a.adminArea)
+        val country = ok(a.countryName)
         if (precise && sub != null && !sub.equals(city, true)) {
             return PlaceLabel(sub, city ?: admin ?: country)
         }
@@ -134,9 +143,14 @@ object PlaceNaming {
         return PlaceLabel(primary, context)
     }
 
-    /** Label from the offline gazetteer (district or town, then its province/emirate). */
-    fun label(g: GazPlace, arabic: Boolean): PlaceLabel {
-        val name = if (arabic) g.nameAr ?: g.name else g.name
-        return PlaceLabel(name, g.admin1Name.takeIf { it.isNotBlank() && !it.equals(g.name, true) })
+    /**
+     * Label from the offline gazetteer (district or town, then its province/emirate). (0.35) In Arabic: the place's
+     * Arabic name, or null when it has none (until 0.34 its Latin name was returned, and stored as the Arabic name: the
+     * owner's "the area I'm in is still displayed in English"). The province is GeoNames' English name, so the Arabic
+     * label has no context.
+     */
+    fun label(g: GazPlace, arabic: Boolean): PlaceLabel? {
+        if (arabic) return g.nameAr?.takeIf { PlaceScript.fits(it, com.noor.prayer.text.Langs.AR) }?.let { PlaceLabel(it, null) }
+        return PlaceLabel(g.name, g.admin1Name.takeIf { it.isNotBlank() && !it.equals(g.name, true) })
     }
 }

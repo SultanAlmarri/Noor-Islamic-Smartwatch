@@ -47,7 +47,17 @@ class WorldPlaces private constructor(
         val row: Int, val name: String, val nameAr: String?, val point: GeoPoint, val countryCode: String,
         val admin1Code: String, val regionName: String, val regionNameAr: String?, val population: Int, val zoneId: String,
         val neighbourhood: Boolean,
+        /** (0.35) Its names in the languages other than English and Arabic, by tag (only where the list has one). */
+        val names: Map<String, String> = emptyMap(),
+        /** (0.35) Its region's names in the languages other than English and Arabic, by tag. */
+        val regionNames: Map<String, String> = emptyMap(),
     ) {
+        /** (0.35) Its name in [lang] (Arabic or one of the nine), or null when the list has none. */
+        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]
+
+        /** (0.35) Its region's name in [lang] (Arabic or one of the nine), or null when the list has none. */
+        fun regionNameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) regionNameAr else regionNames[lang.tag]
+
         /** "AE-DU"-style region code where Noor needs one (Dubai emirate for IACAD), as [GazPlace.region]. */
         val region: String? get() = if (countryCode == "AE" && admin1Code == "03") "AE-DU" else if (countryCode == "AE") "AE-OTHER" else null
     }
@@ -86,7 +96,12 @@ class WorldPlaces private constructor(
         val places: Int,
         /** Its largest town or city. */
         val largest: Place?,
-    )
+        /** (0.35) Its names in the languages other than English and Arabic, by tag. */
+        val names: Map<String, String> = emptyMap(),
+    ) {
+        /** (0.35) Its name in [lang] (Arabic or one of the nine), or null when the list has none. */
+        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]
+    }
 
     private val adminRanges: Map<Int, IntRange> by lazy {
         val m = HashMap<Int, IntRange>()

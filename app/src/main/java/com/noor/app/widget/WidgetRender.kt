@@ -438,8 +438,10 @@ internal object WidgetRender {
     internal fun placeParts(r: WidgetCtx, arabic: Boolean = r.f.arabic): Pair<String?, String?> {
         if (!r.o.place) return null to null
         val p = r.ws?.place
-        val area = (if (arabic == r.f.arabic) r.c?.place else if (arabic) p?.nameAr ?: p?.nameEn else p?.nameEn)?.let { StatusNotification.shortPlace(it) }
-        val context = if (arabic) p?.contextAr else p?.contextEn
+        val lang = if (arabic == r.f.arabic) r.f.lang else if (arabic) com.noor.prayer.text.Langs.AR else com.noor.prayer.text.Langs.EN
+        val area = (if (arabic == r.f.arabic) r.c?.place else p?.name(lang))?.let { StatusNotification.shortPlace(it) }
+        // (0.35) The context in the widget's language, the nine included (never an English one beside a name in it).
+        val context = if (arabic) p?.contextAr else if (lang == com.noor.prayer.text.Langs.EN) p?.contextEn else p?.context(lang)
         val city = context?.split(',', '\u060C')?.map { it.trim() }?.firstOrNull { it.isNotEmpty() && it != area }
         return area to city
     }

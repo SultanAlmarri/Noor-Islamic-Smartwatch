@@ -379,6 +379,12 @@
     <string name="loc_neighbourhood">علاقہ</string>
     <string name="loc_largest_cities">سب سے بڑے شہر</string>
     <string name="loc_other_places">دیگر مقامات</string>
+    <string name="loc_regions_emirates">امارات</string>
+    <string name="loc_regions_states">ریاستیں</string>
+    <string name="loc_regions_governorates">محافظات</string>
+    <string name="loc_regions_provinces">صوبے</string>
+    <string name="loc_regions_regions">علاقے</string>
+    <string name="loc_near_place">%1$s کے قریب</string>
     <string name="loc_region_sub">سب سے بڑے: %1$s · %2$s</string>
     <string name="loc_villages">گاؤں اور چھوٹی جگہیں (%1$s)</string>
     <string name="loc_find_in">%1$s میں جگہ تلاش کریں</string>

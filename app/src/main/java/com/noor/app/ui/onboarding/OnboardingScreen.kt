@@ -235,7 +235,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
 
     // ---- The place, once it is known: its name and its next prayer -------------------------------------------------
     val f = rememberAppFormatter()
-    val found by produceState<PlaceFound?>(null, settings, f) {
+    val placeLang = com.noor.app.ui.components.uiLang()
+    val found by produceState<PlaceFound?>(null, settings, f, placeLang) {
         val s = settings
         val place = s?.let { PrayerProvider.place(it) }
         value = if (s == null || place == null) null else {
@@ -243,7 +244,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             val state = runCatching { DailyConfig.get(s, app?.container?.timetables)?.state(WelcomeDay.now()) }.getOrNull()
             val next = state?.next
             PlaceFound(
-                name = if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn, fromPhone = place.fromGps,
+                name = place.name(placeLang), fromPhone = place.fromGps,
                 prayer = next?.let { f.prayerName(it.prayer, it.date) },
                 time = next?.let { n -> n.at.atZone(place.zone).toLocalTime().let { f.time(it.hour * 60 + it.minute) } },
                 zone = place.zone, since = state?.current, upcoming = next,

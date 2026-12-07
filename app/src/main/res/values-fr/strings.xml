@@ -442,6 +442,12 @@
     <string name="loc_neighbourhood">Quartier</string>
     <string name="loc_largest_cities">Plus grandes villes</string>
     <string name="loc_other_places">Autres lieux</string>
+    <string name="loc_regions_emirates">Émirats</string>
+    <string name="loc_regions_states">États</string>
+    <string name="loc_regions_governorates">Gouvernorats</string>
+    <string name="loc_regions_provinces">Provinces</string>
+    <string name="loc_regions_regions">Régions</string>
+    <string name="loc_near_place">Près de %1$s</string>
     <string name="loc_region_sub">Principales&#160;: %1$s · %2$s</string>
     <string name="loc_villages">Villages et petits lieux (%1$s)</string>
     <string name="loc_find_in">Trouver un lieu&#160;: %1$s</string>
