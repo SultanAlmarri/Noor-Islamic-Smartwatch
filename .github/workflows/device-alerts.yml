@@ -58,6 +58,14 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules /usr/share/swift /opt/hostedtoolcache/CodeQL || true
           sudo docker image prune --all --force >/dev/null 2>&1 || true
           df -h / | tail -1
+      # (0.34: the private repository's runners have 7 GB. With Gradle's daemons still holding the build's memory, the
+      # 4 GB emulator and the app's install ran the runner out of memory: GitHub stopped it, "The runner has received a
+      # shutdown signal", on Android 14 and 17 twice running. The other emulator workflows already did this.)
+      - name: Free the build's memory for the emulator
+        run: |
+          ./gradlew --stop || true
+          pkill -f KotlinCompileDaemon || true
+          free -m
       - name: Alarm → Adhan with Noor closed, screen off, Doze (normal, vibrate, no exact alarms, real scheduled prayer alarm)
         uses: reactivecircus/android-emulator-runner@v2
         with:
