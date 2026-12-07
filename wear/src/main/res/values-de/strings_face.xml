@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio and the watch's settings (German, 0.34 Beta). -->
+<resources>
+    <string name="studio_face_name">Minhad Studio</string>
+    <string name="settings_face">Zifferblatt</string>
+    <string name="settings_times">Gebetszeiten</string>
+    <string name="settings_display">Sprache</string>
+    <string name="settings_alerts_phone">In Minhad auf Ihrem Telefon eingestellt.</string>
+    <string name="settings_alerts_off">Aus</string>
+    <string name="settings_alerts_on">Ein · %1$s</string>
+    <string name="settings_alerts_from_phone">Auf Ihrem Telefon eingestellt</string>
+    <string name="studio_in_use">Aktiv</string>
+    <string name="studio_not_in_use">Nicht aktiv</string>
+    <string name="studio_show">Minhad Studio anzeigen</string>
+    <string name="studio_pick_hint">Halten Sie Ihr Zifferblatt gedrückt und wählen Sie dann Minhad Studio.</string>
+    <string name="studio_design_on_phone">Gestalten Sie es in Minhad auf Ihrem Telefon.</string>
+    <string name="studio_unsupported">Minhad Studio ist auf dieser Uhr nicht verfügbar. Wählen Sie unten ein Zifferblatt.</string>
+    <string name="faces_classic">Minhad-Zifferblätter (Wear OS 6)</string>
+    <string name="hijri_adjust">Hidschri-Datum</string>
+    <string name="hijri_adjust_none">Wie berechnet (Umm al-Qura)</string>
+    <string name="hijri_adjust_days">%1$s Tag</string>
+    <string name="display_language">Sprache</string>
+    <string name="display_follow">Wie die Uhr</string>
+    <string name="display_en">English</string>
+    <string name="display_ar">العربية</string>
+    <string name="display_digits">Zahlen</string>
+    <string name="display_digits_western">123</string>
+    <string name="display_digits_arabic">١٢٣</string>
+    <string name="display_clock">Uhr</string>
+    <string name="display_12">12 Stunden</string>
+    <string name="display_24">24 Stunden</string>
+    <string name="settings_from_phone_note">Methode, Ort und Sprache kommen von Ihrem Telefon.</string>
+</resources>
