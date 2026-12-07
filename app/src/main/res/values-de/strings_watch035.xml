@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">Zeiger über einem geometrischen Sternmuster, mit dem Mond</string>
     <string name="studio_tpl_daylight_desc">Der Lauf der Sonne und der ganze Tag rund um den Rand</string>
     <string name="studio_tpl_pilot_desc">Kräftige Zeiger und Balken, Gebetsanzeige und Akku</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">In Echtzeit auf Ihrer Uhr</string>
 </resources>

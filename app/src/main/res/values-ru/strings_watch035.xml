@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">Стрелки на геометрическом звёздном узоре и Луна</string>
     <string name="studio_tpl_daylight_desc">Путь Солнца и весь день по краю</string>
     <string name="studio_tpl_pilot_desc">Толстые стрелки и полосы, шкала молитвы и батарея</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">В реальном времени на часах</string>
 </resources>

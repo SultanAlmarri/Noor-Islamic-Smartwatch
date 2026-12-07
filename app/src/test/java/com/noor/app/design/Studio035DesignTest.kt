@@ -73,6 +73,12 @@ class Studio035DesignTest {
             b.open(StudioState(FaceTemplates.NIGHT), customising = true, tab = StudioTab.AOD); shot(options, "aod_night")
             // An older watch: the phone says it needs the update.
             b.status = StudioStatus.UPDATE_LEVEL; b.open(StudioState(FaceTemplates.MOSAIC, sentAt = 1L), customising = true); shot(options, "older_watch")
+            // Live (the owner: "update on my watch in real time"): the watch has the latest change; a change on its way.
+            b.status = StudioStatus.SHOWING
+            b.open(StudioState(FaceTemplates.NIGHT, sentAt = 1L, sentDesign = FaceTemplates.NIGHT, live = true), customising = true, tab = StudioTab.COLOURS)
+            assertTrue("$tag: the live line", seen(if (ar) "مباشر على ساعتك" else "Live on your watch"))
+            shot(options, "live")
+            b.open(StudioState(FaceTemplates.NIGHT, sentAt = 1L, sentDesign = FaceTemplates.NIGHT, live = true, liveSending = true), customising = true, tab = StudioTab.COLOURS); shot(options, "live_sending")
             b.status = StudioStatus.NONE
 
             StudioBench.sheet("sheet_presets_$tag", presets, height = 900, perRow = 10, dir = DIR)

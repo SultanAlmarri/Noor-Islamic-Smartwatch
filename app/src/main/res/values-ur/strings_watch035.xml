@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">ستاروں کے جیومیٹریائی نقش پر سوئیاں، چاند کے ساتھ</string>
     <string name="studio_tpl_daylight_desc">سورج کا راستہ، اور کنارے پر پورا دن</string>
     <string name="studio_tpl_pilot_desc">موٹی سوئیاں اور پٹیاں، نماز گیج اور بیٹری</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">آپ کی گھڑی پر براہِ راست</string>
 </resources>

@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">Jarum di atas pola bintang geometris, dengan Bulan</string>
     <string name="studio_tpl_daylight_desc">Lintasan Matahari, dan sepanjang hari di sekeliling tepi</string>
     <string name="studio_tpl_pilot_desc">Jarum dan batang tebal, pengukur salat, dan baterai</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">Langsung di jam tangan Anda</string>
 </resources>

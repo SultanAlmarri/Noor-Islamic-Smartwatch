@@ -139,7 +139,8 @@ class StudioHealthWearTest {
         // The watch says which format it draws: the phone gates heart rate and steps on it.
         val r = WatchReport(38, "0.32.0", 34, false, 0, null, false, null, 1L, studioSupported = true, studioLevel = FaceDesign.LEVEL, healthAllowed = true)
         val back = WatchReport.decode(r.encode())!!
-        assertEquals(2, back.studioLevel); assertEquals(true, back.healthAllowed)
+        // (0.35: level 3, the Moon, stars, the pattern, bars and quarters.)
+        assertEquals(3, back.studioLevel); assertEquals(FaceDesign.LEVEL, back.studioLevel); assertEquals(true, back.healthAllowed)
         assertNull(WatchReport.decode(r.copy(studioLevel = null, healthAllowed = null).encode())!!.studioLevel)
     }
 }

@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">Geometrik yıldız deseni üzerinde akrep ve yelkovan, Ay ile</string>
     <string name="studio_tpl_daylight_desc">Güneş’in yolu ve kenarda bütün gün</string>
     <string name="studio_tpl_pilot_desc">Kalın akrep, yelkovan ve çubuklar, namaz göstergesi ve pil</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">Saatinizde canlı</string>
 </resources>

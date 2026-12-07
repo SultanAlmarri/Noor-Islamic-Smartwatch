@@ -15,7 +15,7 @@ more options ... And the presets."
 - The store button is **Get <the phone's companion app>** (`watch_get_companion`; `watch_get_wearable` went): on a
   Samsung phone Galaxy Wearable (`com.samsung.android.app.watchmanager`), on a Pixel the Pixel Watch app
   (`com.google.android.apps.wear.companion`), on any other phone Google's Wear OS app (`com.google.android.wearable.app`):
-  `WatchScreen.kt`, `Companion.of(Build.MANUFACTURER, Build.BRAND)`.
+  `WatchScreen.kt`, `WatchCompanion.of(Build.MANUFACTURER, Build.BRAND)`.
 - Left as they were: the watch's "Samsung Health" words (`wear/.../strings_health.xml`): the heart rate and steps
   come from Samsung Health's complications where it is installed and from the system's otherwise, and those words are
   shown on every maker's watch. Making them say "your watch's health app" where Samsung Health is absent is a wear

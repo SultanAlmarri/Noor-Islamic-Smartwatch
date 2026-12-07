@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">عقارب فوق زخرفة نجمية هندسية، ومعها القمر</string>
     <string name="studio_tpl_daylight_desc">مسار الشمس، واليوم كله حول الحافة</string>
     <string name="studio_tpl_pilot_desc">عقارب عريضة وأشرطة، ومقياس الصلاة والبطارية</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">مباشر على ساعتك</string>
 </resources>

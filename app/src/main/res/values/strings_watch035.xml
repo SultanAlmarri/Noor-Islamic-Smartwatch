@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">Hands over a geometric star pattern, with the Moon</string>
     <string name="studio_tpl_daylight_desc">The Sun’s path, and the whole day round the edge</string>
     <string name="studio_tpl_pilot_desc">Bold hands and bars, the prayer gauge and the battery</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">Live on your watch</string>
 </resources>

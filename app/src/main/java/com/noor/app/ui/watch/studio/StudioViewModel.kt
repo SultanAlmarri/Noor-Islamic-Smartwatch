@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -41,6 +42,10 @@ data class StudioState(
      * gallery shows it so, until it is reset. (Until 0.32 choosing another design threw them away, but for Undo.)
      */
     val kept: Map<String, FaceDesign> = emptyMap(),
+    /** 0.35: changes go to the watch by themselves ([liveOn]): a watch in reach shows the Studio face. */
+    val live: Boolean = false,
+    /** 0.35: a live change is waiting to go, or going. */
+    val liveSending: Boolean = false,
 )
 
 /** Where the design stands with the watch, from the watch's own report. */
@@ -96,26 +101,63 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val watches: StateFlow<WatchSetupState?> = container.watchSetup.states()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Every change goes through here: one undo step, and the draft is kept for next time. */
-    fun edit(change: (FaceDesign) -> FaceDesign) = _state.update { s ->
-        val next = change(s.design)
-        if (next == s.design) s else {
-            repo.draft = next
-            if (s.hint) repo.hinted = true
-            s.copy(design = next, undo = (s.undo + s.design).takeLast(MAX_UNDO), redo = emptyList(), sendFailed = false, hint = false)
+    /**
+     * (0.35, the owner: "it would update on my watch in real time") While the editor is open and a watch in reach shows
+     * the Studio face, each change goes to it by itself, a moment after the last touch ([LiveSender]); quietly: a live
+     * send that does not arrive says nothing alarming (the next change, or "Show on my watch", sends again).
+     */
+    private val live = LiveSender(viewModelScope, send = { repo.send(it) }, sent = { d, at ->
+        if (at != null) _state.update { it.copy(sentAt = at, sentDesign = d) }
+    })
+
+    init {
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(watches, _state.map { it.design }.distinctUntilChanged()) { w, d -> liveOn(w, d) }
+                .distinctUntilChanged().collect { on -> _state.update { it.copy(live = on) } }
         }
+        viewModelScope.launch { live.busy.collect { b -> _state.update { it.copy(liveSending = b) } } }
     }
 
-    fun undo() = _state.update { s ->
-        val prev = s.undo.lastOrNull() ?: return@update s
-        repo.draft = prev
-        s.copy(design = prev, undo = s.undo.dropLast(1), redo = s.redo + s.design, kept = leave(s, prev.id))
+    /** After a change of the design in hand: to the watch, when live. */
+    private fun changed(before: FaceDesign) {
+        val s = _state.value
+        if (s.live && s.design != before) live.offer(s.design)
     }
 
-    fun redo() = _state.update { s ->
-        val next = s.redo.lastOrNull() ?: return@update s
-        repo.draft = next
-        s.copy(design = next, redo = s.redo.dropLast(1), undo = s.undo + s.design, kept = leave(s, next.id))
+    override fun onCleared() { live.stop() }
+
+    /** Every change goes through here: one undo step, and the draft is kept for next time. */
+    fun edit(change: (FaceDesign) -> FaceDesign) {
+        val before = _state.value.design
+        _state.update { s ->
+            val next = change(s.design)
+            if (next == s.design) s else {
+                repo.draft = next
+                if (s.hint) repo.hinted = true
+                s.copy(design = next, undo = (s.undo + s.design).takeLast(MAX_UNDO), redo = emptyList(), sendFailed = false, hint = false)
+            }
+        }
+        changed(before)
+    }
+
+    fun undo() {
+        val before = _state.value.design
+        _state.update { s ->
+            val prev = s.undo.lastOrNull() ?: return@update s
+            repo.draft = prev
+            s.copy(design = prev, undo = s.undo.dropLast(1), redo = s.redo + s.design, kept = leave(s, prev.id))
+        }
+        changed(before)
+    }
+
+    fun redo() {
+        val before = _state.value.design
+        _state.update { s ->
+            val next = s.redo.lastOrNull() ?: return@update s
+            repo.draft = next
+            s.copy(design = next, redo = s.redo.dropLast(1), undo = s.undo + s.design, kept = leave(s, next.id))
+        }
+        changed(before)
     }
 
     /**

@@ -123,11 +123,11 @@ internal fun skyGlow(config: com.noor.prayer.WatchConfig, now: Instant): android
 /**
  * The app that pairs a watch with this phone, in the phone's store app (market://), never in a browser (0.32, the owner:
  * no button of Minhad goes to a website). 0.35 (the owner: "it shouldn't only be made for the Galaxy Watch ... every
- * single watch type"): until 0.34 always Samsung's Galaxy Wearable; now the one for this phone ([Companion.forPhone]).
+ * single watch type"): until 0.34 always Samsung's Galaxy Wearable; now the one for this phone ([WatchCompanion.forPhone]).
  * Without a store app, where to look.
  */
 internal fun openWearableInStore(context: android.content.Context, noStore: String) {
-    val i = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${Companion.forPhone().pkg}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val i = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${WatchCompanion.forPhone().pkg}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(i) }.onFailure { android.widget.Toast.makeText(context, noStore, android.widget.Toast.LENGTH_LONG).show() }
 }
 
@@ -143,7 +143,7 @@ internal fun syncFailedShows(failedAt: Long?, receivedAt: Long?): Boolean = fail
  * Google's Pixel Watch app on a Pixel, and Google's Wear OS app on any other phone (it pairs every other Wear OS watch).
  * Their names are the apps' own, the same in every language.
  */
-internal enum class Companion(val pkg: String, val appName: String) {
+internal enum class WatchCompanion(val pkg: String, val appName: String) {
     GALAXY("com.samsung.android.app.watchmanager", "Galaxy Wearable"),
     PIXEL("com.google.android.apps.wear.companion", "Pixel Watch"),
     WEAR_OS("com.google.android.wearable.app", "Wear OS"),
@@ -151,7 +151,7 @@ internal enum class Companion(val pkg: String, val appName: String) {
 
     companion object {
         /** By the phone's maker (android.os.Build): [manufacturer] and [brand] as Build gives them. */
-        fun of(manufacturer: String?, brand: String?): Companion {
+        fun of(manufacturer: String?, brand: String?): WatchCompanion {
             val m = (manufacturer.orEmpty() + " " + brand.orEmpty()).lowercase(java.util.Locale.ROOT)
             return when {
                 "samsung" in m -> GALAXY
@@ -160,7 +160,7 @@ internal enum class Companion(val pkg: String, val appName: String) {
             }
         }
 
-        fun forPhone(): Companion = of(android.os.Build.MANUFACTURER, android.os.Build.BRAND)
+        fun forPhone(): WatchCompanion = of(android.os.Build.MANUFACTURER, android.os.Build.BRAND)
     }
 }
 
@@ -426,7 +426,7 @@ private fun EmptyCard(title: String, body: String, openGuide: () -> Unit = {}) {
         // 0.15: what to do next, as buttons, not only said: the watch's own app from the Play Store, and Noor's guide.
         Spacer(Modifier.height(16.dp))
         val noStore = stringResource(R.string.watch_no_store)
-        com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_get_companion, Companion.forPhone().appName), { openWearableInStore(context, noStore) }, Modifier.fillMaxWidth())
+        com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_get_companion, WatchCompanion.forPhone().appName), { openWearableInStore(context, noStore) }, Modifier.fillMaxWidth())
         com.noor.app.ui.components.NoorButton(stringResource(R.string.watch_how_to), openGuide, Modifier.fillMaxWidth(), kind = com.noor.app.ui.components.ButtonKind.Plain)
     }
 }

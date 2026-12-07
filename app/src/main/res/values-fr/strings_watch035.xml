@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">Des aiguilles sur un motif géométrique d’étoiles, avec la Lune</string>
     <string name="studio_tpl_daylight_desc">La course du Soleil, et toute la journée autour du bord</string>
     <string name="studio_tpl_pilot_desc">Aiguilles et bâtons épais, la jauge de prière et la batterie</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">En direct sur votre montre</string>
 </resources>

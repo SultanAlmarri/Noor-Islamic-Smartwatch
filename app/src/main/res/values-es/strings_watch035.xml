@@ -23,4 +23,6 @@
     <string name="studio_tpl_mosaic_desc">Agujas sobre un patrón geométrico de estrellas, con la Luna</string>
     <string name="studio_tpl_daylight_desc">El recorrido del Sol y todo el día alrededor del borde</string>
     <string name="studio_tpl_pilot_desc">Agujas y barras gruesas, el indicador de oración y la batería</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">En directo en tu reloj</string>
 </resources>

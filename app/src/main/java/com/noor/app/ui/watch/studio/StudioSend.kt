@@ -58,7 +58,14 @@ enum class SendState {
     /** The watch has it but shows another face: one step, on the watch. */
     PICK,
     UPDATE, UPDATE_LEVEL, ALLOW_HEALTH, UNSUPPORTED, FAILED,
+    /** 0.35: changes go to the watch by themselves, and the watch shows the latest. */
+    LIVE,
+    /** 0.35: live, and the latest change is on its way (or the watch has not said yet that it has it). */
+    LIVE_SYNCING,
 }
+
+/** (0.35) The states in which the watch shows the design (or follows it live): the button is the quiet "On your watch". */
+private val onWatch = setOf(SendState.SHOWING, SendState.LIVE, SendState.LIVE_SYNCING)
 
 /** The watch as the Studio's page needs it. */
 fun watchLink(w: com.noor.app.data.WatchSetupState?): WatchLink =
@@ -73,6 +80,10 @@ fun sendState(s: StudioState, shown: FaceDesign, status: StudioStatus, link: Wat
         status == StudioStatus.UNSUPPORTED -> SendState.UNSUPPORTED
         // Another design than the one in use: what the watch said was about that one, not this.
         shown != s.design -> none
+        // (0.35) Live: said quietly, the dot green once the watch has said it shows the latest change. (What needs the
+        // user, heart rate to allow, an update, is said as before.)
+        s.live && status != StudioStatus.ALLOW_HEALTH && status != StudioStatus.UPDATE_LEVEL && (s.liveSending || s.sentDesign == s.design) ->
+            if (!s.liveSending && status == StudioStatus.SHOWING) SendState.LIVE else SendState.LIVE_SYNCING
         s.sentDesign != null && s.sentDesign != s.design -> SendState.CHANGED
         else -> when (status) {
             StudioStatus.NONE -> if (s.sentAt != null) SendState.NO_WATCH else none
@@ -124,9 +135,11 @@ internal fun StudioSendBar(
         SendState.ALLOW_HEALTH -> stringResource(R.string.studio_st_health_t) to stringResource(R.string.studio_st_health_d)
         SendState.UNSUPPORTED -> stringResource(R.string.studio_st_unsupported_t) to stringResource(R.string.studio_st_unsupported_d)
         SendState.FAILED -> stringResource(R.string.studio_st_failed_t) to stringResource(R.string.studio_st_failed_d)
+        SendState.LIVE, SendState.LIVE_SYNCING -> stringResource(R.string.studio_live) to null
     }
     val dot = when (state) {
-        SendState.READY, SendState.SHOWING -> c.success
+        SendState.READY, SendState.SHOWING, SendState.LIVE -> c.success
+        SendState.LIVE_SYNCING -> c.textMuted
         SendState.NO_WATCH -> c.textMuted
         SendState.FAILED, SendState.UNSUPPORTED -> c.danger
         else -> c.gold
@@ -134,11 +147,12 @@ internal fun StudioSendBar(
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (title != null) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
             // (The dot sits on the headline's first line; colour is never the only sign: the words say it.)
-            Box(Modifier.padding(top = if (state == SendState.READY) 5.dp else 6.dp).size(if (state == SendState.READY) 7.dp else 8.dp).clip(CircleShape).background(dot))
+            val small = state == SendState.READY || state == SendState.LIVE || state == SendState.LIVE_SYNCING
+            Box(Modifier.padding(top = if (small) 5.dp else 6.dp).size(if (small) 7.dp else 8.dp).clip(CircleShape).background(dot))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 // (A watch in reach is good news, said quietly; anything to do is said in the ink of the text.)
-                if (state == SendState.READY) Text(title, style = FootnoteStyle, color = onSky(c.textSecondary))
+                if (small) Text(title, style = FootnoteStyle, color = onSky(c.textSecondary))
                 else Text(title, style = FootnoteStyle.copy(fontWeight = FontWeight.Medium, fontSize = MaterialTheme.typography.bodyMedium.fontSize), color = c.textPrimary)
                 if (detail != null) Text(detail, style = FootnoteStyle, color = onSky(c.textSecondary))
             }
@@ -148,9 +162,9 @@ internal fun StudioSendBar(
             NoorButton(stringResource(R.string.studio_sending), {}, Modifier.fillMaxWidth(), enabled = false)
             CircularProgressIndicator(Modifier.padding(start = 20.dp).size(18.dp), color = Color.White.copy(alpha = 0.8f), strokeWidth = 2.dp)
         } else NoorButton(
-            stringResource(when (state) { SendState.SHOWING -> R.string.studio_on_watch; SendState.FAILED -> R.string.studio_try_again; else -> R.string.studio_send }),
+            stringResource(when (state) { SendState.SHOWING, SendState.LIVE, SendState.LIVE_SYNCING -> R.string.studio_on_watch; SendState.FAILED -> R.string.studio_try_again; else -> R.string.studio_send }),
             onSend, Modifier.fillMaxWidth(), enabled = state != SendState.UNSUPPORTED,
-            kind = if (state == SendState.SHOWING) ButtonKind.Tonal else ButtonKind.Filled, icon = if (state == SendState.SHOWING) Icons.Rounded.Check else null,
+            kind = if (state in onWatch) ButtonKind.Tonal else ButtonKind.Filled, icon = if (state in onWatch) Icons.Rounded.Check else null,
         )
     }
 }

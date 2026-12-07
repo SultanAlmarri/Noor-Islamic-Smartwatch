@@ -485,7 +485,7 @@ internal fun StudioHome(
                         AnimatedVisibility(!customising, enter = if (motion) fadeIn() + expandVertically() else EnterTransition.None, exit = if (motion) fadeOut() + shrinkVertically() else ExitTransition.None) {
                             // (When this face is already on the watch, customising it is what is left to do: the main button.)
                             NoorButton(stringResource(R.string.studio_customise), { customise(items[pager.currentPage.coerceIn(0, items.lastIndex)]) }, Modifier.fillMaxWidth(),
-                                kind = if (state == SendState.SHOWING) ButtonKind.Filled else ButtonKind.Tonal)
+                                kind = if (state == SendState.SHOWING || state == SendState.LIVE || state == SendState.LIVE_SYNCING) ButtonKind.Filled else ButtonKind.Tonal)
                         }
                     }
                 }

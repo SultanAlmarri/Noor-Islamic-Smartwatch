@@ -45,14 +45,14 @@ class WatchPage035Test {
 
     /** The store button opens the companion app of the phone's maker: Galaxy Wearable, Pixel Watch, or Wear OS. */
     @Test fun theRightCompanionApp() {
-        assertEquals(Companion.GALAXY, Companion.of("samsung", "samsung"))
-        assertEquals(Companion.GALAXY, Companion.of("SAMSUNG", null))
-        assertEquals(Companion.PIXEL, Companion.of("Google", "google"))
-        assertEquals(Companion.WEAR_OS, Companion.of("Xiaomi", "Redmi"))
-        assertEquals(Companion.WEAR_OS, Companion.of("OnePlus", "OnePlus"))
-        assertEquals(Companion.WEAR_OS, Companion.of(null, null))
-        assertEquals("com.samsung.android.app.watchmanager", Companion.GALAXY.pkg)
-        assertEquals("com.google.android.apps.wear.companion", Companion.PIXEL.pkg)
-        assertEquals("com.google.android.wearable.app", Companion.WEAR_OS.pkg)
+        assertEquals(WatchCompanion.GALAXY, WatchCompanion.of("samsung", "samsung"))
+        assertEquals(WatchCompanion.GALAXY, WatchCompanion.of("SAMSUNG", null))
+        assertEquals(WatchCompanion.PIXEL, WatchCompanion.of("Google", "google"))
+        assertEquals(WatchCompanion.WEAR_OS, WatchCompanion.of("Xiaomi", "Redmi"))
+        assertEquals(WatchCompanion.WEAR_OS, WatchCompanion.of("OnePlus", "OnePlus"))
+        assertEquals(WatchCompanion.WEAR_OS, WatchCompanion.of(null, null))
+        assertEquals("com.samsung.android.app.watchmanager", WatchCompanion.GALAXY.pkg)
+        assertEquals("com.google.android.apps.wear.companion", WatchCompanion.PIXEL.pkg)
+        assertEquals("com.google.android.wearable.app", WatchCompanion.WEAR_OS.pkg)
     }
 }
