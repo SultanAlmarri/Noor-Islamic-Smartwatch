@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alerts and alarms (phone and watch). Turkish (0.34, Beta). A prayer's name is never given a suffix: the frames
+     add "vakti" and suffix that (docs/glossary/tr.md). -->
+<resources>
+    <string name="noor_alert_jumuah">Cuma</string>
+    <string name="noor_alert_title">%1$s vakti</string>
+    <string name="noor_alert_title_sunrise">Güneş · Sabah namazı vakti çıktı</string>
+    <string name="noor_alert_late">Cihaz kapalı veya derin uykuda olduğu için bu uyarı zamanında çalamadı. Vaktin girişi: %1$s.</string>
+    <string name="noor_alert_stop">Durdur</string>
+    <string name="noor_alert_test_note">Deneme uyarısı</string>
+    <string name="noor_alert_quiet_dnd">Rahatsız Etmeyin açık olduğu için sessiz.</string>
+    <string name="noor_alert_quiet_ringer">Cihaz sessiz veya titreşimde olduğu için sessiz.</string>
+    <string name="noor_alert_quiet_call">Arama sırasında sessiz.</string>
+    <string name="noor_alert_blocked_background">Minhad için tam zamanlı alarmlara izin verilmediğinden ses başlatılamadı. Minhad › Ezan bölümünden izin verin.</string>
+    <string name="noor_alert_short_of">%1$s (kısa)</string>
+    <string name="noor_alert_sub_full">Kaydın tamamı bu cihazda yok, bu yüzden kısa sürümü çalındı.</string>
+    <string name="noor_alert_sub_no_full">Bu kaydın yalnızca başı var, bu yüzden kısa sürümü çalındı.</string>
+    <string name="noor_alert_sub_custom">İçe aktardığınız ses bulunamadı, bu yüzden varsayılan bir ses çalındı.</string>
+    <string name="noor_alert_sub_locked">Telefon yeniden başladı ve kilidi henüz açılmadı, bu yüzden kendi kaydınız okunamadı: varsayılan ezan çalındı.</string>
+    <string name="noor_alert_sub_sound">Seçilen ses kullanılamıyor, bu yüzden varsayılan bir ses çalındı.</string>
+    <string name="noor_alert_sub_fajr">Sabah ezanı yalnızca sabah vakti için kullanılır, bu yüzden standart ezan çalındı.</string>
+    <string name="noor_channel_adhan">Ezan</string>
+    <string name="noor_channel_adhan_desc">Ezan veya bir uyarı sesi çalarken, Durdur düğmesiyle gösterilir.</string>
+    <string name="noor_channel_notify">Namaz vakti bildirimleri</string>
+    <string name="noor_channel_notify_desc">“Bildirim” olarak ayarlanan vakitler. Bildirim sesinizi kullanır ve Rahatsız Etmeyin’e uyar.</string>
+    <string name="noor_channel_silent">Sessiz namaz bildirimleri</string>
+    <string name="noor_channel_silent_desc">“Sessiz” olarak ayarlanan vakitler, Rahatsız Etmeyin’in susturduğu uyarılar ve bir ses bittikten sonraki süre.</string>
+    <string name="noor_alert_dnd_blocks_alarms">Rahatsız Etmeyin alarmları engelleyecek şekilde ayarlı olduğu için sessiz. Ezanı duymak için Rahatsız Etmeyin’de alarmlara izin verin.</string>
+    <string name="noor_alert_backup_played">Android, Minhad’ın tam ezanı başlatmasına izin vermedi; bunun yerine kısa bir ezan çalındı. Minhad › Ezan bölümünden Minhad için “Alarmlar ve hatırlatıcılar”a izin verin.</string>
+    <string name="noor_alert_fallback_played">Seçilen ses çalınamadı, bu yüzden bunun yerine Minhad’ın varsayılan ezanı çalındı.</string>
+    <string name="noor_alert_failed">Ses bu telefonda çalınamadı. Ayrıntılar için Minhad › Ezan › Uyarı geçmişi’ni açın.</string>
+    <string name="noor_channel_backup">Ezan (yedek)</string>
+    <string name="noor_channel_backup_desc">Yalnızca Android, Minhad’ın ezanı başlatmasına izin vermediğinde kullanılır: o zaman Android bu bildirimle kısa bir ezanı kendisi çalar.</string>
+    <string name="noor_channel_remind">Namaz hatırlatmaları</string>
+    <string name="noor_channel_remind_desc">Minhad’da açtıysanız, her vakitten birkaç dakika önce bir hatırlatma. Bildirim sesinizi kullanır ve Rahatsız Etmeyin’e uyar.</string>
+    <!-- "İkindi vaktine 15 dakika kaldı"; %2$s is noor_remind_minutes. -->
+    <string name="noor_remind_title">%1$s vaktine %2$s kaldı</string>
+    <string name="noor_remind_title_sunrise">Sabah namazı vaktinin çıkmasına %1$s kaldı</string>
+    <plurals name="noor_remind_minutes">
+        <item quantity="one">%1$s dakika</item>
+        <item quantity="other">%1$s dakika</item>
+    </plurals>
+    <string name="noor_after_title">%1$s vakti %2$s önce girdi</string>
+    <string name="noor_after_title_sunrise">Güneş %1$s önce doğdu</string>
+    <string name="noor_alarm_before">%2$s vaktinden %1$s önce</string>
+    <string name="noor_alarm_after">%2$s vaktinden %1$s sonra</string>
+    <plurals name="noor_alarm_snooze_for">
+        <item quantity="one">%1$s dk ertele</item>
+        <item quantity="other">%1$s dk ertele</item>
+    </plurals>
+    <string name="noor_alarm_snoozed">Ertelendi: %1$s</string>
+    <string name="noor_alarm_dismiss">Kapat</string>
+    <string name="noor_alarm_failed">Alarm sesini çalamadı.</string>
+    <plurals name="noor_alarm_hours">
+        <item quantity="one">%1$s saat</item>
+        <item quantity="other">%1$s saat</item>
+    </plurals>
+    <string name="noor_alarm_hm">%1$s %2$s</string>
+</resources>

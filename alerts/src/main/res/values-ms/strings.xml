@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alerts and alarms (phone and watch). Malay (0.34, Beta). Terms: docs/glossary/ms.md. -->
+<resources>
+    <string name="noor_alert_jumuah">Jumaat</string>
+    <string name="noor_alert_title">Waktu %1$s</string>
+    <string name="noor_alert_title_sunrise">Syuruk · waktu Subuh telah berakhir</string>
+    <string name="noor_alert_late">Amaran ini tidak dapat berbunyi tepat pada masanya kerana peranti dimatikan atau dalam tidur nyenyak. Waktu masuk pada %1$s.</string>
+    <string name="noor_alert_stop">Henti</string>
+    <string name="noor_alert_test_note">Amaran ujian</string>
+    <string name="noor_alert_quiet_dnd">Senyap kerana Jangan Ganggu dihidupkan.</string>
+    <string name="noor_alert_quiet_ringer">Senyap kerana peranti ditetapkan kepada senyap atau getar.</string>
+    <string name="noor_alert_quiet_call">Senyap semasa panggilan.</string>
+    <string name="noor_alert_blocked_background">Bunyi tidak dapat dimulakan kerana penggera tepat tidak dibenarkan untuk Minhad. Benarkannya dalam Minhad › Azan.</string>
+    <string name="noor_alert_short_of">%1$s (pendek)</string>
+    <string name="noor_alert_sub_full">Rakaman penuh tiada pada peranti ini, jadi versi pendek dimainkan.</string>
+    <string name="noor_alert_sub_no_full">Hanya permulaan rakaman ini yang ada, jadi versi pendek dimainkan.</string>
+    <string name="noor_alert_sub_custom">Bunyi import anda hilang, jadi bunyi lalai dimainkan.</string>
+    <string name="noor_alert_sub_locked">Telefon telah dimulakan semula dan belum dibuka kunci, jadi rakaman anda sendiri tidak dapat dibaca: azan lalai dimainkan.</string>
+    <string name="noor_alert_sub_sound">Bunyi pilihan tidak tersedia, jadi bunyi lalai dimainkan.</string>
+    <string name="noor_alert_sub_fajr">Azan Subuh hanya digunakan untuk Subuh, jadi azan standard dimainkan.</string>
+    <string name="noor_channel_adhan">Azan</string>
+    <string name="noor_channel_adhan_desc">Ditunjukkan semasa azan atau bunyi amaran dimainkan, dengan butang Henti.</string>
+    <string name="noor_channel_notify">Pemberitahuan waktu solat</string>
+    <string name="noor_channel_notify_desc">Solat yang ditetapkan kepada “Pemberitahuan”. Menggunakan bunyi pemberitahuan anda dan mengikut Jangan Ganggu.</string>
+    <string name="noor_channel_silent">Pemberitahuan solat senyap</string>
+    <string name="noor_channel_silent_desc">Solat yang ditetapkan kepada “Senyap”, amaran yang disenyapkan oleh Jangan Ganggu, dan masa selepas bunyi tamat.</string>
+    <string name="noor_alert_dnd_blocks_alarms">Senyap kerana Jangan Ganggu ditetapkan untuk menyekat penggera. Benarkan penggera dalam Jangan Ganggu untuk mendengar azan.</string>
+    <string name="noor_alert_backup_played">Android tidak membenarkan Minhad memulakan azan penuh, jadi azan pendek dimainkan sebagai ganti. Benarkan “Penggera &amp; peringatan” untuk Minhad dalam Minhad › Azan.</string>
+    <string name="noor_alert_fallback_played">Bunyi pilihan tidak dapat dimainkan, jadi azan lalai Minhad dimainkan sebagai ganti.</string>
+    <string name="noor_alert_failed">Bunyi tidak dapat dimainkan pada telefon ini. Buka Minhad › Azan › Sejarah amaran untuk butiran.</string>
+    <string name="noor_channel_backup">Azan (sandaran)</string>
+    <string name="noor_channel_backup_desc">Digunakan hanya apabila Android tidak membenarkan Minhad memulakan azan: Android sendiri kemudian memainkan azan pendek dengan pemberitahuan ini.</string>
+    <string name="noor_channel_remind">Peringatan solat</string>
+    <string name="noor_channel_remind_desc">Peringatan beberapa minit sebelum setiap solat, jika anda menghidupkannya dalam Minhad. Menggunakan bunyi pemberitahuan anda dan mengikut Jangan Ganggu.</string>
+    <!-- "Asar dalam 15 minit"; %2$s is noor_remind_minutes. -->
+    <string name="noor_remind_title">%1$s dalam %2$s</string>
+    <string name="noor_remind_title_sunrise">Waktu Subuh berakhir dalam %1$s</string>
+    <plurals name="noor_remind_minutes">
+        <item quantity="other">%1$s minit</item>
+    </plurals>
+    <string name="noor_after_title">Waktu %1$s masuk %2$s lalu</string>
+    <string name="noor_after_title_sunrise">Syuruk %1$s lalu</string>
+    <string name="noor_alarm_before">%1$s sebelum %2$s</string>
+    <string name="noor_alarm_after">%1$s selepas %2$s</string>
+    <plurals name="noor_alarm_snooze_for">
+        <item quantity="other">Tunda %1$s min</item>
+    </plurals>
+    <string name="noor_alarm_snoozed">Ditunda hingga %1$s</string>
+    <string name="noor_alarm_dismiss">Ketepikan</string>
+    <string name="noor_alarm_failed">Penggera tidak dapat memainkan bunyinya.</string>
+    <plurals name="noor_alarm_hours">
+        <item quantity="other">%1$s jam</item>
+    </plurals>
+    <string name="noor_alarm_hm">%1$s %2$s</string>
+</resources>

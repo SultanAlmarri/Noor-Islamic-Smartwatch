@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Support Minhad: a voluntary payment to the app's maker, never worded as charity. Malay (0.34, Beta). -->
+<resources>
+    <string name="support_title">Sokong Minhad</string>
+    <string name="support_kw">sokong sokongan tip sumbang beri bayar terima kasih donate</string>
+    <string name="support_headline">Minhad percuma</string>
+    <string name="support_body">Tiada iklan dan tiada langganan. Jika Minhad sudah menjadi sebahagian daripada hari anda, anda boleh menyokong pembangunannya.</string>
+    <string name="support_note">Bayaran sekali melalui Google Play.\nIa tidak membuka apa-apa ciri, dan ia bukan derma amal.</string>
+    <string name="support_give">Sokong dengan %1$s</string>
+    <string name="support_thanks_title">Terima kasih</string>
+    <string name="support_thanks_body">Sokongan anda membantu Minhad kekal percuma untuk semua, dan terus bertambah baik.</string>
+    <string name="support_again">Sokong lagi</string>
+    <string name="support_unavailable_title">Sokongan memerlukan internet dan Google Play</string>
+    <string name="support_unavailable_body">Semua yang lain dalam Minhad berfungsi tanpanya.</string>
+    <string name="support_retry">Cuba lagi</string>
+    <string name="support_pending">Bayaran anda sedang diproses. Google Play akan menyelesaikannya. Tiada apa-apa lagi yang perlu dilakukan.</string>
+    <string name="support_failed">Bayaran tidak berjaya. Sila cuba lagi kemudian.</string>
+    <string name="support_loading">Memuatkan jumlah</string>
+    <string name="support_card_title">Minhad percuma, tanpa iklan</string>
+    <string name="support_card_body">Jika ia membantu anda, anda boleh menyokong pembangunannya.</string>
+    <string name="support_card_dismiss">Bukan sekarang</string>
+</resources>

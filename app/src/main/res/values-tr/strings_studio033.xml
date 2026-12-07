@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.33. Turkish (0.34, Beta). -->
+<resources>
+    <string name="studio_customise">Özelleştir</string>
+    <string name="studio_tag_edited">Düzenlendi</string>
+    <string name="studio_tag_mine">Tasarımım</string>
+    <string name="studio_rename">Yeniden adlandır</string>
+    <string name="studio_rename_title">Bu tasarımı yeniden adlandırın</string>
+    <string name="studio_deleted">“%1$s” silindi</string>
+    <string name="studio_saved_toast">Tasarımlarınıza kaydedildi</string>
+    <string name="studio_save_short">Kaydet</string>
+    <string name="studio_save_desc">Tasarımım olarak kaydet</string>
+    <string name="studio_save_changes">Değişiklikleri kaydet</string>
+    <string name="studio_count">%1$s / %2$s</string>
+
+    <string name="studio_tab_layout">Düzen</string>
+    <string name="studio_tab_colours">Renkler</string>
+
+    <string name="studio_hint2">Değiştirmek için saatteki herhangi bir şeye dokunun. Taşımak için sürükleyin.</string>
+    <string name="studio_aod_showing">Saatiniz uykudayken böyle görünür.</string>
+    <string name="studio_stage_desc">Saat kadranınız. Altındaki liste her yere göre değişir.</string>
+
+    <string name="studio_place_upper">En üst</string>
+    <string name="studio_place_top">Üst</string>
+    <string name="studio_place_center">Orta</string>
+    <string name="studio_place_bottom">Alt</string>
+    <string name="studio_place_lower">En alt</string>
+    <string name="studio_place_left">Sol</string>
+    <string name="studio_place_right">Sağ</string>
+    <string name="studio_place_holds">%1$s: %2$s</string>
+    <string name="studio_place_empty">%1$s: boş</string>
+    <string name="studio_empty">Boş</string>
+    <string name="studio_move_named">Taşı: %1$s</string>
+
+    <string name="studio_show_here">Burada göster</string>
+    <string name="studio_nothing">Hiçbiri</string>
+    <string name="studio_tap_title">Saate dokununca açılır</string>
+    <string name="studio_tap_minhad">Minhad</string>
+    <string name="studio_move_to">Şuraya taşı</string>
+    <string name="studio_seconds_show">Saniyeyi göster</string>
+
+    <string name="studio_col_accent">Vurgular</string>
+    <string name="studio_col_text">Ana yazı</string>
+    <string name="studio_col_soft">Küçük yazı</string>
+    <string name="studio_own_colours">Kendi renkleriniz</string>
+    <string name="studio_swatch_n">Renk %1$s</string>
+
+    <string name="studio_marks2">Saat işaretleri</string>
+    <string name="studio_marks_lines">Çizgiler</string>
+    <string name="studio_marks_numbers">Rakamlar</string>
+    <string name="studio_ring">Halka</string>
+    <string name="studio_ring_none">Yok</string>
+    <string name="studio_ring_prayer">Sonraki vakit</string>
+    <string name="studio_ring_day">Bütün gün</string>
+    <string name="studio_ring_desc">Sonraki vakit: halka sonraki vakte kadar dolar. Bütün gün: bugünün tüm vakitleri ve Güneş, kenar boyunca.</string>
+    <string name="studio_seconds_hand">Saniye</string>
+    <string name="studio_dial_digital">Bu kadran saati dijital rakamlarla gösterir. İbre veya saat rakamları seçmek dijital rakamları kaldırır.</string>
+    <string name="studio_numbers_room">Saat rakamları için En üst ve En alt boş olmalıdır.</string>
+    <string name="studio_edge_over_numbers">Saat rakamları buraya taşar: burada bir şey seçmek onları çizgiye çevirir.</string>
+    <string name="studio_time_over_hands">Bu kadranda saati ibreler gösterir. Saat’i seçmek ibreleri kaldırır.</string>
+
+    <string name="studio_aod_when">Saatiniz uykudayken göster</string>
+    <string name="studio_aod_all">Her şey, soluk</string>
+    <string name="studio_aod_keep2">Göstermeye devam et</string>
+    <string name="studio_protect">Ekranı koru</string>
+    <string name="studio_protect_desc">Kadranı her dakika biraz kaydırır.</string>
+    <string name="studio_outline2">Çerçeveli rakamlar</string>
+    <string name="studio_outline2_desc">Daha az piksel yakar: pil tasarrufu sağlar.</string>
+
+    <string name="studio_st_connected">%1$s bağlı</string>
+    <string name="studio_st_none_t">Bağlı saat yok</string>
+    <string name="studio_st_none_d">Tasarımınız, saatiniz bağlandığında gönderilir.</string>
+    <string name="studio_st_pick_t">Saatinizde son bir adım</string>
+    <string name="studio_st_pick_d">Saat kadranına dokunup basılı tutun, sonra Minhad Studio’yu seçin.</string>
+    <string name="studio_st_update_t">Saatinizin güncellenmesi gerekiyor</string>
+    <string name="studio_st_update_d">Minhad Studio’yu kullanmak için saatinizdeki Minhad’ı güncelleyin.</string>
+    <string name="studio_st_level_d">Bu tasarımın tamamını göstermek için saatinizdeki Minhad’ı güncelleyin. Gerisi zaten görünüyor.</string>
+    <string name="studio_st_health_t">Nabız ve adımlara izin verin</string>
+    <string name="studio_st_health_d">Saatinizde: Minhad’ı açın, sonra Ayarlar, sonra Saat kadranı.</string>
+    <string name="studio_st_unsupported_t">Bu saat Minhad Studio’yu kullanamaz</string>
+    <string name="studio_st_unsupported_d">Wear OS 6 ile gelen bir saat, Galaxy Watch sayfasındaki Minhad kadranlarını kullanır.</string>
+    <string name="studio_st_failed_t">Gönderilemedi</string>
+    <string name="studio_st_failed_d">Wear OS bu telefonda yanıt vermedi.</string>
+    <string name="studio_try_again">Tekrar deneyin</string>
+    <string name="studio_asleep">Uykuda</string>
+    <string name="studio_asleep_desc">Saatiniz uykudayken nasıl göründüğünü göster</string>
+</resources>

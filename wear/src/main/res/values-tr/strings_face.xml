@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio and the watch's settings. Turkish (0.34, Beta). -->
+<resources>
+    <string name="studio_face_name">Minhad Studio</string>
+    <string name="settings_face">Saat kadranı</string>
+    <string name="settings_times">Namaz vakitleri</string>
+    <string name="settings_display">Dil</string>
+    <string name="settings_alerts_phone">Telefonunuzdaki Minhad’da ayarlanır.</string>
+    <string name="settings_alerts_off">Kapalı</string>
+    <string name="settings_alerts_on">Açık · %1$s</string>
+    <string name="settings_alerts_from_phone">Telefonunuzda ayarlanır</string>
+    <string name="studio_in_use">Kullanımda</string>
+    <string name="studio_not_in_use">Kullanımda değil</string>
+    <string name="studio_show">Minhad Studio’yu göster</string>
+    <string name="studio_pick_hint">Kadrana dokunup basılı tutun, sonra Minhad Studio’yu seçin.</string>
+    <string name="studio_design_on_phone">Telefonunuzdaki Minhad’da tasarlayın.</string>
+    <string name="studio_unsupported">Minhad Studio bu saatte kullanılamıyor. Aşağıdan bir kadran seçin.</string>
+    <string name="faces_classic">Minhad kadranları (Wear OS 6)</string>
+    <string name="hijri_adjust">Hicri tarih</string>
+    <string name="hijri_adjust_none">Hesaplandığı gibi (Ümmü’l-Kurâ)</string>
+    <string name="hijri_adjust_days">%1$s gün</string>
+    <string name="display_language">Dil</string>
+    <string name="display_follow">Saatle aynı</string>
+    <string name="display_en">English</string>
+    <string name="display_ar">العربية</string>
+    <string name="display_digits">Rakamlar</string>
+    <string name="display_digits_western">123</string>
+    <string name="display_digits_arabic">١٢٣</string>
+    <string name="display_clock">Saat</string>
+    <string name="display_12">12 saat</string>
+    <string name="display_24">24 saat</string>
+    <string name="settings_from_phone_note">Yöntem, yer ve dil telefonunuzdan gelir.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samsung Health on Minhad Studio's face. Turkish (0.34, Beta). -->
+<resources>
+    <string name="health_allow">Kadranda Samsung Health’i göster</string>
+    <string name="health_why">Kadranın nabzınızı ve adımlarınızı göstermesini sağlar. Minhad yalnızca Samsung Health’in kaydettiklerini gösterir.</string>
+    <string name="health_from_samsung">Nabız ve adımlar Samsung Health’ten gelir. Değiştirmek için kadrana dokunup basılı tutun, sonra Özelleştir’e dokunun.</string>
+    <string name="health_slot_heart">Nabız</string>
+    <string name="health_slot_steps">Adımlar</string>
+</resources>

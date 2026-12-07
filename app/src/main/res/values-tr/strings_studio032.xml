@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.32. Turkish (0.34, Beta). -->
+<resources>
+    <string name="studio_sec_lang">Dil ve rakamlar</string>
+    <string name="studio_add">Ekle</string>
+    <string name="studio_reset">Sıfırla</string>
+    <string name="studio_reset_desc">Bu tasarımın başlangıç hâline dön</string>
+    <string name="studio_page_of">Tasarım %1$s / %2$s</string>
+    <string name="studio_on_watch">Saatinizde</string>
+    <string name="studio_status_changed2">Değişiklikleriniz henüz saatinizde değil.</string>
+
+    <string name="studio_tpl_sport">Spor</string>
+    <string name="studio_tpl_classic">Klasik</string>
+
+    <string name="studio_tpl_horizon_desc">Minhad’a özgü: gece kum tepelerinin üstünde saat ve sonraki vakit</string>
+    <string name="studio_tpl_minimal_desc">Temiz ve modern: tarih, saat, sonraki vakit</string>
+    <string name="studio_tpl_classic_desc">Altın renginde zarif ibreler ve rakamlar, Hicri tarih</string>
+    <string name="studio_tpl_sport_desc">Nabız, adımlar, büyük geri sayım, yüksek kontrast</string>
+    <string name="studio_tpl_timetable_desc">Bugünün tüm namaz vakitleri bir bakışta</string>
+
+    <string name="studio_pal_volt">Limon</string>
+    <string name="studio_pal_ember">Kor</string>
+    <string name="studio_pal_ocean">Okyanus</string>
+    <string name="studio_pal_mono">Beyaz</string>
+
+    <string name="studio_el_heart">Nabız</string>
+    <string name="studio_el_steps">Adımlar</string>
+    <string name="studio_health_sample">Buradaki nabız ve adımlar örnektir. Saatiniz sizinkini gösterir.</string>
+    <string name="studio_reset_title">Bu tasarım sıfırlansın mı?</string>
+    <string name="studio_reset_body">Başlangıç hâline döner. Geri al, değişikliklerinizi geri getirir.</string>
+    <string name="studio_reset_confirm">Tasarımı sıfırla</string>
+    <string name="studio_size_xl">Çok büyük</string>
+</resources>

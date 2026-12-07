@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio 0.33. Malay (0.34, Beta). -->
+<resources>
+    <string name="studio_customise">Sesuaikan</string>
+    <string name="studio_tag_edited">Disunting</string>
+    <string name="studio_tag_mine">Reka bentuk saya</string>
+    <string name="studio_rename">Namakan semula</string>
+    <string name="studio_rename_title">Namakan semula reka bentuk ini</string>
+    <string name="studio_deleted">“%1$s” dipadam</string>
+    <string name="studio_saved_toast">Disimpan ke reka bentuk anda</string>
+    <string name="studio_save_short">Simpan</string>
+    <string name="studio_save_desc">Simpan sebagai reka bentuk saya</string>
+    <string name="studio_save_changes">Simpan perubahan</string>
+    <string name="studio_count">%1$s daripada %2$s</string>
+
+    <string name="studio_tab_layout">Susun atur</string>
+    <string name="studio_tab_colours">Warna</string>
+
+    <string name="studio_hint2">Ketik apa-apa pada jam untuk mengubahnya. Seret untuk mengalihkannya.</string>
+    <string name="studio_aod_showing">Beginilah rupanya semasa jam tangan anda tidur.</string>
+    <string name="studio_stage_desc">Muka jam anda. Senarai di bawahnya berubah mengikut tempat.</string>
+
+    <string name="studio_place_upper">Paling atas</string>
+    <string name="studio_place_top">Atas</string>
+    <string name="studio_place_center">Tengah</string>
+    <string name="studio_place_bottom">Bawah</string>
+    <string name="studio_place_lower">Paling bawah</string>
+    <string name="studio_place_left">Kiri</string>
+    <string name="studio_place_right">Kanan</string>
+    <string name="studio_place_holds">%1$s: %2$s</string>
+    <string name="studio_place_empty">%1$s: kosong</string>
+    <string name="studio_empty">Kosong</string>
+    <string name="studio_move_named">Alihkan ke %1$s</string>
+
+    <string name="studio_show_here">Tunjukkan di sini</string>
+    <string name="studio_nothing">Tiada</string>
+    <string name="studio_tap_title">Ketikan pada jam membuka</string>
+    <string name="studio_tap_minhad">Minhad</string>
+    <string name="studio_move_to">Alihkan ke</string>
+    <string name="studio_seconds_show">Tunjukkan saat</string>
+
+    <string name="studio_col_accent">Serlahan</string>
+    <string name="studio_col_text">Teks utama</string>
+    <string name="studio_col_soft">Teks kecil</string>
+    <string name="studio_own_colours">Warna anda sendiri</string>
+    <string name="studio_swatch_n">Warna %1$s</string>
+
+    <string name="studio_marks2">Tanda jam</string>
+    <string name="studio_marks_lines">Garisan</string>
+    <string name="studio_marks_numbers">Nombor</string>
+    <string name="studio_ring">Gelang</string>
+    <string name="studio_ring_none">Tiada</string>
+    <string name="studio_ring_prayer">Solat seterusnya</string>
+    <string name="studio_ring_day">Sepanjang hari</string>
+    <string name="studio_ring_desc">Solat seterusnya: gelang terisi sehingga solat seterusnya. Sepanjang hari: semua solat hari ini dan Matahari, di sekeliling tepi.</string>
+    <string name="studio_seconds_hand">Saat</string>
+    <string name="studio_dial_digital">Muka ini menunjukkan masa dalam digit. Memilih jarum, atau nombor jam, akan membuang digit itu.</string>
+    <string name="studio_numbers_room">Nombor jam memerlukan Paling atas dan Paling bawah kosong.</string>
+    <string name="studio_edge_over_numbers">Nombor jam akan bertembung dengan tempat ini: memilih sesuatu di sini menukarnya kepada garisan.</string>
+    <string name="studio_time_over_hands">Pada muka ini jarum menunjukkan masa. Memilih Masa akan membuang jarum.</string>
+
+    <string name="studio_aod_when">Semasa jam tangan anda tidur, tunjukkan</string>
+    <string name="studio_aod_all">Semuanya, dimalapkan</string>
+    <string name="studio_aod_keep2">Terus tunjukkan</string>
+    <string name="studio_protect">Lindungi skrin</string>
+    <string name="studio_protect_desc">Menganjak muka sedikit setiap minit.</string>
+    <string name="studio_outline2">Nombor bergaris luar</string>
+    <string name="studio_outline2_desc">Menyalakan lebih sedikit piksel: menjimatkan bateri.</string>
+
+    <string name="studio_st_connected">%1$s bersambung</string>
+    <string name="studio_st_none_t">Tiada jam tangan bersambung</string>
+    <string name="studio_st_none_d">Reka bentuk anda dihantar apabila jam tangan anda bersambung.</string>
+    <string name="studio_st_pick_t">Satu langkah lagi, pada jam tangan anda</string>
+    <string name="studio_st_pick_d">Sentuh lama muka jam, kemudian pilih Minhad Studio.</string>
+    <string name="studio_st_update_t">Jam tangan anda perlu dikemas kini</string>
+    <string name="studio_st_update_d">Kemas kini Minhad pada jam tangan anda untuk menggunakan Minhad Studio.</string>
+    <string name="studio_st_level_d">Kemas kini Minhad pada jam tangan anda untuk menunjukkan keseluruhan reka bentuk ini. Selebihnya sudah dipaparkan.</string>
+    <string name="studio_st_health_t">Benarkan kadar jantung dan langkah</string>
+    <string name="studio_st_health_d">Pada jam tangan anda: buka Minhad, kemudian Tetapan, kemudian Muka jam.</string>
+    <string name="studio_st_unsupported_t">Jam tangan ini tidak boleh menggunakan Minhad Studio</string>
+    <string name="studio_st_unsupported_d">Jam tangan yang datang dengan Wear OS 6 menggunakan muka Minhad di halaman Galaxy Watch.</string>
+    <string name="studio_st_failed_t">Tidak dapat menghantar</string>
+    <string name="studio_st_failed_d">Wear OS tidak menjawab pada telefon ini.</string>
+    <string name="studio_try_again">Cuba lagi</string>
+    <string name="studio_asleep">Tidur</string>
+    <string name="studio_asleep_desc">Tunjukkan rupanya semasa jam tangan anda tidur</string>
+</resources>

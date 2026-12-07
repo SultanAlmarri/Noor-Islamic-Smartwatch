@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio and the watch's settings. Indonesian (0.34, Beta). -->
+<resources>
+    <string name="studio_face_name">Minhad Studio</string>
+    <string name="settings_face">Tampilan jam</string>
+    <string name="settings_times">Waktu salat</string>
+    <string name="settings_display">Bahasa</string>
+    <string name="settings_alerts_phone">Diatur di Minhad pada ponsel Anda.</string>
+    <string name="settings_alerts_off">Nonaktif</string>
+    <string name="settings_alerts_on">Aktif · %1$s</string>
+    <string name="settings_alerts_from_phone">Diatur di ponsel Anda</string>
+    <string name="studio_in_use">Digunakan</string>
+    <string name="studio_not_in_use">Tidak digunakan</string>
+    <string name="studio_show">Tampilkan Minhad Studio</string>
+    <string name="studio_pick_hint">Sentuh lama tampilan jam, lalu pilih Minhad Studio.</string>
+    <string name="studio_design_on_phone">Desain di Minhad pada ponsel Anda.</string>
+    <string name="studio_unsupported">Minhad Studio tidak tersedia di jam ini. Pilih tampilan di bawah.</string>
+    <string name="faces_classic">Tampilan Minhad (Wear OS 6)</string>
+    <string name="hijri_adjust">Tanggal Hijriah</string>
+    <string name="hijri_adjust_none">Sesuai perhitungan (Ummul Qura)</string>
+    <string name="hijri_adjust_days">%1$s hari</string>
+    <string name="display_language">Bahasa</string>
+    <string name="display_follow">Sama dengan jam</string>
+    <string name="display_en">English</string>
+    <string name="display_ar">العربية</string>
+    <string name="display_digits">Angka</string>
+    <string name="display_digits_western">123</string>
+    <string name="display_digits_arabic">١٢٣</string>
+    <string name="display_clock">Jam</string>
+    <string name="display_12">12 jam</string>
+    <string name="display_24">24 jam</string>
+    <string name="settings_from_phone_note">Metode, tempat, dan bahasa berasal dari ponsel Anda.</string>
+</resources>

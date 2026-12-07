@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samsung Health on Minhad Studio's face. Indonesian (0.34, Beta). -->
+<resources>
+    <string name="health_allow">Tampilkan Samsung Health di tampilan jam</string>
+    <string name="health_why">Memungkinkan tampilan jam menunjukkan detak jantung dan langkah Anda. Minhad hanya menampilkan yang dicatat Samsung Health.</string>
+    <string name="health_from_samsung">Detak jantung dan langkah berasal dari Samsung Health. Untuk mengubahnya, sentuh lama tampilan jam, lalu Sesuaikan.</string>
+    <string name="health_slot_heart">Detak jantung</string>
+    <string name="health_slot_steps">Langkah</string>
+</resources>

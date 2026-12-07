@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minhad Studio, the watch-face editor. Turkish (0.34, Beta). -->
+<resources>
+    <string name="studio_title">Minhad Studio</string>
+    <string name="studio_card_open">Saat kadranınızı tasarlayın</string>
+    <string name="studio_card_edit">Tasarımınızı düzenleyin</string>
+    <string name="studio_undo">Geri al</string>
+    <string name="studio_redo">Yinele</string>
+    <string name="studio_aod">Her zaman açık</string>
+    <string name="studio_preview_desc">Saat kadranınızın, saatin çizdiği hâliyle önizlemesi</string>
+
+    <string name="studio_tab_dial">Kadran</string>
+
+
+    <string name="studio_size">Boyut</string>
+    <string name="studio_size_s">Küçük</string>
+    <string name="studio_size_m">Orta</string>
+    <string name="studio_size_l">Büyük</string>
+    <string name="studio_colour">Renk</string>
+    <string name="studio_colour_custom">Kendi renginiz</string>
+    <string name="studio_tap_none">Hiçbiri</string>
+    <string name="studio_tap_qibla">Kıble</string>
+    <string name="studio_tap_tasbih">Tesbih</string>
+    <string name="studio_tap_calendar">Takvim</string>
+    <string name="studio_label_text">Yazı</string>
+    <string name="studio_label_hint">Minhad</string>
+
+    <string name="studio_el_time">Saat</string>
+    <string name="studio_el_date">Tarih</string>
+    <string name="studio_el_weekday">Gün</string>
+    <string name="studio_el_hijri">Hicri tarih</string>
+    <string name="studio_el_next">Sonraki vakit</string>
+    <string name="studio_el_countdown">Geri sayım</string>
+    <string name="studio_el_times">Bugünün vakitleri</string>
+    <string name="studio_el_gauge">Vakit göstergesi</string>
+    <string name="studio_el_sun">Güneş yayı</string>
+    <string name="studio_el_qibla">Kıble</string>
+    <string name="studio_el_battery">Pil</string>
+    <string name="studio_el_label">Yazı</string>
+
+    <string name="studio_tpl_horizon">Ufuk</string>
+    <string name="studio_tpl_dial">Kadran</string>
+    <string name="studio_tpl_minimal">Sade</string>
+    <string name="studio_tpl_day">Gün kadranı</string>
+    <string name="studio_tpl_timetable">Vakit çizelgesi</string>
+    <string name="studio_tpl_kufi">Kufi</string>
+    <string name="studio_tpl_sun">Güneş</string>
+    <string name="studio_save_title">Bu tasarıma ad verin</string>
+    <string name="studio_saved_default">Kadranım %1$d</string>
+    <string name="studio_delete">Sil</string>
+    <string name="studio_cancel">İptal</string>
+
+    <string name="studio_pal_gold">Altın</string>
+    <string name="studio_pal_emerald">Zümrüt</string>
+    <string name="studio_pal_turquoise">Turkuaz</string>
+    <string name="studio_pal_rose">Gül</string>
+    <string name="studio_pal_silver">Gümüş</string>
+    <string name="studio_pal_sand">Kum</string>
+    <string name="studio_pal_dusk">Alacakaranlık</string>
+    <string name="studio_colours">Renkler</string>
+    <string name="studio_background">Arka plan</string>
+    <string name="studio_bg_black">Siyah</string>
+    <string name="studio_bg_solid">Renk</string>
+    <string name="studio_bg_gradient">Geçişli</string>
+    <string name="studio_bg_dunes">Gece kum tepeleri</string>
+    <string name="studio_bg_colour">Arka plan rengi</string>
+    <string name="studio_font">Yazı tipi</string>
+    <string name="studio_font_light">İnce</string>
+    <string name="studio_font_regular">Normal</string>
+    <string name="studio_font_medium">Kalın</string>
+    <string name="studio_font_kufi">Kufi</string>
+
+    <string name="studio_hands">İbreler</string>
+    <string name="studio_hands_none">Yok</string>
+    <string name="studio_hands_classic">Klasik</string>
+    <string name="studio_hands_slim">İnce</string>
+    <string name="studio_hands_bold">Kalın</string>
+    <string name="studio_marks_none">Yok</string>
+    <string name="studio_marks_dots">Noktalar</string>
+    <string name="studio_seconds_desc">Biraz daha fazla pil kullanır.</string>
+
+    <string name="studio_aod_minimal">Saat ve sonraki vakit</string>
+    <string name="studio_aod_time">Yalnızca saat</string>
+    <string name="studio_aod_custom">Siz seçin</string>
+    <string name="studio_aod_keep_desc">Saat her zaman kalır.</string>
+
+    <string name="studio_language">Dil</string>
+    <string name="studio_follow_app">Uygulama gibi</string>
+    <string name="studio_lang_en">İngilizce</string>
+    <string name="studio_lang_ar">Arapça</string>
+    <string name="studio_digits">Rakamlar</string>
+    <string name="studio_digits_western">Batı</string>
+    <string name="studio_digits_arabic">Arap-Hint</string>
+    <string name="studio_clock">Saat</string>
+    <string name="studio_clock_12">%1$s saat</string>
+    <string name="studio_clock_24">%1$s saat</string>
+
+    <string name="studio_send">Saatimde ayarla</string>
+    <string name="studio_sending">Gönderiliyor…</string>
+    <string name="studio_status_sent">Gönderildi. Saatiniz bekleniyor…</string>
+    <string name="studio_status_showing">Saatinizde, şu an gösteriliyor.</string>
+
+    <string name="studio_pick_colour">Renk seçin</string>
+    <string name="studio_hue">Renk</string>
+    <string name="studio_lightness">Parlaklık</string>
+    <string name="studio_done">Bitti</string>
+</resources>
