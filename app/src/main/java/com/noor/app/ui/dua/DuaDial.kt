@@ -2,6 +2,7 @@ package com.noor.app.ui.dua
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -171,7 +172,9 @@ private fun Mark(name: String, time: String, bead: Color, tint: Color, onClick: 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(bead))
+            // On the light page the pale beads (midnight's white, the last third's gold) get a fine dark rim to be seen.
+            Box(Modifier.size(7.dp).clip(CircleShape).background(bead)
+                .then(if (c.isDark) Modifier else Modifier.border(0.8.dp, Color(0xFF0C1537).copy(alpha = 0.28f), CircleShape)))
             Spacer(Modifier.width(5.dp))
             Text(name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
