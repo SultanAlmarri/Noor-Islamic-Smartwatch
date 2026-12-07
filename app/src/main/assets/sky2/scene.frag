@@ -38,6 +38,25 @@ uniform vec4 uMeteor;         // a shooting star: how far along its track (0..1;
 
 out vec4 o;
 
+// (0.35) The noise tile (tNoise2D) has mipmaps, and nearly all of its reads stand in branches taken by some pixels and
+// not by their neighbours (the water, the beach, a cloud in a flash, the fog, the night), where a GPU's own measure of
+// how fast a coordinate changes from pixel to pixel is undefined: what one GPU drew there another did not. Each read is
+// told that change instead (textureGrad), worked out from the geometry; where the measure is defined it is the same.
+// A point q on a level plane seen along a ray (x across, y ahead; h: how far the plane lies under, or over, the eye, in
+// q's units): how it moves from one pixel of this pass to the next. xy: a pixel across; zw: a pixel down.
+vec4 planeD(vec2 q, float h) {
+    vec2 r = uView / uRes;
+    float a = abs(q.y);
+    return vec4(a / uCam.x * r.x, 0.0, q * (a / (uCam.x * max(abs(h), 1e-4))) * r.y);
+}
+// How a direction's elevation (degrees) changes from one pixel of this pass to the next: across, down.
+vec2 elD(vec3 rd) {
+    vec2 r = uView / uRes;
+    float c = max(sqrt(max(1.0 - rd.y * rd.y, 0.0)), 1e-4);
+    float k = max(rd.z, 1e-4) / (uCam.x * DEG);
+    return vec2(abs(rd.y * rd.x) / c * k * r.x, c * k * r.y);
+}
+
 vec3 skyAt(vec2 vp) { return texture(tSky, vec2(vp.x / uView.x, 1.0 - vp.y / uView.y)).rgb; }
 
 
@@ -97,7 +116,9 @@ vec4 milkyWay(vec3 d) {
 
 // The aurora: curtains of light a hundred kilometres up and more, folded along the far sky, green at their sharp
 // lower border and fading upward into red and violet, with fine rays along the field lines. They drift and pulse.
-vec3 aurora(vec3 rd, float jit) {
+// (djit: how jit differs at the next pixel across and down: it moves each layer's height, and so how fast the pattern
+// changes from pixel to pixel; until 0.34 the GPU measured that itself, and the curtains owe their softness to it.)
+vec3 aurora(vec3 rd, float jit, vec2 djit) {
     float s = uSky.x;
     if (s <= 0.01 || rd.y < 0.03) return vec3(0.0);
     vec3 col = vec3(0.0);
@@ -105,10 +126,16 @@ vec3 aurora(vec3 rd, float jit) {
         float h = 95.0 + (float(i) + jit) * 8.0;
         vec2 p = rd.xz * (h / rd.y);
         vec2 q = p * 0.0035 + vec2(uTime * 0.0035, uTime * 0.0011);
-        float w = texture(tNoise2D, q * 0.33 + 0.3).r;
-        float band = 1.0 - abs(texture(tNoise2D, vec2(q.x * 0.55 + w * 0.6, q.y * 0.13 + 0.2)).g * 2.0 - 1.0);
+        vec4 dq = (planeD(p, h) + vec4(p * (8.0 * djit.x), p * (8.0 * djit.y)) / h) * 0.0035;
+        vec2 wx = dq.xy * 0.33, wy = dq.zw * 0.33;
+        float w = textureGrad(tNoise2D, q * 0.33 + 0.3, wx, wy).r;
+        // (The next two are read where w bends them: how w itself changes to the next pixel, as the GPU would find it.)
+        float dwx = textureGrad(tNoise2D, (q + dq.xy) * 0.33 + 0.3, wx, wy).r - w, dwy = textureGrad(tNoise2D, (q + dq.zw) * 0.33 + 0.3, wx, wy).r - w;
+        float band = 1.0 - abs(textureGrad(tNoise2D, vec2(q.x * 0.55 + w * 0.6, q.y * 0.13 + 0.2),
+            vec2(dq.x * 0.55 + dwx * 0.6, dq.y * 0.13), vec2(dq.z * 0.55 + dwy * 0.6, dq.w * 0.13)).g * 2.0 - 1.0);
         float fil = pow(band, 10.0);
-        float ray = 0.45 + 0.55 * texture(tNoise2D, vec2(q.x * 11.0 + w * 4.0, q.y * 1.1 + uTime * 0.01)).r;
+        float ray = 0.45 + 0.55 * textureGrad(tNoise2D, vec2(q.x * 11.0 + w * 4.0, q.y * 1.1 + uTime * 0.01),
+            vec2(dq.x * 11.0 + dwx * 4.0, dq.y * 1.1), vec2(dq.z * 11.0 + dwy * 4.0, dq.w * 1.1)).r;
         float hk = (h - 95.0) / 160.0;
         float profile = smoothstep(0.0, 0.05, hk) * exp(-hk * 3.4);
         vec3 c = mix(vec3(0.16, 1.0, 0.42), vec3(0.55, 0.18, 0.80), smoothstep(0.22, 0.85, hk));
@@ -238,7 +265,7 @@ vec3 cloudsOver(vec3 col, vec2 vp, out float through) {
         float form = luma(c.rgb / max(c.a, 1e-3));
         form = form / (form + 0.10);
         float fall = 0.85 * exp(-sq(th / 0.055)) + 0.40 * exp(-sq(th / 0.14)) + 0.03;
-        float veins = texture(tNoise2D, vp / uView.x * 3.1 + uFlash.xy * 7.0).b;
+        float veins = textureGrad(tNoise2D, vp / uView.x * 3.1 + uFlash.xy * 7.0, vec2(3.1 / uRes.x, 0.0), vec2(0.0, 3.1 * uView.y / (uView.x * uRes.y))).b;
         c.rgb += c.a * vec3(0.72, 0.80, 1.0) * uFlash.w * dark * fall * (0.15 + 0.85 * form) * (0.7 + 0.6 * veins) * 0.48;
     }
     col = col * (1.0 - c.a) + c.rgb; through *= 1.0 - c.a;
@@ -253,15 +280,17 @@ vec3 bolt(vec3 rd) {
     float az = atan(rd.x, rd.z) / DEG;
     float s = uBolt.w;
     float down = uBolt.y - el;                                   // degrees below its top
-    float path = uBolt.x + (texture(tNoise2D, vec2(el * 0.11 + s, s * 0.37)).r - 0.5) * 2.6 * smoothstep(0.0, 2.0, down)
-               + (texture(tNoise2D, vec2(el * 0.53 + s * 1.7, 0.61)).g - 0.5) * 0.8 + (texture(tNoise2D, vec2(el * 2.3, s)).b - 0.5) * 0.20;
+    vec2 de = elD(rd);
+    float path = uBolt.x + (textureGrad(tNoise2D, vec2(el * 0.11 + s, s * 0.37), vec2(de.x * 0.11, 0.0), vec2(de.y * 0.11, 0.0)).r - 0.5) * 2.6 * smoothstep(0.0, 2.0, down)
+               + (textureGrad(tNoise2D, vec2(el * 0.53 + s * 1.7, 0.61), vec2(de.x * 0.53, 0.0), vec2(de.y * 0.53, 0.0)).g - 0.5) * 0.8
+               + (textureGrad(tNoise2D, vec2(el * 2.3, s), vec2(de.x * 2.3, 0.0), vec2(de.y * 2.3, 0.0)).b - 0.5) * 0.20;
     float px = 47.0 / uRes.x;                                    // a pixel of this picture, in degrees
     float w = max(0.045, 0.85 * px);
     float d = abs(az - path);
     float line = exp(-sq(d / w)) * 9.0 + 0.16 * exp(-d / 0.30) + 0.03 * exp(-d / 1.4);
     // (The branch: it leaves the stroke a third of the way down and dies out before the ground.)
-    float lean = (texture(tNoise2D, vec2(s * 0.71, 0.13)).r < 0.5 ? -1.0 : 1.0);
-    float bd = abs(az - (path + lean * (0.35 * max(down - 0.33 * uBolt.y, 0.0) + (texture(tNoise2D, vec2(el * 0.9 + s * 3.1, 0.29)).r - 0.5) * 0.5)));
+    float lean = (textureLod(tNoise2D, vec2(s * 0.71, 0.13), 0.0).r < 0.5 ? -1.0 : 1.0);
+    float bd = abs(az - (path + lean * (0.35 * max(down - 0.33 * uBolt.y, 0.0) + (textureGrad(tNoise2D, vec2(el * 0.9 + s * 3.1, 0.29), vec2(de.x * 0.9, 0.0), vec2(de.y * 0.9, 0.0)).r - 0.5) * 0.5)));
     line += exp(-sq(bd / w)) * 3.5 * smoothstep(0.33 * uBolt.y, 0.40 * uBolt.y, down) * smoothstep(0.85 * uBolt.y, 0.6 * uBolt.y, down);
     return vec3(0.80, 0.86, 1.0) * uBolt.z * line * smoothstep(uBolt.y + 0.5, uBolt.y - 0.6, el);
 }
@@ -341,7 +370,8 @@ vec3 heavens(vec3 rd, vec2 vp, float soft, float sunShows) {
         col += mw.rgb * smoothstep(0.55, 1.0, uNight) * clear * (1.0 - 0.7 * uMoon.w * smoothstep(0.0, 0.2, uMoon.y));
         // (Where the sharp cut has the real stars, none are made up.)
         if (soft < 0.5) col += faintStars(rd, alt) * dark * clear * (1.0 - mw.a);
-        col += aurora(rd, ign(gl_FragCoord.xy)) * uNight * uNight;
+        float jit = ign(gl_FragCoord.xy);
+        col += aurora(rd, jit, vec2(ign(gl_FragCoord.xy + vec2(1.0, 0.0)), ign(gl_FragCoord.xy + vec2(0.0, 1.0))) - jit) * uNight * uNight;
     }
     vec4 moon = moonDisc(rd);
     col = col * (1.0 - moon.a * 0.85 * uNight) + moon.rgb;
@@ -376,7 +406,12 @@ vec3 heavens(vec3 rd, vec2 vp, float soft, float sunShows) {
 float fogDepth(vec3 rd, float seen, float ya, float HF, out float banks) {
     float yb = max(ya + rd.y * seen * 0.001, 0.0);
     float lay = abs(yb - ya) > 1e-4 ? HF / (yb - ya) * (exp(-ya / HF) - exp(-yb / HF)) : exp(-ya / HF);
-    banks = 0.65 + 0.7 * texture(tNoise2D, vec2(atan(rd.x, rd.z) * 0.8 + uTime * 0.0016, 0.31 + log2(max(seen, 10.0)) * 0.13)).r;
+    // (How fast the bearing and the distance change from pixel to pixel: the distance as for level ground, where the
+    // sight meets the land or the water; along the sky it does not change.)
+    vec2 r = uView / uRes;
+    float daz = 0.8 * rd.z * rd.z / (uCam.x * max(rd.x * rd.x + rd.z * rd.z, 1e-6)) * r.x;
+    float dl = seen < 1.0e5 && rd.y < 0.0 ? 0.13 * rd.z / (0.6931 * uCam.x * max(-rd.y, 1e-3)) * r.y : 0.0;
+    banks = 0.65 + 0.7 * textureGrad(tNoise2D, vec2(atan(rd.x, rd.z) * 0.8 + uTime * 0.0016, 0.31 + log2(max(seen, 10.0)) * 0.13), vec2(daz, 0.0), vec2(0.0, dl)).r;
     return 3.4 * uFog.x * banks * seen * 0.001 * lay;
 }
 
@@ -487,7 +522,7 @@ vec4 landAt(vec2 luv, vec3 rd, vec3 hazeCol, out float t) {
 // The slope of the water at a place (m), from a few trains of waves and the ripples of the wind. `t` is how far the eye
 // is: waves too small to be seen from there are left out, and only roughen the reflection (`rough`: as the sea's look
 // was tuned to; `smear`: how far, as a slope, the unseen waves spread what a pixel mirrors).
-vec2 waterSlope(vec2 q, float t, out float rough, out float smear) {
+vec2 waterSlope(vec2 q, float t, float depth, out float rough, out float smear) {
     float wind = mix(0.20, 1.0, uWater.x);
     // What a pixel covers of the water there: so many metres across the view, and many times more along it (far
     // water is seen at a low angle). A wave is drawn only if a pixel can show it; one coming towards us is the first
@@ -524,12 +559,16 @@ vec2 waterSlope(vec2 q, float t, out float rough, out float smear) {
     float seenRmean = saturate(1.6 / (px * 5.0) - 0.4);
     px = px0 * squash;
     float seenR = saturate(1.6 / (px * 5.0) - 0.4);
+    // (depth: how far the water lies under the eye: how fast q moves from pixel to pixel, planeD.)
+    vec4 dq = planeD(q, depth);
     vec2 rq = q * 0.043 + vec2(uTime * 0.021, uTime * 0.013);
-    float n0 = texture(tNoise2D, rq).g, nx = texture(tNoise2D, rq + vec2(e, 0.0)).g, nz = texture(tNoise2D, rq + vec2(0.0, e)).g;
+    vec2 rx = dq.xy * 0.043, ry = dq.zw * 0.043;
+    float n0 = textureGrad(tNoise2D, rq, rx, ry).g, nx = textureGrad(tNoise2D, rq + vec2(e, 0.0), rx, ry).g, nz = textureGrad(tNoise2D, rq + vec2(0.0, e), rx, ry).g;
     g += vec2(nx - n0, nz - n0) / e * 0.011 * wind * seenR;
     float seenS = saturate(0.45 / (px * 5.0) - 0.4);
     vec2 sq = q.yx * 0.17 + vec2(-uTime * 0.034, uTime * 0.027);
-    float m0 = texture(tNoise2D, sq).r, mx = texture(tNoise2D, sq + vec2(e, 0.0)).r, mz = texture(tNoise2D, sq + vec2(0.0, e)).r;
+    vec2 sx = dq.yx * 0.17, sy = dq.wz * 0.17;
+    float m0 = textureGrad(tNoise2D, sq, sx, sy).r, mx = textureGrad(tNoise2D, sq + vec2(e, 0.0), sx, sy).r, mz = textureGrad(tNoise2D, sq + vec2(0.0, e), sx, sy).r;
     g += vec2(mz - m0, mx - m0) / e * 0.0045 * wind * seenS;
     rough = saturate(0.015 + lost * 0.9 + (1.0 - seenRmean) * 0.08 * wind);
     float unR = (1.0 - seenR) * 0.040 * wind, unS = (1.0 - seenS) * 0.020 * wind;
@@ -551,11 +590,14 @@ const float WAVE_T = 7.0;      // seconds from one wave to the next
 // Metres seaward of the sea's mean edge, and metres along it, for a place (m, the eye at the origin).
 float shoreS(vec2 q) { return (q.y - uShore.x - uShore.y * q.x) / sqrt(1.0 + uShore.y * uShore.y); }
 float shoreA(vec2 q) { return (q.x + uShore.y * q.y) / sqrt(1.0 + uShore.y * uShore.y); }
+// (0.35) How those two change for a step v of the place (a step of planeD): along, seaward.
+vec2 shoreD(vec2 v) { return vec2(v.x + uShore.y * v.y, v.y - uShore.y * v.x) / sqrt(1.0 + uShore.y * uShore.y); }
 
 // The waves' clock at a place along the shore, in waves: whole numbers as a front reaches the sea's mean edge there.
-// (No front is straight: it lags and leads along the shore.)
-float waveClock(float a) {
-    float wob = (texture(tNoise2D, vec2(a / 90.0, 0.37)).r - 0.5) * 0.9 + (texture(tNoise2D, vec2(a / 23.0, 0.71)).g - 0.5) * 0.22;
+// (No front is straight: it lags and leads along the shore.) da: how a changes from pixel to pixel (across, down).
+float waveClock(float a, vec2 da) {
+    float wob = (textureGrad(tNoise2D, vec2(a / 90.0, 0.37), vec2(da.x / 90.0, 0.0), vec2(da.y / 90.0, 0.0)).r - 0.5) * 0.9
+              + (textureGrad(tNoise2D, vec2(a / 23.0, 0.71), vec2(da.x / 23.0, 0.0), vec2(da.y / 23.0, 0.0)).g - 0.5) * 0.22;
     return uTime / WAVE_T + wob;
 }
 
@@ -583,17 +625,17 @@ float swell(float s, float a, float c, out float d, out float size) {
 
 // How far up the sand wave n runs at its furthest (m from where the sheet starts): each wave its own, and in lobes
 // along the shore, so the sheet's edge is scalloped.
-float waveReach(float a, float n) {
-    float lobe = texture(tNoise2D, vec2(a / 41.0 + n * 0.61, 0.53 + n * 0.17)).r;
+float waveReach(float a, float n, vec2 da) {
+    float lobe = textureGrad(tNoise2D, vec2(a / 41.0 + n * 0.61, 0.53 + n * 0.17), vec2(da.x / 41.0, 0.0), vec2(da.y / 41.0, 0.0)).r;
     return 4.6 * waveSize(a, n) * (0.55 + 0.90 * lobe);
 }
 
 // How far up the sand (m landward of the mean edge) the sheet of water reaches now.
-float runUp(float a, float c) {
+float runUp(float a, float c, vec2 da) {
     float f = fract(c);
     // It rushes up as the wave arrives and slides back more slowly.
     float up = smoothstep(0.0, 0.20, f) * (1.0 - smoothstep(0.28, 0.95, f));
-    return -0.7 + up * waveReach(a, floor(c));
+    return -0.7 + up * waveReach(a, floor(c), da);
 }
 
 void main() {
@@ -657,32 +699,36 @@ void main() {
             if (zp < 0.0 && zp > -0.6 && zb - zp < 0.25 + 0.004 * tp) { zb = zp; ts = tp; }
         }
         vec2 qg = rd.xz * ts;
+        vec4 dg = planeD(qg, -rd.y * ts);
+        vec2 gx = shoreD(dg.xy), gy = shoreD(dg.zw);       // (along and seaward, a pixel across; a pixel down)
+        vec2 dag = vec2(gx.x, gy.x);
         float ag = shoreA(qg);
-        float cg = waveClock(ag);
+        float cg = waveClock(ag, dag);
         float f0 = fract(cg);
-        float df = runUp(ag, cg) * uShore.z - zb;                            // water over the sand here (m)
+        float df = runUp(ag, cg, dag) * uShore.z - zb;                            // water over the sand here (m)
         if (df > 0.0) {
             water = mix(0.80, 1.0, smoothstep(0.04, 0.35, df));
             damp = 1.0;
             // The sheet's edge: a line of foam while it runs up; lace left on the water as it thins and slides back.
             float adv = 1.0 - smoothstep(0.18, 0.42, f0);
             vec2 lq = vec2(ag * 0.7, shoreS(qg) * 1.2);
-            float lace = texture(tNoise2D, lq * 0.55 + vec2(0.0, uTime * 0.03)).b * 0.45 + texture(tNoise2D, lq * 1.7).b * 0.33
-                       + texture(tNoise2D, lq * 5.3).b * 0.22;
+            vec2 lx = gx * vec2(0.7, 1.2), ly = gy * vec2(0.7, 1.2);
+            float lace = textureGrad(tNoise2D, lq * 0.55 + vec2(0.0, uTime * 0.03), lx * 0.55, ly * 0.55).b * 0.45 + textureGrad(tNoise2D, lq * 1.7, lx * 1.7, ly * 1.7).b * 0.33
+                       + textureGrad(tNoise2D, lq * 5.3, lx * 5.3, ly * 5.3).b * 0.22;
             foam = smoothstep(0.050, 0.006, df) * (0.35 + 0.65 * adv);
             foam = max(foam, smoothstep(0.46, 0.70, lace + 0.32 * adv) * smoothstep(0.24, 0.0, df) * (0.40 + 0.60 * adv));
         } else {
             // Sand the sheet has just left shines with a film of water and mirrors the sky; the film sinks away
             // before the next wave. As high as the largest waves reach the sand stays damp and dark.
             float n0 = floor(cg);
-            float reach = (-0.7 + waveReach(ag, n0)) * uShore.z, last = (-0.7 + waveReach(ag, n0 - 1.0)) * uShore.z;
+            float reach = (-0.7 + waveReach(ag, n0, dag)) * uShore.z, last = (-0.7 + waveReach(ag, n0 - 1.0, dag)) * uShore.z;
             float fresh = smoothstep(reach + 0.015, reach - 0.05, zb) * smoothstep(0.12, 0.25, f0) * (1.0 - 0.55 * smoothstep(0.3, 1.0, f0));
             float old = smoothstep(last + 0.015, last - 0.05, zb) * mix(0.45, 0.28, f0);
             float top = 6.5 * uShore.z;
             damp = smoothstep(top + 0.05, top - 0.10, zb);
             water = 0.78 * max(max(fresh, old), 0.30 * damp);
             // Where the last wave turned back it left a thin line of foam on the sand.
-            float mark = smoothstep(0.014, 0.0, abs(zb - last - 0.004)) * smoothstep(0.30, 0.55, texture(tNoise2D, qg * 0.9).b);
+            float mark = smoothstep(0.014, 0.0, abs(zb - last - 0.004)) * smoothstep(0.30, 0.55, textureGrad(tNoise2D, qg * 0.9, dg.xy * 0.9, dg.zw * 0.9).b);
             foam = 0.34 * mark * (1.0 - 0.6 * f0);
         }
     }
@@ -698,7 +744,8 @@ void main() {
             // The swell has height: the ray is walked down onto it, so a wave shows its face and hides what is
             // behind it. (The clock is taken where the ray would meet a level sea; it changes slowly along the shore.)
             vec2 qp = rd.xz * tw;
-            float aw = shoreA(qp), cw = waveClock(aw), sp = shoreS(qp);
+            vec4 dp = planeD(qp, h);
+            float aw = shoreA(qp), cw = waveClock(aw, vec2(shoreD(dp.xy).x, shoreD(dp.zw).x)), sp = shoreS(qp);
             float bound = 0.16 + 0.80 * smoothstep(200.0, 110.0, sp);
             float t0 = max((h - bound) / -rd.y, 0.0);
             float dt = (tw - t0) / 14.0;
@@ -719,11 +766,12 @@ void main() {
         vec2 q = rd.xz * tw;
         float rough;
         float smear;
-        vec2 sl = waterSlope(q, tw, rough, smear);
+        vec2 sl = waterSlope(q, tw, -rd.y * tw, rough, smear);
+        vec4 dq = planeD(q, -rd.y * tw);
         // (Where the water is only a film over the sand there is no room for a wave.)
         sl *= (smoothstep(0.0, 0.5, max(t - tw, 0.0) * -rd.y) * 0.85 + 0.15) * sea;
         // (The thin sheet on the sand is never glass: it shivers, and breaks the Sun in it into glints.)
-        if (beach) sl += (texture(tNoise2D, q * 2.3 + vec2(uTime * 0.05, 0.0)).rg - 0.5) * 0.07 * smoothstep(0.55, 0.80, water) * (1.0 - 0.6 * sea);
+        if (beach) sl += (textureGrad(tNoise2D, q * 2.3 + vec2(uTime * 0.05, 0.0), dq.xy * 2.3, dq.zw * 2.3).rg - 0.5) * 0.07 * smoothstep(0.55, 0.80, water) * (1.0 - 0.6 * sea);
         if (beach && sea > 0.0) {
             sl += normalize(vec2(-uShore.y, 1.0)) * swellSlope * sea;
             // A wave breaks where the water is too shallow for it (the large ones further out): its face turns white
@@ -733,8 +781,10 @@ void main() {
             // Foam is made of bubbles in patches and streaks drawn out along the wave: where it is, it is white; between,
             // the water shows. (bn: a pattern of it, 0..1, evenly spread; streaked along the shore.)
             vec2 bq = vec2(shoreA(q) * 0.42, ss);
-            float bub = texture(tNoise2D, bq * 0.11 + vec2(uTime * 0.012, 0.0)).b * 0.40 + texture(tNoise2D, bq * 0.33 + vec2(0.0, uTime * 0.04)).b * 0.35
-                      + texture(tNoise2D, bq * 1.1 - vec2(uTime * 0.02, 0.0)).b * 0.25;
+            vec2 bx = shoreD(dq.xy) * vec2(0.42, 1.0), by = shoreD(dq.zw) * vec2(0.42, 1.0);
+            float bub = textureGrad(tNoise2D, bq * 0.11 + vec2(uTime * 0.012, 0.0), bx * 0.11, by * 0.11).b * 0.40
+                      + textureGrad(tNoise2D, bq * 0.33 + vec2(0.0, uTime * 0.04), bx * 0.33, by * 0.33).b * 0.35
+                      + textureGrad(tNoise2D, bq * 1.1 - vec2(uTime * 0.02, 0.0), bx * 1.1, by * 1.1).b * 0.25;
             float bn = saturate((bub - 0.5) * 3.4 + 0.5);
             float wf = waveFace(ss);
             float front = crestD < 0.0 ? smoothstep(-1.7 * wf, -0.7 * wf, crestD) * (0.80 + 0.20 * bn)
@@ -786,7 +836,7 @@ void main() {
         float te = r.y / lenxz;
         vec3 rd1 = viewRay(vp + vec2(0.0, uView.y / uRes.y));
         float tw1 = h / max(-rd1.y, 5.0e-4), rough1, smear1;
-        vec2 sl1 = waterSlope(rd1.xz * tw1, tw1, rough1, smear1) * (smoothstep(0.0, 0.5, max(t - tw1, 0.0) * -rd1.y) * 0.85 + 0.15) * sea;
+        vec2 sl1 = waterSlope(rd1.xz * tw1, tw1, h, rough1, smear1) * (smoothstep(0.0, 0.5, max(t - tw1, 0.0) * -rd1.y) * 0.85 + 0.15) * sea;
         vec3 r1 = reflect(rd1, normalize(vec3(-sl1.x, 1.0, -sl1.y)));
         float te1 = (abs(r1.y) + 0.002) / max(length(r1.xz), 1e-4);
         float spread = sqrt(sq(0.5 * (te1 - te)) + sq(0.75 * smear * sea + 0.5 * chop)) + 1.0e-4;
