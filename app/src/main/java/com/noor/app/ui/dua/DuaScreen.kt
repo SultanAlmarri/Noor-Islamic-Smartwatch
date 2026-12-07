@@ -277,7 +277,12 @@ private fun YearTile(k: DuaTime, w: DuaWindow?, u: DuaUi, zone: ZoneId, f: Forma
             drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = if (c.isDark) 0.26f else 0.18f), Color.Transparent), at, size.width * 0.9f), size.width * 0.9f, at)
         }.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)) {
             Column {
-                com.noor.app.ui.settings.IconTile(icon, tint)
+                // Its sign, and the arrow that says the tile opens its hadith.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    com.noor.app.ui.settings.IconTile(icon, tint)
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(22.dp))
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(DuaNames.of(k)), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold), color = c.textPrimary, minLines = 2, maxLines = 3)
                 if (whenText != null) Text(whenText, style = MaterialTheme.typography.bodySmall.merge(Tabular).copy(fontSize = 13.sp), color = if (now) c.goldText else c.textSecondary,
