@@ -138,9 +138,9 @@ class DuaDesignTest {
         // Wednesday 4 November 2026, 15:29: nothing under way; what comes next. By day.
         h.clock = RenderHarness.DEFAULT_NOW
         h.theme = ThemeMode.LIGHT
-        t.shot("next_en_day", "Begins in")
+        t.shot("next_en_day", "in 9 h 50 min")
         h.arabic = true
-        t.shot("next_ar_day", "يبدأ بعد")
+        t.shot("next_ar_day", "الثلث الأخير من الليل")
         h.arabic = false; h.theme = ThemeMode.DARK
 
         // Friday 4 December 2026, 16:30: the hour on Friday.

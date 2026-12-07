@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,26 +83,66 @@ private fun NightMarks.at(t: Instant): Float {
 @Composable
 internal fun DawudCard(n: NightMarks, plan: DawudPlan, zone: ZoneId, f: Formatter, clock: () -> Instant, open: (DuaItem) -> Unit, onCount: (DawudCount) -> Unit) {
     val c = NoorTheme.colors
+    val openIt = withTick { open(DuaItem.DAWUD) }
+    val large = LocalDensity.current.fontScale >= 1.3f
     GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
-        Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = withTick { open(DuaItem.DAWUD) }).padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.dua_dawud), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary)
-                    Text(stringResource(R.string.dua_dawud_count), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = c.textMuted)
-                }
+        Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            // The title, on one line, with the sign that the card opens its evidence.
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = openIt).padding(start = 16.dp, end = 10.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.dua_dawud), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(22.dp))
+            }
+            // How the night is counted, beside its choice (not a part of the card's tap).
+            val label: @Composable () -> Unit = {
+                Text(stringResource(R.string.dua_dawud_count), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textSecondary)
+            }
+            if (large) Column(Modifier.padding(horizontal = 16.dp)) { label(); Spacer(Modifier.height(6.dp)); CountChoice(plan.count, f, onCount) }
+            else Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { label() }
                 Spacer(Modifier.width(8.dp))
                 CountChoice(plan.count, f, onCount)
             }
-            Spacer(Modifier.height(16.dp))
-            Box(Modifier.padding(end = 4.dp)) { DawudLane(n, plan, clock) }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().padding(end = 4.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-                DawudSpan(stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false, Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                DawudSpan(stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                DawudSpan(stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false, Modifier.weight(1f))
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = openIt).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)) {
+                DawudLane(n, plan, clock)
+                Spacer(Modifier.height(8.dp))
+                // Each part's name and start under where it begins on the line.
+                DawudLabels(
+                    listOf(n.at(plan.sleepFrom), n.at(plan.standFrom), n.at(plan.standTo)),
+                ) {
+                    DawudSpan(stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false)
+                    DawudSpan(stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true)
+                    DawudSpan(stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false)
+                }
             }
+        }
+    }
+}
+
+/**
+ * The three labels, each placed where its part of the night begins on the line above ([at]: fractions of the night,
+ * from the start side), kept apart and inside the card; if they cannot all fit so, in three equal columns.
+ */
+@Composable
+private fun DawudLabels(at: List<Float>, content: @Composable () -> Unit) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val gap = with(LocalDensity.current) { 10.dp.roundToPx() }
+    Layout(content) { ms, cs ->
+        val w = cs.maxWidth
+        val placeables = ms.map { it.measure(cs.copy(minWidth = 0, maxWidth = (w - 2 * gap) / 3 + gap)) }
+        val widths = placeables.map { it.width }
+        val xs = IntArray(3)
+        val fits = widths.sum() + 2 * gap <= w
+        if (fits) {
+            for (i in 0 until 3) xs[i] = maxOf((at[i] * w).roundToInt(), if (i == 0) 0 else xs[i - 1] + widths[i - 1] + gap)
+            if (xs[2] + widths[2] > w) { xs[2] = w - widths[2]; for (i in 1 downTo 0) xs[i] = minOf(xs[i], xs[i + 1] - gap - widths[i]) }
+            if (xs[0] < 0) for (i in 0 until 3) xs[i] = (w / 3) * i
+        } else for (i in 0 until 3) xs[i] = (w / 3) * i
+        val h = placeables.maxOf { it.height }
+        layout(w, h) {
+            placeables.forEachIndexed { i, p -> p.place(if (rtl) w - xs[i] - p.width else xs[i], 0) }
         }
     }
 }
@@ -108,34 +151,30 @@ internal fun DawudCard(n: NightMarks, plan: DawudPlan, zone: ZoneId, f: Formatte
 @Composable
 private fun CountChoice(count: DawudCount, f: Formatter, onCount: (DawudCount) -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.clip(RoundedCornerShape(50)).background(c.glassRaised).padding(3.dp)) {
+    // The track: a tint of the text on the light page (white on a white card showed no shape).
+    Row(Modifier.clip(RoundedCornerShape(50)).background(if (c.isDark) c.glassRaised else c.textPrimary.copy(alpha = 0.08f)).padding(3.dp)) {
         for ((k, p) in listOf(DawudCount.MAGHRIB to Prayer.MAGHRIB, DawudCount.ISHA to Prayer.ISHA)) {
             val on = k == count
             Box(
-                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (on) c.goldFill else Color.Transparent)
+                Modifier.heightIn(min = 34.dp).clip(RoundedCornerShape(50)).background(if (on) c.goldFill else Color.Transparent)
                     .clickable(role = Role.RadioButton, onClick = withTick { onCount(k) }).semantics { selected = on }
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(f.prayerName(p), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, letterSpacing = 0.sp),
+                Text(f.prayerName(p), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, letterSpacing = 0.sp),
                     color = if (on) c.onGold else c.textSecondary, maxLines = 1)
             }
         }
     }
 }
 
-/** One span of the prayer of Dawud: its mark, its name, when it begins (it lasts until the next one's start). */
+/** One part of the prayer of Dawud: its name, and when it begins (it lasts until the next one's start). */
 @Composable
-private fun DawudSpan(name: String, from: String, lit: Boolean, modifier: Modifier) {
+private fun DawudSpan(name: String, from: String, lit: Boolean) {
     val c = NoorTheme.colors
-    // The name on top (one or two lines), the times at the foot: the three spans' times stay on one line across.
-    Column(modifier.fillMaxHeight(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
-        Column {
-            Box(Modifier.size(width = 14.dp, height = 5.dp).clip(CircleShape).background(if (lit) c.gold else c.textMuted.copy(alpha = 0.5f)))
-            Text(name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp), color = if (lit) c.goldText else c.textMuted, maxLines = 2,
-                modifier = Modifier.padding(top = 5.dp))
-        }
-        Text(from, style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp), color = if (lit) c.goldText else c.textPrimary, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+    Column {
+        Text(name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp), color = if (lit) c.goldText else c.textMuted, maxLines = 2)
+        Text(from, style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp), color = if (lit) c.goldText else c.textPrimary, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -166,9 +205,10 @@ private fun DawudLane(n: NightMarks, plan: DawudPlan, clock: () -> Instant) {
         seg(plan.standTo, plan.fajr, sleep)
         val now = clock()
         if (!now.isBefore(n.maghrib) && now.isBefore(n.fajr)) {
-            val at = Offset(x(now), h / 2f)
-            drawCircle(c.background, 6.dp.toPx(), at)
-            drawCircle(c.textPrimary, 4.dp.toPx(), at)
+            // Now: a fine upright line across the bar (a disc read as a handle to drag).
+            val xn = x(now)
+            drawLine(c.background, Offset(xn, 0f), Offset(xn, h), 4.dp.toPx(), StrokeCap.Round)
+            drawLine(c.textPrimary, Offset(xn, 0f), Offset(xn, h), 2.dp.toPx(), StrokeCap.Round)
         }
     }
 }

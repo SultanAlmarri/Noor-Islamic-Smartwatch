@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,12 +37,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -92,27 +95,36 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
             .filter { Duration.between(it.start, it.end) < Duration.ofHours(24) }
             .distinctBy { it.kind to it.start }
     }
-    val sky = remember(u.day, zone) { skyStops(u, zone) }
+    val sky = remember(u.day, zone, c.isDark) { skyStops(u, zone, c.isDark) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val d = minOf(maxWidth, 330.dp)
             Box(
                 Modifier.size(d).clip(CircleShape)
-                    .then(if (w != null) Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = withTick { open(DuaItem.of(w.kind)) }) else Modifier)
+                    .then(if (w != null) Modifier.clickable(role = Role.Button, onClick = withTick { open(DuaItem.of(w.kind)) }) else Modifier)
                     .testTag("dua_now"),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(d).clearAndSetSemantics { }) { dial(u, zone, sky, threads, first, clock(), c.gold, c.isDark) }
-                if (w != null) Column(Modifier.width(d * 0.6f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    HandsDisc(30.dp)
-                    Spacer(Modifier.height(10.dp))
-                    Text(windowName(w, f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineHeight = 21.sp),
+                if (w != null) Column(Modifier.width(d * 0.58f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(windowName(w, f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineHeight = 21.sp, lineBreak = LineBreak.Heading),
                         color = if (first != null) c.goldText else c.textPrimary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
                     val caption = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
                     when {
                         first != null -> { Text(stringResource(R.string.w033_big_left), style = caption, color = c.textMuted, maxLines = 1); Countdown(first.end, clock, f, big = true) }
-                        waitFrom != null -> { Text(stringResource(R.string.dua_begins_in), style = caption, color = c.textMuted, maxLines = 1); Countdown(w.start, clock, f, big = true) }
+                        // Under an hour away: the countdown. Further: the hour it begins, and how long until then (to the minute).
+                        waitFrom != null && Duration.between(clock(), w.start) < Duration.ofHours(1) -> {
+                            Text(stringResource(R.string.dua_begins_in), style = caption, color = c.textMuted, maxLines = 1); Countdown(w.start, clock, f, big = true)
+                        }
+                        waitFrom != null -> {
+                            Text(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), style = caption, color = c.textMuted, maxLines = 1)
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(f.timeAt(w.start, zone), style = BigFigure(), color = c.textPrimary, maxLines = 1)
+                            }
+                            val left = Duration.between(clock(), w.start).let { it.minusSeconds(it.seconds % 60) }
+                            Text(stringResource(R.string.today_in, duaDuration(left, f)), style = caption.merge(Tabular), color = c.textSecondary, maxLines = 1)
+                        }
                         else -> {
                             Text(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), style = caption, color = c.textMuted, maxLines = 1)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -154,11 +166,16 @@ internal val FajrBead = Color(0xFF8FB0E0)
 @Composable
 private fun NightLegend(n: NightMarks, zone: ZoneId, f: Formatter, open: (DuaItem) -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Mark(f.prayerName(Prayer.MAGHRIB), f.timeAt(n.maghrib, zone), MaghribBead, c.textSecondary, null, Modifier.weight(1f))
-        Mark(stringResource(R.string.dua_midnight), f.timeAt(n.midnight, zone), MidnightBead, c.textSecondary, { open(DuaItem.MIDNIGHT) }, Modifier.weight(1f))
-        Mark(stringResource(R.string.dua_last_third_short), f.timeAt(n.lastThird, zone), ThirdBead, c.goldText, { open(DuaItem.LAST_THIRD) }, Modifier.weight(1f))
-        Mark(f.prayerName(Prayer.FAJR), f.timeAt(n.fajr, zone), FajrBead, c.textSecondary, null, Modifier.weight(1f))
+    val marks: List<@Composable (Modifier) -> Unit> = listOf(
+        { m -> Mark(f.prayerName(Prayer.MAGHRIB), f.timeAt(n.maghrib, zone), MaghribBead, c.textSecondary, null, m) },
+        { m -> Mark(stringResource(R.string.dua_midnight), f.timeAt(n.midnight, zone), MidnightBead, c.textSecondary, { open(DuaItem.MIDNIGHT) }, m) },
+        { m -> Mark(stringResource(R.string.dua_last_third_short), f.timeAt(n.lastThird, zone), ThirdBead, c.goldText, { open(DuaItem.LAST_THIRD) }, m) },
+        { m -> Mark(f.prayerName(Prayer.FAJR), f.timeAt(n.fajr, zone), FajrBead, c.textSecondary, null, m) },
+    )
+    // Large text: two by two, so no time breaks over two lines.
+    val rows = if (LocalDensity.current.fontScale >= 1.3f) marks.chunked(2) else listOf(marks)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (row in rows) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { row.forEach { it(Modifier.weight(1f)) } }
     }
 }
 
@@ -190,7 +207,7 @@ private fun frac(t: Instant, zone: ZoneId): Float = t.atZone(zone).toLocalTime()
  * The sky at each hour of today, as colour stops round the day (0 = midnight), from today's prayer times (where one is
  * missing, as in the far north's summer, a usual hour stands in; the colours are a picture, never a time shown).
  */
-private fun skyStops(u: DuaUi, zone: ZoneId): Array<Pair<Float, Color>> {
+private fun skyStops(u: DuaUi, zone: ZoneId, dark: Boolean): Array<Pair<Float, Color>> {
     fun at(p: Prayer, hours: Double): Float = u.day?.instant(p)?.let { frac(it, zone) } ?: (hours / 24.0).toFloat()
     val fajr = at(Prayer.FAJR, 5.0); val rise = at(Prayer.SHURUQ, 6.4); val dhuhr = at(Prayer.DHUHR, 12.2)
     val asr = at(Prayer.ASR, 15.4); val maghrib = at(Prayer.MAGHRIB, 18.0); val isha = at(Prayer.ISHA, 19.4)
@@ -200,8 +217,12 @@ private fun skyStops(u: DuaUi, zone: ZoneId): Array<Pair<Float, Color>> {
         rise + h * 0.9f to Color(0xFF8DB6E3), dhuhr to Color(0xFFA8CCF0), asr to Color(0xFF97BCE4), maghrib - h * 0.8f to Color(0xFFE9B477),
         maghrib to Color(0xFFC8647A), isha to Color(0xFF3B2658), isha + h * 1.2f to Color(0xFF191A44),
     ).filter { it.first > 0.001f && it.first < 0.999f }.sortedBy { it.first }
-    return (listOf(0f to DeepNight) + stops + listOf(1f to DeepNight)).toTypedArray()
+    val all = listOf(0f to DeepNight) + stops + listOf(1f to DeepNight)
+    // On the light page the night is lifted to a dusk blue, so the ring is not a black band on a pale page.
+    return (if (dark) all else all.map { (fr, col) -> fr to lerp(col, NightOnLight, (1f - col.luminance() * 4f).coerceIn(0f, 1f) * 0.45f) }).toTypedArray()
 }
+
+private val NightOnLight = Color(0xFF7D8BC4)
 
 private val DeepNight = Color(0xFF0A0D28)
 
@@ -211,7 +232,7 @@ private fun DrawScope.dial(
 ) {
     val ctr = center
     val ring = 15.dp.toPx()
-    val r = size.minDimension / 2f - 22.dp.toPx()
+    val r = size.minDimension / 2f - 30.dp.toPx()
     fun ang(fr: Float) = -90f + 360f * fr
     fun pt(fr: Float, radius: Float): Offset { val a = ang(fr) * PI.toFloat() / 180f; return Offset(ctr.x + radius * cos(a), ctr.y + radius * sin(a)) }
 
@@ -222,7 +243,7 @@ private fun DrawScope.dial(
     // The sky ring, with a faint shadow under it and a hairline of light along its outer edge.
     drawCircle(Color.Black.copy(alpha = if (dark) 0.35f else 0.10f), r, ctr, style = Stroke(ring + 3.dp.toPx()))
     rotate(-90f, ctr) { drawCircle(Brush.sweepGradient(*sky, center = ctr), r, ctr, style = Stroke(ring)) }
-    drawCircle(Color.White.copy(alpha = if (dark) 0.10f else 0.35f), r + ring / 2f, ctr, style = Stroke(0.8.dp.toPx()))
+    drawCircle(Color.White.copy(alpha = if (dark) 0.16f else 0.35f), r + ring / 2f, ctr, style = Stroke(0.8.dp.toPx()))
 
     // The hours, inside the ring: a mark for each, longer at midnight, six, noon and eighteen.
     val tick = (if (dark) Color.White else Color(0xFF0C1537))
@@ -231,18 +252,39 @@ private fun DrawScope.dial(
         val r1 = r - ring / 2f - 5.dp.toPx(); val r2 = r1 - (if (major) 7.dp else 3.5.dp).toPx()
         drawLine(tick.copy(alpha = if (major) 0.42f else 0.20f), pt(hr / 24f, r1), pt(hr / 24f, r2), (if (major) 1.6.dp else 1.1.dp).toPx(), StrokeCap.Round)
     }
+    // Midnight at the top (a small crescent) and noon at the foot (a small sun), so the dial reads as a day at once.
+    val rg = r - ring / 2f - 21.dp.toPx()
+    val glyph = tick.copy(alpha = 0.5f)
+    val top = Offset(ctr.x, ctr.y - rg); val gm = 4.5.dp.toPx()
+    drawPath(Path.combine(PathOperation.Difference, Path().apply { addOval(Rect(top, gm)) },
+        Path().apply { addOval(Rect(Offset(top.x + gm * 0.5f, top.y - gm * 0.3f), gm * 0.85f)) }), glyph)
+    val foot = Offset(ctr.x, ctr.y + rg)
+    drawCircle(glyph, 2.6.dp.toPx(), foot)
+    for (k in 0 until 8) {
+        val a = k * PI.toFloat() / 4f; val d0 = 4.4.dp.toPx(); val d1 = 6.4.dp.toPx()
+        drawLine(glyph, Offset(foot.x + d0 * cos(a), foot.y + d0 * sin(a)), Offset(foot.x + d1 * cos(a), foot.y + d1 * sin(a)), 1.1.dp.toPx(), StrokeCap.Round)
+    }
 
-    // The threads of gold: every time of du'a of the next day, outside the ring; the part come of the one under way lit.
-    val rt = r + ring / 2f + 8.dp.toPx()
-    val box = Rect(ctr.x - rt, ctr.y - rt, ctr.x + rt, ctr.y + rt)
-    for (w in threads) {
+    // The threads of gold: every time of du'a of the next day, outside the ring, each on its own lane when two meet.
+    // Of the one under way, what is left is bright (it empties like a timer, with a bright head at now); what is past fades.
+    val dim = if (dark) gold.copy(alpha = 0.42f) else Color(0xFF8A6420).copy(alpha = 0.78f)
+    val bright = if (dark) gold else Color(0xFFB07D1E)
+    val laneEnds = ArrayList<Instant>()
+    for (w in threads.sortedBy { it.start }) {
+        var lane = laneEnds.indexOfFirst { !it.isAfter(w.start) }
+        if (lane < 0) { if (laneEnds.size == 3) continue; laneEnds.add(w.end); lane = laneEnds.lastIndex } else laneEnds[lane] = w.end
+        val rt = r + ring / 2f + (7 + 5 * lane).dp.toPx()
+        val box = Rect(ctr.x - rt, ctr.y - rt, ctr.x + rt, ctr.y + rt)
         val start = ang(frac(w.start, zone))
         val sweep = 360f * Duration.between(w.start, w.end).seconds / 86_400f
-        drawArc(gold.copy(alpha = 0.38f), start, sweep, false, box.topLeft, box.size, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         if (w.contains(now)) {
             val done = 360f * Duration.between(w.start, now).seconds / 86_400f
-            drawArc(gold.copy(alpha = 0.22f), start, done, false, box.topLeft, box.size, style = Stroke(11.dp.toPx(), cap = StrokeCap.Round))
-            drawArc(gold, start, done, false, box.topLeft, box.size, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(dim.copy(alpha = dim.alpha * 0.45f), start, done, false, box.topLeft, box.size, style = Stroke(2.dp.toPx(), cap = StrokeCap.Butt))
+            drawArc(bright, start + done, sweep - done, false, box.topLeft, box.size, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Butt))
+            val head = pt(frac(now, zone), rt)
+            drawCircle(bright, 3.2.dp.toPx(), head)
+        } else {
+            drawArc(dim, start, sweep, false, box.topLeft, box.size, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Butt))
         }
     }
 
@@ -260,13 +302,15 @@ private fun DrawScope.dial(
     val p = pt(fr, r)
     val rise = u.day?.instant(Prayer.SHURUQ); val set = u.day?.instant(Prayer.MAGHRIB)
     val day = rise != null && set != null && !now.isBefore(rise) && now.isBefore(set)
-    val light = if (day) Color(0xFFFFD98A) else Color(0xFFFBEFD2)
+    val light = if (day) Color(0xFFFFC95A) else Color(0xFFFBEFD2)
     drawCircle(Brush.radialGradient(listOf(light.copy(alpha = 0.55f), light.copy(alpha = 0f)), p, 20.dp.toPx()), 20.dp.toPx(), p)
-    drawCircle(DeepNight.copy(alpha = 0.6f), 9.5.dp.toPx(), p)
     if (day) {
-        drawCircle(light, 7.5.dp.toPx(), p)
-        drawCircle(Color.White.copy(alpha = 0.7f), 3.dp.toPx(), p)
+        // The Sun: a warm disc with a brighter heart, no dark ring (it read as a radio button on the light page).
+        drawCircle(Color(0xFFF2A93B), 8.5.dp.toPx(), p)
+        drawCircle(light, 7.dp.toPx(), p)
+        drawCircle(Color(0xFFFFF1C9), 3.2.dp.toPx(), p)
     } else {
+        drawCircle(DeepNight.copy(alpha = 0.6f), 9.5.dp.toPx(), p)
         val m = 7.5.dp.toPx()
         val disc = Path().apply { addOval(Rect(p, m)) }
         val bite = Path().apply { addOval(Rect(Offset(p.x + m * 0.45f, p.y - m * 0.35f), m * 0.85f)) }

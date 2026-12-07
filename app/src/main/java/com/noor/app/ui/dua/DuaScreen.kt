@@ -158,7 +158,9 @@ fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, on
         val n = u.night; val plan = u.dawud
         if (n != null && plan != null) DawudCard(n, plan, zone, f, clock, open, onDawudCount)
         Group(stringResource(R.string.dua_year)) {
+            // In the order they come (one under way first), so the dates read in order.
             val kinds = listOf(DuaTime.FRIDAY_AFTER_ASR, DuaTime.ARAFAH, DuaTime.LAST_TEN_NIGHT, DuaTime.FASTING)
+                .sortedBy { k -> u.next[k]?.let { if (it.contains(u.now)) Instant.MIN else it.start } ?: Instant.MAX }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 kinds.chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -225,7 +227,8 @@ internal fun Countdown(end: Instant, clock: () -> Instant, f: Formatter, big: Bo
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(Modifier.clearAndSetSemantics { contentDescription = text }) {
             Text(text.substring(0, cut), style = style, color = c.textPrimary, maxLines = 1)
-            Text(text.substring(cut), style = style, color = c.textMuted, maxLines = 1)
+            // The seconds dimmed, in Western digits only: Arabic-Indic zero is a dot, and dimmed it read as "··".
+            Text(text.substring(cut), style = style, color = if (text.any { it in '0'..'9' }) c.textMuted else c.textPrimary, maxLines = 1)
         }
     }
 }
@@ -272,10 +275,10 @@ private fun YearTile(k: DuaTime, w: DuaWindow?, u: DuaUi, zone: ZoneId, f: Forma
             // Its colour, as light falling from the tile's top corner.
             val at = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width else 0f, 0f)
             drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = if (c.isDark) 0.26f else 0.18f), Color.Transparent), at, size.width * 0.9f), size.width * 0.9f, at)
-        }.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)) {
+        }.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)) {
             Column {
                 com.noor.app.ui.settings.IconTile(icon, tint)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(stringResource(DuaNames.of(k)), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold), color = c.textPrimary, minLines = 2, maxLines = 3)
                 if (whenText != null) Text(whenText, style = MaterialTheme.typography.bodySmall.merge(Tabular).copy(fontSize = 13.sp), color = if (now) c.goldText else c.textSecondary,
                     maxLines = 2, modifier = Modifier.padding(top = 4.dp))
