@@ -1033,4 +1033,13 @@
     <string name="news34_speed_body">Плавнее на любом телефоне и бережнее к батарее.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
+    <string name="dua_night_begins_in">Ночь начнётся через %1$s</string>
+    <string name="dua_third_begins_in">Последняя треть начнётся через %1$s</string>
+    <string name="dua_third_left">Последняя треть · осталось %1$s</string>
+    <string name="dua_dawud_sleep_isha">Сон после иши</string>
+    <string name="dua_dawud_count">Считать ночь от</string>
+    <string name="dua_dawud_note_maghrib">Половина и шестые части ночи — от магриба, как считают Ибн Баз и Ибн Усеймин; сон начинается после иши.</string>
+    <string name="dua_dawud_note_isha">Другое признанное мнение (аль-Аббад): пополам и на шестые части делится ночь от иши до фаджра.</string>
+    <string name="dua_until_begins">до начала · %1$s</string>
 </resources>

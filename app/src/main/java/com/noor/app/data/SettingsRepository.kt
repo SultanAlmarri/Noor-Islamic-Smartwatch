@@ -72,6 +72,8 @@ class SettingsRepository(
         val skyLevel = stringPreferencesKey("sky_level")
         val seasons = booleanPreferencesKey("scenery_seasons")
         val trueStars = booleanPreferencesKey("scenery_true_stars")
+        /** (0.35) The prayer of Dawud counted from Isha (AppSettings.dawudFromIsha). */
+        val dawudFromIsha = booleanPreferencesKey("dawud_from_isha")
         /** (0.27) The Sun's path drawn on the home screen (a key of its own: earlier versions never read it). */
         val sunPathShown = booleanPreferencesKey("sun_path_shown")
         fun offset(p: Prayer) = intPreferencesKey("offset_${p.name.lowercase()}")
@@ -122,6 +124,7 @@ class SettingsRepository(
             skyGraphics = p[K.skyLevel]?.let { v -> SkyGraphics.entries.firstOrNull { it.name == v } } ?: SkyGraphics.fromOld(p[K.skyGraphics]),
             seasons = p[K.seasons] ?: false,
             trueStars = p[K.trueStars] ?: false,
+            dawudFromIsha = p[K.dawudFromIsha] ?: false,
             sunPathShown = p[K.sunPathShown] ?: true,
         )
     }
@@ -164,6 +167,7 @@ class SettingsRepository(
     suspend fun setSkyGraphics(v: SkyGraphics) = context.dataStore.edit { it[K.skyLevel] = v.name }
     suspend fun setSeasons(on: Boolean) = context.dataStore.edit { it[K.seasons] = on }
     suspend fun setTrueStars(on: Boolean) = context.dataStore.edit { it[K.trueStars] = on }
+    suspend fun setDawudFromIsha(on: Boolean) = context.dataStore.edit { it[K.dawudFromIsha] = on }
     suspend fun setSunPathShown(on: Boolean) = context.dataStore.edit { it[K.sunPathShown] = on }
     suspend fun setHijriAdjust(d: Int) = context.dataStore.edit { it[K.hijri] = d.coerceIn(-2, 2) }
 

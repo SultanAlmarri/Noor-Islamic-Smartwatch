@@ -126,7 +126,7 @@ fun DuaScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: DuaViewMode
     val u = ui ?: return
     // The clock to the second, read only where seconds are shown (the countdown and the bars), never by the page.
     val tick = produceState(Instant.now()) { while (true) { delay(1000L - System.currentTimeMillis() % 1000L); value = Instant.now() } }
-    DuaContent(contentPadding, u, clock = { tick.value }, onBack = onBack)
+    DuaContent(contentPadding, u, clock = { tick.value }, onBack = onBack, onDawudCount = { vm.setDawudFromIsha(it == com.noor.prayer.dua.DawudCount.ISHA) })
 }
 
 /**
@@ -136,7 +136,8 @@ fun DuaScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: DuaViewMode
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, onBack: () -> Unit, initialSheet: DuaItem? = null) {
+fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, onBack: () -> Unit, initialSheet: DuaItem? = null,
+               onDawudCount: (com.noor.prayer.dua.DawudCount) -> Unit = {}) {
     val ar = isArabicUi()
     val uiw = uiWords()
     val f = remember(ar, uiw, u.settings.numerals, u.settings.timeFormat) { Formatter(ar, u.settings.numerals, u.settings.timeFormat, uiw) }
@@ -149,10 +150,9 @@ fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, on
             return@NoorPage
         }
         NowCard(u, zone, f, clock, open)
-        u.night?.let { n ->
-            Group(stringResource(R.string.dua_tonight)) { NightCard(n, zone, f, clock, open) }
-            Group(stringResource(R.string.dua_dawud)) { DawudCard(n, zone, f, clock, open) }
-        }
+        // (0.35) Tonight and the prayer of Dawud in one card, on one line of time (NightSky.kt).
+        val n = u.night; val plan = u.dawud
+        if (n != null && plan != null) Group(stringResource(R.string.dua_tonight)) { TonightCard(n, plan, zone, f, clock, open, onDawudCount) }
         Group(stringResource(R.string.dua_year)) {
             GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
                 val kinds = listOf(DuaTime.FRIDAY_AFTER_ASR, DuaTime.ARAFAH, DuaTime.LAST_TEN_NIGHT, DuaTime.FASTING)
@@ -220,18 +220,56 @@ private fun Countdown(end: Instant, clock: () -> Instant, f: Formatter) {
     }
 }
 
-/** How much of a window is left, as a bar that empties towards its end (drawn from the clock, never recomposed). */
+/**
+ * (0.35) A span of time as a bar: the part gone filled (gold while a time of du'a is under way, silver while it is awaited),
+ * a glowing head where now stands, and the span's two ends at its ends. Drawn from the clock, never recomposed.
+ */
 @Composable
-private fun LeftBar(w: DuaWindow, clock: () -> Instant) {
+private fun SpanBar(from: Instant, to: Instant, lit: Boolean, clock: () -> Instant, zone: ZoneId, f: Formatter) {
     val c = NoorTheme.colors
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Canvas(Modifier.fillMaxWidth().height(4.dp)) {
-        val total = Duration.between(w.start, w.end).seconds.coerceAtLeast(1).toFloat()
-        val left = (w.left(clock()).seconds / total).coerceIn(0f, 1f)
-        val h = size.height
-        drawRoundRect(c.textMuted.copy(alpha = 0.22f), cornerRadius = CornerRadius(h / 2))
-        val wpx = size.width * left
-        drawRoundRect(c.gold, topLeft = Offset(if (rtl) size.width - wpx else 0f, 0f), size = Size(wpx, h), cornerRadius = CornerRadius(h / 2))
+    val fill = if (lit) c.gold else c.textSecondary
+    Canvas(Modifier.fillMaxWidth().height(16.dp).clearAndSetSemantics { }) {
+        val total = Duration.between(from, to).seconds.coerceAtLeast(1).toFloat()
+        val p = (Duration.between(from, clock()).seconds / total).coerceIn(0f, 1f)
+        val h = 6.dp.toPx(); val y = (size.height - h) / 2f
+        drawRoundRect(c.textMuted.copy(alpha = if (c.isDark) 0.24f else 0.18f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2))
+        val wpx = (size.width * p).coerceAtLeast(h)
+        val left = if (rtl) size.width - wpx else 0f
+        drawRoundRect(
+            Brush.horizontalGradient(listOf(fill.copy(alpha = 0.45f), fill), startX = if (rtl) size.width else 0f, endX = if (rtl) size.width - wpx else wpx),
+            Offset(left, y), Size(wpx, h), CornerRadius(h / 2),
+        )
+        val head = Offset(if (rtl) size.width - wpx + h / 2 else wpx - h / 2, size.height / 2f)
+        drawCircle(Brush.radialGradient(listOf(fill.copy(alpha = 0.55f), fill.copy(alpha = 0f)), head, 8.dp.toPx()), 8.dp.toPx(), head)
+        drawCircle(c.background, 5.dp.toPx(), head)
+        drawCircle(fill, 3.5.dp.toPx(), head)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Text(f.timeAt(from, zone), style = MaterialTheme.typography.bodySmall.merge(Tabular), color = c.textMuted, modifier = Modifier.weight(1f))
+        Text(f.timeAt(to, zone), style = MaterialTheme.typography.bodySmall.merge(Tabular), color = c.textMuted)
+    }
+}
+
+/** The page's sign, ringed by how much of the span on show is gone (the same as the bar under it). */
+@Composable
+private fun RingedHands(from: Instant?, to: Instant?, lit: Boolean, clock: () -> Instant) {
+    val c = NoorTheme.colors
+    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+        if (from != null && to != null) {
+            val fill = if (lit) c.gold else c.textSecondary
+            Canvas(Modifier.size(56.dp).clearAndSetSemantics { }) {
+                val total = Duration.between(from, to).seconds.coerceAtLeast(1).toFloat()
+                val p = (Duration.between(from, clock()).seconds / total).coerceIn(0f, 1f)
+                val sw = 3.dp.toPx()
+                val inset = sw / 2
+                val arc = Size(size.width - sw, size.height - sw)
+                drawArc(c.textMuted.copy(alpha = if (c.isDark) 0.24f else 0.18f), 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(sw))
+                val sweep = 360f * p
+                drawArc(fill, -90f, if (layoutDirection == LayoutDirection.Rtl) -sweep else sweep, false, Offset(inset, inset), arc, style = Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            }
+        }
+        HandsDisc(42.dp)
     }
 }
 
@@ -249,8 +287,11 @@ private fun windowName(w: DuaWindow, f: Formatter): String =
     if (w.kind == DuaTime.LAST_TEN_NIGHT && w.night > 0) stringResource(R.string.dua_last_ten_night, f.number(w.night)) else stringResource(DuaNames.of(w.kind))
 
 /**
- * What is under way now, and the time left: the hands, its name, the countdown and the hour it ends; a bar empties
- * with it. When nothing is under way: what comes next, at what time, how soon.
+ * What is under way now, and the time left: the hands ringed by the time gone, its name, the countdown and the hour it
+ * ends, and a bar from its start to its end. (0.35, the owner: "for the next time of dua, I want the progress to be
+ * shown, like time left") When nothing is under way: what comes next, counted down the same way when it is less than a
+ * day and a half away (the bar from the last time of its kind: this morning's Fajr, for tonight's last third); further
+ * off, its day and hour.
  */
 @Composable
 private fun NowCard(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant, open: (DuaItem) -> Unit) {
@@ -258,10 +299,11 @@ private fun NowCard(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant, 
     val first = u.active.firstOrNull()
     val next = if (first == null) u.next.values.minByOrNull { it.start } else null
     val w = first ?: next ?: return
+    val waitFrom = if (first == null) u.since else null
     GlassCard(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).clickable(role = Role.Button, onClick = withTick { open(DuaItem.of(w.kind)) }).testTag("dua_now"),
         highlighted = true, corner = 30.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HandsDisc(40.dp)
+            RingedHands(first?.start ?: waitFrom, first?.end ?: waitFrom?.let { w.start }, first != null, clock)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(if (first != null) R.string.dua_sign else R.string.dua_next), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
@@ -273,16 +315,16 @@ private fun NowCard(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant, 
             Spacer(Modifier.width(10.dp))
             InfoMark(Modifier.align(Alignment.Top))
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         if (first != null) {
             Countdown(first.end, clock, f)
             val endsAt = if (first.kind == DuaTime.LAST_THIRD || first.kind == DuaTime.LAST_TEN_NIGHT) Prayer.FAJR else Prayer.MAGHRIB
             Text(stringResource(R.string.dua_left_until, f.prayerName(endsAt), f.timeAt(first.end, zone)), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             Spacer(Modifier.height(14.dp))
-            LeftBar(first, clock)
+            SpanBar(first.start, first.end, true, clock, zone, f)
             // Another under way at the same time (a night of the last ten is in its last third too).
             u.active.drop(1).forEach { o ->
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(c.gold))
                     Spacer(Modifier.width(10.dp))
@@ -290,6 +332,12 @@ private fun NowCard(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant, 
                     Text(stringResource(R.string.cd_until, f.timeAt(o.end, zone)), style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textSecondary)
                 }
             }
+        } else if (waitFrom != null) {
+            val day = w.start.atZone(zone).toLocalDate()
+            Countdown(w.start, clock, f)
+            Text(stringResource(R.string.dua_until_begins, dayText(day, u.today!!, f) + " " + f.timeAt(w.start, zone)), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            Spacer(Modifier.height(14.dp))
+            SpanBar(waitFrom, w.start, false, clock, zone, f)
         } else {
             val day = w.start.atZone(zone).toLocalDate()
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -299,111 +347,6 @@ private fun NowCard(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant, 
             Text(dayText(day, u.today!!, f) + " · " + stringResource(R.string.today_in, duaDuration(Duration.between(clock(), w.start), f)),
                 style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }
-    }
-}
-
-/**
- * Tonight, Maghrib to Fajr, as a bar: the first half, then the second with its last third lit in gold, a mark at
- * midnight and at the last third, and where now stands; under it the four moments, each at its time.
- */
-@Composable
-private fun NightCard(n: NightMarks, zone: ZoneId, f: Formatter, clock: () -> Instant, open: (DuaItem) -> Unit) {
-    val c = NoorTheme.colors
-    GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
-        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 10.dp)) {
-            NightBar(n.maghrib, n.fajr, listOf(Seg(n.maghrib, n.lastThird, false), Seg(n.lastThird, n.fajr, true)), listOf(n.midnight, n.lastThird), clock)
-        }
-        MomentRow(Dot.Plain, f.prayerName(Prayer.MAGHRIB), null, f.timeAt(n.maghrib, zone), null)
-        Hairline(inset = 40.dp)
-        MomentRow(Dot.Tick, stringResource(R.string.dua_midnight), stringResource(R.string.dua_midnight_note), f.timeAt(n.midnight, zone)) { open(DuaItem.MIDNIGHT) }
-        Hairline(inset = 40.dp)
-        MomentRow(Dot.Gold, stringResource(R.string.dua_last_third_short), null, f.timeAt(n.lastThird, zone)) { open(DuaItem.LAST_THIRD) }
-        Hairline(inset = 40.dp)
-        MomentRow(Dot.Plain, f.prayerName(Prayer.FAJR), null, f.timeAt(n.fajr, zone), null)
-    }
-}
-
-/** The prayer of Dawud tonight: sleep half the night, stand a third, sleep a sixth (Maghrib to Fajr). */
-@Composable
-private fun DawudCard(n: NightMarks, zone: ZoneId, f: Formatter, clock: () -> Instant, open: (DuaItem) -> Unit) {
-    val c = NoorTheme.colors
-    GlassCard(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = withTick { open(DuaItem.DAWUD) }),
-        padding = 0.dp, corner = 24.dp) {
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                NightBar(n.maghrib, n.fajr, listOf(Seg(n.maghrib, n.dawudStart, false), Seg(n.dawudStart, n.dawudEnd, true), Seg(n.dawudEnd, n.fajr, false)), emptyList(), clock, gaps = true)
-            }
-            Spacer(Modifier.width(12.dp))
-            InfoMark()
-        }
-        val fmt = stringResource(R.string.dua_range)
-        val range = { a: Instant, b: Instant -> String.format(fmt, f.timeAt(a, zone), f.timeAt(b, zone)) }
-        MomentRow(Dot.Plain, stringResource(R.string.dua_dawud_sleep_half), null, range(n.maghrib, n.dawudStart), null)
-        Hairline(inset = 40.dp)
-        MomentRow(Dot.Gold, stringResource(R.string.dua_dawud_stand), null, range(n.dawudStart, n.dawudEnd), null)
-        Hairline(inset = 40.dp)
-        MomentRow(Dot.Plain, stringResource(R.string.dua_dawud_sleep_sixth), null, range(n.dawudEnd, n.fajr), null)
-        Spacer(Modifier.height(4.dp))
-    }
-}
-
-private class Seg(val from: Instant, val to: Instant, val lit: Boolean)
-private enum class Dot { Plain, Tick, Gold }
-
-/** A night as a bar (Maghrib at the start, Fajr at the end, mirrored in Arabic): its spans, its marks, and now. */
-@Composable
-private fun NightBar(start: Instant, end: Instant, segs: List<Seg>, marks: List<Instant>, clock: () -> Instant, gaps: Boolean = false) {
-    val c = NoorTheme.colors
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Canvas(Modifier.fillMaxWidth().height(22.dp).clearAndSetSemantics { }) {
-        val total = Duration.between(start, end).seconds.toFloat().coerceAtLeast(1f)
-        fun x(t: Instant): Float { val p = (Duration.between(start, t).seconds / total).coerceIn(0f, 1f) * size.width; return if (rtl) size.width - p else p }
-        val h = 8.dp.toPx(); val y = (size.height - h) / 2f
-        val gap = if (gaps) 2.dp.toPx() else 0f
-        segs.forEachIndexed { i, s ->
-            val a = minOf(x(s.from), x(s.to)) + if (i > 0) gap / 2 else 0f
-            val b = maxOf(x(s.from), x(s.to)) - if (i < segs.size - 1) gap / 2 else 0f
-            val col = if (s.lit) c.gold else c.textMuted.copy(alpha = if (c.isDark) 0.30f else 0.22f)
-            drawRoundRect(col, Offset(a, y), Size(b - a, h), CornerRadius(h / 2))
-        }
-        marks.forEach { m ->
-            val mx = x(m)
-            drawLine(c.textPrimary.copy(alpha = 0.75f), Offset(mx, y - 4.dp.toPx()), Offset(mx, y + h + 4.dp.toPx()), strokeWidth = 1.5.dp.toPx())
-        }
-        val now = clock()
-        if (!now.isBefore(start) && now.isBefore(end)) nowDot(Offset(x(now), size.height / 2f), c.textPrimary, c.background)
-    }
-}
-
-private fun DrawScope.nowDot(at: Offset, ink: Color, page: Color) {
-    drawCircle(page, 6.5.dp.toPx(), at)
-    drawCircle(ink, 4.5.dp.toPx(), at)
-}
-
-/** One moment of the night: its mark, its name (and a line under it), its time; [onInfo]: it has evidence. */
-@Composable
-private fun MomentRow(dot: Dot, title: String, note: String?, value: String, onInfo: (() -> Unit)?) {
-    val c = NoorTheme.colors
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .then(if (onInfo != null) Modifier.clickable(role = Role.Button, onClick = withTick(onInfo)) else Modifier)
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(24.dp), contentAlignment = Alignment.CenterStart) {
-            when (dot) {
-                Dot.Plain -> Box(Modifier.size(8.dp).clip(CircleShape).background(c.textMuted.copy(alpha = 0.55f)))
-                Dot.Tick -> Box(Modifier.size(width = 2.dp, height = 14.dp).clip(CircleShape).background(c.textPrimary.copy(alpha = 0.75f)))
-                Dot.Gold -> Box(Modifier.size(8.dp).clip(CircleShape).background(c.gold))
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
-            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textMuted)
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(value, style = MaterialTheme.typography.bodyLarge.merge(Tabular), color = c.textSecondary, textAlign = TextAlign.End)
-        if (onInfo != null) { Spacer(Modifier.width(10.dp)); InfoMark() }
     }
 }
 

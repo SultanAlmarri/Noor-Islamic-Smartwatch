@@ -1011,4 +1011,13 @@
     <string name="news34_speed_body">Lebih lancar pada setiap telefon, dan lebih jimat bateri.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
+    <string name="dua_night_begins_in">Malam bermula dalam %1$s</string>
+    <string name="dua_third_begins_in">Sepertiga akhir bermula dalam %1$s</string>
+    <string name="dua_third_left">Sepertiga akhir · berbaki %1$s</string>
+    <string name="dua_dawud_sleep_isha">Tidur selepas Isyak</string>
+    <string name="dua_dawud_count">Kira malam dari</string>
+    <string name="dua_dawud_note_maghrib">Separuh dan seperenam malam dikira dari Maghrib, seperti kiraan Ibnu Baz dan Ibnu Uthaimin; tidur bermula selepas Isyak.</string>
+    <string name="dua_dawud_note_isha">Pandangan lain yang diiktiraf (al-ʿAbbad): malam dari Isyak hingga Subuh itulah yang dibahagi dua dan dibahagi enam.</string>
+    <string name="dua_until_begins">sehingga bermula · %1$s</string>
 </resources>

@@ -178,6 +178,14 @@ class DuaWholeDesignTest {
         h.clock = t.at(2026, 11, 29, 3, 30)
         h.start()
         t.shot("whole_en", "In prostration")
+        // (0.35) The prayer of Dawud counted from Isha.
+        h.settings = h.settings.copy(dawudFromIsha = true)
+        t.shot("whole_en_isha", "In prostration")
+        h.settings = h.settings.copy(dawudFromIsha = false)
+        // (0.35) The evening, before the last third: the night under way, the last third to come.
+        h.clock = t.at(2026, 11, 28, 21, 10)
+        t.shot("whole_en_evening", "In prostration")
+        h.clock = t.at(2026, 11, 29, 3, 30)
         h.arabic = true
         t.shot("whole_ar", "في السجود")
         h.theme = ThemeMode.LIGHT

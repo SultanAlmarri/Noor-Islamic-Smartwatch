@@ -39,11 +39,41 @@ data class DuaWindow(val kind: DuaTime, val start: Instant, val end: Instant, va
  * The night's marks: Maghrib, midnight (the end of Isha's preferred time, Muslim 612), the last third, and Fajr; and
  * the prayer of Dawud (Bukhari 1131, Muslim 1159: "he slept half the night, stood a third of it and slept a sixth"):
  * asleep until [midnight], standing from [midnight] to [dawudEnd] (five sixths of the night), asleep again until Fajr.
+ * [isha] (0.35) is the evening's Isha, where it occurs: the prayer of Dawud's sleep begins after it ([dawud]).
  */
-data class NightMarks(val maghrib: Instant, val midnight: Instant, val lastThird: Instant, val fajr: Instant, val dawudEnd: Instant) {
+data class NightMarks(val maghrib: Instant, val midnight: Instant, val lastThird: Instant, val fajr: Instant, val dawudEnd: Instant, val isha: Instant? = null) {
     /** Dawud's standing: the third of the night after its first half. */
     val dawudStart: Instant get() = midnight
+
+    /**
+     * (0.35) The prayer of Dawud tonight, counted as [count] says (docs/DUA_TIMES.md 3.4, and the two independent
+     * studies in docs/research/035_DAWUD_NIGHT_A.md and _B.md):
+     * - [DawudCount.MAGHRIB] (the default): the night's half and sixths are counted from Maghrib, as Ibn Baz (fatwa 11275)
+     *   and Ibn 'Uthaymin count them ("he sleeps after Isha until the middle of the night"): the standing is the night's
+     *   fourth and fifth sixths, and the sleep before it begins after Isha (nobody holds that one sleeps at sunset).
+     * - [DawudCount.ISHA]: the other recognised view (al-'Abbad, Sharh Sunan Abi Dawud; islamqa 194615): the night from
+     *   Isha to Fajr is the one halved and divided in sixths.
+     * Where Isha does not occur (or not before Fajr) both are the first; where Isha falls after midnight, the sleep is
+     * shown from Maghrib.
+     */
+    fun dawud(count: DawudCount): DawudPlan {
+        val i = isha?.takeIf { it.isAfter(maghrib) && it.isBefore(fajr) }
+        if (count == DawudCount.ISHA && i != null) {
+            val len = Duration.between(i, fajr)
+            return DawudPlan(i, i.plus(len.dividedBy(2)), fajr.minus(len.dividedBy(6)), fajr, DawudCount.ISHA)
+        }
+        return DawudPlan(i?.takeIf { it.isBefore(midnight) } ?: maghrib, midnight, dawudEnd, fajr, DawudCount.MAGHRIB)
+    }
 }
+
+/** (0.35) How the prayer of Dawud's night is counted ([NightMarks.dawud]). */
+enum class DawudCount { MAGHRIB, ISHA }
+
+/**
+ * (0.35) The prayer of Dawud on one night: asleep from [sleepFrom] (after Isha) until [standFrom], standing until
+ * [standTo], asleep again until [fajr]; [count] is the reckoning actually used (Maghrib where Isha is missing).
+ */
+data class DawudPlan(val sleepFrom: Instant, val standFrom: Instant, val standTo: Instant, val fajr: Instant, val count: DawudCount)
 
 object DuaTimes {
     /** The night that begins at [evening]'s Maghrib and ends at [morning]'s Fajr; null where either does not occur. */
@@ -52,7 +82,7 @@ object DuaTimes {
         val f = morning.instant(Prayer.FAJR) ?: return null
         if (!f.isAfter(m)) return null
         val len = Duration.between(m, f)
-        return NightMarks(m, m.plus(len.dividedBy(2)), f.minus(len.dividedBy(3)), f, f.minus(len.dividedBy(6)))
+        return NightMarks(m, m.plus(len.dividedBy(2)), f.minus(len.dividedBy(3)), f, f.minus(len.dividedBy(6)), evening.instant(Prayer.ISHA))
     }
 
     /**

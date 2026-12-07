@@ -976,4 +976,13 @@
     <string name="news34_speed_body">Her telefonda daha akıcı ve pile daha dost.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
+    <string name="dua_night_begins_in">Gece %1$s sonra başlıyor</string>
+    <string name="dua_third_begins_in">Son üçte bir %1$s sonra başlıyor</string>
+    <string name="dua_third_left">Son üçte bir · %1$s kaldı</string>
+    <string name="dua_dawud_sleep_isha">Yatsıdan sonra uyku</string>
+    <string name="dua_dawud_count">Geceyi şuradan say</string>
+    <string name="dua_dawud_note_maghrib">Gecenin yarısı ve altıda birleri, İbn Bâz ile İbn Useymîn’in saydığı gibi akşamdan sayılır; uyku yatsıdan sonra başlar.</string>
+    <string name="dua_dawud_note_isha">Kabul gören bir başka görüş (el-Abbâd): ikiye ve altıya bölünen gece, yatsıdan sabaha kadarki gecedir.</string>
+    <string name="dua_until_begins">başlamasına · %1$s</string>
 </resources>

@@ -1075,4 +1075,13 @@
     <string name="news34_speed_body">Plus fluide sur tous les téléphones, et plus économe en batterie.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
+    <string name="dua_night_begins_in">La nuit commence dans %1$s</string>
+    <string name="dua_third_begins_in">Le dernier tiers commence dans %1$s</string>
+    <string name="dua_third_left">Dernier tiers · encore %1$s</string>
+    <string name="dua_dawud_sleep_isha">Dormir après l’Icha</string>
+    <string name="dua_dawud_count">Compter la nuit depuis</string>
+    <string name="dua_dawud_note_maghrib">La moitié et les sixièmes de la nuit comptés depuis le Maghrib, comme les comptent Ibn Baz et Ibn ʿUthaymin ; le sommeil commence après l’Icha.</string>
+    <string name="dua_dawud_note_isha">Un autre avis reconnu (al-ʿAbbad) : c’est la nuit de l’Icha au Fajr qui est divisée en moitiés et en sixièmes.</string>
+    <string name="dua_until_begins">avant le début · %1$s</string>
 </resources>

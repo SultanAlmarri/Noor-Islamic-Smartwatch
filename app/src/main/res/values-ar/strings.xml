@@ -955,4 +955,13 @@
     <string name="news34_speed_body">أكثر سلاسة على كل هاتف، وأرفق بالبطارية.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">منهاد</string>
+    <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
+    <string name="dua_night_begins_in">يبدأ الليل بعد %1$s</string>
+    <string name="dua_third_begins_in">يبدأ الثلث الأخير بعد %1$s</string>
+    <string name="dua_third_left">الثلث الأخير · باقٍ %1$s</string>
+    <string name="dua_dawud_sleep_isha">ينام بعد العشاء</string>
+    <string name="dua_dawud_count">يُعدّ الليل من</string>
+    <string name="dua_dawud_note_maghrib">نصف الليل وأسداسه من المغرب، كما عدّها ابن باز وابن عثيمين، والنوم بعد العشاء.</string>
+    <string name="dua_dawud_note_isha">قول آخر معتبر (العبّاد): الليل من العشاء إلى الفجر هو الذي يُنصَّف ويُقسَم أسداسًا.</string>
+    <string name="dua_until_begins">حتى يبدأ · %1$s</string>
 </resources>

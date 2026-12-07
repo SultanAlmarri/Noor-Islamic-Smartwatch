@@ -1018,4 +1018,13 @@
     <string name="news34_speed_body">Flüssiger auf jedem Handy und sparsamer mit dem Akku.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
+    <string name="dua_night_begins_in">Die Nacht beginnt in %1$s</string>
+    <string name="dua_third_begins_in">Das letzte Drittel beginnt in %1$s</string>
+    <string name="dua_third_left">Letztes Drittel · noch %1$s</string>
+    <string name="dua_dawud_sleep_isha">Nach Isha schlafen</string>
+    <string name="dua_dawud_count">Nacht zählen ab</string>
+    <string name="dua_dawud_note_maghrib">Hälfte und Sechstel der Nacht ab Maghrib, wie Ibn Baz und Ibn ʿUthaimin sie zählen; der Schlaf beginnt nach Isha.</string>
+    <string name="dua_dawud_note_isha">Eine andere anerkannte Ansicht (al-ʿAbbad): Die Nacht von Isha bis Fajr wird halbiert und in Sechstel geteilt.</string>
+    <string name="dua_until_begins">bis zum Beginn · %1$s</string>
 </resources>

@@ -938,4 +938,13 @@
     <string name="news34_speed_body">সব ফোনে আরও মসৃণ, আর ব্যাটারি খরচ কম।</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
+    <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
+    <string name="dua_night_begins_in">রাত শুরু হবে %1$s পরে</string>
+    <string name="dua_third_begins_in">শেষ তৃতীয়াংশ শুরু হবে %1$s পরে</string>
+    <string name="dua_third_left">শেষ তৃতীয়াংশ · বাকি %1$s</string>
+    <string name="dua_dawud_sleep_isha">এশার পরে ঘুম</string>
+    <string name="dua_dawud_count">রাত গণনা শুরু</string>
+    <string name="dua_dawud_note_maghrib">রাতের অর্ধেক ও ষষ্ঠাংশ মাগরিব থেকে, যেমন ইবনে বায ও ইবনে উসাইমীন গণনা করেন; ঘুম শুরু এশার পরে।</string>
+    <string name="dua_dawud_note_isha">আরেকটি স্বীকৃত মত (আল-আব্বাদ): এশা থেকে ফজর পর্যন্ত রাতকেই অর্ধেক ও ষষ্ঠাংশে ভাগ করা হয়।</string>
+    <string name="dua_until_begins">শুরু হতে · %1$s</string>
 </resources>

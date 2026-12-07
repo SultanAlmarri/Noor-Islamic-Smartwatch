@@ -34,6 +34,33 @@ class DuaTimesTest {
         assertTrue(lt.hour in 0..2, "last third at $lt")
     }
 
+    /**
+     * (0.35) The prayer of Dawud, both reckonings (docs/DUA_TIMES.md 3.4): from Maghrib the marks stay the night's half
+     * and five sixths and the sleep begins after Isha; from Isha, the night from Isha to Fajr is the one divided.
+     */
+    @Test fun theDawudPlanCountsFromMaghribOrFromIsha() {
+        val d = LocalDate.of(2026, 12, 7)
+        val n = DuaTimes.night(day(d), day(d.plusDays(1)))!!
+        val isha = day(d).instant(Prayer.ISHA)!!
+        assertEquals(isha, n.isha)
+        val m = n.dawud(com.noor.prayer.dua.DawudCount.MAGHRIB)
+        assertEquals(isha, m.sleepFrom)
+        assertEquals(n.midnight, m.standFrom); assertEquals(n.dawudEnd, m.standTo); assertEquals(n.fajr, m.fajr)
+        val i = n.dawud(com.noor.prayer.dua.DawudCount.ISHA)
+        val len = Duration.between(isha, n.fajr)
+        assertEquals(com.noor.prayer.dua.DawudCount.ISHA, i.count)
+        assertEquals(isha, i.sleepFrom)
+        assertEquals(isha.plus(len.dividedBy(2)), i.standFrom)
+        assertEquals(n.fajr.minus(len.dividedBy(6)), i.standTo)
+        // Counted from Isha, the standing begins later and is shorter: Isha comes after Maghrib.
+        assertTrue(i.standFrom.isAfter(m.standFrom) && i.standTo.isAfter(m.standTo))
+        assertTrue(Duration.between(i.standFrom, i.standTo) < Duration.between(m.standFrom, m.standTo))
+        // Without an Isha (a high-latitude summer night), both are the Maghrib reckoning, its sleep from Maghrib.
+        val none = n.copy(isha = null)
+        assertEquals(none.dawud(com.noor.prayer.dua.DawudCount.ISHA), none.dawud(com.noor.prayer.dua.DawudCount.MAGHRIB))
+        assertEquals(n.maghrib, none.dawud(com.noor.prayer.dua.DawudCount.MAGHRIB).sleepFrom)
+    }
+
     @Test fun lastThirdIsActiveBeforeFajrAndNotAfter() {
         val d = LocalDate.of(2026, 11, 28)
         val n = DuaTimes.night(day(d), day(d.plusDays(1)))!!

@@ -132,11 +132,26 @@ words are labelled with his name only ("عن أبي أمامة رضي الله �
   بِنَوْمِ السُّدُسِ الْأَوَّلِ مَثَلًا، وَقِيَامِ الثُّلُثِ، وَنَوْمِ النِّصْفِ الْأَخِيرِ، وَالسَّبَبُ فِي ذَلِكَ أَنَّ الْوَاوَ لَا تُرَتِّبُ».
 - The standing is the fourth and fifth sixths: **al-Qari**, Mirqat al-Mafatih 1225: «نِصْفَهُ الْأَوَّلَ ... ثُلُثَهُ ...
   وَهُوَ السُّدُسُ الرَّابِعُ وَالْخَامِسُ ... سُدُسُهُ الْأَخِيرُ، ثُمَّ يَقُومُ عِنْدَ الصُّبْحِ».
-- **The night is counted from Maghrib to Fajr**, as in 3.1. No explicit statement of Ibn Hajar or an-Nawawi on where
-  the night starts for this division was found. (A modern commentator, 'Ubaydullah al-Mubarakpuri, Mir'at al-Mafatih
-  1232, held that the sleep is counted from one's usual bedtime and found counting from sunset far-fetched: «والقول
-  بأنه ينام من أول الغروب لا يخلو عن بُعد». The app follows the general definition of the night.)
-- **Computed**: stand from `Maghrib + night/2` to `Fajr − night/6`.
+- **The night is counted from Maghrib to Fajr**, as in 3.1, **and the sleep begins after Isha** (0.35). The owner asked
+  (7 December 2026): "how am I going to sleep as soon as Maghrib? Al-Isha prayer will pass me." Two independent studies
+  were made (`docs/research/035_DAWUD_NIGHT_A.md` and `_B.md`; each opened the texts itself) and agree:
+  - Nobody was found who holds that one sleeps at sunset. **Ibn 'Uthaymin**, asked exactly this in his lesson on Zad
+    al-Mustaqni' (Kitab as-Salah 38a, alathar.net), keeps the midnight counted from sunset and answers: «ينام بعد العشاء
+    إلى أن ينتصف الليل». **Ibn Baz** (binbaz.org.sa, fatwa 11275) counts the half from sunset: «فإذا كان الليل اثنا عشر؛
+    بدأ النصف في أول الساعة السابعة بعد غروب الشمس». **al-Mubarakpuri**, Mir'at al-Mafatih 1232 (4/222), gives two
+    readings, the first («الظاهر») that one sleeps from one's usual bedtime until the half of the night, the second that
+    the night is counted without the time in which one does not usually sleep; and calls sleeping from sunset
+    far-fetched («والقول بأنه ينام من أول الغروب لا يخلو عن بُعد»). islamweb 501544 counts from sunset.
+  - **Another recognised view** counts the night from after Isha to Fajr and halves that: **'Abd al-Muhsin al-'Abbad**,
+    Sharh Sunan Abi Dawud (13/287 in Shamela's numbering, read in islamqa 194615's quotation: «ينام نصف الليل يعني: بعد
+    صلاة العشاء، فيحسب من بعد صلاة العشاء إلى طلوع الفجر»), and islamqa 194615 itself. islamweb 56593 gives both.
+  - Neither study found a classical commentator (Ibn Hajar, al-'Ayni, an-Nawawi, al-Qari) saying where the night starts
+    for this division.
+- **Computed**, the default (Maghrib): sleep from Isha (from Maghrib where Isha does not occur, or falls after midnight)
+  to `Maghrib + night/2`, stand to `Fajr − night/6`, sleep to Fajr. **The choice "from Isha"** (on the card, saved as
+  `dawudFromIsha`): with `n = Fajr − Isha`, stand from `Isha + n/2` to `Fajr − n/6`. Where Isha does not occur, both are
+  the first. `NightMarks.dawud` (core), `DuaTimesTest.theDawudPlanCountsFromMaghribOrFromIsha`. The card says whose
+  reckoning each is (Ibn Baz and Ibn 'Uthaymin; al-'Abbad).
 
 ### 3.5 Friday: from Asr to Maghrib
 

@@ -151,4 +151,9 @@ data class AppSettings(
     val seasons: Boolean = false,
     /** The stars and the Milky Way stand where they truly are for the place and time. Off: the finest night sky (0.11). */
     val trueStars: Boolean = false,
+    /**
+     * (0.35) The prayer of Dawud counted on the night from Isha to Fajr (another recognised view, al-'Abbad), instead of
+     * the default: the night's half and sixths from Maghrib, as Ibn Baz and Ibn 'Uthaymin count them (docs/DUA_TIMES.md 3.4).
+     */
+    val dawudFromIsha: Boolean = false,
 )
