@@ -184,6 +184,9 @@ private fun LocateGlyph(running: Boolean, glyph: Locate.Glyph, modifier: Modifie
     }
 }
 
+/** (0.35) The last answer shown under the place (an answer is shown once, wherever the screen is drawn again). */
+internal object LocateShown { @Volatile var id = 0L }
+
 /** The answer's words: its line and, the first time, a second line saying what it means. */
 internal data class LocateWords(val line: String, val more: String?, val action: Boolean)
 
@@ -226,6 +229,9 @@ internal fun LocateAnswer(e: Relocator.Event?, arabic: Boolean, onTurnOn: () -> 
     val a11y = LocalAccessibilityManager.current
     LaunchedEffect(e?.id) {
         if (e == null || words == null) { visible = false; return@LaunchedEffect }
+        // (0.35 bug hunt) Each answer once: the screen left and come back to within the answer's 20 s showed it again.
+        if (!hold && e.id <= LocateShown.id) { visible = false; return@LaunchedEffect }
+        if (!hold) LocateShown.id = e.id
         shown = e.id to words
         visible = true
         if (hold) return@LaunchedEffect

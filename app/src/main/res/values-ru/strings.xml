@@ -426,11 +426,11 @@
     <string name="scenery_title">Главный экран</string>
     <string name="scenery_dunes">Дюны</string>
     <!-- long -->
-    <string name="scenery_rainforest">Тихоокеанский северо-запад</string>
+    <string name="scenery_rainforest">Горное озеро</string>
     <string name="scenery_arctic">Арктика</string>
     <string name="scenery_ocean">Океан</string>
     <!-- long -->
-    <string name="scenery_canyon">Красные скалы</string>
+    <string name="scenery_canyon">Красный каньон</string>
     <string name="scenery_meadow">Зелёные холмы</string>
     <!-- long -->
     <string name="scenery_seasons_title">Настоящие времена года</string>

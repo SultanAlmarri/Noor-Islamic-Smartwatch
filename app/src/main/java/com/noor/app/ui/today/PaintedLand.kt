@@ -103,7 +103,11 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
     /** (0.27) The Ocean's waves, drawn over its painting ([PaintedSea]); null for the other sceneries. */
     var sea: PaintedSea? = null
         private set
-    private val bitmaps = LinkedHashMap<String, Bitmap>()
+    // (0.35 bug hunt) In the order they were last used, so the three kept are the latest: kept in the order they were
+    // read, dragging the Sun through the day put away a light still on the screen, read it again, and the land blinked.
+    private val bitmaps = LinkedHashMap<String, Bitmap>(8, 0.75f, true)
+    /** Pictures that could not be read, and how often: one failure is tried again once before the layered land takes over. */
+    private val misses = HashMap<String, Int>()
     private val busy = HashSet<String>()
     private var sample = 0
     private var shownAt = 0L
@@ -137,7 +141,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
             }.onFailure { Log.w("NoorSky", "Painted land $id/$state unreadable", it) }.getOrNull()
             val done = Runnable {
                 busy -= state
-                if (bmp == null) failed.value = true
+                if (bmp == null) { val n = (misses[state] ?: 0) + 1; misses[state] = n; if (n >= 2) failed.value = true }
                 else {
                     bitmaps[state] = bmp
                     // Two lights at a time, and the one a step away while the Sun is dragged: three at most.

@@ -180,9 +180,10 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val locating by vm.locating.collectAsStateWithLifecycle()
     val located by vm.located.collectAsStateWithLifecycle()
     // (Precise and approximate together, as every other place asks: Android ignores a request for precise alone.)
-    val locationAsk = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
+    val askContext = androidx.compose.ui.platform.LocalContext.current
+    val locationAsk = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r: Map<String, Boolean> ->
         if (r.values.any { it }) vm.refreshLocation()
-        else runCatching { context.startActivity(com.noor.app.ui.components.appDetailsSettings(context).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        else runCatching { askContext.startActivity(com.noor.app.ui.components.appDetailsSettings(askContext).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
     val askLocation = { locationAsk.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
 

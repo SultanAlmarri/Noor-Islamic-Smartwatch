@@ -382,10 +382,10 @@
     <!-- long -->
     <string name="scenery_dunes">বালিয়াড়ি</string>
     <!-- long -->
-    <string name="scenery_rainforest">প্রশান্ত মহাসাগরীয় উত্তর-পশ্চিম</string>
+    <string name="scenery_rainforest">পাহাড়ি হ্রদ</string>
     <string name="scenery_arctic">আর্কটিক</string>
     <string name="scenery_ocean">সমুদ্র</string>
-    <string name="scenery_canyon">লাল পাথর</string>
+    <string name="scenery_canyon">লাল গিরিখাত</string>
     <string name="scenery_meadow">সবুজ পাহাড়</string>
     <string name="scenery_seasons_title">সত্যিকারের ঋতু</string>
     <string name="scenery_stars_title">সত্যিকারের তারা</string>

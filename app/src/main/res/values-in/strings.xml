@@ -406,10 +406,10 @@
     <!-- long -->
     <string name="scenery_dunes">Bukit pasir</string>
     <!-- 0.10: the real sky's six sceneries -->
-    <string name="scenery_rainforest">Pasifik Barat Laut</string>
+    <string name="scenery_rainforest">Danau pegunungan</string>
     <string name="scenery_arctic">Arktik</string>
     <string name="scenery_ocean">Samudra</string>
-    <string name="scenery_canyon">Batu merah</string>
+    <string name="scenery_canyon">Ngarai merah</string>
     <string name="scenery_meadow">Bukit hijau</string>
     <string name="scenery_seasons_title">Musim nyata</string>
     <string name="scenery_stars_title">Bintang nyata</string>

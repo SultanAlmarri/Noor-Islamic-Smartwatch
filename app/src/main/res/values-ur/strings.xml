@@ -384,11 +384,11 @@
     <string name="loc_find_in">%1$s میں جگہ تلاش کریں</string>
     <string name="scenery_title">ہوم اسکرین</string>
     <string name="scenery_dunes">ٹیلے</string>
-    <string name="scenery_rainforest">بحرالکاہل کا شمال مغرب</string>
+    <string name="scenery_rainforest">پہاڑی جھیل</string>
     <!-- long -->
     <string name="scenery_arctic">قطب شمالی</string>
     <string name="scenery_ocean">سمندر</string>
-    <string name="scenery_canyon">سرخ چٹانیں</string>
+    <string name="scenery_canyon">سرخ وادی</string>
     <string name="scenery_meadow">سبز پہاڑیاں</string>
     <string name="scenery_seasons_title">حقیقی موسم</string>
     <string name="scenery_stars_title">حقیقی ستارے</string>

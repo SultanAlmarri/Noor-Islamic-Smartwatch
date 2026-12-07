@@ -102,6 +102,9 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         var last = System.currentTimeMillis() / 1000L * 1000L
         while (true) {
             val now = System.currentTimeMillis()
+            // (0.35 bug hunt) The phone's clock set back (by hand, or corrected by the network): the second last given is
+            // now in the future, and waiting for the one after it froze the countdown and the sky for the whole jump.
+            if (now < last - 1000L) last = now / 1000L * 1000L
             val next = maxOf((now / 1000L + 1) * 1000L, last + 1000L)
             // (Without animations the digits change at once: on the second itself.)
             val lead = if (com.noor.app.ui.components.animationsOn(getApplication())) TICK_LEAD_MS else 0L
@@ -165,8 +168,11 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() = viewModelScope.launch {
         if (refreshing.value) return@launch
         refreshing.value = true
-        container.location.refresh()
-        refreshing.value = false
+        // (0.35 bug hunt) An error (the settings file, a permission taken back half way) left `refreshing` true for good,
+        // and the place was never looked for again until the app was closed; and it reached viewModelScope unhandled.
+        try { container.location.refresh() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            android.util.Log.w("NoorToday", "Location refresh failed", e)
+        } finally { refreshing.value = false }
     }
 
     /**

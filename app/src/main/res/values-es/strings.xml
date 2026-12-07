@@ -414,10 +414,10 @@
     <!-- long -->
     <string name="scenery_title">Pantalla de inicio</string>
     <string name="scenery_dunes">Dunas</string>
-    <string name="scenery_rainforest">Noroeste del Pacífico</string>
+    <string name="scenery_rainforest">Lago de montaña</string>
     <string name="scenery_arctic">Ártico</string>
     <string name="scenery_ocean">Océano</string>
-    <string name="scenery_canyon">Roca roja</string>
+    <string name="scenery_canyon">Cañón rojo</string>
     <string name="scenery_meadow">Colinas verdes</string>
     <!-- long -->
     <string name="scenery_seasons_title">Estaciones reales</string>

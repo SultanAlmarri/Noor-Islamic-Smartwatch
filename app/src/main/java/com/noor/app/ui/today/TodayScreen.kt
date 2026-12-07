@@ -720,6 +720,13 @@ private fun SkyHeader(
         }
     }
 
+    // (0.35 bug hunt) The drag reads the newest of these: the gesture is set up once (keyed on the direction), and with
+    // the ones of its first composition, after a rotation, split screen or an unfolding the detents and the Sun's
+    // height were those of the old size, and a hint shown then was "learned" again at every drag.
+    val scrubNow = androidx.compose.runtime.rememberUpdatedState({ x: Float, w: Float -> scrubTo(x, w) })
+    val releaseNow = androidx.compose.runtime.rememberUpdatedState({ release() })
+    val hintNow = androidx.compose.runtime.rememberUpdatedState({ if (showScrubHint) onScrubbed() })
+
     // The opening's light goes to the Sun of this sky, and the dusk opens from there (from the middle of the sky at night).
     var headerWidth by remember { mutableIntStateOf(0) }
     val headerPx = with(density) { height.toPx() }
@@ -750,14 +757,14 @@ private fun SkyHeader(
             .pointerInput(rtl) {
             detectHorizontalDragGestures(
                 onDragStart = { o ->
-                    if (showScrubHint) onScrubbed()
+                    hintNow.value()
                     scrubbing = true
                     if (opening.value < 1f) scope.launch { opening.animateTo(1f, tween(220)) }
-                    scrubTo(o.x, size.width.toFloat())
+                    scrubNow.value(o.x, size.width.toFloat())
                 },
-                onDragEnd = { release() },
-                onDragCancel = { release() },
-            ) { change, _ -> change.consume(); scrubTo(change.position.x, size.width.toFloat()) }
+                onDragEnd = { releaseNow.value() },
+                onDragCancel = { releaseNow.value() },
+            ) { change, _ -> change.consume(); scrubNow.value(change.position.x, size.width.toFloat()) }
         }.pointerInput(real != null) {
             // The real sky answers a touch: a breath of wind runs through the scene.
             if (real != null) detectTapGestures(onTap = { RealSky.gust() })
@@ -1540,7 +1547,7 @@ private fun TimelineRow(
             val haptics = LocalHapticFeedback.current
             val change = stringResource(R.string.a027_bell_change)
             Box(
-                Modifier.size(44.dp).clip(CircleShape)
+                Modifier.size(48.dp).clip(CircleShape)
                     .then(if (onBell != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = change) {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onBell(!bellOn)
                     } else Modifier)

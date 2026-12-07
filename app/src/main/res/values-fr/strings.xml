@@ -447,10 +447,10 @@
     <string name="loc_find_in">Trouver un lieu&#160;: %1$s</string>
     <string name="scenery_title">Écran d’accueil</string>
     <string name="scenery_dunes">Dunes</string>
-    <string name="scenery_rainforest">Nord-Ouest Pacifique</string>
+    <string name="scenery_rainforest">Lac de montagne</string>
     <string name="scenery_arctic">Arctique</string>
     <string name="scenery_ocean">Océan</string>
-    <string name="scenery_canyon">Roche rouge</string>
+    <string name="scenery_canyon">Canyon rouge</string>
     <string name="scenery_meadow">Collines vertes</string>
     <string name="scenery_seasons_title">Vraies saisons</string>
     <string name="scenery_stars_title">Vraies étoiles</string>

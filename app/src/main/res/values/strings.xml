@@ -372,10 +372,10 @@
     <string name="scenery_title">Home screen</string>
     <string name="scenery_dunes">Dunes</string>
     <!-- 0.10: the real sky's six sceneries, and how finely it is drawn -->
-    <string name="scenery_rainforest">Pacific Northwest</string>
+    <string name="scenery_rainforest">Mountain lake</string>
     <string name="scenery_arctic">Arctic</string>
     <string name="scenery_ocean">Ocean</string>
-    <string name="scenery_canyon">Red rock</string>
+    <string name="scenery_canyon">Red canyon</string>
     <string name="scenery_meadow">Green hills</string>
     <string name="scenery_seasons_title">Real seasons</string>
     <string name="scenery_stars_title">Real stars</string>

@@ -430,10 +430,10 @@
     <string name="loc_find_in">Ort finden: %1$s</string>
     <string name="scenery_title">Startbildschirm</string>
     <string name="scenery_dunes">Dünen</string>
-    <string name="scenery_rainforest">Pazifischer Nordwesten</string>
+    <string name="scenery_rainforest">Bergsee</string>
     <string name="scenery_arctic">Arktis</string>
     <string name="scenery_ocean">Ozean</string>
-    <string name="scenery_canyon">Roter Fels</string>
+    <string name="scenery_canyon">Roter Canyon</string>
     <string name="scenery_meadow">Grüne Hügel</string>
     <!-- long -->
     <string name="scenery_seasons_title">Echte Jahreszeiten</string>

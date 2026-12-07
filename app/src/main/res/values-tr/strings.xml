@@ -394,11 +394,11 @@
     <!-- long -->
     <string name="scenery_dunes">Kum tepeleri</string>
     <!-- 0.10: the real sky's six sceneries -->
-    <string name="scenery_rainforest">Kuzeybatı Pasifik</string>
+    <string name="scenery_rainforest">Dağ gölü</string>
     <string name="scenery_arctic">Arktik</string>
     <string name="scenery_ocean">Okyanus</string>
     <!-- long -->
-    <string name="scenery_canyon">Kızıl kayalar</string>
+    <string name="scenery_canyon">Kızıl kanyon</string>
     <string name="scenery_meadow">Yeşil tepeler</string>
     <string name="scenery_seasons_title">Gerçek mevsimler</string>
     <!-- long -->

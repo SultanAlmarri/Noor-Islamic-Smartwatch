@@ -89,7 +89,9 @@ class Relocator(
         if (!busy.compareAndSet(false, true)) return null
         _running.value = true
         try {
-            val outcome = find()
+            // (0.35 bug hunt) Naming the place or saving it can fail (the settings file): the answer is "not found", not a
+            // closed app; the place on show stays.
+            val outcome = try { find() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Outcome.NoFix }
             if (outcome != Outcome.NoPermission) post(outcome, firstTime = outcome is Outcome.Found && runCatching { firstUse() }.getOrDefault(false))
             return outcome
         } finally {

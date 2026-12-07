@@ -374,11 +374,11 @@
     <string name="loc_villages">القرى والأماكن الصغيرة (%1$s)</string>
     <string name="loc_find_in">ابحث عن مكان في %1$s</string>
     <string name="scenery_title">الشاشة الرئيسية</string>
-    <string name="scenery_dunes">كثبان</string>
-    <string name="scenery_rainforest">شمال غرب المحيط الهادئ</string>
+    <string name="scenery_dunes">كثبان رملية</string>
+    <string name="scenery_rainforest">بحيرة جبلية</string>
     <string name="scenery_arctic">القطب الشمالي</string>
     <string name="scenery_ocean">المحيط</string>
-    <string name="scenery_canyon">صخور حمراء</string>
+    <string name="scenery_canyon">الوادي الأحمر</string>
     <string name="scenery_meadow">تلال خضراء</string>
     <string name="scenery_seasons_title">الفصول الحقيقية</string>
     <string name="scenery_stars_title">النجوم الحقيقية</string>

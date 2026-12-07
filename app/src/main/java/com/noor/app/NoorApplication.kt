@@ -36,7 +36,11 @@ class AppContainer(private val app: Application) {
     val world = com.noor.app.data.WorldStore(app)
     val location = LocationRepository(app, settings, gazetteer, world)
     val timetables = OfficialTimetables(app)
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // (0.35 bug hunt) With no handler, an error in any of the app's own jobs (a locate search, a refresh, a settings write
+    // that failed) closed the whole app. Each job's own code handles what it expects; what slips through is logged.
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.e("NoorApp", "Background job failed", e)
+    })
     /** (0.34) The home screen's locate button: a fresh position, now ([com.noor.app.data.Relocator]). */
     val relocator = com.noor.app.data.Relocator(location, object : com.noor.app.data.Relocator.Settings {
         override suspend fun current() = settings.current()
