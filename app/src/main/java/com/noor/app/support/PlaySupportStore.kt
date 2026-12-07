@@ -76,7 +76,13 @@ class PlaySupportStore(context: Context) : SupportStore {
                     }.onFailure { if (answered.compareAndSet(false, true)) cont.resume(StoreProblem.NO_STORE) }
                 }
             }
-            if (problem == null && !c.isReady) c to StoreProblem.OFFLINE else c.takeIf { problem == null } to problem
+            // (0.35 bug hunt) No answer in time: the connection is let go (it was kept, half made, and never ended) and
+            // the store is "offline"; the next question starts afresh.
+            if (problem == null && !c.isReady) {
+                runCatching { c.endConnection() }
+                if (client === c) { client = null; details.clear() }
+                null to StoreProblem.OFFLINE
+            } else c.takeIf { problem == null } to problem
         }
     }
 
@@ -133,8 +139,9 @@ class PlaySupportStore(context: Context) : SupportStore {
         val params = ConsumeParams.newBuilder().setPurchaseToken(purchase.token).build()
         return ask { done ->
             c.consumeAsync(params) { result, _ ->
-                // ("Not owned": it was used up already, e.g. by an earlier try whose answer was lost.)
-                val p = if (result.responseCode == BillingResponseCode.ITEM_NOT_OWNED) null else problem(result)
+                // ("Not owned": it was used up already, by the other settling path or by an earlier try whose answer was
+                // lost. Said as such, so that it is not counted again: 0.34 read it as a fresh success.)
+                val p = if (result.responseCode == BillingResponseCode.ITEM_NOT_OWNED) StoreProblem.GONE else problem(result)
                 done(if (p != null) StoreAnswer.No(p) else StoreAnswer.Ok(Unit))
             }
         }

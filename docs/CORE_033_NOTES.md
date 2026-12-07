@@ -100,9 +100,10 @@ accuracy tests (IACAD 527/588, Dulook 39/42, MUIS, the research reference to < 0
    Maghrib by angle, or after Isha in Antarctic June with 12–15° methods). Whether Asr should then be blank, or follow
    a nearby latitude, is a religious ruling; nothing changed.
 2. **Middle of the night rule**: Isha and the next Fajr both at midnight; with a method's minutes (Dubai's Fajr −2)
-   the next Fajr is shown a minute or two before Isha. Inherent to the rule.
+   the next Fajr is shown a minute or two before Isha. Inherent to the rule. (Fixed in 0.35: docs/PRAYER_ACCURACY.md,
+   "High latitudes: the order of the night".)
 3. **Isha by interval (Umm al-Qura, Qatar, Portugal) above ~65° in summer** can fall after the next day's Fajr: these
-   methods have no high-latitude provision for Isha.
+   methods have no high-latitude provision for Isha. (Fixed in 0.35, as item 2.)
 4. **5 polar edge cases** (|latitude| > 76°, with the high-latitude rule off) where the Newton solver misses a dawn or
    dusk that grazes the angle; with the default rule on, the bound gives a time anyway.
 5. **A newer phone method on an older watch**: `WatchConfig.decode` turns a method id it does not know into MWL without

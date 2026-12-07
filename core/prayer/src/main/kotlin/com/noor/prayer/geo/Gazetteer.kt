@@ -18,14 +18,20 @@ data class GazPlace(
     val admin1Name: String,
     val population: Int,
     val zoneId: String,
+    /** (0.35) A district or neighbourhood of a city (GeoNames' PPLX), not a town of its own. */
+    val neighbourhood: Boolean = false,
+    /** (0.35) The region's Arabic name (GeoNames' name tagged "ar"), or null. */
+    val admin1NameAr: String? = null,
 ) {
     /** "AE-DU"-style region code where Noor needs one (Dubai emirate for IACAD). */
     val region: String? get() = if (countryCode == "AE" && admin1Code == "03") "AE-DU" else if (countryCode == "AE") "AE-OTHER" else null
 }
 
 /**
- * Offline place names for the whole world: every place with 15,000+ inhabitants and many city districts
- * (about 34,000 entries). Used to name a position without network, and to search cities in manual mode.
+ * Offline place names for the whole world: every place with 15,000+ inhabitants, every capital and regional seat, and
+ * (0.35) as many smaller towns and city districts as about 1 MB holds, those with an Arabic name first (43,425 places;
+ * tools/geo/build_gazetteer.py). Used to name a position without network, and to search places offline (the watch, and
+ * since 0.35 the phone, which no longer carries world.bin).
  */
 class Gazetteer(val places: List<GazPlace>) {
     private val folded: List<String> by lazy { places.map { fold(it.name) } }
@@ -70,8 +76,6 @@ class Gazetteer(val places: List<GazPlace>) {
         return (starts.sortedByDescending { it.population } + contains.sortedByDescending { it.population }).take(limit)
     }
 
-    fun byId(id: Int): GazPlace? = places.firstOrNull { it.id == id }
-
     companion object {
         /** Parses the gzip-decoded TSV built by tools/geo/build_gazetteer.py. */
         fun parse(lines: Sequence<String>): Gazetteer = Gazetteer(lines.mapNotNull { line ->
@@ -79,9 +83,11 @@ class Gazetteer(val places: List<GazPlace>) {
             if (f.size < 11) return@mapNotNull null
             runCatching {
                 GazPlace(
-                    id = f[0].toInt(), name = f[1], nameAr = f[2].ifBlank { null },
+                    // (0.35) The id is left empty (nothing reads it); the kind and the region's Arabic name follow.
+                    id = f[0].toIntOrNull() ?: 0, name = f[1], nameAr = f[2].ifBlank { null },
                     point = GeoPoint(f[3].toInt() / 1e5, f[4].toInt() / 1e5, f[10].toDouble()),
                     countryCode = f[5], admin1Code = f[6], admin1Name = f[7], population = f[8].toInt(), zoneId = f[9],
+                    neighbourhood = f.getOrNull(11) == "1", admin1NameAr = f.getOrNull(12)?.ifBlank { null },
                 )
             }.getOrNull()
         }.toList())
@@ -134,9 +140,63 @@ object PlaceNaming {
         return PlaceLabel(primary, context)
     }
 
-    /** Label from the offline gazetteer (district or town, then its province/emirate). */
-    fun label(g: GazPlace, arabic: Boolean): PlaceLabel {
-        val name = if (arabic) g.nameAr ?: g.name else g.name
-        return PlaceLabel(name, g.admin1Name.takeIf { it.isNotBlank() && !it.equals(g.name, true) })
+    /**
+     * (0.35) A saved place's line in [lang], by the owner's rule (7 December 2026): the place's own name in [lang] where
+     * a real source has one ([own], in [lang]'s script, with [ownContext] where that is in the script too), else the
+     * English name and its context ([en], [enContext]: "Al Barsha First, Dubai" in the Arabic app). Minhad never
+     * translates or transliterates a name, and never puts two scripts in one line ("Al Barsha First، دبي").
+     */
+    fun shown(lang: com.noor.prayer.text.Lang, own: String?, ownContext: String?, en: String, enContext: String?): PlaceLabel {
+        if (lang != com.noor.prayer.text.Langs.EN) {
+            own?.trim()?.takeIf { PlaceScript.fits(it, lang) }?.let { o ->
+                return PlaceLabel(o, ownContext?.trim()?.takeIf { PlaceScript.fits(it, lang) && !it.equals(o, true) })
+            }
+        }
+        return PlaceLabel(en, enContext?.takeIf { sameScript(en, it) })
+    }
+
+    /** True if [a] and [b] are written in the same script (by their first letters; a text with no letters fits any). */
+    fun sameScript(a: String, b: String): Boolean {
+        fun script(s: String): Character.UnicodeScript? {
+            var i = 0
+            while (i < s.length) {
+                val cp = s.codePointAt(i); i += Character.charCount(cp)
+                if (!Character.isLetter(cp)) continue
+                val sc = Character.UnicodeScript.of(cp)
+                if (sc != Character.UnicodeScript.COMMON && sc != Character.UnicodeScript.INHERITED) return sc
+            }
+            return null
+        }
+        val x = script(a) ?: return true
+        val y = script(b) ?: return true
+        return x == y
+    }
+
+    /**
+     * (0.35) As [label], in [lang]: the place's name is kept only where it is written in [lang]'s script
+     * ([PlaceScript.fits]), and the context only from the parts in that script. A geocoder asked for Arabic often
+     * answers a district in Latin letters ("Al Barsha First") beside its city in Arabic («دبي»): that district has no
+     * Arabic name, so the answer is null and the app shows the English name (the owner's rule: the name in the user's
+     * language where a real source has one, else the English one; never the city in its place). Until 0.34 the Latin
+     * answer was stored as the Arabic name.
+     */
+    fun label(a: AddressParts, precise: Boolean, lang: com.noor.prayer.text.Lang?): PlaceLabel? {
+        if (lang == null) return label(a, precise)
+        val primary = label(a, precise) ?: return null
+        if (!PlaceScript.fits(primary.primary, lang)) return null
+        fun ok(s: String?): String? = clean(s)?.takeIf { PlaceScript.fits(it, lang) && !it.equals(primary.primary, true) }
+        val context = primary.context?.let(::ok) ?: listOf(a.locality, a.subAdminArea, a.adminArea, a.countryName).firstNotNullOfOrNull(::ok)
+        return PlaceLabel(primary.primary, context)
+    }
+
+    /**
+     * Label from the offline gazetteer (district or town, then its province/emirate). (0.35) In Arabic: the place's
+     * Arabic name, or null when it has none (until 0.34 its Latin name was returned, and stored as the Arabic name: the
+     * owner's "the area I'm in is still displayed in English"). The province is GeoNames' English name, so the Arabic
+     * label has no context.
+     */
+    fun label(g: GazPlace, arabic: Boolean): PlaceLabel? {
+        if (arabic) return g.nameAr?.takeIf { PlaceScript.fits(it, com.noor.prayer.text.Langs.AR) }?.let { PlaceLabel(it, null) }
+        return PlaceLabel(g.name, g.admin1Name.takeIf { it.isNotBlank() && !it.equals(g.name, true) })
     }
 }

@@ -220,6 +220,11 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     var cityAsked by rememberSaveable { mutableStateOf(false) }
     /** The location was allowed just now: the place is being found, and shown for a moment before going on. */
     var seeking by rememberSaveable { mutableStateOf(false) }
+    /**
+     * (0.35 bug hunt) The location was allowed but the phone's location is switched off: nothing could be found, and the
+     * welcome went on after three seconds without a word. The place's moment says so, and offers to turn it on.
+     */
+    var locationOff by rememberSaveable { mutableStateOf(false) }
     /** The welcome comes in once: not again when the screen is turned. */
     var arrived by rememberSaveable { mutableStateOf(false) }
     val ambient = LocalAmbientMotion.current
@@ -237,7 +242,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
 
     // ---- The place, once it is known: its name and its next prayer -------------------------------------------------
     val f = rememberAppFormatter()
-    val found by produceState<PlaceFound?>(null, settings, f) {
+    val placeLang = com.noor.app.ui.components.uiLang()
+    val found by produceState<PlaceFound?>(null, settings, f, placeLang) {
         val s = settings
         val place = s?.let { PrayerProvider.place(it) }
         value = if (s == null || place == null) null else {
@@ -245,7 +251,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             val state = runCatching { DailyConfig.get(s, app?.container?.timetables)?.state(WelcomeDay.now()) }.getOrNull()
             val next = state?.next
             PlaceFound(
-                name = if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn, fromPhone = place.fromGps,
+                name = place.name(placeLang), fromPhone = place.fromGps,
                 prayer = next?.let { f.prayerName(it.prayer, it.date) },
                 time = next?.let { n -> n.at.atZone(place.zone).toLocalTime().let { f.time(it.hour * 60 + it.minute) } },
                 zone = place.zone, since = state?.current, upcoming = next,
@@ -305,7 +311,12 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     val foreground = rememberSingleLauncher(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         // Allowed (precise or approximate: Minhad works with either): the place follows the phone, and is shown.
         // Refused: a city is chosen by hand.
-        if (result.values.any { it }) { vm.setLocationMode(LocationMode.AUTO); seeking = true } else toCity()
+        if (result.values.any { it }) { vm.setLocationMode(LocationMode.AUTO); if (vm.locationServicesOn()) seeking = true else locationOff = true } else toCity()
+    }
+    // Back from Android's location settings: switched on, the place is looked for as after allowing it; still off, the
+    // same words stay (a city can still be chosen instead).
+    val locationSettings = rememberSingleLauncher(ActivityResultContracts.StartActivityForResult()) { _ ->
+        if (vm.locationServicesOn()) { locationOff = false; vm.setLocationMode(LocationMode.AUTO); seeking = true }
     }
     // 0.25: since Android 12 an app may ring at an exact time only if the user allows "Alarms & reminders", and since
     // Android 14 that is off for a new install. So, only when the Adhan was turned on and exact alarms are not
@@ -327,6 +338,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             // (the welcome still goes on by itself a moment later; a tap only goes sooner).
             seeking -> { seeking = false; step = ADHAN }
             // Android shows its precise/approximate choice; Minhad works with either.
+            step == PLACE && locationOff -> runCatching { locationSettings.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }.onFailure { toCity() }
             step == PLACE -> foreground.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             !exact -> {
                 listen.stop()
@@ -352,6 +364,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         listen.stop()
         when {
             seeking -> seeking = false
+            locationOff -> locationOff = false
             exact -> exact = false
             step == ADHAN -> step = PLACE
             step == PLACE -> step = COVER
@@ -372,6 +385,12 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         val store = (context.applicationContext as? NoorApplication)?.container?.settings
         val now = runCatching { store?.current() }.getOrNull() ?: snapshotFlow { settings }.first { it != null }
         step = if (now?.let { PrayerProvider.place(it) } != null) ADHAN else PLACE
+        // (0.35 bug hunt) "Use my current location" chosen there: the place is automatic and allowed, its first fix still
+        // on its way. The question was asked again; now the place is waited for as after the welcome's own button (or,
+        // with the phone's location off, that is said).
+        if (step == PLACE && now?.locationMode == LocationMode.AUTO && vm.hasForegroundPermission()) {
+            if (vm.locationServicesOn()) seeking = true else locationOff = true
+        }
     }
 
     // The location was allowed: the place is looked for (in the app's own scope), shown for a moment when it is
@@ -437,11 +456,11 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     val leave: () -> Float = { (out.value * 3f).coerceIn(0f, 1f) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(page)) {
-        val titles = listOf(R.string.onboarding_tagline, R.string.perm_title, R.string.onb_adhan_title, R.string.welcome_exact_title).map { stringResource(it) }
-        val bodies = listOf(R.string.sky_scrub_hint_short, R.string.perm_body, R.string.onb_adhan_body, R.string.welcome_exact_body).map { stringResource(it) }
+        val titles = listOf(R.string.onboarding_tagline, R.string.perm_title, R.string.onb_adhan_title, R.string.welcome_exact_title, R.string.welcome_location_off_title).map { stringResource(it) }
+        val bodies = listOf(R.string.sky_scrub_hint_short, R.string.perm_body, R.string.onb_adhan_body, R.string.welcome_exact_body, R.string.welcome_location_off_body).map { stringResource(it) }
         val warning = stringResource(R.string.adhan_warn_volume); val turnUp = stringResource(R.string.welcome_volume_up)
         val spec = rememberSpec(maxWidth, maxHeight, contentPadding, titles, bodies, warning, turnUp)
-        val which = if (step == ADHAN && exact) 3 else step
+        val which = if (step == ADHAN && exact) 3 else if (step == PLACE && locationOff && !seeking) LOCATION_OFF else step
         val corner = if (spec.row) Alignment.TopStart else Alignment.TopCenter
 
         // ---- The sky -------------------------------------------------------------------------------------------------
@@ -506,7 +525,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
                 // main one stays, and says "Continue".)
                 val busy = seeking
                 GoldButton(stringResource(when {
-                    step == COVER || busy -> R.string.welcome_continue; step == PLACE -> R.string.perm_allow; !exact -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
+                    step == COVER || busy -> R.string.welcome_continue; step == PLACE && locationOff -> R.string.locate_turn_on; step == PLACE -> R.string.perm_allow; !exact -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
                 }), ambient, spec.button, spec.label) { primary() }
                 // The other way: quiet, but a button, and always there to be taken (not while the place is shown: there
                 // is nothing to choose then, and TalkBack does not meet a button that cannot be seen).
@@ -557,6 +576,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
 internal const val COVER = 0
 internal const val PLACE = 1
 internal const val ADHAN = 2
+/** (0.35) The words of the place's moment when the phone's location is off (not a step: the place's own moment). */
+private const val LOCATION_OFF = 4
 /** The way out: the words go in the first third, the day turns to the hour it is. */
 private const val LEAVE_MS = 900
 /** After a tap, nothing else is taken for this long (the next moment's words are in by then). */

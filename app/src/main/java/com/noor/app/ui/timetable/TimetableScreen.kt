@@ -195,7 +195,7 @@ fun TimetableContent(
     }
     fun turn(to: Int) { scope.launch { pager.animateScrollToPage(to.coerceIn(0, pages.count - 1)) } }
 
-    val placeName = if (ar) place.nameAr ?: place.nameEn else place.nameEn
+    val placeName = place.name(com.noor.app.ui.components.uiLang())
     // What the times follow, by name: the method chosen, or the authority of the place (as Settings names it).
     val method = settings.profileId?.let { Profiles.byId(it) }?.let { if (ar) it.nameAr else it.nameEn }
         ?: authority?.let { if (ar) it.nameAr else it.nameEn } ?: if (ar) profile.nameAr else profile.nameEn
@@ -597,6 +597,8 @@ private fun Foot(table: Table?, hijri: Boolean, placeLine: String, authority: Au
             authority.kind == SourceKind.AUTHORITY_PARAMETERS -> R.string.basis_parameters
             else -> R.string.basis_recognised
         }), style = small, color = c.textMuted)
+        // (0.35) Published times, but Asr calculated for the school the user chose: said, so "published" is not claimed of it.
+        if (table?.asrCalculated == true) Text(stringResource(R.string.basis_asr_calculated), style = small, color = c.textMuted)
         if (hijri) Text(stringResource(R.string.calendar_hijri_note), style = small, color = c.textMuted)
     }
 }

@@ -43,6 +43,8 @@ data class DuaUi(
      * this morning's Fajr for tonight's last third), so its approach can be shown; null when that was long ago.
      */
     val since: Instant? = null,
+    /** (0.35) Today's prayer times, for the colours of the day on the page's dial (the sky at each hour). */
+    val day: PrayerDay? = null,
 ) {
     val today: LocalDate? get() = zone?.let { now.atZone(it).toLocalDate() }
 
@@ -63,7 +65,8 @@ data class DuaUi(
                     .filter { it.kind == w.kind && !it.end.isAfter(now) }.maxOfOrNull { it.end }
                     ?.takeIf { Duration.between(it, w.start) <= Duration.ofHours(36) }
             }
-            return DuaUi(settings, zone, now, active = active, night = DuaTimes.tonight(now, zone, compute), next = next, since = since)
+            return DuaUi(settings, zone, now, active = active, night = DuaTimes.tonight(now, zone, compute), next = next, since = since,
+                day = compute(now.atZone(zone).toLocalDate()))
         }
     }
 }

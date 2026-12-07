@@ -378,6 +378,12 @@
     <string name="loc_neighbourhood">এলাকা</string>
     <string name="loc_largest_cities">সবচেয়ে বড় শহর</string>
     <string name="loc_other_places">অন্যান্য স্থান</string>
+    <string name="loc_regions_emirates">আমিরাত</string>
+    <string name="loc_regions_states">রাজ্য</string>
+    <string name="loc_regions_governorates">গভর্নরেট</string>
+    <string name="loc_regions_provinces">প্রদেশ</string>
+    <string name="loc_regions_regions">অঞ্চল</string>
+    <string name="loc_near_place">%1$s-এর কাছে</string>
     <string name="loc_region_sub">সবচেয়ে বড়: %1$s · %2$s</string>
     <string name="loc_villages">গ্রাম ও ছোট স্থান (%1$s)</string>
     <string name="loc_find_in">%1$s-এ স্থান খুঁজুন</string>
@@ -555,6 +561,7 @@
     <string name="cd_since_sunrise">সূর্যোদয়ের পর থেকে</string>
     <string name="adhan_hero_blocked">বাজবে না</string>
     <string name="basis_official">তাদের নিজস্ব প্রকাশিত সময়, প্রতিদিনের জন্য।</string>
+    <string name="basis_asr_calculated">আসর: আপনার বেছে নেওয়া মাযহাব অনুযায়ী গণনা করা, প্রকাশিত নয়।</string>
     <string name="basis_validated">তাদের নিজস্ব পদ্ধতি, প্রকাশিত সময়সূচির সাথে মিলিয়ে দেখা।</string>
     <string name="basis_parameters">যে পদ্ধতি তারা ব্যবহার করে বলে নথিতে আছে; এখনো তাদের সময়সূচির সাথে মেলানো হয়নি।</string>
     <string name="basis_recognised">একটি বহুল ব্যবহৃত পদ্ধতি: এখানে কোনো সরকারি সময়সূচি বোঝানো হচ্ছে না।</string>
@@ -731,7 +738,6 @@
     <string name="dua_sign_desc">দোয়ার সময়: %1$s, %2$s বাকি</string>
     <!-- long -->
     <string name="dua_next">পরবর্তী</string>
-    <string name="dua_left_until">%1$s পর্যন্ত বাকি · %2$s</string>
     <string name="dua_tonight">আজ রাতে</string>
     <string name="dua_midnight">মধ্যরাত</string>
     <string name="dua_midnight_note">এশার পছন্দনীয় সময়ের শেষ</string>
@@ -942,14 +948,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">রাত শুরু হবে %1$s পরে</string>
-    <string name="dua_third_begins_in">শেষ তৃতীয়াংশ শুরু হবে %1$s পরে</string>
-    <string name="dua_third_left">শেষ তৃতীয়াংশ · বাকি %1$s</string>
     <string name="dua_dawud_sleep_isha">এশার পরে ঘুম</string>
     <string name="dua_dawud_count">রাত গণনা শুরু</string>
     <string name="dua_dawud_note_maghrib">রাতের অর্ধেক ও ষষ্ঠাংশ মাগরিব থেকে, যেমন ইবনে বায ও ইবনে উসাইমীন গণনা করেন; ঘুম শুরু এশার পরে।</string>
     <string name="dua_dawud_note_isha">আরেকটি স্বীকৃত মত (আল-আব্বাদ): এশা থেকে ফজর পর্যন্ত রাতকেই অর্ধেক ও ষষ্ঠাংশে ভাগ করা হয়।</string>
-    <string name="dua_until_begins">শুরু হতে · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">মতামত পাঠান</string>
     <string name="feedback_kw">মতামত পরামর্শ ধারণা সমস্যা ত্রুটি যোগাযোগ ইমেইল</string>
@@ -969,4 +971,6 @@
     <string name="feedback_no_mail">এই ফোনে কোনো ইমেইল অ্যাপ নেই। আমাদের লিখুন %1$s ঠিকানায়</string>
     <string name="feedback_copy">ঠিকানা কপি করুন</string>
     <string name="language_suggest">সংশোধনের প্রস্তাব দিন</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">শুরু হতে বাকি</string>
 </resources>

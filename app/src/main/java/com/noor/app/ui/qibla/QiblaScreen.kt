@@ -231,7 +231,7 @@ internal fun QiblaContent(
             // 1. The place and how far the Kaaba is: one quiet line that belongs to the title.
             Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Flags.emoji(place.countryCode)?.let { e -> Text(e, fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp)) }
-                PlaceAndDistance(if (ar) place.nameAr ?: place.nameEn else place.nameEn, stringResource(R.string.qibla_distance, f.kilometres(q.distanceKm)))
+                PlaceAndDistance(place.name(com.noor.app.ui.components.uiLang()), stringResource(R.string.qibla_distance, f.kilometres(q.distanceKm)))
             }
             // 2. The dial, as large as the screen allows (QiblaFit gives it its size).
             Box(Modifier.testTag("qiblaDial"), contentAlignment = Alignment.Center) {

@@ -461,7 +461,7 @@ fun TodayContent(
         }
         // (0.34) The locate button's answer, under the place's capsule, over the sky's words for a few seconds.
         Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            LocateAnswer(u.lastRefresh, f.arabic, onLocateTurnOn, Modifier.align(Alignment.TopCenter).padding(top = top + locateAnswerTop(HeroGeometry(top, home.heroHeight).slimPlace)))
+            LocateAnswer(u.lastRefresh?.takeIf { it.asker == com.noor.app.data.Relocator.Asker.HOME }, f.arabic, onLocateTurnOn, Modifier.align(Alignment.TopCenter).padding(top = top + locateAnswerTop(HeroGeometry(top, home.heroHeight).slimPlace)))
         }
         }
         }
@@ -1240,8 +1240,9 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
             else Icon(if (place.fromGps) Icons.Rounded.MyLocation else Icons.Rounded.Place, null, tint = Sky.OnSky, modifier = Modifier.padding(end = 8.dp).size(16.dp))
             // 0.15.2: the place alone, on one line (its second line, "Chosen by you" / "Current location", was noise
             // on the sky): a small arrow says the place follows the phone; Settings says the rest.
-            Text(if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, lineHeight = 18.sp),
-                color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = (if (f.arabic) place.nameAr ?: place.nameEn else place.nameEn) + ", " + label })
+            val placeName = place.name(com.noor.app.ui.components.uiLang())
+            Text(placeName, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, lineHeight = 18.sp),
+                color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = placeName + ", " + label })
             if (place.fromGps && flag != null) Icon(Icons.Rounded.NearMe, null, tint = Sky.OnSkySecondary, modifier = Modifier.padding(start = 6.dp).size(13.dp))
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sky.OnSkySecondary, modifier = Modifier.size(18.dp))

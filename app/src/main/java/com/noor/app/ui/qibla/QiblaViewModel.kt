@@ -32,6 +32,16 @@ class QiblaViewModel(app: Application) : AndroidViewModel(app) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val readings: Flow<CompassReading?> = container.settings.settings
         .map { PrayerProvider.place(it)?.point }
-        .distinctUntilChanged()
+        // (0.35 bug hunt) Not for a new fix in the same place: each automatic refresh gives a point a few metres off the
+        // last, and the compass was started again (the needle settling anew). The point only sets the magnetic
+        // declination, which does not change measurably within [SAME_PLACE_KM].
+        .distinctUntilChanged { a, b -> samePlace(a, b) }
         .flatMapLatest { point -> if (point == null) emptyFlow() else sensor.readings(point) }
 }
+
+/** How far the place may move before the compass is started again for it. */
+internal const val SAME_PLACE_KM = 5.0
+
+/** Whether the compass may go on as it is from [a] to [b]: both none, or both within [SAME_PLACE_KM]. */
+internal fun samePlace(a: com.noor.prayer.GeoPoint?, b: com.noor.prayer.GeoPoint?): Boolean =
+    if (a == null || b == null) a == b else com.noor.prayer.geo.Gazetteer.distanceKm(a, b) < SAME_PLACE_KM

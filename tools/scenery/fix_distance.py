@@ -1,9 +1,11 @@
-"""(0.18) Mends the distance picture (g.png) of a packed scenery where texels above the horizon carry, instead of the
+"""(0.18) Mends the distance picture (g.webp, or g.png fresh from a bake) of a packed scenery where texels above the horizon carry, instead of the
 distance of what they show, one small constant (the eye's or the water's height: a texel of a tree's thin edge whose
 ray the packer did not find a hit for). In a morning fog those texels came out unfogged, as dark specks along every
 treeline (the forest lake, the red rock). Each is given the median distance of its sound neighbours.
 
     python3 tools/scenery/fix_distance.py app/src/main/assets/sky2/land/pnw app/src/main/assets/sky2/land/canyon
+
+It writes g.png; then run `python3 tools/size/shrink_assets.py`, which turns it into the lossless g.webp the app reads.
 """
 import json
 import os
@@ -15,7 +17,8 @@ from PIL import Image
 for d in sys.argv[1:]:
     meta = json.load(open(os.path.join(d, 'land.json')))
     path = os.path.join(d, 'g.png')
-    g = np.asarray(Image.open(path).convert('RGB')).astype(np.int64)
+    src = path if os.path.exists(path) else os.path.join(d, 'g.webp')
+    g = np.asarray(Image.open(src).convert('RGB')).astype(np.int64)
     code = g[..., 0] * 256 + g[..., 1]
     v = code / 65535.0 * 18.0                                   # log2 of the distance in metres
     h, w = v.shape

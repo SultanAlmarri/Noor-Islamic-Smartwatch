@@ -402,6 +402,12 @@
     <!-- 0.9.8 -->
     <string name="loc_largest_cities">Kota terbesar</string>
     <string name="loc_other_places">Tempat lain</string>
+    <string name="loc_regions_emirates">Emirat</string>
+    <string name="loc_regions_states">Negara bagian</string>
+    <string name="loc_regions_governorates">Kegubernuran</string>
+    <string name="loc_regions_provinces">Provinsi</string>
+    <string name="loc_regions_regions">Wilayah</string>
+    <string name="loc_near_place">Dekat %1$s</string>
     <string name="loc_region_sub">Terbesar: %1$s · %2$s</string>
     <string name="loc_villages">Desa dan tempat kecil (%1$s)</string>
     <string name="loc_find_in">Cari tempat di %1$s</string>
@@ -594,6 +600,7 @@
     <string name="cd_since_sunrise">sejak terbit</string>
     <string name="adhan_hero_blocked">Tidak akan berbunyi</string>
     <string name="basis_official">Waktu yang diterbitkannya sendiri, untuk setiap hari.</string>
+    <string name="basis_asr_calculated">Ashar: dihitung menurut mazhab Ashar pilihan Anda, bukan yang diterbitkan.</string>
     <string name="basis_validated">Metodenya sendiri, dicocokkan dengan jadwal yang diterbitkannya.</string>
     <string name="basis_parameters">Metode yang tercatat sebagai metodenya; belum dicocokkan dengan jadwalnya.</string>
     <string name="basis_recognised">Metode yang banyak dipakai: tidak menyiratkan jadwal resmi apa pun.</string>
@@ -781,7 +788,6 @@
     <string name="dua_sign_desc">Waktu berdoa: %1$s, %2$s lagi</string>
     <!-- long -->
     <string name="dua_next">Berikutnya</string>
-    <string name="dua_left_until">tersisa hingga %1$s · %2$s</string>
     <string name="dua_tonight">Malam ini</string>
     <!-- long -->
     <string name="dua_midnight">Tengah malam</string>
@@ -1009,14 +1015,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">Malam dimulai dalam %1$s</string>
-    <string name="dua_third_begins_in">Sepertiga akhir dimulai dalam %1$s</string>
-    <string name="dua_third_left">Sepertiga akhir · tersisa %1$s</string>
     <string name="dua_dawud_sleep_isha">Tidur setelah Isya</string>
     <string name="dua_dawud_count">Hitung malam dari</string>
     <string name="dua_dawud_note_maghrib">Separuh dan seperenam malam dihitung dari Maghrib, seperti hitungan Ibnu Baz dan Ibnu Utsaimin; tidur dimulai setelah Isya.</string>
     <string name="dua_dawud_note_isha">Pendapat lain yang diakui (al-ʿAbbad): malam dari Isya sampai Subuh itulah yang dibagi dua dan dibagi enam.</string>
-    <string name="dua_until_begins">hingga dimulai · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">Kirim masukan</string>
     <string name="feedback_kw">masukan saran ide masalah galat kontak email</string>
@@ -1036,4 +1038,6 @@
     <string name="feedback_no_mail">Tidak ada aplikasi email di ponsel ini. Tulis kepada kami di %1$s</string>
     <string name="feedback_copy">Salin alamat</string>
     <string name="language_suggest">Usulkan koreksi</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">Mulai dalam</string>
 </resources>

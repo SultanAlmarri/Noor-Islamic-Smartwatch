@@ -33,7 +33,16 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
     private val keyVibrate = booleanPreferencesKey("tasbih_vibrate")
 
     val state: StateFlow<WatchState?> = noor.config.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val tasbih: StateFlow<TasbihState?> = noor.tasbih.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /**
+     * The counter as it stands. 0.35 (bug hunt): held here and changed at once by [saveTasbih], then written; the stored
+     * value is taken up only while no write of this screen's is on its way. Until 0.34 the screen kept its own copy, taken
+     * when it was first drawn: a preset chosen or a reset (on the options page) was written to storage while the counter
+     * went on showing, and counting from, the old one, and its next count wrote the old preset back over the choice.
+     */
+    private val _tasbih = MutableStateFlow<TasbihState?>(null)
+    val tasbih: StateFlow<TasbihState?> = _tasbih.asStateFlow()
+    /** Writes on their way (the main thread only). */
+    private var writing = 0
     val tasbihVibrate: StateFlow<Boolean> = app.wearPrefs.data.map { it[keyVibrate] ?: true }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     private val _phone = MutableStateFlow<PhoneLink.Phone?>(null)
@@ -50,6 +59,7 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
     val versionName: String = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: ""
 
     init {
+        viewModelScope.launch { noor.tasbih.state.collect { if (writing == 0) _tasbih.value = it } }
         viewModelScope.launch { _phone.value = noor.phone.phone() }
         viewModelScope.launch { noor.config.refreshLocal() }
     }
@@ -116,7 +126,11 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
 
     private var lastSave: Job? = null
     /** Counting is instant on screen; each count is then written in order (DataStore queues the writes). */
-    fun saveTasbih(s: TasbihState) { lastSave = viewModelScope.launch { noor.tasbih.save(s) } }
+    fun saveTasbih(s: TasbihState) {
+        _tasbih.value = s
+        writing++
+        lastSave = viewModelScope.launch { try { noor.tasbih.save(s) } finally { writing-- } }
+    }
 
     /** Leaving the counter: the complication and tile show the new day total. */
     fun tasbihLeft() { viewModelScope.launch { lastSave?.join(); noor.tasbih.refreshSurfaces() } }

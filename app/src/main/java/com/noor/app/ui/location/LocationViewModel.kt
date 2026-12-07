@@ -42,7 +42,7 @@ data class SearchState(
  * were titled "Ḩārat al Bāb wa ash Shāmīyah"). Display only: what is saved is [picked], as before.
  */
 data class Preview(val picked: PickedPlace, val day: PrayerDay?, val official: Boolean, val methodEn: String, val methodAr: String,
-                   val city: WorldPlaces.Place? = null)
+                   val city: WorldPlaces.Place? = null, val asrCalculated: Boolean = false)
 
 class LocationViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
@@ -69,7 +69,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
             search.value = search.value.copy(offline = offline, online = emptyList(), searchingOnline = q.trim().length >= 3 && search.value.coordinates == null)
             if (q.trim().length < 3 || search.value.coordinates != null) return@launch
             delay(650)
-            val online = runCatching { store.searchOnline(q, arabic) }.getOrDefault(emptyList())
+            val online = runCatching { store.searchOnline(q, arabic, lang()) }.getOrDefault(emptyList())
             // Online results that are the same place as an offline one (within 1 km, same name) are not repeated.
             // (0.32 bug hunt: in Arabic too. The geocoder then names the place in Arabic, which never equalled the offline
             // list's English name, and the same city was listed twice.)
@@ -90,7 +90,11 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
             return WorldPlaces.fold(p.name) == t || p.nameAr?.let { WorldPlaces.fold(it) == t } == true
         }
     }
-    fun pin(point: GeoPoint, title: String? = null) = resolve(pinned = title == null) { store.pinned(point, title) }
+    fun pin(point: GeoPoint, title: String? = null) = resolve(pinned = title == null) { store.pinned(point, title, lang()) }
+
+    /** (0.35) The language the app is shown in (names are asked for in it). */
+    private fun lang(): com.noor.prayer.text.Lang =
+        com.noor.prayer.text.Langs.of(settings.value?.language?.tag, android.content.res.Resources.getSystem().configuration.locales[0])
 
     private var resolveJob: Job? = null
 
@@ -118,7 +122,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         val profile = PrayerProvider.profile(s, place)
         val auth = PrayerProvider.authority(s, place)
         val day = runCatching { PrayerProvider.resolve(LocalDate.now(place.zone), place, profile, s, container.timetables) }.getOrNull()
-        Preview(p, day?.day, day?.official == true, auth?.nameEn ?: profile.nameEn, auth?.nameAr ?: profile.nameAr)
+        Preview(p, day?.day, day?.official == true, auth?.nameEn ?: profile.nameEn, auth?.nameAr ?: profile.nameAr, asrCalculated = day?.asrCalculated == true)
     }
 
     /**
@@ -139,6 +143,8 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun hasLocationPermission() = container.location.hasForegroundPermission()
+    /** (0.35 bug hunt) Whether the phone's location is switched on (off: "Use my current location" could find nothing). */
+    fun locationServicesOn() = container.location.servicesOn()
     /** Automatic mode at once; the first fix arrives in the background (the home screen shows it when it comes). */
     fun useAutomatic(done: () -> Unit) = viewModelScope.launch {
         container.settings.setLocationMode(com.noor.app.data.LocationMode.AUTO)

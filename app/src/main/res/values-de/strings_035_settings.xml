@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35 bug hunt E (Settings, location, onboarding, support): the words its fixes needed. -->
+<resources>
+    <string name="locate_blocked">Der Standortzugriff ist für Minhad aus. Erlauben Sie ihn in den App-Einstellungen.</string>
+    <string name="locate_allow">Erlauben</string>
+    <string name="location_not_allowed_short">Nicht erlaubt</string>
+    <string name="welcome_location_off_title">Standort ist aus</string>
+    <string name="welcome_location_off_body">Schalten Sie den Standort Ihres Telefons ein, damit Minhad findet, wo Sie sind, oder wählen Sie stattdessen eine Stadt.</string>
+    <string name="support_play_only_title">Unterstützen ist in der Google-Play-Version möglich</string>
+    <string name="support_play_only_body">Diese Kopie von Minhad wurde nicht über Google Play installiert und kann daher keine Zahlung annehmen. Alles andere funktioniert genauso.</string>
+</resources>

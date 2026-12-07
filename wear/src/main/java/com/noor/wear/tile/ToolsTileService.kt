@@ -53,7 +53,9 @@ class ToolsTileService : TileService() {
             val config = app.config.current()
             val zone = config?.zone ?: ZoneId.systemDefault()
             val today = LocalDate.now(zone)
-            val count = app.tasbih.current().todayOn(LocalDate.now())
+            // (0.35 bug hunt: the place's date, the date of the entry it is shown in, as the counter counts it; until 0.34
+            // the watch's date: between the two midnights the tile showed 0, or the day before's total.)
+            val count = app.tasbih.current().todayOn(today)
             val device = requestParams.deviceConfiguration
             // 0.25: one entry for each stretch between prayers and midnights (the top line names the next prayer).
             val now = Instant.now()

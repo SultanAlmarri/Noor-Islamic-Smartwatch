@@ -49,28 +49,54 @@ internal class SupportSettling(private val store: SupportStore, private val book
     private val done = HashSet<String>()
 
     /**
+     * (0.35 bug hunt) What both settling paths share for the life of the app: one settles at a time ([lock]); the
+     * purchases either has used up ([finishedInApp]) and the ones the page has already said thanks for ([thankedInApp]).
+     * The quiet pass at the app's start and the Support page could both settle the same payment in the same seconds: both
+     * used it up (the second heard "not owned", read as done), both counted it, and the thanks were said twice.
+     */
+    internal companion object Shared {
+        val lock = Mutex()
+        private val finishedInApp = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        private val thankedInApp = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        /** The page has said its thanks for [token] (an update from the store's sheet). */
+        fun thanked(token: String) { thankedInApp += token }
+        /** For tests. */
+        fun forget() { finishedInApp.clear(); thankedInApp.clear() }
+    }
+
+    /**
      * Settles [purchases] (default: whatever the store holds). [thanked]: tokens whose thanks were already said in this
      * visit. [onPage]: the page is open and says the thanks itself; otherwise they are owed to its next opening.
      */
-    suspend fun run(purchases: List<StorePurchase>? = null, thanked: Set<String> = emptySet(), onPage: Boolean): Result {
+    suspend fun run(purchases: List<StorePurchase>? = null, thanked: Set<String> = emptySet(), onPage: Boolean): Result = lock.withLock { settle(purchases, thanked, onPage) }
+
+    private suspend fun settle(purchases: List<StorePurchase>?, thanked: Set<String>, onPage: Boolean): Result {
         val list = purchases ?: when (val a = store.owned()) {
             is StoreAnswer.Ok -> a.value
             is StoreAnswer.No -> return Result(asked = false)
         }
         val ours = list.filter { p -> p.productIds.any { SupportTiers.tierOf(it) != null } }
         var finished = 0; var left = false; var fresh = 0
+        // (A purchase finished now whose thanks were said already, in this run of the app.)
+        var saidBefore = false
+        fun counted(token: String) { finished++; if (token in thanked || token in thankedInApp) saidBefore = true else fresh++ }
         for (p in ours.filter { it.paid && it.token !in done }) {
-            when (store.finish(p)) {
-                is StoreAnswer.Ok -> { done += p.token; finished++; if (p.token !in thanked) fresh++ }
-                is StoreAnswer.No -> left = true
+            val a = store.finish(p)
+            when {
+                a is StoreAnswer.Ok -> { done += p.token; finishedInApp += p.token; counted(p.token) }
+                // Used up already. By the other path in this run of the app: counted there, not again. Otherwise by an
+                // earlier try whose answer was lost (never counted): counted now, once.
+                a is StoreAnswer.No && a.why == StoreProblem.GONE -> { done += p.token; if (finishedInApp.add(p.token)) counted(p.token) }
+                else -> left = true
             }
         }
         val waiting = ours.any { !it.paid }
         var toThank = fresh
         book.update { r ->
-            // (Thanks said before the store could be told: one of the purchases finished now is that one.)
-            val ahead = r.thankedAhead && fresh > 0
-            toThank = if (ahead) fresh - 1 else fresh
+            // (Thanks said before the store could be told: one of the purchases finished now is that one; known for
+            // sure when its thanks were said in this run of the app.)
+            val ahead = r.thankedAhead && (saidBefore || fresh > 0)
+            toThank = if (ahead && !saidBefore) fresh - 1 else fresh
             // (A payment finished: nothing of that sheet is left to watch for.)
             r.copy(tips = r.tips + finished, unsettled = waiting || left, watchUntilDay = if (finished > 0 && !waiting && !left) 0L else r.watchUntilDay,
                 thankedAhead = if (ahead) false else r.thankedAhead,
@@ -155,6 +181,7 @@ class SupportMachine(
                 val ours = u.list.filter { p -> p.productIds.any { SupportTiers.tierOf(it) != null } }
                 // The thanks come first, at once: the person has done their part. Telling the store follows.
                 val fresh = ours.filter { it.paid && thanked.add(it.token) }
+                fresh.forEach { SupportSettling.thanked(it.token) }
                 if (fresh.isNotEmpty()) state.update { it.copy(buying = null, failed = false, supporter = true, thanks = it.thanks + fresh.size) }
                 val r = settling.run(ours, thanked = thanked, onPage = true)
                 if (r.left) book.update { it.copy(thankedAhead = true) }

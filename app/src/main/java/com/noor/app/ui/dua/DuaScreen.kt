@@ -22,6 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Terrain
@@ -149,16 +152,20 @@ fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, on
             Text(stringResource(R.string.today_set_location_body), style = MaterialTheme.typography.bodyLarge, color = NoorTheme.colors.textSecondary)
             return@NoorPage
         }
-        NowCard(u, zone, f, clock, open)
-        // (0.35) Tonight and the prayer of Dawud in one card, on one line of time (NightSky.kt).
+        // (0.35) The day and the night on one dial, what is under way in its middle (DuaDial.kt); the prayer of Dawud
+        // tonight (DawudCard.kt); the times of the year as four tiles; the times in every prayer.
+        DuaDial(u, zone, f, clock, open)
         val n = u.night; val plan = u.dawud
-        if (n != null && plan != null) Group(stringResource(R.string.dua_tonight)) { TonightCard(n, plan, zone, f, clock, open, onDawudCount) }
+        if (n != null && plan != null) DawudCard(n, plan, zone, f, clock, open, onDawudCount)
         Group(stringResource(R.string.dua_year)) {
-            GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
-                val kinds = listOf(DuaTime.FRIDAY_AFTER_ASR, DuaTime.ARAFAH, DuaTime.LAST_TEN_NIGHT, DuaTime.FASTING)
-                kinds.forEachIndexed { i, k ->
-                    if (i > 0) Hairline(inset = 64.dp)
-                    YearRow(k, u.next[k], u, zone, f, open)
+            // In the order they come (one under way first), so the dates read in order.
+            val kinds = listOf(DuaTime.FRIDAY_AFTER_ASR, DuaTime.ARAFAH, DuaTime.LAST_TEN_NIGHT, DuaTime.FASTING)
+                .sortedBy { k -> u.next[k]?.let { if (it.contains(u.now)) Instant.MIN else it.start } ?: Instant.MAX }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                kinds.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEach { k -> YearTile(k, u.next[k], u, zone, f, open, Modifier.weight(1f)) }
+                    }
                 }
             }
         }
@@ -175,7 +182,8 @@ fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, on
     if (shown != null) {
         val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         NoorSheet({ sheet = null }, state) {
-            EvidenceSheetContent(shown, f, Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp))
+            val note = if (shown == DuaItem.DAWUD) u.dawud?.let { stringResource(if (it.count == com.noor.prayer.dua.DawudCount.ISHA) R.string.dua_dawud_note_isha else R.string.dua_dawud_note_maghrib) } else null
+            EvidenceSheetContent(shown, f, Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp), note)
         }
     }
 }
@@ -196,7 +204,7 @@ private fun InfoMark(modifier: Modifier = Modifier) {
 
 /** The disc of gold sky with the raised hands: the page's own sign, as on the home screen. */
 @Composable
-private fun HandsDisc(size: androidx.compose.ui.unit.Dp, look: IconTileLook = DuaLook) {
+internal fun HandsDisc(size: androidx.compose.ui.unit.Dp, look: IconTileLook = DuaLook) {
     Canvas(Modifier.size(size)) {
         val r = this.size.minDimension / 2f
         drawCircle(Brush.verticalGradient(0f to look.top, 0.62f to look.middle, 1f to look.bottom, startY = center.y - r, endY = center.y + r), r, center)
@@ -205,77 +213,29 @@ private fun HandsDisc(size: androidx.compose.ui.unit.Dp, look: IconTileLook = Du
     }
 }
 
+/** The figure on the right of the card: the countdown's or the hour's. */
+@Composable
+private fun FigureStyle() = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.3).sp)
+
 /** The countdown: h:mm:ss in the user's numerals, read from the clock in a scope of its own. */
 @Composable
-private fun Countdown(end: Instant, clock: () -> Instant, f: Formatter) {
+internal fun Countdown(end: Instant, clock: () -> Instant, f: Formatter, big: Boolean = false) {
     val c = NoorTheme.colors
     val text = f.timer(Duration.between(clock(), end))
     val cut = text.lastIndexOf(':').takeIf { it > 0 } ?: text.length
-    val style = MaterialTheme.typography.displayMedium.merge(Tabular).copy(fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
+    val style = if (big) BigFigure() else FigureStyle()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(Modifier.clearAndSetSemantics { contentDescription = text }) {
             Text(text.substring(0, cut), style = style, color = c.textPrimary, maxLines = 1)
-            Text(text.substring(cut), style = style, color = c.textMuted, maxLines = 1)
+            // The seconds dimmed, in Western digits only: Arabic-Indic zero is a dot, and dimmed it read as "··".
+            Text(text.substring(cut), style = style, color = if (text.any { it in '0'..'9' }) c.textMuted else c.textPrimary, maxLines = 1)
         }
-    }
-}
-
-/**
- * (0.35) A span of time as a bar: the part gone filled (gold while a time of du'a is under way, silver while it is awaited),
- * a glowing head where now stands, and the span's two ends at its ends. Drawn from the clock, never recomposed.
- */
-@Composable
-private fun SpanBar(from: Instant, to: Instant, lit: Boolean, clock: () -> Instant, zone: ZoneId, f: Formatter) {
-    val c = NoorTheme.colors
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val fill = if (lit) c.gold else c.textSecondary
-    Canvas(Modifier.fillMaxWidth().height(16.dp).clearAndSetSemantics { }) {
-        val total = Duration.between(from, to).seconds.coerceAtLeast(1).toFloat()
-        val p = (Duration.between(from, clock()).seconds / total).coerceIn(0f, 1f)
-        val h = 6.dp.toPx(); val y = (size.height - h) / 2f
-        drawRoundRect(c.textMuted.copy(alpha = if (c.isDark) 0.24f else 0.18f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2))
-        val wpx = (size.width * p).coerceAtLeast(h)
-        val left = if (rtl) size.width - wpx else 0f
-        drawRoundRect(
-            Brush.horizontalGradient(listOf(fill.copy(alpha = 0.45f), fill), startX = if (rtl) size.width else 0f, endX = if (rtl) size.width - wpx else wpx),
-            Offset(left, y), Size(wpx, h), CornerRadius(h / 2),
-        )
-        val head = Offset(if (rtl) size.width - wpx + h / 2 else wpx - h / 2, size.height / 2f)
-        drawCircle(Brush.radialGradient(listOf(fill.copy(alpha = 0.55f), fill.copy(alpha = 0f)), head, 8.dp.toPx()), 8.dp.toPx(), head)
-        drawCircle(c.background, 5.dp.toPx(), head)
-        drawCircle(fill, 3.5.dp.toPx(), head)
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Text(f.timeAt(from, zone), style = MaterialTheme.typography.bodySmall.merge(Tabular), color = c.textMuted, modifier = Modifier.weight(1f))
-        Text(f.timeAt(to, zone), style = MaterialTheme.typography.bodySmall.merge(Tabular), color = c.textMuted)
-    }
-}
-
-/** The page's sign, ringed by how much of the span on show is gone (the same as the bar under it). */
-@Composable
-private fun RingedHands(from: Instant?, to: Instant?, lit: Boolean, clock: () -> Instant) {
-    val c = NoorTheme.colors
-    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-        if (from != null && to != null) {
-            val fill = if (lit) c.gold else c.textSecondary
-            Canvas(Modifier.size(56.dp).clearAndSetSemantics { }) {
-                val total = Duration.between(from, to).seconds.coerceAtLeast(1).toFloat()
-                val p = (Duration.between(from, clock()).seconds / total).coerceIn(0f, 1f)
-                val sw = 3.dp.toPx()
-                val inset = sw / 2
-                val arc = Size(size.width - sw, size.height - sw)
-                drawArc(c.textMuted.copy(alpha = if (c.isDark) 0.24f else 0.18f), 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(sw))
-                val sweep = 360f * p
-                drawArc(fill, -90f, if (layoutDirection == LayoutDirection.Rtl) -sweep else sweep, false, Offset(inset, inset), arc, style = Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            }
-        }
-        HandsDisc(42.dp)
     }
 }
 
 /** A day near or far: "Today", "Tomorrow", "Fri 4 Dec", "Fri 4 Dec 2027". */
 @Composable
-private fun dayText(d: LocalDate, today: LocalDate, f: Formatter): String = when (d) {
+internal fun dayText(d: LocalDate, today: LocalDate, f: Formatter): String = when (d) {
     today -> stringResource(R.string.today)
     today.plusDays(1) -> stringResource(R.string.tomorrow)
     else -> "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}" + if (d.year != today.year) " ${f.digits(d.year.toString())}" else ""
@@ -283,72 +243,8 @@ private fun dayText(d: LocalDate, today: LocalDate, f: Formatter): String = when
 
 /** A window's name, with the night of Ramadan's last ten. */
 @Composable
-private fun windowName(w: DuaWindow, f: Formatter): String =
+internal fun windowName(w: DuaWindow, f: Formatter): String =
     if (w.kind == DuaTime.LAST_TEN_NIGHT && w.night > 0) stringResource(R.string.dua_last_ten_night, f.number(w.night)) else stringResource(DuaNames.of(w.kind))
-
-/**
- * What is under way now, and the time left: the hands ringed by the time gone, its name, the countdown and the hour it
- * ends, and a bar from its start to its end. (0.35, the owner: "for the next time of dua, I want the progress to be
- * shown, like time left") When nothing is under way: what comes next, counted down the same way when it is less than a
- * day and a half away (the bar from the last time of its kind: this morning's Fajr, for tonight's last third); further
- * off, its day and hour.
- */
-@Composable
-private fun NowCard(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant, open: (DuaItem) -> Unit) {
-    val c = NoorTheme.colors
-    val first = u.active.firstOrNull()
-    val next = if (first == null) u.next.values.minByOrNull { it.start } else null
-    val w = first ?: next ?: return
-    val waitFrom = if (first == null) u.since else null
-    GlassCard(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).clickable(role = Role.Button, onClick = withTick { open(DuaItem.of(w.kind)) }).testTag("dua_now"),
-        highlighted = true, corner = 30.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RingedHands(first?.start ?: waitFrom, first?.end ?: waitFrom?.let { w.start }, first != null, clock)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(if (first != null) R.string.dua_sign else R.string.dua_next), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                    color = c.goldText, maxLines = 1)
-                Text(windowName(w, f), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-            }
-            // (0.27 review: at large text the (i) jammed into the title's first line: it has room of its own now, at the
-            // card's top corner beside the small heading, where it stays whatever the title's length.)
-            Spacer(Modifier.width(10.dp))
-            InfoMark(Modifier.align(Alignment.Top))
-        }
-        Spacer(Modifier.height(14.dp))
-        if (first != null) {
-            Countdown(first.end, clock, f)
-            val endsAt = if (first.kind == DuaTime.LAST_THIRD || first.kind == DuaTime.LAST_TEN_NIGHT) Prayer.FAJR else Prayer.MAGHRIB
-            Text(stringResource(R.string.dua_left_until, f.prayerName(endsAt), f.timeAt(first.end, zone)), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-            Spacer(Modifier.height(14.dp))
-            SpanBar(first.start, first.end, true, clock, zone, f)
-            // Another under way at the same time (a night of the last ten is in its last third too).
-            u.active.drop(1).forEach { o ->
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(c.gold))
-                    Spacer(Modifier.width(10.dp))
-                    Text(windowName(o, f), style = MaterialTheme.typography.bodyMedium, color = c.textPrimary, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.cd_until, f.timeAt(o.end, zone)), style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textSecondary)
-                }
-            }
-        } else if (waitFrom != null) {
-            val day = w.start.atZone(zone).toLocalDate()
-            Countdown(w.start, clock, f)
-            Text(stringResource(R.string.dua_until_begins, dayText(day, u.today!!, f) + " " + f.timeAt(w.start, zone)), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-            Spacer(Modifier.height(14.dp))
-            SpanBar(waitFrom, w.start, false, clock, zone, f)
-        } else {
-            val day = w.start.atZone(zone).toLocalDate()
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(f.timeAt(w.start, zone), style = MaterialTheme.typography.displayMedium.merge(Tabular).copy(fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp),
-                    color = c.textPrimary, maxLines = 1)
-            }
-            Text(dayText(day, u.today!!, f) + " · " + stringResource(R.string.today_in, duaDuration(Duration.between(clock(), w.start), f)),
-                style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-        }
-    }
-}
 
 private fun iconOf(k: DuaTime): Pair<ImageVector, Color> = when (k) {
     DuaTime.FRIDAY_AFTER_ASR -> Icons.Rounded.Mosque to Tints.Gold
@@ -358,38 +254,41 @@ private fun iconOf(k: DuaTime): Pair<ImageVector, Color> = when (k) {
     DuaTime.LAST_THIRD -> Icons.Rounded.NightsStay to Tints.Indigo
 }
 
-/** A time of the year: its sign, its name and when it is, and when it comes next (or "Now"). */
+/**
+ * A time of the year as a tile: its sign in its own colour (and a glow of it behind), its name, and when it comes next
+ * (or "Now", in gold, until when). Its rule ("Friday, from Asr to Maghrib") is in the sheet it opens.
+ */
 @Composable
-private fun YearRow(k: DuaTime, w: DuaWindow?, u: DuaUi, zone: ZoneId, f: Formatter, open: (DuaItem) -> Unit) {
+private fun YearTile(k: DuaTime, w: DuaWindow?, u: DuaUi, zone: ZoneId, f: Formatter, open: (DuaItem) -> Unit, modifier: Modifier) {
     val c = NoorTheme.colors
     val (icon, tint) = iconOf(k)
-    val rule = when (k) {
-        DuaTime.FRIDAY_AFTER_ASR -> stringResource(R.string.dua_friday_when)
-        DuaTime.ARAFAH -> stringResource(R.string.dua_arafah_when, f.number(9))
-        DuaTime.LAST_TEN_NIGHT -> stringResource(R.string.dua_last_ten_when)
-        DuaTime.FASTING -> stringResource(R.string.dua_fasting_when)
-        DuaTime.LAST_THIRD -> ""
-    }
     val now = w != null && w.contains(u.now)
     val whenText = when {
         w == null -> null
         now -> stringResource(R.string.now) + " · " + stringResource(R.string.cd_until, f.timeAt(w.end, zone))
         else -> dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f)
     }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = withTick { open(DuaItem.of(k)) }).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        com.noor.app.ui.settings.IconTile(icon, tint)
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(DuaNames.of(k)), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
-            Text(rule, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textMuted)
-            // When it comes next (or that it is under way), on a line of its own: the row's words keep its width.
-            if (whenText != null) Text(whenText, style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = if (now) c.goldText else c.textSecondary, modifier = Modifier.padding(top = 2.dp))
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    GlassCard(modifier.fillMaxHeight().clip(shape).clickable(role = Role.Button, onClick = withTick { open(DuaItem.of(k)) }), padding = 0.dp, corner = 22.dp,
+        highlighted = now) {
+        Box(Modifier.fillMaxWidth().drawBehind {
+            // Its colour, as light falling from the tile's top corner.
+            val at = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width else 0f, 0f)
+            drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = if (c.isDark) 0.26f else 0.18f), Color.Transparent), at, size.width * 0.9f), size.width * 0.9f, at)
+        }.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)) {
+            Column {
+                // Its sign, and the arrow that says the tile opens its hadith.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    com.noor.app.ui.settings.IconTile(icon, tint)
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(DuaNames.of(k)), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold), color = c.textPrimary, minLines = 2, maxLines = 3)
+                if (whenText != null) Text(whenText, style = MaterialTheme.typography.bodySmall.merge(Tabular).copy(fontSize = 13.sp), color = if (now) c.goldText else c.textSecondary,
+                    maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+            }
         }
-        Spacer(Modifier.width(10.dp))
-        InfoMark()
     }
 }
 
@@ -403,7 +302,7 @@ private fun QuietRow(title: String, onClick: () -> Unit) {
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        InfoMark()
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -431,10 +330,12 @@ internal fun referenceLine(e: Evidence, f: Formatter): String {
  * English translation in English, and the reference, grading and translator on one small line. Nothing else.
  */
 @Composable
-fun EvidenceSheetContent(item: DuaItem, f: Formatter, modifier: Modifier = Modifier) {
+fun EvidenceSheetContent(item: DuaItem, f: Formatter, modifier: Modifier = Modifier, note: String? = null) {
     val c = NoorTheme.colors
     Column(modifier.fillMaxWidth().testTag("dua_evidence"), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Text(stringResource(DuaNames.of(item)), style = MaterialTheme.typography.titleLarge, color = c.textPrimary, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).semantics { heading() })
+        // (0.35) How the app counts it (the prayer of Dawud's night: from Maghrib or from Isha, and whose reckoning).
+        if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
         EvidenceTexts(item.evidence, f)
     }
 }

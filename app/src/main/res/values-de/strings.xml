@@ -428,6 +428,12 @@
     <string name="loc_neighbourhood">Stadtteil</string>
     <string name="loc_largest_cities">Größte Städte</string>
     <string name="loc_other_places">Weitere Orte</string>
+    <string name="loc_regions_emirates">Emirate</string>
+    <string name="loc_regions_states">Bundesstaaten</string>
+    <string name="loc_regions_governorates">Gouvernements</string>
+    <string name="loc_regions_provinces">Provinzen</string>
+    <string name="loc_regions_regions">Regionen</string>
+    <string name="loc_near_place">Nahe %1$s</string>
     <string name="loc_region_sub">Größte: %1$s · %2$s</string>
     <string name="loc_villages">Dörfer und kleine Orte (%1$s)</string>
     <string name="loc_find_in">Ort finden: %1$s</string>
@@ -614,6 +620,7 @@
     <string name="cd_since_sunrise">seit Sonnenaufgang</string>
     <string name="adhan_hero_blocked">Wird nicht ertönen</string>
     <string name="basis_official">Ihre eigenen veröffentlichten Zeiten, für jeden Tag.</string>
+    <string name="basis_asr_calculated">Asr: nach der von Ihnen gewählten Rechtsschule berechnet, nicht veröffentlicht.</string>
     <string name="basis_validated">Ihre eigene Methode, mit ihrem veröffentlichten Gebetsplan abgeglichen.</string>
     <string name="basis_parameters">Die Methode, die sie laut Dokumentation verwendet; noch nicht mit ihrem Gebetsplan abgeglichen.</string>
     <string name="basis_recognised">Eine weit verbreitete Methode: Sie steht für keinen offiziellen Gebetsplan.</string>
@@ -793,7 +800,6 @@
     <string name="dua_sign_desc">Zeit des Dua: %1$s, noch %2$s</string>
     <!-- long -->
     <string name="dua_next">Nächste</string>
-    <string name="dua_left_until">verbleibend bis %1$s · %2$s</string>
     <!-- long -->
     <string name="dua_tonight">Heute Nacht</string>
     <string name="dua_midnight">Mitternacht</string>
@@ -1022,14 +1028,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">Die Nacht beginnt in %1$s</string>
-    <string name="dua_third_begins_in">Das letzte Drittel beginnt in %1$s</string>
-    <string name="dua_third_left">Letztes Drittel · noch %1$s</string>
     <string name="dua_dawud_sleep_isha">Nach Isha schlafen</string>
     <string name="dua_dawud_count">Nacht zählen ab</string>
     <string name="dua_dawud_note_maghrib">Hälfte und Sechstel der Nacht ab Maghrib, wie Ibn Baz und Ibn ʿUthaimin sie zählen; der Schlaf beginnt nach Isha.</string>
     <string name="dua_dawud_note_isha">Eine andere anerkannte Ansicht (al-ʿAbbad): Die Nacht von Isha bis Fajr wird halbiert und in Sechstel geteilt.</string>
-    <string name="dua_until_begins">bis zum Beginn · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">Feedback senden</string>
     <string name="feedback_kw">Feedback Vorschlag Idee Problem Fehler Kontakt E-Mail</string>
@@ -1049,4 +1051,6 @@
     <string name="feedback_no_mail">Keine E-Mail-App auf diesem Telefon. Schreiben Sie uns an %1$s</string>
     <string name="feedback_copy">Adresse kopieren</string>
     <string name="language_suggest">Korrektur vorschlagen</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">Beginnt in</string>
 </resources>

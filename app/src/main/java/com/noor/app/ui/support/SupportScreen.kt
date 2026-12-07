@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -102,8 +103,15 @@ class SupportViewModel(app: Application) : AndroidViewModel(app) {
     val ui = machine.ui
     /** The digits chosen in Minhad: the prices are written in them. */
     val numerals = (app as NoorApplication).container.settings.settings.map { it.numerals }
+    /**
+     * (0.35 bug hunt) Whether this build was installed by Google Play (found off the main thread). One that was not (the
+     * owner's own test builds, from GitHub) cannot be paid for through Play: the page said "Support needs the internet
+     * and Google Play" with a "Try again" that could never work, on a phone that was online.
+     */
+    val playBuild = kotlinx.coroutines.flow.MutableStateFlow(true)
 
     init {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { playBuild.value = Support.fromStore(app) }
         viewModelScope.launch {
             // The page has been opened: the person knows it is there, and the card has done its work.
             runCatching { Support.recordNow = book.update { it.copy(pageOpened = true, cardClosed = it.cardClosed || it.cardShownDay != 0L) } }
@@ -128,10 +136,11 @@ class SupportViewModel(app: Application) : AndroidViewModel(app) {
 fun SupportScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: SupportViewModel = viewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val numerals by vm.numerals.collectAsStateWithLifecycle(Numerals.WESTERN)
+    val playBuild by vm.playBuild.collectAsStateWithLifecycle()
     val activity = androidx.activity.compose.LocalActivity.current
     // (The store's sheet is a screen of its own: when it goes, the page is in front again.)
     LifecycleResumeEffect(Unit) { vm.resumed(); onPauseOrDispose { } }
-    SupportPage(ui, numerals, contentPadding, onBack, onBuy = { p -> activity?.let { vm.buy(it, p) } }, onRetry = vm::retry)
+    SupportPage(ui, numerals, contentPadding, onBack, onBuy = { p -> activity?.let { vm.buy(it, p) } }, onRetry = vm::retry, playBuild = playBuild)
 }
 
 /**
@@ -142,6 +151,8 @@ fun SupportScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Support
 fun SupportPage(
     ui: SupportUi, numerals: Numerals, contentPadding: PaddingValues, onBack: () -> Unit,
     onBuy: (SupportProduct) -> Unit, onRetry: () -> Unit, momentAt: Float? = null,
+    /** False: this build was not installed by Google Play (the page then says where support can be given). */
+    playBuild: Boolean = true,
 ) {
     val motion = LocalAmbientMotion.current
     val view = LocalView.current
@@ -193,7 +204,7 @@ fun SupportPage(
         Column(Modifier.arrives(2), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (ui.pending) Notice(Icons.Rounded.Schedule, stringResource(R.string.support_pending))
             when (ui.phase) {
-                SupportUi.Phase.UNAVAILABLE -> Unavailable(onRetry)
+                SupportUi.Phase.UNAVAILABLE -> Unavailable(onRetry, playBuild)
                 else -> {
                     if (thanked && ui.phase == SupportUi.Phase.READY) Text(stringResource(R.string.support_again), style = FootnoteStyle, color = SupportInk.quiet(NoorTheme.colors),
                         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
@@ -311,19 +322,26 @@ private fun Skeleton() {
     Box(Modifier.size(width = 76.dp, height = 14.dp).graphicsLayer { alpha = a?.value ?: 0.22f }.clip(RoundedCornerShape(50)).background(c.textPrimary))
 }
 
-/** The store cannot be reached, or is not on this phone: said calmly, with a way to ask again. The rest of the app is untouched. */
+/**
+ * The store cannot be reached, or is not on this phone: said calmly, with a way to ask again. The rest of the app is
+ * untouched. (0.35 bug hunt) In a build not installed by Google Play ([playBuild] false) no payment can be taken here at
+ * all: it says that support is given in the Google Play version, and offers no "Try again" that could never work.
+ */
 @Composable
-private fun Unavailable(onRetry: () -> Unit) {
+private fun Unavailable(onRetry: () -> Unit, playBuild: Boolean) {
     val c = NoorTheme.colors
     GlassCard(Modifier.fillMaxWidth(), corner = 24.dp, padding = 20.dp) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            IconTile(Icons.Rounded.CloudOff)
+            IconTile(if (playBuild) Icons.Rounded.CloudOff else Icons.Rounded.Info)
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.support_unavailable_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineBreak = Balanced), color = c.textPrimary, textAlign = TextAlign.Center)
+            Text(stringResource(if (playBuild) R.string.support_unavailable_title else R.string.support_play_only_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineBreak = Balanced), color = c.textPrimary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.support_unavailable_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(12.dp))
-            NoorButton(stringResource(R.string.support_retry), onRetry, kind = ButtonKind.Tonal, compact = true)
+            Text(stringResource(if (playBuild) R.string.support_unavailable_body else R.string.support_play_only_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, textAlign = TextAlign.Center)
+            if (playBuild) {
+                Spacer(Modifier.height(12.dp))
+                NoorButton(stringResource(R.string.support_retry), onRetry, kind = ButtonKind.Tonal, compact = true)
+            }
         }
     }
 }

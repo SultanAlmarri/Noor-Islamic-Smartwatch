@@ -35,7 +35,16 @@ data class WatchConfig(
     val official: Timetable? = null,
     /** The user's Adhan and notification choices; the watch alerts only when they include the watch. */
     val alerts: AlertSettings? = null,
+    /**
+     * (0.35) The place's name in every language the phone knows one for, by tag ("en", "ar", "fr", ...): the watch shows
+     * the one of its language. A watch of 0.34 reads only [placeEn] and [placeAr], which are still sent.
+     */
+    val placeNames: Map<String, String> = emptyMap(),
 ) {
+    /** (0.35) The place's name in [lang]: its own name in it, else (Arabic) [placeAr], else [placeEn]. */
+    fun place(lang: com.noor.prayer.text.Lang): String =
+        placeNames[lang.tag]?.takeIf { it.isNotBlank() } ?: (if (lang == com.noor.prayer.text.Langs.AR) placeAr else null) ?: placeEn
+
     val zone: ZoneId get() = ZoneId.of(zoneId)
     val profile: CalculationProfile get() = Profiles.byId(profileId) ?: Profiles.MWL
 
@@ -57,9 +66,9 @@ data class WatchConfig(
 
     private fun compute(date: LocalDate): PrayerDay {
         val user = UserAdjustments(asrSchool, highLatitudeRule, offsets)
-        return official?.day(date, zone, profileId, user) ?: PrayerEngine.compute(
-            date, point, zone, profile, user, isRamadan = HijriDate.of(date, hijriAdjust).isRamadan,
-        )
+        val calculated = { PrayerEngine.compute(date, point, zone, profile, user, isRamadan = HijriDate.of(date, hijriAdjust).isRamadan) }
+        // (0.35: with the user's Asr school where it is not the table's, as on the phone: PrayerProvider.resolve.)
+        return official?.day(date, zone, profile, user, calculated) ?: calculated()
     }
 
     fun state(now: Instant): ScheduleState = Schedule.state(now, zone, ::day)
@@ -77,7 +86,10 @@ data class WatchConfig(
         fun put(k: String, v: Any?) { if (v != null) append(k).append('=').append(v.toString().replace("\n", " ")).append('\n') }
         put("v", VERSION)
         put("lat", point.latitude); put("lon", point.longitude); put("elev", point.elevationM)
-        put("zone", zoneId); put("placeEn", placeEn); put("placeAr", placeAr); put("gps", fromGps)
+        put("zone", zoneId)
+        // (0.35) The zone's offset now, for a watch whose time-zone data does not know the zone's name ([knownZone]).
+        put("zoneOffset", runCatching { zone.rules.getOffset(Instant.ofEpochMilli(updatedAtEpochMs)).id }.getOrNull())
+        put("placeEn", placeEn); put("placeAr", placeAr); put("gps", fromGps)
         put("profile", profileId); put("asr", asrSchool?.name); put("highLat", highLatitudeRule.name)
         put("offsets", Prayer.entries.joinToString(",") { (offsets[it] ?: 0).toString() })
         put("hijri", hijriAdjust); put("lang", language); put("arabicDigits", arabicDigits); put("h24", use24h)
@@ -85,6 +97,7 @@ data class WatchConfig(
         put("cc", countryCode)
         if (official != null && official.size > 0) put("official", official.id + "|" + official.encode().replace('\n', ';'))
         put("alerts", alerts?.encode())
+        if (placeNames.isNotEmpty()) put("names", placeNames.entries.joinToString("\u001E") { (k, v) -> k + "\u001F" + v.replace('\u001E', ' ').replace('\u001F', ' ') })
     }
 
     companion object {
@@ -97,6 +110,16 @@ data class WatchConfig(
         /** Message the watch sends to ask the phone to publish its settings again ("Sync now" on the watch). */
         const val PATH_SYNC_REQUEST = "/noor/sync-request"
 
+        /**
+         * 0.35 (bug hunt): the zone [id] when this device knows it; else the [offset] sent alongside it (right until the
+         * zone's clocks next change); else the device's own zone. Until 0.34 an unknown name (a zone newer than the
+         * watch's time-zone data, "Europe/Kyiv", "America/Ciudad_Juarez") became UTC: every time hours off, with no word.
+         */
+        fun knownZone(id: String?, offset: String? = null): String =
+            id?.takeIf { runCatching { ZoneId.of(it) }.isSuccess }
+                ?: offset?.let { o -> runCatching { java.time.ZoneOffset.of(o).id }.getOrNull() }
+                ?: ZoneId.systemDefault().id
+
         fun decode(text: String): WatchConfig? = runCatching {
             val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
             // (0.33 bug hunt: each value keeps its place. Until 0.32 a value that could not be read was dropped, and every
@@ -104,7 +127,7 @@ data class WatchConfig(
             val offs = m["offsets"]?.split(',')?.map { it.trim().toIntOrNull() }.orEmpty()
             WatchConfig(
                 point = GeoPoint(m.getValue("lat").toDouble(), m.getValue("lon").toDouble(), m["elev"]?.toDoubleOrNull() ?: 0.0),
-                zoneId = m["zone"]?.takeIf { runCatching { ZoneId.of(it) }.isSuccess } ?: "UTC",
+                zoneId = knownZone(m["zone"], m["zoneOffset"]),
                 placeEn = m["placeEn"] ?: "",
                 placeAr = m["placeAr"],
                 fromGps = m["gps"] == "true",
@@ -122,6 +145,10 @@ data class WatchConfig(
                     val id = v.substringBefore('|'); Timetable.parse(id, v.substringAfter('|').replace(';', '\n')).takeIf { it.size > 0 }
                 },
                 alerts = m["alerts"]?.let(AlertSettings::decode),
+                placeNames = m["names"]?.split('\u001E')?.mapNotNull { e ->
+                    val k = e.substringBefore('\u001F', ""); val v = e.substringAfter('\u001F', "")
+                    if (k.isEmpty() || v.isBlank()) null else k to v
+                }?.toMap().orEmpty(),
             )
         }.getOrNull()
     }

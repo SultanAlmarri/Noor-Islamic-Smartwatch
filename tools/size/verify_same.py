@@ -3,7 +3,8 @@
 
 Compares, for each file, the reference version (from git) with the working tree:
   - gzip data files: the decompressed bytes (world.bin: the decoded places instead, NWP1 -> NWP2, tools/geo/worldbin.py);
-  - the land's distance pictures (g.png): every pixel of every channel, and the PNG header (size, depth, colour type).
+  - the land's distance pictures (g.png; g.webp since 0.35): every pixel of every channel, and the PNG header (size,
+    depth, colour type) while they are PNGs.
 Prints one line per file and exits non-zero on any difference.
 
 usage (from the repository root): python3 tools/size/verify_same.py [<commit>]     (needs pillow, numpy)
@@ -35,14 +36,20 @@ def main(commit):
         a, b = old(commit, path), open(os.path.join(ROOT, path), 'rb').read()
         report(path, gzip.decompress(a) == gzip.decompress(b), a, b)
     path = 'app/src/main/assets/world.bin'
-    a, b = old(commit, path), open(os.path.join(ROOT, path), 'rb').read()
-    ca, cb = worldbin.read_raw(gzip.decompress(a)), worldbin.read_raw(gzip.decompress(b))
-    report(path, all(ca[k] == cb[k] for k in ca) and worldbin.digest(ca) == worldbin.digest(cb), a, b)
+    # (0.35) world.bin was removed from the phone (the owner: the app is large enough); compared only where it is still there.
+    if os.path.exists(os.path.join(ROOT, path)):
+        a, b = old(commit, path), open(os.path.join(ROOT, path), 'rb').read()
+        ca, cb = worldbin.read_raw(gzip.decompress(a)), worldbin.read_raw(gzip.decompress(b))
+        report(path, all(ca[k] == cb[k] for k in ca) and worldbin.digest(ca) == worldbin.digest(cb), a, b)
     for land in LANDS:
         path = f'app/src/main/assets/sky2/land/{land}/g.png'
-        a, b = old(commit, path), open(os.path.join(ROOT, path), 'rb').read()
-        pa, pb = np.asarray(Image.open(io.BytesIO(a))), np.asarray(Image.open(io.BytesIO(b)))
-        report(path, a[12:29] == b[12:29] and pa.dtype == pb.dtype and pa.shape == pb.shape and bool((pa == pb).all()), a, b)
+        a = old(commit, path)
+        # (0.35: the working tree's picture is a lossless g.webp; then the pixels are compared, read as 8-bit RGB.)
+        now = path if os.path.exists(os.path.join(ROOT, path)) else path[:-4] + '.webp'
+        b = open(os.path.join(ROOT, now), 'rb').read()
+        pa, pb = np.asarray(Image.open(io.BytesIO(a)).convert('RGB')), np.asarray(Image.open(io.BytesIO(b)).convert('RGB'))
+        header = a[12:29] == b[12:29] if now == path else True
+        report(now, header and pa.shape == pb.shape and bool((pa == pb).all()), a, b)
     if bad:
         raise SystemExit(f'{bad} file(s) differ')
 

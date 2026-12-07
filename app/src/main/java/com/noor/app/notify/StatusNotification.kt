@@ -108,7 +108,8 @@ object StatusNotification {
         val today = now.atZone(config.zone).toLocalDate()
         // (0.33 design review) A typewriter apostrophe in a place's name written as the typographic one at display
         // ("Zaa’beel", as "Jumu’ah" is written).
-        val place = (if (arabic) config.placeAr ?: config.placeEn else config.placeEn).ifBlank { null }?.let(::curly)
+        // (0.35) In the app's language, the nine included.
+        val place = config.place(words?.lang ?: if (arabic) com.noor.prayer.text.Langs.AR else com.noor.prayer.text.Langs.EN).ifBlank { null }?.let(::curly)
         val hijri = f.hijri(HijriDate.of(today, config.hijriAdjust))
         val midnight = today.plusDays(1).atStartOfDay(config.zone).toInstant()
         // Half a second after the change (the prayer's time, or the end of its "since" period), so the new display is
@@ -189,7 +190,7 @@ object StatusNotification {
         // (0.34) The words of the notification's language when it is neither English nor Arabic.
         val words = com.noor.shared.CoreWords.forLocale(app, ctx.resources.configuration.locales[0])
         val now = Instant.now()
-        val c = content(config, s, now, arabic, words).let { k -> k.copy(place = withCity(k.place, PrayerProvider.place(s), arabic)) }
+        val c = content(config, s, now, arabic, words).let { k -> k.copy(place = withCity(k.place, PrayerProvider.place(s), arabic, words?.lang)) }
         // (0.22) As a chip in the status bar (Android 16's Live Updates), Android's own chronometer counts, in the phone's
         // digits, as the chip and the Now Bar show them: Minhad does not draw it then.
         // (0.22) Only while the phone really shows it there ([LivePromotion]): where it does not, Minhad's own notification,
@@ -787,10 +788,15 @@ object StatusNotification {
      * first part of the place's context that is not the area itself, in the app's language; nothing is added where the
      * name already holds a comma or there is no context.
      */
-    internal fun withCity(area: String?, place: com.noor.app.data.ResolvedPlace?, arabic: Boolean): String? {
+    internal fun withCity(area: String?, place: com.noor.app.data.ResolvedPlace?, arabic: Boolean, lang: com.noor.prayer.text.Lang? = null): String? {
         if (area == null || area.contains(',') || area.contains('\u060C')) return area
-        val context = (if (arabic) place?.contextAr ?: place?.contextEn else place?.contextEn) ?: return area
+        // (0.35) In the nine: the context in that language (none rather than an English one beside a name in it).
+        val other = lang?.takeIf { it != com.noor.prayer.text.Langs.EN && it != com.noor.prayer.text.Langs.AR }
+        // (0.35) The context as the screens show it (ResolvedPlace.context: in the name's script only, the owner's rule).
+        val context = place?.context(other ?: if (arabic) com.noor.prayer.text.Langs.AR else com.noor.prayer.text.Langs.EN) ?: return area
         val city = context.split(',', '\u060C').map { it.trim() }.firstOrNull { it.isNotEmpty() && it != area } ?: return area
+        // Never two scripts in one line ("Al Barsha First، دبي").
+        if (!com.noor.prayer.geo.PlaceNaming.sameScript(area, city)) return area
         return area + (if (arabic) "\u060C " else ", ") + city
     }
 

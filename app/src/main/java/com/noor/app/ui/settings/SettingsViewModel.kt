@@ -18,6 +18,7 @@ import com.noor.prayer.HighLatitudeRule
 import com.noor.prayer.Prayer
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -46,7 +47,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             com.noor.app.data.KnownLocation(
                 point = g.point, zoneId = g.zoneId, placeName = g.name, countryCode = g.countryCode, regionCode = g.region,
                 fixedAtEpochMs = 0L, placeNameAr = g.nameAr, placeContext = g.admin1Name.takeIf { it.isNotBlank() && it != g.name },
-                placeContextAr = null, precise = false,
+                // (0.35) The country in Arabic: the gazetteer has the province in English only, and an English line
+                // under an Arabic name was what the Arabic page showed.
+                placeContextAr = com.noor.app.data.WorldStore.countryName(g.countryCode, true), precise = false,
             ),
         )
     }
@@ -56,8 +59,14 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
      * a remembered one, named and saved; while it looks the row turns, and its answer is written under it.
      */
     val locating: StateFlow<Boolean> = container.relocator.running
+    /** (0.35 bug hunt) The answers to Settings' own searches only: one asked from the home screen is said there. */
     val located: StateFlow<com.noor.app.data.Relocator.Event?> = container.relocator.last
-    fun refreshLocation() { container.scope.launch { runCatching { container.relocator.run() } } }
+        .map { e -> e?.takeIf { it.asker == com.noor.app.data.Relocator.Asker.SETTINGS } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    fun refreshLocation() { container.scope.launch { runCatching { container.relocator.run(com.noor.app.data.Relocator.Asker.SETTINGS) } } }
+    /** An answer the screen itself knows (Android's dialog refused, or refused for good). */
+    fun locateAnswer(o: com.noor.app.data.Relocator.Outcome) = container.relocator.post(o, asker = com.noor.app.data.Relocator.Asker.SETTINGS)
+    fun currentPlace(): com.noor.app.data.ResolvedPlace? = settings.value?.let { com.noor.app.data.PrayerProvider.place(it) }
     fun locationServicesOn() = container.location.servicesOn()
     fun setBackgroundUpdates(on: Boolean) = viewModelScope.launch {
         repo.setBackgroundUpdates(on)
@@ -67,11 +76,15 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setAsr(s: AsrSchool?) = viewModelScope.launch { repo.setAsrSchool(s) }
     fun setHighLatitude(r: HighLatitudeRule) = viewModelScope.launch { repo.setHighLatitudeRule(r) }
     fun setOffset(p: Prayer, m: Int) = viewModelScope.launch { repo.setOffset(p, m) }
+    /** (0.35 bug hunt) A step of the stepper, from the value stored (two quick taps are two steps, never one). */
+    fun stepOffset(p: Prayer, delta: Int) = viewModelScope.launch { repo.stepOffset(p, delta) }
     fun resetOffsets() = viewModelScope.launch { repo.resetOffsets() }
     fun setNumerals(n: Numerals) = viewModelScope.launch { repo.setNumerals(n) }
     fun setTimeFormat(t: TimeFormat) = viewModelScope.launch { repo.setTimeFormat(t) }
     fun setTheme(t: ThemeMode) = viewModelScope.launch { repo.setTheme(t) }
     fun setHijriAdjust(d: Int) = viewModelScope.launch { repo.setHijriAdjust(d) }
+    /** (0.35 bug hunt) As [stepOffset], for the Hijri date. */
+    fun stepHijriAdjust(delta: Int) = viewModelScope.launch { repo.stepHijriAdjust(delta) }
     fun setStatusNotification(on: Boolean) = viewModelScope.launch { repo.setStatusNotification(on) }
     fun setStatusBarChip(on: Boolean) = viewModelScope.launch { repo.setStatusBarChip(on) }
     fun setScenery(v: com.noor.app.data.Scenery) = viewModelScope.launch { repo.setScenery(v) }
@@ -91,5 +104,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         )
         // Rename Noor's notification categories in Android's settings to the new language.
         com.noor.alerts.AlertNotifications.ensureChannels(getApplication())
+        // (0.35) The saved places named in the new language where they have no name in it yet (bug hunt E3: a place named
+        // while the app was in English stayed English after the switch to Arabic).
+        val lang = com.noor.prayer.text.Langs.of(l.tag, android.content.res.Resources.getSystem().configuration.locales[0])
+        container.scope.launch { runCatching { container.location.nameIn(lang) } }
     }
 }

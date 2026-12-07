@@ -111,6 +111,43 @@ Muslim World League, ISNA and Karachi are methods with no official city table. E
 checked (no official table found or the site did not answer). The measurements say what each profile needs; see
 EVIDENCE.md (for Kemenag and JAKIM's Dhuhr a fixed rule reproduces every day).
 
+## Official tables and a chosen Asr school (0.35)
+
+An authority's table is published for its own Asr school (Standard for both tables Minhad carries, IACAD Dubai and
+MUIS Singapore). Where the user chooses the other school, the days the table covers keep the table's Fajr, sunrise,
+Dhuhr, Maghrib and Isha, and Asr is the engine's for the chosen school on that day, with the method's rounding and
+precaution minutes and the user's own minutes (`Timetable.day`, used by the phone's `PrayerProvider.resolve` and the
+watch's `WatchConfig`, so both show the same). Until 0.34 a chosen Hanafi Asr was ignored on every table day (about
+an hour early). The screens that say the times are published add "Asr: calculated for the Asr school you chose, not
+published." Tests: `Core035Test` (a table day with Hanafi gives the engine's Hanafi Asr; Standard keeps the table's),
+`TimetableTest`.
+
+## High latitudes: the order of the night (0.35)
+
+- **Middle of the night.** The rule's published definition (praytimes.org, "Calculating Prayer Times", *Higher
+  latitudes*): "the period from sunset to sunrise is divided into two halves ... Fajr and Isha in this method are
+  assumed to be at mid-night during the abnormal periods". Minhad now takes the real night for each: Isha's (and a
+  Maghrib by angle) is the night from this sunset to the next day's sunrise, Fajr's the night from the day before's
+  sunset to this sunrise, so the Isha of a night and the Fajr that ends it are the same moment, its middle. Until 0.34
+  both used this day's own sunrise and sunset (24 hours less the day), as praytimes.org's reference code
+  (`adjustHighLats`) does; the adhan libraries use this sunset to the next sunrise for both. Either way the Isha of one
+  night and the Fajr that ends it fell on two slightly different "middles", and on about one day in five Fajr came a
+  minute before the Isha of the night before (Oslo, Edinburgh, Reykjavik, Tromsø in summer). The change moves a bounded
+  Fajr or Isha by at most a minute or two, and only with this rule, only on nights where it applies. The angle-based
+  and one-seventh rules are unchanged (their portions leave hours between the two).
+- **Isha never after the next Fajr** (every method and rule). Where the night is short, a fixed interval after Maghrib
+  (Umm al-Qura, Qatar, Portugal) can reach past the next Fajr, and a method's or the user's minutes can put Fajr a
+  minute or two before the night's Isha (Dubai's Fajr −2 with the middle of the night). Isha then begins with that Fajr
+  (as the middle of the night rule has them). Where the next day has no Fajr at all (no high-latitude rule) and Isha
+  would come after the next sunrise, that night has no Isha. The next day is looked at only where Isha is within four
+  hours of this day's Fajr a day later, or this day has no Fajr; nowhere else can it change a time (all the accuracy
+  tests above pass unchanged).
+- The 0.33 notes listed both as decisions for the owner (docs/CORE_033_NOTES.md, "Not fixed", items 2 and 3); 0.35's
+  bug hunt fixed them because they made alerts ring in the wrong order (the Fajr Adhan, then Isha's a minute later).
+- Times may still share a minute where a rule makes them begin together: Asr with Dhuhr (the Arctic winter), Isha with
+  Maghrib (a Maghrib by angle), Isha with the next Fajr (the middle of the night). Test: `HighLatitudeOrderTest`, every
+  method and rule, six places from 55° to 70° (and Ushuaia), April to September: no time ever before the one it follows.
+
 ## Routes to exact times
 
 | Authority | Route | Status |

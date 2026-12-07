@@ -151,4 +151,38 @@ class RelocatorTest {
         assertTrue(isFresh(fixNanos = 5_000_000_000L, nowNanos = 30_000_000_000L))
         assertFalse("a position two minutes old is not 'now'", isFresh(fixNanos = 5_000_000_000L, nowNanos = 125_000_000_000L))
     }
+
+    // ---- (0.35 bug hunt, finding 2) Settings' "Refresh location" and the home screen's button share the Relocator.
+
+    @Test fun anAnswerSaysWhichScreenAsked() = runBlocking {
+        var first = true
+        var asked = 0
+        val r = Relocator(FakeSource(named = barsha), FakeSettings(AppSettings(locationMode = LocationMode.AUTO, lastLocation = dubai)), scope,
+            firstUse = { asked++; first.also { first = false } })
+        // From Settings: answered there (marked so), and the home screen's first-time words are not used up by it.
+        r.run(Relocator.Asker.SETTINGS)
+        assertEquals(Relocator.Asker.SETTINGS, r.last.value!!.asker)
+        assertFalse(r.last.value!!.firstTime)
+        assertEquals("the first time is the home screen's to explain", 0, asked)
+        // From the home screen: its first answer still explains.
+        r.run()
+        assertEquals(Relocator.Asker.HOME, r.last.value!!.asker)
+        assertTrue(r.last.value!!.firstTime)
+        // An answer Settings posts itself (a refusal of its own permission dialog) is Settings' too.
+        r.post(Relocator.Outcome.Blocked, asker = Relocator.Asker.SETTINGS)
+        assertEquals(Relocator.Asker.SETTINGS, r.last.value!!.asker)
+        assertEquals(Relocator.Outcome.Blocked, r.last.value!!.outcome)
+    }
+
+    @Test fun settingsConfirmsEachAnswerOnce() {
+        val r = Relocator(FakeSource(named = barsha), FakeSettings(AppSettings(lastLocation = dubai)), scope)
+        r.post(Relocator.Outcome.Refused(null), asker = Relocator.Asker.SETTINGS)
+        val id = r.last.value!!.id
+        // (The row's confirmation, felt once for an answer however often the row is composed again: leaving Settings
+        // and coming back within the answer's 20 seconds no longer repeats it.)
+        assertTrue(com.noor.app.ui.settings.RefreshConfirmed.take(id))
+        assertFalse(com.noor.app.ui.settings.RefreshConfirmed.take(id))
+        r.post(Relocator.Outcome.Refused(null), asker = Relocator.Asker.SETTINGS)
+        assertTrue("a new answer is felt", com.noor.app.ui.settings.RefreshConfirmed.take(r.last.value!!.id))
+    }
 }

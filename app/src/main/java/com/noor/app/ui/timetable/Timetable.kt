@@ -90,7 +90,7 @@ internal fun TableMonth.middle(adjust: Int): LocalDate = when (this) {
 }
 
 /** One row: a day and its six times (minutes after midnight, as the home screen has them; null: it does not occur). */
-data class TableDay(val date: LocalDate, val hijri: HijriDate, val minutes: Map<Prayer, Int?>, val official: Boolean) {
+data class TableDay(val date: LocalDate, val hijri: HijriDate, val minutes: Map<Prayer, Int?>, val official: Boolean, val asrCalculated: Boolean = false) {
     val friday: Boolean get() = date.dayOfWeek == DayOfWeek.FRIDAY
 }
 
@@ -99,6 +99,8 @@ data class Table(val month: TableMonth, val days: List<TableDay>) {
     /** Whether the authority's own published times were used: for every day, for some, or for none. */
     val official: Coverage get() = when (days.count { it.official }) { 0 -> Coverage.NONE; days.size -> Coverage.ALL; else -> Coverage.SOME }
     val hasRamadan: Boolean get() = days.any { it.hijri.isRamadan }
+    /** (0.35) Some published days carry an Asr calculated for the school the user chose (not the table's). */
+    val asrCalculated: Boolean get() = days.any { it.official && it.asrCalculated }
 
     enum class Coverage { ALL, SOME, NONE }
 }
@@ -111,7 +113,7 @@ object Timetables {
     fun build(month: TableMonth, place: ResolvedPlace, profile: CalculationProfile, s: AppSettings, tables: OfficialTimetables?): Table =
         Table(month, month.dates(s.hijriAdjust).map { date ->
             val r = PrayerProvider.resolve(date, place, profile, s, tables)
-            TableDay(date, HijriDate.of(date, s.hijriAdjust), r.day.minutes, r.official)
+            TableDay(date, HijriDate.of(date, s.hijriAdjust), r.day.minutes, r.official, r.asrCalculated)
         })
 
     /** What decides a month's times: when any of it changes, the months worked out before are no longer good. */

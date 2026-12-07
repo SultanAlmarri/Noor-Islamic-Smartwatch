@@ -373,6 +373,12 @@
     <!-- 0.9.8 -->
     <string name="loc_largest_cities">أكبر المدن</string>
     <string name="loc_other_places">أماكن أخرى</string>
+    <string name="loc_regions_emirates">الإمارات</string>
+    <string name="loc_regions_states">الولايات</string>
+    <string name="loc_regions_governorates">المحافظات</string>
+    <string name="loc_regions_provinces">المقاطعات</string>
+    <string name="loc_regions_regions">المناطق</string>
+    <string name="loc_near_place">قرب %1$s</string>
     <string name="loc_region_sub">أكبرها: %1$s · %2$s</string>
     <string name="loc_villages">القرى والأماكن الصغيرة (%1$s)</string>
     <string name="loc_find_in">ابحث عن مكان في %1$s</string>
@@ -547,6 +553,7 @@
     <string name="cd_since_sunrise">منذ الشروق</string>
     <string name="adhan_hero_blocked">لن يُسمع</string>
     <string name="basis_official">أوقاتها المنشورة نفسها، لكل يوم.</string>
+    <string name="basis_asr_calculated">العصر: محسوب على المذهب الذي اخترته، وليس منشورًا.</string>
     <string name="basis_validated">طريقتها نفسها، بعد مقارنتها بجدولها المنشور.</string>
     <string name="basis_parameters">الطريقة الموثّق أنها تتبعها، ولم تُقارن بجدولها بعد.</string>
     <string name="basis_recognised">طريقة شائعة الاستخدام، ولا يُقصد بها جدول رسمي هنا.</string>
@@ -739,7 +746,6 @@
     <string name="dua_sign">وقت إجابة</string>
     <string name="dua_sign_desc">وقت إجابة: %1$s، بقي %2$s</string>
     <string name="dua_next">التالي</string>
-    <string name="dua_left_until">باقٍ حتى %1$s · %2$s</string>
     <string name="dua_tonight">الليلة</string>
     <string name="dua_midnight">نصف الليل</string>
     <string name="dua_midnight_note">آخر وقت العشاء المختار</string>
@@ -959,14 +965,10 @@
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">منهاد</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
-    <string name="dua_night_begins_in">يبدأ الليل بعد %1$s</string>
-    <string name="dua_third_begins_in">يبدأ الثلث الأخير بعد %1$s</string>
-    <string name="dua_third_left">الثلث الأخير · باقٍ %1$s</string>
     <string name="dua_dawud_sleep_isha">ينام بعد العشاء</string>
     <string name="dua_dawud_count">يُعدّ الليل من</string>
     <string name="dua_dawud_note_maghrib">نصف الليل وأسداسه من المغرب، كما عدّها ابن باز وابن عثيمين، والنوم بعد العشاء.</string>
     <string name="dua_dawud_note_isha">قول آخر معتبر (العبّاد): الليل من العشاء إلى الفجر هو الذي يُنصَّف ويُقسَم أسداسًا.</string>
-    <string name="dua_until_begins">حتى يبدأ · %1$s</string>
     <!-- (0.35) Send feedback (ui/feedback): an e-mail written for the user, sent by the user -->
     <string name="feedback_title">أرسل ملاحظاتك</string>
     <string name="feedback_kw">ملاحظات اقتراح فكرة مشكلة خطأ تواصل بريد راسلنا</string>
@@ -986,4 +988,6 @@
     <string name="feedback_no_mail">لا يوجد تطبيق بريد على هذا الهاتف. راسلنا على %1$s</string>
     <string name="feedback_copy">نسخ العنوان</string>
     <string name="language_suggest">اقترح تصحيحًا</string>
+    <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
+    <string name="dua_begins_in">يبدأ بعد</string>
 </resources>

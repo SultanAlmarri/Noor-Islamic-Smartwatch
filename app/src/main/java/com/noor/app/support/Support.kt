@@ -39,7 +39,15 @@ object Support {
 
     /** The record as last read, for a decision that must not wait for the disk (the card: there on a page's first frame or not at all). */
     @Volatile var recordNow: SupportRecord? = null
-        internal set
+        internal set(value) { field = value; if (value != null) _record.value = value }
+
+    private val _record = kotlinx.coroutines.flow.MutableStateFlow<SupportRecord?>(null)
+    /**
+     * (0.35 bug hunt) The record as it changes, for what is drawn from it (Settings' banner: "Thank you" once support
+     * has been given). Null until first read. The banner read [recordNow] once, in the first seconds after a start
+     * before the record had been read, and kept saying "not yet supported".
+     */
+    val record: kotlinx.coroutines.flow.StateFlow<SupportRecord?> = _record
     @Volatile private var following = false
     @Volatile private var countedDay = 0L
 
@@ -63,7 +71,11 @@ object Support {
                 val r = book.update { SupportAsk.tidied(SupportAsk.opened(it, day), day) }
                 countedDay = day
                 recordNow = r
-                if (!following) { following = true; launch { book.record.collect { recordNow = it } } }
+                if (!following) { following = true; launch { book.record.collect { recordNow = it; _record.value = it } } }
+                _record.value = r
+                // (0.35 bug hunt) What the card asks of the phone, found out here, off the main thread, once: until 0.34
+                // the card asked Android on the main thread as Settings was drawn.
+                storeOnPhone(app); fromStore(app); installedDay(app)
                 if (r.unsettled || day <= r.watchUntilDay) SupportSettler.run(app)
             }
         }
@@ -88,6 +100,14 @@ object Support {
      */
     fun storeOnPhone(context: Context): Boolean = onPhone ?: storeProbe(context.applicationContext ?: context).also { onPhone = it }
 
+    /**
+     * (0.35 bug hunt) An answer of the phone's, kept: asked once (off the main thread, [appOpened]) rather than at each
+     * drawing of Settings. Asked again only if the question itself is replaced (the tests replace it).
+     */
+    private class Kept<P, T>(val probe: P, val value: T)
+    @Volatile private var fromStoreKept: Kept<(Context) -> String?, Boolean>? = null
+    @Volatile private var installedKept: Kept<(Context) -> Long, Long>? = null
+
     /** Replaced in tests. */
     @Volatile internal var installerProbe: (Context) -> String? = { c ->
         runCatching {
@@ -97,7 +117,11 @@ object Support {
     }
 
     /** Whether this build was installed by Google Play: only then can the store take a payment for it. */
-    fun fromStore(context: Context): Boolean = installerProbe(context.applicationContext ?: context) == "com.android.vending"
+    fun fromStore(context: Context): Boolean {
+        val probe = installerProbe
+        fromStoreKept?.takeIf { it.probe === probe }?.let { return it.value }
+        return (probe(context.applicationContext ?: context) == "com.android.vending").also { fromStoreKept = Kept(probe, it) }
+    }
 
     /** Replaced in tests. */
     @Volatile internal var installedProbe: (Context) -> Long = { c ->
@@ -105,11 +129,18 @@ object Support {
     }
 
     /** The day Minhad was installed on this phone, as an epoch day on the phone's calendar. */
-    fun installedDay(context: Context): Long =
-        Instant.ofEpochMilli(installedProbe(context.applicationContext ?: context)).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+    fun installedDay(context: Context): Long {
+        val probe = installedProbe
+        installedKept?.takeIf { it.probe === probe }?.let { return it.value }
+        return Instant.ofEpochMilli(probe(context.applicationContext ?: context)).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+            .also { installedKept = Kept(probe, it) }
+    }
 
     /** For tests: forget what was found out about the phone and the record. */
-    internal fun forget() { onPhone = null; recordNow = null; following = false; countedDay = 0L; kept = null }
+    internal fun forget() {
+        onPhone = null; recordNow = null; _record.value = null; following = false; countedDay = 0L; kept = null
+        fromStoreKept = null; installedKept = null; SupportSettling.forget()
+    }
 
     // ---- The one card
 

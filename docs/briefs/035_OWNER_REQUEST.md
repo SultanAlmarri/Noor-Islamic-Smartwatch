@@ -113,3 +113,44 @@
 19. Vibration: felt touches at the right moments, as professional apps do, never so many that they annoy.
 20. The du'a page's progress and countdown: too much text and too much room; simpler and smaller. (The Maghrib/Isha
     choice for the prayer of Dawud is liked: keep it.)
+
+> Looking at your previews, I still don't like the dua page. I don't think this is what Apple would ship. I want it
+> totally redesigned, make it look absolutely world class, make it look phenomenal, amazing, great design. Think
+> outside the box.
+
+21. The du'a page, redesigned from nothing (not trimmed): world class.
+
+> I want you to show me any previews as soon as they're available. And another thing is, I don't like the sound
+> effects. Like the 5 sound effects you chose, I don't like them. ... I want you to give me a long [list of] sound
+> effects I can listen to here on the Claude Code app. And then I will choose which ones I want to use in my app. I
+> want to replace all 5. Give me lots of sound effects, and I mean a lot. ... Make sure to put the short version for
+> each one. I want you to make my job as easy as possible, so I don't waste my time too much.
+
+22. Previews: shown to the owner as soon as each is ready.
+23. The five alert sounds: replaced by five the owner picks from a long listening page of licensed candidates (each
+    full and short); branch `fix/035-sounds`.
+
+## Later the same evening: real weather (for 0.36)
+
+> I want you to add a feature to the app which shows the current weather. In your specific area, real-time weather.
+> ... Even the clouds should match up to your exact location and real life. This should be a feature in the settings
+> next to the show real sky and show season ... when you scroll through the day using your thumb, it would show the
+> weather that truly happened earlier in the day and the expected weather later ... I want it to be extremely
+> accurate, just like real life. ... I will turn on my gaming PC tomorrow [or the day after] ... My PC is yours.
+
+24. Real weather on the home screen's sky (research: `docs/research/036_WEATHER.md`, branch `research/036-weather`);
+    built on the owner's PC when it is on (Blender GPU bakes, a GPU emulator).
+
+## Later the same night: icons in place of words (25)
+
+25. Icons where they say it better than words, across the app; **not overdone**. His words, 7 December 2026: "one thing
+    I want to emphasize in the app's design as a whole is the use of icons when words, when you can use an icon instead
+    of using words, do that. Don't overdo it. Like for example, in the prayer of Dawood section, like instead of putting
+    like sleep and praying and sleep, you can use icons, and maybe the user can click the icons and it would tell them
+    what it means, like sleep, pray, but should be pretty obvious, Incorporate this into the app. Use icons where
+    possible. Don't overdo it. ... Don't be afraid by me saying don't overdo it. So you will be very hesitant to
+    implement this anywhere in the app. No, implement it. Don't worry. Just don't overdo it."
+    The lead's reading: an icon replaces a word only where its meaning is obvious at a glance; a tap (and a long press)
+    on it shows the word, and TalkBack reads it; never an icon whose meaning has to be learned. Done first on the Dawud
+    card (a bed for sleep, the raised hands for standing in prayer); the rest of the app after 0.35's branches are merged
+    (a survey of candidate places first, then one pass).

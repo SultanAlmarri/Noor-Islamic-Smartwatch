@@ -122,7 +122,10 @@ internal fun FindMoonSection(
     // (Review) A compass that says nothing within three seconds is treated as none: the direction in words and degrees.
     var silent by remember { mutableStateOf(false) }
     LaunchedEffect(active, point) {
+        // (0.35 bug hunt) Stopped (scrolled away, the app left): the last reading is let go, so that coming back never
+        // shows where the phone pointed then (it may have been moved since) until the first new reading comes.
         if (active) sensor!!.readings(point).collect { liveState.value = it; if (silent) silent = false }
+        else liveState.value = null
     }
     val none by remember { androidx.compose.runtime.derivedStateOf { liveState.value == null } }
     LaunchedEffect(active, none) { if (active && none) { kotlinx.coroutines.delay(3000); if (liveState.value == null) silent = true } }

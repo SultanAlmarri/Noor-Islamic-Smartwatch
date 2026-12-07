@@ -362,7 +362,8 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("Countdown notification")).onFirst().performClick()
         shot("96_settings_status_en", "Show the countdown in notifications")
         screen = Screen.WATCH; rule.waitForIdle(); screen = Screen.SETTINGS
-        rule.onAllNodes(androidx.compose.ui.test.hasText("About Minhad")).onFirst().performClick()
+        // (0.35: below the new Minhad section's banner, under the screen's edge: scrolled to first.)
+        rule.onAllNodes(androidx.compose.ui.test.hasText("About Minhad")).onFirst().performScrollTo().performClick()
         shot("97_settings_about_en", "Privacy policy")
         rule.onAllNodes(androidx.compose.ui.test.hasText("Acknowledgements")).onFirst().performClick()
         shot("102_settings_credits_en", "IBM Plex Sans Arabic")

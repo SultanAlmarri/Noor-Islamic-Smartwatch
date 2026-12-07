@@ -13,8 +13,9 @@ import kotlin.test.assertTrue
 
 class GeoNamingTest {
     companion object {
+        // (0.35) The file the apps ship (until 0.34 a copy of it among the test resources, which could go stale).
         val gaz: Gazetteer by lazy {
-            GZIPInputStream(GeoNamingTest::class.java.classLoader.getResourceAsStream("gazetteer.tsv.gz")!!).bufferedReader()
+            GZIPInputStream(java.io.File("../../shared/src/main/assets/gazetteer.bin").inputStream()).bufferedReader()
                 .useLines { Gazetteer.parse(it.toList().asSequence()) }
         }
     }
