@@ -93,3 +93,23 @@
 17. Samsung's Now Bar (One UI 8, the lock screen): Minhad's Live Update read «الفجر...  −6:45:33» over «−6:45:33»: the
     countdown twice and the prayer cut. The Now Bar shows the title over the chip's text; the title will carry the prayer
     and its time, the chip's text the countdown (branch `fix/035-nowbar`).
+
+## Added the same evening (7 December 2026)
+
+> By the way, also on the home screen, when I click on the notification icon to change between silent notification
+> and sound alarm, the pop-up which I get on the bottom, I don't like the way you implemented it. Maybe it should be
+> implemented into the app itself so that it doesn't cover some of the information. Find a creative and good fix.
+> Make it look very nice aesthetically.
+> By the way, I wanted to mention, I think the app is really missing some vibrations. Like professional apps, when
+> you use them, they have vibrations, phone vibrations for some things. I want you to implement that, but don't make
+> it so much that it becomes really annoying.
+> By the way, looking at your previews, I see a lot of unnecessary text, and I feel like this is taking too much of
+> the screen space, like the progression. Like I want something simpler and doesn't take much space. I'm talking about
+> the progress bar / timer until the next time of dua.
+> But I do like the fact that you gave an option to put Maghrib and Isha.
+
+18. The home screen's bell: the line Android shows at the screen's foot (a Toast) covers the times. Show the change
+    inside the app, without covering anything, beautifully.
+19. Vibration: felt touches at the right moments, as professional apps do, never so many that they annoy.
+20. The du'a page's progress and countdown: too much text and too much room; simpler and smaller. (The Maghrib/Isha
+    choice for the prayer of Dawud is liked: keep it.)
