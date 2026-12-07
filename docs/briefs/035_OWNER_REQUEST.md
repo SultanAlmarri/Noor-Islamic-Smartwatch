@@ -84,3 +84,12 @@
 14. Prayer of Dawud: research deeply whether its night should be counted from Isha rather than Maghrib.
 15. The night's progress (tonight, the prayer of Dawud, the last third): more beautiful, clearer, creative, compact.
 16. The next time of du'a: show its progress and the time left, and look much better.
+
+## Added the same day (7 December 2026), with a photo of his Galaxy's lock screen (not kept: it shows private details)
+
+> By the way, this is the little thing, the timer I see on my lock screen. Is there any way to optimize this lock
+> screen timer thing so it looks right? This is on Samsung, by the way.
+
+17. Samsung's Now Bar (One UI 8, the lock screen): Minhad's Live Update read «الفجر...  −6:45:33» over «−6:45:33»: the
+    countdown twice and the prayer cut. The Now Bar shows the title over the chip's text; the title will carry the prayer
+    and its time, the chip's text the countdown (branch `fix/035-nowbar`).
