@@ -42,7 +42,7 @@ data class SearchState(
  * were titled "Ḩārat al Bāb wa ash Shāmīyah"). Display only: what is saved is [picked], as before.
  */
 data class Preview(val picked: PickedPlace, val day: PrayerDay?, val official: Boolean, val methodEn: String, val methodAr: String,
-                   val city: WorldPlaces.Place? = null)
+                   val city: WorldPlaces.Place? = null, val asrCalculated: Boolean = false)
 
 class LocationViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
@@ -118,7 +118,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         val profile = PrayerProvider.profile(s, place)
         val auth = PrayerProvider.authority(s, place)
         val day = runCatching { PrayerProvider.resolve(LocalDate.now(place.zone), place, profile, s, container.timetables) }.getOrNull()
-        Preview(p, day?.day, day?.official == true, auth?.nameEn ?: profile.nameEn, auth?.nameAr ?: profile.nameAr)
+        Preview(p, day?.day, day?.official == true, auth?.nameEn ?: profile.nameEn, auth?.nameAr ?: profile.nameAr, asrCalculated = day?.asrCalculated == true)
     }
 
     /**

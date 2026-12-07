@@ -544,6 +544,7 @@
     <string name="cd_since_sunrise">منذ الشروق</string>
     <string name="adhan_hero_blocked">لن يُسمع</string>
     <string name="basis_official">أوقاتها المنشورة نفسها، لكل يوم.</string>
+    <string name="basis_asr_calculated">العصر: محسوب على المذهب الذي اخترته، وليس منشورًا.</string>
     <string name="basis_validated">طريقتها نفسها، بعد مقارنتها بجدولها المنشور.</string>
     <string name="basis_parameters">الطريقة الموثّق أنها تتبعها، ولم تُقارن بجدولها بعد.</string>
     <string name="basis_recognised">طريقة شائعة الاستخدام، ولا يُقصد بها جدول رسمي هنا.</string>

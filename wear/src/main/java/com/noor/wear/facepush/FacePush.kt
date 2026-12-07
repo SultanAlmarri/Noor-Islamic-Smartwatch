@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.wear.watchfacepush.WatchFacePushManager
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
 import com.noor.prayer.WatchFaces
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 /** State of the Noor watch face that this app carries and installs (Watch Face Push, Wear OS 6+). */
@@ -123,14 +124,21 @@ class FacePush internal constructor(
         return installOrUpdate()
     }
 
-    /** Adds the chosen face to the watch's faces, or replaces the one in Noor's slot. Never touches other faces. */
-    suspend fun installOrUpdate(): FaceState {
+    /**
+     * Adds the chosen face to the watch's faces, or replaces the one in Noor's slot. Never touches other faces.
+     * 0.35 (bug hunt): one at a time, each from a file of its own. Until 0.34 every call wrote the same file in the cache:
+     * the phone's choice arriving (ConfigListenerService) while an app update replaced the face (FaceUpdateReceiver)
+     * could delete the file one call was still handing to the system, and both could find the slot empty and add a face.
+     */
+    suspend fun installOrUpdate(): FaceState = installing.withLock { installNow() }
+
+    private suspend fun installNow(): FaceState {
         val s = slots ?: return FaceState.Unsupported
         if (!bundled) return FaceState.NotBundled
         val variant = chosen
         val token = catalogue.token(variant) ?: return FaceState.NotBundled
         return runCatching {
-            val file = File(context.cacheDir, "noor_face.apk")
+            val file = File.createTempFile("noor_face", ".apk", context.cacheDir)
             (catalogue.open(variant) ?: error("face $variant missing")).use { input -> file.outputStream().use { input.copyTo(it) } }
             try {
                 val slot = s.find()
@@ -166,6 +174,8 @@ class FacePush internal constructor(
     }
 
     companion object {
+        /** One install or update at a time, in the whole app ([installOrUpdate]). */
+        private val installing = kotlinx.coroutines.sync.Mutex()
         const val FACE_PACKAGE = "com.noor.smartwatch.watchfacepush.noor"
         const val PERMISSION_ACTIVATE = "com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE"
         private const val PREFS = "noor_face"

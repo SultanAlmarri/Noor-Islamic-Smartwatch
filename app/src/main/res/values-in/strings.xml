@@ -591,6 +591,7 @@
     <string name="cd_since_sunrise">sejak terbit</string>
     <string name="adhan_hero_blocked">Tidak akan berbunyi</string>
     <string name="basis_official">Waktu yang diterbitkannya sendiri, untuk setiap hari.</string>
+    <string name="basis_asr_calculated">Ashar: dihitung menurut mazhab Ashar pilihan Anda, bukan yang diterbitkan.</string>
     <string name="basis_validated">Metodenya sendiri, dicocokkan dengan jadwal yang diterbitkannya.</string>
     <string name="basis_parameters">Metode yang tercatat sebagai metodenya; belum dicocokkan dengan jadwalnya.</string>
     <string name="basis_recognised">Metode yang banyak dipakai: tidak menyiratkan jadwal resmi apa pun.</string>

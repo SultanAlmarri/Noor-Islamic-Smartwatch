@@ -148,7 +148,10 @@ data class FaceData(
                 ampm = if (h24) null else t.ampm(local.hour),
                 date = t.date(today),
                 weekday = t.weekday(today),
-                hijri = config?.let { t.hijri(HijriDate.of(today, it.hijriAdjust)) } ?: t.hijri(HijriDate.of(today)),
+                // (0.35 bug hunt) The Hijri date of the place, as on the watch's home screen, its tile and its Hijri
+                // complication (0.25): until 0.34 the watch's own date, a day ahead or behind for some hours when the
+                // place chosen is in another time zone (the watch in Dubai, London chosen: the next day from 20:00).
+                hijri = config?.let { t.hijri(HijriDate.of(placeToday, it.hijriAdjust)) } ?: t.hijri(HijriDate.of(today)),
                 next = next, prayers = prayers, sun = sun,
                 qibla = qibla?.let { t.qibla(it.bearingDeg) }, qiblaDeg = qibla?.bearingDeg?.toFloat(),
                 battery = battery?.let { t.percent(it) }, batteryLevel = battery,

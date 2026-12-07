@@ -121,7 +121,8 @@ data class LocalSetup(
                 val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
                 val place = if (m["lat"] != null && m["lon"] != null) SetupPlace(
                     point = GeoPoint(m.getValue("lat").toDouble(), m.getValue("lon").toDouble(), m["elev"]?.toDoubleOrNull() ?: 0.0),
-                    zoneId = m["zone"]?.takeIf { runCatching { ZoneId.of(it) }.isSuccess } ?: "UTC",
+                    // (0.35: a zone this watch does not know is the watch's own, no longer UTC: WatchConfig.knownZone.)
+                    zoneId = WatchConfig.knownZone(m["zone"]),
                     nameEn = m["nameEn"] ?: "",
                     nameAr = m["nameAr"],
                     countryCode = m["cc"]?.takeIf { it.length == 2 },

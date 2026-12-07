@@ -82,7 +82,9 @@ data class TasbihControls(
  */
 @Composable
 fun TasbihScreen(initial: TasbihState, t: WearText, controls: TasbihControls) {
-    var s by remember { mutableStateOf(initial) }
+    // (0.35 bug hunt) Taken up again whenever the state given changes (a preset chosen, a reset, on the options page);
+    // until 0.34 the first one was kept for as long as the screen stayed composed (WearViewModel.tasbih).
+    var s by remember(initial) { mutableStateOf(initial) }
     var celebrate by remember { mutableIntStateOf(0) }
     val ctx = LocalContext.current
     val haptics = remember(ctx) { Haptics(ctx) }

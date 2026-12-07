@@ -206,17 +206,20 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         val place = PrayerProvider.place(s) ?: return@remember null
         val profile = PrayerProvider.profile(s, place)
         val auth = PrayerProvider.authority(s, place)
-        val official = runCatching { PrayerProvider.resolve(java.time.LocalDate.now(place.zone), place, profile, s, app.container.timetables).official }.getOrDefault(false)
-        Triple(auth, profile, official)
+        val today = runCatching { PrayerProvider.resolve(java.time.LocalDate.now(place.zone), place, profile, s, app.container.timetables) }.getOrNull()
+        Triple(auth, profile, today)
     }
-    val basisShort = basis?.let { (auth, _, official) ->
+    val basisShort = basis?.let { (auth, _, today) ->
+        val official = today?.official == true
+        // (0.35) Published times, with Asr calculated for the school the user chose: said, so Asr is not called published.
+        val asrNote = if (official && today?.asrCalculated == true) " " + stringResource(R.string.basis_asr_calculated) else ""
         stringResource(when {
             official -> R.string.basis_official
             auth == null -> R.string.basis_manual
             auth.kind == com.noor.prayer.authority.SourceKind.VALIDATED_CALCULATION -> R.string.basis_validated
             auth.kind == com.noor.prayer.authority.SourceKind.AUTHORITY_PARAMETERS -> R.string.basis_parameters
             else -> R.string.basis_recognised
-        })
+        }) + asrNote
     }
 
     // Permissions can change while Noor is in the background (the user comes back from Android's settings): read again.

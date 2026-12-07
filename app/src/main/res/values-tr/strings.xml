@@ -573,6 +573,7 @@
     <string name="cd_since_sunrise">güneş doğalı beri</string>
     <string name="adhan_hero_blocked">Çalmayacak</string>
     <string name="basis_official">Kendi yayımladığı vakitler, her gün için.</string>
+    <string name="basis_asr_calculated">İkindi: seçtiğiniz mezhebe göre hesaplanır, yayımlanan vakit değildir.</string>
     <string name="basis_validated">Kendi yöntemi, yayımladığı takvimle karşılaştırıldı.</string>
     <string name="basis_parameters">Kullandığı belgelenen yöntem; henüz takvimiyle karşılaştırılmadı.</string>
     <string name="basis_recognised">Yaygın bir yöntem: burada resmî bir takvim kastedilmiyor.</string>

@@ -552,6 +552,7 @@
     <string name="cd_since_sunrise">সূর্যোদয়ের পর থেকে</string>
     <string name="adhan_hero_blocked">বাজবে না</string>
     <string name="basis_official">তাদের নিজস্ব প্রকাশিত সময়, প্রতিদিনের জন্য।</string>
+    <string name="basis_asr_calculated">আসর: আপনার বেছে নেওয়া মাযহাব অনুযায়ী গণনা করা, প্রকাশিত নয়।</string>
     <string name="basis_validated">তাদের নিজস্ব পদ্ধতি, প্রকাশিত সময়সূচির সাথে মিলিয়ে দেখা।</string>
     <string name="basis_parameters">যে পদ্ধতি তারা ব্যবহার করে বলে নথিতে আছে; এখনো তাদের সময়সূচির সাথে মেলানো হয়নি।</string>
     <string name="basis_recognised">একটি বহুল ব্যবহৃত পদ্ধতি: এখানে কোনো সরকারি সময়সূচি বোঝানো হচ্ছে না।</string>

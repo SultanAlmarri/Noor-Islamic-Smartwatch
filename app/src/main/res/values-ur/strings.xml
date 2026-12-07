@@ -556,6 +556,7 @@
     <string name="cd_since_sunrise">طلوعِ آفتاب سے</string>
     <string name="adhan_hero_blocked">نہیں بجے گی</string>
     <string name="basis_official">اس کے اپنے شائع کردہ اوقات، ہر دن کے لیے۔</string>
+    <string name="basis_asr_calculated">عصر: آپ کے منتخب کردہ مسلک کے مطابق حساب شدہ، شائع شدہ نہیں۔</string>
     <string name="basis_validated">اس کا اپنا طریقہ، اس کے شائع کردہ نظام الاوقات سے جانچا ہوا۔</string>
     <string name="basis_parameters">وہ طریقہ جو دستاویزات کے مطابق یہ استعمال کرتا ہے؛ ابھی اس کے نظام الاوقات سے جانچا نہیں گیا۔</string>
     <string name="basis_recognised">ایک عام استعمال ہونے والا طریقہ: یہاں کسی سرکاری نظام الاوقات کا دعویٰ نہیں۔</string>

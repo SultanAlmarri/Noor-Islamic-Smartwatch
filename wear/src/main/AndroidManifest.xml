@@ -210,18 +210,19 @@
                 android:resource="@drawable/tile_preview" />
         </service>
 
-        <!-- Recalculate when the watch's clock or zone changes. -->
         <!-- 0.9.8: an older build of Noor's face on the watch is replaced with this build's after an app update. -->
         <receiver android:name=".facepush.FaceUpdateReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Recalculate when the watch's clock or zone changes. (0.35 bug hunt: no DATE_CHANGED: Android 8 and later never
+             deliver it to a receiver declared here, as it is not one of the broadcasts excepted from that limit. Midnight
+             is covered by the tiles' and complications' timelines, which carry each day's entries past it.) -->
         <receiver android:name=".data.TimeChangeReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
-                <action android:name="android.intent.action.DATE_CHANGED" />
                 <!-- 0.22: an update can bring newer official times; a new watch language redraws the tiles and complications. -->
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.LOCALE_CHANGED" />

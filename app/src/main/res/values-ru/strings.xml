@@ -614,6 +614,7 @@
     <string name="cd_since_sunrise">с восхода</string>
     <string name="adhan_hero_blocked">Не прозвучит</string>
     <string name="basis_official">Собственное опубликованное время на каждый день.</string>
+    <string name="basis_asr_calculated">Аср: рассчитан по выбранному вами мазхабу, а не опубликован.</string>
     <string name="basis_validated">Собственный метод, сверенный с опубликованным расписанием.</string>
     <string name="basis_parameters">Метод, который, по документам, используется; ещё не сверен с расписанием.</string>
     <string name="basis_recognised">Распространённый метод; официальное расписание здесь не подразумевается.</string>
