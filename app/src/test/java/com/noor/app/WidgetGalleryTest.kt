@@ -233,7 +233,7 @@ class WidgetGalleryTest {
         // them): each kind at its first size on a home screen, by day, alone on transparency, in the launcher's corner.
         repo.setLanguage(Language.ENGLISH)
         for ((kind, size) in listOf(WidgetKind.NEXT to (176 to 84), WidgetKind.TODAY to (360 to 176), WidgetKind.SKY to (360 to 176),
-                WidgetKind.RING to (176 to 176), WidgetKind.STRIP to (360 to 84), WidgetKind.DATE to (176 to 84))) {
+                WidgetKind.RING to (176 to 176), WidgetKind.STRIP to (360 to 84), WidgetKind.DATE to (176 to 84), WidgetKind.QIBLA to (176 to 176))) {
             val views = Widgets.preview(app, kind, kind.defaults, size.first, size.second, moments[0].second)!!
             val pw = (size.first * d).toInt(); val ph = (size.second * d).toInt()
             val frame = lay(app, views, pw, ph)

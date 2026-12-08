@@ -1639,7 +1639,10 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         sheet.block { dial(dcx, H / 2, d, q) }
         val x = 14f * s + d + 16f * s
         val w = W - x - 18f * s
-        val g = fitGrow(1.6f) { g -> (30f * g + 14f * g * 1.1f) * s * k + 4f * s <= H - 2 * p }
+        // (Taller, the words grow with the dial, as far as the height holds them and the line beside the dial its width.)
+        val g = fitGrow(2.2f) { g -> (30f * g + 14f * g * 1.1f) * s * k + 4f * s <= H - 2 * p &&
+            (deg.isEmpty() || sheet.width(Line(listOf(run(deg, 30f * s * k * g, Weight.SEMIBOLD, ink), Run(caption, 14f * s * k * g, Weight.REGULAR, sec, 8f * s)), rtl)) <= w) &&
+            sheet.width(line(run(dist, 14f * s * k * g, Weight.MEDIUM, sec))) <= w }
         val t = s * k * g
         sheet.block {
             val first = if (deg.isEmpty()) null else fit(Line(listOf(run(deg, 30f * t, Weight.SEMIBOLD, ink), Run(caption, 14f * t, Weight.REGULAR, sec, 8f * s)), rtl), w, 11f)
