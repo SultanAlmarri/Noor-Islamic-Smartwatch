@@ -2812,11 +2812,37 @@ bug hunt's findings (A home and sky, B alarms, C widgets and watch page, D watch
   `docs/briefs/035_ICONS_SURVEY.md`), performance (7: a lighter ambient clock, rain gated, a baseline profile), the
   distance pictures as lossless WebP (`docs/SIZE_035_NOTES.md`), a What's New page (edition 35).
 
-**Tested** (software only): the full suites on the merged branch, core 255, alerts 67, watch 78 and phone 467 tests,
-passed but one, `ColdStartMainThreadTest`: the alarm volume's recovery opened its file on the main thread at start;
-fixed (`AlarmVolume.recoverSoon`, with a test) and the affected classes run again. Both release builds. Renders reviewed
-by an independent "would Apple ship this?" pass. Nothing has run on a phone, a watch or an emulator in 0.35: the Wi-Fi
-install and the Bluetooth update in particular have only been tested in software.
+**Tested.** In the cloud session: the full suites on the merged branch, which found `ColdStartMainThreadTest` (the alarm
+volume's recovery opened its file on the main thread at start; fixed by `AlarmVolume.recoverSoon`, with a test), and an
+independent "would Apple ship this?" review of the renders, whose findings were fixed (014709b9). Then on the owner's PC
+(8 December 2026, the release run; the owner: "use my computer to the fullest"), on the final code:
+- Unit tests: prayer engine 255 (the 4 research tools skipped, as always), alerts 68, watch 78, phone 467: no failures,
+  nothing else skipped. The review's fixes looked at in fresh renders: the sky widget's row of times in the arc's order
+  in Arabic, the Ramadan du'a dial's two threads apart, air under the status bar on the ringing screen at 200 % text, the
+  3 a.m. alarm's "2 h 12 min before Fajr".
+- `RecompositionLocksTest` failed now and then (2 runs in 8 on 0.35, 1 in 8 on 0.34: older than 0.35): opening Settings
+  again composed the tab bar's tabs 5 times (4 allowed). The Today and Qibla tabs' painters came from `painterResource`,
+  which keeps a vector only weakly: after a garbage collection the next change of tab got a new painter for each, so both
+  tabs were composed again for nothing. They are now built once and remembered (`ImageVector.vectorResource` +
+  `rememberVectorPainter`, as the Adhan and Settings tabs were), and the test forces a collection before each tab is
+  opened again, so it fails every time without the fix (checked: 2 of 2) and passes with it (3 compositions each tab).
+- The watch-install pairing tests (`watchinstall/adb`) had always been skipped on Windows ("no Android SDK here": they
+  looked for `adb`, not `adb.exe`). Run here for the first time against Google's real adb (37.0.1): all 13 pass, Minhad's
+  SPAKE2 pairing pairs with it and a wrong code fails on both sides. On Windows adb takes the user's own key folder
+  whatever the environment says (`AdbTool.androidDir`): read, not changed.
+- Both release builds (phone 0.35.0/59, 72.6 MB with the watch APK inside; watch 0.35.0/42, 11.6 MB), checked with
+  `aapt2`. The phone release installed over 0.31 on the `minhad34` emulator (Android 14, the PC's GPU): What's New
+  (edition 35), the home screen with its real sky and countdown, the du'a page (night 5:33 PM to 5:30 AM: midnight
+  11:31 PM, the last third 1:31 AM, as they should be), the Qibla page and tab bar.
+- On that emulator, the debug build: `alert_e2e.sh all`, every case passed (normal and vibrate: the Adhan played 31.5 s;
+  no exact alarms: the backup notification; the real scheduled Maghrib alarm: 31.5 s); `ring_screen.sh`, 11 of 11 after
+  three corrections to the script itself (its first run on a real system: the screen dump never reached Git Bash on
+  Windows, the volume was read during the sound, when Minhad holds its own level, and the button was measured by its
+  word, 91 px, not the 200 px button); `widgets.sh`, every widget in three language passes, two themes and two
+  backgrounds, 109 pages, no errors.
+Not tested: anything on a real phone or watch; the Wi-Fi install end to end with a watch and the Bluetooth update (they
+need a real watch: the pairing is proved against adb, not against Wear OS); the volume keys on a phone with a maker's own
+volume panel; battery over a day.
 
 **Not done, for later:**
 - The five alert sounds (23): the owner listens to the candidates (`fix/035-sounds`, page `candidates_035/v4`) and

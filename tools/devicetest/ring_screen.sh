@@ -17,7 +17,9 @@
 # (that is also its "Remove animations" path). Pictures of the moving screen are in the app's own renders
 # (RingDesignTest, build/design/ring/motion_*).
 # What this does not show: how it looks on the owner's phone, or over a phone maker's own lock screen.
-# NOT YET RUN: written with 0.33 in a session without an emulator; the first run is the test of this script too.
+# First run on a real system with 0.35 (the owner's PC, the minhad34 emulator, 8 December 2026): 11 of 11 after three
+# corrections to this script (the screen dump on Windows, the volume read before the alert, the button's own size).
+# On the PC, reset the phone's language and clock first if widgets.sh ran before it (it leaves them changed).
 set -u
 APK="$1"; OUT="$2"
 PKG=com.noor.smartwatch
@@ -37,20 +39,34 @@ ready() {
   done
   return 1
 }
-dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
-# The bounds "x1 y1 x2 y2" of the first element whose text or description is exactly $1.
+# (0.35) The phone's path passed as it is (Git Bash on Windows rewrote "/sdcard/ui.xml" into a path of its own, so no
+# dump was ever read on the owner's PC), and read back through adb's output rather than "adb pull" to a local path.
+dump() {
+  rm -f "$OUT/ui.xml"
+  MSYS_NO_PATHCONV=1 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  MSYS_NO_PATHCONV=1 adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  grep -q '<hierarchy' "$OUT/ui.xml" 2>/dev/null || rm -f "$OUT/ui.xml"
+}
+# The bounds "x1 y1 x2 y2" of what the finger presses for the first element whose text or description is exactly $1:
+# the smallest clickable element around it (0.35: Compose gives the button's word its own element, the word's height
+# only; the first run measured that, 91 px, for a 200 px button), or the element itself when nothing around it is.
 bounds() {
   python3 - "$OUT/ui.xml" "$1" <<'PY'
 import re, sys
 try: x = open(sys.argv[1], encoding='utf-8').read()
 except OSError: sys.exit(0)
 want = sys.argv[2]
+nodes = []
 for m in re.finditer(r'<node[^>]*>', x):
     n = m.group(0)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if b: nodes.append((n, tuple(int(v) for v in b.groups())))
+for n, b in nodes:
     t = re.search(r' text="([^"]*)"', n); d = re.search(r'content-desc="([^"]*)"', n)
     if (t and t.group(1) == want) or (d and d.group(1) == want):
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-        if b: print(*b.groups()); break
+        around = [c for m, c in nodes if 'clickable="true"' in m and c[0] <= b[0] and c[1] <= b[1] and c[2] >= b[2] and c[3] >= b[3]]
+        best = min(around, key=lambda c: (c[2] - c[0]) * (c[3] - c[1])) if around else b
+        print(*best); break
 PY
 }
 alarm_players() { adb shell dumpsys audio | grep -E "u/pid:$APP_UID/" | grep "state:started" | grep -c "USAGE_ALARM"; }
@@ -110,9 +126,12 @@ fi
 
 # ---- 2. (0.35) Stopped by a volume key.
 alarm_volume() { adb shell cmd media_session volume --stream 4 --get 2>/dev/null | tr -d '\r' | grep -o 'volume is [0-9]*' | grep -o '[0-9]*'; }
+# (The user's own alarm volume, read before the alert: while it sounds Minhad holds the stream at its own level
+# (alerts/AlarmVolume), and puts the user's back when the sound ends. Read during the sound, as until this was first
+# run, it was Minhad's level, which a correct put-back then "changed".)
+BEFORE=$(alarm_volume)
 if ring 12 120; then
   sleep 3
-  BEFORE=$(alarm_volume)
   adb shell input keyevent KEYCODE_VOLUME_DOWN
   for _ in $(seq 1 8); do [ "$(alarm_players)" = 0 ] && break; sleep 1; done
   [ "$(alarm_players)" = 0 ] && pass "Volume down stopped the sound" || fail "the sound still plays after Volume down"

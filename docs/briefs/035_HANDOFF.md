@@ -1,5 +1,8 @@
 # 0.35: hand-off to the next session (8 December 2026)
 
+**Done.** The steps below were carried out on the owner's PC the same day and 0.35.0 was released from `main`; what was
+run and what it found is in HANDOVER.md section 54, "Tested". Kept as the record of the hand-off.
+
 The owner moved to his gaming PC and continues in a new Claude Code chat there. Everything below is on branch
 `plan/035` (pushed; last commit before this note: 014709b9). `main` still holds 0.34.0. Read HANDOVER.md section 54
 first (what 0.35 holds), then this.

@@ -12,10 +12,19 @@ internal object AdbTool {
             listOf(File("local.properties"), File("../local.properties")).firstOrNull { it.isFile }
                 ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("sdk.dir") },
         )
-        dirs.map { File(it, "platform-tools/adb") }.firstOrNull { it.canExecute() }
+        // (adb.exe on Windows: the owner's PC, where these were skipped as "no Android SDK here" until 0.35's release run.)
+        dirs.flatMap { listOf(File(it, "platform-tools/adb"), File(it, "platform-tools/adb.exe")) }.firstOrNull { it.isFile && it.canExecute() }
     }
 
-    /** Runs adb with its own home and server port, so nothing of the machine's adb (keys, server) is touched. */
+    /**
+     * The folder in which this adb keeps its key: [home]'s .android, as HOME says, except on Windows, where adb asks
+     * Windows for the user's own folder and heeds no variable (HOME, USERPROFILE and ANDROID_USER_HOME were all tried on
+     * the owner's PC, 8 December 2026): there it pairs with the user's existing key, which it reads and never changes.
+     */
+    fun androidDir(home: File): File =
+        if (System.getProperty("os.name").startsWith("Windows")) File(System.getProperty("user.home"), ".android") else File(home, ".android")
+
+    /** Runs adb with its own home and server port, so nothing of the machine's adb (keys, server) is touched (see [androidDir] for Windows). */
     fun run(home: File, port: Int, vararg args: String, timeoutS: Long = 60): Pair<Int, String> {
         val p = ProcessBuilder(listOf(binary!!.absolutePath) + args).redirectErrorStream(true).apply {
             environment()["HOME"] = home.absolutePath

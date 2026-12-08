@@ -78,9 +78,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -643,8 +644,12 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
             Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((w * lens).roundToPx(), 0) }.width(w).fillMaxHeight()
                 .clip(shape).background(c.gold.copy(alpha = if (c.isDark) 0.16f else 0.15f)))
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Tab(route == Routes.PRAYERS, painterResource(R.drawable.ic_tab_today), stringResource(R.string.tab_today)) { go(Routes.PRAYERS) }
-                Tab(route == Routes.QIBLA, painterResource(R.drawable.ic_kaaba), stringResource(R.string.tab_qibla)) { go(Routes.QIBLA) }
+                // (0.35) Minhad's own two signs held as the other two are (built once and remembered): painterResource
+                // keeps a vector only weakly, and when the garbage collector had cleared it the next change of tab got
+                // a new painter for each, so the Today and Qibla tabs were composed again though nothing of theirs had
+                // changed (RecompositionLocksTest, now and then).
+                Tab(route == Routes.PRAYERS, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_tab_today)), stringResource(R.string.tab_today)) { go(Routes.PRAYERS) }
+                Tab(route == Routes.QIBLA, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_kaaba)), stringResource(R.string.tab_qibla)) { go(Routes.QIBLA) }
                 Tab(route == Routes.ADHAN, rememberVectorPainter(Icons.Rounded.Mosque), stringResource(R.string.tab_adhan)) { go(Routes.ADHAN) }
                 Tab(route == Routes.SETTINGS, rememberVectorPainter(Icons.Rounded.Settings), stringResource(R.string.tab_settings)) { go(Routes.SETTINGS) }
             }

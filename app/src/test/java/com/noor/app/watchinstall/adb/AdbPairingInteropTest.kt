@@ -58,7 +58,7 @@ class AdbPairingInteropTest {
             // What adb sent is its public key, in its own form, as its adbkey.pub has it.
             assertEquals(AdbPairing.TYPE_RSA_PUB_KEY, peer.type)
             val sent = peer.text.substringBefore(' ')
-            assertEquals(home.resolve(".android/adbkey.pub").readText().trim().substringBefore(' '), sent)
+            assertEquals(AdbTool.androidDir(home).resolve("adbkey.pub").readText().trim().substringBefore(' '), sent)
             assertTrue(AdbKey.parseAndroidPubkey(Base64.getDecoder().decode(sent)) != null)
         } finally {
             AdbTool.run(home, port, "kill-server", timeoutS = 20)

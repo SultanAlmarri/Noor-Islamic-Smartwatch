@@ -109,6 +109,10 @@ class RecompositionLocksTest {
             for ((t, _, _) in pages) { tab(t).performClick(); settle(900) }
             for ((t, page, most) in pages) {
                 Compositions.take()
+                // (0.35) After a garbage collection, as a phone has them at any moment: until 0.35 the Today and Qibla
+                // tabs' painters were held only weakly (painterResource), and a collection between two changes of tab
+                // gave each a new painter, so both were composed again for nothing (this lock failed now and then).
+                System.gc(); Thread.sleep(50); System.gc()
                 tab(t).performClick(); settle(900)
                 val composed = Compositions.take()
                 val times = composed.of(page)
