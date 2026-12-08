@@ -5,6 +5,9 @@ The other documents in `docs/` describe each part in detail and are kept up to d
 
 ## Next (after 0.35, 8 December 2026)
 
+**0.35 is not released yet**: read `docs/briefs/035_HANDOFF.md` first (the release steps that remain, on branch
+`plan/035`); the paragraph below is how it will read once released.
+
 0.35 is released (HANDOVER.md section 54): the owner's 27 requests of 7 and 8 December (the Adhan screen, skip once, seven
 widgets, the watch installed and updated from the phone, the du'a page, place names, icons in place of words, a bug
 hunt). Next: the five alert sounds once the owner picks them (section 54, `fix/035-sounds`), the iPhone and Apple
