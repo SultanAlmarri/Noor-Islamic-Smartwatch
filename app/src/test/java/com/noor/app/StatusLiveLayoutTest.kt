@@ -45,6 +45,10 @@ import java.util.TreeMap
  * prayer beside its time too, collapsed and expanded (held in StatusNotificationFitTest), and its expanded view the place
  * above the date.
  *
+ * (0.35, the owner's photo of his Now Bar: StatusNotification.buildLive) The countdown has left the first line (it opens
+ * the second, and is the chip's text, the Now Bar's second line): the first line is the prayer's name and its time, held
+ * here as above, on One UI on the Now Bar's line ([StatusNotification.NOW_BAR_DP]), narrower than the card's.
+ *
  * Renders (Robolectric's native graphics, Roboto: the layout, not One UI's drawing): `app/build/livelayout/`.
  * One test method (DataStore allows one instance per process).
  */
@@ -72,11 +76,14 @@ class StatusLiveLayoutTest {
         lay(this, w)
     }
 
-    /** The Live Update's card as the shade shows it expanded: the first line, then what moved, the place, the date. */
-    private fun card(ctx: android.content.Context, c: StatusNotification.Content, line: CharSequence, form: Int, rtl: Boolean, w: Int): View {
-        val moved = when { form == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer} ${c.time}"; form >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
+    /**
+     * The Live Update's card as the shade shows it expanded: the first line, then (0.35) the countdown [cd], what moved, the
+     * place, the date.
+     */
+    private fun card(ctx: android.content.Context, c: StatusNotification.Content, line: CharSequence, form: Int, rtl: Boolean, w: Int, cd: String): View {
+        val moved = if (form >= StatusNotification.TITLE_NAME_ONLY) c.time else null
         // (As buildLive writes it: the date whole where it fits one line, else without its "AH".)
-        val big = listOfNotNull(moved, c.place, StatusNotification.hijriFor(c.hijri) { StatusNotification.lineFits(ctx, (w + StatusNotification.ONE_UI_LIVE_DP * ctx.resources.displayMetrics.density + 0.5f).toInt(), true)(it) })
+        val big = listOfNotNull(StatusNotification.ltr(cd), moved, c.place, StatusNotification.hijriFor(c.hijri) { StatusNotification.lineFits(ctx, (w + StatusNotification.ONE_UI_LIVE_DP * ctx.resources.displayMetrics.density + 0.5f).toInt(), true)(it) })
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -156,16 +163,18 @@ class StatusLiveLayoutTest {
                         val longest = StatusNotification.longestText(c, now, f, true)
                         if (!seen.add("$city|${c.prayer}|${c.time}|$longest|$arabic|$numerals|$tf|${c.elapsed}")) continue
                         prayersMet += c.prayer
-                        for (r in rooms) for (rtl in listOf(false, true)) {
-                            val (line, form) = StatusNotification.liveTitle(ctxFor(arabic, r.scale), app, c, now, f, true, fitsFor(arabic, r), rtl)
+                        // (0.35) The first line no longer holds the countdown: the same in either direction of the shade.
+                        for (r in rooms) {
+                            val (line, form) = StatusNotification.liveTitle(ctxFor(arabic, r.scale), c, fitsFor(arabic, r))
                             lines++
                             forms.getOrPut("$r ${if (arabic) "ar" else "en"}") { TreeMap() }.merge(form, 1, Int::plus)
                             val text = line.toString()
-                            assertTrue("$r: the countdown whole: $text", text.contains(c.countdown(now, f)))
+                            assertTrue("$r: the name whole: $text", text.contains(c.prayer))
+                            assertTrue("$r: no countdown on the first line: $text", !text.contains('\u2066'))
                             if (form < StatusNotification.TITLE_NAME_ONLY) {
                                 assertTrue("$r: the time on the line: $text", text.contains(c.time.substringBefore(' ')))
                                 assertTrue("$r: the line fits: $text", fitsFor(arabic, r)(line))
-                            } else lacking.getOrPut("$r") { ArrayList() } += "$city $day ${if (arabic) "ar" else "en"} $numerals $tf ${if (rtl) "rtl" else "ltr"}: $text"
+                            } else lacking.getOrPut("$r") { ArrayList() } += "$city $day ${if (arabic) "ar" else "en"} $numerals $tf: $text"
                         }
                     }
                 }
@@ -176,6 +185,7 @@ class StatusLiveLayoutTest {
             for (p in listOf("Fajr", "Shuruq", "Dhuhr", "Jumu’ah", "Asr", "Maghrib", "Isha", "الفجر", "الشروق", "الظهر", "الجمعة", "العصر", "المغرب", "العشاء"))
                 assertTrue("$p met", p in prayersMet)
             // The owner's rule: at One UI's room as measured and the usual text size, never the time on a line of its own.
+            // (0.35: One UI's room for the first line is now its Now Bar's, NOW_BAR_DP, narrower than the shade's card.)
             for (r in rooms.filter { it.asserted }) assertTrue("$r: the time left the first line: ${lacking["$r"]?.take(10)}", lacking["$r"].isNullOrEmpty())
 
             // 2 · His two moments (29 November 1:29:52 PM, Asr in 1:39:09; 30 November 9:36:54 PM, Fajr in 7:48:06), his
@@ -200,27 +210,26 @@ class StatusLiveLayoutTest {
                 if (name == "asr" && !arabic) assertEquals("Zaa\u2019beel First, Dubai", c.place)
                 for (r in rooms.filter { it.oneUi && (it.scale == 1f || it.screen == 411) && it.screen in listOf(360, 411) }) {
                     val ctx = ctxFor(arabic, r.scale)
-                    val (line, form) = StatusNotification.liveTitle(ctx, app, c, now, f, true, fitsFor(arabic, r), true)
+                    val (line, form) = StatusNotification.liveTitle(ctx, c, fitsFor(arabic, r))
                     val label = "$name ${if (arabic) "ar" else "en"} $numerals, $r"
                     println("the owner's moment, $label: form $form, '$line'")
-                    assertTrue("$label: one minus sign: $line", line.contains('\u2212') && !line.contains('-'))
-                    // At the usual text size: his screenshot's line exactly (the countdown, an en space, the name and the whole
-                    // time, its ص/م or AM/PM too); at larger sizes, the time on the line.
+                    // (0.35, the owner's Now Bar) At the usual text size: the name and the whole time, its ص/م or AM/PM too, and
+                    // no countdown (it opens the second line, and is the chip's text: the Now Bar's second line); at larger
+                    // sizes, the time on the line.
                     if (r.scale == 1f) {
                         assertEquals(label, StatusNotification.TITLE_FIRST, form)
-                        // (In a right-to-left shade a Latin line's marks are left-to-right ones: StatusNotification.titleForms.)
                         val mark = if (arabic) "\u200F" else "\u200E"
-                        assertEquals(label, "$mark\u2066\u200E${c.countdown(now, f)}\u2069$mark\u2002" + if (arabic) "${c.prayer} ${c.time}" else "\u202A${c.prayer} ${c.time}\u202C", line.toString())
+                        assertEquals(label, "$mark${c.prayer} ${c.time}", line.toString())
                     } else assertTrue("$label: the time left the line: $line", form < StatusNotification.TITLE_NAME_ONLY)
+                    val cd = c.countdown(now, f)
+                    assertTrue("$label: one minus sign: $cd", cd.contains('\u2212') && !cd.contains('-'))
                     val w = ((r.screen - StatusNotification.ONE_UI_LIVE_DP) * d.density).toInt()
-                    if (numerals == Numerals.WESTERN || arabic) cards += Triple("Phone in Arabic: Live Update, $label, form $form", card(ctx, c, line, form, true, w), w)
+                    if (numerals == Numerals.WESTERN || arabic) cards += Triple("Phone in Arabic: Live Update, $label, form $form", card(ctx, c, line, form, true, w, cd), w)
                     // (0.33 review) The same on a phone in English (the shade left to right): every line aligned left. (Until
                     // the review this sheet also showed the room as 0.27 to 0.32 estimated it, which no longer ships: taken out,
                     // it was read as the notification.)
-                    if (r.scale == 1f && numerals == Numerals.WESTERN) {
-                        val (lineEn, formEn) = StatusNotification.liveTitle(ctx, app, c, now, f, true, fitsFor(arabic, r), false)
-                        cards += Triple("Phone in English: Live Update, $name ${if (arabic) "ar" else "en"} $numerals, $r, form $formEn", card(ctx, c, lineEn, formEn, false, w), w)
-                    }
+                    if (r.scale == 1f && numerals == Numerals.WESTERN)
+                        cards += Triple("Phone in English: Live Update, $name ${if (arabic) "ar" else "en"} $numerals, $r, form $form", card(ctx, c, line, form, false, w, cd), w)
                 }
                 // Minhad's own notification on One UI's room, collapsed and expanded: the prayer beside its time; expanded,
                 // the place, then the date.
@@ -290,7 +299,7 @@ class StatusLiveLayoutTest {
                         val l = t.layout
                         println("Android's template title, ${if (arabic) "ar" else "en"}, shade ${if (rtl) "rtl" else "ltr"}: textDirection ${t.textDirection}, " +
                             "paragraph ${l?.getParagraphDirection(0)}, '${t.text.map { if (it.code < 0x2000 || it.code in 0x2212..0x2212) it.toString() else "\\u%04X".format(it.code) }.joinToString("")}', " +
-                            "the countdown at x ${l?.getPrimaryHorizontal(t.text.indexOf('\u2212'))}, the prayer at x ${l?.getPrimaryHorizontal(t.text.indexOf(c.prayer))}")
+                            "the prayer at x ${l?.getPrimaryHorizontal(t.text.indexOf(c.prayer))}")
                     }
                     // Where the template draws the place's line: its left edge.
                     big?.layout?.let { l -> left[rtl] = l.getLineLeft(0); println("Android's template, ${if (arabic) "ar" else "en"}, shade ${if (rtl) "rtl" else "ltr"}: '${big.text.lines().first()}' from x ${l.getLineLeft(0)} to ${l.getLineRight(0)} of ${big.width}") }

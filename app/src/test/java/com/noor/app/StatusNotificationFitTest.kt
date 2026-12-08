@@ -36,6 +36,9 @@ import java.time.ZonedDateTime
  *     the line is still too long, the prayer's time is shortened, never the countdown; on screen the order stays (the
  *     countdown at the line's far end) in both directions of the shade. (0.27 review) Where the whole line does not fit
  *     the room measured, the time is left out whole ("Maghrib"), then the name (the countdown alone): nothing is cut.
+ *     (0.35, the owner's photo of his Now Bar: StatusNotification.buildLive) The first line is now the prayer and its time
+ *     only, fitted the same way (the spaces, then the implied AM/PM, then the time; the name never), and the countdown opens
+ *     the second line, first in its text, so the dots of a line too long for the shade fall at its end, never in it.
  * 2 · Minhad's own notification (custom views; 0.28, the owner: "always use the most screen real estate ... not having
  *     any errors or like dots or missing information ... a normal sized notification"): each row shared out in
  *     proportions ([CountdownFit]) and each text sized at drawing to the width it really gets, so at the estimated room,
@@ -54,7 +57,10 @@ class StatusNotificationFitTest {
         // (8 since the review: the form without AM/PM keeps an en space before the countdown, not a thin one, so that
         // "Maghrib 5:40 −1:41:23" never reads as a subtraction; two more Maghrib layouts at 1.3x text send the time,
         // whole, to the next line. Every one of the 8 is Maghrib at 1.15–1.3x text; the owner's Asr case is never one.)
-        const val BEHIND_AT_MOST = 8
+        // (0.35, the owner's Now Bar: on One UI the first line is fitted to the Now Bar's line, narrower than the card's: 16,
+        // every one Maghrib at 1.3x text, "Maghrib 5:40" without its PM still wider than the room; at the usual text size
+        // and at 1.15x, none.)
+        const val BEHIND_AT_MOST = 16
     }
 
     private val out = File("build/screenshots").apply { mkdirs() }
@@ -117,95 +123,91 @@ class StatusNotificationFitTest {
             println("0.26's line: measured ${"%.1f".format(measured)} dp with its spans, drawn ${"%.1f".format(drawn)} dp without them")
             assertTrue(drawn > measured + 4f)
 
-            // Now: the countdown first in the text, drawn at the far end, in both directions. (0.27 review) Measured for the
-            // room it is given, the line is never cut: where it does not fit whole, the time is left out whole, then the
-            // name. Where the shade has less room than measured (the estimate wrong), only the prayer can be cut.
+            // (0.35, the owner's photo of his Now Bar: StatusNotification.buildLive.) The countdown has left the first line: it
+            // opens the second, first in the text, so where the shade has less room than measured the dots fall at the
+            // line's end, never in the countdown; on screen it stands at the start of its line's language (left in English,
+            // right in Arabic), its sign before its digits, in either direction of the shade.
+            fun line14(text: CharSequence, rtl: Boolean, w: Int) = title(app, text, rtl, w).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); typeface = android.graphics.Typeface.DEFAULT; lay(this, w)
+            }
+            for (rtl in listOf(false, true)) for (arabicLine in listOf(false, true)) {
+                val count = if (arabicLine) "−١:٤١:٢٣" else cd
+                val place = if (arabicLine) "زعبيل الأولى، دبي" else "Zaa’beel First, Dubai"
+                val hijri = if (arabicLine) "١٤ جمادى الآخرة ١٤٤٨ هـ" else "14 Jumada al-Akhirah 1448 AH"
+                val line = StatusNotification.countLine(count, "$place  ·  $hijri")
+                val wFull = line14(line, rtl, 4000).layout.getLineWidth(0).toInt()
+                val tag = "${if (rtl) "rtl" else "ltr"} ${if (arabicLine) "ar" else "en"}"
+                for ((label, w) in listOf("whole" to wFull + 4, "misjudged" to (wFull * 0.6f).toInt())) {
+                    val tv = line14(line, rtl, w)
+                    val l = tv.layout
+                    val text = line
+                    if (label == "whole") assertEquals("$tag: cut: $text", 0, l.getEllipsisCount(0))
+                    else assertTrue("$tag $label: something must give", l.getEllipsisCount(0) > 0)
+                    if (l.getEllipsisCount(0) > 0) assertTrue("$tag $label: the countdown is cut", l.getEllipsisStart(0) >= text.indexOf('⁩') + 1)
+                    val x = { i: Int -> l.getPrimaryHorizontal(i) }
+                    val sign = text.indexOf('−')
+                    assertTrue("$tag $label: the sign before the digits", x(sign) < x(text.indexOfFirst { it.isDigit() }))
+                    if (arabicLine) assertTrue("$tag $label: the countdown right of the place", x(sign) > x(text.indexOf(place)))
+                    else assertTrue("$tag $label: the countdown left of the place", x(sign) < x(text.indexOf(place)))
+                    save(tv, w, "live_second_${if (arabicLine) "ar" else "en"}_${label}_${if (rtl) "rtl" else "ltr"}")
+                }
+            }
+
+            // The first line: the prayer and its time. Measured for the room it is given, never cut: where the whole does not
+            // fit, the spaces narrow, then the AM/PM its prayer implies is left out (the full time spoken), then the time,
+            // whole; the name stays. (Until 0.35 this line held the countdown too, and the countdown stood alone last.)
             for (rtl in listOf(false, true)) {
-                val full = StatusNotification.fittedTitle("Maghrib", "5:32 PM", cd, { true }, rtl = rtl)
-                val tv0 = title(app, full, rtl, 2000)
-                val wFull = tv0.layout.getLineWidth(0).toInt()
+                val full = StatusNotification.fitTitle("Maghrib", "5:32 PM", { true }, com.noor.prayer.Prayer.MAGHRIB).first
+                val wFull = title(app, full, rtl, 2000).layout.getLineWidth(0).toInt()
                 val dir = if (rtl) "rtl" else "ltr"
                 val forms = ArrayList<Int>()
-                // (0.33: the whole line is now the old form 2, without its dot and em space: "short" a little shorter than before.)
-                for ((label, w) in listOf("whole" to wFull + 4, "short" to wFull - (5 * d.density).toInt(), "very_short" to (wFull * 0.6f).toInt(), "tiny" to (wFull * 0.4f).toInt())) {
+                for ((label, w) in listOf("whole" to wFull + 4, "short" to wFull - (8 * d.density).toInt(), "very_short" to (wFull * 0.6f).toInt())) {
                     val fitsHere = { t: CharSequence -> title(app, t, rtl, 4000).layout.getLineWidth(0) <= w }
-                    val (line, form) = StatusNotification.fitTitle("Maghrib", "5:32 PM", cd, fitsHere, rtl = rtl)
+                    val (line, form) = StatusNotification.fitTitle("Maghrib", "5:32 PM", fitsHere, com.noor.prayer.Prayer.MAGHRIB)
                     forms += form
                     val tv = title(app, line, rtl, w)
-                    val l = tv.layout
                     val text = line.toString()
-                    assertEquals("$dir $label: something is cut: $text", 0, l.getEllipsisCount(0))
-                    assertTrue("$dir $label: the countdown", text.contains(cd))
+                    assertEquals("$dir $label: something is cut: $text", 0, tv.layout.getEllipsisCount(0))
+                    assertTrue("$dir $label: the name: $text", text.contains("Maghrib"))
                     assertTrue("$dir $label: the time whole or not at all: $text", !text.contains("5:") || text.contains("5:32"))
-                    if (label == "whole") assertEquals(StatusNotification.TITLE_FIRST, form)
-                    // On screen: the prayer at the line's start side, the countdown at its end side, its sign before its digits.
-                    val xSign = l.getPrimaryHorizontal(text.indexOf('−'))
-                    val xDigit = l.getPrimaryHorizontal(text.indexOf("1:41"))
-                    if (text.contains('M')) {
-                        val xPrayer = l.getPrimaryHorizontal(text.indexOf('M'))
-                        if (rtl) assertTrue("$dir $label: countdown left of the prayer", xSign < xPrayer) else assertTrue("$dir $label: prayer left of the countdown", xPrayer < xSign)
-                    }
-                    assertTrue("$dir $label: the sign before the digits", xSign < xDigit)
+                    assertFalse("$dir $label: a countdown: $text", text.contains('−'))
+                    if (text.contains("5:32")) assertTrue("$dir $label: the name before the time", tv.layout.getPrimaryHorizontal(text.indexOf('M')) < tv.layout.getPrimaryHorizontal(text.indexOf("5:32")))
                     save(tv, w, "live_${label}_$dir")
-                    // The estimate wrong: the whole line posted into a shade narrower than measured. The dots fall in the
-                    // prayer, never in the countdown.
-                    if (label != "whole" && label != "tiny") {
-                        val mis = title(app, full, rtl, w)
-                        val cdEnd = full.toString().indexOf('⁩') + 1
-                        assertTrue("$dir $label: something must give", mis.layout.getEllipsisCount(0) > 0)
-                        assertTrue("$dir $label: the countdown is cut", mis.layout.getEllipsisStart(0) >= cdEnd)
-                        save(mis, w, "live_misjudged_${label}_$dir")
-                    }
                 }
-                println("the line's forms, $dir, whole / short / very short / tiny: $forms")
-                assertTrue("$dir: the time left out before the name", forms[1] in 1..5 && forms[2] >= StatusNotification.TITLE_NAME_ONLY)
-                assertEquals("$dir: the countdown alone where nothing else fits", StatusNotification.TITLE_COUNT_ONLY, forms[3])
+                println("the line's forms, $dir, whole / short / very short: $forms")
+                assertEquals("$dir: whole", StatusNotification.TITLE_FIRST, forms[0])
+                assertTrue("$dir: the time kept, closed up or without its PM: $forms", forms[1] in StatusNotification.TITLE_TIGHT..StatusNotification.TITLE_BARE_TIGHT)
+                assertEquals("$dir: the name alone where nothing else fits", StatusNotification.TITLE_NAME_ONLY, forms[2])
             }
             // Each language of the prayer in each direction of the shade (Minhad in Arabic on an English phone, and the other way
-            // round): a Latin prayer's countdown at the line's end side, an Arabic prayer's on the right (read first), its
-            // sign first; the prayer in its own order ("المغرب · ٥:٣٢ م" reads right to left, its name rightmost); too
-            // long, only the prayer is cut.
+            // round): the prayer in its own order ("المغرب ٥:٣٢ م" reads right to left, its name rightmost, its marker leftmost;
+            // "Maghrib 5:32 PM" left to right), whole.
             for (rtl in listOf(false, true)) for (arabicPrayer in listOf(false, true)) {
-                val name = if (arabicPrayer) "\u0627\u0644\u0645\u063A\u0631\u0628" else "Maghrib"
-                val time = if (arabicPrayer) "\u0665:\u0663\u0662 \u0645" else "5:32 PM"
-                val count = if (arabicPrayer) "\u2212\u0661:\u0664\u0661:\u0662\u0663" else cd
-                val line = StatusNotification.fittedTitle(name, time, count, { true }, rtl = rtl)
+                val name = if (arabicPrayer) "المغرب" else "Maghrib"
+                val time = if (arabicPrayer) "٥:٣٢ م" else "5:32 PM"
+                val line = StatusNotification.fitTitle(name, time, { true }).first
                 val text = line.toString()
                 val wFull = title(app, line, rtl, 2000).layout.getLineWidth(0).toInt()
-                for ((label, w) in listOf("whole" to wFull + 4, "short" to wFull - (30 * d.density).toInt())) {
-                    val tv = title(app, line, rtl, w)
-                    val l = tv.layout
-                    if (l.getEllipsisCount(0) > 0) assertTrue("$label: the countdown is cut", l.getEllipsisStart(0) >= text.indexOf('\u2069') + 1)
-                    val x = { i: Int -> l.getPrimaryHorizontal(i) }
-                    val sign = text.indexOf('\u2212')
-                    val firstDigit = text.indexOfFirst { it.isDigit() }
-                    val nameAt = text.indexOf(name)
-                    val tag = "${if (rtl) "rtl" else "ltr"} ${if (arabicPrayer) "ar" else "en"} $label"
-                    assertTrue("$tag: the sign before the digits", x(sign) < x(firstDigit))
-                    if (rtl && !arabicPrayer) assertTrue("$tag: countdown left of the prayer", x(sign) < x(nameAt)) else assertTrue("$tag: prayer left of the countdown", x(nameAt) < x(sign))
-                    if (label == "whole") {
-                        // The prayer in its own order: the name before the time, in reading order.
-                        val timeAt = text.indexOf(time.substringBefore(' '))
-                        // (The AM/PM mark after the time, in reading order too: an Arabic prayer drawn out of order still had
-                        // its name right of its time. 0.33: no dot between the name and the time any more, the owner's line.)
-                        assertFalse("$tag: a dot", text.contains('·'))
-                        val markAt = text.lastIndexOf(time.substringAfter(' '))
-                        if (arabicPrayer) assertTrue("$tag: the Arabic prayer out of order", x(nameAt) > x(timeAt) && x(timeAt) > x(markAt))
-                        else assertTrue("$tag: the prayer out of order", x(nameAt) < x(timeAt) && x(timeAt) < x(markAt))
-                    }
-                    // (The whole line in a shade narrower than measured: "short" is the estimate wrong.)
-                    save(tv, w, "live_${if (arabicPrayer) "ar" else "en"}_prayer_${if (label == "short") "misjudged" else label}_${if (rtl) "rtl" else "ltr"}")
-                }
+                val tv = title(app, line, rtl, wFull + 4)
+                val l = tv.layout
+                val x = { i: Int -> l.getPrimaryHorizontal(i) }
+                val tag = "${if (rtl) "rtl" else "ltr"} ${if (arabicPrayer) "ar" else "en"}"
+                assertEquals("$tag: cut", 0, l.getEllipsisCount(0))
+                assertFalse("$tag: a dot", text.contains('·'))
+                val nameAt = text.indexOf(name); val timeAt = text.indexOf(time.substringBefore(' ')); val markAt = text.lastIndexOf(time.substringAfter(' '))
+                if (arabicPrayer) assertTrue("$tag: the Arabic prayer out of order", x(nameAt) > x(timeAt) && x(timeAt) > x(markAt))
+                else assertTrue("$tag: the prayer out of order", x(nameAt) < x(timeAt) && x(timeAt) < x(markAt))
+                save(tv, wFull + 4, "live_${if (arabicPrayer) "ar" else "en"}_prayer_whole_${if (rtl) "rtl" else "ltr"}")
             }
-            // The owner's case on his Galaxy's 411 dp (One UI's room as now estimated): at the usual font it fits whole, with
-            // its seconds; at 1.15× it does not, and the countdown, first, stays whole while the prayer's time is shortened.
+            // The owner's case on his Galaxy's 411 dp (One UI: its Now Bar's line, the narrower): at the usual font Maghrib's
+            // line fits with its time (its PM may be left out: Maghrib is always after noon).
             for (scale in listOf(1.0f, 1.15f)) {
                 val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = scale })
                 val fits = StatusNotification.titleFits(ctx, (411 * d.density).toInt(), samsung = true)
-                val (line, form) = StatusNotification.fitTitle("Maghrib", "5:32 PM", cd, fits, rtl = true)
-                assertTrue("${scale}x: $line", line.toString().contains(cd))
-                if (scale == 1.0f) assertTrue("${scale}x: $line", fits(line))
-                println("the owner's line at ${scale}x on 411 dp: form $form, fits ${fits(line)}")
+                val (line, form) = StatusNotification.fitTitle("Maghrib", "5:32 PM", fits, com.noor.prayer.Prayer.MAGHRIB)
+                assertTrue("${scale}x: $line", line.toString().contains("Maghrib"))
+                if (scale == 1.0f) assertTrue("${scale}x: $line", fits(line) && line.toString().contains("5:32"))
+                println("the owner's line at ${scale}x on 411 dp: '$line', form $form, fits ${fits(line)}")
             }
         }
 
@@ -424,10 +426,13 @@ class StatusNotificationFitTest {
             val impossible = HashMap<String, Boolean>()
             var lines = 0
             var bare = 0
-            /** The card as the shade shows it: the first line, then the expanded text (what moved, the place, the date). */
-            fun saveCard(ctx: android.content.Context, c: StatusNotification.Content, line: CharSequence, form: Int, rtl: Boolean, screen: Int, name: String): Int {
-                val moved = when { form == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer} ${c.time}"; form >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
-                val big = listOfNotNull(moved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"))
+            /**
+             * The card as the shade shows it: the first line, then the expanded text ((0.35) the countdown [cd], what moved,
+             * the place, the date).
+             */
+            fun saveCard(ctx: android.content.Context, c: StatusNotification.Content, line: CharSequence, form: Int, rtl: Boolean, screen: Int, name: String, cd: String): Int {
+                val moved = if (form >= StatusNotification.TITLE_NAME_ONLY) c.time else null
+                val big = listOfNotNull(StatusNotification.ltr(cd), moved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"))
                 val w = ((screen - StatusNotification.ONE_UI_LIVE_DP) * d.density).toInt()
                 val card = android.widget.LinearLayout(ctx).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
@@ -454,13 +459,15 @@ class StatusNotificationFitTest {
                 val cd = c.countdown(now, f)
                 val fits = StatusNotification.titleFits(ctx, (screen * d.density).toInt(), samsung)
                 val tried = ArrayList<CharSequence>()
-                val (line, form) = StatusNotification.fitTitle(c.prayer, c.time, cd, { tried += it; fits(it) }, rtl = rtl, prayer = c.event)
+                // (0.35) The line no longer depends on the shade's direction (it holds no countdown); drawn in either.
+                val (line, form) = StatusNotification.fitTitle(c.prayer, c.time, { tried += it; fits(it) }, c.event)
                 val text = line.toString()
                 val key = "${if (samsung) "oneui" else "aosp"} $screen dp ${scale}x $numerals $mname ${if (rtl) "rtl" else "ltr"}"
                 val label = "live $key ${if (arabic) "ar" else "en"}: $text"
                 val digits = c.time.substringBefore(' ')
                 val withTime = form < StatusNotification.TITLE_NAME_ONLY
-                assertTrue(label, text.contains(cd))
+                assertTrue("$label: the name", text.contains(c.prayer))
+                assertFalse("$label: a countdown", text.contains(cd) || text.contains('\u2066'))
                 assertEquals("$label: the time whole or not at all", withTime, text.contains(digits))
                 if (withTime) {
                     assertTrue(label, fits(line))
@@ -477,42 +484,38 @@ class StatusNotificationFitTest {
                         assertEquals(label, digits, text.substring(line.getSpanStart(tts), line.getSpanEnd(tts)))
                     } else assertTrue("$label: the AM/PM left out", c.time.substringAfter(' ', "").let { it.isEmpty() || text.contains(it) })
                 }
-                // (0.33 review: no "5:25AM" any more: form 5, the AM/PM joined to the time, is not used; form 4 is the gap
-                // after the countdown narrowed, the time with its narrow no-break space, in either language.)
-                assertTrue("$label: form 5 is no longer used", form != StatusNotification.TITLE_TIGHT + 1)
+                // (0.33 review: no "5:25AM" any more: the AM/PM never joined to the time.)
                 assertFalse("$label: the AM/PM joined to the time", Regex("\\d(AM|PM)").containsMatchIn(text))
-                // Drawn at the room measured, as the shade's title: one line, nothing cut; the sign before the digits, the
-                // name before the time, the countdown at the line's far end.
+                // Drawn at the room measured, as the shade's title (0.35: on One UI, the Now Bar's line, the narrower): one
+                // line, nothing cut; the name before the time.
                 if (fits(line)) {
-                    val room = kotlin.math.ceil((screen - (if (samsung) StatusNotification.ONE_UI_LIVE_DP else 140f)) * d.density * StatusNotification.LIVE_MARGIN).toInt()
+                    val shade = (screen - (if (samsung) StatusNotification.ONE_UI_LIVE_DP else 140f)) * d.density
+                    val room = kotlin.math.ceil((if (samsung) minOf(shade, StatusNotification.NOW_BAR_DP * d.density) else shade) * StatusNotification.LIVE_MARGIN).toInt()
                     val tv = title(ctx, line, rtl, room)
                     val l = tv.layout
                     assertEquals("$label: cut", 0, l.getEllipsisCount(0))
                     val x = { i: Int -> l.getPrimaryHorizontal(i) }
-                    val at = text.indexOf(cd)
-                    assertTrue("$label: the sign after the digits", x(at) < x(at + 1))
                     if (withTime && !arabic) assertTrue("$label: the time before the name", x(text.indexOf(c.prayer)) < x(text.indexOf(digits)))
-                    if (rtl && !arabic && text.contains(c.prayer)) assertTrue("$label: the countdown right of the prayer", x(at) < x(text.indexOf(c.prayer)))
-                    if (!rtl && !arabic && text.contains(c.prayer)) assertTrue("$label: the countdown left of the prayer", x(text.indexOf(c.prayer)) < x(at))
+                    if (withTime && arabic) assertTrue("$label: the name right of the time", x(text.indexOf(c.prayer)) > x(text.indexOf(digits)))
                 }
                 kept["$key ${if (arabic) "ar" else "en"}"] = withTime
                 // English: whether even its narrowest form with the time is wider than the room.
                 if (!arabic) impossible[key] = !fits(ArrayList<CharSequence>().also { all ->
-                    StatusNotification.fitTitle(c.prayer, c.time, cd, { all += it; false }, rtl = rtl, prayer = c.event) }.let { it[it.size - 3] })
+                    StatusNotification.fitTitle(c.prayer, c.time, { all += it; false }, c.event) }.last())
                 lines++
                 // The card as the shade shows it, for the owner's moment (his photos: these phones and text sizes).
                 if (mname == "asr_photo" && numerals == Numerals.WESTERN && samsung &&
                     (screen to scale) in listOf(360 to 1.0f, 384 to 1.15f, 411 to 1.0f, 411 to 1.3f)) {
-                    val n = saveCard(ctx, c, line, form, rtl, screen, "live_card_${if (arabic) "ar" else "en"}_oneui_${screen}_${(scale * 100).toInt()}_${if (rtl) "rtl" else "ltr"}")
+                    val n = saveCard(ctx, c, line, form, rtl, screen, "live_card_${if (arabic) "ar" else "en"}_oneui_${screen}_${(scale * 100).toInt()}_${if (rtl) "rtl" else "ltr"}", cd)
                     println("the owner's card, $key ${if (arabic) "ar" else "en"}: form $form, $n lines")
                 }
                 // (0.31) Maghrib's card where English lost its time before the AM/PM could be left out: now, and as it was
                 // (the same line chosen without the prayer known, so without that form: _before).
                 if (mname == "maghrib_1h" && numerals == Numerals.WESTERN && samsung && (screen to scale) in listOf(384 to 1.0f, 411 to 1.15f, 411 to 1.3f)) {
                     val tag = "${if (arabic) "ar" else "en"}_oneui_${screen}_${(scale * 100).toInt()}_${if (rtl) "rtl" else "ltr"}"
-                    val n = saveCard(ctx, c, line, form, rtl, screen, "live_card_maghrib_$tag")
-                    val (old, oldForm) = StatusNotification.fitTitle(c.prayer, c.time, cd, fits, rtl = rtl)
-                    val m = saveCard(ctx, c, old, oldForm, rtl, screen, "live_card_maghrib_${tag}_before")
+                    val n = saveCard(ctx, c, line, form, rtl, screen, "live_card_maghrib_$tag", cd)
+                    val (old, oldForm) = StatusNotification.fitTitle(c.prayer, c.time, fits)
+                    val m = saveCard(ctx, c, old, oldForm, rtl, screen, "live_card_maghrib_${tag}_before", cd)
                     println("Maghrib's card, $key ${if (arabic) "ar" else "en"}: form $form, $n lines (before: form $oldForm, $m lines)")
                 }
             }
@@ -539,29 +542,38 @@ class StatusNotificationFitTest {
             assertEquals("5:32", drop("5:32 PM", com.noor.prayer.Prayer.MAGHRIB))
             assertEquals("11:58", drop("11:58 PM", com.noor.prayer.Prayer.ISHA))
             assertEquals("٥:٣٢", drop("٥:٣٢ PM", com.noor.prayer.Prayer.MAGHRIB))
-            // Kept: Isha after midnight (high latitudes), Maghrib after midnight (a polar summer), Dhuhr before noon, Fajr in
-            // the hour after midnight, a 24-hour time, an Arabic time, no prayer known.
+            // Kept: Isha after midnight (high latitudes), Maghrib after midnight (a polar summer), Fajr in the hour after
+            // midnight, a 24-hour time, an Arabic time, no prayer known. (Until 0.35 a Dhuhr before noon too: below.)
             for ((t, p) in listOf("12:30 AM" to com.noor.prayer.Prayer.ISHA, "1:05 AM" to com.noor.prayer.Prayer.ISHA, "12:10 AM" to com.noor.prayer.Prayer.MAGHRIB,
-                    "11:58 AM" to com.noor.prayer.Prayer.DHUHR, "12:40 AM" to com.noor.prayer.Prayer.FAJR, "١٢:٤٠ AM" to com.noor.prayer.Prayer.FAJR,
+                    "12:40 AM" to com.noor.prayer.Prayer.FAJR, "١٢:٤٠ AM" to com.noor.prayer.Prayer.FAJR,
                     "17:32" to com.noor.prayer.Prayer.MAGHRIB, "05:17" to com.noor.prayer.Prayer.FAJR))
                 assertEquals("$p $t", null, drop(t, p))
             // (0.33) An Arabic 12-hour time too, by its markers ص and م, with the same exceptions.
             assertEquals("5:32", drop("5:32 م", com.noor.prayer.Prayer.MAGHRIB, arabic = true))
             assertEquals("٥:١٧", drop("٥:١٧ ص", com.noor.prayer.Prayer.FAJR, arabic = true))
             assertEquals("3:09", drop("3:09 م", com.noor.prayer.Prayer.ASR, arabic = true))
-            for ((t, p) in listOf("12:30 ص" to com.noor.prayer.Prayer.ISHA, "١٢:٤٠ ص" to com.noor.prayer.Prayer.FAJR, "11:58 ص" to com.noor.prayer.Prayer.DHUHR,
+            for ((t, p) in listOf("12:30 ص" to com.noor.prayer.Prayer.ISHA, "١٢:٤٠ ص" to com.noor.prayer.Prayer.FAJR,
                     "5:32 PM" to com.noor.prayer.Prayer.MAGHRIB, "17:32" to com.noor.prayer.Prayer.MAGHRIB))
                 assertEquals("ar $p $t", null, drop(t, p, arabic = true))
             assertEquals(null, StatusNotification.impliedMarkerDropped("5:32 PM", null, false))
+            // (0.35, the owner's Now Bar) Dhuhr's marker either way: at midday its time cannot be read as the night's (until
+            // 0.35 a Dhuhr before noon kept its AM). A 24-hour Dhuhr has none to leave out; an English marker is not an
+            // Arabic one.
+            assertEquals("11:58", drop("11:58 AM", com.noor.prayer.Prayer.DHUHR))
+            assertEquals("12:05", drop("12:05 PM", com.noor.prayer.Prayer.DHUHR))
+            assertEquals("11:58", drop("11:58 ص", com.noor.prayer.Prayer.DHUHR, arabic = true))
+            assertEquals("١٢:٠٥", drop("١٢:٠٥ م", com.noor.prayer.Prayer.DHUHR, arabic = true))
+            assertEquals(null, drop("11:58", com.noor.prayer.Prayer.DHUHR))
+            assertEquals(null, drop("11:58 ص", com.noor.prayer.Prayer.DHUHR))
             // Isha at 12:30 AM in a room where only the time without its AM/PM would fit: the time leaves the line whole.
-            val cd = "−1:41:23"
-            val all = ArrayList<CharSequence>().also { a -> StatusNotification.fitTitle("Isha", "12:30 AM", cd, { a += it; false }, prayer = com.noor.prayer.Prayer.ISHA) }
+            val all = ArrayList<CharSequence>().also { a -> StatusNotification.fitTitle("Isha", "12:30 AM", { a += it; false }, com.noor.prayer.Prayer.ISHA) }
             assertTrue(all.toString(), all.none { it.toString().contains("12:30") && !it.toString().contains("AM") })
-            val (isha, ishaForm) = StatusNotification.fitTitle("Isha", "12:30 AM", cd, { !it.toString().contains("AM") }, prayer = com.noor.prayer.Prayer.ISHA)
+            val (isha, ishaForm) = StatusNotification.fitTitle("Isha", "12:30 AM", { !it.toString().contains("AM") }, com.noor.prayer.Prayer.ISHA)
             assertEquals(isha.toString(), StatusNotification.TITLE_NAME_ONLY, ishaForm)
             // The notification itself (One UI's room on this 411 dp screen, Maghrib, at the first text size from 1.0x up where
             // the line keeps its time only without its AM/PM: 1.15x until 0.33's room as measured): the line without "PM",
-            // the full time spoken from it and in the ticker text; the expanded text keeps the place and the date.
+            // the full time spoken from it and in the ticker text; the expanded text keeps the place and the date (0.35: after
+            // the countdown, on a line of its own).
             val samsung = CountdownFit.samsung
             try {
                 CountdownFit.samsung = { true }
@@ -569,7 +581,7 @@ class StatusNotificationFitTest {
                 val f12 = Formatter(false, Numerals.WESTERN, s.timeFormat)
                 val scale = (0..40).map { 1f + it * 0.025f }.first { k ->
                     val cx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = k })
-                    StatusNotification.liveTitle(cx, app, StatusNotification.content(usual, s, now, false), now, f12, true).second == StatusNotification.TITLE_BARE
+                    StatusNotification.liveTitle(cx, StatusNotification.content(usual, s, now, false)).second == StatusNotification.TITLE_BARE
                 }
                 println("Maghrib's line loses its PM first at ${scale}x on One UI's 411 dp")
                 val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = scale })
@@ -577,11 +589,13 @@ class StatusNotificationFitTest {
                 assertEquals("Maghrib", c.prayer)
                 val n = StatusNotification.buildLive(ctx, app, c, now, Formatter(false, Numerals.WESTERN, s.timeFormat))
                 val title = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)!!
-                assertTrue(title.toString(), title.toString().contains("Maghrib " + c.time.substringBefore(' ')) && !title.toString().contains("PM"))
+                // (0.35: an ordinary space between the name and the time; until 0.35 a thin one in this form.)
+                assertTrue(title.toString(), title.toString().contains("Maghrib " + c.time.substringBefore(' ')) && !title.toString().contains("PM"))
                 val tts = (title as android.text.Spanned).getSpans(0, title.length, android.text.style.TtsSpan::class.java).single()
                 assertEquals(c.time, tts.args.getString(android.text.style.TtsSpan.ARG_TEXT))
                 assertEquals("Maghrib ${c.time}", n.tickerText.toString())
-                assertTrue(n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString().startsWith(c.place!!))
+                val big = n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString().lines()
+                assertEquals(big.toString(), listOf(StatusNotification.ltr(c.countdown(now, f12)), c.place), big.take(2))
                 println("Maghrib at ${scale}x on One UI's 411 dp: '$title', spoken '${tts.args.getString(android.text.style.TtsSpan.ARG_TEXT)}', ticker '${n.tickerText}'")
             } finally { CountdownFit.samsung = samsung }
         }
@@ -606,15 +620,22 @@ class StatusNotificationFitTest {
         }
 
         // The Live Update's second line (0.28): what fits whole, never cut, on the owner's 411 dp Galaxy and a 360 dp one.
+        // (0.35) It opens with the countdown, then what moved from the first line (the prayer's time), then the place and the
+        // date; chosen for the countdown's longest text (sizing), so the same with every countdown of its period.
         run {
+            val cd = "\u22121:41:23"
             for ((screen, scale) in listOf(411 to 1f, 360 to 1f, 411 to 1.3f)) {
                 val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = scale })
                 val fits = StatusNotification.lineFits(ctx, (screen * d.density).toInt(), samsung = true)
-                for (moved in listOf(null, "5:32 PM", "Maghrib  ·  5:32 PM")) {
-                    val line = StatusNotification.secondLine(moved, "Mohammed Bin Rashid Al Maktoum City, Dubai", "Mohammed Bin Rashid Al Maktoum City", "14 Jumada al-Ula 1448", fits)
+                for (moved in listOf(null, "5:32 PM")) {
+                    val line = StatusNotification.secondLine(cd, moved, "Mohammed Bin Rashid Al Maktoum City, Dubai", "Mohammed Bin Rashid Al Maktoum City", "14 Jumada al-Ula 1448", fits,
+                        sizing = "\u221210:00:00")
                     println("second line, $screen dp ${scale}x, moved '$moved': $line (fits ${fits(line)})")
-                    if (moved != null) assertTrue(line, line.startsWith(moved))
+                    assertTrue(line, line.startsWith("\u200E" + StatusNotification.ltr(cd) + "  ·  " + (moved ?: "")))
                     if (screen == 411 && scale == 1f) assertTrue(line, fits(line))
+                    // The same form for a shorter countdown of the same period.
+                    assertEquals(line.replace(cd, "\u22129:59"), StatusNotification.secondLine("\u22129:59", moved, "Mohammed Bin Rashid Al Maktoum City, Dubai",
+                        "Mohammed Bin Rashid Al Maktoum City", "14 Jumada al-Ula 1448", fits, sizing = "\u221210:00:00"))
                 }
             }
         }

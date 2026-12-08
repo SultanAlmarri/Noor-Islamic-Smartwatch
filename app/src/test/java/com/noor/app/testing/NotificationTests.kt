@@ -116,8 +116,9 @@ object NotificationTests {
         override fun live(app: Context) = case.live && !LivePromotion.refused(app)
     }
 
-    private val FORMS = listOf("roomy (two gaps)", "one gap", "no dot between the prayer and its time", "narrow spaces",
-        "the AM/PM closed up to the time", "the AM/PM joined, a thin gap", "the time without the AM/PM its prayer implies", "the time without its AM/PM, narrow gaps", "the prayer without its time (on the second line)", "the prayer without its time, narrow spaces", "the countdown alone (the prayer on the second line)")
+    // (0.35, the owner's Now Bar: the first line is the prayer and its time; the countdown opens the second line.)
+    private val FORMS = listOf("the prayer and its time", "the prayer and its time, narrow spaces", "the time without the AM/PM its prayer implies",
+        "the time without its AM/PM, narrow spaces", "the prayer without its time (its time on the second line, after the countdown)")
 
     internal fun describe(s: StatusNotification.Shown): String = buildString {
         append(if (s.live) "Posted as a Live Update (status-bar chip)" else "Posted as Minhad's own notification")

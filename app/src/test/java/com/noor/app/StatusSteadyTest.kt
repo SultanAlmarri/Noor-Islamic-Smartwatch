@@ -45,7 +45,8 @@ import java.util.TreeSet
  *   re-applied, as SystemUI does) and as it lays it out afresh; the owner's case through three hours of seconds, and
  *   other phones, both languages and narrower and wider shades through two turns of a character;
  * - the Live Update (Android 16's template, what the owner's screenshot shows): its first line's form (the prayer's time
- *   beside its name or on the next line) and its second line, every second, on phones 340 to 460 dp wide.
+ *   beside its name or on the next line) and its second line, every second, on phones 340 to 460 dp wide (0.35: the
+ *   countdown opens the second line, whose form is held the same every second; the first line holds no countdown).
  *
  * Contact sheets of consecutive seconds and of the turns: `app/build/steady/`. Software renders (Robolectric's native
  * graphics), not One UI: what they hold is Android's layout of these views. One test method (DataStore allows one
@@ -167,7 +168,7 @@ class StatusSteadyTest {
         return bmp
     }
 
-    /** Before (0.32's choice) | after, one row per second. */
+    /** (0.35) Collapsed | expanded, one row per second. (Until 0.35: before, 0.32's choice of the first line | after.) */
     private fun liveSheet(rows: List<Pair<Bitmap, Bitmap>>, labels: List<String>, name: String) {
         val labelW = 200; val gap = 8
         val colW = rows.maxOf { maxOf(it.first.width, it.second.width) }
@@ -176,8 +177,8 @@ class StatusSteadyTest {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp); c.drawColor(0xFFFFFFFF.toInt())
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 26f; color = 0xFF333333.toInt() }
-        c.drawText("as 0.32 chose its lines", labelW + gap.toFloat(), 34f, text)
-        c.drawText("now", labelW + 2f * gap + colW, 34f, text)
+        c.drawText("collapsed", labelW + gap.toFloat(), 34f, text)
+        c.drawText("expanded", labelW + 2f * gap + colW, 34f, text)
         var y = 50
         for ((i, r) in rows.withIndex()) {
             c.drawText(labels[i], 8f, y + 40f, text)
@@ -394,9 +395,10 @@ class StatusSteadyTest {
                     }
                 }
 
-                // The Live Update's card, ten consecutive seconds from the owner's moment, as 0.32 chose its lines (the form
-                // for the countdown of that second: fitTitle without `sizing`) and as now (buildLive), side by side; on the
-                // owner's 411 dp and on 356 dp, where 0.32's choice moved with Arvo's digits.
+                // The Live Update's card, ten consecutive seconds from the owner's moment, collapsed and expanded (buildLive),
+                // side by side; on the owner's 411 dp and on 356 dp, where 0.32's choice of the first line moved with Arvo's
+                // digits. (Until 0.35 the left column was the card as 0.32 chose its first line, which then held the countdown;
+                // since 0.35 the countdown opens the second line, chosen as 0.33 chose the first.)
                 if (reg != null) for (arabic in listOf(true, false)) for (screen in listOf(356, 411)) {
                     RuntimeEnvironment.setQualifiers("w${screen}dp-h891dp-xxhdpi")
                     val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { if (arabic) setLocale(java.util.Locale("ar")) })
@@ -406,14 +408,12 @@ class StatusSteadyTest {
                     for (now in (0 until 10L).map { owner.plusSeconds(it) }) {
                         val c = StatusNotification.content(dxb, s, now, arabic)
                         val cd = c.countdown(now, f)
-                        val (oldLine, oldForm) = StatusNotification.fitTitle(c.prayer, c.time, cd, StatusNotification.titleFits(ctx), true, true, c.event)
-                        val oldMoved = when { oldForm == StatusNotification.TITLE_COUNT_ONLY -> "${c.prayer}  ·  ${c.time}"; oldForm >= StatusNotification.TITLE_NAME_ONLY -> c.time; else -> null }
-                        // (Expanded, as in the owner's screenshot: the title, then what moved from it, the place and the date.)
+                        // (Expanded, as in the owner's screenshot: the title, then the countdown, what moved, the place and the date.)
                         val n = StatusNotification.buildLive(ctx, app, c, now, f)
-                        val oldBig = listOfNotNull(oldMoved, c.place, c.hijri.replace(" AH", "\u00A0AH").replace(" هـ", "\u00A0هـ"))
                         val newTitle = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)!!
+                        val newLine = n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString()
                         val newText = n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString().split("\n")
-                        rows += card(ctx, oldLine, oldBig, w, reg) to card(ctx, newTitle, newText, w, reg)
+                        rows += card(ctx, newTitle, listOf(newLine), w, reg) to card(ctx, newTitle, newText, w, reg)
                         labels += cd
                     }
                     liveSheet(rows, labels, "arvo_live_${if (arabic) "ar" else "en"}_$screen")
@@ -424,7 +424,6 @@ class StatusSteadyTest {
                 // the two minutes around the last hour's turn, its first line's form and its second line stay as they are.
                 var liveChecked = 0
                 var liveRuns = 0
-                var oldLiveMoved = 0
                 for (screen in 340..460 step 2) {
                     // (buildLive measures the phone's own width.)
                     RuntimeEnvironment.setQualifiers("w${screen}dp-h891dp-xxhdpi")
@@ -437,29 +436,26 @@ class StatusSteadyTest {
                         // (Two runs, each within one day: the second line holds the Hijri date, which changes at midnight.)
                         for (run in listOf((0 until 600L).map { owner.plusSeconds(it) }, (-60L..60L).map { h.plusSeconds(it) })) {
                         val seen = LinkedHashMap<String, String>()
-                        val oldSeen = HashSet<Int>()
                         for (now in run) {
                             val c = StatusNotification.content(dxb, s, now, arabic).let { k -> k.copy(place = StatusNotification.withCity(k.place, null, arabic)) }
                             val n = StatusNotification.buildLive(ctx, app, c, now, f)
                             val title = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString()
                             val text = n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString()
                             val cd = c.countdown(now, f)
-                            // The line without its countdown (the isolate LRI .. PDI holding it), and the second line.
-                            val rest = title.replace(Regex("⁦[^⁩]*⁩"), "[cd]") + " | " + text
+                            // The first line and the second line without its countdown (the isolate LRI .. PDI holding it; 0.35: the
+                            // countdown opens the second line, no longer the first).
+                            val rest = (title + " | " + text).replace(Regex("⁦[^⁩]*⁩"), "[cd]")
                             seen.getOrPut(rest) { cd }
-                            // (As 0.32 chose the line: for the countdown of that second.)
-                            oldSeen += StatusNotification.fitTitle(c.prayer, c.time, cd, StatusNotification.titleFits(ctx), true, true, c.event).second
                             liveChecked++
                         }
                         liveRuns++
-                        if (oldSeen.size > 1) oldLiveMoved++
                         if (seen.size > 1) categories.merge("$fontName live: the first line's form or the second line", 1, Int::plus)
                         if (seen.size > 1) problems += "live $fontName ${if (arabic) "ar" else "en"} $screen dp: ${seen.size} forms: ${seen.entries.joinToString { "'${it.key}' (first at ${it.value})" }}"
                         }
                     }
                 }
                 RuntimeEnvironment.setQualifiers("w411dp-h891dp-xxhdpi")
-                println("$fontName: Live Update lines checked: $liveChecked; as 0.32 chose the first line, its form changed within $oldLiveMoved of $liveRuns runs (a phone width, a language, ten minutes or the two around −1:00:00)")
+                println("$fontName: Live Update lines checked: $liveChecked in $liveRuns runs (a phone width, a language, ten minutes or the two around −1:00:00)")
             }
         } finally {
             CountdownFit.font = null

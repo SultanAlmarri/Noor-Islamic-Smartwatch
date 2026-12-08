@@ -240,10 +240,10 @@ object StatusNotification {
             armRefresh(app, c.refreshAt)
             StatusTicker.stop()
         }
-        shown?.invoke(Shown(n, live, drawn, kept && drawn, seconds, liveTitle(ctx, app, c, now, f, seconds).second))
+        shown?.invoke(Shown(n, live, drawn, kept && drawn, seconds, liveTitle(ctx, c).second))
     }
 
-    /** What [show] posted, for the tester's page. [form]: the first line's spacing ([fitTitle]); [held]: by the service. */
+    /** What [show] posted, for the tester's page. [form]: the Live Update's first line's form ([fitTitle]); [held]: by the service. */
     internal class Shown(val notification: android.app.Notification, val live: Boolean, val drawn: Boolean, val held: Boolean, val seconds: Boolean, val form: Int)
 
     /** (Testing only) What the tester's notification test shows in place of the real notification. */
@@ -436,22 +436,35 @@ object StatusNotification {
      * on the owner's Arabic Galaxy with Western digits chosen in Minhad, and small, in the card's header); the prayer
      * and its time below, then the place and the Hijri date. The chip in the status bar shows the same countdown
      * ([Notification.Builder.setShortCriticalText]); the ticker writes it again every second while the screen is on.
+     *
+     * (0.35, the owner's photo of his Now Bar, 7 December 2026: his Galaxy's lock screen, One UI 8, Android 16, the phone
+     * in Arabic, Minhad in Arabic with Western digits: "this is the little thing, the timer I see on my lock screen. Is
+     * there any way to optimize this lock screen timer thing so it looks right?") Samsung's Now Bar, the narrow pill at the
+     * foot of the lock screen (about 120 dp for its text beside Minhad's icon), shows a Live Update's TITLE on its first
+     * line and the chip's text ([Notification.Builder.setShortCriticalText]) on its second, smaller. With the countdown in
+     * the title it read «الفجر...  −6:45:33» over «−6:45:33»: the countdown twice, and the prayer cut with dots (its time
+     * did not fit beside the countdown). Now the title is the prayer and its time only, «الفجر 5:24 ص», fitted to the Now
+     * Bar's line where Samsung's is the phone ([titleFits]; the AM/PM its prayer implies left out first, then the time,
+     * never the name: [fitTitle]); the countdown is the chip's text (the status bar's chip and the Now Bar's second line,
+     * as before) and, in the shade's card, opens the second line ("−6:45:33  ·  the place", [secondLine]) and the expanded
+     * text (the countdown, then the place, then the date), first in the text, so Android's dots at a line's end never fall
+     * in it. On every Android 16 phone, not only Samsung's: Android's own shade shows the title and the second line both
+     * (its card has the room the countdown needs, collapsed and expanded), its status-bar chip the chip's text.
      */
     internal fun buildLive(ctx: Context, app: Context, c: Content, now: Instant, f: Formatter, seconds: Boolean = true): android.app.Notification {
         val count = countText(c, now, f, seconds)
-        // (0.27 review) What the first line leaves out whole (never cut) opens the second: the prayer's time, or the
-        // prayer and its time where the countdown has the first line to itself.
-        val (first, form) = liveTitle(ctx, app, c, now, f, seconds)
-        val moved = when {
-            form == TITLE_COUNT_ONLY -> "${c.prayer} ${c.time}"
-            form >= TITLE_NAME_ONLY -> c.time
-            else -> null
-        }
+        // (0.27 review) What the first line leaves out whole (never cut) opens the second: (0.35) the prayer's time, where
+        // the Now Bar's line has room for the name alone.
+        val (first, form) = liveTitle(ctx, c)
+        val moved = if (form >= TITLE_NAME_ONLY) c.time else null
         // (0.28) The second line too is one line that Android ends with dots: it says as much as fits (what moved from the
         // first line, then the place and the date, the place by its own name where the whole does not fit), never cut;
-        // expanded, everything, each on its own line.
+        // expanded, everything, each on its own line. (0.35) The countdown first, always; the form chosen for the countdown
+        // at its longest in its period, its digits the widest (as the first line's was in 0.33), so that it does not change
+        // from one second to the next.
         val lineFits = lineFits(ctx)
-        val second = secondLine(moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits)
+        val second = secondLine(count, moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits,
+            sizing = CountdownFit.widest(longestText(c, now, f, seconds), linePaint(ctx)))
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app, CHANNEL)
@@ -461,16 +474,18 @@ object StatusNotification {
             // (0.22.2, the owner: more compact) The prayer, its time and the countdown on one line, each kept whole
             // and in its own direction: in a right-to-left shade the prayer stands on the right, the countdown on the
             // left; in a left-to-right one the other way round. Then the place and the Hijri date.
+            // (0.35, the owner's Now Bar) The prayer and its time; the countdown opens the second line.
             .setContentTitle(first)
             .setContentText(second)
             // (0.31: "1448 AH" never broken over two lines here either, as in Minhad's own notification; 0.33 review: and
             // where the date does not fit one line whole, without its "AH", rather than the era on a line of its own.)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(moved, c.place, hijriFor(c.hijri) { lineFits(it) }).joinToString("\n")))
+            // (0.35) The countdown first, on a line of its own, then what moved, the place and the date.
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(countLine(count, ""), moved, c.place, hijriFor(c.hijri) { lineFits(it) }).joinToString("\n")))
             .setShowWhen(false)
             // (0.31) Where the line shows the time without its AM/PM (TITLE_BARE), the time is spoken whole from the line
             // itself (a TtsSpan, fitTitle) and the notification's ticker text, which accessibility services read, says it
-            // whole too.
-            .apply { if (form == TITLE_BARE || form == TITLE_BARE_TIGHT) setTicker("${c.prayer} ${c.time}") }
+            // whole too. (0.35) And where the time left the line for the second.
+            .apply { if (form >= TITLE_BARE) setTicker("${c.prayer} ${c.time}") }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -484,7 +499,7 @@ object StatusNotification {
         // Asks Android to promote it, both ways Android 16 reads: the request in the extras (EXTRA_REQUEST_PROMOTED_ONGOING,
         // public since Android 16's 36.1), and the promoted flag (which Android clears again if it does not promote the
         // notification: the user's switch for Minhad in Android's settings, a phone maker's own rules). The chip's text:
-        // the countdown with its sign (chipText).
+        // the countdown with its sign (chipText; 0.35: also the Now Bar's second line on a Galaxy).
         n.extras.putBoolean(EXTRA_REQUEST_PROMOTED, true)
         if (android.os.Build.VERSION.SDK_INT >= 36) {
             n.flags = n.flags or android.app.Notification.FLAG_PROMOTED_ONGOING
@@ -498,23 +513,23 @@ object StatusNotification {
 
     /**
      * (0.33) The Live Update's first line and its form ([fitTitle]), the form chosen for the countdown as it reads at its
-     * longest in its period with every digit the widest of its set in the line's font ([titleSizing]), so it is the same
+     * longest in its period with every digit the widest of its set in the line's font, so it is the same
      * every second whatever the phone's digits measure. Until 0.32 it was chosen for the countdown of that second: with a
      * font whose digits differ in width (the owner's screenshot draws "1" narrower than "4"), a line at the edge of its
      * room fitted with some digits and not with others, and the prayer's time moved between the first line and the second
      * from one second to the next (the owner, 30 November 2026: "the notification layout is still changing").
+     *
+     * (0.35, the owner's Now Bar: [buildLive]) The first line no longer holds the countdown: the prayer and its time only,
+     * so it is the same all through the countdown's period by itself. (The second line, which now opens with the
+     * countdown, is chosen as 0.33 chose this one: [secondLine].)
      */
-    internal fun liveTitle(ctx: Context, app: Context, c: Content, now: Instant, f: Formatter, seconds: Boolean,
-                           fits: (CharSequence) -> Boolean = titleFits(ctx), rtl: Boolean = shadeRtl(app)): Pair<CharSequence, Int> =
-        fitTitle(c.prayer, c.time, countText(c, now, f, seconds), fits, seconds, rtl, c.event,
-            sizing = titleSizing(ctx, longestText(c, now, f, seconds)))
-
-    /** (0.33) [countdown] with every digit the widest of its set in the title's font ([titlePaint]). */
-    internal fun titleSizing(ctx: Context, countdown: String): String = CountdownFit.widest(countdown, titlePaint(ctx))
+    internal fun liveTitle(ctx: Context, c: Content, fits: (CharSequence) -> Boolean = titleFits(ctx)): Pair<CharSequence, Int> =
+        fitTitle(c.prayer, c.time, fits, c.event)
 
     /**
      * The chip's text: the countdown with its sign, "−1:03:32" before a prayer and "+15:21" after it (0.22.2, the owner:
      * 0.22.1 left the minus out), in the app's own digits whatever the phone's language, kept left to right ([ltr]).
+     * (0.35) Samsung's Now Bar shows it as its second line, under the title.
      */
     internal fun chipText(countdown: String): String = ltr(countdown)
 
@@ -527,116 +542,80 @@ object StatusNotification {
     internal fun ltr(text: String): String = "\u2066\u200E$text\u2069"
 
     /**
-     * (0.22.3) The Live Update's first line, made to fit (the owner's Galaxy cut "Maghrib · 5:34 PM  −1:46:17" to
-     * "−1:…": a notification's title is one line and Android ends it with dots). Nothing is taken out and the order on
-     * screen stays (the prayer, its time, the countdown): only the spacing tightens, step by step, until [fits] says the
-     * line fits: the roomy form; one gap; no dot between the name and the time; narrow spaces. (Until 0.26, where none
-     * fit, the seconds went.)
+     * The Live Update's first line and its form, made to fit.
+     *
+     * History (0.22.3 to 0.34: the first line held the countdown too). (0.22.3) The Live Update's first line, made to fit
+     * (the owner's Galaxy cut "Maghrib · 5:34 PM  −1:46:17" to "−1:…": a notification's title is one line and Android ends
+     * it with dots). Nothing is taken out and the order on screen stays (the prayer, its time, the countdown): only the
+     * spacing tightens, step by step, until [fits] says the line fits: the roomy form; one gap; no dot between the name
+     * and the time; narrow spaces. (Until 0.26, where none fit, the seconds went.)
      *
      * (0.27, the owner, 28 November: the seconds shown as dots again, "−1:41:…".) Two causes, both fixed. 0.22.3 measured
      * the line with its AM/PM and seconds made smaller, but Android removes every size span from a notification's texts
      * (Notification.safeCharSequence, removeTextSizeSpans, Android 12 and later): the shade drew them full size, wider
      * than measured. And Android shortens a title at its end, which was the countdown. Now the line is measured as it is
      * drawn, and the countdown comes first in the text, with a direction mark that keeps it at the line's far end (on
-     * the right in a left-to-right shade, [rtl] false; on the left in a right-to-left one, as before; an Arabic prayer's
-     * line is right to left in either shade, its countdown on the right, read first): where the line is
-     * still too long for the shade (a maker's wider font, a narrower card than measured), the prayer's time is shortened
-     * ("Maghrib · 5:3…"), never the countdown. So the seconds are never taken out any more: where no spacing fits (a
-     * very large font on a narrow phone), the narrowest is used and the shade shortens the prayer's time.
+     * the right in a left-to-right shade; on the left in a right-to-left one, as before; an Arabic prayer's line is right
+     * to left in either shade, its countdown on the right, read first): where the line is still too long for the shade (a
+     * maker's wider font, a narrower card than measured), the prayer's time is shortened ("Maghrib · 5:3…"), never the
+     * countdown. So the seconds are never taken out any more.
      *
      * (0.27 review: "Maghrib · 5:…" was still a cut time.) Where no spacing of the whole line fits, the time is left out
-     * whole, "−1:41:23  Maghrib" ([TITLE_NAME_ONLY]), and where the name does not fit beside the countdown either, the
-     * countdown stands alone ([TITLE_COUNT_ONLY]): nothing on the line is ever cut, and what it leaves out opens the
-     * second line ([buildLive]). The shade can still shorten a line where it has less room than [fits] measures.
-     */
-    internal fun fittedTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false): CharSequence =
-        fitTitle(name, time, countdown, fits, seconds, rtl).first
-
-    /**
-     * [fittedTitle] and the form it chose: 0 the roomy form, 1 one gap (both unused since 0.33), 2 no dot, 3 narrow spaces; 4
-     * the gap after the countdown a single thin space (0.33 review; until then, for a Latin prayer, the AM/PM closed up to the
-     * time, "5:25AM"), 5 unused; 6 and 7 the time without the AM/PM
-     * its prayer implies (an en gap, then narrow ones); 8 and 9 the name without its time (a wide gap, a narrow one); 10 the
-     * countdown alone (the test of the notifications reports it).
+     * whole, "−1:41:23  Maghrib", and where the name does not fit beside the countdown either, the countdown stands alone:
+     * nothing on the line is ever cut, and what it leaves out opens the second line ([buildLive]). The shade can still
+     * shorten a line where it has less room than [fits] measures.
      *
      * (0.31, the owner, 29 November 2026, two photos of his Galaxy, its system in Arabic: Minhad in Arabic read
      * "−1:39:09  العصر 3:09 م" on one line, then the place and the date; in English "−1:39:35  Asr", then "3:09 PM" on a
      * line of its own: "Why do you have to put 3:09 PM under Asr? It should be beside it, just like the Arabic one".) The
      * English line is a few dp wider than the Arabic one ("PM", two capitals, about 24 dp at 16 sp, where Arabic writes one
-     * letter, "م", 8 dp; "Asr" is only 10 dp narrower than "العصر"), and the room he has is about where the two meet: at
-     * 360 dp, measured as here, "−1:39:35  Asr 3:09 PM" at its narrowest was 0.3 dp too wide, the Arabic 4 dp narrower than
-     * its room. Android draws this line at its own fixed size (it cannot be made smaller: Android removes size spans), so
-     * what Minhad can do is close it up further before the time leaves the line: the AM/PM joined to the time by a hair
-     * space, then the gap a single thin space and the AM/PM joined ("Asr 3:09PM"). An Arabic prayer keeps its forms as they
-     * were (the owner likes it as it is).
+     * letter, "م", 8 dp; "Asr" is only 10 dp narrower than "العصر"), and the room he has is about where the two meet.
+     * Android draws this line at its own fixed size (it cannot be made smaller: Android removes size spans), so what Minhad
+     * can do is close it up further before the time leaves the line.
      *
-     * (0.31) Last, before the time leaves the line ([TITLE_BARE], form 6): the time without its AM/PM ("Maghrib 5:32"),
-     * where the [prayer] says which half of the day it is in, as it always does for the 12-hour time of an English
-     * prayer: Fajr and Shuruq in the morning (AM), Dhuhr, Asr, Maghrib and Isha after noon (PM). Only where the marker is
-     * the one the prayer implies, and never in the hour after midnight ("12:30 AM"): an Isha after midnight (high
-     * latitudes, "12:30 AM"), a Maghrib after midnight in a polar summer, or a Dhuhr before noon ("11:58 AM") keep their
-     * marker, and there the time leaves the line whole as before. A 24-hour time and an Arabic prayer never take this
-     * form. The time is still spoken whole: the shortened time carries a TtsSpan with the full time (screen readers read
-     * it), and [buildLive] sets the full time as the notification's ticker text.
+     * (0.31) Last, before the time leaves the line ([TITLE_BARE]): the time without its AM/PM ("Maghrib 5:32"), where the
+     * [prayer] says which half of the day it is in, as it always does for the 12-hour time of an English prayer: Fajr and
+     * Shuruq in the morning (AM), Dhuhr, Asr, Maghrib and Isha after noon (PM). Only where the marker is the one the prayer
+     * implies, and never in the hour after midnight ("12:30 AM"): an Isha after midnight (high latitudes, "12:30 AM"), a
+     * Maghrib after midnight in a polar summer, or a Dhuhr before noon ("11:58 AM"; 0.35: no longer) keep their marker, and there the time
+     * leaves the line whole as before. A 24-hour time never takes this form. The time is still spoken whole: the shortened
+     * time carries a TtsSpan with the full time (screen readers read it), and [buildLive] sets the full time as the
+     * notification's ticker text.
      *
      * (0.33, the owner, 30 November 2026, two screenshots of his Galaxy: "The prayer name should be beside the prayer time.
      * This screenshot has the layout i want always (both for arabic and english)": «العصر 3:09 م» beside the countdown, then
      * the place, then the date; not «الفجر» with «5:25 ص» on a line of its own.) The room is now estimated from his
      * screenshots ([ONE_UI_LIVE_DP]), and before the time leaves the line an Arabic 12-hour time also loses the marker its
-     * prayer implies (form 6, «العصر 3:09»), then the gaps narrow (form 7, [TITLE_BARE_TIGHT]). The names-only forms are
-     * 8 and 9, the countdown alone 10.
+     * prayer implies («العصر 3:09»), then the gaps narrow ([TITLE_BARE_TIGHT]). (0.33 design review: no "5:25AM", the AM/PM
+     * never joined to the time.)
+     *
+     * (0.35, the owner's photo of his Now Bar, [buildLive].) The countdown has left this line: it is the prayer and its
+     * time, «الفجر 5:24 ص» / "Fajr 5:24 AM", the first of these forms that [fits] (on a Galaxy, the Now Bar's line:
+     * [titleFits]): the name and its time ([TITLE_FIRST]); a thin space after the name and a narrow no-break space in the
+     * time ([TITLE_TIGHT]); the time without the AM/PM its prayer implies, as 0.31 and 0.33 left it out, the full time
+     * spoken ([TITLE_BARE], then [TITLE_BARE_TIGHT]); the name alone ([TITLE_NAME_ONLY]), its time then on the second line
+     * after the countdown. The name is never cut by Minhad, and never left out. Each form begins with a mark of its own
+     * language's direction (RLM for an Arabic name, LRM for a Latin one), so it is laid out in its own order in either
+     * shade. (The forms are numbered afresh, 0 to 4; until 0.34 they were 2 to 10, the countdown alone the last.)
      */
-    internal fun fitTitle(name: String, time: String, countdown: String, fits: (CharSequence) -> Boolean, seconds: Boolean = true, rtl: Boolean = false,
-                          prayer: com.noor.prayer.Prayer? = null, sizing: String = countdown): Pair<CharSequence, Int> {
-        // (0.33) The form is chosen with [sizing] in the countdown's place (as long as the countdown ever reads in its period,
-        // its digits the widest), so it does not change with the digits; the line shown holds the countdown itself.
-        val shown = titleForms(name, time, countdown, rtl, prayer)
-        val measured = if (sizing == countdown) shown else titleForms(name, time, sizing, rtl, prayer)
-        val i = (0 until TITLE_COUNT_ONLY).firstOrNull { measured[it]?.let(fits) == true } ?: TITLE_COUNT_ONLY
-        return shown[i]!! to i
+    internal fun fitTitle(name: String, time: String, fits: (CharSequence) -> Boolean, prayer: com.noor.prayer.Prayer? = null): Pair<CharSequence, Int> {
+        val forms = titleForms(name, time, prayer)
+        val i = (0 until TITLE_NAME_ONLY).firstOrNull { forms[it]?.let(fits) == true } ?: TITLE_NAME_ONLY
+        return forms[i]!! to i
     }
 
-    /** [fitTitle]'s forms, by number (null: a form that does not apply); the last, [TITLE_COUNT_ONLY], the countdown alone. */
-    private fun titleForms(name: String, time: String, countdown: String, rtl: Boolean, prayer: com.noor.prayer.Prayer?): List<CharSequence?> {
-        val nb = time.replace(' ', '\u202F')
-        // A prayer in Latin letters: the paragraph's direction is the other way from the shade's, so the countdown, first
-        // in the text, is drawn at the line's far end (LRM in a right-to-left shade, RLM in a left-to-right one), the same
-        // mark again after it, so the gap keeps to the paragraph's direction, and the prayer embedded left to right (LRE ..
-        // PDF). A prayer in Arabic: a right-to-left line in either shade (RLM), the countdown on the right, read first in
-        // Arabic, the prayer on its left in its own order. (An Arabic prayer inside a left-to-right line, the countdown on
-        // the left, was drawn out of order by Android's text layout in Robolectric, "٥:٣٢ مالمغرب ·", isolated or
-        // embedded; the right-to-left line was drawn right.)
+    /** [fitTitle]'s forms, by number (null: a form that does not apply); the last, [TITLE_NAME_ONLY], the name alone. */
+    private fun titleForms(name: String, time: String, prayer: com.noor.prayer.Prayer?): List<CharSequence?> {
         val arabic = rightToLeft(name)
-        val mark = if (rtl && !arabic) "\u200E" else "\u200F"
-        val line = { cd: String, gap: String, prayer: String ->
-            if (arabic) "$mark${ltr(cd)}$mark$gap$prayer" else "$mark${ltr(cd)}$mark$gap\u202A$prayer\u202C"
-        }
+        val mark = if (arabic) "\u200F" else "\u200E"
+        val nb = time.replace(' ', '\u202F')
+        val bare = impliedMarkerDropped(time, prayer, arabic)
         return listOf(
-            // (0.33, the owner's screenshot of the line he wants, «−1:39:09  العصر 3:09 م»: an en space after the countdown,
-            // no dot between the name and the time. Until 0.32 the line began roomier where it could, "Asr · 3:09 PM" after an
-            // em space, then an en space: forms 0 and 1, no longer used, so that the line reads as his screenshot always.)
-            null,
-            null,
-            line(countdown, "\u2002", "$name $time"),
-            line(countdown, "\u2009\u2009", "$name\u2009$nb"),
-            // (0.33 design review: "5:25AM" printed with no space.) The gap after the countdown a single thin space, the time
-            // still "5:25 AM" with its narrow no-break space; in either language (an Arabic Fajr keeps its \u0635 a step longer).
-            // (0.31 to 0.33 closed a Latin AM/PM up to the time here, a hair space, then joined it: "5:25AM"; no longer.)
-            line(countdown, "\u2009", "$name\u2009$nb"),
-            null,
-            // (0.31) The time without the AM/PM its prayer implies, the full time spoken (a TtsSpan over it). (The review:
-            // its gap from the countdown an en space, never a thin one: with digits on both sides, "Maghrib 5:40 \u22121:41:23"
-            // read as a subtraction in a left-to-right shade. Where that does not fit, the time goes to the next line.)
-            impliedMarkerDropped(time, prayer, arabic)?.let { bare -> spoken(line(countdown, "\u2002", "$name\u2009$bare"), bare, time) },
-            // (0.33, the owner: "The prayer name should be beside the prayer time ... always") Before the time leaves the
-            // line: the time without its AM/PM and the gap after the countdown two thin spaces, where the countdown does not
-            // stand next to the time's digits (an Arabic line: the name between them; a Latin prayer in a right-to-left
-            // shade: the countdown on the left, the name after it). In a left-to-right shade a Latin line would read
-            // "Maghrib 5:40  −1:41:23", digits on both sides of a narrow gap (the 0.31 review): not there.
-            impliedMarkerDropped(time, prayer, arabic)?.takeIf { arabic || rtl }?.let { bare -> spoken(line(countdown, "\u2009\u2009", "$name\u2009$bare"), bare, time) },
-            line(countdown, "\u2003", name),
-            line(countdown, "\u2009\u2009", name),
-            "$mark${ltr(countdown)}",
+            "$mark$name $time",
+            "$mark$name\u2009$nb",
+            bare?.let { spoken("$mark$name $it", it, time) },
+            bare?.let { spoken("$mark$name\u2009$it", it, time) },
+            "$mark$name",
         )
     }
 
@@ -653,9 +632,19 @@ object StatusNotification {
      * null where the marker is not the one the prayer implies, in the hour after midnight, for a 24-hour time or no prayer
      * known. (0.33) An Arabic 12-hour time too ([arabic]: its markers ص and م, "3:09 م" of Asr is "3:09"), the last step
      * before the time would leave the line (the owner: the name beside the time, always).
+     *
+     * (0.35, the owner's Now Bar) Dhuhr's marker either way: Dhuhr is at midday, so its 12-hour time cannot be read as the
+     * night's whichever its marker ("Dhuhr 11:58" is before noon, "Dhuhr 12:05" after it). Until 0.35 a Dhuhr before noon
+     * kept its AM ("11:58 AM": the prayer implied PM), and in the Now Bar's narrow line London's winter Dhuhr, "Dhuhr 11:58
+     * AM", would have lost its time.
      */
     internal fun impliedMarkerDropped(time: String, prayer: com.noor.prayer.Prayer?, arabic: Boolean): String? {
         if (prayer == null) return null
+        if (prayer == com.noor.prayer.Prayer.DHUHR) {
+            val clock = time.substringBefore(' ')
+            val markers = if (arabic) listOf("\u0635", "\u0645") else listOf("AM", "PM")
+            if (clock.isNotEmpty() && markers.any { time == "$clock $it" }) return clock
+        }
         val morning = prayer == com.noor.prayer.Prayer.FAJR || prayer == com.noor.prayer.Prayer.SHURUQ
         val implied = if (arabic) (if (morning) "\u0635" else "\u0645") else (if (morning) "AM" else "PM")
         val clock = time.substringBefore(' ')
@@ -664,18 +653,16 @@ object StatusNotification {
         return clock
     }
 
-    /**
-     * [fitTitle]'s first form with the AM/PM closed up (a Latin prayer), its form with the time without its AM/PM, its first
-     * without the prayer's time, and the countdown alone.
-     */
-    /** (0.33) The first form used: the countdown, an en space, the prayer and its time (the owner's screenshot). */
-    internal const val TITLE_FIRST = 2
-    internal const val TITLE_TIGHT = 4
-    internal const val TITLE_BARE = 6
-    /** (0.33) The time without its AM/PM, narrow gaps (an Arabic line, or a Latin one in a right-to-left shade). */
-    internal const val TITLE_BARE_TIGHT = 7
-    internal const val TITLE_NAME_ONLY = 8
-    internal const val TITLE_COUNT_ONLY = 10
+    /** (0.35) [fitTitle]'s forms: the prayer and its time. */
+    internal const val TITLE_FIRST = 0
+    /** A thin space after the name, a narrow no-break space in the time. */
+    internal const val TITLE_TIGHT = 1
+    /** The time without the AM/PM its prayer implies (spoken whole). */
+    internal const val TITLE_BARE = 2
+    /** The same, a thin space after the name. */
+    internal const val TITLE_BARE_TIGHT = 3
+    /** The name alone (its time on the second line, after the countdown). */
+    internal const val TITLE_NAME_ONLY = 4
 
     /** Whether [text]'s first letter with a direction is right to left (Arabic). */
     private fun rightToLeft(text: String): Boolean = text.firstNotNullOfOrNull { ch ->
@@ -707,14 +694,27 @@ object StatusNotification {
      * (0.33) Recalibrated from the owner's two screenshots of 29 and 30 November 2026 ([ONE_UI_LIVE_DP]): 189 dp was far too
      * much, and with 0.33's choice for the longest countdown with the widest digits it would have sent the prayer's time to
      * a line of its own on his phone nearly always, the form he does not want.
+     *
+     * (0.35, the owner's photo of his Now Bar, [buildLive]) On a Galaxy the title is also the first line of the Now Bar, the
+     * pill at the foot of the lock screen, which is narrower than the shade's card: the room is the smaller of the two
+     * ([NOW_BAR_DP]), so that the prayer and its time are not cut there either where they can be made to fit.
      */
     internal fun titleFits(ctx: Context, screenWidthPx: Int = ctx.resources.displayMetrics.widthPixels,
                            samsung: Boolean = CountdownFit.samsung()): (CharSequence) -> Boolean {
         val dm = ctx.resources.displayMetrics
         val paint = titlePaint(ctx)
-        val avail = (screenWidthPx - (if (samsung) ONE_UI_LIVE_DP else 140f) * dm.density) * LIVE_MARGIN
+        val shade = screenWidthPx - (if (samsung) ONE_UI_LIVE_DP else 140f) * dm.density
+        val avail = (if (samsung) minOf(shade, NOW_BAR_DP * dm.density) else shade) * LIVE_MARGIN
         return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
     }
+
+    /**
+     * (0.35) The width One UI's Now Bar gives a Live Update's first line, in dp as Minhad measures it ([titlePaint], before
+     * [LIVE_MARGIN]): about 120 dp beside Minhad's icon, from the owner's photo of his lock screen (7 December 2026, One UI
+     * 8): «الفجر...  −6:45:33» filled it, the prayer cut after its name. Not measured on the phone itself: an estimate
+     * from one photo; the forms of the first line ([fitTitle]) fall back step by step where it is narrower.
+     */
+    internal const val NOW_BAR_DP = 120f
 
     /**
      * (0.33) What One UI's Live Update card leaves out of the screen's width for its lines, in dp as Minhad measures them
@@ -750,30 +750,55 @@ object StatusNotification {
      * order) the place's own name with the date without its year; the place's own name alone; without the place; what moved
      * alone. (Until 0.33 the date alone came before the place alone.) The expanded notification gives everything, each on
      * its own line. Where even the shortest does not fit (a very large font on a small phone), the shortest is shown.
+     *
+     * (0.35, the owner's Now Bar, [buildLive]) Each form opens with the countdown [count] ([countLine]: "−6:45:33  ·  Dubai"),
+     * first in the text, so where the shade has less room than measured its dots fall at the line's end, never in the
+     * countdown. The form is chosen with [sizing] in the countdown's place (the countdown at its longest in its period, its
+     * digits the widest: [longestText], CountdownFit.widest), so it is the same every second; the line shown holds [count].
+     * With the countdown taking its share of the line, two shorter forms come last: the date without its year, then what
+     * moved alone (the countdown alone where nothing moved), rather than a date cut by Android's dots.
      */
-    internal fun secondLine(moved: String?, place: String?, short: String?, hijri: String, fits: (CharSequence) -> Boolean): String {
+    internal fun secondLine(count: String, moved: String?, place: String?, short: String?, hijri: String, fits: (CharSequence) -> Boolean,
+                            sizing: String = count): String {
         val sep = "  ·  "
         val day = CountdownFit.withoutYear(com.noor.shared.CoreWords.withoutEra(hijri))
         val forms = listOfNotNull(
             listOfNotNull(moved, place, hijri), short?.let { listOfNotNull(moved, it, hijri) }, short?.let { listOfNotNull(moved, it, day) },
-            short?.let { listOfNotNull(moved, it) }, listOfNotNull(moved, hijri), listOfNotNull(moved ?: hijri),
+            short?.let { listOfNotNull(moved, it) }, listOfNotNull(moved, hijri), listOfNotNull(moved, day), listOfNotNull(moved),
         ).map { it.joinToString(sep) }.distinct()
-        return forms.firstOrNull(fits) ?: forms.last()
+        return countLine(count, forms.firstOrNull { fits(countLine(sizing, it)) } ?: forms.last())
+    }
+
+    /**
+     * (0.35) [count] kept left to right ([ltr]) at the start of a line, then [rest] after a dot: "−6:45:33  ·  Dubai". A mark
+     * of [rest]'s own direction before the countdown sets the line's: an Arabic line is right to left, its countdown on the
+     * right, read first; a Latin one left to right, its countdown on the left; in either direction of the shade.
+     */
+    internal fun countLine(count: String, rest: String): String {
+        if (rest.isEmpty()) return ltr(count)
+        val mark = if (rightToLeft(rest)) "\u200F" else "\u200E"
+        return "$mark${ltr(count)}  ·  $rest"
     }
 
     /**
      * (0.28) Whether a second line fits on one line of the shade: as [titleFits], at the template's text size (14 sp at
-     * least, regular).
+     * least, regular). (0.35: the shade's card only; the Now Bar's second line is the chip's text.)
      */
     internal fun lineFits(ctx: Context, screenWidthPx: Int = ctx.resources.displayMetrics.widthPixels,
                           samsung: Boolean = CountdownFit.samsung()): (CharSequence) -> Boolean {
         val dm = ctx.resources.displayMetrics
+        val paint = linePaint(ctx)
+        val avail = (screenWidthPx - (if (samsung) ONE_UI_LIVE_DP else 140f) * dm.density) * LIVE_MARGIN
+        return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
+    }
+
+    /** The paint a Live Update's second line is measured with ([lineFits]): the template's size (14 sp at least), regular. */
+    internal fun linePaint(ctx: Context): android.text.TextPaint {
+        val dm = ctx.resources.displayMetrics
         val a = ctx.obtainStyledAttributes(android.R.style.TextAppearance_Material_Notification, intArrayOf(android.R.attr.textSize))
         val size = a.getDimension(0, 14f * dm.scaledDensity).let { maxOf(it, 14f * dm.scaledDensity) }
         a.recycle()
-        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = size; CountdownFit.font?.let { typeface = it } }
-        val avail = (screenWidthPx - (if (samsung) ONE_UI_LIVE_DP else 140f) * dm.density) * LIVE_MARGIN
-        return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
+        return android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = size; CountdownFit.font?.let { typeface = it } }
     }
 
     /**
