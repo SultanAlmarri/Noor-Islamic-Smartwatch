@@ -175,7 +175,7 @@ class StudioEditorTest {
         // ---- Choose: the gallery. A face and two buttons; the watch in reach is named. ----
         shot("90_studio_en", "Customise")
         text("Horizon").assertExists(); text("Set on my watch").assertExists(); text("Galaxy Watch5 Pro is connected").assertExists()
-        assertEquals("Design 1 of 5", contentDescriptions().first { it.startsWith("Design ") })
+        assertEquals("Design 1 of 9", contentDescriptions().first { it.startsWith("Design ") })
 
         // Task 1, "use the Sport face": swipe to it, one button.
         repeat(3) { rule.onRoot().performTouchInput { swipeLeft(startX = right * 0.8f, endX = right * 0.2f) }; rule.waitForIdle() }

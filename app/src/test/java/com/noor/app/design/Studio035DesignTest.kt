@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.noor.app.data.ThemeMode
 import com.noor.app.ui.watch.StudioBench
 import com.noor.app.ui.watch.studio.StudioState
@@ -65,6 +66,11 @@ class Studio035DesignTest {
             // The options: colours (fifteen sets), the dial's grounds and marks, the Moon in a place.
             b.open(StudioState(FaceTemplates.NIGHT), customising = true, tab = StudioTab.COLOURS); shot(options, "colours_night")
             b.open(StudioState(FaceTemplates.MOSAIC), customising = true, tab = StudioTab.DIAL); shot(options, "dial_mosaic")
+            // (The new grounds and marks are the tabs' second rows: scrolled to.)
+            fun scrollTo(t: String) { rule.onAllNodes(hasText(t)).onFirst().performScrollTo(); b.settle() }
+            scrollTo(if (ar) "الأرباع" else "Quarters"); shot(options, "dial_mosaic_marks")
+            b.open(StudioState(FaceTemplates.MOSAIC), customising = true, tab = StudioTab.COLOURS)
+            scrollTo(if (ar) "زخرفة" else "Geometric"); shot(options, "colours_mosaic_grounds")
             b.open(StudioState(FaceTemplates.PILOT), customising = true, tab = StudioTab.DIAL); shot(options, "dial_pilot")
             b.open(StudioState(FaceTemplates.NIGHT), customising = true, tab = StudioTab.DIAL); shot(options, "dial_night")
             b.open(StudioState(FaceTemplates.NIGHT, selected = Slot.TOP), customising = true); shot(options, "place_moon")
