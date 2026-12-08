@@ -8,11 +8,11 @@ app's language, and finds small places by hand with the online search; this list
 Kept, within BUDGET bytes (about 1 MB, the size of the 0.34 gazetteer):
   1. every populated place with 15,000+ inhabitants, and every capital and seat of a first-level division (0.34's
      list was GeoNames' cities15000: the same places);
-  2. then, as far as the budget goes, the most populous first in each group: the Arab world's towns and city districts
-     with an Arabic name (GeoNames' name tagged "ar", else an untagged one in Arabic script); the rest of the world's
-     with one; the Arab world's villages with one that GeoNames gives no population figure; then the others; a place is
-     skipped when a kept one is within SPACING_KM (districts: SPACING_SECTION_KM), so that the budget is spread over
-     the map rather than spent on one city's suburbs.
+  2. then, as far as the budget goes, the other towns, villages and city districts shared out fairly among the
+     regions (select(), since the second 0.35 build: the first gave Abu Dhabi 544 districts and Ras Al Khaimah one
+     place), the Arab world's regions eight times as many as others, a region's districts capped, those with an Arabic
+     name (GeoNames' name tagged "ar", else an untagged one in Arabic script) preferred, and none within a few km of a
+     kept place, so that the budget is spread over the map rather than spent on one city's suburbs.
 Abandoned, destroyed and historical places (PPLQ, PPLW, PPLH, PPLCH) are left out.
 
 Input: allCountries.zip (or .txt), alternateNamesV2.zip (or .txt), admin1CodesASCII.txt (fetch them with curl from
@@ -43,6 +43,15 @@ from worldbin import gzip_best  # noqa: E402  (zopfli when installed)
 BUDGET = 1_000_000
 SPACING_KM = 4.0
 SPACING_SECTION_KM = 1.5
+SPACING_ARAB_KM = 2.5      # towns and villages of the Arab world (its small emirates' villages are close together)
+ARAB_WEIGHT = 8            # an Arab region's share of the places against any other region's (select())
+DISTRICTS_ARAB = 60        # at most this many districts added to one region of the Arab world
+DISTRICTS_ELSEWHERE = 6    # and to one region elsewhere
+TOWNS_PER_DISTRICT = 0.5   # in a region's own order, two districts after every town (while it has both)
+DISTRICT_SHARE = 0.25      # a district counts as a quarter of a place in its region's share
+ARAB_FLOOR = 24            # villages with only a Latin name fill an Arab region up to this many places, no further
+REGIONS_FAIR = 30          # a country of more regions shares them as if it had sqrt(REGIONS_FAIR * its count)
+MAX_TAKEN = 60_000         # more than any budget near 1 MB holds
 DEAD = {'PPLQ', 'PPLW', 'PPLH', 'PPLCH'}
 ALWAYS = {'PPLC', 'PPLA'}
 # The Arab League's members (where an Arabic name is most wanted, and where GeoNames often has no population figures).
@@ -134,21 +143,9 @@ def km(lat1, lon1, lat2, lon2):
     return 2 * 6371.0088 * math.asin(math.sqrt(min(1.0, h)))
 
 
-def main(args):
-    budget = BUDGET
-    tz_path = None
-    while args and args[0].startswith('--'):
-        a = args.pop(0)
-        if a.startswith('--budget='):
-            budget = int(a[len('--budget='):])
-        elif a.startswith('--tzmap='):
-            tz_path = a[len('--tzmap='):]
-        else:
-            raise SystemExit(__doc__)
-    if len(args) != 4:
-        raise SystemExit(__doc__)
-    all_countries, alternates, admin1_path, out = args
-
+def load(all_countries, alternates, admin1_path):
+    """The candidates: [gid, name, arabicName, lat, lon, cc, a1, pop, tz, elev, kind, fcode] lists; with the regions'
+    names (code -> (name, geonameId)) and Arabic names (code -> name)."""
     admin = {}
     for line in open(admin1_path, encoding='utf-8'):
         code, name, _ascii, gid = line.rstrip('\n').split('\t')
@@ -168,30 +165,39 @@ def main(args):
             fcode = p[7]
             gid = int(p[0])
             ar = tagged.get(gid) or arabic_name(p[3])
-            # A place GeoNames gives no population and no rank is a candidate only with an Arabic name (in much of the
-            # Arab world GeoNames has no population figures).
-            if pop <= 0 and fcode not in ALWAYS | {'PPLA2', 'PPLX'} and not ar:
+            # A place GeoNames gives no population and no rank is a candidate only with an Arabic name, but in the Arab
+            # world, where GeoNames often has no population figures, every village is (those without one only to bring
+            # a region with few places up to ARAB_FLOOR: select).
+            if pop <= 0 and fcode not in ALWAYS | {'PPLA2', 'PPLX'} and not ar and p[8] not in ARAB_WORLD:
                 continue
             places.append([gid, clean(p[1]), ar, float(p[4]), float(p[5]), p[8], p[10], pop, p[17],
                            elev, 1 if fcode == 'PPLX' else 0, fcode])
     print(f'{len(places)} candidates', file=sys.stderr)
     admin_ar = {code: tagged.get(gid, '') for code, (_, gid) in admin.items()}
+    return admin, admin_ar, places
 
-    def line(r):
-        a1 = f'{r[5]}.{r[6]}'
-        return '\t'.join(['', r[1], r[2], str(round(r[3] * 1e4) * 10), str(round(r[4] * 1e4) * 10), r[5], r[6],
-                          admin.get(a1, ('', 0))[0], str(two_figures(r[7])), r[8], str(r[9]), str(r[10]), admin_ar.get(a1, '')])
 
+def select(places):
+    """[places] -> (those always kept, the others in the order they are taken until the budget is spent).
+
+    The others are shared out region by region (first-level divisions, GeoNames' admin1), like water poured into a row
+    of glasses: the next place is always the next one of the region that holds the fewest places for its weight, its
+    always-kept places counted, a district as DISTRICT_SHARE of a place. So a region of villages without population
+    figures (Ras Al Khaimah's) is no longer left with its seat alone while one city's suburbs (Abu Dhabi's 1,700
+    districts, 544 of them kept in the first 0.35 list) take the budget. A region of the Arab world weighs ARAB_WEIGHT
+    times another; a country of more than REGIONS_FAIR regions (Slovenia's 212 municipalities) shares them as if it had
+    sqrt(REGIONS_FAIR x their number).
+
+    A region's own order: its towns and villages, the most populous first (then, without a figure, the seats of
+    districts, then those named in Arabic; outside the Arab world those named in Arabic come first), with
+    1 / TOWNS_PER_DISTRICT districts (the most populous first) after each of them, at most DISTRICTS_ARAB districts in a
+    region of the Arab world and DISTRICTS_ELSEWHERE (with a population figure only) in another. An Arab village with
+    neither a population figure nor an Arabic name only brings its region up to ARAB_FLOOR places. A place is skipped
+    when a kept one is within SPACING_KM (the Arab world's towns and villages: SPACING_ARAB_KM; districts:
+    SPACING_SECTION_KM)."""
+    import heapq
     base = [r for r in places if r[7] >= 15000 or r[11] in ALWAYS]
     rest = [r for r in places if not (r[7] >= 15000 or r[11] in ALWAYS)]
-    def tier(r):
-        arab = r[5] in ARAB_WORLD
-        if r[2] and arab and (r[7] > 0 or r[11] in ALWAYS | {'PPLA2', 'PPLX'}):
-            return 0
-        if r[2] and r[7] > 0:
-            return 1
-        return 2 if r[2] and arab else 3
-    rest.sort(key=lambda r: (tier(r), -r[7], r[0]))
 
     # The spacing: a grid of SPACING_KM cells holding what is kept.
     cell_deg = SPACING_KM / 111.0
@@ -210,11 +216,89 @@ def main(args):
 
     for r in base:
         keep(r)
-    order = []
+    count = collections.Counter()
+    for r in base:
+        count[(r[5], r[6])] += DISTRICT_SHARE if r[10] == 1 else 1
+    queues = collections.defaultdict(lambda: ([], []))
     for r in rest:
-        if near(r, SPACING_SECTION_KM if r[10] == 1 else SPACING_KM):
+        if r[10] == 1 and r[5] not in ARAB_WORLD and r[7] <= 0:
+            continue
+        queues[(r[5], r[6])][r[10]].append(r)
+    regions = collections.Counter(reg[0] for reg in set(queues) | set(count))
+    seat = {'PPLA2': 0, 'PPLA3': 1, 'PPLA4': 2, 'PPLA5': 3}
+
+    def rank(r):
+        # Outside the Arab world, those with an Arabic name first (the better known: they are named in Arabic because
+        # someone wrote about them).
+        return (r[7] <= 0, r[5] not in ARAB_WORLD and not r[2], -r[7], seat.get(r[11], 9), not r[2], r[0])
+    state = {}
+    heap = []
+    for reg, (towns, districts) in queues.items():
+        towns.sort(key=rank); districts.sort(key=rank)
+        w = (ARAB_WEIGHT if reg[0] in ARAB_WORLD else 1) * min(1.0, math.sqrt(REGIONS_FAIR / regions[reg[0]]))
+        cap = DISTRICTS_ARAB if reg[0] in ARAB_WORLD else DISTRICTS_ELSEWHERE
+        spacing = SPACING_ARAB_KM if reg[0] in ARAB_WORLD else SPACING_KM
+        state[reg] = [towns, districts, 0, 0, 0, 0, w, cap, spacing]   # next town, next district, towns kept, districts kept
+        heapq.heappush(heap, (count[reg] / w, reg))
+
+    def take(reg):
+        """The region's next place that the spacing allows, or None when it has none left."""
+        s = state[reg]
+        towns, districts, cap = s[0], s[1], s[7]
+        while True:
+            d_left = s[3] < len(districts) and s[5] < cap
+            t_left = s[2] < len(towns)
+            if not d_left and not t_left:
+                return None
+            if d_left and (not t_left or s[4] >= TOWNS_PER_DISTRICT * (s[5] + 1)):
+                r = districts[s[3]]; s[3] += 1
+                if not near(r, SPACING_SECTION_KM):
+                    s[5] += 1
+                    return r
+            else:
+                r = towns[s[2]]; s[2] += 1
+                if not r[2] and r[7] <= 0 and r[11] not in seat and count[reg] >= ARAB_FLOOR:
+                    s[2] = len(towns)   # the rest are villages with only a Latin name: enough of them
+                    continue
+                if not near(r, s[8]):
+                    s[4] += 1
+                    return r
+
+    order = []
+    while heap and len(order) < MAX_TAKEN:
+        _, reg = heapq.heappop(heap)
+        r = take(reg)
+        if r is None:
             continue
         keep(r); order.append(r)
+        count[reg] += DISTRICT_SHARE if r[10] == 1 else 1
+        heapq.heappush(heap, (count[reg] / state[reg][6], reg))
+    return base, order
+
+
+def main(args):
+    budget = BUDGET
+    tz_path = None
+    while args and args[0].startswith('--'):
+        a = args.pop(0)
+        if a.startswith('--budget='):
+            budget = int(a[len('--budget='):])
+        elif a.startswith('--tzmap='):
+            tz_path = a[len('--tzmap='):]
+        else:
+            raise SystemExit(__doc__)
+    if len(args) != 4:
+        raise SystemExit(__doc__)
+    all_countries, alternates, admin1_path, out = args
+
+    admin, admin_ar, places = load(all_countries, alternates, admin1_path)
+
+    def line(r):
+        a1 = f'{r[5]}.{r[6]}'
+        return '\t'.join(['', r[1], r[2], str(round(r[3] * 1e4) * 10), str(round(r[4] * 1e4) * 10), r[5], r[6],
+                          admin.get(a1, ('', 0))[0], str(two_figures(r[7])), r[8], str(r[9]), str(r[10]), admin_ar.get(a1, '')])
+
+    base, order = select(places)
     print(f'{len(base)} always kept, {len(order)} more after spacing', file=sys.stderr)
     if tz_path:
         map_zones(base + order, tz_path)

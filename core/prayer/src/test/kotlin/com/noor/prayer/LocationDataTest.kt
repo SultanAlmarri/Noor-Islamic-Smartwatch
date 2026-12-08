@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 /**
  * 0.9.7 location data: the offline time-zone map (every IANA zone's boundaries), the offline places, and coordinates as
  * people type and paste them. The data files are the ones the apps ship. (0.35) The offline places are the gazetteer's
- * (shared/src/main/assets/gazetteer.bin, about 1 MB, 43,425 places): world.bin (7.8 MB, 839,301 places) was removed
+ * (shared/src/main/assets/gazetteer.bin, about 1 MB, 44,167 places): world.bin (7.8 MB, 839,301 places) was removed
  * from the phone at the owner's word ("the app is large enough"); the online search finds the places it does not hold.
  */
 class LocationDataTest {
@@ -103,7 +103,7 @@ class LocationDataTest {
         assertTrue(world.regions("US").size >= 50)
         assertEquals(listOf("Dubai", "Abu Dhabi", "Sharjah"), world.largest("AE", 3).map { it.name })
         // (0.35) More of the Arab world, with Arabic names: 0.34's gazetteer had 98 places in Saudi Arabia (70 named in
-        // Arabic), this one over 400 (its 134 towns, 106 of them named in Arabic, and the districts of its cities).
+        // Arabic), this one over 400 (414: 317 towns, 275 of them named in Arabic, and 97 districts of its cities).
         assertTrue(world.count("SA") > 400, "SA ${world.count("SA")}")
         assertTrue(world.cities("SA").size > 120, "SA towns ${world.cities("SA").size}")
         assertTrue(world.cities("SA").count { it.nameAr != null } > 100, "SA in Arabic")

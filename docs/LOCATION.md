@@ -49,9 +49,13 @@ The owner, 7 December 2026: the area was shown in English in the Arabic app, and
   English, Arabic and the app's language; the online search finds small places when choosing by hand.
 - **Offline**: world.bin (7.8 MB, 839,301 places) was removed. What is left is the gazetteer (`gazetteer.bin`, about
   1 MB, shared with the watch, `tools/geo/build_gazetteer.py`): every place of 15,000+ people, every capital and
-  regional seat, then as many smaller towns and city districts as the megabyte holds, the Arab world's with Arabic names
-  first (43,425 places, 18,617 named in Arabic; 0.34's had 34,197 and 9,668; in the Arab world 5,432 places, 0.34's
-  1,617). Offline, the position is named after the nearest of them (at least the city), the search and the browse by
+  regional seat, then as many smaller towns and city districts as the megabyte holds, shared out fairly region by region
+  (first-level divisions), a region of the Arab world eight times another's share, a region's districts capped, those
+  with Arabic names preferred (44,167 places, 15,043 named in Arabic; 0.34's had 34,197 and 9,668; in the Arab world
+  8,241 places, 5,155 named in Arabic, 0.34's 1,617). The first 0.35 build had put the bytes in order of kind, not of
+  region: Abu Dhabi had 544 districts and Ras Al Khaimah its seat alone ("1 place"); now the browse screen shows every
+  emirate with 5 (Ajman, a small one) to 24 towns and villages (Ras Al Khaimah 23, Fujairah 24), districts besides
+  (Dubai 43, Abu Dhabi 18). Offline, the position is named after the nearest of them (at least the city), the search and the browse by
   country show what it holds, without a word about being offline (the owner's choice).
 
 ## What is saved, and how times follow

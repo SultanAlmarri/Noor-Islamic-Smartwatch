@@ -4,7 +4,7 @@ import com.noor.prayer.GeoPoint
 import kotlin.math.pow
 
 /**
- * The phone's offline places (GeoNames, CC BY 4.0). Since 0.35 the offline gazetteer's ([of]: 43,425 towns, cities and
+ * The phone's offline places (GeoNames, CC BY 4.0). Since 0.35 the offline gazetteer's ([of]: 44,167 towns, cities and
  * districts, tools/geo/build_gazetteer.py); from 0.9.7 to 0.34 world.bin's 839,301 (7.8 MB, removed: the owner finds
  * the app large enough). The online search finds the places it does not hold.
  *
@@ -283,7 +283,7 @@ class WorldPlaces private constructor(
          * (0.35) The places of the offline gazetteer (assets/gazetteer.bin, [Gazetteer]), in the order the list needs:
          * by country, region, kind (towns first), then population, largest first. world.bin (7.8 MB, 839,301 places),
          * read here until 0.34, was removed from the phone (the owner: the app is large enough); the gazetteer, about
-         * 1 MB and 43,425 places, is what is left offline, and the online search finds the rest.
+         * 1 MB and 44,167 places, is what is left offline, and the online search finds the rest.
          */
         fun of(gazetteer: List<GazPlace>): WorldPlaces {
             val rows = gazetteer.sortedWith(compareBy<GazPlace>({ it.countryCode }, { it.admin1Code }, { if (it.neighbourhood) 1 else 0 })
