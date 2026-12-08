@@ -101,16 +101,20 @@ SHORT = dict(birds="Birds", doves="Doves", roosters="Roosters", water="Water", n
              bells="Bells", clocks="Alarm")
 
 
-def write_page(records, page_dir, key):
-    """One self-contained page: Listen (one sound at a time, the default), All sounds (the list), My picks."""
+def write_page(records, page_dir, key, groups_def=GROUPS, repeat=1, gap_ms=600, lead="Each sound plays by itself.",
+               each="each in a short and a full version"):
+    """One self-contained page: Listen (one sound at a time, the default), All sounds (the list), My picks. With
+    repeat=2 (the single calls, 0.35's fourth page) every short version plays twice with gap_ms between, as an alert
+    would."""
     data = [dict(n=r["num"], g=r["group"], name=r["name"], d=r["desc"], c=r["credit_line"],
                  s=secs(r["short_s"]), f=secs(r["full_s"])) for r in records]
     groups = [dict(id=g, name=nm, short=SHORT[g], ar=ar, n=sum(1 for r in records if r["group"] == g))
-              for g, nm, ar in GROUPS if any(r["group"] == g for r in records)]
+              for g, nm, ar in groups_def if any(r["group"] == g for r in records)]
     kinds = ", ".join(SEARCH_KIND[g["id"]] for g in groups)
     what = "nature" if all(g["id"] not in ("bells", "clocks") for g in groups) else "nature and everyday"
     page = (TEMPLATE.replace("%%COUNT%%", str(len(records))).replace("%%KINDS%%", kinds).replace("%%WHAT%%", what)
-            .replace("%%KEY%%", key)
+            .replace("%%KEY%%", key).replace("%%REPEAT%%", str(repeat)).replace("%%GAP%%", str(gap_ms))
+            .replace("%%LEAD%%", lead).replace("%%EACH%%", each)
             .replace("%%DATA%%", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
             .replace("%%GROUPS%%", json.dumps(groups, ensure_ascii=False)))
     open(os.path.join(page_dir, "index.html"), "w", encoding="utf-8").write(page)
@@ -118,7 +122,7 @@ def write_page(records, page_dir, key):
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="claude:search" content="A listening page of %%COUNT%% real %%WHAT%% recordings (%%KINDS%%), each in a short and a full version, for choosing alert sounds. One sound at a time plays automatically; the listener taps Keep or Next, can filter by group, browse the whole list, and copy the kept sounds. Dark, phone-first, like swiping through a sound picker.">
+<meta name="claude:search" content="A listening page of %%COUNT%% real %%WHAT%% recordings (%%KINDS%%), %%EACH%%, for choosing alert sounds. One sound at a time plays automatically; the listener taps Keep or Next, can filter by group, browse the whole list, and copy the kept sounds. Dark, phone-first, like swiping through a sound picker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Minhad · Choose your alert sounds</title>
 <style>
@@ -242,7 +246,7 @@ footer{color:#6f7b8e;font-size:12px;margin:18px 4px}
 <h2 id="bt"></h2><p class="d" id="bd"></p>
 <div class="wave"><i id="wv"></i></div>
 <p class="c" id="bc"></p>
-<div class="start" id="start"><button id="go">▶ Start listening</button><p id="sp">Each sound plays by itself.
+<div class="start" id="start"><button id="go">▶ Start listening</button><p id="sp">%%LEAD%%
 Tap <b>Keep</b> to keep it or <b>Next</b> to skip.</p></div>
 </div>
 <div class="small"><button id="back">◀ Back</button><button id="replay">↻ Replay</button>
@@ -264,7 +268,7 @@ Keys: → Next, ↑ or K Keep, ← Back, Space Replay.</footer>
 </div></div>
 <script>
 (function(){
-var D=%%DATA%%,G=%%GROUPS%%,KEY="%%KEY%%";
+var D=%%DATA%%,G=%%GROUPS%%,KEY="%%KEY%%",REP=%%REPEAT%%,GAP=%%GAP%%;
 var st={kept:{},pos:{},filter:"all"};
 try{var o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.kept)st=o}catch(e){}
 if(!st.pos)st.pos={};if(!st.filter)st.filter="all";
@@ -279,13 +283,15 @@ function keptN(){return Object.keys(st.kept).length}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);
  toast.t=setTimeout(function(){e.classList.remove("show")},2200)}
 // audio
-function stopA(){audio.pause();if(playing&&playing.btn){playing.btn.classList.remove("on");
+function stopA(){audio.pause();if(playing&&playing.timer)clearTimeout(playing.timer);if(playing&&playing.btn){playing.btn.classList.remove("on");
  var b=playing.btn.querySelector(".bar");if(b)b.style.width="0"}playing=null;$("wv").style.width="0";$("full").classList.remove("on")}
-function play(src,btn,tag){stopA();playing={src:src,btn:btn,tag:tag};if(btn)btn.classList.add("on");audio.src=src;
+function play(src,btn,tag,times){stopA();playing={src:src,btn:btn,tag:tag,left:times||1};if(btn)btn.classList.add("on");audio.src=src;
  audio.currentTime=0;var p=audio.play();if(p&&p.catch)p.catch(function(){if(playing&&playing.src===src)stopA()})}
 audio.addEventListener("timeupdate",function(){if(!playing||!audio.duration)return;var w=(100*audio.currentTime/audio.duration)+"%";
  if(playing.btn){var b=playing.btn.querySelector(".bar");if(b)b.style.width=w}if(playing.tag)$("wv").style.width=w});
-audio.addEventListener("ended",function(){var t=playing&&playing.tag;stopA();if(t)$("wv").style.width="100%"});
+audio.addEventListener("ended",function(){var p=playing;if(p&&p.left>1){p.left--;p.timer=setTimeout(function(){
+ if(playing===p){audio.currentTime=0;var q=audio.play();if(q&&q.catch)q.catch(function(){})}},GAP);return}
+ var t=playing&&playing.tag;stopA();if(t)$("wv").style.width="100%"});
 function src(n,k){return "a/"+("00"+n).slice(-3)+"_"+k+".mp3"}
 // chips
 function chips(){var c=$("chips");c.innerHTML="";[{id:"all",short:"All",n:D.length}].concat(G).forEach(function(g){
@@ -299,13 +305,13 @@ function show(auto){var l=list(),i=idx();$("pc").textContent=$("pc2").textConten
   $("endp").textContent="You heard "+(l.length===1?"the one sound":"all "+l.length+" sounds")+(st.filter==="all"?"":" in this group")+". You have kept "+keptN()+" in all.";
   $("pos").innerHTML="<b>"+l.length+"</b> of "+l.length;$("trk").style.width="100%";$("keep").disabled=$("next").disabled=true;return}
  $("keep").disabled=$("next").disabled=false;$("big").style.display="flex";$("end").style.display="none";
- var x=l[i];$("bn").textContent="#"+x.n;$("bg").textContent=gname[x.g].name;$("bt").textContent=x.name;$("bd").textContent=x.d;
+ var x=l[i];$("bn").textContent="#"+x.n;$("bg").textContent=gname[x.g].name+(REP>1?(x.g==="water"?" · one drop, ":" · one call, ")+x.s:"");$("bt").textContent=x.name;$("bd").textContent=x.d;
  $("bc").textContent=x.c;$("big").classList.toggle("kept",!!st.kept[x.n]);
  $("full").textContent="▶ Full · "+x.f;
  $("pos").innerHTML="<b>"+(i+1)+"</b> of "+l.length+(st.filter==="all"?"":" "+gname[st.filter].short.toLowerCase());
  $("trk").style.width=(100*i/l.length)+"%";$("start").style.display=started?"none":"flex";
  if(!started&&i>0)$("go").textContent="▶ Continue from #"+x.n;
- if(auto)play(src(x.n,"short"),null,"s")}
+ if(auto)play(src(x.n,"short"),null,"s",REP)}
 function cur(){var l=list(),i=idx();return i<l.length?l[i]:null}
 function go(d){var l=list();st.pos[st.filter]=Math.max(0,Math.min(idx()+d,l.length));save();show(started)}
 function keep(){var x=cur();if(!x)return;st.kept[x.n]=1;save();toast("Kept #"+x.n+" "+x.name);go(1)}
@@ -313,7 +319,7 @@ $("go").onclick=function(){started=true;show(true)};
 $("next").onclick=function(){started=true;go(1)};
 $("keep").onclick=function(){started=true;keep()};
 $("back").onclick=function(){started=true;go(-1)};
-$("replay").onclick=function(){var x=cur();if(!x)return;started=true;$("start").style.display="none";play(src(x.n,"short"),null,"s")};
+$("replay").onclick=function(){var x=cur();if(!x)return;started=true;$("start").style.display="none";play(src(x.n,"short"),null,"s",REP)};
 $("full").onclick=function(){var x=cur();if(!x)return;started=true;$("start").style.display="none";
  if(playing&&playing.tag==="f"){stopA();return}play(src(x.n,"full"),$("full"),"f")};
 $("kh").onclick=function(){var x=cur();if(!x)return;if(st.kept[x.n])delete st.kept[x.n];else st.kept[x.n]=1;save();show(false)};
@@ -333,7 +339,7 @@ function card(x,picks){var a=document.createElement("article");a.className="card
  '<button class="play" data-k="full"><i></i><span>Full · '+x.f+'</span><b class="bar"></b></button></div><p class="cred"></p>';
  a.querySelector("h3").textContent=x.name;a.querySelector(".d").textContent=x.d;a.querySelector(".cred").textContent=x.c;
  a.querySelectorAll(".play").forEach(function(b){b.onclick=function(){if(playing&&playing.btn===b){stopA();return}
-  play(src(x.n,b.dataset.k),b)}});
+  play(src(x.n,b.dataset.k),b,null,b.dataset.k==="short"?REP:1)}});
  var h=a.querySelector(".hb");if(h)h.onclick=function(){if(st.kept[x.n])delete st.kept[x.n];else st.kept[x.n]=1;save();
   a.classList.toggle("kept",!!st.kept[x.n]);$("pc").textContent=$("pc2").textContent=keptN()};
  var r=a.querySelector(".rm");if(r)r.onclick=function(){delete st.kept[x.n];save();renderPicks();toast("Removed #"+x.n)};
