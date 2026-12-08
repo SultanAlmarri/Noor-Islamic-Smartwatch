@@ -268,7 +268,8 @@ class StudioEditorTest {
         said("Emerald").assertIsSelected()
         shot("93_studio_colours_en", "BACKGROUND")
         tap("Gradient"); assertEquals(com.noor.prayer.face.Background.GRADIENT, s.design.theme.background)
-        tap("Kufi"); assertEquals(com.noor.prayer.face.FaceFont.KUFI, s.design.theme.font)
+        // (0.35: the backgrounds are two rows now; the fonts are further down.)
+        text("Kufi").performScrollTo(); tap("Kufi"); assertEquals(com.noor.prayer.face.FaceFont.KUFI, s.design.theme.font)
         // One's own colours, and the face's language and numbers, each behind one row.
         said("Your own colours").performClick(); rule.waitForIdle()
         for (t in listOf("Highlights", "Main text", "Small text", "Background colour")) text(t).assertExists()
