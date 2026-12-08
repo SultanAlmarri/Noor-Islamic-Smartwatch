@@ -104,6 +104,8 @@ import com.noor.prayer.face.Placement
 import com.noor.prayer.face.Slot
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /**
  * The four things one can change about a face (0.33), each a tab under the watch and each one screen: what is on it
@@ -261,7 +263,7 @@ internal fun RowScope.PictureTile(label: String, selected: Boolean, onClick: () 
             .border(1.5.dp, if (selected) c.gold else Color.Transparent, shape)
             // (Not offered on this face: faint, and nothing to touch; a note above the row says why.)
             .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = TonalColors.DISABLED })
-            .selectable(selected, enabled = enabled, role = Role.RadioButton) { if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+            .selectable(selected, enabled = enabled, role = Role.RadioButton) { if (!selected) haptics.feel(Feel.TICK); onClick() }
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -376,7 +378,7 @@ internal fun Swatch(color: Color, label: String, selected: Boolean, modifier: Mo
     Box(
         modifier.widthIn(max = 48.dp).fillMaxWidth().aspectRatio(1f).clip(CircleShape)
             .border(if (selected) 2.5.dp else 0.dp, if (selected) c.textPrimary else Color.Transparent, CircleShape)
-            .selectable(selected, role = Role.RadioButton) { if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+            .selectable(selected, role = Role.RadioButton) { if (!selected) haptics.feel(Feel.TICK); onClick() }
             .semantics { contentDescription = label }.padding(5.dp).clip(CircleShape).background(color).border(1.dp, c.glassEdge, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -526,7 +528,7 @@ internal fun AodPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime,
                     val haptics = LocalHapticFeedback.current
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                            .toggleable(on, role = Role.Switch) { v -> haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); a.edit { it.copy(ambientSlots = if (v) it.ambientSlots + slot else it.ambientSlots - slot) } }
+                            .toggleable(on, role = Role.Switch) { v -> haptics.feel(Feel.CLICK); a.edit { it.copy(ambientSlots = if (v) it.ambientSlots + slot else it.ambientSlots - slot) } }
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

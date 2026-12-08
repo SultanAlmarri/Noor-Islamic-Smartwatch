@@ -61,6 +61,8 @@ import com.noor.app.ui.components.NoorSheet
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
 import kotlinx.coroutines.launch
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** The small print of a grouped list: what stands under a row's title and under a group (iOS's "footnote"). */
 val FootnoteStyle: TextStyle
@@ -254,7 +256,7 @@ fun SettingsSwitch(icon: ImageVector, title: String, value: String?, checked: Bo
     val haptics = LocalHapticFeedback.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .toggleable(checked, role = Role.Switch) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChange(it) }
+            .toggleable(checked, role = Role.Switch) { haptics.feel(Feel.CLICK); onChange(it) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -336,7 +338,7 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T,
                     Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
                         .then(if (on) Modifier.background(c.gold.copy(alpha = if (c.isDark) 0.12f else 0.10f)) else Modifier)
                         .clickable(role = Role.RadioButton) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptics.feel(Feel.TICK)
                             onSelect(value)
                             scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() }
                         }
@@ -385,10 +387,10 @@ fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, widest: List
         Text(value, style = style, color = c.textPrimary,
             modifier = if (widest.isEmpty()) Modifier.widthIn(min = 36.dp).padding(end = 10.dp) else Modifier.padding(end = 10.dp).widthIn(min = maxOf(26.dp, room)), textAlign = TextAlign.Center, maxLines = 1)
         Row(Modifier.clip(RoundedCornerShape(12.dp)).background(c.textMuted.copy(alpha = if (c.isDark) 0.20f else 0.14f)), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 48.dp, height = 44.dp).clickable(role = Role.Button, onClickLabel = less) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onMinus() }
+            Box(Modifier.size(width = 48.dp, height = 44.dp).clickable(role = Role.Button, onClickLabel = less) { haptics.feel(Feel.TICK); onMinus() }
                 .semantics { contentDescription = less }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Remove, null, tint = c.textPrimary, modifier = Modifier.size(20.dp)) }
             Box(Modifier.size(width = 0.5.dp, height = 20.dp).background(c.textMuted.copy(alpha = 0.4f)))
-            Box(Modifier.size(width = 48.dp, height = 44.dp).clickable(role = Role.Button, onClickLabel = more) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onPlus() }
+            Box(Modifier.size(width = 48.dp, height = 44.dp).clickable(role = Role.Button, onClickLabel = more) { haptics.feel(Feel.TICK); onPlus() }
                 .semantics { contentDescription = more }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, null, tint = c.textPrimary, modifier = Modifier.size(20.dp)) }
         }
     }

@@ -99,6 +99,8 @@ import com.noor.prayer.alerts.PrayerAlert
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /**
  * One alarm, new ([id] 0) or as set, laid out as Samsung's Clock sets an alarm (0.26; the owner, who uses a Galaxy
@@ -177,7 +179,7 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
                 NoorSnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
                 FootBar(footBottom) {
                     FootAction(stringResource(R.string.alarm_cancel), onBack, Modifier.weight(1f))
-                    FootAction(stringResource(R.string.alarm_save), save, Modifier.weight(1f), strong = true, enabled = total > 0)
+                    FootAction(stringResource(R.string.alarm_save), com.noor.app.ui.components.withFeel(Feel.CONFIRM, save), Modifier.weight(1f), strong = true, enabled = total > 0)
                 }
             }
         }) {
@@ -459,7 +461,7 @@ private fun AlarmVolume(percent: Int, f: Formatter, onSet: (Int) -> Unit) {
             Text(f.number(vol.toInt()) + if (f.arabic) "٪" else "%", style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, maxLines = 1, softWrap = false)
         }
         NoorSlider(vol, { v ->
-            if ((v / 10).toInt() != (vol / 10).toInt()) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if ((v / 10).toInt() != (vol / 10).toInt()) haptics.feel(Feel.TICK)
             vol = v
         }, PrayerAlarm.MIN_VOLUME.toFloat()..100f, label, Modifier.fillMaxWidth(), onValueChangeFinished = { onSet(vol.toInt()) })
     }

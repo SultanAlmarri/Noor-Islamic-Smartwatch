@@ -310,6 +310,9 @@
     <string name="kw_numerals">অঙ্ক সংখ্যা বাংলা আরবি</string>
     <string name="kw_time">ঘড়ি সময় 12 24 ১২ ২৪ ঘণ্টা AM PM</string>
     <string name="kw_theme">অন্ধকার আলো রাত দিন থিম চেহারা সিস্টেম ডার্ক</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">ভাইব্রেশন</string>
+    <string name="kw_vibration">ভাইব্রেশন কম্পন হ্যাপটিক স্পর্শ</string>
     <string name="kw_watch">Galaxy Wear OS স্মার্টওয়াচ ঘড়ি ওয়াচ ফেস টাইল</string>
     <string name="lib_region_haramain">মক্কা ও মদিনা</string>
     <string name="lib_region_middle_east">মধ্যপ্রাচ্য</string>

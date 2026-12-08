@@ -113,6 +113,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag as semanticsTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -123,6 +124,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -156,6 +159,8 @@ import java.time.Duration
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 @Composable
 fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpenSource: () -> Unit, vm: TodayViewModel = viewModel(), onOpenPrayer: (Prayer) -> Unit = {},
@@ -243,24 +248,16 @@ private fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): Loca
 /**
  * 0.27: a prayer's bell on the home screen goes round Sound → Notification → Silent → Sound (the owner, 28 November
  * 2026: "turn on the sound or press it again for the notification and press it again for silent";
- * [com.noor.prayer.alerts.AlertSettings.bellNext]), and a short line says what it is now ("Fajr: Notification"). The
- * change is saved in the app's scope, as any setting is.
+ * [com.noor.prayer.alerts.AlertSettings.bellNext]). The change is saved in the app's scope, as any setting is.
+ * (0.35) Its row itself says what it is now ([TimelineRow]'s answer); until 0.34 an Android toast at the screen's foot
+ * did, over the times.
  */
 @Composable
 private fun rememberBellCycle(): (Prayer, com.noor.prayer.alerts.AlertSettings) -> Unit {
     val context = androidx.compose.ui.platform.LocalContext.current
     val container = (context.applicationContext as com.noor.app.NoorApplication).container
-    // (0.27 review: the line's words in ui/adhan's rememberBellLine, which HomeBellDesignTest renders and checks.)
-    val line = com.noor.app.ui.adhan.rememberBellLine()
-    val toast = remember { arrayOfNulls<android.widget.Toast>(1) }
-    return remember(container, line) {
-        { p, alerts ->
-            val next = alerts.bellNext(p)
-            container.scope.launch { container.settings.updateAlerts { it.bellNext(p) } }
-            // (One line at a time: a quick second touch replaces the first's.)
-            toast[0]?.cancel()
-            toast[0] = android.widget.Toast.makeText(context, line(p, next), android.widget.Toast.LENGTH_SHORT).also { it.show() }
-        }
+    return remember(container) {
+        { p, _ -> container.scope.launch { container.settings.updateAlerts { it.bellNext(p) } } }
     }
 }
 
@@ -496,7 +493,7 @@ fun TodayContent(
             }
             // A light tick each time a new day settles, as with a physical date wheel.
             LaunchedEffect(pager) {
-                snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { haptics.feel(Feel.TICK) }
             }
             fun go(target: LocalDate) {
                 val page = DateWindow.pageOf(target)
@@ -706,7 +703,7 @@ private fun SkyHeader(
         val d = SkyDetent.of(s.events.map { it to g.dragX(s.path.fraction(it.second)) }, x, catchPx)
         if (d.caught?.first != caught?.first) {
             caught = d.caught
-            if (d.caught != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if (d.caught != null) haptics.feel(Feel.TICK)
         }
         val target = d.caught?.let { s.path.fraction(it.second) } ?: g.fractionAt(d.x)
         scope.launch { shown.animateTo(target.toFloat(), follow) }
@@ -1414,6 +1411,8 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
     val suhoor = stringResource(R.string.today_suhoor)
     val iftar = stringResource(R.string.today_iftar)
     val list = Prayer.entries
+    // (0.35) The word a touched bell says in its row.
+    val bellWord = com.noor.app.ui.adhan.rememberBellWord()
     // (0.25) [first], [last]: whether the row is the first or the last of its column (the line joins a column's rows).
     @Composable
     fun row(i: Int, first: Boolean, last: Boolean) {
@@ -1459,6 +1458,12 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             bellOn = alerting,
             bellText = stringResource(R.string.today_row_alert, stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
             onClick = { onOpenPrayer(p) }, onBell = { on -> onToggleAlert(p, on) },
+            // (0.35) What the touch makes it, said in the row: the same step the touch saves (bellNext).
+            bellAfter = {
+                val after = u.settings.alerts.bellNext(p)
+                val b = after.bell(p)
+                BellAnswer(com.noor.app.ui.adhan.bellSign(b), com.noor.app.ui.adhan.bellTone(b), bellWord(p, after))
+            },
             modifier = Modifier.arrives(i + 1, Opening.PANEL_AT),
         )
     }
@@ -1488,9 +1493,11 @@ private fun TimelineRow(
     height: Dp = 54.dp, minor: Boolean = false,
     bell: androidx.compose.ui.graphics.vector.ImageVector? = null, bellOn: Boolean = false, bellText: String? = null,
     bellTone: com.noor.app.ui.adhan.BellTone = if (bellOn) com.noor.app.ui.adhan.BellTone.GOLD else com.noor.app.ui.adhan.BellTone.GREY,
-    onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, bellAfter: (() -> BellAnswer)? = null, modifier: Modifier = Modifier,
 ) {
     val c = NoorTheme.colors
+    // (0.35) The bell's answer, while it is shown: read only by the status line ([RowStatus]) and the bell's spring.
+    val answer = remember { androidx.compose.runtime.mutableStateOf<BellAnswer?>(null) }
     // (0.25, second review: by day the passed prayers were too faint on the pale glass; textSecondary reads there.)
     val fg = if (passed) (if (c.isDark) c.textMuted else c.textSecondary) else c.textPrimary
     val sky = PrayerSkies.of(p)
@@ -1530,11 +1537,10 @@ private fun TimelineRow(
         }
         Spacer(Modifier.width(12.dp))
         // (0.25: with larger text a row grows before its words touch its edge: "Now" sat on the lit row's lower edge.)
-        Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
+        RowWords(Modifier.weight(1f).padding(vertical = 3.dp), name = {
             Text(name, style = (if (minor) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium).copy(fontWeight = if (isCurrent || isNext) FontWeight.SemiBold else FontWeight.Medium),
                 color = if (minor && !isNext && !isCurrent) c.textSecondary else fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            RowStatus(status, if (isCurrent) c.textSecondary else c.goldText)
-        }
+        }, status = status, color = if (isCurrent) c.textSecondary else c.goldText, answer = answer)
         if (time == null) Text("—", color = c.textMuted)
         else Row(verticalAlignment = Alignment.Bottom) {
             Text(time.first, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = if (minor) 18.sp else 22.sp, letterSpacing = (-0.3).sp,
@@ -1547,17 +1553,24 @@ private fun TimelineRow(
         if (bell != null) {
             val haptics = LocalHapticFeedback.current
             val change = stringResource(R.string.a027_bell_change)
+            // (0.35) The bell answers the touch with a small spring (with animations off Android ends it at once).
+            val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
             Box(
-                Modifier.size(48.dp).clip(CircleShape)
+                Modifier.size(48.dp).clip(CircleShape).testTag("row_bell")
                     .then(if (onBell != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = change) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onBell(!bellOn)
+                        haptics.feel(Feel.CLICK)
+                        bellAfter?.let { answer.value = it().copy(serial = System.nanoTime()) }
+                        scope.launch { pop.snapTo(0.72f); pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = 520f)) }
+                        onBell(!bellOn)
                     } else Modifier)
-                    .semantics { if (bellText != null) contentDescription = bellText },
+                    // (0.35) A polite live region: TalkBack says the bell's new name ("Alert: Notification") once it changes.
+                    .semantics { if (bellText != null) contentDescription = bellText; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
                 contentAlignment = Alignment.Center,
             ) {
                 // (The sign changes with a short cross-fade, so the touch is seen to have done something.)
                 // (0.31: the colour from the bell's kind, BellTone: Silent grey as in 0.26, Off fainter.)
-                androidx.compose.animation.Crossfade(bell to bellTone, label = "bell") { (b, tone) ->
+                androidx.compose.animation.Crossfade(bell to bellTone, Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }, label = "bell") { (b, tone) ->
                     // (The review: by day, Off's 30 % nearly vanished on the pale glass; 42 %, still under Silent's 55 %.)
                     val alpha = if (tone == com.noor.app.ui.adhan.BellTone.FAINT && !c.isDark) 0.42f else tone.alpha
                     val tint = if (tone == com.noor.app.ui.adhan.BellTone.GOLD) c.gold.copy(alpha = if (passed) 0.6f else 1f) else c.textMuted.copy(alpha = alpha)
@@ -1570,11 +1583,93 @@ private fun TimelineRow(
 
 private val NoFill: () -> Float = { 0f }
 
-/** (0.18.2) A row's status line in a scope of its own: the next prayer's "in 2 h 5 min" follows the clock alone. */
+/**
+ * (0.35) What a touched bell says in its row: the new kind's sign and word ("Notification", "Silent", "Adhan"), gold
+ * when it will sound, as the bell is. [serial]: each touch its own, so a quick second touch starts its time again.
+ */
+@androidx.compose.runtime.Immutable
+internal data class BellAnswer(val sign: androidx.compose.ui.graphics.vector.ImageVector, val tone: com.noor.app.ui.adhan.BellTone, val word: String, val serial: Long = 0L)
+
+/** (0.35) How long a bell's answer stays in its row, before Android's longer time for those who ask for it. */
+internal const val BELL_ANSWER_MS = 2_000L
+
+/**
+ * (0.18.2) A row's status line in a scope of its own: the next prayer's "in 2 h 5 min" follows the clock alone.
+ *
+ * (0.35, the owner: the toast at the screen's foot "covers some of the information ... implement it into the app
+ * itself") The row's name and line, and a touched bell's answer: for two seconds the answer takes the line's place,
+ * rising in as the line rises out, then gives it back the same way; a second touch changes the word in place. A row
+ * without a line makes room by lifting its name by half the answer's height. The row never changes size, in any
+ * language or text size: this layout reports the height of the name and the line alone (the answer stands where the
+ * line is, or in the room the lifted name leaves), and the movement is placement only, done in the layout phase from
+ * [answerIn] without composing anything again. Only this part reads the answer, and its time runs here.
+ */
 @Composable
-private fun RowStatus(status: @Composable () -> String?, color: Color) {
-    val text = status() ?: return
-    Text(text, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), color = color)
+private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @Composable () -> String?, color: Color, answer: androidx.compose.runtime.MutableState<BellAnswer?>) {
+    val a = answer.value
+    // The answer on show (kept while it leaves) and how far it is in (0..1).
+    val shown = remember { androidx.compose.runtime.mutableStateOf<BellAnswer?>(null) }
+    val answerIn = remember { androidx.compose.animation.core.Animatable(0f) }
+    val a11y = androidx.compose.ui.platform.LocalAccessibilityManager.current
+    LaunchedEffect(a) {
+        if (a != null) {
+            shown.value = a
+            launch { answerIn.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f)) }
+            kotlinx.coroutines.delay(a11y?.calculateRecommendedTimeoutMillis(BELL_ANSWER_MS, containsIcons = true, containsText = true) ?: BELL_ANSWER_MS)
+            if (answer.value == a) answer.value = null
+        } else if (shown.value != null) {
+            answerIn.animateTo(0f, tween(220))
+            shown.value = null
+        }
+    }
+    androidx.compose.ui.layout.Layout(
+        content = {
+            name()
+            Box { status()?.let { Text(it, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+            Box {
+                // One answer to the next: the word changes in place.
+                shown.value?.let { s -> androidx.compose.animation.Crossfade(s, label = "bellAnswer") { BellAnswerLine(it) } }
+            }
+        },
+        modifier = modifier,
+    ) { parts, c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val n = parts[0].measure(loose)
+        val line = parts[1].measure(loose)
+        val ans = parts[2].measure(loose)
+        val h = n.height + line.height
+        val w = c.constrainWidth(maxOf(n.width, line.width, ans.width))
+        layout(w, c.constrainHeight(h)) {
+            val t = answerIn.value
+            val top = (c.constrainHeight(h) - h) / 2
+            if (line.height > 0) {
+                n.placeRelative(0, top)
+                line.placeRelativeWithLayer(0, top + n.height) { alpha = 1f - t; translationY = -t * line.height * 0.5f }
+                ans.placeRelativeWithLayer(0, top + n.height) { alpha = t; translationY = (1f - t) * ans.height * 0.5f }
+            } else {
+                val lift = t * ans.height / 2f
+                n.placeRelative(0, top - kotlin.math.round(lift).toInt())
+                ans.placeRelativeWithLayer(0, top + n.height - kotlin.math.round(lift).toInt()) { alpha = t; translationY = (1f - t) * ans.height * 0.4f }
+            }
+        }
+    }
+}
+
+/** (0.35) The answer itself: the bell's small sign and its word, in the bell's colour (gold when it will sound). */
+@Composable
+private fun BellAnswerLine(a: BellAnswer) {
+    val c = NoorTheme.colors
+    val ink = when (a.tone) {
+        com.noor.app.ui.adhan.BellTone.GOLD -> c.goldText
+        com.noor.app.ui.adhan.BellTone.GREY -> c.textSecondary
+        com.noor.app.ui.adhan.BellTone.FAINT -> c.textMuted
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("bell_answer")) {
+        Icon(a.sign, null, tint = ink, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(a.word, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold), color = ink,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** No location yet: a dawn sky and one clear action. */

@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.noor.app.R
-import com.noor.app.ui.components.isArabicUi
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertMode
 import com.noor.prayer.alerts.AlertSettings
@@ -52,27 +51,24 @@ internal fun bellTone(b: Bell): BellTone = when (b) {
 }
 
 /**
- * (0.27) The short line shown once a bell is touched, from the settings as they are after the touch: "Fajr:
- * Notification", "Maghrib: Adhan" (what it plays again, as chosen). Shared by the home screen and its test, so the
- * line that is checked is the line that is shown.
+ * (0.35) The word a touched bell says in its row on the home screen, from the settings as they are after the touch:
+ * "Notification", "Silent", or what it plays again, as chosen ("Adhan"). Until 0.34 a line at the screen's foot (an
+ * Android toast, "Fajr: Notification") said it, over the times (the owner: "it doesn't cover some of the information").
+ * Shared by the home screen and HomeBellDesignTest, so the word that is checked is the word that is shown.
  */
 @Composable
-internal fun rememberBellLine(): (Prayer, AlertSettings) -> String {
-    val ar = isArabicUi()
-    val words = com.noor.app.ui.components.uiWords()
-    val now = stringResource(R.string.a027_bell_now)
+internal fun rememberBellWord(): (Prayer, AlertSettings) -> String {
     val sound = stringResource(R.string.adhan_mode_sound)
     val modes = AlertMode.entries.associateWith { stringResource(modeLabel(it)) }
     val off = stringResource(R.string.adhan_off)
-    return remember(ar, words, now, sound, modes, off) {
+    return remember(sound, modes, off) {
         { p, after ->
-            val what = when (after.bell(p)) {
+            when (after.bell(p)) {
                 Bell.SOUND -> modes[after.alert(p).mode] ?: sound
                 Bell.NOTIFICATION -> modes.getValue(AlertMode.NOTIFICATION)
                 Bell.SILENT -> modes.getValue(AlertMode.SILENT)
                 Bell.OFF -> off
             }
-            String.format(now, words?.prayer(p) ?: if (ar) p.ar else p.en, what)
         }
     }
 }

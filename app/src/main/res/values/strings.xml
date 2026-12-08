@@ -297,6 +297,9 @@
     <string name="kw_numerals">digits numbers Arabic-Indic</string>
     <string name="kw_time">clock 12 24 hour AM PM</string>
     <string name="kw_theme">dark light night day theme appearance system</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">Vibration</string>
+    <string name="kw_vibration">vibration vibrate haptics haptic touch feedback</string>
     <string name="kw_watch">Galaxy Wear OS smartwatch watch face tile complication</string>
     <string name="lib_region_haramain">Makkah and Madinah</string>
     <string name="lib_region_middle_east">Middle East</string>

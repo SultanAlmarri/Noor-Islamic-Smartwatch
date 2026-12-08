@@ -349,6 +349,9 @@
     <string name="kw_numerals">цифры числа арабско-индийские</string>
     <string name="kw_time">часы время 12 24 часовой AM PM</string>
     <string name="kw_theme">тёмная светлая ночь день тема оформление системная</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">Вибрация</string>
+    <string name="kw_vibration">вибрация вибро тактильный отклик касание</string>
     <string name="kw_watch">Galaxy Wear OS смарт-часы часы циферблат плитка усложнение виджет</string>
     <string name="lib_region_haramain">Мекка и Медина</string>
     <string name="lib_region_middle_east">Ближний Восток</string>

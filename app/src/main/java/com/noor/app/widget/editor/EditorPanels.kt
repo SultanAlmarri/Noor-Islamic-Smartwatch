@@ -99,6 +99,8 @@ import com.noor.app.widget.WidgetLayout
 import com.noor.app.widget.WidgetPalette
 import com.noor.app.widget.WidgetTap
 import java.time.Instant
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.withFeel
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The tabs
@@ -551,7 +553,7 @@ private fun ColourChoice(value: Int, key: String, onChange: (Int, String?) -> Un
     var custom by remember { mutableStateOf(value !in SWATCHES) }
     val own = stringResource(R.string.w_custom)
     SwatchRow(SWATCHES, value.takeIf { !custom }, fill = { solid(it) }, name = { stringResource(SWATCH_NAMES[SWATCHES.indexOf(it).coerceAtLeast(0)]) }, trailing = {
-        Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.RadioButton, onClick = withTick { custom = true }), contentAlignment = Alignment.Center) {
+        Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.RadioButton, onClick = withFeel(Feel.TICK) { custom = true }), contentAlignment = Alignment.Center) {
             Text(own, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = if (custom) c.onGold else c.textSecondary,
                 modifier = Modifier.padding(start = 4.dp).clip(RoundedCornerShape(50)).background(if (custom) c.goldFill else c.glassRaised).heightIn(min = 36.dp).padding(horizontal = 14.dp, vertical = 8.dp))
         }

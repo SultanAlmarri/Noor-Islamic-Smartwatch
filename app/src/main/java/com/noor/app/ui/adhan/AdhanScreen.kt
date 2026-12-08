@@ -96,6 +96,8 @@ import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertMode
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.alerts.PrayerAlert
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /**
  * Something that stands between the user's choices and an alert that sounds, and the one action that fixes it.
@@ -476,7 +478,7 @@ internal fun VolumeRow(value: Float, key: Any?, label: String, f: Formatter, onS
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         IconTile(Icons.AutoMirrored.Rounded.VolumeUp)
         Spacer(Modifier.width(12.dp))
-        NoorSlider(vol, { v -> if ((v / 10).toInt() != (vol / 10).toInt()) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); vol = v },
+        NoorSlider(vol, { v -> if ((v / 10).toInt() != (vol / 10).toInt()) haptics.feel(Feel.TICK); vol = v },
             5f..100f, label, Modifier.weight(1f), onValueChangeFinished = { onSet(vol.toInt()) })
         Spacer(Modifier.width(10.dp))
         // (0.21: on one line; with large text "80%" broke into "80" over "%".)

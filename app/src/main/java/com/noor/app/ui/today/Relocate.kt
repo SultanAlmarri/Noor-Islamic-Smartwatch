@@ -73,6 +73,8 @@ import com.noor.app.R
 import com.noor.app.data.Relocator
 import com.noor.app.data.ResolvedPlace
 import com.noor.app.ui.components.LocalAmbientMotion
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 import com.noor.app.ui.theme.Sky
 import kotlin.math.cos
 import kotlin.math.sin
@@ -236,6 +238,7 @@ internal fun LocateAnswer(e: Relocator.Event?, arabic: Boolean, onTurnOn: () -> 
     var shown by remember { mutableStateOf<Pair<Long, LocateWords>?>(null) }
     var visible by remember { mutableStateOf(false) }
     val a11y = LocalAccessibilityManager.current
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     LaunchedEffect(e?.id) {
         if (e == null || words == null) { visible = false; return@LaunchedEffect }
         // (0.35 bug hunt) Each answer once: the screen left and come back to within the answer's 20 s showed it again.
@@ -243,6 +246,8 @@ internal fun LocateAnswer(e: Relocator.Event?, arabic: Boolean, onTurnOn: () -> 
         if (!hold) LocateShown.id = e.id
         shown = e.id to words
         visible = true
+        // (0.35) Felt as it comes: done (a place, or still here), or not.
+        if (!hold) haptics.feel(if (e.outcome is Relocator.Outcome.Found) Feel.CONFIRM else Feel.REJECT)
         if (hold) return@LaunchedEffect
         val base = when { words.action -> 7_000L; words.more != null -> 5_500L; else -> 3_500L }
         val ms = a11y?.calculateRecommendedTimeoutMillis(base, containsIcons = true, containsText = true, containsControls = words.action) ?: base

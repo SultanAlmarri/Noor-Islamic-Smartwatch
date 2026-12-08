@@ -354,6 +354,9 @@
     <!-- long -->
     <string name="kw_time">Uhr 12 24 Stunden AM PM Zeitformat</string>
     <string name="kw_theme">dunkel hell Nacht Tag Design Erscheinungsbild System</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">Vibration</string>
+    <string name="kw_vibration">Vibration vibrieren Haptik Berührung Feedback</string>
     <string name="kw_watch">Galaxy Wear OS Smartwatch Uhr Zifferblatt Kachel Komplikation</string>
     <string name="lib_region_haramain">Mekka und Medina</string>
     <string name="lib_region_middle_east">Naher Osten</string>

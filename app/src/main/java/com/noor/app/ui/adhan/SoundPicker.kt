@@ -76,6 +76,9 @@ import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.SoundIds
 import java.time.Duration
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
+import com.noor.app.ui.components.withFeel
 
 /**
  * Which parts a sound picker shows (0.27: one picker for a prayer, every prayer, and an alarm). [phone]: the phone's
@@ -311,7 +314,7 @@ private fun PickRow(
     val c = NoorTheme.colors
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.RadioButton, onClick = withTick(onTap)).semantics { selected = chosen }
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.RadioButton, onClick = withFeel(Feel.TICK, onTap)).semantics { selected = chosen }
                 .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -441,7 +444,7 @@ internal fun <T> SmallSegmented(options: List<Pair<T, String>>, selected: T, onS
             Box(
                 Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(8.dp)).then(if (on) Modifier.background(SegmentedColors.thumb(c)) else Modifier)
                     .clickable(role = Role.RadioButton) {
-                        if (!on) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        if (!on) haptics.feel(Feel.TICK)
                         onSelect(value)
                     }
                     .semantics { this.selected = on }.padding(horizontal = 12.dp),
