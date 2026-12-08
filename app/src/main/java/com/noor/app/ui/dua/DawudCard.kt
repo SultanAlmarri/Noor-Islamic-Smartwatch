@@ -209,7 +209,6 @@ private val PrayingFigure: ImageVector by lazy {
         limb(4.4f) { moveTo(8.3f, 13.5f); curveTo(10.4f, 10.0f, 13.2f, 8.2f, 16.4f, 8.3f) } // the back, rising to the hips
         limb(3.8f) { moveTo(16.6f, 8.6f); lineTo(15.3f, 16.2f) } // the thighs, down to the knees
         limb(2.6f) { moveTo(15.3f, 16.6f); lineTo(21.2f, 16.6f) } // the shins, on the ground
-        limb(2.1f) { moveTo(9.3f, 14.2f); lineTo(8.4f, 17.0f) } // the arm, the hand on the ground by the head
     }.build()
 }
 
