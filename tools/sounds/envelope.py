@@ -7,11 +7,11 @@ which lets its light swell with each phrase of the call and settle in the pauses
 
 Reads every Adhan in app/src/main/assets/sounds/library.json (each whole and each opening), exactly the file that
 plays, and writes app/src/main/assets/voice/<name>.env next to nothing else. Run by build_library.py after it writes
-the sounds, so an envelope always belongs to the file beside it (EnvelopeAssetsTest checks each one's length against
+the sounds, so an envelope always belongs to the file beside it (VoiceEnvelopeTest checks each one's length against
 the file's).
 
 How: the file decoded to mono at 8 kHz (ffmpeg); the loudness of each 50 ms (RMS, in dB); set against the file's own
-loud phrases (0 at 30 dB under its 95th percentile, 1 at it and above), so a quiet recording swells as fully as a
+loud phrases (0 at 20 dB under its 95th percentile, 1 at it and above), so a quiet recording swells as fully as a
 loud one; then eased as a light is, quickly up (80 ms) and slowly down (450 ms), so the light follows phrases rather
 than syllables and never flickers.
 
@@ -26,7 +26,7 @@ import sys
 
 RATE = 20          # values a second
 DECODE_HZ = 8000   # enough for a voice's loudness
-RANGE_DB = 30.0
+RANGE_DB = 20.0   # (30 left the reverberant recordings, Egypt's, almost without pauses)
 ATTACK_S = 0.08
 RELEASE_S = 0.45
 MAGIC = b"ENV1"

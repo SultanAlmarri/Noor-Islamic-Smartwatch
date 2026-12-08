@@ -115,12 +115,15 @@ class RingScreenTest {
         rule.onNodeWithTag("ring_hide").performClick(); rule.waitForIdle()
         assertEquals("a tap within the first moments does not stop", 0, stops)
         assertEquals("nor hide", 0, hides)
-        // A finger that landed then and lifts after them does nothing either.
+        // A finger that landed then and lifts after them does nothing either: the button stays off (and shows no press)
+        // until that finger has lifted, and is there for the next.
         stop().performTouchInput { down(center) }; rule.waitForIdle()
         rule.mainClock.advanceTimeBy(TAP_GUARD_MS); rule.waitForIdle()
-        stop().assertIsEnabled()
+        stop().assertIsNotEnabled()
         stop().performTouchInput { up() }; rule.waitForIdle()
         assertEquals("a press that began in the first moments does not stop when it lifts after them", 0, stops)
+        rule.mainClock.advanceTimeByFrame(); rule.waitForIdle()
+        stop().assertIsEnabled()
         // A press is not a tap: it stops when the finger lifts, and a finger that slides off before lifting does nothing.
         stop().performTouchInput { down(center) }; rule.waitForIdle()
         assertEquals("a finger that has landed has not stopped it yet", 0, stops)

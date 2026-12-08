@@ -133,7 +133,7 @@ internal data class RingSky(
 
         private fun smooth(a: Double, b: Double, x: Double): Double { val t = ((x - a) / (b - a)).coerceIn(0.0, 1.0); return t * t * (3 - 2 * t) }
 
-        /** (0.35) The true dawn's band at the Sun's height [elevationDeg] in the morning: it rises from 19.5 degrees down to its fullest at 17, and is lost in the day's own light by 3 degrees down. */
+        /** (0.35) The true dawn's band at the Sun's height [elevationDeg] in the morning: it rises from 20.5 degrees down to its fullest at 18 (Fajr by the usual angles), and is lost in the day's own light by 3 degrees down. */
         fun dawnBand(elevationDeg: Double, evening: Boolean): Float =
             if (evening) 0f else (smooth(-20.5, -18.0, elevationDeg) * (1.0 - smooth(-9.0, -3.0, elevationDeg))).toFloat()
 
@@ -292,8 +292,9 @@ private fun DrawScope.drawRingMoon(m: RingMoon, sky: RingSky, limbY: Float, lit:
     if (a <= 0f) return
     drawCircle(Brush.radialGradient(0f to MoonHalo.copy(alpha = 0.26f * a * (0.3f + 0.7f * m.lit)), 0.35f to MoonHalo.copy(alpha = 0.08f * a * (0.3f + 0.7f * m.lit)), 1f to Color.Transparent,
         center = c, radius = r * 6f), r * 6f, c)
-    // Its disc hides the stars behind it; its dark part shows faintly (the Earth's light on it).
-    drawCircle(sky.skyAt(m.y), r, c, alpha = a)
+    // Its disc hides the stars behind it; its dark part shows faintly (the Earth's light on it). By day there are no stars
+    // to hide and its dark part is the sky's own blue: only the lit part is drawn.
+    if (sky.night > 0f) drawCircle(sky.skyAt(m.y), r, c, alpha = a * sky.night)
     drawCircle(MoonHalo, r, c, alpha = 0.10f * a * sky.night)
     val path = lit ?: moonLitPath(m, r)
     translate(c.x, c.y) { drawPath(path, MoonLight, alpha = a) }

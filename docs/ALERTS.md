@@ -194,15 +194,18 @@ be examined, so which of these he met is not known):
   break between the number and its unit, in all eleven languages.
 - **Hide and keep playing** (the Adhan) is a quiet line at the top, under the status bar, with a sign pointing down
   (0.35 review: under Stop it was the sleepy thumb's likeliest miss, and the worst one: the screen goes and the Adhan
-  plays on). 48 dp high; read on the sky at every hour (`RingContrastTest`).
+  plays on). 48 dp high; read on the sky at every hour (`RingContrastTest`). On a phone lying down it stands in the
+  top corner at the end of a line (right in English, left in Arabic) beside the words, where there is room, so the
+  words keep their place above the light over the edge.
 - **Snoozed**, nothing is left to touch: "Snoozed until 4:57" is said over the time for 2.5 s
   (`AdhanAlertActivity.SNOOZED_STAYS_MS`) and the screen goes. (In the first round of 0.35, as in 0.33, a "Stop alarm"
   stayed where Stop had been for half a minute: a second drowsy tap there cancelled the snooze with no way back. The
   snoozed notification keeps its "Stop alarm".)
 - **Touches by mistake**: a touch that begins in the first 350 ms the controls are in sight (`TAP_GUARD_MS`, counted
   from the first frame), or in the first 600 ms after the screen changes (`PHASE_GUARD_MS`: Done coming where Stop was),
-  does nothing, shows no press, and does nothing when it lifts later either (the buttons are not yet enabled, so a
-  press that began then is not theirs). Nothing more: a button that asks for more is the slide again.
+  does nothing, shows no press, and does nothing when it lifts later either (`EarlyPress` in `RingScreen.kt`: a
+  button keeps itself off until a finger that landed during the guard has lifted; a screen reader or a keyboard are
+  not touches and are not held). Nothing more: a button that asks for more is the slide again.
 - **A volume key** while it rings does what the largest button does: stops the Adhan, snoozes an alarm that has Snooze,
   stops one that has none, as Google's and Samsung's clocks do; the key is taken (its repeats and release too), so the
   volume does not change (`AdhanAlertActivity.dispatchKeyEvent`, `RingState.onVolumeKey`). Not ringing (snoozed,
@@ -213,7 +216,7 @@ be examined, so which of these he met is not known):
   (`AdhanAlertActivity.close`, `RingLeavesAtOnceTest`); the only motion after is the window's own exit, 200 ms
   (`res/anim/ring_leave.xml`: it fades and opens a little outwards from the foot, letting go of its light), during
   which what is behind it is already the user's. The buttons are there from the first frame (the sky and the words come
-  in over about half a second, `ENTER_MS`); the half-second guard is the only wait. Nothing flashes: the alarm's light
+  in over about half a second, `ENTER_MS`); the guard (350 ms) is the only wait. Nothing flashes: the alarm's light
   swells and settles in its 1.3 s beat.
 - **The light of the moment**: the sky is the sky of the Sun's height at the user's place as it rings (`RingSky.of`,
   from 0.33: Fajr's blues with stars, Dhuhr's day, Asr's late light, Maghrib's sunset with the Sun on the edge, Isha's

@@ -93,16 +93,13 @@ class RingLeavesAtOnceTest {
             assertTrue(a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP)))
             assertEquals("a volume key snoozes an alarm that has Snooze", AdhanService.ACTION_SNOOZE, shadowOf(app).nextStartedService?.action)
             assertFalse("and does not stop it", a.isFinishing)
-            // (0.35 review) The service snoozes it (the sound stops): the screen says until when for a moment, and goes.
-            sounding(null)
-            org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
-            assertFalse("\"Snoozed until\" is said for a moment", a.isFinishing)
-            // (Its wait may be kept by the looper's clock or by the real one: both are let run, five seconds at most.)
-            val give = System.currentTimeMillis() + 5_000
-            while (!a.isFinishing && System.currentTimeMillis() < give) {
-                org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS); Thread.sleep(20)
-            }
-            assertTrue("then the screen goes by itself: nothing is left for a second tap", a.isFinishing)
         }
+        // (0.35 review) The service snoozes it (the sound stops): the screen says until when for a moment, and goes. (The
+        // screen's waits run on the test's clock, which moves only when told.)
+        sounding(null)
+        rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+        alarmScreen.onActivity { a -> assertFalse("\"Snoozed until\" is said for a moment", a.isFinishing) }
+        rule.mainClock.advanceTimeBy(AdhanAlertActivity.SNOOZED_STAYS_MS); rule.waitForIdle()
+        alarmScreen.onActivity { a -> assertTrue("then the screen goes by itself: nothing is left for a second tap", a.isFinishing) }
     }
 }
