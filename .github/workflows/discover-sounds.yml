@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "adhan (the Adhan list), alerts (0.27's alert-sound candidates), alerts035 (0.35's wide range) or alerts035b / alerts035c (its second and third rounds)"
+        description: "adhan (the Adhan list), alerts (0.27's alert-sound candidates), alerts035 (0.35's wide range) or alerts035b / alerts035c / alerts035d (its second, third and fourth rounds)"
         required: false
         default: adhan
 
@@ -73,7 +73,7 @@ jobs:
   # bells and chimes, clocks and alarms). tools/sounds/discover_035.py lists them and fetches the review audio (mono,
   # 44.1 kHz FLAC, at most 150 s each, the original's SHA-1 checked), packed one archive per kind.
   alerts035:
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.what == 'alerts035' || inputs.what == 'alerts035b' || inputs.what == 'alerts035c') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.what == 'alerts035' || inputs.what == 'alerts035b' || inputs.what == 'alerts035c' || inputs.what == 'alerts035d') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -84,6 +84,9 @@ jobs:
         run: |
           if [ "${{ inputs.what }}" = "alerts035b" ]; then
             python3 tools/sounds/discover_035.py out --fetch tools/sounds/discover_035_round2.json
+          elif [ "${{ inputs.what }}" = "alerts035d" ]; then
+            python3 tools/sounds/discover_035.py out --fetch tools/sounds/discover_035_round4.json \
+              --search tools/sounds/discover_035_round4_search.json
           elif [ "${{ inputs.what }}" = "alerts035c" ]; then
             python3 tools/sounds/discover_035.py out --fetch tools/sounds/discover_035_round3.json \
               --search tools/sounds/discover_035_round3_search.json
@@ -98,7 +101,7 @@ jobs:
       - name: Publish the list and the candidates' audio
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.what == 'alerts035c' && 'sound-research-035c' || inputs.what == 'alerts035b' && 'sound-research-035b' || 'sound-research-035' }}
+          tag_name: ${{ inputs.what == 'alerts035d' && 'sound-research-035d' || inputs.what == 'alerts035c' && 'sound-research-035c' || inputs.what == 'alerts035b' && 'sound-research-035b' || 'sound-research-035' }}
           name: Alert-sound candidates for 0.35 (research, for review)
           prerelease: true
           body: |
