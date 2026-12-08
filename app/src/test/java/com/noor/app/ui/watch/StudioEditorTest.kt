@@ -271,7 +271,7 @@ class StudioEditorTest {
         // (0.35: the backgrounds are two rows now; the fonts are further down.)
         text("Kufi").performScrollTo(); tap("Kufi"); assertEquals(com.noor.prayer.face.FaceFont.KUFI, s.design.theme.font)
         // One's own colours, and the face's language and numbers, each behind one row.
-        said("Your own colours").performClick(); rule.waitForIdle()
+        said("Your own colours").performScrollTo().performClick(); rule.waitForIdle()
         for (t in listOf("Highlights", "Main text", "Small text", "Background colour")) text(t).assertExists()
         tap("Highlights"); text("Choose a colour").assertExists(); tap("Done")
         tap("Done")
