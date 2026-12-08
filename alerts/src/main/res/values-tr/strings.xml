@@ -49,8 +49,8 @@
     <!-- long -->
     <string name="noor_alarm_after">%2$s vaktinden %1$s sonra</string>
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="one">%1$s dk ertele</item>
-        <item quantity="other">%1$s dk ertele</item>
+        <item quantity="one">%1$s dk ertele</item>
+        <item quantity="other">%1$s dk ertele</item>
     </plurals>
     <string name="noor_alarm_snoozed">Ertelendi: %1$s</string>
     <string name="noor_alarm_dismiss">Kapat</string>

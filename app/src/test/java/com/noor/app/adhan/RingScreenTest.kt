@@ -14,6 +14,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.performKeyInput
@@ -51,10 +55,11 @@ import java.time.ZoneId
 /**
  * (0.33; 0.35) What the hand can do on the ringing screen, and what it cannot do by mistake: Stop is one large button,
  * tapped (0.35: the slide could not be done half asleep), which acts when the finger lifts, not when it lands, does
- * nothing in the first half second the screen is up, and only once; a screen reader's click and a keyboard's Enter
- * stop; an alarm has Snooze (glass, above Stop and apart from it) and no Hide, the Adhan Hide and no Snooze; snoozed,
- * Stop is "Stop alarm" and cancels the snooze; an ended sound has Done alone, and the controls that have gone cannot be
- * touched or read out. The page is not composed again as time passes, and its clock stands still while the screen is
+ * nothing for a touch that began in the first moments the screen is up (nor shows a press), and only once; a screen
+ * reader's click and a keyboard's Enter stop; an alarm that has Snooze has it as the large gold button and Stop as glass
+ * above it, apart, never taller than it even in the largest text (0.35, the lead's decision), and no Hide; the Adhan Hide (at the top, far from Stop: 0.35 review) and no
+ * Snooze; snoozed, nothing is left to touch (0.35 review: the screen says until when and goes); an ended sound has Done
+ * alone, which takes no touch in its first moments either, and the controls that have gone cannot be touched or read out. The page is not composed again as time passes, and its clock stands still while the screen is
  * out of sight. One method: a single activity serves it all.
  */
 @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -75,7 +80,8 @@ class RingScreenTest {
     private val progress = mutableFloatStateOf(0.1f)
     private var remaining by mutableStateOf<String?>("3:20")
     private var clock by mutableStateOf("5:12" to "AM")
-    private var stops = 0; private var snoozes = 0; private var hides = 0; private var dones = 0; private var cancels = 0
+    private var stops = 0; private var snoozes = 0; private var hides = 0; private var dones = 0
+    private var fontScale by mutableStateOf(1f)
 
     private fun stop() = rule.onNodeWithTag("ring_stop")
     private var inputModes: androidx.compose.ui.input.InputModeManager? = null
@@ -87,23 +93,34 @@ class RingScreenTest {
             CompositionLocalProvider(LocalAmbientMotion provides motion) {
                 NoorTheme(ThemeMode.DARK) {
                     inputModes = androidx.compose.ui.platform.LocalInputModeManager.current
-                    if (case == 1) RingScreen(ui, phase, { clock }, { stops++ }, { snoozes++ }, { hides++ }, { dones++ },
-                        progress = { progress.floatValue }, remaining = { remaining }, snoozedAt = "4:57" to "AM", onStopSnoozed = { cancels++ })
+                    val d = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
+                        if (case == 1) RingScreen(ui, phase, { clock }, { stops++ }, { snoozes++ }, { hides++ }, { dones++ },
+                            progress = { progress.floatValue }, remaining = { remaining }, snoozedAt = "4:57" to "AM")
+                    }
                 }
             }
         }
         rule.waitForIdle()
-        /** The screen comes up again, as a new alert's does, and its first half second passes. */
+        /** The screen comes up again, as a new alert's does, and its first moments pass. */
         fun again() { case = 9; rule.waitForIdle(); case = 1; rule.waitForIdle(); rule.mainClock.advanceTimeBy(TAP_GUARD_MS + 100); rule.waitForIdle() }
+        /** The screen changes ([to]), and the first moments after the change pass. */
+        fun becomes(to: RingPhase) { phase = to; rule.waitForIdle(); rule.mainClock.advanceTimeBy(PHASE_GUARD_MS + 100); rule.waitForIdle() }
 
         // ---- Stop ----
-        // A touch in the first half second the screen is up (a hand that was already on the glass) does nothing.
+        // A touch in the first moments the screen is up (a hand that was already on the glass) does nothing, and shows no press.
         rule.mainClock.advanceTimeBy(200); rule.waitForIdle()
+        stop().assertIsNotEnabled()
         stop().performClick(); rule.waitForIdle()
-        rule.onNodeWithText("Hide and keep playing").performClick(); rule.waitForIdle()
-        assertEquals("a tap within the first half second does not stop", 0, stops)
+        rule.onNodeWithTag("ring_hide").performClick(); rule.waitForIdle()
+        assertEquals("a tap within the first moments does not stop", 0, stops)
         assertEquals("nor hide", 0, hides)
+        // A finger that landed then and lifts after them does nothing either.
+        stop().performTouchInput { down(center) }; rule.waitForIdle()
         rule.mainClock.advanceTimeBy(TAP_GUARD_MS); rule.waitForIdle()
+        stop().assertIsEnabled()
+        stop().performTouchInput { up() }; rule.waitForIdle()
+        assertEquals("a press that began in the first moments does not stop when it lifts after them", 0, stops)
         // A press is not a tap: it stops when the finger lifts, and a finger that slides off before lifting does nothing.
         stop().performTouchInput { down(center) }; rule.waitForIdle()
         assertEquals("a finger that has landed has not stopped it yet", 0, stops)
@@ -152,10 +169,13 @@ class RingScreenTest {
         rule.onNodeWithText("−3:20", substring = true, useUnmergedTree = true).assertIsDisplayed()
         assertTrue("the Adhan has no Snooze", rule.onAllNodes(SemanticsMatcher("snooze") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Snooze" in it.text } }).fetchSemanticsNodes().isEmpty())
         again(); stops = 0
-        rule.onNodeWithText("Hide and keep playing").assertHasClickAction().performClick(); rule.waitForIdle()
+        val hide = rule.onNodeWithTag("ring_hide")
+        hide.assert(hasText("Hide and keep playing")).assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, hides)
-        assertTrue("Hide is 48 dp high at least", rule.onNodeWithText("Hide and keep playing").getUnclippedBoundsInRoot().let { it.bottom - it.top } >= 47.9.dp)
-        assertTrue("Hide stands under Stop", rule.onNodeWithText("Hide and keep playing").getUnclippedBoundsInRoot().top >= stop().getUnclippedBoundsInRoot().bottom)
+        assertTrue("Hide is 48 dp high at least", height(hide) >= 47.9.dp)
+        // (0.35 review) At the top, over the words, far from Stop: never where a thumb feeling for Stop lands.
+        assertTrue("Hide stands over the words", hide.getUnclippedBoundsInRoot().bottom <= rule.onNodeWithTag("ring_words").getUnclippedBoundsInRoot().top)
+        assertTrue("Hide is far from Stop", stop().getUnclippedBoundsInRoot().top - hide.getUnclippedBoundsInRoot().bottom >= 300.dp)
         stop().performClick(); rule.waitForIdle()
         assertEquals(1, stops)
 
@@ -167,30 +187,36 @@ class RingScreenTest {
         assertTrue("an alarm's name stands over its time", rule.onNodeWithText("25 minutes before Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <=
             rule.onNodeWithText("5:12", useUnmergedTree = true).getUnclippedBoundsInRoot().top + 0.5.dp)
         assertTrue("an alarm has no Hide", rule.onAllNodes(SemanticsMatcher("hide") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Hide" in it.text } }).fetchSemanticsNodes().isEmpty())
-        // (0.35) Snooze is a second button: above Stop, apart from it, and smaller, so a hand feeling for Stop does not land on it.
+        // (0.35, the lead's decision) An alarm that has Snooze: the large gold button at the foot snoozes (as its volume keys
+        // do); Stop is the second button, of glass, above it and apart, smaller, plainly "Stop", 56 dp high at least.
         val snooze = rule.onNodeWithTag("ring_snooze")
         snooze.assert(hasText("Snooze 10 min"))
-        assertTrue("Snooze is 56 dp high at least", height(snooze) >= 56.dp)
-        assertTrue("Stop is the larger", height(stop()) > height(snooze) && stop().getUnclippedBoundsInRoot().let { it.right - it.left } > snooze.getUnclippedBoundsInRoot().let { it.right - it.left })
-        assertTrue("Snooze stands above Stop, 16 dp apart at least", stop().getUnclippedBoundsInRoot().top - snooze.getUnclippedBoundsInRoot().bottom >= 16.dp)
+        stop().assert(hasText("Stop"))
+        assertTrue("Stop is 56 dp high at least", height(stop()) >= 56.dp)
+        assertTrue("Snooze is the large one (72 dp, the foot's width)", height(snooze) >= 72.dp && snooze.getUnclippedBoundsInRoot().let { it.right - it.left } >= 300.dp)
+        assertTrue("Snooze is the larger", height(snooze) > height(stop()) && snooze.getUnclippedBoundsInRoot().let { it.right - it.left } > stop().getUnclippedBoundsInRoot().let { it.right - it.left })
+        assertTrue("Stop stands above Snooze, 16 dp apart at least", snooze.getUnclippedBoundsInRoot().top - stop().getUnclippedBoundsInRoot().bottom >= 16.dp)
         snooze.assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, snoozes)
         assertEquals("Snooze does not stop", 0, stops)
-        // Snoozed (0.33 review): the time it rings again is the large time, under "Snoozed until"; Snooze has gone; Stop
-        // stays and now stops the alarm altogether.
+        // Snoozed (0.33 review): the time it rings again is the large time, under "Snoozed until"; (0.35 review) nothing
+        // is left to touch: the screen goes in a moment (the activity), the notification keeps "Stop alarm".
         val wordsTop = rule.onNodeWithTag("ring_words").getUnclippedBoundsInRoot().top
-        phase = RingPhase.SNOOZED; rule.waitForIdle()
+        becomes(RingPhase.SNOOZED)
         rule.onNodeWithContentDescription("Snoozed until 4:57 AM").assertIsDisplayed()
         assertTrue("the time now has given way to 4:57", rule.onAllNodes(SemanticsMatcher("5:12") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "5:12" } }, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertEquals("the words do not move when it is snoozed", wordsTop, rule.onNodeWithTag("ring_words").getUnclippedBoundsInRoot().top)
         assertTrue("Snooze has gone, to touch and to read", rule.onAllNodes(SemanticsMatcher("snooze") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Snooze 10 min" in it.text } }).fetchSemanticsNodes().isEmpty())
-        stop().assert(hasText("Stop alarm")).assertIsDisplayed()
-        stop().performClick(); rule.waitForIdle()
-        assertEquals("Stop alarm cancels the snooze", 1, cancels)
-        assertEquals("and does not stop anything else", 0, stops)
+        assertTrue("Stop has gone too, to touch and to read", rule.onAllNodesWithTag("ring_stop").fetchSemanticsNodes().isEmpty())
 
         // ---- Ended: Done alone, under what has finished (0.33 review) ----
-        ui = fajr; phase = RingPhase.ENDED; rule.waitForIdle()
+        // (0.35 review) Done takes no touch in the first moments after it comes where Stop was: a second tap does nothing.
+        rule.mainClock.autoAdvance = false
+        ui = fajr; phase = RingPhase.ENDED; rule.waitForIdle(); rule.mainClock.advanceTimeBy(300); rule.waitForIdle()
+        rule.onNodeWithText("Done").performClick(); rule.waitForIdle()
+        assertEquals("a tap in Done's first moments does nothing", 0, dones)
+        rule.mainClock.advanceTimeBy(PHASE_GUARD_MS); rule.waitForIdle()
+        rule.mainClock.autoAdvance = true
         rule.onNodeWithText("Adhan finished · Makkah", useUnmergedTree = true).assertIsDisplayed()
         assertTrue("Done is 56 dp high at least", rule.onNodeWithText("Done").getUnclippedBoundsInRoot().let { it.bottom - it.top } >= 56.dp)
         rule.onNodeWithText("Done").assertHasClickAction().performClick(); rule.waitForIdle()
@@ -199,6 +225,16 @@ class RingScreenTest {
             n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Stop" in it.text || "Hide" in it.text }
         }).fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithTag("ring_stop").fetchSemanticsNodes().isEmpty())
+
+        // ---- The largest text (0.35 review): the glass button is never taller than the gold one ----
+        phase = RingPhase.RINGING; ui = alarm; fontScale = 2f; again()
+        assertTrue("at 200% the glass Stop (${height(stop())}) is not taller than the gold Snooze (${height(rule.onNodeWithTag("ring_snooze"))})",
+            height(stop()) <= height(rule.onNodeWithTag("ring_snooze")) + 0.5.dp)
+        // The glass Stop stops, and does not snooze.
+        stops = 0; snoozes = 0
+        stop().performClick(); rule.waitForIdle()
+        assertEquals(1, stops); assertEquals(0, snoozes)
+        fontScale = 1f; ui = fajr
 
         // ---- Time passing composes only the words that change ----
         rule.mainClock.autoAdvance = false

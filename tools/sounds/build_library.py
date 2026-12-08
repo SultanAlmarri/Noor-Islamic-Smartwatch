@@ -16,6 +16,7 @@ Outputs
                                 (watch; whole Adhans are sent from the phone on demand)
   alerts/src/main/res/raw/noor_backup_adhan.ogg   the default Adhan's opening, byte for byte (BackupSoundTest)
   docs/SOUNDS.md                attribution and the exact edits made to each recording
+  app/src/main/assets/voice/    (0.35) each Adhan's loudness, for the ringing screen's light (envelope.py)
 
 Edits are limited to: keeping only the wanted part (cut in silence or in a pause, never inside a sound), a short
 fade-in/out, a high-pass (70 Hz for voices; for the alert sounds, below the sound itself, to take away rumble), one
@@ -457,6 +458,9 @@ def main(sources_dir, root, keep_whole=False, keep_adhans=False, only=None):
             json.dump(dict(version=1, sounds=entries + effects), f, ensure_ascii=False, indent=1)
 
     write_doc(os.path.join(root, "docs/SOUNDS.md"), doc, fxdoc)
+    # (0.35) The ringing screen's light follows each Adhan's voice: its loudness, written beside the files that play.
+    import envelope
+    envelope.write_all(root)
     print(f"{len(entries)} Adhans, {len(effects)} alert sounds; phone "
           f"{sum(os.path.getsize(os.path.join(phone, x)) for x in os.listdir(phone)) // 1024} KB, watch "
           f"{sum(os.path.getsize(os.path.join(watch, x)) for x in os.listdir(watch)) // 1024} KB")

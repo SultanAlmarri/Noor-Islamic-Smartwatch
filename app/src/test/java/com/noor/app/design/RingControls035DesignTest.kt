@@ -15,7 +15,10 @@ import com.noor.app.adhan.RingPhase
 import com.noor.app.adhan.RingScreen
 import com.noor.app.adhan.RingSky
 import com.noor.app.adhan.RingUi
+import com.noor.app.adhan.VoiceEnvelope
+import com.noor.app.adhan.ringSkyAt
 import com.noor.app.adhan.ringUi
+import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -32,8 +35,10 @@ import java.time.ZonedDateTime
  * for sleeping people"; "top notch, the best in the world"; "breathtaking ... think outside the box"), four ways
  * ([RingControls]), each in the same moments: the Adhan of Fajr by night and of Dhuhr by day, an alarm with Snooze by
  * night and by day, and that alarm snoozed; in English and Arabic. Then, for GLOW (chosen) and ORB, what moves, as
- * stills: the halo's breath and Stop pressed; and the chosen way at Fajr, Dhuhr, Asr, Maghrib and Isha, and an alarm
- * at 3 a.m., each under the sky of its moment.
+ * stills: the halo's breath and Stop pressed; the light following the Adhan's voice (0.35 review: Makkah's real
+ * envelope, at moments of a phrase and of a pause); and the chosen way at Fajr, Dhuhr, Asr, Maghrib and Isha over
+ * Dubai on 13 November 2026 (a young crescent after sunset), and an alarm at 3 a.m. on 25 November 2026 (the Moon a day
+ * after full, high in the west), with Snooze (its gold button snoozes) and without (its gold button stops), each under the sky of its own moment, worked out as the phone does ([ringSkyAt]).
  * Pictures: build/design/ring/c035_*.png, a sheet per style and language. Software renders, not photos of a phone.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -52,23 +57,29 @@ class RingControls035DesignTest {
     private var progress by mutableStateOf(-1f)
     private var remaining by mutableStateOf<String?>(null)
     private var style by mutableStateOf(RingControls.Chosen)
+    private var voice by mutableStateOf(-1f)
+    private val dubaiPoint = GeoPoint(25.2048, 55.2708)
+    private fun moment(d: Int, h: Int, m: Int) = ringSkyAt(ZonedDateTime.of(2026, 11, d, h, m, 0, 0, dubai).toInstant(), dubaiPoint, dubai)
 
-    private fun alarm(ar: Boolean, sun: Pair<Double, Boolean>): RingUi {
+    private fun alarm(ar: Boolean, sun: Pair<Double, Boolean>): RingUi = alarm(ar, RingSky.of(sun.first, sun.second))
+    private fun alarm(ar: Boolean, sky: RingSky): RingUi {
         val relation = if (ar) "25 دقيقة قبل الفجر" else "25 minutes before Fajr"
         val body = listOf((if (ar) "الفجر 5:12 ص" else "Fajr 5:12 AM"), if (ar) "دبي" else "Dubai").joinToString(" · ")
-        return ringUi(Playing(relation, body, at(4, 47), 2, if (ar) "غفوة 10 دقائق" else "Snooze 10 min", loop = true, maxSeconds = 600, snoozeMinutes = 10), ar, dubai, RingSky.of(sun.first, sun.second))
+        // (As the alert writes it since 0.35: a space that does not break between the number and its unit.)
+        return ringUi(Playing(relation, body, at(4, 47), 2, if (ar) "غفوة 10\u00A0دقائق" else "Snooze 10\u00A0min", loop = true, maxSeconds = 600, snoozeMinutes = 10), ar, dubai, sky)
     }
 
-    private fun adhan(p: Prayer, ar: Boolean, time: String, sun: Pair<Double, Boolean>): RingUi {
+    private fun adhan(p: Prayer, ar: Boolean, time: String, sun: Pair<Double, Boolean>): RingUi = adhan(p, ar, time, RingSky.of(sun.first, sun.second))
+    private fun adhan(p: Prayer, ar: Boolean, time: String, sky: RingSky): RingUi {
         val name = if (ar) p.ar else p.en
         return ringUi(Playing(if (ar) "حان وقت صلاة $name" else "Time for $name", "$time · ${if (ar) "دبي" else "Dubai"}", at(12, 0), prayer = p), ar, dubai,
-            RingSky.of(sun.first, sun.second), if (ar) "مكة المكرمة" else "Makkah", adhan = true)
+            sky, if (ar) "مكة المكرمة" else "Makkah", adhan = true)
     }
 
     @Test fun threeWays() {
         val h = RingShots(rule)
         h.screen = { ui?.let { u -> RingScreen(u, phase, { clock }, {}, {}, {}, {}, progress = { progress }, remaining = { remaining }, snoozedAt = until,
-            insets = WindowInsets(top = 32.dp, bottom = 24.dp), controls = style) } }
+            voice = { voice }, insets = WindowInsets(top = 32.dp, bottom = 24.dp), controls = style) } }
         h.start()
         for (s in RingControls.entries) for (ar in listOf(false, true)) {
             style = s; h.arabic = ar
@@ -111,20 +122,37 @@ class RingControls035DesignTest {
             }
             h.motion = false
         }
+        // ---- The light following the voice: the Adhan of Makkah at five moments, from its real envelope ----
+        style = RingControls.Chosen; h.motion = true; h.generation++
+        val makkah = VoiceEnvelope.parse(java.io.File("src/main/assets/voice/adhan_makkah.env").readBytes())!!
+        ui = adhan(Prayer.ASR, false, "3:05 PM", moment(13, 15, 5)); clock = "3:06" to "PM"; progress = 0.2f; remaining = "2:40"; phase = RingPhase.RINGING; until = null
+        // (Moments of a pause, rising, a phrase at its fullest, and falling away: the light eases to each in about a tenth of a second.)
+        val moments = (0 until makkah.lengthMs.toInt() step 250).map { it.toLong() }
+        val quiet = moments.first { it > 8_000 && makkah.at(it) < 0.1f }
+        val loud = moments.first { it > quiet && makkah.at(it) > 0.95f }
+        val picks = listOf(quiet, moments.first { it > quiet && makkah.at(it) in 0.35f..0.6f }, loud, moments.first { it > loud && makkah.at(it) < 0.5f }, moments.first { it > loud + 3_000 && makkah.at(it) < 0.12f })
+        voice = makkah.at(picks[0]); h.advance(1600)
+        val voiced = picks.mapIndexed { i, t -> voice = makkah.at(t); h.advance(400); h.save("c035_voice_$i") }
+        h.sheet("c035_voice_sheet", voiced)
+        voice = -1f; h.motion = false
         // ---- The time of day: the chosen way at each prayer's moment over Dubai, and an alarm at 3 a.m. ----
         style = RingControls.Chosen; h.bars = true
         for (ar in listOf(false, true)) {
             h.arabic = ar
             val l = if (ar) "ar" else "en"
             val am = if (ar) "ص" else "AM"; val pm = if (ar) "م" else "PM"
-            val day = listOf(Triple(Prayer.FAJR, "5:12" to am, -18.0 to false), Triple(Prayer.DHUHR, "12:05" to pm, 49.0 to false), Triple(Prayer.ASR, "3:14" to pm, 26.0 to true),
-                Triple(Prayer.MAGHRIB, "5:40" to pm, -0.8 to true), Triple(Prayer.ISHA, "6:55" to pm, -18.0 to true)).map { (p, c, sun) ->
-                ui = adhan(p, ar, "${c.first} ${c.second}", sun); clock = c; progress = 0.4f; remaining = "1:58"; phase = RingPhase.RINGING; until = null
+            // (Dubai's times on 13 November 2026, to the minute.)
+            val day = listOf(Triple(Prayer.FAJR, "5:12" to am, moment(13, 5, 12)), Triple(Prayer.DHUHR, "12:00" to pm, moment(13, 12, 0)), Triple(Prayer.ASR, "3:05" to pm, moment(13, 15, 5)),
+                Triple(Prayer.MAGHRIB, "5:32" to pm, moment(13, 17, 32)), Triple(Prayer.ISHA, "6:46" to pm, moment(13, 18, 46))).map { (p, c, sky) ->
+                ui = adhan(p, ar, "${c.first} ${c.second}", sky); clock = c; progress = 0.4f; remaining = "1:58"; phase = RingPhase.RINGING; until = null
                 h.shot("c035_day_${p.name.lowercase()}_$l")
             }
-            ui = alarm(ar, -55.0 to false); clock = "3:00" to am; progress = -1f; remaining = null
-            h.sheet("c035_day_sheet_$l", day + h.shot("c035_day_alarm_3am_$l"))
+            ui = alarm(ar, moment(25, 3, 0)); clock = "3:00" to am; progress = -1f; remaining = null
+            val withSnooze = h.shot("c035_day_alarm_3am_$l")
+            // (The same alarm without Snooze: its gold button is Stop.)
+            ui = ui!!.copy(snoozeLabel = null)
+            h.sheet("c035_day_sheet_$l", day + withSnooze + h.shot("c035_day_alarm_3am_nosnooze_$l"))
         }
-        assertTrue(h.saved.size == RingControls.entries.size * 2 * 6 + 2 * 2 * 6 + 2 * 7)
+        assertTrue("${h.saved.size} pictures", h.saved.size == RingControls.entries.size * 2 * 6 + 2 * 2 * 6 + 6 + 2 * 8)
     }
 }

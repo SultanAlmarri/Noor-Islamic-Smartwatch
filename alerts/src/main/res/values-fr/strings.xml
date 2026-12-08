@@ -48,9 +48,9 @@
     <string name="noor_alarm_before">%1$s avant %2$s</string>
     <string name="noor_alarm_after">%1$s après %2$s</string>
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="one">Répéter dans %1$s min</item>
-        <item quantity="many">Répéter dans %1$s min</item>
-        <item quantity="other">Répéter dans %1$s min</item>
+        <item quantity="one">Répéter dans %1$s min</item>
+        <item quantity="many">Répéter dans %1$s min</item>
+        <item quantity="other">Répéter dans %1$s min</item>
     </plurals>
     <string name="noor_alarm_snoozed">Répété jusqu’à %1$s</string>
     <string name="noor_alarm_dismiss">Ignorer</string>

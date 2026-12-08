@@ -36,7 +36,6 @@ import com.noor.app.data.Numerals
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
-import com.noor.app.rememberSun
 import com.noor.app.ui.adhan.clockAt
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.isArabicUi
@@ -63,7 +62,10 @@ import java.time.ZoneId
  * sound almost as soon as it had come); and it leaves by dissolving, not at a stroke.
  *
  * 0.35: Stop is a button, tapped (the slide could not be done half asleep: docs/ALERTS.md); and a volume key, while it
- * rings, does what the largest button does, as Google's and Samsung's clocks do ([RingState.onVolumeKey]).
+ * rings, does what the largest button does, as Google's and Samsung's clocks do ([RingState.onVolumeKey]). Snoozed, the
+ * screen says until when for a moment and goes ([SNOOZED_STAYS_MS]; the notification keeps "Stop alarm"). The sky is
+ * the moment's, the Moon's and the afternoon's light included ([ringSkyAt]); the Adhan's light follows its voice
+ * ([VoiceEnvelope]).
  */
 class AdhanAlertActivity : AppCompatActivity() {
     private val ring = RingState()
@@ -113,22 +115,36 @@ class AdhanAlertActivity : AppCompatActivity() {
                     while (true) { ring.sample(AdhanService.progress, System.currentTimeMillis()); delay(250) }
                 }
             }
-            // The phases' own ends: a snoozed alarm (0.33 review: with the time it rings again, and the Stop that now
-            // cancels it) and an ended sound stay half a minute at most, no longer holding the screen on; leaving
-            // dissolves and closes.
+            // The phases' own ends: an ended sound stays half a minute at most, no longer holding the screen on; a snoozed
+            // alarm says until when for a moment and goes (0.35 review: a "Stop alarm" left where Stop was, for half a
+            // minute, was there for a second drowsy tap to cancel the snooze, with no way back; the notification has it).
             LaunchedEffect(ring.phase) {
                 when (ring.phase) {
                     RingPhase.RINGING -> window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    RingPhase.SNOOZED, RingPhase.ENDED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave() }
+                    RingPhase.SNOOZED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(SNOOZED_STAYS_MS); ring.leave() }
+                    RingPhase.ENDED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave() }
                     // (Stopped elsewhere: the notification's Stop, a call. The screen's own buttons close it at once, below.)
                     RingPhase.LEAVING -> close()
                 }
             }
 
-            // The sky of this moment at the user's place (the pages' own, [rememberSun]); before the settings are read
-            // (a frame or two, while the screen is still coming out of the dark) the blue hour.
-            val sun = s?.let { rememberSun(it) }
-            val sky = remember(sun) { sun?.let { RingSky.of(it.first, it.second) } ?: RingSky.Unknown }
+            // The sky of this moment at the user's place, worked out off the main thread (the Sun, the afternoon, the
+            // Moon: [ringSkyAt]) and again each minute; until it is known (a frame or two, while the screen is still
+            // coming out of the dark) the screen waits, as it does for the settings, and after a moment shows the blue hour.
+            val place = remember(s) { s?.let { runCatching { PrayerProvider.place(it) }.getOrNull() } }
+            val minute by produceState(System.currentTimeMillis() / 60_000) {
+                while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); value = System.currentTimeMillis() / 60_000 }
+            }
+            val moment by produceState<RingSky?>(null, place, minute) {
+                val p = place
+                value = if (p == null) null else withContext(Dispatchers.Default) { runCatching { ringSkyAt(Instant.now(), p.point, p.zone) }.getOrNull() }
+            }
+            val sky = moment ?: RingSky.Unknown
+            // (0.35) The Adhan's voice as light: its envelope, for one of the library's Adhans; an alarm breathes in its beat.
+            val envelope by produceState<VoiceEnvelope?>(null, playing?.asset, playing?.alarmId) {
+                val p = playing
+                value = if (p == null || p.alarmId != 0 || p.loop) null else withContext(Dispatchers.IO) { VoiceEnvelope.load(context, p.asset) }
+            }
             val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
             val ui = remember(playing, arabic, uiw, zone, sky, sound, parted, ring.soundIsTheChosen) {
                 playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
@@ -138,14 +154,18 @@ class AdhanAlertActivity : AppCompatActivity() {
             }
             NoorTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
-                    if (ui != null && (s != null || waited)) RingScreen(
+                    if (ui != null && ((s != null && (moment != null || place == null)) || waited)) RingScreen(
                         ui, ring.phase, clock = { clock },
                         onStop = ::stopSound,
                         onSnooze = ::snoozeAlarm,
                         onHide = { ring.leave(); close() }, onDone = { ring.leave(); close() },
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
                         snoozedAt = until,
-                        onStopSnoozed = { ring.playing?.let { AdhanService.cancelSnooze(this, it.snoozeSlot) }; ring.leave(); close() },
+                        voice = voice@{
+                            val e = envelope ?: return@voice -1f
+                            val at = ring.positionAt(System.currentTimeMillis())
+                            if (at < 0) -1f else e.at(at)
+                        },
                     )
                 }
             }
@@ -194,7 +214,11 @@ class AdhanAlertActivity : AppCompatActivity() {
         else { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, R.anim.ring_leave) }
     }
 
-    private companion object { const val ENDED_STAYS_MS = 30_000L }
+    internal companion object {
+        const val ENDED_STAYS_MS = 30_000L
+        /** (0.35 review) How long "Snoozed until …" is said before the screen goes. */
+        const val SNOOZED_STAYS_MS = 2_500L
+    }
 }
 
 /**
@@ -223,6 +247,9 @@ internal class RingState {
         private set
 
     private var seenAtMs = 0L
+    /** (0.35) The player's last known place in the sound and when it was read: where it is now is worked out from them. */
+    private var anchorPositionMs = -1L
+    private var anchorAtMs = 0L
     private var heardAtMs = 0L
     private var lastPositionMs = 0
     private var lastDurationMs = 0
@@ -239,7 +266,7 @@ internal class RingState {
             // them) rings afresh. The same sound told again (0.33 review: the effect that tells it runs again when the
             // sound's name has been read) changes nothing: a screen that is leaving after Stop or Hide keeps leaving.
             if (playing != now || phase == RingPhase.ENDED || phase == RingPhase.SNOOZED) {
-                seenAtMs = nowMs; heardAtMs = 0L; lastPositionMs = 0; lastDurationMs = 0
+                seenAtMs = nowMs; heardAtMs = 0L; lastPositionMs = 0; lastDurationMs = 0; anchorPositionMs = -1L
                 progress.floatValue = -1f; remainingSeconds = -1; soundIsTheChosen = true; snoozedUntilMs = 0L; snoozeAskedMs = 0L
                 level.floatValue = if (now.gradualSeconds > 0) RISE_FROM else 1f
                 phase = RingPhase.RINGING
@@ -269,6 +296,7 @@ internal class RingState {
         val now = playing ?: return
         if (phase != RingPhase.RINGING || p == null) return
         if (heardAtMs == 0L && p.positionMs > 0) heardAtMs = nowMs - p.positionMs
+        if (p.positionMs > 0) { anchorPositionMs = p.positionMs.toLong(); anchorAtMs = nowMs }
         if (now.gradualSeconds > 0 && heardAtMs > 0) {
             // (The player's own rise: from a twentieth to the whole, as the square of the time.)
             val f = ((nowMs - heardAtMs) / (now.gradualSeconds * 1000f)).coerceIn(0f, 1f)
@@ -300,6 +328,13 @@ internal class RingState {
     private var snoozeAskedMs = 0L
 
     fun leave() { phase = RingPhase.LEAVING }
+
+    /**
+     * (0.35) Where the player is in the sound at [nowMs] (ms), from its last reading moved on by the time since (at most a
+     * second: a player that has stalled is not run ahead of); below 0 when it is not known or the sound is not ringing.
+     */
+    fun positionAt(nowMs: Long): Long =
+        if (anchorPositionMs < 0 || phase != RingPhase.RINGING) -1L else anchorPositionMs + (nowMs - anchorAtMs).coerceIn(0L, 1000L)
 
     /** Whether the volume key now held down was taken by the screen (its repeats and its release are taken too). */
     private var keyTaken = false
@@ -386,7 +421,10 @@ internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky:
         null, Prayer.SHURUQ -> parts.firstOrNull() ?: p.title
         else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, words).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
     }
-    val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + (if (parted) body.take(1) else emptyList()) + body.drop(1)
+    // (0.35 review: once the clock has moved on, the prayer's own time says whose it is: "Fajr 5:12 AM · Dubai", not two
+    // unlabelled times one over the other.)
+    val own = if (parted) body.take(1).map { if (prayer == null || prayer == Prayer.SHURUQ) it else "$name $it" } else emptyList()
+    val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + own + body.drop(1)
     return RingUi(false, prayer, name, p.title, facts, sound, null, sky, adhan = adhan && prayer != Prayer.SHURUQ)
 }
 

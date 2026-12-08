@@ -48,12 +48,12 @@
     <string name="noor_alarm_before">%1$s قبل %2$s</string>
     <string name="noor_alarm_after">%1$s بعد %2$s</string>
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="zero">غفوة %1$s دقيقة</item>
+        <item quantity="zero">غفوة %1$s دقيقة</item>
         <item quantity="one">غفوة دقيقة واحدة</item>
         <item quantity="two">غفوة دقيقتين</item>
-        <item quantity="few">غفوة %1$s دقائق</item>
-        <item quantity="many">غفوة %1$s دقيقة</item>
-        <item quantity="other">غفوة %1$s دقيقة</item>
+        <item quantity="few">غفوة %1$s دقائق</item>
+        <item quantity="many">غفوة %1$s دقيقة</item>
+        <item quantity="other">غفوة %1$s دقيقة</item>
     </plurals>
     <string name="noor_alarm_snoozed">مؤجل حتى %1$s</string>
     <string name="noor_alarm_dismiss">إلغاء</string>

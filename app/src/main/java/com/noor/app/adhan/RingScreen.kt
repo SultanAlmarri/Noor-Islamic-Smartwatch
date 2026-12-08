@@ -69,6 +69,10 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -119,9 +123,9 @@ internal enum class RingPhase {
     /** The sound played to its end: what it was stays, with one way out (Done). */
     ENDED,
     /**
-     * Snooze was pressed: the time it rings again is the large time, under "Snoozed until"; Stop stays where it was, in
-     * glass now, as "Stop alarm", and stops the alarm altogether (the snooze is cancelled). The screen no longer holds
-     * the phone awake.
+     * Snooze was pressed: the time it rings again is the large time, under "Snoozed until", for a moment, and the screen
+     * goes (0.35 review: no button stays where Stop was, for a second sleepy tap to find; the notification keeps
+     * "Stop alarm"). The screen no longer holds the phone awake.
      */
     SNOOZED,
     /** The screen is leaving (Stop, Hide, Done, or what sounded was stopped elsewhere): everything dissolves. */
@@ -168,10 +172,11 @@ internal data class RingType(
 
 /**
  * (0.35) How the ringing controls are drawn: the chosen way and the concepts it was chosen from (their renders:
- * `RingControls035DesignTest`, docs/ALERTS.md). Each has Stop at the foot, large, one tap, and Snooze apart from it.
- * GOLD: Stop a full-width gold button, Snooze a narrower pane of glass above it. GLOW (chosen): the same, and Stop is
- * the light over the Earth's edge gathered into a bar of gold, its halo breathing with the sound. ORB: Stop the light
- * of the moment as a round sun on the edge. PAIR: Snooze and Stop side by side, of one size.
+ * `RingControls035DesignTest`, docs/ALERTS.md). Each has one large gold button at the foot, one tap (Stop; on an alarm
+ * that has Snooze, Snooze), and the second choice apart from it. GOLD: the gold button the foot's width, the second
+ * choice (an alarm's Stop) a narrower pane of glass above it. GLOW (chosen): the same, and the gold button is the light
+ * over the Earth's edge gathered into a bar of gold, its halo breathing with the sound. ORB: the gold button the light
+ * of the moment as a round sun on the edge. PAIR: the two side by side, of one size.
  */
 internal enum class RingControls { GOLD, GLOW, ORB, PAIR;
     companion object { val Chosen = GLOW }
@@ -222,18 +227,23 @@ internal object RingDebug {
 /**
  * The ringing screen (0.33; docs/RING_033_NOTES.md): the Earth's edge under the sky of the moment ([RingSky]); what
  * sounds and the time over it; and on the Earth, in the thumb's reach, what the hand can do. (0.35, the owner: "I couldn't
- * swipe to turn it off ... easy to use even for sleeping people") Stop is one large gold button, tapped, at the foot;
- * an alarm's Snooze is a pane of glass above it, smaller and apart, so that a hand half asleep cannot take one for the
- * other; the Adhan's "Hide and keep playing" is a quiet line under Stop. A touch in the first half second the screen is
- * up does nothing ([TAP_GUARD_MS]: the hand that was already on the glass, a pocket), and a button acts when the finger
- * lifts, not when it lands. A volume key does the same as the largest button (the activity: Stop, or an alarm's Snooze).
+ * swipe to turn it off ... easy to use even for sleeping people") The Adhan's Stop is one large gold button, tapped, at
+ * the foot, and so is an alarm's that has no Snooze; an alarm that has Snooze has Snooze there (as an iPhone does, and
+ * as its volume keys do), and Stop a pane of glass above it, smaller and apart, so that a hand half asleep cannot take
+ * one for the other; the Adhan's "Hide and keep playing" is a quiet line at the top, under the status bar, far from Stop (0.35
+ * review: under Stop it was the sleepy thumb's likeliest miss, and the worst one). A touch that begins in the first
+ * moments the controls are in sight does nothing, nor one that begins in the first moments after the screen changes
+ * ([TAP_GUARD_MS], [PHASE_GUARD_MS]: the hand that was already on the glass, a pocket, a second tap), and a button acts
+ * when the finger lifts, not when it lands. A volume key does the same as the largest button (the activity: Stop, or an
+ * alarm's Snooze).
  *
  * Nothing here is composed again as time passes but the few words that change ([clock], [remaining]); what moves
  * ([progress], [level], the breathing) is read while drawing only.
  *
  * @param clock the time now and its AM or PM (null: left out).
  * @param snoozedAt a snoozed alarm's time to ring again, and its AM or PM: the large time while [phase] is SNOOZED.
- * @param onStopSnoozed Stop ("Stop alarm") while snoozed: the alarm will not ring again.
+ * @param voice (0.35) the Adhan's loudness where it is now, 0..1, from its envelope ([VoiceEnvelope]); below 0 when it
+ *   is not known (an alarm, a sound of the user's, before the player is heard): the light then breathes on its own.
  * @param progress how far the sound has come, 0..1; below 0 when that cannot be said (an alarm rings over and over).
  * @param remaining the time the sound has left ("2:41"), or null.
  * @param level the sound's loudness against what it rises to, 0..1 ("Start softly"): the light rises with it.
@@ -244,7 +254,7 @@ internal fun RingScreen(
     onStop: () -> Unit, onSnooze: () -> Unit, onHide: () -> Unit, onDone: () -> Unit,
     modifier: Modifier = Modifier,
     progress: () -> Float = { -1f }, remaining: () -> String? = { null }, level: () -> Float = { 1f },
-    snoozedAt: Pair<String, String?>? = null, onStopSnoozed: () -> Unit = {},
+    snoozedAt: Pair<String, String?>? = null, voice: () -> Float = { -1f },
     /** What the system's bars and the display's cutouts take (the renders give a phone's, which Robolectric has not). */
     insets: WindowInsets = WindowInsets.safeDrawing,
     type: RingType = RingType.Chosen,
@@ -255,6 +265,11 @@ internal fun RingScreen(
     // The seconds the picture has been alive (below 0: still). At most thirty times a second, and only while the
     // screen is in sight: with the screen off nothing here runs.
     val time = remember { mutableFloatStateOf(-1f) }
+    // (0.35) The voice's light: the envelope eased a little more each frame ([voiceLight]), and how far the light has
+    // passed from its own breathing to the voice ([voiceMix], over a second, either way: never at a stroke).
+    val voiceLight = remember { mutableFloatStateOf(-1f) }
+    val voiceMix = remember { mutableFloatStateOf(0f) }
+    val currentVoice by rememberUpdatedState(voice)
     val enter = remember { Animatable(if (motion) 0f else 1f) }
     val leave by animateFloatAsState(if (phase == RingPhase.LEAVING) 1f else 0f, tween(if (motion) 240 else 0), label = "leave")
     val ringing by animateFloatAsState(if (phase == RingPhase.RINGING) 1f else 0f, tween(if (motion) 420 else 0), label = "ringing")
@@ -272,18 +287,36 @@ internal fun RingScreen(
                 var first = -1L; var last = 0L
                 while (true) withFrameNanos { t ->
                     if (first < 0) first = t
-                    if (t - last >= 32_000_000L) { last = t; time.floatValue = (t - first) / 1e9f; RingDebug.ticks++ }
+                    if (t - last >= 32_000_000L) {
+                        last = t; time.floatValue = (t - first) / 1e9f; RingDebug.ticks++
+                        val v = currentVoice()
+                        if (v >= 0f) {
+                            val was = voiceLight.floatValue
+                            voiceLight.floatValue = if (was < 0f) v else was + (v - was) * 0.5f
+                            voiceMix.floatValue = (voiceMix.floatValue + 0.032f).coerceAtMost(1f)
+                        } else voiceMix.floatValue = (voiceMix.floatValue - 0.032f).coerceAtLeast(0f)
+                    }
                 }
             }
         }
     }
     val limb = remember { mutableFloatStateOf(0f) }
-    // (0.35) The buttons take no touch for the first half second the screen is up: a hand that was on the glass as it
-    // lit, or a pocket. Read only when a button is touched, so it composes nothing again.
+    // (0.35) The buttons take no touch that begins in the first moments they are in sight ([TAP_GUARD_MS], counted from
+    // the first frame), nor in the first moments after the screen changes ([PHASE_GUARD_MS]: Done coming in where Stop
+    // was): a hand that was on the glass as it lit, a pocket, a second tap. A touch that began before then does nothing
+    // when it lifts, and shows no press. Only the buttons are composed again when it changes.
     var armed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(TAP_GUARD_MS); armed = true }
+    val firstGuard = remember { booleanArrayOf(true) }
+    LaunchedEffect(phase) {
+        armed = false
+        if (firstGuard[0]) { firstGuard[0] = false; withFrameNanos { }; delay(TAP_GUARD_MS) } else delay(PHASE_GUARD_MS)
+        armed = true
+    }
+    val hideShown by animateFloatAsState(if (phase == RingPhase.RINGING) 1f else 0f, tween(if (motion) 260 else 0), label = "hide")
     val sky = ui.sky
     val alarm = ui.alarm
+    // How strongly the light is lit now, 0..1: its own breath, or the voice's ([voice]); read while drawing only.
+    val light = remember(alarm) { { lightOf(time.floatValue, alarm, voiceLight.floatValue, voiceMix.floatValue) } }
     // (Each part comes in after the one before it, a twelfth of the way apart: the sky, the words, the controls.)
     fun entered(i: Int): Float = ((enter.value - i * 0.085f) / (1f - 6 * 0.085f)).coerceIn(0f, 1f)
 
@@ -293,15 +326,23 @@ internal fun RingScreen(
         val rise = with(LocalDensity.current) { 14.dp.toPx() }
         fun Modifier.arrives(i: Int) = graphicsLayer { val e = entered(i); alpha = e * (1f - leave); translationY = (1f - e) * rise }
 
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(0) }) { drawRingSky(sky, limb.floatValue) }
+        Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = entered(0) }.drawWithCache {
+            val l = limb.floatValue
+            // (The Moon's lit part, made once for its phase.)
+            val lit = sky.moon?.let { moonLitPath(it, RingMoon.RADIUS.toPx()) }
+            onDrawBehind { drawRingSky(sky, l, lit) }
+        })
         Canvas(Modifier.fillMaxSize().graphicsLayer {
             val t = time.floatValue
-            // The light breathes with the sound: slowly for the Adhan, in an alarm's own beat for an alarm; still once it has ended.
-            val breath = when {
+            // The light breathes with the sound: slowly for the Adhan, in an alarm's own beat for an alarm; still once it
+            // has ended. (0.35) With the Adhan's envelope it swells with each phrase of the call and settles between them.
+            val own = when {
                 t < 0f -> 1f
                 alarm -> 0.70f + 0.30f * sin(PI.toFloat() * t / ALARM_BEAT).let { it * it }
                 else -> 0.86f + 0.14f * sin(2f * PI.toFloat() * t / 4.8f)
             }
+            val m = if (alarm || t < 0f) 0f else voiceMix.floatValue
+            val breath = own * (1f - m) + (0.66f + 0.34f * voiceLight.floatValue.coerceAtLeast(0f)) * m
             val alive = 0.80f + (breath - 0.80f) * ringing
             alpha = entered(0) * (0.40f + 0.60f * level().coerceIn(0f, 1f)) * alive * (1f - 0.45f * leave)
             transformOrigin = TransformOrigin(0.5f, if (size.height > 0f) limb.floatValue / size.height else 1f)
@@ -309,7 +350,7 @@ internal fun RingScreen(
             scaleX = k; scaleY = k
         }) { drawRingGlow(sky, limb.floatValue) }
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(0) }) { drawRingEarth(sky, limb.floatValue) }
-        if (!alarm) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(3) * (1f - leave) }) { drawRingArc(progress(), limb.floatValue) }
+        if (!alarm) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(3) * (1f - leave) }) { drawRingArc(progress(), limb.floatValue, rim = sky.rim, sun = sky.sunAlpha) }
         // An alarm rings: two rings of light leave the Earth's edge in its beat, one half a beat after the other, and
         // fade as they rise. Each is one line drawn once; only its layer's size and strength change.
         else if (motion) for (k in 0..1) Canvas(Modifier.fillMaxSize().graphicsLayer {
@@ -319,29 +360,42 @@ internal fun RingScreen(
             transformOrigin = TransformOrigin(0.5f, (limb.floatValue + size.width * RingSky.EARTH_R) / size.height)
             val s = 1f + 0.09f * p
             scaleX = s; scaleY = s
-            alpha = entered(2) * ringing * (1f - leave) * (1f - p) * 0.75f
+            // (0.35 review: gone by six tenths of its rise, so that in a still it is never a second horizon.)
+            alpha = entered(2) * ringing * (1f - leave) * (1f - p / 0.6f).coerceAtLeast(0f) * 0.75f
         }) { drawRingRipple(limb.floatValue) }
+        // The low Sun, over the Adhan's line on the edge and behind the Earth.
+        if (sky.sunAlpha > 0f) Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = entered(0) }.drawWithCache {
+            val l = limb.floatValue
+            val earth = earthPath(size.width, l)
+            onDrawBehind { drawRingSun(sky, l, earth) }
+        })
 
         Layout(
             content = {
-                Words(ui, clock, snoozedAt.takeIf { phase == RingPhase.SNOOZED }, { snoozeOpen.value }, wide, short, type, Modifier.testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) { arrives(it) }
+                Words(ui, clock, snoozedAt.takeIf { phase == RingPhase.SNOOZED }, { snoozeOpen.value }, wide, short, type, Modifier.layoutId("words").testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) { arrives(it) }
                 // (Measured, never placed: how much "Snoozed until" adds to an alarm's words when it has opened.)
-                if (ui.alarm) Box(Modifier.clearAndSetSemantics { }) { SnoozedCaption(wide) }
-                Box(Modifier.testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                if (ui.alarm) Box(Modifier.layoutId("caption").clearAndSetSemantics { }) { SnoozedCaption(wide) }
+                // (0.35 review) The Adhan's "Hide and keep playing": at the top, far from Stop.
+                if (!ui.alarm) Box(Modifier.layoutId("hide").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)).graphicsLayer { alpha = hideShown * (1f - leave) }) {
+                    TopHide(onHide, { armed }, phase == RingPhase.RINGING)
+                }
+                Box(Modifier.layoutId("foot").testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp)
                     .graphicsLayer { alpha = 1f - leave }) {
-                    Controls(ui, phase, wide, short, controls, time, remaining, { armed }, onStop, onSnooze, onHide, onDone, onStopSnoozed)
+                    Controls(ui, phase, wide, short, controls, time, remaining, { armed }, light, onStop, onSnooze, onDone)
                 }
             },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, constraints ->
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
-            val foot = measurables.last().measure(loose)
+            val foot = measurables.first { it.layoutId == "foot" }.measure(loose)
+            val hide = measurables.firstOrNull { it.layoutId == "hide" }?.measure(loose)
             val limbY = constraints.maxHeight - foot.height
             // (0.33 review) The words never touch the status bar: a clear gap under it, and under 24 dp where a window
-            // reports no bar at all.
-            val top = (insets.getTop(this).coerceAtLeast(MIN_BAR.roundToPx()) + (if (short) BAR_GAP_SHORT else BAR_GAP).roundToPx()).toFloat()
-            val words = measurables[0].measure(loose.copy(maxHeight = Constraints.Infinity))
+            // reports no bar at all. (0.35) "Hide and keep playing" stands just under the bar, the words under it.
+            val bar = insets.getTop(this).coerceAtLeast(MIN_BAR.roundToPx())
+            val top = (bar + (hide?.height ?: 0) + (if (short) BAR_GAP_SHORT else BAR_GAP).roundToPx()).toFloat()
+            val words = measurables.first { it.layoutId == "words" }.measure(loose.copy(maxHeight = Constraints.Infinity))
             // The words' top stands at one height on every screen of a size, whatever rings and in whatever state ([ANCHOR]
             // of the way down under the bar: an alarm with or without Snooze or a name of its own, the Adhan, the ended
             // and the snoozed screens), so nothing moves when one becomes another; and never so low that they reach the
@@ -356,7 +410,7 @@ internal fun RingScreen(
             // Snooze, by night or by day. So an alarm is placed as if "Snoozed until" were already open over its time (the
             // part of it not yet open is kept free under the words), and as if its controls held Snooze (an alarm without
             // it has a lower Earth, not lower words). Higher, never lower, than the light over the edge allows.
-            val caption = if (ui.alarm) measurables[1].measure(loose).height else 0
+            val caption = measurables.firstOrNull { it.layoutId == "caption" }?.measure(loose)?.height ?: 0
             val unopened = caption - (caption * snoozeOpen.value).roundToInt()
             val snoozeRoom = if (ui.alarm && ui.snoozeLabel == null && !wide) (SNOOZE_HEIGHT + SNOOZE_GAP).toPx() else 0f
             val floorAsAlarm = (limbY - snoozeRoom) * RingSky.TEXT_FLOOR
@@ -366,6 +420,7 @@ internal fun RingScreen(
                 if (fit < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, y) { scaleX = fit; scaleY = fit; transformOrigin = TransformOrigin(0.5f, 0f) }
                 else words.place((constraints.maxWidth - words.width) / 2, y)
                 foot.place((constraints.maxWidth - foot.width) / 2, limbY)
+                hide?.place((constraints.maxWidth - hide.width) / 2, bar)
             }
         }
     }
@@ -475,16 +530,12 @@ private fun SnoozedCaption(wide: Boolean) {
 @Composable
 private fun Controls(
     ui: RingUi, phase: RingPhase, wide: Boolean, short: Boolean, style: RingControls, time: androidx.compose.runtime.FloatState, remaining: () -> String?, armed: () -> Boolean,
-    onStop: () -> Unit, onSnooze: () -> Unit, onHide: () -> Unit, onDone: () -> Unit, onStopSnoozed: () -> Unit,
+    light: () -> Float, onStop: () -> Unit, onSnooze: () -> Unit, onDone: () -> Unit,
 ) {
     val motion = LocalAmbientMotion.current
     val ringing = phase == RingPhase.RINGING || phase == RingPhase.LEAVING
+    // (0.35 review) Snoozed, nothing stays: "Snoozed until" is said over the time, and the screen goes in a moment.
     val shown by animateFloatAsState(if (ringing) 1f else 0f, tween(if (motion) 260 else 0), label = "controls")
-    // (0.33 review) Snoozed, Stop stays where it was, and stops the alarm altogether: the snooze is cancelled. (0.35) Its
-    // gold goes out of it: nothing rings now, and the screen should not call out.
-    val snoozed = phase == RingPhase.SNOOZED
-    val stopShown by animateFloatAsState(if (ringing || snoozed) 1f else 0f, tween(if (motion) 260 else 0), label = "stop")
-    val gold = animateFloatAsState(if (snoozed) 0f else 1f, tween(if (motion) 360 else 0), label = "gold")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // (An alarm has no line of its own: it has no end to count to. The room is the Earth's edge's, which falls away to the sides.)
         SoundLine(ui, phase, time, remaining)
@@ -495,35 +546,42 @@ private fun Controls(
             // (One after the other, never both half there: what goes is gone by the half-way point, what comes begins there,
             // rising the last few dp into its place.)
             fun Modifier.goes(f: () -> Float, live: Boolean) = graphicsLayer { alpha = ((f() - 0.5f) * 2f).coerceIn(0f, 1f) }.then(if (live) Modifier else Modifier.clearAndSetSemantics { })
-            val ringers = Modifier.goes({ shown }, live)
-            val stopLive = live || snoozed
             val stopHeight = if (wide) STOP_HEIGHT_WIDE else if (short) STOP_HEIGHT_SHORT else STOP_HEIGHT
             val pair = style == RingControls.PAIR
-            val snooze: (@Composable (Modifier) -> Unit)? = ui.snoozeLabel?.let { label -> { m -> SnoozeButton(label, onSnooze, armed, live, if (wide || pair) stopHeight else SNOOZE_HEIGHT, m.goes({ shown }, live), icon = !pair) } }
+            // (0.35, the lead's decision for the owner) An alarm that has Snooze: the large gold button at the foot snoozes,
+            // as an iPhone's does, so that the screen and the volume keys agree; Stop is the pane of glass above it, still
+            // large and plainly "Stop", to be chosen rather than hit. An alarm without Snooze, and every Adhan: the large
+            // gold button stops.
+            val snoozeFirst = ui.alarm && ui.snoozeLabel != null
+            val stopWord = stringResource(R.string.adhan_screen_stop)
+            val second: (@Composable (Modifier) -> Unit)? = if (!snoozeFirst) null else { m ->
+                GlassChoice(stopWord, onStop, armed, live, if (wide || pair) stopHeight else SNOOZE_HEIGHT, stopHeight, m.goes({ shown }, live), tag = "ring_stop")
+            }
             val orb = style == RingControls.ORB && !wide
             val halo = style == RingControls.GLOW || style == RingControls.ORB
-            val stop: @Composable (Modifier) -> Unit = { m ->
-                StopButton(stringResource(if (snoozed) R.string.ring_stop_alarm else R.string.adhan_screen_stop), if (snoozed) onStopSnoozed else onStop, armed, { gold.value },
-                    if (orb) ORB_SIZE else stopHeight, m.goes({ stopShown }, stopLive), enabled = stopLive, sky = ui.sky,
-                    halo = if (halo) ({ breath(time.floatValue, ui.alarm) * ((shown - 0.5f) * 2f).coerceIn(0f, 1f) }) else null, round = orb)
+            val first: @Composable (Modifier) -> Unit = { m ->
+                GoldButton(if (snoozeFirst) ui.snoozeLabel!! else stopWord, if (snoozeFirst) onSnooze else onStop, armed, if (orb) ORB_SIZE else stopHeight, m.goes({ shown }, live),
+                    enabled = live, sky = ui.sky, halo = if (halo) ({ light() * ((shown - 0.5f) * 2f).coerceIn(0f, 1f) }) else null, round = orb,
+                    tag = if (snoozeFirst) "ring_snooze" else "ring_stop")
             }
+            val snooze = second
+            val stop = first
             if (pair && !wide) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     snooze?.let { it(Modifier.weight(1f)); Spacer(Modifier.width(14.dp)) }
                     stop(Modifier.weight(1f))
                 }
-                if (!ui.alarm) { Spacer(Modifier.height(6.dp)); Box(ringers) { HideButton(onHide, armed, live) } } else Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(6.dp))
             } else if (wide) Row(verticalAlignment = Alignment.CenterVertically) {
                 // (Lying down, side by side and well apart; Stop on the side the hand reads towards.)
                 snooze?.let { it(Modifier.weight(1f)); Spacer(Modifier.width(24.dp)) }
-                stop(if (snooze != null || !ui.alarm) Modifier.weight(1f) else Modifier.width(360.dp))
-                if (!ui.alarm) { Spacer(Modifier.width(8.dp)); Box(ringers) { HideButton(onHide, armed, live, oneLine = true) } }
+                stop(if (snooze != null) Modifier.weight(1f) else Modifier.width(360.dp))
             } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 snooze?.let { it(Modifier.fillMaxWidth(SNOOZE_WIDTH)); Spacer(Modifier.height(if (orb) SNOOZE_GAP + 8.dp else SNOOZE_GAP)) }
                 stop(if (orb) Modifier.size(ORB_SIZE) else Modifier.fillMaxWidth())
-                if (!ui.alarm) { Spacer(Modifier.height(6.dp)); Box(ringers) { HideButton(onHide, armed, live) } } else Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(6.dp))
             }
-            if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { comes(shown) })
+            if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, armed, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { comes(shown) })
         }
     }
 }
@@ -588,38 +646,67 @@ private fun Remaining(remaining: () -> String?, style: TextStyle, afterName: Boo
 }
 
 /**
- * (0.35) An alarm's Snooze: a pane of glass with the snooze sign, above Stop and apart from it, a little narrower and
- * lower, so that it reads as the second choice and a thumb feeling for Stop does not land on it.
+ * (0.35) The second choice: a pane of glass above the gold button and apart from it, a little narrower and lower, so that
+ * a thumb feeling for the gold one does not land on it (an alarm's Stop, when the gold button snoozes it). Its words keep
+ * to one line: without the [sign] when they need its room, then a little smaller; only past that on two (0.35 review:
+ * in the largest text on a small phone it grew taller than the gold one). Never taller than the gold button ([most]).
  */
 @Composable
-private fun SnoozeButton(label: String, onClick: () -> Unit, armed: () -> Boolean, enabled: Boolean, height: Dp, modifier: Modifier = Modifier, icon: Boolean = true) {
+private fun GlassChoice(label: String, onClick: () -> Unit, armed: () -> Boolean, enabled: Boolean, height: Dp, most: Dp, modifier: Modifier = Modifier,
+                        sign: androidx.compose.ui.graphics.vector.ImageVector? = null, tag: String) {
+    val icon = sign != null
     val source = remember { MutableInteractionSource() }
     val tap = withTick(onClick)
-    Row(modifier.heightIn(min = height).pressScale(source).clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
-        .clickable(source, androidx.compose.material3.ripple(color = Color.White), enabled = enabled, role = Role.Button) { if (armed()) tap() }
-        .padding(horizontal = 20.dp, vertical = 10.dp).testTag("ring_snooze"),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        if (icon) { Icon(Icons.Rounded.Snooze, null, tint = Sky.GoldOnSky, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(10.dp)) }
-        // (In the largest type on a small phone the words take two lines rather than lose their end: "Snooze 10 …".)
-        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f), lineHeight = grown(24f), fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
-            color = Sky.OnSky, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f), lineHeight = grown(24f), fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    BoxWithConstraints(modifier.heightIn(min = minOf(height, most), max = most).pressScale(source).clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
+        .clickable(source, androidx.compose.material3.ripple(color = Color.White), enabled = enabled && armed(), role = Role.Button) { tap() }
+        .padding(horizontal = 18.dp, vertical = 6.dp).testTag(tag),
+        contentAlignment = Alignment.Center) {
+        val room = constraints.maxWidth
+        val fit = remember(label, room, base, density, icon) {
+            fun wide(size: Float) = measurer.measure(label, base.copy(fontSize = size.sp, lineHeight = (size * 1.26f).sp), maxLines = 1, softWrap = false).size.width
+            val full = base.fontSize.value
+            val sign = with(density) { (SNOOZE_SIGN + SNOOZE_SIGN_GAP).roundToPx() }
+            when {
+                icon && wide(full) + sign <= room -> SnoozeFit(true, full, 1)
+                wide(full) <= room -> SnoozeFit(false, full, 1)
+                else -> {
+                    var v = full
+                    while (v > SNOOZE_LEAST_SP && wide(v) > room) v -= 1f
+                    if (wide(v) <= room) SnoozeFit(false, v, 1) else SnoozeFit(false, SNOOZE_LEAST_SP, 2)
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            if (fit.sign && sign != null) { Icon(sign, null, tint = Sky.GoldOnSky, modifier = Modifier.size(SNOOZE_SIGN)); Spacer(Modifier.width(SNOOZE_SIGN_GAP)) }
+            Text(label, style = base.copy(fontSize = fit.size.sp, lineHeight = (fit.size * 1.26f).sp), color = Sky.OnSky, maxLines = fit.lines, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
+/** How Snooze's words are set: with the sign or not, their size (sp), on how many lines. */
+private data class SnoozeFit(val sign: Boolean, val size: Float, val lines: Int)
+private val SNOOZE_SIGN = 22.dp
+private val SNOOZE_SIGN_GAP = 10.dp
+private const val SNOOZE_LEAST_SP = 14f
+
 /**
- * (0.35) Stop: one large button in the app's gold, the whole width of the foot ([round]: a round sun of gold), tapped.
- * It acts when the finger lifts, once, with the phone's firm buzz; not in the first half second the screen is up
- * ([armed]). Pressed, it gives a little and brightens. With [halo] (its strength, 0..1, read while drawing) it gives off
- * light, as the Earth's edge does over it, breathing with the sound. Snoozed, the gold goes out of it ([gold] 1 to 0)
- * and it is glass, "Stop alarm". A screen reader, a switch or a keyboard (Enter) get the same button.
+ * (0.35) The large gold button: Stop (an alarm that has Snooze: Snooze), the whole width of the foot ([round]: a round
+ * sun of gold), tapped.
+ * It acts when the finger lifts, once, with the phone's firm buzz; not for a touch that began while it was not yet to be
+ * touched ([armed]), which shows no press either. Pressed, it gives a little and brightens. With [halo] (its strength,
+ * 0..1, read while drawing) it gives off light, as the Earth's edge does over it: breathing, or with the Adhan's voice.
+ * A screen reader, a switch or a keyboard (Enter) get the same button.
  */
 @Composable
-private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, gold: () -> Float, height: Dp, modifier: Modifier = Modifier, enabled: Boolean = true,
-                       sky: RingSky? = null, halo: (() -> Float)? = null, round: Boolean = false) {
+private fun GoldButton(label: String, onStop: () -> Unit, armed: () -> Boolean, height: Dp, modifier: Modifier = Modifier, enabled: Boolean = true,
+                       sky: RingSky? = null, halo: (() -> Float)? = null, round: Boolean = false, tag: String = "ring_stop") {
     val haptics = LocalHapticFeedback.current
     val stop by rememberUpdatedState(onStop)
-    // (Once: a second tap as the screen dissolves does nothing more. A new task, "Stop alarm" after a snooze, is a new button.)
-    var done by remember(label) { mutableStateOf(false) }
+    // (Once: a second tap as the screen dissolves does nothing more.)
+    var done by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val pressed by source.collectIsPressedAsState()
@@ -640,7 +727,7 @@ private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
                 val p = m.measure(Constraints.fixed(c.maxWidth + 2 * ex, c.maxHeight + 2 * ex))
                 layout(c.maxWidth, c.maxHeight) { p.place(-ex, -ex) }
             }
-            .graphicsLayer { alpha = haloMost * halo() * gold().coerceIn(0f, 1f) * (0.85f + 0.15f * lit.value) }) {
+            .graphicsLayer { alpha = haloMost * halo() * (0.85f + 0.15f * lit.value) }) {
             // The light follows the button's own shape and falls away from its edge, softly to nothing: thin shells of
             // it, one inside the other, each as strong as makes the sum fall as [HALO_FALL] does (no steps to be seen).
             val ex = HALO_REACH.toPx()
@@ -657,51 +744,69 @@ private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
                     val fill = if (round) Brush.radialGradient(0f to lerp(ownGold.first, Color.White, 0.55f), 0.55f to ownGold.first, 1f to ownGold.second,
                         center = Offset(size.width * 0.5f, size.height * 0.32f), radius = size.width * 0.75f) else Brush.verticalGradient(listOf(ownGold.first, ownGold.second))
                     onDrawBehind {
-                        val g = gold().coerceIn(0f, 1f)
-                        if (g < 1f) drawRect(RingInk.Track)
-                        if (g > 0f) drawRect(fill, alpha = g)
+                        drawRect(fill)
                         // Pressed, it brightens: a light from inside rather than a ripple across it.
                         val l = lit.value
                         if (l > 0f) drawRect(Color.White, alpha = 0.22f * l)
                     }
                 }
                 .border(if (focused) 2.dp else 1.dp, if (focused) Sky.OnSky else RingInk.TrackEdge, CircleShape)
-                .clickable(source, null, enabled = enabled, role = Role.Button) {
-                    if (armed() && !done) { done = true; haptics.feel(Feel.CONFIRM); stop() }
+                .clickable(source, null, enabled = enabled && armed(), role = Role.Button) {
+                    if (!done) { done = true; haptics.feel(Feel.CONFIRM); stop() }
                 }
                 .padding(horizontal = if (round) 8.dp else 24.dp, vertical = 12.dp)
-                .testTag("ring_stop"),
+                .testTag(tag),
             contentAlignment = Alignment.Center,
         ) {
-            BasicText(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(23f), lineHeight = grown(28f), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-                color = { lerp(Sky.OnSky, RingInk.OnGold, gold().coerceIn(0f, 1f)) }, maxLines = if (round) 2 else 1, overflow = TextOverflow.Ellipsis)
+            // (A longer word, "Snooze 10 min" in the largest text, is drawn a little smaller rather than cut.)
+            val most = grown(23f)
+            BasicText(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = most, lineHeight = grown(28f), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+                color = { RingInk.OnGold }, maxLines = if (round) 2 else 1, overflow = TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = most, stepSize = 1.sp))
         }
     }
 }
 
 /** A pane of glass with a word on it (Done). */
 @Composable
-private fun GlassButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun GlassButton(label: String, onClick: () -> Unit, armed: () -> Boolean, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     Box(modifier.heightIn(min = 60.dp).pressScale(source).clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
-        .clickable(source, androidx.compose.material3.ripple(color = Color.White), role = Role.Button, onClick = withTick(onClick)).padding(horizontal = 24.dp, vertical = 12.dp),
+        .clickable(source, androidx.compose.material3.ripple(color = Color.White), enabled = armed(), role = Role.Button, onClick = withTick(onClick)).padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center) {
         Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f)), color = Sky.OnSky, maxLines = 1, softWrap = false)
     }
 }
 
-/** "Hide and keep playing": the Adhan's quiet way out. */
+/**
+ * (0.35 review) "Hide and keep playing": the Adhan's quiet way out, at the top under the status bar, as a sheet is let
+ * down (a sign pointing down before the words), far from Stop: the screen goes and the Adhan plays on.
+ */
 @Composable
-private fun HideButton(onClick: () -> Unit, armed: () -> Boolean, enabled: Boolean, oneLine: Boolean = false) {
+private fun TopHide(onClick: () -> Unit, armed: () -> Boolean, live: Boolean) {
     val tap = withTick(onClick)
-    Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button) { if (armed()) tap() }.padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.adhan_screen_close), style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(16f)), color = RingInk.Quiet, textAlign = TextAlign.Center,
-            maxLines = if (oneLine) 1 else Int.MAX_VALUE, softWrap = !oneLine)
+    Row(Modifier.heightIn(min = 48.dp).clip(CircleShape).then(if (live) Modifier else Modifier.clearAndSetSemantics { })
+        .clickable(enabled = live && armed(), role = Role.Button) { tap() }.padding(start = 12.dp, end = 18.dp).testTag("ring_hide"),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sky.OnSkySecondary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.adhan_screen_close), style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(15f, 1.2f)), color = Sky.OnSkySecondary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** An alarm's beat in seconds: the service's vibration is 0.7 s on and 0.6 s off (`AdhanService.ALARM_PATTERN`). */
 private const val ALARM_BEAT = 1.3f
+
+/**
+ * Stop's light now, 0..1: its own breath at [t] seconds, or (0.35, the Adhan) the voice's loudness [voice] as far as the
+ * light has passed to it ([mix]): from half to full with each phrase, never out.
+ */
+internal fun lightOf(t: Float, alarm: Boolean, voice: Float, mix: Float): Float {
+    val own = breath(t, alarm)
+    if (alarm || t < 0f || mix <= 0f) return own
+    return own * (1f - mix) + (0.50f + 0.50f * voice.coerceIn(0f, 1f)) * mix
+}
 
 /** The light's breath, 0..1, at [t] seconds (below 0: still, at its fullest): slow for the Adhan, an alarm's own beat for an alarm. */
 private fun breath(t: Float, alarm: Boolean): Float = when {
@@ -739,8 +844,9 @@ private val ORB_SIZE = 132.dp
 internal val SNOOZE_HEIGHT = 58.dp
 private const val SNOOZE_WIDTH = 0.86f
 private val SNOOZE_GAP = 20.dp
-/** (0.35) How long after the screen comes up before a touch on its buttons counts. */
-internal const val TAP_GUARD_MS = 500L
+/** (0.35) How long after the controls are first in sight, and after each change of the screen, before a touch that begins on them counts. */
+internal const val TAP_GUARD_MS = 350L
+internal const val PHASE_GUARD_MS = 600L
 
 /** (0.33 review) Where the words' top stands: this far down the screen under the status bar. */
 internal const val ANCHOR = 0.17f

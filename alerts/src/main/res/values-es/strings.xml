@@ -52,9 +52,9 @@
     <string name="noor_alarm_before">%1$s antes de %2$s</string>
     <string name="noor_alarm_after">%1$s después de %2$s</string>
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="one">Posponer %1$s min</item>
-        <item quantity="many">Posponer %1$s min</item>
-        <item quantity="other">Posponer %1$s min</item>
+        <item quantity="one">Posponer %1$s min</item>
+        <item quantity="many">Posponer %1$s min</item>
+        <item quantity="other">Posponer %1$s min</item>
     </plurals>
     <string name="noor_alarm_snoozed">Pospuesta hasta %1$s</string>
     <string name="noor_alarm_dismiss">Descartar</string>

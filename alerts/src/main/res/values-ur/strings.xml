@@ -44,8 +44,8 @@
     <string name="noor_alarm_before">%2$s سے %1$s پہلے</string>
     <string name="noor_alarm_after">%2$s کے %1$s بعد</string>
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="one">%1$s منٹ مؤخر کریں</item>
-        <item quantity="other">%1$s منٹ مؤخر کریں</item>
+        <item quantity="one">%1$s منٹ مؤخر کریں</item>
+        <item quantity="other">%1$s منٹ مؤخر کریں</item>
     </plurals>
     <string name="noor_alarm_snoozed">%1$s تک مؤخر</string>
     <string name="noor_alarm_dismiss">بند کریں</string>

@@ -328,7 +328,6 @@
     <string name="ring_finished_adhan">আজান শেষ</string>
     <string name="ring_finished_sound">সাউন্ড শেষ</string>
     <string name="ring_snoozed_caption">স্নুজ, যতক্ষণ না</string>
-    <string name="ring_stop_alarm">অ্যালার্ম থামান</string>
     <string name="since_prayer">নামাজ শুরুর পর থেকে সময়</string>
     <string name="since_sunrise">সূর্যোদয়ের পর থেকে সময়</string>
     <string name="loc_title">লোকেশন</string>

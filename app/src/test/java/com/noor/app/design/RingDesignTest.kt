@@ -84,7 +84,7 @@ class RingDesignTest {
         val t = if (h24) (if (indic) "٠٥:١٢" else "05:12") else if (ar) (if (indic) "٥:١٢ ص" else "5:12 ص") else "5:12 AM"
         val relation = if (ar) (if (indic) "٢٥ دقيقة قبل الفجر" else "25 دقيقة قبل الفجر") else "25 minutes before Fajr"
         val body = listOfNotNull(if (label != null) relation else null, (if (ar) "الفجر " else "Fajr ") + t, if (ar) "دبي" else "Dubai").joinToString(" · ")
-        return ringUi(Playing(label ?: relation, body, at(4, 4, 47), 2, if (!snooze) null else if (ar) (if (indic) "غفوة ١٠ دقائق" else "غفوة 10 دقائق") else "Snooze 10 min",
+        return ringUi(Playing(label ?: relation, body, at(4, 4, 47), 2, if (!snooze) null else if (ar) (if (indic) "غفوة ١٠\u00A0دقائق" else "غفوة 10\u00A0دقائق") else "Snooze 10\u00A0min",
             loop = true, maxSeconds = 600, snoozeMinutes = if (snooze) 10 else 0), ar, dubai, sky(sun))
     }
 

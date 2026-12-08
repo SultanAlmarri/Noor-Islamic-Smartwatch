@@ -39,6 +39,11 @@ use in an app that may become commercial (public domain, CC0, CC BY, CC BY-SA; n
    the other recordings' attribution from the `sound-sources` pre-release's `sources.json`). Each alert sound is written twice, `fx_<id>.ogg` (full) and `fx_<id>_short.ogg` (short), on both
    devices, each levelled on its own; `library.json` gives the short one as the entry's `short`, as for the Adhans.
 
+4. **Envelopes** (0.35) — `envelope.py [repo_root]`, run by `build_library.py` at its end: each Adhan's loudness every
+   50 ms, eased (quick up, slow down) and set against its own loud phrases, in `app/src/main/assets/voice/<name>.env`
+   (about 45 KB for all twenty files): the ringing screen's light swells with the muezzin's phrases from it.
+   `EnvelopeAssetsTest` checks that every Adhan has one of its own length.
+
 `synthesize.py` (Noor's own generated alert sounds up to 0.16) is no longer used: the owner wants no generated sounds.
 
 ## Replacing a sound
