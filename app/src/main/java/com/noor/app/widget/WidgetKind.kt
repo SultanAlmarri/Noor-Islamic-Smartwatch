@@ -21,7 +21,7 @@ enum class WidgetKind(
     val options: List<WidgetOption>,
     /** (0.27) Its usual layout's base size in dp (that of [layouts]' first): the size of a widget not yet sized. */
     val previewDp: Pair<Int, Int>,
-    /** Whether it shows the prayers (and so needs a place); the Date widget does not. */
+    /** Whether it shows the prayers; the Date and (0.35) Qibla widgets do not (the Qibla needs a place all the same). */
     val prayers: Boolean = true,
 ) {
     NEXT(NextPrayerWidget::class.java, R.string.widget_next_name, WidgetOptions(background = WidgetBackground.SKY),
@@ -39,7 +39,10 @@ enum class WidgetKind(
         listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.COUNTDOWN, WidgetOption.SECONDS,
             WidgetOption.SHURUQ, WidgetOption.TAP), 360 to 84),
     DATE(DateWidget::class.java, R.string.widget_date_name, WidgetOptions(background = WidgetBackground.SKY),
-        listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.TAP), 176 to 84, prayers = false);
+        listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.TAP), 176 to 84, prayers = false),
+    /** (0.35) The Qibla: a dial with its bearing from true North and the distance to the Kaaba; a tap opens the compass. */
+    QIBLA(QiblaWidget::class.java, R.string.widget_qibla_name, WidgetOptions(background = WidgetBackground.SKY, tap = WidgetTap.QIBLA),
+        listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.TAP), 176 to 176, prayers = false);
 
     /**
      * (0.27) The arrangements this kind can take ([WidgetLayout]), the first its usual one. Whichever a widget has, it
@@ -52,6 +55,7 @@ enum class WidgetKind(
         RING -> listOf(WidgetLayout.RING)
         STRIP -> listOf(WidgetLayout.ROW, WidgetLayout.LIST)
         DATE -> listOf(WidgetLayout.COMPACT, WidgetLayout.SQUARE, WidgetLayout.BANNER)
+        QIBLA -> listOf(WidgetLayout.DIAL, WidgetLayout.BANNER)
     }
 
     companion object {
@@ -90,6 +94,8 @@ enum class WidgetLayout(val baseW: Int, val baseH: Int, val nameRes: Int) {
     RING(176, 176, R.string.w027_layout_ring),
     /** The sky's arc. */
     ARC(360, 176, R.string.w027_layout_arc),
+    /** (0.35) The Qibla's dial, its bearing in the middle and the distance under it. */
+    DIAL(176, 176, R.string.w035_layout_dial),
 }
 
 /** The next prayer: its name and time, and a live countdown (0.9.10). */
@@ -109,3 +115,6 @@ class StripWidget : WidgetProvider()
 
 /** (0.23) The Hijri date large, the Gregorian date and weekday, and the next Islamic occasion. */
 class DateWidget : WidgetProvider()
+
+/** (0.35) The Qibla's direction from true North on a small dial, and the distance to the Kaaba. */
+class QiblaWidget : WidgetProvider()

@@ -74,7 +74,23 @@ object Widgets {
     internal fun refreshFrom(receiver: BroadcastReceiver, context: Context, aheadOf: Long = 0L, systemUpdate: Boolean = false) {
         val pending = receiver.goAsync()
         val app = context.applicationContext
-        scope.launch { try { if (aheadOf > 0L) ahead(app, aheadOf) else if (systemUpdate && restingOff(app)) Unit else refresh(app) } catch (_: Exception) { } finally { pending.finish() } }
+        scope.launch {
+            try { if (aheadOf > 0L) ahead(app, aheadOf) else if (systemUpdate && restingOff(app)) Unit else refresh(app) }
+            catch (e: Exception) { failed(app, e) }
+            finally { pending.finish() }
+        }
+    }
+
+    /**
+     * (0.35 bug hunt C9) An update that failed (building a widget or the frame threw): the alarm it would have armed for
+     * the next change is armed a minute on, so one failure is tried again then instead of leaving the widgets as they
+     * were until Android's own half-hourly update.
+     */
+    private fun failed(app: Context, e: Exception) {
+        timerError = e.toString()
+        android.util.Log.w("NoorWidgets", "update failed", e)
+        val next = (clock().toEpochMilli() / 60_000L + 1) * 60_000L
+        runCatching { armRefresh(app, Instant.ofEpochMilli(next - ALARM_AHEAD_MS), next) }
     }
 
     /**
@@ -103,6 +119,7 @@ object Widgets {
 
     /** The countdown's picture last drawn (for the tests). */
     @Volatile internal var lastCount: CountPicture.Spec? = null
+    @Volatile internal var lastCountPicture: android.graphics.Bitmap? = null
 
 
     fun refreshAsync(context: Context) {
@@ -110,7 +127,7 @@ object Widgets {
         // (0.32) One update waiting at most: the editor asks for one at each change (a slider asks dozens of times a
         // second), and each rebuilds every widget; the one waiting reads the options as they are when it starts.
         if (!refreshQueued.compareAndSet(false, true)) return
-        scope.launch { refreshGate.withLock { refreshQueued.set(false); runCatching { refresh(app) } } }
+        scope.launch { refreshGate.withLock { refreshQueued.set(false); try { refresh(app) } catch (e: Exception) { failed(app, e) } } }
     }
 
     private val refreshQueued = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -189,12 +206,26 @@ object Widgets {
     internal fun build(fr: Frame, kind: WidgetKind, o: WidgetOptions, wDp: Int, hDp: Int, built: (Built) -> Unit = {}, print: Fingerprint? = null,
                        composed: WidgetRender.Composed? = null): RemoteViews {
         val r = ctxFor(fr, kind, o, wDp, hDp)
-        return if (kind.prayers && fr.c == null) WidgetRender.message(r, print, built) else WidgetRender.build(r, built, print, composed)
+        // (0.35) The Qibla needs the place as the prayers do.
+        val placeless = if (kind == WidgetKind.QIBLA) fr.ws == null else kind.prayers && fr.c == null
+        return if (placeless) WidgetRender.message(r, print, built) else WidgetRender.build(r, built, print, composed)
     }
 
     /** A widget of [kind] with options [o] at [wDp]×[hDp], as it is at [at] (the settings page's preview, the tests). */
     suspend fun preview(context: Context, kind: WidgetKind, o: WidgetOptions, wDp: Int, hDp: Int, at: Instant? = null): RemoteViews? =
         previewBuilt(context, kind, o, wDp, hDp, at)
+
+    /**
+     * (0.35) When a widget of [kind] with options [o] next turns its countdown's minute (wall clock, ms): its own
+     * countdown's ([nextMinute]; a widget's own language, digits or "after the Adhan" may count to another prayer than
+     * the app's), or the next whole minute where it has none. For the editor's live preview.
+     */
+    internal suspend fun nextMinuteFor(context: Context, kind: WidgetKind, o: WidgetOptions): Long? {
+        val app = context.applicationContext as? NoorApplication ?: return null
+        val now = clock()
+        val c = ctxFor(frame(app, now), kind, o, kind.previewDp.first, kind.previewDp.second).c ?: return null
+        return nextMinute(c, now).toEpochMilli()
+    }
 
     /** As [preview], and what was drawn (the tests). */
     internal suspend fun previewBuilt(context: Context, kind: WidgetKind, o: WidgetOptions, wDp: Int, hDp: Int, at: Instant? = null, built: (Built) -> Unit = {}): RemoteViews? {
@@ -233,7 +264,12 @@ object Widgets {
                             /** (0.32) A widget's background follows the time or the phone (the live sky, dark or light as the phone is, the wallpaper's colours). */
                             val follows: Boolean = false,
                             /** (0.33) Each widget's fingerprint ([Fingerprint]). */
-                            val prints: Map<Int, Long> = emptyMap())
+                            val prints: Map<Int, Long> = emptyMap(),
+                            /**
+                             * (0.35 bug hunt C1) What each widget counts to or from: a widget's own options (its language,
+                             * digits, "after the Adhan") may make it count to another prayer than the app's [content].
+                             */
+                            val contents: List<StatusNotification.Content> = emptyList())
 
     private suspend fun prepare(app: NoorApplication, now: Instant): Prepared? {
         val all = WidgetKind.entries.associateWith { ids(app, it.provider) }
@@ -254,7 +290,8 @@ object Widgets {
         lastTimings = "frame ${(t1 - t0) / 1_000_000} ms, views ${(System.nanoTime() - t1) / 1_000_000} ms"
         android.util.Log.i("NoorWidgets", "built: $lastTimings")
         val prayers = all.any { (k, ids) -> k.prayers && ids.isNotEmpty() }
-        return Prepared(now, fr.c, views, builtNow, prayers, all[WidgetKind.DATE]?.isNotEmpty() == true, fr.zone, follows, prints)
+        val contents = builtNow.values.mapNotNull { it.content }.distinctBy { listOf(it.event, it.countAt, it.elapsed, it.refreshAt) }
+        return Prepared(now, fr.c, views, builtNow, prayers, all.any { (k, ids) -> !k.prayers && ids.isNotEmpty() }, fr.zone, follows, prints, contents)
     }
 
     private fun push(app: Context, p: Prepared) {
@@ -281,11 +318,25 @@ object Widgets {
      */
     internal fun viewsFor(fr: Frame, kind: WidgetKind, o: WidgetOptions, sizes: List<Pair<Int, Int>>, print: Fingerprint? = null, built: (Built) -> Unit = {}): RemoteViews {
         val first = sizes.first()
-        if (android.os.Build.VERSION.SDK_INT < 31 || !sizeMaps()) return build(fr, kind, o, first.first, first.second, built, print?.add(first.first)?.add(first.second))
-        val all = LinkedHashSet<Pair<Int, Int>>()
-        for (s in sizes) { all += s; all += s.first to (s.second * 0.84f).toInt() }
-        val map = LinkedHashMap<android.util.SizeF, RemoteViews>()
         val composed = WidgetRender.Composed()
+        // (0.35 bug hunt C4) Before Android 12 a widget is handed one layout for portrait and one for landscape (until 0.34
+        // only the portrait one, which a landscape home screen squeezed: its pictures shrank by different amounts).
+        if (android.os.Build.VERSION.SDK_INT < 31 || !sizeMaps()) {
+            val portrait = build(fr, kind, o, first.first, first.second, built, print?.add(first.first)?.add(first.second), composed)
+            val land = sizes.getOrNull(1)?.takeIf { android.os.Build.VERSION.SDK_INT < 31 && sizeMaps() && it != first } ?: return portrait
+            print?.add(land.first)?.add(land.second)
+            return runCatching { RemoteViews(build(fr, kind, o, land.first, land.second, {}, print, composed), portrait) }.getOrElse { portrait }
+        }
+        // Android 12 and later show the layout of the largest size that the widget's real size holds, else the smallest.
+        // (0.35 bug hunt C2, suspicion a) A home screen may draw a widget a dp or two smaller than it reports (Samsung's
+        // height): each size is also offered a few dp smaller, with the same pictures (its content keeps its size and is
+        // centred: [WidgetRender.views]), then composed at 84 % of its height (and that a few dp smaller), as since 0.27.
+        class Entry(val key: Pair<Int, Int>, val build: Pair<Int, Int>)
+        val entries = LinkedHashMap<Pair<Int, Int>, Entry>()
+        fun add(key: Pair<Int, Int>, at: Pair<Int, Int>) { if (key.first > 0 && key.second > 0 && key !in entries) entries[key] = Entry(key, at) }
+        for (s in sizes) { add(s, s); add(s.first - 3 to s.second - 3, s) }
+        for (s in sizes) { val h = (s.second * 0.84f).toInt(); add(s.first to h, s.first to h); add(s.first - 3 to h - 3, s.first to h) }
+        val map = LinkedHashMap<android.util.SizeF, RemoteViews>()
         // (0.33 bug hunt) Android refuses a widget's update whose pictures together take more than a screen and a half of
         // pixels (6 bytes for each pixel of the screen: AppWidgetService), and says so only in its log: the widget then
         // stops changing. A large widget on a home screen that asks for many sizes could come near it. The sizes are
@@ -294,20 +345,21 @@ object Widgets {
         val pictures = java.util.IdentityHashMap<android.graphics.Bitmap, Boolean>()
         var bytes = 0L
         lastLeftOut = 0
-        for ((i, s) in all.take(16).withIndex()) {
+        for ((i, e) in entries.values.take(16).withIndex()) {
             var mine = 0L
             val fresh = ArrayList<android.graphics.Bitmap>()
+            val s = e.build
             val p = if (i == 0) print?.add(s.first)?.add(s.second) else null
             val one = Fingerprint().takeIf { print != null && i > 0 }
             val v = build(fr, kind, o, s.first, s.second, { b ->
                 if (i == 0) built(b)
-                for (bm in listOfNotNull(b.design.back) + b.design.blocks.map { it.bitmap }) if (bm !in pictures) { fresh += bm; mine += bm.allocationByteCount }
-            }, p ?: one?.add(s.first)?.add(s.second), composed)
-            if (i > 0 && bytes + mine > allowed) { lastLeftOut = all.size - map.size; break }
+                for (bm in listOfNotNull(b.design.back, b.countPicture) + b.design.blocks.map { it.bitmap }) if (bm !in pictures) { fresh += bm; mine += bm.allocationByteCount }
+            }, p ?: one?.add(e.key.first)?.add(e.key.second)?.add(s.first)?.add(s.second), composed)
+            if (i > 0 && bytes + mine > allowed) { lastLeftOut = entries.size - map.size; break }
             for (bm in fresh) pictures[bm] = true
             bytes += mine
             if (one != null) print?.add(one.value.toInt())?.add((one.value ushr 32).toInt())
-            map[android.util.SizeF(s.first.toFloat(), s.second.toFloat())] = v
+            map[android.util.SizeF(e.key.first.toFloat(), e.key.second.toFloat())] = v
         }
         lastBytes = bytes
         return if (map.size == 1) map.values.first() else RemoteViews(map)
@@ -341,7 +393,7 @@ object Widgets {
         val waitMs = maxOf(0L, at - AHEAD_MS - clock().toEpochMilli())
         timer = scope.launch {
             kotlinx.coroutines.delay(waitMs)
-            try { ahead(app, at) } catch (e: Exception) { timerError = e.toString(); android.util.Log.w("NoorWidgets", "timed update", e) }
+            try { ahead(app, at) } catch (e: Exception) { failed(app, e) }
         }
     }
 
@@ -374,9 +426,12 @@ object Widgets {
         // are redrawn each minute anyway; until 0.31 a Hijri date widget over the live sky kept the sky of its last update
         // (midnight's night sky) all day, and one dark or light as the phone is changed only at midnight.
         if (p.follows) candidates += Instant.ofEpochMilli((nowMs / QUARTER + 1) * QUARTER)
-        if (p.prayers && c != null) {
-            candidates += Instant.ofEpochMilli(com.noor.app.notify.StatusTicker.nextChange(c, nowMs, false))
-            if (c.refreshAt.isAfter(p.now)) candidates += c.refreshAt
+        // (0.35 bug hunt C1) Every widget's own countdown, not only the app's: a widget counting straight to the next
+        // prayer while the app shows the time since the Adhan turns its minute a second later than the app's "+mm", and
+        // until 0.34 it was redrawn on the app's second and showed a minute too many for the rest of that minute.
+        if (p.prayers) for (one in (listOfNotNull(c) + p.contents).distinct()) {
+            candidates += Instant.ofEpochMilli(com.noor.app.notify.StatusTicker.nextChange(one, nowMs, false))
+            if (one.refreshAt.isAfter(p.now)) candidates += one.refreshAt
         }
         return candidates.minOrNull()
     }

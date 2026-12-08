@@ -1119,4 +1119,12 @@
     <string name="language_suggest">Suggérer une correction</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Commence dans</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">Qibla</string>
+    <string name="widget_qibla_desc">La direction de la qibla depuis le nord et la distance jusqu’à la Kaaba</string>
+    <string name="widget_qibla_from_north">depuis le nord</string>
+    <string name="w035_layout_dial">Cadran</string>
+    <string name="widget_qibla_cd">Qibla à %1$s depuis le nord, %2$s jusqu’à la Kaaba</string>
+    <string name="widget_qibla_close">Tournez-vous vers Masjid al-Haram</string>
+    <string name="w035_exact_note">Sans alarmes exactes, le widget peut changer de minute avec un peu de retard.</string>
 </resources>

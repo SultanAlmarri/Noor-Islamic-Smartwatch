@@ -11,6 +11,10 @@
     android:clipToOutline="true"
     android:layoutDirection="ltr">
     <ImageView android:id="@+id/widget_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:contentDescription="@null" />
+    <!-- (0.35) The content: as large as the widget, but on Android 12 and later sized to the design it holds
+         (WidgetRender.views), and centred: where the home screen shows a layout made for a size a little larger or
+         smaller than the widget, its pictures keep their places together instead of each shrinking on its own. -->
+    <FrameLayout android:id="@+id/widget_content" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center">
     <ImageView android:id="@+id/widget_block_0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitStart" android:contentDescription="@null" android:visibility="gone" />
     <ImageView android:id="@+id/widget_block_1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitStart" android:contentDescription="@null" android:visibility="gone" />
     <ImageView android:id="@+id/widget_block_2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitStart" android:contentDescription="@null" android:visibility="gone" />
@@ -35,5 +39,6 @@
                     android:hand_minute="@drawable/noor_wheel_blank" />
             </FrameLayout>
         </LinearLayout>
+    </FrameLayout>
     </FrameLayout>
 </FrameLayout>

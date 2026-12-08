@@ -991,4 +991,12 @@
     <string name="language_suggest">تصحیح تجویز کریں</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">شروع ہونے میں</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">قبلہ</string>
+    <string name="widget_qibla_desc">شمال سے قبلہ کی سمت اور کعبہ تک فاصلہ</string>
+    <string name="widget_qibla_from_north">شمال سے</string>
+    <string name="w035_layout_dial">ڈائل</string>
+    <string name="widget_qibla_cd">قبلہ شمال سے %1$s، کعبہ تک %2$s</string>
+    <string name="widget_qibla_close">مسجد الحرام کی طرف رخ کریں</string>
+    <string name="w035_exact_note">درست وقت کے الارمز کے بغیر ویجیٹ کا منٹ کچھ تاخیر سے بدل سکتا ہے۔</string>
 </resources>

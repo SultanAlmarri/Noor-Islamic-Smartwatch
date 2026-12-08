@@ -982,4 +982,12 @@
     <string name="language_suggest">সংশোধনের প্রস্তাব দিন</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">শুরু হতে বাকি</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">কিবলা</string>
+    <string name="widget_qibla_desc">উত্তর থেকে কিবলার দিক ও কাবা পর্যন্ত দূরত্ব</string>
+    <string name="widget_qibla_from_north">উত্তর থেকে</string>
+    <string name="w035_layout_dial">ডায়াল</string>
+    <string name="widget_qibla_cd">কিবলা উত্তর থেকে %1$s, কাবা পর্যন্ত %2$s</string>
+    <string name="widget_qibla_close">মসজিদুল হারামের দিকে মুখ করুন</string>
+    <string name="w035_exact_note">সঠিক সময়ের অ্যালার্ম ছাড়া উইজেটের মিনিট একটু দেরিতে বদলাতে পারে।</string>
 </resources>

@@ -153,7 +153,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as NoorApplication).container
         val settingsFlow = container.settings.settings
-        widgetOpen = intent?.getStringExtra(com.noor.app.widget.Widgets.EXTRA_OPEN)
+        // (0.35 bug hunt C8) Only a fresh start follows a widget's tap: the launch intent is kept when Android restores the
+        // app or rebuilds it for a change of language, and until 0.34 the app jumped back to the page the tap had asked for.
+        widgetOpen = if (savedInstanceState == null) intent?.getStringExtra(com.noor.app.widget.Widgets.EXTRA_OPEN) else null
         val restored = savedInstanceState != null
 
         // The launch screen stays until the first real frame is there (no blank page in between), and then hands over

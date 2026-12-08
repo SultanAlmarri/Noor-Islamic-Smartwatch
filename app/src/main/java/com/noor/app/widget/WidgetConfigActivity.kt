@@ -48,8 +48,14 @@ class WidgetConfigActivity : AppCompatActivity() {
         val container = (application as NoorApplication).container
         val size = if (editingDefaults) kind.previewDp else Widgets.sizeDp(manager, id, kind)
         // (0.27) A placed widget shows the layout it has (one not yet settled: the one for its size).
-        val start = if (editingDefaults) WidgetOptionsStore.defaults(this, kind)
-            else WidgetOptionsStore.load(this, id, kind).let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second)) }
+        val saved = if (editingDefaults) null else WidgetOptionsStore.load(this, id, kind)
+        val start = saved?.let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second)) }
+            ?: WidgetOptionsStore.defaults(this, kind)
+        // (0.35 bug hunt C7) A widget whose home screen has not said its size yet (before Android 12 this page opens as it
+        // is placed, and some launchers report the size only after): the shape shown is a guess from the kind's usual
+        // size, and is not kept unless chosen; the widget settles its own from its real size at its first update. Until
+        // 0.34 the first change of anything kept the guess for good (a 2×2 Today could stay "Columns" for ever).
+        val guessed = saved != null && saved.layout !in kind.layouts && Widgets.reportedSize(manager, id) == null
         // (0.33) A widget just placed is drawn at once, with what it has: before Android 12 the home screen does not
         // update a widget whose settings page it opens (that is the page's work), so one left by Back before any change
         // stood empty until the next minute's update.
@@ -62,7 +68,8 @@ class WidgetConfigActivity : AppCompatActivity() {
                     if (settings != null) WidgetEditor(kind, start, size,
                         onChange = { o ->
                             if (editingDefaults) WidgetOptionsStore.saveDefaults(this@WidgetConfigActivity, kind, o)
-                            else WidgetOptionsStore.save(this@WidgetConfigActivity, id, o)
+                            else WidgetOptionsStore.save(this@WidgetConfigActivity, id,
+                                if (guessed && o.layout == start.layout && Widgets.reportedSize(manager, id) == null) o.copy(layout = WidgetLayout.AUTO) else o)
                             Widgets.refreshAsync(this@WidgetConfigActivity)
                         },
                         onDone = { finish() },

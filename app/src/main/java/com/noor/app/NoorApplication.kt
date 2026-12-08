@@ -239,6 +239,20 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
             }
             registerReceiver(screen, android.content.IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) })
         }
+        // (0.35 bug hunt C10) A widget dark or light as the phone is, or in the wallpaper's colours, follows a change of
+        // either at once while Minhad's process lives (until 0.34 a Date widget waited for the next quarter hour).
+        runCatching {
+            var night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+            registerComponentCallbacks(object : android.content.ComponentCallbacks {
+                override fun onConfigurationChanged(c: android.content.res.Configuration) {
+                    val now = c.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                    if (now != night) { night = now; com.noor.app.widget.Widgets.refreshAsync(this@NoorApplication) }
+                }
+                @Deprecated("Deprecated in Java") override fun onLowMemory() = Unit
+            })
+            if (android.os.Build.VERSION.SDK_INT >= 27) android.app.WallpaperManager.getInstance(this).addOnColorsChangedListener(
+                { _, _ -> com.noor.app.widget.Widgets.refreshAsync(this@NoorApplication) }, android.os.Handler(android.os.Looper.getMainLooper()))
+        }
         // The persistent notification follows the same things, plus its own switch and the display choices.
         container.scope.launch {
             container.settings.settings

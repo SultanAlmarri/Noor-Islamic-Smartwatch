@@ -14,6 +14,7 @@ import com.noor.app.data.AppSettings
 import com.noor.app.data.Numerals
 import com.noor.app.notify.StatusNotification
 import com.noor.app.util.Formatter
+import com.noor.app.ui.qibla.wholeDegrees
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.calendar.IslamicCalendar
@@ -127,11 +128,13 @@ internal class Fingerprint {
 }
 
 /** What a full update built for one widget (0.24: the countdown's scale, for the tests and the seconds wheel). */
-internal class Built(val countScale: Float, val design: Design) {
+internal class Built(val countScale: Float, val design: Design, /** (0.35) What it counts to or from (its own options' content). */ val content: StatusNotification.Content? = null) {
     /** The seconds wheel's scale (of its 40 dp). */
     val secondsScale: Float get() = countScale * (design.count?.secondsScale ?: 1f)
     /** The countdown picture handed over with it (Android 12 and later), or null. */
     var countSpec: CountPicture.Spec? = null
+    /** (0.35) Its picture (shared by the sizes that show the same countdown), counted with the others' bytes. */
+    var countPicture: android.graphics.Bitmap? = null
 }
 
 /**
@@ -169,6 +172,7 @@ internal object WidgetRender {
             WidgetKind.RING -> WidgetLayout.RING
             WidgetKind.SKY -> if (wide && rows >= 2) WidgetLayout.ARC else if (rows == 1) (if (wide) WidgetLayout.BANNER else WidgetLayout.COMPACT) else WidgetLayout.SQUARE
             WidgetKind.DATE -> when { rows == 1 -> if (wide) WidgetLayout.BANNER else WidgetLayout.COMPACT; wide && rows == 2 -> WidgetLayout.BANNER; else -> WidgetLayout.SQUARE }
+            WidgetKind.QIBLA -> if (rows == 1 && wide) WidgetLayout.BANNER else WidgetLayout.DIAL
         }
         // Where that one would be scaled so small that its text would not read, the one that reads largest.
         fun s(l: WidgetLayout) = minOf(wDp.toFloat() / l.baseW, hDp.toFloat() / l.baseH)
@@ -184,7 +188,7 @@ internal object WidgetRender {
     fun legibleFrom(kind: WidgetKind, layout: WidgetLayout): Float = 11f / when (layout) {
         WidgetLayout.COMPACT -> if (kind == WidgetKind.DATE) 13f else 17f
         WidgetLayout.SQUARE -> if (kind == WidgetKind.DATE) 11.8f else 22f
-        WidgetLayout.BANNER -> if (kind == WidgetKind.DATE) 11f else 17f
+        WidgetLayout.BANNER -> if (kind == WidgetKind.DATE) 11f else if (kind == WidgetKind.QIBLA) 13f else 17f
         WidgetLayout.WIDE -> 12f
         WidgetLayout.TALL -> 15f
         WidgetLayout.LIST -> 14.5f
@@ -193,6 +197,7 @@ internal object WidgetRender {
         WidgetLayout.FULL -> 19f
         WidgetLayout.RING -> 14f
         WidgetLayout.ARC -> 13f
+        WidgetLayout.DIAL -> 13f
         WidgetLayout.AUTO -> 17f
     }
 
@@ -207,18 +212,42 @@ internal object WidgetRender {
      */
     fun design(r: WidgetCtx, composed: Composed? = null): Design {
         val layout = layoutOf(r)
-        val bw = layout.baseW.toFloat(); val bh = layout.baseH.toFloat()
         val w = r.wDp.toFloat(); val h = r.hDp.toFloat()
-        val s = minOf(w / bw, h / bh)
-        // Centred, on whole pixels.
+        val (s, sw, sh) = surface(layout, w, h)
+        // Centred, on whole pixels (the surface fills the widget, but where it is stretched past [STRETCH]).
         fun px(v: Float) = Math.round(v * r.density) / r.density
-        val ox = px((w - bw * s) / 2); val oy = px((h - bh * s) / 2)
-        // (0.33) The same layout at the same scale for another of the widget's sizes (a wide widget and the same a
-        // little shorter): composed once, its pictures the same objects, which the home screen then holds once.
-        val (sheet, d) = composed?.let { c -> c.kept.getOrPut(layout to s.toRawBits()) { compose(r, layout, s) } } ?: compose(r, layout, s)
-        val composed = sheet.design(null).also { it.looks = d.looks; it.layout = layout; it.factsOf = { facts(r, layout, d, s) } }
-        return composed.placed(w, h, s, ox, oy, WidgetBack.draw(r, w, h, d.looks.opacity), r.app, { leading(r) }, d.secondsShown)
+        val ox = px((w - sw * s) / 2); val oy = px((h - sh * s) / 2)
+        // (0.33) The same layout at the same scale and proportions for another of the widget's sizes: composed once, its
+        // pictures the same objects, which the home screen then holds once.
+        val key = Key(layout, s.toRawBits(), Math.round(sw * 4), Math.round(sh * 4))
+        val (sheet, d) = composed?.let { c -> c.kept.getOrPut(key) { compose(r, layout, s, sw, sh) } } ?: compose(r, layout, s, sw, sh)
+        val made = sheet.design(null).also { it.looks = d.looks; it.layout = layout; it.factsOf = { facts(r, layout, d, s, sw, sh) } }
+        // (0.35) The background, too, once per size (the sizes a few dp smaller share their size's: [Widgets.viewsFor]).
+        val back = composed?.backs?.getOrPut(Triple(r.wDp, r.hDp, d.looks.opacity)) { WidgetBack.draw(r, w, h, d.looks.opacity) } ?: WidgetBack.draw(r, w, h, d.looks.opacity)
+        return made.placed(w, h, s, ox, oy, back, r.app, { leading(r) }, d.secondsShown)
     }
+
+    /**
+     * (0.35) The surface [layout] is composed on in a widget of [w]×[h] dp: the scale [Triple.first] is the one 0.27 showed
+     * it at (as large as its base size fits, min(w / base w, h / base h)), and the surface is the widget's own proportions
+     * at that scale ((w / s)×(h / s) dp: its base size in one direction and more in the other), so the layout spreads and
+     * grows into the whole widget instead of leaving empty bands at its sides (the owner, 7 December 2026: "so much
+     * empty space on the right and left ... use all the screen real estate"). Past [STRETCH] times its base size in a
+     * direction it is centred: a layout has a shape, and a list made five times wider than tall is no longer one.
+     */
+    fun surface(layout: WidgetLayout, w: Float, h: Float): Triple<Float, Float, Float> {
+        val bw = layout.baseW.toFloat(); val bh = layout.baseH.toFloat()
+        val s = minOf(w / bw, h / bh)
+        // In quarter dp (the compositions of nearly equal sizes are shared), never past the widget.
+        fun q(v: Float) = kotlin.math.floor(v * 4f) / 4f
+        return Triple(s, maxOf(bw, minOf(q(w / s), bw * STRETCH)), maxOf(bh, minOf(q(h / s), bh * STRETCH)))
+    }
+
+    /** (0.35) How far a layout follows the widget's proportions: up to this many times its base size in either direction. */
+    const val STRETCH = 2.3f
+
+    /** (0.35) A composition's key: its layout, scale and surface (quarter dp). */
+    data class Key(val layout: WidgetLayout, val scale: Int, val w4: Int, val h4: Int)
 
     /**
      * (0.33) The compositions made for one widget in one update, by layout and scale: a composition depends on the
@@ -226,17 +255,21 @@ internal object WidgetRender {
      * widget's own width and height only place them and size the background), so two sizes with the same layout and
      * scale share one, pixel for pixel. One per call of [Widgets.viewsFor]; never kept between updates.
      */
-    class Composed { val kept = HashMap<Pair<WidgetLayout, Int>, Pair<Sheet, WidgetDesigns>>() }
+    class Composed {
+        val kept = HashMap<Key, Pair<Sheet, WidgetDesigns>>()
+        val backs = HashMap<Triple<Int, Int, Int>, android.graphics.Bitmap?>()
+        val counts = HashMap<CountPicture.Spec, android.graphics.Bitmap>()
+    }
 
-    /** [r]'s composition in [layout] at its base size, to be shown at [s] times it. */
-    private fun compose(r: WidgetCtx, layout: WidgetLayout, s: Float): Pair<Sheet, WidgetDesigns> {
-        val sheet = Sheet(r.ctx, layout.baseW.toFloat(), layout.baseH.toFloat(), r.rtl, r.density * s)
+    /** [r]'s composition in [layout] on a surface of [sw]×[sh] dp (its base size or more: [surface]), to be shown at [s] times it. */
+    private fun compose(r: WidgetCtx, layout: WidgetLayout, s: Float, sw: Float = layout.baseW.toFloat(), sh: Float = layout.baseH.toFloat()): Pair<Sheet, WidgetDesigns> {
+        val sheet = Sheet(r.ctx, sw, sh, r.rtl, r.density * s)
         val minK = minOf(1f, legibleFrom(r.kind, layout) / s)
-        val d = WidgetDesigns(r, sheet, minK = minK)
+        val d = WidgetDesigns(r, sheet, minK = minK, baseW = layout.baseW.toFloat(), baseH = layout.baseH.toFloat())
         when (layout) {
             WidgetLayout.COMPACT -> if (r.kind == WidgetKind.DATE) d.date2x1() else d.next2x1()
             WidgetLayout.SQUARE -> if (r.kind == WidgetKind.DATE) d.date2x2() else d.next2x2()
-            WidgetLayout.BANNER -> if (r.kind == WidgetKind.DATE) d.date4x1() else d.next4x1()
+            WidgetLayout.BANNER -> if (r.kind == WidgetKind.DATE) d.date4x1() else if (r.kind == WidgetKind.QIBLA) d.qiblaBanner() else d.next4x1()
             WidgetLayout.WIDE -> d.next4x2()
             WidgetLayout.TALL -> d.nextTall()
             WidgetLayout.LIST -> d.today2x2()
@@ -245,6 +278,7 @@ internal object WidgetRender {
             WidgetLayout.FULL -> d.today4x4()
             WidgetLayout.RING -> d.ring2x2()
             WidgetLayout.ARC -> d.sky4x2()
+            WidgetLayout.DIAL -> d.qiblaDial()
             WidgetLayout.AUTO -> d.next2x1()
         }
         return sheet to d
@@ -256,10 +290,10 @@ internal object WidgetRender {
      * composing it at them: under the smallest the text would go under 11 dp and stays as at it; over the largest it has
      * no room to grow and stays as at it.
      */
-    private fun facts(r: WidgetCtx, layout: WidgetLayout, d: WidgetDesigns, s: Float): WidgetFacts {
+    private fun facts(r: WidgetCtx, layout: WidgetLayout, d: WidgetDesigns, s: Float, sw: Float, sh: Float): WidgetFacts {
         val sigs = HashMap<Int, List<Any?>>()
         fun sig(v: Int) = sigs.getOrPut(v) {
-            val (sheet, _) = compose(r.with(r.o.copy(textScale = v)), layout, s)
+            val (sheet, _) = compose(r.with(r.o.copy(textScale = v)), layout, s, sw, sh)
             val c = sheet.design(null)
             c.drawn.map { listOf(it.role, it.text, Math.round(it.size * 20), Math.round(it.ink.left * 4), Math.round(it.ink.top * 4), Math.round(it.ink.right * 4)) } +
                 listOf(c.count?.let { listOf(Math.round(it.scale * 400), Math.round(it.left * 4), Math.round(it.top * 4)) }) + c.blocks.map { listOf(it.rect.width(), it.rect.height()) }
@@ -287,18 +321,25 @@ internal object WidgetRender {
     /** Builds the widget at its size; [built] receives what was drawn; [print] (0.33) is given all that its views hold. */
     fun build(r: WidgetCtx, built: (Built) -> Unit = {}, print: Fingerprint? = null, composed: Composed? = null): RemoteViews {
         val design = design(r, composed)
-        val v = views(r, design, print)
-        built(Built(design.count?.scale ?: 0f, design).also { it.countSpec = if (design.count != null) Widgets.lastCount else null })
+        val v = views(r, design, print, composed = composed)
+        built(Built(design.count?.scale ?: 0f, design, r.c).also { it.countSpec = if (design.count != null) Widgets.lastCount else null; it.countPicture = if (design.count != null) Widgets.lastCountPicture else null })
         return v
     }
 
     /** (0.33: [tap], where a tap leads; [print] is given everything set here, in the order it is set.) */
-    fun views(r: WidgetCtx, design: Design, print: Fingerprint? = null, tap: WidgetTap = r.o.tap): RemoteViews {
+    fun views(r: WidgetCtx, design: Design, print: Fingerprint? = null, tap: WidgetTap = r.o.tap, composed: Composed? = null): RemoteViews {
         val v = RemoteViews(r.app.packageName, R.layout.widget_v3)
+        Widgets.lastCountPicture = null
         val d = r.density
         if (design.back != null) v.setImageViewBitmap(R.id.widget_bg, design.back) else v.setViewVisibility(R.id.widget_bg, View.GONE)
         print?.add(design.back)
         fun px(dp: Float) = (dp * d + 0.5f).toInt()
+        // (0.35 bug hunt C4, suspicion a) The content at the size it was made for, centred in the widget.
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            v.setViewLayoutWidth(R.id.widget_content, design.wDp, TypedValue.COMPLEX_UNIT_DIP)
+            v.setViewLayoutHeight(R.id.widget_content, design.hDp, TypedValue.COMPLEX_UNIT_DIP)
+        }
+        print?.add(px(design.wDp))?.add(px(design.hDp))
         for ((i, id) in BLOCKS.withIndex()) {
             val b = design.blocks.getOrNull(i)
             if (b == null) { v.setViewVisibility(id, View.GONE); print?.add(-3); continue }
@@ -312,7 +353,7 @@ internal object WidgetRender {
             v.setViewVisibility(R.id.widget_count_slot, View.VISIBLE)
             v.setViewPadding(R.id.widget_count_slot, px(spot.left), px(spot.top), 0, 0)
             print?.add(px(spot.left))?.add(px(spot.top))
-            liveCount(v, r, spot.scale, design.looks?.ink ?: WidgetLooks.of(r).ink, spot.secondsScale, print)
+            liveCount(v, r, spot.scale, design.looks?.ink ?: WidgetLooks.of(r).ink, spot.secondsScale, print, composed)
         } else { v.setViewVisibility(R.id.widget_count_slot, View.GONE); print?.add(-4) }
         v.setOnClickPendingIntent(android.R.id.background, Widgets.open(r.app, tap))
         print?.add(tap.ordinal)
@@ -367,6 +408,14 @@ internal object WidgetRender {
      * prayer and its countdown, which it does not show. Returns what was said, or null for nothing.
      */
     private fun describe(v: RemoteViews, r: WidgetCtx): String? {
+        // (0.35) The Qibla says its bearing from North and the distance to the Kaaba.
+        if (r.kind == WidgetKind.QIBLA) {
+            val q = r.ws?.place?.point?.let { com.noor.prayer.qibla.Qibla.from(it) } ?: return null
+            val said = if (q.veryClose) r.ctx.getString(R.string.widget_qibla_close)
+                else r.ctx.getString(R.string.widget_qibla_cd, r.f.wholeDegrees(q.bearingDeg).filter { it != '\u200E' }, r.f.kilometres(q.distanceKm))
+            v.setContentDescription(android.R.id.background, said)
+            return said
+        }
         if (!r.kind.prayers) {
             val today = r.today
             val h = HijriDate.of(today, r.s.hijriAdjust)
@@ -396,13 +445,15 @@ internal object WidgetRender {
      * the seconds a wheel of Minhad's digits that Android's AnalogClock turns as its second hand, seen through a window
      * ([Widgets.wheelFor]); the clock made smaller or larger to draw the wheel at [scale]. Android 12 and later.
      */
-    fun liveCount(v: RemoteViews, r: WidgetCtx, scale: Float, ink: Int, secondsScale: Float = 1f, print: Fingerprint? = null) {
+    fun liveCount(v: RemoteViews, r: WidgetCtx, scale: Float, ink: Int, secondsScale: Float = 1f, print: Fingerprint? = null, composed: Composed? = null) {
         val c = r.c ?: return
         val quiet = (ink and 0x00FFFFFF) or ((((ink ushr 24) * 0.62f).toInt()) shl 24)
         val seconds = r.o.seconds
         val spec = CountPicture.Spec(leading(r), scale, ink, quiet, shadow = false, colon = seconds, secondsScale = secondsScale)
         Widgets.lastCount = spec
-        val picture = CountPicture.draw(r.app, spec)
+        // (0.35) One picture for the sizes that show the same countdown (the sizes a few dp smaller share their size's).
+        val picture = composed?.counts?.getOrPut(spec) { CountPicture.draw(r.app, spec) } ?: CountPicture.draw(r.app, spec)
+        Widgets.lastCountPicture = picture
         v.setImageViewBitmap(R.id.widget_count_main, picture)
         v.setViewVisibility(R.id.widget_count_window, if (seconds) View.VISIBLE else View.GONE)
         print?.add(picture)?.add(seconds)

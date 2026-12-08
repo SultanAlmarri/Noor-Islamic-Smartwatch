@@ -107,10 +107,18 @@ internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Mod
     var views by remember { mutableStateOf<RemoteViews?>(null) }
     var shownSize by remember { mutableStateOf(m.size) }
     var minute by remember { mutableIntStateOf(0) }
-    if (motion && at == null) LaunchedEffect(Unit) {
-        while (true) { delay(60_000L - System.currentTimeMillis() % 60_000L + 40L); minute++ }
-    }
     val o = m.o; val size = m.size
+    // (0.35 bug hunt C5) Rebuilt when this widget's countdown turns its minute (one second after the whole minute before a
+    // prayer, Widgets.nextMinute), not at the clock's whole minute: until 0.34 the preview showed a minute too many beside
+    // the turning seconds for 59 seconds of every minute.
+    if (motion && at == null) LaunchedEffect(o.after, o.language, o.digits) {
+        while (true) {
+            val next = runCatching { withContext(Dispatchers.Default) { Widgets.nextMinuteFor(context, m.kind, o) } }.getOrNull()
+                ?: (System.currentTimeMillis() / 60_000L + 1) * 60_000L + 40L
+            delay(maxOf(200L, next - System.currentTimeMillis()))
+            minute++
+        }
+    }
     LaunchedEffect(o, size, minute) { EditorWork.doing {
         delay(60)
         var looks: WidgetLooks? = null; var facts: WidgetFacts? = null; var spots: List<PartSpot> = emptyList()

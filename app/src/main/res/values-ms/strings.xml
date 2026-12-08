@@ -1055,4 +1055,12 @@
     <string name="language_suggest">Cadangkan pembetulan</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Bermula dalam</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">Kiblat</string>
+    <string name="widget_qibla_desc">Arah kiblat dari utara dan jarak ke Kaabah</string>
+    <string name="widget_qibla_from_north">dari utara</string>
+    <string name="w035_layout_dial">Dail</string>
+    <string name="widget_qibla_cd">Kiblat %1$s dari utara, %2$s ke Kaabah</string>
+    <string name="widget_qibla_close">Hadaplah ke Masjidil Haram</string>
+    <string name="w035_exact_note">Tanpa penggera tepat, widget mungkin lewat sedikit menukar minitnya.</string>
 </resources>

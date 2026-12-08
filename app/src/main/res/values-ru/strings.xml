@@ -1077,4 +1077,12 @@
     <string name="language_suggest">Предложить исправление</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Начнётся через</string>
+    <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
+    <string name="widget_qibla_name">Кибла</string>
+    <string name="widget_qibla_desc">Направление киблы от севера и расстояние до Каабы</string>
+    <string name="widget_qibla_from_north">от севера</string>
+    <string name="w035_layout_dial">Циферблат</string>
+    <string name="widget_qibla_cd">Кибла %1$s от севера, %2$s до Каабы</string>
+    <string name="widget_qibla_close">Повернитесь к Заповедной мечети</string>
+    <string name="w035_exact_note">Без точных будильников виджет может менять минуту с небольшой задержкой.</string>
 </resources>
