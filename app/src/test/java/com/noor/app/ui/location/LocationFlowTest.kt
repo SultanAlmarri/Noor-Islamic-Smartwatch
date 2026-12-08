@@ -120,7 +120,10 @@ class LocationFlowTest {
         assertTrue(allTexts().any { "UTC+3" in it })
         assertTrue(allTexts().toString(), allTexts().contains("Makkah"))
         assertTrue(allTexts().toString(), allTexts().none { it.any { ch -> ch in "ḨḩāīūḑṬ‘" } })
-        assertTrue(allTexts().toString(), allTexts().any { it.startsWith("Harat al Bab wa ash Shamiyah") })
+        // (0.35: world.bin, the 839,301 places that named the district, left the phone at the owner's word; offline,
+        // the point is named after the nearest place of the gazetteer, here the city itself.)
+        assertTrue(allTexts().toString(), allTexts().any { it == "Makkah" })
+        assertTrue(allTexts().toString(), allTexts().any { "Saudi Arabia" in it })
         click("Use this location")
         waitDone(1)
         saved().let { s ->

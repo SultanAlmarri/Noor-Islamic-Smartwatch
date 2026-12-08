@@ -17,8 +17,10 @@ class NoWebLinksTest {
         val web = Regex("\"[^\"]*https?://")
         val problems = files.flatMap { f -> f.readLines().withIndex().filter { (_, l) -> web.containsMatchIn(l) }.map { (i, l) -> "${f.name}:${i + 1}: ${l.trim()}" } }
         assertTrue("A web address on the Galaxy Watch page, its guide or Minhad Studio:\n" + problems.joinToString("\n"), problems.isEmpty())
-        // The store's own app, never its website.
+        // The store's own app, never its website; or (0.35) Minhad's own update screen on the watch, by its own scheme.
+        assertTrue(com.noor.prayer.WatchUpdate.LINK.startsWith("noor://"))
         val store = files.flatMap { it.readLines() }.filter { "ACTION_VIEW" in it }
-        assertTrue(store.isNotEmpty() && store.all { "market://" in it })
+        assertTrue(store.any { "market://" in it })
+        assertTrue(store.joinToString("\n"), store.all { "market://" in it || "WatchUpdate.LINK" in it })
     }
 }

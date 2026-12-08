@@ -83,12 +83,17 @@ class WatchConfigDaysTest {
         val t0 = ZonedDateTime.of(2026, 11, 16, 0, 0, 0, 0, c.zone).toInstant()
         repeat(50) { c.copy().state(t0) } // warm up
         val minutes = 600
-        var s = System.nanoTime()
-        for (i in 0 until minutes) c.copy().state(t0.plusSeconds(60L * i))
-        val fresh = System.nanoTime() - s
-        s = System.nanoTime()
-        for (i in 0 until minutes) c.state(t0.plusSeconds(60L * i))
-        val kept = System.nanoTime() - s
+        // (0.35) The best of five runs of each: the two differ by a millisecond or two, and one run alone could be
+        // slowed by whatever else this computer was doing (a busy build machine measured kept 7 ms, fresh 6 ms once).
+        var fresh = Long.MAX_VALUE; var kept = Long.MAX_VALUE
+        repeat(5) {
+            var s = System.nanoTime()
+            for (i in 0 until minutes) c.copy().state(t0.plusSeconds(60L * i))
+            fresh = minOf(fresh, System.nanoTime() - s)
+            s = System.nanoTime()
+            for (i in 0 until minutes) c.state(t0.plusSeconds(60L * i))
+            kept = minOf(kept, System.nanoTime() - s)
+        }
         println("WatchConfigDaysTest: $minutes minutes' schedules: worked out afresh ${fresh / 1_000_000} ms, from the kept days ${kept / 1_000_000} ms")
         assertTrue(kept < fresh, "kept $kept ns, fresh $fresh ns")
     }

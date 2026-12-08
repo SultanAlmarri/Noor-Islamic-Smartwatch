@@ -192,8 +192,9 @@ class StatusLiveLayoutTest {
             // settings (Minhad in Arabic, Western digits, 12-hour), his phone in Arabic (the shade right to left): the line he wants, «العصر 3:09 م» and «الفجر 5:25 ص» beside the countdown, the marker too.
             val s = AppSettings(onboardingDone = true, locationMode = LocationMode.MANUAL, manualCityId = "dxb")
             val config = WearSync.configFor(s, 0L, app.container.timetables)!!
-            val usual = config.copy(placeEn = "Zaa'beel First, Dubai", placeAr = "زعبيل الأولى، دبي")
-            val airport = config.copy(placeEn = "Madinat Al Mataar, Dubai", placeAr = "مدينة المطار، دبي")
+            // (0.35) The names in every language cleared, so the two places below are the ones shown.
+            val usual = config.copy(placeEn = "Zaa'beel First, Dubai", placeAr = "زعبيل الأولى، دبي", placeNames = emptyMap())
+            val airport = config.copy(placeEn = "Madinat Al Mataar, Dubai", placeAr = "مدينة المطار، دبي", placeNames = emptyMap())
             val asrAt = StatusNotification.content(usual, s, ZonedDateTime.of(2026, 11, 29, 13, 0, 0, 0, config.zone).toInstant(), true).countAt
             val fajrAt = StatusNotification.content(airport, s, ZonedDateTime.of(2026, 12, 1, 2, 0, 0, 0, config.zone).toInstant(), true).countAt
             val moments = listOf(Triple("asr", usual, asrAt.minusSeconds(1L * 3600 + 39 * 60 + 9)), Triple("fajr", airport, fajrAt.minusSeconds(7L * 3600 + 48 * 60 + 6)))

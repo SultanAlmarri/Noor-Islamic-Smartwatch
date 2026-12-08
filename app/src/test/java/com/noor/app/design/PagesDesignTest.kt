@@ -199,6 +199,8 @@ class PagesDesignTest {
         Regex("English"), Regex("Leave the office for the mosque"), // the language picker names English in English; a name the user gave an alarm
         // (0.27) The services the privacy policy speaks of, as they write themselves.
         Regex("ArcGIS Online|Esri|Geocoder|HTTPS|\\bIP\\b|Photon|\\bkomoot\\b|\\bMUIS\\b|Google Play|Google|\\bPlay\\b"),
+        // (0.35) The watch install: the file's own name, and the credits of the adb pairing it follows, as they write themselves.
+        Regex("Noor-watch\\.apk|Minhad-watch\\.apk|The Android Open Source Project|The BoringSSL Authors|BoringSSL|SPAKE2|RikkaW and RikkaApps|Shizuku|Apache 2\\.0|\\badb\\b"),
     ) + Regex("\"author\":\\s*\"([^\"]+)\"").findAll(File("src/main/assets/sounds/library.json").readText()).map { Regex(Regex.escape(it.groupValues[1])) }.toList()
 
     private fun checkLanguage(name: String) {
