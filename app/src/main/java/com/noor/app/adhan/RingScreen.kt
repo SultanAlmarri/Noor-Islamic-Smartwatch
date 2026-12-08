@@ -3,7 +3,6 @@ package com.noor.app.adhan
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -66,8 +65,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.ui.layout.LastBaseline
@@ -190,8 +187,11 @@ internal object RingInk {
     val GoldTop = Color(0xFFF8DCA2)
     val GoldFoot = Color(0xFFE3C27E)
     val OnGold = Color(0xFF1C1407)
-    /** (0.35) The light Stop gives off: its halo, and the ring of light it lets go when pressed. */
+    /** (0.35) The light Stop gives off. */
     val Halo = Color(0xFFFFD98A)
+    /** (0.35) Stop's gold under a bright day sky: deeper and quieter than the lamp's gold of the night. */
+    val GoldDayTop = Color(0xFFE9C47E)
+    val GoldDayFoot = Color(0xFFCFA45C)
 }
 
 /**
@@ -257,15 +257,14 @@ internal fun RingScreen(
     val enter = remember { Animatable(if (motion) 0f else 1f) }
     val leave by animateFloatAsState(if (phase == RingPhase.LEAVING) 1f else 0f, tween(if (motion) 240 else 0), label = "leave")
     val ringing by animateFloatAsState(if (phase == RingPhase.RINGING) 1f else 0f, tween(if (motion) 420 else 0), label = "ringing")
-    // (0.35) Stopped (by a tap, a volume key, or from the notification): the light Stop gave off goes out across the
-    // sky as one ring, and the sky calms and dims under it, rather than the page going at a stroke ([CALM_MS]).
-    val calm = animateFloatAsState(if (phase == RingPhase.LEAVING) 1f else 0f, tween(if (motion) CALM_MS else 0, easing = LinearOutSlowInEasing), label = "calm")
-    val stopAt = remember { StopCentre() }
+
     // (0.33 review) How far "Snoozed until" has opened over an alarm's time, 0..1: the words make room for it as it comes
     // in, and their top keeps its place (see the layout below).
     val snoozeOpen = animateFloatAsState(if (phase == RingPhase.SNOOZED && snoozedAt != null) 1f else 0f, tween(if (motion) 360 else 0), label = "snoozed")
     if (motion) {
-        LaunchedEffect(Unit) { enter.animateTo(1f, spring(dampingRatio = 1f, stiffness = 26f)) }
+        // (0.35, the owner: "make sure nothing is annoying") Quick: the sky, then the words, in about half a second; the
+        // buttons are there from the first frame.
+        LaunchedEffect(Unit) { enter.animateTo(1f, tween(ENTER_MS, easing = LinearOutSlowInEasing)) }
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -303,7 +302,7 @@ internal fun RingScreen(
                 else -> 0.86f + 0.14f * sin(2f * PI.toFloat() * t / 4.8f)
             }
             val alive = 0.80f + (breath - 0.80f) * ringing
-            alpha = entered(0) * (0.40f + 0.60f * level().coerceIn(0f, 1f)) * alive * (1f - 0.85f * calm.value)
+            alpha = entered(0) * (0.40f + 0.60f * level().coerceIn(0f, 1f)) * alive * (1f - 0.45f * leave)
             transformOrigin = TransformOrigin(0.5f, if (size.height > 0f) limb.floatValue / size.height else 1f)
             val k = 0.90f + 0.10f * alive
             scaleX = k; scaleY = k
@@ -328,8 +327,9 @@ internal fun RingScreen(
                 // (Measured, never placed: how much "Snoozed until" adds to an alarm's words when it has opened.)
                 if (ui.alarm) Box(Modifier.clearAndSetSemantics { }) { SnoozedCaption(wide) }
                 Box(Modifier.testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp).arrives(4)) {
-                    Controls(ui, phase, wide, short, controls, time, remaining, { armed }, stopAt, onStop, onSnooze, onHide, onDone, onStopSnoozed)
+                    .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp)
+                    .graphicsLayer { alpha = 1f - leave }) {
+                    Controls(ui, phase, wide, short, controls, time, remaining, { armed }, onStop, onSnooze, onHide, onDone, onStopSnoozed)
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -367,18 +367,6 @@ internal fun RingScreen(
                 foot.place((constraints.maxWidth - foot.width) / 2, limbY)
             }
         }
-        // (0.35) The calm after Stop: the sky dims towards the night it is drawn on...
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.6f * calm.value }.background(RingInk.Night))
-        // ...and the light Stop held goes out across it, once: a ring from where Stop was that widens and fades. Drawn
-        // once; only its layer's place, size and strength change. With "Remove animations", none.
-        if (motion) Canvas(Modifier.fillMaxSize().graphicsLayer {
-            val c = calm.value
-            if (c <= 0f || c >= 1f || size.width <= 0f) { alpha = 0f; return@graphicsLayer }
-            translationX = stopAt.x - size.width / 2f; translationY = stopAt.y - size.height / 2f
-            val s = 0.15f + 2.4f * c
-            scaleX = s; scaleY = s
-            alpha = (1f - c) * (1f - c)
-        }) { drawReleaseRing() }
     }
 }
 
@@ -485,7 +473,7 @@ private fun SnoozedCaption(wide: Boolean) {
  */
 @Composable
 private fun Controls(
-    ui: RingUi, phase: RingPhase, wide: Boolean, short: Boolean, style: RingControls, time: androidx.compose.runtime.FloatState, remaining: () -> String?, armed: () -> Boolean, stopAt: StopCentre,
+    ui: RingUi, phase: RingPhase, wide: Boolean, short: Boolean, style: RingControls, time: androidx.compose.runtime.FloatState, remaining: () -> String?, armed: () -> Boolean,
     onStop: () -> Unit, onSnooze: () -> Unit, onHide: () -> Unit, onDone: () -> Unit, onStopSnoozed: () -> Unit,
 ) {
     val motion = LocalAmbientMotion.current
@@ -515,7 +503,7 @@ private fun Controls(
             val halo = style == RingControls.GLOW || style == RingControls.ORB
             val stop: @Composable (Modifier) -> Unit = { m ->
                 StopButton(stringResource(if (snoozed) R.string.ring_stop_alarm else R.string.adhan_screen_stop), if (snoozed) onStopSnoozed else onStop, armed, { gold.value },
-                    if (orb) ORB_SIZE else stopHeight, m.goes({ stopShown }, stopLive), enabled = stopLive, stopAt = stopAt,
+                    if (orb) ORB_SIZE else stopHeight, m.goes({ stopShown }, stopLive), enabled = stopLive, sky = ui.sky,
                     halo = if (halo) ({ breath(time.floatValue, ui.alarm) * ((shown - 0.5f) * 2f).coerceIn(0f, 1f) }) else null, round = orb)
             }
             if (pair && !wide) Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -537,16 +525,6 @@ private fun Controls(
             if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { comes(shown) })
         }
     }
-}
-
-/** Where Stop's middle is on the screen (px), for the ring of light it lets go: written as it is placed, read while drawing. */
-internal class StopCentre { var x = 0f; var y = 0f }
-
-/** The ring of light Stop lets go: a soft band of gold around the middle of the space it is drawn in. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawReleaseRing() {
-    val r = size.minDimension * 0.5f
-    drawCircle(Brush.radialGradient(0.70f to Color.Transparent, 0.86f to RingInk.Halo.copy(alpha = 0.55f), 0.93f to Color.White.copy(alpha = 0.35f), 1f to Color.Transparent,
-        center = center, radius = r), r, center)
 }
 
 /** What takes the controls' place (Done), as the controls go ([shown] 1 to 0): it begins once they are gone. */
@@ -634,7 +612,7 @@ private fun SnoozeButton(label: String, onClick: () -> Unit, armed: () -> Boolea
  */
 @Composable
 private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, gold: () -> Float, height: Dp, modifier: Modifier = Modifier, enabled: Boolean = true,
-                       stopAt: StopCentre? = null, halo: (() -> Float)? = null, round: Boolean = false) {
+                       sky: RingSky? = null, halo: (() -> Float)? = null, round: Boolean = false) {
     val haptics = LocalHapticFeedback.current
     val stop by rememberUpdatedState(onStop)
     // (Once: a second tap as the screen dissolves does nothing more. A new task, "Stop alarm" after a snooze, is a new button.)
@@ -643,22 +621,38 @@ private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
     val focused by source.collectIsFocusedAsState()
     val pressed by source.collectIsPressedAsState()
     val lit = animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 90 else 260), label = "lit")
-    Box(modifier.onGloballyPositioned { c -> stopAt?.let { val p = c.positionInRoot(); it.x = p.x + c.size.width / 2f; it.y = p.y + c.size.height / 2f } }, contentAlignment = Alignment.Center) {
+    // (0.35) The light of the moment: by night the gold of a lamp, full; by day, over a bright sky, deeper and quieter, as a
+    // light is beside the Sun. Its halo takes the colour of the light over the Earth's edge.
+    val night = sky?.night ?: 1f
+    val ownGold = remember(sky) { goldFor(night) }
+    val haloInk = remember(sky) { lerp(RingInk.Halo, sky?.rim ?: RingInk.Halo, 0.35f) }
+    val haloMost = 0.55f + 0.45f * night
+    Box(modifier, contentAlignment = Alignment.Center) {
         // The light it gives off: drawn once, past its edges; only its strength changes.
-        if (halo != null) Canvas(Modifier.matchParentSize().graphicsLayer { alpha = halo() * gold().coerceIn(0f, 1f) * (1f + 0.6f * lit.value).coerceAtMost(1.4f) / 1.4f }) {
-            val w = size.width; val h = size.height
-            val reach = if (round) w * 0.95f else h * 1.25f
-            if (round) drawCircle(Brush.radialGradient(0.45f to RingInk.Halo.copy(alpha = 0.55f), 1f to Color.Transparent, center = center, radius = reach), reach, center)
-            else scale(1f + 2f * reach / w, 1f, center) {
-                drawCircle(Brush.radialGradient(0.35f to RingInk.Halo.copy(alpha = 0.50f), 1f to Color.Transparent, center = center, radius = reach), reach, center)
+        // (Drawn in a space larger than the button by [HALO_REACH] each way, placed so that the button is its middle: a
+        // layer is cut to its own bounds. Drawn once; only the layer's strength changes as it breathes.)
+        if (halo != null) Canvas(Modifier.matchParentSize()
+            .layout { m, c ->
+                val ex = HALO_REACH.roundToPx()
+                val p = m.measure(Constraints.fixed(c.maxWidth + 2 * ex, c.maxHeight + 2 * ex))
+                layout(c.maxWidth, c.maxHeight) { p.place(-ex, -ex) }
+            }
+            .graphicsLayer { alpha = haloMost * halo() * gold().coerceIn(0f, 1f) * (0.85f + 0.15f * lit.value) }) {
+            // The light follows the button's own shape and falls away from its edge: a dozen thin shells of it, each a
+            // little wider and as faint, so that close to the edge they add up and far from it there is one.
+            val ex = HALO_REACH.toPx()
+            val w = size.width - 2 * ex; val h = size.height - 2 * ex
+            for (i in 0 until HALO_SHELLS) {
+                val d = ex * (i + 1) / HALO_SHELLS
+                drawRoundRect(haloInk, Offset(ex - d, ex - d), Size(w + 2 * d, h + 2 * d), CornerRadius(h / 2f + d), alpha = 0.055f)
             }
         }
         Box(
             Modifier.then(if (round) Modifier.size(height) else Modifier.fillMaxWidth().heightIn(min = height)).pressScale(source, 0.96f).clip(CircleShape)
                 .drawWithCache {
                     // (The round sun is lit from above, as the Sun low over the edge is.)
-                    val fill = if (round) Brush.radialGradient(0f to Color(0xFFFFF0C8), 0.55f to RingInk.GoldTop, 1f to RingInk.GoldFoot,
-                        center = Offset(size.width * 0.5f, size.height * 0.32f), radius = size.width * 0.75f) else GoldFill
+                    val fill = if (round) Brush.radialGradient(0f to lerp(ownGold.first, Color.White, 0.55f), 0.55f to ownGold.first, 1f to ownGold.second,
+                        center = Offset(size.width * 0.5f, size.height * 0.32f), radius = size.width * 0.75f) else Brush.verticalGradient(listOf(ownGold.first, ownGold.second))
                     onDrawBehind {
                         val g = gold().coerceIn(0f, 1f)
                         if (g < 1f) drawRect(RingInk.Track)
@@ -682,23 +676,54 @@ private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
     }
 }
 
+/** A pane of glass with a word on it (Done). */
+@Composable
+private fun GlassButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    Box(modifier.heightIn(min = 60.dp).pressScale(source).clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
+        .clickable(source, androidx.compose.material3.ripple(color = Color.White), role = Role.Button, onClick = withTick(onClick)).padding(horizontal = 24.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center) {
+        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f)), color = Sky.OnSky, maxLines = 1, softWrap = false)
+    }
+}
+
+/** "Hide and keep playing": the Adhan's quiet way out. */
+@Composable
+private fun HideButton(onClick: () -> Unit, armed: () -> Boolean, enabled: Boolean, oneLine: Boolean = false) {
+    val tap = withTick(onClick)
+    Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button) { if (armed()) tap() }.padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        Text(stringResource(R.string.adhan_screen_close), style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(16f)), color = RingInk.Quiet, textAlign = TextAlign.Center,
+            maxLines = if (oneLine) 1 else Int.MAX_VALUE, softWrap = !oneLine)
+    }
+}
+
+/** An alarm's beat in seconds: the service's vibration is 0.7 s on and 0.6 s off (`AdhanService.ALARM_PATTERN`). */
+private const val ALARM_BEAT = 1.3f
+
 /** The light's breath, 0..1, at [t] seconds (below 0: still, at its fullest): slow for the Adhan, an alarm's own beat for an alarm. */
 private fun breath(t: Float, alarm: Boolean): Float = when {
     t < 0f -> 1f
-    alarm -> 0.62f + 0.38f * sin(PI.toFloat() * t / ALARM_BEAT).let { it * it }
+    // (Gentle: a light that swells, never one that flashes.)
+    alarm -> 0.72f + 0.28f * sin(PI.toFloat() * t / ALARM_BEAT).let { it * it }
     else -> 0.78f + 0.22f * sin(2f * PI.toFloat() * t / 4.8f)
 }
 
-private val GoldFill = Brush.verticalGradient(listOf(RingInk.GoldTop, RingInk.GoldFoot))
+/** Stop's gold, its top and its foot, for a sky [night] of the way to full night (1) from full day (0). */
+internal fun goldFor(night: Float): Pair<Color, Color> =
+    lerp(RingInk.GoldDayTop, RingInk.GoldTop, night.coerceIn(0f, 1f)) to lerp(RingInk.GoldDayFoot, RingInk.GoldFoot, night.coerceIn(0f, 1f))
 
 /** (0.35) Stop's height: a phone upright, a short one (under 620 dp), a phone lying down. */
 internal val STOP_HEIGHT = 76.dp
 internal val STOP_HEIGHT_SHORT = 68.dp
 internal val STOP_HEIGHT_WIDE = 64.dp
+/** (0.35) The entrance: the sky and the words, a little after one another, in this long. */
+private const val ENTER_MS = 520
+/** (0.35) How far Stop's light reaches past its edge. */
+private val HALO_REACH = 30.dp
+private const val HALO_SHELLS = 12
 /** (0.35, the ORB concept) The round Stop's size. */
 private val ORB_SIZE = 132.dp
-/** (0.35) How long the calm after Stop takes: the ring of light going out, the sky dimming. */
-internal const val CALM_MS = 900
+
 /** An alarm's Snooze: its height (at the least), its width against Stop's, and the gap under it, over Stop. */
 internal val SNOOZE_HEIGHT = 58.dp
 private const val SNOOZE_WIDTH = 0.86f

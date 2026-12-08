@@ -32,7 +32,8 @@ import java.time.ZonedDateTime
  * for sleeping people"; "top notch, the best in the world"; "breathtaking ... think outside the box"), four ways
  * ([RingControls]), each in the same moments: the Adhan of Fajr by night and of Dhuhr by day, an alarm with Snooze by
  * night and by day, and that alarm snoozed; in English and Arabic. Then, for GLOW (chosen) and ORB, what moves, as
- * stills: the halo's breath, Stop pressed, and the calm after Stop (the ring of light going out, the sky dimming).
+ * stills: the halo's breath and Stop pressed; and the chosen way at Fajr, Dhuhr, Asr, Maghrib and Isha, and an alarm
+ * at 3 a.m., each under the sky of its moment.
  * Pictures: build/design/ring/c035_*.png, a sheet per style and language. Software renders, not photos of a phone.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -106,14 +107,24 @@ class RingControls035DesignTest {
                 val pressed = h.save("${name}_${k}_pressed")
                 stop.performTouchInput { moveTo(androidx.compose.ui.geometry.Offset(center.x, -2000f)); up() }
                 h.advance(300)
-                // Stopped: the calm (as Stop, a volume key or the notification leave it).
-                phase = RingPhase.LEAVING
-                var t = 0L
-                val calm = listOf(16L, 120L, 260L, 450L, 700L).map { at -> h.advance(at - t); t = at; h.save("${name}_${k}_calm_%03d".format(at)) }
-                h.sheet("${name}_${k}_sheet", breath + pressed + calm)
+                h.sheet("${name}_${k}_sheet", breath + pressed)
             }
             h.motion = false
         }
-        assertTrue(h.saved.size == RingControls.entries.size * 2 * 6 + 2 * 2 * 11)
+        // ---- The time of day: the chosen way at each prayer's moment over Dubai, and an alarm at 3 a.m. ----
+        style = RingControls.Chosen; h.bars = true
+        for (ar in listOf(false, true)) {
+            h.arabic = ar
+            val l = if (ar) "ar" else "en"
+            val am = if (ar) "ص" else "AM"; val pm = if (ar) "م" else "PM"
+            val day = listOf(Triple(Prayer.FAJR, "5:12" to am, -18.0 to false), Triple(Prayer.DHUHR, "12:05" to pm, 49.0 to false), Triple(Prayer.ASR, "3:14" to pm, 26.0 to true),
+                Triple(Prayer.MAGHRIB, "5:40" to pm, -0.8 to true), Triple(Prayer.ISHA, "6:55" to pm, -18.0 to true)).map { (p, c, sun) ->
+                ui = adhan(p, ar, "${c.first} ${c.second}", sun); clock = c; progress = 0.4f; remaining = "1:58"; phase = RingPhase.RINGING; until = null
+                h.shot("c035_day_${p.name.lowercase()}_$l")
+            }
+            ui = alarm(ar, -55.0 to false); clock = "3:00" to am; progress = -1f; remaining = null
+            h.sheet("c035_day_sheet_$l", day + h.shot("c035_day_alarm_3am_$l"))
+        }
+        assertTrue(h.saved.size == RingControls.entries.size * 2 * 6 + 2 * 2 * 6 + 2 * 7)
     }
 }

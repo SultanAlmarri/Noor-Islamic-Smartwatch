@@ -57,7 +57,7 @@ import java.time.ZoneId
  * touched or read out. The page is not composed again as time passes, and its clock stands still while the screen is
  * out of sight. One method: a single activity serves it all.
  */
-@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
@@ -78,6 +78,7 @@ class RingScreenTest {
     private var stops = 0; private var snoozes = 0; private var hides = 0; private var dones = 0; private var cancels = 0
 
     private fun stop() = rule.onNodeWithTag("ring_stop")
+    private var inputModes: androidx.compose.ui.input.InputModeManager? = null
     private fun height(n: SemanticsNodeInteraction) = n.getUnclippedBoundsInRoot().let { it.bottom - it.top }
 
     @Test fun theRingingScreen() {
@@ -85,6 +86,7 @@ class RingScreenTest {
         rule.setContent {
             CompositionLocalProvider(LocalAmbientMotion provides motion) {
                 NoorTheme(ThemeMode.DARK) {
+                    inputModes = androidx.compose.ui.platform.LocalInputModeManager.current
                     if (case == 1) RingScreen(ui, phase, { clock }, { stops++ }, { snoozes++ }, { hides++ }, { dones++ },
                         progress = { progress.floatValue }, remaining = { remaining }, snoozedAt = "4:57" to "AM", onStopSnoozed = { cancels++ })
                 }
@@ -121,6 +123,8 @@ class RingScreenTest {
         assertEquals("a screen reader's click stops", 1, stops)
         // A keyboard or a D-pad reaches it, and Enter stops, once.
         again(); stops = 0
+        // (As with a keyboard or a D-pad: Android leaves touch mode, and the button takes the focus.)
+        rule.runOnIdle { inputModes!!.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard) }
         stop().requestFocus(); rule.waitForIdle()
         stop().assertIsFocused()
         stop().performKeyInput { pressKey(Key.Enter) }; rule.waitForIdle()

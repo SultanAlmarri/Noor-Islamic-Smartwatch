@@ -42,15 +42,18 @@ class RingContrastTest {
                 // must stand out from the Earth as a shape (3:1, WCAG's for a control's edge), and its word on it.
                 need("Snooze, Stop alarm and Done on their glass", Sky.OnSky, glass, 4.5, at)
                 need("Snooze's sign on its glass", Sky.GoldOnSky, glass, 3.0, at)
-                need("Stop's gold against the Earth", RingInk.GoldFoot, earth, 3.0, at)
-                need("Stop's gold against the Earth", RingInk.GoldTop, earth, 3.0, at)
+                // (Stop's gold is the sky's: the lamp's at night, deeper by day, goldFor.)
+                val (top, foot) = goldFor(sky.night)
+                need("Stop's gold against the Earth", foot, earth, 3.0, at)
+                need("Stop's gold against the Earth", top, earth, 3.0, at)
+                need("Stop on its gold", RingInk.OnGold, top, 4.5, at)
+                need("Stop on its gold", RingInk.OnGold, foot, 4.5, at)
                 need("the sound's name on the Earth", RingInk.Label, earth, 4.5, at)
                 need("the time left, and Hide, on the Earth", RingInk.Quiet, earth, 4.5, at)
                 need("the line of light on the Earth", Sky.GoldOnSky, earth, 3.0, at)
             }
         }
-        need("Stop on gold", RingInk.OnGold, RingInk.GoldTop, 4.5, "always")
-        need("Stop on gold", RingInk.OnGold, RingInk.GoldFoot, 4.5, "always")
+        for (g in listOf(RingInk.GoldTop, RingInk.GoldFoot, RingInk.GoldDayTop, RingInk.GoldDayFoot)) need("Stop on gold", RingInk.OnGold, g, 4.5, "always")
         assertTrue("${bad.size} controls that cannot be read:\n" + bad.take(40).joinToString("\n"), bad.isEmpty())
     }
 

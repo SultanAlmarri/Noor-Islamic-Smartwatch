@@ -120,8 +120,8 @@ class AdhanAlertActivity : AppCompatActivity() {
                 when (ring.phase) {
                     RingPhase.RINGING -> window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     RingPhase.SNOOZED, RingPhase.ENDED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave() }
-                    // (0.35) The calm after Stop (the ring of light going out, the sky dimming) is seen to its end, then the window fades.
-                    RingPhase.LEAVING -> { if (motion) delay(CALM_MS + 40L); close() }
+                    // (Stopped elsewhere: the notification's Stop, a call. The screen's own buttons close it at once, below.)
+                    RingPhase.LEAVING -> close()
                 }
             }
 
@@ -142,17 +142,22 @@ class AdhanAlertActivity : AppCompatActivity() {
                         ui, ring.phase, clock = { clock },
                         onStop = ::stopSound,
                         onSnooze = ::snoozeAlarm,
-                        onHide = { ring.leave() }, onDone = { ring.leave() },
+                        onHide = { ring.leave(); close() }, onDone = { ring.leave(); close() },
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
                         snoozedAt = until,
-                        onStopSnoozed = { ring.playing?.let { AdhanService.cancelSnooze(this, it.snoozeSlot) }; ring.leave() },
+                        onStopSnoozed = { ring.playing?.let { AdhanService.cancelSnooze(this, it.snoozeSlot) }; ring.leave(); close() },
                     )
                 }
             }
         }
     }
 
-    private fun stopSound() { AdhanService.stop(this); ring.leave() }
+    /**
+     * Stop (the button, a volume key): the sound stops and the screen is gone at once, in the same moment (0.35, the
+     * owner: "if I turn off my alarm, I should be able to use my phone's screen immediately"). Nothing waits for an
+     * animation: the window's own 200 ms exit ([close]) is all there is.
+     */
+    private fun stopSound() { AdhanService.stop(this); ring.leave(); close() }
 
     // (0.33 review: "Snoozed until" only once the service has done it: it ignores a Snooze that comes as the Adhan takes
     // the alarm's place, and the screen then turns to the Adhan.)
@@ -182,9 +187,11 @@ class AdhanAlertActivity : AppCompatActivity() {
     }
 
     private fun close() {
-        // (The page has dissolved to the sky; the sky fades to what is behind it, the lock screen or the app.)
-        if (Build.VERSION.SDK_INT >= 34) { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, android.R.anim.fade_out); finish() }
-        else { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out) }
+        if (isFinishing) return
+        // (0.35) At once; the window lets go of its light as it fades, in 200 ms, while what is behind it (the lock
+        // screen or the app) is already the user's. With "Remove animations" Android skips even that.
+        if (Build.VERSION.SDK_INT >= 34) { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.ring_leave); finish() }
+        else { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, R.anim.ring_leave) }
     }
 
     private companion object { const val ENDED_STAYS_MS = 30_000L }

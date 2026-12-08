@@ -142,7 +142,7 @@ sound is what it always did; what changed is how it looks and how it is touched:
 
 | On the screen | What it does |
 | --- | --- |
-| **Stop** (0.35: one large gold button, tapped; it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen calms and goes |
+| **Stop** (0.35: one large gold button, tapped; it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen is gone at once (a 200 ms exit) |
 | **Snooze** (an alarm with Snooze; 0.35: a pane of glass above Stop and apart from it) | `AdhanService.snooze`, as before; "Snoozed until …" shows, then the screen goes |
 | **A volume key** (0.35, while it rings) | the Adhan stops; an alarm with Snooze snoozes; an alarm without Snooze stops |
 | **Hide and keep playing** (the Adhan and the prayers' other alerts; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
@@ -195,12 +195,19 @@ be examined, so which of these he met is not known):
   volume does not change (`AdhanAlertActivity.dispatchKeyEvent`, `RingState.onVolumeKey`). Not ringing (snoozed,
   ended), the keys set the volume as ever. The power key is Android's; an app cannot have it. No line on the screen
   says so (the foot holds enough).
-- **The calm after Stop** (`CALM_MS`, 0.9 s): the words and the buttons go in a quarter of a second; the light Stop gave
-  off goes out across the sky as one ring of gold from where Stop was, widening and fading; the light over the edge
-  dims and the sky darkens towards night under it; then the window fades to the lock screen. A volume key, the
-  notification's Stop and a call end it the same way. With "Remove animations" none of it moves: the screen goes.
-- The concepts it was chosen from (GOLD, GLOW, ORB, PAIR; `RingControls`, rendered by `RingControls035DesignTest`):
-  see docs/RING_035_NOTES.md if written, or the report of 8 December 2026.
+- **Nothing waits** (the owner: "if I turn off my alarm, I should be able to use my phone's screen immediately"):
+  Stop, a volume key's Stop, "Stop alarm", Hide and Done stop what they stop and close the window in the same moment
+  (`AdhanAlertActivity.close`, `RingLeavesAtOnceTest`); the only motion after is the window's own exit, 200 ms
+  (`res/anim/ring_leave.xml`: it fades and opens a little outwards from the foot, letting go of its light), during
+  which what is behind it is already the user's. The buttons are there from the first frame (the sky and the words come
+  in over about half a second, `ENTER_MS`); the half-second guard is the only wait. Nothing flashes: the alarm's light
+  swells and settles in its 1.3 s beat.
+- **The light of the moment**: the sky is the sky of the Sun's height at the user's place as it rings (`RingSky.of`,
+  from 0.33: Fajr's blues with stars, Dhuhr's day, Asr's late light, Maghrib's sunset with the Sun on the edge, Isha's
+  night); Stop's gold and its halo take their colour from it: the full lamp-gold at night, a deeper, quieter gold by
+  day (`goldFor`), the halo tinted by the light on the Earth's edge.
+- The concepts it was chosen from (GOLD, GLOW, ORB, PAIR; `RingControls`): rendered by `RingControls035DesignTest`
+  in `app/build/design/ring/c035_*`, with the chosen way at each prayer and an alarm at 3 a.m. (`c035_day_*`).
 - A screen reader, a switch or a keyboard reach the same buttons (Enter stops). `SlideToStop` and its string
   (`ring_slide_stop`, in all eleven languages) are gone.
 
