@@ -189,7 +189,7 @@ internal object RingInk {
     val GoldFoot = Color(0xFFE3C27E)
     val OnGold = Color(0xFF1C1407)
     /** (0.35) The light Stop gives off. */
-    val Halo = Color(0xFFFFD98A)
+    val Halo = Color(0xFFFFC862)
     /** (0.35) Stop's gold under a bright day sky: deeper and quieter than the lamp's gold of the night. */
     val GoldDayTop = Color(0xFFE9C47E)
     val GoldDayFoot = Color(0xFFCFA45C)
@@ -597,10 +597,12 @@ private fun SnoozeButton(label: String, onClick: () -> Unit, armed: () -> Boolea
     val tap = withTick(onClick)
     Row(modifier.heightIn(min = height).pressScale(source).clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
         .clickable(source, androidx.compose.material3.ripple(color = Color.White), enabled = enabled, role = Role.Button) { if (armed()) tap() }
-        .padding(horizontal = 24.dp, vertical = 10.dp).testTag("ring_snooze"),
+        .padding(horizontal = 20.dp, vertical = 10.dp).testTag("ring_snooze"),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         if (icon) { Icon(Icons.Rounded.Snooze, null, tint = Sky.GoldOnSky, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(10.dp)) }
-        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f), fontWeight = FontWeight.Medium), color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // (In the largest type on a small phone the words take two lines rather than lose their end: "Snooze 10 …".)
+        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f), lineHeight = grown(24f), fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+            color = Sky.OnSky, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -626,7 +628,7 @@ private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
     // light is beside the Sun. Its halo takes the colour of the light over the Earth's edge.
     val night = sky?.night ?: 1f
     val ownGold = remember(sky) { goldFor(night) }
-    val haloInk = remember(sky) { lerp(RingInk.Halo, sky?.rim ?: RingInk.Halo, 0.35f) }
+    val haloInk = remember(sky) { lerp(RingInk.Halo, sky?.rim ?: RingInk.Halo, 0.12f) }
     val haloMost = 0.55f + 0.45f * night
     Box(modifier, contentAlignment = Alignment.Center) {
         // The light it gives off: drawn once, past its edges; only its strength changes.
@@ -639,13 +641,13 @@ private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
                 layout(c.maxWidth, c.maxHeight) { p.place(-ex, -ex) }
             }
             .graphicsLayer { alpha = haloMost * halo() * gold().coerceIn(0f, 1f) * (0.85f + 0.15f * lit.value) }) {
-            // The light follows the button's own shape and falls away from its edge: a dozen thin shells of it, each a
-            // little wider and as faint, so that close to the edge they add up and far from it there is one.
+            // The light follows the button's own shape and falls away from its edge, softly to nothing: thin shells of
+            // it, one inside the other, each as strong as makes the sum fall as [HALO_FALL] does (no steps to be seen).
             val ex = HALO_REACH.toPx()
             val w = size.width - 2 * ex; val h = size.height - 2 * ex
-            for (i in 0 until HALO_SHELLS) {
+            for (i in HALO_SHELLS - 1 downTo 0) {
                 val d = ex * (i + 1) / HALO_SHELLS
-                drawRoundRect(haloInk, Offset(ex - d, ex - d), Size(w + 2 * d, h + 2 * d), CornerRadius(h / 2f + d), alpha = 0.055f)
+                drawRoundRect(haloInk, Offset(ex - d, ex - d), Size(w + 2 * d, h + 2 * d), CornerRadius(h / 2f + d), alpha = HALO_FALL[i])
             }
         }
         Box(
@@ -720,8 +722,16 @@ internal val STOP_HEIGHT_WIDE = 64.dp
 /** (0.35) The entrance: the sky and the words, a little after one another, in this long. */
 private const val ENTER_MS = 520
 /** (0.35) How far Stop's light reaches past its edge. */
-private val HALO_REACH = 30.dp
-private const val HALO_SHELLS = 12
+private val HALO_REACH = 32.dp
+private const val HALO_SHELLS = 32
+/**
+ * Each shell's strength, from the innermost: chosen so that, laid one over another from the outside in, the light at a
+ * distance x (0 at the edge, 1 at [HALO_REACH]) is 0.6 (1 - x)²: strong against the button, nothing at its reach.
+ */
+private val HALO_FALL: FloatArray = FloatArray(HALO_SHELLS).also { a ->
+    fun f(i: Int): Float = if (i >= HALO_SHELLS) 0f else 0.6f * (1f - i.toFloat() / HALO_SHELLS).let { it * it }
+    for (i in 0 until HALO_SHELLS) a[i] = ((f(i) - f(i + 1)) / (1f - f(i + 1))).coerceIn(0f, 1f)
+}
 /** (0.35, the ORB concept) The round Stop's size. */
 private val ORB_SIZE = 132.dp
 
