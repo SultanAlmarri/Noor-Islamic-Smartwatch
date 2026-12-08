@@ -78,6 +78,8 @@ import com.noor.app.ui.components.fadeSides
 import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.settings.NoorSwitch
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.withFeel
 
 /** What stands faint while it waits for another choice. */
 internal const val WAITING = 0.42f
@@ -132,7 +134,7 @@ internal fun <T> EditorChips(options: List<Pair<T, String>>, selected: T, enable
         options.forEach { (value, label) ->
             val on = value == selected
             Box(Modifier.heightIn(min = 48.dp)
-                .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.RadioButton, onClick = withTick { onSelect(value) }),
+                .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.RadioButton, onClick = withFeel(Feel.TICK) { onSelect(value) }),
                 contentAlignment = Alignment.Center) {
                 Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp), maxLines = 1,
                     color = if (on) c.onGold else c.textSecondary,
@@ -242,7 +244,7 @@ internal fun <T> SwatchRow(items: List<T>, selected: T?, fill: (T) -> Brush, nam
         items.forEach { item ->
             val on = item == selected
             val label = name(item)
-            Box(Modifier.size(48.dp).selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.RadioButton, onClick = withTick { onSelect(item) })
+            Box(Modifier.size(48.dp).selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.RadioButton, onClick = withFeel(Feel.TICK) { onSelect(item) })
                 .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
                 Box(Modifier.size(40.dp).clip(CircleShape).then(if (on) Modifier.border(2.dp, c.textPrimary, CircleShape) else Modifier)
                     .padding(if (on) 5.dp else 2.dp).clip(CircleShape).background(fill(item)).border(0.5.dp, c.outline, CircleShape))
@@ -265,7 +267,7 @@ internal fun PictureTile(name: String, selected: Boolean, boxW: Dp, boxH: Dp, on
     val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     if (selected) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { bring.bringIntoView() } }
     Column(modifier.width(boxW + 8.dp).bringIntoViewRequester(bring).clip(RoundedCornerShape(16.dp))
-        .selectable(selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton, onClick = withTick(onClick)),
+        .selectable(selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton, onClick = withFeel(Feel.TICK, onClick)),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(boxW + 8.dp, boxH + 8.dp), contentAlignment = Alignment.Center) {
             picture()

@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** How strongly the places show when nothing may move (animations off, tests): there, and quiet. */
 private const val PLACES_AT_REST = 0.5f
@@ -157,7 +159,7 @@ internal fun StudioStage(
                         change.consume()
                         offset = change.position - down.position
                         val s = slotAt(change.position) ?: start
-                        if (s != over) { over = s; haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                        if (s != over) { over = s; haptics.feel(Feel.TICK) }
                     }
                     drop(start, if (finished) over else null)
                 }

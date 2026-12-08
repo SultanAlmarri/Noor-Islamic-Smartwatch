@@ -123,6 +123,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /**
  * The month's timetable: every day of a month and its six times, as a table. The owner's first brief asked for a
@@ -189,7 +191,7 @@ fun TimetableContent(
 
     // A light tick each time a new month settles, as the home screen's days do.
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+        snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { haptics.feel(Feel.TICK) }
     }
     fun turn(to: Int) { scope.launch { pager.animateScrollToPage(to.coerceIn(0, pages.count - 1)) } }
 

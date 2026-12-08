@@ -331,6 +331,9 @@
     <string name="kw_numerals">angka digit Arab-Indik</string>
     <string name="kw_time">jam waktu 12 24 AM PM format</string>
     <string name="kw_theme">gelap terang malam siang tema tampilan sistem</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">Getaran</string>
+    <string name="kw_vibration">getaran getar haptik sentuhan umpan balik</string>
     <string name="kw_watch">Galaxy Wear OS jam tangan pintar tampilan jam kartu komplikasi</string>
     <string name="lib_region_haramain">Makkah dan Madinah</string>
     <string name="lib_region_middle_east">Timur Tengah</string>

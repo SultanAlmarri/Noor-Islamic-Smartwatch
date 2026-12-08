@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -92,6 +93,7 @@ import com.noor.app.ui.components.NoorSearchField
 import com.noor.app.ui.components.NoorSheet
 import com.noor.app.ui.components.findActivity
 import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.feel
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import com.noor.prayer.AsrSchool
@@ -217,6 +219,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
 
     // On what grounds today's times stand, for the Prayer times page's card (its title already names the authority).
     val app = context.applicationContext as com.noor.app.NoorApplication
+    val view = androidx.compose.ui.platform.LocalView.current
     val basis = remember(s) {
         val place = PrayerProvider.place(s) ?: return@remember null
         val profile = PrayerProvider.profile(s, place)
@@ -384,6 +387,10 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         add(SettingRow(R.string.settings_appearance, Icons.Rounded.Language, stringResource(R.string.settings_language), null,
             stringResource(R.string.kw_language) + " " + stringResource(R.string.kw_numerals) + " " + stringResource(R.string.kw_time) + " " + words(clocks),
             { page = SettingsPage.LANGUAGE }, detail = languageLabel(s.language)))
+        // (0.35, the owner: "vibrations ... but don't make it so much that it becomes really annoying") Minhad's felt
+        // touches (docs/HAPTICS.md), on by default; turned on, it is felt at once (the switch's own click comes before).
+        add(SettingRow(R.string.settings_appearance, Icons.Rounded.Vibration, stringResource(R.string.vibration_setting), null, stringResource(R.string.kw_vibration), null,
+            toggle = s.vibration to { on -> com.noor.app.ui.components.Haptics.inApp = on; vm.setVibration(on); if (on) com.noor.app.ui.components.Haptics.play(view, com.noor.app.ui.components.Feel.CLICK) }))
         // 0.15.2: the watch's page lives here (set up once), no longer a tab.
         add(SettingRow(R.string.settings_group_minhad, Icons.Rounded.Watch, stringResource(R.string.watch_title), null, stringResource(R.string.kw_watch), { onOpenRoute(Routes.WATCH) }))
         // 0.25: About is a page (Minhad's mark and name, its version; 0.27: and the privacy policy, in the app itself).
@@ -637,7 +644,7 @@ private fun ChoiceRow(name: String, on: Boolean, onClick: () -> Unit) {
     val c = NoorTheme.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .clickable(role = Role.RadioButton, onClick = com.noor.app.ui.components.withTick(onClick)).semantics { selected = on }
+            .clickable(role = Role.RadioButton, onClick = com.noor.app.ui.components.withFeel(com.noor.app.ui.components.Feel.TICK, onClick)).semantics { selected = on }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -754,9 +761,9 @@ private fun RefreshMark(running: Boolean, event: com.noor.app.data.Relocator.Eve
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val found = event?.outcome is com.noor.app.data.Relocator.Outcome.Found
     // (0.35 bug hunt) Once for each answer, by its id: keyed to the state, it confirmed again each time Settings was
-    // opened while the answer was still on show.
+    // opened while the answer was still on show. (0.35 haptics: confirm when a place came, reject when none could.)
     androidx.compose.runtime.LaunchedEffect(event?.id) {
-        if (event != null && found && RefreshConfirmed.take(event.id)) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+        if (event != null && RefreshConfirmed.take(event.id)) haptic.feel(if (found) com.noor.app.ui.components.Feel.CONFIRM else com.noor.app.ui.components.Feel.REJECT)
     }
     androidx.compose.animation.AnimatedContent(
         targetState = when { running -> 1; found -> 2; turnOn != null -> 3; else -> 0 },

@@ -316,6 +316,9 @@
     <string name="kw_numerals">rakam sayı Arap-Hint</string>
     <string name="kw_time">saat 12 24 ÖÖ ÖS AM PM biçim</string>
     <string name="kw_theme">koyu açık gece gündüz tema görünüm sistem</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">Titreşim</string>
+    <string name="kw_vibration">titreşim titret dokunsal dokunma geri bildirim</string>
     <string name="kw_watch">Galaxy Wear OS akıllı saat kadran kutucuk komplikasyon</string>
     <string name="lib_region_haramain">Mekke ve Medine</string>
     <string name="lib_region_middle_east">Orta Doğu</string>

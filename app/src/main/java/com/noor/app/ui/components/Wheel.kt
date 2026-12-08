@@ -104,7 +104,7 @@ fun Wheel(
     }
     LaunchedEffect(state) {
         snapshotFlow { centre }.distinctUntilChanged().collect { i ->
-            if (state.isScrollInProgress) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if (state.isScrollInProgress) haptics.feel(Feel.TICK)
             pick(i % n)
         }
     }

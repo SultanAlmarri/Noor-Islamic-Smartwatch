@@ -62,7 +62,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.drawscope.scale
@@ -110,6 +109,8 @@ import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** Where the ringing screen is in its life. */
 internal enum class RingPhase {
@@ -664,7 +665,7 @@ private fun StopButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
                 }
                 .border(if (focused) 2.dp else 1.dp, if (focused) Sky.OnSky else RingInk.TrackEdge, CircleShape)
                 .clickable(source, null, enabled = enabled, role = Role.Button) {
-                    if (armed() && !done) { done = true; haptics.performHapticFeedback(HapticFeedbackType.LongPress); stop() }
+                    if (armed() && !done) { done = true; haptics.feel(Feel.CONFIRM); stop() }
                 }
                 .padding(horizontal = if (round) 8.dp else 24.dp, vertical = 12.dp)
                 .testTag("ring_stop"),

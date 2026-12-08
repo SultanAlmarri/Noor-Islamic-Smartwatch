@@ -97,6 +97,8 @@ import com.noor.prayer.face.Placement
 import com.noor.prayer.face.Slot
 import com.noor.prayer.face.TapAction
 import java.time.ZonedDateTime
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** What a colour picked in the colour sheet goes to. */
 class ColourTarget(val current: Int, val apply: (FaceDesign, Int) -> FaceDesign)
@@ -193,7 +195,7 @@ private fun ElementGrid(slot: Slot, d: FaceDesign, config: WatchConfig?, clock: 
                     Column(
                         Modifier.weight(1f).clip(shape).background(if (sel) c.gold.copy(alpha = 0.16f) else c.glass).border(1.5.dp, if (sel) c.gold else Color.Transparent, shape)
                             .selectable(sel, role = Role.RadioButton) {
-                                if (!sel) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (!sel) haptics.feel(Feel.TICK)
                                 a.edit { dd ->
                                     if (e == null) dd.with(slot, null)
                                     else (if (e == Element.TIME) dd.makingRoomForDigitalTime() else dd).makingRoomAtEdge(slot)

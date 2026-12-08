@@ -304,6 +304,9 @@
     <string name="kw_numerals">أرقام هندية عربية</string>
     <string name="kw_time">ساعة 12 24 ١٢ ٢٤ صباحا مساء</string>
     <string name="kw_theme">داكن فاتح ليلي نهاري مظهر النظام</string>
+    <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
+    <string name="vibration_setting">الاهتزاز</string>
+    <string name="kw_vibration">اهتزاز هزاز لمس استجابة اللمس</string>
     <string name="kw_watch">ساعة ذكية واجهة بلاطة جالكسي</string>
     <string name="lib_region_haramain">مكة والمدينة</string>
     <string name="lib_region_middle_east">الشرق الأوسط</string>

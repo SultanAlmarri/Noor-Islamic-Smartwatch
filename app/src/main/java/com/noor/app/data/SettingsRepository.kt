@@ -76,6 +76,7 @@ class SettingsRepository(
         val dawudFromIsha = booleanPreferencesKey("dawud_from_isha")
         /** (0.27) The Sun's path drawn on the home screen (a key of its own: earlier versions never read it). */
         val sunPathShown = booleanPreferencesKey("sun_path_shown")
+        val vibration = booleanPreferencesKey("vibration")
         fun offset(p: Prayer) = intPreferencesKey("offset_${p.name.lowercase()}")
     }
 
@@ -141,6 +142,7 @@ class SettingsRepository(
             trueStars = p[K.trueStars] ?: false,
             dawudFromIsha = p[K.dawudFromIsha] ?: false,
             sunPathShown = p[K.sunPathShown] ?: true,
+            vibration = p[K.vibration] ?: true,
         )
     }
 
@@ -203,6 +205,7 @@ class SettingsRepository(
     suspend fun setTrueStars(on: Boolean) = context.dataStore.edit { it[K.trueStars] = on }
     suspend fun setDawudFromIsha(on: Boolean) = context.dataStore.edit { it[K.dawudFromIsha] = on }
     suspend fun setSunPathShown(on: Boolean) = context.dataStore.edit { it[K.sunPathShown] = on }
+    suspend fun setVibration(on: Boolean) = context.dataStore.edit { it[K.vibration] = on }
     suspend fun setHijriAdjust(d: Int) = context.dataStore.edit { it[K.hijri] = d.coerceIn(-2, 2) }
     /** (0.35 bug hunt) As [stepOffset], for the Hijri date's adjustment. */
     suspend fun stepHijriAdjust(delta: Int) = context.dataStore.edit { it[K.hijri] = stepped(it[K.hijri] ?: 0, delta, HIJRI_RANGE) }

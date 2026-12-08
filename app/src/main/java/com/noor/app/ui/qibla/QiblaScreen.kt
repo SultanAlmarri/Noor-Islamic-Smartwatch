@@ -110,6 +110,8 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** Within this many degrees the phone counts as facing the Qibla. */
 const val ALIGNED_DEG = 3.0
@@ -181,7 +183,9 @@ internal fun QiblaContent(
     val reading = shownState.value
     val turn = reading?.turnWhole
     val aligned = reading?.aligned == true
-    LaunchedEffect(aligned) { if (aligned) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    // (0.35) Felt as "done" when the phone comes onto the Qibla; not again within 2.5 s, as the needle settles on the edge.
+    val alignedFelt = remember { longArrayOf(0L) }
+    LaunchedEffect(aligned) { if (aligned && android.os.SystemClock.uptimeMillis() - alignedFelt[0] > 2_500) { alignedFelt[0] = android.os.SystemClock.uptimeMillis(); haptics.feel(Feel.CONFIRM) } }
 
     // 0.26: the whole page on one screen (the owner: "make the compass tab fit all in the screen, like I don't have to
     // scroll up and down for the compass accuracy"), and nothing on it to read that a person does not need (the owner:

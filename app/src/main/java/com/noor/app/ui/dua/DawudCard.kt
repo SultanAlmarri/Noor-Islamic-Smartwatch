@@ -37,6 +37,10 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.material.icons.rounded.Hotel
 import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.launch
@@ -118,7 +122,7 @@ internal fun DawudCard(n: NightMarks, plan: DawudPlan, zone: ZoneId, f: Formatte
                 // Each part's name and start under where it begins on the line; the part under way stands out.
                 DawudLabels(listOf(plan.at(plan.sleepFrom), plan.at(plan.standFrom), plan.at(plan.standTo))) {
                     DawudSpan(SleepIcon, stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false, part == 0)
-                    DawudSpan(DuaHands.painter, stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, part == 1)
+                    DawudSpan(rememberVectorPainter(PrayingFigure), stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, part == 1)
                     DawudSpan(SleepIcon, stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false, part == 2)
                 }
             }
@@ -191,8 +195,27 @@ private val SleepIcon: Painter
     @Composable get() = rememberVectorPainter(Icons.Rounded.Hotel)
 
 /**
- * One part of the prayer of Dawud: its sign (asleep: a bed; standing in prayer: the raised hands, Minhad's sign of
- * worship) and when it begins (it lasts until the next one's start). Its name is not written: a tap on the sign shows
+ * (0.35) Standing in prayer: a figure in sujood, the forehead on the ground, with no face and no features (the owner, 8
+ * December 2026: "It should be like praying figure. Don't show a face or no physical features. It should be just a figure
+ * praying"). In a 24-unit box like the Material icons, wide and low as the bed beside it; tinted by [Icon].
+ */
+private val PrayingFigure: ImageVector by lazy {
+    val ink = SolidColor(Color.White)
+    fun ImageVector.Builder.limb(w: Float, d: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
+        path(stroke = ink, strokeLineWidth = w, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round, pathBuilder = d)
+    ImageVector.Builder("praying", 24.dp, 24.dp, 24f, 24f).apply {
+        // The head, resting on the ground.
+        path(fill = ink) { moveTo(2.75f, 15.3f); arcToRelative(2.15f, 2.15f, 0f, true, true, 4.3f, 0f); arcToRelative(2.15f, 2.15f, 0f, true, true, -4.3f, 0f); close() }
+        limb(4.4f) { moveTo(8.3f, 13.5f); curveTo(10.4f, 10.0f, 13.2f, 8.2f, 16.4f, 8.3f) } // the back, rising to the hips
+        limb(3.8f) { moveTo(16.6f, 8.6f); lineTo(15.3f, 16.2f) } // the thighs, down to the knees
+        limb(2.6f) { moveTo(15.3f, 16.6f); lineTo(21.2f, 16.6f) } // the shins, on the ground
+        limb(2.1f) { moveTo(9.3f, 14.2f); lineTo(8.4f, 17.0f) } // the arm, the hand on the ground by the head
+    }.build()
+}
+
+/**
+ * One part of the prayer of Dawud: its sign (asleep: a bed; standing in prayer: a figure in prayer, [PrayingFigure])
+ * and when it begins (it lasts until the next one's start). Its name is not written: a tap on the sign shows
  * it, as does a long press, and TalkBack reads it (the owner, 7 December 2026: "use icons where possible... the user can
  * click the icons and it would tell them what it means... don't overdo it").
  */

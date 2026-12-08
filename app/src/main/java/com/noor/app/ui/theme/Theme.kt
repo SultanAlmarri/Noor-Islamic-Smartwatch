@@ -43,7 +43,13 @@ fun NoorTheme(mode: ThemeMode, sun: Pair<Double, Boolean>? = null, content: @Com
         surfaceContainerHigh = c.surfaceRaised, surfaceContainerHighest = c.surfaceRaised,
     ) }
     val backdrop = androidx.compose.runtime.remember(dark, sun) { if (sun == null) Backdrop.unknown(dark) else Backdrop.of(sun.first, sun.second, dark) }
-    CompositionLocalProvider(LocalNoorColors provides c, LocalBackdrop provides backdrop) {
+    // (0.35) Every screen's touch feedback through Minhad's felt vocabulary (ui/components/Haptics.kt, docs/HAPTICS.md).
+    val view = androidx.compose.ui.platform.LocalView.current
+    val platform = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptics = androidx.compose.runtime.remember(view, platform) {
+        platform as? com.noor.app.ui.components.NoorHapticFeedback ?: com.noor.app.ui.components.NoorHapticFeedback(view, platform)
+    }
+    CompositionLocalProvider(LocalNoorColors provides c, LocalBackdrop provides backdrop, androidx.compose.ui.platform.LocalHapticFeedback provides haptics) {
         MaterialTheme(colorScheme = scheme, typography = NoorTypography, content = content)
     }
 }

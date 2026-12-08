@@ -154,3 +154,16 @@
     on it shows the word, and TalkBack reads it; never an icon whose meaning has to be learned. Done first on the Dawud
     card (a bed for sleep, the raised hands for standing in prayer); the rest of the app after 0.35's branches are merged
     (a survey of candidate places first, then one pass).
+26. The Adhan and alarm screen: no slide to stop. His words, 8 December 2026, after Minhad's Adhan rang on his phone:
+    "I couldn't swipe to turn it off. I don't think the swiping to turning off is a good feature, because maybe you were
+    asleep and you woke up by the adhan. It will be kind of annoying. Make it look very nice, the adhan screen, and easy
+    to use even for sleeping people." Then: "I really like the idea of just, touching the volume keys and it will turn
+    off the alarm or adhan, or snooze the alarm and turn off the adhan. ... really work on the visuals. I want the
+    aesthetics to be top notch, the best in the world."
+    The lead's reading: a large tap Stop (Snooze apart from it); the volume keys stop the Adhan, snooze an alarm with
+    Snooze, stop one without; find and write down why the slide failed on his phone.
+27. Minhad's volume independent of the phone's alarm volume. His words, 8 December 2026: "if I go to my settings and I
+    reduce the alarm sound volume, no matter what volume I set in Minhad, it will always be limited by the settings one.
+    I don't like that. I want Minhad to be independent. The volume I set in Minhad app will always be that volume used."
+    The lead's reading: while Minhad rings, it sets the alarm stream to its own level with Android's public volume API
+    and restores the user's level afterwards (also after a crash); Do Not Disturb and fixed-volume devices respected.

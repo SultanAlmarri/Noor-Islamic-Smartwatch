@@ -213,7 +213,7 @@ fun EditorTabs(labels: List<String>, icons: List<ImageVector>?, selected: Int, o
                 val ink = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c)
                 Column(Modifier.weight(1f).heightIn(min = 52.dp).clip(thumb)
                     .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
-                        if (!on) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (!on) haptics.feel(Feel.TICK)
                         onSelect(i)
                     }
                     .then(if (signsOnly) Modifier.semantics { contentDescription = label } else Modifier)

@@ -86,6 +86,8 @@ import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertSettings
+import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.feel
 
 /** A preview never plays on after its page is left or the app goes to the background. */
 @Composable
@@ -223,7 +225,7 @@ internal fun StopAfterSheet(seconds: Int, f: Formatter, onSet: (Int) -> Unit, on
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
                         .then(if (on) Modifier.background(c.gold.copy(alpha = if (c.isDark) 0.12f else 0.10f)) else Modifier)
-                        .clickable(role = Role.RadioButton) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+                        .clickable(role = Role.RadioButton) { haptics.feel(Feel.TICK); onClick() }
                         .semantics { selected = on }.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -366,7 +368,7 @@ internal fun VolumeLine(value: Float, mixed: Boolean, key: Any?, label: String, 
                     style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
             }
             NoorSlider(vol, { v ->
-                if ((v / 10).toInt() != (vol / 10).toInt()) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if ((v / 10).toInt() != (vol / 10).toInt()) haptics.feel(Feel.TICK)
                 vol = v; moved = true
             }, 5f..100f, label, Modifier.fillMaxWidth(), onValueChangeFinished = { onSet(vol.toInt()) }, mixed = mixed && !moved)
         }
