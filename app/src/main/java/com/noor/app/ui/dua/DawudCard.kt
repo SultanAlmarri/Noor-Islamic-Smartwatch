@@ -197,11 +197,14 @@ private val PrayingFigure: ImageVector by lazy {
         // back rising to the hips, the thighs down to the knees, the shins flat behind, and the arm from the shoulder to
         // the palm on the ground beside the head with the elbow raised off it, as the Sunnah describes (Muslim 494: "put
         // your palms down and raise your elbows"). The arm is thinner than the body, so it reads apart from it.
-        path(fill = ink) { moveTo(2.2f, 15.3f); arcToRelative(2.1f, 2.1f, 0f, true, true, 4.2f, 0f); arcToRelative(2.1f, 2.1f, 0f, true, true, -4.2f, 0f); close() }
-        limb(3.3f) { moveTo(8.0f, 13.3f); curveTo(10.0f, 10.2f, 12.8f, 8.5f, 16.0f, 8.4f) } // the back, rising to the hips
-        limb(3.0f) { moveTo(16.4f, 8.8f); lineTo(15.6f, 16.6f) } // the thighs, down to the knees
-        limb(2.4f) { moveTo(15.6f, 16.9f); lineTo(21.4f, 16.9f) } // the shins, on the ground
-        limb(2.0f) { moveTo(8.9f, 13.4f); lineTo(10.6f, 15.6f); lineTo(7.4f, 17.3f) } // the arm: elbow raised, palm down
+        // In the proportions of a body (the owner: "Why are his arms so small compared to his body?"): the arm, upper arm
+        // and forearm, about as long as the thigh, a little thinner than the back; the forehead, the palm, the knees and
+        // the feet on one line of ground; a small gap at the neck and between the palm and the head, so each part reads.
+        path(fill = ink) { moveTo(2.3f, 18.0f); arcToRelative(2.3f, 2.3f, 0f, true, true, 4.6f, 0f); arcToRelative(2.3f, 2.3f, 0f, true, true, -4.6f, 0f); close() }
+        limb(3.6f) { moveTo(7.0f, 13.8f); curveTo(9.4f, 10.0f, 12.6f, 7.4f, 16.1f, 7.0f) } // the back, rising to the hips
+        limb(3.4f) { moveTo(16.4f, 7.4f); lineTo(15.5f, 18.2f) } // the thighs, down to the knees
+        limb(3.0f) { moveTo(15.5f, 18.8f); lineTo(21.9f, 18.8f) } // the shins, on the ground
+        limb(2.8f) { moveTo(7.7f, 14.2f); lineTo(11.8f, 16.6f); lineTo(8.8f, 18.9f) } // the arm: elbow raised, palm down
     }.build()
 }
 
