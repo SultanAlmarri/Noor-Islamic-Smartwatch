@@ -125,9 +125,12 @@ class WelcomeDesignTest {
     // (0.35 release) The welcome's own work comes back to the main thread, as on a phone (WidgetEditorDesignTest says
     // why). By default it could carry on on a background thread, and on GitHub's machine it now and then reached
     // Android's main loop from there ("main looper can only be controlled from main thread": "the place found and the
-    // Adhan", 6 and 8 December 2026).
+    // Adhan", 6 and 8 December 2026). Such work then waits in this dispatcher's queue until the main thread runs it, as
+    // a phone's main loop does: [pump] runs both (without it, the first try on GitHub waited 10 s for the home screen
+    // while the welcome's last step, after its record was written, stood in the queue: "exact alarms").
+    private val effects = kotlinx.coroutines.test.StandardTestDispatcher()
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effects)
 
     private var arabic by mutableStateOf(false)
     private var fontScale by mutableFloatStateOf(1f)
@@ -570,7 +573,7 @@ class WelcomeDesignTest {
     private fun set(f: Frame, ar: Boolean) { frameW = f.w; frameH = f.h; fontScale = f.scale; arabic = ar }
 
     private fun settle(ms: Long = 1700) {
-        for (i in 0 until 8) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(4) }
+        for (i in 0 until 8) { pump(); rule.waitForIdle(); Thread.sleep(4) }
         rule.mainClock.advanceTimeBy(ms); rule.waitForIdle()
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle()
     }
@@ -625,9 +628,12 @@ class WelcomeDesignTest {
     private fun back() { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; settle() }
 
     private fun wait(what: String, ok: () -> Boolean) {
-        for (i in 0 until 400) { if (ok()) return; Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(25) }
+        for (i in 0 until 400) { if (ok()) return; pump(); Thread.sleep(25) }
         assertTrue(what, ok())
     }
+
+    /** The main thread's own work, as a phone's main loop runs it: Android's messages, and the screen's coroutines come back from elsewhere (no time passes). */
+    private fun pump() { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); effects.scheduler.runCurrent() }
 
     /** The cover's day put at [fraction], as TalkBack's own action on the sky does it. */
     private fun moveDay(fraction: Float) {

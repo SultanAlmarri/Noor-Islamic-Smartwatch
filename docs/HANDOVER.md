@@ -2847,7 +2847,10 @@ independent "would Apple ship this?" review of the renders, whose findings were 
   carried on on the background thread (the editor: 420 of 420 times, measured), where on a phone it comes back to the main
   thread; on GitHub's 2-core machine that background work now and then met the main thread's layout. Both tests now give
   the rule a `StandardTestDispatcher`, so that work comes back to the main thread as on a phone (420 of 420, measured);
-  both pass. Not the app's code: nothing changed in it. The other 79 test classes with a Compose rule still use the
+  both pass. It then waits in that dispatcher's queue until the main thread runs it: the welcome's own waits did not
+  (they only ran Android's messages), and the first push of this failed on GitHub ("exact alarms: the home screen
+  opened", 10 s waited while the welcome's last step stood in the queue); they now run both (`pump`), as a phone's main
+  loop does. Not the app's code: nothing changed in it. The other 79 test classes with a Compose rule still use the
   default; the earlier one-off failures of `ScreenshotTest`, `PagesDesignTest` and `LocationFlowTest` may be the same.
 Not tested: anything on a real phone or watch; the Wi-Fi install end to end with a watch and the Bluetooth update (they
 need a real watch: the pairing is proved against adb, not against Wear OS); the volume keys on a phone with a maker's own
