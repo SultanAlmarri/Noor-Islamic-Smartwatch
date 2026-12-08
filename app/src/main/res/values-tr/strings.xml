@@ -328,8 +328,6 @@
     <string name="lib_credit_title">Künye ve lisans</string>
     <string name="adhan_screen_stop">Durdur</string>
     <string name="adhan_screen_close">Gizle, çalmaya devam et</string>
-    <!-- long -->
-    <string name="ring_slide_stop">Durdurmak için kaydırın</string>
     <string name="ring_left">%1$s kaldı</string>
     <string name="ring_snoozed_until">Ertelendi: %1$s</string>
     <string name="ring_voice_adhan">%1$s ezanı</string>

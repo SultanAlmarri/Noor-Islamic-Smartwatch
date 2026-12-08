@@ -309,8 +309,7 @@
     <string name="lib_credit_title">Credit and licence</string>
     <string name="adhan_screen_stop">Stop</string>
     <string name="adhan_screen_close">Hide and keep playing</string>
-    <!-- 0.33, the ringing screen: Stop is slid; the time the sound has left (read out by a screen reader); a snoozed alarm. -->
-    <string name="ring_slide_stop">Slide to stop</string>
+    <!-- 0.33, the ringing screen: the time the sound has left (read out by a screen reader); a snoozed alarm. -->
     <string name="ring_left">%1$s left</string>
     <string name="ring_snoozed_until">Snoozed until %1$s</string>
     <!-- 0.33 review: the voice that sounds ("Makkah Adhan"), the sound's end ("Adhan finished · Makkah"), a snoozed alarm

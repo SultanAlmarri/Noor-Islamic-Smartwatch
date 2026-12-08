@@ -44,12 +44,12 @@ there either; the tab bar keeps the phone's own faint `CLOCK_TICK`, and only whi
   each ten (Adhan, a prayer's page, the alarm); the steppers' − and + (Hijri date, offsets); the home screen's days
   and the timetable's months settling; the home sky's finger passing a prayer (`SkyDetent`); the welcome's day passing
   each prayer; the Moon page's phases (`SegmentTick`); the widget editor's part touched; Studio's piece passing over a
-  place; the alarm screen's slider knob touched or nudged.
+  place.
 - **CLICK**: every switch (Settings, the Adhan's, an alarm's, the widget editor's, Studio's, the tri-state "every
   prayer" rows); the home screen's bell (Sound → Notification → Silent).
 - **CONFIRM**: the place found (the home screen's locate button, Settings' "Refresh location now", the welcome's
   first location); the Qibla aligned (not again within 2.5 s, as the needle settles); an alarm saved; the ringing
-  alarm stopped by its slider; a payment thanked (Support Minhad); Studio's piece dropped into a new place; the Moon
+  alarm or Adhan stopped by its Stop button (0.35; it was a slider); a payment thanked (Support Minhad); Studio's piece dropped into a new place; the Moon
   found in the camera.
 - **REJECT**: the locate button's search ending without a new place (no fix, location off, permission refused).
 - **HEAVY**: a long press that starts something: choosing alarms to delete, lifting a piece of the watch face in

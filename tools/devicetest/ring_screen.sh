@@ -4,11 +4,11 @@
 #
 #   tools/devicetest/ring_screen.sh <debug apk> <output dir>
 #
-# Two test alerts of the Adhan (Maghrib, through the debug build's hook, with the screen off, as at a prayer's time):
-#   1. Stopped by hand. Photographed while it plays (ring_playing.png). A touch on "Slide to stop" must NOT stop it; the
-#      knob drawn to the end of its track must: Android must report no sound on the alarm stream from Minhad's process
-#      soon after, and the screen must be gone.
-#   2. Left to play to its end (limited to 20 s). The screen must stay, with Done (ring_ended.png, photographed a few
+# Three test alerts of the Adhan (Maghrib, through the debug build's hook, with the screen off, as at a prayer's time):
+#   1. Stopped by hand. Photographed while it plays (ring_playing.png). (0.35) A tap on Stop must stop it: Android must
+#      report no sound on the alarm stream from Minhad's process soon after, and the screen must be gone.
+#   2. (0.35) Stopped by a volume key (Volume down): the same, and the alarm stream's volume must not have changed.
+#   3. Left to play to its end (limited to 20 s). The screen must stay, with Done (ring_ended.png, photographed a few
 #      seconds after the sound has ended); Done must close it.
 # Exit code: the number of checks that failed.
 #
@@ -94,24 +94,36 @@ if ring 12 120; then
   grep -q 'text="Hide and keep playing"' "$OUT/ui.xml" && pass "the Adhan's screen offers Hide and keep playing" || fail "Hide and keep playing is not on the screen"
   read -r X1 Y1 X2 Y2 <<<"$(bounds Stop)"
   if [ -n "${X1:-}" ]; then
-    H=$((Y2 - Y1)); Y=$(((Y1 + Y2) / 2))
-    adb shell input tap $(((X1 + X2) / 2)) $Y; sleep 2
-    [ "$(alarm_players)" -gt 0 ] && on_screen && pass "a touch on the track does not stop the Adhan" || fail "a touch on the track stopped the Adhan"
-    # (The knob is at the left end in English; drawn to the right end over half a second.)
-    adb shell input swipe $((X1 + H / 2)) $Y $((X2 - H / 2)) $Y 500
+    [ $((Y2 - Y1)) -ge 150 ] && pass "Stop is large ($((Y2 - Y1)) px high)" || fail "Stop is only $((Y2 - Y1)) px high"
+    adb shell input tap $(((X1 + X2) / 2)) $(((Y1 + Y2) / 2))
     for _ in $(seq 1 8); do [ "$(alarm_players)" = 0 ] && break; sleep 1; done
-    [ "$(alarm_players)" = 0 ] && pass "the knob drawn to the end stopped the sound" || fail "the sound still plays after the slide"
+    [ "$(alarm_players)" = 0 ] && pass "a tap on Stop stopped the sound" || fail "the sound still plays after a tap on Stop"
     sleep 2; on_screen && fail "the screen is still there after Stop" || pass "the screen has gone after Stop"
     shot ring_after_stop
   else
-    fail "the slide (\"Stop\") was not found on the screen (see ui_playing.xml)"
+    fail "Stop was not found on the screen (see ui_playing.xml)"
     adb shell am force-stop $PKG
   fi
 else
   fail "the ringing screen did not come up with the Adhan playing"; shot ring_missing_1
 fi
 
-# ---- 2. Left to play to its end.
+# ---- 2. (0.35) Stopped by a volume key.
+alarm_volume() { adb shell cmd media_session volume --stream 4 --get 2>/dev/null | tr -d '\r' | grep -o 'volume is [0-9]*' | grep -o '[0-9]*'; }
+if ring 12 120; then
+  sleep 3
+  BEFORE=$(alarm_volume)
+  adb shell input keyevent KEYCODE_VOLUME_DOWN
+  for _ in $(seq 1 8); do [ "$(alarm_players)" = 0 ] && break; sleep 1; done
+  [ "$(alarm_players)" = 0 ] && pass "Volume down stopped the sound" || fail "the sound still plays after Volume down"
+  sleep 2; on_screen && fail "the screen is still there after Volume down" || pass "the screen has gone after Volume down"
+  if [ -z "$BEFORE" ]; then log "(the alarm volume could not be read: not checked)"
+  else [ "$(alarm_volume)" = "$BEFORE" ] && pass "the volume key did not change the volume ($BEFORE)" || fail "the volume changed from $BEFORE to $(alarm_volume)"; fi
+else
+  fail "the ringing screen did not come up for the volume key"; shot ring_missing_vol
+fi
+
+# ---- 3. Left to play to its end.
 if ring 12 20; then
   for _ in $(seq 1 40); do [ "$(alarm_players)" = 0 ] && break; sleep 1; done
   sleep 3
@@ -122,14 +134,14 @@ if ring 12 20; then
   grep -q -E 'text="(Adhan|Sound) finished' "$OUT/ui.xml" && pass "the ended screen says the sound has finished" || fail "nothing says the sound has finished (see ui_ended.xml)"
   read -r X1 Y1 X2 Y2 <<<"$(bounds Done)"
   if [ -n "${X1:-}" ]; then
-    grep -q 'content-desc="Stop"' "$OUT/ui.xml" && fail "Stop is still offered after the end" || pass "after the end only Done is offered"
+    grep -q -E '(text|content-desc)="Stop"' "$OUT/ui.xml" && fail "Stop is still offered after the end" || pass "after the end only Done is offered"
     adb shell input tap $(((X1 + X2) / 2)) $(((Y1 + Y2) / 2)); sleep 3
     on_screen && fail "Done did not close the screen" || pass "Done closed the screen"
   else
     fail "Done was not found after the Adhan's end (see ui_ended.xml)"
   fi
 else
-  fail "the ringing screen did not come up the second time"; shot ring_missing_2
+  fail "the ringing screen did not come up the third time"; shot ring_missing_2
 fi
 
 adb shell input keyevent KEYCODE_WAKEUP

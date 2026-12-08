@@ -1037,7 +1037,7 @@ internal class Listening(private val app: android.content.Context) {
      * (the volume may have been changed meanwhile), and before playing. The Adhan rings on the alarm volume, so at
      * nothing it would be silent: the moment says so, with a way to turn it up.
      */
-    fun recheck() { silent = alarmVolume() == 0 }
+    fun recheck() { silent = alarmVolume() == 0 && !com.noor.alerts.AlertPlayer.ownVolume(app) }
 
     /**
      * "Turn up", the user's own tap: the alarm volume is set to six tenths of its range, with Android's own volume panel

@@ -381,8 +381,6 @@
     <!-- long -->
     <string name="adhan_screen_stop">Arrêter</string>
     <string name="adhan_screen_close">Masquer et continuer</string>
-    <!-- long -->
-    <string name="ring_slide_stop">Glisser pour arrêter</string>
     <string name="ring_left">Encore %1$s</string>
     <string name="ring_snoozed_until">Répété jusqu’à %1$s</string>
     <string name="ring_voice_adhan">Adhan&#160;: %1$s</string>

@@ -38,7 +38,7 @@ import java.time.ZonedDateTime
  * one of the user's alarms and each prayer's alert under the sky of its own hour, in English and Arabic (Western and
  * Arabic-Indic digits, 12 and 24 hours), started softly, after the clock has moved on, ended, snoozed, leaving; on a
  * small phone, a tall one, a foldable's inner screen and a phone lying down; with text at 85%, 130% and 200%; and, as
- * rows of stills, what moves: the entrance, the light's breathing, the knob being drawn, the leaving.
+ * rows of stills, what moves: the entrance, the light's breathing, Stop pressed, the leaving.
  *
  * It fails if a screen shows text in the other language, if any words leave the screen, or if the words over the sky
  * reach lower than where their contrast is measured to (`RingSky.TEXT_FLOOR`, `RingContrastTest`).
@@ -191,6 +191,11 @@ class RingDesignTest {
         for ((scale, tag) in listOf(0.85f to "085", 1.3f to "130", 2f to "200")) {
             h.fontScale = scale
             set(alarm(false, label = "Wake the children for suhoor"), "4:47" to "AM"); shot("alarm_text_${tag}_en")
+            set(alarm(false), "4:47" to "AM"); shot("alarm_plain_text_${tag}_en")
+            set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM"); shot("snoozed_text_${tag}_en")
+            h.arabic = true
+            set(alarm(true), "4:47" to "ص"); shot("alarm_text_${tag}_ar")
+            h.arabic = false
             set(prayer(Prayer.FAJR, false, "5:12 AM", fajrSun, "Makkah", parted = true), "5:14" to "AM", 0.5f, "1:40"); shot("adhan_text_${tag}_en")
             h.arabic = true
             set(prayer(Prayer.FAJR, true, "5:12 ص", fajrSun, "مكة المكرمة", parted = true), "5:14" to "ص", 0.5f, "1:40"); shot("adhan_text_${tag}_ar")
@@ -218,6 +223,9 @@ class RingDesignTest {
                 set(alarm(false, label = "Wake the children for suhoor"), "4:47" to "AM"); shot("${tag}_alarm_text_200_en")
                 set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah", parted = true), "5:42" to "PM", 0.45f, "1:50"); shot("${tag}_adhan_text_200_en")
                 set(alarm(false), "4:47" to "AM"); shot("${tag}_alarm_plain_text_200_en")
+                h.arabic = true
+                set(prayer(Prayer.MAGHRIB, true, "5:40 م", sunset, "مكة المكرمة", parted = true), "5:42" to "م", 0.45f, "1:50"); shot("${tag}_adhan_text_200_ar")
+                h.arabic = false
                 set(alarm(false, snooze = false), "4:47" to "AM"); shot("${tag}_alarm_no_snooze_text_200_en")
                 set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM"); shot("${tag}_snoozed_text_200_en")
                 h.arabic = true
@@ -240,20 +248,16 @@ class RingDesignTest {
         h.sheet("motion_start_softly", listOf(0.05f, 0.3f, 0.65f, 1f).map { l ->
             set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah"), "5:40" to "PM", 0.01f + l * 0.04f, "3:1${(9 - l * 9).toInt()}", lvl = l); shot("motion_soft_${(l * 100).toInt()}")
         })
-        // The knob being drawn (no hand lets go until the last).
+        // (0.35) Stop pressed: the finger on it (the button gives under it), and let go of nowhere (no hand lifts here).
         set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah"), "5:40" to "PM", 0.3f, "2:20")
-        val d = rule.density.density
-        val drawn = mutableListOf(shot("motion_slide_0"))
-        val slide = rule.onNodeWithTag("slide_to_stop", useUnmergedTree = true)
-        slide.performTouchInput { down(Offset(32f * d, height / 2f)) }
-        var x = 0f
-        for (part in listOf(0.3f, 0.7f, 1f)) {
-            slide.performTouchInput { val to = (width - 64f * d) * part; moveBy(Offset(to - x + (if (x == 0f) viewConfiguration.touchSlop else 0f), 0f)); x = to }
-            h.advance(32)
-            drawn += shot("motion_slide_${(part * 100).toInt()}", settle = false)
-        }
-        slide.performTouchInput { up() }
-        h.sheet("motion_slide", drawn)
+        val pressed = mutableListOf(shot("motion_stop_0"))
+        val stop = rule.onNodeWithTag("ring_stop")
+        stop.performTouchInput { down(center) }
+        h.advance(200)
+        pressed += shot("motion_stop_pressed", settle = false)
+        stop.performTouchInput { moveTo(Offset(center.x, -400f)); up() }
+        h.advance(400)
+        h.sheet("motion_stop", pressed)
         // The entrance, the breathing and the leaving, with the phone's animations on.
         h.motion = true
         h.generation++
@@ -272,7 +276,7 @@ class RingDesignTest {
         set(prayer(Prayer.FAJR, false, "5:12 AM", -14.0 to false, "Makkah"), "5:15" to "AM", 0.99f, "0:01"); h.advance(600)
         set(prayer(Prayer.FAJR, false, "5:12 AM", -14.0 to false, "Makkah", parted = true), "5:16" to "AM", 1f, null, RingPhase.ENDED)
         h.sheet("motion_ending", listOf(0L, 100L, 200L, 450L).map { step -> h.advance(if (step == 0L) 16 else 120); shot("motion_ending_%04d".format(step), settle = false) })
-        // (0.33 review) Snoozing: Snooze goes, "Snoozed until" comes over the time it rings again, the slide stays.
+        // (0.33 review) Snoozing: Snooze goes, "Snoozed until" comes over the time it rings again, Stop stays (its gold goes out).
         set(alarm(false), "4:47" to "AM"); h.advance(600)
         set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM")
         h.sheet("motion_snoozing", listOf(0L, 120L, 240L, 480L).map { step -> h.advance(if (step == 0L) 16 else 120); shot("motion_snoozing_%04d".format(step), settle = false) })

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the ringing screen leaving, as the window closes (never before it): it lets go of its light, opening a little
+     outwards from the foot, where Stop was, as it fades. 200 ms, inside the window's own exit, so nothing waits for it
+     and the phone is the user's at once (the owner: "I would hate to have a delay just for animation to play"). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="200"
+    android:interpolator="@android:interpolator/decelerate_quad"
+    android:shareInterpolator="true"
+    android:zAdjustment="top">
+    <alpha android:fromAlpha="1.0" android:toAlpha="0.0" />
+    <scale android:fromXScale="1.0" android:toXScale="1.06" android:fromYScale="1.0" android:toYScale="1.06"
+        android:pivotX="50%" android:pivotY="85%" />
+</set>

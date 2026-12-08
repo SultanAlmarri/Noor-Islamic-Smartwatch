@@ -3,6 +3,7 @@ package com.noor.app.adhan
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -60,6 +61,9 @@ import java.time.ZoneId
  * window's flags. New: when a sound has played to its end the screen says so calmly, with Done, for half a minute at
  * most and without holding the screen on (it used to vanish, in the middle of a glance, and after a three-second alert
  * sound almost as soon as it had come); and it leaves by dissolving, not at a stroke.
+ *
+ * 0.35: Stop is a button, tapped (the slide could not be done half asleep: docs/ALERTS.md); and a volume key, while it
+ * rings, does what the largest button does, as Google's and Samsung's clocks do ([RingState.onVolumeKey]).
  */
 class AdhanAlertActivity : AppCompatActivity() {
     private val ring = RingState()
@@ -109,14 +113,15 @@ class AdhanAlertActivity : AppCompatActivity() {
                     while (true) { ring.sample(AdhanService.progress, System.currentTimeMillis()); delay(250) }
                 }
             }
-            // The phases' own ends: a snoozed alarm (0.33 review: with the time it rings again, and the slide that now
+            // The phases' own ends: a snoozed alarm (0.33 review: with the time it rings again, and the Stop that now
             // cancels it) and an ended sound stay half a minute at most, no longer holding the screen on; leaving
             // dissolves and closes.
             LaunchedEffect(ring.phase) {
                 when (ring.phase) {
                     RingPhase.RINGING -> window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     RingPhase.SNOOZED, RingPhase.ENDED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave() }
-                    RingPhase.LEAVING -> { if (motion) delay(280); close() }
+                    // (Stopped elsewhere: the notification's Stop, a call. The screen's own buttons close it at once, below.)
+                    RingPhase.LEAVING -> close()
                 }
             }
 
@@ -135,18 +140,44 @@ class AdhanAlertActivity : AppCompatActivity() {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
                     if (ui != null && (s != null || waited)) RingScreen(
                         ui, ring.phase, clock = { clock },
-                        onStop = { AdhanService.stop(this); ring.leave() },
-                        // (0.33 review: "Snoozed until" only once the service has done it: it ignores a Snooze that
-                        // comes as the Adhan takes the alarm's place, and the screen then turns to the Adhan.)
-                        onSnooze = { AdhanService.snooze(this); ring.snoozed(System.currentTimeMillis()) },
-                        onHide = { ring.leave() }, onDone = { ring.leave() },
+                        onStop = ::stopSound,
+                        onSnooze = ::snoozeAlarm,
+                        onHide = { ring.leave(); close() }, onDone = { ring.leave(); close() },
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
                         snoozedAt = until,
-                        onStopSnoozed = { ring.playing?.let { AdhanService.cancelSnooze(this, it.snoozeSlot) }; ring.leave() },
+                        onStopSnoozed = { ring.playing?.let { AdhanService.cancelSnooze(this, it.snoozeSlot) }; ring.leave(); close() },
                     )
                 }
             }
         }
+    }
+
+    /**
+     * Stop (the button, a volume key): the sound stops and the screen is gone at once, in the same moment (0.35, the
+     * owner: "if I turn off my alarm, I should be able to use my phone's screen immediately"). Nothing waits for an
+     * animation: the window's own 200 ms exit ([close]) is all there is.
+     */
+    private fun stopSound() { AdhanService.stop(this); ring.leave(); close() }
+
+    // (0.33 review: "Snoozed until" only once the service has done it: it ignores a Snooze that comes as the Adhan takes
+    // the alarm's place, and the screen then turns to the Adhan.)
+    private fun snoozeAlarm() { AdhanService.snooze(this); ring.snoozed(System.currentTimeMillis()) }
+
+    /**
+     * (0.35) A volume key while it rings: the Adhan stops, an alarm with Snooze snoozes, one without stops; the key is
+     * taken, so the volume does not change. Not ringing (snoozed, ended, leaving), the keys set the volume as ever. (The
+     * power key is the system's: an app cannot have it.)
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            when (ring.onVolumeKey(event.action == KeyEvent.ACTION_DOWN, event.repeatCount)) {
+                VolumeKey.STOP -> { stopSound(); return true }
+                VolumeKey.SNOOZE -> { snoozeAlarm(); return true }
+                VolumeKey.TAKEN -> return true
+                VolumeKey.PASS -> {}
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /** Out of sight after the sound has ended (the screen timed out, or the user went elsewhere): nothing is left to show. */
@@ -156,9 +187,11 @@ class AdhanAlertActivity : AppCompatActivity() {
     }
 
     private fun close() {
-        // (The page has dissolved to the sky; the sky fades to what is behind it, the lock screen or the app.)
-        if (Build.VERSION.SDK_INT >= 34) { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, android.R.anim.fade_out); finish() }
-        else { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out) }
+        if (isFinishing) return
+        // (0.35) At once; the window lets go of its light as it fades, in 200 ms, while what is behind it (the lock
+        // screen or the app) is already the user's. With "Remove animations" Android skips even that.
+        if (Build.VERSION.SDK_INT >= 34) { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.ring_leave); finish() }
+        else { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, R.anim.ring_leave) }
     }
 
     private companion object { const val ENDED_STAYS_MS = 30_000L }
@@ -268,6 +301,23 @@ internal class RingState {
 
     fun leave() { phase = RingPhase.LEAVING }
 
+    /** Whether the volume key now held down was taken by the screen (its repeats and its release are taken too). */
+    private var keyTaken = false
+
+    /**
+     * (0.35) A volume key went down ([down]; [repeat]: how many times it has repeated while held) or up. While the sound
+     * rings, its first press stops it, or snoozes an alarm that has Snooze; that key's repeats and its release are then
+     * taken as well, so the volume does not change. Otherwise the key is the volume's.
+     */
+    fun onVolumeKey(down: Boolean, repeat: Int): VolumeKey {
+        if (!down) return if (keyTaken) { keyTaken = false; VolumeKey.TAKEN } else VolumeKey.PASS
+        if (keyTaken) return VolumeKey.TAKEN
+        val now = playing
+        if (repeat != 0 || now == null || phase != RingPhase.RINGING) return VolumeKey.PASS
+        keyTaken = true
+        return if (now.alarmId != 0 && now.snoozeLabel != null && now.snoozeMinutes > 0) VolumeKey.SNOOZE else VolumeKey.STOP
+    }
+
     companion object {
         /** The player's `START_GAIN`. */
         const val RISE_FROM = 0.05f
@@ -289,6 +339,15 @@ internal class RingState {
             else -> false
         }
     }
+}
+
+/** (0.35) What a volume key does to the ringing screen ([RingState.onVolumeKey]). */
+internal enum class VolumeKey {
+    /** Nothing: the key sets the volume. */
+    PASS,
+    /** Nothing more, but the key is the screen's (the release, or the repeats, of a press that stopped or snoozed). */
+    TAKEN,
+    STOP, SNOOZE,
 }
 
 /** A sound's name as the library or the user gave it, its length in seconds, and whether it is one of the library's Adhans. */

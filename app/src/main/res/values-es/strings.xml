@@ -352,8 +352,6 @@
     <!-- long -->
     <string name="adhan_screen_stop">Detener</string>
     <string name="adhan_screen_close">Ocultar y seguir sonando</string>
-    <!-- long -->
-    <string name="ring_slide_stop">Desliza para detener</string>
     <string name="ring_left">Quedan %1$s</string>
     <string name="ring_snoozed_until">Pospuesta hasta %1$s</string>
     <string name="ring_voice_adhan">Adhan de %1$s</string>

@@ -343,8 +343,6 @@
     <string name="lib_credit_title">Kredit dan lesen</string>
     <string name="adhan_screen_stop">Henti</string>
     <string name="adhan_screen_close">Sembunyi, terus dimainkan</string>
-    <!-- long -->
-    <string name="ring_slide_stop">Leret untuk berhenti</string>
     <string name="ring_left">%1$s lagi</string>
     <string name="ring_snoozed_until">Ditunda hingga %1$s</string>
     <string name="ring_voice_adhan">Azan %1$s</string>

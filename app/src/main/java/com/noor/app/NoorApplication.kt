@@ -136,6 +136,8 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         super.onCreate()
         // 0.34: the words of the languages other than English and Arabic (resources; works before the first unlock too).
         com.noor.shared.CoreWords.install(this)
+        // (0.35) An alarm volume left changed by a process that ended while an Adhan sounded is put back.
+        runCatching { com.noor.alerts.AlarmVolume.recover(this) }
         if (androidx.core.os.UserManagerCompat.isUserUnlocked(this)) { start(); return }
         // 0.22, Direct Boot: started by a prayer alarm (or the boot) before the first unlock. Everything else waits for it.
         val unlocked = object : android.content.BroadcastReceiver() {

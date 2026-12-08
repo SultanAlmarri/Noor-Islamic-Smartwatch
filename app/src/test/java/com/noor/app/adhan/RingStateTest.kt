@@ -22,6 +22,42 @@ class RingStateTest {
     private val alarm = Playing("25 minutes before Fajr", "Fajr 5:12 AM · Dubai", at(2026, 11, 4, 4, 47), 2, "Snooze 10 min", loop = true, maxSeconds = 600, snoozeMinutes = 10)
     private fun at(y: Int, m: Int, d: Int, h: Int, min: Int) = ZonedDateTime.of(y, m, d, h, min, 0, 0, dubai).toInstant().toEpochMilli()
 
+    /**
+     * (0.35) A volume key while it rings: the Adhan stops, an alarm with Snooze snoozes, one without stops, and the key is
+     * the screen's (its repeats and its release too), so the volume does not change. Snoozed, ended or leaving, and with
+     * nothing sounding, the keys set the volume.
+     */
+    @Test fun aVolumeKeyStopsTheAdhanAndSnoozesAnAlarm() {
+        var r = RingState()
+        assertEquals("nothing sounds: the volume's", VolumeKey.PASS, r.onVolumeKey(true, 0))
+        assertEquals(VolumeKey.PASS, r.onVolumeKey(false, 0))
+        r.onNow(fajr, 0L, 222_000L)
+        assertEquals("the Adhan stops", VolumeKey.STOP, r.onVolumeKey(true, 0))
+        assertEquals("held, it does nothing more and the volume stays", VolumeKey.TAKEN, r.onVolumeKey(true, 1))
+        assertEquals("its release is taken too", VolumeKey.TAKEN, r.onVolumeKey(false, 0))
+        r.leave()
+        assertEquals("leaving, the keys are the volume's again", VolumeKey.PASS, r.onVolumeKey(true, 0))
+        assertEquals(VolumeKey.PASS, r.onVolumeKey(false, 0))
+
+        r = RingState(); r.onNow(alarm, 0L, 0L)
+        assertEquals("an alarm with Snooze snoozes", VolumeKey.SNOOZE, r.onVolumeKey(true, 0))
+        assertEquals(VolumeKey.TAKEN, r.onVolumeKey(false, 0))
+        r.snoozed(10_000L); r.onNow(null, 10_400L, 0L)
+        assertEquals(RingPhase.SNOOZED, r.phase)
+        assertEquals("snoozed, the keys are the volume's", VolumeKey.PASS, r.onVolumeKey(true, 0))
+        assertEquals(VolumeKey.PASS, r.onVolumeKey(false, 0))
+
+        r = RingState(); r.onNow(alarm.copy(snoozeLabel = null, snoozeMinutes = 0), 0L, 0L)
+        assertEquals("an alarm without Snooze stops", VolumeKey.STOP, r.onVolumeKey(true, 0))
+
+        r = RingState(); r.onNow(fajr, 0L, 222_000L); r.sample(Progress(220_400, 222_000), 221_000L); r.onNow(null, 222_500L, 222_000L)
+        assertEquals(RingPhase.ENDED, r.phase)
+        assertEquals("ended, the keys are the volume's", VolumeKey.PASS, r.onVolumeKey(true, 0))
+        // (A key already held as it began to ring is not a press.)
+        r = RingState(); r.onNow(fajr, 0L, 222_000L)
+        assertEquals(VolumeKey.PASS, r.onVolumeKey(true, 3))
+    }
+
     @Test fun nothingSoundingMeansNothingToShow() {
         assertFalse(RingState().onNow(null, 0L, 0L))
     }

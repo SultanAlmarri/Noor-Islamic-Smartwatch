@@ -449,7 +449,8 @@ private fun phoneIssues(ready: Readiness, a: AlertSettings, context: Context, fo
             context.open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName)))
         }, blocking = stops))
     }
-    if (audible && ready.alarmVolume <= 0f) {
+    // (0.35) Only where Minhad cannot set the alarm volume itself (a phone whose volume is fixed) does zero silence it.
+    if (audible && ready.alarmVolume <= 0f && !ready.ownVolume) {
         add(Issue(stringResource(if (forAlarms) R.string.alarm_warn_volume else R.string.adhan_warn_volume), stringResource(R.string.adhan_action_volume),
             { context.open(Intent(Settings.ACTION_SOUND_SETTINGS)) }, icon = Icons.AutoMirrored.Rounded.VolumeUp, blocking = true))
     }

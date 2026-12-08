@@ -34,6 +34,8 @@ class AlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         val firedAt = AlertClock.nowMs()
+        // (0.35) Nothing of Minhad's sounds in a process that is only now receiving: an alarm volume left changed is put back.
+        runCatching { AlarmVolume.recover(app) }
         val pending = goAsync()
         // (0.17: the user's alarms are neither a prayer alert nor in its history, like the reminders.)
         val alarm = intent.action == AlertScheduler.ACTION_ALARM || intent.action == AlertScheduler.ACTION_ALARM_DISMISS
