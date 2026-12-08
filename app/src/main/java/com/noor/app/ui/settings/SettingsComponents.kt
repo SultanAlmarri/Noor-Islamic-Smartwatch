@@ -277,7 +277,9 @@ fun SettingsSwitch(icon: ImageVector, title: String, value: String?, checked: Bo
  * ([com.noor.app.ui.adhan.Segmented]), from the title's edge to the row's. One touch chooses; nothing opens.
  */
 @Composable
-fun <T> SettingsSegmented(icon: ImageVector, title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+fun <T> SettingsSegmented(icon: ImageVector, title: String, options: List<Pair<T, String>>, selected: T,
+                          /** (0.35) Signs in place of the words, as [com.noor.app.ui.adhan.Segmented] takes them. */
+                          signs: List<com.noor.app.ui.components.Sign?>? = null, onSelect: (T) -> Unit) {
     val c = NoorTheme.colors
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -287,7 +289,7 @@ fun <T> SettingsSegmented(icon: ImageVector, title: String, options: List<Pair<T
         }
         Spacer(Modifier.height(10.dp))
         // (The control gives its own tick.)
-        com.noor.app.ui.adhan.Segmented(options, selected, onSelect, Modifier.padding(start = 46.dp))
+        com.noor.app.ui.adhan.Segmented(options, selected, onSelect, Modifier.padding(start = 46.dp), signs)
     }
 }
 

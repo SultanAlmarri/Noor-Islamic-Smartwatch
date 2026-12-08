@@ -378,8 +378,11 @@ internal fun LanguageSheet(d: FaceDesign, a: StudioActions, onDismiss: () -> Uni
                 d.language, { l -> a.edit { it.copy(language = l) } })
             Spacer(Modifier.height(16.dp))
             PanelHeader(stringResource(R.string.studio_digits))
+            // (0.35) The digits as samples of themselves, as Settings shows them; their names for TalkBack.
             Segmented(listOf(FaceDigits.FOLLOW to follow, FaceDigits.WESTERN to stringResource(R.string.studio_digits_western), FaceDigits.ARABIC to stringResource(R.string.studio_digits_arabic)),
-                d.digits, { v -> a.edit { it.copy(digits = v) } })
+                d.digits, { v -> a.edit { it.copy(digits = v) } },
+                signs = listOf(null, com.noor.app.ui.components.Sign.Sample(com.noor.app.ui.components.DigitSamples.WESTERN),
+                    com.noor.app.ui.components.Sign.Sample(com.noor.app.ui.components.DigitSamples.ARABIC_INDIC)))
             Spacer(Modifier.height(16.dp))
             PanelHeader(stringResource(R.string.studio_clock))
             Segmented(listOf(FaceClock.FOLLOW to follow, FaceClock.H12 to stringResource(R.string.studio_clock_12, f.number(12)), FaceClock.H24 to stringResource(R.string.studio_clock_24, f.number(24))),

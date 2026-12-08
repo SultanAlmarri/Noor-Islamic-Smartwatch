@@ -32,6 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.rememberTooltipState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -144,9 +147,15 @@ object SegmentedColors {
  * screen's settings included, which had a gold-filled one of their own): a quiet track, and a raised thumb, lit along
  * its top, that slides to the chosen segment with a spring and a tick. The labels keep to their segment: two lines at
  * most (one when there are four), growing with the phone's text size up to a fifth, no further.
+ *
+ * (0.35, the owner: "use icons where possible ... the user can click the icons and it would tell them what it means")
+ * With [signs], an option that has one shows it in place of its word (a phone, a watch; a sample: "0123"): it is still
+ * named by its word for TalkBack, and its word comes up in a small tooltip when it is chosen, or on a long press.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier,
+                  signs: List<com.noor.app.ui.components.Sign?>? = null) {
     val c = NoorTheme.colors
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
@@ -177,22 +186,31 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
         }
         val many = options.size >= 4
         val grow = limitedGrowth(1.2f)
+        val scope = rememberCoroutineScope()
         Row(Modifier.fillMaxWidth()) {
-            options.forEach { (value, label) ->
+            options.forEachIndexed { i, (value, label) ->
                 val on = value == selected
-                Box(
-                    Modifier.weight(1f).heightIn(min = 42.dp).clip(thumbShape)
+                val sign = signs?.getOrNull(i)
+                val tip = rememberTooltipState()
+                val style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp * grow, letterSpacing = 0.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                val ink = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c)
+                @Composable fun segment(m: Modifier) = Box(
+                    m.heightIn(min = 42.dp).clip(thumbShape)
                         .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.RadioButton) {
                             if (!on) haptics.feel(Feel.TICK)
                             onSelect(value)
+                            // (A sign says its word as it is chosen.)
+                            if (sign != null) scope.launch { tip.show() }
                         }
-                        .semantics { this.selected = on }.padding(horizontal = if (many) 2.dp else 6.dp, vertical = 6.dp),
+                        .semantics { this.selected = on; if (sign != null) contentDescription = label }.padding(horizontal = if (many) 2.dp else 6.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp * grow, letterSpacing = 0.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                        color = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c), textAlign = TextAlign.Center,
+                    if (sign != null) com.noor.app.ui.components.SignView(sign, ink, 22.dp, style)
+                    else Text(label, style = style, color = ink, textAlign = TextAlign.Center,
                         maxLines = if (many) 1 else 2, softWrap = !many, overflow = TextOverflow.Ellipsis)
                 }
+                if (sign == null) segment(Modifier.weight(1f))
+                else com.noor.app.ui.components.NameTip(label, Modifier.weight(1f), tip) { segment(Modifier.fillMaxWidth()) }
             }
         }
     }

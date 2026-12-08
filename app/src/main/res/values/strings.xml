@@ -249,6 +249,10 @@
     <string name="history_on_time">On time</string>
     <string name="history_exact_off">Exact alarms were off</string>
     <string name="history_volume_zero">Alarm volume was zero</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">Worked as set</string>
+    <string name="history_g_differed">Worked differently</string>
+    <string name="history_g_failed">Did not work</string>
     <string name="history_o_starting">Started playing; Android closed Minhad before the end could be recorded.</string>
     <string name="history_o_played">Played for %1$s.</string>
     <string name="history_o_stopped">Played for %1$s, until you stopped it.</string>

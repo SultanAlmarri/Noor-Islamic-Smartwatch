@@ -24,6 +24,9 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Explore
@@ -374,7 +377,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         add(SettingRow(R.string.settings_alerts, Icons.Rounded.History, stringResource(R.string.history_title), null, stringResource(R.string.kw_alerts), { onOpenRoute(Routes.ADHAN_HISTORY) }, listed = false))
         // (0.27, the owner) The theme is chosen on its row: System, Day, Night. Nothing opens.
         add(SettingRow(R.string.settings_appearance, Icons.Rounded.Brightness6, stringResource(R.string.theme), null, stringResource(R.string.kw_theme) + " " + words(themes), null,
-            choices = { SettingsSegmented(Icons.Rounded.Brightness6, stringResource(R.string.theme), themes, s.theme) { vm.setTheme(it) } }))
+            // (0.35, the owner: icons where they say it plainly) A sun, a moon, and the phone's own automatic sign; each
+            // named by its word for TalkBack and in a tooltip as it is chosen.
+            choices = { SettingsSegmented(Icons.Rounded.Brightness6, stringResource(R.string.theme), themes, s.theme, themes.map { (m, _) -> themeSign(m) }) { vm.setTheme(it) } }))
         // 0.9.8: the landscape under the home screen's sky; 0.15: the home screen's page (scenery, sky, countdown).
         run {
             val name = stringResource(sceneryName(com.noor.app.sky.Biome.of(s.scenery)))
@@ -778,3 +783,10 @@ private fun RefreshMark(running: Boolean, event: com.noor.app.data.Relocator.Eve
         }
     }
 }
+
+/** (0.35) The theme's sign: the sun for Day, the moon for Night, and the automatic sign for the phone's own choice. */
+private fun themeSign(m: ThemeMode): com.noor.app.ui.components.Sign = com.noor.app.ui.components.Sign.Symbols(when (m) {
+    ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+    ThemeMode.LIGHT -> Icons.Rounded.LightMode
+    ThemeMode.DARK -> Icons.Rounded.DarkMode
+})

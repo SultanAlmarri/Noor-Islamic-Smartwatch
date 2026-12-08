@@ -265,6 +265,10 @@
     <string name="history_on_time">بروقت</string>
     <string name="history_exact_off">درست وقت کے الارمز بند تھے</string>
     <string name="history_volume_zero">الارم کا والیوم صفر تھا</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">ترتیب کے مطابق چلا</string>
+    <string name="history_g_differed">مختلف طریقے سے چلا</string>
+    <string name="history_g_failed">نہیں چلا</string>
     <string name="history_o_starting">بجنا شروع ہوا؛ اختتام ریکارڈ ہونے سے پہلے Android نے Minhad بند کر دیا۔</string>
     <string name="history_o_played">%1$s تک بجا۔</string>
     <string name="history_o_stopped">%1$s تک بجا، یہاں تک کہ آپ نے روک دیا۔</string>

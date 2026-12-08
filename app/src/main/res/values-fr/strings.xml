@@ -301,6 +301,10 @@
     <string name="history_exact_off">Les alarmes exactes étaient désactivées</string>
     <!-- long -->
     <string name="history_volume_zero">Le volume des alarmes était à zéro</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">A fonctionné comme prévu</string>
+    <string name="history_g_differed">A fonctionné autrement</string>
+    <string name="history_g_failed">N’a pas fonctionné</string>
     <string name="history_o_starting">La lecture a commencé&#160;; Android a fermé Minhad avant que la fin puisse être enregistrée.</string>
     <string name="history_o_played">Joué pendant %1$s.</string>
     <string name="history_o_stopped">Joué pendant %1$s, jusqu’à ce que vous l’arrêtiez.</string>

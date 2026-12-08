@@ -107,6 +107,7 @@ fun duaWindowNext(now: Instant, zone: ZoneId, hijriAdjust: Int, dayFor: (LocalDa
  * 2026: "I want that icon to always remain there"). It says nothing; touched, it opens the page. TalkBack reads what is
  * under way and how long is left, or, unlit, the page's name and what comes next ([next]) and how soon.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeDuaSign(window: DuaWindow?, now: Instant, clock: () -> Instant, f: Formatter, onClick: () -> Unit, modifier: Modifier = Modifier, disc: Dp = 36.dp, next: DuaWindow? = null) {
     val lit by animateFloatAsState(if (window != null) 1f else 0f, tween(600), label = "dua_lit")
@@ -116,8 +117,10 @@ fun HomeDuaSign(window: DuaWindow?, now: Instant, clock: () -> Instant, f: Forma
     val desc = if (window != null) stringResource(R.string.dua_sign_desc, stringResource(DuaNames.of(window.kind)), duaDuration(window.left(now), f))
         else if (next != null) stringResource(R.string.day030_dua_quiet_desc, stringResource(DuaNames.of(next.kind)), duaDuration(Duration.between(now, next.start), f))
         else stringResource(R.string.dua_title)
+    // (0.35) What it says to TalkBack also in a tooltip, on a long press; a tap opens the times of du'a.
+    com.noor.app.ui.components.NameTip(desc, modifier) {
     Box(
-        modifier.size(48.dp).testTag(if (window != null) "dua_sign" else "dua_sign_quiet")
+        Modifier.size(48.dp).testTag(if (window != null) "dua_sign" else "dua_sign_quiet")
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = withTick(onClick))
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
@@ -146,5 +149,6 @@ fun HomeDuaSign(window: DuaWindow?, now: Instant, clock: () -> Instant, f: Forma
                 drawArc(Color.White.copy(alpha = 0.92f * k), -90f, 360f * left, false, Offset(center.x - ring, center.y - ring), Size(ring * 2, ring * 2), style = Stroke(sw, cap = StrokeCap.Round))
             }
         }
+    }
     }
 }

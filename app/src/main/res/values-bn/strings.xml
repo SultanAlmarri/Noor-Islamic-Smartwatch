@@ -261,6 +261,10 @@
     <string name="history_on_time">সময়মতো</string>
     <string name="history_exact_off">সঠিক সময়ের অ্যালার্ম বন্ধ ছিল</string>
     <string name="history_volume_zero">অ্যালার্মের ভলিউম শূন্য ছিল</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">যেমন ঠিক করা ছিল তেমন কাজ করেছে</string>
+    <string name="history_g_differed">অন্যভাবে কাজ করেছে</string>
+    <string name="history_g_failed">কাজ করেনি</string>
     <string name="history_o_starting">বাজা শুরু হয়েছিল; শেষ রেকর্ড হওয়ার আগেই Android, Minhad বন্ধ করে দেয়।</string>
     <string name="history_o_played">%1$s বেজেছে।</string>
     <string name="history_o_stopped">%1$s বেজেছে, যতক্ষণ না আপনি থামিয়েছেন।</string>

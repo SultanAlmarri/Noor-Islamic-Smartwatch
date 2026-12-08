@@ -29,21 +29,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.material.icons.rounded.Hotel
+import com.noor.app.ui.components.NamedIcon
 import androidx.compose.ui.semantics.contentDescription
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -121,9 +113,9 @@ internal fun DawudCard(n: NightMarks, plan: DawudPlan, zone: ZoneId, f: Formatte
                 Spacer(Modifier.height(8.dp))
                 // Each part's name and start under where it begins on the line; the part under way stands out.
                 DawudLabels(listOf(plan.at(plan.sleepFrom), plan.at(plan.standFrom), plan.at(plan.standTo))) {
-                    DawudSpan(SleepIcon, stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false, part == 0)
-                    DawudSpan(rememberVectorPainter(PrayingFigure), stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, part == 1)
-                    DawudSpan(SleepIcon, stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false, part == 2)
+                    DawudSpan(Icons.Rounded.Hotel, stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false, part == 0)
+                    DawudSpan(PrayingFigure, stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, part == 1)
+                    DawudSpan(Icons.Rounded.Hotel, stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false, part == 2)
                 }
             }
         }
@@ -191,9 +183,6 @@ private fun CountChoice(count: DawudCount, f: Formatter, onCount: (DawudCount) -
     }
 }
 
-private val SleepIcon: Painter
-    @Composable get() = rememberVectorPainter(Icons.Rounded.Hotel)
-
 /**
  * (0.35) Standing in prayer: a figure in sujood, the forehead on the ground, with no face and no features (the owner, 8
  * December 2026: "It should be like praying figure. Don't show a face or no physical features. It should be just a figure
@@ -218,24 +207,13 @@ private val PrayingFigure: ImageVector by lazy {
  * it, as does a long press, and TalkBack reads it (the owner, 7 December 2026: "use icons where possible... the user can
  * click the icons and it would tell them what it means... don't overdo it").
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DawudSpan(icon: Painter, name: String, from: String, lit: Boolean, now: Boolean) {
+private fun DawudSpan(icon: ImageVector, name: String, from: String, lit: Boolean, now: Boolean) {
     val c = NoorTheme.colors
-    val tip = rememberTooltipState()
-    val scope = rememberCoroutineScope()
     val tint = when { lit -> c.goldText; now -> c.textPrimary; else -> c.textMuted }
     Column {
-        TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip { Text(name) } }, state = tip) {
-            Box(
-                Modifier.size(width = 40.dp, height = 32.dp).clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button, onClickLabel = name) { scope.launch { tip.show() } }
-                    .semantics { contentDescription = name },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Icon(icon, null, tint = tint, modifier = Modifier.size(if (now) 24.dp else 22.dp))
-            }
-        }
+        // (The shared sign that says its word: ui/components/NamedIcon.kt.)
+        NamedIcon(icon, name, tint, iconSize = if (now) 24.dp else 22.dp, boxSize = 40.dp, boxHeight = 32.dp, contentAlignment = Alignment.CenterStart)
         Text(from, style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal),
             color = if (lit) c.goldText else c.textPrimary, maxLines = 1)
     }

@@ -218,18 +218,14 @@ fun TimetableContent(
                     Modifier.padding(horizontal = 60.dp).widthIn(max = 300.dp),
                 )
                 BackButton(onBack, Modifier.align(Alignment.CenterStart).padding(start = 4.dp))
-                val share = stringResource(R.string.timetable_share)
-                Box(
-                    Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(48.dp).clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = share, onClick = withTick {
-                            scope.launch {
-                                val table = source.loadOrNull(month) ?: return@launch
-                                onShare("${words.title} · $title", TimetableText.of(table, placeName, method, adjust, f, words))
-                            }
-                        })
-                        .semantics { contentDescription = share },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Share, null, tint = c.goldText, modifier = Modifier.size(21.dp)) }
+                // (0.35) Its word in a tooltip on a long press; a tap shares.
+                com.noor.app.ui.components.NamedIcon(Icons.Rounded.Share, stringResource(R.string.timetable_share), c.goldText,
+                    Modifier.align(Alignment.CenterEnd).padding(end = 4.dp), iconSize = 21.dp, boxSize = 48.dp, shape = CircleShape) {
+                    scope.launch {
+                        val table = source.loadOrNull(month) ?: return@launch
+                        onShare("${words.title} · $title", TimetableText.of(table, placeName, method, adjust, f, words))
+                    }
+                }
             }
             Box(Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().padding(start = Page.Margin, end = Page.Margin, top = 10.dp, bottom = 12.dp)) {
                 MonthBar(

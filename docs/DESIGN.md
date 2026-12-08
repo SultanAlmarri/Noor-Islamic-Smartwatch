@@ -1171,6 +1171,21 @@ short:
   time zone is named in Arabic.
 - **Tab bar**: five destinations; the selected one gold with a soft pill behind its icon and a light haptic tick.
   The Today icon is Noor's sun path.
+- **Signs in place of words** (0.35, the owner: "when you can use an icon instead of using words, do that. Don't
+  overdo it ... the user can click the icons and it would tell them what it means"). A sign stands for a word only
+  where nobody needs to learn it: a phone and a watch (where alerts ring), a sun, a moon and the automatic sign (the
+  theme), a tick, an exclamation and a cross (each alert in the history, in its colour: colour is no longer the only
+  sign), the alignment signs and the tab bar's own signs (the widget editor), the six signs of the feedback topics, the
+  bed and the figure in prayer (the prayer of Dawud). Where a sample says it better than a sign, the choice shows
+  itself: "0123" / "٠١٢٣" for the digits (Settings, Minhad Studio, the widget editor alike), "1:05" / "1 h 5 min" for
+  the widget's countdown, a filled capsule, an outline and colour alone for its highlight. Every one is still named by
+  its word for TalkBack, and its word comes up in a small tooltip: on a tap where a tap does nothing else (or as a
+  choice is made), on a long press where a tap acts (Undo, Redo, Share, the du'a sign). The shared pieces:
+  `ui/components/NamedIcon.kt` (`Sign`, `NamedIcon`, `NameTip`), and the `signs` of `Segmented`, `SettingsSegmented`
+  and the widget editor's chips. On the watch the Qibla and tasbih tiles show their sign and figure only (TalkBack
+  reads the name; a watch has no tooltips). The word stays where a sign would have to be learned: prayer names,
+  Gregorian/Hijri, Full/Short, Whole/Opening, graphics levels, language names, headings, rows and actions, the volume
+  (docs/briefs/035_ICONS_SURVEY.md, "Considered and rejected"); the Qibla screen keeps its words (it is liked as it is).
 
 ## Motion
 

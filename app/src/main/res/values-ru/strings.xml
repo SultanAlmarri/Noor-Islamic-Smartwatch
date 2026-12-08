@@ -291,6 +291,10 @@
     <string name="history_exact_off">Точные будильники были выключены</string>
     <!-- long -->
     <string name="history_volume_zero">Громкость будильника была на нуле</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">Сработало как задано</string>
+    <string name="history_g_differed">Сработало иначе</string>
+    <string name="history_g_failed">Не сработало</string>
     <string name="history_o_starting">Воспроизведение началось; Android закрыл Minhad раньше, чем удалось записать окончание.</string>
     <string name="history_o_played">Звучало %1$s.</string>
     <string name="history_o_stopped">Звучало %1$s, пока вы не остановили.</string>

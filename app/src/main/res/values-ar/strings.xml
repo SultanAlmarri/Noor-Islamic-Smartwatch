@@ -252,6 +252,10 @@
     <string name="history_on_time">في الوقت</string>
     <string name="history_exact_off">كانت المنبّهات الدقيقة متوقفة</string>
     <string name="history_volume_zero">كان صوت المنبّه صفرًا</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">عمل كما ضُبط</string>
+    <string name="history_g_differed">عمل بشكل مختلف</string>
+    <string name="history_g_failed">لم يعمل</string>
     <string name="history_o_starting">بدأ التشغيل، ثم أغلق أندرويد منهاد قبل تسجيل النهاية.</string>
     <string name="history_o_played">شُغّل لمدة %1$s.</string>
     <string name="history_o_stopped">شُغّل لمدة %1$s حتى أوقفته.</string>

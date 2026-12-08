@@ -51,6 +51,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
+import androidx.compose.material.icons.rounded.FormatAlignCenter
+import androidx.compose.material.icons.rounded.Mosque
+import com.noor.app.ui.components.Sign
+import com.noor.app.ui.components.DigitSamples
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
@@ -379,7 +388,7 @@ private fun PickBlock(m: EditorModel, c: WidgetControl, open: Boolean, onToggle:
     val o = m.o
     val f = m.offer(c)
     val nf = rememberAppFormatter()
-    @Composable fun <T> row(title: Int, options: List<Pair<T, String>>, selected: T, note: String? = null, onSelect: (T) -> Unit) {
+    @Composable fun <T> row(title: Int, options: List<Pair<T, String>>, selected: T, note: String? = null, signs: List<Sign?>? = null, onSelect: (T) -> Unit) {
         val colors = NoorTheme.colors
         val waits = (f as? Offer.Needs)?.let { stringResource(it.why) }
         Column(Modifier.testTag("wc:" + c.name)) {
@@ -397,7 +406,7 @@ private fun PickBlock(m: EditorModel, c: WidgetControl, open: Boolean, onToggle:
             AnimatedVisibility(open, enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
                     if (note != null && waits == null) Reason(note, Modifier.padding(bottom = 2.dp))
-                    EditorChips(options, selected, enabled = f.works, onSelect = onSelect)
+                    EditorChips(options, selected, enabled = f.works, signs = signs, onSelect = onSelect)
                 }
             }
         }
@@ -405,14 +414,17 @@ private fun PickBlock(m: EditorModel, c: WidgetControl, open: Boolean, onToggle:
     when (c) {
         WidgetControl.LANGUAGE -> row(R.string.w_language, listOf(LanguageChoice.APP to stringResource(R.string.w_as_app), LanguageChoice.ENGLISH to stringResource(R.string.w_lang_en),
             LanguageChoice.ARABIC to stringResource(R.string.w_lang_ar)), o.language) { m.set(o.copy(language = it)) }
+        // (0.35) The digits as samples of themselves, as Settings and Minhad Studio show them; their names for TalkBack.
         WidgetControl.DIGITS -> row(R.string.w033_numbers, listOf(DigitChoice.APP to stringResource(R.string.w_as_app), DigitChoice.WESTERN to stringResource(R.string.w_digits_western),
-            DigitChoice.ARABIC_INDIC to stringResource(R.string.w_digits_indic)), o.digits) { m.set(o.copy(digits = it)) }
+            DigitChoice.ARABIC_INDIC to stringResource(R.string.w_digits_indic)), o.digits, signs = listOf(null, Sign.Sample(DigitSamples.WESTERN), Sign.Sample(DigitSamples.ARABIC_INDIC))) { m.set(o.copy(digits = it)) }
         WidgetControl.TIME_FORMAT -> row(R.string.w033_clock, listOf(TimeChoice.APP to stringResource(R.string.w_as_app), TimeChoice.H12 to stringResource(R.string.w_12h, nf.number(12)),
             TimeChoice.H24 to stringResource(R.string.w_24h, nf.number(24))), o.timeFormat) { m.set(o.copy(timeFormat = it)) }
         WidgetControl.AFTER -> row(R.string.w033_after, listOf(AfterAdhan.SINCE to stringResource(R.string.w033_after_since), AfterAdhan.NEXT to stringResource(R.string.w033_after_next)), o.after,
             note = stringResource(R.string.w032_after_note)) { m.set(o.copy(after = it)) }
+        // (0.35) Where a tap leads, by the tab bar's own signs, seen on every screen.
         WidgetControl.TAP -> row(R.string.w033_tap, listOf(WidgetTap.HOME to stringResource(R.string.widget_tap_home), WidgetTap.QIBLA to stringResource(R.string.widget_tap_qibla),
-            WidgetTap.ADHAN to stringResource(R.string.widget_tap_adhan)), o.tap) { m.set(o.copy(tap = it)) }
+            WidgetTap.ADHAN to stringResource(R.string.widget_tap_adhan)), o.tap,
+            signs = listOf(Sign.Drawing(R.drawable.ic_tab_today), Sign.Drawing(R.drawable.ic_kaaba), Sign.Symbols(Icons.Rounded.Mosque))) { m.set(o.copy(tap = it)) }
         else -> ControlBlock(m, c)
     }
 }
@@ -512,16 +524,21 @@ private fun ControlBody(m: EditorModel, c: WidgetControl) {
                 m.set(o.copy(textScale = ((it * 100 / 5 + 0.5f).toInt() * 5).coerceIn(m.facts.textMin, m.facts.textMax)), "text")
             }
         }
+        // (0.35) The standard alignment signs; the side's turns to the right in Arabic.
         WidgetControl.ALIGN -> ChoiceGroup(stringResource(R.string.w033_position), listOf(WidgetAlign.START to stringResource(R.string.w033_position_side), WidgetAlign.CENTER to stringResource(R.string.w033_position_middle)),
-            o.align) { m.set(o.copy(align = it)) }
+            o.align, signs = listOf(Sign.Symbols(Icons.AutoMirrored.Rounded.FormatAlignLeft), Sign.Symbols(Icons.Rounded.FormatAlignCenter))) { m.set(o.copy(align = it)) }
         WidgetControl.MAIN -> ChoiceGroup(stringResource(R.string.w033_big), listOf(MainNumber.COUNTDOWN to stringResource(R.string.w033_big_left), MainNumber.ADHAN to stringResource(R.string.w_main_adhan)),
             o.main, enabled = f.works, note = waits) { m.set(o.copy(main = it)) }
+        // (0.35) Samples of the two: "1:05" and "1 h 5 min".
         WidgetControl.COUNT_STYLE -> ChoiceGroup(stringResource(R.string.w033_left_as), listOf(CountStyle.TIMER to stringResource(R.string.w033_left_clock), CountStyle.WORDS to stringResource(R.string.w_count_words)),
-            o.countStyle, enabled = f.works, note = waits) { m.set(o.copy(countStyle = it)) }
+            o.countStyle, enabled = f.works, note = waits,
+            signs = listOf(Sign.Sample(nf.digits("1:05")), Sign.Sample(stringResource(R.string.hours_minutes, nf.number(1), nf.number(5))))) { m.set(o.copy(countStyle = it)) }
         WidgetControl.PAST -> ChoiceGroup(stringResource(R.string.w033_past), listOf(PastStyle.DIM to stringResource(R.string.w_past_dim), PastStyle.NORMAL to stringResource(R.string.w_past_normal),
             PastStyle.HIDE to stringResource(R.string.w_past_hide)), o.past, enabled = f.works, note = waits) { m.set(o.copy(past = it)) }
+        // (0.35) Small pictures of the three marks on the next prayer's line: in a capsule, in an outline, in colour alone.
         WidgetControl.HIGHLIGHT -> ChoiceGroup(stringResource(R.string.w033_mark), listOf(HighlightStyle.FILLED to stringResource(R.string.w_hl_filled), HighlightStyle.OUTLINE to stringResource(R.string.w_hl_outline),
-            HighlightStyle.COLOR to stringResource(R.string.w_hl_color)), o.highlight, enabled = f.works, note = waits) { m.set(o.copy(highlight = it)) }
+            HighlightStyle.COLOR to stringResource(R.string.w_hl_color)), o.highlight, enabled = f.works, note = waits,
+            signs = HighlightStyle.entries.map { h -> Sign.Drawn { ink -> HighlightSample(h, ink, o.highlight == h) } }) { m.set(o.copy(highlight = it)) }
         WidgetControl.LANGUAGE, WidgetControl.DIGITS, WidgetControl.TIME_FORMAT, WidgetControl.AFTER, WidgetControl.TAP -> {
             var open by rememberSaveable(c.name) { mutableStateOf(true) }
             PickBlock(m, c, open) { open = !open }
@@ -616,4 +633,33 @@ private fun accentName(a: WidgetAccent) = when (a) {
     WidgetAccent.GOLD -> R.string.widget_ac_gold; WidgetAccent.TEAL -> R.string.widget_ac_teal; WidgetAccent.ROSE -> R.string.widget_ac_rose
     WidgetAccent.BLUE -> R.string.widget_ac_blue; WidgetAccent.WHITE -> R.string.widget_ac_white; WidgetAccent.YOU -> R.string.widget_ac_you
     WidgetAccent.CUSTOM -> R.string.w_custom
+}
+
+/**
+ * (0.35) A small picture of how the next prayer's line is marked ([HighlightStyle]): a sign and a line of text, in a
+ * filled capsule (the line cut out of it), in an outlined one, or alone in the highlight's colour (gold; in the ink of
+ * the chosen capsule when chosen, which is gold itself). It runs from the right in Arabic, as the widget's lines do.
+ */
+@Composable
+private fun HighlightSample(h: HighlightStyle, ink: Color, on: Boolean) {
+    val gold = NoorTheme.colors.goldText
+    androidx.compose.foundation.Canvas(Modifier.size(width = 36.dp, height = 20.dp)
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
+        val w = size.width; val ht = size.height
+        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        fun x(v: Float) = if (rtl) w - v else v
+        val r = CornerRadius(ht / 2f)
+        val lineInk = when (h) { HighlightStyle.FILLED -> Color.Black; HighlightStyle.OUTLINE -> ink; HighlightStyle.COLOR -> if (on) ink else gold }
+        val blend = if (h == HighlightStyle.FILLED) androidx.compose.ui.graphics.BlendMode.Clear else androidx.compose.ui.graphics.BlendMode.SrcOver
+        when (h) {
+            HighlightStyle.FILLED -> drawRoundRect(ink, cornerRadius = r)
+            HighlightStyle.OUTLINE -> { val sw = 1.5.dp.toPx(); drawRoundRect(ink, Offset(sw / 2, sw / 2), Size(w - sw, ht - sw), r, style = androidx.compose.ui.graphics.drawscope.Stroke(sw)) }
+            HighlightStyle.COLOR -> Unit
+        }
+        // The prayer's sign and its line of text.
+        val cy = ht / 2f; val bar = 3.5.dp.toPx()
+        drawCircle(lineInk, 2.6.dp.toPx(), Offset(x(9.dp.toPx()), cy), blendMode = blend)
+        val from = 14.dp.toPx(); val to = w - 8.dp.toPx()
+        drawRoundRect(lineInk, Offset(minOf(x(from), x(to)), cy - bar / 2), Size(to - from, bar), CornerRadius(bar / 2), blendMode = blend)
+    }
 }

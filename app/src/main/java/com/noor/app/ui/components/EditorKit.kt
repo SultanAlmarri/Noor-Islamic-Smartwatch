@@ -166,13 +166,10 @@ fun EditorUndoRedo(canUndo: Boolean, canRedo: Boolean, onUndo: () -> Unit, onRed
     }
 }
 
+/** (0.35) Its word in a tooltip on a long press ([NamedIcon]): a tap undoes or redoes. */
 @Composable
 private fun BarIcon(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val ink = editorSkyInk(NoorTheme.colors.textPrimary)
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = withTick(onClick)).semantics { contentDescription = label; if (!enabled) disabled() },
-        contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = ink, modifier = Modifier.size(24.dp).alpha(if (enabled) 1f else 0.34f))
-    }
+    NamedIcon(icon, label, editorSkyInk(NoorTheme.colors.textPrimary), iconSize = 24.dp, boxSize = 48.dp, shape = CircleShape, enabled = enabled, onClick = onClick)
 }
 
 /** "Done", at the end of an editor's bar: the editing is over (every change is already kept). */

@@ -43,6 +43,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.foundation.layout.widthIn
+import kotlinx.coroutines.launch
+import com.noor.app.ui.components.NameTip
+import com.noor.app.ui.components.Sign
+import com.noor.app.ui.components.SignView
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -123,34 +130,48 @@ internal fun EditorSegments(labels: List<String>, selected: Int, onSelect: (Int)
  * A single choice as capsules, wrapping onto a second line when they do not fit on one (0.33's review: a row that ran
  * past the screen's edge cut "Night" to "Nigh…": every choice is in sight). Waiting for another choice ([enabled]
  * false): faint, and nothing to touch.
+ *
+ * (0.35) With [signs], a choice that has one shows it in place of its word (the text's position, a sample of the digits):
+ * TalkBack still reads the word, and the word comes up in a small tooltip as the choice is made, or on a long press.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-internal fun <T> EditorChips(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) {
+internal fun <T> EditorChips(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, signs: List<Sign?>? = null, onSelect: (T) -> Unit) {
     val c = NoorTheme.colors
+    val scope = rememberCoroutineScope()
     androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().selectableGroup()
         .then(if (enabled) Modifier else Modifier.alpha(WAITING)),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (value, label) ->
+        options.forEachIndexed { i, (value, label) ->
             val on = value == selected
-            Box(Modifier.heightIn(min = 48.dp)
-                .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.RadioButton, onClick = withFeel(Feel.TICK) { onSelect(value) }),
+            val sign = signs?.getOrNull(i)
+            val tip = rememberTooltipState()
+            val style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp)
+            val ink = if (on) c.onGold else c.textSecondary
+            val capsule = Modifier.clip(RoundedCornerShape(50)).background(if (on) c.goldFill else c.glassRaised).heightIn(min = 36.dp)
+            @Composable fun chip() = Box(Modifier.heightIn(min = 48.dp)
+                .selectable(on, interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.RadioButton, onClick = withFeel(Feel.TICK) {
+                    onSelect(value)
+                    if (sign != null) scope.launch { tip.show() }
+                })
+                .then(if (sign != null) Modifier.semantics { contentDescription = label } else Modifier),
                 contentAlignment = Alignment.Center) {
-                Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp), maxLines = 1,
-                    color = if (on) c.onGold else c.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) c.goldFill else c.glassRaised).heightIn(min = 36.dp).padding(horizontal = 16.dp, vertical = 8.dp))
+                if (sign == null) Text(label, style = style, maxLines = 1, color = ink, modifier = capsule.padding(horizontal = 16.dp, vertical = 8.dp))
+                // (A sign's capsule: at least as wide as it is tall, the sign in its middle.)
+                else Box(capsule.widthIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 7.dp), contentAlignment = Alignment.Center) { SignView(sign, ink, 22.dp, style) }
             }
+            if (sign == null) chip() else NameTip(label, state = tip) { chip() }
         }
     }
 }
 
 /** A labelled choice: its name, a line of why it waits (or of help), its capsules. */
 @Composable
-internal fun <T> ChoiceGroup(label: String, options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, note: String? = null, onSelect: (T) -> Unit) {
+internal fun <T> ChoiceGroup(label: String, options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, note: String? = null, signs: List<Sign?>? = null, onSelect: (T) -> Unit) {
     Column {
         GroupLabel(label, Modifier.then(if (enabled) Modifier else Modifier.alpha(0.7f)))
         if (note != null) Reason(note, Modifier.padding(bottom = 2.dp))
-        EditorChips(options, selected, enabled, onSelect)
+        EditorChips(options, selected, enabled, signs, onSelect)
     }
 }
 

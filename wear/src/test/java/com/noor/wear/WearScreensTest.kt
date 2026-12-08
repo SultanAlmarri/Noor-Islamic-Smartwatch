@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -131,7 +132,7 @@ class WearScreensTest {
             // One label, on the prayer we are in (Dhuhr at 14:51); the next one is the tinted row.
             if (name == "Dhuhr") assertTrue("the current prayer says Now", has("Now"))
         }
-        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Tasbih"))
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Tasbih", substring = true))
         shot("s02_home_tools", "254")
         // 0.25: the two tools are tiles that show their figure (the bearing, today's count) and say the rest aloud.
         val bearing = "%.0f°".format(Qibla.from(config!!.point).bearingDeg)
@@ -141,8 +142,11 @@ class WearScreensTest {
         // The calendar row names the next event and how far it is.
         assertTrue(has("White Days · in", substring = true))
         assertTrue("Settings is a round button with a spoken name", described("Settings"))
-        rule.onAllNodesWithText("Tasbih", useUnmergedTree = true).fetchSemanticsNodes()
-        rule.onNode(hasText("Tasbih")).performClick()
+        // (0.35) The tiles show their sign and figure only; their names are spoken.
+        assertTrue("the Qibla tile is named aloud", described("Qibla"))
+        assertTrue("the tasbih tile is named aloud", described("Tasbih"))
+        assertTrue("no word under the tiles", !has("Tasbih"))
+        rule.onNode(hasContentDescription("Tasbih", substring = true)).performClick()
         assertEquals(listOf("tasbih"), opened)
     }
 
@@ -167,8 +171,9 @@ class WearScreensTest {
         // Right to left: the day's times and the tools in Arabic, with Arabic-Indic digits.
         rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("٦:٢٥ ص"))
         shot("h08_home_times_ar", "الفجر")
-        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("التسبيح"))
-        shot("h09_home_tools_ar", "التسبيح")
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("التسبيح", substring = true))
+        shot("h09_home_tools_ar")
+        assertTrue("the tasbih tile is named aloud in Arabic", described("التسبيح"))
         assertTrue(described("الإعدادات"))
     }
 
@@ -400,6 +405,13 @@ class WearSmallScreenTest {
         }
         screen = { NoorWearTheme(c) { t -> HomeScreen(c, t, { TestConfigs.afternoon }, HomeExtras()) } }
         shot("m01_home_small", "Asr")
+        // (0.35) The Qibla and tasbih tiles without their words, on the smallest watch, with a four-figure count: the
+        // sign and the figure in each tile, the names spoken.
+        screen = { NoorWearTheme(c) { t -> HomeScreen(c, t, { TestConfigs.afternoon }, HomeExtras(tasbihToday = 1254)) } }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Asr", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Tasbih", substring = true))
+        shot("m01b_home_tools_small", "°")
+        assertTrue("the tasbih tile is named aloud", rule.onAllNodes(hasContentDescription("Tasbih", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         val day = LocalDate.of(2026, 11, 5)
         screen = { NoorWearTheme(c) { t -> TasbihScreen(TasbihState(count = 32, day = day, today = 32), t, TasbihControls(today = { day })) } }
         shot("m02_tasbih_small", "SubhanAllah")

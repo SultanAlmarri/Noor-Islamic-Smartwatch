@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -325,10 +326,14 @@ fun AdhanScreen(
         }
         Column {
             SectionHeader(stringResource(R.string.adhan_device_title))
+            // (0.35, the owner: icons where they say it plainly) A phone, a watch, and the two side by side; each named by
+            // its word for TalkBack and in a tooltip as it is chosen.
             Segmented(
                 listOf(AlertDevice.PHONE to stringResource(R.string.adhan_device_phone), AlertDevice.WATCH to stringResource(R.string.adhan_device_watch),
                     AlertDevice.BOTH to stringResource(R.string.adhan_device_both)),
                 a.device, vm::setDevice,
+                signs = listOf(com.noor.app.ui.components.Sign.Symbols(Icons.Rounded.Smartphone), com.noor.app.ui.components.Sign.Symbols(Icons.Rounded.Watch),
+                    com.noor.app.ui.components.Sign.Symbols(Icons.Rounded.Smartphone, Icons.Rounded.Watch)),
             )
             // (0.30 text pass: "Phone" and "Both" say what they do; only the watch's independence needs a line.)
             if (a.device == AlertDevice.WATCH) SectionFooter(stringResource(R.string.adhan_device_watch_desc))

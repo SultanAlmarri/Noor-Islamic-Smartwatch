@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -144,11 +145,11 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
                 item {
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val bearing = t.degrees(qibla.bearingDeg)
-                        ToolTile(stringResource(R.string.qibla), R.drawable.ic_qibla, Tint.Gold, bearing,
+                        ToolTile(R.drawable.ic_qibla, Tint.Gold, bearing,
                             stringResource(R.string.qibla) + t.comma + stringResource(R.string.qibla_from_north, bearing), Modifier.weight(1f)) { extras.onOpen(Dest.QIBLA) }
                         val count = t.count(extras.tasbihToday.toLong())
                         // (Nothing counted yet: no figure. An Arabic-Indic zero alone is a dot.)
-                        ToolTile(stringResource(R.string.tasbih), R.drawable.ic_tasbih, Tint.Green, if (extras.tasbihToday > 0) count else "",
+                        ToolTile(R.drawable.ic_tasbih, Tint.Green, if (extras.tasbihToday > 0) count else "",
                             stringResource(R.string.tasbih) + t.comma + stringResource(R.string.tasbih_today, count), Modifier.weight(1f)) { extras.onOpen(Dest.TASBIH) }
                     }
                 }
@@ -274,16 +275,31 @@ private fun PrayerRow(p: Prayer, name: String, time: String, isCurrent: Boolean,
 
 /** One of the two tools side by side: its sign, what it says now (the bearing, today's count), its name. */
 @Composable
-private fun ToolTile(label: String, @DrawableRes icon: Int, tint: Color, value: String, spoken: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.pressable(PlatterShape, Platter, onClick = onClick).semantics { contentDescription = spoken }.padding(start = 10.dp, end = 12.dp, top = 9.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+private fun ToolTile(@DrawableRes icon: Int, tint: Color, value: String, spoken: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // (0.35, the owner: "use icons where possible ... don't overdo it") The Kaaba and the beads, with their figure, and
+    // no word under them: a round screen has little room, and TalkBack reads the tile's whole name ([spoken]).
+    Row(
+        modifier.heightIn(min = 52.dp).pressable(PlatterShape, Platter, onClick = onClick).semantics { contentDescription = spoken }
+            .padding(start = Screen.dp(8f, 10f), end = Screen.dp(9f, 12f), top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        // (No figure yet, nothing counted today: the sign alone, in the tile's middle.)
+        horizontalArrangement = if (value.isEmpty()) Arrangement.Center else Arrangement.Start,
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RoundSign(icon, tint, size = 28.dp)
-            Spacer(Modifier.weight(1f))
-            Numeral(value, Screen.sp(17f, 20f))
+        RoundSign(icon, tint, size = Screen.dp(26f, 30f))
+        if (value.isNotEmpty()) {
+            // The figure at its size, smaller where it would not fit beside the sign (the smallest watches, a count in
+            // the thousands): never cut at the tile's edge.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(start = 4.dp), contentAlignment = Alignment.CenterEnd) {
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val want = Screen.sp(17f, 20f)
+                val room = with(LocalDensity.current) { maxWidth.roundToPx() }
+                val size = remember(value, want, room) {
+                    var v = want.value
+                    while (v > 11f && measurer.measure(value, Type.numeral(v.sp), maxLines = 1, softWrap = false).size.width > room) v -= 0.5f
+                    v.sp
+                }
+                Numeral(value, size)
+            }
         }
-        Text(label, style = Type.row, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

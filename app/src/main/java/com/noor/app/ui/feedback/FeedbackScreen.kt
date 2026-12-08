@@ -16,6 +16,16 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.ReportProblem
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +51,6 @@ import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.AppSettings
 import com.noor.app.data.PrayerProvider
-import com.noor.app.ui.components.ChoiceChips
 import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorPage
@@ -52,13 +61,13 @@ import com.noor.app.ui.theme.NoorTheme
  * (0.35) What a message is about: its tag in the e-mail's subject, in English whatever the app's language, so the owner
  * can sort every message with one Gmail filter per tag (docs/FEEDBACK.md).
  */
-enum class FeedbackTopic(val tag: String, val label: Int) {
-    IDEA("Idea", R.string.feedback_topic_idea),
-    PROBLEM("Problem", R.string.feedback_topic_problem),
-    TIMES("Prayer times", R.string.feedback_topic_times),
-    TRANSLATION("Translation", R.string.feedback_topic_translation),
-    PRAISE("Praise", R.string.feedback_topic_praise),
-    OTHER("Other", R.string.feedback_topic_other);
+enum class FeedbackTopic(val tag: String, val label: Int, val icon: ImageVector) {
+    IDEA("Idea", R.string.feedback_topic_idea, Icons.Rounded.Lightbulb),
+    PROBLEM("Problem", R.string.feedback_topic_problem, Icons.Rounded.ReportProblem),
+    TIMES("Prayer times", R.string.feedback_topic_times, Icons.Rounded.Schedule),
+    TRANSLATION("Translation", R.string.feedback_topic_translation, Icons.Rounded.Translate),
+    PRAISE("Praise", R.string.feedback_topic_praise, Icons.Rounded.Favorite),
+    OTHER("Other", R.string.feedback_topic_other, Icons.Rounded.MoreHoriz);
 
     companion object {
         fun of(name: String?): FeedbackTopic? = entries.firstOrNull { it.name == name }
@@ -139,10 +148,17 @@ fun FeedbackContent(
     NoorPage(stringResource(R.string.feedback_title), contentPadding, onBack = onBack, spacing = 18.dp) {
         Text(stringResource(R.string.feedback_intro), style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
         Column {
-            Text(stringResource(R.string.feedback_about), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-            Spacer(Modifier.height(4.dp))
+            // (0.35, the owner: icons where they say it plainly) Six signs across the page, where six words ran off it
+            // ("T…"); the one chosen is named beside the question, every one to TalkBack and in a tooltip.
             val labels = FeedbackTopic.entries.map { it to stringResource(it.label) }
-            ChoiceChips(labels, topic, { topic = it })
+            Row {
+                Text(stringResource(R.string.feedback_about), style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.weight(1f, fill = false).alignByBaseline())
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(topic.label), style = MaterialTheme.typography.bodyLarge, color = c.goldText, maxLines = 1,
+                    modifier = Modifier.alignByBaseline().clearAndSetSemantics { })
+            }
+            Spacer(Modifier.height(10.dp))
+            com.noor.app.ui.adhan.Segmented(labels, topic, { topic = it }, signs = FeedbackTopic.entries.map { com.noor.app.ui.components.Sign.Symbols(it.icon) })
         }
         // The message: a quiet glass field that grows with what is written.
         Box(

@@ -2,6 +2,7 @@ package com.noor.wear
 
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -44,8 +45,8 @@ class MainActivityNavTest {
         waitFor("Dubai", substring = true)
         rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Fajr"))
         waitFor("Fajr")
-        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Tasbih"))
-        rule.onNode(hasText("Tasbih")).performClick()
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Tasbih", substring = true))
+        rule.onNode(hasContentDescription("Tasbih", substring = true)).performClick()
         waitFor("SubhanAllah")
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         repeat(3) { rule.onRoot().performClick(); rule.mainClock.advanceTimeBy(200) }

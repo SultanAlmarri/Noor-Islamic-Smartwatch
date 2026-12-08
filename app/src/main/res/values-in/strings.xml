@@ -278,6 +278,10 @@
     <string name="history_on_time">Tepat waktu</string>
     <string name="history_exact_off">Alarm tepat waktu nonaktif</string>
     <string name="history_volume_zero">Volume alarm nol</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">Berjalan sesuai pengaturan</string>
+    <string name="history_g_differed">Berjalan berbeda</string>
+    <string name="history_g_failed">Tidak berjalan</string>
     <string name="history_o_starting">Mulai berbunyi; Android menutup Minhad sebelum akhir pemutarannya tercatat.</string>
     <string name="history_o_played">Berbunyi selama %1$s.</string>
     <string name="history_o_stopped">Berbunyi selama %1$s, sampai Anda menghentikannya.</string>

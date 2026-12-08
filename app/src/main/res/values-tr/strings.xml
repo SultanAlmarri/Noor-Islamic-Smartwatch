@@ -264,6 +264,10 @@
     <!-- long -->
     <string name="history_exact_off">Tam zamanlı alarmlar kapalıydı</string>
     <string name="history_volume_zero">Alarm ses düzeyi sıfırdı</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">Ayarlandığı gibi çalıştı</string>
+    <string name="history_g_differed">Farklı çalıştı</string>
+    <string name="history_g_failed">Çalışmadı</string>
     <string name="history_o_starting">Çalmaya başladı; Android, bitişi kaydedilemeden Minhad’ı kapattı.</string>
     <string name="history_o_played">%1$s çaldı.</string>
     <string name="history_o_stopped">Siz durdurana kadar %1$s çaldı.</string>

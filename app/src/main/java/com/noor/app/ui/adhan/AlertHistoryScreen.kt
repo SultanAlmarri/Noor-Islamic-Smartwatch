@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Error
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +78,7 @@ fun AlertHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
             GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
                 Column {
                     history.forEachIndexed { i, r ->
-                        if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 40.dp), thickness = 0.5.dp, color = c.separator)
+                        if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 52.dp), thickness = 0.5.dp, color = c.separator) // (0.35: under the text, past the sign)
                         // (0.15: records of the last two days say how to fix what went wrong; older ones only tell.)
                         HistoryRow(r, f, zone, fixable = System.currentTimeMillis() - r.dueAtMs < 48L * 3600_000L)
                     }
@@ -102,11 +106,24 @@ fun AlertHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
 @Composable
 internal fun outcomeColor(o: AlertOutcome): Color {
     val c = NoorTheme.colors
-    return when (o) {
-        AlertOutcome.PLAYED, AlertOutcome.NOTIFICATION, AlertOutcome.SILENT, AlertOutcome.QUIET_BY_CHOICE -> c.success
-        AlertOutcome.PLAYED_FALLBACK, AlertOutcome.BACKUP_SOUND, AlertOutcome.STARTING, AlertOutcome.IN_CALL -> c.warning
-        else -> c.danger
+    return when (outcomeGroup(o)) {
+        OutcomeGroup.AS_SET -> c.success
+        OutcomeGroup.DIFFERED -> c.warning
+        OutcomeGroup.FAILED -> c.danger
     }
+}
+
+/** (0.35) The three kinds of outcome the history's signs show, as [outcomeColor] groups them. */
+internal enum class OutcomeGroup(val icon: androidx.compose.ui.graphics.vector.ImageVector, val word: Int) {
+    AS_SET(androidx.compose.material.icons.Icons.Rounded.CheckCircle, R.string.history_g_as_set),
+    DIFFERED(androidx.compose.material.icons.Icons.Rounded.Error, R.string.history_g_differed),
+    FAILED(androidx.compose.material.icons.Icons.Rounded.Cancel, R.string.history_g_failed),
+}
+
+internal fun outcomeGroup(o: AlertOutcome): OutcomeGroup = when (o) {
+    AlertOutcome.PLAYED, AlertOutcome.NOTIFICATION, AlertOutcome.SILENT, AlertOutcome.QUIET_BY_CHOICE -> OutcomeGroup.AS_SET
+    AlertOutcome.PLAYED_FALLBACK, AlertOutcome.BACKUP_SOUND, AlertOutcome.STARTING, AlertOutcome.IN_CALL -> OutcomeGroup.DIFFERED
+    else -> OutcomeGroup.FAILED
 }
 
 @Composable
@@ -132,8 +149,13 @@ private fun HistoryRow(r: AlertRecord, f: Formatter, zone: ZoneId, fixable: Bool
     val c = NoorTheme.colors
     val context = androidx.compose.ui.platform.LocalContext.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
-        Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(outcomeColor(r.outcome)))
-        Spacer(Modifier.width(14.dp))
+        // (0.35) A sign in the outcome's colour, not the colour alone: a tick, an exclamation, a cross. A tap names its
+        // group; the sentence beside it says what happened.
+        val group = outcomeGroup(r.outcome)
+        // (Its box as tall as the name's line, so the sign stands on that line.)
+        com.noor.app.ui.components.NamedIcon(group.icon, stringResource(group.word), outcomeColor(r.outcome),
+            iconSize = 20.dp, boxSize = 28.dp, boxHeight = 24.dp, shape = RoundedCornerShape(8.dp), contentAlignment = Alignment.CenterStart)
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val due = Instant.ofEpochMilli(r.dueAtMs)
             val day = due.atZone(zone).toLocalDate()

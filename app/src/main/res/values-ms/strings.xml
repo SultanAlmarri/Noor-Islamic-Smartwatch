@@ -278,6 +278,10 @@
     <string name="history_on_time">Tepat pada masanya</string>
     <string name="history_exact_off">Penggera tepat dimatikan</string>
     <string name="history_volume_zero">Kelantangan penggera sifar</string>
+    <!-- 0.35: the alert history's three signs, named in a tooltip and to TalkBack -->
+    <string name="history_g_as_set">Berfungsi seperti ditetapkan</string>
+    <string name="history_g_differed">Berfungsi secara berbeza</string>
+    <string name="history_g_failed">Tidak berfungsi</string>
     <string name="history_o_starting">Mula dimainkan; Android menutup Minhad sebelum penghujungnya dapat direkodkan.</string>
     <string name="history_o_played">Dimainkan selama %1$s.</string>
     <string name="history_o_stopped">Dimainkan selama %1$s, sehingga anda menghentikannya.</string>
