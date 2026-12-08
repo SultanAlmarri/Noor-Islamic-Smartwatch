@@ -193,11 +193,15 @@ private val PrayingFigure: ImageVector by lazy {
     fun ImageVector.Builder.limb(w: Float, d: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
         path(stroke = ink, strokeLineWidth = w, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round, pathBuilder = d)
     ImageVector.Builder("praying", 24.dp, 24.dp, 24f, 24f).apply {
-        // The head, resting on the ground.
-        path(fill = ink) { moveTo(2.75f, 15.3f); arcToRelative(2.15f, 2.15f, 0f, true, true, 4.3f, 0f); arcToRelative(2.15f, 2.15f, 0f, true, true, -4.3f, 0f); close() }
-        limb(4.4f) { moveTo(8.3f, 13.5f); curveTo(10.4f, 10.0f, 13.2f, 8.2f, 16.4f, 8.3f) } // the back, rising to the hips
-        limb(3.8f) { moveTo(16.6f, 8.6f); lineTo(15.3f, 16.2f) } // the thighs, down to the knees
-        limb(2.6f) { moveTo(15.3f, 16.6f); lineTo(21.2f, 16.6f) } // the shins, on the ground
+        // (0.35, the owner: "Why did you amputate his arms?") Sujood seen from the side: the forehead on the ground, the
+        // back rising to the hips, the thighs down to the knees, the shins flat behind, and the arm from the shoulder to
+        // the palm on the ground beside the head with the elbow raised off it, as the Sunnah describes (Muslim 494: "put
+        // your palms down and raise your elbows"). The arm is thinner than the body, so it reads apart from it.
+        path(fill = ink) { moveTo(2.2f, 15.3f); arcToRelative(2.1f, 2.1f, 0f, true, true, 4.2f, 0f); arcToRelative(2.1f, 2.1f, 0f, true, true, -4.2f, 0f); close() }
+        limb(3.3f) { moveTo(8.0f, 13.3f); curveTo(10.0f, 10.2f, 12.8f, 8.5f, 16.0f, 8.4f) } // the back, rising to the hips
+        limb(3.0f) { moveTo(16.4f, 8.8f); lineTo(15.6f, 16.6f) } // the thighs, down to the knees
+        limb(2.4f) { moveTo(15.6f, 16.9f); lineTo(21.4f, 16.9f) } // the shins, on the ground
+        limb(2.0f) { moveTo(8.9f, 13.4f); lineTo(10.6f, 15.6f); lineTo(7.4f, 17.3f) } // the arm: elbow raised, palm down
     }.build()
 }
 
