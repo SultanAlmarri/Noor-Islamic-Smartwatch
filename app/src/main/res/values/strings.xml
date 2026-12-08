@@ -943,6 +943,17 @@
     <string name="news34_locate_body">The small button beside your place finds where you are and works out its prayer times.</string>
     <string name="news34_speed_title">Faster and lighter</string>
     <string name="news34_speed_body">Smoother on every phone, and easier on the battery.</string>
+    <!-- 0.35: What's new -->
+    <string name="news35_ring_title">Stop it with a tap</string>
+    <string name="news35_ring_body">A large Stop, or either volume key. Minhad rings at its own volume, and its screen takes each prayer’s light.</string>
+    <string name="news35_skip_title">Skip an alarm once</string>
+    <string name="news35_skip_body">Off for one day; it rings again the next.</string>
+    <string name="news35_widgets_title">Widgets that fill their space</string>
+    <string name="news35_widgets_body">Seven of them, one for the Qibla, each using all the room you give it.</string>
+    <string name="news35_watch_title">Minhad on your watch, from the phone</string>
+    <string name="news35_watch_body">Install it over Wi-Fi, no computer needed; after that, updates take one tap.</string>
+    <string name="news35_night_title">Tonight, at a glance</string>
+    <string name="news35_night_body">The night’s last third and the next time of du’a, on a new du’a page.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->

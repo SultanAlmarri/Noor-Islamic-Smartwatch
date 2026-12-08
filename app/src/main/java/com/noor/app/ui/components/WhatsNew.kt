@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +67,7 @@ import kotlinx.coroutines.launch
  */
 object WhatsNew {
     /** The number of the page below. Raise it when the page is written anew for a later version. */
-    const val EDITION = 34
+    const val EDITION = 35
 
     fun due(onboardingDone: Boolean, seen: Int): Boolean = onboardingDone && seen < EDITION
 }
@@ -85,13 +86,15 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
 @Composable
 fun WhatsNewContent(onContinue: () -> Unit) {
     val c = NoorTheme.colors
-    // (0.34) The page written anew for 0.34: the nine languages, the locate button, and 0.33's speed and battery
-    // (shown to no one until now: 0.28-0.33 kept 0.27's page, already seen). The 0.27 page's strings stay for history.
+    // (0.35) The page written anew for 0.35: the Adhan screen's tap and volume keys, skipping an alarm once, the widgets,
+    // the watch installed from the phone, and Tonight. Earlier pages' strings stay for history.
     val items = remember {
         listOf(
-            NewsItem({ rememberVectorPainter(Icons.Rounded.Translate) }, Tints.Blue, R.string.news34_lang_title, R.string.news34_lang_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.MyLocation) }, Tints.Teal, R.string.news34_locate_title, R.string.news34_locate_body),
-            NewsItem({ rememberVectorPainter(Icons.Rounded.Bolt) }, Tints.Gold, R.string.news34_speed_title, R.string.news34_speed_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.NotificationsActive) }, Tints.Gold, R.string.news35_ring_title, R.string.news35_ring_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.Alarm) }, Tints.Orange, R.string.news35_skip_title, R.string.news35_skip_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.Widgets) }, Tints.Blue, R.string.news35_widgets_title, R.string.news35_widgets_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.Watch) }, Tints.Teal, R.string.news35_watch_title, R.string.news35_watch_body),
+            NewsItem({ rememberVectorPainter(Icons.Rounded.NightlightRound) }, Tints.Indigo, R.string.news35_night_title, R.string.news35_night_body),
         )
     }
     run {

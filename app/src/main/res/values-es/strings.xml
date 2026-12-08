@@ -1036,6 +1036,17 @@
     <string name="news34_locate_body">El botón pequeño junto a tu lugar encuentra dónde estás y calcula sus horarios de oración.</string>
     <string name="news34_speed_title">Más rápida y ligera</string>
     <string name="news34_speed_body">Más fluida en cualquier teléfono, y gasta menos batería.</string>
+    <!-- 0.35: What's new -->
+    <string name="news35_ring_title">Detenlo con un toque</string>
+    <string name="news35_ring_body">Un gran botón Detener, o cualquiera de las teclas de volumen. Minhad suena a su propio volumen, y su pantalla toma la luz de cada oración.</string>
+    <string name="news35_skip_title">Omitir una alarma una vez</string>
+    <string name="news35_skip_body">Apagada un día; al siguiente vuelve a sonar.</string>
+    <string name="news35_widgets_title">Widgets que llenan su espacio</string>
+    <string name="news35_widgets_body">Siete widgets, uno para la alquibla, y cada uno usa todo el espacio que le des.</string>
+    <string name="news35_watch_title">Minhad en tu reloj, desde el teléfono</string>
+    <string name="news35_watch_body">Instálalo por wifi, sin ordenador; después, las actualizaciones son un toque.</string>
+    <string name="news35_night_title">Esta noche, de un vistazo</string>
+    <string name="news35_night_body">El último tercio de la noche y el próximo momento de du’a, en una nueva página de du’a.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->

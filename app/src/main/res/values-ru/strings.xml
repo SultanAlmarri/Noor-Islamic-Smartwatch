@@ -1049,6 +1049,17 @@
     <string name="news34_locate_body">Маленькая кнопка рядом с местом находит, где вы, и рассчитывает время намаза для этого места.</string>
     <string name="news34_speed_title">Быстрее и легче</string>
     <string name="news34_speed_body">Плавнее на любом телефоне и бережнее к батарее.</string>
+    <!-- 0.35: What's new -->
+    <string name="news35_ring_title">Остановить одним касанием</string>
+    <string name="news35_ring_body">Большая кнопка «Стоп» или любая из клавиш громкости. Minhad звучит со своей громкостью, а его экран принимает свет каждой молитвы.</string>
+    <string name="news35_skip_title">Пропустить будильник один раз</string>
+    <string name="news35_skip_body">Выключен на один день; на следующий зазвонит снова.</string>
+    <string name="news35_widgets_title">Виджеты, заполняющие своё место</string>
+    <string name="news35_widgets_body">Семь виджетов, один из них для киблы; каждый занимает всё отведённое ему место.</string>
+    <string name="news35_watch_title">Minhad на часы прямо с телефона</string>
+    <string name="news35_watch_body">Установка по Wi-Fi без компьютера; дальше обновление в одно касание.</string>
+    <string name="news35_night_title">Эта ночь с первого взгляда</string>
+    <string name="news35_night_body">Последняя треть ночи и ближайшее время дуа на новой странице дуа.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->

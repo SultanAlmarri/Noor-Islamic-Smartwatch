@@ -1027,6 +1027,17 @@
     <string name="news34_locate_body">Butang kecil di sebelah lokasi anda mencari kedudukan anda dan mengira waktu solatnya.</string>
     <string name="news34_speed_title">Lebih pantas dan ringan</string>
     <string name="news34_speed_body">Lebih lancar pada setiap telefon, dan lebih jimat bateri.</string>
+    <!-- 0.35: What's new -->
+    <string name="news35_ring_title">Hentikan dengan satu ketikan</string>
+    <string name="news35_ring_body">Butang Henti yang besar, atau mana-mana kekunci kelantangan. Minhad berbunyi pada kelantangannya sendiri, dan skrinnya mengikut cahaya setiap solat.</string>
+    <string name="news35_skip_title">Langkau penggera sekali</string>
+    <string name="news35_skip_body">Dimatikan untuk satu hari; esok ia berbunyi semula.</string>
+    <string name="news35_widgets_title">Widget yang memenuhi ruangnya</string>
+    <string name="news35_widgets_body">Tujuh widget, satu untuk kiblat, setiap satu menggunakan seluruh ruang yang anda berikan.</string>
+    <string name="news35_watch_title">Minhad pada jam tangan, dari telefon</string>
+    <string name="news35_watch_body">Pasang melalui Wi-Fi tanpa komputer; selepas itu, kemas kini hanya satu ketikan.</string>
+    <string name="news35_night_title">Malam ini, sepintas lalu</string>
+    <string name="news35_night_body">Sepertiga malam terakhir dan waktu doa seterusnya, di halaman doa yang baharu.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->

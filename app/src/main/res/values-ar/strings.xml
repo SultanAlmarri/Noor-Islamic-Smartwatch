@@ -972,6 +972,17 @@
     <string name="news34_locate_body">الزر الصغير بجانب مكانك يحدّد موقعك ويحسب مواقيت الصلاة فيه.</string>
     <string name="news34_speed_title">أسرع وأخف</string>
     <string name="news34_speed_body">أكثر سلاسة على كل هاتف، وأرفق بالبطارية.</string>
+    <!-- 0.35: What's new -->
+    <string name="news35_ring_title">أوقفه بلمسة</string>
+    <string name="news35_ring_body">زر إيقاف كبير، أو أيّ من مفتاحي الصوت. يرنّ منهاد بمستوى صوته الخاص، وتأخذ شاشته ضوء كل صلاة.</string>
+    <string name="news35_skip_title">تخطَّ المنبّه مرة</string>
+    <string name="news35_skip_body">يتوقف يومًا واحدًا، ويرنّ في اليوم التالي.</string>
+    <string name="news35_widgets_title">أدوات تملأ مساحتها</string>
+    <string name="news35_widgets_body">سبع أدوات، منها أداة للقبلة، تستعمل كلٌّ منها المساحة التي تمنحها كاملة.</string>
+    <string name="news35_watch_title">منهاد على ساعتك من الهاتف</string>
+    <string name="news35_watch_body">ثبّته عبر Wi-Fi دون حاسوب، ثم تأتي التحديثات بلمسة واحدة.</string>
+    <string name="news35_night_title">الليلة في لمحة</string>
+    <string name="news35_night_body">ثلث الليل الأخير وموعد الدعاء القادم، في صفحة دعاء جديدة.</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">منهاد</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->

@@ -955,6 +955,17 @@
     <string name="news34_locate_body">আপনার জায়গার পাশের ছোট বোতামটি আপনি কোথায় আছেন তা খুঁজে সেখানকার নামাজের সময় হিসাব করে।</string>
     <string name="news34_speed_title">আরও দ্রুত, আরও হালকা</string>
     <string name="news34_speed_body">সব ফোনে আরও মসৃণ, আর ব্যাটারি খরচ কম।</string>
+    <!-- 0.35: What's new -->
+    <string name="news35_ring_title">এক স্পর্শে থামান</string>
+    <string name="news35_ring_body">বড় একটি থামুন বোতাম, অথবা যেকোনো ভলিউম বোতাম। Minhad নিজের ভলিউমে বাজে, আর তার স্ক্রিন প্রতিটি নামাজের আলো নেয়।</string>
+    <string name="news35_skip_title">একবার একটি অ্যালার্ম বাদ দিন</string>
+    <string name="news35_skip_body">এক দিনের জন্য বন্ধ; পরের দিন আবার বাজবে।</string>
+    <string name="news35_widgets_title">জায়গা ভরে দেওয়া উইজেট</string>
+    <string name="news35_widgets_body">সাতটি উইজেট, একটি কিবলার জন্য; প্রতিটি আপনার দেওয়া পুরো জায়গা ব্যবহার করে।</string>
+    <string name="news35_watch_title">ফোন থেকে আপনার ঘড়িতে Minhad</string>
+    <string name="news35_watch_body">কম্পিউটার ছাড়াই Wi-Fi দিয়ে ইনস্টল করুন; তারপর আপডেট এক স্পর্শে।</string>
+    <string name="news35_night_title">আজ রাত, এক নজরে</string>
+    <string name="news35_night_body">রাতের শেষ তৃতীয়াংশ ও দোয়ার পরবর্তী সময়, নতুন দোয়া পাতায়।</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
     <string name="settings_group_minhad">Minhad</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
