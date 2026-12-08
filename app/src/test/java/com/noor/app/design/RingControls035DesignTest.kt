@@ -62,8 +62,7 @@ class RingControls035DesignTest {
     private fun moment(d: Int, h: Int, m: Int) = ringSkyAt(ZonedDateTime.of(2026, 11, d, h, m, 0, 0, dubai).toInstant(), dubaiPoint, dubai)
 
     private fun alarm(ar: Boolean, sun: Pair<Double, Boolean>): RingUi = alarm(ar, RingSky.of(sun.first, sun.second))
-    private fun alarm(ar: Boolean, sky: RingSky): RingUi {
-        val relation = if (ar) "25 دقيقة قبل الفجر" else "25 minutes before Fajr"
+    private fun alarm(ar: Boolean, sky: RingSky, relation: String = if (ar) "25 دقيقة قبل الفجر" else "25 minutes before Fajr"): RingUi {
         val body = listOf((if (ar) "الفجر 5:12 ص" else "Fajr 5:12 AM"), if (ar) "دبي" else "Dubai").joinToString(" · ")
         // (As the alert writes it since 0.35: a space that does not break between the number and its unit.)
         return ringUi(Playing(relation, body, at(4, 47), 2, if (ar) "غفوة 10\u00A0دقائق" else "Snooze 10\u00A0min", loop = true, maxSeconds = 600, snoozeMinutes = 10), ar, dubai, sky)
@@ -147,7 +146,8 @@ class RingControls035DesignTest {
                 ui = adhan(p, ar, "${c.first} ${c.second}", sky); clock = c; progress = 0.4f; remaining = "1:58"; phase = RingPhase.RINGING; until = null
                 h.shot("c035_day_${p.name.lowercase()}_$l")
             }
-            ui = alarm(ar, moment(25, 3, 0)); clock = "3:00" to am; progress = -1f; remaining = null
+            // (0.35 review: its words agree with its time: 3:00 is 2 h 12 min before Fajr at 5:12.)
+            ui = alarm(ar, moment(25, 3, 0), if (ar) "قبل الفجر بساعتين و12 دقيقة" else "2 h 12 min before Fajr"); clock = "3:00" to am; progress = -1f; remaining = null
             val withSnooze = h.shot("c035_day_alarm_3am_$l")
             // (The same alarm without Snooze: its gold button is Stop.)
             ui = ui!!.copy(snoozeLabel = null)

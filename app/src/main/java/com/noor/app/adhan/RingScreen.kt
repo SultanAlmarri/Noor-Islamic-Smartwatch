@@ -398,7 +398,9 @@ internal fun RingScreen(
             val limbY = constraints.maxHeight - foot.height
             // (0.33 review) The words never touch the status bar: a clear gap under it, and under 24 dp where a window
             // reports no bar at all. (0.35) "Hide and keep playing" stands just under the bar, the words under it.
-            val bar = insets.getTop(this).coerceAtLeast(MIN_BAR.roundToPx())
+            // (0.35 review: at the largest text on a small phone the words and Hide stood a few pixels under the clock in the
+            // bar: a little air under it, [BAR_AIR], before anything.)
+            val bar = insets.getTop(this).coerceAtLeast(MIN_BAR.roundToPx()) + BAR_AIR.roundToPx()
             // (A phone lying down has little height and room at the sides: there it stands in the top corner at the end
             // of a line (the right in English, the left in Arabic), beside the words, where it is clear of them (they are
             // centred): on one line, or narrower on two or three (a small phone); where even that is not, over them.)
@@ -907,4 +909,6 @@ internal const val ANCHOR = 0.17f
 /** The least the status bar is taken to be (a window that reports none), and the words' gap under it. */
 internal val MIN_BAR = 24.dp
 internal val BAR_GAP = 20.dp
-internal val BAR_GAP_SHORT = 12.dp
+internal val BAR_GAP_SHORT = 14.dp
+/** Air under the status bar before Hide or the words (0.35). */
+internal val BAR_AIR = 6.dp

@@ -1197,7 +1197,10 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             }
             return (((if (peak) most else sum / 96f) * k).toInt().coerceIn(0, 255) shl 24) or 0x00FFD58C
         }
-        // The row's words, each where it will stand (the row reads as its language does: Arabic from the right).
+        // The row's words, each where it will stand: in the arc's order, sunrise's side on the left in every language,
+        // as the sky above it is never mirrored (0.35 review: mirrored in Arabic, Isha stood under the sunrise and the
+        // marked prayer far from the Sun). Each name and time still reads in its own language.
+        sheet.mirror = false
         class Cell(val q: Prayer, val name: Line, val time: Line, val x: Float)
         val cells = list.mapIndexed { i, q ->
             val on = q == marked
@@ -1269,7 +1272,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             icon(Prayer.SHURUQ, 14f * s, yH - iconSz - 3f * s, iconSz, sec)
             icon(Prayer.MAGHRIB, W - 14f * s - iconSz, yH - iconSz - 3f * s, iconSz, sec)
         }
-        sheet.mirror = true
+        sheet.mirror = false
         sheet.block {
             for ((i, c) in cells.withIndex()) {
                 val on = c.q == marked
@@ -1277,6 +1280,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 sheet.text(over(c.time, rowBoxes[2 * i + 1]), c.x, timeBase, cw, Align.CENTER, if (on) "col_time_marked" else "col_time")
             }
         }
+        sheet.mirror = true
     }
 
     /** The date's words: the weekday, the Hijri day, month and year, the Gregorian date, the next occasion. */

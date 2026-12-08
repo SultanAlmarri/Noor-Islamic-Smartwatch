@@ -232,7 +232,8 @@ private fun DrawScope.dial(
 ) {
     val ctr = center
     val ring = 15.dp.toPx()
-    val r = size.minDimension / 2f - 30.dp.toPx()
+    // (0.35 review: 32 dp, so the third lane and its bright head stay inside the dial's square.)
+    val r = size.minDimension / 2f - 32.dp.toPx()
     fun ang(fr: Float) = -90f + 360f * fr
     fun pt(fr: Float, radius: Float): Offset { val a = ang(fr) * PI.toFloat() / 180f; return Offset(ctr.x + radius * cos(a), ctr.y + radius * sin(a)) }
 
@@ -273,7 +274,8 @@ private fun DrawScope.dial(
     for (w in threads.sortedBy { it.start }) {
         var lane = laneEnds.indexOfFirst { !it.isAfter(w.start) }
         if (lane < 0) { if (laneEnds.size == 3) continue; laneEnds.add(w.end); lane = laneEnds.lastIndex } else laneEnds[lane] = w.end
-        val rt = r + ring / 2f + (7 + 5 * lane).dp.toPx()
+        // (0.35 review: 6.5 dp apart, not 5: two threads under way at once, 3.5 dp each, read as one drawn twice.)
+        val rt = r + ring / 2f + (7f + 6.5f * lane).dp.toPx()
         val box = Rect(ctr.x - rt, ctr.y - rt, ctr.x + rt, ctr.y + rt)
         val start = ang(frac(w.start, zone))
         val sweep = 360f * Duration.between(w.start, w.end).seconds / 86_400f
