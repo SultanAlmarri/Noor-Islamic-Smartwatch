@@ -2844,7 +2844,7 @@ independent "would Apple ship this?" review of the renders, whose findings were 
   ("performMeasureAndLayout called during measure layout") and, on the re-run, `WelcomeDesignTest` ("main looper can only
   be controlled from main thread", in "the place found and the Adhan", as on 6 December). The cause is the Compose test
   rule's default dispatcher, which is "unconfined": after a `withContext(Dispatchers.Default)` a screen's own coroutine
-  carried on on the background thread (the editor: 420 of 420 times, measured), where on a phone it comes back to the main
+  carried on on the background thread (the editor: 400 of 420 times, measured), where on a phone it comes back to the main
   thread; on GitHub's 2-core machine that background work now and then met the main thread's layout. Both tests now give
   the rule a `StandardTestDispatcher`, so that work comes back to the main thread as on a phone (420 of 420, measured);
   both pass. It then waits in that dispatcher's queue until the main thread runs it: the welcome's own waits did not

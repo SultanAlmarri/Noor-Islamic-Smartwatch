@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w800dp-h800dp-xhdpi")
 class WidgetEditorDesignTest {
     // (0.35 release) The page's own work comes back to the main thread, as on a phone. By default the test's dispatcher
-    // is "unconfined": after a withContext(Dispatchers.Default) the editor carried on on the background thread (420 of
+    // is "unconfined": after a withContext(Dispatchers.Default) the editor carried on on the background thread (400 of
     // 420 times here), set its state and applied the widget's views there while the main thread laid the page out, and
     // now and then the two met ("performMeasureAndLayout called during measure layout": GitHub's run of 0.35).
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
