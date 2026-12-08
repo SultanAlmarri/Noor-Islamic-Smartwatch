@@ -91,11 +91,11 @@ fun StudioCard(
                     if (ring > 0.01f) drawCircle(gold.copy(alpha = ring), size.minDimension / 2f - 2.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
                 }
             }
-            // The pencil on the case, at half past four (its crowns are on the other side of three o'clock).
+            // The pencil on the case, at half past four; at half past seven in Arabic (`offset` follows the reading direction).
             val badge = if (compact) 34.dp else 42.dp
             val off = (diameter + 28.dp) / 2 * 0.62f
             Box(
-                Modifier.offset(x = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -off else off, y = off)
+                Modifier.offset(x = off, y = off)
                     .size(badge).shadow(6.dp, CircleShape).clip(CircleShape).background(c.goldFill).border(2.dp, Color(0xFF07080B), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
