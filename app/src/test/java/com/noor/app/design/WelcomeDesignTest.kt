@@ -122,7 +122,12 @@ import java.util.TimeZone
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w1300dp-h1300dp-xhdpi")
 class WelcomeDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (0.35 release) The welcome's own work comes back to the main thread, as on a phone (WidgetEditorDesignTest says
+    // why). By default it could carry on on a background thread, and on GitHub's machine it now and then reached
+    // Android's main loop from there ("main looper can only be controlled from main thread": "the place found and the
+    // Adhan", 6 and 8 December 2026).
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
 
     private var arabic by mutableStateOf(false)
     private var fontScale by mutableFloatStateOf(1f)

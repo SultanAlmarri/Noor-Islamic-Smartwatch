@@ -2840,6 +2840,15 @@ independent "would Apple ship this?" review of the renders, whose findings were 
   Windows, the volume was read during the sound, when Minhad holds its own level, and the button was measured by its
   word, 91 px, not the 200 px button); `widgets.sh`, every widget in three language passes, two themes and two
   backgrounds, 109 pages, no errors.
+- GitHub's run of the merged `main` failed twice on render tests that pass on the PC: `WidgetEditorDesignTest`
+  ("performMeasureAndLayout called during measure layout") and, on the re-run, `WelcomeDesignTest` ("main looper can only
+  be controlled from main thread", in "the place found and the Adhan", as on 6 December). The cause is the Compose test
+  rule's default dispatcher, which is "unconfined": after a `withContext(Dispatchers.Default)` a screen's own coroutine
+  carried on on the background thread (the editor: 420 of 420 times, measured), where on a phone it comes back to the main
+  thread; on GitHub's 2-core machine that background work now and then met the main thread's layout. Both tests now give
+  the rule a `StandardTestDispatcher`, so that work comes back to the main thread as on a phone (420 of 420, measured);
+  both pass. Not the app's code: nothing changed in it. The other 79 test classes with a Compose rule still use the
+  default; the earlier one-off failures of `ScreenshotTest`, `PagesDesignTest` and `LocationFlowTest` may be the same.
 Not tested: anything on a real phone or watch; the Wi-Fi install end to end with a watch and the Bluetooth update (they
 need a real watch: the pairing is proved against adb, not against Wear OS); the volume keys on a phone with a maker's own
 volume panel; battery over a day.
