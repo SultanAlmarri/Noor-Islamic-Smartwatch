@@ -29,8 +29,8 @@ data class GazPlace(
 
 /**
  * Offline place names for the whole world: every place with 15,000+ inhabitants, every capital and regional seat, and
- * (0.35) as many smaller towns and city districts as about 1 MB holds, those with an Arabic name first (43,425 places;
- * tools/geo/build_gazetteer.py). Used to name a position without network, and to search places offline (the watch, and
+ * (0.35) as many smaller towns and city districts as about 1 MB holds, shared out fairly among the regions, the Arab
+ * world's first (44,167 places; tools/geo/build_gazetteer.py). Used to name a position without network, and to search places offline (the watch, and
  * since 0.35 the phone, which no longer carries world.bin).
  */
 class Gazetteer(val places: List<GazPlace>) {
