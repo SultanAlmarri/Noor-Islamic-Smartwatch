@@ -3,16 +3,26 @@ package com.noor.app.adhan
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 import com.noor.app.ui.theme.Sky
+import com.noor.prayer.astro.MoonState
+import kotlin.math.abs
 import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -28,7 +38,15 @@ import kotlin.math.sqrt
  * Nature only (rule 10).
  *
  * The upper sky is deepened by day just enough for white text ([at] is what the text stands on; `RingContrastTest`
- * measures it at every height of the Sun); the controls stand on the Earth, which is dark at every hour.
+ * measures it at every height of the Sun); the controls stand on the Earth, which is dark at every hour (by day it takes
+ * a little of the sky's blue, 0.35).
+ *
+ * (0.35, the owner: "each alarm and adhan screen matches the time of day") Each prayer's own light, all of it from the
+ * moment itself, nothing set by the prayer's name: Fajr is the true dawn, al-fajr al-sadiq, a thin white light lying
+ * along the whole horizon under a sky still full of night ([dawn]); Dhuhr the high, clear day; Asr the afternoon's
+ * warmer, lower light, by how far the afternoon has gone from noon to sunset ([of]'s `afternoon`), not by the Sun's
+ * height alone (which at Asr is still high in summer); Maghrib the Sun on the edge; Isha the night with its stars and,
+ * where it is up, the Moon in its real phase ([moon]). An alarm gets the light of its own moment the same way.
  */
 @Immutable
 internal data class RingSky(
@@ -46,6 +64,10 @@ internal data class RingSky(
     val night: Float,
     /** The Sun's height in degrees while its disc is in the picture (low over the edge), and how strongly (0 = not drawn). */
     val sunDeg: Float, val sunAlpha: Float,
+    /** (0.35) The true dawn's white band along the horizon, 0..1 (only in the morning, from the Sun 19.5 degrees down). */
+    val dawn: Float = 0f,
+    /** (0.35) The Moon, where it is above the horizon. */
+    val moon: RingMoon? = null,
 ) {
     /** The sky's own colour at [f] of the way from the top of the screen (0) to the Earth's edge (1). */
     fun skyAt(f: Float): Color {
@@ -105,17 +127,38 @@ internal data class RingSky(
         fun glowBrush(c: Color, centre: Offset, radius: Float): Brush =
             Brush.radialGradient(*GlowStops.map { (r, a) -> r to c.copy(alpha = c.alpha * a) }.toTypedArray(), center = centre, radius = radius)
 
-        /** The sky for the Sun at [elevationDeg] at the user's place ([evening]: after noon). */
-        fun of(elevationDeg: Double, evening: Boolean): RingSky {
+        private val LateLow = Color(0xFFF1C995)
+        private val LateGlow = Color(0xFFFFD7A0)
+        private val DawnWhite = Color(0xFFE9EFFF)
+
+        private fun smooth(a: Double, b: Double, x: Double): Double { val t = ((x - a) / (b - a)).coerceIn(0.0, 1.0); return t * t * (3 - 2 * t) }
+
+        /** (0.35) The true dawn's band at the Sun's height [elevationDeg] in the morning: it rises from 20.5 degrees down to its fullest at 18 (Fajr by the usual angles), and is lost in the day's own light by 3 degrees down. */
+        fun dawnBand(elevationDeg: Double, evening: Boolean): Float =
+            if (evening) 0f else (smooth(-20.5, -18.0, elevationDeg) * (1.0 - smooth(-9.0, -3.0, elevationDeg))).toFloat()
+
+        /** (0.35) The afternoon's late light: by how far it has gone from noon to sunset ([afternoon] 0..1), less as the Sun nears the edge, where sunset's own colours take over. */
+        fun lateLight(elevationDeg: Double, evening: Boolean, afternoon: Float): Float =
+            if (!evening || afternoon < 0f || elevationDeg <= 0.0) 0f
+            else (smooth(0.2, 0.8, afternoon.toDouble()) * smooth(1.0, 9.0, elevationDeg)).toFloat()
+
+        /**
+         * The sky for the Sun at [elevationDeg] at the user's place ([evening]: after noon); [afternoon]: how far the
+         * afternoon has gone, 0 at noon to 1 at sunset (below 0: not known, or the morning); [moon]: the Moon, if it is up.
+         */
+        fun of(elevationDeg: Double, evening: Boolean, afternoon: Float = -1f, moon: RingMoon? = null): RingSky {
             val s = Sky.colors(elevationDeg, evening)
+            val band = dawnBand(elevationDeg, evening)
+            val warm = lateLight(elevationDeg, evening, afternoon)
             val twilight = (1.0 - kotlin.math.abs(elevationDeg + 1.5) / 10.5).coerceIn(0.0, 1.0).toFloat()
             val day = ((elevationDeg - 2.0) / 14.0).coerceIn(0.0, 1.0).toFloat()
             // The first light of the true dawn lies along the horizon from the hour of Fajr (the Sun some 18 degrees
             // under it); in the evening that light is gone by Isha. The app's palette is the same for both at that depth,
             // so the morning's edge is given a little of it here.
             val dawn = if (evening) 0f else ((elevationDeg + 20.5) / 3.5).coerceIn(0.0, 1.0).toFloat() * (1f - twilight)
-            val low = Sky.mix(s.horizon, s.mid, 0.30f * day)
-            val mid = readable(Sky.mix(s.mid, Ink, 0.10f + 0.20f * day), 5.0)
+            // (The late light lies low: the sky over the edge and the light on it warm; the high sky stays blue.)
+            val low = Sky.mix(Sky.mix(s.horizon, s.mid, 0.30f * day), LateLow, 0.42f * warm)
+            val mid = readable(Sky.mix(Sky.mix(s.mid, LateLow, 0.10f * warm), Ink, 0.10f + 0.20f * day), 5.0)
             val sun = when {
                 elevationDeg < -2.2 || elevationDeg > 11.0 -> 0f
                 elevationDeg > 7.0 -> ((11.0 - elevationDeg) / 4.0).toFloat()
@@ -132,12 +175,15 @@ internal data class RingSky(
                     val b = Math.pow(((f - 0.40f) / 0.60f).coerceIn(0f, 1f).toDouble(), power.toDouble()).toFloat()
                     Sky.mix(Sky.mix(top, mid, a), low, b)
                 },
-                glow = Sky.mix(Sky.mix(s.horizon, FirstLight, 0.45f * dawn), Color.White, 0.30f + 0.12f * twilight).copy(alpha = 0.20f + 0.46f * twilight + 0.12f * day + 0.16f * dawn),
-                rim = Sky.mix(Sky.mix(s.horizon, FirstLight, 0.40f * s.night), Color.White, 0.45f + 0.30f * twilight),
-                earthTop = Sky.mix(Sky.mix(s.horizon, s.mid, 0.5f), Ink, 0.80f - 0.06f * day),
-                earthFoot = Sky.mix(s.mid, Ink, 0.92f),
+                glow = Sky.mix(Sky.mix(Sky.mix(s.horizon, FirstLight, 0.45f * dawn), Color.White, 0.30f + 0.12f * twilight), LateGlow, 0.60f * warm)
+                    .copy(alpha = 0.20f + 0.46f * twilight + 0.12f * day + 0.16f * dawn + 0.14f * warm),
+                rim = Sky.mix(Sky.mix(Sky.mix(s.horizon, FirstLight, 0.40f * s.night), Color.White, 0.45f + 0.30f * twilight), LateGlow, 0.45f * warm),
+                // (0.35) By day the Earth takes a little of the sky's blue; it stays dark enough for everything on it.
+                earthTop = Sky.mix(Sky.mix(s.horizon, s.mid, 0.5f), Ink, 0.80f - 0.20f * day),
+                earthFoot = Sky.mix(s.mid, Ink, 0.92f - 0.12f * day),
                 night = s.night,
                 sunDeg = elevationDeg.toFloat(), sunAlpha = sun,
+                dawn = band, moon = moon,
             )
             // The horizon's own colour comes up the sky as far as the words allow: where they may still stand
             // ([TEXT_FLOOR]) the quiet text must read with the light over the edge at its strongest.
@@ -160,13 +206,98 @@ private val RingStars: List<Triple<Float, Float, Float>> = run {
 }
 
 /** The sky and its stars, down to the Earth's edge whose highest point is at [limbY]. Never mirrored: it is the sky. */
-internal fun DrawScope.drawRingSky(sky: RingSky, limbY: Float) {
+internal fun DrawScope.drawRingSky(sky: RingSky, limbY: Float, moonLit: Path? = null) {
     drawRect(Brush.verticalGradient(sky.stops, startY = 0f, endY = limbY))
     if (sky.night > 0.05f) for ((x, y, b) in RingStars) {
-        // (Fewer and fainter towards the edge, where the air is thick.)
-        val a = sky.night * b * (1f - y * y)
-        drawCircle(Color.White.copy(alpha = a.coerceAtMost(1f)), radius = (0.5f + 1.1f * b) * density, center = Offset(x * size.width, y * limbY * 0.96f))
+        // (Fewer and fainter towards the edge, where the air is thick; at dawn the stars low in the sky go first.)
+        val a = sky.night * b * (1f - y * y) * (1f - sky.dawn * ((y - 0.40f) / 0.50f).coerceIn(0f, 1f))
+        drawCircle(Color.White.copy(alpha = a.coerceIn(0f, 1f)), radius = (0.5f + 1.1f * b) * density, center = Offset(x * size.width, y * limbY * 0.96f))
     }
+    sky.moon?.let { drawRingMoon(it, sky, limbY, moonLit) }
+    if (sky.dawn > 0f) {
+        // The true dawn: a thin white light lying along the whole of the horizon, following its curve, brightest on the
+        // edge and gone a little way up (the Earth, drawn over it, takes its lower half).
+        val r = size.width * RingSky.EARTH_R
+        val reach = limbY * 0.085f
+        val f0 = r / (r + reach)
+        val a = sky.dawn
+        drawCircle(Brush.radialGradient(0f to Color.Transparent, f0 * 0.999f to Color.Transparent, f0 to DawnBand.copy(alpha = 0.62f * a),
+            f0 + (1f - f0) * 0.22f to DawnBand.copy(alpha = 0.30f * a), f0 + (1f - f0) * 0.55f to DawnBand.copy(alpha = 0.09f * a), 1f to Color.Transparent,
+            center = Offset(size.width / 2f, limbY + r), radius = r + reach), r + reach, Offset(size.width / 2f, limbY + r))
+    }
+}
+
+private val DawnBand = Color(0xFFE6EEFF)
+private val MoonLight = Color(0xFFF6F1E2)
+private val MoonHalo = Color(0xFFBFD0F5)
+
+/**
+ * (0.35) Where the Moon is drawn and how it is lit. It is drawn on its own side of the sky (the side its direction is on,
+ * looking towards the Sun's noon), at its height (the edge 0 degrees, the top of the sky 90), never across the words in
+ * the middle; at its true phase ([lit], the lit part of its disc) turned as it is seen ([limbDeg]: the direction of its
+ * lit side from straight up, counter-clockwise, `MoonState.brightLimb`). Not to scale: a little larger than life.
+ */
+@androidx.compose.runtime.Immutable
+internal data class RingMoon(val x: Float, val y: Float, val lit: Float, val limbDeg: Float, val alpha: Float) {
+    companion object {
+        /** The Moon of [m] seen from a place at [latitude]; null when it is not up. */
+        fun of(m: MoonState, latitude: Double): RingMoon? {
+            if (!m.up) return null
+            val facing = if (latitude >= 0.0) 180.0 else 0.0
+            val dx = sin(Math.toRadians(m.azimuth - facing)).toFloat()
+            val side = if (dx < 0f) -1f else 1f
+            val alt = m.apparentAltitude.coerceIn(0.0, 90.0).toFloat()
+            return RingMoon(0.5f + side * (0.33f + 0.09f * abs(dx)), 0.92f - 0.78f * alt / 90f, m.illuminated.toFloat().coerceIn(0f, 1f), m.brightLimb.toFloat(),
+                ((m.apparentAltitude + 1.0) / 4.0).coerceIn(0.0, 1.0).toFloat())
+        }
+        /** Its radius on the screen. */
+        val RADIUS = 11.dp
+    }
+}
+
+/** (0.35) The lit part of the Moon's disc, as a shape round (0, 0) of radius [r] (from [RingMoon.lit] and [RingMoon.limbDeg]). */
+internal fun moonLitPath(m: RingMoon, r: Float): Path {
+    // In a frame where the lit side faces +x: its rim from the bottom round to the top, then the line between day and
+    // night back down (an ellipse: on the lit side for a crescent, on the dark side past the half).
+    val t = Math.toRadians(m.limbDeg.toDouble())
+    val turn = atan2(-cos(t), -sin(t))
+    val e = (2f * m.lit - 1f) * r
+    val path = Path()
+    val n = 36
+    for (i in 0..n) {
+        val a = -PI_HALF + Math.PI * i / n
+        val px = r * cos(a); val py = r * sin(a)
+        path.rot(px, py, turn, i == 0)
+    }
+    for (i in 0..n) {
+        val a = PI_HALF - Math.PI * i / n
+        path.rot(-e * cos(a), r * sin(a), turn, false)
+    }
+    path.close()
+    return path
+}
+
+private const val PI_HALF = Math.PI / 2
+private fun Path.rot(x: Double, y: Double, turn: Double, first: Boolean) {
+    val c = cos(turn); val s = sin(turn)
+    val rx = (x * c - y * s).toFloat(); val ry = (x * s + y * c).toFloat()
+    if (first) moveTo(rx, ry) else lineTo(rx, ry)
+}
+
+private fun DrawScope.drawRingMoon(m: RingMoon, sky: RingSky, limbY: Float, lit: Path?) {
+    val r = RingMoon.RADIUS.toPx()
+    val c = Offset(m.x * size.width, m.y * limbY)
+    // (Seen best at night; by day a pale Moon in the blue, as it is.)
+    val a = m.alpha * (0.50f + 0.50f * sky.night)
+    if (a <= 0f) return
+    drawCircle(Brush.radialGradient(0f to MoonHalo.copy(alpha = 0.26f * a * (0.3f + 0.7f * m.lit)), 0.35f to MoonHalo.copy(alpha = 0.08f * a * (0.3f + 0.7f * m.lit)), 1f to Color.Transparent,
+        center = c, radius = r * 6f), r * 6f, c)
+    // Its disc hides the stars behind it; its dark part shows faintly (the Earth's light on it). By day there are no stars
+    // to hide and its dark part is the sky's own blue: only the lit part is drawn.
+    if (sky.night > 0f) drawCircle(sky.skyAt(m.y), r, c, alpha = a * sky.night)
+    drawCircle(MoonHalo, r, c, alpha = 0.10f * a * sky.night)
+    val path = lit ?: moonLitPath(m, r)
+    translate(c.x, c.y) { drawPath(path, MoonLight, alpha = a) }
 }
 
 /** The light over the Earth's edge (drawn on a layer of its own, so its breathing costs the phone no drawing). */
@@ -174,11 +305,24 @@ internal fun DrawScope.drawRingGlow(sky: RingSky, limbY: Float) {
     val reach = limbY * RingSky.GLOW_REACH
     val centre = Offset(size.width / 2f, limbY + reach * RingSky.GLOW_DROP)
     scale(RingSky.GLOW_WIDE, 1f, centre) { drawCircle(RingSky.glowBrush(sky.glow, centre, reach), reach, centre) }
-    if (sky.sunAlpha > 0f) {
-        // The Sun itself, low over the edge at sunrise and sunset (its lower part behind the Earth, as it is).
-        val c = Offset(size.width / 2f, limbY * (1f - sky.sunDeg / RingSky.SUN_SPAN))
-        val r = 15.dp.toPx()
-        val halo = limbY * RingSky.SUN_HALO
+}
+
+/** (0.35) The Earth's round, for cutting away what lies behind it. */
+internal fun earthPath(width: Float, limbY: Float): Path {
+    val r = width * RingSky.EARTH_R
+    return Path().apply { addOval(Rect(Offset(width / 2f, limbY + r), r)) }
+}
+
+/**
+ * The Sun itself, low over the edge at sunrise and sunset, its lower part behind the Earth ([earth], cut away), as it
+ * is. (0.35) Drawn over the Adhan's line on the edge: the line passes behind the Sun, not across it.
+ */
+internal fun DrawScope.drawRingSun(sky: RingSky, limbY: Float, earth: Path) {
+    if (sky.sunAlpha <= 0f) return
+    val c = Offset(size.width / 2f, limbY * (1f - sky.sunDeg / RingSky.SUN_SPAN))
+    val r = 15.dp.toPx()
+    val halo = limbY * RingSky.SUN_HALO
+    clipPath(earth, ClipOp.Difference) {
         drawCircle(Brush.radialGradient(0f to Sky.SunGlow.copy(alpha = RingSky.sunFall(0f) * sky.sunAlpha), 0.35f to Sky.SunGlow.copy(alpha = RingSky.sunFall(0.35f) * sky.sunAlpha), 1f to Color.Transparent,
             center = c, radius = halo), halo, c)
         drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = sky.sunAlpha), 0.7f to Sky.SunCore.copy(alpha = sky.sunAlpha), 1f to Sky.SunGlow.copy(alpha = 0f),
@@ -201,7 +345,7 @@ internal fun DrawScope.drawRingEarth(sky: RingSky, limbY: Float) {
  * The line of light along the Earth's edge: how far the sound has come ([progress] 0..1), growing from the middle to
  * both sides (so it has no reading direction to mirror). The whole of its way is a faint line. Plain colours only.
  */
-internal fun DrawScope.drawRingArc(progress: Float, limbY: Float, alpha: Float = 1f) {
+internal fun DrawScope.drawRingArc(progress: Float, limbY: Float, alpha: Float = 1f, rim: Color? = null, sun: Float = 0f) {
     if (progress < 0f || alpha <= 0f) return
     val r = size.width * RingSky.EARTH_R
     val box = Size(r * 2f, r * 2f)
@@ -212,9 +356,10 @@ internal fun DrawScope.drawRingArc(progress: Float, limbY: Float, alpha: Float =
     val p = progress.coerceIn(0f, 1f)
     if (p <= 0f) return
     val sweep = half * 2f * p
-    // (A little of its own light round it.)
-    drawArc(Sky.GoldOnSky.copy(alpha = 0.12f * alpha), 270f - sweep / 2f, sweep, false, topLeft, box, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
-    drawArc(Sky.GoldOnSky.copy(alpha = alpha), 270f - sweep / 2f, sweep, false, topLeft, box, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+    // (0.35: no wider line of light under it any more: over a bright edge it read as a dark seam. With the Sun on the
+    // edge the line takes some of the edge's own light, and passes behind the Sun.)
+    val ink = if (rim != null && sun > 0f) Sky.mix(Sky.GoldOnSky, rim, 0.5f * sun) else Sky.GoldOnSky
+    drawArc(ink.copy(alpha = alpha), 270f - sweep / 2f, sweep, false, topLeft, box, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
 }
 
 /** One ring of light on the Earth's edge, from side to side (an alarm's; its layer makes it rise and fade). A plain colour. */

@@ -334,7 +334,6 @@
     <string name="ring_finished_adhan">Ezan bitti</string>
     <string name="ring_finished_sound">Ses bitti</string>
     <string name="ring_snoozed_caption">Ertelendi</string>
-    <string name="ring_stop_alarm">Alarmı durdur</string>
     <string name="since_prayer">Vakit girdiğinden beri geçen süre</string>
     <!-- long -->
     <string name="since_sunrise">Güneş doğalı beri geçen süre</string>

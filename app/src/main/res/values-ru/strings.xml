@@ -369,7 +369,6 @@
     <string name="ring_finished_sound">Звук завершён</string>
     <string name="ring_snoozed_caption">Отложено до</string>
     <!-- long -->
-    <string name="ring_stop_alarm">Остановить будильник</string>
     <string name="since_prayer">Прошло с начала намаза</string>
     <string name="since_sunrise">Прошло с восхода</string>
     <!-- long -->

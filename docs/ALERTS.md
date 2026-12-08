@@ -142,10 +142,10 @@ sound is what it always did; what changed is how it looks and how it is touched:
 
 | On the screen | What it does |
 | --- | --- |
-| **Stop** (0.35: one large gold button, tapped; it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen is gone at once (a 200 ms exit) |
-| **Snooze** (an alarm with Snooze; 0.35: a pane of glass above Stop and apart from it) | `AdhanService.snooze`, as before; "Snoozed until …" shows, then the screen goes |
+| **Stop** (0.35: the Adhan's, and an alarm's without Snooze, one large gold button, tapped; an alarm's with Snooze, a pane of glass above its gold Snooze; it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen is gone at once (a 200 ms exit) |
+| **Snooze** (an alarm with Snooze; 0.35: the large gold button at the foot) | `AdhanService.snooze`, as before; "Snoozed until …" shows for 2.5 s with nothing to touch, then the screen goes (the notification keeps "Stop alarm") |
 | **A volume key** (0.35, while it rings) | the Adhan stops; an alarm with Snooze snoozes; an alarm without Snooze stops |
-| **Hide and keep playing** (the Adhan and the prayers' other alerts; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
+| **Hide and keep playing** (the Adhan and the prayers' other alerts, 0.35: at the top under the status bar; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
 | the sound plays to its end | the screen stays, with what sounded and **Done**, for at most half a minute, no longer holding the phone's screen on; it closes when the screen goes off. (Until 0.32 it vanished at once.) |
 | the sound is stopped elsewhere (the notification's Stop, a call, an alarm nobody stopped in its ten minutes) | the screen goes, as before |
 
@@ -178,38 +178,89 @@ be examined, so which of these he met is not known):
 
 0.35 (`RingScreen.kt`, `AdhanAlertActivity.kt`):
 
-- **Stop is one large button, tapped**: the foot's whole width (440 dp at most), 76 dp high (68 on a short phone, 64
-  lying down), in the app's gold with "Stop" / «إيقاف» (`adhan_screen_stop`). It acts when the finger lifts, not when it
+- **Stop is one large button, tapped** (an alarm with Snooze: Snooze is, below): the foot's whole width (440 dp at
+  most), 76 dp high (68 on a short phone, 64 lying down), in the app's gold with "Stop" / «إيقاف» (`adhan_screen_stop`). It acts when the finger lifts, not when it
   lands (a finger that slides off first does nothing), once, with the phone's firm buzz. The light over the Earth's
   edge gathers into it: a halo of gold around it breathes with the sound (the Adhan slowly, an alarm in its beat).
   Pressed, it gives a little (96%) and brightens from inside.
-- **Snooze**, where an alarm has it, is a pane of glass with the snooze sign above Stop, 20 dp apart, narrower (86%)
-  and lower (58 dp), so a thumb feeling for the big gold button does not take one for the other. The Adhan's **Hide
-  and keep playing** stays a quiet line under Stop.
-- **Snoozed**, Stop stays where it was as "Stop alarm" (`ring_stop_alarm`); its gold goes out of it (glass), since
-  nothing rings now. A tap cancels the snooze (`AdhanService.cancelSnooze`).
-- **Touches by mistake**: for the first half second the screen is up (`TAP_GUARD_MS`) its buttons do nothing (a hand
-  already on the glass as it lights, a pocket). Nothing more: a button that asks for more is the slide again.
+- **An alarm that has Snooze** (the lead's decision, which the owner left to him, after the second review): the large
+  gold button at the foot is **Snooze** ("Snooze 10 min"), as an iPhone's alarm has it, so that the screen and the
+  volume keys agree (a volume key snoozes it too); **Stop** is a pane of glass above it, 20 dp apart, narrower (86%) and
+  lower (58 dp at least), plainly "Stop": to be chosen, not hit by a hand feeling for the big button. An alarm without
+  Snooze, and every Adhan, have Stop as the large gold button. The glass button's words keep to one line: a little
+  smaller where they need it (to 14 sp), and only past that on two; it is never taller than the gold button (the
+  review found the glass one taller at 200% on a small phone). The gold button's words are drawn a little smaller
+  rather than cut ("Snooze 10 min" in the largest text). The alert writes "Snooze 10 min" with a space that does not
+  break between the number and its unit, in all eleven languages.
+- **Hide and keep playing** (the Adhan) is a quiet line at the top, under the status bar, with a sign pointing down
+  (0.35 review: under Stop it was the sleepy thumb's likeliest miss, and the worst one: the screen goes and the Adhan
+  plays on). 48 dp high; read on the sky at every hour (`RingContrastTest`). On a phone lying down it stands in the
+  top corner at the end of a line (right in English, left in Arabic) beside the words, where there is room, so the
+  words keep their place above the light over the edge.
+- **Snoozed**, nothing is left to touch: "Snoozed until 4:57" is said over the time for 2.5 s
+  (`AdhanAlertActivity.SNOOZED_STAYS_MS`) and the screen goes. (In the first round of 0.35, as in 0.33, a "Stop alarm"
+  stayed where Stop had been for half a minute: a second drowsy tap there cancelled the snooze with no way back. The
+  snoozed notification keeps its "Stop alarm".)
+- **Touches by mistake**: a touch that begins in the first 350 ms the controls are in sight (`TAP_GUARD_MS`, counted
+  from the first frame), or in the first 600 ms after the screen changes (`PHASE_GUARD_MS`: Done coming where Stop was),
+  does nothing, shows no press, and does nothing when it lifts later either (`EarlyPress` in `RingScreen.kt`: a
+  button keeps itself off until a finger that landed during the guard has lifted; a screen reader or a keyboard are
+  not touches and are not held). Nothing more: a button that asks for more is the slide again.
 - **A volume key** while it rings does what the largest button does: stops the Adhan, snoozes an alarm that has Snooze,
   stops one that has none, as Google's and Samsung's clocks do; the key is taken (its repeats and release too), so the
   volume does not change (`AdhanAlertActivity.dispatchKeyEvent`, `RingState.onVolumeKey`). Not ringing (snoozed,
   ended), the keys set the volume as ever. The power key is Android's; an app cannot have it. No line on the screen
   says so (the foot holds enough).
 - **Nothing waits** (the owner: "if I turn off my alarm, I should be able to use my phone's screen immediately"):
-  Stop, a volume key's Stop, "Stop alarm", Hide and Done stop what they stop and close the window in the same moment
+  Stop, a volume key's Stop, Hide and Done stop what they stop and close the window in the same moment
   (`AdhanAlertActivity.close`, `RingLeavesAtOnceTest`); the only motion after is the window's own exit, 200 ms
   (`res/anim/ring_leave.xml`: it fades and opens a little outwards from the foot, letting go of its light), during
   which what is behind it is already the user's. The buttons are there from the first frame (the sky and the words come
-  in over about half a second, `ENTER_MS`); the half-second guard is the only wait. Nothing flashes: the alarm's light
+  in over about half a second, `ENTER_MS`); the guard (350 ms) is the only wait. Nothing flashes: the alarm's light
   swells and settles in its 1.3 s beat.
 - **The light of the moment**: the sky is the sky of the Sun's height at the user's place as it rings (`RingSky.of`,
   from 0.33: Fajr's blues with stars, Dhuhr's day, Asr's late light, Maghrib's sunset with the Sun on the edge, Isha's
   night); Stop's gold and its halo take their colour from it: the full lamp-gold at night, a deeper, quieter gold by
   day (`goldFor`), the halo tinted by the light on the Earth's edge.
+- **Each prayer its own light** (0.35 review: five prayers gave three looks, Fajr like Isha and Dhuhr like Asr), all
+  of it from the moment itself (`ringSkyAt`, worked out off the main thread; the screen waits for it as it waits for
+  the settings, 400 ms at most):
+  - **Fajr**: the true dawn, al-fajr al-sadiq, a thin white light lying along the whole curve of the horizon
+    (`RingSky.dawn`: from the Sun 19.5° down, fullest at 17°, lost in the day's light by 3°; never in the evening, so
+    Isha at the same depth has none), the stars low in the sky thinned under it.
+  - **Dhuhr**: the high clear day, as before.
+  - **Asr**: the afternoon's late light, warmer and lower (the sky over the edge, the light on it and the rim), by how
+    far the afternoon has gone from the Sun's highest to sunset (`afternoonAt`), not by the Sun's height alone, which at
+    Asr is high in summer; it gives way to sunset's own colours as the Sun nears the edge.
+  - **Maghrib**: the Sun on the edge, now over the Adhan's line (the line passes behind it, takes some of the rim's
+    light, and has lost the wider line under it that showed as a dark seam).
+  - **Isha** (and any night): the stars, and the Moon where it is up, in its true phase and turned as it is seen
+    (`RingMoon`, from `Moon.at`: lit part and bright limb), on its own side of the sky at its height (0° at the edge,
+    90° at the top), never across the words; not to scale.
+  - By day the Earth takes a little of the sky's blue (it was the same navy at noon and at midnight).
+  - An alarm gets the light of its own moment in the same way.
+- **The light follows the muezzin** (Adhans of the library): each one's loudness through its length was worked out
+  offline from the very file that plays (`tools/sounds/envelope.py`, run by the sound pipeline: 20 values a second,
+  eased 80 ms up and 450 ms down, set against its own loud phrases; `app/src/main/assets/voice/*.env`, 45 KB for all
+  twenty files). Where the player is is read four times a second and moved on between readings
+  (`RingState.positionAt`); Stop's halo then goes from half (a pause) to full (a phrase) and the light over the Earth's
+  edge swells with it, passing from its own breathing to the voice over a second (never at a stroke). No microphone,
+  no capture of what plays, no permission. An alarm, a sound of the user's, or the time before the player is heard:
+  the light breathes as before. With the phone's animations off, it is still.
+- The alarm's rings of light leaving the edge fade out by six tenths of their rise (in a still they read as a second
+  horizon).
+- **The home screen's real sky behind it** (asked to consider): not done. It is built from pictures and GPU programs
+  read when the home screen opens; behind a screen that must be up in the first frame over the lock screen, on any
+  phone, it would add that loading (and its failures) to the one path that must not fail. The ring's sky is drawn
+  from a handful of fills in the first frame.
 - The concepts it was chosen from (GOLD, GLOW, ORB, PAIR; `RingControls`): rendered by `RingControls035DesignTest`
-  in `app/build/design/ring/c035_*`, with the chosen way at each prayer and an alarm at 3 a.m. (`c035_day_*`).
+  in `app/build/design/ring/c035_*`, with the chosen way at each prayer over Dubai on 13 November 2026 and an alarm at
+  3 a.m. on 25 November (`c035_day_*`), and the light following Makkah's voice (`c035_voice_*`).
 - A screen reader, a switch or a keyboard reach the same buttons (Enter stops). `SlideToStop` and its string
-  (`ring_slide_stop`, in all eleven languages) are gone.
+  (`ring_slide_stop`, in all eleven languages) are gone, and so is `ring_stop_alarm` (0.35 review).
+- Once the clock has moved on from the prayer's time, the prayer's own line says whose time it is ("Fajr 5:12 AM ·
+  Dubai", «الفجر 5:12 ص · دبي»), not two unlabelled times one over the other.
+- (In the first round of 0.35 an alarm's Stop was the gold button and Snooze the glass one; the lead decided as above.)
 
 ## Minhad's own volume (0.35)
 

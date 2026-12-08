@@ -322,7 +322,6 @@
     <string name="ring_finished_adhan">انتهى الأذان</string>
     <string name="ring_finished_sound">انتهى الصوت</string>
     <string name="ring_snoozed_caption">مؤجل حتى</string>
-    <string name="ring_stop_alarm">إيقاف المنبّه</string>
     <string name="since_prayer">الوقت منذ دخول الصلاة</string>
     <string name="since_sunrise">الوقت منذ الشروق</string>
     <!-- 0.9.7: choosing a location (search, country → city → area, coordinates, satellite map) -->

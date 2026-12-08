@@ -318,7 +318,6 @@
     <string name="ring_finished_adhan">Adhan finished</string>
     <string name="ring_finished_sound">Sound finished</string>
     <string name="ring_snoozed_caption">Snoozed until</string>
-    <string name="ring_stop_alarm">Stop alarm</string>
     <string name="since_prayer">Time since the prayer began</string>
     <string name="since_sunrise">Time since Shuruq</string>
     <!-- 0.9.7: choosing a location (search, country → city → area, coordinates, satellite map) -->

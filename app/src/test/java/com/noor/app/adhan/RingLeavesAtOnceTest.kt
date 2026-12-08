@@ -29,8 +29,8 @@ import org.robolectric.annotation.GraphicsMode
  * (0.35, the owner: "if I turn off my alarm, I should be able to use my phone's screen immediately. I would hate to have
  * a delay just for animation to play.") The real ringing activity over what the service says is sounding: a tap on
  * Stop stops the sound and asks for the window to close in that same tap, before another frame; a volume key does the
- * same for the Adhan, and snoozes an alarm that has Snooze (the screen then says until when, and the key is taken: the
- * volume does not change); the window's exit is 250 ms at most and nothing in the screen waits for it. One method (one
+ * same for the Adhan, and snoozes an alarm that has Snooze (the screen then says until when for a moment and goes by
+ * itself, and the key is taken: the volume does not change); the window's exit is 250 ms at most and nothing in the screen waits for it. One method (one
  * DataStore per process).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -94,5 +94,12 @@ class RingLeavesAtOnceTest {
             assertEquals("a volume key snoozes an alarm that has Snooze", AdhanService.ACTION_SNOOZE, shadowOf(app).nextStartedService?.action)
             assertFalse("and does not stop it", a.isFinishing)
         }
+        // (0.35 review) The service snoozes it (the sound stops): the screen says until when for a moment, and goes. (The
+        // screen's waits run on the test's clock, which moves only when told.)
+        sounding(null)
+        rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+        alarmScreen.onActivity { a -> assertFalse("\"Snoozed until\" is said for a moment", a.isFinishing) }
+        rule.mainClock.advanceTimeBy(AdhanAlertActivity.SNOOZED_STAYS_MS); rule.waitForIdle()
+        alarmScreen.onActivity { a -> assertTrue("then the screen goes by itself: nothing is left for a second tap", a.isFinishing) }
     }
 }

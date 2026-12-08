@@ -52,10 +52,10 @@
     <!-- long -->
     <string name="noor_alarm_after">%2$s · через %1$s после начала</string>
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="one">Отложить на %1$s мин</item>
-        <item quantity="few">Отложить на %1$s мин</item>
-        <item quantity="many">Отложить на %1$s мин</item>
-        <item quantity="other">Отложить на %1$s мин</item>
+        <item quantity="one">Отложить на %1$s мин</item>
+        <item quantity="few">Отложить на %1$s мин</item>
+        <item quantity="many">Отложить на %1$s мин</item>
+        <item quantity="other">Отложить на %1$s мин</item>
     </plurals>
     <string name="noor_alarm_snoozed">Отложено до %1$s</string>
     <string name="noor_alarm_dismiss">Закрыть</string>

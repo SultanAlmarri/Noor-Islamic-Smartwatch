@@ -23,8 +23,8 @@ class RingStateTest {
     private fun at(y: Int, m: Int, d: Int, h: Int, min: Int) = ZonedDateTime.of(y, m, d, h, min, 0, 0, dubai).toInstant().toEpochMilli()
 
     /**
-     * (0.35) A volume key while it rings: the Adhan stops, an alarm with Snooze snoozes, one without stops, and the key is
-     * the screen's (its repeats and its release too), so the volume does not change. Snoozed, ended or leaving, and with
+     * (0.35) A volume key while it rings does what the large gold button does: the Adhan stops, an alarm with Snooze
+     * snoozes (its gold button is Snooze, the lead's decision), one without stops, and the key is the screen's (its repeats and its release too), so the volume does not change. Snoozed, ended or leaving, and with
      * nothing sounding, the keys set the volume.
      */
     @Test fun aVolumeKeyStopsTheAdhanAndSnoozesAnAlarm() {
@@ -220,6 +220,28 @@ class RingStateTest {
         assertEquals(2_000f / 32_000f, r.progress.floatValue, 1e-4f)
     }
 
+    /**
+     * (0.35) Where the player is now, for the light that follows the Adhan's voice: its last reading moved on by the time
+     * since (a second at most, for a player that has stalled); nothing known before it is heard, or once it is not ringing;
+     * a new sound starts afresh.
+     */
+    @Test fun wherePlayingIsNow() {
+        val r = RingState()
+        r.onNow(fajr, 0L, 222_000L)
+        assertEquals("not heard yet", -1L, r.positionAt(100L))
+        r.sample(Progress(2_000, 222_000), 10_000L)
+        assertEquals(2_000L, r.positionAt(10_000L))
+        assertEquals("moves on between readings", 2_250L, r.positionAt(10_250L))
+        assertEquals("a second at most", 3_000L, r.positionAt(15_000L))
+        r.sample(Progress(2_500, 222_000), 10_500L)
+        assertEquals(2_600L, r.positionAt(10_600L))
+        r.onNow(fajr.copy(atMs = fajr.atMs + 60_000), 20_000L, 222_000L)
+        assertEquals("a new sound starts afresh", -1L, r.positionAt(20_100L))
+        r.sample(Progress(1_000, 222_000), 21_000L)
+        r.leave()
+        assertEquals("not ringing: nothing to follow", -1L, r.positionAt(21_100L))
+    }
+
     @Test fun theWords() {
         val sky = RingSky.Unknown
         var ui = ringUi(fajr, false, dubai, sky, "Makkah")
@@ -229,8 +251,10 @@ class RingStateTest {
         assertEquals(listOf("Dubai"), ui.facts)
         assertEquals("Makkah", ui.sound)
         assertNull(ui.snoozeLabel)
-        // Once the clock has moved on from the prayer's time, that time is said too.
-        assertEquals(listOf("5:12 AM", "Dubai"), ringUi(fajr, false, dubai, sky, parted = true).facts)
+        // Once the clock has moved on from the prayer's time, that time is said too, (0.35 review) with whose it is: never
+        // two unlabelled times one over the other.
+        assertEquals(listOf("Fajr 5:12 AM", "Dubai"), ringUi(fajr, false, dubai, sky, parted = true).facts)
+        assertEquals(listOf("الفجر 5:12 ص", "دبي"), ringUi(fajr.copy(title = "حان وقت صلاة الفجر", body = "5:12 ص · دبي"), true, dubai, sky, parted = true).facts)
         // Arabic, and Friday's Dhuhr.
         assertEquals("الفجر", ringUi(fajr.copy(title = "حان وقت صلاة الفجر", body = "5:12 ص · دبي"), true, dubai, sky).title)
         val friday = Playing("Time for Jumu’ah", "12:05 PM · Dubai", at(2026, 11, 6, 12, 5), prayer = Prayer.DHUHR)

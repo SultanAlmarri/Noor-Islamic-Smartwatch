@@ -358,7 +358,6 @@
     <string name="ring_finished_adhan">Adhan terminado</string>
     <string name="ring_finished_sound">Sonido terminado</string>
     <string name="ring_snoozed_caption">Pospuesta hasta</string>
-    <string name="ring_stop_alarm">Detener alarma</string>
     <string name="since_prayer">Tiempo desde el inicio de la oración</string>
     <!-- long -->
     <string name="since_sunrise">Tiempo desde la salida del sol</string>

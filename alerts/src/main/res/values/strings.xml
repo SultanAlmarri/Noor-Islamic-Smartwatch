@@ -46,8 +46,8 @@
     <string name="noor_alarm_after">%1$s after %2$s</string>
     <!-- 0.33: the Snooze button's words, by its minutes (5, 10 or 15); in Arabic the minutes in full ("غفوة ١٠ دقائق"). -->
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="one">Snooze %1$s min</item>
-        <item quantity="other">Snooze %1$s min</item>
+        <item quantity="one">Snooze %1$s min</item>
+        <item quantity="other">Snooze %1$s min</item>
     </plurals>
     <string name="noor_alarm_snoozed">Snoozed until %1$s</string>
     <string name="noor_alarm_dismiss">Dismiss</string>

@@ -44,7 +44,7 @@
     <string name="noor_alarm_before">%1$s sebelum %2$s</string>
     <string name="noor_alarm_after">%1$s setelah %2$s</string>
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="other">Tunda %1$s mnt</item>
+        <item quantity="other">Tunda %1$s mnt</item>
     </plurals>
     <string name="noor_alarm_snoozed">Ditunda sampai %1$s</string>
     <string name="noor_alarm_dismiss">Tutup</string>

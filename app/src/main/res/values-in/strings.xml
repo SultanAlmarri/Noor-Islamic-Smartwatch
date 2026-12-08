@@ -350,7 +350,6 @@
     <string name="ring_finished_adhan">Azan selesai</string>
     <string name="ring_finished_sound">Suara selesai</string>
     <string name="ring_snoozed_caption">Ditunda sampai</string>
-    <string name="ring_stop_alarm">Hentikan alarm</string>
     <string name="since_prayer">Waktu sejak salat masuk</string>
     <string name="since_sunrise">Waktu sejak terbit</string>
     <!-- 0.9.7: choosing a location -->

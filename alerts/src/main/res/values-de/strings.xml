@@ -46,8 +46,8 @@
     <string name="noor_alarm_before">%1$s vor %2$s</string>
     <string name="noor_alarm_after">%1$s nach %2$s</string>
     <plurals name="noor_alarm_snooze_for">
-        <item quantity="one">%1$s min schlummern</item>
-        <item quantity="other">%1$s min schlummern</item>
+        <item quantity="one">%1$s min schlummern</item>
+        <item quantity="other">%1$s min schlummern</item>
     </plurals>
     <string name="noor_alarm_snoozed">Schlummern bis %1$s</string>
     <string name="noor_alarm_dismiss">Beenden</string>
