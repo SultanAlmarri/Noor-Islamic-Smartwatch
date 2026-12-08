@@ -133,8 +133,25 @@ one-line description and a button that opens the weather app; the home screen's 
 - Not hidden in the code: the new data go through the privacy policy and Google Play's data-safety form before any
   release.
 
+## Decided by the owner, 9 December 2026 (on his PC, after 0.35's release)
+
+His words: "I want you to get absolutely the most data possible for free and without running a server. I want this app
+to compete with the top apps in the world. I want it to have basically everything they have, but for completely free
+and no server. And by the way, I read the terms and conditions and I accept them. I want every single data that you
+can get for free. I don't care if you need 1 million sources. I just want the most accurate and free data out there
+that will work worldwide. Even if some of the data is just country specific, that data would just be displayed if
+you're in that country. But you should, of course, try to make it as worldwide as possible."
+
+- **MET Norway's terms: read and accepted by the owner** (9 December 2026). Step A0's first half is done.
+- **No server.** Every source is called from the phone itself. So: no paid plans, and no source whose free use needs
+  one shared key in the APK (it can be pulled out, and all users share its limit), unless its terms allow exactly that.
+- **As many free sources as it takes**, the most accurate available for each place: worldwide first, and country or
+  region sources (national weather services, warnings, radar) used where the user is, their data shown only there.
+- Still bound by: each source's own terms (read and recorded before use, CLAUDE.md rule 7: no scraping), credit as
+  each licence asks, the privacy policy and Google Play's data-safety form listing every service the phone contacts,
+  and nothing shown that is not available honestly where the user is.
+
 ## Decisions waiting for him (when work starts)
 
-- Accept MET Norway's terms himself (they require a person in charge to do it: research, step A0).
-- Air quality (a second source): yes or no.
+- Air quality: yes in principle ("every single data"); which source depends on its terms.
 - Who builds it: Claude or Fable 5.2, and on his PC.
