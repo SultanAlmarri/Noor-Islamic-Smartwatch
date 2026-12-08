@@ -341,8 +341,6 @@
     <!-- long -->
     <string name="adhan_screen_stop">Hentikan</string>
     <string name="adhan_screen_close">Sembunyikan, tetap berbunyi</string>
-    <!-- long -->
-    <string name="ring_slide_stop">Geser untuk berhenti</string>
     <string name="ring_left">%1$s lagi</string>
     <string name="ring_snoozed_until">Ditunda sampai %1$s</string>
     <string name="ring_voice_adhan">Azan %1$s</string>

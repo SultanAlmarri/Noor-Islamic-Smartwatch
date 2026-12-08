@@ -323,8 +323,6 @@
     <string name="lib_credit_title">حوالہ اور لائسنس</string>
     <string name="adhan_screen_stop">روکیں</string>
     <string name="adhan_screen_close">چھپائیں اور بجنے دیں</string>
-    <!-- long -->
-    <string name="ring_slide_stop">روکنے کے لیے سلائیڈ کریں</string>
     <string name="ring_left">%1$s باقی</string>
     <string name="ring_snoozed_until">%1$s تک مؤخر</string>
     <string name="ring_voice_adhan">%1$s کی اذان</string>

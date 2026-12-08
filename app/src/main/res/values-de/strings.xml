@@ -364,8 +364,6 @@
     <!-- long -->
     <string name="adhan_screen_stop">Stoppen</string>
     <string name="adhan_screen_close">Ausblenden, weiter abspielen</string>
-    <!-- long -->
-    <string name="ring_slide_stop">Zum Stoppen schieben</string>
     <string name="ring_left">Noch %1$s</string>
     <string name="ring_snoozed_until">Schlummern bis %1$s</string>
     <string name="ring_voice_adhan">Adhan aus %1$s</string>

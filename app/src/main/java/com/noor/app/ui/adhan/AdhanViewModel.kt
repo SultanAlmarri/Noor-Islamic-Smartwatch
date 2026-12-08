@@ -60,6 +60,8 @@ data class Readiness(
     val adhanChannelBlocked: Boolean = false,
     val exactAlarms: Boolean = true,
     val alarmVolume: Float = 1f,
+    /** (0.35) Minhad sets the alarm volume itself while it sounds ([AlertPlayer.ownVolume]): a phone's alarm volume at zero does not silence it. */
+    val ownVolume: Boolean = true,
     val batteryRestricted: Boolean = false,
     /** 0.18: Android 14+ lets the Adhan's screen show over the lock screen (it keeps the sound playing on Android 17). */
     val fullScreenAllowed: Boolean = true,
@@ -318,6 +320,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
             adhanChannelBlocked = nm?.getNotificationChannel(AlertNotifications.CHANNEL_ADHAN)?.importance == NotificationManager.IMPORTANCE_NONE,
             exactAlarms = AlertScheduler.canScheduleExact(ctx),
             alarmVolume = AlertPlayer.alarmVolume(ctx),
+            ownVolume = AlertPlayer.ownVolume(ctx),
             batteryRestricted = ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) == false,
             fullScreenAllowed = Build.VERSION.SDK_INT < 34 || nm?.canUseFullScreenIntent() != false,
         )

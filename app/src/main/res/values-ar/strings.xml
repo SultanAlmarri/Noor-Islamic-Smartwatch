@@ -313,7 +313,6 @@
     <string name="lib_credit_title">النسبة والترخيص</string>
     <string name="adhan_screen_stop">إيقاف</string>
     <string name="adhan_screen_close">إخفاء ومتابعة التشغيل</string>
-    <string name="ring_slide_stop">اسحب للإيقاف</string>
     <string name="ring_left">بقي %1$s</string>
     <string name="ring_snoozed_until">مؤجل حتى %1$s</string>
     <string name="ring_voice_adhan">أذان %1$s</string>

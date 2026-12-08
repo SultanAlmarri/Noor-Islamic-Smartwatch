@@ -150,9 +150,10 @@ class AdhanAdversityTest {
         val target = AlertPlayer.gain(60)
         val rising = shadowOf(mp).leftVolume
         assertTrue("rising: $rising of $target", rising > 0.04f * target && rising < target)
-        // The rise is the player's own: the phone's alarm volume is never touched, so nothing is left changed if the
-        // service is ended in the middle of it.
-        assertEquals(max / 2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
+        // The rise is the player's own. (0.35, the owner: Minhad's volume is its own) While it sounds the phone's alarm
+        // volume is set to the step that holds 60 % (the top one, on Robolectric's curve: 60 % is 8.9 dB down, and its
+        // steps are 14 dB apart), and the service ended in the middle of it puts it back: nothing is left changed.
+        assertEquals(max, audio.getStreamVolume(AudioManager.STREAM_ALARM))
         c.destroy()
         assertEquals(max / 2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
         assertNull(AdhanService.nowPlaying.value)
@@ -160,13 +161,14 @@ class AdhanAdversityTest {
         // (Android ending the whole process cannot be simulated: the history then keeps "started", as it says.)
         assertEquals(AlertOutcome.STARTING, record(1).outcome)
 
-        // Left to rise: the chosen volume, and still the phone's own untouched.
+        // Left to rise: the chosen volume (the top step's, the player's own share of it), and the phone's own put back after.
         val c2 = Robolectric.buildService(AdhanService::class.java).create()
         play(c2, adhan(Prayer.ASR, 0, sound("asr2"), gradual = 10, volume = 60), 1)
         ShadowLooper.idleMainLooper(12, TimeUnit.SECONDS)
         assertEquals(target, shadowOf(mediaPlayer(c2.get())!!).leftVolume, 0.01f)
-        assertEquals(max / 2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
+        assertEquals(max, audio.getStreamVolume(AudioManager.STREAM_ALARM))
         c2.destroy()
+        assertEquals(max / 2, audio.getStreamVolume(AudioManager.STREAM_ALARM))
     }
 
     @Test fun anotherAppsSoundDoesNotEndItACallRingingDoes() {

@@ -359,8 +359,6 @@
     <string name="adhan_screen_stop">Стоп</string>
     <string name="adhan_screen_close">Скрыть, продолжая звучать</string>
     <!-- long -->
-    <string name="ring_slide_stop">Проведите, чтобы остановить</string>
-    <!-- long -->
     <string name="ring_left">Осталось: %1$s</string>
     <string name="ring_snoozed_until">Отложено до %1$s</string>
     <string name="ring_voice_adhan">Азан — %1$s</string>

@@ -144,10 +144,12 @@ private fun HistoryRow(r: AlertRecord, f: Formatter, zone: ZoneId, fixable: Bool
             val timing = if (late <= 0) stringResource(R.string.history_on_time) else pluralStringResource(R.plurals.history_late, late, f.number(late))
             // (Second review: each fact whole on its line, the line breaking before a fact, never after a dot; the time
             // with its AM or PM in one piece.)
+            // (0.35) Minhad sets the alarm volume itself while it sounds: a zero silenced it only where it cannot.
+            val volumeZero = r.alarmVolumePercent == 0 && !com.noor.alerts.AlertPlayer.ownVolume(context)
             val extras = buildList {
                 add(if (day == LocalDate.now(zone)) stringResource(R.string.history_today) else f.gregorianDate(day)); add(f.timeAt(due, zone).together()); add(timing)
                 if (!r.exactAlarms) add(stringResource(R.string.history_exact_off))
-                if (r.alarmVolumePercent == 0) add(stringResource(R.string.history_volume_zero))
+                if (volumeZero) add(stringResource(R.string.history_volume_zero))
             }
             FactsLine(extras, com.noor.app.ui.settings.FootnoteStyle, c.textMuted)
             // What went wrong, with its fix (0.15): a way to the one setting that caused it.
@@ -159,7 +161,7 @@ private fun HistoryRow(r: AlertRecord, f: Formatter, zone: ZoneId, fixable: Bool
                 !r.exactAlarms && android.os.Build.VERSION.SDK_INT >= 31 -> R.string.adhan_action_exact to {
                     context.open(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + context.packageName)))
                 }
-                r.alarmVolumePercent == 0 -> R.string.adhan_action_volume to { context.open(android.content.Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
+                volumeZero -> R.string.adhan_action_volume to { context.open(android.content.Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
                 else -> null
             }
             // (Second review: the app's second kind of button, small, as the Fix sheet's; it was a line of gold text.)

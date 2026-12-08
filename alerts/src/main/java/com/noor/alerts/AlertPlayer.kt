@@ -39,6 +39,8 @@ class AlertPlayer(
     private val app = context.applicationContext
     private val audio = app.getSystemService(AudioManager::class.java)
     private val main = Handler(Looper.getMainLooper())
+    /** (0.35) The phone's alarm volume, set to Minhad's level while this plays and put back after ([AlarmVolume]). */
+    private val volume = AlarmVolume(app)
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
     private var onEnd: ((PlayResult) -> Unit)? = null
@@ -105,7 +107,8 @@ class AlertPlayer(
         .build()
 
     /**
-     * @param volumePercent percent of the alarm volume (perceptual curve).
+     * @param volumePercent Minhad's volume, percent of the alarm stream's full loudness (perceptual curve): since 0.35
+     *   whatever the phone's alarm volume is ([AlarmVolume]), except on a phone whose volume is fixed.
      * @param onEnd called once on the main thread with how it ended.
      */
     fun play(source: SoundSource, volumePercent: Int, gradualSeconds: Int, maxSeconds: Int, loop: Boolean = false, onEnd: (PlayResult) -> Unit) {
@@ -113,7 +116,7 @@ class AlertPlayer(
         this.loop = loop
         this.onEnd = onEnd
         this.source = source
-        target = gain(volumePercent)
+        target = volume.take(this, gain(volumePercent))
         rampMs = gradualSeconds.coerceAtLeast(0) * 1000L
         fadingOut = false
         started = false
@@ -310,6 +313,7 @@ class AlertPlayer(
         paused = false
         focus?.let { f -> runCatching { audio?.abandonAudioFocusRequest(f) } }
         focus = null
+        volume.giveBack(this)
     }
 
     companion object {
@@ -323,6 +327,13 @@ class AlertPlayer(
 
         /** Percent to linear gain on a perceptual (square) curve: 50% sounds about half as loud, not barely quieter. */
         fun gain(percent: Int): Float { val p = percent.coerceIn(0, 100) / 100f; return p * p }
+
+        /**
+         * (0.35) Whether Minhad's sounds play at Minhad's own volume, whatever the phone's alarm volume ([AlarmVolume]):
+         * false only where the phone's volume is fixed. Then (and only then) an alarm volume at zero silences them.
+         */
+        fun ownVolume(context: Context): Boolean =
+            context.getSystemService(AudioManager::class.java)?.let { !AlarmVolume.fixed(it) } ?: false
 
         /** The alarm stream volume, 0..1, for warnings such as "your alarm volume is off". */
         fun alarmVolume(context: Context): Float {

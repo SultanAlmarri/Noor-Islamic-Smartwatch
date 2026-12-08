@@ -319,7 +319,6 @@
     <string name="lib_credit_title">কৃতিত্ব ও লাইসেন্স</string>
     <string name="adhan_screen_stop">থামান</string>
     <string name="adhan_screen_close">লুকান, বাজতে থাকুক</string>
-    <string name="ring_slide_stop">থামাতে স্লাইড করুন</string>
     <string name="ring_left">%1$s বাকি</string>
     <string name="ring_snoozed_until">%1$s পর্যন্ত স্নুজ</string>
     <string name="ring_voice_adhan">%1$s আজান</string>

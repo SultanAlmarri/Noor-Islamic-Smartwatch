@@ -142,8 +142,9 @@ sound is what it always did; what changed is how it looks and how it is touched:
 
 | On the screen | What it does |
 | --- | --- |
-| **Slide to stop** (the knob drawn to the end of its track; a screen reader's click on "Stop") | `AdhanService.stop`, as the old Stop button; the screen dissolves |
-| **Snooze** (an alarm with Snooze) | `AdhanService.snooze`, as before; "Snoozed until …" shows for two seconds, then the screen goes |
+| **Stop** (0.35: one large gold button, tapped; it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen calms and goes |
+| **Snooze** (an alarm with Snooze; 0.35: a pane of glass above Stop and apart from it) | `AdhanService.snooze`, as before; "Snoozed until …" shows, then the screen goes |
+| **A volume key** (0.35, while it rings) | the Adhan stops; an alarm with Snooze snoozes; an alarm without Snooze stops |
 | **Hide and keep playing** (the Adhan and the prayers' other alerts; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
 | the sound plays to its end | the screen stays, with what sounded and **Done**, for at most half a minute, no longer holding the phone's screen on; it closes when the screen goes off. (Until 0.32 it vanished at once.) |
 | the sound is stopped elsewhere (the notification's Stop, a call, an alarm nobody stopped in its ten minutes) | the screen goes, as before |
@@ -153,6 +154,91 @@ the limit, the alarm's Snooze minutes) and `AdhanService.progress` (where the pl
 a second while the screen is in sight, for the line of light and the time left). `RingScreenFeedTest` holds both.
 The window's flags (over the lock screen, turn the screen on, keep it on while ringing), the full-screen intent and
 the heads-up fallback are unchanged.
+
+### 0.35: why the slide could not be done, and the button that replaced it
+
+The owner, 8 December 2026, from his Galaxy: "The adhan on my phone just went off ... and I couldn't swipe to turn it
+off ... maybe you were asleep and you woke up by the adhan ... Make it ... easy to use even for sleeping people."
+What the code of 0.33/0.34 (`SlideToStop` in `RingScreen.kt`) asked of a hand, read from the code (his phone could not
+be examined, so which of these he met is not known):
+
+1. **Only the knob could be drawn.** The drag was on the 56 dp knob alone (`draggable` on the knob); a swipe that began
+   anywhere else on the track (across the words "Slide to stop", which are most of it, where the eye and the thumb go)
+   did nothing, and, ending on the track, counted as a tap that only nudged the knob. `RingScreenTest` even held this
+   as a rule ("a pull that does not start on the knob does not stop").
+2. **It had to go most of the way.** Let go before 68% of the track (about 200 dp on a 360 dp phone, 240 dp on a
+   412 dp one), or flung slower than 1400 dp/s, the knob sprang back without a word. A short, slow or curved swipe of a
+   hand half asleep fails both.
+3. **The Back gesture**: the knob started 28 dp from the screen's edge (24 dp margin and 4 dp inset), inside the band
+   where gesture navigation takes a sideways swipe for Back. The track did ask Android not to (`systemGestureExclusion`
+   on the whole track, 64 dp of the 200 dp Android allows an edge), so by the code Back should not have taken it; that
+   One UI honoured it over the lock screen was never seen on a phone. Had Back taken it, the screen would have closed
+   (the activity's default Back), not stayed as he describes.
+4. Not the cause, by the code: the slide was enabled the whole time it rang, and nothing on the page lay over it.
+
+0.35 (`RingScreen.kt`, `AdhanAlertActivity.kt`):
+
+- **Stop is one large button, tapped**: the foot's whole width (440 dp at most), 76 dp high (68 on a short phone, 64
+  lying down), in the app's gold with "Stop" / «إيقاف» (`adhan_screen_stop`). It acts when the finger lifts, not when it
+  lands (a finger that slides off first does nothing), once, with the phone's firm buzz. The light over the Earth's
+  edge gathers into it: a halo of gold around it breathes with the sound (the Adhan slowly, an alarm in its beat).
+  Pressed, it gives a little (96%) and brightens from inside.
+- **Snooze**, where an alarm has it, is a pane of glass with the snooze sign above Stop, 20 dp apart, narrower (86%)
+  and lower (58 dp), so a thumb feeling for the big gold button does not take one for the other. The Adhan's **Hide
+  and keep playing** stays a quiet line under Stop.
+- **Snoozed**, Stop stays where it was as "Stop alarm" (`ring_stop_alarm`); its gold goes out of it (glass), since
+  nothing rings now. A tap cancels the snooze (`AdhanService.cancelSnooze`).
+- **Touches by mistake**: for the first half second the screen is up (`TAP_GUARD_MS`) its buttons do nothing (a hand
+  already on the glass as it lights, a pocket). Nothing more: a button that asks for more is the slide again.
+- **A volume key** while it rings does what the largest button does: stops the Adhan, snoozes an alarm that has Snooze,
+  stops one that has none, as Google's and Samsung's clocks do; the key is taken (its repeats and release too), so the
+  volume does not change (`AdhanAlertActivity.dispatchKeyEvent`, `RingState.onVolumeKey`). Not ringing (snoozed,
+  ended), the keys set the volume as ever. The power key is Android's; an app cannot have it. No line on the screen
+  says so (the foot holds enough).
+- **The calm after Stop** (`CALM_MS`, 0.9 s): the words and the buttons go in a quarter of a second; the light Stop gave
+  off goes out across the sky as one ring of gold from where Stop was, widening and fading; the light over the edge
+  dims and the sky darkens towards night under it; then the window fades to the lock screen. A volume key, the
+  notification's Stop and a call end it the same way. With "Remove animations" none of it moves: the screen goes.
+- The concepts it was chosen from (GOLD, GLOW, ORB, PAIR; `RingControls`, rendered by `RingControls035DesignTest`):
+  see docs/RING_035_NOTES.md if written, or the report of 8 December 2026.
+- A screen reader, a switch or a keyboard reach the same buttons (Enter stops). `SlideToStop` and its string
+  (`ring_slide_stop`, in all eleven languages) are gone.
+
+## Minhad's own volume (0.35)
+
+The owner, 8 December 2026: "if I ... reduce the alarm sound volume, no matter what volume I set in Minhad, it will
+always be limited by the settings one ... I want Minhad to be independent"; and "even if I have ... phone alarms volume
+to 0 ... Minhad does not care. It will use the volume that is set in the app." Until 0.35 a sound played at Minhad's
+volume times the phone's alarm volume, so an alarm volume at zero silenced the Adhan.
+
+Now (`alerts/.../AlarmVolume.kt`, used by every `AlertPlayer`: the Adhan, the alarms and the app's previews):
+
+- **As a sound starts**, the phone's alarm volume (`STREAM_ALARM`, and that alone) is written down and set to the
+  quietest step that holds Minhad's level, read from Android's own volume curve (`AudioManager.getStreamVolumeDb`, the
+  built-in speaker); the player makes up the rest within that step. So what is heard is Minhad's level of the alarm
+  stream's full loudness, whatever the phone's alarm volume was, from zero too. Where the curve cannot be read (Android
+  before 9, or a curve that does not fall), the stream goes to its top and the player alone sets the level.
+- **As it ends**, however it ends (Stop, Snooze, its end, a call, an error, the service ended), the alarm volume is put
+  back. Several players of one process at once (a preview as an Adhan begins): the last to start sets it, and it is
+  put back when the last lets go.
+- **If the process dies while it sounds**, what the volume was is in `noor_alarm_volume` (device storage, readable
+  before the first unlock), and it is put back at the process's next start (`NoorApplication`, `NoorWearApp`,
+  `AlertReceiver`), unless a sound of that process holds it.
+- **A change somebody else makes while it sounds** (the user, in the phone's settings; the volume keys now stop the
+  sound instead) is left alone, not undone.
+- **Android's own limits stay**: Do Not Disturb set to block alarms is obeyed exactly as before (Minhad never touches
+  the ringer mode or Do Not Disturb; where Android keeps the stream where it is, the sound plays as before and the log
+  says so); a phone whose volume is fixed (`isVolumeFixed`), or a `SecurityException`, plays as before 0.35, at
+  Minhad's volume times the phone's alarm volume. The other streams are never touched.
+- The warnings "Alarm volume is at zero: the Adhan will be silent" (the Adhan tab, the welcome) and the history's
+  "Alarm volume was zero" now show only on a phone whose volume is fixed, the one kind where they are still true
+  (`AlertPlayer.ownVolume`).
+- Tests: `AlarmVolumeTest` (alerts; Robolectric's audio manager, whose curve is -100 dB to 0 evenly): Minhad's level
+  heard with the phone's alarm volume at 0, 1, half and full, put back on Stop; on Snooze and at the sound's end;
+  after a process that died; not over the user's change; a fixed-volume phone untouched; a preview and an Adhan at
+  once. `AdhanAdversityTest` was changed with it (it held the old rule that the alarm volume is never touched; it now
+  holds that it is put back when the service is ended in the middle). Not tried on a phone: how a phone maker's
+  curve and One UI's own volume rules answer.
 
 ## Permissions
 

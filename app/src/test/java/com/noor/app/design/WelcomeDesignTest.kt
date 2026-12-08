@@ -370,9 +370,17 @@ class WelcomeDesignTest {
             assertEquals("On a phone set to silent the preview is soft", 35, voice.percent)
             rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
             audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
-            // The alarm volume at nothing: it says so and plays nothing.
-            val plays = voice.plays
+            // (0.35) The alarm volume at nothing: Minhad sets it itself while it sounds, so nothing is said and it plays.
             audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 0, 0)
+            com.noor.alerts.AlarmVolume.fixedForTests = false
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            assertTrue("no note where Minhad sets the volume itself", rule.onAllNodesWithText(volumeOff).fetchSemanticsNodes().isEmpty())
+            assertTrue("…and it plays", voice.playing != null)
+            rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
+            // On a phone whose volume is fixed (the one kind where the phone's alarm volume still rules): it says so and
+            // plays nothing.
+            com.noor.alerts.AlarmVolume.fixedForTests = true
+            val plays = voice.plays
             rule.onNodeWithTag(WELCOME_LISTEN).performClick(); settle()
             has(volumeOff)
             assertEquals("Listen to the Adhan", says())
@@ -403,6 +411,7 @@ class WelcomeDesignTest {
             }
             set(frames[0], false)
         }
+        com.noor.alerts.AlarmVolume.fixedForTests = null
         audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
         audio.setStreamVolume(android.media.AudioManager.STREAM_ALARM, 5, 0)
         // The same button with the app's own player behind it (Robolectric's media player standing in for the phone's).
