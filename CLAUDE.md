@@ -3,12 +3,12 @@
 Read this file, then `docs/HANDOVER.md` (history, decisions, current state, open work) before changing anything.
 The other documents in `docs/` describe each part in detail and are kept up to date with the code.
 
-## Next (after 0.34, 7 December 2026)
+## Next (after 0.35, 8 December 2026)
 
-0.34 is released (HANDOVER.md section 53): nine languages marked Beta, the locate button, "Support Minhad", a What's
-New page. Next: the iPhone and Apple Watch app (HANDOVER.md section 50, item 4), and what 0.34 left (section 53:
-place names in the nine, "Suggest a correction", the widgets' own language choice, the pushed faces' languages).
-Decisions waiting for the owner: HANDOVER.md sections 52 and 53.
+0.35 is released (HANDOVER.md section 54): the owner's 27 requests of 7 and 8 December (the Adhan screen, skip once, seven
+widgets, the watch installed and updated from the phone, the du'a page, place names, icons in place of words, a bug
+hunt). Next: the five alert sounds once the owner picks them (section 54, `fix/035-sounds`), the iPhone and Apple
+Watch app (section 50, item 4), and what 0.34 left (section 53). Decisions waiting for the owner: sections 52, 53, 54.
 Later, only when the owner says to start (on his PC): real weather on the home sky and Minhad's own weather app
 behind a small temperature (`docs/briefs/036_WEATHER_APP.md`, his words and what he does and does not want;
 `docs/research/036_WEATHER.md`).
@@ -30,7 +30,7 @@ Minhad, while package ids (`com.noor.smartwatch`), code packages (`com.noor.*`),
   `alerts` (Adhan and alerts), `shared` (compass, offline gazetteer, official timetables).
 - **The original watch face v1.3.2** (`com.noorface.prayer`), frozen in `legacy/`. It still runs on the owner's watch.
 
-Current version: phone **0.34.0** (versionCode 58), watch **0.34.0** (versionCode 41; 0.28.0, 0.30.0 and 0.31.0 changed only the phone; 0.29.0 was folded into 0.30.0 and never released); 0.9.7, 0.9.9–0.9.11,
+Current version: phone **0.35.0** (versionCode 59), watch **0.35.0** (versionCode 42; 0.28.0, 0.30.0 and 0.31.0 changed only the phone; 0.29.0 was folded into 0.30.0 and never released); 0.9.7, 0.9.9–0.9.11,
 0.9.13, 0.9.14 and 0.10.0 to 0.15.2 changed only the phone (0.16.0 to 0.24.1 rebuilt the watch with the shared alert
 engine and, in 0.18, its new sounds; the alarms ring on the phone only; 0.25.0 redesigned the watch app; 0.26.0 rebuilt
 it with the new alert sounds and Adhan openings; 0.27.0 with the owner's purchased Adhans and the new alert sounds, full and short). Everything is on `main`. The merged work

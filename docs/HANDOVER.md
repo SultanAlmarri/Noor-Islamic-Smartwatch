@@ -2768,42 +2768,65 @@ the new ringing screen over a real lock screen, the editors in the hand, battery
 list with Indonesian's "in", whether a Galaxy Watch has Bengali and Cyrillic letters, Urdu's right-to-left layout on a
 device, and Support Minhad with real Play products.
 
-## 54. 0.35 in progress (7 December 2026): who is doing what, for any later session
+## 54. 0.35.0 released (phone 0.35.0 / 59, watch 0.35.0 / 42; 8 December 2026)
+
+The owner's requests of 7 and 8 December, word for word and numbered 1 to 27: `docs/briefs/035_OWNER_REQUEST.md`. The
+bug hunt's findings (A home and sky, B alarms, C widgets and watch page, D watch app and core, E settings and location):
+`docs/briefs/035_BUGHUNT.md`. Made on branch `plan/035` (lead) with helpers' `fix/035-*` branches merged into it, then
+`main`.
+
+**What it holds:**
+- **The Adhan and alarm screen (26, 27)**: `adhan/RingScreen.kt`, `RingControls`. A large tap Stop, no slide (it failed
+  on the owner's phone); a touch begun in the first 350 ms, or 600 ms after a change of phase, does not count. The volume
+  keys stop the Adhan, snooze an alarm with Snooze and stop one without (`AdhanAlertActivity.dispatchKeyEvent`). An
+  alarm with Snooze: the big gold button snoozes, a glass Stop above it (the owner: "do what you see fit"); every other
+  case: the big gold Stop. Hide at the top; "Snoozed until" for 2.5 s, then it closes. Each prayer in its own light
+  (Fajr's true-dawn band at 18 degrees, Asr warmer, Maghrib's setting Sun, Isha night, the real Moon), a halo that follows
+  the muezzin's voice (`assets/voice/*.env` from `tools/sounds/envelope.py`, `VoiceEnvelope`). Minhad's own volume
+  (`alerts/AlarmVolume`): the alarm stream set to the step that holds Minhad's level while it sounds and put back after,
+  also after a process that died (`recoverSoon` at start, off the main thread); never over the user's own change; not on
+  fixed-volume phones. The home screen's real sky is not drawn behind it (it must appear at once over the lock screen).
+- **Alarms (5)**: skip the next ring once, with Undo (off today, back tomorrow); alarms during calls, exact-alarm checks
+  and a safety re-arm (bug hunt B).
+- **Widgets (8)**: seven kinds (a Qibla widget added), every shape fills its widget, the countdown's sizes, the bar on
+  more shapes, Minhad Sky shows the day; bug hunt C1–C10. Contact sheets: `docs/briefs/035_widgets/`.
+- **Watch (9, 10)**: the page is "Watch" (every Wear OS watch); the face on it opens the editor (pencil badge, press
+  feedback); nine presets (the owner asked for "exactly five" on 29 November: cutting back is one line in
+  `FaceTemplates.all`, his decision), the Moon, Stars and Geometric options, live editing, face format v=3
+  (`docs/WATCH_035_NOTES.md`). Installing from the phone (`ui/watch/WatchInstallSection.kt`,
+  `docs/briefs/035_WATCH_INSTALL_RESEARCH.md`, docs/INSTALL.md): the first time over Wi-Fi with the watch's Wireless
+  debugging (adb pairing with SPAKE2, no computer), afterwards one tap over Bluetooth (the watch installs its own update,
+  `WatchUpdate`). The release phone app carries the watch APK (`-Pminhad.carryWatchApp=false` leaves it out).
+- **Du'a (14, 15, 16, 20, 21)**: the page redesigned around a dial of the day and night; Tonight in one card
+  (`ui/dua/NightSky.kt`); the prayer of Dawud's card (`DawudCard.kt`: a bed, a figure in sujood redrawn three times
+  at the owner's word, the last with the palm down and the elbow raised, Muslim 494; then a bed), counted from Maghrib
+  by default or from Isha (`DuaTimes.dawud(DawudCount)`; research `docs/research/035_DAWUD_NIGHT_A.md`, `_B.md`,
+  `docs/DUA_TIMES.md` 3.4).
+- **Places (2, 3)**: names in the app's language or English, `world.bin` removed (-8 MB), the gazetteer's budget
+  shared fairly among regions (44,167 places; the Emirates' regions no longer nearly empty); research
+  `docs/research/035_PLACES.md`.
+- **The rest**: the home screen's edge lines (1; `docs/briefs/035_edges/`), Support Minhad's own row (4), Settings'
+  refresh feedback and the last section titled Minhad (12), Send feedback (13, `docs/FEEDBACK.md`, PRIVACY item 9), clearer
+  names (11), the Now Bar's countdown once (17, `docs/briefs/035_nowbar/`), the bell's answer inside its row and felt
+  touches with a Vibration switch (18, 19), icons in place of words (25, `NamedIcon`, `docs/briefs/035_icons/`,
+  `docs/briefs/035_ICONS_SURVEY.md`), performance (7: a lighter ambient clock, rain gated, a baseline profile), the
+  distance pictures as lossless WebP (`docs/SIZE_035_NOTES.md`), a What's New page (edition 35).
+
+**Tested** (software only): the full suites on the merged branch, core 255, alerts 67, watch 78 and phone 467 tests,
+passed but one, `ColdStartMainThreadTest`: the alarm volume's recovery opened its file on the main thread at start;
+fixed (`AlarmVolume.recoverSoon`, with a test) and the affected classes run again. Both release builds. Renders reviewed
+by an independent "would Apple ship this?" pass. Nothing has run on a phone, a watch or an emulator in 0.35: the Wi-Fi
+install and the Bluetooth update in particular have only been tested in software.
+
+**Not done, for later:**
+- The five alert sounds (23): the owner listens to the candidates (`fix/035-sounds`, page `candidates_035/v4`) and
+  picks; then five, each full and short, in a small update.
+- Real weather (24) is for 0.36.
+- What 0.34 left (section 53): place names in the nine languages, the widgets' own language choice, the pushed faces'
+  languages.
+
+**Waiting for the owner:** nine presets or five; the decisions of sections 52 and 53.
 
 The owner's weather idea for later (not 0.35; not to be started until he says so): the Real weather switch shows
 only a small temperature on the home screen, and a tap on it opens Minhad's own weather app, built around the
 prayers, with a full Moon section. His words, his do's and don'ts, and the proposals: `docs/briefs/036_WEATHER_APP.md`.
-
-The owner's seventeen requests are in `docs/briefs/035_OWNER_REQUEST.md` (verbatim) and the bug hunt's findings
-(five hunters: A home and sky, B alarms, C widgets and watch page, D watch app and core, E settings and location) in
-`docs/briefs/035_BUGHUNT.md`. The lead works on branch `plan/035` (worktree `.claude/worktrees/p035`) and merges each
-helper's `fix/035-*` branch into it once its tests and renders are checked; `plan/035` goes to `main` at the release.
-
-**On `plan/035` already:**
-- Edge lines on the home screen (request 1): the water reflection read outside its picture at the frame's edges
-  (`scene.frag`, also `textureGrad` for the noise, the clouds' top rows, the rain's wrap); `LandFrameTest` locks it;
-  before/after in `docs/briefs/035_edges/`. Not yet seen on a phone.
-- Prayer of Dawud (request 14): research in `docs/research/035_DAWUD_NIGHT_A.md`, `docs/DUA_TIMES.md` 3.4. The night's
-  halves and last sixth stay counted from Maghrib (Ibn Baz, Ibn 'Uthaymin); the sleep begins after Isha; "count from
-  Isha" (al-'Abbad's reading) is an option on the du'a page (`DuaTimes.dawud(DawudCount)`, `AppSettings.dawudFromIsha`).
-- Night progress and the next du'a time (requests 15, 16): `ui/dua/NightSky.kt` (Tonight: the night's sky band at
-  its real hours, the last third lit, the moon at now, a ruler, the Dawud lane) and the du'a page's `SpanBar` (progress
-  and time left in a window, and the time since the last one while waiting).
-- Send feedback (request 13): Settings → Send feedback and Language → Suggest a correction open
-  `ui/feedback/FeedbackScreen.kt`; the phone's own mail app sends a tagged e-mail to minhad.app@gmail.com;
-  `docs/FEEDBACK.md` tells the owner how to sort it with Gmail filters; `docs/PRIVACY.md` item 8.
-- Names (request 11): "Pacific Northwest" was already gone; Indonesian/Malay scenery names; "Phone's language" for
-  the language that follows the phone, in every language.
-
-**With helpers (branches):** `fix/035-alarms` (skip once: off today, back tomorrow; bug hunt B), `fix/035-settings`
-(bug hunt E, the refresh button's feedback, the last group's title, a cheaper Support banner), `fix/035-widgets`
-(request 8), `fix/035-core` (bug hunt D), `fix/035-places` (requests 2 and 3: the Arabic name bug first, then names for
-every place, research in `docs/research/035_PLACES.md`), `fix/035-nowbar` (request 17: Samsung's Now Bar showed the
-countdown twice and cut the prayer's name), `fix/035-watch` (request 9: the page is no longer "Galaxy Watch", the face
-opens the editor, presets), `fix/035-perf` (request 7 and bug hunt A 3, 4, 8, 9, 10), `fix/035-install` (request 10:
-the watch app updated from the phone over Bluetooth, then a first install over Wireless debugging;
-`docs/briefs/035_WATCH_INSTALL_RESEARCH.md`).
-
-**Release steps still to do:** version 0.35.0 (phone 59, watch 42), the full tests and both release builds, What's
-New, the independent "would Apple ship this?" review of the renders, README/ARCHITECTURE, then `main` and the
-`dev-latest` links.

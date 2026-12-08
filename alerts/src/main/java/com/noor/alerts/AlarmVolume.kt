@@ -98,6 +98,22 @@ class AlarmVolume(context: Context) {
             putBack(context.applicationContext, "left by a process that ended while it sounded")
         }
 
+        /**
+         * [recover] for the app's start, without touching the disk on the main thread (ColdStartMainThreadTest): the
+         * file is opened and read on a thread of its own, and only when it holds a volume to put back (rarely: a process
+         * ended while it sounded) is the rest done on the main thread, where [holders] are kept.
+         */
+        fun recoverSoon(context: Context) {
+            val app = context.applicationContext
+            runCatching {
+                Thread({
+                    val p = runCatching { store(app) }.getOrNull() ?: return@Thread
+                    if (!p.contains(KEY_ORIGINAL)) return@Thread
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { runCatching { recover(app) } }
+                }, "minhad-alarm-volume").start()
+            }
+        }
+
         private fun putBack(app: Context, why: String) {
             val p = runCatching { store(app) }.getOrNull() ?: return
             if (!p.contains(KEY_ORIGINAL)) return

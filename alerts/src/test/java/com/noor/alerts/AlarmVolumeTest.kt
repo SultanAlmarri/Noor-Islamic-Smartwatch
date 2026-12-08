@@ -147,6 +147,19 @@ class AlarmVolumeTest {
         assertEquals("once", 1, stream)
     }
 
+    /** (0.35) At the app's start the file is read off the main thread ([AlarmVolume.recoverSoon]); the volume is still put back. */
+    @Test fun putBackSoonAtTheAppsStart() {
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 1, 0)
+        start(adhan(sound("asr"), 90))
+        assertTrue(stream > 1)
+        AlarmVolume.forgetProcess()
+        AlarmVolume.recoverSoon(app)
+        // The reading thread posts to the main thread; wait for it, then run what it posted.
+        val until = System.currentTimeMillis() + 5_000
+        while (stream != 1 && System.currentTimeMillis() < until) { Thread.sleep(20); ShadowLooper.idleMainLooper() }
+        assertEquals("put back, from the thread that read the file", 1, stream)
+    }
+
     @Test fun notPutBackOverTheUsersOwnChange() {
         audio.setStreamVolume(AudioManager.STREAM_ALARM, 1, 0)
         val s = start(adhan(sound("dhuhr"), 70))
