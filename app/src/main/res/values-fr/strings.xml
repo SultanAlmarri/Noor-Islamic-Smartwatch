@@ -16,7 +16,7 @@
     <string name="location_unknown">Lieu non défini</string>
     <string name="set_location">Définir le lieu</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">Montre</string>
 
     <string name="settings_location">Lieu</string>
     <string name="background_updates">Mettre à jour en arrière-plan</string>
@@ -103,7 +103,7 @@
     <string name="bg_perm_continue">Continuer</string>
     <string name="bg_perm_not_now">Plus tard</string>
     <string name="watch_checking">Recherche de votre montre…</string>
-    <string name="watch_no_wear_os">Installez l’application Galaxy Wearable et associez votre montre, puis revenez ici.</string>
+    <string name="watch_no_wear_os">Installez l’application de votre montre sur ce téléphone (Galaxy Wearable, Pixel Watch ou Wear OS) et associez votre montre, puis revenez ici.</string>
     <string name="watch_not_sent">Réglages pas encore envoyés</string>
     <string name="watch_sync_failed">Impossible de transmettre les réglages à Wear OS. Réessayez.</string>
     <string name="watch_needs_location">Choisissez d’abord un lieu</string>
@@ -151,7 +151,7 @@
     <string name="cal_live">Précision actuelle&#160;: %1$s</string>
     <string name="watch_no_wear_os_title">Configurez d’abord votre montre</string>
     <string name="watch_none_title">Votre montre n’est pas encore connectée</string>
-    <string name="watch_none_body">Associez votre montre avec l’application Galaxy Wearable, puis revenez ici.</string>
+    <string name="watch_none_body">Associez votre montre avec son application sur ce téléphone (Galaxy Wearable, Pixel Watch ou Wear OS), puis revenez ici.</string>
     <string name="watch_generic_name">Votre montre</string>
     <string name="watch_connected_short">Connectée</string>
     <string name="watch_not_connected_short">Non connectée</string>
@@ -371,7 +371,7 @@
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
     <string name="vibration_setting">Vibration</string>
     <string name="kw_vibration">vibration vibrer haptique toucher retour</string>
-    <string name="kw_watch">Galaxy Wear OS montre connectée cadran vignette complication</string>
+    <string name="kw_watch">Wear OS montre connectée cadran vignette complication Galaxy Pixel</string>
     <string name="lib_region_haramain">La Mecque et Médine</string>
     <string name="lib_region_middle_east">Moyen-Orient</string>
     <string name="lib_region_africa">Afrique</string>
@@ -659,7 +659,6 @@
     <string name="basis_manual">La méthode que vous avez choisie.</string>
     <!-- long -->
     <string name="hijri_today_is">Aujourd’hui&#160;: %s</string>
-    <string name="watch_get_wearable">Obtenir Galaxy Wearable</string>
     <string name="watch_how_to">Comment installer Minhad sur votre montre</string>
     <string name="qibla_figure8">Décrivez un 8 avec votre téléphone</string>
     <string name="adhan_action_notifications">Activer les notifications</string>

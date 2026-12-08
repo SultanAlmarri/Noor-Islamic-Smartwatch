@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.BatteryFull
+import androidx.compose.material.icons.rounded.Brightness3
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.Explore
@@ -55,6 +56,7 @@ internal val FACE_ORDER = listOf(Slot.UPPER, Slot.TOP, Slot.LEFT, Slot.CENTER, S
     Element.PRAYER_TIMES -> R.string.studio_el_times; Element.PRAYER_GAUGE -> R.string.studio_el_gauge; Element.SUN_ARC -> R.string.studio_el_sun
     Element.QIBLA -> R.string.studio_el_qibla; Element.BATTERY -> R.string.studio_el_battery
     Element.HEART_RATE -> R.string.studio_el_heart; Element.STEPS -> R.string.studio_el_steps
+    Element.MOON -> R.string.studio_el_moon
 })
 
 fun elementIcon(e: Element): ImageVector = when (e) {
@@ -64,6 +66,7 @@ fun elementIcon(e: Element): ImageVector = when (e) {
     Element.PRAYER_TIMES -> Icons.AutoMirrored.Rounded.FormatListBulleted; Element.PRAYER_GAUGE -> Icons.Rounded.DonutLarge
     Element.SUN_ARC -> Icons.Rounded.WbTwilight; Element.QIBLA -> Icons.Rounded.Explore; Element.BATTERY -> Icons.Rounded.BatteryFull
     Element.HEART_RATE -> Icons.Rounded.Favorite; Element.STEPS -> Icons.AutoMirrored.Rounded.DirectionsWalk
+    Element.MOON -> Icons.Rounded.Brightness3
 }
 
 /** Every preset's name, those the gallery offers and those it no longer does (a design made from one keeps its name). */
@@ -73,14 +76,18 @@ internal fun templateNameRes(id: String): Int? = when (id) {
     FaceTemplates.TIMETABLE.id -> R.string.studio_tpl_timetable; FaceTemplates.KUFI.id -> R.string.studio_tpl_kufi
     FaceTemplates.SUN.id -> R.string.studio_tpl_sun
     FaceTemplates.SPORT.id -> R.string.studio_tpl_sport; FaceTemplates.CLASSIC.id -> R.string.studio_tpl_classic
+    FaceTemplates.NIGHT.id -> R.string.studio_tpl_night; FaceTemplates.MOSAIC.id -> R.string.studio_tpl_mosaic
+    FaceTemplates.DAYLIGHT.id -> R.string.studio_tpl_daylight; FaceTemplates.PILOT.id -> R.string.studio_tpl_pilot
     else -> null
 }
 
-/** The line under each of the five presets. */
+/** The line under each preset of the gallery. */
 internal fun templateDescriptionRes(id: String): Int? = when (id) {
     FaceTemplates.HORIZON.id -> R.string.studio_tpl_horizon_desc; FaceTemplates.MINIMAL.id -> R.string.studio_tpl_minimal_desc
     FaceTemplates.CLASSIC.id -> R.string.studio_tpl_classic_desc; FaceTemplates.SPORT.id -> R.string.studio_tpl_sport_desc
     FaceTemplates.TIMETABLE.id -> R.string.studio_tpl_timetable_desc
+    FaceTemplates.NIGHT.id -> R.string.studio_tpl_night_desc; FaceTemplates.MOSAIC.id -> R.string.studio_tpl_mosaic_desc
+    FaceTemplates.DAYLIGHT.id -> R.string.studio_tpl_daylight_desc; FaceTemplates.PILOT.id -> R.string.studio_tpl_pilot_desc
     else -> null
 }
 
@@ -102,9 +109,12 @@ internal fun templateDescriptionRes(id: String): Int? = when (id) {
     FaceTemplates.Palette.SILVER -> R.string.studio_pal_silver; FaceTemplates.Palette.SAND -> R.string.studio_pal_sand; FaceTemplates.Palette.DUSK -> R.string.studio_pal_dusk
     FaceTemplates.Palette.VOLT -> R.string.studio_pal_volt; FaceTemplates.Palette.EMBER -> R.string.studio_pal_ember
     FaceTemplates.Palette.OCEAN -> R.string.studio_pal_ocean; FaceTemplates.Palette.MONO -> R.string.studio_pal_mono
+    FaceTemplates.Palette.RUBY -> R.string.studio_pal_ruby; FaceTemplates.Palette.SAGE -> R.string.studio_pal_sage
+    FaceTemplates.Palette.COPPER -> R.string.studio_pal_copper; FaceTemplates.Palette.IVORY -> R.string.studio_pal_ivory
 })
 @Composable internal fun backgroundName(b: Background) = stringResource(when (b) {
     Background.BLACK -> R.string.studio_bg_black; Background.SOLID -> R.string.studio_bg_solid; Background.GRADIENT -> R.string.studio_bg_gradient; Background.DUNES -> R.string.studio_bg_dunes
+    Background.STARS -> R.string.studio_bg_stars; Background.PATTERN -> R.string.studio_bg_pattern
 })
 @Composable internal fun fontName(f: FaceFont) = stringResource(when (f) {
     FaceFont.LIGHT -> R.string.studio_font_light; FaceFont.REGULAR -> R.string.studio_font_regular; FaceFont.MEDIUM -> R.string.studio_font_medium; FaceFont.KUFI -> R.string.studio_font_kufi
@@ -114,6 +124,7 @@ internal fun templateDescriptionRes(id: String): Int? = when (id) {
 })
 @Composable internal fun marksName(m: Marks) = stringResource(when (m) {
     Marks.NONE -> R.string.studio_marks_none; Marks.DOTS -> R.string.studio_marks_dots; Marks.MINUTES -> R.string.studio_marks_lines; Marks.NUMERALS -> R.string.studio_marks_numbers
+    Marks.BARS -> R.string.studio_marks_bars; Marks.QUARTERS -> R.string.studio_marks_quarters
 })
 @Composable internal fun ringName(e: Edge) = stringResource(when (e) { Edge.NONE -> R.string.studio_ring_none; Edge.PRAYER_RING -> R.string.studio_ring_prayer; Edge.DAY_DIAL -> R.string.studio_ring_day })
 @Composable internal fun ambientName(m: Ambient) = stringResource(when (m) {

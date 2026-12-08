@@ -15,7 +15,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,36 +56,76 @@ import com.noor.prayer.face.FaceDesign
  * drawn by the very renderer the watch draws it with, so it shows this moment's time, today's date and the next
  * prayer, in the language of the app. Under it, whether the watch is showing it now ([showing]: the watch says so
  * itself) or what the Studio is, and the way into the editor. The watch itself opens the editor too.
+ *
+ * 0.35 (the owner: "it's not obvious that I have to click the watch face in order to go to the editor. I want it more
+ * intuitive"), after Apple's Watch app, where the face stands with its name and "Edit" under it:
+ * - the watch shows that it can be touched: a gold pencil on its case, and, while it is pressed, it gives and a gold ring
+ *   lights round its screen;
+ * - a touch on it, or on **Edit face**, opens the editor on this very face ([onEdit]), not the gallery first;
+ * - the face's own name stands under it ("Horizon"), with Minhad Studio and whether the watch shows it;
+ * - **All faces** opens the gallery of every face ([onOpen]).
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun StudioCard(design: FaceDesign, config: WatchConfig?, showing: Boolean, glow: Color? = null, compact: Boolean = false, onOpen: () -> Unit) {
+fun StudioCard(
+    design: FaceDesign, config: WatchConfig?, showing: Boolean, glow: Color? = null, compact: Boolean = false, onOpen: () -> Unit,
+    onEdit: () -> Unit = onOpen,
+) {
     val c = NoorTheme.colors
-    val action = stringResource(if (showing) R.string.studio_card_edit else R.string.studio_card_open)
+    val edit = stringResource(R.string.watch_edit_face)
     val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val ring by androidx.compose.animation.core.animateFloatAsState(if (pressed) 1f else 0f, androidx.compose.animation.core.tween(if (pressed) 90 else 260), label = "ring")
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val diameter = if (compact) 150.dp else 196.dp
         // (The watch gives under the finger, as the app's buttons do; no ripple: its square would show round the case.)
-        WatchCase(Modifier.pressScale(source, 0.98f).clickable(interactionSource = source, indication = null, role = Role.Button, onClickLabel = action, onClick = onOpen), glow = glow) {
-            FaceCanvas(design, config, false, Modifier.fillMaxSize(), deviceArabic = isArabicUi(), description = stringResource(R.string.studio_preview_desc))
+        Box(
+            Modifier.pressScale(source, 0.97f).clickable(interactionSource = source, indication = null, role = Role.Button, onClickLabel = edit, onClick = onEdit),
+            contentAlignment = Alignment.Center,
+        ) {
+            WatchCase(diameter = diameter, glow = glow) {
+                FaceCanvas(design, config, false, Modifier.fillMaxSize(), deviceArabic = isArabicUi(), description = stringResource(R.string.studio_preview_desc))
+                // Pressed: a gold ring round the screen, as a chosen face is ringed in the gallery.
+                val gold = c.goldFill
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    if (ring > 0.01f) drawCircle(gold.copy(alpha = ring), size.minDimension / 2f - 2.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                }
+            }
+            // The pencil on the case, at half past four; at half past seven in Arabic (`offset` follows the reading direction).
+            val badge = if (compact) 34.dp else 42.dp
+            val off = (diameter + 28.dp) / 2 * 0.62f
+            Box(
+                Modifier.offset(x = off, y = off)
+                    .size(badge).shadow(6.dp, CircleShape).clip(CircleShape).background(c.goldFill).border(2.dp, Color(0xFF07080B), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Edit, null, tint = c.onGold, modifier = Modifier.size(badge * 0.5f))
+            }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
-            modifier = Modifier.semantics { heading() })
-        Spacer(Modifier.height(4.dp))
-        if (showing) Row(verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(6.dp))
+        Text(designName(design), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
+            textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() })
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
             // (As a connected watch is marked: a green dot, the words in the page's own quiet colour.)
-            Box(Modifier.size(7.dp).clip(CircleShape).background(c.success))
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.studio_status_showing), style = FootnoteStyle, color = c.textSecondary)
+            if (showing) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(c.success))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(if (showing) stringResource(R.string.studio_status_showing) else stringResource(R.string.studio_title), style = FootnoteStyle, color = c.textSecondary)
         }
-        // (0.32 review: "Design your own watch face." over a button "Design your watch face" said it twice: the button alone.)
-        // (Tonal: the page's one filled button belongs to the set-up step that waits, when one does. [compact], while the
-        // watch is set up: the picture and the name; the watch itself opens the editor.)
         // (0.32) The phone's picture shows sample heart rate and steps; it says so.
         if (design.usesHealth) Text(stringResource(R.string.studio_health_sample), style = FootnoteStyle, color = c.goldText, textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 340.dp).padding(horizontal = 16.dp, vertical = 2.dp))
-        // (0.32: while the watch is set up, a quiet text button: with none, nothing said that the Studio opened at all;
-        // the picture was the only way in. The set-up step keeps the page's filled button.)
-        if (!compact) NoorButton(action, onOpen, Modifier.padding(top = 14.dp), kind = ButtonKind.Tonal, icon = Icons.Rounded.Palette)
-        else NoorButton(action, onOpen, Modifier.padding(top = 4.dp), kind = ButtonKind.Plain, icon = Icons.Rounded.Palette, compact = true)
+        // (Tonal: the page's one filled button belongs to the set-up step that waits, when one does. [compact], while the
+        // watch is set up: the picture, its name and one quiet button.)
+        if (!compact) androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            NoorButton(edit, onEdit, kind = ButtonKind.Tonal, icon = Icons.Rounded.Edit)
+            NoorButton(stringResource(R.string.watch_all_faces), onOpen, kind = ButtonKind.Plain, icon = Icons.Rounded.GridView)
+        }
+        else NoorButton(stringResource(R.string.studio_card_open), onEdit, Modifier.padding(top = 4.dp), kind = ButtonKind.Plain, icon = Icons.Rounded.Edit, compact = true)
     }
 }

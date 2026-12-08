@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Galaxy Watch page's install guide (Spanish, 0.34 Beta). Android/One UI setting names as remembered: check. -->
 <resources>
-    <string name="watch_no_store">Abre la tienda de aplicaciones de tu teléfono y busca Galaxy Wearable.</string>
+    <string name="watch_no_store">Abre la tienda de aplicaciones de tu teléfono y busca la app de tu reloj: Galaxy Wearable, Pixel Watch o Wear OS.</string>
 
     <string name="guide_title">Minhad en tu reloj</string>
     <string name="guide_lead">Minhad para el reloj es una pequeña app aparte. Hasta que esté en Play Store, se instala una vez en el reloj desde un ordenador. Se tarda unos diez minutos; solo hay que repetirlo para actualizarla.</string>
@@ -10,7 +10,7 @@
     <string name="guide_step_of">Paso %1$s</string>
 
     <string name="guide_pair_title">Vincula tu reloj con este teléfono</string>
-    <string name="guide_pair_body">Abre la app Galaxy Wearable y conecta tu reloj. Mantén el Bluetooth activado.</string>
+    <string name="guide_pair_body">Abre la app de tu reloj en este teléfono (Galaxy Wearable para un Galaxy Watch, Pixel Watch para un Pixel Watch, Wear OS para los demás) y conecta tu reloj. Mantén el Bluetooth activado.</string>
 
     <string name="guide_dev_title">Activa el modo desarrollador en el reloj</string>
     <string name="guide_dev_body">En el reloj, abre Ajustes, luego Acerca del reloj y luego Información de software. Toca Versión de software cinco veces, hasta que el reloj diga que el modo desarrollador está activado.</string>
@@ -29,9 +29,9 @@
     <string name="guide_send_note">La primera línea usa la dirección de Vincular nuevo dispositivo. La segunda usa la de la propia pantalla Depuración inalámbrica: su puerto es distinto.</string>
 
     <string name="guide_open_title">Abre Minhad en el reloj</string>
-    <string name="guide_open_body">Minhad ya está entre las apps del reloj. Ábrelo una vez. De vuelta en este teléfono, cada paso de la página Galaxy Watch se pone verde, y tus ajustes de oración llegan solos al reloj.</string>
+    <string name="guide_open_body">Minhad ya está entre las apps del reloj. Ábrelo una vez. De vuelta en este teléfono, cada paso de la página Reloj se pone verde, y tus ajustes de oración llegan solos al reloj.</string>
 
     <string name="guide_after">Cuando termines, vuelve a desactivar la depuración inalámbrica en el reloj.</string>
-    <string name="guide_play">Cuando Minhad esté en Play Store, todo esto será un solo botón en la página Galaxy Watch: Instalar en el reloj. Sin ordenador.</string>
+    <string name="guide_play">Cuando Minhad esté en Play Store, todo esto será un solo botón en la página Reloj: Instalar en el reloj. Sin ordenador.</string>
     <string name="guide_done">Listo</string>
 </resources>

@@ -140,7 +140,7 @@ class StudioEditorTest {
                 LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 NoorTheme(com.noor.app.data.ThemeMode.DARK) {
                     NoorBackground {
-                        if (card) Box(Modifier.padding(16.dp)) { StudioCard(s.design, dubai, status == StudioStatus.SHOWING) {} }
+                        if (card) Box(Modifier.padding(16.dp)) { StudioCard(s.design, dubai, status == StudioStatus.SHOWING, onOpen = {}) }
                         else androidx.compose.runtime.key(fresh) {
                             StudioHome(PaddingValues(top = 24.dp), s, dubai, status, link, actions, {}, clock = moment, startCustomising = startCustomising)
                         }
@@ -175,7 +175,7 @@ class StudioEditorTest {
         // ---- Choose: the gallery. A face and two buttons; the watch in reach is named. ----
         shot("90_studio_en", "Customise")
         text("Horizon").assertExists(); text("Set on my watch").assertExists(); text("Galaxy Watch5 Pro is connected").assertExists()
-        assertEquals("Design 1 of 5", contentDescriptions().first { it.startsWith("Design ") })
+        assertEquals("Design 1 of 9", contentDescriptions().first { it.startsWith("Design ") })
 
         // Task 1, "use the Sport face": swipe to it, one button.
         repeat(3) { rule.onRoot().performTouchInput { swipeLeft(startX = right * 0.8f, endX = right * 0.2f) }; rule.waitForIdle() }
@@ -268,9 +268,10 @@ class StudioEditorTest {
         said("Emerald").assertIsSelected()
         shot("93_studio_colours_en", "BACKGROUND")
         tap("Gradient"); assertEquals(com.noor.prayer.face.Background.GRADIENT, s.design.theme.background)
-        tap("Kufi"); assertEquals(com.noor.prayer.face.FaceFont.KUFI, s.design.theme.font)
+        // (0.35: the backgrounds are two rows now; the fonts are further down.)
+        text("Kufi").performScrollTo(); tap("Kufi"); assertEquals(com.noor.prayer.face.FaceFont.KUFI, s.design.theme.font)
         // One's own colours, and the face's language and numbers, each behind one row.
-        said("Your own colours").performClick(); rule.waitForIdle()
+        said("Your own colours").performScrollTo().performClick(); rule.waitForIdle()
         for (t in listOf("Highlights", "Main text", "Small text", "Background colour")) text(t).assertExists()
         tap("Highlights"); text("Choose a colour").assertExists(); tap("Done")
         tap("Done")
@@ -381,7 +382,7 @@ class StudioEditorTest {
         shot("103_studio_aod_unsupported_ar", "لا تشغّل استوديو منهاد")
 
         card = true; status = StudioStatus.SHOWING; arabic = false; s = StudioState(FaceTemplates.HORIZON)
-        shot("99_studio_card_en", "Edit your design")
+        shot("99_studio_card_en", "Edit face"); assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasText("All faces")).fetchSemanticsNodes().isNotEmpty())
 
         assertTrue("Text in the wrong language:\n" + problems.distinct().joinToString("\n"), problems.isEmpty())
     }

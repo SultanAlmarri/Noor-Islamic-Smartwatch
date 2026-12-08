@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Galaxy Watch page's install guide (German, 0.34 Beta). Android/One UI setting names as remembered: check. -->
 <resources>
-    <string name="watch_no_store">Öffnen Sie den App-Store Ihres Telefons und suchen Sie nach Galaxy Wearable.</string>
+    <string name="watch_no_store">Öffnen Sie den App-Store Ihres Telefons und suchen Sie die App Ihrer Uhr: Galaxy Wearable, Pixel Watch oder Wear OS.</string>
 
     <string name="guide_title">Minhad auf Ihrer Uhr</string>
     <string name="guide_lead">Minhad für die Uhr ist eine eigene kleine App. Solange sie nicht im Play Store ist, wird sie einmal von einem Computer aus auf die Uhr gebracht. Das dauert etwa zehn Minuten; wiederholen müssen Sie es nur für ein Update.</string>
@@ -11,7 +11,7 @@
     <string name="guide_step_of">Schritt %1$s</string>
 
     <string name="guide_pair_title">Koppeln Sie Ihre Uhr mit diesem Telefon</string>
-    <string name="guide_pair_body">Öffnen Sie die App Galaxy Wearable und verbinden Sie Ihre Uhr. Lassen Sie Bluetooth eingeschaltet.</string>
+    <string name="guide_pair_body">Öffnen Sie die App Ihrer Uhr auf diesem Telefon (Galaxy Wearable für eine Galaxy Watch, Pixel Watch für eine Pixel Watch, Wear OS für andere Uhren) und verbinden Sie Ihre Uhr. Lassen Sie Bluetooth eingeschaltet.</string>
 
     <string name="guide_dev_title">Entwicklermodus auf der Uhr einschalten</string>
     <string name="guide_dev_body">Öffnen Sie auf der Uhr „Einstellungen“, dann „Info zur Uhr“, dann „Softwareinformationen“. Tippen Sie fünfmal auf „Softwareversion“, bis die Uhr meldet, dass der Entwicklermodus eingeschaltet ist.</string>
@@ -30,10 +30,10 @@
     <string name="guide_send_note">Die erste Zeile verwendet die Adresse aus „Neues Gerät koppeln“. Die zweite die auf dem Bildschirm „Debugging über WLAN“ selbst: Ihr Port ist ein anderer.</string>
 
     <string name="guide_open_title">Minhad auf der Uhr öffnen</string>
-    <string name="guide_open_body">Minhad ist jetzt unter den Apps der Uhr. Öffnen Sie es einmal. Zurück auf diesem Telefon wird jeder Schritt auf der Seite „Galaxy Watch“ grün, und Ihre Gebetseinstellungen gelangen von selbst auf die Uhr.</string>
+    <string name="guide_open_body">Minhad ist jetzt unter den Apps der Uhr. Öffnen Sie es einmal. Zurück auf diesem Telefon wird jeder Schritt auf der Seite „Uhr“ grün, und Ihre Gebetseinstellungen gelangen von selbst auf die Uhr.</string>
 
     <string name="guide_after">Wenn Sie fertig sind, schalten Sie „Debugging über WLAN“ auf der Uhr wieder aus.</string>
-    <string name="guide_play">Sobald Minhad im Play Store ist, wird all das zu einer einzigen Schaltfläche auf der Seite „Galaxy Watch“: „Auf der Uhr installieren“. Kein Computer nötig.</string>
+    <string name="guide_play">Sobald Minhad im Play Store ist, wird all das zu einer einzigen Schaltfläche auf der Seite „Uhr“: „Auf der Uhr installieren“. Kein Computer nötig.</string>
     <!-- long -->
     <string name="guide_done">Fertig</string>
 </resources>

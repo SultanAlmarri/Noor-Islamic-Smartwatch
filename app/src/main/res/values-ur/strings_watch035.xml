@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the Watch page for every Wear OS watch ("Edit face", "All faces", the companion app by the phone's maker),
+     and Minhad Studio's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
+     four presets). -->
+<resources>
+    <string name="watch_get_companion">%1$s حاصل کریں</string>
+    <string name="watch_edit_face">فیس میں ترمیم</string>
+    <string name="watch_all_faces">تمام فیسز</string>
+    <string name="studio_el_moon">چاند</string>
+    <string name="studio_bg_stars">ستارے</string>
+    <string name="studio_bg_pattern">نقش</string>
+    <string name="studio_marks_bars">پٹیاں</string>
+    <string name="studio_marks_quarters">چوتھائیاں</string>
+    <string name="studio_pal_ruby">یاقوتی</string>
+    <string name="studio_pal_sage">سیج</string>
+    <string name="studio_pal_copper">تانبا</string>
+    <string name="studio_pal_ivory">عاجی</string>
+    <string name="studio_tpl_night">رات</string>
+    <string name="studio_tpl_mosaic">پچی کاری</string>
+    <string name="studio_tpl_daylight">دن</string>
+    <string name="studio_tpl_pilot">پائلٹ</string>
+    <string name="studio_tpl_night_desc">آج رات کا چاند اور ہجری دن، تاروں بھرے آسمان پر</string>
+    <string name="studio_tpl_mosaic_desc">ستاروں کے جیومیٹریائی نقش پر سوئیاں، چاند کے ساتھ</string>
+    <string name="studio_tpl_daylight_desc">سورج کا راستہ، اور کنارے پر پورا دن</string>
+    <string name="studio_tpl_pilot_desc">موٹی سوئیاں اور پٹیاں، نماز گیج اور بیٹری</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">آپ کی گھڑی پر براہِ راست</string>
+</resources>

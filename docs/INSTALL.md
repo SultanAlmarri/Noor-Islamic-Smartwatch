@@ -5,7 +5,7 @@ Two files from the [latest development build](https://github.com/SultanAlmarri/N
 | File | Goes on |
 | --- | --- |
 | `Noor-phone.apk` | the Android phone |
-| `Noor-watch.apk` | the Galaxy Watch (Wear OS 4 or newer; the watch face part needs Wear OS 6) |
+| `Noor-watch.apk` | the watch: any Wear OS watch (Galaxy Watch, Pixel Watch and others; Wear OS 4 or newer; the watch face part needs Wear OS 6) |
 
 Both carry the same app id (`com.noor.smartwatch`) and the same development signature, which the phone and the watch need
 in order to talk to each other. The original watch face **Noor Prayer 1.3.2** (`com.noorface.prayer`) is a separate app;

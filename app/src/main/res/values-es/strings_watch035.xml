@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the Watch page for every Wear OS watch ("Edit face", "All faces", the companion app by the phone's maker),
+     and Minhad Studio's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
+     four presets). -->
+<resources>
+    <string name="watch_get_companion">Obtener %1$s</string>
+    <string name="watch_edit_face">Editar esfera</string>
+    <string name="watch_all_faces">Todas las esferas</string>
+    <string name="studio_el_moon">Luna</string>
+    <string name="studio_bg_stars">Estrellas</string>
+    <string name="studio_bg_pattern">Geométrico</string>
+    <string name="studio_marks_bars">Barras</string>
+    <string name="studio_marks_quarters">Cuartos</string>
+    <string name="studio_pal_ruby">Rubí</string>
+    <string name="studio_pal_sage">Salvia</string>
+    <string name="studio_pal_copper">Cobre</string>
+    <string name="studio_pal_ivory">Marfil</string>
+    <string name="studio_tpl_night">Noche</string>
+    <string name="studio_tpl_mosaic">Mosaico</string>
+    <string name="studio_tpl_daylight">Luz del día</string>
+    <string name="studio_tpl_pilot">Piloto</string>
+    <string name="studio_tpl_night_desc">La Luna de esta noche y el día de la hégira, sobre un cielo estrellado</string>
+    <string name="studio_tpl_mosaic_desc">Agujas sobre un patrón geométrico de estrellas, con la Luna</string>
+    <string name="studio_tpl_daylight_desc">El recorrido del Sol y todo el día alrededor del borde</string>
+    <string name="studio_tpl_pilot_desc">Agujas y barras gruesas, el indicador de oración y la batería</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">En directo en tu reloj</string>
+</resources>

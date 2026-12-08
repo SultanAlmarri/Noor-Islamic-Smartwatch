@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the Watch page for every Wear OS watch ("Edit face", "All faces", the companion app by the phone's maker),
+     and Minhad Studio's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
+     four presets). -->
+<resources>
+    <string name="watch_get_companion">%1$s নিন</string>
+    <string name="watch_edit_face">ফেস সম্পাদনা</string>
+    <string name="watch_all_faces">সব ফেস</string>
+    <string name="studio_el_moon">চাঁদ</string>
+    <string name="studio_bg_stars">তারা</string>
+    <string name="studio_bg_pattern">নকশা</string>
+    <string name="studio_marks_bars">দণ্ড</string>
+    <string name="studio_marks_quarters">চতুর্থাংশ</string>
+    <string name="studio_pal_ruby">রুবি</string>
+    <string name="studio_pal_sage">সেজ</string>
+    <string name="studio_pal_copper">তামা</string>
+    <string name="studio_pal_ivory">আইভরি</string>
+    <string name="studio_tpl_night">রাত</string>
+    <string name="studio_tpl_mosaic">মোজাইক</string>
+    <string name="studio_tpl_daylight">দিন</string>
+    <string name="studio_tpl_pilot">পাইলট</string>
+    <string name="studio_tpl_night_desc">আজ রাতের চাঁদ ও হিজরি দিন, তারাভরা আকাশে</string>
+    <string name="studio_tpl_mosaic_desc">জ্যামিতিক তারার নকশার ওপর কাঁটা, সঙ্গে চাঁদ</string>
+    <string name="studio_tpl_daylight_desc">সূর্যের পথ, আর কিনারা জুড়ে সারা দিন</string>
+    <string name="studio_tpl_pilot_desc">মোটা কাঁটা ও দণ্ড, নামাজ গেজ ও ব্যাটারি</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">আপনার ঘড়িতে সরাসরি</string>
+</resources>

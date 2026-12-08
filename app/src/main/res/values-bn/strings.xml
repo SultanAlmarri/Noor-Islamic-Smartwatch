@@ -15,7 +15,7 @@
     <string name="location_unknown">লোকেশন সেট করা নেই</string>
     <string name="set_location">লোকেশন সেট করুন</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">ঘড়ি</string>
 
     <string name="settings_location">লোকেশন</string>
     <string name="background_updates">ব্যাকগ্রাউন্ডে আপডেট করুন</string>
@@ -92,7 +92,7 @@
     <string name="bg_perm_continue">চালিয়ে যান</string>
     <string name="bg_perm_not_now">এখন নয়</string>
     <string name="watch_checking">আপনার ঘড়ি খোঁজা হচ্ছে…</string>
-    <string name="watch_no_wear_os">Galaxy Wearable অ্যাপ ইনস্টল করে ঘড়ি পেয়ার করুন, তারপর এখানে ফিরে আসুন।</string>
+    <string name="watch_no_wear_os">এই ফোনে আপনার ঘড়ির অ্যাপ (Galaxy Wearable, Pixel Watch বা Wear OS) ইনস্টল করে ঘড়ি পেয়ার করুন, তারপর এখানে ফিরে আসুন।</string>
     <string name="watch_not_sent">সেটিংস এখনো পাঠানো হয়নি</string>
     <string name="watch_sync_failed">সেটিংস Wear OS-কে দেওয়া যায়নি। আবার চেষ্টা করুন।</string>
     <string name="watch_needs_location">আগে লোকেশন বেছে নিন</string>
@@ -131,7 +131,7 @@
     <string name="cal_live">বর্তমান নির্ভুলতা: %1$s</string>
     <string name="watch_no_wear_os_title">আগে আপনার ঘড়ি সেট আপ করুন</string>
     <string name="watch_none_title">আপনার ঘড়ি এখনো সংযুক্ত নয়</string>
-    <string name="watch_none_body">Galaxy Wearable অ্যাপ দিয়ে ঘড়ি পেয়ার করুন, তারপর এখানে ফিরে আসুন।</string>
+    <string name="watch_none_body">এই ফোনে ঘড়ির অ্যাপ (Galaxy Wearable, Pixel Watch বা Wear OS) দিয়ে ঘড়ি পেয়ার করুন, তারপর এখানে ফিরে আসুন।</string>
     <string name="watch_generic_name">আপনার ঘড়ি</string>
     <string name="watch_connected_short">সংযুক্ত</string>
     <string name="watch_not_connected_short">এখন সংযুক্ত নয়</string>
@@ -313,7 +313,7 @@
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
     <string name="vibration_setting">ভাইব্রেশন</string>
     <string name="kw_vibration">ভাইব্রেশন কম্পন হ্যাপটিক স্পর্শ</string>
-    <string name="kw_watch">Galaxy Wear OS স্মার্টওয়াচ ঘড়ি ওয়াচ ফেস টাইল</string>
+    <string name="kw_watch">Wear OS স্মার্টওয়াচ ঘড়ি ওয়াচ ফেস টাইল Galaxy Pixel</string>
     <string name="lib_region_haramain">মক্কা ও মদিনা</string>
     <string name="lib_region_middle_east">মধ্যপ্রাচ্য</string>
     <string name="lib_region_africa">আফ্রিকা</string>
@@ -567,7 +567,6 @@
     <string name="basis_recognised">একটি বহুল ব্যবহৃত পদ্ধতি: এখানে কোনো সরকারি সময়সূচি বোঝানো হচ্ছে না।</string>
     <string name="basis_manual">আপনার বেছে নেওয়া পদ্ধতি।</string>
     <string name="hijri_today_is">আজ: %s</string>
-    <string name="watch_get_wearable">Galaxy Wearable নিন</string>
     <string name="watch_how_to">কীভাবে ঘড়িতে Minhad আনবেন</string>
     <string name="qibla_figure8">ফোনটি ৮-এর মতো করে ঘোরান</string>
     <string name="adhan_action_notifications">বিজ্ঞপ্তি চালু করুন</string>

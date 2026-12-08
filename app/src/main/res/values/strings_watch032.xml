@@ -2,7 +2,7 @@
 <!-- 0.32: the Galaxy Watch page's install guide (in the app; until 0.31 a page on GitHub) and its store button.
      Kept apart from strings.xml, which other work edits. -->
 <resources>
-    <string name="watch_no_store">Open your phone’s app store and search for Galaxy Wearable.</string>
+    <string name="watch_no_store">Open your phone’s app store and search for your watch’s app: Galaxy Wearable, Pixel Watch or Wear OS.</string>
 
     <string name="guide_title">Minhad on your watch</string>
     <string name="guide_lead">Minhad for the watch is a small app of its own. Until it is in the Play Store, it is put on the watch once from a computer. It takes about ten minutes; you only do it again to update it.</string>
@@ -11,7 +11,7 @@
     <string name="guide_step_of">Step %1$s</string>
 
     <string name="guide_pair_title">Pair your watch with this phone</string>
-    <string name="guide_pair_body">Open the Galaxy Wearable app and connect your watch. Keep Bluetooth on.</string>
+    <string name="guide_pair_body">Open your watch’s app on this phone (Galaxy Wearable for a Galaxy Watch, Pixel Watch for a Pixel Watch, Wear OS for other watches) and connect your watch. Keep Bluetooth on.</string>
 
     <string name="guide_dev_title">Turn on developer mode on the watch</string>
     <string name="guide_dev_body">On the watch, open Settings, then About watch, then Software information. Tap Software version five times, until the watch says that developer mode is on.</string>
@@ -30,9 +30,9 @@
     <string name="guide_send_note">The first line uses the address from Pair new device. The second uses the one on the Wireless debugging screen itself: its port is different.</string>
 
     <string name="guide_open_title">Open Minhad on the watch</string>
-    <string name="guide_open_body">Minhad is now among the watch’s apps. Open it once. Back on this phone, each step on the Galaxy Watch page turns green, and your prayer settings reach the watch by themselves.</string>
+    <string name="guide_open_body">Minhad is now among the watch’s apps. Open it once. Back on this phone, each step on the Watch page turns green, and your prayer settings reach the watch by themselves.</string>
 
     <string name="guide_after">When you are done, turn Wireless debugging off again on the watch.</string>
-    <string name="guide_play">Once Minhad is in the Play Store, all of this becomes one button on the Galaxy Watch page: Install on watch. No computer needed.</string>
+    <string name="guide_play">Once Minhad is in the Play Store, all of this becomes one button on the Watch page: Install on watch. No computer needed.</string>
     <string name="guide_done">Done</string>
 </resources>

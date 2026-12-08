@@ -93,7 +93,7 @@
     <string name="studio_st_health_t">Herzfrequenz und Schritte zulassen</string>
     <string name="studio_st_health_d">Auf Ihrer Uhr: Minhad öffnen, dann Einstellungen, dann Zifferblatt.</string>
     <string name="studio_st_unsupported_t">Diese Uhr kann Minhad Studio nicht verwenden</string>
-    <string name="studio_st_unsupported_d">Eine Uhr, die mit Wear OS 6 ausgeliefert wurde, verwendet die Minhad-Zifferblätter auf der Seite „Galaxy Watch“.</string>
+    <string name="studio_st_unsupported_d">Eine Uhr, die mit Wear OS 6 ausgeliefert wurde, verwendet die Minhad-Zifferblätter auf der Seite „Uhr“.</string>
     <!-- long -->
     <string name="studio_st_failed_t">Senden fehlgeschlagen</string>
     <string name="studio_st_failed_d">Wear OS hat auf diesem Telefon nicht geantwortet.</string>

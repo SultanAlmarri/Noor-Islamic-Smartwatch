@@ -41,8 +41,13 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
     val faces: StateFlow<Map<String, Pending>> = _faces.asStateFlow()
     private val _syncing = MutableStateFlow(false)
     val syncing: StateFlow<Boolean> = _syncing.asStateFlow()
-    private val _syncFailed = MutableStateFlow(false)
-    val syncFailed: StateFlow<Boolean> = _syncFailed.asStateFlow()
+    /**
+     * When the last "Sync now" failed (null: it did not). (0.35 bug hunt C11: a Boolean that outranked "received" and
+     * stayed until the next manual sync, for every watch, even after a watch confirmed the settings; now a watch whose
+     * receipt is later than the failure says it received them.)
+     */
+    private val _syncFailedAt = MutableStateFlow<Long?>(null)
+    val syncFailedAt: StateFlow<Long?> = _syncFailedAt.asStateFlow()
 
     /**
      * (0.33 bug hunt) One of each request to a watch at a time: two quick taps on "Install", "Use Minhad's face", "Open"
@@ -76,14 +81,17 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun sendFace(nodeId: String, report: com.noor.prayer.WatchReport?) = once("send $nodeId") {
         val sent = setup.sendFace(_faceChoice.value)
-        val reached = if (report != null && !report.faceActive && report.faceNeedsPick != true) setup.openFaceSetupOnWatch(nodeId) else sent
-        _faces.update { it + (nodeId to Pending(System.currentTimeMillis(), sent || reached)) }
+        if (sent && report != null && !report.faceActive && report.faceNeedsPick != true) setup.openFaceSetupOnWatch(nodeId)
+        // (0.35 bug hunt C11) "Sending…" only when the face was sent: until 0.34, a send that failed while the watch's face
+        // page did open still read as sending for five minutes. A face not sent reads as not reached.
+        _faces.update { it + (nodeId to Pending(System.currentTimeMillis(), sent)) }
     }
 
     // (0.31's setAlertDevice went in 0.32: the row opens the Adhan tab's "Devices and silent mode" page, which sets it.)
     fun syncNow() = once("sync") {
         _syncing.value = true
-        _syncFailed.value = !container.wear.syncNow()
+        val ok = container.wear.syncNow()
+        _syncFailedAt.value = if (ok) null else System.currentTimeMillis()
         _syncing.value = false
     }
 

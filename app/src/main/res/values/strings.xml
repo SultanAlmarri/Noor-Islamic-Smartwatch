@@ -12,7 +12,7 @@
     <string name="location_unknown">Location not set</string>
     <string name="set_location">Set location</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">Watch</string>
 
     <string name="settings_location">Location</string>
     <string name="background_updates">Update in the background</string>
@@ -89,7 +89,7 @@
     <string name="bg_perm_continue">Continue</string>
     <string name="bg_perm_not_now">Not now</string>
     <string name="watch_checking">Checking for your watch…</string>
-    <string name="watch_no_wear_os">Install the Galaxy Wearable app and pair your watch, then come back here.</string>
+    <string name="watch_no_wear_os">Install your watch’s app on this phone (Galaxy Wearable, Pixel Watch or Wear OS) and pair your watch, then come back here.</string>
     <string name="watch_not_sent">Settings not sent yet</string>
     <string name="watch_sync_failed">Could not hand the settings to Wear OS. Try again.</string>
     <string name="watch_needs_location">Choose a location first</string>
@@ -126,7 +126,7 @@
     <string name="cal_live">Current accuracy: %1$s</string>
     <string name="watch_no_wear_os_title">Set up your watch first</string>
     <string name="watch_none_title">Your watch is not connected yet</string>
-    <string name="watch_none_body">Pair your watch with the Galaxy Wearable app, then come back here.</string>
+    <string name="watch_none_body">Pair your watch with its app on this phone (Galaxy Wearable, Pixel Watch or Wear OS), then come back here.</string>
     <string name="watch_generic_name">Your watch</string>
     <string name="watch_connected_short">Connected</string>
     <string name="watch_not_connected_short">Not connected now</string>
@@ -300,7 +300,7 @@
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
     <string name="vibration_setting">Vibration</string>
     <string name="kw_vibration">vibration vibrate haptics haptic touch feedback</string>
-    <string name="kw_watch">Galaxy Wear OS smartwatch watch face tile complication</string>
+    <string name="kw_watch">Wear OS smartwatch watch face tile complication Galaxy Pixel</string>
     <string name="lib_region_haramain">Makkah and Madinah</string>
     <string name="lib_region_middle_east">Middle East</string>
     <string name="lib_region_africa">Africa</string>
@@ -554,7 +554,6 @@
     <string name="basis_recognised">A widely used method: no official timetable is implied here.</string>
     <string name="basis_manual">The method you chose.</string>
     <string name="hijri_today_is">Today: %s</string>
-    <string name="watch_get_wearable">Get Galaxy Wearable</string>
     <string name="watch_how_to">How to put Minhad on your watch</string>
     <string name="qibla_figure8">Move your phone in a figure 8</string>
     <string name="adhan_action_notifications">Turn on notifications</string>

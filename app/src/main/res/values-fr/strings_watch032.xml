@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Galaxy Watch page's install guide (French, 0.34 Beta). Android/One UI setting names as remembered: check. -->
 <resources>
-    <string name="watch_no_store">Ouvrez la boutique d’applications de votre téléphone et cherchez Galaxy Wearable.</string>
+    <string name="watch_no_store">Ouvrez la boutique d’applications de votre téléphone et cherchez l’application de votre montre&#160;: Galaxy Wearable, Pixel Watch ou Wear OS.</string>
 
     <string name="guide_title">Minhad sur votre montre</string>
     <string name="guide_lead">Minhad pour la montre est une petite application à part. Tant qu’elle n’est pas sur le Play Store, on l’installe une fois sur la montre depuis un ordinateur. Comptez environ dix minutes&#160;; vous ne recommencez que pour la mettre à jour.</string>
@@ -10,7 +10,7 @@
     <string name="guide_step_of">Étape %1$s</string>
 
     <string name="guide_pair_title">Associez votre montre à ce téléphone</string>
-    <string name="guide_pair_body">Ouvrez l’application Galaxy Wearable et connectez votre montre. Laissez le Bluetooth activé.</string>
+    <string name="guide_pair_body">Ouvrez l’application de votre montre sur ce téléphone (Galaxy Wearable pour une Galaxy Watch, Pixel Watch pour une Pixel Watch, Wear OS pour les autres) et connectez votre montre. Laissez le Bluetooth activé.</string>
 
     <string name="guide_dev_title">Activez le mode développeur sur la montre</string>
     <string name="guide_dev_body">Sur la montre, ouvrez Paramètres, puis À propos de la montre, puis Informations sur le logiciel. Touchez Version du logiciel cinq fois, jusqu’à ce que la montre indique que le mode développeur est activé.</string>
@@ -29,9 +29,9 @@
     <string name="guide_send_note">La première ligne utilise l’adresse d’Associer un nouvel appareil. La deuxième utilise celle de l’écran Débogage sans fil lui-même&#160;: son port est différent.</string>
 
     <string name="guide_open_title">Ouvrez Minhad sur la montre</string>
-    <string name="guide_open_body">Minhad fait maintenant partie des applications de la montre. Ouvrez-le une fois. De retour sur ce téléphone, chaque étape de la page Galaxy Watch passe au vert, et vos réglages de prière arrivent tout seuls sur la montre.</string>
+    <string name="guide_open_body">Minhad fait maintenant partie des applications de la montre. Ouvrez-le une fois. De retour sur ce téléphone, chaque étape de la page Montre passe au vert, et vos réglages de prière arrivent tout seuls sur la montre.</string>
 
     <string name="guide_after">Quand vous avez terminé, désactivez de nouveau le débogage sans fil sur la montre.</string>
-    <string name="guide_play">Quand Minhad sera sur le Play Store, tout cela deviendra un seul bouton sur la page Galaxy Watch&#160;: Installer sur la montre. Sans ordinateur.</string>
+    <string name="guide_play">Quand Minhad sera sur le Play Store, tout cela deviendra un seul bouton sur la page Montre&#160;: Installer sur la montre. Sans ordinateur.</string>
     <string name="guide_done">OK</string>
 </resources>

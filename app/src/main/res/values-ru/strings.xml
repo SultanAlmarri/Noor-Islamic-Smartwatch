@@ -14,7 +14,7 @@
     <string name="location_unknown">Место не выбрано</string>
     <string name="set_location">Выбрать место</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">Часы</string>
 
     <!-- long -->
     <string name="settings_location">Местоположение</string>
@@ -100,7 +100,7 @@
     <string name="bg_perm_continue">Продолжить</string>
     <string name="bg_perm_not_now">Не сейчас</string>
     <string name="watch_checking">Поиск ваших часов…</string>
-    <string name="watch_no_wear_os">Установите приложение Galaxy Wearable и подключите часы, затем вернитесь сюда.</string>
+    <string name="watch_no_wear_os">Установите на этот телефон приложение для ваших часов (Galaxy Wearable, Pixel Watch или Wear OS) и подключите часы, затем вернитесь сюда.</string>
     <string name="watch_not_sent">Настройки ещё не отправлены</string>
     <string name="watch_sync_failed">Не удалось передать настройки в Wear OS. Попробуйте ещё раз.</string>
     <string name="watch_needs_location">Сначала выберите место</string>
@@ -147,7 +147,7 @@
     <string name="cal_live">Текущая точность: %1$s</string>
     <string name="watch_no_wear_os_title">Сначала настройте часы</string>
     <string name="watch_none_title">Часы ещё не подключены</string>
-    <string name="watch_none_body">Подключите часы в приложении Galaxy Wearable, затем вернитесь сюда.</string>
+    <string name="watch_none_body">Подключите часы в их приложении на этом телефоне (Galaxy Wearable, Pixel Watch или Wear OS), затем вернитесь сюда.</string>
     <string name="watch_generic_name">Ваши часы</string>
     <string name="watch_connected_short">Подключены</string>
     <string name="watch_not_connected_short">Сейчас не подключены</string>
@@ -352,7 +352,7 @@
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
     <string name="vibration_setting">Вибрация</string>
     <string name="kw_vibration">вибрация вибро тактильный отклик касание</string>
-    <string name="kw_watch">Galaxy Wear OS смарт-часы часы циферблат плитка усложнение виджет</string>
+    <string name="kw_watch">Wear OS смарт-часы часы циферблат плитка усложнение виджет Galaxy Pixel</string>
     <string name="lib_region_haramain">Мекка и Медина</string>
     <string name="lib_region_middle_east">Ближний Восток</string>
     <string name="lib_region_africa">Африка</string>
@@ -629,7 +629,6 @@
     <string name="basis_recognised">Распространённый метод; официальное расписание здесь не подразумевается.</string>
     <string name="basis_manual">Метод, выбранный вами.</string>
     <string name="hijri_today_is">Сегодня: %s</string>
-    <string name="watch_get_wearable">Установить Galaxy Wearable</string>
     <string name="watch_how_to">Как установить Minhad на часы</string>
     <string name="qibla_figure8">Опишите телефоном восьмёрку</string>
     <string name="adhan_action_notifications">Включить уведомления</string>

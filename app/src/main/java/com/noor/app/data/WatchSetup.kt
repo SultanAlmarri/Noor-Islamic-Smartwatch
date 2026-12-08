@@ -25,6 +25,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
+/**
+ * (0.35, bug hunt C11) What the Watch page is shown of a series of looks at Wear OS: a failure that follows a good look
+ * is passed on only when it is the [tolerated]+1-th in a row (about half a minute at one look each 15 s); a first look
+ * that fails, and a run of failures, are passed on as they are.
+ */
+class Steady(private val tolerated: Int = 2) {
+    private var last: WatchSetupState? = null
+    private var failures = 0
+
+    /** The state to show after the look [s], or null to keep showing the last one. */
+    fun next(s: WatchSetupState): WatchSetupState? {
+        if (!s.wearUnavailable) { failures = 0; last = s; return s }
+        val good = last?.takeIf { !it.wearUnavailable }
+        if (good != null && ++failures <= tolerated) return null
+        last = s
+        return s
+    }
+}
+
 /** A watch paired with this phone. */
 data class WatchNode(val id: String, val name: String)
 
@@ -73,7 +92,11 @@ class WatchSetup(private val context: Context) {
         // (0.33) The failure said once a time the page is open, not every 15 s (a phone without Google Play services
         // logged the same warning and its stack for as long as the page stayed open).
         var warned = false
-        launch { for (t in trigger) send(snapshot(quiet = warned).also { warned = it.wearUnavailable }) }
+        // (0.35 bug hunt C11) One failed look no longer reads as "no Wear OS": the page flickered to that card and back
+        // between the 15-second looks whenever one call to Google's services failed once. [Steady] keeps the last good
+        // state through a couple of failures in a row.
+        val steady = Steady()
+        launch { for (t in trigger) steady.next(snapshot(quiet = warned).also { warned = it.wearUnavailable })?.let { send(it) } }
         awaitClose {
             runCatching { capability.removeListener(capListener); data.removeListener(dataListener) }
         }

@@ -139,7 +139,7 @@ internal fun PlaceSheet(
         ) {
             PanelHeader(stringResource(R.string.studio_show_here))
             if (d.hands != com.noor.prayer.face.Hands.NONE && p?.element != Element.TIME) SteerNote(stringResource(R.string.studio_time_over_hands))
-            if (d.marks == com.noor.prayer.face.Marks.NUMERALS && (slot == Slot.UPPER || slot == Slot.LOWER)) SteerNote(stringResource(R.string.studio_edge_over_numbers))
+            if (d.marks.numbers && (slot == Slot.UPPER || slot == Slot.LOWER)) SteerNote(stringResource(R.string.studio_edge_over_numbers))
             ElementGrid(slot, d, config, clock, arabic, a)
             if (p != null) {
                 // (In the order one needs them: the words of a line of words, how large, the time's seconds, which colour.)

@@ -88,7 +88,7 @@
     <string name="studio_st_health_t">Nabız ve adımlara izin verin</string>
     <string name="studio_st_health_d">Saatinizde: Minhad’ı açın, sonra Ayarlar, sonra Saat kadranı.</string>
     <string name="studio_st_unsupported_t">Bu saat Minhad Studio’yu kullanamaz</string>
-    <string name="studio_st_unsupported_d">Wear OS 6 ile gelen bir saat, Galaxy Watch sayfasındaki Minhad kadranlarını kullanır.</string>
+    <string name="studio_st_unsupported_d">Wear OS 6 ile gelen bir saat, Saat sayfasındaki Minhad kadranlarını kullanır.</string>
     <string name="studio_st_failed_t">Gönderilemedi</string>
     <string name="studio_st_failed_d">Wear OS bu telefonda yanıt vermedi.</string>
     <!-- long -->

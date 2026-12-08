@@ -13,7 +13,7 @@
     <string name="location_unknown">Konum ayarlanmadı</string>
     <string name="set_location">Konumu ayarla</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">Saat</string>
 
     <string name="settings_location">Konum</string>
     <string name="background_updates">Arka planda güncelle</string>
@@ -90,7 +90,7 @@
     <!-- long -->
     <string name="bg_perm_not_now">Şimdi değil</string>
     <string name="watch_checking">Saatiniz aranıyor…</string>
-    <string name="watch_no_wear_os">Galaxy Wearable uygulamasını yükleyip saatinizi eşleyin, sonra buraya dönün.</string>
+    <string name="watch_no_wear_os">Saatinizin uygulamasını bu telefona yükleyin (Galaxy Wearable, Pixel Watch veya Wear OS) ve saatinizi eşleyin, sonra buraya dönün.</string>
     <string name="watch_not_sent">Ayarlar henüz gönderilmedi</string>
     <string name="watch_sync_failed">Ayarlar Wear OS’e iletilemedi. Tekrar deneyin.</string>
     <string name="watch_needs_location">Önce bir konum seçin</string>
@@ -130,7 +130,7 @@
     <string name="cal_live">Mevcut doğruluk: %1$s</string>
     <string name="watch_no_wear_os_title">Önce saatinizi kurun</string>
     <string name="watch_none_title">Saatiniz henüz bağlı değil</string>
-    <string name="watch_none_body">Saatinizi Galaxy Wearable uygulamasıyla eşleyin, sonra buraya dönün.</string>
+    <string name="watch_none_body">Saatinizi bu telefondaki uygulamasıyla eşleyin (Galaxy Wearable, Pixel Watch veya Wear OS), sonra buraya dönün.</string>
     <string name="watch_generic_name">Saatiniz</string>
     <string name="watch_connected_short">Bağlı</string>
     <string name="watch_not_connected_short">Şu an bağlı değil</string>
@@ -319,7 +319,7 @@
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
     <string name="vibration_setting">Titreşim</string>
     <string name="kw_vibration">titreşim titret dokunsal dokunma geri bildirim</string>
-    <string name="kw_watch">Galaxy Wear OS akıllı saat kadran kutucuk komplikasyon</string>
+    <string name="kw_watch">Wear OS akıllı saat kadran kutucuk komplikasyon Galaxy Pixel</string>
     <string name="lib_region_haramain">Mekke ve Medine</string>
     <string name="lib_region_middle_east">Orta Doğu</string>
     <string name="lib_region_africa">Afrika</string>
@@ -588,7 +588,6 @@
     <string name="basis_recognised">Yaygın bir yöntem: burada resmî bir takvim kastedilmiyor.</string>
     <string name="basis_manual">Seçtiğiniz yöntem.</string>
     <string name="hijri_today_is">Bugün: %s</string>
-    <string name="watch_get_wearable">Galaxy Wearable’ı edinin</string>
     <string name="watch_how_to">Minhad saatinize nasıl yüklenir</string>
     <string name="qibla_figure8">Telefonunuzu 8 çizerek hareket ettirin</string>
     <string name="adhan_action_notifications">Bildirimleri aç</string>

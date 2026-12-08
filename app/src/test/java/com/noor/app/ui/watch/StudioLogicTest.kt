@@ -49,7 +49,9 @@ class StudioLogicTest {
         vm.use(FaceTemplates.SPORT)
         assertEquals(greenHorizon, vm.state.value.kept[FaceTemplates.HORIZON.id])
         var pages = galleryItems(vm.state.value)
-        assertEquals(listOf("tpl_horizon", "tpl_minimal", "tpl_classic", "tpl_sport", "tpl_timetable"), pages.map { it.design.id })
+        // (0.35: the five of 0.32, then Night, Mosaic, Daylight and Pilot.)
+        assertEquals(listOf("tpl_horizon", "tpl_minimal", "tpl_classic", "tpl_sport", "tpl_timetable", "tpl_night", "tpl_mosaic", "tpl_daylight", "tpl_pilot"), pages.map { it.design.id })
+        val n = FaceTemplates.all.size
         assertEquals(greenHorizon, pages[0].design); assertTrue(pages[0].edited); assertFalse(pages[3].edited)
 
         // The app is closed and opened: the design in hand, and what was kept, are still there.
@@ -84,14 +86,14 @@ class StudioLogicTest {
         assertEquals("Evening", vm.state.value.design.name); assertEquals("Evening", vm().state.value.design.name)
         vm.rename(saved.id, "   "); assertEquals("Emerald Horizon", vm.state.value.saved[1].name)
         pages = galleryItems(vm.state.value)
-        assertEquals(7, pages.size); assertEquals(GalleryKind.MINE, pages[5].kind); assertEquals(GalleryKind.MINE, pages[6].kind)
+        assertEquals(n + 2, pages.size); assertEquals(GalleryKind.MINE, pages[n].kind); assertEquals(GalleryKind.MINE, pages[n + 1].kind)
 
         // A saved design, changed and left: its changes stay with it, marked; saved again they are its own.
         vm.edit { it.copy(seconds = !it.seconds) }
         val changed = vm.state.value.design
         vm.use(FaceTemplates.SPORT)
         pages = galleryItems(vm.state.value)
-        assertEquals(changed, pages[5].design); assertTrue(pages[5].edited)
+        assertEquals(changed, pages[n].design); assertTrue(pages[n].edited)
 
         // Deleted, and taken back.
         val gone = vm.state.value.saved.first { it.name == "Emerald Horizon" }
@@ -105,10 +107,10 @@ class StudioLogicTest {
         assertEquals(gone, vm.state.value.design)
         assertEquals(GalleryKind.OTHER, pages.first { it.design.id == gone.id }.kind)
 
-        // One of 0.31's presets, in hand since then: a page of its own after the five.
+        // One of 0.31's presets, in hand since then: a page of its own after the presets.
         vm.use(FaceTemplates.DIAL)
         pages = galleryItems(vm.state.value)
-        assertEquals(FaceTemplates.DIAL.id, pages[5].design.id); assertEquals(GalleryKind.OTHER, pages[5].kind)
+        assertEquals(FaceTemplates.DIAL.id, pages[n].design.id); assertEquals(GalleryKind.OTHER, pages[n].kind)
     }
 
     private fun aDesignChangedSinceItWasSentIsNotSaidToBeOnTheWatch() {

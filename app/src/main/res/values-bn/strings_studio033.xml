@@ -85,7 +85,7 @@
     <string name="studio_st_health_t">হৃদস্পন্দন ও পদক্ষেপের অনুমতি দিন</string>
     <string name="studio_st_health_d">আপনার ঘড়িতে: Minhad খুলুন, তারপর “সেটিংস”, তারপর “ওয়াচ ফেস”।</string>
     <string name="studio_st_unsupported_t">এই ঘড়ি Minhad Studio ব্যবহার করতে পারে না</string>
-    <string name="studio_st_unsupported_d">যে ঘড়ি Wear OS 6 নিয়ে এসেছে, সেটি Galaxy Watch পাতার Minhad ফেসগুলো ব্যবহার করে।</string>
+    <string name="studio_st_unsupported_d">যে ঘড়ি Wear OS 6 নিয়ে এসেছে, সেটি ঘড়ি পাতার Minhad ফেসগুলো ব্যবহার করে।</string>
     <string name="studio_st_failed_t">পাঠানো যায়নি</string>
     <string name="studio_st_failed_d">এই ফোনে Wear OS সাড়া দেয়নি।</string>
     <!-- long -->

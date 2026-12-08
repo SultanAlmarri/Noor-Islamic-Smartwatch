@@ -17,7 +17,7 @@
     <string name="location_unknown">Lokasi belum ditetapkan</string>
     <string name="set_location">Tetapkan lokasi</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">Jam Tangan</string>
 
     <string name="settings_location">Lokasi</string>
     <string name="background_updates">Kemas kini di latar belakang</string>
@@ -95,7 +95,7 @@
     <!-- long -->
     <string name="bg_perm_not_now">Bukan sekarang</string>
     <string name="watch_checking">Mencari jam tangan anda…</string>
-    <string name="watch_no_wear_os">Pasang apl Galaxy Wearable dan pasangkan jam tangan anda, kemudian kembali ke sini.</string>
+    <string name="watch_no_wear_os">Pasang apl jam tangan anda pada telefon ini (Galaxy Wearable, Pixel Watch atau Wear OS) dan pasangkan jam tangan, kemudian kembali ke sini.</string>
     <string name="watch_not_sent">Tetapan belum dihantar</string>
     <string name="watch_sync_failed">Tetapan tidak dapat diserahkan kepada Wear OS. Cuba lagi.</string>
     <string name="watch_needs_location">Pilih lokasi dahulu</string>
@@ -138,7 +138,7 @@
     <string name="cal_live">Ketepatan semasa: %1$s</string>
     <string name="watch_no_wear_os_title">Sediakan jam tangan anda dahulu</string>
     <string name="watch_none_title">Jam tangan anda belum bersambung</string>
-    <string name="watch_none_body">Pasangkan jam tangan anda dengan apl Galaxy Wearable, kemudian kembali ke sini.</string>
+    <string name="watch_none_body">Pasangkan jam tangan anda dengan aplnya pada telefon ini (Galaxy Wearable, Pixel Watch atau Wear OS), kemudian kembali ke sini.</string>
     <!-- long -->
     <string name="watch_generic_name">Jam tangan anda</string>
     <string name="watch_connected_short">Bersambung</string>
@@ -334,7 +334,7 @@
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
     <string name="vibration_setting">Getaran</string>
     <string name="kw_vibration">getaran getar haptik sentuhan maklum balas</string>
-    <string name="kw_watch">Galaxy Wear OS jam tangan pintar muka jam jubin komplikasi</string>
+    <string name="kw_watch">Wear OS jam tangan pintar muka jam jubin komplikasi Galaxy Pixel</string>
     <string name="lib_region_haramain">Makkah dan Madinah</string>
     <string name="lib_region_middle_east">Timur Tengah</string>
     <string name="lib_region_africa">Afrika</string>
@@ -612,7 +612,6 @@
     <string name="basis_recognised">Kaedah yang digunakan secara meluas: tiada jadual waktu rasmi yang dimaksudkan di sini.</string>
     <string name="basis_manual">Kaedah pilihan anda.</string>
     <string name="hijri_today_is">Hari ini: %s</string>
-    <string name="watch_get_wearable">Dapatkan Galaxy Wearable</string>
     <string name="watch_how_to">Cara memasang Minhad pada jam tangan</string>
     <string name="qibla_figure8">Gerakkan telefon membentuk angka 8</string>
     <string name="adhan_action_notifications">Hidupkan pemberitahuan</string>

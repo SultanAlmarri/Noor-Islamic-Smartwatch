@@ -23,6 +23,12 @@ object FaceTemplates {
         EMBER("ember", 0xFFFF8A3D.toInt(), 0xFFFFF6EE.toInt(), 0xFFCDB5A4.toInt(), 0xFF2B1409.toInt(), 0xFF070302.toInt()),
         OCEAN("ocean", 0xFF7FB4FF.toInt(), 0xFFF1F6FF.toInt(), 0xFFA9B9D2.toInt(), 0xFF0B1B36.toInt(), 0xFF02050D.toInt()),
         MONO("mono", 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFF8F97A4.toInt(), 0xFF17191D.toInt(), 0xFF000000.toInt()),
+        // 0.35 (the owner: "adding more options"): a deep red, a quiet green-grey, polished copper and warm ivory. Colours
+        // travel as numbers, so any watch app draws them.
+        RUBY("ruby", 0xFFFF5C72.toInt(), 0xFFFFF1F3.toInt(), 0xFFD4AFB6.toInt(), 0xFF2E0A13.toInt(), 0xFF070203.toInt()),
+        SAGE("sage", 0xFFA9C79B.toInt(), 0xFFF2F6EE.toInt(), 0xFFAEB9A6.toInt(), 0xFF16231A.toInt(), 0xFF030604.toInt()),
+        COPPER("copper", 0xFFE39461.toInt(), 0xFFFFF3EA.toInt(), 0xFFCBAF9D.toInt(), 0xFF2D170C.toInt(), 0xFF060302.toInt()),
+        IVORY("ivory", 0xFFF2E4C2.toInt(), 0xFFFFFDF7.toInt(), 0xFFBDB4A3.toInt(), 0xFF201D18.toInt(), 0xFF000000.toInt()),
         ;
 
         fun apply(t: FaceTheme): FaceTheme = t.copy(accent = accent, text = text, soft = soft, bg1 = bg1, bg2 = bg2)
@@ -137,13 +143,70 @@ object FaceTemplates {
         theme = Palette.GOLD.apply(FaceTheme(font = FaceFont.REGULAR, background = Background.GRADIENT)), ambient = Ambient.MINIMAL,
     )
 
+    // ---- 0.35: four more ----
+
     /**
-     * The five presets (0.32, the owner: "only 5 presets ... each one will be very good"), one of each kind, in the
-     * gallery's order: Minhad's signature (Horizon, over the night dunes), a clean modern digital face (Minimal), an
-     * elegant analogue (Classic), Sport (heart rate and steps), and the prayer face with the whole day's times
-     * (Timetable). Each is a start: every place, colour, font, the dial and always-on can be changed in the editor.
+     * Night: the Moon tonight as it is seen from the place, with the Hijri day, over a starry sky; the time light and
+     * large, the next prayer and its countdown under it.
      */
-    val all: List<FaceDesign> = listOf(HORIZON, MINIMAL, CLASSIC, SPORT, TIMETABLE)
+    val NIGHT = FaceDesign(
+        id = "tpl_night",
+        slots = mapOf(
+            Slot.TOP to p(Element.MOON), Slot.CENTER to p(Element.TIME, ElementSize.L),
+            Slot.BOTTOM to p(Element.NEXT_PRAYER), Slot.LOWER to p(Element.COUNTDOWN, ElementSize.S, ColorRole.SOFT),
+        ),
+        theme = Palette.OCEAN.apply(FaceTheme(background = Background.STARS, font = FaceFont.LIGHT)), ambient = Ambient.MINIMAL,
+    )
+
+    /**
+     * Mosaic: an analogue face over a faint lattice of eight-pointed stars, 12, 3, 6 and 9 as numerals, the Moon at the
+     * left with the Hijri day, the Hijri date above and the next prayer below; emerald.
+     */
+    val MOSAIC = FaceDesign(
+        id = "tpl_mosaic",
+        slots = mapOf(Slot.TOP to p(Element.HIJRI, ElementSize.S), Slot.LEFT to p(Element.MOON), Slot.BOTTOM to p(Element.NEXT_PRAYER, ElementSize.S)),
+        hands = Hands.CLASSIC, marks = Marks.QUARTERS,
+        theme = Palette.EMERALD.apply(FaceTheme(background = Background.PATTERN, font = FaceFont.REGULAR)), ambient = Ambient.MINIMAL,
+    )
+
+    /** Daylight: the Sun's path over the time, the whole day's prayers round the edge with the Sun's place now; copper. */
+    val DAYLIGHT = FaceDesign(
+        id = "tpl_daylight",
+        slots = mapOf(
+            Slot.UPPER to p(Element.SUN_ARC), Slot.CENTER to p(Element.TIME, ElementSize.L),
+            Slot.BOTTOM to p(Element.NEXT_PRAYER), Slot.LOWER to p(Element.COUNTDOWN, ElementSize.S, ColorRole.ACCENT),
+        ),
+        edge = Edge.DAY_DIAL,
+        theme = Palette.COPPER.apply(FaceTheme(background = Background.GRADIENT, font = FaceFont.REGULAR)), ambient = Ambient.MINIMAL,
+    )
+
+    /**
+     * Pilot: bold hands and bars, readable at a glance; the prayer gauge and the battery as two small dials, the Hijri
+     * date above and the next prayer below; ember on black, seconds.
+     */
+    val PILOT = FaceDesign(
+        id = "tpl_pilot",
+        slots = mapOf(
+            Slot.TOP to p(Element.HIJRI, ElementSize.S, ColorRole.SOFT), Slot.LEFT to p(Element.PRAYER_GAUGE), Slot.RIGHT to p(Element.BATTERY),
+            Slot.BOTTOM to p(Element.NEXT_PRAYER, ElementSize.S),
+        ),
+        hands = Hands.BOLD, marks = Marks.BARS, seconds = true,
+        theme = Palette.EMBER.apply(FaceTheme(font = FaceFont.MEDIUM)), ambient = Ambient.MINIMAL,
+    )
+
+    /**
+     * The presets of the gallery, in its order. 0.32 (the owner: "only 5 presets ... each one will be very good"): one of
+     * each kind: Minhad's signature (Horizon, over the night dunes), a clean modern digital face (Minimal), an elegant
+     * analogue (Classic), Sport (heart rate and steps), and the prayer face with the whole day's times (Timetable).
+     * 0.35 (the owner: "the presets. A lot of things can be improved"): four more after them, each showing what the
+     * Studio added: Night (the Moon, the stars), Mosaic (the geometric pattern, quarter numerals), Daylight (the Sun's
+     * path and the whole day round the edge) and Pilot (bars, bold hands, two small dials). Each is a start: every
+     * place, colour, font, the dial and always-on can be changed in the editor.
+     */
+    val all: List<FaceDesign> = listOf(HORIZON, MINIMAL, CLASSIC, SPORT, TIMETABLE, NIGHT, MOSAIC, DAYLIGHT, PILOT)
+
+    /** 0.32's five, which 0.34's exported faces and their golden test are made from. */
+    val FIVE: List<FaceDesign> = listOf(HORIZON, MINIMAL, CLASSIC, SPORT, TIMETABLE)
 
     /**
      * Presets of 0.18 to 0.31 that the gallery no longer offers (Dial, Day dial, Kufi, Sun). A design started from one

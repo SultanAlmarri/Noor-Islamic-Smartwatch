@@ -4,6 +4,7 @@ import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.qibla.Qibla
+import com.noor.prayer.astro.Moon
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -50,7 +51,16 @@ data class FaceData(
     val stepsUnit: String = "steps",
     /** 0.32: the heart rate and steps are the phone preview's sample numbers, not the wearer's. */
     val healthSample: Boolean = false,
+    /** 0.35: the Moon, when the design shows it (worked out only then). */
+    val moon: Lunar? = null,
 ) {
+    /**
+     * 0.35: the Moon as it is seen from the place now: [lit] the lit fraction of its disc (0 new .. 1 full), [limbDeg] the
+     * direction of its bright side from straight up, counter-clockwise as one looks at it (as [com.noor.prayer.astro.MoonState.brightLimb]),
+     * and [day] the day of the Hijri month in the face's digits.
+     */
+    data class Lunar(val lit: Float, val limbDeg: Float, val waxing: Boolean, val day: String)
+
     data class Next(
         val prayer: Prayer, val name: String, val time: String,
         /** "in 1 h 23 min", "بعد ١ س ٢٣ د". */
@@ -142,16 +152,22 @@ data class FaceData(
             }
             val qibla = config?.let { Qibla.from(it.point) }?.takeIf { !it.veryClose }
             val validUntil = st?.next?.at?.takeIf { it.isBefore(nextMinute) } ?: nextMinute
+            // (0.35 bug hunt) The Hijri date of the place, as on the watch's home screen, its tile and its Hijri
+            // complication (0.25): until 0.34 the watch's own date, a day ahead or behind for some hours when the
+            // place chosen is in another time zone (the watch in Dubai, London chosen: the next day from 20:00).
+            val hijriToday = config?.let { HijriDate.of(placeToday, it.hijriAdjust) } ?: HijriDate.of(today)
+            // (0.35) Only for a design that shows it: the Moon's place is a few hundred terms of a series, once a minute.
+            val moon = if (design.slots.values.none { it.element == Element.MOON }) null else runCatching {
+                val m = Moon.at(now, config?.point ?: MAKKAH)
+                Lunar(m.illuminated.toFloat(), m.brightLimb.toFloat(), m.waxing, t.digits(hijriToday.day.toString()))
+            }.getOrNull()
             return FaceData(
                 text = t,
                 time = t.hhmm(local.hour, local.minute),
                 ampm = if (h24) null else t.ampm(local.hour),
                 date = t.date(today),
                 weekday = t.weekday(today),
-                // (0.35 bug hunt) The Hijri date of the place, as on the watch's home screen, its tile and its Hijri
-                // complication (0.25): until 0.34 the watch's own date, a day ahead or behind for some hours when the
-                // place chosen is in another time zone (the watch in Dubai, London chosen: the next day from 20:00).
-                hijri = config?.let { t.hijri(HijriDate.of(placeToday, it.hijriAdjust)) } ?: t.hijri(HijriDate.of(today)),
+                hijri = t.hijri(hijriToday),
                 next = next, prayers = prayers, sun = sun,
                 qibla = qibla?.let { t.qibla(it.bearingDeg) }, qiblaDeg = qibla?.bearingDeg?.toFloat(),
                 battery = battery?.let { t.percent(it) }, batteryLevel = battery,
@@ -163,8 +179,12 @@ data class FaceData(
                 steps = health?.steps?.takeIf { it >= 0 }?.let(t::grouped) ?: FaceHealth.UNKNOWN,
                 stepsUnit = health?.steps?.takeIf { it >= 0 }?.let { w.stepsUnit(it) } ?: w.stepsUnit,
                 healthSample = health?.sample == true,
+                moon = moon,
             )
         }
+
+        /** Where the Moon is seen from before the watch has a place (its phase is the same everywhere to within a few hours). */
+        private val MAKKAH = com.noor.prayer.GeoPoint(21.4225, 39.8262, 277.0)
     }
 }
 

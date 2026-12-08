@@ -90,7 +90,7 @@
     <string name="studio_st_health_t">Permitir frecuencia cardiaca y pasos</string>
     <string name="studio_st_health_d">En tu reloj: abre Minhad, luego Ajustes y luego Esfera.</string>
     <string name="studio_st_unsupported_t">Este reloj no puede usar Minhad Studio</string>
-    <string name="studio_st_unsupported_d">Un reloj que vino con Wear OS 6 usa las esferas de Minhad de la página Galaxy Watch.</string>
+    <string name="studio_st_unsupported_d">Un reloj que vino con Wear OS 6 usa las esferas de Minhad de la página Reloj.</string>
     <string name="studio_st_failed_t">No se pudo enviar</string>
     <string name="studio_st_failed_d">Wear OS no respondió en este teléfono.</string>
     <string name="studio_try_again">Reintentar</string>

@@ -40,9 +40,10 @@ object FaceWff {
         when (t.background) {
             Background.BLACK -> Unit
             Background.SOLID -> body.append("""<PartDraw x="0" y="0" width="$SIZE" height="$SIZE"><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse x="0" y="0" width="$SIZE" height="$SIZE"><Fill color="${color(t.bg1)}"/></Ellipse></PartDraw>""")
-            Background.GRADIENT, Background.DUNES -> body.append("""<PartDraw x="0" y="0" width="$SIZE" height="$SIZE"><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse x="0" y="0" width="$SIZE" height="$SIZE"><Fill color="${color(t.bg2)}"><RadialGradient centerX="225" centerY="96" radius="400" colors="${color(t.bg1)} ${color(t.bg2)}" positions="0 1"/></Fill></Ellipse></PartDraw>""")
+            Background.GRADIENT, Background.DUNES, Background.STARS, Background.PATTERN -> body.append("""<PartDraw x="0" y="0" width="$SIZE" height="$SIZE"><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse x="0" y="0" width="$SIZE" height="$SIZE"><Fill color="${color(t.bg2)}"><RadialGradient centerX="225" centerY="96" radius="400" colors="${color(t.bg1)} ${color(t.bg2)}" positions="0 1"/></Fill></Ellipse></PartDraw>""")
         }
         if (t.background == Background.DUNES) unsupported += "background:dunes (needs the picture packed as a resource)"
+        if (t.background == Background.STARS || t.background == Background.PATTERN) unsupported += "background:${t.background.id} (drawn as the gradient)"
 
         when (d.edge) {
             Edge.NONE -> Unit
@@ -86,7 +87,7 @@ object FaceWff {
                 Element.HIJRI -> complication(HIJRI, "LONG_TEXT", "TEXT")
                 Element.NEXT_PRAYER, Element.COUNTDOWN, Element.PRAYER_GAUGE -> complication(NEXT, "SHORT_TEXT", if (p.element == Element.NEXT_PRAYER) "TITLE" else "TEXT")
                 Element.QIBLA -> complication(QIBLA, "SHORT_TEXT", "TEXT")
-                Element.PRAYER_TIMES, Element.SUN_ARC -> unsupported += "element:${p.element.id}"
+                Element.PRAYER_TIMES, Element.SUN_ARC, Element.MOON -> unsupported += "element:${p.element.id}"
                 Element.NONE -> Unit
             }
         }

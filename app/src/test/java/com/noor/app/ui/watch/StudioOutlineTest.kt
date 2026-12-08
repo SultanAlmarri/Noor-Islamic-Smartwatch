@@ -94,7 +94,7 @@ class StudioOutlineTest {
         assertEquals(Marks.MINUTES, FaceTemplates.CLASSIC.makingRoomAtEdge(Slot.UPPER).marks)
         assertEquals(FaceTemplates.CLASSIC, FaceTemplates.CLASSIC.makingRoomAtEdge(Slot.LEFT))
         // Every preset with numbers has their room.
-        for (d in FaceTemplates.all + FaceTemplates.retired) if (d.marks == Marks.NUMERALS) assertTrue(d.id, d.roomForNumbers)
+        for (d in FaceTemplates.all + FaceTemplates.retired) if (d.marks.numbers) assertTrue(d.id, d.roomForNumbers)
         // On an analogue face numbers are numbers, and the hands stay as they are.
         val classic = FaceTemplates.CLASSIC
         assertEquals(classic.copy(marks = Marks.DOTS), classic.withMarks(Marks.DOTS))

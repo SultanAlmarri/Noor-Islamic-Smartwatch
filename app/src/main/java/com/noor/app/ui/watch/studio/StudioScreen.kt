@@ -29,13 +29,13 @@ class StudioActions(
  * door: the view model's state, and the watch as the phone sees it now, handed to the page.
  */
 @Composable
-fun StudioScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: StudioViewModel = viewModel()) {
+fun StudioScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: StudioViewModel = viewModel(), startCustomising: Boolean = false) {
     val s by vm.state.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
     val watches by vm.watches.collectAsStateWithLifecycle()
     StudioHome(
         contentPadding, s, config, studioStatus(s, watches), watchLink(watches),
         StudioActions(vm::edit, vm::undo, vm::redo, vm::select, vm::ambient, vm::use, vm::save, vm::delete, { vm.send() }, vm::rename, vm::restore),
-        onBack,
+        onBack, startCustomising = startCustomising, doneLeaves = startCustomising,
     )
 }

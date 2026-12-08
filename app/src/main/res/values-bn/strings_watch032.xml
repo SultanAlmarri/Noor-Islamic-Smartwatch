@@ -2,7 +2,7 @@
 <!-- The Galaxy Watch page's install guide. Bengali (bn), 0.34 beta. Watch menus are named in Bengali with the English
      in brackets where a reader must find the exact item (Samsung's Bengali wording was not checked on a watch). -->
 <resources>
-    <string name="watch_no_store">আপনার ফোনের অ্যাপ স্টোর খুলে Galaxy Wearable খুঁজুন।</string>
+    <string name="watch_no_store">আপনার ফোনের অ্যাপ স্টোর খুলে ঘড়ির অ্যাপ খুঁজুন: Galaxy Wearable, Pixel Watch বা Wear OS।</string>
 
     <string name="guide_title">আপনার ঘড়িতে Minhad</string>
     <string name="guide_lead">ঘড়ির জন্য Minhad একটি আলাদা ছোট অ্যাপ। যতদিন এটি Play Store-এ না আসে, ততদিন একবার কম্পিউটার থেকে ঘড়িতে দিতে হয়। এতে প্রায় দশ মিনিট লাগে; আবার করতে হয় শুধু আপডেটের জন্য।</string>
@@ -11,7 +11,7 @@
     <string name="guide_step_of">ধাপ %1$s</string>
 
     <string name="guide_pair_title">আপনার ঘড়ি এই ফোনের সাথে পেয়ার করুন</string>
-    <string name="guide_pair_body">Galaxy Wearable অ্যাপ খুলে ঘড়ি সংযুক্ত করুন। Bluetooth চালু রাখুন।</string>
+    <string name="guide_pair_body">এই ফোনে আপনার ঘড়ির অ্যাপ খুলুন (Galaxy Watch-এর জন্য Galaxy Wearable, Pixel Watch-এর জন্য Pixel Watch, অন্য ঘড়ির জন্য Wear OS) এবং ঘড়ি সংযুক্ত করুন। Bluetooth চালু রাখুন।</string>
 
     <string name="guide_dev_title">ঘড়িতে ডেভেলপার মোড চালু করুন</string>
     <string name="guide_dev_body">ঘড়িতে “সেটিংস” খুলুন, তারপর “ঘড়ি সম্পর্কে” (About watch), তারপর “সফটওয়্যার তথ্য” (Software information)। “সফটওয়্যার সংস্করণ” (Software version)-এ পাঁচবার ট্যাপ করুন, যতক্ষণ না ঘড়ি জানায় যে ডেভেলপার মোড চালু হয়েছে।</string>
@@ -30,9 +30,9 @@
     <string name="guide_send_note">প্রথম লাইনে “নতুন ডিভাইস পেয়ার করুন”-এর ঠিকানা। দ্বিতীয়টিতে “ওয়্যারলেস ডিবাগিং” স্ক্রিনের নিজের ঠিকানা: এর পোর্ট আলাদা।</string>
 
     <string name="guide_open_title">ঘড়িতে Minhad খুলুন</string>
-    <string name="guide_open_body">Minhad এখন ঘড়ির অ্যাপগুলোর মধ্যে আছে। একবার খুলুন। এই ফোনে ফিরে এলে Galaxy Watch পাতার প্রতিটি ধাপ সবুজ হয়ে যায়, আর আপনার নামাজের সেটিংস নিজে থেকেই ঘড়িতে পৌঁছে যায়।</string>
+    <string name="guide_open_body">Minhad এখন ঘড়ির অ্যাপগুলোর মধ্যে আছে। একবার খুলুন। এই ফোনে ফিরে এলে ঘড়ি পাতার প্রতিটি ধাপ সবুজ হয়ে যায়, আর আপনার নামাজের সেটিংস নিজে থেকেই ঘড়িতে পৌঁছে যায়।</string>
 
     <string name="guide_after">শেষ হলে ঘড়িতে “ওয়্যারলেস ডিবাগিং” আবার বন্ধ করে দিন।</string>
-    <string name="guide_play">Minhad Play Store-এ এলে এ সবকিছু Galaxy Watch পাতায় একটি বোতাম হয়ে যাবে: “ঘড়িতে ইনস্টল করুন”। কম্পিউটার লাগবে না।</string>
+    <string name="guide_play">Minhad Play Store-এ এলে এ সবকিছু ঘড়ি পাতায় একটি বোতাম হয়ে যাবে: “ঘড়িতে ইনস্টল করুন”। কম্পিউটার লাগবে না।</string>
     <string name="guide_done">সম্পন্ন</string>
 </resources>

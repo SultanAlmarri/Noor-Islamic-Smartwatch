@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.35: the Watch page for every Wear OS watch ("Edit face", "All faces", the companion app by the phone's maker),
+     and Minhad Studio's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
+     four presets). -->
+<resources>
+    <string name="watch_get_companion">Dapatkan %1$s</string>
+    <string name="watch_edit_face">Edit tampilan</string>
+    <string name="watch_all_faces">Semua tampilan</string>
+    <string name="studio_el_moon">Bulan</string>
+    <string name="studio_bg_stars">Bintang</string>
+    <string name="studio_bg_pattern">Geometris</string>
+    <string name="studio_marks_bars">Batang</string>
+    <string name="studio_marks_quarters">Seperempat</string>
+    <string name="studio_pal_ruby">Rubi</string>
+    <string name="studio_pal_sage">Hijau keabuan</string>
+    <string name="studio_pal_copper">Tembaga</string>
+    <string name="studio_pal_ivory">Gading</string>
+    <string name="studio_tpl_night">Malam</string>
+    <string name="studio_tpl_mosaic">Mozaik</string>
+    <string name="studio_tpl_daylight">Siang</string>
+    <string name="studio_tpl_pilot">Pilot</string>
+    <string name="studio_tpl_night_desc">Bulan malam ini dan hari Hijriah di bawah langit berbintang</string>
+    <string name="studio_tpl_mosaic_desc">Jarum di atas pola bintang geometris, dengan Bulan</string>
+    <string name="studio_tpl_daylight_desc">Lintasan Matahari, dan sepanjang hari di sekeliling tepi</string>
+    <string name="studio_tpl_pilot_desc">Jarum dan batang tebal, pengukur salat, dan baterai</string>
+    <!-- 0.35: changes reach the watch by themselves while the editor is open (the owner: "in real time"). -->
+    <string name="studio_live">Langsung di jam tangan Anda</string>
+</resources>

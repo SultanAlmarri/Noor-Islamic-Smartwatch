@@ -15,7 +15,7 @@
     <!-- long -->
     <string name="set_location">Definir ubicación</string>
 
-    <string name="watch_title">Galaxy Watch</string>
+    <string name="watch_title">Reloj</string>
 
     <string name="settings_location">Ubicación</string>
     <string name="background_updates">Actualizar en segundo plano</string>
@@ -96,7 +96,7 @@
     <string name="bg_perm_continue">Continuar</string>
     <string name="bg_perm_not_now">Ahora no</string>
     <string name="watch_checking">Buscando tu reloj…</string>
-    <string name="watch_no_wear_os">Instala la app Galaxy Wearable y vincula tu reloj; después vuelve aquí.</string>
+    <string name="watch_no_wear_os">Instala la app de tu reloj en este teléfono (Galaxy Wearable, Pixel Watch o Wear OS) y vincula tu reloj; después vuelve aquí.</string>
     <string name="watch_not_sent">Ajustes aún no enviados</string>
     <string name="watch_sync_failed">No se pudieron pasar los ajustes a Wear OS. Inténtalo de nuevo.</string>
     <string name="watch_needs_location">Primero elige una ubicación</string>
@@ -141,7 +141,7 @@
     <string name="cal_live">Precisión actual: %1$s</string>
     <string name="watch_no_wear_os_title">Primero configura tu reloj</string>
     <string name="watch_none_title">Tu reloj aún no está conectado</string>
-    <string name="watch_none_body">Vincula tu reloj con la app Galaxy Wearable y vuelve aquí.</string>
+    <string name="watch_none_body">Vincula tu reloj con su app en este teléfono (Galaxy Wearable, Pixel Watch o Wear OS) y vuelve aquí.</string>
     <string name="watch_generic_name">Tu reloj</string>
     <string name="watch_connected_short">Conectado</string>
     <string name="watch_not_connected_short">Sin conexión ahora</string>
@@ -342,7 +342,7 @@
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
     <string name="vibration_setting">Vibración</string>
     <string name="kw_vibration">vibración vibrar háptica toque respuesta</string>
-    <string name="kw_watch">Galaxy Wear OS reloj inteligente esfera tarjeta complicación</string>
+    <string name="kw_watch">Wear OS reloj inteligente esfera tarjeta complicación Galaxy Pixel</string>
     <string name="lib_region_haramain">La Meca y Medina</string>
     <string name="lib_region_middle_east">Oriente Medio</string>
     <string name="lib_region_africa">África</string>
@@ -616,7 +616,6 @@
     <string name="basis_recognised">Un método muy usado: no implica ningún horario oficial.</string>
     <string name="basis_manual">El método que elegiste.</string>
     <string name="hijri_today_is">Hoy: %s</string>
-    <string name="watch_get_wearable">Obtener Galaxy Wearable</string>
     <string name="watch_how_to">Cómo poner Minhad en tu reloj</string>
     <string name="qibla_figure8">Mueve el teléfono trazando un 8</string>
     <string name="adhan_action_notifications">Activar notificaciones</string>

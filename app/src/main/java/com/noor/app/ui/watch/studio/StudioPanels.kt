@@ -235,7 +235,7 @@ private fun elementPicture(
 
 /** The place an element is pictured in: the small round ones where they are drawn as a dial, the rest in the middle. */
 private fun pictureSlot(e: Element): Slot = when (e) {
-    Element.PRAYER_GAUGE, Element.QIBLA, Element.BATTERY -> Slot.LEFT
+    Element.PRAYER_GAUGE, Element.QIBLA, Element.BATTERY, Element.MOON -> Slot.LEFT
     Element.SUN_ARC -> Slot.UPPER
     else -> Slot.CENTER
 }
@@ -251,6 +251,20 @@ private val PictureSize = Modifier.fillMaxWidth(0.86f).widthIn(max = 76.dp).aspe
  * phone, large type, Arabic), and its neighbours keep the same height (round 2: "Night dunes" was cut at 360 dp).
  */
 private val TileRow = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max)
+
+/**
+ * (0.35) Choices as rows of [across] pictures, every row as tall as its tallest; a short last row keeps the others'
+ * widths (empty room at its end), so a picture is the same size everywhere in the tab.
+ */
+@Composable
+internal fun <T> TileGrid(items: List<T>, across: Int, tile: @Composable RowScope.(T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in items.chunked(across)) Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (it in row) tile(it)
+            repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
 
 /** One choice as a picture with its name under it; the chosen one in gold. */
 @Composable
@@ -351,8 +365,10 @@ internal fun ColoursPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateT
     }
     Spacer(Modifier.height(16.dp))
     PanelHeader(stringResource(R.string.studio_background))
-    Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (b in Background.entries) PictureTile(backgroundName(b), t.background == b, { a.edit { it.copy(theme = it.theme.copy(background = b)) } }) {
+    // (0.35: six grounds, the stars and the geometric pattern added: two rows of three, each picture still large enough
+    // to tell them apart.)
+    TileGrid(Background.entries, 3) { b ->
+        PictureTile(backgroundName(b), t.background == b, { a.edit { it.copy(theme = it.theme.copy(background = b)) } }) {
             FaceThumb(remember(t, b) { FaceDesign(theme = t.copy(background = b)) }, config, clock, PictureSize, arabic = arabic)
         }
     }
@@ -430,7 +446,8 @@ internal val FaceDesign.roomForNumbers: Boolean get() = at(Slot.UPPER) == null &
  * Not offered without [roomForNumbers] (the face is returned as it is).
  */
 internal fun FaceDesign.withMarks(m: Marks): FaceDesign {
-    if (m != Marks.NUMERALS) return copy(marks = m)
+    // (0.35: the quarters' numerals are numerals too: the same room, the same hands.)
+    if (!m.numbers) return copy(marks = m)
     if (!roomForNumbers) return this
     var d = if (!hasDigitalTime) copy(marks = m) else copy(marks = m, hands = if (hands == Hands.NONE) Hands.CLASSIC else hands).withoutDigitalTime()
     for (s in listOf(Slot.TOP, Slot.BOTTOM)) d.at(s)?.let { p ->
@@ -441,11 +458,11 @@ internal fun FaceDesign.withMarks(m: Marks): FaceDesign {
 
 /** Something put at the face's Top or Bottom while hour numbers stand round the edge: the numbers become lines. */
 internal fun FaceDesign.makingRoomAtEdge(slot: Slot): FaceDesign =
-    if (marks == Marks.NUMERALS && (slot == Slot.UPPER || slot == Slot.LOWER)) copy(marks = Marks.MINUTES) else this
+    if (marks.numbers && (slot == Slot.UPPER || slot == Slot.LOWER)) copy(marks = Marks.MINUTES) else this
 
 /** The time in numbers put in a place: the hands give way, and hour numbers (which would ring it) become lines. */
 internal fun FaceDesign.makingRoomForDigitalTime(): FaceDesign =
-    if (hands == Hands.NONE && marks != Marks.NUMERALS) this else copy(hands = Hands.NONE, marks = if (marks == Marks.NUMERALS) Marks.MINUTES else marks)
+    if (hands == Hands.NONE && !marks.numbers) this else copy(hands = Hands.NONE, marks = if (marks.numbers) Marks.MINUTES else marks)
 
 /** A line that says what a choice will do to the rest of the face, before it is made. */
 @Composable
@@ -473,9 +490,9 @@ internal fun DialPanel(d: FaceDesign, config: WatchConfig?, clock: ZonedDateTime
     }
     Spacer(Modifier.height(14.dp))
     PanelHeader(stringResource(R.string.studio_marks2))
-    if (!d.roomForNumbers && d.marks != Marks.NUMERALS) SteerNote(stringResource(R.string.studio_numbers_room))
-    Row(TileRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (m in Marks.entries) PictureTile(marksName(m), d.marks == m, { a.edit { it.withMarks(m) } }, enabled = m != Marks.NUMERALS || d.roomForNumbers) {
+    if (!d.roomForNumbers && !d.marks.numbers) SteerNote(stringResource(R.string.studio_numbers_room))
+    TileGrid(Marks.entries, 3) { m ->
+        PictureTile(marksName(m), d.marks == m, { a.edit { it.withMarks(m) } }, enabled = !m.numbers || d.roomForNumbers) {
             FaceThumb(remember(bare, m) { bare.copy(marks = m) }, config, shown, PictureSize, arabic = arabic)
         }
     }
