@@ -93,8 +93,10 @@ internet connection, the service you connect to sees your device's IP address.
    position your prayer times are for, rounded to about 5 km (0.05 degrees), and its time zone are sent to
    Open-Meteo (`api.open-meteo.com` for the forecast, `air-quality-api.open-meteo.com` for the air and dust from
    Copernicus CAMS, `marine-api.open-meteo.com` for the sea), together with the app's name and version, about every
-   30 minutes while the home screen is open. The answer is kept on your device only. Turning the switch off stops it
-   and deletes the kept forecast.
+   30 minutes while the home screen is open, and about once an hour in the background while the switch is on (with a
+   network and not on a low battery). The answer is kept on your device only. **Weather alerts** (off unless you turn
+   them on, under the same switch) are worked out on your device from that same forecast: nothing more is sent for
+   them. Turning the switch off stops it, deletes the kept forecast and takes down any weather alert.
    **The weather map** (on the weather page, with the switch on): to draw the weather over the area on screen, the
    corners of that area and a grid of points across it (at least about 10 km apart) are sent to the same Open-Meteo
    services, when the map card is shown and when you move the map, at most once an hour for the same area. The map
@@ -277,8 +279,10 @@ Minhad · minhad.app@gmail.com
 4. **الطقس الحقيقي، إن شغّلته فقط** (الإعدادات، الشاشة الرئيسية، «الطقس الحقيقي»؛ متوقف ما لم تشغّله). يُرسَل الموقع
    الذي تُحسب له مواقيت صلاتك، مقرّبًا إلى نحو 5 كيلومترات (0.05 درجة)، ومنطقته الزمنية إلى Open-Meteo
    (‏`api.open-meteo.com` للتوقعات، و‏`air-quality-api.open-meteo.com` لجودة الهواء والغبار من Copernicus CAMS،
-   و‏`marine-api.open-meteo.com` للبحر)، مع اسم التطبيق وإصداره، كل 30 دقيقة تقريبًا ما دامت الشاشة الرئيسية مفتوحة.
-   ويُحفظ الرد على جهازك فقط. وإيقاف المفتاح يوقف ذلك ويحذف التوقعات المحفوظة.
+   و‏`marine-api.open-meteo.com` للبحر)، مع اسم التطبيق وإصداره، كل 30 دقيقة تقريبًا ما دامت الشاشة الرئيسية مفتوحة،
+   ونحو مرة كل ساعة في الخلفية ما دام المفتاح مشغّلًا (مع وجود اتصال بالشبكة وألّا تكون البطارية منخفضة). ويُحفظ الرد على
+   جهازك فقط. أما **تنبيهات الطقس** (متوقفة ما لم تشغّلها، تحت المفتاح نفسه) فتُحسب على جهازك من التوقعات نفسها، ولا يُرسَل
+   لأجلها شيء إضافي. وإيقاف المفتاح يوقف ذلك ويحذف التوقعات المحفوظة ويزيل أي تنبيه طقس.
    **خريطة الطقس** (في صفحة الطقس، والمفتاح مشغّل): لرسم الطقس فوق المنطقة الظاهرة على الشاشة تُرسَل حدود تلك المنطقة
    وشبكة من النقاط فيها (يفصل بينها 10 كيلومترات على الأقل تقريبًا) إلى خدمات Open-Meteo نفسها، عند ظهور بطاقة الخريطة
    وعند تحريك الخريطة، ومرة في الساعة على الأكثر للمنطقة نفسها. وتُحمَّل الخريطة نفسها (السواحل والحدود والطرق وأسماء

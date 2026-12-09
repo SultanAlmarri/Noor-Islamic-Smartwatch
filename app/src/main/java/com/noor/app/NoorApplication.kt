@@ -214,6 +214,9 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
             // (0.35 bug hunt) The alarms armed again twice a day, should Android have removed them (exact alarms revoked).
             runCatching { com.noor.app.data.AlertsSafetyWorker.ensure(this@NoorApplication) }
         }
+        // (0.36, weather alerts) The weather's background refresh follows the Real weather switch; each new forecast is
+        // handed on (alerts; the widgets and the watch hook in there): com.noor.app.weather.WeatherUpdates.
+        runCatching { com.noor.app.weather.WeatherUpdates.start(this) }
         // Re-arm alerts whenever anything that changes the times or the choices changes (place, authority, offsets,
         // alert settings). Debounced so dragging a slider does not re-arm on every step.
         container.scope.launch {

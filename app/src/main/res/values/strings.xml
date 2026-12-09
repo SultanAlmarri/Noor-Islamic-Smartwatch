@@ -1269,4 +1269,33 @@
     <string name="wx_about_pressure">Air pressure at sea level. Steady or rising pressure usually means settled weather; a quick fall often comes before wind or rain.</string>
     <string name="wx_about_air">The US Air Quality Index combines fine particles, dust and gases. In the Gulf, dust raises it most, through the larger particles (PM10).</string>
     <string name="wx_about_sun">The Sun\'s real height through the day where you are, worked out by Minhad. The gold marks are the prayers: Fajr and Isha when the Sun is far below the horizon, Asr when shadows grow long.</string>
+    <!-- 0.36 weather alerts (plan/036-alerts): Minhad's own weather alerts and their Settings -->
+    <string name="wxa_title_thunder">Thunderstorms possible</string>
+    <string name="wxa_title_rain">Rain likely</string>
+    <string name="wxa_title_dust">Dusty air</string>
+    <string name="wxa_title_fog">Fog likely</string>
+    <string name="wxa_title_heat">Extreme heat</string>
+    <string name="wxa_title_wind">Strong wind</string>
+    <string name="wxa_from">From %1$s</string>
+    <string name="wxa_from_until">%1$s – %2$s</string>
+    <string name="wxa_now_until">Now, until %1$s</string>
+    <string name="wxa_tomorrow">%1$s tomorrow</string>
+    <string name="wxa_thunder_v">From %1$s, %2$s chance of rain</string>
+    <string name="wxa_fog_fajr">Around Fajr, %1$s – %2$s</string>
+    <string name="wxa_vis_down">visibility down to %1$s</string>
+    <string name="wxa_heat_v">Feels like up to %1$s, %2$s – %3$s</string>
+    <string name="wxa_heat_now">Feels like up to %1$s, until %2$s</string>
+    <string name="wxa_wind_v">Gusts up to %1$s from %2$s</string>
+    <string name="wxa_wind_now">Gusts up to %1$s, until %2$s</string>
+    <string name="wxa_not_official">Minhad forecast, not an official warning</string>
+    <string name="wxa_channel">Weather alerts</string>
+    <string name="wxa_channel_desc">Minhad\'s own forecast of storms, rain, dust, fog, heat and wind where your prayer times are for. Not official warnings.</string>
+    <string name="wxa_switch">Weather alerts</string>
+    <string name="wxa_switch_desc">From Minhad\'s forecast, not official warnings. Each comes once, and stays quiet at night unless it is close.</string>
+    <string name="wxa_kind_thunder">Thunderstorms</string>
+    <string name="wxa_kind_rain">Rain</string>
+    <string name="wxa_kind_dust">Dust and sand</string>
+    <string name="wxa_kind_fog">Fog and low visibility</string>
+    <string name="wxa_kind_heat">Extreme heat</string>
+    <string name="wxa_kind_wind">Strong wind</string>
 </resources>

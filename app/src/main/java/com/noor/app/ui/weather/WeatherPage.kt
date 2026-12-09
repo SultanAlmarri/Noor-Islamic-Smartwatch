@@ -319,6 +319,8 @@ fun WeatherCards(
         // the day in a line over its hours; Samsung's small swiped notes; the days; the details, most useful first;
         // then the Sun and the Moon (after the details, as Samsung and Apple have them); where it comes from.
         Urgent(r, units) { open(it, r.today) }
+        // (0.36, weather alerts) Thunder, fog, heat and wind, as the notifications say them; a notification's tap opens its detail.
+        WeatherAlertNotes(r, units) { open(it, r.today) }
         HoursCard(r, units, at)
         if (onOpenMap != null) com.noor.app.ui.weather.map.WeatherMapCard(point, units, onOpenMap)
         DaysCard(r, units) { open(Detail.TEMP, it) }

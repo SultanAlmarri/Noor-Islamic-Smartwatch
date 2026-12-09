@@ -424,6 +424,8 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             runCatching { openTab(r) }
             // (0.35) "Update Minhad on your watch" (watchinstall/WatchUpdateNotifier.kt): the Watch page.
             if (open == "WATCH") runCatching { nav.navigate(Routes.WATCH) }
+            // (0.36, weather alerts) A weather alert's tap ("WEATHER:RAIN"): the weather page, at its detail.
+            if (open.startsWith("WEATHER")) com.noor.app.ui.weather.WeatherAlertsNav.open(open)
         }
         onWidgetOpened()
     }

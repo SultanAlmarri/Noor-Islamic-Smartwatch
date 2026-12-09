@@ -1298,4 +1298,33 @@
     <string name="wx_about_pressure">الضغط الجوي عند مستوى البحر. الضغط الثابت أو المرتفع يعني عادة جوًا مستقرًا، والهبوط السريع يسبق غالبًا الرياح أو المطر.</string>
     <string name="wx_about_air">مؤشر جودة الهواء الأمريكي يجمع الجسيمات الدقيقة والغبار والغازات. في الخليج يرفعه الغبار أكثر من غيره، عبر الجسيمات الأكبر (PM10).</string>
     <string name="wx_about_sun">ارتفاع الشمس الحقيقي خلال اليوم في مكانك، كما يحسبه منهاد. العلامات الذهبية هي أوقات الصلاة: الفجر والعشاء حين تكون الشمس تحت الأفق بكثير، والعصر حين تطول الظلال.</string>
+    <!-- 0.36 weather alerts (plan/036-alerts): Minhad's own weather alerts and their Settings -->
+    <string name="wxa_title_thunder">عواصف رعدية محتملة</string>
+    <string name="wxa_title_rain">يُرجَّح هطول المطر</string>
+    <string name="wxa_title_dust">غبار في الأجواء</string>
+    <string name="wxa_title_fog">يُرجَّح تكوّن الضباب</string>
+    <string name="wxa_title_heat">حرّ شديد</string>
+    <string name="wxa_title_wind">رياح قوية</string>
+    <string name="wxa_from">من %1$s</string>
+    <string name="wxa_from_until">%1$s – %2$s</string>
+    <string name="wxa_now_until">الآن، حتى %1$s</string>
+    <string name="wxa_tomorrow">%1$s غدًا</string>
+    <string name="wxa_thunder_v">من %1$s، واحتمال المطر %2$s</string>
+    <string name="wxa_fog_fajr">قرابة الفجر، %1$s – %2$s</string>
+    <string name="wxa_vis_down">وقد تنخفض الرؤية إلى %1$s</string>
+    <string name="wxa_heat_v">تصل الحرارة المحسوسة إلى %1$s، %2$s – %3$s</string>
+    <string name="wxa_heat_now">تصل الحرارة المحسوسة إلى %1$s حتى %2$s</string>
+    <string name="wxa_wind_v">هبّات تصل إلى %1$s من %2$s</string>
+    <string name="wxa_wind_now">هبّات تصل إلى %1$s حتى %2$s</string>
+    <string name="wxa_not_official">توقعات منهاد، وليست تحذيرًا رسميًا</string>
+    <string name="wxa_channel">تنبيهات الطقس</string>
+    <string name="wxa_channel_desc">توقعات منهاد للعواصف والمطر والغبار والضباب والحر والرياح في المكان الذي تُحسب له مواقيت صلاتك. ليست تحذيرات رسمية.</string>
+    <string name="wxa_switch">تنبيهات الطقس</string>
+    <string name="wxa_switch_desc">من توقعات منهاد، وليست تحذيرات رسمية. يصل كل تنبيه مرة واحدة، ولا يزعجك ليلًا إلا إذا اقترب.</string>
+    <string name="wxa_kind_thunder">العواصف الرعدية</string>
+    <string name="wxa_kind_rain">المطر</string>
+    <string name="wxa_kind_dust">الغبار والرمال</string>
+    <string name="wxa_kind_fog">الضباب وضعف الرؤية</string>
+    <string name="wxa_kind_heat">الحر الشديد</string>
+    <string name="wxa_kind_wind">الرياح القوية</string>
 </resources>

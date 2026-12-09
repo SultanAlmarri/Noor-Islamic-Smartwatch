@@ -232,6 +232,8 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenWeath
                         listOf(false to stringResource(R.string.wx_celsius), true to stringResource(R.string.wx_fahrenheit)), s.fahrenheit) { vm.setFahrenheit(it) }
                     SettingsDivider()
                     SettingsItem(Icons.Rounded.WbSunny, stringResource(R.string.wx_open), null, onClick = onOpenWeather)
+                    // (0.36, weather alerts) The weather alerts switch and its kinds.
+                    WeatherAlertRows()
                 }
             }
         }
