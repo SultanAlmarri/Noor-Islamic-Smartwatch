@@ -55,33 +55,49 @@ The page is one scroll over the fixed sky. Pictures: `a_top`, `a_days`, `a_tiles
   code**: Open-Meteo's code said "clear" under 96 % high cloud in our test, so Minhad works it out itself (rain if
   ≥ 0.2 mm; else the cover = the largest of low, 0.9 × middle and 0.4 × high cloud; cloudy ≥ 85 %, mostly cloudy
   ≥ 55 %, hazy when dust ≥ 60 µg/m³ and the cover is under 30 %, partly cloudy ≥ 20 %, else sunny or clear).
-- High and low of the day.
+- High and low of the day. **At night** (from Maghrib until Fajr) it gives what is still ahead instead: "L 22° tonight ·
+  H 24° tomorrow" (picture `d_top`).
 - While dragging (below): a gold pill "Today, 5:27 PM · Forecast" (or "Earlier: model estimate" for the past), so it
   is never mistaken for now.
+- While dragging, a smaller line under the pill says "Let go to return to now".
 - On scroll the hero shrinks into the top bar: "Dubai · 27° Partly cloudy" on frosted glass that also covers the
-  status bar.
+  status bar, with a soft fade at its lower edge so the cards slide under it.
 
 ### 2. The day told through the prayers (the heart of the app)
 
 One card, two parts:
-- **One sentence** that says what matters today, written on the phone from the data: the feel of the day, the wind
-  and when it turns (told by prayer: "after Asr"), gusts if strong, rain if any, and how tomorrow differs. At night it
-  speaks of the night: "Partly cloudy tonight and cooling to 22° by Fajr." Rules: at most three short sentences; only
-  facts the data hold; no advice about worship (refused features below).
-- **The five prayers**, each with its time, the sky at that minute (a sign) and the temperature. Under a prayer: the
-  chance of rain when 20 % or more (blue), else the wind with its sign when 25 km/h or more.
+- **One sentence** that says what matters today, **generated on the phone from the data, never a fixed text**: the
+  feel of the day and its peak by prayer ("peaking at 30° around Dhuhr"), the wind and when it turns (told by prayer:
+  "after Asr"; a turn counts when the wind settles 80° or more away from where it blows now, for two hours running),
+  dust if it rises, gusts if 40 km/h or more, rain if any, and how tomorrow differs. When the dust and the turn come at
+  the same prayer the time is said once ("turns northwest after Asr and brings dust"). Late in the day it speaks of
+  what is left ("Mostly cloudy for the rest of the day; 25° by Maghrib"); at night of the night ("Partly cloudy
+  tonight, cooling to 22° by Fajr. The northwest wind keeps up overnight, gusting to 44 km/h"). Rules: at most three
+  short sentences; only facts the data hold (an early draft said the wind eases after midnight when the data said it
+  did not: every clause is now computed); no advice about worship (refused features below).
+- **The five prayers**, each with its time, the sky at that minute (a sign) and the temperature. Under the prayers:
+  the chance of rain when 20 % or more (blue), else the wind with its sign when 25 km/h or more. When one prayer
+  needs this row, all five show it, so the row reads as one line.
+  - The prayer whose time we are in carries a small "Now" under it (picture `b_top`: Asr).
   - The next prayer is framed in gold; prayers already past are dimmed (Fajr counts as past from sunrise).
-  - **An hour after Isha the card turns to tomorrow** ("Tomorrow" above it; Fajr framed): at night nobody needs
-    today's Dhuhr weather, they need tomorrow's Fajr (picture `d_top`).
+  - **An hour after Isha the card turns to tomorrow** ("Tomorrow · Thu 10 Dec" above it, with a calendar sign; Fajr
+    framed): at night nobody needs today's Dhuhr weather, they need tomorrow's Fajr (picture `d_top`).
   - The prayer times are Minhad's own, from the user's calculation settings: the same numbers as the home screen.
 
 ### 3. The next 36 hours
 
 - One column an hour, with **the prayers and the Sun's rising and setting placed between the hours at their exact
   minute** (gold for prayers, white for the Sun). Each hour: the hour, the sky's sign, the temperature, the chance of
-  rain when ≥ 20 %. The temperatures are joined by a smooth line, warm to cool.
+  rain when ≥ 20 %. The temperatures are joined by a smooth line in gold.
+- Every column is the same width (56 dp). **When the Sun rises or sets within 15 minutes of a prayer, the two share
+  one column**: the prayer's gold label, the Sun's sign on the line, and a small "Sunset 5:29" under it (Maghrib in
+  Dubai comes three minutes after sunset: two columns would collide).
+- The line's scale is never tighter than 8° from top to bottom, so a 2° day does not look like a cliff. The row for
+  rain or the Sun's time appears only when a column on screen needs it; otherwise the card is shorter.
+- The strip fades out at its trailing edge (the left edge in Arabic) to show it scrolls.
 - It scrolls sideways. **Dragging it moves the whole page in time**: the sky behind changes to that hour (the same
   sky the home screen shows when dragged), the hero shows that hour, and a gold cursor stands at the exact minute.
+  The cursor carries its time in a gold pill under the line ("5:27"); a Sun label under the cursor gives way to it.
   Letting go springs back to now ("Let go to return to now"). Picture `c_scrub`.
 - Arabic: the hours run right to left; the text stays upright.
 
@@ -90,7 +106,9 @@ One card, two parts:
 - Day, sign, low, a bar for the range, high. The bar sits on one scale for all 15 days and is coloured by
   temperature (cool blue to hot red), with a dot for now on today's bar.
 - **How sure the forecast is, shown honestly**: the bar's lighter ends show how far the different forecast models
-  disagree for that day (from the multi-model data). Narrow = sure; wide = unsure. One line under the list says so.
+  disagree for that day (from the multi-model data). Narrow = sure; wide = unsure. The pale ends are the bar's own
+  colour at 40 %, set off by a small gap, and a small legend in the card's header says what they mean ("Pale ends:
+  where forecasts differ").
 - Fridays say "Jumu'ah" under the day.
 - The day's sign comes from the same cloud-layer rule over the daytime hours, so a day never contradicts its hours.
 - Tapping a day opens it (a later page: its hours, its prayers, its tiles).
@@ -98,37 +116,41 @@ One card, two parts:
 ### 5. Air quality
 
 - The index (US AQI, the scale most users know; the European index in Europe, as a choice), its band in words, a
-  coloured bar with the value on it, one sentence on why (in the Gulf it is nearly always dust) and when it clears.
-- Dust, PM2.5 and PM10 in µg/m³.
+  coloured bar with the value on it.
+- One sentence, generated: the main pollutant and how the index is made ("Main pollutant: fine particles (PM2.5),
+  averaged over 24 hours", since the US AQI for particles is a 24-hour average, which is why it can read 111 while
+  the PM2.5 now is 25 µg/m³), where it is heading by Maghrib and by tomorrow's Fajr, and whether dust rises.
+- A "Now" row: dust, PM2.5 and PM10 in µg/m³, the readings of this hour.
 - Source: Copernicus CAMS through Open-Meteo: a model, not a station. The sources line says so.
 
 ### 6. The tiles (two columns)
 
-Each tile: a small sign and a title in capitals, the value large, one line of meaning. All twelve are in the
-pictures:
+Each tile: a small sign and a title in capitals, the value large, one line of meaning, **every line computed from
+the data**. One card material for all: dark glass (10, 16, 28 at 52 %, blur 24), labels at 72 % white. The wind is
+a full-width card; the other ten are tiles in pairs. All are in the pictures:
 
 | Tile | What it shows | Its line |
 |---|---|---|
-| Feels like | The apparent temperature; "Actual 27°" under it | Why it differs (breeze, sun, humidity) |
-| UV index | Number, band, bar | When to use sun protection, by the clock |
-| Wind | A compass: the arrow points where the wind blows; speed in the centre; N E S W outside the ring; **the Qibla's bearing as a gold diamond on the rim** | Gusts, and "◆ Qibla" |
+| Feels like | The apparent temperature; "Actual 27°" under it | Why it differs (breeze, sun, humidity), or "Close to the actual temperature" |
+| UV index | Number, band, bar | When to use sun protection, by the clock ("from 11 AM to 4 PM"), from the hours with UV 3 or more |
+| Wind (full width, between the first pair and the rest) | The speed large; a compass beside it: the arrow points where the wind blows, N E S W inside the ring, **the Qibla's bearing as a gold diamond on the rim** | Where it comes from and when it turns ("From the south, turning northwest after Asr"), gusts now and the day's strongest with its hour, "◆ The Qibla from Dubai" |
 | Humidity | Percent; the dew point under it | How it feels for the season |
 | Clouds | High, middle and low cover as three bars | What is up there, in words ("Thin high and middle cloud; nothing low") |
 | Visibility | km (mi in °F mode) | Why (dust haze, fog, clear) |
-| Pressure | A gauge with the value | Rising, falling or steady over 3 hours |
-| Sun | The Sun's arc with where it is now; sunrise and sunset under it | — |
+| Pressure | A gauge with the value, "Low" and "High" at its ends | Rising, falling or steady over the past 3 hours, with the change |
+| Sun | The Sun's arc with where it is now; sunrise and sunset under it | Hours of sunshine in the day's daylight ("9 h 20 min of sunshine in 10 h 37 min of daylight") |
 | Moon | The phase as it looks tonight, its name, the Hijri date in gold | The next full or new moon; **tapping opens the Moon section** |
 | Sea | Sea temperature, waves (only near a coast; hidden inland) | Wave height in words |
-| Rainfall | mm in the last 24 hours | When rain is next expected, or "None expected in the next 15 days" |
-| Sunshine | Hours of sun of the day's daylight | What dims it |
+| Rainfall | When rain is next expected, or "No rain / expected in the next 15 days" | mm in the last 24 hours |
 
 ### 7. The sources line (the foot of the page)
 
 - A dot and one sentence on agreement: green "The forecasts agree for today", amber "The forecasts disagree today:
   expect changes", from the model spread.
-- Where each number comes from, in words ("Forecast: ECMWF and other models through Open-Meteo, checked against
-  Dubai airport. Air: Copernicus (CAMS). Sea: Open-Meteo Marine."), the time of the last update, and "Sources and
-  credits ›" (every provider's licence and attribution, as their terms require).
+- Where each number comes from, in words ("Forecast: ECMWF and other models through Open-Meteo. Air: Copernicus
+  (CAMS). Sea: Open-Meteo Marine."), the time of the last update, and "Sources and credits ›" (every provider's
+  licence and attribution, as their terms require). "Checked against Dubai airport" appears only when the page
+  really shows an airport observation (rule 2): the prototype has none, so it does not say it.
 
 ### The Moon section (reached from the Moon tile)
 
@@ -160,7 +182,10 @@ Eid-morning forecast; the last-third-of-the-night sky; special places for Makkah
 ## Language, units, access
 
 - English and Arabic. Arabic mirrors the layout (the topbar, the cards, the hours run right to left); **the sky is
-  never mirrored** (the Sun rises where it rises). Arabic-Indic or Western digits follow the app's setting.
+  never mirrored** (the Sun rises where it rises). Arabic-Indic or Western digits follow the app's setting (Western by
+  default, as on the home screen).
+- In Arabic every temperature is set left to right inside the sentence (Unicode isolates, U+2066 … U+2069), so the
+  degree sign always follows the number ("30°", never "°30").
 - °C or °F; km/h, m/s, mph or knots; mm or inches; hPa or inHg; km or mi. Defaults follow the country.
 - Times in 12 or 24 hours following the app's setting.
 - Large text: tiles grow taller rather than cutting text; the hours keep their widths and shrink their labels last.
@@ -196,6 +221,11 @@ report).
   the radar/satellite map (where a free source exists); rain and fog states of the sky; loading, offline and
   "no data" states; Settings → Real weather; light text mode (the home screen's day look) if the owner wants it.
 - The watch: the complication (the degrees and the sign) and the tile (now, and the next two prayers' weather).
+- Found by the design review, missing against Apple and Samsung: **a page behind each tile** (the day's curve of
+  that value: UV by hour, wind by hour, air by hour, …); **saved places** besides the prayer location (swipe between
+  them); **normals** ("3° cooler than usual for December", from a free climate source); **weather-only
+  notifications** the user turns on (strong wind, dust, rain within the day; never about worship); **home-screen
+  widgets** with the degrees and the next prayer's weather.
 
 ## The prototype
 
@@ -206,7 +236,9 @@ Open-Meteo: forecast, air quality, marine, models; CC BY 4.0), `home.html` (the 
 app's own Robolectric render copied into `home/`, which is git-ignored).
 
 Run the bench server from the repository root (`python tools/sky3d/serve.py 8765`), then open
-`http://127.0.0.1:8765/tools/weather/proto/index.html?scene=a` (query: `scene` a|b|c|d, `lang=ar`, `scrub=1&now=10`,
-`scroll=<px>`). `bash tools/weather/proto/shoot.sh name 'query' …` renders phone-sized PNGs into `proto/out`
+`http://127.0.0.1:8765/tools/weather/proto/index.html?scene=a` (query: `scene` a|b|c|d, `lang=ar`, `digits=arab`,
+`scrub=1&now=10`, `scroll=<px>`). The JSON in `data/` is packed into `data/data.js` by `data/pack.py` (run it after
+refetching), so the page is built at once, with no fetch, and the fonts are preloaded: a screenshot never catches it
+half drawn. `bash tools/weather/proto/shoot.sh name 'query' …` renders phone-sized PNGs into `proto/out`
 (git-ignored) with headless Chrome. The prayer times in the prototype are fixed samples for Dubai, not computed: the
 app will use Minhad's own engine.

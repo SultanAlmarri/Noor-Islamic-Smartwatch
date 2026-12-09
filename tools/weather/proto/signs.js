@@ -30,10 +30,8 @@ const SIGNS = {
   partly_night: () => moonShape(13, 12, 7) + cloudShape(6, 27, 23),
   mostly: () => cloudShape(2, 23, 18, true) + cloudShape(8, 28, 22),
   cloudy: () => cloudShape(4, 25, 25),
-  haze_day: () => sunShape(16, 12, 5.2, false) +
-    [19, 23.5, 28].map((y, i) => `<line x1="${5 + i * 2}" y1="${y}" x2="${27 - i * 2}" y2="${y}" stroke="${C.dust}" stroke-width="2.2" stroke-linecap="round"/>`).join(''),
-  haze_night: () => moonShape(16, 11, 6.5) +
-    [21, 25.5].map((y, i) => `<line x1="${6 + i * 2}" y1="${y}" x2="${26 - i * 2}" y2="${y}" stroke="${C.dust}" stroke-width="2.2" stroke-linecap="round"/>`).join(''),
+  haze_day: () => sunShape(16, 13, 7.5, false) + veil(),
+  haze_night: () => moonShape(16, 12, 7.5) + veil(),
   wind: () => `<g fill="none" stroke="${C.wind}" stroke-width="2.2" stroke-linecap="round">
       <path d="M4 12 H19 a3.5 3.5 0 1 0 -3.5 -3.5"/><path d="M4 18 H24 a3.5 3.5 0 1 1 -3.5 3.5"/><path d="M4 24 H13"/></g>`,
   rain: () => cloudShape(4, 19, 25, true) + [9, 15.5, 22].map(x => `<line x1="${x}" y1="23" x2="${x - 2}" y2="29" stroke="${C.rain}" stroke-width="2.3" stroke-linecap="round"/>`).join(''),
@@ -42,6 +40,12 @@ const SIGNS = {
   sunset: () => `<line x1="3" y1="24" x2="29" y2="24" stroke="${C.sun}" stroke-width="2" stroke-linecap="round"/>` + `<path d="M9 24 A7 7 0 0 1 23 24 Z" fill="url(#gSun)"/>` +
     `<path d="M16 5 V12 M12.5 8.5 L16 12 L19.5 8.5" fill="none" stroke="${C.sun}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
+// a veil of dust: three staggered rows of dots over the lower half of the disc
+function veil() {
+  let v = '';
+  [[18.5, 0], [22.5, 2], [26.5, 0]].forEach(([y, off], r) => { for (let x = 5 + off; x <= 27; x += 4) v += `<circle cx="${x}" cy="${y}" r="${r === 1 ? 1.45 : 1.3}" fill="${C.dust}" opacity="${r === 1 ? 0.95 : 0.8}"/>`; });
+  return v;
+}
 function sign(kind, size = 28) {
   return `<svg class="sign" width="${size}" height="${size}" viewBox="0 0 32 32">${DEFS}${(SIGNS[kind] || SIGNS.cloudy)()}</svg>`;
 }
