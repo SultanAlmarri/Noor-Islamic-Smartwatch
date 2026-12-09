@@ -21,7 +21,8 @@ class WeatherWords(private val context: Context, val config: WatchConfig?, val w
     fun deg(celsius: Float): String {
         if (celsius.isNaN() || w == null) return NONE
         val d = WatchWeather.degrees(celsius, w.fahrenheit)
-        return (if (d < 0) "−" else "") + t.digits(kotlin.math.abs(d).toString()) + "°"
+        // (0.36) Below zero held left to right by a mark on each side: in Arabic "−3°" read "3°−".
+        return if (d < 0) "\u200E−" + t.digits(kotlin.math.abs(d).toString()) + "°\u200E" else t.digits(d.toString()) + "°"
     }
 
     /** The place the weather is for (its first part: "Dubai"), or "" when not known. */

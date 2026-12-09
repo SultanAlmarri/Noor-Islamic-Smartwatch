@@ -90,7 +90,13 @@ class WeatherGlanceWearTest {
         assertTrue(shortAr.contentDescription!!.at().startsWith("الطقس في دبي"))
         // Below zero, with a true minus sign.
         val cold = w.copy(hours = w.hours.map { it.copy(temperature = -2.6f) })
-        assertEquals("−3°", (WeatherComplications.data(ctx, en, cold, ComplicationType.SHORT_TEXT, nowMs) as ShortTextComplicationData).text.at())
+        assertEquals("−3°", (WeatherComplications.data(ctx, en, cold, ComplicationType.SHORT_TEXT, nowMs) as ShortTextComplicationData).text.at().replace("\u200E", ""))
+        // (0.36) As it is seen in a right-to-left line: "−٣°", not "٣°−".
+        val coldAr = (WeatherComplications.data(ctx, ar, cold, ComplicationType.SHORT_TEXT, nowMs) as ShortTextComplicationData).text.at()
+        val b = java.text.Bidi(coldAr, java.text.Bidi.DIRECTION_RIGHT_TO_LEFT)
+        val order: Array<Any> = Array(coldAr.length) { it }
+        java.text.Bidi.reorderVisually(ByteArray(coldAr.length) { b.getLevelAt(it).toByte() }, 0, order, 0, coldAr.length)
+        assertEquals("−٣°", order.map { coldAr[it as Int] }.filter { it != '\u200E' }.joinToString(""))
     }
 
     @Test fun withoutFreshWeatherItSaysSo() {

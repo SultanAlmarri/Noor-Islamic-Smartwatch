@@ -98,8 +98,9 @@ class WeatherGlanceTest {
         val r = WeatherReading(fc, afternoon, zone, prayers)
         assertEquals("${Math.round(r.temperature * 9 / 5 + 32)}°", f.temp)
         assertTrue(c.temp != f.temp)
-        assertEquals("−3°", WeatherWidgets.degrees(en, -3.2f, false))
-        assertEquals("−٣°", WeatherWidgets.degrees(ar, -3.2f, false))
+        // (0.36) Below zero as it is seen: "−3°" in a right-to-left line too (it read "3°−" in Arabic).
+        assertEquals("−3°", com.noor.app.FormatterTest.visualRtl(WeatherWidgets.degrees(en, -3.2f, false)))
+        assertEquals("−٣°", com.noor.app.FormatterTest.visualRtl(WeatherWidgets.degrees(ar, -3.2f, false)))
         assertEquals("27°", WeatherWidgets.degrees(en, -2.8f, true))
         assertEquals("–", WeatherWidgets.degrees(en, Float.NaN, false))
     }
