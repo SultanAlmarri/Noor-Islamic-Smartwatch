@@ -108,6 +108,15 @@ internet connection, the service you connect to sees your device's IP address.
    Canada's radar (`geo.weather.gc.ca`); in the Gulf, the Middle East, Africa, Europe and South Asia, EUMETSAT's
    satellite estimate of the rain (`view.eumetsat.int`). Each learns, as any map service does, the area you look at and
    your IP address; none needs an account or sets an identifier. Nothing is kept beyond the map's own short cache.
+   **Fog and visibility** (the weather page's fog line and its Visibility page, with the switch on): Minhad picks, on
+   your device, the nearest weather station of the German weather service's MOSMIX forecast (within about 50 km of the
+   place your prayer times are for) and the nearest airports (up to three, within about 50 km). It then asks the German
+   weather service, Deutscher Wetterdienst (`opendata.dwd.de`), for that station's forecast file, at most about every
+   three hours, and NOAA's Aviation Weather Center (`aviationweather.gov`) for those airports' latest reports, at most
+   about every 20 minutes, while the weather page is open, together with the app's name and version. No position is
+   sent to either, but the station's number and the airport codes show roughly where the place is (within some tens
+   of kilometres). Deutscher Wetterdienst says it keeps the IP address of each request for at most 7 days, to run and
+   protect its server. The answers are kept on your device only; turning Real weather off deletes them.
 
 Minhad also uses services that are part of your phone, which may send information to their own provider:
 
@@ -291,6 +300,14 @@ Minhad · minhad.app@gmail.com
    الخليج والشرق الأوسط وأفريقيا وأوروبا وجنوب آسيا تقدير المطر من الأقمار الصناعية لدى EUMETSAT (‏`view.eumetsat.int`).
    وكل منها، كأي خدمة خرائط، يعرف المنطقة التي تنظر إليها وعنوان IP لجهازك، ولا يتطلب أيٌّ منها حسابًا ولا يضع معرّفًا.
    ولا يُحفظ شيء بعد ذاكرة الخريطة المؤقتة القصيرة.
+   **الضباب ومدى الرؤية** (سطر الضباب في صفحة الطقس وصفحة «مدى الرؤية»، والمفتاح مشغّل): يختار منهاد على جهازك أقرب محطة
+   أرصاد من محطات توقعات MOSMIX لهيئة الأرصاد الألمانية (في نطاق 50 كيلومترًا تقريبًا من المكان الذي تُحسب له مواقيت صلاتك)،
+   وأقرب المطارات (حتى ثلاثة، في نطاق 50 كيلومترًا تقريبًا). ثم يطلب من هيئة الأرصاد الألمانية Deutscher Wetterdienst
+   ‏(`opendata.dwd.de`) ملف توقعات تلك المحطة، مرة كل ثلاث ساعات تقريبًا على الأكثر، ومن مركز طقس الطيران التابع لـ NOAA
+   ‏(`aviationweather.gov`) أحدث تقارير تلك المطارات، مرة كل 20 دقيقة تقريبًا على الأكثر، ما دامت صفحة الطقس مفتوحة، مع اسم
+   التطبيق وإصداره. ولا يُرسَل موقع إلى أيٍّ منهما، لكن رقم المحطة ورموز المطارات تدل على المنطقة التقريبية للمكان (في حدود
+   عشرات الكيلومترات). وتذكر هيئة الأرصاد الألمانية أنها تحفظ عنوان IP لكل طلب سبعة أيام على الأكثر لتشغيل خادمها وحمايته.
+   ويُحفظ ما يصل على جهازك فقط، وإيقاف «الطقس الحقيقي» يحذفه.
 
 ويستخدم منهاد كذلك خدمات هي جزء من هاتفك، وقد ترسل معلومات إلى مزوّدها:
 
