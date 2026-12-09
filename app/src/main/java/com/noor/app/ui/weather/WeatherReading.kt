@@ -90,6 +90,19 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         return seen(lo, mi, hi)
     }
 
+    /** (0.36) The cloud as seen ([coverOfHour]) at any moment, between the hours a straight line. */
+    fun coverAt(t: Long): Float = layerAt(t) { coverOfHour(it) }
+
+    /** (0.36) One cloud layer (h.cloudLow, h.cloudMid or h.cloudHigh) at any moment, between the hours a straight line. */
+    fun layerAt(v: FloatArray, t: Long): Float = layerAt(t) { v.getOrElse(it) { Float.NaN } }
+
+    private inline fun layerAt(t: Long, of: (Int) -> Float): Float {
+        if (h.size == 0 || t < h.time[0] || t > h.time[h.size - 1]) return Float.NaN
+        val x = h.index(t); val i = x.toInt().coerceIn(0, h.size - 1); val j = minOf(i + 1, h.size - 1)
+        val a = of(i); val b = of(j)
+        return if (a.isNaN()) b else if (b.isNaN()) a else a + (b - a) * (x - i)
+    }
+
     /** The kind that rules the hours from [a] to [b]: rain wins; otherwise the middle of the hours' kinds. */
     fun ruling(a: Instant, b: Instant): SkyKind {
         val i0 = h.hourOf(a.epochSecond); val i1 = maxOf(i0, h.hourOf(b.epochSecond))
