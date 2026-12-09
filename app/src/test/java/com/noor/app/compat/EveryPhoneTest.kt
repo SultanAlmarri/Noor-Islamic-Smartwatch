@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import com.noor.alerts.AlertScheduler
 import com.noor.app.MainActivity
+import com.noor.app.scrollClearOfTabBar
 import com.noor.app.NoorApplication
 import com.noor.app.notify.StatusNotification
 import com.noor.app.ui.opening.Opening
@@ -93,7 +94,7 @@ abstract class EveryPhone(private val kind: String, private val fontScale: Float
             tab("Adhan"); waitFor("Fajr"); shot("adhan")
             tab("Settings"); waitFor("Search settings"); shot("settings")
             // The Watch page on a phone without Google Play services (Robolectric has none): its calm state.
-            rule.onAllNodes(hasText("Watch")).onFirst().performScrollTo().performClick()
+            rule.onAllNodes(hasText("Watch")).onFirst().scrollClearOfTabBar(rule).performClick()
             waitFor("Set up your watch first"); shot("watch")
             tab("Today"); waitFor("Maghrib")
         }

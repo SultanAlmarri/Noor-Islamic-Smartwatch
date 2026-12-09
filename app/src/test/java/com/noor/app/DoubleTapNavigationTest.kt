@@ -50,7 +50,7 @@ class DoubleTapNavigationTest {
             fun settle() { rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle() }
             fun waitFor(text: String) { rule.waitUntil(30_000) { seen(text) }; settle() }
             fun waitGone(text: String) { rule.waitUntil(30_000) { !seen(text) }; settle() }
-            fun tap(text: String) { rule.onAllNodes(hasText(text)).onFirst().performScrollTo().performClick(); settle() }
+            fun tap(text: String) { rule.onAllNodes(hasText(text)).onFirst().scrollClearOfTabBar(rule).performClick(); settle() }
             /** Two taps on [node] before the screen changes. */
             fun doubleTap(node: SemanticsNodeInteraction) {
                 val click = node.fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
@@ -71,7 +71,7 @@ class DoubleTapNavigationTest {
             assertTrue("two taps on Back left About Minhad (Settings) as well", seen("Privacy policy"))
 
             // The privacy policy's row, twice at once: one page, so one Back leaves it.
-            rule.onAllNodes(hasText("Privacy policy") and hasClickAction()).onFirst().performScrollTo()
+            rule.onAllNodes(hasText("Privacy policy") and hasClickAction()).onFirst().scrollClearOfTabBar(rule)
             doubleTap(rule.onAllNodes(hasText("Privacy policy") and hasClickAction()).onFirst())
             waitFor("The short version")
             back().performClick(); settle()

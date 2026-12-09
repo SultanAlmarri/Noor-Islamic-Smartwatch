@@ -31,7 +31,11 @@ class WelcomeDayTest {
         val g = SkyGeometry(scene, w, 500f, 200f, 560f)
         assertEquals("Left to right", 1, g.travel)
         val rise = g.x(g.rise); val set = g.x(g.set)
-        assertTrue("The arch is between two thirds and five sixths of the width: $rise..$set", (set - rise) / w in 0.66f..0.84f)
+        // (Round 12b, the owner's wave, 9 December 2026) The path is one wave across the screen, midnight at both edges,
+        // so the day's arch takes the day's own share of the width (until then a broad arch of two thirds to five sixths
+        // of it, whatever the day): its sunrise and sunset stand where their times are.
+        assertEquals("The arch is the day's share of the width: $rise..$set", (g.set - g.rise).toFloat(), (set - rise) / w, 0.01f)
+        assertTrue("A whole day, not a sliver: $rise..$set", (set - rise) / w in 0.4f..0.6f)
         assertTrue("…in the middle of the screen", kotlin.math.abs((rise + set) / 2f - w / 2f) < 0.03f * w)
         assertTrue("Noon at its top", kotlin.math.abs(g.y(0.0, scene.noonFraction) - 200f) < 2f)
         // The finger's place and the Sun's are one mapping, both ways.
@@ -113,7 +117,14 @@ class WelcomeDayTest {
                 last = c
             }
             // Shuruq's tag is on the Sun's own side of the sky (the review: it stood in the middle, far from the Sun).
-            assertTrue("$w: Shuruq's tag on the rising side", SunTag.centre(g, at(Prayer.SHURUQ) + 0.005, tagW, tagH, slot, dp).x < w * 0.4f)
+            // (Round 12b, the wave) The Sun now rises a quarter of the way across, not at the edge, and the tag (120 dp wide)
+            // stands on its inner side: it is wholly or mostly on the rising half, clear of the middle (the review's fault was
+            // a tag in the middle, far from the Sun; that it is close to the Sun is the loop's "beside the Sun" above).
+            run {
+                val sh = at(Prayer.SHURUQ) + 0.005
+                val c = SunTag.centre(g, sh, tagW, tagH, slot, dp)
+                assertTrue("$w: Shuruq's tag on the rising side (${c.x} of $w, the Sun at ${g.x(sh)})", c.x <= w * 0.5f - 8 * dp && c.x > g.x(sh))
+            }
             // Asr's on the setting side: its Sun is in the setting half and its tag, on the arch's inside (towards the
             // middle), reaches into that half too, never across to the rising side.
             val asr = at(Prayer.ASR) + 0.01

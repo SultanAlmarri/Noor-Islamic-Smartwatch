@@ -46,7 +46,7 @@ class TabReselectTest {
         runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone() }
         ActivityScenario.launch(MainActivity::class.java).use {
             fun seen(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
-            fun tap(text: String) { rule.onAllNodes(hasText(text)).onFirst().performScrollTo().performClick(); rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle() }
+            fun tap(text: String) { rule.onAllNodes(hasText(text)).onFirst().scrollClearOfTabBar(rule).performClick(); rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle() }
             fun tab(name: String) {
                 rule.onAllNodes(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).onFirst().performClick()
                 rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
