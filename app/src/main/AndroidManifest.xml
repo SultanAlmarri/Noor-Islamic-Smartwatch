@@ -149,6 +149,12 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_qibla_info" />
         </receiver>
+        <!-- (0.36 glance) The weather: now, high and low, the next prayer's forecast. Off until Real weather is first turned on
+             (WeatherWidgets.reveal), so it is not offered before. -->
+        <receiver android:name=".widget.WeatherWidget" android:exported="true" android:enabled="false" android:label="@string/widget_weather_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_weather_info" />
+        </receiver>
         <!-- (0.23) A widget's settings: opened by the home screen (placing or long-pressing a widget). -->
         <activity
             android:name=".widget.WidgetConfigActivity"

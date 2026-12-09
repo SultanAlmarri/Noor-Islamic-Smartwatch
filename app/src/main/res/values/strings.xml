@@ -1269,4 +1269,18 @@
     <string name="wx_about_pressure">Air pressure at sea level. Steady or rising pressure usually means settled weather; a quick fall often comes before wind or rain.</string>
     <string name="wx_about_air">The US Air Quality Index combines fine particles, dust and gases. In the Gulf, dust raises it most, through the larger particles (PM10).</string>
     <string name="wx_about_sun">The Sun\'s real height through the day where you are, worked out by Minhad. The gold marks are the prayers: Fajr and Isha when the Sun is far below the horizon, Asr when shadows grow long.</string>
+    <!-- 0.36 glance: the Weather widget and the weather on the watch (docs/GLANCE_036_NOTES.md) -->
+    <string name="widget_weather_name">Weather</string>
+    <string name="widget_weather_desc">The weather where you pray: now, today\'s high and low, and the forecast for each prayer</string>
+    <string name="wg_high_low">H:%1$s L:%2$s</string>
+    <string name="wg_off_title">Real weather is off</string>
+    <string name="wg_off_action">Tap to turn it on</string>
+    <string name="wg_wait_title">No weather yet</string>
+    <string name="wg_wait_action">It comes when your phone is online</string>
+    <string name="wg_old_title">Weather out of date</string>
+    <string name="wg_cd_now">Weather in %1$s: %2$s, %3$s</string>
+    <string name="wg_cd_now_noplace">Weather: %1$s, %2$s</string>
+    <string name="wg_cd_hl">High %1$s, low %2$s</string>
+    <string name="wg_cd_prayer">%1$s at %2$s: %3$s</string>
+    <string name="wg_cd_rain">rain chance %1$s</string>
 </resources>

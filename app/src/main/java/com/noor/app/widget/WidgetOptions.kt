@@ -32,7 +32,9 @@ enum class WidgetAccent { GOLD, TEAL, ROSE, BLUE, WHITE, YOU, CUSTOM }
 enum class WidgetTextSize(val scale: Float) { SMALL(0.88f), NORMAL(1f), LARGE(1.12f) }
 
 /** Where a tap on the widget leads (0.23). */
-enum class WidgetTap { HOME, QIBLA, ADHAN }
+enum class WidgetTap { HOME, QIBLA, ADHAN,
+    /** (0.36 glance) The Weather widget's own: the weather page, or (Real weather off) its switch. Not offered in the editor. */
+    WEATHER, WEATHER_SETTINGS }
 
 /** (0.24) The text's colour: chosen for the background, white, black, or one's own (kept legible: [WidgetLooks]). */
 enum class TextColor { AUTO, WHITE, BLACK, CUSTOM }

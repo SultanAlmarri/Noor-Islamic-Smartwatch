@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.36 glance) Fog or dust: level bands. A white silhouette: complications and the weather tile tint it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,6.6h18a1,1 0 0,1 0,2h-18a1,1 0 0,1 0,-2z M5,10.8h16a1,1 0 0,1 0,2h-16a1,1 0 0,1 0,-2z M3,15h16a1,1 0 0,1 0,2h-16a1,1 0 0,1 0,-2z M6,19.2h12a1,1 0 0,1 0,2h-12a1,1 0 0,1 0,-2z"/>
+</vector>

@@ -203,6 +203,8 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         internal val COMPLICATIONS: List<Class<*>> = listOf(
             NextPrayerComplicationService::class.java, HijriComplicationService::class.java,
             TasbihComplicationService::class.java, QiblaComplicationService::class.java,
+            // (0.36 glance) The weather: its language, digits and place follow the settings too.
+            com.noor.wear.complication.WeatherComplicationService::class.java,
         )
 
         /** Asks the complications and the tiles to redraw with fresh data. */
@@ -212,6 +214,7 @@ class ConfigRepository(private val context: Context, private val timetables: Off
             }
             runCatching { TileService.getUpdater(context).requestUpdate(PrayerTileService::class.java) }
             runCatching { TileService.getUpdater(context).requestUpdate(ToolsTileService::class.java) }
+            runCatching { TileService.getUpdater(context).requestUpdate(com.noor.wear.tile.WeatherTileService::class.java) } // (0.36 glance)
         }
     }
 }

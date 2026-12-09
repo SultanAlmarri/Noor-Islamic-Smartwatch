@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.36 glance) Snow: a cloud and flakes. A white silhouette: complications and the weather tile tint it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M6.8,14.5H17.6A4.2,4.2 0 0,0 18.1,6.13A6.1,6.1 0 0,0 6.2,5.6A4.5,4.5 0 0,0 6.8,14.5z M8.2,16.6a1.4,1.4 0 1,0 0.01,0z M12.2,18.8a1.4,1.4 0 1,0 0.01,0z M16.2,16.6a1.4,1.4 0 1,0 0.01,0z M10.2,21.2a1.2,1.2 0 1,0 0.01,0z M14.2,21.2a1.2,1.2 0 1,0 0.01,0z"/>
+</vector>

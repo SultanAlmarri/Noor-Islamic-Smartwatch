@@ -56,6 +56,8 @@ object StatusPublisher {
                 studioLevel = com.noor.prayer.face.FaceDesign.LEVEL,
                 healthAllowed = if (com.noor.wear.studio.StudioStore.design(context).usesHealth) com.noor.wear.studio.HealthSlots.allowed(context) else null,
                 updateLevel = com.noor.prayer.WatchUpdate.LEVEL,
+                // (0.36 glance) The weather complication and tile.
+                weatherLevel = com.noor.prayer.WatchWeather.LEVEL,
                 updateState = update.state,
                 updateVersion = update.version,
             )

@@ -75,7 +75,8 @@ fun WidgetsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         val pinning = WidgetConfigActivity.pinner(context, WidgetKind.NEXT) != null
         SettingsSection(stringResource(R.string.w027_add_title), footer = if (pinning) null else stringResource(R.string.w_widgets_how)) {
             Column {
-                WidgetKind.entries.forEachIndexed { i, kind ->
+                // (0.36 glance) The Weather widget only once Real weather has been turned on (WeatherWidgets.reveal).
+                WidgetKind.entries.filter { it != WidgetKind.WEATHER || com.noor.app.widget.WeatherWidgets.revealed(context) }.forEachIndexed { i, kind ->
                     if (i > 0) SettingsDivider()
                     WidgetRow(kind, null, visit) {
                         context.startActivity(Intent(context, WidgetConfigActivity::class.java).putExtra(WidgetConfigActivity.EXTRA_DEFAULTS_KIND, kind.name))

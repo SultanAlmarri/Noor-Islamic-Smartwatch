@@ -1298,4 +1298,18 @@
     <string name="wx_about_pressure">الضغط الجوي عند مستوى البحر. الضغط الثابت أو المرتفع يعني عادة جوًا مستقرًا، والهبوط السريع يسبق غالبًا الرياح أو المطر.</string>
     <string name="wx_about_air">مؤشر جودة الهواء الأمريكي يجمع الجسيمات الدقيقة والغبار والغازات. في الخليج يرفعه الغبار أكثر من غيره، عبر الجسيمات الأكبر (PM10).</string>
     <string name="wx_about_sun">ارتفاع الشمس الحقيقي خلال اليوم في مكانك، كما يحسبه منهاد. العلامات الذهبية هي أوقات الصلاة: الفجر والعشاء حين تكون الشمس تحت الأفق بكثير، والعصر حين تطول الظلال.</string>
+    <!-- 0.36 glance: the Weather widget and the weather on the watch (docs/GLANCE_036_NOTES.md) -->
+    <string name="widget_weather_name">الطقس</string>
+    <string name="widget_weather_desc">الطقس حيث تصلّي: الآن، وأعلى درجة اليوم وأدناها، والتوقعات لكل صلاة</string>
+    <string name="wg_high_low">ع:%1$s ص:%2$s</string>
+    <string name="wg_off_title">الطقس الحقيقي متوقف</string>
+    <string name="wg_off_action">اضغط لتشغيله</string>
+    <string name="wg_wait_title">لم يصل الطقس بعد</string>
+    <string name="wg_wait_action">يصل حين يتصل هاتفك بالإنترنت</string>
+    <string name="wg_old_title">الطقس غير محدَّث</string>
+    <string name="wg_cd_now">الطقس في %1$s: %2$s، %3$s</string>
+    <string name="wg_cd_now_noplace">الطقس: %1$s، %2$s</string>
+    <string name="wg_cd_hl">العظمى %1$s، والصغرى %2$s</string>
+    <string name="wg_cd_prayer">%1$s عند %2$s: %3$s</string>
+    <string name="wg_cd_rain">احتمال المطر %1$s</string>
 </resources>

@@ -13,8 +13,8 @@ android {
         applicationId = "com.noor.smartwatch"
         minSdk = 33 // Wear OS 4+ (Galaxy Watch 4 and later are on Wear OS 5 or 6)
         targetSdk = 35
-        versionCode = 42
-        versionName = "0.35.0"
+        versionCode = 43
+        versionName = "0.36.0"
     }
 
     signingConfigs {

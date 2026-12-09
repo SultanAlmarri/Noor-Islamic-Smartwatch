@@ -15,8 +15,8 @@ android {
         applicationId = "com.noor.smartwatch"
         minSdk = 26
         targetSdk = 35
-        versionCode = 59
-        versionName = "0.35.0"
+        versionCode = 60
+        versionName = "0.36.0"
     }
 
     signingConfigs {

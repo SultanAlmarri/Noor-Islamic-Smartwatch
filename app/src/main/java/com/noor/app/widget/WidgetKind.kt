@@ -42,7 +42,10 @@ enum class WidgetKind(
         listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.TAP), 176 to 84, prayers = false),
     /** (0.35) The Qibla: a dial with its bearing from true North and the distance to the Kaaba; a tap opens the compass. */
     QIBLA(QiblaWidget::class.java, R.string.widget_qibla_name, WidgetOptions(background = WidgetBackground.SKY, tap = WidgetTap.QIBLA),
-        listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.TAP), 176 to 176, prayers = false);
+        listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE, WidgetOption.TAP), 176 to 176, prayers = false),
+    /** (0.36 glance) The weather at the prayer place: now, high and low, the next prayer's forecast ([WeatherWidgets]). Offered once Real weather is on. */
+    WEATHER(WeatherWidget::class.java, R.string.widget_weather_name, WidgetOptions(background = WidgetBackground.SKY),
+        listOf(WidgetOption.BACKGROUND, WidgetOption.ACCENT, WidgetOption.TEXT_SIZE), 176 to 176, prayers = false);
 
     /**
      * (0.27) The arrangements this kind can take ([WidgetLayout]), the first its usual one. Whichever a widget has, it
@@ -56,6 +59,7 @@ enum class WidgetKind(
         STRIP -> listOf(WidgetLayout.ROW, WidgetLayout.LIST)
         DATE -> listOf(WidgetLayout.COMPACT, WidgetLayout.SQUARE, WidgetLayout.BANNER)
         QIBLA -> listOf(WidgetLayout.DIAL, WidgetLayout.BANNER)
+        WEATHER -> listOf(WidgetLayout.SQUARE, WidgetLayout.WIDE, WidgetLayout.BANNER, WidgetLayout.COMPACT) // (0.36 glance)
     }
 
     companion object {
