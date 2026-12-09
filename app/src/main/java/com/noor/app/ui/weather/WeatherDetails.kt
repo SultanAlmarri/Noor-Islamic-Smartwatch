@@ -479,7 +479,7 @@ private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, 
 @Composable
 private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: WeatherReading, units: WxUnits, point: GeoPoint, onDay: (LocalDate) -> Unit) {
     val f = units.f; val zone = r.zone; val dl = r.fc.daily
-    class Row_(val date: LocalDate, val lo: Float, val hi: Float, val a: String, val b: String)
+    class Row_(val date: LocalDate, val lo: Float, val hi: Float, val a: String, val b: String, val c: String = "")
     val rows = days.mapNotNull { dd ->
         val j = dl.indexOf(dd); if (j < 0) return@mapNotNull null
         fun fromHours(): Row_? {
@@ -500,8 +500,8 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                 val prev = (if (j > 0) dl.sunset[j - 1] - dl.sunrise[j - 1] else null)
                 val ch = prev?.let { len - it }
                 Row_(dd, Float.NaN, Float.NaN, units.time(Instant.ofEpochSecond(dl.sunrise[j]), zone) + "  –  " + units.time(Instant.ofEpochSecond(dl.sunset[j]), zone),
-                    stringResource(R.string.wx_hm, f.number((len / 3600).toInt()), f.number(((len % 3600) / 60).toInt())) +
-                        (ch?.let { "  " + (if (it >= 0) "+" else "−") + stringResource(R.string.wx_d_sec, f.number(abs(it).toInt())) } ?: ""))
+                    stringResource(R.string.wx_hm, f.number((len / 3600).toInt()), f.number(((len % 3600) / 60).toInt())),
+                    ch?.let { (if (it >= 0) "+" else "−") + stringResource(R.string.wx_d_sec, f.number(abs(it).toInt())) } ?: "")
             }
             else -> fromHours()
         }
@@ -522,7 +522,11 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                 Spacer(Modifier.width(10.dp))
                 if (row.lo.isNaN()) {
                     Text(row.a, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(row.b, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
+                    Spacer(Modifier.width(10.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(row.b, style = TextStyle(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
+                        if (row.c.isNotEmpty()) Text(row.c, style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp).merge(Tabular), color = Label, maxLines = 1)
+                    }
                 } else {
                     if (row.a.isNotEmpty()) Text(row.a, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(44.dp))
                     Canvas(Modifier.weight(1f).height(6.dp).padding(horizontal = 8.dp).mirrorRtl()) {
