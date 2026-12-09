@@ -50,7 +50,12 @@ internal class Weather private constructor(
     val seed: Int,
     val seedX: Float, val seedY: Float,
     private val cirrusBase: Float,
+    /** (0.36) The real weather of the day, when the sky follows it ([withReal]); null: the day's own drawn weather. */
+    val real: com.noor.app.sky.Observed? = null,
 ) {
+    /** (0.36) This day following the real weather [o] (its kind of day taken from it); the same shapes and places. */
+    fun withReal(o: com.noor.app.sky.Observed?): Weather = if (o == null) this else Weather(o.type(), seed, seedX, seedY, cirrusBase, o)
+
     /** The weather at one moment; every value 0..1. */
     class State(
         /** How many heaped clouds (cumulus and towers). */
@@ -85,6 +90,14 @@ internal class Weather private constructor(
             return CloudField.hash(seed, i, k) * (1 - u) + CloudField.hash(seed, i + 1, k) * u
         }
         val n1 = noise(3f, 101); val n2 = noise(2.2f, 102); val n3 = noise(4f, 103)
+        real?.let { r ->
+            // (0.36) The real weather: the cloud of each layer as the forecast has it, hour by hour.
+            val lo = r.at(r.low, h); val mi = r.at(r.mid, h); val hi = r.at(r.high, h)
+            val th = r.at(r.thunder, h); val sh = r.at(r.showers, h)
+            fun c(x: Float) = x.coerceIn(0f, 1f)
+            return State(c(lo * 0.9f), c(0.15f + 0.35f * sh + 0.5f * th), c(0.2f + 0.6f * lo), c(mi), c(smooth(0.55f, 0.95f, kotlin.math.max(lo, mi * 0.9f))),
+                c(th), c(r.at(r.rain, h)), c(kotlin.math.max(0.6f * sh, th)), c(hi * (1f - 0.8f * lo)), h)
+        }
         // The warmth of the day that builds heaped clouds; storms come later.
         val conv = smooth(9f, 13.5f, h) * (1 - smooth(18.5f, 22f, h))
         val late = smooth(13f, 16.5f, h) * (1 - smooth(20.5f, 23.8f, h))

@@ -73,7 +73,7 @@ your Google account's settings, not by us. The alert history and the map picture
 
 ### When information leaves your device
 
-Minhad itself connects to the internet in three situations only. Every connection is encrypted (HTTPS). As with any
+Minhad itself connects to the internet in four situations only. Every connection is encrypted (HTTPS). As with any
 internet connection, the service you connect to sees your device's IP address.
 
 1. **[CHECK] The map.** When you open "Choose on the map" or the page that confirms a place, the map pictures for
@@ -89,19 +89,33 @@ internet connection, the service you connect to sees your device's IP address.
    about you beyond what such a request always carries: your IP address and Android's standard description of the
    device (its Android version and model).
 
+4. **Real weather, only if you turn it on** (Settings, Home screen, "Real weather"; off unless you turn it on). The
+   position your prayer times are for, rounded to about 5 km (0.05 degrees), and its time zone are sent to
+   Open-Meteo (`api.open-meteo.com` for the forecast, `air-quality-api.open-meteo.com` for the air and dust from
+   Copernicus CAMS, `marine-api.open-meteo.com` for the sea), together with the app's name and version, about every
+   30 minutes while the home screen is open. The answer is kept on your device only. Turning the switch off stops it
+   and deletes the kept forecast.
+   **The weather map** (on the weather page, with the switch on): to draw the weather over the area on screen, the
+   corners of that area and a grid of points across it (at least about 10 km apart) are sent to the same Open-Meteo
+   services, when the map card is shown and when you move the map, at most once an hour for the same area. The map
+   itself (coastlines, borders, roads and place names) is loaded from OpenFreeMap (`tiles.openfreemap.org`), which,
+   like any map service, learns which pieces of the map your device asks for (and so the area you look at) and your
+   IP address. OpenFreeMap needs no account and sets no identifier. What comes back is kept on your device for up to
+   an hour.
+
 Minhad also uses services that are part of your phone, which may send information to their own provider:
 
-4. **Your phone's place-name service (Android's "Geocoder"; on most phones it is provided by Google).** To show the
+5. **Your phone's place-name service (Android's "Geocoder"; on most phones it is provided by Google).** To show the
    name of where you are ("Al Karama, Dubai"), Minhad gives your position to this service when your position has
    changed by more than about 300 metres (precise location) or 3 kilometres (approximate), and when you place a pin
    on the map or enter coordinates. When you search for a place by name, the words you type are given to it. How
    that service handles the request is governed by its provider's privacy policy (for Google, Google's).
-5. **Your phone's location service** (Google Play services on most phones) provides the position. Whether it sends
+6. **Your phone's location service** (Google Play services on most phones) provides the position. Whether it sends
    anything to its provider depends on your phone's own location settings, not on Minhad.
 
 Between your own devices:
 
-6. **Your watch.** If you use Minhad on a Wear OS watch paired with your phone, the phone sends the watch what it
+7. **Your watch.** If you use Minhad on a Wear OS watch paired with your phone, the phone sends the watch what it
    needs to show the same times: your position and place name, time zone, calculation settings, alert choices, the
    coming weeks' prayer times, your chosen watch face or design, and, if you chose them for alerts on the watch,
    Adhan recordings or sounds you imported. The watch tells the phone its app version, its Wear OS version, the
@@ -111,16 +125,16 @@ Between your own devices:
 
 Only when you choose to:
 
-7. **"Share report"** (Adhan → Alert history) prepares a plain text containing Minhad's version, your phone's
+8. **"Share report"** (Adhan → Alert history) prepares a plain text containing Minhad's version, your phone's
    maker, model and Android version, your alert settings and the alert history, and hands it to the app you pick
    (for example e-mail or a messaging app). It contains no position and no place name. Nothing is sent unless you
    send it.
-8. **"Send feedback"** (Settings) writes an e-mail to minhad.app@gmail.com in your own e-mail app, for you to send
+9. **"Send feedback"** (Settings) writes an e-mail to minhad.app@gmail.com in your own e-mail app, for you to send
    or not: your words, what they are about, and, if you leave "Include app details" on, Minhad's version and
    language, your phone's maker, model and Android version, and the calculation method and the name of the place
    whose times you see (never your position). The page shows exactly what is included. Your e-mail reaches us as any
    e-mail does, with your address; we use it only to read your message and answer it.
-9. **Links.** Some buttons open a web page or the Play Store in your browser or store app (for example the source
+10. **Links.** Some buttons open a web page or the Play Store in your browser or store app (for example the source
    and licence of a recording, or the watch's set-up guide). What happens there is covered by those sites' own
    policies.
 
@@ -153,7 +167,7 @@ to complete a payment you began, and may then send Google technical information 
 | Full-screen notifications | The Adhan screen over the lock screen | A normal notification with Stop |
 | Run a foreground service | Playing the Adhan; keeping the countdown notification ticking | Granted with installation |
 | Run at start-up, vibrate, keep the device awake while playing | Re-arming alerts after a restart; the alert itself | Granted with installation |
-| Internet | The three connections listed above | Granted with installation; everything else works offline |
+| Internet | The four connections listed above | Granted with installation; everything else works offline |
 | On the watch: add and show Minhad's watch face | The watch faces Minhad offers | You are asked on the watch before the face is shown |
 
 You can change any permission at any time: Android **Settings → Apps → Minhad → Permissions** (on the watch:
@@ -240,7 +254,7 @@ Minhad · minhad.app@gmail.com
 
 ### متى تغادر المعلومات جهازك
 
-يتصل منهاد نفسه بالإنترنت في ثلاث حالات فقط، وكل اتصال مشفَّر (HTTPS). وكما في أي اتصال بالإنترنت، ترى الخدمة التي
+يتصل منهاد نفسه بالإنترنت في أربع حالات فقط، وكل اتصال مشفَّر (HTTPS). وكما في أي اتصال بالإنترنت، ترى الخدمة التي
 تتصل بها عنوان IP لجهازك.
 
 1. **[للمراجعة] الخريطة.** عند فتح «الاختيار من الخريطة» أو صفحة تأكيد المكان، تُجلب صور الخريطة للمنطقة المعروضة من
@@ -254,18 +268,30 @@ Minhad · minhad.app@gmail.com
    البيانات المفتوحة في سنغافورة (`data.gov.sg`) مرة في الأسبوع على الأكثر. لا يتضمن الطلب شيئًا عنك سوى ما يحمله أي طلب من هذا النوع: عنوان IP، ووصف أندرويد
    المعتاد للجهاز (إصدار أندرويد وطراز الهاتف).
 
+4. **الطقس الحقيقي، إن شغّلته فقط** (الإعدادات، الشاشة الرئيسية، «الطقس الحقيقي»؛ متوقف ما لم تشغّله). يُرسَل الموقع
+   الذي تُحسب له مواقيت صلاتك، مقرّبًا إلى نحو 5 كيلومترات (0.05 درجة)، ومنطقته الزمنية إلى Open-Meteo
+   (‏`api.open-meteo.com` للتوقعات، و‏`air-quality-api.open-meteo.com` لجودة الهواء والغبار من Copernicus CAMS،
+   و‏`marine-api.open-meteo.com` للبحر)، مع اسم التطبيق وإصداره، كل 30 دقيقة تقريبًا ما دامت الشاشة الرئيسية مفتوحة.
+   ويُحفظ الرد على جهازك فقط. وإيقاف المفتاح يوقف ذلك ويحذف التوقعات المحفوظة.
+   **خريطة الطقس** (في صفحة الطقس، والمفتاح مشغّل): لرسم الطقس فوق المنطقة الظاهرة على الشاشة تُرسَل حدود تلك المنطقة
+   وشبكة من النقاط فيها (يفصل بينها 10 كيلومترات على الأقل تقريبًا) إلى خدمات Open-Meteo نفسها، عند ظهور بطاقة الخريطة
+   وعند تحريك الخريطة، ومرة في الساعة على الأكثر للمنطقة نفسها. وتُحمَّل الخريطة نفسها (السواحل والحدود والطرق وأسماء
+   الأماكن) من OpenFreeMap (‏`tiles.openfreemap.org`)، وهي كأي خدمة خرائط تعرف أجزاء الخريطة التي يطلبها جهازك (ومن ثمّ
+   المنطقة التي تنظر إليها) وعنوان IP لجهازك. ولا تتطلب OpenFreeMap حسابًا ولا تضع معرّفًا. ويُحفظ ما يصل على جهازك
+   ساعة على الأكثر.
+
 ويستخدم منهاد كذلك خدمات هي جزء من هاتفك، وقد ترسل معلومات إلى مزوّدها:
 
-4. **خدمة أسماء الأماكن في هاتفك (‏Geocoder في أندرويد، ومزوّدها في معظم الهواتف Google).** ليعرض منهاد اسم مكانك
+5. **خدمة أسماء الأماكن في هاتفك (‏Geocoder في أندرويد، ومزوّدها في معظم الهواتف Google).** ليعرض منهاد اسم مكانك
    («الكرامة، دبي») يعطي موقعك لهذه الخدمة كلما تغيّر موقعك أكثر من 300 متر تقريبًا (الموقع الدقيق) أو 3 كيلومترات
    (التقريبي)، وكذلك عندما تضع دبوسًا على الخريطة أو تُدخل إحداثيات. وعند البحث عن مكان باسمه تُعطى الكلمات التي
    تكتبها لهذه الخدمة. وتعامُل الخدمة مع الطلب تحكمه سياسة الخصوصية لمزوّدها (سياسة Google إن كانت هي المزوّد).
-5. **خدمة الموقع في هاتفك** (خدمات Google Play في معظم الهواتف) هي التي تعطي الموقع. وإرسالها شيئًا إلى مزوّدها
+6. **خدمة الموقع في هاتفك** (خدمات Google Play في معظم الهواتف) هي التي تعطي الموقع. وإرسالها شيئًا إلى مزوّدها
    يتوقف على إعدادات الموقع في هاتفك، لا على منهاد.
 
 بين أجهزتك أنت:
 
-6. **ساعتك.** إذا استخدمت منهاد على ساعة Wear OS مقترنة بهاتفك، يرسل الهاتف إلى الساعة ما تحتاج إليه لعرض المواقيت
+7. **ساعتك.** إذا استخدمت منهاد على ساعة Wear OS مقترنة بهاتفك، يرسل الهاتف إلى الساعة ما تحتاج إليه لعرض المواقيت
    نفسها: موقعك واسم المكان، والمنطقة الزمنية، وإعدادات الحساب، وخيارات التنبيهات، ومواقيت الأسابيع القادمة،
    وواجهة الساعة أو التصميم الذي اخترته، وكذلك تسجيلات الأذان أو الأصوات التي استوردتها إذا اخترتها لتنبيهات
    الساعة. وتخبر الساعةُ الهاتفَ بإصدار تطبيقها وإصدار Wear OS وحالة واجهة الساعة، وهل الإشعارات والمنبّهات
@@ -274,14 +300,14 @@ Minhad · minhad.app@gmail.com
 
 وفقط عندما تختار أنت:
 
-7. **«مشاركة التقرير»** (الأذان ← سجل التنبيهات) يجهّز نصًّا عاديًّا فيه إصدار منهاد، وصانع هاتفك وطرازه وإصدار
+8. **«مشاركة التقرير»** (الأذان ← سجل التنبيهات) يجهّز نصًّا عاديًّا فيه إصدار منهاد، وصانع هاتفك وطرازه وإصدار
    أندرويد، وإعدادات التنبيهات وسجلّها، ويسلّمه إلى التطبيق الذي تختاره (البريد أو تطبيق مراسلة مثلًا). لا يتضمن
    موقعًا ولا اسم مكان، ولا يُرسَل شيء إلا إذا أرسلته أنت.
-8. **«أرسل ملاحظاتك»** (الإعدادات) يكتب رسالة بريد إلى minhad.app@gmail.com في تطبيق البريد لديك، لترسلها أو لا:
+9. **«أرسل ملاحظاتك»** (الإعدادات) يكتب رسالة بريد إلى minhad.app@gmail.com في تطبيق البريد لديك، لترسلها أو لا:
    كلماتك، وموضوعها، وإن أبقيت «تضمين تفاصيل التطبيق» مفعّلًا: إصدار منهاد ولغته، وصانع هاتفك وطرازه وإصدار
    أندرويد، وطريقة الحساب واسم المكان الذي تعرض مواقيته (لا موقعك أبدًا). وتعرض الصفحة بالضبط ما يُضمَّن. وتصلنا
    رسالتك كما يصل أي بريد، مع عنوانك، ولا نستعملها إلا لقراءتها والرد عليك.
-9. **الروابط.** بعض الأزرار تفتح صفحة ويب أو متجر Play في متصفحك أو تطبيق المتجر (مثل مصدر تسجيلٍ ورخصته، أو دليل
+10. **الروابط.** بعض الأزرار تفتح صفحة ويب أو متجر Play في متصفحك أو تطبيق المتجر (مثل مصدر تسجيلٍ ورخصته، أو دليل
    إعداد الساعة). وما يجري هناك تحكمه سياسات تلك المواقع.
 
 لا نبيع المعلومات ولا نشاركها مع أحد لأغراض الإعلان، لأنها لا تصل إلينا أصلًا.
@@ -311,7 +337,7 @@ Minhad · minhad.app@gmail.com
 | إشعارات ملء الشاشة | شاشة الأذان فوق شاشة القفل | إشعار عادي فيه زر الإيقاف |
 | تشغيل خدمة في الواجهة | تشغيل الأذان، وإبقاء إشعار العدّ التنازلي يعمل | يُمنح عند التثبيت |
 | التشغيل عند بدء الجهاز، والاهتزاز، وإبقاء الجهاز مستيقظًا أثناء التشغيل | إعادة ضبط التنبيهات بعد إعادة التشغيل، والتنبيه نفسه | يُمنح عند التثبيت |
-| الإنترنت | الاتصالات الثلاثة المذكورة أعلاه | يُمنح عند التثبيت، وكل ما عداها يعمل دون اتصال |
+| الإنترنت | الاتصالات الأربعة المذكورة أعلاه | يُمنح عند التثبيت، وكل ما عداها يعمل دون اتصال |
 | على الساعة: إضافة واجهة منهاد وعرضها | واجهات الساعة التي يقدّمها منهاد | تُسأل على الساعة قبل عرض الواجهة |
 
 يمكنك تغيير أي إذن في أي وقت: **الإعدادات ← التطبيقات ← منهاد ← الأذونات** في أندرويد (وعلى الساعة: **الإعدادات ←

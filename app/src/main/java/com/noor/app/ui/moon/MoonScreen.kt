@@ -248,7 +248,7 @@ private fun <T> computed(vararg keys: Any?, firstAtOnce: Boolean = false, comput
     return v
 }
 
-private val PHASES = intArrayOf(
+internal val PHASES = intArrayOf(
     R.string.moon_phase_new, R.string.moon_phase_waxing_crescent, R.string.moon_phase_first_quarter, R.string.moon_phase_waxing_gibbous,
     R.string.moon_phase_full, R.string.moon_phase_waning_gibbous, R.string.moon_phase_last_quarter, R.string.moon_phase_waning_crescent,
 )
@@ -314,7 +314,7 @@ private fun FactRow(label: String, value: String) {
  * it does not vanish into a pale page. Its phase, the tilt of its lit side and its face are the same on both.
  */
 @Composable
-private fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier) {
+internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier) {
     val dark = NoorTheme.colors.isDark
     val key = pictures.key(state, dark)
     val sync = com.noor.app.ui.today.SkyCompute.synchronous

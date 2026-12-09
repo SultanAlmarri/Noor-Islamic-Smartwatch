@@ -203,6 +203,9 @@ dependencies {
     // (0.34) Support Minhad: Google Play's billing, used only by app/.../support (docs/SUPPORT_034_NOTES.md). The Java
     // library alone (its Kotlin extensions are built with a newer Kotlin than this project's).
     implementation(libs.play.billing)
+    // (0.36) The weather map: MapLibre (BSD-2), drawing OpenFreeMap's vector tiles (docs/PRIVACY.md); the weather layers
+    // on it are drawn by Minhad itself from Open-Meteo's grid (ui/weather/map).
+    implementation(libs.maplibre)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

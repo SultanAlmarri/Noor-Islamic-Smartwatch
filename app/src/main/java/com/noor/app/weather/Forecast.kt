@@ -50,6 +50,8 @@ class Forecast(
         val date: Array<LocalDate>, val code: IntArray, val high: FloatArray, val low: FloatArray,
         val rainChance: FloatArray, val rain: FloatArray, val uvMax: FloatArray,
         val sunrise: LongArray, val sunset: LongArray, val windMax: FloatArray,
+        /** (Round 8) Hours of bright sun and of daylight, in seconds; NaN where not given. */
+        val sunshine: FloatArray = FloatArray(date.size) { Float.NaN }, val daylight: FloatArray = FloatArray(date.size) { Float.NaN },
     ) {
         val size get() = date.size
         fun indexOf(d: LocalDate): Int = date.indexOf(d)
@@ -97,6 +99,7 @@ class Forecast(
                 Array(days.size) { Instant.ofEpochSecond(days[it]).atZone(zone).toLocalDate() }, ints(d, "weather_code"),
                 floats(d, "temperature_2m_max"), floats(d, "temperature_2m_min"), floats(d, "precipitation_probability_max"),
                 floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise"), longs(d, "sunset"), floats(d, "wind_speed_10m_max"),
+                floats(d, "sunshine_duration"), floats(d, "daylight_duration"),
             )
             val a = air?.let { s -> runCatching {
                 val ah = JSONObject(s).getJSONObject("hourly")

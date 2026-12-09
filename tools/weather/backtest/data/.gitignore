@@ -1,0 +1,3 @@
+# Downloaded raw data and derived files: never commit them.
+*
+!.gitignore

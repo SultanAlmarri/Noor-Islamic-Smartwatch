@@ -197,6 +197,8 @@ class PagesDesignTest {
         Regex("\\b(MP3|M4A|AAC|WAV|OGG|Opus|FLAC)\\b"), Regex("CC0|CC[ \u00A0]BY(-SA)?[ \u00A0]\\d\\.\\d"),
         Regex("\\b[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(ae|sg|org|com|gov)\\b"), Regex("GeoNames"), Regex("timezone-boundary-builder|OpenStreetMap|ODbL"),
         Regex("English"), Regex("Leave the office for the mosque"), // the language picker names English in English; a name the user gave an alarm
+        // (0.36) The weather's sources, as they write themselves: the forecast, the air and the map.
+        Regex("Open-Meteo|Copernicus|\\bCAMS\\b|OpenFreeMap|OpenMapTiles|Natural Earth|ECMWF"),
         // (0.27) The services the privacy policy speaks of, as they write themselves.
         Regex("ArcGIS Online|Esri|Geocoder|HTTPS|\\bIP\\b|Photon|\\bkomoot\\b|\\bMUIS\\b|Google Play|Google|\\bPlay\\b"),
         // (0.35) The watch install: the file's own name, and the credits of the adb pairing it follows, as they write themselves.

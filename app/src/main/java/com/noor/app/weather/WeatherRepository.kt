@@ -68,7 +68,7 @@ class WeatherRepository(private val context: Context) {
                 val f = get("https://api.open-meteo.com/v1/forecast?$at&past_days=1&forecast_days=16&past_hours=24&forecast_hours=72" +
                     "&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code," +
                     "cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,pressure_msl" +
-                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset,wind_speed_10m_max")
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset,wind_speed_10m_max,sunshine_duration,daylight_duration")
                 val a = runCatching { get("https://air-quality-api.open-meteo.com/v1/air-quality?$at&past_hours=24&forecast_hours=72&hourly=us_aqi,pm2_5,pm10,dust") }
                     .onFailure { Log.i(TAG, "air: ${it.message}") }.getOrNull()
                 val s = runCatching { get("https://marine-api.open-meteo.com/v1/marine?$at&current=sea_surface_temperature,wave_height") }.getOrNull()
@@ -89,7 +89,7 @@ class WeatherRepository(private val context: Context) {
     }
 
     /** Forgets the forecast (the switch turned off): nothing of the weather is kept. */
-    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { file.delete(); _forecast.value = null; askedFor = null } }
+    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { file.delete(); File(context.filesDir, "weather/grids").deleteRecursively(); _forecast.value = null; askedFor = null } }
 
     private class TooMany : Exception("429")
 

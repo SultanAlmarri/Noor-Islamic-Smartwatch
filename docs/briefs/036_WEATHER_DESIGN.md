@@ -357,3 +357,154 @@ What changes in Minhad:
   heat-coloured range bars with a now dot (Samsung, Apple, CARROT).
 - Not taken: people and buildings in the scene (Minhad: nature only), AI-written summaries, news, pollen, radar (no
   free radar for the Gulf without a server: an honest gap).
+
+## Built (9 December 2026, branch plan/036)
+
+- Settings, Home screen: "Real weather" (off by default), °C/°F, "Open the weather". Off deletes the kept forecast.
+- Home: the degrees, top start (the du'a sign's mirror), only with the switch on and a forecast covering now. A tap
+  opens the weather on the home screen itself, over the same live sky: the prayer text and the Sun's path step back
+  (`SkyHeader` `wxOpen`, `LivingSky` `pathFade`), the weather's words come in, and the cards take the place of the day's
+  times (`ui/weather/WeatherPage.kt`). Back closes it.
+- Dragging the sky with the weather open keeps the chosen moment (YoWindow): the words follow it, a pill says when it
+  is and brings now back.
+- Cards in round 5's order: the day's line over the hours with the prayers as their own columns (tap: that hour's
+  details); insights (swiped); yesterday and seven days, fifteen on request, one heat scale; the Sun; the Moon
+  (Minhad's own Moon picture, phase, lit, Hijri date, rise and set, where it is, the next four phases; opens the Moon
+  page); tiles (air with the dust's coming, UV, feels like, wind with the Kaaba at the Qibla's bearing, humidity,
+  visibility, pressure, sea); sources. In Arabic, everything that runs with time or a scale runs from the right; the
+  wind's compass never mirrors.
+- The real sky follows the real weather (`sky/Observed.kt`): the director chooses the baked sets by the real low,
+  middle and high cloud hour by hour, thunder where the forecast has it, real rain, fog and dust. A newer forecast
+  changes only the hours still to come. `ObservedSkyTest` locks that nothing changes at a stroke, even under a squall
+  that comes within the hour. The Low graphics level draws no clouds at all, so there only the degrees and the page
+  are real.
+
+## Round 6 (9 December 2026): the order, from the apps' real screens
+
+The owner asked for the order the top apps use, most useful first, and for me to check my own work rather than wait
+to be corrected. Read again from the screenshots in the research folder (outside the repository: store pictures stay
+out of it):
+
+| App | Top to bottom |
+|---|---|
+| Samsung (One UI 8.5, real phone, SammyGuru and SammyFans) | hero → sentence + hours (+ rain amounts when wet) → swiped notes ("same as yesterday", "don't miss the sunset") → yesterday + days → air quality → pollen → UV, humidity → wind, dew point → pressure, visibility → Sun → Moon → map → videos |
+| Apple Weather | hero → sentence + hours → 10 days → map and tiles |
+| Google Pixel Weather | hero → warning (only when there is one) → brief → "Rain starting soon" (only when it is) → hours → 10 days → UV, sunrise, air quality, visibility, pressure, humidity, pollen |
+| CARROT, Mercury, AccuWeather, The Weather Channel | hero → the next rain / an alert (only when it applies) → hours → days |
+
+What 0.36's first build had wrong, and the change:
+1. Rain or dust on its way was a swiped page under the hours, beside the sunset's time. Every app puts what is coming
+   that matters above the hours, and only then. Now: its own card above the hours, only when there is rain or dust
+   in the coming hours; the day's line then does not say it again.
+2. The Sun and the Moon stood before the details. Samsung and Apple put them after. Now after.
+3. "Feels like" had a large tile in the second row, though it is in the words over the sky (as in every app). Now the
+   tiles: air quality and UV; wind (with the Qibla) and humidity; visibility and pressure; feels like and the sea.
+
+## Round 7 (9 December 2026): each card against the best app's version of it
+
+The owner asked for every card to be judged against how the best apps build that same card, by me, not by them.
+Compared card by card with the screenshots in the research folder. What was short, and what it is now:
+
+| Card | What fell short | Best version seen | Now |
+|---|---|---|---|
+| Top of the page | A large drawn sign sat on the real sky, as if the sky were not there | Apple, Google, Samsung: the sky is the picture; Google puts a small sign by the word | No large sign; a small one beside the condition |
+| Rain or dust coming | A sentence only: when, but not how it builds | Google's "Rain starting soon" bars, CARROT, Mercury, AccuWeather's air bars | The sentence, then hour bars from now to the end of the spell (12 to 24 hours), coloured by strength, with times under them |
+| Hours | Temperature only; a touch gave one run-on line | Apple's, TWC's, CARROT's, AccuWeather's switch; Today Weather's wind arrows; Mercury's hour grid | A switch: temperature, rain (bars, chance, mm), wind (an arrow the way it blows, speed, gusts), air (index bars). A touch opens a two-column grid: feels like, rain chance, wind and from where, gusts, humidity, UV, cloud, air |
+| Days | A day could not be opened | Mercury, Apple | A touch opens the day: sunrise, sunset, highest UV, strongest wind, rain chance and amount |
+| Air quality | A small tile with a word | AccuWeather: index, what to do, the next 24 hours as coloured bars | A full-width card: index, word, advice, when the dust rises, 24 coloured hour bars. In the Gulf this matters most after the hours and days |
+| UV | "Low" now, even on a morning the sun will be strong | Samsung: "Low for the rest of the day" | When it is strong today, from when to when ("Moderate, 11:00 AM – 4:00 PM"); "Low for the rest of the day" when it will not be |
+| Wind | A number and a small compass | Samsung: the speed inside the compass, words for it | Beaufort words ("Gentle breeze"), from where and the gusts, the speed in the middle of a larger compass, the Kaaba on its rim |
+| Humidity | A number | Samsung, Google: what it means, the dew point | "Dry / Comfortable / Humid / Muggy" by the dew point, the dew point under it |
+| Feels like | "Cooler" or "warmer" with no reason | Apple: "Wind is making it feel cooler" | Says why: the wind, or the humidity |
+| Visibility | Never said why it was low | | "Dust is lowering it" when the dust is high |
+| Pressure | A number and a word | Samsung's and Google's dials | A dial with the value in it, the trend in words and as an arrow |
+| Sun | Rise and set only | Samsung, Apple | Rise, set and the length of the day between them |
+
+Still short, honestly: the visibility and sea tiles leave empty space (Samsung's do too); the hours' rain view shows
+0% bars on a dry day, which says little but is true; there is no rain map (none is free and serverless worldwide).
+The Gulf backtest (`docs/research/036_ACCURACY_GULF.md`) shows the default model choice is not the most accurate at
+Dubai International: choosing models and correcting them from airport reports is the next step, not yet done.
+
+## Round 8 (9 December 2026): the owner's verdict, and an honest critique
+
+The owner, on the web copy and the emulator screens: "this does not look like a world-class app ... A lot of data that
+I want is missing. There's absolutely no map ... Criticize yourself, look at the visuals, look at the features, look
+at the data, look at what we're missing, and fix everything."
+
+### What is wrong (Claude's own critique, from the 9 December screens)
+
+Visuals
+- Every card is the same flat, translucent steel blue. Nothing has more weight than anything else, and the page looks
+  like a template. Below the scenery the live sky is gone: a plain blue gradient, the same at dawn, noon and dusk.
+- The hero's 92 sp light numerals sit on bright cloud: the condition and the high/low beside them can barely be read.
+- The tiles are uneven: the values sit at the foot with large empty holes above (UV "1", Visibility "28 km"), the sea
+  tile stands alone with a gap beside it, and the gauges are small.
+- The hours: small signs, a thin flat line, and in the Air view 30 bars of the same yellow that say nothing.
+- The days: thin bars, the rain chance only past 20%, nothing to tap toward.
+- The prayer app's tab bar (Today, Qibla, Adhan, Settings) floats over the weather and hides its foot: the weather
+  never feels like its own app.
+- The weather signs are small, flat drawings next to a photographic sky.
+
+Features and data the best apps have that Minhad does not
+- A weather map: none at all (Apple, Google, Samsung, Windy, CARROT, AccuWeather all have one).
+- Each condition's own page: Apple opens every tile into a ten-day chart with its own explanation. Ours open nothing.
+- The next two hours of rain, quarter-hour by quarter-hour (Open-Meteo minutely_15).
+- How today compares with normal (Apple's averages), and the day's records.
+- Sunshine hours, the day's strongest gusts and dominant wind, the hours of rain, the feels-like high and low.
+- Official warnings (country by country): not yet; sources to be checked one by one.
+
+### What is being built (in this order)
+1. The weather map: MapLibre (BSD) on OpenFreeMap's tiles (free, keyless, no limits; credit OpenMapTiles and
+   OpenStreetMap), drawn dark so the weather stands out, Arabic or English names. Layers drawn on the phone from a grid
+   of Open-Meteo points (one request for the whole view, kept an hour): rain, temperature, wind (moving streaks, as
+   Windy), clouds, dust and air (CAMS). A time bar over 48 hours with play, the day's prayers marked on it, a legend,
+   and a touch anywhere to read the weather there. A small live map card on the weather page opens it.
+2. The page made its own app: the tab bar hidden while the weather is open; the sky's mood carried under the cards
+   (dawn, day, dusk, night, dust); cards of different weight; even, square tiles whose values lead.
+3. The missing data above, each with its own page and chart.
+
+## Round 9 (9 December 2026): spacing, and the map's sources
+
+The owner, on the round 8 screens: "fix all the spacing and weird gaps and empty space. That looks horrible. No
+professional app looks like that", and to use the best, most accurate map there is.
+
+### What was wrong (our own critique, screen by screen)
+
+- Tiles: a row's two tiles were stretched to the taller one's height, so the shorter one's content floated over a
+  blank band (UV, Visibility, Rain). Wind and Pressure had no big number (it sat inside a dial); the others did.
+  Units sat under the number's baseline. The dry Rain tile showed a dashed line; later 24 empty stripes.
+- A whole card for one line ("Sunset 5:29 PM, 3 min before Maghrib", with page dots) and the sunset again on the Sun
+  card further down.
+- The dust and air bars stood on nothing: calm hours were tiny stubs under a blank band.
+- The Moon at new Moon was an empty dark disc. The Sun card had no name.
+- The map card had a colour strip without numbers, overlapping the map's credits; its header was in another style.
+- The map's layer chips scrolled off the screen (Dust and Air hidden in English); the scale's numbers stood in equal
+  columns, not under their colours; "300 US AQI" crowded "200".
+- The page ended in a band of empty space (room kept for the tab bar, which is hidden while the weather is open).
+
+### What changed
+
+- Every tile has one fixed structure: name and sign, the number large with its unit on the same baseline, one word,
+  a 56 dp picture, two lines. The pictures are data: UV through the day coloured by strength, felt against real
+  temperature for 12 hours, humidity, visibility and pressure for 24 hours, the next day's rain chance (on a dry day:
+  the next chance in the coming days, or how many days stay dry), the sunshine ring beside tomorrow's hours, a small
+  compass (the Kaaba on its rim) beside the gusts.
+- The thin notes card is gone: tomorrow against today heads the days card, Maghrib's time sits under the sunset.
+- Faint tracks behind every bar; a rim on the Moon's disc; names and signs on the Sun, Moon, days, air and map cards.
+- The map: six equal layer tabs in one row; each scale number under its colour, the unit with the value above.
+- Numbers inside sentences (24 hours, 5 km, 15 days) are now passed in, so they follow the Arabic-digit setting.
+
+### The map's sources (docs/research/036_MAP_STACK.md)
+
+- Base map: MapLibre with OpenFreeMap (OpenStreetMap's data, the same as most apps' base maps) stays. It is the only
+  free choice with no key and every label under our control (the Palestine rule). Google's map is free on phones but
+  can only hide country names, not rename them; Mapbox needs an account and is paid past 25,000 users a month;
+  MapTiler's and Stadia's free plans forbid commercial use.
+- The weather layers are the weak part: drawn from at most 15 by 15 forecast points. Open-Meteo publishes its models
+  as map files at full resolution (ECMWF 9 km, hourly; CAMS dust), free under CC BY 4.0, readable in parts. But every
+  reader of that file format, and Open-Meteo's map layer, is GPL-2.0, and there is none in Java or Kotlin: using them
+  would oblige Minhad to publish its own source under the GPL. Owner's decision (or a reader of our own, or Open-Meteo's
+  written permission).
+- Observed rain: there is no free radar for the UAE for an app that may be sold (RainViewer's UAE radar is free for
+  personal and educational use only). EUMETSAT's Meteosat images (cloud and dust every 15 minutes) cover the Gulf;
+  their terms for apps must be asked first.

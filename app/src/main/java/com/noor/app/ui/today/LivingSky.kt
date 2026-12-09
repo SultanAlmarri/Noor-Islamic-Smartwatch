@@ -460,6 +460,8 @@ internal fun LivingSky(
     simple: Boolean = false,
     /** (0.27) The Sun's path, its prayer marks and the ring for a hidden Sun drawn (Settings); null: as Settings say. */
     pathShown: Boolean? = null,
+    /** (0.36) How much of the path and its prayer marks shows (0..1), read in layers only: they step back while the weather is open. */
+    pathFade: () -> Float = { 1f },
 ) {
     // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
     // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
@@ -618,9 +620,11 @@ internal fun LivingSky(
     val testKind = if (tester.on) tester.weather else null
     val testDay = if (tester.on) tester.weatherDay else 0
     val skyYear = (if (tester.on) tester.year else null) ?: skyBiome.signatureYear
-    val skyWeather = remember(scene.seed, skyBiome, (skyYear * 24).toInt(), testKind, testDay) {
+    // (0.36) The real weather of the day shown, when the "Real weather" switch is on (never in the tester's hands).
+    val realDay = com.noor.app.sky.Observed.today.value?.takeIf { !tester.on && it.start == scene.path.start.epochSecond }
+    val skyWeather = remember(scene.seed, skyBiome, (skyYear * 24).toInt(), testKind, testDay, realDay?.key) {
         if (testKind != null) Weather.of(testKind, java.util.Random(4099L + testDay * 7919L))
-        else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, skyBiome, skyYear)
+        else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, skyBiome, skyYear).withReal(realDay)
     }
     val skyState = if (medium) remember(scene, display, skyWeather, skyYear, look?.mist) {
         mediumSkyState(scene, display, look?.mist ?: 0f, skyBiome, skyWeather, skyYear)
@@ -693,9 +697,9 @@ internal fun LivingSky(
         val year = remember(scene.now, scene.southernHemisphere, real.seasons, real.biome, testYear) {
             testYear ?: if (real.seasons) com.noor.app.sky.SkyDirector.yearPhase(scene.now, scene.southernHemisphere) else real.biome.signatureYear
         }
-        val wx = remember(scene.seed, real.biome, (year * 24).toInt(), testKind, testDay) {
+        val wx = remember(scene.seed, real.biome, (year * 24).toInt(), testKind, testDay, realDay?.key) {
             if (testKind != null) Weather.of(testKind, java.util.Random(4099L + testDay * 7919L))
-            else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, real.biome, year)
+            else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, real.biome, year).withReal(realDay)
         }
         val frame: () -> com.noor.app.sky.RealSkyFrame? = {
             val v = skyView; val l = look
@@ -974,7 +978,7 @@ internal fun LivingSky(
                 }
             }
         }
-        Box(pathLayer)
+        Box(Modifier.graphicsLayer { alpha = pathFade() }.then(pathLayer))
 
         // 5 · Over the land: the night part of the path, the prayers on it, and the birds. (Built once per scene and
         // size, like the path; the moment is read while drawing.)
@@ -1029,7 +1033,7 @@ internal fun LivingSky(
                 }
             }
         }
-        Box(marksLayer)
+        Box(Modifier.graphicsLayer { alpha = pathFade() }.then(marksLayer))
     }
 }
 

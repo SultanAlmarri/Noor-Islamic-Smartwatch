@@ -304,7 +304,7 @@ internal object SkyDirector {
 
     /** The programme of the day with weather [w] over [biome] at time of year [year], the Sun rising and setting at hours [rise] and [set]. */
     fun programme(w: Weather, biome: Biome, year: Float = 0.5f, rise: Float = 6f, set: Float = 18f): Programme {
-        val key = "${w.seed} ${w.type} ${biome.ordinal} ${(year * 24).toInt()} ${(rise * 6).toInt()} ${(set * 6).toInt()}"
+        val key = "${w.seed} ${w.type} ${biome.ordinal} ${(year * 24).toInt()} ${(rise * 6).toInt()} ${(set * 6).toInt()} ${w.real?.key}"
         synchronized(programmes) { programmes[key]?.let { return it } }
         val p = Programme(arrayOf(walkHigh(w, biome, year, rise, set), walkMid(w, biome, year, rise, set), walkLow(w, biome, year, rise, set)))
         synchronized(programmes) { programmes[key] = p }
@@ -330,6 +330,14 @@ internal object SkyDirector {
         val slow = hourNoise(seed, h, 3.7f, 81) - 0.5f
         val quick = hourNoise(seed, h, 1.4f, 82) - 0.5f
         val warm = smooth(9.5f, 14f, h) * (1f - smooth(18f, 21f, h))
+        w.real?.let { r ->
+            // (0.36) The real weather: as closed as the real low cloud is (a little of the day's own unevenness kept, so
+            // the sets still vary), its closed spells where the forecast has them, nothing kept open for the colours.
+            val lo = r.at(r.low, h)
+            val c = closedOf(lo) + 0.7f * quick
+            val towers = max(r.at(r.showers, h), r.at(r.thunder, h)) * smooth(0.12f, 0.3f, lo) * (1f - smooth(0.7f, 0.9f, lo))
+            return floatArrayOf(c.coerceIn(0f, 5f), smooth(0.72f, 0.92f, lo), max(warm * smooth(0.15f, 0.35f, lo) * (1f - smooth(0.6f, 0.85f, lo)), towers))
+        }
         // The day's closed spell, on the days that have one: early (low cloud that the morning burns off), in the
         // afternoon and evening, or by night; two and a half to five hours of it.
         val centre = when {
@@ -366,8 +374,17 @@ internal object SkyDirector {
         return floatArrayOf(c.coerceIn(0f, 5f), inSpell, warm)
     }
 
+    /** (0.36) How closed a sky with [lo] of low cloud (0..1) is, on the low sets' scale (0..5). */
+    fun closedOf(lo: Float): Float {
+        val xs = floatArrayOf(0f, 0.12f, 0.3f, 0.5f, 0.72f, 0.9f)
+        if (lo <= 0f) return 0f
+        for (i in 1 until xs.size) if (lo <= xs[i]) return i - 1 + (lo - xs[i - 1]) / (xs[i] - xs[i - 1])
+        return 5f
+    }
+
     /** Whether a thunderstorm may stand in the sky at hour [h] of this day. */
     private fun stormHour(w: Weather, biome: Biome, h: Float): Boolean {
+        w.real?.let { r -> return r.at(r.thunder, h) > 0.4f }
         if (biome == Biome.ARCTIC) return false
         val seed = w.seed
         val late = smooth(13.5f, 16f, h) * (1f - smooth(20f, 22.5f, h))
@@ -388,6 +405,8 @@ internal object SkyDirector {
      * into the night. (Not over the arctic.)
      */
     private fun farStormHour(w: Weather, biome: Biome, h: Float): Boolean {
+        // (0.36) Real thunder within three hours: seen far off before it comes and after it has gone.
+        w.real?.let { r -> return (-3..3).any { d -> r.at(r.thunder, (h + d).coerceIn(0f, 24f)) > 0.3f } }
         if (biome == Biome.ARCTIC) return false
         val seed = w.seed
         val chance = when (w.type) {
@@ -420,7 +439,7 @@ internal object SkyDirector {
             // (Of any twelve hours, the sky is closed for four and a half at most.)
             var closedLately = 0
             for (b in max(0, i - 21) until i) if (closedness(out[b]) >= 4) closedLately++
-            val towers = lean[2] > 0.25f && w.type != Weather.OVERCAST && w.type != Weather.RAINY && (w.type != Weather.CLEAR || CloudField.hash(w.seed, 7, 112) < 0.5f)
+            val towers = if (w.real != null) lean[2] > 0.25f else lean[2] > 0.25f && w.type != Weather.OVERCAST && w.type != Weather.RAINY && (w.type != Weather.CLEAR || CloudField.hash(w.seed, 7, 112) < 0.5f)
             var best: String? = null; var bestScore = 1e9f
             for ((j, name) in names.withIndex()) {
                 if (name == prev) continue
@@ -429,7 +448,8 @@ internal object SkyDirector {
                 if (name == "lo_storm" && (!storm || sinceStorm < 3)) continue
                 if (name in FAR_STORMS && (!farStorm || sinceStorm < 3)) continue
                 if (name in TOWERS && !towers) continue
-                if (c >= 4 && (mustOpen > 0 || closedLately >= 8)) continue
+                // (The real weather may be overcast all day: then it is.)
+                if (c >= 4 && w.real == null && (mustOpen > 0 || closedLately >= 8)) continue
                 var score = abs(c - lean[0]) + 0.9f * CloudField.hash(w.seed, 300 + j, k)
                 if (name == prev2) score += 0.8f
                 if (name == "lo_storm") score -= 1.4f              // (in its hour a storm shows)
@@ -466,11 +486,13 @@ internal object SkyDirector {
             }
             val lean = lowLean(w, biome, year, h, rise, set)
             // The hour of colour: something for the low Sun to light from beneath (not under the day's closed spell).
-            val colour = max(spell(h, rise, 1.2f, 0.5f), spell(h, set, 1.2f, 0.5f)) * (1f - lean[1])
+            val colour = if (w.real != null) 0f else max(spell(h, rise, 1.2f, 0.5f), spell(h, set, 1.2f, 0.5f)) * (1f - lean[1])
             m = max(m, colour * (0.36f + 0.30f * CloudField.hash(w.seed, 7, 120)))
             val night = max(1f - smooth(rise - 2.2f, rise - 0.8f, h), smooth(set + 1.0f, set + 2.4f, h))
             m *= 1f - 0.45f * night
-            if (m < 0.20f) { out[i] = null; prev2 = prev; prev = null; continue }
+            // (0.36) The real middle cloud, as much as there is (a thin scrap of it is not a set's worth).
+            w.real?.let { r -> m = r.at(r.mid, h) * 0.95f + 0.08f * (nz - 0.5f) }
+            if (m < (if (w.real != null) 0.14f else 0.20f)) { out[i] = null; prev2 = prev; prev = null; continue }
             var best: String? = null; var bestScore = 1e9f
             for ((j, name) in SETS[1].withIndex()) {
                 if (name == prev) continue
@@ -500,6 +522,8 @@ internal object SkyDirector {
             var amount = 0.12f + 0.75f * hourNoise(w.seed, h, 6.0f, 85)
             if (w.type == Weather.CLEAR) amount *= 0.8f
             amount = max(amount, colour * 0.5f)
+            // (0.36) The real high cloud (the forecast's high cover counts thin cirrus that is barely seen: halved).
+            w.real?.let { r -> amount = 0.5f + 0.5f * smooth(0.08f, 0.5f, r.at(r.high, h)) - (if (r.at(r.high, h) < 0.08f) 1f else 0f) }
             // (Nothing is seen of the high clouds through a closed low sky.)
             if (amount < 0.26f || lean[0] > 4.4f) { out[i] = null; prev2 = prev; prev = null; continue }
             var best: String? = null; var bestScore = 1e9f
@@ -586,7 +610,8 @@ internal object SkyDirector {
         val veil = if (day(1) < 0.22f) 0.18f + 0.35f * day(2) else 0f
         // The hour of colour: something for the low Sun to light from beneath, and room for the Sun itself (unless the
         // day is overcast; eased in, so nothing switches).
-        val colour = low * (1f - smooth(0.35f, 0.6f, s.overcast))
+        val real = w.real
+        val colour = if (real != null) 0f else low * (1f - smooth(0.35f, 0.6f, s.overcast))
         mid = max(mid, colour * (0.30f + 0.35f * day(3)))
         cirrus = max(cirrus, colour * (0.30f + 0.3f * day(4)))
         cover = cover + (min(cover, 0.42f) - cover) * colour
@@ -598,10 +623,12 @@ internal object SkyDirector {
         // A sky with nothing in it shows nothing of the day's light: even the clearest day keeps a few small heaped
         // clouds through its warm hours, and a wisp of high cloud.
         val warm = smooth(4f, 14f, el)
-        cover = max(cover, warm * (0.27f + 0.07f * day(13)))
-        cirrus = max(cirrus, smooth(-2f, 8f, el) * (0.20f + 0.15f * day(14)))
-        // Deep night belongs to the stars, unless a storm is on.
-        val calm = night * (1f - s.storm)
+        if (real == null) {
+            cover = max(cover, warm * (0.27f + 0.07f * day(13)))
+            cirrus = max(cirrus, smooth(-2f, 8f, el) * (0.20f + 0.15f * day(14)))
+        }
+        // Deep night belongs to the stars, unless a storm is on. (Not with the real weather: a cloudy night is cloudy.)
+        val calm = if (real != null) 0f else night * (1f - s.storm)
         cover *= 1f - 0.55f * calm
         mid *= 1f - 0.6f * calm
         cirrus *= 1f - 0.5f * calm
@@ -615,7 +642,7 @@ internal object SkyDirector {
                 // Summer is hazy and white-skied; winter crisp. Rain is rare: a storm day raises dust instead.
                 haze = 1.05f + 0.9f * summer + 0.5f * day(6) * summer
                 dust = (storm * 0.7f + rain * 0.5f).coerceIn(0f, 0.8f)
-                rain *= 0.25f; showers *= 0.5f
+                if (real == null) { rain *= 0.25f; showers *= 0.5f } else dust = 0f
                 kind = min(kind, 0.80f)
             }
             Biome.RAINFOREST -> {
@@ -652,6 +679,8 @@ internal object SkyDirector {
                 storm = max(storm, 0f)
             }
         }
+        // (0.36) The real air: its dust (Copernicus), over any scenery.
+        if (real != null) dust = max(dust, real.at(real.dust, (fraction * 24.0).toFloat()))
         cover = cover.coerceIn(0f, 0.95f); kind = kind.coerceIn(0.05f, 1f)
         mid = mid.coerceIn(0f, 1f); cirrus = cirrus.coerceIn(0f, 1f)
         val midForm = (0.15f + 0.6f * day(12) + 0.35f * s.overcast).coerceIn(0f, 1f)
@@ -660,8 +689,13 @@ internal object SkyDirector {
         // sink: smoothly, with the Sun's height. The day's sets end at midnight: the sky clears for a moment there,
         // so that nothing jumps.
         val h = (fraction * 24.0).toFloat()
-        val midnight = smooth(0f, 0.4f, min(h, 24f - h))
+        // (0.36: under the real weather, whose nights may be overcast to the end, more slowly: over three quarters of an hour.)
+        val midnight = smooth(0f, if (real != null) 0.8f else 0.4f, min(h, 24f - h))
         val amounts = floatArrayOf(1f - 0.5f * calm, 1f - 0.6f * calm, (1f - 0.55f * calm) * (1f - 0.45f * after))
+        // (0.36) A really clear sky has no low cloud in it at all: the few clouds of the open sets thin away with it
+        // (by the low cloud of the two hours round the moment, so that a squall's coming within the hour does not
+        // bring them in at a stroke).
+        if (real != null) amounts[2] *= smooth(0.0f, 0.3f, real.around(real.low, h))
         // (A thunderhead does not thin with the night as fair-weather cloud does: half of one is a ghost.)
         val clouds = List(3) { level -> legs(w, level, h, biome, year, rise, set).map {
             CloudLeg(it.set, it.offset, it.weight * (if (it.set in THUNDER) 1f else amounts[level]) * midnight, it.speed, it.turned)
@@ -694,7 +728,7 @@ internal object SkyDirector {
             Biome.CANYON -> 0.06f + 0.10f * winter
             Biome.DUNES -> 0.06f + 0.18f * winter
         }
-        val fog = if (day(20) < fogChance && w.type != Weather.STORMY)
+        val fog = if (real != null) real.at(real.fog, h) else if (day(20) < fogChance && w.type != Weather.STORMY)
             (0.55f + 0.45f * day(21)) * smooth(rise - 3.5f, rise - 1.2f, h) * (1f - smooth(rise + 0.7f, rise + 2.2f + 1.2f * day(22), h)) else 0f
         // (0.14) It rains only out of a sky that is closed, as far as it is closed: rain out of a sunny sky with a
         // few clouds in it was a grey veil over the distance that nothing in the picture accounted for.

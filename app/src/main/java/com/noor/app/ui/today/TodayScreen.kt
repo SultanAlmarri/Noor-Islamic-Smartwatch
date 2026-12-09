@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -409,6 +410,43 @@ fun TodayContent(
     SunLift.skyline = if (realSky) remember(u.settings.scenery, u.place) {
         RealSky.skyline(skyContext, Biome.of(u.settings.scenery))
     } else null
+    // (0.36) Real weather: fetched for the place of the prayer times while its switch is on; the degrees on the sky open
+    // the weather here, over the same live sky (the prayers step back, the weather's words and cards come in).
+    val wxRepo = remember { (skyContext.applicationContext as? com.noor.app.NoorApplication)?.container?.weather }
+    val wxOn = u.settings.realWeather && wxRepo != null
+    val forecast = wxRepo?.forecast?.collectAsStateWithLifecycle()?.value
+    if (wxOn) LaunchedEffect(u.place.point, u.place.zone) {
+        while (true) { runCatching { wxRepo!!.refresh(u.place.point, u.place.zone) }; kotlinx.coroutines.delay(10 * 60_000L) }
+    }
+    val wxDays = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { listOfNotNull(dayFor(today)?.day, dayFor(today.plusDays(1))?.day) }
+    val reading = if (wxOn && forecast != null && forecast.covers(u.now)) remember(forecast, u.now, wxDays) {
+        com.noor.app.ui.weather.WeatherReading(forecast, u.now, u.place.zone, wxDays.flatMap { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { p to it } } }.sortedBy { it.second })
+    } else null
+    // (0.36) The sky follows the real weather of today (see com.noor.app.sky.Observed); a newer forecast changes only
+    // the hours still to come, so the clouds on show are not swapped when it arrives.
+    LaunchedEffect(wxOn, forecast, today, u.place.zone) {
+        val sky = com.noor.app.sky.Observed.today
+        if (!wxOn || forecast == null) { sky.value = null; return@LaunchedEffect }
+        val start = today.atStartOfDay(u.place.zone).toInstant(); val end = today.plusDays(1).atStartOfDay(u.place.zone).toInstant()
+        val nowH = (java.time.Instant.now().epochSecond - start.epochSecond) / 3600f
+        sky.value = com.noor.app.sky.Observed.of(forecast, start, end)?.keeping(sky.value, nowH + 1.5f)
+    }
+    var wxOpenTarget by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(wxOn) { if (!wxOn) wxOpenTarget = false }
+    val wxPending = com.noor.app.ui.weather.WeatherNav.pending.value
+    LaunchedEffect(wxPending, wxOn) { if (wxPending && wxOn) { wxOpenTarget = true; com.noor.app.ui.weather.WeatherNav.pending.value = false } }
+    androidx.activity.compose.BackHandler(enabled = wxOpenTarget) { wxOpenTarget = false }
+    // (0.36) The weather map, opened from the weather page; Back closes it first. While the weather is open the app's
+    // tab bar steps aside, so the weather is its own app (WeatherNav.open).
+    var wxMapOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(wxOpenTarget) { if (!wxOpenTarget) wxMapOpen = false }
+    androidx.activity.compose.BackHandler(enabled = wxMapOpen) { wxMapOpen = false }
+    androidx.compose.runtime.SideEffect { com.noor.app.ui.weather.WeatherNav.open.value = wxOpenTarget }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.noor.app.ui.weather.WeatherNav.open.value = false } }
+    val wxOpenState = animateFloatAsState(if (wxOpenTarget) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = 220f), label = "weather")
+    val wxVisible by remember { androidx.compose.runtime.derivedStateOf { wxOpenTarget || wxOpenState.value > 0.001f } }
+    var wxAt by remember { mutableStateOf<java.time.Instant?>(null) }
+    val units = remember(f, u.settings.fahrenheit) { com.noor.app.ui.weather.WxUnits(f, u.settings.fahrenheit) }
     val bridge = remember { RealSkyBridge() }
     val pagePx = with(LocalDensity.current) { Triple(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), home.heroHeight.toPx()) }
     val glassRadius = with(LocalDensity.current) { 28.dp.toPx() }
@@ -444,7 +482,18 @@ fun TodayContent(
         // band across the screen at the foot of the scenery, ending in a hard line (seen on the emulator).
         val headerFoot = com.noor.app.ui.theme.LocalBackdrop.current.at((home.heroHeight / pageHeight).coerceIn(0f, 1f))
         SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
-            showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh)
+            showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday && !wxOpenTarget, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh,
+            wxOpen = { wxOpenState.value }, wxHolds = wxOpenTarget, onShownAt = { wxAt = it },
+            wxHero = if (wxVisible) { at, away, onNow ->
+                if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
+                else Text(stringResource(if (forecast == null) R.string.wx_waiting else R.string.wx_offline), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky)
+            } else null)
+        // (0.36) The degrees, top start (the du'a sign's mirror): only with real weather on and a forecast for now.
+        if (reading != null && !wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+            com.noor.app.ui.weather.WeatherDegrees(reading, units, { wxOpenTarget = true },
+                Modifier.align(Alignment.TopStart).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
+                    .graphicsLayer { alpha = (1f - wxOpenState.value) * (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) })
+        }
         // (0.27; 0.30 always) The sign of the times of du'a in the sky's upper corner, level with the place: lit while a
         // time is under way, unlit otherwise (the owner: "I want that icon to always remain there").
         if (onOpenDua != null) {
@@ -468,6 +517,32 @@ fun TodayContent(
         }
         }
 
+        // (0.36) The weather's cards take the place of the day's times while it is open.
+        AnimatedContent(wxOpenTarget && wxOn, Modifier.fillMaxWidth(), transitionSpec = {
+            (fadeIn(tween(360, delayMillis = 90)) + slideInVertically(tween(420, delayMillis = 60, easing = NoorMotion.Ease)) { it / 10 }) togetherWith fadeOut(tween(160))
+        }, label = "weatherPage") { wxPage ->
+        if (wxPage) {
+            // (Round 5: the sky goes on under the cards, as in Samsung's, rather than a block of colour: from the land
+            // into the sky's own blue by day, its night blue by night, deepening downwards.)
+            // (Round 8) The colours follow the sky's mood at the moment shown: day, cloud and rain, dust, dawn and dusk, night.
+            val mood = reading?.let { com.noor.app.ui.weather.weatherMood(it, wxAt ?: u.now) }
+                ?: listOf(Color(0x00142340), Color(0xFF142340), Color(0xFF0C1528), Color(0xFF080F1E))
+            val t1 by androidx.compose.animation.animateColorAsState(mood[1], tween(700), label = "mood1")
+            val t2 by androidx.compose.animation.animateColorAsState(mood[2], tween(700), label = "mood2")
+            val t3 by androidx.compose.animation.animateColorAsState(mood[3], tween(700), label = "mood3")
+            val skyTones = listOf(t1.copy(alpha = 0f), t1, t2, t3)
+            val toneEnd = with(LocalDensity.current) { 1400.dp.toPx() }
+            Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to skyTones[0], 0.025f to skyTones[1], 0.4f to skyTones[2], 1f to skyTones[3], startY = 0f, endY = toneEnd)),
+                contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                    if (reading != null) com.noor.app.ui.weather.WeatherCards(reading, units, wxAt ?: u.now, u.place.point,
+                        com.noor.prayer.qibla.Qibla.from(u.place.point).bearingDeg, com.noor.app.ui.weather.hijriText(f, today, u.settings.hijriAdjust),
+                        com.noor.app.ui.moon.LocalOpenMoon.current, onOpenMap = { wxMapOpen = true })
+                    // (Round 9) The tab bar is hidden while the weather is open: room for the system's bar only, not the tab bar's.
+                    Spacer(Modifier.navigationBarsPadding().height(16.dp))
+                }
+            }
+        } else
         // The page is the land: its nearest ridge is the page colour, so the day's times sit on the ground under the sky.
         // (0.25: on a very wide screen the times keep a readable width, in the middle.)
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -558,7 +633,10 @@ fun TodayContent(
                 }
             }
         }
+        }
     }
+    // (0.36) The weather map, over everything, from the weather page's map card.
+    if (wxMapOpen && reading != null) com.noor.app.ui.weather.map.WeatherMapScreen(u.place.point, u.place.zone, units, reading.prayers) { wxMapOpen = false }
     }
 }
 
@@ -579,6 +657,14 @@ private fun SkyHeader(
     showScrubHint: Boolean = false, onScrubbed: () -> Unit = {}, viewingToday: Boolean = true,
     clock: () -> java.time.Instant = { u.now },
     fresh: (java.time.Instant) -> Boolean = { true },
+    /** (0.36) How far the weather is open over the sky (0–1), read in layers only. */
+    wxOpen: () -> Float = { 0f },
+    /** (0.36) The weather's words over the sky for the moment shown (null: the weather is closed). */
+    wxHero: (@Composable (at: java.time.Instant, away: Boolean, onNow: () -> Unit) -> Unit)? = null,
+    /** (0.36) While the weather is open, a drag keeps its moment when let go, and a pill brings now back (YoWindow). */
+    wxHolds: Boolean = false,
+    /** (0.36) The moment the sky was dragged to (null: now), for the weather's cards. */
+    onShownAt: (java.time.Instant?) -> Unit = {},
 ) {
     val st = u.state ?: return
     val place = u.place ?: return
@@ -630,6 +716,8 @@ private fun SkyHeader(
     // (0.33: the clock read without making the whole header its reader for a second, as in Timeline; the value is the same.)
     val shown = remember { Animatable((previewScrub ?: (if (ambient) androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { path.fraction(clock()) }.coerceIn(0.0, 1.0) else scene.nowFraction)).toFloat()) }
     var scrubbing by remember { mutableStateOf(previewScrub != null) }
+    // (0.36) The sky kept where a drag left it (the weather open), until "Now" or the weather closes.
+    var held by remember { mutableStateOf(false) }
     var caught by remember { mutableStateOf<Pair<Prayer, java.time.Instant>?>(null) }
     // Opening (0.9.6): the day's sky comes in. The scene fades up from the page while the Sun runs, slow at first and
     // settling gently, from the start of the current prayer's time to this moment, so the sky passes through the hours
@@ -682,7 +770,7 @@ private fun SkyHeader(
         } else if (opening.value < 1f && !opening.isRunning) opening.snapTo(1f)
     }
     LaunchedEffect(ambient) {
-        androidx.compose.runtime.snapshotFlow { nowShown() }.collect { v -> if (!scrubbing && !intro && !shown.isRunning) shown.snapTo(v) }
+        androidx.compose.runtime.snapshotFlow { nowShown() }.collect { v -> if (!scrubbing && !intro && !shown.isRunning && !held) shown.snapTo(v) }
     }
     LaunchedEffect(previewScrub) {
         if (previewScrub != null) { scrubbing = true; shown.snapTo(previewScrub.toFloat()) }
@@ -708,13 +796,29 @@ private fun SkyHeader(
         val target = d.caught?.let { s.path.fraction(it.second) } ?: g.fractionAt(d.x)
         scope.launch { shown.animateTo(target.toFloat(), follow) }
     }
-    fun release() {
-        scrubbing = false
-        caught = null
+    val holds by rememberUpdatedState(wxHolds)
+    fun backToNow() {
+        held = false
         scope.launch {
             val now = nowShown()
             if (ambient) shown.animateTo(now, spring(dampingRatio = 0.9f, stiffness = 90f)) else shown.snapTo(now)
         }
+    }
+    fun release() {
+        scrubbing = false
+        caught = null
+        if (holds) { held = true; return }
+        held = false
+        scope.launch {
+            val now = nowShown()
+            if (ambient) shown.animateTo(now, spring(dampingRatio = 0.9f, stiffness = 90f)) else shown.snapTo(now)
+        }
+    }
+
+    LaunchedEffect(wxHolds) { if (!wxHolds && held) backToNow() }
+    val shownAtNow by rememberUpdatedState(onShownAt)
+    if (wxHero != null) LaunchedEffect(Unit) {
+        snapshotFlow { Triple(shown.value, held, scrubbing) }.collect { (v, h, s) -> shownAtNow(if (h || s) current.instantAt(v.toDouble()) else null) }
     }
 
     // (0.35 bug hunt) The drag reads the newest of these: the gesture is set up once (keyed on the direction), and with
@@ -774,7 +878,7 @@ private fun SkyHeader(
             LivingSky(
                 scene, layout, display = display, scrubbing = scrubbing || intro, page = page ?: c.background, description = desc,
                 modifier = Modifier.fillMaxSize(), parallax = { scroll.value.toFloat() }, stillTime = previewSkyTime,
-                opening = { opening.value }, real = real, simple = simple,
+                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() },
             )
         }
 
@@ -797,7 +901,7 @@ private fun SkyHeader(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 // (0.15: while another day is listed below, the sky's "now" steps back and says it is today's.)
                 val elsewhere by animateFloatAsState(if (viewingToday) 0f else 1f, tween(NoorMotion.Standard), label = "elsewhere")
-                Column(Modifier.fillMaxWidth().graphicsLayer { alpha = (1f - away) * (1f - 0.45f * elsewhere); translationY = -12.dp.toPx() * away }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().graphicsLayer { alpha = (1f - away) * (1f - 0.45f * elsewhere) * (1f - wxOpen()); translationY = -12.dp.toPx() * away }, horizontalAlignment = Alignment.CenterHorizontally) {
                     // 0.9.7: − time left before a prayer; once it has come, + time since it for a while (Countdowns),
                     // then the next prayer's countdown. The notification shows the same.
                     val cd = com.noor.prayer.Countdowns.of(st, u.now, u.settings.elapsedAfterPrayer)
@@ -840,10 +944,22 @@ private fun SkyHeader(
                     val at = caught?.second ?: scene.instantAt(f0).plusSeconds(30).truncatedTo(ChronoUnit.MINUTES)
                     ScrubReadout(
                         at = at, prayer = caught?.first, elevation = scene.elevationAt(f0), now = clock(), zone = place.zone, date = today, f = f, countdownMax = hero.countdownMax, titleSize = hero.titleSize, tight = !hero.caption,
-                        modifier = Modifier.matchParentSize().graphicsLayer { alpha = away; translationY = 12.dp.toPx() * (1f - away) },
+                        modifier = Modifier.matchParentSize().graphicsLayer { alpha = away * (1f - wxOpen()); translationY = 12.dp.toPx() * (1f - away) },
                     )
                 }
             }
+        }
+        // (0.36) The weather's words over the sky, under the place, where the next prayer stands (which steps back).
+        // Outside the measured text, so the Sun's path does not move as they come in.
+        if (wxHero != null) AtMoment(shown) { f0 ->
+            val away = held || scrubbing
+            val at = if (away) current.instantAt(f0) else u.now
+            Box(Modifier.fillMaxWidth().padding(top = top + 6.dp + (if (hero.slimPlace) 40.dp else 48.dp) + 12.dp).padding(horizontal = 24.dp)
+                .graphicsLayer {
+                    val o = wxOpen()
+                    alpha = o * (1f - scroll.value / (totalPx * 0.5f)).coerceIn(0f, 1f)
+                    translationY = (1f - o) * 18.dp.toPx() + scroll.value * 0.3f
+                }) { wxHero(at, away) { backToNow() } }
         }
         // 0.15: the sky's gesture said once, where it is done, until it has been used (help in context, not a tour):
         // a capsule of glass low on the sky. It goes at the first drag and does not come back.

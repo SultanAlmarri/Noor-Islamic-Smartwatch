@@ -1,0 +1,145 @@
+package com.noor.app.ui.weather.map
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.noor.app.R
+import com.noor.app.ui.weather.WxUnits
+import com.noor.app.weather.WeatherGrid
+import com.noor.app.weather.WeatherGrids
+import com.noor.prayer.GeoPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngQuad
+import org.maplibre.android.maps.Style
+import org.maplibre.android.snapshotter.MapSnapshotter
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.sources.ImageSource
+import java.time.Instant
+import kotlin.coroutines.resume
+import kotlin.math.PI
+import kotlin.math.pow
+
+/** The zoom the card shows the region at (a few hundred kilometres around the place). */
+private const val CARD_ZOOM = 5.6
+
+/**
+ * (0.36) The map's card on the weather page (Apple's and Samsung's): a still picture of the region around the place,
+ * now, with rain on it if any falls in the coming hours and the temperature otherwise, the place marked; a touch opens
+ * the weather map.
+ */
+@Composable
+fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val density = LocalDensity.current.density
+    val arabic = units.f.arabic
+    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    var shown by remember { mutableStateOf(MapLayer.TEMP) }
+    val shape = RoundedCornerShape(26.dp)
+    // (The same lit glass as the page's other cards.)
+    Column(modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x14FFFFFF))))
+        .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x0FFFFFFF))), shape)
+        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.wx_map_open), onClick = onOpen)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.noor.app.ui.weather.GlyphIcon(com.noor.app.ui.weather.Glyph.MAP)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.wx_map_card) + " · " + stringResource(shown.label), style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xB8FFFFFF), maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            Text(stringResource(R.string.wx_map_open) + " ›", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1E1B8))
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.6f).padding(start = 10.dp, end = 10.dp, bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF141E30))) {
+            val wDp = maxWidth.value.toDouble(); val hDp = maxHeight.value.toDouble()
+            LaunchedEffect(point, wDp, hDp, arabic) {
+                // (The view's edges at the card's zoom: the world is 512 × 2^zoom dp across.)
+                val world = 512.0 * 2.0.pow(CARD_ZOOM)
+                val lonSpan = wDp / world * 360.0
+                val my = MapLayer.mercY(point.latitude); val dy = hDp / world * 2 * PI
+                val north = MapLayer.latOfMercY(my + dy / 2); val south = MapLayer.latOfMercY(my - dy / 2)
+                val r = WeatherGrid.Region.around(south, point.longitude - lonSpan / 2, north, point.longitude + lonSpan / 2)
+                val g = WeatherGrids.of(context).get(r, false) ?: return@LaunchedEffect
+                val now = g.hourIndex(Instant.now().epochSecond)
+                // (Rain on the card if any is forecast in the region in the next six hours; the temperature otherwise.)
+                val wet = withContext(Dispatchers.Default) {
+                    var any = false
+                    for (k in 0..6) for (i in 0 until 12) for (j in 0 until 12) {
+                        val v = g.sample(WeatherGrid.Field.RAIN, g.south + (g.north - g.south) * i / 11, g.west + (g.east - g.west) * j / 11, now + k)
+                        if (v >= 0.2f) { any = true; break }
+                    }
+                    any
+                }
+                val layer = if (wet) MapLayer.RAIN else MapLayer.TEMP
+                shown = layer
+                val field = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, now) }
+                MapLibre.getInstance(context)
+                // (The weather's picture goes into the style as a file: MapLibre's snapshotter cannot take a picture added
+                // to its style in code; it stopped the app on the emulator, 9 December.)
+                val file = withContext(Dispatchers.IO) {
+                    val dir = java.io.File(context.cacheDir, "wx-card").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+                    java.io.File(dir, "${g.fetchedAt}_${layer.name}.png").also { out -> out.outputStream().use { field.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+                }
+                val style = Style.Builder().fromJson(MapStyle.json(arabic, MapStyle.Overlay("file://" + file.absolutePath, g.west, g.north, g.east, g.south)))
+                val opts = MapSnapshotter.Options(wDp.toInt().coerceAtLeast(64), hDp.toInt().coerceAtLeast(64))
+                    .withPixelRatio(density).withLogo(false)
+                    .withCameraPosition(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(CARD_ZOOM).build())
+                    .withStyleBuilder(style)
+                picture = runCatching {
+                    suspendCancellableCoroutine<ImageBitmap?> { cont ->
+                        val snap = MapSnapshotter(context, opts)
+                        cont.invokeOnCancellation { snap.cancel() }
+                        snap.start({ s -> if (cont.isActive) cont.resume(s.bitmap.asImageBitmap()) }, { _ -> if (cont.isActive) cont.resume(null) })
+                    }
+                }.getOrNull()
+            }
+            picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            // (The place of the prayer times, in the middle, as on the map.)
+            Canvas(Modifier.align(Alignment.Center).size(28.dp)) {
+                drawCircle(Color(0x553D9BE0), size.minDimension / 2)
+                drawCircle(Color.White, 7.dp.toPx())
+                drawCircle(Color(0xFF2F7BEA), 5.dp.toPx())
+            }
+        }
+    }
+}

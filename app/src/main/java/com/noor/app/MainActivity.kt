@@ -438,7 +438,14 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
 
     // 0.15: the tab bar floats over the page (a capsule of glass, as on iOS 26), and the pages run on under it: their
     // last line can still be scrolled clear of it.
-    AppFrame(topLevel, tabBar = { NoorTabBar(inTab, ::openTab, fade = route != Routes.PRAYERS) }) { content ->
+    AppFrame(topLevel, tabBar = {
+        // (0.36) The weather page is its own app: the tab bar slides away while it is open on the home screen.
+        androidx.compose.animation.AnimatedVisibility(!(com.noor.app.ui.weather.WeatherNav.open.value && route == Routes.PRAYERS),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it }) {
+            NoorTabBar(inTab, ::openTab, fade = route != Routes.PRAYERS)
+        }
+    }) { content ->
         // (Second review) A page that scrolls keeps 24 dp free over the tab bar; the home screen and the pages without
         // the bar take the frame's padding as it is.
         val page = remember(content) { PaddingValues(top = content.calculateTopPadding(), bottom = content.calculateBottomPadding() + TabBarClear) }
@@ -531,7 +538,9 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
                     e.ifTop { if (nav.previousBackStackEntry != null) nav.popBackStack() else nav.navigate(Routes.PRAYERS) { popUpTo(Routes.CITIES) { inclusive = true } } }
                 })
             }
-            composable(Routes.SCENERY) { e -> com.noor.app.ui.settings.SceneryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
+            composable(Routes.SCENERY) { e -> com.noor.app.ui.settings.SceneryScreen(page, onBack = { e.ifTop { nav.popBackStack() } },
+                // (0.36) "Open the weather": the home screen, with its weather open.
+                onOpenWeather = { e.ifTop { com.noor.app.ui.weather.WeatherNav.requestOpen(); openTab(Routes.PRAYERS) } }) }
             composable(Routes.WIDGETS) { e -> com.noor.app.ui.settings.WidgetsScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
         }
     }

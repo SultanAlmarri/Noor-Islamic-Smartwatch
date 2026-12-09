@@ -23,6 +23,9 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Park
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -159,7 +162,7 @@ private fun levelName(l: SkyLevel): Int = when (l) {
  * place, removed). Above, how finely the sky is drawn: automatic by default, or fixed.
  */
 @Composable
-fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
+fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenWeather: () -> Unit = {}, vm: SettingsViewModel = viewModel()) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val chosen = Biome.of(s.scenery)
     // (0.20) The graphics level is chosen here, over the sceneries, and every picture shows the sceneries as that level
@@ -216,6 +219,21 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Setting
             SettingsSwitch(Icons.Rounded.Park, stringResource(R.string.scenery_seasons_title), null, s.seasons) { on -> vm.setSeasons(on) }
             SettingsDivider()
             SettingsSwitch(Icons.Rounded.AutoAwesome, stringResource(R.string.scenery_stars_title), null, s.trueStars) { on -> vm.setTrueStars(on) }
+        }
+        // (0.36) Real weather: off by default. On: the degrees on the home screen and Minhad's weather page, fetched for
+        // the place of the prayer times; under the switch, what is sent and to whom.
+        Spacer(Modifier.height(24.dp))
+        SettingsSection("", footer = stringResource(R.string.wx_privacy, com.noor.app.util.Formatter(com.noor.app.ui.components.isArabicUi(), s.numerals, s.timeFormat).number(5))) {
+            SettingsSwitch(Icons.Rounded.Cloud, stringResource(R.string.wx_switch), stringResource(R.string.wx_switch_desc), s.realWeather) { on -> vm.setRealWeather(on) }
+            androidx.compose.animation.AnimatedVisibility(s.realWeather) {
+                androidx.compose.foundation.layout.Column {
+                    SettingsDivider()
+                    SettingsSegmented(Icons.Rounded.Thermostat, stringResource(R.string.wx_units),
+                        listOf(false to stringResource(R.string.wx_celsius), true to stringResource(R.string.wx_fahrenheit)), s.fahrenheit) { vm.setFahrenheit(it) }
+                    SettingsDivider()
+                    SettingsItem(Icons.Rounded.WbSunny, stringResource(R.string.wx_open), null, onClick = onOpenWeather)
+                }
+            }
         }
         // (0.27) The countdown's "time since each prayer" (0.15) was chosen here; the owner had it removed (28 November 2026).
         Spacer(Modifier.height(24.dp))

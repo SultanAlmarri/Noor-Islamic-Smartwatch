@@ -233,6 +233,25 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         return null
     }
 
+    /** (Round 8) Rain in the day before now and in the day after (mm), added up from the forecast's hours. */
+    val rainLast24: Float get() = rainBetween(now.epochSecond - 86400, now.epochSecond)
+    val rainNext24: Float get() = rainBetween(now.epochSecond, now.epochSecond + 86400)
+    private fun rainBetween(a: Long, b: Long): Float {
+        var sum = 0f
+        // (Open-Meteo's rain at an hour fell in the hour before it.)
+        for (i in 0 until h.size) if (h.time[i] > a && h.time[i] <= b) h.rain[i].let { if (!it.isNaN()) sum += it }
+        return sum
+    }
+    /** The next hour, within a day, when rain is likely (a chance of 40% or more, or 0.2 mm), or null. */
+    val nextRain: Instant? get() {
+        val i0 = h.hourOf(now.epochSecond)
+        for (i in i0 until minOf(h.size, i0 + 24)) if (h.rainChance.getOrElse(i) { 0f } >= 40f || h.rain.getOrElse(i) { 0f } >= 0.2f) return Instant.ofEpochSecond(maxOf(h.time[i] - 3600, now.epochSecond))
+        return null
+    }
+    /** Today's hours of bright sun and of daylight (seconds), NaN when not given. */
+    val sunshineToday: Float get() = fc.daily.sunshine.getOrElse(todayIndex) { Float.NaN }
+    val daylightToday: Float get() = fc.daily.daylight.getOrElse(todayIndex) { Float.NaN }
+
     companion object {
         /** Dust near the ground (µg/m³) above which the air is dusty to the eye (CAMS's dust; a fresh breeze in the desert reaches it). */
         const val DUSTY = 60f

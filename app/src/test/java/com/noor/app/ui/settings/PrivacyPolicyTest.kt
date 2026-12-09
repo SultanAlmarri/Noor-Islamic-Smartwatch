@@ -34,13 +34,13 @@ class PrivacyPolicyTest {
             val other = if (policy === en) Regex("[\\u0600-\\u06FF]") else Regex("\\b(the|and|your)\\b")
             assertTrue("$name: the other language is shown", all.none { other.containsMatchIn(it) })
         }
-        // The same parts in both: sections (the first without a title), numbered items 1 to 9 (0.35: Send feedback), the permissions' table.
+        // The same parts in both: sections (the first without a title), numbered items 1 to 10 (0.35: Send feedback; 0.36: Real weather), the permissions' table.
         assertEquals(en.size, ar.size)
         assertEquals(null, en.first().title); assertEquals(null, ar.first().title)
         assertEquals("The short version", en[1].title); assertEquals("الخلاصة", ar[1].title)
         for (p in listOf(en, ar)) {
             val numbered = p.flatMap { it.blocks }.filterIsInstance<PrivacyPolicy.Block.Item>().map { it.mark }.filter { it != "•" }
-            assertEquals((1..9).map { "$it." }, numbered)
+            assertEquals((1..10).map { "$it." }, numbered)
             val table = p.flatMap { it.blocks }.filterIsInstance<PrivacyPolicy.Block.Entry>()
             assertEquals(9, table.size)
             assertTrue(table.all { it.lines.size == 2 })
