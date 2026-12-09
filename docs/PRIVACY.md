@@ -111,6 +111,25 @@ internet connection, the service you connect to sees your device's IP address.
    satellite estimate of the rain (`view.eumetsat.int`). Each learns, as any map service does, the area you look at and
    your IP address; none needs an account or sets an identifier. Nothing is kept beyond the map's own short cache.
 
+   **Official weather warnings** (with the switch on: when the weather page is open, at most every 15 minutes, and in
+   the background where Minhad checks for new warnings): Minhad asks the national weather service of the country your
+   prayer place is in for its warnings. For Saudi Arabia (the National Center for Meteorology, `ncm.gov.sa`), Kuwait
+   (`met.gov.kw`), and Qatar, Bahrain, Oman and Jordan (their feeds as published for the World Meteorological Organization's
+   alert hub, `cap-sources.s3.amazonaws.com`), the whole country's list of warnings is downloaded and Minhad works out
+   on your device which ones cover your place: **no position is sent**, only the request itself (with the app's name
+   and version) and, as always, your IP address. In the United States, the National Weather Service
+   (`api.weather.gov`) is asked for the warnings at your place's position rounded to about 1 km (0.01 degrees), because
+   it is the service that works out which of its warning zones the place is in. In Canada, Environment and Climate
+   Change Canada (`api.weather.gc.ca`) is asked for the warnings in a box about 20 km across around your place's
+   position rounded to about 5 km; Minhad then checks your exact place on your device. In the United Arab Emirates no
+   warning feed is available: the page only offers a link to the National Center of Meteorology's own site, which
+   opens in your browser if you tap it. Nothing is sent to any service for other countries. What comes back is kept on
+   your device only, and deleted when you turn the switch off.
+   **The official forecast**: where your prayer place is within 50 km of a Gulf city of the WMO World Weather
+   Information Service (`worldweather.wmo.int`, run for the World Meteorological Organization by the Hong Kong
+   Observatory), that city's forecast from its national weather service is downloaded, at most every 3 hours. The
+   request names the city, not your position. It is kept on your device only, and deleted when you turn the switch off.
+
 Minhad also uses services that are part of your phone, which may send information to their own provider:
 
 5. **Your phone's place-name service (Android's "Geocoder"; on most phones it is provided by Google).** To show the
@@ -295,6 +314,22 @@ Minhad · minhad.app@gmail.com
    الخليج والشرق الأوسط وأفريقيا وأوروبا وجنوب آسيا تقدير المطر من الأقمار الصناعية لدى EUMETSAT (‏`view.eumetsat.int`).
    وكل منها، كأي خدمة خرائط، يعرف المنطقة التي تنظر إليها وعنوان IP لجهازك، ولا يتطلب أيٌّ منها حسابًا ولا يضع معرّفًا.
    ولا يُحفظ شيء بعد ذاكرة الخريطة المؤقتة القصيرة.
+
+   **التحذيرات الجوية الرسمية** (والمفتاح مشغّل: عند فتح صفحة الطقس، مرة كل 15 دقيقة على الأكثر، وفي الخلفية حيث يتحقق
+   منهاد من التحذيرات الجديدة): يسأل منهاد هيئة الأرصاد الوطنية في البلد الذي يقع فيه مكان صلاتك عن تحذيراتها. ففي
+   السعودية (المركز الوطني للأرصاد، ‏`ncm.gov.sa`) والكويت (‏`met.gov.kw`) وقطر والبحرين وعُمان والأردن (نشراتها كما تُنشر لمركز
+   التنبيهات التابع للمنظمة العالمية للأرصاد الجوية، ‏`cap-sources.s3.amazonaws.com`) تُنزَّل قائمة تحذيرات البلد كلها،
+   ويحدد منهاد على جهازك ما يشمل مكانك منها: **لا يُرسَل أي موقع**، بل الطلب نفسه فقط (مع اسم التطبيق وإصداره) وعنوان IP
+   لجهازك كالعادة. وفي الولايات المتحدة تُطلب من هيئة الأرصاد الجوية الوطنية (‏`api.weather.gov`) التحذيرات عند موقع
+   مكانك مقرّبًا إلى نحو كيلومتر واحد (0.01 درجة)، لأنها هي التي تحدد منطقة التحذير التي يقع فيها المكان. وفي كندا
+   تُطلب من وزارة البيئة والتغير المناخي الكندية (‏`api.weather.gc.ca`) التحذيرات داخل مربع عرضه نحو 20 كيلومترًا حول
+   موقع مكانك مقرّبًا إلى نحو 5 كيلومترات، ثم يتحقق منهاد من مكانك بدقة على جهازك. أما في الإمارات فلا تتوفر نشرة
+   للتحذيرات، فلا تعرض الصفحة إلا رابطًا إلى موقع المركز الوطني للأرصاد، يُفتح في متصفحك إن لمسته. ولا يُرسَل شيء إلى
+   أي جهة في البلدان الأخرى. ويُحفظ ما يصل على جهازك فقط، ويُحذف عند إيقاف المفتاح.
+   **التوقعات الرسمية**: إن كان مكان صلاتك على بعد 50 كيلومترًا أو أقل من مدينة خليجية في الخدمة العالمية لمعلومات
+   الطقس (‏`worldweather.wmo.int`، ويديرها مرصد هونغ كونغ للمنظمة العالمية للأرصاد الجوية)، تُنزَّل توقعات تلك المدينة
+   الصادرة عن هيئة الأرصاد الوطنية فيها، مرة كل 3 ساعات على الأكثر. ويذكر الطلب اسم المدينة لا موقعك. وتُحفظ على جهازك
+   فقط، وتُحذف عند إيقاف المفتاح.
 
 ويستخدم منهاد كذلك خدمات هي جزء من هاتفك، وقد ترسل معلومات إلى مزوّدها:
 

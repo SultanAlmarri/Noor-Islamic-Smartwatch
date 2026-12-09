@@ -318,12 +318,14 @@ fun WeatherCards(
         // first, and only when it does (Google's "Rain starting soon", CARROT's and Mercury's next rain, the warnings);
         // the day in a line over its hours; Samsung's small swiped notes; the days; the details, most useful first;
         // then the Sun and the Moon (after the details, as Samsung and Apple have them); where it comes from.
+        OfficialWarningsCard(units, r.zone)   // (0.36 official warnings: OfficialCards.kt)
         Urgent(r, units) { open(it, r.today) }
         // (0.36, weather alerts) Thunder, fog, heat and wind, as the notifications say them; a notification's tap opens its detail.
         WeatherAlertNotes(r, units) { open(it, r.today) }
         HoursCard(r, units, at)
         if (onOpenMap != null) com.noor.app.ui.weather.map.WeatherMapCard(point, units, onOpenMap)
         DaysCard(r, units) { open(Detail.TEMP, it) }
+        OfficialForecastCard(units, r.zone)   // (0.36 official forecast, WMO WWIS: OfficialCards.kt)
         Details(r, units, qibla) { open(it, r.today) }
         SunCard(r, units, point) { open(Detail.SUN, r.today) }
         MoonCard(r, units, point, hijri, onOpenMoon)

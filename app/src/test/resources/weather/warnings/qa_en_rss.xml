@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/qa-caa-en/rss-style.xsl"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <atom:link rel="hub" href="//alert-hub.appspot.com" />
+    <atom:link rel="self" href="https://cap-sources.s3.amazonaws.com/qa-caa-en/rss.xml" type="application/rss+xml" />
+    <title>Latest alerts from Civil Aviation Authority</title>
+    <link>https://cap-sources.s3.amazonaws.com/qa-caa-en/rss.xml</link>
+    <description>Latest alerts from Civil Aviation Authority</description>
+    <language>en</language>
+    <copyright>public domain</copyright>
+    <pubDate>Wed, 09 Dec 2026 04:51:21 +0000</pubDate>
+    <lastBuildDate>Wed, 09 Dec 2026 04:51:21 +0000</lastBuildDate>
+    <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+    <image>
+      <title>Latest alerts from Civil Aviation Authority</title>
+      <url>https://alert-hub.s3.amazonaws.com/images/qa-caa-en.png</url>
+      <link>https://cap-sources.s3.amazonaws.com/qa-caa-en/rss.xml</link>
+    </image>
+    <item>
+      <title>North-westerly winds to be fresh to strong</title>
+      <link>https://cap-sources.s3.amazonaws.com/qa-caa-en/2026-12-09-04-51-07.xml</link>
+      <description>North-westerly winds ranging from fresh to strong speed . These winds may cause blowing dust to be stirred up and reduced horizontal visibility in some areas inshore. A marine warning is also in effect  , as wave heights are expected to range between 8 to 13 feet.</description>
+      <author>QMD (QMD)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.634.0.2026.12.9.4.51.7</guid>
+      <pubDate>Wed, 09 Dec 2026 04:51:07 +0000</pubDate>
+    </item>
+    <item>
+      <title>North-westerly winds to be fresh to strong</title>
+      <link>https://cap-sources.s3.amazonaws.com/qa-caa-en/2026-12-03-06-20-53.xml</link>
+      <description>North-westerly winds ranging from fresh to strong speed . These winds may cause blowing dust to be stirred up and reduced horizontal visibility in some areas inshore. A marine warning is also in effect  , as wave heights are expected to range between 7 to 11 feet.</description>
+      <author>QMD (QMD)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.634.0.2026.12.3.6.20.53</guid>
+      <pubDate>Thu, 03 Dec 2026 06:20:53 +0000</pubDate>
+    </item>
+  </channel>
+</rss>
