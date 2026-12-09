@@ -1120,6 +1120,7 @@
     <string name="wx_hpa">هكتوباسكال</string>
     <string name="wx_sources">التوقعات: Open-Meteo (نموذج ECMWF ونماذج أخرى). الهواء: كوبرنيكوس (CAMS). البحر: Open-Meteo Marine.</string>
     <string name="wx_updated">حُدّث %1$s</string>
+    <string name="wx_stale">ليس محدَّثًا: تعذّر جلب طقس أحدث.</string>
     <string name="wx_waiting">يجري جلب الطقس…</string>
     <string name="wx_offline">تعذّر جلب الطقس. سيُعاد المحاولة عند الاتصال بالإنترنت.</string>
     <string name="wx_dir_n">من الشمال</string>

@@ -92,7 +92,8 @@ NCM's. Each alert says it is Minhad's forecast, not an official warning.
      it is put back quietly.
    - **Forgotten:** a record is forgotten 12 hours after its episode ends.
    - **Timeout:** each notification also times out by itself an hour after its event ends.
-5. **The night.** From 22:00 to 06:00 at the place, a new alert waits until 06:00, unless it is under way or starts
+5. **The night.** From 22:00 to 06:00 on the phone's own clock (the night of the person holding it, not the prayer
+   place's; changed in the 0.36 bug hunt), a new alert waits until 06:00, unless it is under way or starts
    within 90 minutes. The 90 minutes is the hourly refresh plus a margin. Fog forecast for dawn is said in the evening,
    before 22:00, when the refresh sees it.
 6. **The notification.**

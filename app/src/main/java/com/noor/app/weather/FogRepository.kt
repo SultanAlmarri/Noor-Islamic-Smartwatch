@@ -35,6 +35,16 @@ class FogRepository(private val context: Context) {
         /** The nearest airport whose report is under [MAX_REPORT_HOURS] old at [nowSec], or null. */
         fun current(nowSec: Long): Pair<Metar, Pair<Station, Double>>? =
             reports.firstOrNull { nowSec - it.first.observed in -900L..MAX_REPORT_HOURS * 3600L }
+
+        /**
+         * (Bug hunt) The reports of airports within [Stations.MAX_KM] of [lat],[lon], with their distances from there,
+         * nearest first: the reports kept may be the last place's (until the refresh for this one is back). Null where
+         * every report kept is from elsewhere.
+         */
+        fun near(lat: Double, lon: Double): Observations? {
+            val here = reports.map { (m, at) -> m to (at.first to at.first.km(lat, lon)) }.filter { it.second.second <= Stations.MAX_KM }.sortedBy { it.second.second }
+            return if (here.isEmpty() && reports.isNotEmpty()) null else Observations(here, fetchedAt)
+        }
     }
 
     private val _mosmix = MutableStateFlow<StationForecast?>(null)

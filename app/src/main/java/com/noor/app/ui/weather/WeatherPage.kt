@@ -89,9 +89,9 @@ import kotlin.math.sin
 
 /** (0.36) How the weather page writes numbers: °C or °F, km/h or mph, in the app's digits. */
 class WxUnits(val f: Formatter, val fahrenheit: Boolean) {
-    fun t(c: Float): Int = (if (fahrenheit) c * 9f / 5f + 32f else c).roundToInt()
+    fun t(c: Float): Int = if (c.isNaN()) 0 else (if (fahrenheit) c * 9f / 5f + 32f else c).roundToInt()   // (NaN: callers show "–"; never throws)
     fun temp(c: Float): String = if (c.isNaN()) "–" else f.number(t(c)) + "°"
-    fun speed(kmh: Float): String = f.number((if (fahrenheit) kmh * 0.621371f else kmh).roundToInt())
+    fun speed(kmh: Float): String = if (kmh.isNaN()) "–" else f.number((if (fahrenheit) kmh * 0.621371f else kmh).roundToInt())
     fun dist(km: Float): String = if (km.isNaN()) "–" else f.digits(String.format(java.util.Locale.ROOT, if (km < 10) "%.1f" else "%.0f", if (fahrenheit) km * 0.621371f else km))
     fun time(t: Instant, zone: ZoneId): String = f.timeAt(t, zone)
 }
@@ -329,7 +329,7 @@ fun WeatherCards(
         Details(r, units, qibla) { open(it, r.today) }
         SunCard(r, units, point) { open(Detail.SUN, r.today) }
         MoonCard(r, units, point, hijri, onOpenMoon)
-        Text(stringResource(R.string.wx_sources) + "\n" + stringResource(R.string.wx_updated, units.time(Instant.ofEpochSecond(r.fc.fetchedAt), r.zone)),
+        Text(stringResource(R.string.wx_sources) + "\n" + updatedLine(r, units),
             style = TextStyle(fontSize = 12.sp, lineHeight = 17.sp), color = Color(0x99FFFFFF), modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
     }
 }
@@ -385,12 +385,12 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
     val air = r.fc.air
     return buildList {
         add(stringResource(R.string.wx_feels_title) to units.temp(h.at(h.feelsLike, s)))
-        add(stringResource(R.string.wx_rain_chance) to f.number(h.rainChance.getOrElse(idx) { 0f }.roundToInt()) + "%")
+        add(stringResource(R.string.wx_rain_chance) to pct(f, h.rainChance.getOrElse(idx) { 0f }, "%"))
         add(stringResource(R.string.wx_wind) to units.speed(h.at(h.wind, s)) + " " + stringResource(speedUnit(units)) + " " + compassWord(h.windFrom.getOrElse(idx) { 0f }))
         add(stringResource(R.string.wx_gusts) to units.speed(h.at(h.gusts, s)) + " " + stringResource(speedUnit(units)))
-        add(stringResource(R.string.wx_humidity) to f.number(h.at(h.humidity, s).roundToInt()) + "%")
-        add(stringResource(R.string.wx_uv) to f.number(h.uv.getOrElse(idx) { 0f }.roundToInt()))
-        add(stringResource(R.string.wx_clouds) to f.number(h.cloud.getOrElse(idx) { 0f }.roundToInt()) + "%")
+        add(stringResource(R.string.wx_humidity) to pct(f, h.at(h.humidity, s), "%"))
+        add(stringResource(R.string.wx_uv) to pct(f, h.uv.getOrElse(idx) { 0f }))
+        add(stringResource(R.string.wx_clouds) to pct(f, h.cloud.getOrElse(idx) { 0f }, "%"))
         if (air != null) add(stringResource(R.string.wx_air) to air.at(air.usAqi, s).let { if (it.isNaN()) "–" else f.number(it.roundToInt()) })
     }
 }
@@ -857,6 +857,7 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
 
 @Composable
 internal fun compassWord(deg: Float): String {
+    if (deg.isNaN()) return "–"
     val i = (((deg % 360f) + 360f) % 360f / 45f).roundToInt() % 8
     return stringResource(listOf(R.string.wx_dir_n, R.string.wx_dir_ne, R.string.wx_dir_e, R.string.wx_dir_se, R.string.wx_dir_s, R.string.wx_dir_sw, R.string.wx_dir_w, R.string.wx_dir_nw)[i])
 }
@@ -1053,7 +1054,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (D
             // Humidity: how the air feels by its dew point (the measure of mugginess); the next day's humidity.
             val dp = r.dewPoint
             val hb = when { dp.isNaN() -> 1; dp < 10f -> 0; dp < 16f -> 1; dp < 21f -> 2; else -> 3 }
-            Tile(stringResource(R.string.wx_humidity), Glyph.DROP, f.number(r.humidity.roundToInt()), "%",
+            Tile(stringResource(R.string.wx_humidity), Glyph.DROP, pct(f, r.humidity), "%",
                 stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[hb]), stringResource(R.string.wx_dew, units.temp(dp)), m, { onOpen(Detail.HUMIDITY) }) {
                 Spark(series(h.humidity, hour0, 24), 0f, 100f, SolidColor(Color(0xFF7FD3E8)), Color(0x557FD3E8), nowWord, in24, nowAt = 0f)
             }

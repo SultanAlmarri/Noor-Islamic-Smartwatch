@@ -16,7 +16,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.time.Instant
 import java.time.ZoneId
-import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
@@ -28,14 +27,18 @@ import kotlin.math.roundToLong
  * fetched again when it is more than [FRESH_MINUTES] old or the place has moved; a failed fetch keeps the last one and
  * waits [RETRY_MINUTES] before trying again (a refusal for too many requests, longer).
  */
-class WeatherRepository(private val context: Context) {
+class WeatherRepository(
+    private val context: Context,
+    /** (Bug hunt) Whether the Real weather switch is on now: asked under the lock, before fetching and before keeping. */
+    private val switchedOn: suspend () -> Boolean = { true },
+) {
     private val _forecast = MutableStateFlow<Forecast?>(null)
     val forecast: StateFlow<Forecast?> = _forecast
     private val lock = Mutex()
     private var lastTry = 0L
     private var waitMinutes = RETRY_MINUTES
-    /** The rounded position the kept forecast was asked for (the forecast's own is its model's grid point). */
-    private var askedFor: Pair<Double, Double>? = null
+    /** (Bug hunt) The place and time zone of the last try: the wait after a failure holds only for them. */
+    private var lastTryFor: String? = null
     private val file get() = File(context.filesDir, "weather/forecast.json")
 
     /** The forecast kept on the phone, read once at the start. */
@@ -43,24 +46,30 @@ class WeatherRepository(private val context: Context) {
         if (_forecast.value != null) return@withContext
         runCatching {
             val o = JSONObject(file.readText())
-            askedFor = o.optDouble("lat", Double.NaN) to o.optDouble("lon", Double.NaN)
             _forecast.value = Forecast.parse(o.getString("forecast"), o.optString("air").ifBlank { null }, o.optString("sea").ifBlank { null }, o.getLong("fetchedAt"))
+                .askedFor(o.optDouble("lat", Double.NaN), o.optDouble("lon", Double.NaN), o.optString("zone").ifBlank { null })
         }.onFailure { if (file.exists()) Log.i(TAG, "kept forecast unreadable: ${it.message}") }
     }
 
     /**
-     * Fetches the weather for [point] (in [zone]) if the one kept is old, for another place, or [force]. Returns the
-     * forecast now on hand (new or kept), or null if there is none.
+     * Fetches the weather for [point] (in [zone]) if the one kept is old, for another place or time zone, or [force].
+     * Returns the forecast now on hand for that place and zone (new or kept), or null if there is none. Nothing is
+     * fetched or kept while the Real weather switch is off.
      */
     suspend fun refresh(point: GeoPoint, zone: ZoneId, force: Boolean = false): Forecast? = lock.withLock {
         load()
         val now = Instant.now()
         val kept = _forecast.value
         val lat = round(point.latitude); val lon = round(point.longitude)
-        val samePlace = askedFor?.let { (a, b) -> abs(a - lat) < 1e-6 && abs(b - lon) < 1e-6 } == true
-        if (!force && kept != null && samePlace && kept.ageMinutes(now) < FRESH_MINUTES && kept.covers(now)) return kept
-        if (!force && System.currentTimeMillis() - lastTry < waitMinutes * 60_000L) return kept
-        lastTry = System.currentTimeMillis()
+        // (Bug hunt) The place and the time zone both: a forecast asked in another zone has its days and hours there.
+        val samePlace = kept != null && !kept.askedLat.isNaN() && kept.askedZone != null && kept.isFor(point, zone)
+        val keptHere = kept?.takeIf { samePlace }
+        if (!force && keptHere != null && keptHere.ageMinutes(now) < FRESH_MINUTES && keptHere.covers(now)) return keptHere
+        // (The wait after a failure is for the place tried: a new place is tried at once.)
+        val key = "$lat,$lon,${zone.id}"
+        if (!force && key == lastTryFor && System.currentTimeMillis() - lastTry < waitMinutes * 60_000L) return keptHere
+        if (!switchedOn()) return null
+        lastTry = System.currentTimeMillis(); lastTryFor = key
         val fetched = withContext(Dispatchers.IO) {
             runCatching {
                 val tz = URLEncoder.encode(zone.id, "UTF-8")
@@ -73,10 +82,12 @@ class WeatherRepository(private val context: Context) {
                     .onFailure { Log.i(TAG, "air: ${it.message}") }.getOrNull()
                 val s = runCatching { get("https://marine-api.open-meteo.com/v1/marine?$at&current=sea_surface_temperature,wave_height") }.getOrNull()
                 val t = now.epochSecond
-                val parsed = Forecast.parse(f, a, s, t)
+                val parsed = Forecast.parse(f, a, s, t).askedFor(lat, lon, zone.id)
+                // (Bug hunt) The switch turned off while the answer was on its way: nothing is kept.
+                if (!switchedOn()) return@runCatching null
                 file.parentFile?.mkdirs()
                 val tmp = File(file.parentFile, "forecast.tmp")
-                tmp.writeText(JSONObject().put("fetchedAt", t).put("lat", lat).put("lon", lon).put("forecast", f).put("air", a ?: "").put("sea", s ?: "").toString())
+                tmp.writeText(JSONObject().put("fetchedAt", t).put("lat", lat).put("lon", lon).put("zone", zone.id).put("forecast", f).put("air", a ?: "").put("sea", s ?: "").toString())
                 tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) }
                 parsed
             }.onFailure {
@@ -84,12 +95,12 @@ class WeatherRepository(private val context: Context) {
                 waitMinutes = if (it is TooMany) TOO_MANY_MINUTES else RETRY_MINUTES
             }.getOrNull()
         }
-        if (fetched != null) { _forecast.value = fetched; askedFor = lat to lon; waitMinutes = RETRY_MINUTES }
-        _forecast.value
+        if (fetched != null) { _forecast.value = fetched; waitMinutes = RETRY_MINUTES }
+        _forecast.value?.takeIf { it.isFor(point, zone) }
     }
 
     /** Forgets the forecast (the switch turned off): nothing of the weather is kept. */
-    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { file.delete(); File(context.filesDir, "weather/grids").deleteRecursively(); _forecast.value = null; askedFor = null } }
+    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { file.delete(); File(context.filesDir, "weather/grids").deleteRecursively(); _forecast.value = null; lastTry = 0L; waitMinutes = RETRY_MINUTES; lastTryFor = null } }
 
     private class TooMany : Exception("429")
 

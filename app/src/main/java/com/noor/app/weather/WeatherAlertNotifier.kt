@@ -59,10 +59,14 @@ object WeatherAlertNotifier {
         val choices = WeatherAlertPrefs.read(app)
         if (!s.realWeather || !choices.enabled) { cancelAll(app); return }
         if (!allowed(app)) return
+        val now = Instant.now()
+        // (Bug hunt) The official warnings first, on their own: they do not need Minhad's forecast.
+        checkOfficial(app, s, now)
         val place = PrayerProvider.place(s) ?: return
         c.weather.load()
         val fc = c.weather.forecast.value ?: return
-        val now = Instant.now()
+        // (Bug hunt) Only a forecast asked for the prayer place, in its time zone: never the last place's.
+        if (!fc.isFor(place.point, place.zone)) return
         if (!fc.covers(now) || fc.ageMinutes(now) > MAX_AGE_MINUTES) return
         val zone = place.zone
         val prayers = runCatching {
@@ -79,7 +83,8 @@ object WeatherAlertNotifier {
         // for the coming night or morning, and the model alone did not see it, that is the alert too. Only the data the
         // weather page fetched is used: nothing more is downloaded in the background.
         if (found.none { it.kind == AlertKind.FOG }) runCatching {
-            val station = FogRepository.of(app).mosmix.value
+            // (Bug hunt) Only a station near the prayer place: the one kept may be the last place's.
+            val station = FogRepository.of(app).mosmix.value?.takeIf { it.station.km(place.point.latitude, place.point.longitude) <= Stations.MAX_KM }
             if (station != null && now.epochSecond - station.fetchedAt < 12 * 3600L) {
                 val dawn = FogOutlook.dawnFog(station.data, null, now, zone, FogOutlook.LIKELY_CHANCE)
                 val low = dawn?.lowestVisibility?.takeIf { !it.isNaN() && it < WeatherAlerts.FOG_VISIBILITY_M } ?: Float.NaN
@@ -89,7 +94,8 @@ object WeatherAlertNotifier {
             }
         }
         val alerts = WeatherAlerts.toNotify(found, choices.kinds)
-        val plan = WeatherAlerts.plan(WeatherAlertPrefs.records(app), alerts, now, zone)
+        // (Bug hunt) The quiet of the night is the phone's own night (the clock of the person holding it), not the place's.
+        val plan = WeatherAlerts.plan(WeatherAlertPrefs.records(app), alerts, now, java.time.ZoneId.systemDefault())
         if (plan.steps.isNotEmpty()) {
             val ctx = localized(app, s)
             val arabic = ctx.resources.configuration.locales[0].language == "ar"
@@ -103,21 +109,42 @@ object WeatherAlertNotifier {
             }
         }
         WeatherAlertPrefs.saveRecords(app, plan.records)
-        // (0.36, glue) Official warnings for the prayer place, each once, as the agency issued them: marked "Official
-        // warning" with the agency's name, and silent in the quiet hours unless severe or extreme.
+    }
+
+    /**
+     * (0.36, glue) Official warnings for the prayer place, each once, as the agency issued them: marked "Official
+     * warning" with the agency's name, and silent in the phone's quiet hours unless severe or extreme. (Bug hunt) A
+     * warning no longer in force there (over, cancelled, replaced, or the place changed) has its notification taken down.
+     */
+    private suspend fun checkOfficial(app: NoorApplication, s: AppSettings, now: Instant) {
         runCatching {
-            val fresh = OfficialWarnings.newSinceLastCheck(app).filter { it.severity <= WarningSeverity.MODERATE }
+            val check = OfficialWarnings.check(app)
+            val nm = app.getSystemService(NotificationManager::class.java) ?: return@runCatching
+            val posted = WeatherAlertPrefs.official(app).toMutableMap()
+            // what is no longer in force at the place: taken down
+            if (check.current != null) for ((wid, nid) in posted.toMap()) if (wid !in check.current) {
+                if (posted.none { it.key != wid && it.value == nid && it.key in check.current }) nm.cancel(nid)
+                posted.remove(wid)
+            }
+            val fresh = check.fresh.filter { it.severity <= WarningSeverity.MODERATE }
             if (fresh.isNotEmpty()) {
                 val ctx = localized(app, s)
-                val nm = app.getSystemService(NotificationManager::class.java) ?: return@runCatching
                 ensureChannel(ctx, nm)
-                val quiet = WeatherAlerts.quiet(now, zone)
-                for (w in fresh.take(3)) nm.notify(OFFICIAL_ID + Math.floorMod(w.id.hashCode(), 40), official(app, ctx, w, now, quiet && w.severity > WarningSeverity.SEVERE))
+                val quiet = WeatherAlerts.quiet(now, java.time.ZoneId.systemDefault())
+                for (w in fresh.take(3)) {
+                    val nid = officialId(w.id)
+                    nm.notify(nid, official(app, ctx, w, now, quiet && w.severity > WarningSeverity.SEVERE))
+                    posted[w.id] = nid
+                }
             }
+            WeatherAlertPrefs.saveOfficial(app, posted)
         }.onFailure { Log.w(TAG, "official warnings failed", it) }
     }
 
+    /** Official warnings' notifications: [OFFICIAL_ID] to [OFFICIAL_ID] + [OFFICIAL_SLOTS] - 1. */
     private const val OFFICIAL_ID = 3660
+    private const val OFFICIAL_SLOTS = 40
+    internal fun officialId(warningId: String) = OFFICIAL_ID + Math.floorMod(warningId.hashCode(), OFFICIAL_SLOTS)
 
     private fun official(app: Context, ctx: Context, w: OfficialWarning, now: Instant, quietly: Boolean): android.app.Notification {
         val agency = OfficialWarnings.source(w.source)?.let { ctx.getString(it.name) } ?: w.sender ?: ""
@@ -183,11 +210,13 @@ object WeatherAlertNotifier {
         })
     }
 
-    /** Takes every weather alert down and forgets them (the switch turned off). */
+    /** Takes every weather alert down, the official warnings' too, and forgets them (the switch turned off). */
     fun cancelAll(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         AlertKind.entries.forEach { nm?.cancel(id(it)) }
+        for (k in 0 until OFFICIAL_SLOTS) nm?.cancel(OFFICIAL_ID + k)
         WeatherAlertPrefs.saveRecords(context, emptyMap())
+        WeatherAlertPrefs.saveOfficial(context, emptyMap())
     }
 
     /** A kind turned off in Settings: its notification goes now (the next check would take it down too). */

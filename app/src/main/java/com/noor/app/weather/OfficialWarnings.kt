@@ -320,14 +320,23 @@ object OfficialWarnings {
      * place, if the Real weather switch is on, and returns those in force there that were not returned before: each
      * warning once. Empty when the switch is off, the place has no feed, or nothing is new.
      */
-    suspend fun newSinceLastCheck(context: Context): List<OfficialWarning> {
-        val app = context.applicationContext as? com.noor.app.NoorApplication ?: return emptyList()
+    suspend fun newSinceLastCheck(context: Context): List<OfficialWarning> = check(context).fresh
+
+    /**
+     * (Bug hunt) What [check] found: the warnings not told before ([fresh]), and the ids of every warning in force at the
+     * prayer place now ([current]; empty where the place has no feed, null where that is not known).
+     */
+    class Check(val fresh: List<OfficialWarning>, val current: Set<String>?)
+
+    /** [newSinceLastCheck], with the ids of the warnings in force at the place now (to take the others' notifications down). */
+    suspend fun check(context: Context): Check {
+        val app = context.applicationContext as? com.noor.app.NoorApplication ?: return Check(emptyList(), null)
         val s = app.container.settings.current()
-        if (!s.realWeather) return emptyList()
-        val p = com.noor.app.data.PrayerProvider.place(s) ?: return emptyList()
+        if (!s.realWeather) return Check(emptyList(), null)
+        val p = com.noor.app.data.PrayerProvider.place(s) ?: return Check(emptyList(), null)
         val arabic = (s.language.lang ?: com.noor.prayer.text.Langs.byTag(Locale.getDefault().language)) == com.noor.prayer.text.Langs.AR
-        val r = refresh(context, placeOf(p, arabic)) ?: return emptyList()
-        return lock.withLock {
+        val r = refresh(context, placeOf(p, arabic)) ?: return Check(emptyList(), emptySet())
+        val fresh = lock.withLock {
             withContext(Dispatchers.IO) {
                 val now = System.currentTimeMillis() / 1000
                 val told = seen(context)
@@ -339,6 +348,7 @@ object OfficialWarnings {
                 fresh
             }
         }
+        return Check(fresh, shown(r, System.currentTimeMillis() / 1000).map { it.id }.toSet())
     }
 
     /** The warning place of a prayer place: its country (or the nearest known city's) and its names. */
@@ -399,9 +409,19 @@ object OfficialWarnings {
             val name = sha1(item.guid + "|" + item.link) + ".xml"
             keep += name
             val f = File(capDir, name)
-            // (A CAP message never changes once issued: each is fetched once, then read from the phone.)
-            val xml = if (f.exists()) f.readText() else runCatching { get(item.link, "application/xml").also { f.writeText(it) } }.getOrNull()
-            if (xml == null) { failed++; null } else runCatching { Cap.message(xml, source.id, place.arabic) }.onFailure { failed++ }.getOrNull()
+            // (A CAP message never changes once issued: each is fetched once, then read from the phone. Bug hunt: it is
+            // kept only once it reads, written whole (a file beside it, then renamed); a kept copy that does not read is
+            // deleted and fetched again.)
+            if (f.exists()) runCatching { Cap.message(f.readText(), source.id, place.arabic) }.getOrNull()?.let { return@mapNotNull it }
+            f.delete()
+            val xml = runCatching { get(item.link, "application/xml") }.getOrNull() ?: run { failed++; return@mapNotNull null }
+            val m = runCatching { Cap.message(xml, source.id, place.arabic) }.getOrNull() ?: run { failed++; return@mapNotNull null }
+            runCatching {
+                val tmp = File(capDir, "$name.tmp")
+                tmp.writeText(xml)
+                tmp.renameTo(f) || run { f.delete(); tmp.renameTo(f) }
+            }
+            m
         }
         capDir.listFiles()?.forEach { if (it.name !in keep) it.delete() }
         return capReport(source.id, rss, messages, failed, place, now)

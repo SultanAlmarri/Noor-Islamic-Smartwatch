@@ -414,11 +414,13 @@ fun TodayContent(
     // the weather here, over the same live sky (the prayers step back, the weather's words and cards come in).
     val wxRepo = remember { (skyContext.applicationContext as? com.noor.app.NoorApplication)?.container?.weather }
     val wxOn = u.settings.realWeather && wxRepo != null
-    val forecast = wxRepo?.forecast?.collectAsStateWithLifecycle()?.value
+    val forecastKept = wxRepo?.forecast?.collectAsStateWithLifecycle()?.value
     if (wxOn) LaunchedEffect(u.place.point, u.place.zone) {
         while (true) { runCatching { wxRepo!!.refresh(u.place.point, u.place.zone) }; kotlinx.coroutines.delay(10 * 60_000L) }
     }
     val wxDays = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { listOfNotNull(dayFor(today)?.day, dayFor(today.plusDays(1))?.day) }
+    // (Bug hunt) Only a forecast asked for this place and time zone: after a move, the last place's is not shown.
+    val forecast = forecastKept?.takeIf { it.isFor(u.place.point, u.place.zone) }
     val reading = if (wxOn && forecast != null && forecast.covers(u.now)) remember(forecast, u.now, wxDays) {
         com.noor.app.ui.weather.WeatherReading(forecast, u.now, u.place.zone, wxDays.flatMap { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { p to it } } }.sortedBy { it.second })
     } else null

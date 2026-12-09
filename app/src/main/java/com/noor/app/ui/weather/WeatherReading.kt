@@ -157,9 +157,10 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
 
     fun columns(hours: Int = 24): List<Column> {
         val start = now.epochSecond / 3600 * 3600
-        val end = Instant.ofEpochSecond(start + hours * 3600L)
+        // (Bug hunt) Not past the forecast's last hour: an old forecast's last hour is not repeated after it.
+        val end = Instant.ofEpochSecond(minOf(start + hours * 3600L, if (h.size > 0) h.time[h.size - 1] + 1 else start))
         val out = mutableListOf(Column(now, Column.Kind.NOW))
-        for (k in 1..hours) out += Column(Instant.ofEpochSecond(start + k * 3600L), Column.Kind.HOUR)
+        for (k in 1..hours) if (start + k * 3600L < end.epochSecond) out += Column(Instant.ofEpochSecond(start + k * 3600L), Column.Kind.HOUR)
         for ((p, t) in prayers) if (t > now.plusSeconds(60) && t < end) out += when (p) {
             Prayer.SHURUQ -> Column(t, Column.Kind.SUNRISE, p)
             else -> Column(t, Column.Kind.PRAYER, p)
@@ -169,7 +170,12 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         return out.filterNot { c -> c.kind == Column.Kind.HOUR && marks.any { abs(it.at.epochSecond - c.at.epochSecond) < 600 } }.sortedBy { it.at }
     }
     fun temperatureAt(t: Instant): Float = h.at(h.temperature, t.epochSecond)
-    fun rainChanceAt(t: Instant): Float = h.rainChance.getOrElse(h.hourOf(t.epochSecond)) { Float.NaN }
+    fun rainChanceAt(t: Instant): Float = if (!covers(t.epochSecond)) Float.NaN else h.rainChance.getOrElse(h.hourOf(t.epochSecond)) { Float.NaN }
+    /** (Bug hunt) Whether the forecast's hours reach [epochSec]. */
+    private fun covers(epochSec: Long) = h.size > 0 && epochSec >= h.time[0] && epochSec <= h.time[h.size - 1]
+
+    /** (Bug hunt) The forecast is more than [Forecast.STALE_MINUTES] old: the page says it is not up to date. */
+    val stale: Boolean get() = fc.ageMinutes(now) > Forecast.STALE_MINUTES
 
     // ---- insights: one line each ----
 
@@ -186,7 +192,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         // rain in the next 24 hours
         run {
             var t = now.epochSecond / 3600 * 3600
-            repeat(24) { t += 3600; val i = h.hourOf(t); val c = h.rainChance.getOrElse(i) { 0f }
+            repeat(24) { t += 3600; if (!covers(t)) return@run; val i = h.hourOf(t); val c = h.rainChance.getOrElse(i) { 0f }
                 if (c >= 40f) { out += Insight.Rain(Instant.ofEpochSecond(t), (c / 10f).roundToInt() * 10); return@run } }
         }
         // dust in the next 14 hours
@@ -216,8 +222,9 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         if (maghrib != null && sunset != null && now.epochSecond < sunset) out += Insight.Sunset(Instant.ofEpochSecond(sunset), maghrib)
         // tomorrow against today
         if (i >= 0 && i + 1 < fc.daily.size) {
-            val d = (fc.daily.high[i + 1] - fc.daily.high[i]).roundToInt()
-            out += Insight.Tomorrow(if (abs(d) < 2) 0 else d, fc.daily.windMax[i + 1] >= 28f)
+            // (Bug hunt: a day without its high is NaN, and NaN.roundToInt() throws; then tomorrow is not compared.)
+            val diff = fc.daily.high[i + 1] - fc.daily.high[i]
+            if (!diff.isNaN()) out += Insight.Tomorrow(diff.roundToInt().let { d -> if (abs(d) < 2) 0 else d }, fc.daily.windMax[i + 1] >= 28f)
         }
         return out
     }

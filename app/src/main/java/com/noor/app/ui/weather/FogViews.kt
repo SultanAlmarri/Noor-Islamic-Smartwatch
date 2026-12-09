@@ -162,7 +162,7 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
     val obs by repo.metar.collectAsState()
     val f = units.f; val zone = r.zone
     if (day == r.today) {
-        val o = obs
+        val o = obs?.near(point.latitude, point.longitude)   // (bug hunt: the airports near this place, not the last one's)
         val now = o?.current(r.now.epochSecond)
         if (now != null) Observation(now.first, now.second.first, now.second.second, r, units)
         else if (o != null) Card(padding = 16.dp) {

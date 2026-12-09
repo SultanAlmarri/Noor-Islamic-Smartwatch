@@ -75,7 +75,12 @@ object WeatherAlerts {
             var end = ins.from.epochSecond
             val last = h.time[h.size - 1]
             while (end + 3600 <= last && v(h.rainChance, h.hourOf(end + 3600)) >= RAIN_CHANCE) end += 3600
-            out += WxAlert(AlertKind.RAIN, ins.from, Instant.ofEpochSecond(end + 3600), false, ins.chance.toFloat())
+            // (Bug hunt) Under way: the hour holding now qualifies too. Then it starts at that hour and is ongoing (as
+            // thunder's spell is), so its start does not move on with every hour of the spell (it did, and the
+            // notification was posted again each hour with a later start).
+            val hour = now / 3600 * 3600
+            val under = ins.from.epochSecond == hour + 3600 && hour >= h.time[0] && v(h.rainChance, h.hourOf(hour)) >= RAIN_CHANCE
+            out += WxAlert(AlertKind.RAIN, if (under) Instant.ofEpochSecond(hour) else ins.from, Instant.ofEpochSecond(end + 3600), under, ins.chance.toFloat())
         }
         // Dust: the page's note; it interrupts when heavy or when it lowers visibility under 2 km.
         insights.filterIsInstance<WeatherReading.Insight.Dust>().firstOrNull()?.let { ins ->
@@ -132,7 +137,10 @@ object WeatherAlerts {
 
     // ---- night ----
 
-    /** The quiet of the night: from 22:00 to 06:00 at the place, a new alert waits for the morning ... */
+    /**
+     * The quiet of the night: from 22:00 to 06:00 in [zone], a new alert waits for the morning ... (Bug hunt: the
+     * notifier passes the phone's own zone, ZoneId.systemDefault(): the night of the person holding it, not the place's.)
+     */
     fun quiet(now: Instant, zone: ZoneId): Boolean = now.atZone(zone).hour.let { it >= 22 || it < 6 }
     /** ... unless it is under way or begins within this long (the next run of the refresh may be an hour away). */
     const val IMMINENT_S = 90 * 60L
@@ -167,7 +175,8 @@ object WeatherAlerts {
     const val FORGET_S = 12 * 3600L
 
     /**
-     * What to do with [alerts] (already [toNotify]'s) at [now], given what was notified before ([records]):
+     * What to do with [alerts] (already [toNotify]'s) at [now], given what was notified before ([records]); [zone] is the
+     * clock of the quiet of the night ([quiet]: the phone's own):
      * - a new event is shown once, and waits for the morning while it is the quiet of the night, unless imminent;
      * - the same event again does nothing, unless its time changed (an hour or more; its end two hours or more) or it
      *   worsened ([worse]): then its notification is updated, quietly, never a second one;

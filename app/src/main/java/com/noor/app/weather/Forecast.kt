@@ -25,6 +25,13 @@ class Forecast(
     val daily: Daily,
     val air: Air?,
     val sea: Sea?,
+    /**
+     * (Bug hunt) The place it was asked for (rounded, [WeatherRepository.round]) and the time zone it was asked in: its own
+     * [latitude] and [longitude] are its model's grid point. NaN and null where not known (a forecast made in a test).
+     */
+    val askedLat: Double = Double.NaN,
+    val askedLon: Double = Double.NaN,
+    val askedZone: String? = null,
 ) {
     class Hourly(
         val time: LongArray,
@@ -37,8 +44,12 @@ class Forecast(
         val size get() = time.size
         /** The fractional index of [epochSec] in [time] (hours apart), clamped to the hours there are. */
         fun index(epochSec: Long): Float = if (size == 0) 0f else ((epochSec - time[0]) / 3600f).coerceIn(0f, (size - 1).toFloat())
-        /** [v] at [epochSec], straight between the hours around it; NaN where either hour is missing. */
+        /**
+         * [v] at [epochSec], straight between the hours around it; NaN where either hour is missing, and (bug hunt) outside
+         * the forecast's hours: an old forecast's last hour is not repeated for the hours after it.
+         */
         fun at(v: FloatArray, epochSec: Long): Float {
+            if (size == 0 || epochSec < time[0] || epochSec > time[size - 1]) return Float.NaN
             val x = index(epochSec); val i = x.toInt(); val j = minOf(i + 1, size - 1); val f = x - i
             return v[i] + (v[j] - v[i]) * f
         }
@@ -75,7 +86,25 @@ class Forecast(
     /** Whether the forecast still covers [now] (its hours reach past it): an old one is not shown. */
     fun covers(now: Instant): Boolean = hourly.size > 0 && now.epochSecond >= hourly.time[0] && now.epochSecond <= hourly.time[hourly.size - 1]
 
+    /**
+     * (Bug hunt) Whether it was asked for [point] (rounded as the request rounds it) in [zone]: a forecast kept for
+     * another place or another time zone is not shown or alerted from. What is not known ([askedLat], [askedZone]) is
+     * not held against it.
+     */
+    fun isFor(point: com.noor.prayer.GeoPoint, zone: ZoneId): Boolean {
+        val placeOk = askedLat.isNaN() || askedLon.isNaN() ||
+            (kotlin.math.abs(askedLat - WeatherRepository.round(point.latitude)) < 1e-6 && kotlin.math.abs(askedLon - WeatherRepository.round(point.longitude)) < 1e-6)
+        return placeOk && (askedZone == null || askedZone == zone.id)
+    }
+
+    /** (Bug hunt) The same forecast, marked with the place and time zone it was asked for. */
+    fun askedFor(lat: Double, lon: Double, zone: String?): Forecast =
+        Forecast(latitude, longitude, this.zone, fetchedAt, hourly, daily, air, sea, lat, lon, zone)
+
     companion object {
+        /** (Bug hunt) A forecast older than this (minutes) is marked "not up to date" on the weather page. */
+        const val STALE_MINUTES = 6 * 60L
+
         /**
          * Reads Open-Meteo's three answers (the forecast's is required; the air's and the sea's may be null when they
          * failed or the place has no sea). Throws on a forecast that is not one.

@@ -35,7 +35,8 @@ object WeatherAlertWords {
         // (In a span the day is said once, after its end: "4:00 AM – 8:00 AM tomorrow".)
         val start = units.time(a.from, zone)
         return when (a.kind) {
-            AlertKind.RAIN -> c.getString(R.string.wx_ins_rain_v, f.number(a.value.toInt()) + "%", at(a.from))
+            AlertKind.RAIN -> if (a.ongoing) c.getString(R.string.wxa_now_until, until)
+                else c.getString(R.string.wx_ins_rain_v, f.number(a.value.toInt()) + "%", at(a.from))
             AlertKind.THUNDER -> when {
                 a.ongoing -> c.getString(R.string.wxa_now_until, until)
                 a.value >= 0f -> c.getString(R.string.wxa_thunder_v, at(a.from), f.number(a.value.toInt()) + "%")

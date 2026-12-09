@@ -115,7 +115,8 @@ object OfficialForecasts {
         .minByOrNull { it.second }
 
     private val lock = Mutex()
-    private var lastTry = 0L
+    /** (Bug hunt) When each file (a city in a language) was last asked for: one failure does not hold back the others. */
+    private val lastTry = HashMap<String, Long>()
     private fun dir(context: Context) = File(context.applicationContext.filesDir, "weather/wwis")
 
     /**
@@ -130,8 +131,8 @@ object OfficialForecasts {
             val f = File(dir(context), "${city.id}_$lang.json")
             val now = System.currentTimeMillis()
             val fresh = f.exists() && now - f.lastModified() < FRESH_HOURS * 3_600_000L
-            if (!fresh && now - lastTry > RETRY_MINUTES * 60_000L) {
-                lastTry = now
+            if (!fresh && now - (lastTry[f.name] ?: 0L) > RETRY_MINUTES * 60_000L) {
+                lastTry[f.name] = now
                 // (WWIS's documented files: English as JSON, Arabic in a file named .xml that holds the same JSON.)
                 val url = if (arabic) "https://worldweather.wmo.int/ar/json/${city.id}_ar.xml" else "https://worldweather.wmo.int/en/json/${city.id}_en.json"
                 runCatching {
@@ -145,5 +146,5 @@ object OfficialForecasts {
     }
 
     /** Forgets every forecast kept (the switch turned off). */
-    suspend fun clear(context: Context) = lock.withLock { withContext(Dispatchers.IO) { dir(context).deleteRecursively(); lastTry = 0L } }
+    suspend fun clear(context: Context) = lock.withLock { withContext(Dispatchers.IO) { dir(context).deleteRecursively(); lastTry.clear() } }
 }

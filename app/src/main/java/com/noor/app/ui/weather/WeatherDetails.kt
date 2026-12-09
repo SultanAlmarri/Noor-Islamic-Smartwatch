@@ -520,7 +520,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
             return Row_(dd, v.min(), v.max(), sp.fmt(v.min()), sp.fmt(v.max()))
         }
         when (d) {
-            Detail.TEMP -> Row_(dd, units.t(dl.low[j]).toFloat(), units.t(dl.high[j]).toFloat(), units.temp(dl.low[j]), units.temp(dl.high[j]))
+            Detail.TEMP -> Row_(dd, if (dl.low[j].isNaN() || dl.high[j].isNaN()) Float.NaN else units.t(dl.low[j]).toFloat(), units.t(dl.high[j]).toFloat(), units.temp(dl.low[j]), units.temp(dl.high[j]))
             Detail.UV -> Row_(dd, 0f, dl.uvMax[j], "", if (dl.uvMax[j].isNaN()) "–" else f.number(dl.uvMax[j].roundToInt()) + " · " + stringResource(UV_WORDS[uvBand(dl.uvMax[j])]))
             Detail.WIND -> Row_(dd, 0f, dl.windMax[j], "", units.speed(dl.windMax[j]) + " " + stringResource(speedUnit(units)))
             Detail.RAIN -> Row_(dd, 0f, dl.rainChance[j], f.number(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }) + "%",

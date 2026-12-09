@@ -105,6 +105,27 @@ class WeatherAlertsOnceTest {
         assertEquals(listOf(Step.TakeDown(AlertKind.WIND)), plan(p.records, listOf(r), x.today(10)).steps)
     }
 
+    /**
+     * (Bug hunt) Rain under way: the page's note moves on to the next hour each hour, and the alert's start moved with it,
+     * so the notification was posted again every hour with a later start. Now it is ongoing from the hour holding now,
+     * and the hours of one spell say nothing more after the first.
+     */
+    @Test fun rainUnderWayIsNotPostedAgainEachHour() {
+        val y = WxFixture()
+        y.set(y.rainChance, y.today(15), 4, 70f)   // 15:00 to 19:00
+        val before = WeatherAlerts.find(y.reading(y.today(14, 10))).single()
+        assertFalse(before.ongoing); assertEquals(y.today(15), before.from); assertEquals(y.today(19), before.until)
+        var recs = plan(emptyMap(), listOf(before), y.today(14, 10)).let { p -> assertEquals(listOf(Step.Show(before, quietly = false)), p.steps); p.records }
+        for (h in 15..17) {
+            val now = y.today(h, 10)
+            val a = WeatherAlerts.find(y.reading(now)).single()
+            assertTrue("$h", a.ongoing); assertEquals(y.today(h), a.from); assertEquals(y.today(19), a.until)
+            val p = plan(recs, listOf(a), now)
+            assertTrue("$h: ${p.steps}", p.steps.isEmpty())
+            recs = p.records
+        }
+    }
+
     @Test fun recordsSurviveTheirFile() {
         val rec = WeatherAlerts.Record(AlertKind.FOG, 100L, 200L, Float.NaN, 300L, true)
         assertEquals(rec.toString(), WeatherAlerts.Record.decode(AlertKind.FOG, rec.encode()).toString())

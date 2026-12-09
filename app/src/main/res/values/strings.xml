@@ -1091,6 +1091,7 @@
     <string name="wx_hpa">hPa</string>
     <string name="wx_sources">Forecast: Open-Meteo (ECMWF and other models). Air: Copernicus (CAMS). Sea: Open-Meteo Marine.</string>
     <string name="wx_updated">Updated %1$s</string>
+    <string name="wx_stale">Not up to date: newer weather could not be fetched.</string>
     <string name="wx_waiting">Fetching the weather…</string>
     <string name="wx_offline">The weather could not be fetched. It will try again when you are online.</string>
     <string name="wx_dir_n">north</string>

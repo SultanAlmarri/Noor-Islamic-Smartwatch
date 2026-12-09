@@ -34,6 +34,21 @@ object WeatherAlertPrefs {
         return AlertKind.entries.mapNotNull { k -> WeatherAlerts.Record.decode(k, p.getString(recordKey(k), null))?.let { k to it } }.toMap()
     }
 
+    /**
+     * (Bug hunt) The official warnings whose notifications are up: the warning's id and its notification's id, so each
+     * can be taken down once the warning is no longer in force at the place.
+     */
+    fun official(context: Context): Map<String, Int> =
+        prefs(context).getStringSet(OFFICIAL, emptySet()).orEmpty().mapNotNull { e ->
+            val nid = e.substringBefore(' ').toIntOrNull() ?: return@mapNotNull null
+            e.substringAfter(' ', "").takeIf { it.isNotEmpty() }?.let { it to nid }
+        }.toMap()
+
+    fun saveOfficial(context: Context, posted: Map<String, Int>) {
+        prefs(context).edit().putStringSet(OFFICIAL, posted.map { (wid, nid) -> "$nid $wid" }.toSet()).commit()
+    }
+    private const val OFFICIAL = "official_posted"
+
     fun saveRecords(context: Context, records: Map<AlertKind, WeatherAlerts.Record>) {
         prefs(context).edit().apply {
             AlertKind.entries.forEach { k -> records[k]?.let { putString(recordKey(k), it.encode()) } ?: remove(recordKey(k)) }
