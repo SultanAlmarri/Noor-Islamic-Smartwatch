@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/bh-meteo-ar/rss-style.xsl"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <atom:link rel="hub" href="//alert-hub.appspot.com" />
+    <atom:link rel="self" href="https://cap-sources.s3.amazonaws.com/bh-meteo-ar/rss.xml" type="application/rss+xml" />
+    <title>أحدث التنبيهات من  مديرية الأرصاد الجوية</title>
+    <link>https://cap-sources.s3.amazonaws.com/bh-meteo-ar/rss.xml</link>
+    <description>أحدث التنبيهات من   مديرية الأرصاد الجوية</description>
+    <language>en</language>
+    <copyright>public domain</copyright>
+    <pubDate>Tue, 08 Dec 2026 15:48:38 +0000</pubDate>
+    <lastBuildDate>Tue, 08 Dec 2026 15:48:38 +0000</lastBuildDate>
+    <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+    <image>
+      <title>أحدث التنبيهات من  مديرية الأرصاد الجوية</title>
+      <url>https://alert-hub.s3.amazonaws.com/images/bh-meteo-ar.png</url>
+      <link>https://cap-sources.s3.amazonaws.com/bh-meteo-ar/rss.xml</link>
+    </image>
+    <item>
+      <title>رياح قوية السرعة وأمواج عالية</title>
+      <link>https://cap-sources.s3.amazonaws.com/bh-meteo-ar/2026-12-08-15-50-01.xml</link>
+      <description>رياح شمالية غربية قوية السرعة تصل إلى 27 عقدة أحياناً، ويصل ارتفاع الموج إلى 7 أقدام في عرض البحر.</description>
+      <author>metuser@mtt.gov.bh (إدارة الارصاد الجوية بمملكة البحرين)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.48.0.2026.12.8.15.50.1</guid>
+      <pubDate>Tue, 08 Dec 2026 15:50:01 +0000</pubDate>
+    </item>
+    <item>
+      <title>رياح قوية السرعة وأمواج عالية</title>
+      <link>https://cap-sources.s3.amazonaws.com/bh-meteo-ar/2026-12-04-14-30-59.xml</link>
+      <description>رياح شمالية غربية قوية السرعة تصل إلى 25 عقدة أحياناً، ويصل ارتفاع الموج إلى 6 أقدام في عرض البحر.</description>
+      <author>metuser@mtt.gov.bh (إدارة الارصاد الجوية بمملكة البحرين)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.48.0.2026.12.4.14.30.59</guid>
+      <pubDate>Fri, 04 Dec 2026 14:30:59 +0000</pubDate>
+    </item>
+    <item>
+      <title>رياح قوية السرعة وأمواج عالية</title>
+      <link>https://cap-sources.s3.amazonaws.com/bh-meteo-ar/2026-12-03-18-00-12.xml</link>
+      <description>رياح شمالية غربية قوية السرعة تصل إلى 25 عقدة أحياناً، ويصل ارتفاع الموج إلى 6 أقدام في عرض البحر.</description>
+      <author>metuser@mtt.gov.bh (إدارة الارصاد الجوية بمملكة البحرين)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.48.0.2026.12.3.18.0.12</guid>
+      <pubDate>Thu, 03 Dec 2026 18:00:12 +0000</pubDate>
+    </item>
+    <item>
+      <title>رياح قوية السرعة وأمواج عالية</title>
+      <link>https://cap-sources.s3.amazonaws.com/bh-meteo-ar/2026-12-03-03-02-16.xml</link>
+      <description>رياح شمالية غربية قوية السرعة تصل إلى 25 عقدة أحياناً، ويصل ارتفاع الموج إلى 6 أقدام في عرض البحر.</description>
+      <author>metuser@mtt.gov.bh (إدارة الارصاد الجوية بمملكة البحرين)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.48.0.2026.12.3.3.2.16</guid>
+      <pubDate>Thu, 03 Dec 2026 03:02:16 +0000</pubDate>
+    </item>
+    <item>
+      <title>رياح قوية السرعة وأمواج عالية</title>
+      <link>https://cap-sources.s3.amazonaws.com/bh-meteo-ar/2026-12-02-05-35-24.xml</link>
+      <description>رياح جنوبية شرقية قوية السرعة تصل إلى 25 عقدة أحياناً، ويصل ارتفاع الموج إلى 6 أقدام في عرض البحر.</description>
+      <author>metuser@mtt.gov.bh (إدارة الارصاد الجوية بمملكة البحرين)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.48.0.2026.12.2.5.35.24</guid>
+      <pubDate>Wed, 02 Dec 2026 05:35:24 +0000</pubDate>
+    </item>
+    <item>
+      <title>الضباب المتقطع</title>
+      <link>https://cap-sources.s3.amazonaws.com/bh-meteo-ar/2026-11-23-19-33-53.xml</link>
+      <description>تدني الرؤية الأفقية إلى أقل من 1000 متر</description>
+      <author>metuser@mtt.gov.bh (إدارة الارصاد الجوية بمملكة البحرين)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.48.0.2026.11.23.19.33.53</guid>
+      <pubDate>Mon, 23 Nov 2026 19:33:53 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

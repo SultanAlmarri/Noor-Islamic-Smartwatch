@@ -97,6 +97,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         repo.setRealWeather(on)
         val app = getApplication<android.app.Application>() as com.noor.app.NoorApplication
         if (!on) app.container.weather.clear()
+        // (0.36 official warnings) The warnings and official forecasts kept go too.
+        if (!on) { com.noor.app.weather.OfficialWarnings.clear(app); com.noor.app.weather.OfficialForecasts.clear(app) }
     }
     fun setSunPathShown(on: Boolean) = viewModelScope.launch { repo.setSunPathShown(on) }
     fun setVibration(on: Boolean) = viewModelScope.launch { repo.setVibration(on) }

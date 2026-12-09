@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/bh-meteo-ar/alert-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.48.0.2026.12.8.15.50.1</cap:identifier>
+  <cap:sender>metuser@mtt.gov.bh</cap:sender>
+  <cap:sent>2026-12-08T18:50:01+03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>ar</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>رياح قوية السرعة وأمواج عالية</cap:event>
+    <cap:responseType>Prepare</cap:responseType>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:eventCode>
+      <cap:valueName>OET:v1.2</cap:valueName>
+      <cap:value>OET-218</cap:value>
+    </cap:eventCode>
+    <cap:onset>2026-12-09T00:00:00+03:00</cap:onset>
+    <cap:expires>2026-12-12T22:00:00+03:00</cap:expires>
+    <cap:senderName>إدارة الارصاد الجوية بمملكة البحرين</cap:senderName>
+    <cap:headline>رياح قوية السرعة وأمواج عالية</cap:headline>
+    <cap:description>رياح شمالية غربية قوية السرعة تصل إلى 27 عقدة أحياناً، ويصل ارتفاع الموج إلى 7 أقدام في عرض البحر.</cap:description>
+    <cap:instruction>تنصح إدارة الأرصاد الجوية بوزارة المواصلات والاتصالات الجمهور الكريم بتوخي الحيطة والحذر ومتابعة تحديثات النشرات الجوية عبر القنوات الرسمية.</cap:instruction>
+    <cap:web>https://www.bahrainweather.gov.bh</cap:web>
+    <cap:contact>metuser@mtt.gov.bh</cap:contact>
+    <cap:area>
+      <cap:areaDesc>مملكة البحرين والمناطق المحيطة بها</cap:areaDesc>
+      <cap:polygon>26.68182,50.59753 26.62782,50.43823 26.32296,50.3064 26.08145,50.28442 26.00249,50.3009 25.97286,50.3009 25.79495,50.34485 25.71579,50.39429 25.66133,50.49866 25.57218,50.57007 25.56805,50.64239 25.58704,50.71838 25.57878,50.77332 25.61841,50.82001 25.70589,50.83374 26.13571,50.89417 26.37711,50.98755 26.62782,51.04248 26.72599,50.98206 26.70145,50.75134 26.68182,50.59753</cap:polygon>
+    </cap:area>
+  </cap:info>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+  <ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+    <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+  <ds:Reference><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>6I0uCdL96Q7gVqLbYch7wQiiDWV9z0Zn90yF0K4SquM=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>GAktqA4v+/GqZ2QPxGWJrwd/ZeS7Ag39t+sckzBiAC9+BkPI6c6DD7DKI9zrZ1Ih4PUarR4+aT1b2MqrNw1QhOq8H7gvNVdNDSjfcXFM1TvesFFz9LY7LsmH//P1cUjZ8khU0QuKmeeyRgcC3tWXkD1xvXyN3udcxVlnUF8hj4M6BZ3Vb9j0rT1PK8N/FrEeUaUzGBOXQTzOclObas/wBZnv+b8iXjtKzBdrapuLvimwXFG6GZMlK7QqcFkaF/sjLVETEXkSBs7Gbrp5eG4eVu/aT4dQlPguqj1Ft6ECYlr0+Buu4dRBXHhGKfhjlCGe65Jl3gzo0yzCIvNSLOfo0g==</ds:SignatureValue>
+<ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIECzCCAvOgAwIBAgIBADANBgkqhkiG9w0BAQsFADCBnzELMAkGA1UEBhMCVVMxETAPBgNVBAgMCFZpcmdpbmlhMQ8wDQYDVQQHDAZSZXN0b24xFjAUBgNVBAoMDWFsZXJ0LWh1Yi5vcmcxDjAMBgNVBAsMBWFkbWluMRgwFgYDVQQDDA9FbGlvdCBDaHJpc3RpYW4xKjAoBgkqhkiG9w0BCQEWG2VsaW90LmouY2hyaXN0aWFuQGdtYWlsLmNvbTAeFw0xOTA3MjIxMDQzMzRaFw0yOTA3MTkxMDQzMzRaMIGfMQswCQYDVQQGEwJVUzERMA8GA1UECAwIVmlyZ2luaWExDzANBgNVBAcMBlJlc3RvbjEWMBQGA1UECgwNYWxlcnQtaHViLm9yZzEOMAwGA1UECwwFYWRtaW4xGDAWBgNVBAMMD0VsaW90IENocmlzdGlhbjEqMCgGCSqGSIb3DQEJARYbZWxpb3Quai5jaHJpc3RpYW5AZ21haWwuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw5KiaOWF0XAG8LmFOFmGpbf4a+Ro3Y7t85+ytyiPLWcdLyjvbiwzRBVu5A2MCBHjJQWmHm3Et3nJxnI58pN3VZ7/3cEEOYpsveR1EJuWwC6Ow9bU1qJjLvIfw+IQ9dmZ1XZuJZCUooeVdWb0JVjedUZ7gwBs3qHxypxEAFFYljDZsK3hjQVUBerE8U0TMSnpiol3slLcKtvY3ZDiSv+EIpmjjOVJqT4BlMB9+W+tYDDhb1uwBY+f9pa2kYgE4KUxA1uyn/HOi+KAYPK525EWnbfGM2xf001lwHDEo7W0fuooTi/WkUpz+WMKuxxhivCnE3WOTu1FCdBTCujfaLGsQwIDAQABo1AwTjAdBgNVHQ4EFgQU78XZNJmiTJXTwsXoPa1oXLbC0pkwHwYDVR0jBBgwFoAU78XZNJmiTJXTwsXoPa1oXLbC0pkwDAYDVR0TBAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAQf+N3RFE0qrcJ1R6PkfVBok3Pv3YV3C0BxKQkA4+3C56W16bVT27fBbLh2HL9UPfux2rzWJjBfthroz6hxFKs/OWmdKhBkjvpM5J261+HTQEbIuZEASq2DjS7CfUq4xAzL2GhBL440xmmWuMrcu7Mw6T8YedsVfid4P5bN4Wsa30Ffj+FgPdApiDOu4BLz7n632hZrKUk951ChdomJs/vLk1fu737IyzVzw0m3iMtR7MrU0FPBC+W9AxubmLTruaSnhOs6j9sJKhRmGqw9AyAxey19NaMy0O6qILTrlA2Pe+S1t2Xa0wWzB6cQu8v8viLnp5SKaWf/j69hwkf5139g==</ds:X509Certificate></ds:X509Data></ds:KeyInfo></ds:Signature></cap:alert>
+
