@@ -53,9 +53,16 @@ import kotlin.math.roundToInt
 /** The day's cloud in a sentence or two: "Clear skies until 3 PM, then mostly cloudy." and, when it is so, that it is thin high cloud. */
 internal fun cloudStory(day: LocalDate, r: WeatherReading, units: WxUnits, res: Resources): List<String> {
     val zone = r.zone; val h = r.fc.hourly
-    val start = day.atStartOfDay(zone).toEpochSecond()
-    val hours = (0 until 24).map { start + it * 3600L }.filter { covers(h, it) }
-    if (hours.size < 20) return emptyList()
+    val dayStart = day.atStartOfDay(zone).toEpochSecond()
+    val dayEnd = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+    // (Round 13 critique) Today is told from this hour on: in the evening the page said "Clear skies until 3 AM, then
+    // some cloud", a morning already gone. With under three hours of the day left there is nothing worth a sentence.
+    val today = r.now.epochSecond in dayStart until dayEnd
+    val start = if (today) r.now.epochSecond / 3600L * 3600L else dayStart
+    val span = ((dayEnd - start) / 3600L).toInt()
+    if (span < 3) return emptyList()
+    val hours = (0 until span).map { start + it * 3600L }.filter { covers(h, it) }
+    if (hours.size < span * 5 / 6) return emptyList()
     fun band(t: Long) = r.coverAt(t).let { c -> when { c.isNaN() || c < 20f -> 0; c < 55f -> 1; c < 85f -> 2; else -> 3 } }
     // Runs of one kind of sky; a run under three hours is taken into the one before it.
     val runs = mutableListOf<Triple<Int, Long, Long>>()
@@ -77,7 +84,7 @@ internal fun cloudStory(day: LocalDate, r: WeatherReading, units: WxUnits, res: 
     val words = listOf(R.string.wx_cl_0, R.string.wx_cl_1, R.string.wx_cl_2, R.string.wx_cl_3).map { res.getString(it) }
     val lower: (String) -> String = { if (units.f.arabic) it else it.lowercase(units.f.locale) }
     val out = mutableListOf<String>()
-    out += if (runs.size == 1) res.getString(R.string.wx_cl_sum_one, words[runs[0].first])
+    out += if (runs.size == 1) res.getString(if (today && start > dayStart) R.string.wx_cl_sum_rest else R.string.wx_cl_sum_one, words[runs[0].first])
         else res.getString(R.string.wx_cl_sum_two, words[runs[0].first], units.time(Instant.ofEpochSecond(runs[1].second), zone), lower(words[runs[1].first]))
     fun avg(v: FloatArray) = hours.map { r.layerAt(v, it) }.filter { !it.isNaN() }.let { if (it.isEmpty()) Float.NaN else it.average().toFloat() }
     val lo = avg(h.cloudLow); val mi = avg(h.cloudMid); val hi = avg(h.cloudHigh)

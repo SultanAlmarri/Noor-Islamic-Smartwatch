@@ -1632,6 +1632,7 @@
     <string name="wx_cl_2">Преимущественно облачно</string>
     <string name="wx_cl_3">Пасмурно</string>
     <string name="wx_cl_sum_one">%1$s весь день.</string>
+    <string name="wx_cl_sum_rest">%1$s до конца дня.</string>
     <string name="wx_cl_sum_two">%1$s до %2$s, затем %3$s.</string>
     <string name="wx_cl_high_thin">В основном это тонкие высокие облака: Солнце светит сквозь них.</string>
     <string name="wx_cl_low_grey">Во многом это низкие серые облака, которые закрывают Солнце.</string>

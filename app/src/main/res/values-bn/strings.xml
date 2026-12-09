@@ -1538,6 +1538,7 @@
     <string name="wx_cl_2">বেশিরভাগ মেঘলা</string>
     <string name="wx_cl_3">পুরো মেঘাচ্ছন্ন</string>
     <string name="wx_cl_sum_one">সারা দিন %1$s।</string>
+    <string name="wx_cl_sum_rest">দিনের বাকি সময় %1$s।</string>
     <string name="wx_cl_sum_two">%2$s পর্যন্ত %1$s, তারপর %3$s।</string>
     <string name="wx_cl_high_thin">বেশিরভাগই পাতলা, উঁচু মেঘ: সূর্য তবুও এর ভেতর দিয়ে আলো দেয়।</string>
     <string name="wx_cl_low_grey">এর অনেকটাই নিচু, ধূসর মেঘ, যা সূর্যকে ঢেকে দেয়।</string>

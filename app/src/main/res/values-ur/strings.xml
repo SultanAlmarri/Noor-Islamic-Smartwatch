@@ -1546,6 +1546,7 @@
     <string name="wx_cl_2">زیادہ تر ابر آلود</string>
     <string name="wx_cl_3">مکمل ابر آلود</string>
     <string name="wx_cl_sum_one">دن بھر %1$s۔</string>
+    <string name="wx_cl_sum_rest">باقی دن %1$s۔</string>
     <string name="wx_cl_sum_two">%2$s تک %1$s، پھر %3$s۔</string>
     <string name="wx_cl_high_thin">زیادہ تر پتلے، اونچے بادل ہیں: سورج پھر بھی ان میں سے چمکتا ہے۔</string>
     <string name="wx_cl_low_grey">اس کا بڑا حصہ نیچے، سرمئی بادل ہیں، جو سورج کو چھپا دیتے ہیں۔</string>

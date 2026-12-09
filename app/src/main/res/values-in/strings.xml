@@ -1604,6 +1604,7 @@
     <string name="wx_cl_2">Berawan</string>
     <string name="wx_cl_3">Berawan tebal</string>
     <string name="wx_cl_sum_one">%1$s sepanjang hari.</string>
+    <string name="wx_cl_sum_rest">%1$s sepanjang sisa hari.</string>
     <string name="wx_cl_sum_two">%1$s hingga %2$s, lalu %3$s.</string>
     <string name="wx_cl_high_thin">Sebagian besar adalah awan tinggi yang tipis: Matahari tetap bersinar menembusnya.</string>
     <string name="wx_cl_low_grey">Sebagian besar adalah awan rendah yang kelabu, yang menutupi Matahari.</string>

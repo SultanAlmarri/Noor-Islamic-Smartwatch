@@ -1674,6 +1674,7 @@
     <string name="wx_cl_2">Plutôt nuageux</string>
     <string name="wx_cl_3">Couvert</string>
     <string name="wx_cl_sum_one">%1$s toute la journée.</string>
+    <string name="wx_cl_sum_rest">%1$s pour le reste de la journée.</string>
     <string name="wx_cl_sum_two">%1$s jusqu\'à %2$s, puis %3$s.</string>
     <string name="wx_cl_high_thin">Ce sont surtout des nuages hauts et fins&#160;: le Soleil les traverse encore.</string>
     <string name="wx_cl_low_grey">Ce sont en grande partie des nuages bas et gris, qui cachent le Soleil.</string>

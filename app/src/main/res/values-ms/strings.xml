@@ -1610,6 +1610,7 @@
     <string name="wx_cl_2">Kebanyakannya berawan</string>
     <string name="wx_cl_3">Mendung</string>
     <string name="wx_cl_sum_one">%1$s sepanjang hari.</string>
+    <string name="wx_cl_sum_rest">%1$s sepanjang baki hari.</string>
     <string name="wx_cl_sum_two">%1$s hingga %2$s, kemudian %3$s.</string>
     <string name="wx_cl_high_thin">Kebanyakannya awan tinggi yang nipis: Matahari masih bersinar menembusinya.</string>
     <string name="wx_cl_low_grey">Banyak daripadanya awan rendah yang kelabu, yang melindungi Matahari.</string>

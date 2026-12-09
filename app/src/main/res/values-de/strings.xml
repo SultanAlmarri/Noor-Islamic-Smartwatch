@@ -1617,6 +1617,7 @@
     <string name="wx_cl_2">Überwiegend bewölkt</string>
     <string name="wx_cl_3">Bedeckt</string>
     <string name="wx_cl_sum_one">%1$s den ganzen Tag.</string>
+    <string name="wx_cl_sum_rest">%1$s für den Rest des Tages.</string>
     <string name="wx_cl_sum_two">%1$s bis %2$s, danach %3$s.</string>
     <string name="wx_cl_high_thin">Meist sind es dünne, hohe Wolken: Die Sonne scheint noch hindurch.</string>
     <string name="wx_cl_low_grey">Viel davon sind tiefe, graue Wolken, die die Sonne verdecken.</string>

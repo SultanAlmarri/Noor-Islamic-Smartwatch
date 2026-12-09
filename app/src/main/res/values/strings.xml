@@ -1528,6 +1528,7 @@
     <string name="wx_cl_2">Mostly cloudy</string>
     <string name="wx_cl_3">Overcast</string>
     <string name="wx_cl_sum_one">%1$s all day.</string>
+    <string name="wx_cl_sum_rest">%1$s for the rest of the day.</string>
     <string name="wx_cl_sum_two">%1$s until %2$s, then %3$s.</string>
     <string name="wx_cl_high_thin">Most of it is thin, high cloud: the Sun still shines through it.</string>
     <string name="wx_cl_low_grey">Much of it is low, grey cloud, which hides the Sun.</string>

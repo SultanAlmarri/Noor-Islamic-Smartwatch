@@ -1575,6 +1575,7 @@
     <string name="wx_cl_2">Çok bulutlu</string>
     <string name="wx_cl_3">Kapalı</string>
     <string name="wx_cl_sum_one">%1$s, gün boyu.</string>
+    <string name="wx_cl_sum_rest">%1$s, gün sonuna kadar.</string>
     <string name="wx_cl_sum_two">%1$s; saat %2$s itibarıyla %3$s.</string>
     <string name="wx_cl_high_thin">Çoğu ince, yüksek bulut: Güneş hâlâ içinden parlıyor.</string>
     <string name="wx_cl_low_grey">Önemli bir kısmı Güneş’i saklayan alçak, gri bulut.</string>

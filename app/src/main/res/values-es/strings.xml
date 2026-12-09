@@ -1619,6 +1619,7 @@
     <string name="wx_cl_2">Mayormente nublado</string>
     <string name="wx_cl_3">Cubierto</string>
     <string name="wx_cl_sum_one">%1$s todo el día.</string>
+    <string name="wx_cl_sum_rest">%1$s el resto del día.</string>
     <string name="wx_cl_sum_two">%1$s hasta las %2$s; después, %3$s.</string>
     <string name="wx_cl_high_thin">Son sobre todo nubes altas y finas: el Sol aún brilla a través de ellas.</string>
     <string name="wx_cl_low_grey">Buena parte son nubes bajas y grises, que tapan el Sol.</string>

@@ -84,13 +84,19 @@ internal fun chartData(sp: Spec, start: Long, end: Long): ChartData {
     if (hi - lo < sp.minSpan) { if (sp.lo == null) { val m = (hi + lo) / 2; lo = m - sp.minSpan / 2 }; hi = lo + sp.minSpan }
     if (sp.lo == null) lo -= (hi - lo) * 0.08f
     if (sp.hi == null) hi += (hi - lo) * 0.08f
-    return ChartData(start, end, ts, vals, lo, hi, niceTicks(lo, hi))
+    return ChartData(start, end, ts, vals, lo, hi, niceTicks(lo, hi).let { t ->
+        // (Round 13 critique) A line that crosses zero (the Moon's or the Sun's height, a winter's temperature) has a value
+        // on each side of it: the Moon's chart read only 0° and −50° for a Moon up to 45°. With a quarter of the chart or
+        // more on a side that has none, the scale takes the next finer step.
+        val bare = (hi > 0f && hi / (hi - lo) >= 0.25f && t.none { it > 0f }) || (lo < 0f && -lo / (hi - lo) >= 0.25f && t.none { it < 0f })
+        if (lo < 0f && hi > 0f && bare) niceTicks(lo, hi, finer = true) else t
+    })
 }
 
 /** Three or four round values between [lo] and [hi] for the scale's lines. */
-internal fun niceTicks(lo: Float, hi: Float): List<Float> {
+internal fun niceTicks(lo: Float, hi: Float, finer: Boolean = false): List<Float> {
     val range = hi - lo; if (range <= 0f || range.isNaN()) return emptyList()
-    val rough = range / 4.2f
+    val rough = range / (if (finer) 7f else 4.2f)
     val mag = 10f.pow(floor(log10(rough)))
     // (2.5 only as 25, 250...: a scale never reads 22.5°.)
     val step = (if (mag >= 10f) listOf(1f, 2f, 2.5f, 5f, 10f) else listOf(1f, 2f, 5f, 10f)).map { it * mag }.first { it >= rough * 0.999f }

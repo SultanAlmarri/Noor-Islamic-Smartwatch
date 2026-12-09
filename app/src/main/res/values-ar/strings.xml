@@ -1557,6 +1557,7 @@
     <string name="wx_cl_2">غائم في الغالب</string>
     <string name="wx_cl_3">غائم كليًا</string>
     <string name="wx_cl_sum_one">%1$s طوال اليوم.</string>
+    <string name="wx_cl_sum_rest">%1$s بقية اليوم.</string>
     <string name="wx_cl_sum_two">%1$s حتى %2$s، ثم %3$s.</string>
     <string name="wx_cl_high_thin">ومعظمها سحب عالية رقيقة تنفذ منها أشعة الشمس.</string>
     <string name="wx_cl_low_grey">وكثير منها سحب منخفضة رمادية تحجب الشمس.</string>
