@@ -203,7 +203,7 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
             }
             meanOf(m, m.tempError, a, b).takeIf { !it.isNaN() }?.let { k ->
                 val e = if (units.fahrenheit) k * 1.8f else k
-                pairs += stringResource(R.string.wx_fog_terror) to "±" + f.digits(String.format(java.util.Locale.ROOT, "%.1f", e)) + "°"
+                pairs += stringResource(R.string.wx_fog_terror) to "±" + f.decimal(String.format(java.util.Locale.ROOT, "%.1f", e)) + "°"
             }
             if (pairs.isNotEmpty()) DetailGrid(pairs)
             Spacer(Modifier.height(12.dp))
@@ -273,11 +273,11 @@ internal fun visText(units: WxUnits, metres: Float): String {
     val f = units.f
     if (units.fahrenheit) {
         val mi = metres / 1609.344f
-        return stringResource(R.string.wx_fog_mi, f.digits(String.format(java.util.Locale.ROOT, if (mi < 1f) "%.2f" else if (mi < 10f) "%.1f" else "%.0f", mi).removeSuffix(".0")))
+        return stringResource(R.string.wx_fog_mi, f.decimal(String.format(java.util.Locale.ROOT, if (mi < 1f) "%.2f" else if (mi < 10f) "%.1f" else "%.0f", mi).removeSuffix(".0")))
     }
     if (metres < 1000f) return stringResource(R.string.wx_fog_m, f.number(((metres / 50f).roundToInt() * 50).coerceAtLeast(0)))
     val km = metres / 1000f
-    return stringResource(R.string.wx_fog_km, f.digits(String.format(java.util.Locale.ROOT, if (km < 10f) "%.1f" else "%.0f", km).removeSuffix(".0")))
+    return stringResource(R.string.wx_fog_km, f.decimal(String.format(java.util.Locale.ROOT, if (km < 10f) "%.1f" else "%.0f", km).removeSuffix(".0")))
 }
 
 /** The words for a METAR weather group (English and Arabic in the string resources). */

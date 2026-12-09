@@ -439,7 +439,7 @@ private fun RadarLegend(r: Radar, units: WxUnits, modifier: Modifier) {
         Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
             val n = scale.size
             shown.forEachIndexed { k, v ->
-                val label = (if (units.fahrenheit) units.f.digits(String.format(java.util.Locale.ROOT, "%.1f", v / 25.4f)) else units.f.number(v.roundToInt())) + if (k == shown.size - 1) "+" else ""
+                val label = (if (units.fahrenheit) units.f.decimal(String.format(java.util.Locale.ROOT, "%.1f", v / 25.4f)) else units.f.number(v.roundToInt())) + if (k == shown.size - 1) "+" else ""
                 Text(label, style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp).merge(Tabular), color = Soft, maxLines = 1,
                     textAlign = if (k == 0) androidx.compose.ui.text.style.TextAlign.Start else if (k == shown.size - 1) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.weight(if (k == 0 || k == shown.size - 1) 0.75f else 1f))
@@ -465,7 +465,7 @@ private fun formatValue(layer: MapLayer, v: Float, units: WxUnits): String {
         MapLayer.TEMP -> units.temp(v)
         MapLayer.WIND -> units.speed(v) + " " + stringResource(if (units.fahrenheit) R.string.wx_mph else R.string.wx_kmh)
         MapLayer.RAIN -> stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm,
-            f.digits(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", if (units.fahrenheit) v / 25.4f else v)))
+            f.decimal(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", if (units.fahrenheit) v / 25.4f else v)))
         MapLayer.CLOUDS -> f.number(v.roundToInt()) + "%"
         MapLayer.DUST -> f.number(v.roundToInt()) + " " + stringResource(R.string.wx_map_unit_ug)
         MapLayer.AIR -> f.number(v.roundToInt()) + " " + stringResource(R.string.wx_map_unit_aqi)
@@ -517,7 +517,7 @@ private fun Legend(layer: MapLayer, units: WxUnits, modifier: Modifier) {
                 val label = when (layer) {
                     MapLayer.TEMP -> units.f.number(units.t(t))
                     MapLayer.WIND -> units.speed(t)
-                    MapLayer.RAIN -> if (units.fahrenheit) units.f.digits(String.format(java.util.Locale.ROOT, "%.2f", t / 25.4f)) else units.f.digits(if (t < 1f) t.toString() else t.roundToInt().toString())
+                    MapLayer.RAIN -> if (units.fahrenheit) units.f.decimal(String.format(java.util.Locale.ROOT, "%.2f", t / 25.4f)) else units.f.digits(if (t < 1f) t.toString() else t.roundToInt().toString())
                     else -> units.f.number(t.roundToInt())
                 }
                 val frac = i / (ticks.size - 1f)

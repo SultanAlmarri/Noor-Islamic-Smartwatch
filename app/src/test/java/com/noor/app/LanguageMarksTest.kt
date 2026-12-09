@@ -39,6 +39,12 @@ class LanguageMarksTest {
         assertEquals("1.633 km", core("de").kilometres(1633.0))
         assertTrue(phone("de").degrees(259.39).contains("259,39°"))
         assertTrue(core("de").degrees(259.39).contains("259,39°"))
+        // (0.36) The weather's decimals ("9.6 h" of sunshine was "9.6" in German).
+        assertEquals("9.6", phone(null).decimal("9.6"))
+        assertEquals("9,6", phone("de").decimal("9.6"))
+        assertEquals("9.6", phone("ms").decimal("9.6"))
+        assertEquals("٩٫٦", Formatter(true, Numerals.ARABIC_INDIC, TimeFormat.H24).decimal("9.6"))
+        assertEquals("9.6", Formatter(true, Numerals.WESTERN, TimeFormat.H24).decimal("9.6"))
         assertTrue(phone("fr").kilometres(1633.0).startsWith("1 633"))
         assertTrue(phone("ru").kilometres(1633.0).startsWith("1 633"))
         assertTrue(phone("tr").kilometres(1633.0).startsWith("1.633"))

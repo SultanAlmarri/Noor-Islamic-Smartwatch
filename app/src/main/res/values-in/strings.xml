@@ -1153,9 +1153,9 @@
     <string name="wx_uv_3">Sangat tinggi</string>
     <string name="wx_uv_4">Ekstrem</string>
     <string name="wx_feels_title">Terasa seperti</string>
-    <string name="wx_feels_same">Mendekati suhu sebenarnya</string>
-    <string name="wx_feels_cooler">Lebih sejuk dari suhu sebenarnya</string>
-    <string name="wx_feels_warmer">Lebih hangat dari suhu sebenarnya</string>
+    <string name="wx_feels_same">Mendekati sebenarnya</string>
+    <string name="wx_feels_cooler">Lebih sejuk dari sebenarnya</string>
+    <string name="wx_feels_warmer">Lebih hangat dari sebenarnya</string>
     <string name="wx_wind">Angin</string>
     <string name="wx_wind_sub">Dari %1$s · embusan %2$s</string>
     <string name="wx_qibla">Kiblat</string>

@@ -125,7 +125,7 @@ internal fun specOf(d: Detail, r: WeatherReading, units: WxUnits, point: GeoPoin
             Detail.RAIN -> Spec(listOf(Ser({ h.rainChance.getOrElse(h.hourOf(it)) { Float.NaN } }, Look.RAIN_BARS)), whole, "%", hourly, lo = 0f, hi = { 100f })
             Detail.SUNSHINE, Detail.CLOUDS -> Spec(listOf(Ser({ r.coverAt(it) }, Look.CLOUD)), whole, "%", hourly, lo = 0f, hi = { 100f })
             Detail.VISIBILITY -> Spec(listOf(Ser({ h.at(h.visibility, it) / 1000f * (if (units.fahrenheit) 0.621371f else 1f) }, Look.WHITE)),
-                { f.digits(String.format(java.util.Locale.ROOT, if (it < 10) "%.1f" else "%.0f", it)) }, distUnit, hourly, lo = 0f, hi = { maxOf(it, 20f) })
+                { f.decimal(String.format(java.util.Locale.ROOT, if (it < 10) "%.1f" else "%.0f", it)) }, distUnit, hourly, lo = 0f, hi = { maxOf(it, 20f) })
             Detail.PRESSURE -> Spec(listOf(Ser({ h.at(h.pressure, it) }, Look.WHITE)), whole, hpa, hourly, minSpan = 6f)
             Detail.AIR -> Spec(listOf(Ser({ air?.at(air.usAqi, it) ?: Float.NaN }, Look.AQI_BARS)), whole, null,
                 { air != null && air.time.isNotEmpty() && it >= air.time[0] && it <= air.time[air.time.size - 1] }, lo = 0f, hi = { maxOf(150f, it * 1.1f) })
@@ -702,7 +702,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
             Detail.WIND -> Row_(dd, 0f, dl.windMax[j], "", units.speed(dl.windMax[j]) + " " + stringResource(speedUnit(units)))
             Detail.RAIN -> Row_(dd, 0f, dl.rainChance[j], f.number(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }) + "%",
                 stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, dl.rain[j])))
-            Detail.SUNSHINE -> Row_(dd, 0f, dl.sunshine[j] / 3600f, "", if (dl.sunshine[j].isNaN()) "–" else stringResource(R.string.wx_sun_hours, f.digits(String.format(java.util.Locale.ROOT, "%.1f", dl.sunshine[j] / 3600f).removeSuffix(".0"))))
+            Detail.SUNSHINE -> Row_(dd, 0f, dl.sunshine[j] / 3600f, "", if (dl.sunshine[j].isNaN()) "–" else stringResource(R.string.wx_sun_hours, f.decimal(String.format(java.util.Locale.ROOT, "%.1f", dl.sunshine[j] / 3600f).removeSuffix(".0"))))
             Detail.SUN -> {
                 // (Round 12) The Sun's own days (WeatherReading.sunDay), not the clock's.
                 val sd = r.sunDay(dd); val sdPrev = r.sunDay(dd.minusDays(1))

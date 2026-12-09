@@ -139,6 +139,13 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
 
     fun number(n: Int): String = digits(n.toString())
 
+    /**
+     * (0.36) A number written with a point ("9.6", from String.format(Locale.ROOT, …)) in the chosen digits and the
+     * language's own decimal mark: "9,6" in German, "٩٫٦" with Arabic-Indic digits, as [degrees] writes them. The weather
+     * pages wrote "9.6" in every language.
+     */
+    fun decimal(s: String): String = if (numerals == Numerals.ARABIC_INDIC) digits(s).replace('.', '٫') else other?.let { digits(s).replace('.', it.decimalMark) } ?: digits(s)
+
     /** Length of a sound: "0.5 s", "22 s", "3:05". */
     fun duration(seconds: Double): String {
         other?.let { w ->

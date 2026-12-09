@@ -398,7 +398,7 @@ internal fun SeaBody(r: WeatherReading, units: WxUnits) {
     if (!wh.isNaN()) Card(padding = 16.dp) {
         CardLabel(stringResource(R.string.wx_d_waves), Glyph.WAVES)
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text(f.digits(String.format(java.util.Locale.ROOT, "%.1f", wh)), style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.alignByBaseline())
+            Text(f.decimal(String.format(java.util.Locale.ROOT, "%.1f", wh)), style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.alignByBaseline())
             Text(" " + stringResource(R.string.wx_m_unit), style = TextStyle(fontSize = 15.sp), color = Label, modifier = Modifier.alignByBaseline())
             Spacer(Modifier.width(12.dp))
             if (word != null) Text(stringResource(word), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium), color = Value, modifier = Modifier.alignByBaseline())

@@ -92,7 +92,7 @@ class WxUnits(val f: Formatter, val fahrenheit: Boolean) {
     fun t(c: Float): Int = if (c.isNaN()) 0 else (if (fahrenheit) c * 9f / 5f + 32f else c).roundToInt()   // (NaN: callers show "–"; never throws)
     fun temp(c: Float): String = if (c.isNaN()) "–" else f.number(t(c)) + "°"
     fun speed(kmh: Float): String = if (kmh.isNaN()) "–" else f.number((if (fahrenheit) kmh * 0.621371f else kmh).roundToInt())
-    fun dist(km: Float): String = if (km.isNaN()) "–" else f.digits(String.format(java.util.Locale.ROOT, if (km < 10) "%.1f" else "%.0f", if (fahrenheit) km * 0.621371f else km))
+    fun dist(km: Float): String = if (km.isNaN()) "–" else f.decimal(String.format(java.util.Locale.ROOT, if (km < 10) "%.1f" else "%.0f", if (fahrenheit) km * 0.621371f else km))
     fun time(t: Instant, zone: ZoneId): String = f.timeAt(t, zone)
 }
 
@@ -492,7 +492,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
                                         .background(RainBlue.copy(alpha = if (rc < 20f) 0.35f else 1f)))
                                 }
                                 Text(f.number((rc / 10f).roundToInt() * 10) + "%", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = if (rc >= 20f) RainBlue else Label)
-                                Text(if (mm >= 0.1f) stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, f.digits(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", if (units.fahrenheit) mm / 25.4f else mm))) else " ",
+                                Text(if (mm >= 0.1f) stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, f.decimal(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", if (units.fahrenheit) mm / 25.4f else mm))) else " ",
                                     style = TextStyle(fontSize = 11.sp).merge(Tabular), color = Label)
                             }
                             Layer.WIND -> {
@@ -895,7 +895,11 @@ private fun Tile(label: String, glyph: Glyph, value: String, unit: String?, verd
             Text(value, style = TextStyle(fontFamily = Plex, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1, modifier = Modifier.alignByBaseline())
             if (unit != null) Text(" $unit", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.8f), maxLines = 1, modifier = Modifier.alignByBaseline())
         }
-        Text(verdict, style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = Value, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // (0.36, the nine languages) A verdict longer than the tile ("Etwa wie die tatsächliche" was cut) is set a little
+        // smaller to be whole, as the tab names are; only past 11 sp is it cut.
+        androidx.compose.foundation.text.BasicText(verdict, style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = Value),
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 15.sp, stepSize = 0.5.sp))
         Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(56.dp), content = visual)
         Text(sub, style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp).merge(Tabular), color = Label, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 10.dp))
@@ -1002,7 +1006,7 @@ private fun AirCard(r: WeatherReading, units: WxUnits, onClick: () -> Unit) {
 internal fun beaufort(kmh: Float): Int = when { kmh.isNaN() || kmh < 2 -> 0; kmh < 6 -> 1; kmh < 12 -> 2; kmh < 20 -> 3; kmh < 29 -> 4; kmh < 39 -> 5; kmh < 62 -> 6; else -> 7 }
 internal val BFT = listOf(R.string.wx_bft_0, R.string.wx_bft_1, R.string.wx_bft_2, R.string.wx_bft_3, R.string.wx_bft_4, R.string.wx_bft_5, R.string.wx_bft_6, R.string.wx_bft_7)
 
-internal fun mmText(units: WxUnits, mm: Float): String = if (mm.isNaN() || mm < 0.05f) units.f.number(0) else units.f.digits(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", (if (mm.isNaN()) 0f else mm) / (if (units.fahrenheit) 25.4f else 1f)))
+internal fun mmText(units: WxUnits, mm: Float): String = if (mm.isNaN() || mm < 0.05f) units.f.number(0) else units.f.decimal(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", (if (mm.isNaN()) 0f else mm) / (if (units.fahrenheit) 25.4f else 1f)))
 
 @Composable
 private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (Detail) -> Unit) {
@@ -1091,7 +1095,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (D
             val sun = r.sunshineToday; val light = r.daylightToday
             val frac = if (sun.isNaN() || light.isNaN() || light <= 0f) Float.NaN else (sun / light).coerceIn(0f, 1f)
             val tomorrow = r.fc.daily.sunshine.getOrElse(r.todayIndex + 1) { Float.NaN }
-            fun hrs(sec: Float) = f.digits(String.format(java.util.Locale.ROOT, "%.1f", sec / 3600f).removeSuffix(".0"))
+            fun hrs(sec: Float) = f.decimal(String.format(java.util.Locale.ROOT, "%.1f", sec / 3600f).removeSuffix(".0"))
             Tile(stringResource(R.string.wx_sunshine), Glyph.SUNSHINE, if (sun.isNaN()) "–" else hrs(sun), stringResource(R.string.wx_h_unit),
                 stringResource(when { frac.isNaN() -> R.string.wx_sun_some; frac >= 0.75f -> R.string.wx_sun_lots; frac >= 0.35f -> R.string.wx_sun_some; else -> R.string.wx_sun_little }),
                 if (light.isNaN()) "" else stringResource(R.string.wx_sun_of, stringResource(R.string.wx_hm, f.number((light / 3600).toInt()), f.number(((light % 3600) / 60).toInt()))), m, { onOpen(Detail.SUNSHINE) }) {
@@ -1126,7 +1130,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (D
             val prOk = pr.filter { !it.isNaN() }
             Tile(stringResource(R.string.wx_pressure), Glyph.GAUGE, if (r.pressure.isNaN()) "–" else f.number(r.pressure.roundToInt()), stringResource(R.string.wx_hpa_short),
                 stringResource(when { tr.isNaN() || abs(tr) < 0.6f -> R.string.wx_steady; tr > 0 -> R.string.wx_rising; else -> R.string.wx_falling }),
-                if (tr.isNaN()) "" else stringResource(R.string.wx_pres_change, (if (tr >= 0) "+" else "−") + f.digits(String.format(java.util.Locale.ROOT, "%.1f", abs(tr))), f.number(3)), m, { onOpen(Detail.PRESSURE) }) {
+                if (tr.isNaN()) "" else stringResource(R.string.wx_pres_change, (if (tr >= 0) "+" else "−") + f.decimal(String.format(java.util.Locale.ROOT, "%.1f", abs(tr))), f.number(3)), m, { onOpen(Detail.PRESSURE) }) {
                 Spark(pr, (prOk.minOrNull() ?: 1000f) - 1.5f, (prOk.maxOrNull() ?: 1020f) + 1.5f, SolidColor(Color(0xFFC9D6EA)), Color(0x33C9D6EA),
                     nowWord, in24, nowAt = 0f)
             }
@@ -1220,7 +1224,7 @@ private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits, onCl
             }
             Column(horizontalAlignment = Alignment.End) {
                 if (word != null) Text(stringResource(word), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium), color = Value)
-                if (!wh.isNaN()) Text(stringResource(R.string.wx_waves, f.digits(String.format(java.util.Locale.ROOT, "%.1f", wh))), style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label)
+                if (!wh.isNaN()) Text(stringResource(R.string.wx_waves, f.decimal(String.format(java.util.Locale.ROOT, "%.1f", wh))), style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label)
             }
         }
         // The swell, its height following the waves (calm: a long low swell; rough: short and high).
