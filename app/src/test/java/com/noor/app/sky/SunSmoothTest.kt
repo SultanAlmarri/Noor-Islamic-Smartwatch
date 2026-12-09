@@ -85,7 +85,24 @@ class SunSmoothTest {
                     val step = 5.0 / (path.end.epochSecond - path.start.epochSecond)
                     val where = "${h.toInt()} px ${c.zone} ${c.date} ${biome.id} ${if (evening) "setting" else "rising"}"
                     var lastHigh = Double.NaN; var lastAz = Double.NaN
-                    var lastMedium = Float.NaN; var lastGlow = Double.NaN
+                    var lastMedium = Float.NaN; var lastGlow = Double.NaN; var lastMediumX = Float.NaN
+                    // (Round 12b, the owner's wave, 9 December 2026) Since round 12 (SunSink.Rule.ON_PATH) the disc keeps to
+                    // its path and, over the last SimpleArch.SINK_MINUTES before the true sunset (after the true sunrise),
+                    // moves on ahead along it to where the path is a radius under the horizon, so that its upper edge meets
+                    // the horizon at the true moment: on the 28 dp arch, whose ends are nearly level, some 50 px across in
+                    // those 4 minutes (London at midsummer, where the path stays within a radius of the horizon for hours,
+                    // more). That is no jump, but more than the true Sun's 0.03° in five seconds (0.031° there). So: outside
+                    // that window, the true Sun's pace as before (0.03°; the medium disc 1 px across); inside it, a step may
+                    // be larger only as a smooth acceleration makes it, no more than 1.5 times the larger of its two
+                    // neighbours (and a hair): a jump, a step at a stroke, is many times its neighbours (0.31's was ten
+                    // to twenty). Checked after the run, below, up and down and across.
+                    val tt = run {
+                        var lo = f0 - 30.0 / 1440; var hi = f0 + 30.0 / 1440
+                        repeat(60) { val m = (lo + hi) / 2; if ((scene.elevationAt(m) < -0.8333) == evening) hi = m else lo = m }
+                        (lo + hi) / 2
+                    }
+                    val sink = com.noor.app.ui.today.SimpleArch.SINK_MINUTES / 1440 * (if (evening) -1 else 1)
+                    val elSteps = ArrayList<Pair<Double, Double>>(); val azSteps = ArrayList<Pair<Double, Double>>(); val xSteps = ArrayList<Pair<Double, Double>>()
                     // From 40 minutes before to 15 after Maghrib; from 15 minutes before to 40 after Shuruq.
                     var k = if (evening) -480 else -180
                     val end = if (evening) 180 else 480
@@ -100,6 +117,7 @@ class SunSmoothTest {
                         val el = degrees(frame.sunDir); val az = azimuth(frame.sunDir)
                         // The medium graphics: the GPU disc (7.5 dp) and the direction of the glow (look.drawAltitude).
                         val medium = look.sunDiscY(7.5f * d)
+                        val mediumX = look.sunDiscX(7.5f * d)
                         val glow = Math.toDegrees(look.drawAltitude)
                         val sec = "$where at ${k * 5} s"
                         if (!lastHigh.isNaN()) {
@@ -108,8 +126,11 @@ class SunSmoothTest {
                             else assertTrue("$sec: high, the Sun went back down (${lastHigh - el}°)", el >= lastHigh - 1e-4)
                             // No jump: in five seconds the true Sun moves at most 0.021° (0.25° a minute), the drawn disc
                             // less; a jump between the drawn and the true Sun was 0.3° to 0.6°.
-                            assertTrue("$sec: high, a jump of ${abs(el - lastHigh)}°", abs(el - lastHigh) < 0.03)
-                            assertTrue("$sec: high, the azimuth jumped ${abs(az - lastAz)}°", abs(az - lastAz) < 0.03)
+                            elSteps += f to abs(el - lastHigh); azSteps += f to abs(az - lastAz)
+                            // (Round 12b) And the medium graphics' disc across, by the same rule (until then not checked).
+                            xSteps += f to abs(mediumX - lastMediumX).toDouble()
+                            // One way only across too: the way the Sun goes.
+                            assertTrue("$sec: medium, the disc went back across", (mediumX - lastMediumX) * view.geometry.travel >= -1e-3f)
                             if (evening) assertTrue("$sec: medium, the disc went back up", medium >= lastMedium - 1e-3f)
                             else assertTrue("$sec: medium, the disc went back down", medium <= lastMedium + 1e-3f)
                             // (Its quickest, going under: as quick as the true Sun at the drawn disc's scale, about 0.6 px in five seconds.)
@@ -118,8 +139,23 @@ class SunSmoothTest {
                             else assertTrue("$sec: medium, the glow went back down", glow >= lastGlow - 1e-4)
                             assertTrue("$sec: medium, the glow jumped ${abs(glow - lastGlow)}°", abs(glow - lastGlow) < 0.03)
                         }
-                        lastHigh = el; lastAz = az; lastMedium = medium; lastGlow = glow
+                        lastHigh = el; lastAz = az; lastMedium = medium; lastGlow = glow; lastMediumX = mediumX
                         k++; checked++
+                    }
+                    // No jump up or down, nor across (see above).
+                    val lo = minOf(tt, tt + sink) - step; val hi = maxOf(tt, tt + sink) + step
+                    class Series(val what: String, val steps: List<Pair<Double, Double>>, val pace: Double, val hair: Double)
+                    for (sr in listOf(Series("high, the elevation", elSteps, 0.03, 0.002), Series("high, the azimuth", azSteps, 0.03, 0.002),
+                        Series("medium, the disc across (px)", xSteps, 1.0, 0.05))) {
+                        val what = sr.what; val series = sr.steps; val pace = sr.pace; val hair = sr.hair
+                        for ((i, st) in series.withIndex()) {
+                            val (f, s) = st
+                            if (s < pace) continue
+                            val sec = "$where at ${((f - f0) / step * 5).toInt()} s"
+                            assertTrue("$sec: $what jumped $s outside the sink window", f in lo..hi)
+                            val near = maxOf(series.getOrNull(i - 1)?.second ?: 0.0, series.getOrNull(i + 1)?.second ?: 0.0)
+                            assertTrue("$sec: $what jumped $s (its neighbours $near)", s <= 1.5 * near + hair)
+                        }
                     }
                 }
             }

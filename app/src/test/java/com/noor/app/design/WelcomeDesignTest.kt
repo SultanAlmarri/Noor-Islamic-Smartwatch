@@ -221,9 +221,22 @@ class WelcomeDesignTest {
             page("0_cover_${tag(f)}", f, t("Continue", "متابعة"), null)
             // (0.33 review) The still cover is just after sunrise: "Shuruq" stands by the rising Sun, on its side of the
             // sky (it stood in the middle, far from it; the sky is never mirrored, so the left in both languages).
+            // (Round 12b, the owner's wave, 9 December 2026) Until the wave the rising Sun stood at the arch's foot near the
+            // sky's left edge, and "by it" was written as the tag's centre in the left 42 % of the width. On the wave the
+            // screen's edges are the true midnights, so just after sunrise the Sun stands further in (some 100 dp on a
+            // common phone) and the tag, beside it, a little past that line. So the lock is now what was meant: the tag's
+            // nearest side within the Sun's gap ([SunTag.GAP_DP]) of the Sun across, and its centre on the Sun's (left) half.
+            // (Across, SunTag puts the tag's nearest side n.x·(gap + |n.y|·h/2) − (1 − n.x)·w/2 from the Sun, n the way
+            // inward: at most the gap and half the tag's height.)
             rule.onAllNodesWithTag(com.noor.app.ui.onboarding.WELCOME_TAG).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.let { b ->
                 val d = rule.activity.resources.displayMetrics.density
-                if (b.center.x > 0.42f * f.w * d) problems += "0_cover_${tag(f)}: the moment's tag is not by the rising Sun (${b.center.x / d} dp of ${f.w})"
+                val sky = rule.onNodeWithTag(WELCOME_SKY).fetchSemanticsNode().boundsInRoot
+                // (The Sun's x on the wave depends only on the width and the day, not on the heights given here.)
+                val g = com.noor.app.ui.today.SkyGeometry(WelcomeDay.scene, sky.width, sky.height * 0.7f, sky.height * 0.4f, sky.height)
+                val sunX = sky.left + g.x(dayShown())
+                val gap = maxOf(0f, b.left - sunX, sunX - b.right) / d
+                if (gap > com.noor.app.ui.onboarding.SunTag.GAP_DP + b.height / 2 / d + 1f || b.center.x > sky.left + sky.width / 2)
+                    problems += "0_cover_${tag(f)}: the moment's tag is not by the rising Sun (its centre at ${b.center.x / d} dp of ${f.w}, ${gap} dp from the Sun at ${sunX / d} dp)"
             } ?: run { problems += "0_cover_${tag(f)}: no tag" }
             click("Continue", "متابعة")
             page("1_place_${tag(f)}", f, t("Use my location", "استخدام موقعي"), t("Choose a city instead", "اختيار مدينة بدلًا من ذلك"))
@@ -237,8 +250,7 @@ class WelcomeDesignTest {
                 moveDay(i / 48f)
                 val name = "day ${"%02d".format(i / 2)}:${if (i % 2 == 0) "00" else "30"} ${tag(f)}"
                 words(name, f, wholeOnly = false, primary = t("Continue", "متابعة"))
-                if (f.tag == "phone" && !ar && i % 4 == 2) save(capture(), "0_cover_day_${"%02d".format(i / 2)}h")
-            }
+                if (f.tag == "phone" && !ar && i % 4 == 2) save(capture(), "0_cover_day_${"%02d".format(i / 2)}h")            }
         }
         set(frames[0], false)
 

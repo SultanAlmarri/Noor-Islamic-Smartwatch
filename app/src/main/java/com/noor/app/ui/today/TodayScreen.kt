@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.WbCloudy
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -435,14 +436,29 @@ fun TodayContent(
     LaunchedEffect(wxOn) { if (!wxOn) wxOpenTarget = false }
     val wxPending = com.noor.app.ui.weather.WeatherNav.pending.value
     LaunchedEffect(wxPending, wxOn) { if (wxPending && wxOn) { wxOpenTarget = true; com.noor.app.ui.weather.WeatherNav.pending.value = false } }
+    // (0.36, the Weather tab) The Today tab closes the weather; with Real weather off, the Weather tab says what it is and
+    // offers to turn it on (never on by itself: it sends the place's rounded position to Open-Meteo).
+    val wxClosing = com.noor.app.ui.weather.WeatherNav.closing.value
+    LaunchedEffect(wxClosing) { if (wxClosing) { wxOpenTarget = false; com.noor.app.ui.weather.WeatherNav.closing.value = false } }
+    if (wxPending && !wxOn) {
+        val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.noor.app.NoorApplication
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val dismiss = { com.noor.app.ui.weather.WeatherNav.pending.value = false }
+        androidx.compose.material3.AlertDialog(onDismissRequest = dismiss,
+            icon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.WbCloudy, null) },
+            title = { Text(stringResource(R.string.wx_tab_off_title)) },
+            text = { Text(stringResource(R.string.wx_tab_off_body)) },
+            confirmButton = { androidx.compose.material3.TextButton({ scope.launch { appCtx.container.settings.setRealWeather(true) } }) { Text(stringResource(R.string.wx_tab_turn_on)) } },
+            dismissButton = { androidx.compose.material3.TextButton(dismiss) { Text(stringResource(R.string.wx_tab_not_now)) } })
+    }
     androidx.activity.compose.BackHandler(enabled = wxOpenTarget) { wxOpenTarget = false }
     // (0.36) The weather map, opened from the weather page; Back closes it first. While the weather is open the app's
     // tab bar steps aside, so the weather is its own app (WeatherNav.open).
     var wxMapOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(wxOpenTarget) { if (!wxOpenTarget) wxMapOpen = false }
     androidx.activity.compose.BackHandler(enabled = wxMapOpen) { wxMapOpen = false }
-    androidx.compose.runtime.SideEffect { com.noor.app.ui.weather.WeatherNav.open.value = wxOpenTarget }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.noor.app.ui.weather.WeatherNav.open.value = false } }
+    androidx.compose.runtime.SideEffect { com.noor.app.ui.weather.WeatherNav.open.value = wxOpenTarget; com.noor.app.ui.weather.WeatherNav.mapOpen.value = wxMapOpen }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.noor.app.ui.weather.WeatherNav.open.value = false; com.noor.app.ui.weather.WeatherNav.mapOpen.value = false } }
     val wxOpenState = animateFloatAsState(if (wxOpenTarget) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = 220f), label = "weather")
     val wxVisible by remember { androidx.compose.runtime.derivedStateOf { wxOpenTarget || wxOpenState.value > 0.001f } }
     var wxAt by remember { mutableStateOf<java.time.Instant?>(null) }
@@ -538,7 +554,8 @@ fun TodayContent(
 
         // (0.36) The weather's cards take the place of the day's times while it is open.
         AnimatedContent(wxOpenTarget && wxOn, Modifier.fillMaxWidth(), transitionSpec = {
-            (fadeIn(tween(360, delayMillis = 90)) + slideInVertically(tween(420, delayMillis = 60, easing = NoorMotion.Ease)) { it / 10 }) togetherWith fadeOut(tween(160))
+            ((fadeIn(tween(360, delayMillis = 90)) + slideInVertically(tween(420, delayMillis = 60, easing = NoorMotion.Ease)) { it / 10 }) togetherWith fadeOut(tween(160)))
+                .using(androidx.compose.animation.SizeTransform(clip = false))
         }, label = "weatherPage") { wxPage ->
         if (wxPage) {
             // (Round 5: the sky goes on under the cards, as in Samsung's, rather than a block of colour: from the land
@@ -551,14 +568,27 @@ fun TodayContent(
             val t3 by androidx.compose.animation.animateColorAsState(mood[3], tween(700), label = "mood3")
             val skyTones = listOf(t1.copy(alpha = 0f), t1, t2, t3)
             val toneEnd = with(LocalDensity.current) { 1400.dp.toPx() }
-            Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to skyTones[0], 0.025f to skyTones[1], 0.4f to skyTones[2], 1f to skyTones[3], startY = 0f, endY = toneEnd)),
+            // (0.36, the owner's Samsung screenshot, measured: 1080 x 2520, the first card starts 970 px down, 38.5% of the
+            // screen, and the scene melts into the sky's colour over the 4% above it, with no edge.) Here the scene had 47%
+            // and ended in the page's hard rounded edge. The cards rise so that the first starts at 38.5% of the screen, and
+            // the weather's sky colour fades in over the [FADE] above it, covering that edge.
+            val fade = 48.dp
+            val lift = (home.heroHeight + 16.dp - pageHeight * 0.385f).coerceAtLeast(0.dp) + fade
+            val fadeAt = with(LocalDensity.current) { fade.toPx() } / toneEnd
+            Box(Modifier.fillMaxWidth()
+                .layout { m, c ->
+                    val up = lift.roundToPx()
+                    val p = m.measure(c)
+                    layout(p.width, (p.height - up).coerceAtLeast(0)) { p.place(0, -up) }
+                }
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to skyTones[0], fadeAt to skyTones[1], 0.4f to skyTones[2], 1f to skyTones[3], startY = 0f, endY = toneEnd)),
                 contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = fade + 16.dp)) {
                     if (reading != null) com.noor.app.ui.weather.WeatherCards(reading, units, wxAt ?: u.now, u.place.point,
                         com.noor.prayer.qibla.Qibla.from(u.place.point).bearingDeg, com.noor.app.ui.weather.hijriText(f, today, u.settings.hijriAdjust),
                         com.noor.app.ui.moon.LocalOpenMoon.current, onOpenMap = { wxMapOpen = true })
-                    // (Round 9) The tab bar is hidden while the weather is open: room for the system's bar only, not the tab bar's.
-                    Spacer(Modifier.navigationBarsPadding().height(16.dp))
+                    // (0.36, the Weather tab) The tab bar stays while the weather is open: room for it under the last card.
+                    Spacer(Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
                 }
             }
         } else

@@ -83,20 +83,38 @@ class HorizonRimTest {
             val g0 = SkyGeometry(plain, w, hy, arc, ground)
             val r = path.fraction(events.toMap().getValue(Prayer.SHURUQ)); val s = path.fraction(events.toMap().getValue(Prayer.MAGHRIB))
             // The ends: where they were across, on the crest at that x (unless held to keep [SimpleArch.MAX_RIM] of the arch).
-            for (f in listOf(r, s)) {
+            // (Round 12b, the owner's wave, 9 December 2026) The path crosses the crest at the true sunrise and sunset (the
+            // upper edge on it, found here by bisection); the marks, at the prayers' minutes, stand where the Sun then is,
+            // off the crest by no more than the Sun's own height then on the wave's scale. Until then the arch's ends were
+            // the marks, exactly on the crest.
+            val k = g.kArch
+            val crests = ArrayList<Float>()
+            for ((f, rising) in listOf(r to true, s to false)) {
                 val x = g.x(f)
                 assertEquals(g0.x(f), x, 0.01f)
                 val crest = hy - minOf(HorizonRim.at(rim, x / w) * w, SimpleArch.MAX_RIM * (hy - arc))
-                assertEquals("end on the crest", crest, prayerMark(scene, g, f).y, 0.01f)
+                crests += crest
                 assertTrue("over the true horizon", crest < hy)
+                var lo = f - 30.0 / 1440; var hi = f + 30.0 / 1440
+                repeat(60) { val m = (lo + hi) / 2; if ((scene.elevationAt(m) < -0.8333) == rising) lo = m else hi = m }
+                assertEquals("on the crest at the true ${if (rising) "sunrise" else "sunset"}", crest, g.y(0.0, (lo + hi) / 2), 0.01f)
+                val app = SkyGeometry.apparent(scene.elevationAt(f)).toFloat()
+                assertEquals("the mark by the crest", crest, prayerMark(scene, g, f).y, k * kotlin.math.abs(app) + 0.01f)
             }
-            // The shape: the one half sine from the line between the ends to the arch's top.
-            var u = 0.0
+            // The shape: the Sun's own height over the seen horizon, which passes smoothly and one way from the one end's
+            // crest to the other's through the day; one scale, noon's height the arch's, noon at the arch's top.
+            assertEquals("the scale", (g.horizonUnder(scene.noonFraction)!! - arc) / SkyGeometry.apparent(path.maxElevation).toFloat(), g.kArch, 1e-3f * g.kArch)
+            assertEquals("noon at the arch's top", arc, g.y(0.0, scene.noonFraction), 0.01f)
+            var u = 0.0; var lastBase = crests[0]
             while (u <= 1.0001) {
                 val f = r + u * (s - r)
-                val base = g.y(0.0, r) + (g.y(0.0, s) - g.y(0.0, r)) * u.toFloat()
-                assertEquals("shape at $u", base - (base - arc) * sin(PI * u).toFloat(), g.y(scene.elevationAt(f), f), 0.01f)
-                u += 0.05
+                val base = g.horizonUnder(f)!!
+                assertTrue("the horizon one way at $u", (base - lastBase) * (crests[1] - crests[0]) >= -1e-3f)
+                assertTrue("the horizon between the ends at $u", base >= minOf(crests[0], crests[1]) - 1e-3f && base <= maxOf(crests[0], crests[1]) + 1e-3f)
+                val app = SkyGeometry.apparent(scene.elevationAt(f)).toFloat()
+                if (app >= 0) assertEquals("shape at $u", base - g.kArch * app, g.y(scene.elevationAt(f), f), 0.01f)
+                else assertTrue("under the seen horizon at $u, as the Sun is", g.y(scene.elevationAt(f), f) >= base)
+                lastBase = base; u += 0.05
             }
             // Fajr and Isha under the ends, as deep under them as the Sun is (the night's own test checks how deep).
             assertTrue(prayerMark(scene, g, path.fraction(events.toMap().getValue(Prayer.ISHA))).y > g.y(0.0, s))

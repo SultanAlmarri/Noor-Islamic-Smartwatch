@@ -35,15 +35,22 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
      * nearest its clock noon.
      */
     fun sunDay(date: LocalDate): SunDay {
-        val clockNoon = date.atTime(12, 0).atZone(zone).toEpochSecond()
-        val base = date.atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond() + 43_200 - Math.round(fc.longitude * 240.0)
-        val noons = (-2..2).map { base + it * 86_400L }
-        val byClock = noons.minBy { abs(it - clockNoon) }
-        val noon = if (abs(byClock - clockNoon) <= 3 * 3600 || date != today) byClock else noons.minBy { abs(it - now.epochSecond) }
+        // (Every other date counts on from today's solar noon, a day at a time, so the days follow one another on any
+        // clock: a clock twelve hours off gave two dates one noon.)
+        val noon = todayNoon + java.time.temporal.ChronoUnit.DAYS.between(today, date) * 86_400L
         val ps = prayers.filter { abs(it.second.epochSecond - noon) < 12 * 3600 }
         val rise = fc.daily.sunrise.filter { it in (noon - 12 * 3600)..noon }.maxOrNull()
         val set = fc.daily.sunset.filter { it in noon..(noon + 12 * 3600) }.minOrNull()
         return SunDay(noon, ps, rise, set)
+    }
+
+    /** Today's solar noon (epoch seconds): the one nearest the clock's noon where it is within three hours, else nearest now. */
+    private val todayNoon: Long by lazy {
+        val clockNoon = today.atTime(12, 0).atZone(zone).toEpochSecond()
+        val base = today.atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond() + 43_200 - Math.round(fc.longitude * 240.0)
+        val noons = (-2..2).map { base + it * 86_400L }
+        val byClock = noons.minBy { abs(it - clockNoon) }
+        if (abs(byClock - clockNoon) <= 3 * 3600) byClock else noons.minBy { abs(it - now.epochSecond) }
     }
 
     /** Today's Sun ([sunDay] of [today]). */

@@ -52,9 +52,11 @@ class LivingSkyTest {
 
     /**
      * The Sun's path is the same over every scenery (0.20: no lift onto each skyline; 0.27: only a seen horizon given
-     * with the scene, [SkyScene.rim], raises its ends): one half-sine arch from sunrise to sunset, symmetrical in time
-     * about the middle of the day, rising all morning and falling all afternoon. (0.23 to 0.26 checked the real path
-     * here; it was removed in 0.27.)
+     * with the scene, [SkyScene.rim], raises its ends), rising all morning and falling all afternoon. (0.23 to 0.26
+     * checked the real path here; it was removed in 0.27.) (Round 12b, the owner's wave, 9 December 2026: until then one
+     * half-sine arch from sunrise to sunset, symmetrical about the middle of the prayers' day. Now one wave: its top, the
+     * arch's, at the Sun's noon in the middle of the screen; across, evenly in time either side of noon; up, the Sun's own
+     * height, so its two sides differ only as the real Sun's do, its declination moving through the day.)
      */
     @Test fun theSunsPathIsTheSameOverEveryScenery() {
         val g = SkyGeometry(scene, 1080f, 900f, 700f, 1100f)
@@ -64,16 +66,19 @@ class LivingSkyTest {
             while (f <= 1.0) { assertEquals(g.x(f), other.x(f), 0f); assertEquals(g.y(scene.elevationAt(f), f), other.y(scene.elevationAt(f), f), 0f); f += 0.05 }
         }
         val rise = path.fraction(at(6, 25)); val set = path.fraction(at(17, 40))
-        val mid = (rise + set) / 2
+        val mid = scene.noonFraction
         fun pt(f: Double) = g.x(f) to g.y(scene.elevationAt(f), f)
         val top = pt(mid)
         assertEquals(700f, top.second, 0.01f)
+        assertEquals(540f, top.first, 0.01f)
         var dt = 0.01
-        while (mid - dt > rise) {
+        while (mid - dt > rise && mid + dt < set) {
             val (xa, ya) = pt(mid - dt); val (xb, yb) = pt(mid + dt)
-            assertEquals("height at ±$dt", ya, yb, 0.01f)
-            // (Evenly in time across, between ends at the real azimuths of sunrise and sunset: equal steps either side.)
-            assertEquals("width at ±$dt", top.first - xa, xb - top.first, 0.5f)
+            // As high either side as the real Sun is, on the arch's scale: apart by no more than the real Sun's two sides.
+            val real = g.kArch * abs(SkyGeometry.apparent(scene.elevationAt(mid - dt)) - SkyGeometry.apparent(scene.elevationAt(mid + dt))).toFloat()
+            assertEquals("height at ±$dt", ya, yb, real + 0.01f)
+            // Evenly in time across: equal steps either side (tightened from 0.5 px).
+            assertEquals("width at ±$dt", top.first - xa, xb - top.first, 0.01f)
             dt += 0.02
         }
         var f = rise; var last = pt(f).second
@@ -104,7 +109,18 @@ class LivingSkyTest {
     /** Sunrise and sunset sit on the horizon line; the middle of the day is the top of the arch. */
     @Test fun sunriseAndSunsetSitOnTheHorizon() {
         val g = SkyGeometry(scene, 1080f, 900f, 700f, 1100f)
-        for (t in listOf(at(6, 25), at(17, 40))) { val f = path.fraction(t); assertEquals(900f, g.y(scene.elevationAt(f), f), 0.01f) }
+        // (Round 12b, the owner's wave, 9 December 2026) The path crosses the horizon at the true sunrise and sunset (the
+        // upper edge on it, found here by bisection); at this scene's given minutes (6:25 and 17:40, a few minutes off the
+        // true ones) it stands where the Sun then is, off the horizon by no more than the Sun's own height on the arch's
+        // scale. Until then the arch's ends were the given minutes, on the horizon whatever the Sun did.
+        for ((t, rising) in listOf(at(6, 25) to true, at(17, 40) to false)) {
+            val f = path.fraction(t)
+            var lo = f - 30.0 / 1440; var hi = f + 30.0 / 1440
+            repeat(60) { val m = (lo + hi) / 2; if ((scene.elevationAt(m) < -0.8333) == rising) lo = m else hi = m }
+            val truth = (lo + hi) / 2
+            assertEquals("at the true ${if (rising) "sunrise" else "sunset"}", 900f, g.y(scene.elevationAt(truth), truth), 0.01f)
+            assertEquals("at the given minute", 900f, g.y(scene.elevationAt(f), f), g.kArch * abs(SkyGeometry.apparent(scene.elevationAt(f))).toFloat() + 0.01f)
+        }
         val f = path.fraction(at(12, 2))
         assertTrue(g.y(scene.elevationAt(f), f) <= g.y(scene.elevationAt(0.4), 0.4))
     }

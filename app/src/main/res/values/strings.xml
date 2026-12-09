@@ -1269,4 +1269,10 @@
     <string name="wx_about_pressure">Air pressure at sea level. Steady or rising pressure usually means settled weather; a quick fall often comes before wind or rain.</string>
     <string name="wx_about_air">The US Air Quality Index combines fine particles, dust and gases. In the Gulf, dust raises it most, through the larger particles (PM10).</string>
     <string name="wx_about_sun">The Sun\'s real height through the day where you are, worked out by Minhad. The gold marks are the prayers: Fajr and Isha when the Sun is far below the horizon, Asr when shadows grow long.</string>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">Weather</string>
+    <string name="wx_tab_off_title">Real weather is off</string>
+    <string name="wx_tab_off_body">Turn it on to see the forecast where your prayer times are for, and to let the home sky follow the real clouds, rain, fog and dust. The place\'s position, rounded to about 5 km, is sent to Open-Meteo; Settings › Privacy says more.</string>
+    <string name="wx_tab_turn_on">Turn on</string>
+    <string name="wx_tab_not_now">Not now</string>
 </resources>

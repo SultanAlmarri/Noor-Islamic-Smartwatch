@@ -26,6 +26,8 @@ import java.time.ZoneId
  * - beyond Fajr and Isha the deep night goes on down, never up, and stays above the foot of the scene.
  *
  * Until 0.26 the night was a fixed shallow dip: Isha 6 dp under Maghrib in Dubai in November (the Sun 18° down).
+ * (Round 12b, the owner's wave, 9 December 2026: one scale by day and night, the depth under the true horizon softly held
+ * to the room under it instead of a smaller night scale; restated below.)
  */
 class SunPathNightTest {
     private data class Case(val name: String, val point: GeoPoint, val zone: String, val date: LocalDate, val fits: Boolean)
@@ -75,35 +77,40 @@ class SunPathNightTest {
             while (t.isBefore(set)) { noonEl = maxOf(noonEl, SunPath.elevation(t, c.point)); t = t.plusSeconds(60) }
             val kArch = (hy - arc) / SkyGeometry.apparent(noonEl).toFloat()
             assertEquals("$label kArch", kArch, g.kArch, 0.002f * kArch)
-            if (c.fits) assertEquals("$label the night on the arch's own scale", g.kArch, g.kNight, 1e-4f * kArch)
-            else {
-                assertTrue("$label the night's scale made smaller only where it must", g.kNight < g.kArch)
-                // ... and then Fajr and Isha just fit the room under the horizon.
-                val deepest = maxOf(yAt(fajr), yAt(isha)) - hy
-                assertEquals("$label the deepest mark fits", SimpleArch.FIT * (ground - hy), deepest, 0.5f * d)
-            }
-            val k = g.kNight
+            // (Round 12b, the owner's wave, 9 December 2026) One scale by day and by night: the arch's. Until then the night
+            // had a scale of its own (kNight, made smaller where Fajr and Isha would not fit: London in December), measured
+            // from the depth at the Maghrib and Shuruq marks. Now the depth is the Sun's own under the true horizon (0 at
+            // the true sunset and sunrise), on the arch's scale, softly held to the room under the horizon,
+            // cap·(1 − e^(−k·depth/cap)) with cap = CAP of the room: it leaves the horizon at the arch's own slope, and it
+            // can never reach the foot of the scene ([fits] now only names the days that needed a smaller scale before).
+            val k = g.kArch
+            val cap = SimpleArch.CAP * (ground - hy)
+            fun held(dep: Double) = cap * (1f - kotlin.math.exp(-k * dep.toFloat() / cap))
+            fun want(m: Instant): Float { val app = SkyGeometry.apparent(SunPath.elevation(m, c.point)); return if (app >= 0) hy - k * app.toFloat() else hy + held(-app) }
 
-            // Minute by minute from Maghrib to Isha and from Fajr to Shuruq: the real depth on that scale.
+            // Minute by minute from Maghrib to Isha and from Fajr to Shuruq: the real height on that scale (the SPA at each
+            // instant, not the scene's six-minute samples).
             for ((a, b, mark) in listOf(Triple(set, isha, set), Triple(fajr, rise, rise))) {
-                val from = depression(mark, c.point)
                 var last = if (mark == set) 0f else Float.MAX_VALUE
                 var m = a
                 while (!m.isAfter(b)) {
-                    val want = hy + k * (depression(m, c.point) - from).toFloat()
                     val y = yAt(m)
-                    assertEquals("$label depth at $m", want, y, 0.35f * d)
+                    assertEquals("$label depth at $m", want(m), y, 0.35f * d)
                     // Deeper all evening, shallower all morning.
                     if (mark == set) assertTrue("$label going down at $m", y >= last - 0.01f) else assertTrue("$label coming up at $m", y <= last + 0.01f)
                     last = y; m = m.plusSeconds(60)
                 }
             }
 
-            // The proportion the owner looked for: the drop from Maghrib to Isha against the arch's height, as the Sun's
-            // depth at Isha against its height at noon (on one scale where it fits).
+            // The proportion the owner looked for (0.27: "the path between Maghrib and Isha is too close. It's not ...
+            // astronomy accurate"): Isha as deep under the horizon as the Sun really is on the arch's own scale, softly held
+            // (never squashed more than 1 − e^(−x) does: at least x − x²/2 of it), and on the screen, above the foot.
             val drop = yAt(isha) - yAt(set)
             val archH = hy - arc
-            if (c.fits) assertEquals("$label Maghrib→Isha in proportion", (depression(isha, c.point) / SkyGeometry.apparent(noonEl)).toFloat(), drop / archH, 0.01f)
+            val real = k * depression(isha, c.point).toFloat()
+            assertEquals("$label Isha's depth", held(depression(isha, c.point)), yAt(isha) - hy, 0.35f * d)
+            assertTrue("$label Isha nearly as deep as it really is (${yAt(isha) - hy} of $real px)", yAt(isha) - hy >= real * (1f - real / (2 * cap)) - 0.35f * d)
+            assertTrue("$label Fajr and Isha under the horizon, above the foot", minOf(yAt(fajr), yAt(isha)) > hy + 2 * d && maxOf(yAt(fajr), yAt(isha)) < hy + cap)
 
             // Beyond Isha and before Fajr: on down into the night as the Sun goes down, to its lowest (solar midnight, which
             // can fall a few minutes after the clock's), never up before it, and always above the foot of the scene.
@@ -114,9 +121,9 @@ class SunPathNightTest {
             lastY = yAt(fajr); f = s.path.fraction(fajr)
             while (f >= 0.0) { val y = g.y(s.elevationAt(f), f); assertTrue("$label deep night at $f", (f < lowest || y >= lastY - 0.01f) && y < ground); lastY = y; f -= 1.0 / 1440 }
 
-            if (sz[0] == 412f) report.append(String.format("%-6s %s noon %4.1f°  Isha %4.1f° down  arch %.0f dp  Maghrib→Isha %4.1f dp down, %4.1f dp across  Fajr %4.1f dp down  night scale %s\n",
+            if (sz[0] == 412f) report.append(String.format("%-6s %s noon %4.1f°  Isha %4.1f° down  arch %.0f dp  Maghrib→Isha %4.1f dp down, %4.1f dp across  Fajr %4.1f dp down  Isha held to %.2f of its real depth\n",
                 c.name, c.date, noonEl, depression(isha, c.point), archH / d, drop / d, kotlin.math.abs(g.x(s.path.fraction(isha)) - g.x(s.path.fraction(set))) / d,
-                (yAt(fajr) - hy) / d, if (c.fits) "the arch's" else String.format("%.2f of the arch's", g.kNight / g.kArch)))
+                (yAt(fajr) - hy) / d, (yAt(isha) - hy) / real))
         }
         println(report)
     }

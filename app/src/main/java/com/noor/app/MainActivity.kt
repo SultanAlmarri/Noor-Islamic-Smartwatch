@@ -56,6 +56,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.WbCloudy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -319,6 +320,13 @@ internal object Routes {
     // opens from Settings, set up once and left.
     val tabs = listOf(PRAYERS, QIBLA, ADHAN, SETTINGS)
     /**
+     * (0.36) The tab bar's five: the weather has a tab of its own (the owner, 9 December 2026: "put the weather app at the
+     * bottom ... with them"). It is not a page of its own: it opens the weather on the home screen ([WEATHER] is only the
+     * tab bar's name for that).
+     */
+    const val WEATHER = "weather"
+    val bar = listOf(PRAYERS, WEATHER, QIBLA, ADHAN, SETTINGS)
+    /**
      * Pages that are a task of their own, shown without the tab bar (0.15: every other page keeps it). 0.26: the alarm
      * editor too, as Samsung's Clock has it: its Cancel and Save are at its foot, where the tab bar would be.
      */
@@ -440,10 +448,19 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     // last line can still be scrolled clear of it.
     AppFrame(topLevel, tabBar = {
         // (0.36) The weather page is its own app: the tab bar slides away while it is open on the home screen.
-        androidx.compose.animation.AnimatedVisibility(!(com.noor.app.ui.weather.WeatherNav.open.value && route == Routes.PRAYERS),
+        // (0.36, the Weather tab) The bar stays while the weather is open, with Weather lit; it steps aside only for the
+        // weather map, which takes the whole screen.
+        val wx = com.noor.app.ui.weather.WeatherNav
+        androidx.compose.animation.AnimatedVisibility(!(wx.mapOpen.value && route == Routes.PRAYERS),
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it }) {
-            NoorTabBar(inTab, ::openTab, fade = route != Routes.PRAYERS)
+            NoorTabBar(if (wx.open.value && inTab == Routes.PRAYERS) Routes.WEATHER else inTab, { r ->
+                when {
+                    r == Routes.WEATHER -> { wx.requestOpen(); if (inTab != Routes.PRAYERS) openTab(Routes.PRAYERS) }
+                    r == Routes.PRAYERS && wx.open.value -> wx.requestClose()
+                    else -> openTab(r)
+                }
+            }, fade = route != Routes.PRAYERS)
         }
     }) { content ->
         // (Second review) A page that scrolls keeps 24 dp free over the tab bar; the home screen and the pages without
@@ -620,7 +637,7 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
         if (r != routeNow.value) com.noor.app.ui.components.Haptics.systemTap(view, HapticFeedbackConstants.CLOCK_TICK)
         selectNow.value(r)
     } }
-    val index = Routes.tabs.indexOf(route).coerceAtLeast(0)
+    val index = Routes.bar.indexOf(route).coerceAtLeast(0)
     val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f), label = "tabLens")
     val shape = RoundedCornerShape(50)
     Box(
@@ -648,7 +665,7 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
                 .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
                 .clip(shape).background(c.chrome).glassEdge(shape, c.glassEdge, c.glassEdgeLow).padding(5.dp),
         ) {
-            val w = maxWidth / Routes.tabs.size
+            val w = maxWidth / Routes.bar.size
             // The lens: a softer pane of light behind the tab on show.
             Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((w * lens).roundToPx(), 0) }.width(w).fillMaxHeight()
                 .clip(shape).background(c.gold.copy(alpha = if (c.isDark) 0.16f else 0.15f)))
@@ -658,6 +675,7 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
                 // a new painter for each, so the Today and Qibla tabs were composed again though nothing of theirs had
                 // changed (RecompositionLocksTest, now and then).
                 Tab(route == Routes.PRAYERS, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_tab_today)), stringResource(R.string.tab_today)) { go(Routes.PRAYERS) }
+                Tab(route == Routes.WEATHER, rememberVectorPainter(Icons.Rounded.WbCloudy), stringResource(R.string.tab_weather)) { go(Routes.WEATHER) }
                 Tab(route == Routes.QIBLA, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_kaaba)), stringResource(R.string.tab_qibla)) { go(Routes.QIBLA) }
                 Tab(route == Routes.ADHAN, rememberVectorPainter(Icons.Rounded.Mosque), stringResource(R.string.tab_adhan)) { go(Routes.ADHAN) }
                 Tab(route == Routes.SETTINGS, rememberVectorPainter(Icons.Rounded.Settings), stringResource(R.string.tab_settings)) { go(Routes.SETTINGS) }

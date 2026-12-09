@@ -11,4 +11,9 @@ object WeatherNav {
     /** Whether the weather page is open on the home screen: the app's tab bar steps aside while it is. */
     val open = mutableStateOf(false)
     fun requestOpen() { pending.value = true }
+    /** (0.36, the Weather tab) The Today tab, tapped while the weather is open, closes it. */
+    val closing = mutableStateOf(false)
+    fun requestClose() { closing.value = true }
+    /** Whether the weather map is open: the tab bar steps aside for it. */
+    val mapOpen = mutableStateOf(false)
 }

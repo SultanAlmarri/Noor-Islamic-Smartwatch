@@ -182,7 +182,7 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
     }) {
         // (The real sky behind is the picture, as in Apple's, Google's and Samsung's: no large drawn sign over it, only a
         // small one beside the words, as Google has it.)
-        Text(units.temp(r.temperatureAt(at)), style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = 92.sp, lineHeight = 96.sp, shadow = shadow).merge(Tabular), color = Sky.OnSky)
+        Text(units.temp(r.temperatureAt(at)), style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = 76.sp, lineHeight = 80.sp, shadow = shadow).merge(Tabular), color = Sky.OnSky)
         Row(verticalAlignment = Alignment.CenterVertically) {
             WeatherSign(r.kindAt(at), night, 26.dp)
             Spacer(Modifier.width(8.dp))

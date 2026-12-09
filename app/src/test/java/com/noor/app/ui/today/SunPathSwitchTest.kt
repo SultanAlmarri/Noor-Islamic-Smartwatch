@@ -101,8 +101,20 @@ class SunPathSwitchTest {
                     if (px in 0 until w && py in 0 until h) near[py * w + px] = true
                 }
             }
-            var f = 0.0
-            while (f <= 1.0) { mark(g.x(f), g.y(s.elevationAt(f), f)); f += 1.0 / 1440 }
+            // (Round 12b, the owner's wave, 9 December 2026) The path runs from the true midnight at one edge of the screen to
+            // the next at the other (until then the clock's day, 0..1), and the day the Sun has come through so far is filled
+            // with its light down to the horizon (its trail of light, drawn with the path and gone with it): that region is
+            // the path's own too. Everything else must still be untouched by the switch.
+            assertTrue("a day of the wave", g.wave)
+            var f = g.edgeStart
+            while (f <= g.edgeEnd) { mark(g.x(f), g.y(s.elevationAt(f), f)); f += 1.0 / 1440 }
+            val hy = h * layout.horizon
+            f = g.rise
+            while (f <= minOf(s.nowFraction, g.set)) {
+                val x = g.x(f); var y = g.y(s.elevationAt(f), f)
+                while (y <= hy) { mark(x, y); y += reach.toFloat() }
+                f += 1.0 / 1440
+            }
             var differ = 0; var away = 0
             for (i in a.indices) if (a[i] != b[i]) { differ++; if (!near[i]) away++ }
             assertTrue("$name: the path's pixels change ($differ)", differ > 500)

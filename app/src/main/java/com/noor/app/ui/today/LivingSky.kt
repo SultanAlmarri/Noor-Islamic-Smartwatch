@@ -260,6 +260,11 @@ internal class SkyGeometry(
     val windowEnd: Double get() = p.end
     /** Sunrise and sunset as the path has them (fractions of the day; outside 0..1 in a polar day; equal in a polar night). */
     val rise: Double get() = simple.rise
+    /** (Round 12b) The fractions of the day at the screen's edges: the true midnights (SimpleArch.edgeStart). */
+    val edgeStart: Double get() = simple.edgeStart
+    val edgeEnd: Double get() = simple.edgeEnd
+    /** (Round 12b) Whether the day is drawn as the one wave (a day with a sunrise and a sunset; SimpleArch.wave). */
+    val wave: Boolean get() = simple.wave
     val set: Double get() = simple.set
     /** +1: the Sun moves from left to right on the screen that day; -1: right to left (the southern hemisphere). */
     val travel: Int = p.travel
@@ -318,8 +323,13 @@ internal class SkyGeometry(
         fs.sort()
         fs.distinct().toDoubleArray()
     }
-    /** The dragging axis: the path's x, which runs one way through the whole day (made strictly so). */
-    private val dragU: DoubleArray = DoubleArray(pathFractions.size) { travel * x(pathFractions[it]).toDouble() }.also { d ->
+    /**
+     * The dragging axis: the path's x, which runs one way through the whole day (made strictly so). (Round 12b, the
+     * tests: on a day of the wave, its own even time axis, not held at the screen's edges: the wave's x stops at the edge
+     * for the minutes between the clock's midnight and the true one (up to an hour or more where the zone's noon is far
+     * from 12:00), and the finger's axis stood still there, so those minutes could not be told apart: SunPathSimpleTest.)
+     */
+    private val dragU: DoubleArray = DoubleArray(pathFractions.size) { travel * (if (simple.wave) simple.axisX(pathFractions[it]) else x(pathFractions[it])).toDouble() }.also { d ->
         for (j in 1 until d.size) if (d[j] <= d[j - 1]) d[j] = d[j - 1] + 1e-4
     }
 
@@ -896,10 +906,12 @@ internal fun LivingSky(
                 // (Round 12, the owner, 9 December 2026: "continue like dotted lines, even below the horizon, until the
                 // edge", as the weather page's Sun path does.) Under the horizon the path goes on, dotted, from midnight at
                 // one edge of the screen to midnight at the other, through Fajr and Isha; until now it stopped at their marks.
+                // (Round 12b) From the true midnight at one edge to the next at the other: the whole wave.
                 val night = Path().apply {
-                    if (dayFrom > 0.0) addPath(sunPath(scene, g, upTo = dayFrom, from = 0.0))
-                    if (dayTo < 1.0) addPath(sunPath(scene, g, upTo = 1.0, from = dayTo))
+                    if (dayFrom > g.edgeStart) addPath(sunPath(scene, g, upTo = dayFrom, from = g.edgeStart))
+                    if (dayTo < g.edgeEnd) addPath(sunPath(scene, g, upTo = g.edgeEnd, from = dayTo))
                 }
+                val nightPassed = Path()
                 // The land's top at x (px): the real sky's skyline; the painted land's (0.27: until then the medium
                 // graphics' paintings were asked the 0.9 sky's ridges, LandProfile.skylineY, which they do not draw);
                 // the 0.9 sky's ridges; none for the simplest sky, which keeps its land under the path.
@@ -916,6 +928,10 @@ internal fun LivingSky(
                 val stroke = 1.6.dp.toPx()
                 val dash = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 5.dp.toPx()))
                 val dashed = Stroke(stroke * 0.8f, cap = StrokeCap.Round, pathEffect = dash)
+                // (Round 12b) The way still to go: a fine string of round dots (a dash of no length, round capped).
+                val dotted = Stroke(stroke * 1.1f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.5.dp.toPx())))
+                val nightCore = Stroke(stroke * 0.9f, cap = StrokeCap.Round)
+                val nightGlow = Stroke(stroke * 3.2f, cap = StrokeCap.Round)
                 val dashShade = Stroke(stroke * 2.4f, cap = StrokeCap.Round)
                 val glowStroke = Stroke(stroke * 4f, cap = StrokeCap.Round)
                 val coreStroke = Stroke(stroke, cap = StrokeCap.Round)
@@ -932,7 +948,12 @@ internal fun LivingSky(
                 // you to implement that same sun path on the prayer home screen".) As there: the day's arch in gold, from
                 // pale at its top to deep at the horizon, over a faint golden light that fills it down to the horizon.
                 val archTop = path.getBounds().top
-                val fill = if (hasDay) Path().apply { addPath(path); lineTo(g.x(dayTo), hy); lineTo(g.x(dayFrom), hy); close() } else null
+                // (Round 12b, the owner: "the portion of the sun path which the sun had already crossed would be different
+                // from the path which the sun is going to cross".) A trail of light: the way the Sun has come is drawn, in
+                // gold by day (and the sky under it fills with its light, the day so far), in moonlight silver by night,
+                // brightest just behind the Sun; the way still to go is only a fine string of dots, lit as it passes.
+                val fillPassed = Path()
+                val tail = Path()
                 val fillBrush = Brush.verticalGradient(listOf(Color(0x38FFCC57), Color(0x05FFCC57)), archTop, hy)
                 val archBrush = Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFB23F)), archTop, hy)
                 val archStroke = Stroke(stroke * 1.4f, cap = StrokeCap.Round)
@@ -954,14 +975,26 @@ internal fun LivingSky(
                     val shade = Color.Black.copy(alpha = (0.07f + 0.08f * light.day) * pathAlpha)
                     drawContext.canvas.saveLayer(layerBounds, Paint())
                     clipRect(0f, 0f, w, hy) {
-                        if (fill != null) drawPath(fill, fillBrush, alpha = pathAlpha)
-                        drawPath(path, shade, style = dashShade)
-                        drawPath(path, archBrush, alpha = 0.78f * pathAlpha, style = archStroke)
+                        // The day still to come: dots.
+                        drawPath(path, Color(0xFFFFD98A), alpha = 0.70f * pathAlpha, style = dotted)   // (plain colour: a gradient on a dashed stroke broke the emulator, 0.18)
                         // (0.23) The day so far, in gold: the path up to the Sun (not a side of the screen: the real path
                         // can turn back on itself in the tropics, and runs right to left in the southern hemisphere).
                         if (hasDay && shownF > dayFrom) sunPath(scene, g, minOf(shownF, dayTo), passed, from = dayFrom) else passed.rewind()
-                        drawPath(passed, light.sunGlow.copy(alpha = 0.24f), style = glowStroke)
-                        drawPath(passed, light.sunCore.copy(alpha = 0.95f), style = coreStroke)
+                        if (!passed.isEmpty) {
+                            val upTo = minOf(shownF, dayTo)
+                            fillPassed.rewind(); fillPassed.addPath(passed); fillPassed.lineTo(g.x(upTo), hy); fillPassed.lineTo(g.x(dayFrom), hy); fillPassed.close()
+                            drawPath(fillPassed, fillBrush, alpha = pathAlpha)
+                            drawPath(passed, shade, style = dashShade)
+                            drawPath(passed, archBrush, alpha = 0.9f * pathAlpha, style = archStroke)
+                            // Brightest just behind the Sun: the last hour and a half of its way, in steps that grow brighter.
+                            for (k in 0 until 4) {
+                                val a = maxOf(dayFrom, upTo - (4 - k) * TAIL_STEP)
+                                if (a >= upTo) continue
+                                sunPath(scene, g, upTo, tail, from = a)
+                                drawPath(tail, light.sunGlow.copy(alpha = 0.10f * pathAlpha), style = glowStroke)
+                            }
+                            drawPath(tail, light.sunCore.copy(alpha = 0.85f * pathAlpha), style = coreStroke)
+                        }
                     }
                     // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on. 0.31: round the
                     // disc where it is drawn, g.discY, a little under the path as it sinks into the horizon.)
@@ -972,7 +1005,15 @@ internal fun LivingSky(
                     drawContext.canvas.restore()
                     // (0.23) Under the horizon, from Fajr to sunrise and from sunset to Isha, the path goes on at the Sun's
                     // real depth, faint and dashed, to the marks of Fajr and Isha.
-                    drawPath(night, Color.White.copy(alpha = 0.30f * pathAlpha), style = dashed)
+                    // The night still to come: dots; the night the Sun has gone through: a silver line, as moonlight.
+                    drawPath(night, Color.White.copy(alpha = 0.42f * pathAlpha), style = dotted)
+                    nightPassed.rewind()
+                    if (shownF > g.edgeStart) nightPassed.addPath(sunPath(scene, g, minOf(shownF, if (hasDay) dayFrom else g.edgeEnd), from = g.edgeStart))
+                    if (hasDay && shownF > dayTo) nightPassed.addPath(sunPath(scene, g, minOf(shownF, g.edgeEnd), from = dayTo))
+                    if (!nightPassed.isEmpty) {
+                        drawPath(nightPassed, NightSilver.copy(alpha = 0.16f * pathAlpha), style = nightGlow)
+                        drawPath(nightPassed, NightSilver.copy(alpha = 0.72f * pathAlpha), style = nightCore)
+                    }
                     // The Sun behind the land: a ring where it is, as bright as the land hides it.
                     val top = landTop?.invoke(sun.x)
                     if (top != null && sunEl > -1.0) {
@@ -1023,7 +1064,7 @@ internal fun LivingSky(
                     if (showPath) marks.forEach { (p, f, pt) ->
                         val markAlpha = marksIn * (1f - sunShown * (1f - smoothstep(near, clear, (pt - sunAt).getDistance())))
                         val passed = smoothstep(-1f, 1f, ((shownF - f) / soft).toFloat())
-                        val dot = Color.White
+
                         // Below the horizon a mark sits on the land: a soft shadow keeps it readable there.
                         if (pt.y > hy + 2.dp.toPx()) drawCircle(Color.Black.copy(alpha = 0.28f * markAlpha), 7.dp.toPx(), pt)
                         when {
@@ -1036,9 +1077,11 @@ internal fun LivingSky(
                             else -> {
                                 // (Round 12) As on the weather page's Sun path: a gold dot in a dark ring; the prayers
                                 // still to come a little paler than those the Sun has passed.
-                                drawCircle(MarkRing.copy(alpha = 0.9f * markAlpha), 4.6.dp.toPx(), pt)
-                                drawCircle(MarkGold.copy(alpha = (0.72f + 0.28f * passed) * markAlpha), 3.1.dp.toPx(), pt)
-                                if (passed < 1f) drawCircle(dot.copy(alpha = 0.35f * (1f - passed) * markAlpha), 3.1.dp.toPx(), pt, style = Stroke(1.dp.toPx()))
+                                // (Round 12b) Passed: a gold dot in a dark ring, as the trail of light has reached it. To
+                                // come: an empty ring on the dots, waiting to be lit.
+                                drawCircle(MarkRing.copy(alpha = (0.55f + 0.35f * passed) * markAlpha), 4.6.dp.toPx(), pt)
+                                if (passed > 0f) drawCircle(MarkGold.copy(alpha = passed * markAlpha), 3.1.dp.toPx(), pt)
+                                if (passed < 1f) drawCircle(MarkGold.copy(alpha = 0.9f * (1f - passed) * markAlpha), 2.9.dp.toPx(), pt, style = Stroke(1.3.dp.toPx()))
                             }
                         }
                     }
@@ -1055,6 +1098,10 @@ private const val CYCLE_SECONDS = 240.0
 /** (Round 12) The prayers' marks on the Sun's path, as the weather page's Sun card draws them. */
 private val MarkRing = Color(0xFF1B2B44)
 private val MarkGold = Color(0xFFF1C878)
+/** (Round 12b) The night's way that the Sun has gone through, in moonlight. */
+private val NightSilver = Color(0xFFC9D8F2)
+/** (Round 12b) The bright tail behind the Sun: four steps of this much of the day (22 minutes each). */
+private const val TAIL_STEP = 22.0 / (24 * 60)
 
 /**
  * Where the Sun rises and sets, the land opens onto the true horizon (0.9.7): within about 34 dp of those points no
@@ -1176,7 +1223,10 @@ private fun sunPath(scene: SkyScene, g: SkyGeometry, upTo: Double = 1.0, into: P
     var first = true
     fun to(f: Double) { val x = g.x(f); val y = g.y(scene.elevationAt(f), f); if (first) { moveTo(x, y); first = false } else lineTo(x, y) }
     to(from)
+    // (Round 12b) The wave runs from midnight to midnight, which may lie a little before or after the clock's day.
+    if (from < 0.0) { var f = from + 0.004; while (f < minOf(0.0, upTo)) { to(f); f += 0.004 } }
     for (f in g.pathFractions) { if (f >= upTo) break; if (f > from) to(f) }
+    if (upTo > 1.0) { var f = maxOf(1.0, from) + 0.004; while (f < upTo) { to(f); f += 0.004 } }
     to(upTo)
 }
 
