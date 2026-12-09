@@ -68,8 +68,14 @@ class WeatherGrid(
             if (!acc.isNaN()) return acc
             val a00 = v[b + r0 * cols + c0]; val a01 = v[b + r0 * cols + c0 + 1]
             val a10 = v[b + (r0 + 1) * cols + c0]; val a11 = v[b + (r0 + 1) * cols + c0 + 1]
-            val lo = a00 + (a01 - a00) * fx; val hi = a10 + (a11 - a10) * fx
-            return lo + (hi - lo) * fy
+            // (0.36 bug hunt) Straight between the four, from those the service gave: one missing point no longer leaves
+            // a clear disc around it on the map (NaN only where all four are missing).
+            var sw = 0f; var sv = 0f
+            fun add(v0: Float, wt: Float) { if (!v0.isNaN() && wt > 0f) { sw += wt; sv += v0 * wt } }
+            add(a00, (1 - fx) * (1 - fy)); add(a01, fx * (1 - fy)); add(a10, (1 - fx) * fy); add(a11, fx * fy)
+            if (sw > 0f) return sv / sw
+            val near = listOf(a00, a01, a10, a11).firstOrNull { !it.isNaN() }
+            return near ?: Float.NaN
         }
         val a = at(t0)
         val out = if (t1 == t0 || ft == 0f) a else a + (at(t1) - a) * ft
