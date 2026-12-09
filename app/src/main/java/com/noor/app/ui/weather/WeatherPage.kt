@@ -60,6 +60,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -136,6 +138,26 @@ fun WeatherDegrees(r: WeatherReading, units: WxUnits, onClick: () -> Unit, modif
         WeatherSign(r.kindNow, r.isNight(r.now), 22.dp)
         Spacer(Modifier.width(6.dp))
         Text(units.temp(r.temperature), style = TextStyle(fontFamily = Plex, fontSize = 17.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Sky.OnSky)
+    }
+}
+
+/**
+ * (Round 11) The way back to the prayer times from the weather, in the degrees' place and capsule (the owner: "Exactly
+ * where you put the temperature on the home screen ... put a button in the same place"): the Today tab's sign and the
+ * next prayer with its time.
+ */
+@Composable
+fun PrayersChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val desc = stringResource(R.string.wx_back_prayers)
+    Row(
+        modifier.clip(CircleShape).background(Color(0x33081530)).border(0.75.dp, GlassEdge, CircleShape)
+            .clickable(role = Role.Button, onClickLabel = desc, onClick = com.noor.app.ui.components.withTick(onClick))
+            .semantics { contentDescription = "$desc, $text" }
+            // (Compact: the sign alone, as tall as the degrees' capsule, so it never reaches the locate button beside it.)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_tab_today), null, tint = Sky.OnSky, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -430,7 +452,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant) {
                         if (isPrayer) Text(units.time(c.at, zone).substringBefore(' '), style = TextStyle(fontSize = 11.sp).merge(Tabular), color = Label, maxLines = 1)
                         else Spacer(Modifier.height(14.dp))
                         Spacer(Modifier.height(4.dp))
-                        WeatherSign(r.kindAt(c.at), r.isNight(c.at), 30.dp)
+                        WeatherSign(r.kindAt(c.at), r.isNight(c.at), 28.dp)
                         when (layer) {
                             Layer.TEMP -> {
                                 Spacer(Modifier.height(lineH + 10.dp))
@@ -594,7 +616,7 @@ private fun InsightRow(item: WeatherReading.Insight, r: WeatherReading, units: W
                 }
             }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                WeatherSign(kind, false, 30.dp)
+                WeatherSign(kind, false, 28.dp)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(title, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium), color = Label)

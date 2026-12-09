@@ -84,7 +84,9 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1400dp-hdpi")
-class AdhanDesignTest {
+abstract class AdhanDesignTest(part: Int) {
+    /** (Round 11) Its pages in each language dealt among three processes side by side ([com.noor.app.Part]). */
+    private val cases = com.noor.app.Part(part, 3)
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var theme by mutableStateOf(ThemeMode.DARK)
@@ -153,6 +155,7 @@ class AdhanDesignTest {
         val adhan: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }
         fun each(langs: List<String>, shots: (String) -> Unit) {
             for (tag in langs) {
+                if (!cases.mine()) continue
                 arabic = tag == "ar"; fontScale = if (tag == "en_130") 1.3f else 1f; theme = if (tag == "en_light") ThemeMode.LIGHT else ThemeMode.DARK
                 shots(tag)
             }
@@ -259,3 +262,7 @@ class AdhanDesignTest {
         assertTrue("no page was rendered", saved > 0)
     }
 }
+
+class AdhanDesignTest1 : AdhanDesignTest(0)
+class AdhanDesignTest2 : AdhanDesignTest(1)
+class AdhanDesignTest3 : AdhanDesignTest(2)

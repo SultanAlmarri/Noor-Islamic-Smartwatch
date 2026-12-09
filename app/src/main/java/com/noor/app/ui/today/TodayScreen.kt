@@ -481,7 +481,11 @@ fun TodayContent(
         // (dark theme: 8, 12, 20 against the page's 27, 45, 68 at noon) or paler than the page under it: a dark (or pale)
         // band across the screen at the foot of the scenery, ending in a hard line (seen on the emulator).
         val headerFoot = com.noor.app.ui.theme.LocalBackdrop.current.at((home.heroHeight / pageHeight).coerceIn(0f, 1f))
-        SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
+        // (Round 11) The width of the capsule at the sky's start (the degrees, or the way back from the weather), so that the
+        // place's capsule keeps clear of it (PlaceRow).
+        val startChipPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        if (reading == null && !wxOpenTarget) androidx.compose.runtime.SideEffect { startChipPx.intValue = 0 }
+        SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, startChip = { startChipPx.intValue }, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
             showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday && !wxOpenTarget, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh,
             wxOpen = { wxOpenState.value }, wxHolds = wxOpenTarget, onShownAt = { wxAt = it },
             wxHero = if (wxVisible) { at, away, onNow ->
@@ -492,7 +496,22 @@ fun TodayContent(
         if (reading != null && !wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             com.noor.app.ui.weather.WeatherDegrees(reading, units, { wxOpenTarget = true },
                 Modifier.align(Alignment.TopStart).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
+                    .onSizeChanged { startChipPx.intValue = it.width }
                     .graphicsLayer { alpha = (1f - wxOpenState.value) * (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) })
+        }
+        // (Round 11, the owner: "it's not clear where I can go back to the prayer home screen ... Exactly where you put the
+        // temperature on the home screen ... put a button in the same place") With the weather open, the degrees' place
+        // holds the way back: the Today tab's sign and the next prayer, in the same glass capsule.
+        if (wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+            val nextP = remember(u.now, todayDay) {
+                todayDay?.let { d -> com.noor.prayer.Prayer.entries.filter { it.isPrayer }.firstNotNullOfOrNull { p -> d.instant(p)?.takeIf { it.isAfter(u.now) }?.let { p to it } } }
+            }
+            com.noor.app.ui.weather.PrayersChip(
+                nextP?.let { (p, at) -> f.prayerName(p, today) + " " + f.timeAt(at, u.place.zone) } ?: stringResource(R.string.tab_today),
+                { wxOpenTarget = false },
+                Modifier.align(Alignment.TopStart).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
+                    .onSizeChanged { startChipPx.intValue = it.width }
+                    .graphicsLayer { alpha = wxOpenState.value * (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) })
         }
         // (0.27; 0.30 always) The sign of the times of du'a in the sky's upper corner, level with the place: lit while a
         // time is under way, unlit otherwise (the owner: "I want that icon to always remain there").
@@ -647,7 +666,7 @@ fun TodayContent(
  */
 @Composable
 private fun SkyHeader(
-    u: TodayUi, f: Formatter, todayDay: PrayerDay?, top: Dp, heroHeight: Dp, scroll: ScrollState,
+    u: TodayUi, f: Formatter, todayDay: PrayerDay?, top: Dp, heroHeight: Dp, scroll: ScrollState, startChip: () -> Int = { 0 },
     onOpenLocation: () -> Unit, onRefresh: () -> Unit, previewScrub: Double?, previewSkyTime: Float?,
     real: RealSkySetup? = null,
     /** (0.19) The low graphics: the simplest sky. */
@@ -891,7 +910,7 @@ private fun SkyHeader(
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.arrives(0, Opening.HEADER_AT, lift = 10.dp)) { PlaceRow(u, f, onOpenLocation, onRefresh, slim = hero.slimPlace) }
+            Box(Modifier.arrives(0, Opening.HEADER_AT, lift = 10.dp)) { PlaceRow(u, f, onOpenLocation, onRefresh, slim = hero.slimPlace, startChip = startChip) }
             Spacer(Modifier.height(2.dp))
             // The next prayer; while the Sun is being drawn along its path, the moment it stands at takes its place.
             val awayState = animateFloatAsState(if (scrubbing) 1f else 0f, tween(NoorMotion.Standard), label = "scrub")
@@ -1336,7 +1355,7 @@ private const val STEADY_SUFFIX = 0.38f
  * leading side, the locate button ([LocateButton]: "where am I now"; [onRefresh]).
  */
 @Composable
-private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRefresh: () -> Unit, slim: Boolean = false) {
+private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRefresh: () -> Unit, slim: Boolean = false, startChip: () -> Int = { 0 }) {
     val place = u.place ?: return
     val glass = Color.White.copy(alpha = 0.14f)
     val glassEdge = Color.White.copy(alpha = 0.22f)
@@ -1370,12 +1389,20 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
     }, modifier = Modifier.fillMaxWidth().height(if (slim) 40.dp else 48.dp)) { items, c ->
         val w = c.maxWidth; val h = c.maxHeight
         val side = 52.dp.roundToPx()
-        val pill = items[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = (w - 2 * side).coerceAtLeast(0), maxHeight = h))
         val box = Locate.BOX.roundToPx()
         val button = items[1].measure(androidx.compose.ui.unit.Constraints.fixed(box, box))
+        // (Round 11) With a capsule at the row's start (the degrees, or the way back from the weather: [startChip], its
+        // width in px), the locate button stands after it, 4 dp clear, and the place's capsule after the button: where a
+        // long place ("Mountain View") centred would reach them, it moves towards the end (never past the du'a sign's
+        // side), and is shortened with dots only where even that is not room enough. Centred as before otherwise.
+        val chip = startChip()
+        val lead = if (chip > 0) chip + 4.dp.roundToPx() + box else side
+        val pill = items[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = (w - lead - side).coerceAtLeast(0), maxHeight = h))
         layout(w, h) {
             // (As Alignment.Center placed the padded capsule in its Box: the same pixels.)
-            val x = ((w - pill.width - 2 * side) / 2f).roundToInt() + side
+            val centred = ((w - pill.width - 2 * side) / 2f).roundToInt() + side
+            val x0 = maxOf(centred, lead).coerceAtMost(w - side - pill.width)
+            val x = if (layoutDirection == LayoutDirection.Rtl) w - x0 - pill.width else x0
             pill.place(x, ((h - pill.height) / 2f).roundToInt())
             val bx = if (layoutDirection == LayoutDirection.Rtl) x + pill.width else x - box
             button.place(bx, ((h - box) / 2f).roundToInt())

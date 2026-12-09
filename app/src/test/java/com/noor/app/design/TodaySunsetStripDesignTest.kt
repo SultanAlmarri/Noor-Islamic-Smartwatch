@@ -44,7 +44,9 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
-class TodaySunsetStripDesignTest {
+abstract class TodaySunsetStripDesignTest(part: Int) {
+    /** (Round 11) Its 18 contact sheets in [STRIP_PARTS] processes side by side ([com.noor.app.Part]). */
+    private val cases = com.noor.app.Part(part, STRIP_PARTS)
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun filmStrips() {
@@ -74,6 +76,7 @@ class TodaySunsetStripDesignTest {
             listOf(Sheet("dxb", "Dubai", "Asia/Dubai", false, r), Sheet("dxb", "Dubai", "Asia/Dubai", true, r), Sheet("lon", "London", "Europe/London", false, r))
         }
         for (sh in sheets) for ((level, lv) in listOf(SkyGraphics.MEDIUM to "medium_dunes", SkyGraphics.LOW to "low")) {
+            if (!cases.mine()) continue
             val morning = sh.morning
             h.settings = RenderHarness.DUBAI.copy(manualCityId = sh.city, skyGraphics = level, scenery = Scenery.DUNES)
             val s0 = h.settings
@@ -127,3 +130,9 @@ class TodaySunsetStripDesignTest {
         }
     }
 }
+
+// (Not PARTS: TodaySunsetDesignTest.kt has one in this package.)
+private const val STRIP_PARTS = 3
+class TodaySunsetStripDesignTest1 : TodaySunsetStripDesignTest(0)
+class TodaySunsetStripDesignTest2 : TodaySunsetStripDesignTest(1)
+class TodaySunsetStripDesignTest3 : TodaySunsetStripDesignTest(2)

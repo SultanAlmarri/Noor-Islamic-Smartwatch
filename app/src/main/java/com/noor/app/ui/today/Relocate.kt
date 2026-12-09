@@ -113,6 +113,7 @@ internal fun LocateButton(running: Boolean, onClick: () -> Unit, modifier: Modif
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
         modifier = modifier,
+        focusable = false,
     ) {
         Box(
             Modifier.size(Locate.BOX).testTag("locate")

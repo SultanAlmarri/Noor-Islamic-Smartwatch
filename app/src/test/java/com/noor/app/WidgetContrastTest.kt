@@ -65,7 +65,13 @@ import java.time.ZonedDateTime
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class WidgetContrastTest {
+abstract class WidgetContrastTest(part: Int) {
+    /**
+     * (Round 11) The sweep's widgets one by one, and the random part's seeds whole (each seed draws its mixes in turn
+     * from one generator), dealt among [PARTS] processes side by side ([com.noor.app.Part]). Nothing is compared between
+     * widgets: each part writes its own pictures and contrast files (pictures1.txt ... and contrast1.txt ...).
+     */
+    private val cases = com.noor.app.Part(part, PARTS)
     private val out = File("build/widgets033").apply { mkdirs() }
     private val failures = ArrayList<String>()
     private val pictures = StringBuilder()
@@ -99,7 +105,7 @@ class WidgetContrastTest {
             val sky = o.background == WidgetBackground.SKY || o.background == WidgetBackground.CLEAR
             val (lows, picture) = WidgetChecks.examine(b, frame, pw, ph, sky)
             for (low in lows) failures += "$name: $low  [${o.encode()}]"
-            // (Each widget's picture, to compare two versions of the colours' rule: build/widgets033/pictures.txt.)
+            // (Each widget's picture, to compare two versions of the colours' rule: build/widgets033/pictures1.txt ..., one per part.)
             pictures.append(name).append('\t').append(Integer.toHexString(picture)).append('\t').append(if (lows.isEmpty()) "ok" else "LOW").append('\n')
             drawn++
         }
@@ -162,6 +168,7 @@ class WidgetContrastTest {
                 val whens = if (g.name != "sky-LIVE") moments.filter { it.first in p.moments } else if (p.layout == WidgetLayout.ARC) moments
                     else moments.filter { it.first == "dawn" || it.first == "day" || it.first == "night" }
                 for ((mn, m) in whens) {
+                    if (!cases.mine()) continue
                     val o = f(g.set(p.kind.defaults.copy(layout = p.layout, opacity = op, highlight = hl, past = past, hijri = p.layout != WidgetLayout.ROW, gregorian = p.layout == WidgetLayout.ARC)))
                     check("${g.name} ${p.kind.name}/${p.layout.name} op$op $look $hl $past $mn", p.kind, o, p.layout.baseW, p.layout.baseH, m)
                 }
@@ -174,6 +181,8 @@ class WidgetContrastTest {
         // ---- Every option at random: a spread of seeds, colours from the whole cube, every layout at several sizes ----
         val named = tones + com.noor.app.widget.SWATCHES
         for (seed in SEEDS) {
+            // (A seed whole to one part: its mixes are drawn in turn from its own generator, the same in every part.)
+            if (!cases.mine()) continue
             val rnd = java.util.Random(seed * 0x9E3779B97F4A7C15uL.toLong() + 24)
             fun <E> pick(v: Array<E>) = v[rnd.nextInt(v.size)]
             fun colour(): Int = if (rnd.nextInt(3) == 0) named[rnd.nextInt(named.size)]
@@ -207,14 +216,14 @@ class WidgetContrastTest {
         }
         setNight(false)
         repo.setLanguage(Language.ENGLISH); repo.setNumerals(Numerals.WESTERN)
-        val summary = "sweep: $sweep widgets in ${(tSweep - t0) / 1_000_000_000} s; random: ${drawn - sweep} in ${(System.nanoTime() - tSweep) / 1_000_000_000} s; under the floor: ${failures.size}"
+        val summary = "part ${cases.part + 1} of $PARTS: sweep: $sweep widgets in ${(tSweep - t0) / 1_000_000_000} s; random: ${drawn - sweep} in ${(System.nanoTime() - tSweep) / 1_000_000_000} s; under the floor: ${failures.size}"
         println(summary)
-        File(out, "pictures.txt").writeText(pictures.toString())
+        File(out, "pictures${cases.part + 1}.txt").writeText(pictures.toString())
         // By the kind of text and the background, to see what is wrong.
         val groups = failures.groupBy { f -> f.substringAfter(": ").substringBefore(' ') + " | " + Regex("bg=([A-Z]+)").find(f)?.groupValues?.get(1) }
-        File(out, "contrast.txt").writeText(summary + "\n\n" + groups.entries.sortedByDescending { it.value.size }.joinToString("\n") { "${it.value.size}  ${it.key}" } + "\n\n" + failures.joinToString("\n"))
+        File(out, "contrast${cases.part + 1}.txt").writeText(summary + "\n\n" + groups.entries.sortedByDescending { it.value.size }.joinToString("\n") { "${it.value.size}  ${it.key}" } + "\n\n" + failures.joinToString("\n"))
         groups.entries.sortedByDescending { it.value.size }.take(30).forEach { println("  ${it.value.size}  ${it.key}   e.g. ${it.value.first().take(400)}") }
-        assertTrue("every text reads (${failures.size} under the floor; build/widgets033/contrast.txt):\n" + failures.take(40).joinToString("\n"), failures.isEmpty())
+        assertTrue("every text reads (${failures.size} under the floor; build/widgets033/contrast${cases.part + 1}.txt):\n" + failures.take(40).joinToString("\n"), failures.isEmpty())
     }
 
     @After fun restore() { WidgetInk.hideText = false }
@@ -225,3 +234,14 @@ class WidgetContrastTest {
         const val PER_SEED = 100
     }
 }
+
+private const val PARTS = 9
+class WidgetContrastTest1 : WidgetContrastTest(0)
+class WidgetContrastTest2 : WidgetContrastTest(1)
+class WidgetContrastTest3 : WidgetContrastTest(2)
+class WidgetContrastTest4 : WidgetContrastTest(3)
+class WidgetContrastTest5 : WidgetContrastTest(4)
+class WidgetContrastTest6 : WidgetContrastTest(5)
+class WidgetContrastTest7 : WidgetContrastTest(6)
+class WidgetContrastTest8 : WidgetContrastTest(7)
+class WidgetContrastTest9 : WidgetContrastTest(8)

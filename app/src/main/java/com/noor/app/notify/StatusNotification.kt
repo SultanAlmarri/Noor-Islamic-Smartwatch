@@ -79,11 +79,21 @@ object StatusNotification {
          * in between is what the notification is laid out for ([longestText]), so its layout stays the same all through.
          */
         val periodFrom: Instant? = null, val periodTo: Instant? = null,
+        /**
+         * (Round 11) Every prayer line the notification can show today and tomorrow (with Friday's name for Dhuhr's
+         * times): its layout is chosen for the longest of them, so it is the same for every prayer, not one for "Fajr"
+         * and another for "Maghrib" (the owner, 9 December 2026: "when the countdown timer is a bit bigger ... or the
+         * prayer time is a longer name, it changes the layout").
+         */
+        val week: List<Titled> = emptyList(),
     ) {
         /** The countdown as the home screen writes it at [now] ("−1:10:34", "+04:12"). */
         fun countdown(now: Instant, f: Formatter): String =
             (if (elapsed) "+" else MINUS) + f.timer(if (elapsed) Duration.between(countAt, now) else com.noor.prayer.Countdowns.timeLeft(now, countAt))
     }
+
+    /** (Round 11) A prayer line the notification can show: the prayer's name and its time, as written. */
+    data class Titled(val name: String, val time: String, val prayer: com.noor.prayer.Prayer?)
 
     /** A true minus sign, as on the home screen. */
     const val MINUS = "\u2212"
@@ -118,7 +128,24 @@ object StatusNotification {
         val refresh = minOf(cd.changesAt.plusMillis(REFRESH_AFTER_MS), midnight.plusSeconds(1))
         return Content(f.prayerName(cd.event.prayer, cd.event.date), f.timeAt(cd.event.at, config.zone), listOfNotNull(place, hijri).joinToString("  ·  "),
             st.next.at, refresh, place, hijri, cd.elapsed, cd.event.at, cd.event.prayer == com.noor.prayer.Prayer.SHURUQ,
-            cd.event.prayer, cd.event.date, periodFrom = periodStart(st, cd, s.elapsedAfterPrayer), periodTo = cd.changesAt)
+            cd.event.prayer, cd.event.date, periodFrom = periodStart(st, cd, s.elapsedAfterPrayer), periodTo = cd.changesAt,
+            week = titles(config, f, today))
+    }
+
+    /** (Round 11) [Content.week]: today's and tomorrow's prayers as the notification writes them, and Jumu'ah's name. */
+    private fun titles(config: WatchConfig, f: Formatter, today: java.time.LocalDate): List<Titled> {
+        val friday = today.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.FRIDAY))
+        return buildList {
+            for (d in listOf(today, today.plusDays(1))) {
+                val day = runCatching { config.day(d) }.getOrNull() ?: continue
+                for (p in com.noor.prayer.Prayer.entries) {
+                    val at = day.instant(p) ?: continue
+                    val time = f.timeAt(at, config.zone)
+                    add(Titled(f.prayerName(p, d), time, p))
+                    if (p == com.noor.prayer.Prayer.DHUHR) add(Titled(f.prayerName(p, friday), time, p))
+                }
+            }
+        }.distinct()
     }
 
     /** (0.33) When the countdown [cd] began counting (see [Content.periodFrom]); null where nothing is known before it. */
@@ -144,14 +171,24 @@ object StatusNotification {
         val at = if (c.elapsed) c.periodTo?.minusMillis(1)?.takeIf { it.isAfter(now) }
             else c.periodFrom?.let { maxOf(it, c.countAt.minusSeconds(UNDER_TEN_HOURS)) }?.takeIf { it.isBefore(now) }
         val a = countText(c, now, f, seconds)
-        val b = at?.let { countText(c, it, f, seconds) } ?: return a
-        return if (b.length >= a.length) b else a
+        val b = at?.let { countText(c, it, f, seconds) }
+        // (Round 11, the owner, 9 December 2026: "when the countdown timer is a bit bigger ... it changes the layout") Never
+        // shorter than a countdown of ten hours or more with its seconds ("−10:00:00"), the longest any period reads: the
+        // notification is laid out for it in every period, before a prayer and after it, with seconds or to the minute,
+        // so its layout is the same all day. (Until now each period was laid out for its own longest, and the night's
+        // turn at −10:00:00 changed it once.)
+        val ten = countText(c.copy(elapsed = false, countAt = now.plusSeconds(TEN_HOURS)), now, f, true)
+        return listOfNotNull(ten, b, a).maxBy { it.length }
     }
 
     /** 9:59:59, in seconds: the longest a countdown under ten hours reads ([longestText]). */
     private const val UNDER_TEN_HOURS = 10 * 3600L - 1
+    /** Ten hours, in seconds: a countdown with two digits of hours ([longestText]). */
+    private const val TEN_HOURS = 10 * 3600L
 
     private const val REFRESH_AFTER_MS = 500L
+    /** (Round 11) How much narrower than estimated a shade may be and still draw the padded prayer line whole ([build]). */
+    private const val NARROWER = 0.78f
     /** (0.32) How late the next rebuild may come when exact alarms are not allowed ([armRefresh]). */
     internal const val REFRESH_WINDOW_MS = 60_000L
 
@@ -338,11 +375,24 @@ object StatusNotification {
         // prayer it grows); in its share each text sizes itself to the width the shade really gives it. Nothing is left
         // out or cut: the prayer always with its time.
         val count = sizingText(app, c, now, drawn, seconds)
-        val planSmall = CountdownFit.collapsed(ctx, count, title, room.collapsedPx)
-        val planBig = CountdownFit.expanded(ctx, count, title, room.expandedPx)
+        // (Round 11) Planned for the longest prayer line of today and tomorrow, and the line shown padded to its width
+        // (transparent, on the countdown's side): the same sizes for every prayer.
+        val lines = c.week.map { "${it.name} ${it.time}" } + title
+        val padEnd = rightToLeft(title) == shadeRtl(app)
+        val longSmall = CountdownFit.widestTitle(ctx, lines, expanded = false)
+        val longBig = CountdownFit.widestTitle(ctx, lines, expanded = true)
+        val planSmall = CountdownFit.collapsed(ctx, count, longSmall, room.collapsedPx)
+        val planBig = CountdownFit.expanded(ctx, count, longBig, room.expandedPx)
         // (0.22: no "Next prayer" in the header any more, the owner's word: the countdown's sign says it.)
         val small = RemoteViews(app.packageName, R.layout.notification_status)
-        small.setTextViewText(R.id.status_prayer, title)
+        // (Never at the cost of a cut: where the shade could be so much narrower than estimated that the longest line would
+        // reach the views' least size, 7 sp, and Android end it with dots, the line is shown as it is, unpadded.)
+        val least = 7f * ctx.resources.displayMetrics.scaledDensity
+        fun padTo(plan: CountdownFit.Plan, longest: String) = if (plan.prayerPx * NARROWER >= least) longest else title
+        CountdownFit.titleSteady(ctx, title, padTo(planSmall, longSmall), expanded = false, padEnd = padEnd).let {
+            small.setTextViewText(R.id.status_prayer, it.text); it.paintFlags?.let { f -> small.setInt(R.id.status_prayer, "setPaintFlags", f) }
+        }
+        small.setContentDescription(R.id.status_prayer, title)
         share(small, planSmall)
         small.setViewPadding(R.id.status_prayer, 0, 0, 0, CountdownFit.baselineLift(ctx, planSmall, expanded = false))
         // The place and the date (0.33 review: in that order, the owner's): the place whole where it fits the room, else by
@@ -357,7 +407,10 @@ object StatusNotification {
         // Expanded, beside the large countdown: the prayer and its time on one line, as collapsed. (0.33, the owner: "The
         // prayer name should be beside the prayer time ... both for arabic and english"; until 0.32 the name stood over
         // its time here.) Then the place, then the date, as his Live Update shows them.
-        big.setTextViewText(R.id.status_prayer, title)
+        CountdownFit.titleSteady(ctx, title, padTo(planBig, longBig), expanded = true, padEnd = padEnd).let {
+            big.setTextViewText(R.id.status_prayer, it.text); it.paintFlags?.let { f -> big.setInt(R.id.status_prayer, "setPaintFlags", f) }
+        }
+        big.setContentDescription(R.id.status_prayer, title)
         share(big, planBig)
         big.setViewPadding(R.id.status_prayer, 0, 0, 0, CountdownFit.baselineLift(ctx, planBig, expanded = true))
         big.setTextViewText(R.id.status_place, c.place ?: "")
@@ -523,8 +576,16 @@ object StatusNotification {
      * so it is the same all through the countdown's period by itself. (The second line, which now opens with the
      * countdown, is chosen as 0.33 chose this one: [secondLine].)
      */
-    internal fun liveTitle(ctx: Context, c: Content, fits: (CharSequence) -> Boolean = titleFits(ctx)): Pair<CharSequence, Int> =
-        fitTitle(c.prayer, c.time, fits, c.event)
+    internal fun liveTitle(ctx: Context, c: Content, fits: (CharSequence) -> Boolean = titleFits(ctx)): Pair<CharSequence, Int> {
+        // (Round 11, the owner, 9 December 2026: "the prayer time is a longer name, it changes the layout") One form for
+        // every prayer line of today and tomorrow ([Content.week]), the one the longest needs, each measured with its
+        // digits the widest of their set: "Fajr 5:30 AM" no longer keeps its AM where "Maghrib 5:33" has lost its PM, and
+        // the time is beside the name for every prayer or for none.
+        val paint = titlePaint(ctx)
+        val wide: (CharSequence) -> Boolean = { fits(CountdownFit.widest(it.toString(), paint)) }
+        val from = (c.week + Titled(c.prayer, c.time, c.event)).maxOf { fitTitle(it.name, it.time, wide, it.prayer).second }
+        return fitTitle(c.prayer, c.time, wide, c.event, from)
+    }
 
     /**
      * The chip's text: the countdown with its sign, "−1:03:32" before a prayer and "+15:21" after it (0.22.2, the owner:
@@ -598,9 +659,12 @@ object StatusNotification {
      * language's direction (RLM for an Arabic name, LRM for a Latin one), so it is laid out in its own order in either
      * shade. (The forms are numbered afresh, 0 to 4; until 0.34 they were 2 to 10, the countdown alone the last.)
      */
-    internal fun fitTitle(name: String, time: String, fits: (CharSequence) -> Boolean, prayer: com.noor.prayer.Prayer? = null): Pair<CharSequence, Int> {
+    internal fun fitTitle(name: String, time: String, fits: (CharSequence) -> Boolean, prayer: com.noor.prayer.Prayer? = null, from: Int = TITLE_FIRST): Pair<CharSequence, Int> {
         val forms = titleForms(name, time, prayer)
-        val i = (0 until TITLE_NAME_ONLY).firstOrNull { forms[it]?.let(fits) == true } ?: TITLE_NAME_ONLY
+        // (Round 11) From the form [from] on (the one every prayer line can take); where none from there applies to this
+        // line (a time whose AM/PM its prayer does not imply), the nearest before it that fits, rather than its name alone.
+        val i = (from until TITLE_NAME_ONLY).firstOrNull { forms[it]?.let(fits) == true }
+            ?: (minOf(from, TITLE_NAME_ONLY) - 1 downTo 0).firstOrNull { forms[it]?.let(fits) == true } ?: TITLE_NAME_ONLY
         return forms[i]!! to i
     }
 

@@ -82,7 +82,12 @@ fun NameTip(name: String, modifier: Modifier = Modifier, state: TooltipState = r
         TooltipBox(
             positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
             tooltip = { PlainTooltip { Text(name) } },
-            state = state, content = content,
+            state = state,
+            // (The owner, 9 December: with a word showing, the next tap on another sign only closed it, and the sign had
+            // to be tapped again. Material's tooltip takes the focus, so the next tap anywhere goes to closing it; not
+            // focusable, the tap reaches what it was meant for, and the word goes by itself, or gives way to the next.)
+            focusable = false,
+            content = content,
         )
     }
 }

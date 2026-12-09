@@ -364,7 +364,7 @@ No phone or emulator in this session. In particular:
   the sky's arc of light-to-dark gradients and glass at sunrise and the golden hour, the Sun's glow; the wallpaper's
   colours by day at their foot; the ring's name on mid tones: 344), and the quieter texts of three gradients of one's
   own at 60 % opacity a step stronger (556; A2, the rounding a level brighter). A colour moves only as far as it needs to read; the
-  list is `build/widgets033/pictures.txt` against the 0.32 rule's (kept by the lead's helper, not in the repository).
+  list is `build/widgets033/pictures1.txt` to `pictures9.txt` (one per part since round 11) against the 0.32 rule's (kept by the lead's helper, not in the repository).
 - The editor's files (`WidgetConfigActivity`, `WidgetOffer`, `WidgetSheet`) are touched in two small places (the
   "Row order" choice and the opacity slider for Wallpaper colours removed): design/033-wedit rewrites the editor, so
   its merge should keep both removals.

@@ -142,7 +142,10 @@ internal object CountdownFit {
         }
         val western by lazy { widestOf('0') }
         val arabic by lazy { widestOf('٠') }
-        return buildString { for (ch in text) append(when (ch) { in '0'..'9' -> western; in '٠'..'٩' -> arabic; else -> ch }) }
+        // (Round 11) The sign too: the wider of "+" and "−" in this font, so that a countdown after a prayer ("+") is never
+        // wider than the one it was planned for.
+        val sign by lazy { if (Layout.getDesiredWidth("+", p) > Layout.getDesiredWidth("−", p)) '+' else '−' }
+        return buildString { for (ch in text) append(when (ch) { in '0'..'9' -> western; in '٠'..'٩' -> arabic; '+', '−' -> sign; else -> ch }) }
     }
 
     private fun width(text: String, paint: TextPaint, px: Float): Float {
@@ -180,12 +183,21 @@ internal object CountdownFit {
      * Shrinks the countdown (from [cMax] to [cMin]) and the prayer (from [pMax] to [pMin]) together until
      * [cw] + [pw] fits [room]; their sizes.
      */
-    private inline fun shrink(room: Float, cMax: Float, cMin: Float, pMax: Float, pMin: Float, cw: (Float) -> Float, pw: (Float) -> Float): Pair<Float, Float> {
+    private inline fun shrink(room: Float, cMax: Float, cMin: Float, pMax: Float, pMin: Float, cw: (Float) -> Float, pw: (Float) -> Float,
+                              pFloor: Float = pMin): Pair<Float, Float> {
         var k = 1f
         while (true) {
             val c = maxOf(cMin, cMax * k)
             val p = maxOf(pMin, pMax * k)
-            if (cw(c) + pw(p) <= room || (c <= cMin && p <= pMin)) return c to p
+            if (cw(c) + pw(p) <= room) return c to p
+            if (c <= cMin && p <= pMin) {
+                // (Round 11) Where even the least sizes do not fit (One UI's narrow row of a 360 dp phone, now that the row
+                // is planned all day for the longest countdown and prayer line), the prayer gives way first, to the size of
+                // the line under it, so that the countdown keeps its least size.
+                var q = p
+                while (q > pFloor && cw(c) + pw(q) > room) q = maxOf(pFloor, q - room / 1000f)
+                return c to q
+            }
             k -= 0.01f
         }
     }
@@ -228,7 +240,7 @@ internal object CountdownFit {
         max = capped(roomPx, max, COLLAPSED_MIN_DP * d, d) { width(text, cp, it) + gap }
         val pMax = tallest(prayer, p.prayer, PRAYER_SP * sd, PRAYER_MIN_SP * sd, ROW_DP * d, d)
         val (c, pr) = shrink(roomPx, max, COLLAPSED_MIN_DP * d, pMax, minOf(pMax, PRAYER_MIN_SP * sd),
-            { width(text, cp, it) + gap }, { width(prayer, p.prayer, it) })
+            { width(text, cp, it) + gap }, { width(prayer, p.prayer, it) }, minOf(pMax, LINE_MIN_SP * sd))
         return plan(roomPx, gap, c, pr, width(text, cp, c), width(prayer, p.prayer, pr))
     }
 
@@ -407,7 +419,20 @@ internal object CountdownFit {
         // "−7:48:06" 313 px (StatusSteadyTest, the expanded row): the countdown's edge moved by a pixel from second to second,
         // and in a share of the row at the edge of a size step its autosized size could too. Unhinted, the digits of such a
         // font are one width whatever their neighbours.
-        if (sets.all { even(paint, it) }) return Steady(filled(text, longest, rtl), base.flags or LINEAR)
+        if (sets.all { even(paint, it) }) {
+            // (Round 11) And what is still left of the longest form's width (a "+" narrower than the "−" it is planned for,
+            // with Arabic-Indic digits: StatusDayTest), as a transparent zero stretched to it, on the same side.
+            val f = filled(text, longest, rtl)
+            val zero = if (text.any { it in '٠'..'٩' }) '٠' else '0'
+            val unit = adv(zero.toString(), paint)
+            val rest = adv(widest(longest, paint), paint) - adv(f, paint)
+            if (rest <= 0.01f || unit <= 0.01f) return Steady(f, base.flags or LINEAR)
+            val sp = android.text.SpannableString(zero.toString()).apply {
+                setSpan(android.text.style.ScaleXSpan(rest / unit), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.ForegroundColorSpan(0), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            return Steady(if (rtl) android.text.SpannableStringBuilder(f).append(sp) else android.text.SpannableStringBuilder(sp).append(f), base.flags or LINEAR)
+        }
         // The padding: a zero of the countdown's own digits, transparent and stretched to the width wanted (a glyph of the
         // font the digits are drawn in: a space may come from another font, at another width, depending on its neighbours).
         val zero = if (text.any { it in '\u0660'..'\u0669' }) '\u0660' else '0'
@@ -442,9 +467,44 @@ internal object CountdownFit {
         val digits = longest.count { it.isDigit() } - text.count { it.isDigit() }
         val colons = longest.count { it == ':' } - text.count { it == ':' }
         if (digits < 0 || colons < 0 || digits + colons == 0) return text
-        val fill = android.text.SpannableString(zero.toString().repeat(digits) + ":".repeat(colons))
+        // (Round 11) Each colon between two digits ("0:0", not "00:"): a colon with no digit after it is taken from another
+        // font where the digits are Arabic-Indic (in Robolectric's fonts 53 px at 200 px against 41 between them), and the
+        // countdown padded so was wider than its longest form, and drawn a step smaller (StatusDayTest).
+        val fill = android.text.SpannableString(if (digits >= colons) zero.toString().repeat(digits - colons) + (":" + zero).repeat(colons)
+            else zero.toString().repeat(digits) + ":".repeat(colons))
         fill.setSpan(android.text.style.ForegroundColorSpan(0), 0, fill.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return if (rtl) android.text.SpannableStringBuilder(text).append(fill) else android.text.SpannableStringBuilder(fill).append(text)
+    }
+
+    /**
+     * (Round 11) Of [titles] (prayer lines: name and time), the widest in the prayer's paint ([expanded]: the expanded
+     * view's), its digits made the widest of their set: what the row is planned for, whichever prayer is shown.
+     */
+    @Synchronized fun widestTitle(ctx: Context, titles: List<String>, expanded: Boolean): String {
+        val p = paints(ctx)
+        val paint = linear(if (expanded) p.bigPrayer else p.prayer)
+        return titles.map { widest(it, paint) }.maxBy { adv(it, paint) }
+    }
+
+    /**
+     * (Round 11) [title] made exactly as wide as [longest] (the widest prayer line, [widestTitle]): a transparent zero of
+     * its font, stretched ([android.text.style.ScaleXSpan]), on the side towards the countdown ([padEnd]: at the text's
+     * end), and the text laid out linear, so that the shade's autosizing gives every prayer the same size. The prayer
+     * line itself where it is the longest.
+     */
+    @Synchronized fun titleSteady(ctx: Context, title: String, longest: String, expanded: Boolean, padEnd: Boolean): Steady {
+        val p = paints(ctx)
+        val base = if (expanded) p.bigPrayer else p.prayer
+        val paint = linear(base)
+        val unit = adv("0", paint).takeIf { it > 0.01f } ?: return Steady(title, null)
+        val rest = adv(longest, paint) - adv(title, paint)
+        if (rest <= 0.001f) return Steady(title, base.flags or LINEAR)
+        val pad = android.text.SpannableString("0").apply {
+            setSpan(android.text.style.ScaleXSpan(rest / unit), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.ForegroundColorSpan(0), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        val text = if (padEnd) android.text.SpannableStringBuilder(title).append(pad) else android.text.SpannableStringBuilder(pad).append(title)
+        return Steady(text, base.flags or LINEAR)
     }
 
     /**

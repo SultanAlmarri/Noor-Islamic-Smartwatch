@@ -133,6 +133,20 @@ private fun specOf(d: Detail, r: WeatherReading, units: WxUnits, point: GeoPoint
     }
 }
 
+/** (Round 11) What a page's large number is. */
+private fun measureOf(d: Detail): Int = when (d) {
+    Detail.TEMP -> R.string.wx_m_temp; Detail.FEELS -> R.string.wx_m_feels; Detail.UV -> R.string.wx_m_uv; Detail.WIND -> R.string.wx_m_wind
+    Detail.HUMIDITY -> R.string.wx_m_humidity; Detail.RAIN -> R.string.wx_m_rain; Detail.SUNSHINE -> R.string.wx_m_cloud
+    Detail.VISIBILITY -> R.string.wx_m_visibility; Detail.PRESSURE -> R.string.wx_m_pressure; Detail.AIR -> R.string.wx_m_air; Detail.SUN -> R.string.wx_m_sun
+}
+
+/** (Round 11) What a page's chart shows (and its dashed line). */
+private fun chartOf(d: Detail): Int = when (d) {
+    Detail.TEMP -> R.string.wx_c_temp; Detail.FEELS -> R.string.wx_c_feels; Detail.UV -> R.string.wx_c_uv; Detail.WIND -> R.string.wx_c_wind
+    Detail.HUMIDITY -> R.string.wx_c_humidity; Detail.RAIN -> R.string.wx_c_rain; Detail.SUNSHINE -> R.string.wx_c_cloud
+    Detail.VISIBILITY -> R.string.wx_c_visibility; Detail.PRESSURE -> R.string.wx_c_pressure; Detail.AIR -> R.string.wx_c_air; Detail.SUN -> R.string.wx_c_sun
+}
+
 /** The page itself: a sheet over the weather, the sky still showing above it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -186,9 +200,21 @@ private fun DetailBody(open: Opened, r: WeatherReading, units: WxUnits, point: G
     val isToday = day == r.today
     Column(Modifier.padding(top = 4.dp, start = 4.dp)) {
         val v0 = if (isToday && sp.covered(r.now.epochSecond)) sp.series[0].v(r.now.epochSecond) else Float.NaN
-        if (!v0.isNaN()) {
+        // (Round 11) Sunshine's page opens on the hours of sunshine, as its tile does (79 % "cloud cover" under the name
+        // "Sunshine" read as a contradiction of the tile's "10 h"); the cloud is its chart, named as such.
+        val js = dl.indexOf(day)
+        val sun = if (d == Detail.SUNSHINE && js >= 0) dl.sunshine.getOrElse(js) { Float.NaN } else Float.NaN
+        if (!sun.isNaN()) {
+            val light = dl.daylight.getOrElse(js) { Float.NaN }
+            Text(stringResource(R.string.wx_hm, f.number((sun / 3600).toInt()), f.number(((sun % 3600) / 60).toInt())),
+                style = TextStyle(fontFamily = Plex, fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
+            Text(stringResource(R.string.wx_m_sunshine) + (if (light.isNaN()) "" else " · " + stringResource(R.string.wx_m_sun_of,
+                stringResource(R.string.wx_hm, f.number((light / 3600).toInt()), f.number(((light % 3600) / 60).toInt())))),
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label)
+        } else if (!v0.isNaN()) {
             Text(sp.fmt(v0), style = TextStyle(fontFamily = Plex, fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
-            Text(nowWord(d, r, units) + " · " + stringResource(R.string.wx_now), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Label)
+            // (Round 11, the owner: "it's not clear that I'm looking at the number for clouds") What the number is, first.
+            Text(stringResource(measureOf(d)) + " · " + nowWord(d, r, units) + " · " + stringResource(R.string.wx_now), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Label)
         } else {
             val j = dl.indexOf(day)
             if (j >= 0) Text(kindWord(WeatherReading.codeKind(dl.code[j]), false) + " · " + units.temp(dl.high[j]) + " / " + units.temp(dl.low[j]),
@@ -202,7 +228,7 @@ private fun DetailBody(open: Opened, r: WeatherReading, units: WxUnits, point: G
         val j1 = dl.indexOf(day)
         val next = if (j1 < 0) -1 else ((j1 + 1) until dl.size).firstOrNull { dl.rainChance[it] >= 20f } ?: -1
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphIcon(Glyph.DROP, 22.dp, RainBlue)
+            GlyphIcon(Glyph.DROP, 20.dp, RainBlue)
             Spacer(Modifier.width(12.dp))
             Text(if (next >= 0) stringResource(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.FULL, f.locale), f.number(dl.rainChance[next].roundToInt()) + "%")
                 else stringResource(R.string.wx_rain_dry_days, f.number(maxOf(0, dl.size - 1 - maxOf(j1, 0)))),
@@ -212,6 +238,9 @@ private fun DetailBody(open: Opened, r: WeatherReading, units: WxUnits, point: G
     if (covered && !dry) {
         var sel by remember(open) { mutableStateOf<Float?>(null) }
         Card(padding = 14.dp) {
+            // (Round 11) What the chart shows, and what its dashed line is.
+            Text(stringResource(chartOf(d)), style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Value)
+            Spacer(Modifier.height(2.dp))
             val readout = sel?.let { fr ->
                 val t = start + (fr * (end - start)).toLong()
                 units.time(Instant.ofEpochSecond(t), zone) + " · " + sp.series.mapNotNull { s ->
@@ -518,7 +547,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
             Row(Modifier.fillMaxWidth().height(48.dp).clickable { onDay(row.date) }.background(if (row.date == day) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayLabel(row.date, r, units), style = TextStyle(fontSize = 15.sp, fontWeight = if (row.date == day) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.width(78.dp))
-                WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 24.dp)
+                WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
                 Spacer(Modifier.width(10.dp))
                 if (row.lo.isNaN()) {
                     Text(row.a, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label, maxLines = 1, modifier = Modifier.weight(1f))

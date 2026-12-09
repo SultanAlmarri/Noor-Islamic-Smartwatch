@@ -52,8 +52,19 @@ import java.time.ZonedDateTime
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class WidgetFillTest {
-    private val out = File("build/widgets035").apply { deleteRecursively(); mkdirs() }
+abstract class WidgetFillTest(part: Int) {
+    /**
+     * (Round 11) Each kind's layouts in each language over each background (with all their sizes, compared with the
+     * layout's own margins drawn there), then the home screens 2 dp smaller, dealt among [PARTS] processes side by side
+     * ([com.noor.app.Part]); each part writes its own report (report1.txt ...).
+     */
+    private val cases = com.noor.app.Part(part, PARTS)
+
+    /**
+     * (Round 11) No longer emptied first: the parts write here side by side (or one after another), and one would remove
+     * another's renders. Each render is written again by its own case every run.
+     */
+    private val out = File("build/widgets035").apply { mkdirs() }
 
     /** The widest empty band allowed at two opposite sides together, in dp of the layout's base size (scaled). */
     private val BAND = 26f
@@ -96,6 +107,7 @@ class WidgetFillTest {
         for ((lang, digits) in listOf("en" to Numerals.WESTERN, "ar" to Numerals.ARABIC_INDIC)) {
             repo.setLanguage(if (lang == "en") Language.ENGLISH else Language.ARABIC); repo.setNumerals(digits)
             for (kind in WidgetKind.entries) for (layout in kind.layouts) for (bg in listOf(WidgetBackground.SKY, WidgetBackground.DARK, WidgetBackground.LIGHT)) {
+                if (!cases.mine()) continue
                 val o = kind.defaults.copy(layout = layout, background = bg, opacity = 100)
                 // The layout's own margins at its own size: a band no wider than those (scaled) is the layout's margin.
                 var own: Built? = null
@@ -145,6 +157,7 @@ class WidgetFillTest {
         // A home screen 2 dp narrower and shorter than it said: the same pictures, the same size, centred.
         repo.setLanguage(Language.ENGLISH); repo.setNumerals(Numerals.WESTERN)
         for (kind in WidgetKind.entries) for (layout in kind.layouts) for ((sizeName, size) in listOf("4x2" to cells(4, 2), "2x2" to cells(2, 2), "4x4" to cells(4, 4))) {
+            if (!cases.mine()) continue
             val (w, h) = size
             val o = kind.defaults.copy(layout = layout)
             val views = Widgets.previewSized(app, kind, o, listOf(w to h), at)!!
@@ -166,7 +179,7 @@ class WidgetFillTest {
             root.draw(Canvas(bmp))
             File(out, "short_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        File(out, "report.txt").writeText("renders: $renders\n" + report.toString() + "\nproblems: ${problems.size}\n" + problems.joinToString("\n"))
+        File(out, "report${cases.part + 1}.txt").writeText("renders: $renders\n" + report.toString() + "\nproblems: ${problems.size}\n" + problems.joinToString("\n"))
         problems.take(120).forEach { println("  $it") }
         assertTrue("every widget fills its widget (${problems.size}):\n" + problems.take(120).joinToString("\n"), problems.isEmpty())
     }
@@ -185,3 +198,8 @@ class WidgetFillTest {
         bmp.recycle(); half.recycle()
     }
 }
+
+private const val PARTS = 3
+class WidgetFillTest1 : WidgetFillTest(0)
+class WidgetFillTest2 : WidgetFillTest(1)
+class WidgetFillTest3 : WidgetFillTest(2)

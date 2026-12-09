@@ -217,10 +217,19 @@ class StatusLiveLayoutTest {
                     // (0.35, the owner's Now Bar) At the usual text size: the name and the whole time, its ص/م or AM/PM too, and
                     // no countdown (it opens the second line, and is the chip's text: the Now Bar's second line); at larger
                     // sizes, the time on the line.
-                    if (r.scale == 1f) {
+                    // (Round 11, the owner, 9 December 2026: one layout for every prayer, StatusDayTest.) In Arabic, his own
+                    // setting, his wanted line exactly at the usual text size, \u0635/\u0645 too. In English the form is the one every
+                    // prayer line of the two days can take: on the Now Bar's narrow line "Maghrib 5:33 PM" does not fit, so
+                    // at 360 dp every English line leaves out the AM/PM its prayer implies ("Asr 3:09", spoken in full),
+                    // never only some of them.
+                    val steady = (c.week + StatusNotification.Titled(c.prayer, c.time, c.event)).maxOf {
+                        StatusNotification.fitTitle(it.name, it.time, { t -> fitsFor(arabic, r)(CountdownFit.widest(t.toString(), StatusNotification.titlePaint(ctx))) }, it.prayer).second }
+                    if (r.scale == 1f && arabic) {
                         assertEquals(label, StatusNotification.TITLE_FIRST, form)
-                        val mark = if (arabic) "\u200F" else "\u200E"
-                        assertEquals(label, "$mark${c.prayer} ${c.time}", line.toString())
+                        assertEquals(label, "\u200F${c.prayer} ${c.time}", line.toString())
+                    } else if (r.scale == 1f) {
+                        assertEquals(label, steady, form)
+                        assertTrue("$label: the time left the line: $line", form < StatusNotification.TITLE_NAME_ONLY)
                     } else assertTrue("$label: the time left the line: $line", form < StatusNotification.TITLE_NAME_ONLY)
                     val cd = c.countdown(now, f)
                     assertTrue("$label: one minus sign: $cd", cd.contains('\u2212') && !cd.contains('-'))
@@ -247,7 +256,7 @@ class StatusLiveLayoutTest {
                         println("Minhad's own, $kind, $name ${if (arabic) "ar" else "en"} $numerals, One UI $screen dp: '${prayer.text}' at " +
                             "${"%.1f".format(prayer.textSize / d.scaledDensity)} sp, the countdown ${"%.1f".format(cd.textSize / d.density)} dp, " +
                             "the place and date ${"%.1f".format((v.findViewById<TextView>(R.id.status_place) ?: v.findViewById(R.id.status_line)).textSize / d.scaledDensity)} sp")
-                        assertEquals("${c.prayer} ${c.time}", prayer.text.toString())
+                        assertEquals("${c.prayer} ${c.time}", seen(prayer.text))
                         assertTrue("one minus sign: ${cd.text}", cd.text.contains('\u2212') && !cd.text.contains('-'))
                         assertEquals(1, prayer.layout.lineCount)
                         if (kind == "expanded") {

@@ -239,7 +239,7 @@ class StatusNotificationFitTest {
             val avail = tv.width - tv.totalPaddingLeft - tv.totalPaddingRight
             // (Each line's text measured without the break or space it ends in: a layout's line width counts them.)
             return cutIn(tv) == 0 && (0 until l.lineCount).all {
-                Layout.getDesiredWidth(tv.text.subSequence(l.getLineStart(it), l.getLineEnd(it)).toString().trimEnd(), tv.paint) <= avail + 1f
+                Layout.getDesiredWidth(tv.text.subSequence(l.getLineStart(it), l.getLineEnd(it)).trimEnd(), tv.paint) <= avail + 1f
             }
         }
         for (samsung in listOf(true, false)) for (screen in listOf(360, 384, 411, 448)) for (scale in listOf(1.0f, 1.3f))
@@ -270,7 +270,7 @@ class StatusNotificationFitTest {
                     // The countdown: shown, whole, on one line, within the row.
                     val cdv = v.findViewById<TextView>(R.id.status_countdown_text)
                     assertEquals(label, View.VISIBLE, cdv.visibility)
-                    assertEquals(label, cdText, cdv.text.toString())
+                    assertEquals(label, cdText, seen(cdv.text))
                     assertEquals(label, 1, cdv.layout.lineCount)
                     assertTrue("$label: the countdown is cut (${Layout.getDesiredWidth(cdv.text, cdv.paint) / dm.density} dp in ${cdv.width / dm.density} dp)", whole(cdv))
                     var p: View = cdv; var x = 0
@@ -279,11 +279,11 @@ class StatusNotificationFitTest {
                     // The prayer: its name and its time, always, whole, on one line (0.33: expanded too; until 0.32 the name
                     // over the time there).
                     val prayer = v.findViewById<TextView>(R.id.status_prayer)
-                    val pt = prayer.text.toString()
+                    val pt = seen(prayer.text); val raw = prayer.text.toString()
                     assertEquals(label, "${c.prayer} ${c.time}", pt)
                     assertEquals(label, 1, prayer.layout.lineCount)
                     assertTrue("$label: the prayer is cut: $pt at ${prayer.textSize / dm.scaledDensity} sp in ${prayer.width / dm.density} dp " +
-                        "(lines ${(0 until prayer.layout.lineCount).map { "'" + pt.substring(prayer.layout.getLineStart(it), prayer.layout.getLineEnd(it)) + "' " + Layout.getDesiredWidth(pt.substring(prayer.layout.getLineStart(it), prayer.layout.getLineEnd(it)).trimEnd('\n'), prayer.paint) / dm.density + " dp, cut " + prayer.layout.getEllipsisCount(it) }}, " +
+                        "(lines ${(0 until prayer.layout.lineCount).map { "'" + raw.substring(prayer.layout.getLineStart(it), prayer.layout.getLineEnd(it)) + "' " + Layout.getDesiredWidth(raw.substring(prayer.layout.getLineStart(it), prayer.layout.getLineEnd(it)).trimEnd('\n'), prayer.paint) / dm.density + " dp, cut " + prayer.layout.getEllipsisCount(it) }}, " +
                         "padding ${prayer.totalPaddingLeft + prayer.totalPaddingRight}, height ${prayer.height / dm.density} dp, layout ${prayer.layout.height / dm.density} dp)", whole(prayer))
                     // The prayer and the countdown never overlap.
                     var px = 0; p = prayer
@@ -609,7 +609,7 @@ class StatusNotificationFitTest {
                 val v = StatusNotification.build(app, app, c, now, f, room = room).contentView.apply(app, parent)
                 lay(v, room.collapsedPx.toInt())
                 val tv = v.findViewById<TextView>(R.id.status_countdown_text)
-                return tv.text.toString() to tv.textSize
+                return seen(tv.text) to tv.textSize
             }
             val bySize = HashMap<Int, MutableSet<Float>>()
             var t = at(4, 15, 45, 0)   // 1:55:00 before Maghrib, through 9:59 and 10:00 at 17:30
@@ -640,13 +640,14 @@ class StatusNotificationFitTest {
             }
         }
 
-        // Android's Chronometer (the phone's digits are the app's): sized for the longest it reads before the next rebuild.
+        // Android's Chronometer (the phone's digits are the app's): sized for the longest it reads all day (round 11, the
+        // owner, 9 December 2026: one layout all day), so after Maghrib (+29:59 at most) as for ten hours before a prayer.
         run {
             val now = at(4, 17, 40, 30)
             val c = StatusNotification.content(usual, s, now, false)
             assertTrue(c.elapsed)
             val text = StatusNotification.sizingText(app, c, now, null, true)
-            assertEquals("+29:59", text)
+            assertEquals("−10:00:00", text)
         }
     }
 }

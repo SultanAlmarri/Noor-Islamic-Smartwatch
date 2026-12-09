@@ -73,7 +73,12 @@ import java.time.ZonedDateTime
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class WidgetEveryOptionTest {
+abstract class WidgetEveryOptionTest(part: Int) {
+    /**
+     * (Round 11) Every widget's layouts in both languages dealt among [PARTS] processes side by side
+     * ([com.noor.app.Part]); the first part also checks the rest (24 hours, Jumu'ah, the taps).
+     */
+    private val cases = com.noor.app.Part(part, PARTS)
     private val out = File("build/widgets032").apply { mkdirs() }
 
     /** A choice changed: its name, the options with it changed (from [base]), and the moment it is seen at. */
@@ -207,6 +212,7 @@ class WidgetEveryOptionTest {
         for (lang in listOf("en", "ar")) {
             repo.setLanguage(if (lang == "en") Language.ENGLISH else Language.ARABIC)
             for (kind in WidgetKind.entries) for (layout in kind.layouts) {
+                if (!cases.mine()) continue
                 val base = kind.defaults.copy(layout = layout)
                 val tag = "${kind.name} ${layout.name} $lang ${layout.baseW}x${layout.baseH}"
                 for (c in controls) {
@@ -231,6 +237,7 @@ class WidgetEveryOptionTest {
                 }
             }
         }
+        if (cases.part == 0) run {
         // AM/PM in 24 hours: not offered, and changes nothing.
         repo.setLanguage(Language.ENGLISH); repo.setTimeFormat(TimeFormat.H24)
         for (kind in WidgetKind.entries) for (layout in kind.layouts)
@@ -320,7 +327,8 @@ class WidgetEveryOptionTest {
             Widgets.sizeMaps = { true }; Widgets.inProcess = true; Widgets.clock = Instant::now
         }
 
-        File(out, "report.txt").writeText("renders: $renders\nproblems: ${problems.size}\n" + problems.joinToString("\n") + "\n\n" + report)
+        }
+        File(out, "report${cases.part + 1}.txt").writeText("renders: $renders\nproblems: ${problems.size}\n" + problems.joinToString("\n") + "\n\n" + report)
         problems.take(60).forEach { println("  $it") }
         assertTrue("every choice offered changes the widget, and none other does (${problems.size}):\n" + problems.take(60).joinToString("\n"), problems.isEmpty())
     }
@@ -344,3 +352,11 @@ class WidgetEveryOptionTest {
         return listOf(px.contentHashCode(), wheelShown, built?.secondsScale).hashCode()
     }
 }
+
+private const val PARTS = 6
+class WidgetEveryOptionTest1 : WidgetEveryOptionTest(0)
+class WidgetEveryOptionTest2 : WidgetEveryOptionTest(1)
+class WidgetEveryOptionTest3 : WidgetEveryOptionTest(2)
+class WidgetEveryOptionTest4 : WidgetEveryOptionTest(3)
+class WidgetEveryOptionTest5 : WidgetEveryOptionTest(4)
+class WidgetEveryOptionTest6 : WidgetEveryOptionTest(5)

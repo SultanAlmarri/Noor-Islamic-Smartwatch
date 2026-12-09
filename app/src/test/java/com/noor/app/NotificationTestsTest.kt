@@ -86,10 +86,10 @@ class NotificationTestsTest {
                     assertEquals(label, c.place, big.lines()[1])
                 } else {
                     val v = posted.contentView.apply(app, parent)
-                    assertEquals(label, "${c.prayer} ${c.time}", v.findViewById<android.widget.TextView>(R.id.status_prayer).text.toString())
+                    assertEquals(label, "${c.prayer} ${c.time}", seen(v.findViewById<android.widget.TextView>(R.id.status_prayer).text))
                     // The phone here writes Western digits: Android's Chronometer ticks them; Arabic-Indic chosen, Minhad does.
                     if (shown!!.drawn) {
-                        val cd = v.findViewById<android.widget.TextView>(R.id.status_countdown_text).text.toString()
+                        val cd = seen(v.findViewById<android.widget.TextView>(R.id.status_countdown_text).text)
                         assertTrue("$label: the countdown '$cd'", countdown.matches(cd))
                     } else assertEquals(label, android.view.View.VISIBLE, v.findViewById<android.view.View>(R.id.status_countdown).visibility)
                     assertEquals(label, numerals == Numerals.ARABIC_INDIC, shown!!.drawn)

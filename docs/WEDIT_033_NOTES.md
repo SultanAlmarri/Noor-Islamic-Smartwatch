@@ -204,7 +204,7 @@ panel's header (chevron, name, the part's own switch), the side-by-side layout o
 
 On a common phone (360×760 dp), a placed Next prayer widget in the Wide shape, a first-time user, from the page as it
 opens. "New" is counted by `WidgetEditorTest` on the real page: every touch, and a swipe wherever what is to be touched
-was not on the screen; the widget's options are checked after each task (build/widgets033/editor.txt). "Old" is
+was not on the screen; the widget's options are checked after each task (build/widgets033/editor1.txt to editor5.txt: one per part since round 11). "Old" is
 counted on 0.32's page from its render (`app/build/widgets/settings_next_dates_en.png`, the same widget: 2 800 dp tall;
 where each control stood, and a swipe taken as moving about 600 dp).
 
@@ -237,7 +237,7 @@ wallpaper's colours, options written in the background), through the build lock:
   and no English on the Arabic one (words, labels, states); everything that can be touched is named and at least
   48×44 dp; (4) on 320×568 and 360×760 dp, in both languages, at 100 %, 130 % and 200 % text, no words cut on any tab,
   panel or opened line of More (at 200 % the names under the small pictures and the bar's title may end in "…").
-  Report: build/widgets033/editor.txt.
+  Report: build/widgets033/editor1.txt to editor5.txt (one per part since round 11).
 - `WidgetEditorModelTest` — every choice has a home (`EditorMap`) and is reachable without pointing (a screen reader
   cannot point); Undo/Redo (a slider's drag is one step; 40 steps kept; survives being written down); the looks (each
   worn after it is put on, only one at a time, never changes what is shown, the shape or the text size, and every kind's

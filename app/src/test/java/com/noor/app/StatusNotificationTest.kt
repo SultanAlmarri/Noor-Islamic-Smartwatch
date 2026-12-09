@@ -156,7 +156,7 @@ class StatusNotificationTest {
                     val chrono = v.findViewById<android.widget.Chronometer>(R.id.status_countdown)
                     assertEquals(drawn, text.visibility == android.view.View.VISIBLE)
                     assertEquals(!drawn, chrono.visibility == android.view.View.VISIBLE)
-                    if (drawn) assertEquals(if (numerals == com.noor.app.data.Numerals.WESTERN) "\u22121:40:00" else "\u2212\u0661:\u0664\u0660:\u0660\u0660", text.text.toString())
+                    if (drawn) assertEquals(if (numerals == com.noor.app.data.Numerals.WESTERN) "\u22121:40:00" else "\u2212\u0661:\u0664\u0660:\u0660\u0660", seen(text.text))
                 }
             }
         } finally { StatusNotification.systemZeroDigit = original }

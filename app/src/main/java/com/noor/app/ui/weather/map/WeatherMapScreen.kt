@@ -80,6 +80,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.noor.app.R
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.ui.weather.WxUnits
+import com.noor.app.weather.Radar
+import com.noor.app.weather.RadarSources
 import com.noor.app.weather.WeatherGrid
 import com.noor.app.weather.WeatherGrids
 import com.noor.prayer.GeoPoint
@@ -100,6 +102,8 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.ImageSource
+import org.maplibre.android.style.sources.RasterSource
+import org.maplibre.android.style.sources.TileSet
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.TextStyle as DayStyle
@@ -142,6 +146,10 @@ fun WeatherMapScreen(
     var style by remember { mutableStateOf<Style?>(null) }
     var picked by remember { mutableStateOf<LatLng?>(null) }
     var cameraTick by remember { mutableIntStateOf(0) }
+    // (Round 11) The rain radar of the last hours, where a source may be used for the place (RadarSources): shown before
+    // "now" on the time bar, on the rain layer.
+    var radar by remember { mutableStateOf<Radar?>(null) }
+    LaunchedEffect(point) { radar = RadarSources.load(context, point) }
 
     // ---- The map view, tied to the screen's life.
     val mapView = remember {
@@ -209,8 +217,18 @@ fun WeatherMapScreen(
         } else if (grid == null) failed = true
     }
 
+    // ---- (Round 11) The time bar's span: the radar's hours before the forecast's, on the rain layer. Hours count from the
+    // grid's first (the hour now begins in), so the radar's are below zero.
+    val rad = radar.takeIf { layer == MapLayer.RAIN }
+    val t0 = grid?.time?.firstOrNull() ?: (Instant.now().epochSecond / 3600 * 3600)
+    val lo = rad?.let { ((it.first - t0) / 3600f).coerceAtMost(0f) } ?: 0f
+    val radarEnd = rad?.let { (it.last - t0) / 3600f } ?: Float.NEGATIVE_INFINITY
+    // (The radar is shown up to its latest picture; after it, the forecast.)
+    val onRadar = rad != null && hour <= radarEnd + 1f / 120f
+    LaunchedEffect(rad == null) { if (rad == null && hour < 0f) hour = grid?.hourIndex(Instant.now().epochSecond) ?: 0f }
+
     // ---- The layer's picture, laid on the map under the roads, repainted as the hour or the layer changes.
-    val hourQ = if (playing) (hour * 2f).roundToInt() / 2f else (hour * 4f).roundToInt() / 4f
+    val hourQ = (if (playing) (hour * 2f).roundToInt() / 2f else (hour * 4f).roundToInt() / 4f).coerceAtLeast(0f)
     LaunchedEffect(style, grid, layer, hourQ) {
         val s = style ?: return@LaunchedEffect; val g = grid ?: return@LaunchedEffect
         val quad = LatLngQuad(LatLng(g.north, g.west), LatLng(g.north, g.east), LatLng(g.south, g.east), LatLng(g.south, g.west))
@@ -225,17 +243,39 @@ fun WeatherMapScreen(
             src.setCoordinates(quad); src.setImage(bmp)
         }
     }
+    // ---- (Round 11) The radar: every frame a layer of its own, loaded once and shown in turn (no reloading while it
+    // plays); the forecast's picture steps aside while a radar frame is shown.
+    LaunchedEffect(style, rad) {
+        val s = style ?: return@LaunchedEffect
+        s.layers.filter { it.id.startsWith(RADAR) }.forEach { s.removeLayer(it) }
+        s.sources.filter { it.id.startsWith(RADAR) }.forEach { s.removeSource(it) }
+        val r = rad ?: return@LaunchedEffect
+        r.frames.forEachIndexed { i, fr ->
+            val tiles = TileSet("2.2.0", fr.tiles).apply { maxZoom = r.maxZoom; attribution = r.credit }
+            s.addSource(RasterSource("$RADAR-s$i", tiles, r.tileSize))
+            s.addLayerBelow(RasterLayer("$RADAR-l$i", "$RADAR-s$i").withProperties(PropertyFactory.rasterOpacity(0f),
+                PropertyFactory.rasterFadeDuration(0f), PropertyFactory.rasterResampling("linear"))
+                .apply { rasterOpacityTransition = org.maplibre.android.style.layers.TransitionOptions(0, 0) }, MapStyle.BELOW)
+        }
+    }
+    val radarIdx = if (onRadar && rad != null) rad.indexAt(t0 + (hour * 3600).toLong()) else -1
+    LaunchedEffect(style, rad, radarIdx) {
+        val s = style ?: return@LaunchedEffect; val r = rad
+        if (r != null) for (i in r.frames.indices) s.getLayer("$RADAR-l$i")?.setProperties(PropertyFactory.rasterOpacity(if (i == radarIdx) 0.85f else 0f))
+        s.getLayer(LYR)?.setProperties(PropertyFactory.rasterOpacity(if (radarIdx >= 0) 0f else 0.9f))
+    }
 
     // ---- Play: two days in about twelve seconds, round again.
-    LaunchedEffect(playing, grid) {
+    LaunchedEffect(playing, grid, lo) {
         val g = grid ?: return@LaunchedEffect
         if (!playing) return@LaunchedEffect
         var last = 0L
         while (playing) {
             withFrameNanos { t ->
-                if (last != 0L) hour += (t - last) / 1e9f * 4f
+                // (The radar's hours, ten-minute pictures, pass at a quarter of the forecast's pace.)
+                if (last != 0L) hour += (t - last) / 1e9f * (if (hour < 0f) 1f else 4f)
                 last = t
-                if (hour > g.hours - 1) hour = g.hourIndex(Instant.now().epochSecond)
+                if (hour > g.hours - 1) hour = if (lo < 0f) lo else g.hourIndex(Instant.now().epochSecond)
             }
         }
     }
@@ -257,7 +297,7 @@ fun WeatherMapScreen(
 
         // ---- A touch's reading, over the place touched.
         val pk = picked; val g = grid; val v = view
-        if (pk != null && g != null && v != null) BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (pk != null && g != null && v != null && !onRadar) BoxWithConstraints(Modifier.fillMaxSize()) {
             cameraTick
             val wPx = with(density) { maxWidth.toPx() }; val hPx = with(density) { maxHeight.toPx() }
             val p = screenOf(v, wPx, hPx, pk.latitude, pk.longitude)
@@ -282,19 +322,24 @@ fun WeatherMapScreen(
             // (A touch on the panel stays on the panel: it reached the map under it on the emulator, 9 December.)
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
             .windowInsetsPadding(WindowInsets.navigationBars).padding(top = 14.dp, bottom = 10.dp)) {
-            val at = g?.let { Instant.ofEpochSecond(it.time[0] + (hour * 3600).toLong()) } ?: Instant.now()
+            val at = Instant.ofEpochSecond(t0 + (hour * 3600).toLong())
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     val near = prayers.filter { abs(it.second.epochSecond - at.epochSecond) <= 25 * 60 }.minByOrNull { abs(it.second.epochSecond - at.epochSecond) }
                     val nowIdx = g?.hourIndex(Instant.now().epochSecond) ?: 0f
-                    val title = if (abs(hour - nowIdx) < 0.26f) stringResource(R.string.wx_now)
+                    // (On the radar, the time of the picture shown, to the minute: it is ten minutes or so old at best.)
+                    val radarAt = if (onRadar && rad != null) rad.frames[rad.indexAt(at.epochSecond)].time else null
+                    val title = if (radarAt != null) units.time(Instant.ofEpochSecond(radarAt), zone)
+                        else if (abs(hour - nowIdx) < 0.26f) stringResource(R.string.wx_now)
                         else at.atZone(zone).dayOfWeek.getDisplayName(DayStyle.SHORT, f.locale) + " " + units.time(Instant.ofEpochSecond(at.epochSecond / 900 * 900), zone)
                     Text(title, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Color.White)
                     Text(near?.let { f.prayerNameShort(it.first, it.second.atZone(zone).toLocalDate()) + " · " + units.time(it.second, zone) }
-                        ?: stringResource(layer.label), style = TextStyle(fontSize = 13.sp).merge(Tabular), color = if (near != null) Gold else Soft)
+                        ?: stringResource(if (onRadar) (if (rad?.kind == Radar.Kind.SATELLITE) R.string.wx_map_sat_seen else R.string.wx_map_radar_seen) else if (rad != null) R.string.wx_map_rain_forecast else layer.label),
+                        style = TextStyle(fontSize = 13.sp).merge(Tabular), color = if (near != null) Gold else Soft)
                 }
-                // (The layer's value at the place of the prayer times, at the moment shown.)
-                if (g != null) {
+                // (The layer's value at the place of the prayer times, at the moment shown: on the radar, what it is.)
+                if (onRadar) RadarTag(rad?.kind == Radar.Kind.SATELLITE)
+                else if (g != null) {
                     val here = layer.value(g, point.latitude, point.longitude, hour)
                     Text(formatValue(layer, here, units), style = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Color.White)
                 }
@@ -303,10 +348,11 @@ fun WeatherMapScreen(
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(stringResource(if (playing) R.string.wx_map_pause else R.string.wx_map_play), { playing = !playing }, light = true) { if (playing) drawPause(it) else drawPlay(it, rtl) }
                 Spacer(Modifier.width(10.dp))
-                TimeBar(g, hour, prayers, zone, units, rtl, Modifier.weight(1f)) { hour = it; playing = false }
+                TimeBar(g, hour, lo, radarEnd, rad?.kind == Radar.Kind.SATELLITE, prayers, zone, units, rtl, Modifier.weight(1f)) { hour = it; playing = false }
             }
             Spacer(Modifier.height(10.dp))
-            Legend(layer, units, Modifier.padding(horizontal = 18.dp))
+            if (onRadar && rad != null) RadarLegend(rad, units, Modifier.padding(horizontal = 18.dp))
+            else Legend(layer, units, Modifier.padding(horizontal = 18.dp))
             Spacer(Modifier.height(12.dp))
             // (Round 9) All six layers in one row of equal tabs, each its colours over a short name: the scrolling chips
             // hid Dust and Air off the edge in English.
@@ -321,7 +367,7 @@ fun WeatherMapScreen(
                     }
                 }
             }
-            Text(stringResource(R.string.wx_map_source), style = TextStyle(fontSize = 11.sp), color = Color(0x80FFFFFF), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp))
+            Text(stringResource(R.string.wx_map_source) + (rad?.let { " " + stringResource(R.string.wx_map_radar_by, it.credit) } ?: ""), style = TextStyle(fontSize = 11.sp), color = Color(0x80FFFFFF), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp))
         }
 
         AnimatedVisibility(loading || failed, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 64.dp), enter = fadeIn(), exit = fadeOut()) {
@@ -332,7 +378,51 @@ fun WeatherMapScreen(
 }
 
 private const val SRC = "wx-src"
+private const val RADAR = "wx-radar"
 private const val LYR = "wx-layer"
+
+/** (Round 11) "Radar", where the forecast's value stands: a radar picture is seen, not a figure. */
+@Composable
+private fun RadarTag(satellite: Boolean) {
+    Row(Modifier.clip(CircleShape).background(Color(0x332F7BEA)).border(0.75.dp, Color(0x662F7BEA), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF6FB7FF)))
+        Spacer(Modifier.width(7.dp))
+        Text(stringResource(if (satellite) R.string.wx_map_satellite else R.string.wx_map_radar), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Color.White)
+    }
+}
+
+/**
+ * (Round 11) The key of a radar or satellite picture: the source's own colours in its own steps, with its values (mm/h),
+ * so that it matches the picture; where the source's scale is not known, a line saying the colours are its own.
+ */
+@Composable
+private fun RadarLegend(r: Radar, units: WxUnits, modifier: Modifier) {
+    val scale = r.scale
+    if (scale == null) {
+        Text(stringResource(R.string.wx_map_radar_colours, r.credit), style = TextStyle(fontSize = 12.sp), color = Soft, modifier = modifier.height(25.dp))
+        return
+    }
+    val shown = listOf(0f, 2f, 5f, 10f, 20f, 50f)
+    val rtlScale = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    Column(modifier.fillMaxWidth()) {
+        Canvas(Modifier.fillMaxWidth().height(8.dp).graphicsLayer { scaleX = rtlScale }) {
+            // (The steps evenly spaced, as the source's own key spaces them by its labels.)
+            val n = scale.size
+            scale.forEachIndexed { i, (_, c) -> drawRect(Color(c), Offset(size.width * i / n, 0f), androidx.compose.ui.geometry.Size(size.width / n + 1f, size.height)) }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
+            val n = scale.size
+            shown.forEachIndexed { k, v ->
+                val label = (if (units.fahrenheit) units.f.digits(String.format(java.util.Locale.ROOT, "%.1f", v / 25.4f)) else units.f.number(v.roundToInt())) + if (k == shown.size - 1) "+" else ""
+                Text(label, style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp).merge(Tabular), color = Soft, maxLines = 1,
+                    textAlign = if (k == 0) androidx.compose.ui.text.style.TextAlign.Start else if (k == shown.size - 1) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.weight(if (k == 0 || k == shown.size - 1) 0.75f else 1f))
+            }
+            Text(" " + stringResource(if (units.fahrenheit) R.string.wx_map_unit_inh else R.string.wx_map_unit_mmh), style = TextStyle(fontSize = 11.sp), color = Soft)
+        }
+    }
+}
 
 /** A place's point on the screen, for a view [v] drawn over [w]×[h] (Mercator, north up); null off the screen. */
 private fun screenOf(v: View, w: Float, h: Float, lat: Double, lon: Double): Offset? {
@@ -422,7 +512,7 @@ private fun Legend(layer: MapLayer, units: WxUnits, modifier: Modifier) {
  * knob. Dragging or tapping along it moves the moment.
  */
 @Composable
-private fun TimeBar(g: WeatherGrid?, hour: Float, prayers: List<Pair<Prayer, Instant>>, zone: ZoneId, units: WxUnits, rtl: Boolean, modifier: Modifier, onHour: (Float) -> Unit) {
+private fun TimeBar(g: WeatherGrid?, hour: Float, lo: Float, radarEnd: Float, satellite: Boolean, prayers: List<Pair<Prayer, Instant>>, zone: ZoneId, units: WxUnits, rtl: Boolean, modifier: Modifier, onHour: (Float) -> Unit) {
     val f = units.f
     val total = ((g?.hours ?: 49) - 1).toFloat()
     val t0 = g?.time?.firstOrNull() ?: (Instant.now().epochSecond / 3600 * 3600)
@@ -433,29 +523,45 @@ private fun TimeBar(g: WeatherGrid?, hour: Float, prayers: List<Pair<Prayer, Ins
             if (h <= 0f || h >= total) null else h to Instant.ofEpochSecond(mid).atZone(zone).dayOfWeek.getDisplayName(DayStyle.SHORT, f.locale)
         }
     }
-    val marks = prayers.filter { it.first.isPrayer }.map { (it.second.epochSecond - t0) / 3600f }.filter { it in 0f..total }
+    val marks = prayers.filter { it.first.isPrayer }.map { (it.second.epochSecond - t0) / 3600f }.filter { it in lo..total }
     val nowH = (Instant.now().epochSecond - t0) / 3600f
+    // (Round 11) The bar runs from [lo] (the radar's first picture, before now) to the forecast's last hour.
+    val span = total - lo
+    val radarWord = stringResource(if (satellite) R.string.wx_map_satellite else R.string.wx_map_radar); val forecastWord = stringResource(R.string.wx_map_forecast)
     val dayLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    fun xOf(h: Float, w: Float) = (h / total).coerceIn(0f, 1f) * w
+    // (The radar's hours get at least a fifth of the bar: three hours among fifty were too thin to touch.)
+    val past = if (lo < 0f) maxOf(-lo / span, 0.2f) else 0f
+    fun frac(h: Float) = if (h < 0f && lo < 0f) (h - lo) / -lo * past else past + h.coerceAtLeast(0f) / total * (1f - past)
+    fun hourOf(fr: Float) = if (fr < past && lo < 0f) lo + fr / past * -lo else (fr - past) / (1f - past) * total
+    fun xOf(h: Float, w: Float) = frac(h).coerceIn(0f, 1f) * w
     Canvas(modifier.height(44.dp)
-        .pointerInput(total, rtl) {
-            detectTapGestures { p -> val x = if (rtl) size.width - p.x else p.x; onHour((x / size.width * total).coerceIn(0f, total)) }
+        .pointerInput(total, lo, rtl) {
+            detectTapGestures { p -> val x = if (rtl) size.width - p.x else p.x; onHour(hourOf(x / size.width).coerceIn(lo, total)) }
         }
-        .pointerInput(total, rtl) {
-            detectDragGestures { c, _ -> val x = if (rtl) size.width - c.position.x else c.position.x; onHour((x / size.width * total).coerceIn(0f, total)) }
+        .pointerInput(total, lo, rtl) {
+            detectDragGestures { c, _ -> val x = if (rtl) size.width - c.position.x else c.position.x; onHour(hourOf(x / size.width).coerceIn(lo, total)) }
         }) {
         val w = size.width; val mid = size.height * 0.62f
         fun X(h: Float) = xOf(h, w).let { if (rtl) w - it else it }
         drawLine(Color(0x33FFFFFF), Offset(0f, mid), Offset(w, mid), 4.dp.toPx(), StrokeCap.Round)
-        drawLine(Color(0xCCF1E1B8), Offset(X(0f), mid), Offset(X(hour), mid), 4.dp.toPx(), StrokeCap.Round)
+        // (The radar's stretch in the radar's blue, named; the forecast after it, named, from now.)
+        if (lo < 0f) {
+            drawLine(Color(0x806FB7FF), Offset(X(lo), mid), Offset(X(minOf(radarEnd, hour).coerceAtLeast(lo)), mid), 4.dp.toPx(), StrokeCap.Round)
+            val rl = measurer.measure(radarWord, dayLabel); val fl = measurer.measure(forecastWord, dayLabel)
+            val a = X(lo); val b = X(nowH.coerceIn(lo, total))
+            drawText(rl, Color(0xCC9CCBFF), Offset(((a + b) / 2f - rl.size.width / 2f).coerceIn(0f, w - rl.size.width), 0f))
+            val fx = if (rtl) b - 8.dp.toPx() - fl.size.width else b + 8.dp.toPx()
+            if (dayNames.none { abs(X(it.first) - (fx + fl.size.width / 2f)) < fl.size.width }) drawText(fl, Color(0xB3FFFFFF), Offset(fx.coerceIn(0f, w - fl.size.width), 0f))
+        }
+        if (hour > 0f) drawLine(Color(0xCCF1E1B8), Offset(X(0f), mid), Offset(X(hour), mid), 4.dp.toPx(), StrokeCap.Round)
         dayNames.forEach { (h, name) ->
             drawLine(Color(0x66FFFFFF), Offset(X(h), mid - 9.dp.toPx()), Offset(X(h), mid + 6.dp.toPx()), 1.dp.toPx())
             val tl = measurer.measure(name, dayLabel)
             drawText(tl, Color(0xB3FFFFFF), Offset(X(h) - tl.size.width / 2f, 0f))
         }
         marks.forEach { h -> drawCircle(Gold, 2.6.dp.toPx(), Offset(X(h), mid)) }
-        if (nowH in 0f..total) drawLine(Color.White, Offset(X(nowH), mid - 7.dp.toPx()), Offset(X(nowH), mid + 7.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+        if (nowH in lo..total) drawLine(Color.White, Offset(X(nowH), mid - 7.dp.toPx()), Offset(X(nowH), mid + 7.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
         drawCircle(Color(0x55000000), 11.dp.toPx(), Offset(X(hour), mid + 1.dp.toPx()))
         drawCircle(Color.White, 10.dp.toPx(), Offset(X(hour), mid))
         drawCircle(Color(0xFF1B2B44), 4.dp.toPx(), Offset(X(hour), mid))

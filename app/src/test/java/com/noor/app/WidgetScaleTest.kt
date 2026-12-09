@@ -49,7 +49,14 @@ import java.time.ZonedDateTime
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class WidgetScaleTest {
+abstract class WidgetScaleTest(part: Int) {
+    /**
+     * (Round 11) Each kind's layouts in each language over each background (with all their sizes, compared with the
+     * layout at its own base size), then each kind at its smallest sizes in each language, dealt among [PARTS] processes
+     * side by side ([com.noor.app.Part]); the first part also checks the widget placed with no layout chosen. Each part
+     * writes its own report (report1.txt ...).
+     */
+    private val cases = com.noor.app.Part(part, PARTS)
     private val out = File("build/widgets027").apply { mkdirs() }
 
     /** (0.35) The widest empty band allowed at two opposite sides together, in dp of the layout's base size (scaled). */
@@ -75,7 +82,8 @@ class WidgetScaleTest {
         for ((lang, digits) in listOf("en" to Numerals.WESTERN, "ar" to Numerals.WESTERN)) {
             repo.setLanguage(if (lang == "en") Language.ENGLISH else Language.ARABIC); repo.setNumerals(digits)
             for (kind in WidgetKind.entries) for (layout in kind.layouts) for (bg in listOf(WidgetBackground.SKY, WidgetBackground.LIGHT)) {
-                val o = kind.defaults.copy(layout = layout, background = bg, opacity = 100)
+                if (!cases.mine()) continue
+                val o =kind.defaults.copy(layout = layout, background = bg, opacity = 100)
                 var base: Built? = null
                 Widgets.previewBuilt(app, kind, o, layout.baseW, layout.baseH, at) { base = it }
                 val b = base!!.design
@@ -122,6 +130,7 @@ class WidgetScaleTest {
         for (lang in listOf("en", "ar")) {
             repo.setLanguage(if (lang == "en") Language.ENGLISH else Language.ARABIC)
             for (kind in WidgetKind.entries) {
+                if (!cases.mine()) continue
                 val (mw, mh) = minResize(app, kind)
                 for ((w, h) in listOf(mw to mh, mw to cells(1, 1).second.coerceAtLeast(mh), cells(2, 2).first.coerceAtLeast(mw) to mh)) {
                     var built: Built? = null
@@ -137,8 +146,8 @@ class WidgetScaleTest {
                 }
             }
         }
-        // No layout chosen: the one for the size it is placed at, saved, and kept when the widget is resized.
-        run {
+        // No layout chosen: the one for the size it is placed at, saved, and kept when the widget is resized (the first part).
+        if (cases.part == 0) run {
             val shadow = org.robolectric.Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app))
             val id = shadow.createWidget(com.noor.app.widget.TodayWidget::class.java, R.layout.widget_v3)
             val manager = android.appwidget.AppWidgetManager.getInstance(app)
@@ -154,7 +163,7 @@ class WidgetScaleTest {
             if (later.layout != WidgetLayout.COLUMNS) problems += "resized to 4×4 it changed to ${later.layout}"
             if (WidgetRender.autoLayout(WidgetKind.TODAY, 360, 372) != WidgetLayout.FULL) problems += "a Today widget placed at 4×4 would not take the full layout"
         }
-        File(out, "report.txt").writeText(report.toString() + "\nproblems: ${problems.size}\n" + problems.joinToString("\n"))
+        File(out, "report${cases.part + 1}.txt").writeText(report.toString() + "\nproblems: ${problems.size}\n" + problems.joinToString("\n"))
         println(report)
         problems.take(80).forEach { println("  $it") }
         assertTrue("every layout the same at every size (${problems.size}):\n" + problems.take(80).joinToString("\n"), problems.isEmpty())
@@ -194,3 +203,8 @@ class WidgetScaleTest {
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
+
+private const val PARTS = 3
+class WidgetScaleTest1 : WidgetScaleTest(0)
+class WidgetScaleTest2 : WidgetScaleTest(1)
+class WidgetScaleTest3 : WidgetScaleTest(2)

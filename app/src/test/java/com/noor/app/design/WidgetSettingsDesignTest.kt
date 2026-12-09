@@ -48,7 +48,9 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1100dp-xxhdpi")
-class WidgetSettingsDesignTest {
+abstract class WidgetSettingsDesignTest(part: Int) {
+    /** (Round 11) English and Arabic in two processes side by side ([com.noor.app.Part]). */
+    private val cases = com.noor.app.Part(part, 2)
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var arabic by mutableStateOf(false)
@@ -95,6 +97,7 @@ class WidgetSettingsDesignTest {
         shadowManager.createWidget(com.noor.app.widget.NextPrayerWidget::class.java, com.noor.app.R.layout.widget_v3)
         shadowManager.createWidget(com.noor.app.widget.TodayWidget::class.java, com.noor.app.R.layout.widget_v3)
         for (lang in listOf("en", "ar")) {
+            if (!cases.mine()) continue
             arabic = lang == "ar"
             runBlocking { repo.setLanguage(if (arabic) Language.ARABIC else Language.ENGLISH) }
             page = { com.noor.app.ui.settings.WidgetsScreen(androidx.compose.foundation.layout.PaddingValues(), {}) }
@@ -103,3 +106,6 @@ class WidgetSettingsDesignTest {
         }
     }
 }
+
+class WidgetSettingsDesignTest1 : WidgetSettingsDesignTest(0)
+class WidgetSettingsDesignTest2 : WidgetSettingsDesignTest(1)

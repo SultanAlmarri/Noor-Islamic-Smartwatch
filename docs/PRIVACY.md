@@ -102,6 +102,12 @@ internet connection, the service you connect to sees your device's IP address.
    like any map service, learns which pieces of the map your device asks for (and so the area you look at) and your
    IP address. OpenFreeMap needs no account and sets no identifier. What comes back is kept on your device for up to
    an hour.
+   **The rain seen on the map** (its rain layer): the list of the latest pictures, and then the pictures of the area on
+   screen, are asked of one service, chosen by where the place of your prayer times lies: in the United States, the
+   radar of NOAA's National Weather Service (`opengeo.ncep.noaa.gov`); in Canada, Environment and Climate Change
+   Canada's radar (`geo.weather.gc.ca`); in the Gulf, the Middle East, Africa, Europe and South Asia, EUMETSAT's
+   satellite estimate of the rain (`view.eumetsat.int`). Each learns, as any map service does, the area you look at and
+   your IP address; none needs an account or sets an identifier. Nothing is kept beyond the map's own short cache.
 
 Minhad also uses services that are part of your phone, which may send information to their own provider:
 
@@ -279,6 +285,12 @@ Minhad · minhad.app@gmail.com
    الأماكن) من OpenFreeMap (‏`tiles.openfreemap.org`)، وهي كأي خدمة خرائط تعرف أجزاء الخريطة التي يطلبها جهازك (ومن ثمّ
    المنطقة التي تنظر إليها) وعنوان IP لجهازك. ولا تتطلب OpenFreeMap حسابًا ولا تضع معرّفًا. ويُحفظ ما يصل على جهازك
    ساعة على الأكثر.
+   **المطر المرصود على الخريطة** (طبقة المطر): تُطلب قائمة أحدث الصور ثم صور المنطقة الظاهرة على الشاشة من خدمة واحدة
+   تُختار بحسب موقع المكان الذي تُحسب له مواقيت صلاتك: في الولايات المتحدة رادار هيئة الأرصاد الجوية الوطنية التابعة
+   لـ NOAA (‏`opengeo.ncep.noaa.gov`)، وفي كندا رادار وزارة البيئة والتغير المناخي الكندية (‏`geo.weather.gc.ca`)، وفي
+   الخليج والشرق الأوسط وأفريقيا وأوروبا وجنوب آسيا تقدير المطر من الأقمار الصناعية لدى EUMETSAT (‏`view.eumetsat.int`).
+   وكل منها، كأي خدمة خرائط، يعرف المنطقة التي تنظر إليها وعنوان IP لجهازك، ولا يتطلب أيٌّ منها حسابًا ولا يضع معرّفًا.
+   ولا يُحفظ شيء بعد ذاكرة الخريطة المؤقتة القصيرة.
 
 ويستخدم منهاد كذلك خدمات هي جزء من هاتفك، وقد ترسل معلومات إلى مزوّدها:
 

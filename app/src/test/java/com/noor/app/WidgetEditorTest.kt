@@ -59,12 +59,18 @@ import java.io.File
  *  4. **Room**: on a small phone (320×568 dp) and a common one, in both languages, with the text at 100 % and 130 %,
  *     no words are cut; at 200 % none of the tabs', rows' or panels' own words are.
  *
- * A report in build/widgets033/editor.txt. One test method (DataStore: one per process).
+ * A report in build/widgets033/editor1.txt ... editor5.txt, one per part. One test method (DataStore: one per process).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w800dp-h800dp-xhdpi")
-class WidgetEditorTest {
+abstract class WidgetEditorTest(private val part: Int) {
+    /**
+     * (Round 11) The widgets of 1 and then the pages of 4 dealt among the other [EDITOR_PARTS] - 1 processes side by
+     * side ([com.noor.app.Part]); the first part does 2 and 3 alone, together and in order (3 uses the phone size 2
+     * leaves; its share, -1 here, takes nothing). Each case opens its own page, so none needs another's state.
+     */
+    private val share = com.noor.app.Part(part - 1, EDITOR_PARTS - 1)
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val rig by lazy { WidgetEditorRig(rule) }
     private var m: EditorModel? = null
@@ -112,11 +118,11 @@ class WidgetEditorTest {
 
     @Test fun theEditor() {
         rig.start()
-        everyOptionIsThereAndNothingElse()
-        theTasks()
-        wordsAndTouch()
-        room()
-        File("build/widgets033").apply { mkdirs() }.resolve("editor.txt").writeText(report.toString() + "\nPROBLEMS (${problems.size}):\n" + problems.joinToString("\n"))
+        // The first part: the tasks and the words; the others: their share of the widgets and of the room.
+        if (part > 0) everyOptionIsThereAndNothingElse()
+        if (part == 0) { theTasks(); wordsAndTouch() }
+        if (part > 0) room()
+        File("build/widgets033").apply { mkdirs() }.resolve("editor${part + 1}.txt").writeText(report.toString() + "\nPROBLEMS (${problems.size}):\n" + problems.joinToString("\n"))
         assertTrue("The editor:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
@@ -151,6 +157,7 @@ class WidgetEditorTest {
         for (lang in listOf("en", "ar")) {
             rig.language(lang == "ar")
             for (kind in WidgetKind.entries) for (layout in kind.layouts) for ((bn, base) in if (lang == "en") bases else bases.take(1)) {
+                if (!share.mine()) continue
                 val o = base(kind.defaults.copy(layout = layout))
                 open(kind, o, layout.baseW to layout.baseH)
                 val offered = WidgetControl.entries.filter { m!!.offer(it).shown }.map { it.name }.toSet()
@@ -161,6 +168,7 @@ class WidgetEditorTest {
             }
             // The defaults for new widgets, no shape chosen: what any of the kind's layouts would show.
             for (kind in WidgetKind.entries) {
+                if (!share.mine()) continue
                 open(kind, kind.defaults, kind.previewDp, own = false)
                 val offered = WidgetControl.entries.filter { m!!.offer(it).shown }.map { it.name }.toSet()
                 val shown = shownChoices(kind)
@@ -169,7 +177,8 @@ class WidgetEditorTest {
             }
         }
         report.append("1. every option: $cases widgets walked\n")
-        assertTrue("walked", cases > 40)
+        // More than 40 in all (102 are walked), so more than its share of 40 in each part (25 or 26 each).
+        assertTrue("walked", cases > 40 / (EDITOR_PARTS - 1))
     }
 
     // ---- 2 ----
@@ -314,6 +323,7 @@ class WidgetEditorTest {
         val wide = WidgetKind.NEXT.defaults.copy(layout = WidgetLayout.WIDE, hijri = true)
         var looked = 0
         for (lang in listOf("en", "ar")) for ((w, h) in listOf(320 to 568, 360 to 760)) for (font in listOf(1f, 1.3f, 2f)) {
+            if (!share.mine()) continue
             rig.language(lang == "ar"); rig.w = w; rig.h = h; rig.fontScale = font
             open(WidgetKind.NEXT, wide, 360 to 176)
             everyPage(WidgetKind.NEXT) { page ->
@@ -340,3 +350,10 @@ class WidgetEditorTest {
         report.append("4. room: $looked pages looked at\n")
     }
 }
+
+private const val EDITOR_PARTS = 5
+class WidgetEditorTest1 : WidgetEditorTest(0)
+class WidgetEditorTest2 : WidgetEditorTest(1)
+class WidgetEditorTest3 : WidgetEditorTest(2)
+class WidgetEditorTest4 : WidgetEditorTest(3)
+class WidgetEditorTest5 : WidgetEditorTest(4)

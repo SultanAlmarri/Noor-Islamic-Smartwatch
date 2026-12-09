@@ -21,7 +21,11 @@ android {
         unitTests {
             isReturnDefaultValues = true
             isIncludeAndroidResources = true
-            all { t -> providers.gradleProperty("robolectric.repo").orNull?.let { t.systemProperty("robolectric.dependency.repo.url", it) } }
+            all { t ->
+                providers.gradleProperty("robolectric.repo").orNull?.let { t.systemProperty("robolectric.dependency.repo.url", it) }
+                // (Round 11) -PtestForks=N: N test classes at once on a machine with many cores (tools/pc/gradle.sh).
+                providers.gradleProperty("testForks").orNull?.toIntOrNull()?.let { t.maxParallelForks = it }
+            }
         }
     }
 }

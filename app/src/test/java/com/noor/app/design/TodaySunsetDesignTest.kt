@@ -34,7 +34,9 @@ import java.time.ZoneId
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
-class TodaySunsetDesignTest {
+abstract class TodaySunsetDesignTest(part: Int) {
+    /** (Round 11) Its 132 renders in [PARTS] processes side by side ([com.noor.app.Part]). */
+    private val cases = com.noor.app.Part(part, PARTS)
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun harness(): RenderHarness {
@@ -87,6 +89,7 @@ class TodaySunsetDesignTest {
                 val lv = level.name.lowercase()
                 for ((el, m) in evening + morning) {
                     if (id == "lon" && m !in setOf("e1", "eset", "mrise", "m02")) continue
+                    if (!cases.mine()) continue
                     h.clock = crossing(date, point, zone, el, m.startsWith("m"))
                     h.shot("sunset_${id}_${lv}_${name}_$m", "Fajr")
                 }
@@ -94,3 +97,11 @@ class TodaySunsetDesignTest {
         }
     }
 }
+
+private const val PARTS = 6
+class TodaySunsetDesignTest1 : TodaySunsetDesignTest(0)
+class TodaySunsetDesignTest2 : TodaySunsetDesignTest(1)
+class TodaySunsetDesignTest3 : TodaySunsetDesignTest(2)
+class TodaySunsetDesignTest4 : TodaySunsetDesignTest(3)
+class TodaySunsetDesignTest5 : TodaySunsetDesignTest(4)
+class TodaySunsetDesignTest6 : TodaySunsetDesignTest(5)

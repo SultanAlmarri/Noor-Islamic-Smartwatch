@@ -55,7 +55,16 @@ import java.util.TreeSet
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-class StatusSteadyTest {
+abstract class StatusSteadyTest(part: Int) {
+    /**
+     * (Round 11) Its runs of seconds dealt among [STEADY_PARTS] processes side by side ([com.noor.app.Part]), each run
+     * whole in one part (its seconds are compared with each other): per font, a phone, language and shade width (its
+     * three runs, collapsed and expanded), and a phone width of the Live Update (its two runs, both languages). The
+     * owner's three hours, one run of over ten thousand seconds per font and view, are dealt apart by [longRuns] so no
+     * part gets two of them. The first part also checks the rest (sent to the shade, the Live Update's sheets).
+     */
+    private val cases = com.noor.app.Part(part, STEADY_PARTS)
+    private val longRuns = com.noor.app.Part(part, STEADY_PARTS)
     private val out = File("build/steady").apply { mkdirs() }
     private companion object {
         /** How far the countdown's drawn width may differ from one second to the next, in pixels (see where it is used). */
@@ -248,13 +257,15 @@ class StatusSteadyTest {
 
                 // 1 · Minhad's own notification. [moments]: consecutive seconds; every [freshEvery] a fresh layout too.
                 fun custom(tag: String, cfg: com.noor.prayer.WatchConfig, set: AppSettings, arabic: Boolean, screen: Int, spread: Float, moments: List<Instant>,
-                           sheetAt: List<Instant> = emptyList(), freshEvery: Int = 60, tenHourTurn: Boolean = false) {
+                           sheetAt: List<Instant> = emptyList(), freshEvery: Int = 60, tenHourTurn: Boolean = false, deal: com.noor.app.Part? = null) {
                     val conf = Configuration(app.resources.configuration).apply { if (arabic) setLocale(java.util.Locale("ar")) }
                     val ctx = app.createConfigurationContext(conf)
                     val f = Formatter(arabic, Numerals.WESTERN, set.timeFormat)
                     val room = CountdownFit.roomFor(screen.toFloat(), d.density, true)
                     for (kind in listOf("collapsed", "expanded")) {
-                        val w = ((if (kind == "collapsed") room.collapsedPx else room.expandedPx) * spread).toInt()
+                        // (A run dealt on its own, if [deal] is given: collapsed and expanded are two runs.)
+                        if (deal != null && !deal.mine()) continue
+                        val w =((if (kind == "collapsed") room.collapsedPx else room.expandedPx) * spread).toInt()
                         var v: View? = null
                         var first: List<String>? = null
                         var firstAt = ""
@@ -348,7 +359,7 @@ class StatusSteadyTest {
                 // The owner's case: his phone (One UI, 411 dp), Minhad in Arabic, Western digits, from his screenshot's second
                 // through three hours of seconds (to −4:48:06), then through the last hour's turn (−1:00:00 to −59:59).
                 val ownerSeconds = (0 until 3 * 3600L).map { owner.plusSeconds(it) }
-                custom("owner3h", dxb, s, true, 411, 1f, ownerSeconds, sheetAt = ownerSeconds.take(10))
+                custom("owner3h", dxb, s, true, 411, 1f, ownerSeconds, sheetAt = ownerSeconds.take(10), deal = longRuns)
                 // Every phone and language, the shade as estimated, a fifth narrower and a fifth wider: ten seconds, then the
                 // last hour's turn and (London, a long night) the turn at ten hours.
                 val lonStart = ZonedDateTime.of(2026, 11, 30, 19, 0, 0, 0, london).toInstant()
@@ -357,7 +368,8 @@ class StatusSteadyTest {
                     turn(dxb, s, owner.plusSeconds(6 * 3600L + 40 * 60), 600, f) to turn(lon, ls, lonStart, 3 * 3600L, f)
                 }
                 for (arabic in listOf(true, false)) for (screen in listOf(360, 384, 411)) for (spread in listOf(1f, 0.8f, 1.2f)) {
-                    val lang = if (arabic) "ar" else "en"
+                    if (!cases.mine()) continue
+                    val lang =if (arabic) "ar" else "en"
                     val f = Formatter(arabic, Numerals.WESTERN, s.timeFormat)
                     val ten = (0 until 10L).map { owner.plusSeconds(it) }
                     custom("10s", dxb, s, arabic, screen, spread, ten, sheetAt = if (spread == 1f) ten else emptyList())
@@ -371,7 +383,7 @@ class StatusSteadyTest {
 
                 // What keeps the countdown's width (stretched no-break spaces, a transparent filler, linear text) survives the
                 // notification being sent to the shade (its views written to a Parcel and read back, as Android does).
-                run {
+                if (cases.part == 0) run {
                     val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { setLocale(java.util.Locale("ar")) })
                     val f = Formatter(true, Numerals.WESTERN, s.timeFormat)
                     val room = CountdownFit.roomFor(411f, d.density, true)
@@ -399,7 +411,7 @@ class StatusSteadyTest {
                 // side by side; on the owner's 411 dp and on 356 dp, where 0.32's choice of the first line moved with Arvo's
                 // digits. (Until 0.35 the left column was the card as 0.32 chose its first line, which then held the countdown;
                 // since 0.35 the countdown opens the second line, chosen as 0.33 chose the first.)
-                if (reg != null) for (arabic in listOf(true, false)) for (screen in listOf(356, 411)) {
+                if (reg != null && cases.part == 0) for (arabic in listOf(true, false)) for (screen in listOf(356, 411)) {
                     RuntimeEnvironment.setQualifiers("w${screen}dp-h891dp-xxhdpi")
                     val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { if (arabic) setLocale(java.util.Locale("ar")) })
                     val f = Formatter(arabic, Numerals.WESTERN, s.timeFormat)
@@ -425,6 +437,7 @@ class StatusSteadyTest {
                 var liveChecked = 0
                 var liveRuns = 0
                 for (screen in 340..460 step 2) {
+                    if (!cases.mine()) continue
                     // (buildLive measures the phone's own width.)
                     RuntimeEnvironment.setQualifiers("w${screen}dp-h891dp-xxhdpi")
                     for (arabic in listOf(true, false)) {
@@ -466,10 +479,19 @@ class StatusSteadyTest {
             "the layout changed at −10:00:00 to −9:59:59 in $tenHourChanges runs (the countdown never smaller); " +
             "a shade narrower than estimated with Arvo: the countdown between two neighbouring sizes in $narrowAlternating runs")
         categories.forEach { (k, v) -> println("  by kind: $k: $v") }
-        File(out, "problems.txt").writeText(problems.joinToString("\n"))
+        File(out, "problems${cases.part + 1}.txt").writeText(problems.joinToString("\n"))
         problems.filter { it.startsWith("live") }.take(20).forEach { println("  $it") }
         problems.filter { !it.startsWith("live") }.distinctBy { it.substringBefore(" dp") }.take(30).forEach { println("  $it") }
         assertTrue("${problems.size} changes from one second to the next (first: ${problems.take(5)})", problems.isEmpty())
     }
 
 }
+
+private const val STEADY_PARTS = 7
+class StatusSteadyTest1 : StatusSteadyTest(0)
+class StatusSteadyTest2 : StatusSteadyTest(1)
+class StatusSteadyTest3 : StatusSteadyTest(2)
+class StatusSteadyTest4 : StatusSteadyTest(3)
+class StatusSteadyTest5 : StatusSteadyTest(4)
+class StatusSteadyTest6 : StatusSteadyTest(5)
+class StatusSteadyTest7 : StatusSteadyTest(6)
