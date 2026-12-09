@@ -409,7 +409,7 @@ internal fun WelcomeSky(
                 // Sun is under the horizon, so the path always shows where the Sun is.
                 val b = breath().let { if (it < 0f) 0.5f else 0.5f - 0.5f * kotlin.math.cos(it * 2f * PI.toFloat()) }
                 val discR = 7.5.dp.toPx()
-                if (up > 0f && interactive) drawCircle(Color.White.copy(alpha = (0.50f - 0.26f * b) * up * shown), (12.5f + 3.5f * b).dp.toPx(), Offset(sun.x, g.discY(f, discR)), style = Stroke(1.5.dp.toPx()))
+                if (up > 0f && interactive) drawCircle(Color.White.copy(alpha = (0.50f - 0.26f * b) * up * shown), (12.5f + 3.5f * b).dp.toPx(), Offset(g.discX(f, discR), g.discY(f, discR)), style = Stroke(1.5.dp.toPx()))
                 // (Deep in the night, where the path runs off the screen's side, it fades out before it reaches the
                 // edge: never a ring cut in half by the frame, as the first renders had it at one in the morning.)
                 val inside = ((minOf(sun.x, w - sun.x) - 10.dp.toPx()) / 22.dp.toPx()).coerceIn(0f, 1f)

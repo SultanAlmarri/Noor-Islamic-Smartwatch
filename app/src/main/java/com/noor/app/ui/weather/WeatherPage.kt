@@ -281,9 +281,8 @@ internal fun GlyphIcon(g: Glyph, size: Dp = 15.dp, color: Color = Label) {
  * Four stops: clear where the land meets the cards, then three tones deepening downwards.
  */
 fun weatherMood(r: WeatherReading, at: Instant): List<Color> {
-    val i = r.fc.daily.indexOf(at.atZone(r.zone).toLocalDate())
     val t = at.epochSecond
-    val twilight = i >= 0 && (abs(t - r.fc.daily.sunrise[i]) < 50 * 60 || abs(t - r.fc.daily.sunset[i]) < 50 * 60)
+    val twilight = r.fc.daily.sunrise.any { abs(t - it) < 50 * 60 } || r.fc.daily.sunset.any { abs(t - it) < 50 * 60 }
     val night = r.isNight(at)
     val k = r.kindAt(at)
     val grey = k == SkyKind.CLOUDY || k == SkyKind.FOG || k == SkyKind.DRIZZLE || k == SkyKind.RAIN || k == SkyKind.SHOWERS || k == SkyKind.THUNDER || k == SkyKind.SNOW
@@ -693,15 +692,14 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
  */
 @Composable
 private fun SunCard(r: WeatherReading, units: WxUnits, point: GeoPoint, onClick: () -> Unit) {
-    val i = r.todayIndex
-    if (i < 0) return
     val f = units.f; val zone = r.zone
-    val rise = r.fc.daily.sunrise[i]; val set = r.fc.daily.sunset[i]
-    val today = r.prayers.filter { it.second.atZone(zone).toLocalDate() == r.today }
-    val dayStart = r.today.atStartOfDay(zone).toEpochSecond()
-    val a = (today.firstOrNull { it.first == Prayer.FAJR }?.second?.epochSecond ?: (dayStart + 4 * 3600)) - 80 * 60
-    val b = (today.firstOrNull { it.first == Prayer.ISHA }?.second?.epochSecond ?: (dayStart + 20 * 3600)) + 80 * 60
-    val track = remember(r.today, point) { (0..96).map { k -> val t = a + (b - a) * k / 96; t to SunPath.elevation(Instant.ofEpochSecond(t), point).toFloat() } }
+    // (Round 12) The Sun's own day, not the clock's: see WeatherReading.sunDay.
+    val sd = r.sun
+    val rise = sd.rise; val set = sd.set
+    val today = sd.prayers
+    val a = (today.firstOrNull { it.first == Prayer.FAJR }?.second?.epochSecond ?: (sd.noon - 8 * 3600)) - 80 * 60
+    val b = (today.firstOrNull { it.first == Prayer.ISHA }?.second?.epochSecond ?: (sd.noon + 8 * 3600)) + 80 * 60
+    val track = remember(a, b, point) { (0..96).map { k -> val t = a + (b - a) * k / 96; t to SunPath.elevation(Instant.ofEpochSecond(t), point).toFloat() } }
     val top = maxOf(30f, track.maxOf { it.second }); val bottom = minOf(-12f, track.minOf { it.second })
     val maghrib = today.firstOrNull { it.first == Prayer.MAGHRIB }?.second
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -750,14 +748,14 @@ private fun SunCard(r: WeatherReading, units: WxUnits, point: GeoPoint, onClick:
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Column(Modifier.weight(1f)) { CardLabel(stringResource(R.string.wx_sunrise)); Text(units.time(Instant.ofEpochSecond(rise), zone), style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value) }
-            val len = ((set - rise) / 60).toInt()
+            Column(Modifier.weight(1f)) { CardLabel(stringResource(R.string.wx_sunrise)); Text(rise?.let { units.time(Instant.ofEpochSecond(it), zone) } ?: "–", style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value) }
+            val len = if (rise != null && set != null) ((set - rise) / 60).toInt() else -1
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 CardLabel(stringResource(R.string.wx_daylight, "").trim())
-                Text(stringResource(R.string.wx_hm, f.number(len / 60), f.number(len % 60)), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.padding(top = 4.dp))
+                Text(if (len < 0) "–" else stringResource(R.string.wx_hm, f.number(len / 60), f.number(len % 60)), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.padding(top = 4.dp))
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                CardLabel(stringResource(R.string.wx_sunset)); Text(units.time(Instant.ofEpochSecond(set), zone), style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
+                CardLabel(stringResource(R.string.wx_sunset)); Text(set?.let { units.time(Instant.ofEpochSecond(it), zone) } ?: "–", style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
                 if (maghrib != null) Text(stringResource(R.string.wx_maghrib_at, units.time(maghrib, zone)), style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Color(0xFFF1C878))
             }
         }
@@ -995,9 +993,9 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (D
             // UV: how strong now, in words; the day's curve from an hour before sunrise to an hour after sunset, coloured
             // by its strength; when the strong sun is (Samsung's "Low rest of day").
             val uv = r.uv
-            val i = r.todayIndex
-            val a = if (i >= 0) r.fc.daily.sunrise[i] / 3600 * 3600 - 3600 else hour0
-            val b = if (i >= 0) r.fc.daily.sunset[i] / 3600 * 3600 + 7200 else hour0 + 12 * 3600
+            val sr = r.sun.rise; val ss = r.sun.set
+            val a = if (sr != null && ss != null) sr / 3600 * 3600 - 3600 else hour0
+            val b = if (sr != null && ss != null) ss / 3600 * 3600 + 7200 else hour0 + 12 * 3600
             val uvDay = series(h.uv, a, ((b - a) / 3600).toInt())
             val span = remember(r) {
                 val endOfDay = r.today.plusDays(1).atStartOfDay(zone).toEpochSecond()

@@ -77,12 +77,12 @@ class SunSetsGentlyTest {
     /** The sky header (px): width, horizon, arch's top, foot. A 411 dp phone (the arch 28 dp high) and a tall arch (137 dp). */
     private val screens = listOf(floatArrayOf(1080f, 840f, 766.5f, 1039f), floatArrayOf(1080f, 888f, 528f, 1128f))
 
-    private fun geometry(sc: SkyScene, s: FloatArray, rule: SunSink.Rule = SunSink.Rule.VISIBLE): SkyGeometry {
+    private fun geometry(sc: SkyScene, s: FloatArray, rule: SunSink.Rule = SunSink.Rule.ON_PATH): SkyGeometry {
         SunSink.ruleForTests = rule
-        try { return SkyGeometry(sc, s[0], s[1], s[2], s[3]) } finally { SunSink.ruleForTests = SunSink.Rule.VISIBLE }
+        try { return SkyGeometry(sc, s[0], s[1], s[2], s[3]) } finally { SunSink.ruleForTests = SunSink.Rule.ON_PATH }
     }
 
-    @After fun reset() { SunSink.ruleForTests = SunSink.Rule.VISIBLE }
+    @After fun reset() { SunSink.ruleForTests = SunSink.Rule.ON_PATH }
 
     /** The true crossing of the upper edge (−0.8333°) near [f0], found here by bisection. */
     private fun truth(sc: SkyScene, f0: Double, evening: Boolean): Double {

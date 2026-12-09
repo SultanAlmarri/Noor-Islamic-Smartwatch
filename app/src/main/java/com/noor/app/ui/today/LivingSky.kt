@@ -285,6 +285,8 @@ internal class SkyGeometry(
      * stay on [y].
      */
     fun discY(fraction: Double, r: Float): Float = simple.discY(fraction, r)
+    /** (Round 12) And across: the disc stays on the path's own curve ([SimpleArch.discX]). */
+    fun discX(fraction: Double, r: Float): Float = simple.discX(fraction, r)
 
     /** (0.31) The horizon under the path at [fraction] where the Sun rises or sets through it (px), else null. */
     fun horizonUnder(fraction: Double): Float? = simple.horizonUnder(fraction)
@@ -824,8 +826,8 @@ internal fun LivingSky(
                         // upper edge on the horizon at the true sunset; the pale disc round it, like the halo, is its glow.
                         val coreR = SunSink.CORE_DP.dp.toPx()
                         // (Tests' before and after, SunSink.ruleForTests: 0.32 and round 2 sank the 7 dp disc, the core at its centre.)
-                        val sinkR = if (SunSink.ruleForTests == SunSink.Rule.VISIBLE) coreR else (7f + 1.5f * light.golden).dp.toPx()
-                        val sun = Offset(g.x(shownF), g.discY(shownF, sinkR))
+                        val sinkR = if (SunSink.ruleForTests == SunSink.Rule.VISIBLE || SunSink.ruleForTests == SunSink.Rule.ON_PATH) coreR else (7f + 1.5f * light.golden).dp.toPx()
+                        val sun = Offset(g.discX(shownF, sinkR), g.discY(shownF, sinkR))
                         // The Sun fades as it sinks below the horizon (no sudden switch at sunrise or sunset). (0.30: its
                         // disc whole until the moment of sunset, sunDiscShown; its glow a little longer, sunGlowShown.
                         // 0.31: the glow goes under with the disc, SunSink.glow.)
@@ -891,9 +893,12 @@ internal fun LivingSky(
                 val hasDay = dayTo > dayFrom + 1e-6
                 val path = if (hasDay) sunPath(scene, g, upTo = dayTo, from = dayFrom) else Path()
                 val passed = Path()
+                // (Round 12, the owner, 9 December 2026: "continue like dotted lines, even below the horizon, until the
+                // edge", as the weather page's Sun path does.) Under the horizon the path goes on, dotted, from midnight at
+                // one edge of the screen to midnight at the other, through Fajr and Isha; until now it stopped at their marks.
                 val night = Path().apply {
-                    if (g.windowStart < dayFrom) addPath(sunPath(scene, g, upTo = dayFrom, from = g.windowStart))
-                    if (g.windowEnd > dayTo) addPath(sunPath(scene, g, upTo = g.windowEnd, from = dayTo))
+                    if (dayFrom > 0.0) addPath(sunPath(scene, g, upTo = dayFrom, from = 0.0))
+                    if (dayTo < 1.0) addPath(sunPath(scene, g, upTo = 1.0, from = dayTo))
                 }
                 // The land's top at x (px): the real sky's skyline; the painted land's (0.27: until then the medium
                 // graphics' paintings were asked the 0.9 sky's ridges, LandProfile.skylineY, which they do not draw);
@@ -920,9 +925,17 @@ internal fun LivingSky(
                 // (0.33, round 3) The Sun as it is seen at this level, which is what sinks (SunSink): the real sky's disc,
                 // the GPU sky's 7.5 dp disc, the Canvas sky's white core; the low graphics' pale disc (with the light).
                 val seenFixed = when { real != null -> disc; simple -> Float.NaN; gpuSun -> SunSink.GPU_DISC_DP.dp.toPx()
-                    SunSink.ruleForTests == SunSink.Rule.VISIBLE -> SunSink.CORE_DP.dp.toPx(); else -> disc }
+                    SunSink.ruleForTests == SunSink.Rule.VISIBLE || SunSink.ruleForTests == SunSink.Rule.ON_PATH -> SunSink.CORE_DP.dp.toPx(); else -> disc }
                 // (The path's own layer: from a little over the top of its arch down to the horizon, the width of the screen.)
                 val layerBounds = Rect(0f, (path.getBounds().top - stroke * 4f).coerceIn(0f, hy), w, hy)
+                // (Round 12, the owner, 9 December 2026: the weather page's Sun path "is actually quite beautiful ... I want
+                // you to implement that same sun path on the prayer home screen".) As there: the day's arch in gold, from
+                // pale at its top to deep at the horizon, over a faint golden light that fills it down to the horizon.
+                val archTop = path.getBounds().top
+                val fill = if (hasDay) Path().apply { addPath(path); lineTo(g.x(dayTo), hy); lineTo(g.x(dayFrom), hy); close() } else null
+                val fillBrush = Brush.verticalGradient(listOf(Color(0x38FFCC57), Color(0x05FFCC57)), archTop, hy)
+                val archBrush = Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFB23F)), archTop, hy)
+                val archStroke = Stroke(stroke * 1.4f, cap = StrokeCap.Round)
                 onDrawBehind {
                     if (!showPath) return@onDrawBehind
                     val shownF = displayNow.value
@@ -941,8 +954,9 @@ internal fun LivingSky(
                     val shade = Color.Black.copy(alpha = (0.07f + 0.08f * light.day) * pathAlpha)
                     drawContext.canvas.saveLayer(layerBounds, Paint())
                     clipRect(0f, 0f, w, hy) {
+                        if (fill != null) drawPath(fill, fillBrush, alpha = pathAlpha)
                         drawPath(path, shade, style = dashShade)
-                        drawPath(path, Color.White.copy(alpha = 0.55f * pathAlpha), style = dashed)
+                        drawPath(path, archBrush, alpha = 0.78f * pathAlpha, style = archStroke)
                         // (0.23) The day so far, in gold: the path up to the Sun (not a side of the screen: the real path
                         // can turn back on itself in the tropics, and runs right to left in the southern hemisphere).
                         if (hasDay && shownF > dayFrom) sunPath(scene, g, minOf(shownF, dayTo), passed, from = dayFrom) else passed.rewind()
@@ -952,7 +966,7 @@ internal fun LivingSky(
                     // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on. 0.31: round the
                     // disc where it is drawn, g.discY, a little under the path as it sinks into the horizon.)
                     val seen = if (seenFixed.isNaN()) (7f + 1.5f * light.golden).dp.toPx() else seenFixed
-                    val discAt = Offset(sun.x, g.discY(shownF, seen))
+                    val discAt = Offset(g.discX(shownF, seen), g.discY(shownF, seen))
                     drawCircle(Brush.radialGradient(0f to Color.Black, 0.24f to Color.Black, 0.62f to Color.Transparent, 1f to Color.Transparent, center = discAt, radius = reach),
                         reach, discAt, blendMode = BlendMode.DstOut)
                     drawContext.canvas.restore()
@@ -996,7 +1010,6 @@ internal fun LivingSky(
                 onDrawBehind {
                     val shownF = displayNow.value
                     val marksIn = marksInNow.value()
-                    val zenithNow = zenithState.value
                     // A mark fills as the Sun passes it, over a few minutes of the day, rather than switching.
                     val soft = 4.0 / (24 * 60)
                     // (0.30) Where the Sun's disc stands on a mark (Shuruq and Maghrib at the arch's ends, a prayer the
@@ -1021,11 +1034,11 @@ internal fun LivingSky(
                                 drawCircle(Sky.GoldOnSky.copy(alpha = markAlpha), 5.5.dp.toPx(), pt, style = Stroke(1.8.dp.toPx()))
                             }
                             else -> {
-                                if (passed < 1f) {
-                                    drawCircle(zenithNow.copy(alpha = 0.55f * (1f - passed) * markAlpha), 3.4.dp.toPx(), pt)
-                                    drawCircle(dot.copy(alpha = 0.8f * (1f - passed) * markAlpha), 3.4.dp.toPx(), pt, style = Stroke(1.2.dp.toPx()))
-                                }
-                                if (passed > 0f) drawCircle(dot.copy(alpha = 0.95f * passed * markAlpha), (3.4f - 0.4f * passed).dp.toPx(), pt)
+                                // (Round 12) As on the weather page's Sun path: a gold dot in a dark ring; the prayers
+                                // still to come a little paler than those the Sun has passed.
+                                drawCircle(MarkRing.copy(alpha = 0.9f * markAlpha), 4.6.dp.toPx(), pt)
+                                drawCircle(MarkGold.copy(alpha = (0.72f + 0.28f * passed) * markAlpha), 3.1.dp.toPx(), pt)
+                                if (passed < 1f) drawCircle(dot.copy(alpha = 0.35f * (1f - passed) * markAlpha), 3.1.dp.toPx(), pt, style = Stroke(1.dp.toPx()))
                             }
                         }
                     }
@@ -1038,6 +1051,10 @@ internal fun LivingSky(
 }
 
 private const val CYCLE_SECONDS = 240.0
+
+/** (Round 12) The prayers' marks on the Sun's path, as the weather page's Sun card draws them. */
+private val MarkRing = Color(0xFF1B2B44)
+private val MarkGold = Color(0xFFF1C878)
 
 /**
  * Where the Sun rises and sets, the land opens onto the true horizon (0.9.7): within about 34 dp of those points no

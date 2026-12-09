@@ -13,7 +13,7 @@ W="C:\\Users\\SultanAlmarri\\ProjectMinhad\\Noor\\.claude\\worktrees\\$wt"
 cd "/c/Users/SultanAlmarri/ProjectMinhad/Noor/.claude/worktrees/$wt" || exit 2
 LOCK=""
 until [ -n "$LOCK" ]; do
-  for l in /c/Users/Public/noor-gradle.lock /c/Users/Public/noor-gradle.lock2; do
+  for l in /c/Users/Public/noor-gradle.lock /c/Users/Public/noor-gradle.lock2 /c/Users/Public/noor-gradle.lock3; do
     if mkdir "$l" 2>/dev/null; then LOCK=$l; break; fi
   done
   [ -n "$LOCK" ] || sleep 5
@@ -22,8 +22,10 @@ trap 'rmdir "$LOCK"' EXIT
 # (Round 11, the owner, 9 December 2026: "learn from your mistakes") Leftovers of a cancelled run: a test process kept a
 # core busy for 27 minutes after its build was stopped, and a stopped release build kept classes.dex locked. When no
 # other build holds the other slot, no test process belongs to a live build: stop them, and any daemon left busy.
-OTHER=/c/Users/Public/noor-gradle.lock; [ "$LOCK" = "$OTHER" ] && OTHER=/c/Users/Public/noor-gradle.lock2
-if [ ! -d "$OTHER" ]; then
+# (Round 12: a third slot, noor-gradle.lock3. Two builds left the CPU at 55-65% while both compiled, which uses few
+# cores, and the RAM had room.)
+OTHERS=0; for l in /c/Users/Public/noor-gradle.lock /c/Users/Public/noor-gradle.lock2 /c/Users/Public/noor-gradle.lock3; do [ "$l" != "$LOCK" ] && [ -d "$l" ] && OTHERS=1; done
+if [ "$OTHERS" = 0 ]; then
   powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { \$_.CommandLine -match 'Gradle Test Executor|GradleWorkerMain' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force; 'stopped leftover ' + \$_.ProcessId }"
 fi
 cmd //c "$W\\gradlew.bat -p $W --parallel --max-workers=${MAX_WORKERS:-16} -Dorg.gradle.jvmargs=-Xmx8g -Pkotlin.compiler.execution.strategy=in-process -PtestForks=${TEST_FORKS:-12} -Probolectric.repo=https://maven-central.storage-download.googleapis.com/maven2/ $*" > "$log" 2>&1
