@@ -1,0 +1,138 @@
+<!doctype html>
+<!-- Minhad's weather app, design prototype (0.36). Not app code: pictures for the owner to judge before any is written.
+     Serve the repository root (tools/sky3d/serve.py) and open /tools/weather/proto/index.html?scene=a&lang=en.
+     Parameters: scene a|b|c|d (the sky picture, rendered by the sky bench), at (local hour shown, e.g. 10 or 17.5),
+     lang en|ar, scroll (px), scrub 1 (the hours being dragged). The numbers are Dubai's real forecast of 9 December 2026
+     (Open-Meteo: ECMWF and others), read from data/*.json; the prayer times are samples. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412">
+<title>Minhad weather prototype</title>
+<style>
+@font-face { font-family: Plex; font-weight: 300; src: url(/app/src/main/res/font/plex_arabic_light.ttf); }
+@font-face { font-family: Plex; font-weight: 400; src: url(/app/src/main/res/font/plex_arabic_regular.ttf); }
+@font-face { font-family: Plex; font-weight: 500; src: url(/app/src/main/res/font/plex_arabic_medium.ttf); }
+@font-face { font-family: Plex; font-weight: 600; src: url(/app/src/main/res/font/plex_arabic_semibold.ttf); }
+@font-face { font-family: Plex; font-weight: 700; src: url(/app/src/main/res/font/plex_arabic_bold.ttf); }
+:root {
+  --gold: #E3C27E; --goldText: #E8CB8E;
+  --t1: rgba(255,255,255,0.98); --t2: rgba(255,255,255,0.74); --t3: rgba(255,255,255,0.56);
+  --glass: rgba(24, 32, 50, 0.46); --line: rgba(255,255,255,0.14);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 412px; background: #000; color: var(--t1); font-family: Plex, sans-serif; -webkit-font-smoothing: antialiased; }
+body { font-feature-settings: "tnum" 1; }
+#sky { position: fixed; top: 0; left: 0; width: 412px; height: 915px; background-size: cover; background-position: center; z-index: 0; transition: none; }
+#veil { position: fixed; top: 0; left: 0; width: 412px; height: 915px; z-index: 1; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(6,10,20,0.34) 0, rgba(6,10,20,0.26) 22%, rgba(6,10,20,0.16) 36%, rgba(6,10,20,0.02) 50%, rgba(8,12,20,0.10) 62%, rgba(8,12,20,0.62) 70%, rgba(8,12,20,0.90) 78%, rgba(8,12,20,0.97) 100%); }
+#page { position: relative; z-index: 2; padding: 0 14px 40px; }
+.status { position: fixed; top: 0; left: 0; width: 412px; height: 30px; z-index: 9; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 13.5px; font-weight: 500; direction: ltr; }
+.status .icons { display: flex; gap: 6px; align-items: center; }
+.topbar { position: fixed; top: 0; left: 0; width: 412px; height: 82px; padding-top: 30px !important; z-index: 8; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+.round { width: 42px; height: 42px; border-radius: 21px; background: rgba(255,255,255,0.16); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 0.5px solid rgba(255,255,255,0.22); display: grid; place-items: center; }
+.compact { position: absolute; left: 66px; right: 66px; text-align: center; font-size: 16px; font-weight: 500; opacity: 0; transition: opacity .2s; }
+.compact b { font-weight: 600; }
+.topbar.condensed { background: rgba(14,20,34,0.52); backdrop-filter: blur(26px) saturate(1.3); -webkit-backdrop-filter: blur(26px) saturate(1.3); border-bottom: 0.5px solid var(--line); }
+.topbar.condensed .compact { opacity: 1; }
+
+.hero { padding-top: 100px; height: 392px; text-align: center; position: relative; }
+.hero::before { content: ''; position: absolute; left: 50%; top: 96px; width: 340px; height: 300px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(8,14,28,0.30), rgba(8,14,28,0) 100%); pointer-events: none; z-index: -1; }
+.place { font-size: 27px; font-weight: 500; letter-spacing: -0.2px; display: inline-flex; align-items: center; gap: 7px; text-shadow: 0 1px 2px rgba(0,0,0,0.25), 0 0 16px rgba(0,0,0,0.25); }
+.temp { font-size: 112px; line-height: 1.0; font-weight: 300; letter-spacing: -3px; margin-top: 2px; text-shadow: 0 2px 30px rgba(0,0,0,0.22); }
+.temp .deg { font-weight: 300; margin-left: -2px; }
+.cond { font-size: 20px; font-weight: 500; margin-top: 2px; text-shadow: 0 1px 3px rgba(0,0,0,0.38), 0 0 22px rgba(0,0,0,0.42); }
+.hl { font-size: 17px; font-weight: 500; color: var(--t1); margin-top: 4px; text-shadow: 0 1px 3px rgba(0,0,0,0.38), 0 0 22px rgba(0,0,0,0.42); }
+.hl span { margin: 0 6px; }
+.when { display: inline-flex; gap: 8px; align-items: center; margin-top: 12px; padding: 5px 13px 5px 11px; border-radius: 16px; font-size: 14px; font-weight: 500;
+  background: rgba(227,194,126,0.20); border: 0.5px solid rgba(227,194,126,0.55); color: var(--goldText); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+
+.card { position: relative; border-radius: 22px; margin-top: 12px; padding: 13px 16px 14px; background: var(--glass);
+  backdrop-filter: blur(30px) saturate(1.12); -webkit-backdrop-filter: blur(30px) saturate(1.12); border: 0.5px solid var(--line); overflow: hidden; box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.10); }
+.label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--t3); text-transform: uppercase; letter-spacing: 0.035em; }
+html[lang=ar] .label { text-transform: none; letter-spacing: 0; font-size: 13.5px; }
+.label svg { opacity: 0.9; }
+.sep { height: 0.5px; background: var(--line); margin: 11px -16px 0; }
+.summary { font-size: 15.5px; line-height: 1.42; font-weight: 400; color: var(--t1); }
+
+/* the day in prayers */
+.prayers { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 10px; text-align: center; gap: 2px; }
+.pr { padding: 8px 0 9px; border-radius: 16px; position: relative; }
+.pr .n { font-size: 13.5px; font-weight: 600; }
+.pr .t { font-size: 12.5px; color: var(--t2); margin-top: 1px; }
+.pr .s { margin: 7px auto 3px; height: 30px; }
+.pr .v { font-size: 19px; font-weight: 500; }
+.pr .x { font-size: 11.5px; color: var(--t2); margin-top: 2px; min-height: 0; display: flex; gap: 3px; justify-content: center; align-items: center; }
+.pr.past { opacity: 0.5; }
+.pr.next { background: rgba(227,194,126,0.15); box-shadow: inset 0 0 0 0.75px rgba(227,194,126,0.6); }
+.pr.next .n, .pr.next .t { color: var(--goldText); }
+
+/* the hours */
+.hours { margin: 10px -16px -4px; overflow: hidden; position: relative; }
+.hours svg text { font-family: Plex; }
+
+/* the days */
+.day { display: grid; grid-template-columns: 74px 34px 34px 32px 1fr 32px; align-items: center; height: 46px; border-top: 0.5px solid var(--line); font-size: 17px; }
+.day:first-of-type { border-top: 0; }
+.day .dn { font-weight: 500; line-height: 1.05; }
+.day .dn small { display: block; font-size: 11px; font-weight: 600; color: var(--goldText); letter-spacing: 0.01em; }
+.day .rp { font-size: 12px; color: #9FD0FF; font-weight: 600; text-align: center; }
+.day .lo { color: var(--t2); text-align: end; }
+.day .hi { text-align: end; }
+.bar { position: relative; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.14); margin: 0 10px; }
+.bar .r { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.bar .u { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: rgba(255,255,255,0.26) !important; }
+.bar .now { position: absolute; top: -2.5px; width: 10px; height: 10px; border-radius: 5px; background: #fff; border: 2px solid rgba(20,26,40,0.55); margin-left: -5px; }
+html[lang=ar] .bar .now { margin-left: 0; margin-right: -5px; }
+.foot { font-size: 12px; color: var(--t3); margin-top: 8px; line-height: 1.4; }
+
+/* tiles */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.grid .card { margin-top: 0; height: 188px; display: flex; flex-direction: column; }
+.big { font-size: 32px; font-weight: 400; margin-top: 6px; line-height: 1.05; }
+.big small { font-size: 18px; font-weight: 500; margin-left: 4px; }
+html[lang=ar] .big small { margin-left: 0; margin-right: 4px; }
+.say { font-size: 13.5px; line-height: 1.35; color: var(--t1); margin-top: auto; }
+.mid { font-size: 15px; font-weight: 500; margin-top: 2px; }
+.uvbar { height: 5px; border-radius: 3px; margin: 12px 0 0; position: relative;
+  background: linear-gradient(to right, #6FD07F, #E8E15A 25%, #F3A23D 50%, #EE5A4A 72%, #B067D8); }
+html[lang=ar] .uvbar { background: linear-gradient(to left, #6FD07F, #E8E15A 25%, #F3A23D 50%, #EE5A4A 72%, #B067D8); }
+.uvbar i { position: absolute; top: -2.5px; width: 10px; height: 10px; border-radius: 5px; background: #fff; border: 2px solid rgba(20,26,40,0.55); margin-left: -5px; }
+.aq { display: grid; grid-template-columns: 1fr; }
+.aqbar { height: 6px; border-radius: 3px; margin: 12px 0 4px; position: relative;
+  background: linear-gradient(to right, #58C26B 0, #58C26B 16%, #E9D54B 17%, #E9D54B 33%, #F29A3A 34%, #F29A3A 50%, #E9573F 51%, #E9573F 67%, #9B5AC8 68%, #9B5AC8 84%, #7E2F45 85%); }
+html[lang=ar] .aqbar { transform: scaleX(-1); }
+.aqbar i { position: absolute; top: -3px; width: 12px; height: 12px; border-radius: 6px; background: #fff; border: 2.5px solid rgba(20,26,40,0.6); margin-left: -6px; }
+.kv { display: flex; gap: 16px; margin-top: 10px; font-size: 13.5px; color: var(--t2); }
+.kv b { color: var(--t1); font-weight: 500; }
+.layers { margin-top: 10px; display: grid; gap: 7px; font-size: 13px; }
+.layers .row { display: grid; grid-template-columns: 58px 1fr 38px; align-items: center; gap: 8px; color: var(--t2); }
+.layers .track { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.layers .fill { height: 100%; border-radius: 4px; background: linear-gradient(to right, rgba(255,255,255,0.65), rgba(255,255,255,0.95)); }
+html[lang=ar] .layers .fill { background: linear-gradient(to left, rgba(255,255,255,0.65), rgba(255,255,255,0.95)); }
+.layers .pc { text-align: end; color: var(--t1); font-weight: 500; }
+.sources { text-align: center; font-size: 12px; color: var(--t2); line-height: 1.5; margin: 18px 6px 0; }
+.sources a { color: var(--goldText); text-decoration: none; font-weight: 500; }
+.agree { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t1); font-weight: 500; }
+.agree i { width: 7px; height: 7px; border-radius: 4px; background: #7BD88F; display: inline-block; }
+.hint { position: fixed; left: 0; width: 412px; z-index: 7; display: flex; justify-content: center; pointer-events: none; }
+.hint div { font-size: 13px; font-weight: 500; padding: 6px 13px; border-radius: 15px; background: rgba(14,20,34,0.45); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 0.5px solid var(--line); }
+</style>
+</head>
+<body>
+<div id="sky"></div><div id="veil"></div>
+<div class="status"><span id="clock">10:00</span><span class="icons">
+  <svg width="16" height="12" viewBox="0 0 16 12"><path d="M1 11h2V8H1zM5 11h2V6H5zM9 11h2V3.5H9zM13 11h2V1h-2z" fill="#fff"/></svg>
+  <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.2 1 4.3a10 10 0 0 1 14 0z" fill="#fff"/></svg>
+  <svg width="24" height="12" viewBox="0 0 24 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="#fff" opacity=".6"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="#fff"/><rect x="21.5" y="4" width="1.6" height="4" rx=".8" fill="#fff" opacity=".6"/></svg>
+</span></div>
+<div class="topbar" id="topbar">
+  <div class="round" id="back"></div>
+  <div class="compact" id="compact"></div>
+  <div class="round" id="more"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="4" cy="10" r="1.9" fill="#fff"/><circle cx="10" cy="10" r="1.9" fill="#fff"/><circle cx="16" cy="10" r="1.9" fill="#fff"/></svg></div>
+</div>
+<div id="page"></div>
+<script src="signs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

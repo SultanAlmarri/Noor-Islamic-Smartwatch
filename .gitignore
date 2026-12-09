@@ -32,3 +32,5 @@ sunpath_setting.jpg
 previews/
 tools/brand/out/
 .claude/worktrees/
+tools/weather/proto/out/
+tools/weather/proto/home/

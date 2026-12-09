@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- The home screen with the one thing Real weather adds: the degrees, in a circle that mirrors the du'a circle.
+     The picture under it is the app's own Robolectric render (app/build/design), copied into home/.
+     Query: img (file in home/), t (the text, e.g. 24°), side (left|right). Viewport 720 x 1560 at scale 1. -->
+<html><head><meta charset="utf-8"><title>Minhad home with the degrees</title>
+<style>
+@font-face { font-family: Plex; src: url('/app/src/main/res/font/plex_arabic_medium.ttf'); font-weight: 500; }
+html, body { margin: 0; width: 720px; height: 1560px; overflow: hidden; background: #000; }
+#base { position: absolute; top: 0; left: 0; width: 720px; height: 1560px; }
+/* the du'a circle in the render: 72 px across, its centre 108 px down and 80 px in from the edge */
+.deg { position: absolute; top: 72px; height: 72px; min-width: 72px; box-sizing: border-box; padding: 0 14px; border-radius: 36px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.16); border: 1.5px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font-family: Plex; font-weight: 500; font-size: 27px; color: #fff; letter-spacing: -0.3px; font-feature-settings: "tnum" 1; }
+.deg .o { margin-left: -1px; }
+</style></head><body>
+<img id="base">
+<div class="deg" id="deg"></div>
+<script>
+const q = new URLSearchParams(location.search);
+document.getElementById('base').src = 'home/' + (q.get('img') || 'dua_home_none_en.png');
+const d = document.getElementById('deg'), t = q.get('t') || '24';
+d.innerHTML = `${t}<span class="o">°</span>`;
+if ((q.get('side') || 'left') === 'left') d.style.left = '44px'; else d.style.right = '44px';
+</script>
+</body></html>
