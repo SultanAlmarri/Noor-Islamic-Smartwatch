@@ -292,7 +292,7 @@ app will use Minhad's own engine.
 
 The owner's verdict on round 3: the sky filled the whole screen, there was far too much text, dust stood at the top,
 fifteen days at once was too much, and the Qibla was a diamond. "Notice how the entire scenery is just near the top
-of the screen, and then it ends, and then the information comes. This is what Minhad should do." He asked for the
+of the screen, and then it ends, and then the information comes. This is what Minhad should do." The owner asked for the
 best idea of each top app, fitted to Minhad, not a copy of Samsung's. Round 4 replaces round 3's page entirely.
 
 What each app gave (from their store pictures and published screenshots):
