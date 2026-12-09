@@ -460,8 +460,14 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it }) {
             NoorTabBar(if (wx.open.value && inTab == Routes.PRAYERS) Routes.WEATHER else inTab, { r ->
                 when {
-                    r == Routes.WEATHER -> { wx.requestOpen(); if (inTab != Routes.PRAYERS) openTab(Routes.PRAYERS) }
+                    // (Bug hunt, 9 Dec 2026) To the home screen itself whenever it is not the page on show: from a page
+                    // opened over Today (the Moon's), the tap did nothing (the tab was already Today), and the weather
+                    // opened later by surprise.
+                    r == Routes.WEATHER -> { wx.requestOpen(); if (nav.currentBackStackEntry?.destination?.route != Routes.PRAYERS) openTab(Routes.PRAYERS) }
                     r == Routes.PRAYERS && wx.open.value -> wx.requestClose()
+                    // (Bug hunt) Today, tapped from elsewhere, is the prayers: the home screen kept the weather open with
+                    // its own state, so Weather, then Qibla, then Today showed the weather.
+                    r == Routes.PRAYERS -> { wx.requestClose(); openTab(r) }
                     else -> openTab(r)
                 }
             }, fade = route != Routes.PRAYERS)

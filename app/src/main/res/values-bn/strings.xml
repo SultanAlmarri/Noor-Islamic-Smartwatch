@@ -1273,7 +1273,6 @@
     <string name="wx_d_sec">%1$s সেকেন্ড</string>
     <string name="wx_d_min_sec">%1$s মিনিট %2$s সেকেন্ড</string>
     <string name="wx_moon_age">বয়স</string>
-    <string name="wx_moon_age_v">%1$s দিন</string>
     <string name="wx_moon_path">আজকের পথ</string>
     <string name="wx_moon_next">আসন্ন দশা</string>
     <string name="wx_moon_km">%1$s কিমি</string>

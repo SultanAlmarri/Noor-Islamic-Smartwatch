@@ -1256,7 +1256,6 @@
     <string name="wx_d_sec">%1$s s</string>
     <string name="wx_d_min_sec">%1$s min %2$s s</string>
     <string name="wx_moon_age">Age</string>
-    <string name="wx_moon_age_v">%1$s days</string>
     <string name="wx_moon_path">Today\'s path</string>
     <string name="wx_moon_next">Coming phases</string>
     <string name="wx_moon_km">%1$s km</string>

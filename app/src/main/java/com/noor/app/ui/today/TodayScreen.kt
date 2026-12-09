@@ -130,6 +130,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -416,8 +417,13 @@ fun TodayContent(
     val wxRepo = remember { (skyContext.applicationContext as? com.noor.app.NoorApplication)?.container?.weather }
     val wxOn = u.settings.realWeather && wxRepo != null
     val forecastKept = wxRepo?.forecast?.collectAsStateWithLifecycle()?.value
-    if (wxOn) LaunchedEffect(u.place.point, u.place.zone) {
-        while (true) { runCatching { wxRepo!!.refresh(u.place.point, u.place.zone) }; kotlinx.coroutines.delay(10 * 60_000L) }
+    // (Bug hunt, 9 Dec 2026) Only while the app is in view: in the background the loop went on fetching every half hour
+    // while Android kept the process (the background job does that work, rarely).
+    val wxLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    if (wxOn) LaunchedEffect(u.place.point, u.place.zone, wxLife) {
+        wxLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) { runCatching { wxRepo!!.refresh(u.place.point, u.place.zone) }; kotlinx.coroutines.delay(10 * 60_000L) }
+        }
     }
     val wxDays = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { listOfNotNull(dayFor(today)?.day, dayFor(today.plusDays(1))?.day) }
     // (Bug hunt) Only a forecast asked for this place and time zone: after a move, the last place's is not shown.
@@ -441,6 +447,9 @@ fun TodayContent(
     // (0.36, the Weather tab) The Today tab closes the weather; with Real weather off, the Weather tab says what it is and
     // offers to turn it on (never on by itself: it sends the place's rounded position to Open-Meteo).
     val wxClosing = com.noor.app.ui.weather.WeatherNav.closing.value
+    // (Bug hunt, 9 Dec 2026) At once, before anything is drawn: the Today tab tapped from another tab comes back with the
+    // weather's saved state, and the weather would show, then slide away.
+    if (wxClosing && wxOpenTarget) wxOpenTarget = false
     LaunchedEffect(wxClosing) { if (wxClosing) { wxOpenTarget = false; com.noor.app.ui.weather.WeatherNav.closing.value = false } }
     if (wxPending && !wxOn) {
         val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.noor.app.NoorApplication
@@ -525,11 +534,14 @@ fun TodayContent(
         // temperature on the home screen ... put a button in the same place") With the weather open, the degrees' place
         // holds the way back: the Today tab's sign and the next prayer, in the same glass capsule.
         if (wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            val nextP = remember(u.now, todayDay) {
-                todayDay?.let { d -> com.noor.prayer.Prayer.entries.filter { it.isPrayer }.firstNotNullOfOrNull { p -> d.instant(p)?.takeIf { it.isAfter(u.now) }?.let { p to it } } }
+            // (Bug hunt, 9 Dec 2026) After Isha, tomorrow's Fajr: the chip said "Today" until midnight.
+            val nextP = remember(u.now, todayDay, wxDays) {
+                listOf(today to todayDay, today.plusDays(1) to wxDays.getOrNull(1)).firstNotNullOfOrNull { (date, d) ->
+                    d?.let { day -> com.noor.prayer.Prayer.entries.filter { it.isPrayer }.firstNotNullOfOrNull { p -> day.instant(p)?.takeIf { it.isAfter(u.now) }?.let { Triple(p, it, date) } } }
+                }
             }
             com.noor.app.ui.weather.PrayersChip(
-                nextP?.let { (p, at) -> f.prayerName(p, today) + " " + f.timeAt(at, u.place.zone) } ?: stringResource(R.string.tab_today),
+                nextP?.let { (p, at, date) -> f.prayerName(p, date) + " " + f.timeAt(at, u.place.zone) } ?: stringResource(R.string.tab_today),
                 { wxOpenTarget = false },
                 Modifier.align(Alignment.TopStart).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
                     .onSizeChanged { startChipPx.intValue = it.width }
@@ -699,6 +711,9 @@ fun TodayContent(
         }
     }
     // (0.36) The weather map, over everything, from the weather page's map card.
+    // (Bug hunt, 9 Dec 2026) The map closes if its data goes (a new place, until its forecast comes): it vanished but
+    // stayed "open", the tab bar hidden and Back swallowed, then came back by itself.
+    LaunchedEffect(wxMapOpen, reading == null) { if (wxMapOpen && reading == null) wxMapOpen = false }
     if (wxMapOpen && reading != null) com.noor.app.ui.weather.map.WeatherMapScreen(u.place.point, u.place.zone, units, reading.prayers) { wxMapOpen = false }
     }
 }

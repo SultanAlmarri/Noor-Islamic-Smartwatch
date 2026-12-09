@@ -27,18 +27,21 @@ object MoonOrbit {
     /**
      * The first perigee ([perigee] true) or apogee after [unixSeconds]: the distance sampled every three hours over the
      * next 35 days (an anomalistic month is 27.55 days), the first turn found, then narrowed to a few seconds.
+     * (Bug hunt, 9 Dec 2026) The samples start a step before [unixSeconds], and a turn narrowed to a moment not after it
+     * is passed over: a turn less than half a step ahead was missed (the first sample was already the lower), and the
+     * next month's was given as the next.
      */
     fun next(unixSeconds: Double, perigee: Boolean): Apsis {
         val step = 3 * 3600.0
         val sign = if (perigee) 1.0 else -1.0
         fun g(t: Double) = sign * distanceKm(t)
-        var a = unixSeconds; var ga = g(a)
-        var b = a + step; var gb = g(b)
+        var a = unixSeconds - step; var ga = g(a)
+        var b = unixSeconds; var gb = g(b)
         var t = b + step
         while (t < unixSeconds + 35 * 86400.0) {
             val gt = g(t)
             // A minimum of g between a and t: b lower than both neighbours (a turn of the distance).
-            if (gb <= ga && gb <= gt) return refine(a, t, perigee, ::g)
+            if (gb <= ga && gb <= gt) refine(a, t, perigee, ::g).let { if (it.unixSeconds > unixSeconds) return it }
             a = b; ga = gb; b = t; gb = gt; t += step
         }
         return refine(a, t, perigee, ::g)

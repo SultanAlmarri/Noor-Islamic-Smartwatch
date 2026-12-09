@@ -1310,7 +1310,6 @@
     <string name="wx_d_sec">%1$s sn</string>
     <string name="wx_d_min_sec">%1$s dk %2$s sn</string>
     <string name="wx_moon_age">Yaşı</string>
-    <string name="wx_moon_age_v">%1$s gün</string>
     <string name="wx_moon_path">Bugünkü yolu</string>
     <string name="wx_moon_next">Yaklaşan evreler</string>
     <string name="wx_moon_km">%1$s km</string>

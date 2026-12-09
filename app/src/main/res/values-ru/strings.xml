@@ -1367,7 +1367,6 @@
     <string name="wx_d_sec">%1$s с</string>
     <string name="wx_d_min_sec">%1$s мин %2$s с</string>
     <string name="wx_moon_age">Возраст</string>
-    <string name="wx_moon_age_v">%1$s дн.</string>
     <string name="wx_moon_path">Путь за сегодня</string>
     <string name="wx_moon_next">Ближайшие фазы</string>
     <string name="wx_moon_km">%1$s км</string>

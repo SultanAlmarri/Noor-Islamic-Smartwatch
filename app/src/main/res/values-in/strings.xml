@@ -1339,7 +1339,6 @@
     <string name="wx_d_sec">%1$s dtk</string>
     <string name="wx_d_min_sec">%1$s mnt %2$s dtk</string>
     <string name="wx_moon_age">Umur</string>
-    <string name="wx_moon_age_v">%1$s hari</string>
     <string name="wx_moon_path">Lintasan hari ini</string>
     <string name="wx_moon_next">Fase mendatang</string>
     <string name="wx_moon_km">%1$s km</string>

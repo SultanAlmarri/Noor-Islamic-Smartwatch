@@ -117,4 +117,26 @@ class MoonOrbitTest {
         }
         println("timeanddate 2026: worst ${"%.2f".format(java.util.Locale.ROOT, worstH)} h, ${"%.0f".format(java.util.Locale.ROOT, worstKm)} km")
     }
+
+    /**
+     * (Bug hunt, 9 Dec 2026) A perigee or apogee a few minutes to an hour and a half ahead is the next one, not next
+     * month's; one just passed is not.
+     */
+    @Test fun anApsisCloseAheadIsTheNext() {
+        val start = Instant.parse("2026-01-01T00:00:00Z").epochSecond.toDouble()
+        for (perigee in listOf(true, false)) {
+            var from = start
+            repeat(12) {
+                val apsis = MoonOrbit.next(from, perigee)
+                for (aheadMin in listOf(1.0, 10.0, 40.0, 80.0, 89.0, 100.0, 170.0)) {
+                    val got = MoonOrbit.next(apsis.unixSeconds - aheadMin * 60, perigee)
+                    assertEquals(apsis.unixSeconds, got.unixSeconds, 120.0, "${if (perigee) "perigee" else "apogee"} ${apsis.instant}, $aheadMin min ahead: ${got.instant}")
+                }
+                // just passed: the following one, about a month later
+                val after = MoonOrbit.next(apsis.unixSeconds + 600, perigee)
+                assertTrue(after.unixSeconds - apsis.unixSeconds > 20 * 86400.0, "after ${apsis.instant}: ${after.instant}")
+                from = apsis.unixSeconds + 3600
+            }
+        }
+    }
 }
