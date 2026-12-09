@@ -173,6 +173,16 @@ if [ -n "$BOUNDS" ]; then
   shot qibla_slightly_off_after_0_4s
 fi
 
-adb logcat -d | grep -E "NoorSky|RuntimeShader|AGSL|SkSL|AndroidRuntime|FATAL" > "$OUT/sky_log.txt" || true
+SKYPAT="NoorSky|RuntimeShader|AGSL|SkSL|AndroidRuntime|FATAL"
+# (0.36) If the emulator itself has gone (seen on API 34 on 9 December 2026: it vanished about 45 s after the Qibla
+# sensor step, with no crash in the app), the log streamed to logcat.txt while it ran is read instead, and the
+# runner's kernel messages are kept, which say whether the emulator process was killed or crashed.
+if alive; then
+  adb logcat -d | grep -E "$SKYPAT" > "$OUT/sky_log.txt" || true
+else
+  log "the emulator is gone: the sky log is read from the streamed logcat.txt"
+  grep -E "$SKYPAT" "$OUT/logcat.txt" > "$OUT/sky_log.txt" || true
+  { sudo -n dmesg -T 2>/dev/null || dmesg 2>/dev/null; } | tail -120 > "$OUT/host_kernel.txt" || true
+fi
 kill $MEMMON 2>/dev/null
 log "done"
