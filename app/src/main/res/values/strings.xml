@@ -1572,4 +1572,10 @@
         <item quantity="one">%1$s day</item>
         <item quantity="other">%1$s days</item>
     </plurals>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">Weather</string>
+    <string name="wx_tab_off_title">Real weather is off</string>
+    <string name="wx_tab_off_body">Turn it on to see the forecast where your prayer times are for, and to let the home sky follow the real clouds, rain, fog and dust. The place\'s position, rounded to about 5 km, is sent to Open-Meteo; Settings › Privacy says more.</string>
+    <string name="wx_tab_turn_on">Turn on</string>
+    <string name="wx_tab_not_now">Not now</string>
 </resources>

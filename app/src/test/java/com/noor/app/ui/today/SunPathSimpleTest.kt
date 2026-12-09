@@ -23,6 +23,8 @@ import kotlin.math.sin
  * scale (half the width = 135° of azimuth from the noon Sun's; checked against the Astronomical Almanac, not the app's
  * SPA), the Sun moving evenly in time, the way it really moves (right to left facing north); dragging through the whole
  * day; polar day and polar night without NaN.
+ * (Round 12b, the owner's wave, 9 December 2026: the day with a sunrise and a sunset is now one wave across the screen,
+ * midnight to midnight, the Sun's own height on one scale; its checks are restated below, the rest kept.)
  */
 class SunPathSimpleTest {
     private data class Case(val name: String, val point: GeoPoint, val zone: String, val date: LocalDate, val north: Boolean)
@@ -83,35 +85,57 @@ class SunPathSimpleTest {
             fun yAt(f: Double) = g.y(s.elevationAt(f), f)
             if (rise != null && set != null) {
                 val r = s.path.fraction(rise); val e = s.path.fraction(set)
-                // The shape: a half sine of the day's progress, top at the arch's top, ends on the horizon.
-                var u = 0.0
-                while (u <= 1.0001) {
-                    val f = r + u * (e - r)
-                    assertEquals("$label shape at u=$u", sin(PI * u), ((hy - yAt(f)) / (hy - arc)).toDouble(), 1e-4)
-                    // Evenly in time between the ends.
-                    assertEquals("$label even at u=$u", g.x(r) + (g.x(e) - g.x(r)) * u.toFloat(), g.x(f), 0.05f)
-                    u += 0.05
+                // (Round 12b, the owner's wave, 9 December 2026) Until then a fixed half sine from Shuruq to Maghrib, its ends
+                // at the real azimuths on a fixed scale (half the width 135°). Now one wave across the whole screen: across,
+                // time, evenly, the true midnight at both edges and noon in the middle; up, the Sun's own apparent height
+                // (its upper edge's) on one scale, the arch's ([SkyGeometry.kArch]): noon at the arch's top, the horizon
+                // crossed at the true sunrise and sunset. Locked here against the day's own samples, every 3 minutes of the
+                // daylight and half an hour either side; and noon, the wave's middle, against the almanac.
+                assertTrue("$label a day of the wave", g.wave)
+                val noon = s.noonFraction
+                assertEquals("$label noon at the arch's top", arc, yAt(noon), 0.01f)
+                assertEquals("$label noon in the middle", w / 2, g.x(noon), 0.01f)
+                assertEquals("$label the true midnight at the edge the Sun comes from", if (g.travel > 0) 0f else w, g.x(g.edgeStart), 0.01f)
+                assertEquals("$label the next true midnight at the other edge", if (g.travel > 0) w else 0f, g.x(g.edgeEnd), 0.01f)
+                assertEquals("$label the edges half a day from noon", 1.0, g.edgeEnd - g.edgeStart, 1e-12)
+                val k = g.kArch
+                assertEquals("$label one scale: noon's apparent height is the arch's", (hy - arc) / SkyGeometry.apparent(s.path.maxElevation).toFloat(), k, 1e-3f * k)
+                var f = r - 0.02
+                while (f <= e + 0.02) {
+                    // Evenly in time across: the screen's width a day.
+                    assertEquals("$label even at $f", w / 2 + g.travel * (f - noon).toFloat() * w, g.x(f), 0.05f)
+                    val app = SkyGeometry.apparent(s.elevationAt(f))
+                    if (app >= 0) assertEquals("$label the Sun's own height at $f", hy - k * app.toFloat(), yAt(f), 0.01f)
+                    else assertTrue("$label under the horizon at $f, as the Sun is", yAt(f) >= hy)
+                    f += 3.0 / 1440
                 }
-                assertEquals(hy, yAt(r), 0.01f); assertEquals(hy, yAt(e), 0.01f)
-                // The ends at the real azimuths, on the fixed scale (unless held at the margins).
+                // The horizon crossed at the true sunrise and sunset (the upper edge on it, -0.8333°), found here by bisection.
+                for ((near, rising) in listOf(r to true, e to false)) {
+                    var lo = near - 30.0 / 1440; var hi = near + 30.0 / 1440
+                    repeat(60) { val m = (lo + hi) / 2; if ((s.elevationAt(m) < -0.8333) == rising) lo = m else hi = m }
+                    assertEquals("$label on the horizon at the true ${if (rising) "sunrise" else "sunset"}", hy, yAt((lo + hi) / 2), 0.01f)
+                }
+                // The almanac (independent of the app's SPA) has the Sun due south (north) at the wave's middle: within the
+                // scene's six-minute samples (its noon is its highest sample) and the almanac's own minute.
                 val facing = if (c.north) 0.0 else 180.0
-                val kA = 0.5f * w / SimpleArch.HALF_SPAN.toFloat()
-                for ((t, x) in listOf(rise to g.x(r), set to g.x(e))) {
-                    val sky = wrap(almanacAz(t, c.point.latitude, c.point.longitude) - facing)
-                    val want = w / 2 + kA * sky
-                    if (want > SimpleArch.MARGIN * w && want < (1 - SimpleArch.MARGIN) * w) assertEquals("$label end at ${sky}°", sky, ((x - w / 2) / kA).toDouble(), 0.2)
-                    else assertTrue("$label held at the margin", x <= SimpleArch.MARGIN * w + 0.5f || x >= (1 - SimpleArch.MARGIN) * w - 0.5f)
-                }
+                val transit = (0..2000).map { r + it * (e - r) / 2000 }.minBy { abs(wrap(almanacAz(s.instantAt(it), c.point.latitude, c.point.longitude) - facing)) }
+                assertEquals("$label noon where the almanac has it", transit, noon, 4.0 / 1440)
                 assertTrue("$label the Sun's way", (g.x(e) - g.x(r)) * g.travel > 0f)
-                if (sz[1] == 400f) report.append(String.format("%-7s %s rise %.1f° set %.1f° from %s, width %.0f dp\n", c.name, c.date,
-                    (g.x(r) - w / 2) / kA, (g.x(e) - w / 2) / kA, if (c.north) "north" else "south", abs(g.x(e) - g.x(r)) / d))
+                if (sz[1] == 400f) report.append(String.format("%-7s %s sunrise %.0f dp, sunset %.0f dp from the middle, from %s; %.2f dp a degree\n", c.name, c.date,
+                    (g.x(r) - w / 2) / d, (g.x(e) - w / 2) / d, if (c.north) "north" else "south", k / d))
             }
             // The marks: Shuruq and Maghrib on the horizon, Fajr and Isha under it, on screen; Dhuhr near the top.
             for ((pr, t) in s.events) {
                 val m = prayerMark(s, g, s.path.fraction(t))
                 assertTrue("$label $pr on screen", m.x >= 0f && m.x <= w && m.y.isFinite())
                 when (pr) {
-                    Prayer.SHURUQ, Prayer.MAGHRIB -> assertEquals("$label $pr", hy, m.y, 0.01f)
+                    // (Round 12b) Where the Sun is at the prayer's minute: on the horizon but for the Sun's own height
+                    // then (the timetable's rounding to the minute), on the wave's scale.
+                    Prayer.SHURUQ, Prayer.MAGHRIB -> {
+                        val kw = (hy - arc) / maxOf(0.5, SkyGeometry.apparent(s.path.maxElevation)).toFloat()
+                        val off = kw * abs(SkyGeometry.apparent(s.elevationAt(s.path.fraction(t)))).toFloat()
+                        assertEquals("$label $pr", hy, m.y, off + 0.01f)
+                    }
                     Prayer.FAJR, Prayer.ISHA -> if (rise != null) assertTrue("$label $pr under the horizon", m.y > hy + 2 * d)
                     Prayer.DHUHR -> if (rise != null && set != null) assertTrue("$label Dhuhr near the top ${(m.y - arc) / d}dp", m.y - arc < 0.02f * (hy - arc))
                     else -> {}

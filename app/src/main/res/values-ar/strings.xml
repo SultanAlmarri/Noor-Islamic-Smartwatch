@@ -1609,4 +1609,10 @@
         <item quantity="many">%1$s يومًا</item>
         <item quantity="other">%1$s يوم</item>
     </plurals>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">الطقس</string>
+    <string name="wx_tab_off_title">الطقس الحقيقي متوقف</string>
+    <string name="wx_tab_off_body">شغّله لترى توقعات الطقس في المكان الذي تُحسب له مواقيت صلاتك، ولتتبع سماء الشاشة الرئيسية الغيوم والمطر والضباب والغبار الحقيقية. يُرسَل موقع المكان مقرّبًا إلى نحو 5 كيلومترات إلى Open-Meteo؛ وفي الإعدادات › الخصوصية تفصيل ذلك.</string>
+    <string name="wx_tab_turn_on">تشغيل</string>
+    <string name="wx_tab_not_now">ليس الآن</string>
 </resources>

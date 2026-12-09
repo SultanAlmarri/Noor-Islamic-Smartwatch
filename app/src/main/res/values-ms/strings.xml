@@ -1075,4 +1075,10 @@
     <string name="widget_qibla_cd">Kiblat %1$s dari utara, %2$s ke Kaabah</string>
     <string name="widget_qibla_close">Hadaplah ke Masjidil Haram</string>
     <string name="w035_exact_note">Tanpa penggera tepat, widget mungkin lewat sedikit menukar minitnya.</string>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">Cuaca</string>
+    <string name="wx_tab_off_title">Cuaca sebenar dimatikan</string>
+    <string name="wx_tab_off_body">Hidupkan untuk melihat ramalan di tempat waktu solat anda, dan supaya langit skrin utama mengikut awan, hujan, kabus dan debu yang sebenar. Kedudukan tempat itu, dibundarkan kepada kira-kira 5 km, dihantar kepada Open-Meteo; maklumat lanjut di Tetapan › Dasar privasi.</string>
+    <string name="wx_tab_turn_on">Hidupkan</string>
+    <string name="wx_tab_not_now">Bukan sekarang</string>
 </resources>

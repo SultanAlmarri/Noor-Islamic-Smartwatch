@@ -621,6 +621,12 @@ private fun momentOf(step: Int, ambient: Boolean): Double = when (step) { COVER 
 
 /** Glass over the sky that white words can be read on whatever the sky's hour (the home screen's hint has the same). */
 internal val SmokedGlass = Color(0x800B1020)
+/**
+ * (Round 12b, the owner's wave, 9 December 2026) The moment's tag's glass, a little denser: it travels beside the Sun,
+ * and on the wave a prayer's white mark can pass under its words (Asr's at eight in the morning on a small phone: 3.6:1
+ * through [SmokedGlass]). At 60 % even pure white under it leaves the words 5:1.
+ */
+private val TagGlass = Color(0x990B1020)
 /** Its edge, lit from above (the app's own glass edge, `glassEdge`). */
 private val GlassTop = Color(0x52FFFFFF)
 private val GlassLow = Color(0x14FFFFFF)
@@ -925,7 +931,7 @@ private fun MomentTag(clock: DayClock, name: (Prayer) -> String, spec: Spec, mod
     val prayer by remember(clock) { derivedStateOf { WelcomeDay.prayerAt(clock.shown) } }
     val ambient = LocalAmbientMotion.current
     Row(
-        modifier.heightIn(min = if (spec.large) 42.dp else 36.dp).clip(CircleShape).background(SmokedGlass).glassEdge(CircleShape, GlassTop, GlassLow).padding(start = 6.dp, end = 14.dp),
+        modifier.heightIn(min = if (spec.large) 42.dp else 36.dp).clip(CircleShape).background(TagGlass).glassEdge(CircleShape, GlassTop, GlassLow).padding(start = 6.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Label(prayer, ambient) { p ->

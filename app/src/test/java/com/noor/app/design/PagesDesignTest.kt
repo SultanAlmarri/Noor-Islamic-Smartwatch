@@ -195,7 +195,7 @@ class PagesDesignTest {
         Regex("Contains modified Copernicus DEM data: © DLR e\\.V\\. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved\\."),
         Regex("(Galaxy|Pixel) Watch\\S*( Pro| Classic)?( \\([0-9A-F]{4}\\))?"), Regex("Wear OS"), Regex("Galaxy Wearable"), Regex("WGS-84"),
         Regex("\\b(MP3|M4A|AAC|WAV|OGG|Opus|FLAC)\\b"), Regex("CC0|CC[ \u00A0]BY(-SA)?[ \u00A0]\\d\\.\\d"),
-        Regex("\\b[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(ae|sg|org|com|gov)\\b"), Regex("GeoNames"), Regex("timezone-boundary-builder|OpenStreetMap|ODbL"),
+        Regex("\\b[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(ae|sg|org|com|gov|int|ca|de)\\b"), Regex("GeoNames"), Regex("timezone-boundary-builder|OpenStreetMap|ODbL"),
         Regex("English"), Regex("Leave the office for the mosque"), // the language picker names English in English; a name the user gave an alarm
         // (0.36) The weather's sources, as they write themselves: the forecast, the air and the map.
         Regex("Open-Meteo|Copernicus|\\bCAMS\\b|OpenFreeMap|OpenMapTiles|Natural Earth|ECMWF|\\bNOAA\\b|EUMETSAT|Deutscher Wetterdienst|\\bDWD\\b|MOSMIX|aviationweather\\.gov|\\bMETAR\\b|\\bWMO\\b|\\bWWIS\\b"),

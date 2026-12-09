@@ -1040,4 +1040,10 @@
     <string name="widget_qibla_cd">Kıble kuzeyden %1$s, Kâbe’ye %2$s</string>
     <string name="widget_qibla_close">Mescid-i Haram’a yönelin</string>
     <string name="w035_exact_note">Tam zamanlı alarmlar olmadan widget dakikayı biraz geç değiştirebilir.</string>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">Hava</string>
+    <string name="wx_tab_off_title">Gerçek hava durumu kapalı</string>
+    <string name="wx_tab_off_body">Namaz vakitlerinizin hesaplandığı yerin tahminini görmek ve ana ekrandaki gökyüzünün gerçek bulutları, yağmuru, sisi ve tozu izlemesi için açın. Yerin konumu, yaklaşık 5 km\'ye yuvarlanarak Open-Meteo\'ya gönderilir; ayrıntılar Ayarlar › Gizlilik politikası bölümünde.</string>
+    <string name="wx_tab_turn_on">Aç</string>
+    <string name="wx_tab_not_now">Şimdi değil</string>
 </resources>

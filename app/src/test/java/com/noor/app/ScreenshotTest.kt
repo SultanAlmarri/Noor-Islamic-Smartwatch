@@ -527,7 +527,7 @@ class ScreenshotTest {
         Regex("(Galaxy|Pixel) Watch\\S*( Pro| Classic)?( \\([0-9A-F]{4}\\))?"), // a device's own name, as Android reports it
         Regex("Wear OS"), Regex("Galaxy Wearable"), Regex("WGS-84"), Regex("\\b(MP3|M4A|AAC|WAV|OGG|Opus|FLAC)\\b"), // product, standard and format names
         Regex("CC0|CC[ \u00A0]BY(-SA)?[ \u00A0]\\d\\.\\d"), // licence names
-        Regex("\\b[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(ae|sg|org|com|gov)\\b"), Regex("GeoNames"), // web addresses and the gazetteer's name
+        Regex("\\b[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(ae|sg|org|com|gov|int|ca|de)\\b"), Regex("GeoNames"), // web addresses and the gazetteer's name
         Regex("timezone-boundary-builder|OpenStreetMap|ODbL"), // the time-zone map's source and licence (0.9.7)
         // (0.27) The language control names English in English; the privacy policy names the services it speaks of.
         Regex("\\bEnglish\\b"), Regex("ArcGIS Online|Geocoder|HTTPS|\\bIP\\b|\\bkomoot\\b|\\bMUIS\\b|Google Play|\\bPlay\\b"),

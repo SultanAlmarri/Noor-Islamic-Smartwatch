@@ -1084,4 +1084,10 @@
     <string name="widget_qibla_cd">Qibla a %1$s desde el norte, %2$s hasta la Kaaba</string>
     <string name="widget_qibla_close">Oriéntate hacia Masjid al-Haram</string>
     <string name="w035_exact_note">Sin alarmas exactas, el widget puede cambiar de minuto con un poco de retraso.</string>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">Tiempo</string>
+    <string name="wx_tab_off_title">El tiempo real está desactivado</string>
+    <string name="wx_tab_off_body">Actívalo para ver el pronóstico del lugar de tus horarios de oración y para que el cielo de la pantalla de inicio siga las nubes, la lluvia, la niebla y el polvo reales. La posición del lugar, redondeada a unos 5 km, se envía a Open-Meteo; más en Ajustes › Política de privacidad.</string>
+    <string name="wx_tab_turn_on">Activar</string>
+    <string name="wx_tab_not_now">Ahora no</string>
 </resources>

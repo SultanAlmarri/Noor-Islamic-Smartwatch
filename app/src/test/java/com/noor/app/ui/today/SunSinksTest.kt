@@ -58,18 +58,27 @@ class SunSinksTest {
                 val f0 = s.path.fraction(at)
                 val where = "arch ${((hy - arc) / d).toInt()} dp $zone $date rim=${rim != null} r=$r ${if (evening) "Maghrib" else "Shuruq"}"
                 val horizon = g.horizonUnder(f0)!!
-                // The times are unchanged: the path's end stands on the horizon at Maghrib and Shuruq.
-                assertEquals("$where: the path's end", horizon, g.y(0.0, f0), 0.5f)
-                // At that moment the disc's upper edge is on the horizon: all of it under, none of it beyond.
-                assertEquals("$where: the upper edge on the horizon", horizon, g.discY(f0, r) - r, 0.5f)
-                // Shown: how much of the disc's height stands over the horizon (0..2r), from 60 minutes before to 10 after
-                // (the other way in the morning), every 15 seconds.
+                // (Round 12b, the owner's wave, 9 December 2026) The times are unchanged, and the path crosses the horizon
+                // at the true sunset and sunrise (the upper edge on it, found here by bisection); at the prayer's minute it
+                // stands where the Sun then is, off the horizon by no more than the Sun's own height then on the wave's
+                // scale (the timetable's rounding to the minute). Until then the arch's end was the prayer, exactly on the
+                // horizon, and the disc's upper edge was checked there; it is checked at the true moment, as it should be.
+                var lo = f0 - 20 * minute; var hi = f0 + 20 * minute
+                repeat(50) { val m = (lo + hi) / 2; if ((s.elevationAt(m) < -0.8333) == evening) hi = m else lo = m }
+                val truth = (lo + hi) / 2
+                val kw = (hy - arc) / maxOf(0.5, SkyGeometry.apparent(s.path.maxElevation)).toFloat()
+                assertEquals("$where: the path on the horizon at the true moment", horizon, g.y(0.0, truth), 0.05f)
+                assertEquals("$where: the path's point at the prayer", horizon, g.y(0.0, f0), kw * kotlin.math.abs(SkyGeometry.apparent(s.elevationAt(f0)).toFloat()) + 0.01f)
+                // At the true moment the disc's upper edge is on the horizon: all of it under, none of it beyond.
+                assertEquals("$where: the upper edge on the horizon", horizon, g.discY(truth, r) - r, 0.5f)
+                // Shown: how much of the disc's height stands over the horizon (0..2r), from 60 minutes before the true
+                // moment to 10 after (the other way in the morning), every 15 seconds.
                 fun shown(f: Double) = (g.horizonUnder(f)!! - (g.discY(f, r) - r)).coerceIn(0f, 2 * r)
                 // (From what shows an hour away: on the 28 dp arch the path is then less than a radius over the horizon, so the
                 // disc already stands a little into it, on the path; on the tall arch it is whole.)
-                var last = shown(f0 + (if (evening) -240 else 240) * minute / 4); var partly = 0; var k = -240
+                var last = shown(truth + (if (evening) -240 else 240) * minute / 4); var partly = 0; var k = -240
                 while (k <= 40) {
-                    val f = f0 + (if (evening) k else -k) * minute / 4
+                    val f = truth + (if (evening) k else -k) * minute / 4
                     val v = shown(f)
                     assertTrue("$where at ${k / 4.0} min: it never comes back up (sinking) ($v after $last)", v <= last + 0.01f)
                     assertTrue("$where at ${k / 4.0} min: no jump (${last - v} px of ${2 * r})", last - v <= 0.08f * 2 * r)
@@ -81,11 +90,11 @@ class SunSinksTest {
                 assertTrue("$where: partly under the horizon for at least three minutes ($partly quarter minutes)", partly >= 12)
                 // A minute before Maghrib (after Shuruq) part of it still shows (a sliver where the path is slowest at its
                 // ends: London at midsummer), and five minutes away more of it.
-                assertTrue("$where: a minute away, part of the disc shows", shown(f0 + (if (evening) -1 else 1) * minute) > 0f)
-                assertTrue("$where: five minutes away, a twentieth of the disc shows", shown(f0 + (if (evening) -5 else 5) * minute) > 0.1f * r)
+                assertTrue("$where: a minute away, part of the disc shows", shown(truth + (if (evening) -1 else 1) * minute) > 0f)
+                assertTrue("$where: five minutes away, a twentieth of the disc shows", shown(truth + (if (evening) -5 else 5) * minute) > 0.1f * r)
                 // Well up in the sky the disc is on the path. (0.33: its window is in space, up to a sixth of the arch's width:
                 // on the tall arch in Dubai some two hours of the path's travel; until then an hour and a half.)
-                val high = f0 + (if (evening) -240 else 240) * minute
+                val high = truth + (if (evening) -240 else 240) * minute
                 assertEquals("$where: four hours away, on the path", g.y(0.0, high), g.discY(high, r), 1e-3f)
                 cases++
             }

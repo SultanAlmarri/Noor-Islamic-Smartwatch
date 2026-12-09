@@ -52,6 +52,12 @@ class SunMarkTest {
                 when (p) {
                     Prayer.SHURUQ, Prayer.MAGHRIB -> {
                         assertTrue("$label $p mark ${(m.y - hy) / d} dp from the horizon", abs(m.y - hy) <= 0.6f * d)
+                        // (Round 12b, the owner's wave, 9 December 2026) The path crosses the horizon at the true sunrise and
+                        // sunset; the mark, at the prayer's minute, is off it by no more than the Sun's own height then on
+                        // the wave's scale (the timetable's rounding to the minute).
+                        val kw = (hy - arc) / maxOf(0.5, SkyGeometry.apparent(path.maxElevation)).toFloat()
+                        val off = kw * abs(SkyGeometry.apparent(scene.elevationAt(path.fraction(t)))).toFloat()
+                        if (g.wave) assertTrue("$label $p mark ${abs(m.y - hy)} px from the horizon, the Sun's height then $off px", abs(m.y - hy) <= off + 0.01f)
                         // (0.20) The land is no longer opened for the Sun (the owner rejected cut-open skylines): where it
                         // stands above the horizon at the mark, the path, drawn in front of it, shows the Sun there with
                         // a ring (LivingSky). The land's top at the mark is the one the 0.9 sky draws.

@@ -58,6 +58,20 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
     private val f: Map<Prayer, Double> = scene.events.associate { (pr, t) -> pr to scene.path.fraction(t) }
     private val noon = scene.noonFraction
     private val up = scene.path.maxElevation > -0.8333
+    /**
+     * (Round 12b) The day as one wave (the owner, 9 December 2026: "like a sine wave ... a cycle that starts from the
+     * bottom ... the very top would be noon and the very bottom would be midnight"). On any day with a sunrise and a
+     * sunset: across, time, evenly, the true midnight before at one edge, noon in the middle, the next midnight at the
+     * other edge (the way the Sun goes: right to left in the southern hemisphere); up and down, the Sun's own height
+     * ([waveY]). Polar days and nights keep the earlier drawing.
+     */
+    val wave: Boolean = up && f[Prayer.SHURUQ]?.let { it < noon } == true && f[Prayer.MAGHRIB]?.let { it > noon } == true
+    private fun waveX(t: Double): Float = (w / 2 + travel * (t - noon) * w).toFloat()
+    /** (Round 12b) The wave's even time axis at [t], not held to the screen (the finger's axis, SkyGeometry.dragX). */
+    fun axisX(t: Double): Float = waveX(t)
+    /** The fractions of the day at the screen's two edges: the true midnights on a day of the wave, else the day's ends. */
+    val edgeStart: Double get() = if (wave) noon - 0.5 else 0.0
+    val edgeEnd: Double get() = if (wave) noon + 0.5 else 1.0
     /** Sunrise and sunset (fractions of the day; outside 0..1 in a polar day), and whether there is an arch at all. */
     val rise: Double; val set: Double; val arch: Boolean
     /** The Sun up all day (no sunrise or sunset): outside the arch's day it stays on the horizon. */
@@ -69,7 +83,8 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         val start = if (travel > 0) MARGIN * w else (1 - MARGIN) * w
         val end = if (travel > 0) (1 - MARGIN) * w else MARGIN * w
         when {
-            r != null && s != null -> { rise = r; set = s; arch = true; xRise = xOfAcross(p.acrossAt(r)); xSet = xOfAcross(p.acrossAt(s)) }
+            r != null && s != null -> { rise = r; set = s; arch = true
+                xRise = if (wave) waveX(r) else xOfAcross(p.acrossAt(r)); xSet = if (wave) waveX(s) else xOfAcross(p.acrossAt(s)) }
             r != null -> { rise = r; set = 2 * noon - r; arch = true; xRise = xOfAcross(p.acrossAt(r)); xSet = w - xRise }
             s != null -> { rise = 2 * noon - s; set = s; arch = true; xSet = xOfAcross(p.acrossAt(s)); xRise = w - xSet }
             polar -> { rise = noon - 0.5; set = noon + 0.5; arch = true; xRise = start; xSet = end }
@@ -81,13 +96,54 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
     val baseSet: Float = horizonY - rimAt(xSet)
 
     /**
+     * (Round 12b) The wave's scale (px a degree): noon's height over the horizon (its apparent elevation) is the arch's.
+     * (Round 12b, the tests: [SkyGeometry.apparent] is already the upper edge's visible height, 0 at the true sunrise and
+     * sunset; a further + 0.8333° here counted the upper edge twice and put the path's horizon crossing where the Sun's
+     * centre is 1.55° down, some 3 to 7 minutes after the true sunset: SunMarkTest, SunSinksTest. The same scale as [kArch].
+     * Measured from the horizon under noon itself ([archBase]), so that noon is at the arch's top over a seen horizon too.)
+     */
+    private val kWave: Float by lazy { ((archBase - arcTopY) / max(0.5, SkyGeometry.apparent(scene.path.maxElevation))).toFloat() }
+    /**
+     * The Sun's elevation at [t], a fraction of the day that may run past midnight on either side: the day's own samples
+     * carried on, moved by the day's drift (the midnight Sun's height at the day's end against its start) so that the
+     * wave runs on without a step at the clock's midnight (until the tests, a step of up to half a pixel there).
+     */
+    private fun elevAt(t: Double): Double {
+        if (t in 0.0..1.0) return scene.elevationAt(t)
+        val drift = scene.elevationAt(1.0) - scene.elevationAt(0.0)
+        return if (t < 0.0) scene.elevationAt(t + 1.0) - drift else scene.elevationAt(t - 1.0) + drift
+    }
+    /** (Round 12b) The horizon under the wave at [t]: the seen one at sunrise and at sunset, smoothly from one to the other. */
+    private fun waveBase(t: Double): Float =
+        when { t <= rise -> baseRise; t >= set -> baseSet; else -> baseRise + (baseSet - baseRise) * smoothstep(rise, set, t).toFloat() }
+    /**
+     * (Round 12b) The wave's height at [t]: over the horizon, the Sun's apparent height (its upper edge's: 0 at the true
+     * sunrise and sunset) on [kWave]; under it, the same scale, gently held to the room under the horizon
+     * (room·(1 − e^(−depth/room)), which leaves the horizon at the same slope: no corner), deepest at the true midnight.
+     * The horizon is the seen one at sunrise and at sunset, passing smoothly from one to the other through the day.
+     */
+    private fun waveY(t: Double): Float {
+        val e = SkyGeometry.apparent(elevAt(t))
+        val base = waveBase(t)
+        if (e >= 0) return base - kWave * e.toFloat()
+        val r = max(cap, 1f)
+        return base + r * (1f - kotlin.math.exp(-kWave * (-e).toFloat() / r))
+    }
+
+    /**
      * (0.27) The arch's own vertical scale (px per degree): its height for the noon Sun's apparent elevation. NaN when
      * there is no arch, or the noon Sun is too low for a scale (under half a degree).
      */
     val kArch: Float = run {
         val noonApp = SkyGeometry.apparent(scene.path.maxElevation)
-        if (!arch || noonApp < 0.5) Float.NaN else ((baseRise + baseSet) / 2 - arcTopY) / noonApp.toFloat()
+        if (!arch || noonApp < 0.5) Float.NaN else (archBase - arcTopY) / noonApp.toFloat()
     }
+    /**
+     * The horizon the arch's height is measured from: (Round 12b) on a day of the wave the one under noon ([waveBase]: over
+     * a seen horizon whose ends differ, noon is then exactly at the arch's top; until then a fraction of a pixel off it,
+     * HorizonRimTest); else halfway between the ends' as before.
+     */
+    private val archBase: Float get() = if (wave) waveBase(noon) else (baseRise + baseSet) / 2
     /** How deep the Sun is under the horizon at [t] (degrees of apparent depression, 0 above it). */
     private fun depression(t: Double): Double = max(0.0, -SkyGeometry.apparent(scene.elevationAt(t.coerceIn(0.0, 1.0))))
     private val fajr = f[Prayer.FAJR]?.takeIf { it < rise - 1e-4 }
@@ -150,11 +206,12 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      * The fraction of the day [fraction] held to the day, or to the arch's own day where it runs past midnight (a high
      * summer's Maghrib after midnight: its mark stands at the arch's end, on the horizon).
      */
-    private fun held(fraction: Double): Double = fraction.coerceIn(min(0.0, rise), max(1.0, set))
+    private fun held(fraction: Double): Double = if (wave) fraction.coerceIn(noon - 0.5, noon + 0.5) else fraction.coerceIn(min(0.0, rise), max(1.0, set))
 
     /** Screen x of the Sun at [fraction] of the day. */
     fun x(fraction: Double): Float {
         val t = held(fraction)
+        if (wave) return waveX(t)
         if (smooth && t < rise) return edgeFrom + (xRise - edgeFrom) * (t / rise).toFloat()
         if (smooth && t > set) return xSet + (edgeTo - xSet) * ((t - set) / (1.0 - set)).toFloat()
         return when {
@@ -168,6 +225,7 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
     /** Screen y of the Sun at [fraction] of the day: the arch by day, the Sun's real depth by night. */
     fun y(fraction: Double): Float {
         val t = held(fraction)
+        if (wave) return waveY(t)
         if (!arch) {
             // Polar night: the whole day in the dip, highest at noon in the middle.
             val d = min(1f, abs(x(t) - w / 2) / (0.5f * w))
@@ -197,27 +255,20 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      * height everywhere, so Isha (18° down) stands as much deeper than Maghrib as it really is, near enough, and the curve
      * is as smooth as the Sun's own motion.
      */
-    private class Trough(private val deepest: Float, private val c: Double, private val q: Double) {
-        /** Px under the end for a depth [d] (degrees past the end's own). */
+    private class Trough(private val deepest: Float, private val q: Double) {
+        /** Px under the end for a depth [d] (degrees past the end's own): a quarter of a sine, level at the deepest. */
         fun at(d: Double): Float {
             if (q < 1e-3 || d <= 0.0) return 0f
-            val x = min(d, q)
-            return if (kotlin.math.abs(c) < 1e-6) (deepest * x / q).toFloat()
-            else (deepest * (1 - kotlin.math.exp(-c * x)) / (1 - kotlin.math.exp(-c * q))).toFloat()
+            return (deepest * kotlin.math.sin(PI / 2 * min(d, q) / q)).toFloat()
         }
         companion object {
             /**
-             * A trough [deepest] px deep at [q] degrees, leaving its end at [startSlope] px a degree: 1 − e^(−c·d),
-             * scaled, with c found so (c > 0 bends towards the bottom, c < 0 steepens; c = 0 is straight).
+             * The quarter sine that leaves its end at [startSlope] px a degree, as deep as that makes it (the arch's own
+             * curve carried on, a whole wave from midnight to midnight), but never deeper than [room] px.
              */
-            fun of(deepest: Float, q: Double, startSlope: Double): Trough {
-                if (q < 1e-3 || deepest <= 0f) return Trough(0f, 0.0, q)
-                fun slopeAt0(c: Double) = if (kotlin.math.abs(c) < 1e-9) deepest / q else deepest * c / (1 - kotlin.math.exp(-c * q))
-                var lo = -40.0 / q; var hi = 40.0 / q
-                if (startSlope <= slopeAt0(lo)) return Trough(deepest, lo, q)
-                if (startSlope >= slopeAt0(hi)) return Trough(deepest, hi, q)
-                repeat(60) { val m = (lo + hi) / 2; if (slopeAt0(m) < startSlope) lo = m else hi = m }
-                return Trough(deepest, (lo + hi) / 2, q)
+            fun of(room: Float, q: Double, startSlope: Double): Trough {
+                if (q < 1e-3 || room <= 0f) return Trough(0f, q)
+                return Trough(min((startSlope * 2 * q / PI).toFloat(), room), q)
             }
         }
     }
@@ -230,18 +281,20 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         val endT = if (rising) rise else set
         val edgeT = if (rising) 0.0 else 1.0
         val dep0 = if (rising) depRise else depSet
-        val q = max(0.0, depression(edgeT) - dep0)
-        val deepest = min((kArch * q).toFloat(), cap)
+        // The deepest the Sun goes between the arch's end and the edge (at the true midnight, or the edge's if that
+        // comes first), past the end's own depth.
+        var q = 0.0
+        for (i in 1..96) q = max(q, depression(endT + (edgeT - endT) * i / 96.0) - dep0)
         // The arch's slope at its end (px down a px across) ...
         val spanX = max(1f, abs(xSet - xRise))
         val archSlope = if (rising) (PI * (baseRise - arcTopY) - (baseSet - baseRise)) / spanX else (PI * (baseSet - arcTopY) + (baseSet - baseRise)) / spanX
-        // ... and the night's pace across and the Sun's rate of going down just past the end (per fraction of the day).
+        // ... and the night's pace across and the Sun's rate of going down just past the end (degrees per fraction of the day).
         val across = abs(if (rising) (xRise - edgeFrom) / rise else (edgeTo - xSet) / (1.0 - set))
         val step = 2.0 / (24 * 60)
         val t1 = if (rising) endT - step else endT + step
         val rate = (depression(t1) - dep0) / step
-        if (rate <= 1e-6) return Trough.of(deepest, q, deepest / max(q, 1e-3))
-        return Trough.of(deepest, q, max(0.0, archSlope.toDouble()) * across / rate)
+        if (rate <= 1e-6) return Trough.of(cap, q, cap / max(q, 1e-3))
+        return Trough.of(cap, q, max(0.0, archSlope.toDouble()) * across / rate)
     }
     private val troughMorning: Trough? = trough(rising = true)
     private val troughEvening: Trough? = trough(rising = false)
@@ -261,6 +314,9 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         if (if (t < noon) !risesHere else !setsHere) return null
         if (t < rise) return baseRise
         if (t > set) return baseSet
+        // (Round 12b, the tests: the wave's own horizon, which passes from one end's to the other's smoothly; until then this
+        // stayed the straight line, a hair off the one the wave stands on wherever the two ends' horizons differ.)
+        if (wave) return waveBase(t)
         val u = ((t - rise) / (set - rise)).toFloat()
         return baseRise + (baseSet - baseRise) * u
     }
@@ -320,7 +376,10 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      * up to 8 reference radii. 0.33's rule ([SunSink.Shape]) is worked out for each visible Sun's radius.
      */
     private fun sink(end: Double, rising: Boolean): Sink {
-        val at = crossing(end, rising)?.takeIf { if (rising) it in end..noon else it in noon..end } ?: end
+        // (Round 12b, the tests: on its own half of the day. Until then only between the prayer and noon: where the
+        // timetable's minute put Maghrib a few seconds before the true sunset (Shuruq after the true sunrise) the sink
+        // went to the prayer's moment instead, its upper edge up to a few pixels off the horizon at the true one.)
+        val at = crossing(end, rising)?.takeIf { if (rising) it < noon else it > noon } ?: end
         val lead = max(0f, (horizonUnder(at) ?: y(at)) - y(at))
         val minute = 1.0 / (24 * 60)
         // The path's pace at its end (px a minute, on the arch's side of the moment) and its way down there.
@@ -420,34 +479,77 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         val t = held(fraction)
         val evening = t >= noon
         val sk = (if (evening) sinkSet else sinkRise) ?: return null
-        val h = (if (evening) baseSet else baseRise)
-        val lead = underBy(sk.at, h + r, evening)
-        val tau = if (evening) t + lead * smoothstep(sk.at - 2 * lead, sk.at, t)
-            else t - lead * (1.0 - smoothstep(sk.at, sk.at + 2 * lead, t))
+        val h = horizonUnder(sk.at) ?: (if (evening) baseSet else baseRise)
+        // (Where the path never goes a whole radius under the horizon, as on the far north's nights in May, the disc
+        // stays on it: it fades with the Sun's real height instead.)
+        val lead = underBy(sk.at, h + r, evening) ?: run {
+            // (Round 12c) A shallow night (a small arch in London's June, the far north): the path never goes a whole
+            // radius under the horizon, so the disc cannot set along it. It keeps to the path and, over the last
+            // [SINK_MINUTES], sinks straight down under it by what is missing, so its upper edge still meets the horizon
+            // at the true moment, and stays that far under the path while the Sun is down (hidden by the land).
+            val win = SINK_MINUTES / (24 * 60)
+            val ramp = if (evening) smoothstep(sk.at - win, sk.at, t) else 1.0 - smoothstep(sk.at, sk.at + win, t)
+            return x(t) to y(t) + (h + r - y(sk.at)).coerceAtLeast(0f) * ramp.toFloat()
+        }
+        // The disc keeps to the path's own line throughout. Only its pace along it changes: over the last few minutes
+        // before the true sunset (the first after the true sunrise) it moves on ahead along the path by [lead], so its
+        // upper edge meets the horizon at the true moment, as quickly as the real Sun goes down, not 20 minutes late.
+        val win = minOf(2 * lead, SINK_MINUTES / (24 * 60))
+        val s = if (evening) smoothstep(sk.at - win, sk.at, t) else 1.0 - smoothstep(sk.at, sk.at + win, t)
+        if (s <= 0.0) return x(t) to y(t)
+        if (s >= 1.0) { val tau = if (evening) t + lead else t - lead; return x(tau) to y(tau) }
+        // (Round 12b, the tests) Within the window the sink is paced by its depth, not by the time along the path: the disc
+        // goes on along the path to where the path is as deep as the sink has it by now (the path's own height at the
+        // moment, carried by the smoothstep to a radius under the horizon), exactly as the shallow night's straight drop
+        // above paces it. Until then the time along the path went by the smoothstep, so what showed of the disc followed
+        // the path's shape: where the path stays within a radius of the horizon for hours (London at midsummer on a
+        // common phone's arch, a lead of three hours) the disc ran ahead to that nearly level stretch at once and was all
+        // but under a minute before the true moment (2 % of it showing; SunSetsGentlyTest locks a twentieth). Now as much
+        // of it shows in the last minutes on every path; it never leaves the path, and the ends are as before.
+        val target = y(t) + (h + r - y(t)) * s.toFloat()
+        var lo = if (evening) t else sk.at - lead
+        var hi = if (evening) sk.at + lead else t
+        // (The path goes down all evening and comes up all morning: one point is that deep.)
+        repeat(36) { val mid = (lo + hi) / 2; if (evening == (y(mid) >= target)) hi = mid else lo = mid }
+        val tau = (lo + hi) / 2
         return x(tau) to y(tau)
     }
 
     /**
      * (Round 12) How long after the true sunset (before the true sunrise, [evening] false) the path's point is [depthY]
-     * (px, the disc's centre one radius under the horizon), a fraction of the day; kept for the radii asked.
+     * (px, the disc's centre one radius under the horizon), a fraction of the day, found to a hundredth of a second; null
+     * when the path does not go that deep before midnight. Kept for the radii asked.
      */
-    private fun underBy(at: Double, depthY: Float, evening: Boolean): Double {
+    private fun underBy(at: Double, depthY: Float, evening: Boolean): Double? {
         val key = depthY * (if (evening) 1f else -1f)
-        synchronized(unders) { unders[key]?.let { return it } }
+        synchronized(unders) { if (unders.containsKey(key)) return unders[key] }
         val m = 1.0 / (24 * 60 * 4)
+        // (Round 12b, the tests: on a day of the wave, as far as its edge, the true midnight, which may come after the
+        // clock's (before it, in the morning); until then the evening's search stopped at the clock's midnight and the
+        // morning's at its start, so the same night could set one way and rise the other: London in June.)
+        val end = if (evening) (if (wave) edgeEnd else 1.0) - at else at - (if (wave) edgeStart else 0.0)
         var k = 0
-        while (k < 4 * 180) { val tt = if (evening) at + k * m else at - k * m; if (y(tt) >= depthY) break; k++ }
-        val v = k * m
-        synchronized(unders) { if (unders.size > 16) unders.clear(); unders[key] = v }
-        return v
+        var found: Double? = null
+        while (k * m <= end) {
+            if (y(if (evening) at + k * m else at - k * m) >= depthY) {
+                var lo = maxOf(0, k - 1) * m; var hi = k * m
+                repeat(30) { val mid = (lo + hi) / 2; if (y(if (evening) at + mid else at - mid) >= depthY) hi = mid else lo = mid }
+                found = hi; break
+            }
+            k++
+        }
+        synchronized(unders) { if (unders.size > 16) unders.clear(); unders[key] = found }
+        return found
     }
-    private val unders = HashMap<Float, Double>()
+    private val unders = HashMap<Float, Double?>()
 
     private fun smoothstep(a: Double, b: Double, x: Double): Double { val k = ((x - a) / (b - a)).coerceIn(0.0, 1.0); return k * k * (3 - 2 * k) }
 
     companion object {
         /** Degrees of azimuth across half the screen's width: the widest ordinary day fits (Dubai's June, ±117°). */
         const val HALF_SPAN = 135.0
+        /** (Round 12) The minutes over which the Sun moves on ahead along its path to set at the true moment ([onPath]). */
+        const val SINK_MINUTES = 4.0
         const val MARGIN = 0.03f
         const val EDGE = 0.04f
         const val GAP = 0.03f

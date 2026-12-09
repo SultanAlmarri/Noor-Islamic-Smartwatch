@@ -1069,4 +1069,10 @@
     <string name="widget_qibla_cd">Kiblat %1$s dari utara, %2$s ke Ka’bah</string>
     <string name="widget_qibla_close">Menghadaplah ke Masjidilharam</string>
     <string name="w035_exact_note">Tanpa alarm tepat waktu, widget mungkin sedikit terlambat mengganti menitnya.</string>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">Cuaca</string>
+    <string name="wx_tab_off_title">Cuaca nyata nonaktif</string>
+    <string name="wx_tab_off_body">Aktifkan untuk melihat prakiraan di tempat waktu salat Anda, dan agar langit layar utama mengikuti awan, hujan, kabut, dan debu yang nyata. Posisi tempat itu, dibulatkan hingga sekitar 5 km, dikirim ke Open-Meteo; selengkapnya di Setelan › Kebijakan privasi.</string>
+    <string name="wx_tab_turn_on">Aktifkan</string>
+    <string name="wx_tab_not_now">Nanti saja</string>
 </resources>

@@ -1011,4 +1011,10 @@
     <string name="widget_qibla_cd">قبلہ شمال سے %1$s، کعبہ تک %2$s</string>
     <string name="widget_qibla_close">مسجد الحرام کی طرف رخ کریں</string>
     <string name="w035_exact_note">درست وقت کے الارمز کے بغیر ویجیٹ کا منٹ کچھ تاخیر سے بدل سکتا ہے۔</string>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">موسم</string>
+    <string name="wx_tab_off_title">اصل موسم بند ہے</string>
+    <string name="wx_tab_off_body">اپنے اوقاتِ نماز والی جگہ کی پیشگوئی دیکھنے اور ہوم اسکرین کے آسمان کو اصل بادلوں، بارش، دھند اور گرد کے مطابق چلانے کے لیے اسے آن کریں۔ جگہ کا مقام، تقریباً 5 کلومیٹر تک گول کر کے، Open-Meteo کو بھیجا جاتا ہے؛ مزید تفصیل ترتیبات › رازداری کی پالیسی میں۔</string>
+    <string name="wx_tab_turn_on">آن کریں</string>
+    <string name="wx_tab_not_now">ابھی نہیں</string>
 </resources>

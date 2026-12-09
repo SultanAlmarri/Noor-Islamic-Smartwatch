@@ -46,6 +46,9 @@ import kotlin.math.sqrt
  * - three minutes before, half of it shows, or it turns as sharply as allowed (on the common phone's arch about a third
  *   shows: its path's centre is a pixel or two over the horizon by then); at least a sixth shows three minutes before
  *   and a twentieth a minute before (outside Tromsø), and a pixel of a 3x screen a minute before everywhere.
+ * (Round 12b, the owner's wave, 9 December 2026: since round 12 the disc keeps to its path, moving on ahead along it over
+ * the last SimpleArch.SINK_MINUTES; its track is now taken where it is drawn, (discX, discY), measured over its own dp of
+ * travel, and round 3's "half, or the sharpest turn" trade is replaced by the path-rule's own lock. See theSunLeavesItsPathGently.)
  */
 class SunSetsGentlyTest {
     private fun config(place: GeoPoint, zone: String, profile: String) = WatchConfig(point = place, zoneId = zone, placeEn = "x", placeAr = null, fromGps = false,
@@ -114,14 +117,35 @@ class SunSetsGentlyTest {
         return worst
     }
 
+    /**
+     * (Round 12b) The greatest turning of [track] over one dp of its own travel across (degrees), from [from] to [to]:
+     * sampled every two seconds, its direction over each dp it moves across against the next dp's.
+     */
+    private fun turnPerOwnDp(track: Track, from: Double, to: Double): Double {
+        val n = (abs(to - from) * 86400 / 2).toInt().coerceAtLeast(1)
+        var anchor = track.at(from); var last = Double.NaN; var worst = 0.0
+        for (i in 1..n) {
+            val f = from + (to - from) * i / n
+            val p = track.at(f)
+            if (abs(p[0] - anchor[0]) >= d) {
+                val a = atan2(p[1] - anchor[1], abs(p[0] - anchor[0])) * 180 / PI
+                if (!last.isNaN() && abs(a - last) > worst) { worst = abs(a - last); worstAt = String.format(java.util.Locale.ROOT, "%.2f min from the end, from %.1f° to %.1f° at (%.1f, %.1f)", (to - f) * 1440, last, a, p[0], p[1]) }
+                last = a; anchor = p
+            }
+        }
+        return worst
+    }
+    /** Where [turnPerOwnDp] last found its greatest turning (for the failure's message). */
+    private var worstAt = ""
+
     /** The visible Sun's radius at each level (px; [SunSink]): the real sky's disc, the Canvas core, the GPU disc, the low pale disc's two ends. */
     private fun radii(s: FloatArray) = listOf("high" to 0.0135f * SunLift.FOCAL * s[0], "core" to SunSink.CORE_DP * d, "gpu" to SunSink.GPU_DISC_DP * d, "low7" to 7f * d, "low8.5" to 8.5f * d)
 
     @Test fun theSunLeavesItsPathGently() {
         val report = StringBuilder("place date arch rim level set|rise: window (r, min), final angle; turning per dp (deg) round 3 / round 2 / 0.32 / the arch's top; shown at -3 and -1 min (share of the visible Sun's height) round 3 / round 2 / 0.32; half under, and its top on the horizon (min before the true moment; 0 = at it) round 3 / round 2 / 0.32\n")
-        var cases = 0; var hooks32 = 0; var owners = 0; var worstRatio = 0.0; var worst = 0.0
+        var cases = 0; var hooks32 = 0; var owners = 0; var worstRatio = 0.0; var worst = 0.0; var drops = 0
         val failures = ArrayList<String>()
-        fun check(ok: Boolean, what: () -> String) { if (!ok && failures.size < 40) failures += what() }
+        fun check(ok: Boolean, what: () -> String) { if (!ok && failures.size < 400) failures += what() }
         for (s in screens) for (rim in listOf<FloatArray?>(null, HorizonRim.DUNES_HIGH, HorizonRim.MEADOW_HIGH)) for (p in places) for (date in p.dates) {
             val sc = scene(p, date, rim)
             val g = geometry(sc, s); val g32 = geometry(sc, s, SunSink.Rule.TIMED_032); val g2 = geometry(sc, s, SunSink.Rule.WINDOW_033A)
@@ -154,13 +178,40 @@ class SunSetsGentlyTest {
                     assertTrue("$where: it never comes back up (${v} after $last)", v <= last + 0.01f)
                     last = v; f -= dir * m / 4
                 }
-                fun turn(gg: SkyGeometry, rr: Float = r) = turnPerDp({ ff -> doubleArrayOf(gg.x(ff).toDouble(), gg.discY(ff, rr).toDouble()) }, from, t, across)
+                // (Round 12b, the owner's wave, 9 December 2026) The track is where the disc is drawn, across and up: (discX,
+                // discY). Until round 12 the disc's x was always the path's at the moment (the earlier rules sank it under
+                // the path in place), and this took x from the path; since round 12 (SunSink.Rule.ON_PATH) the disc keeps
+                // to the path's own line but moves on ahead along it over the last SINK_MINUTES, so the path's x at the
+                // moment paired with the disc's y made a hook that is drawn nowhere (64° a dp on the 28 dp arch).
+                // And since the disc then moves faster than the path, the new track is measured over each dp of its own
+                // travel across, sampled every two seconds (a step of the path's dp would be some ten of the disc's).
+                // (Round 12b, the owner's wave) Where the night is shallow (the path never goes a whole radius under the
+                // horizon: the common phone's arch in London's and Oslo's summer, and under a seen horizon in Dubai and
+                // Sydney too), the owner's design has the disc drop straight down under its path, by at most a radius,
+                // over the last SimpleArch.SINK_MINUTES (the path moves about a dp across in them): a corner by design,
+                // not a hook. There the turn is measured up to that drop, and the drop is locked for what it must be:
+                // straight down in the path's own column, deepening one way only, never more than a radius.
+                val dropped = abs(g.discX(t, r) - g.x(t)) < 0.01f && g.discY(t, r) - g.y(0.0, t) > 0.5f
+                val until = if (dropped) t + dir * (SimpleArch.SINK_MINUTES + 0.5) * m else t
+                fun turn(gg: SkyGeometry, rr: Float = r) =
+                    if (gg === g) turnPerOwnDp({ ff -> doubleArrayOf(gg.discX(ff, rr).toDouble(), gg.discY(ff, rr).toDouble()) }, from, until)
+                    else turnPerDp({ ff -> doubleArrayOf(gg.discX(ff, rr).toDouble(), gg.discY(ff, rr).toDouble()) }, from, t, across)
                 // (0.32 drew the Canvas sky's white core at its 7 dp disc's centre: that is the track it was seen on.)
-                val new = turn(g); val old = turn(g32, rc); val r2 = turn(g2, rc)
+                val new = turn(g); val newAt = worstAt; val old = turn(g32, rc); val r2 = turn(g2, rc)
                 // The arch's own: its top's turning per dp (the greatest along it).
                 val arch = turnPerDp({ ff -> doubleArrayOf(g.x(ff).toDouble(), g.y(0.0, ff).toDouble()) }, g.rise + 0.02, g.set - 0.02, abs(g.x(0.5 * (g.rise + g.set) + m) - g.x(0.5 * (g.rise + g.set))) / m)
                 val bound = maxOf(TURN_PER_DP, 1.1 * arch)
-                check(new <= bound) { "$where: a turn of ${"%.2f".format(new)}° over a dp (bound ${"%.1f".format(bound)}°; the arch's own top: ${"%.2f".format(arch)}°)" }
+                check(new <= bound) { "$where: a turn of ${"%.2f".format(new)}° over a dp (bound ${"%.1f".format(bound)}°; the arch's own top: ${"%.2f".format(arch)}°), $newAt${if (dropped) " (before its drop)" else ""}" }
+                if (dropped) {
+                    drops++
+                    var lastUnder = -1f; var ff = until
+                    while ((t - ff) * (-dir) >= -1e-12) {
+                        val under = g.discY(ff, r) - g.y(0.0, ff)
+                        check(abs(g.discX(ff, r) - g.x(ff)) < 0.01f) { "$where: dropping, the disc left the path's column by ${g.discX(ff, r) - g.x(ff)} px" }
+                        check(under >= lastUnder - 0.01f && under <= r + 0.01f) { "$where: dropping, ${"%.2f".format(under)} px under its path (before ${"%.2f".format(lastUnder)}; its radius ${"%.1f".format(r)})" }
+                        lastUnder = under; ff -= dir * m / 12
+                    }
+                }
                 val owner = s === screens[0] && rim == null && p.name in setOf("dxb", "lon", "sin", "syd")
                 if (owner) { owners++; if (old > bound) hooks32++ }
                 // 4. The visible Sun stays up until close to the true moment: its top over the horizon until half a minute
@@ -170,18 +221,26 @@ class SunSetsGentlyTest {
                 // (Round 3: half of it three minutes before wherever the turn allowed lets it; where not (a common phone's arch:
                 // its path's centre is a pixel or two over the horizon by then), it turns as sharply as allowed, and at least
                 // a sixth of it shows three minutes before, a twentieth a minute before.)
-                val allowed = SunSink.TURN_PER_REF / (SunSink.REF_RADIUS * s[0] / d)
+                // (Round 12b, the owner's wave, 9 December 2026) "Half of it, or the sharpest turn allowed" was round 3's
+                // trade (SunSink.Rule.VISIBLE: the disc left its path on a turn of its own, the sharper the more of it
+                // showed). Since round 12 (ON_PATH) it never leaves its path, so there is no turn to trade: what is kept is
+                // what shows (a sixth three minutes before, a twentieth a minute before), and in its place the rule's own
+                // lock: until SimpleArch.SINK_MINUTES before the true moment the disc is exactly the path's point of
+                // that moment, and from then on (to the moment) more of it shows the earlier it is.
                 if (p.name != "tos") {
-                    check(three >= SunSink.SHOWN_AT_CHECK - 1e-3 || new >= 0.95 * allowed) { "$where: three minutes before, ${"%.0f".format(100 * three)}% of it shows, its turn ${"%.1f".format(new)}° a dp (allowed ${"%.1f".format(allowed)}°)" }
                     check(three >= 1.0 / 6) { "$where: three minutes before, ${"%.0f".format(100 * three)}% of it shows" }
                     check(one >= 0.05) { "$where: a minute before, ${"%.0f".format(100 * one)}% of it shows" }
                 }
+                check(three >= one) { "$where: three minutes before ${"%.0f".format(100 * three)}% shows, a minute before ${"%.0f".format(100 * one)}%" }
+                val before = t + dir * (SimpleArch.SINK_MINUTES + 0.25) * m
+                check(abs(g.discX(before, r) - g.x(before)) < 0.01f && abs(g.discY(before, r) - g.y(0.0, before)) < 0.01f) {
+                    "$where: ${SimpleArch.SINK_MINUTES} minutes before, the disc off the path's point (${g.discX(before, r) - g.x(before)}, ${g.discY(before, r) - g.y(0.0, before)})" }
                 // 5. A minute before the true moment at least a pixel of a 3x screen shows (0.875 px here, 2.625 px a dp).
                 check(shown(g, t + dir * m) >= 0.875f) { "$where: a minute before, ${"%.2f".format(shown(g, t + dir * m))} px shows" }
                 // When it is half under, and when its top touches the horizon (minutes before the true moment).
                 fun under(gg: SkyGeometry, share: Float): Double { var k = 0.0; while (k < 120 && shown(gg, t + dir * k * m) <= share * 2 * r + 1e-3f) k += 0.25; return k }
                 val e = t; val near = t + dir * m
-                val finalAngle = atan2(abs((g.discY(e, r) - g.discY(near, r)).toDouble()), abs((g.x(e) - g.x(near)).toDouble())) * 180 / PI
+                val finalAngle = atan2(abs((g.discY(e, r) - g.discY(near, r)).toDouble()), abs((g.discX(e, r) - g.discX(near, r)).toDouble())) * 180 / PI
                 if (s === screens[0] || level == "high")
                     report.append("$where: ${"%.1f".format(window / r)} r, ${"%.0f".format(minutes)} min, ${"%.0f".format(finalAngle)}°; " +
                         "turn ${"%.1f".format(new)} / ${"%.1f".format(r2)} / ${"%.1f".format(old)} / arch ${"%.2f".format(arch)}; " +
@@ -200,6 +259,8 @@ class SunSetsGentlyTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
         println("SunSetsGentlyTest: $cases cases; the greatest turning ${"%.2f".format(worst)}° a dp; at most ${"%.2f".format(worstRatio)} of 0.32's")
         assertTrue("$cases cases", cases >= 1300)
+        // (Round 12b) How many cases drop straight down on a shallow night (told, for the record).
+        println("SunSetsGentlyTest: $drops of $cases cases drop straight down on a shallow night")
         println("SunSetsGentlyTest: 0.32 over the bound in $hooks32 of $owners owner's cases")
         // (The lock bites: 0.32's dive breaks it in every case on the common phone's arch over the level horizon.)
         assertEquals("0.32's hook over the bound in every owner's case", owners, hooks32)
@@ -240,13 +301,13 @@ class SunSetsGentlyTest {
             // The disc every minute (0.33).
             for (k in -90..5) {
                 val ff = t + (if (evening) k else -k) * m
-                img.circle(px(g.x(ff).toDouble()), py(g.discY(ff, r).toDouble()), r * scale, 0xFFE0A0, 0.18f)
+                img.circle(px(g.discX(ff, r).toDouble()), py(g.discY(ff, r).toDouble()), r * scale, 0xFFE0A0, 0.18f)
             }
             for (k in -1800..100) {
                 val a = t + (if (evening) k else -k) * m / 20; val b = t + (if (evening) k + 1 else -k - 1) * m / 20
                 img.line(px(g32.x(a).toDouble()), py(g32.discY(a, r).toDouble()), px(g32.x(b).toDouble()), py(g32.discY(b, r).toDouble()), 0xEB5050, 1f)
                 img.line(px(g2.x(a).toDouble()), py(g2.discY(a, r).toDouble()), px(g2.x(b).toDouble()), py(g2.discY(b, r).toDouble()), 0xFFC440, 1f)
-                img.line(px(g.x(a).toDouble()), py(g.discY(a, r).toDouble()), px(g.x(b).toDouble()), py(g.discY(b, r).toDouble()), 0xFFFFFF, 1f)
+                img.line(px(g.discX(a, r).toDouble()), py(g.discY(a, r).toDouble()), px(g.discX(b, r).toDouble()), py(g.discY(b, r).toDouble()), 0xFFFFFF, 1f)
             }
             img.save(File(out, "sun_gently_${p.name}_${if (si == 0) "28dp" else "tall"}_${if (evening) "set" else "rise"}.png"))
         }

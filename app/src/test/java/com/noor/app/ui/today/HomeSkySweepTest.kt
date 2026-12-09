@@ -77,16 +77,45 @@ class HomeSkySweepTest {
                     val g = view.geometry
                     val where = "${p.name} $date ${w.toInt()}"
                     fun bad(s: String) { if (problems.size < 40) problems += "$where: $s" }
-                    val hy = h * layout.horizon; val top = h * layout.arcTop; val ground = h * layout.ground
+                    val top = h * layout.arcTop; val ground = h * layout.ground
+                    // (Round 12b, the owner's wave, 9 December 2026) The path's height where the disc is drawn across: on a
+                    // day of the wave x is time, evenly; on the others (polar days and nights, a day the Sun only rises or
+                    // only sets) the path's point nearest the disc's x among those drawn every quarter minute.
+                    val noon = scene.noonFraction
+                    val fs = DoubleArray(4 * 1440 + 1) { g.edgeStart + it * (g.edgeEnd - g.edgeStart) / (4 * 1440) }
+                    val xs by lazy { FloatArray(fs.size) { g.x(fs[it]) } }; val ys by lazy { FloatArray(fs.size) { g.y(0.0, fs[it]) } }
+                    fun pathUnder(dx: Float, dy: Float): Float {
+                        if (g.wave) return dy - g.y(0.0, noon + g.travel * (dx - w / 2) / w.toDouble())
+                        // (The segment across dx whose height is nearest the disc's: it may be on the path at any moment.)
+                        var best = Float.NaN
+                        for (j in 0 until fs.size - 1) {
+                            val a = xs[j]; val b = xs[j + 1]
+                            if (dx < minOf(a, b) - 1e-3f || dx > maxOf(a, b) + 1e-3f) continue
+                            val yy = if (abs(b - a) < 1e-6f) minOf(ys[j], ys[j + 1]) else ys[j] + (ys[j + 1] - ys[j]) * (dx - a) / (b - a)
+                            if (best.isNaN() || abs(dy - yy) < abs(best)) best = dy - yy
+                        }
+                        return best
+                    }
                     var i = -10
                     while (i <= 1450) {
                         val f = i / 1440.0
-                        val x = g.x(f); val y = g.y(0.0, f); val disc = g.discY(f, 20f)
-                        if (!x.isFinite() || !y.isFinite() || !disc.isFinite()) bad("not finite at $f: $x $y $disc")
+                        val x = g.x(f); val y = g.y(0.0, f); val disc = g.discY(f, 20f); val discX = g.discX(f, 20f)
+                        if (!x.isFinite() || !y.isFinite() || !disc.isFinite() || !discX.isFinite()) bad("not finite at $f: $x $y $disc $discX")
                         else {
                             if (x < -0.05f * w || x > 1.05f * w) bad("x off the screen at $f: $x")
+                            if (discX < -0.05f * w || discX > 1.05f * w) bad("the disc off the screen at $f: $discX")
                             if (y < top - 1f || y > ground + 1f) bad("y off the header at $f: $y (top $top, ground $ground)")
-                            if (disc < y - 1e-3f || disc > y + 20f + (hy - top) + 1f) bad("disc off its path at $f: $disc for $y")
+                            if (disc < top - 1f || disc > ground + 20f + 1f) bad("the disc off the header at $f: $disc (top $top, ground $ground)")
+                            // (Round 12b) The disc keeps to its path's own line, but not at the same moment (until then this
+                            // compared it with the path's point at the same moment): over the last minutes before the true
+                            // sunset (after the true sunrise) it moves on ahead (stays behind) along the path, so that its
+                            // upper edge meets the horizon at the true moment, and keeps that lead through the night. So,
+                            // where it is drawn across: on the path; or, where the night is too shallow for it to set along
+                            // the path, at most its radius straight under it; never over it.
+                            val under = if (abs(discX - x) < 1e-3f) disc - y else pathUnder(discX, disc)
+                            if (under.isNaN()) bad("no path where the disc is at $f: $discX")
+                            else if (under < -0.05f) bad("the disc ${-under} px over its path at $f")
+                            else if (under > 20f + 1f) bad("the disc $under px under its path at $f (more than its radius)")
                         }
                         val k = g.sinkAt(f)
                         if (!(k in 0f..1f)) bad("sink $k at $f")

@@ -1097,4 +1097,10 @@
     <string name="widget_qibla_cd">Кибла %1$s от севера, %2$s до Каабы</string>
     <string name="widget_qibla_close">Повернитесь к Заповедной мечети</string>
     <string name="w035_exact_note">Без точных будильников виджет может менять минуту с небольшой задержкой.</string>
+    <!-- (0.36) The Weather tab -->
+    <string name="tab_weather">Погода</string>
+    <string name="wx_tab_off_title">Реальная погода выключена</string>
+    <string name="wx_tab_off_body">Включите её, чтобы видеть прогноз для места ваших времён молитвы, а небо на главном экране следовало за настоящими облаками, дождём, туманом и пылью. Положение места, округлённое примерно до 5 км, отправляется в Open-Meteo; подробнее в разделе Настройки › Политика конфиденциальности.</string>
+    <string name="wx_tab_turn_on">Включить</string>
+    <string name="wx_tab_not_now">Не сейчас</string>
 </resources>
