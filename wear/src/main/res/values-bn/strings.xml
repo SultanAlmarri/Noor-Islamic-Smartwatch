@@ -167,4 +167,30 @@
     <string name="ago_min">%1$s মিনিট আগে</string>
     <string name="ago_hours">%1$s ঘণ্টা আগে</string>
     <string name="ago_days">%1$s দিন আগে</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string name="wxg_name">আবহাওয়া</string>
+    <string name="wxg_clear_day">রৌদ্রোজ্জ্বল</string>
+    <string name="wxg_clear_night">পরিষ্কার</string>
+    <string name="wxg_partly">আংশিক মেঘলা</string>
+    <string name="wxg_mostly">বেশিরভাগ মেঘলা</string>
+    <string name="wxg_cloudy">মেঘলা</string>
+    <string name="wxg_fog">কুয়াশা</string>
+    <string name="wxg_haze">ধুলোময়</string>
+    <string name="wxg_drizzle">গুঁড়ি গুঁড়ি বৃষ্টি</string>
+    <string name="wxg_rain">বৃষ্টি</string>
+    <string name="wxg_showers">পশলা বৃষ্টি</string>
+    <string name="wxg_snow">তুষারপাত</string>
+    <string name="wxg_thunder">বজ্রঝড়</string>
+    <string name="wxg_unknown">আবহাওয়া</string>
+    <string name="wxg_high_low">উচ্চ:%1$s নিম্ন:%2$s</string>
+    <string name="wxg_updated">হালনাগাদ %1$s</string>
+    <string name="wxg_off">আপনার ফোনে আসল আবহাওয়া বন্ধ আছে</string>
+    <string name="wxg_none">এখনো আপনার ফোন থেকে আবহাওয়া আসেনি</string>
+    <string name="wxg_stale">%1$s থেকে হালনাগাদ হয়নি</string>
+    <string name="wxg_stale_hint">হালনাগাদ করতে আপনার ফোনে Minhad খুলুন</string>
+    <string name="wxg_feels">অনুভূত %1$s</string>
+    <string name="wxg_cd_now">%1$s-এ আবহাওয়া: %2$s, %3$s</string>
+    <string name="wxg_cd_hl">সর্বোচ্চ %1$s, সর্বনিম্ন %2$s</string>
+    <string name="wxg_high">উচ্চ:%1$s</string>
+    <string name="wxg_low">নিম্ন:%1$s</string>
 </resources>

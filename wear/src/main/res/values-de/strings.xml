@@ -183,4 +183,30 @@
     <string name="ago_min">vor %1$s min</string>
     <string name="ago_hours">vor %1$s h</string>
     <string name="ago_days">vor %1$s T.</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string name="wxg_name">Wetter</string>
+    <string name="wxg_clear_day">Sonnig</string>
+    <string name="wxg_clear_night">Klar</string>
+    <string name="wxg_partly">Teilweise bewölkt</string>
+    <string name="wxg_mostly">Überwiegend bewölkt</string>
+    <string name="wxg_cloudy">Bewölkt</string>
+    <string name="wxg_fog">Nebel</string>
+    <string name="wxg_haze">Staubig</string>
+    <string name="wxg_drizzle">Nieselregen</string>
+    <string name="wxg_rain">Regen</string>
+    <string name="wxg_showers">Schauer</string>
+    <string name="wxg_snow">Schnee</string>
+    <string name="wxg_thunder">Gewitter</string>
+    <string name="wxg_unknown">Wetter</string>
+    <string name="wxg_high_low">H:%1$s T:%2$s</string>
+    <string name="wxg_updated">Aktualisiert: %1$s</string>
+    <string name="wxg_off">Echtes Wetter ist auf Ihrem Telefon aus</string>
+    <string name="wxg_none">Noch kein Wetter von Ihrem Telefon</string>
+    <string name="wxg_stale">Nicht aktualisiert seit %1$s</string>
+    <string name="wxg_stale_hint">Öffnen Sie Minhad auf Ihrem Telefon, um es zu aktualisieren</string>
+    <string name="wxg_feels">Gefühlt %1$s</string>
+    <string name="wxg_cd_now">Wetter in %1$s: %2$s, %3$s</string>
+    <string name="wxg_cd_hl">Höchstwert %1$s, Tiefstwert %2$s</string>
+    <string name="wxg_high">H:%1$s</string>
+    <string name="wxg_low">T:%1$s</string>
 </resources>

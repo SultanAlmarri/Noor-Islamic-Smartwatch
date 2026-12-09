@@ -166,4 +166,19 @@
     <string name="core_steps_unit">pas</string>
 
     <string name="core_palestine">Palestine</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string-array name="core_prayers_genitive">
+        <item>Fajr</item>
+        <item>Chourouq</item>
+        <item>Dhohr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Icha</item>
+    </string-array>
+    <string name="core_jumuah_genitive">Joumou’a</string>
+    <plurals name="core_steps_unit_count">
+        <item quantity="one">pas</item>
+        <item quantity="many">pas</item>
+        <item quantity="other">pas</item>
+    </plurals>
 </resources>

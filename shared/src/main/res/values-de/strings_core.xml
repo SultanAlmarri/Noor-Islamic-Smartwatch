@@ -172,4 +172,18 @@
     <string name="core_steps_unit">Schritte</string>
 
     <string name="core_palestine">Palästina</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string-array name="core_prayers_genitive">
+        <item>Fajr</item>
+        <item>Sonnenaufgang</item>
+        <item>Dhuhr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Isha</item>
+    </string-array>
+    <string name="core_jumuah_genitive">Freitagsgebet</string>
+    <plurals name="core_steps_unit_count">
+        <item quantity="one">Schritt</item>
+        <item quantity="other">Schritte</item>
+    </plurals>
 </resources>
