@@ -65,7 +65,7 @@ internal class Spec(
     val series: List<Ser>, val num: (Float) -> String, val unit: String?, val covered: (Long) -> Boolean,
     val lo: Float? = null, val hi: ((Float) -> Float)? = null, val minSpan: Float = 1f, val step: Long = 3600L,
 ) {
-    fun fmt(v: Float): String = if (v.isNaN()) "–" else "\u200E" + num(v) + "\u200E" + (unit?.let { if (it == "%") it else " $it" } ?: "")
+    fun fmt(v: Float): String = if (v.isNaN()) "–" else com.noor.app.util.ltrFigure(num(v)) + (unit?.let { if (it == "%") it else " $it" } ?: "")
     val bars: Boolean get() = series[0].look == Look.RAIN_BARS || series[0].look == Look.AQI_BARS
 }
 
@@ -349,8 +349,8 @@ internal fun DayChart(
             val plotDp = height - topPad - botPad
             data.ticks.forEach { v ->
                 val y = topPad + plotDp * (1f - ((v - lo) / (hi - lo)).coerceIn(0f, 1f)) - 7.dp
-                // (0.36 emulator check) Held left to right by a mark on each side (as Formatter.degrees): in Arabic "-25°" read "25°-".
-                Text("\u200E" + sp.num(v) + "\u200E", style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
+                // (0.36 emulator check) Held left to right (ltrFigure): in Arabic "-25°" read "25°-".
+                Text(com.noor.app.util.ltrFigure(sp.num(v)), style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.absoluteOffset(y = y).fillMaxWidth())
             }
         }

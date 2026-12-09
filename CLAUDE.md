@@ -3,15 +3,21 @@
 Read this file, then `docs/HANDOVER.md` (history, decisions, current state, open work) before changing anything.
 The other documents in `docs/` describe each part in detail and are kept up to date with the code.
 
-## Next (after 0.35, 8 December 2026)
+## Next (after 0.36, 9 December 2026)
 
-0.35 is released (HANDOVER.md section 54): the owner's 27 requests of 7 and 8 December (the Adhan screen, skip once, seven
-widgets, the watch installed and updated from the phone, the du'a page, place names, icons in place of words, a bug
-hunt). Next: the five alert sounds once the owner picks them (section 54, `fix/035-sounds`), the iPhone and Apple
-Watch app (section 50, item 4), and what 0.34 left (section 53). Decisions waiting for the owner: sections 52, 53, 54.
-Later, only when the owner says to start (on his PC): real weather on the home sky and Minhad's own weather app
-behind a small temperature (`docs/briefs/036_WEATHER_APP.md`, his words and what he does and does not want;
-`docs/research/036_WEATHER.md`).
+0.36 is released (HANDOVER.md section 55): real weather (Open-Meteo's blended forecast and ensemble, CAMS air and dust,
+the sea) and Minhad's own weather app behind the home screen's temperature, now also the Weather tab; the detail pages
+(Moon, Clouds and Sea new), the weather map, official warnings and forecasts, fog, Minhad's own weather alerts, saved
+places, the Weather widget and the watch's weather, the Sun's path as one wave, prayer-alert fixes, and all of it in the
+eleven languages. Next: the five alert sounds once the owner picks them (still from 0.35: section 54,
+`fix/035-sounds`), the iPhone and Apple Watch app (section 50, item 4), and what 0.34 left (section 53). Decisions
+waiting for the owner (section 55): prayer times on the pages of added places (shown now, or none) and the ten-place
+limit (`docs/PLACES_036_NOTES.md`); MeteoAlarm for Europe, whose terms allow it only with conditions
+(`docs/WARNINGS_036_NOTES.md`); the position sent to the US National Weather Service, rounded to about 1 km because it
+works out its own warning zones; the weather alerts' and fog's thresholds (`docs/WXALERTS_036_NOTES.md`,
+`docs/FOG_036_NOTES.md`); and sections 52, 53, 54. Known limits: the weather map's place names are in English in the
+nine Beta languages (the map tiles' own labels); the official forecast's text is the source's own (the WMO
+forecast in English or Arabic only). Nothing of 0.36 has run on a real phone or watch.
 
 ## What this is
 
@@ -21,7 +27,8 @@ Minhad, while package ids (`com.noor.smartwatch`), code packages (`com.noor.*`),
 `Minhad-*.apk`). An Islamic prayer-time product for Samsung Galaxy Watch (the owner wears a Galaxy Watch 5 Pro) and Android phones:
 
 - **Phone app** (`app`, package `com.noor.smartwatch`): Today (home), Qibla, Adhan and Settings tabs (the Watch page
-  opens from Settings since 0.15.2).
+  opens from Settings since 0.15.2). Since 0.36 there are five tabs: Today, Weather, Qibla, Adhan, Settings (the
+  Weather tab opens Minhad's weather page over the home sky; with Real weather off it explains and offers the switch).
   The tester's options were removed in 0.27 (the owner's word); the notification cases they held run in the unit
   tests (`app/src/test/.../testing/NotificationTests`).
 - **Wear OS app** (`wear`, same package `com.noor.smartwatch`): works alone or synced with the phone; tiles,
@@ -30,7 +37,7 @@ Minhad, while package ids (`com.noor.smartwatch`), code packages (`com.noor.*`),
   `alerts` (Adhan and alerts), `shared` (compass, offline gazetteer, official timetables).
 - **The original watch face v1.3.2** (`com.noorface.prayer`), frozen in `legacy/`. It still runs on the owner's watch.
 
-Current version: phone **0.35.0** (versionCode 59), watch **0.35.0** (versionCode 42; 0.28.0, 0.30.0 and 0.31.0 changed only the phone; 0.29.0 was folded into 0.30.0 and never released); 0.9.7, 0.9.9–0.9.11,
+Current version: phone **0.36.0** (versionCode 60), watch **0.36.0** (versionCode 43; 0.28.0, 0.30.0 and 0.31.0 changed only the phone; 0.29.0 was folded into 0.30.0 and never released); 0.9.7, 0.9.9–0.9.11,
 0.9.13, 0.9.14 and 0.10.0 to 0.15.2 changed only the phone (0.16.0 to 0.24.1 rebuilt the watch with the shared alert
 engine and, in 0.18, its new sounds; the alarms ring on the phone only; 0.25.0 redesigned the watch app; 0.26.0 rebuilt
 it with the new alert sounds and Adhan openings; 0.27.0 with the owner's purchased Adhans and the new alert sounds, full and short). Everything is on `main`. The merged work

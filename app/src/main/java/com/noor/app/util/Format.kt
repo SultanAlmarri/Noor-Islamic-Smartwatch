@@ -210,3 +210,10 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
 
     private companion object { const val LRM = "\u200E" }
 }
+
+/**
+ * (0.36) A short figure ("-3°", "−٣°", "-25") laid out left to right inside a right-to-left line, with a left-to-right
+ * mark around each of its characters, as [Formatter.signedDegrees] does: a mark on each side holds Western digits, but
+ * Arabic-Indic digits are numbers of their own kind and a minus beside them still went to the line's start ("°٣−").
+ */
+fun ltrFigure(s: String): String = buildString(s.length * 2 + 1) { append('\u200E'); for (ch in s) { append(ch); append('\u200E') } }

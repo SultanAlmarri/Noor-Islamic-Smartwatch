@@ -2868,3 +2868,175 @@ volume panel; battery over a day.
 The owner's weather idea for later (not 0.35; not to be started until he says so): the Real weather switch shows
 only a small temperature on the home screen, and a tap on it opens Minhad's own weather app, built around the
 prayers, with a full Moon section. His words, his do's and don'ts, and the proposals: `docs/briefs/036_WEATHER_APP.md`.
+
+## 55. 0.36.0 released (phone 0.36.0 / 60, watch 0.36.0 / 43; 9 December 2026)
+
+What the owner asked for: real weather (request 24 of 0.35, `docs/briefs/035_OWNER_REQUEST.md`) and Minhad's own weather
+app behind a small temperature on the home screen (their words of 7 December and the reading of them:
+`docs/briefs/036_WEATHER_APP.md`; sources, terms and privacy: `docs/research/036_WEATHER.md`,
+`docs/research/036_WEATHER_SOURCES.md`). On 9 December, while it was being built, they added: every weather card opens a
+page, and the detail pages are made world-class, the Moon's above all, with a new Clouds page; on the map, after play and
+pause, a way back to now; the home Sun never leaves its drawn path near sunrise or sunset; the home Sun path as one full
+wave a day (lowest at midnight at both edges of the screen, highest at noon in the middle) that shows progress, the part
+already travelled looking different from the part ahead, designed creatively, and adjusted if the realistic path does not
+look good; Weather in the bottom bar (Today, Weather, Qibla, Adhan, Settings); and the weather page's proportions: "I like
+the Samsung Weather app proportion of scenery to the data". While they were away: bug hunts across the whole app with the
+findings fixed, and comparisons with the top apps with cited proof (`reports\Top weather apps evidence.md` in the owner's
+project folder, sent to them). The lead's work log: `reports\0.36 work log.md` in the same folder.
+
+**What it holds:**
+- **Real weather** (the Real weather switch in Settings, off by default; °C or °F): Open-Meteo's forecast, air and
+  dust (Copernicus CAMS) and sea (marine), asked from the phone for the place of the prayer times rounded to 0.05°
+  (`weather/WeatherRepository`), about every 30 minutes while the home screen is open and about hourly in the background
+  while the switch is on (`WeatherRefreshWorker`, WorkManager, with a network and not on a low battery). The forecast is a
+  blend (`Forecast.BLEND_MODELS`): Open-Meteo's own choice for the place, with the mean of ECMWF's 9 km model, ECMWF's AI
+  model (AIFS) and DWD's ICON for temperature and dew point and Canada's GEM added for the wind, because a year of
+  forecasts against Dubai's and Abu Dhabi's airport observations showed the blend more accurate (as recorded there: the
+  day-ahead temperature error from 1.67 to 1.48 °C in Dubai and from 1.55 to 0.95 °C in Abu Dhabi); rain, the weather
+  code, UV, visibility and gusts stay Open-Meteo's own. The backtest: `docs/research/036_ACCURACY_GULF.md`. How sure the
+  forecast is comes from Open-Meteo's Ensemble API (ECMWF, 51 runs): a faint band behind the hours, a halo on each day's
+  range, short honest lines. The home sky follows the day's real weather (`sky/Observed.kt`, `SkyLook.withReal`), and only
+  a small temperature is added to the home screen; a tap on it opens the weather page.
+- **The weather page and the Weather tab**: lit glass cards over the same living sky; hourly and daily forecasts with the
+  prayers; tiles that each open a detail page. A Weather tab in the bar (`Routes.WEATHER`, `WeatherNav`) opens it; with
+  Real weather off it explains and offers the switch; the bar stays while the weather is open and steps aside only for the
+  map. The page in Samsung Weather's proportions, measured on the owner's own Samsung screenshot: its first card starts at
+  38.5% of the screen (ours started at 48.5%), so the cards were lifted, with a 48 dp fade and no hard sheet edge, and the
+  large temperature went from 92 to 76 sp (seen on the emulator at 38.6%).
+- **The detail pages** (`ui/weather/WeatherDetails.kt`, `DetailChart.kt`; `docs/DETAILS_036_NOTES.md`): one design for
+  every page (a strip of days, a large figure, one chart with night shaded, the prayers marked, past hours dimmed, now
+  as a line, a finger to read it; a summary in sentences, the day before, the coming days, an About note). New: the Moon
+  page (`MoonDetail.kt`: the Moon as seen from the place, its phase, rise and set, height through the day, the coming
+  phases, a month of phases, distance between perigee and apogee from core `astro/MoonOrbit`, Find the Moon; no crescent
+  sighting, as the owner asked), the Clouds page (`CloudsDetail.kt`: cover hour by hour, the high, middle and low layers
+  as a cross-section, the day in a sentence from this hour on, the sky at each prayer) and the Sea page (water
+  temperature, waves on the sea's scale, water against the air). The Moon card now opens the Moon page; its distance is
+  now geocentric.
+- **The weather map** (`ui/weather/map/`, MapLibre on OpenFreeMap tiles, `docs/research/036_MAP_STACK.md`): rain,
+  temperature, wind, clouds, dust and air from an Open-Meteo grid (`WeatherGrid`: a missing point is weighted out, so it
+  no longer leaves a clear disc), 48 hours to play with the prayers on the time bar, and a "Now" button and mark to come
+  back to now. The rain seen live (`RadarSources`, `docs/RADAR_036_NOTES.md`): NOAA's radar in the United States, ECCC's
+  in Canada, EUMETSAT's satellite estimate in the Gulf, the Middle East, Africa, Europe and South Asia.
+- **Official warnings and forecasts** (`weather/OfficialWarnings.kt`, `OfficialForecast.kt`, `ui/weather/OfficialCards.kt`,
+  `docs/WARNINGS_036_NOTES.md`): CAP feeds of Saudi Arabia's NCM, Kuwait, Qatar, Bahrain, Oman and Jordan, the US National
+  Weather Service and Environment Canada, matched to the place on the phone where the feed allows; "none in force" only
+  after a fresh, complete answer; new warnings also as notifications, taken down when no longer in force. The WMO's
+  official forecast (World Weather Information Service) for a Gulf city within 50 km. The agency's page is copied, not
+  opened (the owner's rule of 29 November: no button opens an outside link; `NoOutsideLinksTest` caught it).
+- **Fog and visibility** (`weather/Mosmix.kt`, `Metar.kt`, `FogOutlook.kt`, `FogRepository.kt`, `ui/weather/FogViews.kt`,
+  `docs/FOG_036_NOTES.md`): DWD's MOSMIX forecast from the nearest station within 50 km (fog chance, chance under 1 km)
+  and the nearest airports' live METAR reports (55 kinds of weather in plain words); Open-Meteo stands in without a
+  station, with no percentage; fog shown once on the page.
+- **Minhad's own weather alerts** (`weather/WeatherAlerts.kt`, `WeatherAlertNotifier.kt`, `docs/WXALERTS_036_NOTES.md`):
+  thunderstorms, rain, dust and sand, fog at dawn, extreme heat and strong wind, worked out on the phone from the same
+  forecast, on their own calm channel, each labelled "Minhad forecast, not an official warning", once per event, held at
+  night unless close; a tap opens the matching detail page. A switch under Real weather, off until turned on.
+- **Saved places** (`weather/SavedPlaces.kt`, `PlaceForecasts.kt`, `ui/weather/PlacesWeather.kt`,
+  `docs/PLACES_036_NOTES.md`): up to ten pages to swipe between: page 0 is always the place of the prayer times, then up
+  to nine places from the offline gazetteer, each with its own forecast, time zone and prayer times worked out as Minhad
+  would there (a line says the user's own times and alerts do not change); fetched only when the page is viewed and stale.
+- **The Weather widget and the watch's weather** (`widget/WeatherWidgets.kt`, core `WatchWeather`, `wear/.../weather/`,
+  `WeatherComplicationService`, `WeatherTileService`; `docs/GLANCE_036_NOTES.md`): a widget kind in four sizes from the
+  forecast the phone holds (it never fetches; hidden until Real weather is first turned on; honest when off, waiting or
+  out of date); a snapshot sent to the watch on its own Data Layer item (`/noor/weather`) for a weather complication
+  (short, long, ranged) and a Weather tile, honest when stale (over 3 hours), missing or off. Each new forecast reaches
+  both through `WeatherUpdates.onNewForecast`.
+- **The home Sun path as one wave** (`ui/today/SimpleArch.kt`: `wave`, `waveX`, `waveY`, `edgeStart`/`edgeEnd`;
+  `LivingSky.kt`): the Sun's real apparent height through the whole day on one scale, the true midnight at both edges,
+  noon at the top, the horizon crossed at the true sunrise and sunset. The way already travelled is lit (gold by day,
+  silver by night) and the way ahead dotted; prayers passed are filled, those to come are rings. The disc keeps to its
+  path and sets at the true moment (a 4-minute speed-up along it; on a shallow path, as in London, a straight drop over
+  the last 4 minutes). Polar days and nights keep the earlier drawing. `WeatherReading.sunDay` counts from today's solar
+  noon (the Sun page's day in its own time zone).
+- **Prayer alerts** (`0a9ff18a`, `docs/AUTHORITIES.md`): without the exact-alarm permission, one inexact wake-up
+  (`AlertPlanner.wakeAt`, `ACTION_REARM`) re-arms everything before the next alert, so Android's inexact window stays under
+  the 10-minute lateness limit; it only re-arms, so nothing is called twice. A user's alarm more than 10 minutes and up to
+  3 hours late is said as missed ("Missed alarm", and a line in Alert history) instead of vanishing. Reminders due keep
+  their time on a re-arm; the ringing screen reads only the device-protected copy before the first unlock; the watch's
+  sound transfer closed in the right order after an abort. Umm al-Qura's Ramadan Isha (+120) checked against KACST's
+  official tables for 1447 and 1448: the app already matched; no logic change, now held by `RamadanIshaBoundaryTest`.
+- **Bug hunts and fixes**: the weather (`eedda875`: a forecast tied to its place and time zone, guards for missing values,
+  a rain alert under way not posted again each hour, a stale forecast said as such, warnings taken down); the home screen,
+  widgets and watch (`cde7df3c`: the watch's thousands marks in each language, the widget timer, the day kept behind the
+  weather, the Settings card's day, and four small fixes); the status notification keeps one layout all day
+  (`docs/NOTIFY_036_NOTES.md`); and what the emulator check found (below).
+- **Eleven languages** (`667ea743`): 594 strings in each of the nine Beta languages (566 phone, 25 watch, 3 shared),
+  translated by Claude from the English with the Arabic for meaning, validated (the files parse, no key missing, the same
+  format arguments, plurals per language); not read by native speakers. English and Arabic were written with the code.
+
+**Decisions made, and why:**
+- The blend, not one model: the backtest found no model best everywhere, even across the UAE, and the mean of three good
+  models never far from the best at either airport. Rain stays Open-Meteo's own: too few rainy hours to prove a blend
+  better.
+- Page 0 is always the prayer place and the live sky stays the prayer place's: added places never change prayer times,
+  alerts or the home screen.
+- Minhad's alerts never claim to be official: the UAE NCM's alert criteria were not found published, so the thresholds
+  are Minhad's own, with their reasons in `docs/WXALERTS_036_NOTES.md`.
+- The watch fetches nothing and the widget never fetches: both show only what the phone holds, and say when it is old.
+- The Samsung proportion was first estimated from a published screenshot (about 42%) and corrected to 38.5% when the owner
+  sent a real one.
+- The "Today" capsule at the top of the weather page now repeats the Today tab; it stays because the owner asked for it
+  in round 11.
+- Release: the translations were to be waited for only if they landed within about 1.5 hours; they did, so 0.36 is
+  complete in all eleven languages.
+
+**Tested.** On the owner's PC (`tools/pc/gradle.sh`), each branch's own tests first (for example: the weather alerts' 29
+tests; `SavedPlacesTest`, `EnsembleTest` on real saved answers, `PlacesPagerTest`; `MoonOrbitTest` against Meeus's example
+50.a, timeanddate.com's 27 apsides of 2026 (worst 0.11 h, 5 km) and the 2026 eclipses; `WeatherDetailsDesignTest`, 43
+pages in English and Arabic; the Sun tests restated for the wave, each marked Round 12b, 104 of 104; the warnings, fog and
+radar on real answers of 9 December). Then the full suites (all modules, all unit tests) on `plan/036-merge`:
+- merge2: 433 test classes, 12 failing: 9 already fixed on `plan/036` (the Sun tests, `sunDay`, the privacy page's web
+  addresses), and two new, fixed in the merge (the warnings card opening the agency's site; the details' language check
+  not knowing DWD, MOSMIX and METAR).
+- merge3 (with the wave and the Weather tab): 14 failing, among them 11 tests that tap Settings rows. With five tabs, the
+  test's scroll left a row under the floating tab bar and the tap reached Qibla (with four tabs the screen's middle fell
+  between two pills, by luck). A test helper (`scrollClearOfTabBar`) scrolls the row clear first, as a person would; no
+  assertion changed. Not a bug a user meets: on a phone you tap what you see. Also fixed: the Gulf's web addresses in the
+  Arabic privacy check, and `WelcomeDayTest`'s arch restated for the wave.
+- merge4 (with all the translations): 433 classes, all green but `WidgetContrastTest4`, which failed on a Windows file
+  lock ("Unable to rename … preferences_pb.tmp"), not the app; its rerun and the reruns after the later fixes (merge5 to
+  merge8: widget contrast, weather UI, details design, language and screenshot tests) ended without failure.
+- The Android emulator on the PC: the build of 18:03 in English and Arabic (the Weather tab, the first card
+  at 38.6%, the wave); the merged build in German and Arabic (the five tabs, "Einstellungen" fits; the Weather tab;
+  warnings, dust, hourly, daily, tiles, the Sun and Moon cards; Arabic right to left); the rain map's satellite frames,
+  labels, key, time bar and play in Dubai in English and Arabic. What it found was fixed: decimals in the language's own
+  mark (9,6 h; ٩٫٦), a cut-off feels-like verdict (autosized, shorter German, Indonesian and Malay words), a thin
+  crescent shown as 0% lit (now one decimal under 10%), and below zero in Arabic reading 3°− (now −3°).
+Not tested: anything on a real phone or watch. The emulator and Robolectric are not device tests: One UI, Samsung's font,
+a real launcher's widget list, the Galaxy Watch's complication and tile, the Data Layer over a real Bluetooth link, the
+notifications on a phone, WorkManager's own scheduling (not run in the tests), the fog files' network code, and the
+battery cost of the hourly background fetch were not seen. How well MOSMIX forecasts fog in the Gulf was not measured.
+
+**Known limits:**
+- The weather map's place names are in English in the nine Beta languages (the map tiles' own labels).
+- The WMO official forecast's text is the source's own, in English or Arabic only.
+- The UAE has no warnings feed: the card offers the NCM's address, copied. `docs/PRIVACY.md` item 4 still says that link
+  opens in the browser; since `44a69ff3` it is copied, and the policy should say so.
+- No warnings for Europe (MeteoAlarm, below), and the WMO register's other feeds checked (Iraq, Egypt, Yemen, Libya,
+  Tunisia) were dormant, so not added. No live rain over the UAE from its own radar (the NCM's is not published for
+  reuse); RainViewer's worldwide mosaic is for personal use only; DWD's radar draws "no rain" as opaque white.
+- No What's New page for 0.36: `WhatsNew.EDITION` is still 35.
+
+**Waiting for the owner:**
+- Prayer times on the pages of added places (shown now, with a line that the user's own times do not change) or none;
+  and the ten-place limit (the prayer place and nine) (`docs/PLACES_036_NOTES.md`).
+- MeteoAlarm for Europe: its terms allow apps with conditions (the national service named, the time of issue, the
+  disclaimer, a link to meteoalarm.org, and fetching within minutes) (`docs/WARNINGS_036_NOTES.md`).
+- The position sent to the US National Weather Service, rounded to about 1 km, because it works out which of its zones
+  the place is in (Canada gets a box of about 20 km; the other feeds no position at all).
+- The thresholds: extreme heat at 50 °C feels-like; whether rain at 40% notifies; whether Weather alerts start on once
+  Real weather is on (`docs/WXALERTS_036_NOTES.md`); and the fog's (a chance of 20% shown on the page, "likely" from 50%;
+  under 1 km of visibility for the alert; `docs/FOG_036_NOTES.md`).
+- Permission from RainViewer or the NCM for radar, if wanted (`docs/RADAR_036_NOTES.md`).
+- Still from 0.35: the five alert sounds (section 54, `fix/035-sounds`); nine presets or five; the decisions of sections
+  52 and 53. The iPhone and Apple Watch app (section 50, item 4) is next.
+
+**Branches and worktrees** (all under `Noor\.claude\worktrees\` on the owner's PC): rounds 1 to 11 (up to `d8daca73`)
+were already on `main`. The release branch is `plan/036-merge` (worktree `w036-merge`); merged into it: `plan/036` (the
+lead's main line in `w036`: `1c46a2e6`, then `181f3617`, the wave, the tab and the proportions), `plan/036-alerts`,
+`plan/036-warn`, `plan/036-fog`, `plan/036-places`, `plan/036-glance`, `plan/036-homefix`, `plan/036-details`,
+`plan/036-alertsfix` and `plan/036-i18n` (each in its own `w036-*` worktree), with the glue on `plan/036-merge` itself
+(official warnings as notifications, station fog in the fog alert, `WeatherGlance` hooked into `WeatherUpdates`, the
+weather bug hunt, the emulator check's fixes). The repository: one object in a pack (a cloud picture, `s_r6.webp`) was
+found corrupt on 9 December (`git fsck` found only that one); a clean pack from the GitHub mirror was added (the
+multi-pack-index was moved aside to the session's scratchpad). The cause is unknown; a `git repack -a -d` when no one is committing would tidy it up.

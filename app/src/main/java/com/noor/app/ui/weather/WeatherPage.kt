@@ -90,8 +90,8 @@ import kotlin.math.sin
 /** (0.36) How the weather page writes numbers: °C or °F, km/h or mph, in the app's digits. */
 class WxUnits(val f: Formatter, val fahrenheit: Boolean) {
     fun t(c: Float): Int = if (c.isNaN()) 0 else (if (fahrenheit) c * 9f / 5f + 32f else c).roundToInt()   // (NaN: callers show "–"; never throws)
-    // (0.36 emulator check) Below zero, held left to right by a mark on each side (as Formatter.degrees): in Arabic "-3°" read "3°-".
-    fun temp(c: Float): String = if (c.isNaN()) "–" else t(c).let { v -> if (v < 0) "\u200E" + f.number(v) + "°\u200E" else f.number(v) + "°" }
+    // (0.36 emulator check) Below zero, held left to right (ltrFigure): in Arabic "-3°" read "3°-".
+    fun temp(c: Float): String = if (c.isNaN()) "–" else t(c).let { v -> if (v < 0) com.noor.app.util.ltrFigure(f.number(v) + "°") else f.number(v) + "°" }
     fun speed(kmh: Float): String = if (kmh.isNaN()) "–" else f.number((if (fahrenheit) kmh * 0.621371f else kmh).roundToInt())
     fun dist(km: Float): String = if (km.isNaN()) "–" else f.decimal(String.format(java.util.Locale.ROOT, if (km < 10) "%.1f" else "%.0f", if (fahrenheit) km * 0.621371f else km))
     fun time(t: Instant, zone: ZoneId): String = f.timeAt(t, zone)

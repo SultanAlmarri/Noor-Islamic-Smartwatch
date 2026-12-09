@@ -141,8 +141,8 @@ internet connection, the service you connect to sees your device's IP address.
    it is the service that works out which of its warning zones the place is in. In Canada, Environment and Climate
    Change Canada (`api.weather.gc.ca`) is asked for the warnings in a box about 20 km across around your place's
    position rounded to about 5 km; Minhad then checks your exact place on your device. In the United Arab Emirates no
-   warning feed is available: the page only offers a link to the National Center of Meteorology's own site, which
-   opens in your browser if you tap it. Nothing is sent to any service for other countries. What comes back is kept on
+   warning feed is available: the page only names the National Center of Meteorology's own site, and a tap copies its
+   web address for you to open yourself (Minhad opens nothing outside the app). Nothing is sent to any service for other countries. What comes back is kept on
    your device only, and deleted when you turn the switch off.
    **The official forecast**: where your prayer place is within 50 km of a Gulf city of the WMO World Weather
    Information Service (`worldweather.wmo.int`, run for the World Meteorological Organization by the Hong Kong
@@ -180,9 +180,9 @@ Only when you choose to:
    language, your phone's maker, model and Android version, and the calculation method and the name of the place
    whose times you see (never your position). The page shows exactly what is included. Your e-mail reaches us as any
    e-mail does, with your address; we use it only to read your message and answer it.
-10. **Links.** Some buttons open a web page or the Play Store in your browser or store app (for example the source
-   and licence of a recording, or the watch's set-up guide). What happens there is covered by those sites' own
-   policies.
+10. **Links.** No button in Minhad opens a web page or another app (since 29 November 2026). Where a source has a web
+   address (for example the source and licence of a recording, or a weather service), a tap copies the address, and
+   what happens on a site you then open yourself is covered by that site's own policy.
 
 We do not sell information, and we do not share it with anyone for advertising, because we never hold it.
 
@@ -360,7 +360,7 @@ Minhad · minhad.app@gmail.com
    مكانك مقرّبًا إلى نحو كيلومتر واحد (0.01 درجة)، لأنها هي التي تحدد منطقة التحذير التي يقع فيها المكان. وفي كندا
    تُطلب من وزارة البيئة والتغير المناخي الكندية (‏`api.weather.gc.ca`) التحذيرات داخل مربع عرضه نحو 20 كيلومترًا حول
    موقع مكانك مقرّبًا إلى نحو 5 كيلومترات، ثم يتحقق منهاد من مكانك بدقة على جهازك. أما في الإمارات فلا تتوفر نشرة
-   للتحذيرات، فلا تعرض الصفحة إلا رابطًا إلى موقع المركز الوطني للأرصاد، يُفتح في متصفحك إن لمسته. ولا يُرسَل شيء إلى
+   للتحذيرات، فلا تذكر الصفحة إلا موقع المركز الوطني للأرصاد، وتنسخ لمستُه عنوانه لتفتحه بنفسك (لا يفتح منهاد شيئًا خارجه). ولا يُرسَل شيء إلى
    أي جهة في البلدان الأخرى. ويُحفظ ما يصل على جهازك فقط، ويُحذف عند إيقاف المفتاح.
    **التوقعات الرسمية**: إن كان مكان صلاتك على بعد 50 كيلومترًا أو أقل من مدينة خليجية في الخدمة العالمية لمعلومات
    الطقس (‏`worldweather.wmo.int`، ويديرها مرصد هونغ كونغ للمنظمة العالمية للأرصاد الجوية)، تُنزَّل توقعات تلك المدينة
@@ -394,8 +394,8 @@ Minhad · minhad.app@gmail.com
    كلماتك، وموضوعها، وإن أبقيت «تضمين تفاصيل التطبيق» مفعّلًا: إصدار منهاد ولغته، وصانع هاتفك وطرازه وإصدار
    أندرويد، وطريقة الحساب واسم المكان الذي تعرض مواقيته (لا موقعك أبدًا). وتعرض الصفحة بالضبط ما يُضمَّن. وتصلنا
    رسالتك كما يصل أي بريد، مع عنوانك، ولا نستعملها إلا لقراءتها والرد عليك.
-10. **الروابط.** بعض الأزرار تفتح صفحة ويب أو متجر Play في متصفحك أو تطبيق المتجر (مثل مصدر تسجيلٍ ورخصته، أو دليل
-   إعداد الساعة). وما يجري هناك تحكمه سياسات تلك المواقع.
+10. **الروابط.** لا يفتح أي زر في منهاد صفحة ويب أو تطبيقًا آخر (منذ 29 نوفمبر 2026). وحيث يكون لمصدرٍ عنوان على الويب (مثل
+   مصدر تسجيلٍ ورخصته، أو هيئة أرصاد)، تنسخ اللمسة العنوان، وما يجري في موقعٍ تفتحه بنفسك بعد ذلك تحكمه سياسته.
 
 لا نبيع المعلومات ولا نشاركها مع أحد لأغراض الإعلان، لأنها لا تصل إلينا أصلًا.
 
