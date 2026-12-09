@@ -766,7 +766,7 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
     Card(Modifier.then(if (onOpenMoon != null) Modifier.clickable(role = Role.Button, onClick = onOpenMoon) else Modifier)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-                com.noor.app.ui.moon.MoonPicture(state, pictures, false, Modifier.size(96.dp), night = true)
+                com.noor.app.ui.moon.MoonPicture(state, pictures, false, Modifier.size(96.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -815,7 +815,7 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     // (Round 10) Each coming phase as the Moon will look then: Minhad's own picture, small.
                     Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                        com.noor.app.ui.moon.MoonPicture(phaseStates[next.indexOfFirst { it.first == k }], small, false, Modifier.size(34.dp), night = true)
+                        com.noor.app.ui.moon.MoonPicture(phaseStates[next.indexOfFirst { it.first == k }], small, false, Modifier.size(34.dp))
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(stringResource(com.noor.app.ui.moon.PHASES[2 * k]), style = TextStyle(fontSize = 11.sp), color = Label, maxLines = 1, textAlign = TextAlign.Center)

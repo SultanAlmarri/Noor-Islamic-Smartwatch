@@ -526,7 +526,14 @@ actual app", and "the unlit part of the moon is just gone. it should be like rea
 - **The Sun card** draws the Sun's real height (Minhad's own `SunPath`, the Sun the prayer times come from) from an
   hour before Fajr to an hour after Isha, each prayer marked where the Sun is at its time and named in two rows.
 - **The Moon card**: its age and distance, its path across today's sky, and the coming phases as Minhad's own Moon
-  pictures, each as it looks when it stands highest that day. Every Moon on the weather page is drawn as at night, its
-  dark part in earthshine (`MoonPicture(night = true)`), not cut away.
+  pictures, each as it looks when it stands highest that day.
+- **The Moon as in real life, everywhere** (the owner: "it should look exactly like real life … don't make it an
+  option. Implement it smartly"). One rule, no switch: a *picture of the Moon* (the Moon page on either theme, the
+  weather card, the phase pictures) is the Moon as photographed at night, the whole disc, its dark part the night in
+  front of it lit by earthshine (`MoonDisc.render(ground = …)` from `MoonPictures`); the *Moon in a sky* (the home
+  screen) stays as the eye sees it there, its dark part the sky's own colour by day, in earthshine at night. Earthshine
+  now follows the Earth's real phase as seen from the Moon (Lambert's law, `MoonDisc.earthPhase`: 1 at new Moon, about
+  0.32 at the quarters, 0 at full), so a thin crescent shows its dark side and its seas, a gibbous Moon's dark side is
+  black. The small phase symbols (the Moon page's timeline, the card's sign) stay symbols.
 - **The map's Dust layer**: clean air was fully clear, so a clean patch among dusty air showed the dark map through it
   as a black hole (west of Abu Dhabi). The scale is now continuous from clean air up.

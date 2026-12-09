@@ -308,16 +308,14 @@ private fun FactRow(label: String, value: String) {
  * the sky there (the zenith). Pictures come from [MoonPictures], off the main thread: while a finger travels through the
  * month ([moving]) the small one (made ahead), when it rests the full one; until a picture is ready the last one stays.
  *
- * On the dark page the Moon is as it is at night: its dark part faintly in earthshine, a little of its light in the air
- * round it. On the light page it is as it is by day: the dark part is the page's own colour, and the lit soil is shown in
- * its own greys (as a photograph of the Moon is printed), with a soft shade of the page round its lit edge only, so that
- * it does not vanish into a pale page. Its phase, the tilt of its lit side and its face are the same on both.
+ * (Round 10) On both pages the Moon is as photographed at night: the whole disc, its dark part in earthshine (the owner:
+ * "the unlit part of the moon is just gone. it should be like real life"). On the dark page a little of its light is in
+ * the air round it; on the light page the lit soil is in its printed greys with a soft shade round the disc, so that it
+ * does not vanish into a pale page. Its phase, the tilt of its lit side and its face are the same on both.
  */
 @Composable
-internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier, night: Boolean = false) {
-    // ([night]: always as at night, its dark part in earthshine, as the weather page's Moons on their dark glass (round 10:
-    // the owner, 9 December, "the unlit part of the moon is just gone. it should be like real life").)
-    val dark = night || NoorTheme.colors.isDark
+internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier) {
+    val dark = NoorTheme.colors.isDark
     val key = pictures.key(state, dark)
     val sync = com.noor.app.ui.today.SkyCompute.synchronous
     val now = if (sync) remember(key) { pictures.make(state, dark, MoonPictures.Res.FULL) } else null
@@ -335,10 +333,6 @@ internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boole
     Canvas(modifier) {
         val cx = size.width / 2; val cy = size.height / 2
         val moonR = size.minDimension * MoonPictures.MOON_SHARE
-        // (Review) On the light page the dark part is a faint disc of the page's ink, so a crescent reads as part of a
-        // Moon (as earthshine does on the dark page) rather than an arc floating by itself.
-        if (!dark) drawCircle(Brush.radialGradient(0f to Color(0xFF1C2033).copy(alpha = 0.035f), 1f to Color(0xFF1C2033).copy(alpha = 0.06f),
-            center = Offset(cx, cy), radius = moonR), moonR, Offset(cx, cy))
         if (dark) {
             // Its light in the air round it, as on the home sky at night: faint, and only as much as it is lit.
             val r = moonR * 1.55f

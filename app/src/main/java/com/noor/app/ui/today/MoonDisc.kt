@@ -108,15 +108,26 @@ internal object MoonDisc {
      * shows the dark part in earthshine; [low] 0..1 reddens it near the horizon; [map] null draws an even grey face.
      * [exposure] scales the lit soil's light (1 on the sky; less on a light page, where the Moon is shown as a
      * photograph of it is printed, in its own greys, so that it does not vanish into the page).
+     *
+     * [ground] (linear RGB) draws the Moon as a photograph of it, not as it stands in a sky: the whole disc opaque, its
+     * dark part the night in front of it lit by earthshine, the Moon's face showing in it (round 10, the owner: "the
+     * unlit part of the moon is just gone. it should be like real life"). In a sky ([ground] null) the dark part is the
+     * sky's own colour by day, as the eye sees it, and earthshine only at night.
      */
-    fun render(out: IntArray, size: Int, r: Float, light: FloatArray, face: Array<FloatArray>, night: Float, low: Float, illuminated: Float, map: MoonFace.Map?, exposure: Float = 1f) {
+    fun render(out: IntArray, size: Int, r: Float, light: FloatArray, face: Array<FloatArray>, night: Float, low: Float, illuminated: Float, map: MoonFace.Map?, exposure: Float = 1f,
+               ground: FloatArray? = null) {
         val c = size / 2f
         val ln = sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]).coerceAtLeast(1e-6f)
         val lx = light[0] / ln; val ly = light[1] / ln; val lz = light[2] / ln
         val soft = (1.6f / r).coerceIn(0.004f, 0.08f)
         val tint = FloatArray(3) { HIGH[it] + (LOW[it] - HIGH[it]) * low.coerceIn(0f, 1f) * 0.85f }
-        // Earthshine: the Earth seen from the Moon is about as much lit as the Moon is dark; faint, and only at night.
-        val earth = 0.12f * (1f - illuminated) * night
+        // Earthshine: the sunlight the Earth sends back onto the Moon. The Earth seen from the Moon is in the opposite phase
+        // (full when the Moon is new), and a lit globe gives back far less light at half than half of its full light
+        // (Lambert's phase law): bright on a thin crescent, faint by the quarter, nothing on a gibbous Moon. Only at night.
+        val earthPhase = earthPhase(illuminated)
+        val earth = 0.12f * earthPhase * night
+        // (In a photograph: the ashen light of the Earth on the soil, linear, against the lit soil's 0.74.)
+        val ash = 0.013f * earthPhase
         for (j in 0 until size) for (i in 0 until size) {
             val dx = (i + 0.5f - c) / r; val dy = (j + 0.5f - c) / r
             val d2 = dx * dx + dy * dy
@@ -140,6 +151,13 @@ internal object MoonDisc {
             // as dark: the air in front of it is as bright as the sky around it; only earthshine adds a faint ashen light
             // (at night), and the stars behind it are a few points the size of the disc hides at most.
             val lit = (0.74f * exposure * alb * ls.coerceAtMost(1.6f)).coerceIn(0f, 1f)
+            if (ground != null) {
+                // The photograph: the night in front of the disc, the Earth's light on the soil (a little blue), the Sun's.
+                fun ch(k: Int, blue: Float) = (ground[k] + ash * alb * blue + edge * lit * tint[k] * tint[k]).coerceIn(0f, 1f).pow(1f / 2.2f)
+                val rr = (ch(0, 0.86f) * 255f).roundToInt(); val gg = (ch(1, 0.93f) * 255f).roundToInt(); val bb = (ch(2, 1.0f) * 255f).roundToInt()
+                out[j * size + i] = ((cover * 255f).roundToInt().coerceIn(0, 255) shl 24) or (rr shl 16) or (gg shl 8) or bb
+                continue
+            }
             val dk = (earth * alb).coerceIn(0f, 0.4f)
             val a = cover * (edge + (1f - edge) * dk)
             if (a <= 0.002f) { out[j * size + i] = 0; continue }
@@ -151,6 +169,12 @@ internal object MoonDisc {
             val bb = (tint[2] * lum * 255f).roundToInt().coerceIn(0, 255)
             out[j * size + i] = ((a * 255f).roundToInt().coerceIn(0, 255) shl 24) or (rr shl 16) or (gg shl 8) or bb
         }
+    }
+
+    /** How much of its full light the Earth sends the Moon when the Moon is [illuminated] lit (Lambert's sphere: 1 at new Moon, about 0.32 at the quarters, 0 at full). */
+    fun earthPhase(illuminated: Float): Float {
+        val beta = kotlin.math.acos((1f - 2f * illuminated.coerceIn(0f, 1f)).toDouble())
+        return ((kotlin.math.sin(beta) + (Math.PI - beta) * kotlin.math.cos(beta)) / Math.PI).toFloat().coerceIn(0f, 1f)
     }
 
     private fun smooth(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }

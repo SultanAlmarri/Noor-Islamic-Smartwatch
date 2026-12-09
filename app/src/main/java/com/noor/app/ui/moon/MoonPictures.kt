@@ -52,8 +52,11 @@ internal class MoonPictures(private val assets: AssetManager, private val sizePx
         val pad = if (dark) 0 else (SHADE_PAD * scale).roundToInt()
         val n = (moonR * 2).toInt() + 4 + 2 * pad
         val px = IntArray(n * n)
-        MoonDisc.render(px, n, moonR, MoonLook.lightOf(s), MoonLook.faceOf(s), night = if (dark) 1f else 0f, low = 0f,
-            illuminated = s.illuminated.toFloat(), map = map, exposure = if (dark) 1f else LIGHT_PAGE_EXPOSURE)
+        // (Round 10) Always the Moon as photographed at night, its dark part in earthshine, on either page: a picture of
+        // the Moon never cuts its dark part away. The light page keeps only what makes it legible there: the lit soil
+        // in its printed greys and the soft shade round the lit edge.
+        MoonDisc.render(px, n, moonR, MoonLook.lightOf(s), MoonLook.faceOf(s), night = 1f, low = 0f,
+            illuminated = s.illuminated.toFloat(), map = map, exposure = if (dark) 1f else LIGHT_PAGE_EXPOSURE, ground = NIGHT)
         if (!dark) overShade(px, n, moonR, if (res == Res.FULL) SHADE_SPREAD else (SHADE_SPREAD + 1) / 2)
         val bmp = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888)
         bmp.prepareToDraw()
@@ -72,6 +75,8 @@ internal class MoonPictures(private val assets: AssetManager, private val sizePx
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Picture>?) = size > max
         }
 
+        /** The night in front of the Moon in its pictures (linear RGB: a deep blue-black, as the sky beside a Moon at night). */
+        private val NIGHT = floatArrayOf(0.0028f, 0.0036f, 0.0072f)
         /** The lit soil's light on the light page (on the sky it is 1): the Moon in its own greys, not white on a pale page. */
         private const val LIGHT_PAGE_EXPOSURE = 0.62f
         /** Room round the disc for the light page's shade (px at full size), and how far it spreads. */
@@ -82,7 +87,7 @@ internal class MoonPictures(private val assets: AssetManager, private val sizePx
         /**
          * The light page's shade round the Moon's lit edge (0.27 review), put under the Moon in [px] itself: the lit
          * part's opacity, blurred (three box passes, nearly a Gaussian), in the page's ink, faint, and kept outside the
-         * disc: never on its dark part, never a disc of its own (by day the dark part is the sky's colour and casts nothing).
+         * disc, round the lit edge only.
          */
         private fun overShade(px: IntArray, n: Int, r: Float, spread: Int) {
             var a = FloatArray(n * n) { (px[it] ushr 24) / 255f }
