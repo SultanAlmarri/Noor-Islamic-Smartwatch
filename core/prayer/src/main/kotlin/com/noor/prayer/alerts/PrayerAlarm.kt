@@ -215,4 +215,25 @@ object AlarmPlanner {
         if (late < AlertPlanner.TOLERANCE.negated() || late > MAX_LATENESS) return null
         return PlannedAlarm(alarm, date, prayerAt, at)
     }
+
+    /**
+     * (0.36) An alarm said to be missed, not rung: one that is still on, not skipped and at the same time, but came more
+     * than [MAX_LATENESS] after its time (the phone off or asleep, an inexact alarm, a restart), up to [MISSED_LIMIT].
+     * Until 0.35 such an alarm vanished without a word: no ring, no note, nothing in the history, so its owner could not
+     * tell it had been set at all. The prayers' late alarms have always said so ([FireDecision.Late]). Null when it rings
+     * ([onFire]), when it is not this alarm's business any more (off, deleted, skipped, moved later), or when it is
+     * older than [MISSED_LIMIT] (as the prayers': nothing at all).
+     */
+    fun missed(config: WatchConfig, alerts: AlertSettings, id: Int, date: LocalDate, now: Instant): PlannedAlarm? {
+        val alarm = alerts.alarms.firstOrNull { it.id == id && it.enabled } ?: return null
+        if (!alarm.on(date.dayOfWeek) || alarm.skips(date)) return null
+        val prayerAt = config.day(date).instant(alarm.prayer) ?: return null
+        val at = prayerAt.plus(alarm.offset)
+        val late = Duration.between(at, now)
+        if (late <= MAX_LATENESS || late > MISSED_LIMIT) return null
+        return PlannedAlarm(alarm, date, prayerAt, at)
+    }
+
+    /** (0.36) An alarm later than this is not even said to be missed, as a prayer's ([AlertPlanner.LATE_LIMIT]). */
+    val MISSED_LIMIT: Duration get() = AlertPlanner.LATE_LIMIT
 }

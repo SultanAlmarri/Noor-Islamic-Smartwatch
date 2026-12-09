@@ -639,7 +639,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
             val list = AlertLog.all(ctx)
             if (list.isEmpty()) appendLine("No alerts recorded yet.")
             list.forEach { e ->
-                appendLine("${t(e.dueAtMs)} ${e.prayer ?: "?"}${if (e.test) " TEST" else ""}: ${e.outcome}, played ${e.playedMs / 1000} s" +
+                appendLine("${t(e.dueAtMs)} ${e.prayer ?: "?"}${e.alarm?.let { " alarm \"$it\"" } ?: ""}${if (e.test) " TEST" else ""}: ${e.outcome}, played ${e.playedMs / 1000} s" +
                     "${if (e.stoppedByUser) " (stopped by user)" else ""}, ${(e.delayMs / 1000)} s after due, sound ${e.sound}," +
                     " exact ${e.exactAlarms}, volume ${e.alarmVolumePercent}%, ringer ${e.ringerMode}${e.detail?.let { ", $it" } ?: ""}")
             }

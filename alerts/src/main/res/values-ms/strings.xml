@@ -49,6 +49,8 @@
     <string name="noor_alarm_snoozed">Ditunda hingga %1$s</string>
     <string name="noor_alarm_dismiss">Ketepikan</string>
     <string name="noor_alarm_failed">Penggera tidak dapat memainkan bunyinya.</string>
+    <string name="noor_alarm_missed">Penggera terlepas: %1$s, %2$s</string>
+    <string name="noor_alarm_missed_note">Penggera tidak dapat berbunyi tepat pada masanya kerana telefon dimatikan atau dalam tidur nyenyak.</string>
     <string name="noor_alarm_call_snoozed">Ada panggilan masuk: ditunda hingga %1$s</string>
     <string name="noor_alarm_failed_exact">Penggera tidak dapat berbunyi kerana penggera tepat tidak dibenarkan untuk Minhad. Benarkannya dalam Minhad › Azan › Penggera.</string>
     <string name="noor_alarm_failed_channel">Penggera tidak dapat berbunyi kerana pemberitahuan “Azan” Minhad dimatikan.</string>

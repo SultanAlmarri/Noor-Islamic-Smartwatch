@@ -56,9 +56,12 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- The Adhan screen, over the lock screen while the Adhan plays. -->
+        <!-- The Adhan screen, over the lock screen while the Adhan plays. 0.36: also before the first unlock after a
+             restart (directBootAware): it then reads only the alarms' own copy in device-protected storage (ringPrefs in
+             AdhanAlertActivity.kt), never the app's settings. -->
         <activity
             android:name=".adhan.AdhanAlertActivity"
+            android:directBootAware="true"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"

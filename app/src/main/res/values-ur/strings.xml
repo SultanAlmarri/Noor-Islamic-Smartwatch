@@ -282,6 +282,7 @@
     <string name="history_o_call">خاموش: کال جاری تھی۔</string>
     <string name="history_o_no_notifications">نہ کچھ دکھایا جا سکا نہ بجایا جا سکا: Minhad کی اطلاعات بند ہیں۔</string>
     <string name="history_o_late">فون سویا ہوا تھا: دس منٹ سے زیادہ تاخیر ہوئی، اس لیے اس کے بجائے خاموش اطلاع دی گئی۔</string>
+    <string name="history_o_alarm_missed">الارم چھوٹ گیا: فون بند تھا یا سویا ہوا تھا، دس منٹ سے زیادہ تاخیر ہوئی، اس لیے اس کے بجائے خاموش اطلاع دی گئی۔</string>
     <string name="history_o_no_settings">Minhad کے پاس ابھی مقام یا ترتیبات نہیں تھیں، اس لیے وہ نہیں بتا سکا کہ کون سی نماز کا وقت ہے۔</string>
     <plurals name="history_late">
         <item quantity="one">%1$s منٹ تاخیر</item>

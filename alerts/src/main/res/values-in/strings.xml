@@ -49,6 +49,8 @@
     <string name="noor_alarm_snoozed">Ditunda sampai %1$s</string>
     <string name="noor_alarm_dismiss">Tutup</string>
     <string name="noor_alarm_failed">Alarm tidak dapat memutar suaranya.</string>
+    <string name="noor_alarm_missed">Alarm terlewat: %1$s, %2$s</string>
+    <string name="noor_alarm_missed_note">Alarm tidak dapat berbunyi tepat waktu karena ponsel mati atau tidur lelap.</string>
     <string name="noor_alarm_call_snoozed">Ada panggilan masuk: ditunda sampai %1$s</string>
     <string name="noor_alarm_failed_exact">Alarm tidak dapat berbunyi karena alarm tepat waktu tidak diizinkan untuk Minhad. Izinkan di Minhad › Azan › Alarm.</string>
     <string name="noor_alarm_failed_channel">Alarm tidak dapat berbunyi karena notifikasi “Azan” Minhad dinonaktifkan.</string>

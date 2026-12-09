@@ -312,6 +312,7 @@
     <string name="history_o_call">Lautlos: Ein Anruf lief.</string>
     <string name="history_o_no_notifications">Nichts konnte angezeigt oder abgespielt werden: Benachrichtigungen sind für Minhad aus.</string>
     <string name="history_o_late">Das Telefon war im Ruhezustand: über zehn Minuten zu spät, daher stattdessen ein leiser Hinweis.</string>
+    <string name="history_o_alarm_missed">Wecker verpasst: Das Telefon war aus oder im Ruhezustand, über zehn Minuten zu spät, daher stattdessen ein leiser Hinweis.</string>
     <string name="history_o_no_settings">Minhad hatte noch keinen Standort und keine Einstellungen und konnte daher nicht wissen, welches Gebet fällig war.</string>
     <plurals name="history_late">
         <item quantity="one">%1$s min zu spät</item>

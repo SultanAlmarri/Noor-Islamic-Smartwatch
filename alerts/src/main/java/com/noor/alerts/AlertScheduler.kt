@@ -49,6 +49,9 @@ object AlertScheduler {
     const val EXTRA_PRAYER = "prayer"
     const val EXTRA_DATE = "date"
     const val EXTRA_AT = "at"
+    /** (0.36) A wake-up without exact alarms: everything is armed again ([applyWake]); request code REQUEST_BASE + 80. */
+    const val ACTION_REARM = "com.noor.alerts.REARM"
+    private const val WAKE_OFFSET = 80
 
     @Volatile var lastStatus: ScheduleStatus? = null
         private set
@@ -66,6 +69,12 @@ object AlertScheduler {
         if (!AlertStore.unlocked(context)) return AlertStore.snapshot(context)
         return runCatching { context.alertHost?.alertConfig() }.getOrElse { AlertStore.snapshot(context) }
     }
+
+    /**
+     * (0.36) The copy of the times and choices kept with the alarms in device-protected storage (Direct Boot): what the
+     * phone's ringing screen reads before the first unlock after a restart, when the app's own settings cannot be read.
+     */
+    fun lockedConfig(context: Context): WatchConfig? = runCatching { AlertStore.snapshot(context) }.getOrNull()
 
     /**
      * (0.32 bug hunt) One re-arming at a time. They run from the settings, the Adhan tab, the alarms and system events,
@@ -88,15 +97,43 @@ object AlertScheduler {
         // kept, not replaced by the next day's.)
         val plan = if (host != null && alerts != null) AlertPlanner.plan(config, alerts, host.alertDevice, now,
             AlertStore.handled(context, config), AlertStore.pending(context)) else emptyList()
-        val reminders = if (host != null && alerts != null) AlertPlanner.reminders(config, alerts, host.alertDevice, now) +
-            AlertPlanner.afterReminders(config, alerts, host.alertDevice, now) else emptyList()
+        // (0.36: a reminder due and not yet delivered keeps its time, as the prayers' and the alarms' do.)
+        val reminders = if (host != null && alerts != null) AlertPlanner.keepDueReminders(config, alerts, host.alertDevice, now,
+            AlertPlanner.reminders(config, alerts, host.alertDevice, now) + AlertPlanner.afterReminders(config, alerts, host.alertDevice, now),
+            runCatching { AlertStore.armedReminders(context) }.getOrDefault(emptyList())) else emptyList()
         // (0.17: the alarms ring on the phone only, whichever device the Adhan is on, and whether or not it is on.)
         val alarms = if (host?.ringsAlarms == true && config != null && alerts != null) keepDue(context, config, alerts, AlarmPlanner.plan(config, alerts, now), now) else emptyList()
         applyAlarms(context, alarms)
         runCatching { AlertStore.setArmedAlarms(context, alarms) }
         if (host?.ringsAlarms == true) runCatching { rearmSnoozes(context) }
-        return apply(context, config, plan, reminders)
+        // (0.36) Without exact alarms, a wake-up that sets them all again shortly before the next is due ([applyWake]).
+        applyWake(context, if (canScheduleExact(context)) null else AlertPlanner.wakeAt(now, plan.map { it.at } + alarms.map { it.at }))
+        return apply(context, config, plan, reminders).also { runCatching { AlertStore.setArmedReminders(context, reminders) } }
     }
+
+    /**
+     * (0.36) Without the exact-alarm permission ("Alarms & reminders", off by default for a new install on Android 14
+     * and later) Android may deliver an alarm up to three quarters of its wait late, at most an hour, the window counted
+     * from when the alarm was set: an Adhan armed at noon for Asr could come 50 minutes late and be only a quiet "late"
+     * note. One inexact wake-up ([ACTION_REARM], at [AlertPlanner.wakeAt]) re-arms everything a while before the next
+     * alert, which sets that alert's alarm again with a short wait and so a short window; each wake-up asks for the next,
+     * until the last wait is at most 12 minutes (a window of 9, under the 10 minutes an alert may be late). It only
+     * re-arms: the same alarms at the same times, by the same rules, so nothing is called twice. With exact alarms
+     * there is none. (The Adhan tab, the alarms' page, the welcome and the history still ask for the permission.)
+     */
+    private fun applyWake(context: Context, at: Instant?) {
+        val am = context.getSystemService(AlarmManager::class.java) ?: return
+        if (at == null) {
+            wakePending(context, PendingIntent.FLAG_NO_CREATE)?.let { pi -> am.cancel(pi); pi.cancel() }
+            return
+        }
+        val pi = wakePending(context, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
+        runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pi) }
+    }
+
+    private fun wakePending(context: Context, flag: Int): PendingIntent? =
+        PendingIntent.getBroadcast(context, REQUEST_BASE + WAKE_OFFSET, Intent(context, AlertReceiver::class.java).setAction(ACTION_REARM),
+            flag or PendingIntent.FLAG_IMMUTABLE)
 
     /**
      * (0.33 bug hunt) [planned] (each alarm's next ring strictly after [now]), but an alarm armed whose time has come and
@@ -111,7 +148,9 @@ object AlertScheduler {
         if (armed.isEmpty()) return planned
         val due = alerts.alarms.filter { it.enabled }.mapNotNull { a ->
             val was = armed[a.id] ?: return@mapNotNull null
-            if (was.at.isAfter(now) || java.time.Duration.between(was.at, now) > AlarmPlanner.MAX_LATENESS) return@mapNotNull null
+            // (0.36: kept up to [AlarmPlanner.MISSED_LIMIT], not ten minutes: delivered more than ten minutes late it does
+            // not ring, but it says it was missed; until 0.35 one past ten minutes was replaced by tomorrow's without a word.)
+            if (was.at.isAfter(now) || java.time.Duration.between(was.at, now) > AlarmPlanner.MISSED_LIMIT) return@mapNotNull null
             // (Still the same alarm at the same time: one changed since, or whose prayer moved, is planned afresh.)
             val prayerAt = config.day(was.date).instant(a.prayer) ?: return@mapNotNull null
             // (0.35: nor one whose ring of that day was skipped meanwhile.)
@@ -252,7 +291,9 @@ object AlertScheduler {
                 val f = store.getString(key, null)?.split('|', limit = 4) ?: continue
                 val slot = key.toIntOrNull() ?: continue
                 val at = f.getOrNull(2)?.toLongOrNull() ?: continue
-                if (at + AlarmPlanner.MAX_LATENESS.toMillis() < now) { snoozeDone(context, slot); continue }
+                // (0.36: armed again up to [AlarmPlanner.MISSED_LIMIT] late, not ten minutes: delivered, it says it was
+                // missed rather than vanishing; older than that it is forgotten, as before.)
+                if (at + AlarmPlanner.MISSED_LIMIT.toMillis() < now) { snoozeDone(context, slot); continue }
                 armSnooze(context, am, slot, f[0].toIntOrNull() ?: continue, f[1], at, f.getOrNull(3)?.ifEmpty { null })
             }
         }

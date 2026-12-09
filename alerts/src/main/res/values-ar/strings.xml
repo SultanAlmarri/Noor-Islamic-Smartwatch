@@ -58,6 +58,8 @@
     <string name="noor_alarm_snoozed">مؤجل حتى %1$s</string>
     <string name="noor_alarm_dismiss">إلغاء</string>
     <string name="noor_alarm_failed">تعذّر تشغيل صوت المنبه.</string>
+    <string name="noor_alarm_missed">منبه فائت: %1$s، %2$s</string>
+    <string name="noor_alarm_missed_note">تعذّر رنينه في وقته لأن الهاتف كان مغلقًا أو في سكون عميق.</string>
     <string name="noor_alarm_call_snoozed">وردت مكالمة: مؤجل حتى %1$s</string>
     <string name="noor_alarm_failed_exact">تعذّر رنين المنبه لأن المنبّهات الدقيقة غير مسموح بها لتطبيق منهاد. اسمح بها من منهاد › الأذان › المنبهات.</string>
     <string name="noor_alarm_failed_channel">تعذّر رنين المنبه لأن إشعارات «الأذان» في منهاد متوقفة.</string>

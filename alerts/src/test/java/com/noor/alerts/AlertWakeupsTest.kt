@@ -60,6 +60,8 @@ class AlertWakeupsTest {
 
     @Test fun onePerAlertAndReminderAndNothingElse() = runBlocking {
         app.alarmClock = true
+        // (0.36) With exact alarms (Robolectric's default is without); without, below.
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
         val am = shadowOf(app.getSystemService(AlarmManager::class.java))
         val midnight = ZonedDateTime.of(2026, 12, 1, 0, 0, 0, 0, java.time.ZoneId.of("Asia/Dubai")).toInstant()
 
@@ -91,5 +93,17 @@ class AlertWakeupsTest {
         AlertScheduler.reschedule(app)
         assertEquals(0, am.scheduledAlarms.size)
         assertEquals(0, day(dubai, on.copy(enabled = false), midnight).size)
+
+        // (0.36) Without exact alarms: one wake-up more at a time, which re-arms the rest shortly before the next is due
+        // (the price of not missing them; `AlertPlanner.wakeAt`), and none once the alerts are off.
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        app.config = dubai.copy(alerts = on)
+        AlertScheduler.reschedule(app)
+        AlertScheduler.reschedule(app)
+        assertEquals(6, am.scheduledAlarms.size)
+        assertEquals(1, am.scheduledAlarms.count { shadowOf(it.operation).savedIntent.action == AlertScheduler.ACTION_REARM })
+        app.config = dubai.copy(alerts = on.copy(enabled = false))
+        AlertScheduler.reschedule(app)
+        assertEquals(0, am.scheduledAlarms.size)
     }
 }

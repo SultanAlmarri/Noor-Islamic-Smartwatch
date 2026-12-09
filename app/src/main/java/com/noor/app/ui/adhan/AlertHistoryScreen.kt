@@ -142,6 +142,7 @@ internal fun outcomeText(r: AlertRecord, f: Formatter): String = when (r.outcome
     AlertOutcome.NO_NOTIFICATIONS -> stringResource(R.string.history_o_no_notifications)
     AlertOutcome.LATE -> stringResource(R.string.history_o_late)
     AlertOutcome.NO_SETTINGS -> stringResource(R.string.history_o_no_settings)
+    AlertOutcome.ALARM_MISSED -> stringResource(R.string.history_o_alarm_missed)
 }
 
 @Composable
@@ -159,7 +160,8 @@ private fun HistoryRow(r: AlertRecord, f: Formatter, zone: ZoneId, fixable: Bool
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val due = Instant.ofEpochMilli(r.dueAtMs)
             val day = due.atZone(zone).toLocalDate()
-            val name = r.prayer?.let { f.prayerName(it, day) } ?: "—"
+            // (0.36) One of the user's alarms (missed): its own name, as its note said it, not its prayer's.
+            val name = r.alarm ?: r.prayer?.let { f.prayerName(it, day) } ?: "—"
             Text(if (r.test) "$name · ${stringResource(R.string.history_test_tag)}" else name, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
             Text(outcomeText(r, f), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             val late = (r.delayMs / 60_000.0).roundToInt()
