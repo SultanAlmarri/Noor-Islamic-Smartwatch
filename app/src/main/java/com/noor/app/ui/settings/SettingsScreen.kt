@@ -223,11 +223,33 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     // On what grounds today's times stand, for the Prayer times page's card (its title already names the authority).
     val app = context.applicationContext as com.noor.app.NoorApplication
     val view = androidx.compose.ui.platform.LocalView.current
-    val basis = remember(s) {
-        val place = PrayerProvider.place(s) ?: return@remember null
+    // Permissions can change while Noor is in the background (the user comes back from Android's settings): read again.
+    var resumed by remember { mutableIntStateOf(0) }
+    // (0.33) Not for the page's own arrival: a page is "resumed" when it has finished sliding or fading in, a third of a
+    // second after it was composed, and counting that composed the whole of Settings a second time at every opening,
+    // just as the page came to rest, to read again what had been read a moment before. A resume more than a second
+    // after the page was composed is a return (from Android's settings, from the background) and is read again.
+    val composedAt = remember { System.nanoTime() }
+    LifecycleResumeEffect(Unit) { if (System.nanoTime() - composedAt > 1_000_000_000L) resumed++; onPauseOrDispose { } }
+    // (0.36) The place's date, for the card below: moved on at the place's midnight while the page is open, and read again
+    // on each return (a phone asleep holds a timer back). Until 0.35 the card was worked out for the settings only, and
+    // past midnight could describe yesterday (an official day followed by a calculated one, or the other way round).
+    val basisPlace = remember(s) { PrayerProvider.place(s) }
+    var basisDay by remember(basisPlace?.zone) { mutableStateOf(basisPlace?.let { java.time.LocalDate.now(it.zone) }) }
+    androidx.compose.runtime.LaunchedEffect(basisPlace?.zone, resumed) {
+        val zone = basisPlace?.zone ?: return@LaunchedEffect
+        while (true) {
+            val day = java.time.LocalDate.now(zone)
+            basisDay = day
+            val untilMidnight = java.time.Duration.between(java.time.Instant.now(), day.plusDays(1).atStartOfDay(zone).toInstant()).toMillis()
+            kotlinx.coroutines.delay(maxOf(1_000L, untilMidnight + 1_000L))
+        }
+    }
+    val basis = remember(s, basisPlace, basisDay) {
+        val place = basisPlace ?: return@remember null
         val profile = PrayerProvider.profile(s, place)
         val auth = PrayerProvider.authority(s, place)
-        val today = runCatching { PrayerProvider.resolve(java.time.LocalDate.now(place.zone), place, profile, s, app.container.timetables) }.getOrNull()
+        val today = runCatching { PrayerProvider.resolve(basisDay ?: java.time.LocalDate.now(place.zone), place, profile, s, app.container.timetables) }.getOrNull()
         Triple(auth, profile, today)
     }
     val basisShort = basis?.let { (auth, _, today) ->
@@ -243,14 +265,6 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         }) + asrNote
     }
 
-    // Permissions can change while Noor is in the background (the user comes back from Android's settings): read again.
-    var resumed by remember { mutableIntStateOf(0) }
-    // (0.33) Not for the page's own arrival: a page is "resumed" when it has finished sliding or fading in, a third of a
-    // second after it was composed, and counting that composed the whole of Settings a second time at every opening,
-    // just as the page came to rest, to read again what had been read a moment before. A resume more than a second
-    // after the page was composed is a return (from Android's settings, from the background) and is read again.
-    val composedAt = remember { System.nanoTime() }
-    LifecycleResumeEffect(Unit) { if (System.nanoTime() - composedAt > 1_000_000_000L) resumed++; onPauseOrDispose { } }
     val bgOn = remember(s, resumed) { s.backgroundUpdates && vm.hasBackgroundPermission() }
     val precise = remember(s, resumed) { vm.hasPrecise() }
     // (0.35 bug hunt) Without any location permission the precision row said "Approximate".

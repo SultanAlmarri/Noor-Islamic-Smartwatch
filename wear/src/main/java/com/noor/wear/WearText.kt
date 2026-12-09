@@ -157,8 +157,16 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
         return digits(if (a.month == b.month && a.year == b.year) "${a.dayOfMonth}–${b.dayOfMonth} $ma$year" else "${a.dayOfMonth} $ma – ${b.dayOfMonth} $mb$year")
     }
 
-    /** "1,234" with the chosen digits ("١٬٢٣٤": Arabic-Indic digits take the Arabic thousands mark). */
-    fun count(n: Long): String = digits("%,d".format(Locale.ENGLISH, n)).let { if (arabicDigits) it.replace(',', '\u066C') else it }
+    /**
+     * "1,234" with the chosen digits ("١٬٢٣٤": Arabic-Indic digits take the Arabic thousands mark). 0.36: in one
+     * of the nine with Western digits, the language's own mark, as the phone's `TextFormat.grouped` ("2.345 km" in
+     * German, where "2,345" read as two and a third).
+     */
+    fun count(n: Long): String {
+        val s = digits("%,d".format(Locale.ENGLISH, n))
+        val mark = if (arabicDigits) '٬' else other?.groupMark ?: ','
+        return if (mark == ',') s else s.replace(',', mark)
+    }
 }
 
 /** A bearing in whole degrees, 0 to 359 (359.6° is 0°, not 360°). */

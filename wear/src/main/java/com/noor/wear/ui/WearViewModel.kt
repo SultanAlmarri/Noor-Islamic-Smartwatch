@@ -98,18 +98,13 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hasLocationPermission(): Boolean = noor.location.hasPermission()
 
+    // (0.36) Read and saved in one step (ConfigRepository.updateSetup): two quick taps both count.
     fun pick(place: SetupPlace) {
-        viewModelScope.launch {
-            val current = noor.config.state.first().setup ?: LocalSetup()
-            noor.config.saveSetup(current.copy(place = place))
-        }
+        viewModelScope.launch { noor.config.updateSetup { it.copy(place = place) } }
     }
 
     fun updateSetup(transform: (LocalSetup) -> LocalSetup) {
-        viewModelScope.launch {
-            val current = noor.config.state.first().setup ?: LocalSetup()
-            noor.config.saveSetup(transform(current))
-        }
+        viewModelScope.launch { noor.config.updateSetup(transform = transform) }
     }
 
     fun useWatchSettings(watch: Boolean) { viewModelScope.launch { noor.config.useWatchSettings(watch) } }

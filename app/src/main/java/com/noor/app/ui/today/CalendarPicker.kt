@@ -177,15 +177,18 @@ private fun GregorianPicker(
         }
         Spacer(Modifier.height(6.dp))
 
+        // (0.36) Compose's slides are in screen pixels, not mirrored right to left: in Arabic and Urdu the next month
+        // (whose arrow is on the left there) now comes in from the left. Until 0.35 it came in from the right.
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AnimatedContent(
             targetState = Triple(mode, month, yearPage),
             transitionSpec = {
                 val (m0, mo0, y0) = initialState; val (m1, mo1, y1) = targetState
                 if (m0 != m1) fadeIn(tween(180)) togetherWith fadeOut(tween(120))
                 else {
-                    val forward = if (m1 == PickerMode.YEARS) y1 > y0 else mo1 > mo0
-                    (slideInHorizontally(tween(220)) { w -> if (forward) w / 3 else -w / 3 } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(180)) { w -> if (forward) -w / 3 else w / 3 } + fadeOut(tween(150)))
+                    val fromRight = (if (m1 == PickerMode.YEARS) y1 > y0 else mo1 > mo0) != rtl
+                    (slideInHorizontally(tween(220)) { w -> if (fromRight) w / 3 else -w / 3 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(180)) { w -> if (fromRight) -w / 3 else w / 3 } + fadeOut(tween(150)))
                 }
             },
             label = "calendar",

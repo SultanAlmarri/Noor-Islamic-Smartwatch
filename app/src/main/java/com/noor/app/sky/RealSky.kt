@@ -278,7 +278,10 @@ internal fun RealSkyLayer(modifier: Modifier, frame: () -> RealSkyFrame?) {
                 isOpaque = true
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) = engine.attach(st, w, h)
-                    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = engine.attach(st, w, h)
+                    // (0.36) A new size only: the same texture, and whether the sky is drawn stays the lifecycle's
+                    // (LifecycleResumeEffect below). Until 0.35 this attached again, which also set the engine visible: a
+                    // size change while the app was paused (a fold, a window resized in the background) drew it unseen.
+                    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = engine.resize(w, h)
                     // False: the engine releases the texture itself, once its render thread has let go of it, so the
                     // main thread never waits for a picture in progress (RealSkyEngine.detach).
                     override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean { engine.detach(st); return false }

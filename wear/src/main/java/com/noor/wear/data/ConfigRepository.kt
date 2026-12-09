@@ -108,9 +108,18 @@ class ConfigRepository(private val context: Context, private val timetables: Off
     }
 
     /** Saves the watch's own settings and recalculates from them. */
-    suspend fun saveSetup(setup: LocalSetup, useNow: Boolean = true) {
-        val built = build(setup)
+    suspend fun saveSetup(setup: LocalSetup, useNow: Boolean = true) = updateSetup(useNow) { setup }
+
+    /**
+     * (0.36) Changes the watch's own settings as [transform] says, read and written in one edit of the store, so that a
+     * change made at the same moment (a second quick tap on another prayer's alert) is never lost. Until 0.35 the
+     * settings were read, changed and saved in three steps: two taps close together both read the settings before
+     * either was saved, and the second saved over the first.
+     */
+    suspend fun updateSetup(useNow: Boolean = true, transform: (LocalSetup) -> LocalSetup) {
         context.store.edit { p ->
+            val setup = transform(LocalSetup.decode(p[keySetup]) ?: LocalSetup())
+            val built = build(setup)
             p[keySetup] = setup.encode()
             if (built != null) p[keyLocal] = built.encode() else p.remove(keyLocal)
             if (useNow) p[keyPreferWatch] = true

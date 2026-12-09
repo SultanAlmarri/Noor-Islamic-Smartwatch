@@ -208,9 +208,16 @@ object HealthSlots {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("minhad_studio_health", Context.MODE_PRIVATE)
 
-    fun keep(context: Context, h: FaceHealth) {
-        prefs(context).edit().putInt("hr", h.heartRate ?: -1).putInt("steps", h.steps ?: -1).putLong("at", System.currentTimeMillis()).apply()
+    fun keep(context: Context, h: FaceHealth, now: Long = System.currentTimeMillis()) {
+        prefs(context).edit().putInt("hr", h.heartRate ?: -1).putInt("steps", h.steps ?: -1).putLong("at", now).apply()
     }
+
+    /**
+     * (0.36) Whether the face keeps its numbers now: when they changed, and otherwise once a minute (or when the clock
+     * went back), so that [kept] still has them after half an hour of the same steps. Until 0.35 they were kept only
+     * when they changed: a watch at rest for half an hour showed "--" in the face page's preview.
+     */
+    fun keepDue(changed: Boolean, lastKeptAt: Long, now: Long): Boolean = changed || now - lastKeptAt >= 60_000L || now < lastKeptAt
 
     /** What the face last showed, if within the last half hour. */
     fun kept(context: Context, now: Long = System.currentTimeMillis()): FaceHealth? {
