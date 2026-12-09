@@ -227,6 +227,51 @@ report).
   notifications** the user turns on (strong wind, dust, rain within the day; never about worship); **home-screen
   widgets** with the degrees and the next prayer's weather.
 
+## Round 3 (9 December 2026): the research-led redesign
+
+The owner was not satisfied with round 2's pictures and asked for research on the world's best weather apps, with
+Samsung Weather as a light inspiration ("better as well"). The research report is
+`ProjectMinhad/reports/Best weather apps for Minhad.md` (notes in `research_notes/Best weather apps for Minhad/`).
+What changed in the prototype, and what the phone must copy:
+
+- **The material.** Cards were one fixed dark tint over a changing sky, which read as muddy. Each card is now tinted
+  by the sky actually behind it (the app draws that sky, so it knows its colour): the colour under the card is
+  sampled, brought down to a luminance of about 0.11 (0.055 over the land) so white text stays near 7 : 1, made a
+  little richer, and laid as a top-to-bottom gradient; then a thick blur (30), a faint light layer at the top, grain
+  at 7 %, a 1 dp lit edge brighter on top. Radius 28 for full-width cards, 24 for half tiles.
+- **Type: four sizes.** Hero 104 (Plex Light, as the home screen), values 32, body 15–15.5, labels 14 Medium at
+  72 % white, sentence case, no small caps (they do not exist in Arabic). Tabular figures everywhere.
+- **Colour.** One fixed heat scale for temperature, built in OKLCH (5 °C blue … 22.5 °C neutral … 48 °C deep red);
+  the same temperature is the same colour on every card. Gold (a pale champagne, `#F1E1B8`) means *now* and nothing
+  else: the now line, the now dot, the next-prayer chip, the drag time.
+- **Hero (Samsung's order).** The place in a glass pill, the temperature start-aligned with the sign on the other
+  side, the sky in words, "H · L · Feels like", then Minhad's own line: a chip "Dhuhr in 2 h 13 min · 12:13 PM".
+  After Maghrib the range reads "L tonight · H tomorrow".
+- **A contextual card only when something is coming.** Here: the dust forecast (dust ≥ 60 µg/m³ within 12 hours),
+  calm, sand-coloured, tagged "Forecast", never yellow/orange/red (those belong to official warnings). Air quality is
+  named only when the dust makes it worse than now.
+- **The prayer day card (the signature).** Five columns: name, time, a small window onto Minhad's own sky at that
+  prayer (`sky/prayers/pr_*.jpg`, bench renders) with the sign standing in it, the temperature, and one measure
+  chosen by what matters (rain ≥ 20 % → rain; dust ≥ 60 → dust; UV ≥ 3 → UV; else wind). Under them one continuous
+  temperature curve whose x axis is stretched so each prayer stands under its column; behind it the likely range
+  (5–95 % of ECMWF's 51-run ensemble, as offsets around the main forecast); the dust drawn as a band at the hours it
+  is in the air; dotted prayer lines; the champagne now line. Footer: a reliability class (Meteoblue's five) and
+  "Rain 10 % · Dry 90 %" from the ensemble, rounded to 10 %. An hour after Isha it rolls to tomorrow's prayers.
+  Past prayers are dimmed.
+- **Hourly (Samsung's card).** Hour, sign, temperature, rain only when some hour reaches 20 %; prayers stand between
+  the hours at their minute as outlined capsules (sunset merged into Maghrib). Sky / Rain / Wind tabs.
+- **15 days.** Samsung's rows (day and night signs, rain with a drop), Apple's range bar on one shared track,
+  coloured by the heat scale, with faint ends showing how far the ensemble could go, and the now dot on today.
+  Fridays carry "Jumu'ah" in English (Arabic already says الجمعة).
+- **Details.** Value, its word, one plain sentence; labels in sentence case. The Moon tile gives the phase,
+  illumination and Hijri date. The Qibla diamond on the wind compass is white (gold means now).
+- **Living landscape.** In a dusty hour a low sand veil lies over the horizon and the first card's top edge takes
+  a sand light; the screen's edges glow with the colour of this hour's horizon (One UI's edge glow, from our sky).
+- **Collapsed header.** "27° · Dhuhr 12:13 PM" with a blur that fades out instead of ending at a line.
+
+Pictures: `tools/weather/proto/out/r3_*.png` (git-ignored; made with `shoot.sh`). These are browser renders of a
+prototype, not phone tests.
+
 ## The prototype
 
 `tools/weather/proto`: `index.html`, `app.js` (builds the page from `data/`), `signs.js` (the weather signs, drawn on
