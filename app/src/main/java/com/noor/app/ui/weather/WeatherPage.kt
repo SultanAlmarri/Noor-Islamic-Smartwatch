@@ -322,6 +322,7 @@ fun WeatherCards(
         Urgent(r, units) { open(it, r.today) }
         // (0.36, weather alerts) Thunder, fog, heat and wind, as the notifications say them; a notification's tap opens its detail.
         WeatherAlertNotes(r, units) { open(it, r.today) }
+        FogAlert(r, units, point) { open(Detail.VISIBILITY, r.today) }   // (0.36 fog: FogViews.kt)
         HoursCard(r, units, at)
         if (onOpenMap != null) com.noor.app.ui.weather.map.WeatherMapCard(point, units, onOpenMap)
         DaysCard(r, units) { open(Detail.TEMP, it) }

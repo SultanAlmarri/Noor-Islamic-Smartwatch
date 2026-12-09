@@ -255,6 +255,7 @@ private fun DetailBody(open: Opened, r: WeatherReading, units: WxUnits, point: G
         Stats(d, sp, day, r, units, hours)
     }
     Extra(d, day, r, units, qibla)
+    if (d == Detail.VISIBILITY) FogDetail(r, units, point, day)   // (0.36 fog: FogViews.kt)
     Week(d, sp, day, days, r, units, point, onDay)
     Card(padding = 16.dp) {
         CardLabel(stringResource(R.string.wx_d_about))
