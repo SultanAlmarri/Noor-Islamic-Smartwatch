@@ -283,6 +283,8 @@ object Widgets {
         for ((kind, ids) in all) for (id in ids) runCatching {
             val o = withLayout(app, manager, id, kind, WidgetOptionsStore.load(app, id, kind))
             if ((o.background == WidgetBackground.SKY && o.skyLight == SkyLight.LIVE) || o.background == WidgetBackground.AUTO || o.background == WidgetBackground.YOU) follows = true
+            // (0.36 glance) The weather now and the next prayer's forecast move on through the hour: redrawn each quarter.
+            if (kind == WidgetKind.WEATHER) follows = true
             val print = Fingerprint()
             views[id] = viewsFor(fr, kind, o, sizesDp(manager, id, kind), print) { builtNow[id] = it }
             prints[id] = print.value

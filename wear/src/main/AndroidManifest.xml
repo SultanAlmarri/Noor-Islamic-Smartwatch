@@ -206,6 +206,34 @@
             <meta-data android:name="android.support.wearable.complications.SAFE_WATCH_FACES" android:value="com.noor.smartwatch.watchfacepush.noor" />
         </service>
 
+        <!-- (0.36 glance) The weather now, from the snapshot the phone sends (the watch fetches nothing). -->
+        <service
+            android:name=".complication.WeatherComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_wx_partly_day"
+            android:label="@string/wxg_name"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT,LONG_TEXT,RANGED_VALUE" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+        </service>
+
+        <!-- (0.36 glance) "Weather" tile: now, the next hours and the next prayer's forecast. -->
+        <service
+            android:name=".tile.WeatherTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_wx_partly_day"
+            android:label="@string/wxg_name"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_weather_preview" />
+            <meta-data android:name="com.google.android.wearable.tile.PREVIEW" android:resource="@drawable/tile_weather_preview" />
+        </service>
+
         <!-- "Noor" tile: Hijri date and shortcuts. -->
         <service
             android:name=".tile.ToolsTileService"

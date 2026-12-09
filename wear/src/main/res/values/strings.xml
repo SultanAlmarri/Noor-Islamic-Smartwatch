@@ -155,4 +155,30 @@
     <string name="ago_min">%1$s min ago</string>
     <string name="ago_hours">%1$s h ago</string>
     <string name="ago_days">%1$s days ago</string>
+    <!-- 0.36 glance: the Weather widget and the weather on the watch (docs/GLANCE_036_NOTES.md) -->
+    <string name="wxg_name">Weather</string>
+    <string name="wxg_clear_day">Sunny</string>
+    <string name="wxg_clear_night">Clear</string>
+    <string name="wxg_partly">Partly cloudy</string>
+    <string name="wxg_mostly">Mostly cloudy</string>
+    <string name="wxg_cloudy">Cloudy</string>
+    <string name="wxg_fog">Fog</string>
+    <string name="wxg_haze">Dusty</string>
+    <string name="wxg_drizzle">Drizzle</string>
+    <string name="wxg_rain">Rain</string>
+    <string name="wxg_showers">Showers</string>
+    <string name="wxg_snow">Snow</string>
+    <string name="wxg_thunder">Thunderstorms</string>
+    <string name="wxg_unknown">Weather</string>
+    <string name="wxg_high_low">H:%1$s L:%2$s</string>
+    <string name="wxg_updated">Updated %1$s</string>
+    <string name="wxg_off">Real weather is off on your phone</string>
+    <string name="wxg_none">No weather from your phone yet</string>
+    <string name="wxg_stale">Not updated since %1$s</string>
+    <string name="wxg_stale_hint">Open Minhad on your phone to update it</string>
+    <string name="wxg_feels">Feels like %1$s</string>
+    <string name="wxg_cd_now">Weather in %1$s: %2$s, %3$s</string>
+    <string name="wxg_cd_hl">High %1$s, low %2$s</string>
+    <string name="wxg_high">H:%1$s</string>
+    <string name="wxg_low">L:%1$s</string>
 </resources>

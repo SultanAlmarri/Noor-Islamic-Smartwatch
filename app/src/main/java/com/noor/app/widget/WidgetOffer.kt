@@ -59,6 +59,10 @@ internal data class WidgetFacts(
     val backAccent: Boolean,
     /** The accent chosen shows somewhere on this widget. */
     val accentShown: Boolean,
+    /** (0.36 glance) The Weather widget writes numbers (temperatures, times): the digits and the clock change it. */
+    val weatherNumbers: Boolean = false,
+    /** (0.36 glance) The Weather widget writes the next prayer's name (in the accent where it reads). */
+    val weatherAccent: Boolean = false,
 )
 
 internal object WidgetOffers {
@@ -73,6 +77,7 @@ internal object WidgetOffers {
             WidgetLayout.BANNER -> setOf(Part.DATE_ACCENT)
             else -> emptySet()
         }
+        if (kind == WidgetKind.WEATHER) return emptySet() // (0.36 glance: WeatherWidgets.offer)
         // (0.35) The Qibla's dial draws North and the Kaaba's arc in the accent.
         if (kind == WidgetKind.QIBLA) return setOf(Part.DATE_ACCENT)
         val head = setOf(Part.NAME, Part.TIME, Part.BIG, Part.DATES)
@@ -99,6 +104,8 @@ internal object WidgetOffers {
     fun iconsShown(o: WidgetOptions) = o.showIcon && o.icons != IconStyle.OFF
 
     fun offer(kind: WidgetKind, c: WidgetControl, o: WidgetOptions, f: WidgetFacts): Offer {
+        // (0.36 glance) The Weather widget's own choices; its look's as every widget's (the Date's, which has no prayers).
+        if (kind == WidgetKind.WEATHER) return WeatherWidgets.offer(c, o, f) { offer(WidgetKind.DATE, c, o, f) }
         val p = parts(kind, f.layout)
         fun yes(b: Boolean) = if (b) Offer.Yes else Offer.No
         val prayers = kind.prayers

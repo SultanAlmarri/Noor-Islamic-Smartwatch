@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.36 glance) Thunderstorms: a cloud and a bolt. A white silhouette: complications and the weather tile tint it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M6.8,14.5H17.6A4.2,4.2 0 0,0 18.1,6.13A6.1,6.1 0 0,0 6.2,5.6A4.5,4.5 0 0,0 6.8,14.5z M12.8,15.2L9.4,20.4H12L11.1,23.6L15.2,18H12.6L14,15.2z"/>
+</vector>

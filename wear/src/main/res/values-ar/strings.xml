@@ -162,4 +162,30 @@
     <string name="ago_min">قبل %1$s د</string>
     <string name="ago_hours">قبل %1$s س</string>
     <string name="ago_days">قبل %1$s يوم</string>
+    <!-- 0.36 glance: the Weather widget and the weather on the watch (docs/GLANCE_036_NOTES.md) -->
+    <string name="wxg_name">الطقس</string>
+    <string name="wxg_clear_day">مشمس</string>
+    <string name="wxg_clear_night">صافٍ</string>
+    <string name="wxg_partly">غائم جزئيًا</string>
+    <string name="wxg_mostly">غائم في معظمه</string>
+    <string name="wxg_cloudy">غائم</string>
+    <string name="wxg_fog">ضباب</string>
+    <string name="wxg_haze">مغبر</string>
+    <string name="wxg_drizzle">رذاذ</string>
+    <string name="wxg_rain">مطر</string>
+    <string name="wxg_showers">زخات</string>
+    <string name="wxg_snow">ثلج</string>
+    <string name="wxg_thunder">عواصف رعدية</string>
+    <string name="wxg_unknown">الطقس</string>
+    <string name="wxg_high_low">ع:%1$s ص:%2$s</string>
+    <string name="wxg_updated">حُدّث %1$s</string>
+    <string name="wxg_off">الطقس الحقيقي متوقف في هاتفك</string>
+    <string name="wxg_none">لم يصل الطقس من هاتفك بعد</string>
+    <string name="wxg_stale">لم يُحدَّث منذ %1$s</string>
+    <string name="wxg_stale_hint">افتح منهاد في هاتفك لتحديثه</string>
+    <string name="wxg_feels">المحسوسة %1$s</string>
+    <string name="wxg_cd_now">الطقس في %1$s: %2$s، %3$s</string>
+    <string name="wxg_cd_hl">العظمى %1$s، والصغرى %2$s</string>
+    <string name="wxg_high">ع:%1$s</string>
+    <string name="wxg_low">ص:%1$s</string>
 </resources>

@@ -173,6 +173,8 @@ internal object WidgetRender {
             WidgetKind.SKY -> if (wide && rows >= 2) WidgetLayout.ARC else if (rows == 1) (if (wide) WidgetLayout.BANNER else WidgetLayout.COMPACT) else WidgetLayout.SQUARE
             WidgetKind.DATE -> when { rows == 1 -> if (wide) WidgetLayout.BANNER else WidgetLayout.COMPACT; wide && rows == 2 -> WidgetLayout.BANNER; else -> WidgetLayout.SQUARE }
             WidgetKind.QIBLA -> if (rows == 1 && wide) WidgetLayout.BANNER else WidgetLayout.DIAL
+            // (0.36 glance) The Weather widget.
+            WidgetKind.WEATHER -> if (rows == 1) (if (wDp >= 300) WidgetLayout.BANNER else WidgetLayout.COMPACT) else if (wide) WidgetLayout.WIDE else WidgetLayout.SQUARE
         }
         // Where that one would be scaled so small that its text would not read, the one that reads largest.
         fun s(l: WidgetLayout) = minOf(wDp.toFloat() / l.baseW, hDp.toFloat() / l.baseH)
@@ -185,7 +187,7 @@ internal object WidgetRender {
      * (0.27) The smallest scale at which [layout] of [kind] reads: its smallest text (at its base size, in English and
      * Arabic, as WidgetScaleTest reports it) no smaller than 11 dp. The kinds' smallest sizes (res/xml) keep to it.
      */
-    fun legibleFrom(kind: WidgetKind, layout: WidgetLayout): Float = 11f / when (layout) {
+    fun legibleFrom(kind: WidgetKind, layout: WidgetLayout): Float = if (kind == WidgetKind.WEATHER) 11f / WeatherWidgets.smallest(layout) /* (0.36 glance) */ else 11f / when (layout) {
         WidgetLayout.COMPACT -> if (kind == WidgetKind.DATE) 13f else 17f
         WidgetLayout.SQUARE -> if (kind == WidgetKind.DATE) 11.8f else 22f
         WidgetLayout.BANNER -> if (kind == WidgetKind.DATE) 11f else if (kind == WidgetKind.QIBLA) 13f else 17f
@@ -266,6 +268,8 @@ internal object WidgetRender {
         val sheet = Sheet(r.ctx, sw, sh, r.rtl, r.density * s)
         val minK = minOf(1f, legibleFrom(r.kind, layout) / s)
         val d = WidgetDesigns(r, sheet, minK = minK, baseW = layout.baseW.toFloat(), baseH = layout.baseH.toFloat())
+        // (0.36 glance) The Weather widget's own compositions (WeatherWidgets.kt).
+        if (r.kind == WidgetKind.WEATHER) { WeatherDesigns(d).draw(layout); return sheet to d }
         when (layout) {
             WidgetLayout.COMPACT -> if (r.kind == WidgetKind.DATE) d.date2x1() else d.next2x1()
             WidgetLayout.SQUARE -> if (r.kind == WidgetKind.DATE) d.date2x2() else d.next2x2()
@@ -312,16 +316,21 @@ internal object WidgetRender {
             (WidgetOffers.Part.LIST in parts && r.o.highlight == HighlightStyle.FILLED && l.markOnCapsule == l.accent) ||
             (WidgetOffers.Part.LIST in parts && r.o.highlight == HighlightStyle.COLOR && l.accentOnBack == l.accent) ||
             (WidgetOffers.Part.DATE_ACCENT in parts && l.accentOnBack == l.accent)
+        // (0.36 glance) The Weather widget: whether it writes numbers, and the next prayer's name in the accent.
+        val wg = if (r.kind == WidgetKind.WEATHER) WeatherWidgets.glance(r) else null
+        val wAccent = wg != null && wg.state == WeatherWidgets.State.ON && wg.next != null
         return WidgetFacts(layout, h12 = r.s.timeFormat == com.noor.app.data.TimeFormat.H12, appElapsed = r.appElapsed,
             wheel = r.mode == Widgets.CountMode.WHEEL, minOpacity = WidgetLooks.of(r.with(r.o.copy(opacity = 20))).opacity,
             textMin = textMin, textMax = textMax, datesCut = d.datesCut,
-            markAccent = all.any { it.markOnCapsule == it.accent && it.accent != it.ink }, backAccent = all.any { it.accentOnBack == it.accent && it.accent != it.ink }, accentShown = shown)
+            markAccent = all.any { it.markOnCapsule == it.accent && it.accent != it.ink }, backAccent = all.any { it.accentOnBack == it.accent && it.accent != it.ink }, accentShown = shown || (wAccent && l.accentOnBack == l.accent),
+            weatherNumbers = wg?.numbers ?: false, weatherAccent = wAccent)
     }
 
     /** Builds the widget at its size; [built] receives what was drawn; [print] (0.33) is given all that its views hold. */
     fun build(r: WidgetCtx, built: (Built) -> Unit = {}, print: Fingerprint? = null, composed: Composed? = null): RemoteViews {
         val design = design(r, composed)
-        val v = views(r, design, print, composed = composed)
+        // (0.36 glance) The Weather widget always opens the weather (or its switch), whatever tap is saved.
+        val v = views(r, design, print, tap = if (r.kind == WidgetKind.WEATHER) WeatherWidgets.tap(r) else r.o.tap, composed = composed)
         built(Built(design.count?.scale ?: 0f, design, r.c).also { it.countSpec = if (design.count != null) Widgets.lastCount else null; it.countPicture = if (design.count != null) Widgets.lastCountPicture else null })
         return v
     }
@@ -408,6 +417,8 @@ internal object WidgetRender {
      * prayer and its countdown, which it does not show. Returns what was said, or null for nothing.
      */
     private fun describe(v: RemoteViews, r: WidgetCtx): String? {
+        // (0.36 glance) The Weather widget says the weather.
+        if (r.kind == WidgetKind.WEATHER) return WeatherWidgets.describe(r).also { v.setContentDescription(android.R.id.background, it) }
         // (0.35) The Qibla says its bearing from North and the distance to the Kaaba.
         if (r.kind == WidgetKind.QIBLA) {
             val q = r.ws?.place?.point?.let { com.noor.prayer.qibla.Qibla.from(it) } ?: return null

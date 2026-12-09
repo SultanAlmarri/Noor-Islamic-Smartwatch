@@ -29,6 +29,10 @@ class ConfigListenerService : WearableListenerService() {
         if (studio != null && com.noor.wear.studio.StudioStore.save(this, studio.first, studio.second)) runBlocking {
             StatusPublisher.publish(this@ConfigListenerService)
         }
+        // (0.36 glance) The weather the phone sends (its own item: WatchWeather.PATH): kept, and its complication and tile redrawn.
+        val weather = events.filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == com.noor.prayer.WatchWeather.PATH }
+            .mapNotNull { DataMapItem.fromDataItem(it.dataItem).dataMap.getString(com.noor.prayer.WatchWeather.KEY) }.lastOrNull()
+        if (weather != null && com.noor.wear.weather.WatchWeatherStore.save(this, weather)) com.noor.wear.weather.WeatherSurfaces.refresh(this)
         val repo = (application as NoorWearApp).config
         // Freeze the events before the buffer is released; the work is tiny (a few hundred bytes to DataStore).
         val payloads = events.filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == WatchConfig.PATH }

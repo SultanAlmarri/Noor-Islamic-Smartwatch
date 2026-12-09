@@ -76,6 +76,8 @@ class WidgetGalleryTest {
         WidgetKind.SKY to listOf(360 to 176, 176 to 176, 360 to 84),
         WidgetKind.DATE to listOf(176 to 176, 150 to 72, 360 to 84),
         WidgetKind.QIBLA to listOf(176 to 176, 150 to 150, 360 to 84, 360 to 176),
+        // (0.36 glance: drawn here with Real weather off, as by default; WeatherWidgetRenderTest draws the weather.)
+        WidgetKind.WEATHER to listOf(176 to 176, 360 to 176, 360 to 84, 176 to 84),
     )
 
     private val problems = ArrayList<String>()

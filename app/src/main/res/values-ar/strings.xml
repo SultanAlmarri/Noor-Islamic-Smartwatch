@@ -1502,4 +1502,18 @@
     <string name="wx_cf_rain_of">%1$s من %2$s توقعًا تأتي بمليمتر من المطر على الأقل</string>
     <string name="wx_cf_high_between">تضع أغلب التوقعات العظمى بين %1$s و%2$s</string>
     <string name="wx_cf_about">يقرأ منهاد أيضًا %1$s نسخة من توقعات المركز الأوروبي (ECMWF)، تبدأ كلٌّ منها بفرق طفيف: حيث تتفق يكون التوقع أوثق، والشريط الباهت خلف درجات الحرارة يُظهر مدى تباعد أغلبها.</string>
+    <!-- 0.36 glance: the Weather widget and the weather on the watch (docs/GLANCE_036_NOTES.md) -->
+    <string name="widget_weather_name">الطقس</string>
+    <string name="widget_weather_desc">الطقس حيث تصلّي: الآن، وأعلى درجة اليوم وأدناها، والتوقعات لكل صلاة</string>
+    <string name="wg_high_low">ع:%1$s ص:%2$s</string>
+    <string name="wg_off_title">الطقس الحقيقي متوقف</string>
+    <string name="wg_off_action">اضغط لتشغيله</string>
+    <string name="wg_wait_title">لم يصل الطقس بعد</string>
+    <string name="wg_wait_action">يصل حين يتصل هاتفك بالإنترنت</string>
+    <string name="wg_old_title">الطقس غير محدَّث</string>
+    <string name="wg_cd_now">الطقس في %1$s: %2$s، %3$s</string>
+    <string name="wg_cd_now_noplace">الطقس: %1$s، %2$s</string>
+    <string name="wg_cd_hl">العظمى %1$s، والصغرى %2$s</string>
+    <string name="wg_cd_prayer">%1$s عند %2$s: %3$s</string>
+    <string name="wg_cd_rain">احتمال المطر %1$s</string>
 </resources>

@@ -55,6 +55,7 @@ class LanguageSurfacesTest {
         WidgetKind.NEXT to listOf(176 to 176, 360 to 84), WidgetKind.TODAY to listOf(360 to 176, 360 to 372),
         WidgetKind.STRIP to listOf(360 to 84), WidgetKind.RING to listOf(176 to 176), WidgetKind.SKY to listOf(360 to 176),
         WidgetKind.DATE to listOf(176 to 176, 360 to 84), WidgetKind.QIBLA to listOf(176 to 176, 360 to 84),
+        WidgetKind.WEATHER to listOf(176 to 176, 360 to 84), // (0.36 glance)
     )
 
     @Test fun widgetsAndNotificationInEveryLanguage() = runBlocking {

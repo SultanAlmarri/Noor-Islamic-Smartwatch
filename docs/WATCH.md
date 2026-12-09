@@ -303,6 +303,29 @@ the key format against `adb keygen`; `PairingCipherTest`, `WatchInstallLogicTest
 adbd is `tools/devicetest/watch_wifi_install.sh` (an emulator pairing with its own Wireless debugging). None of this has
 run on a Galaxy Watch yet: see "Needs a real watch".
 
+## The weather at a glance (0.36)
+
+With Real weather on in the phone app, the phone sends the watch a small weather snapshot (`WatchWeather`, core:
+the weather now and its sky, feels-like, today's high and low, the next 13 hours with their temperature, chance of rain
+and sky, when the phone fetched the forecast, °C or °F, the place, day or night). It is its own Data Layer item,
+`/noor/weather` (key `weather`, text lines `key=value`, format `v=1`), sent by `WeatherToWatch.send` (app) after each
+refresh of the forecast and when the switch changes (off: only "off" is sent). `WatchConfig` does not change: a 0.35 watch
+app ignores the new path, and a new watch app without a snapshot says it has none. The watch says it can show it in
+`WatchReport.weatherLevel` (`wx=1`, from 0.36).
+
+The watch fetches nothing. `ConfigListenerService` keeps the snapshot (`WatchWeatherStore`) and redraws:
+- the **Weather complication** (`WeatherComplicationService`): short text "31°" with the sky's sign, long text
+  "31° · Sunny" under "H:34° L:24°", ranged value (now between the day's low and high); an entry for each hour;
+- the **Weather tile** (`WeatherTileService`): the place, the sign and the temperature large, the sky's word and the
+  day's high and low, four hours ahead (three on small watches), the next prayer's forecast in gold ("Asr 3:14 PM · 30°")
+  and "Updated 2:10 PM"; an entry for each hour and each prayer.
+
+From three hours after the phone fetched it (or past its last hour) both show "--°" and "Not updated since 2:10 PM",
+never an old temperature as now's; with no snapshot, "No weather from your phone yet"; with the switch off, "Real weather
+is off on your phone". Weather never changes prayer times. Versions: phone 0.36.0 (60), watch 0.36.0 (43). Tests: core
+`WatchWeatherTest`, app `WeatherGlanceTest`, wear `WeatherGlanceWearTest`. Not yet seen on a real watch
+(`docs/GLANCE_036_NOTES.md`).
+
 ## Code map (wear)
 
 | File | Role |

@@ -64,6 +64,11 @@ data class WatchReport(
     val updateState: String? = null,
     /** 0.35: the version code of that update. */
     val updateVersion: Long? = null,
+    /**
+     * (0.36 glance) The watch shows the phone's weather ([WatchWeather.LEVEL]: its complication and tile; null = a watch
+     * app of 0.35 or earlier, which ignores the weather the phone sends).
+     */
+    val weatherLevel: Int? = null,
 ) {
     fun encode(): String = buildString {
         fun put(k: String, v: Any?) { if (v != null) append(k).append('=').append(v).append('\n') }
@@ -77,6 +82,7 @@ data class WatchReport(
         put("studio", studioSupported); put("studioOn", studioActive); put("studioAt", studioStamp)
         put("studioLevel", studioLevel); put("health", healthAllowed)
         put("upd", updateLevel); put("updState", updateState?.takeIf(WatchUpdate::isState)); put("updVer", updateVersion)
+        put("wx", weatherLevel)
     }
 
     companion object {
@@ -116,6 +122,7 @@ data class WatchReport(
                 updateLevel = m["upd"]?.toIntOrNull(),
                 updateState = m["updState"]?.takeIf(WatchUpdate::isState),
                 updateVersion = m["updVer"]?.toLongOrNull(),
+                weatherLevel = m["wx"]?.toIntOrNull(),
             )
         }.getOrNull()
     }

@@ -1473,4 +1473,18 @@
     <string name="wx_cf_rain_of">%1$s of %2$s forecasts bring at least a millimetre of rain</string>
     <string name="wx_cf_high_between">Most forecasts put the high between %1$s and %2$s</string>
     <string name="wx_cf_about">Minhad also reads %1$s runs of ECMWF\'s forecast, each started a little differently: where they agree the forecast is sure, and the faint band behind the temperatures shows how far most of them spread.</string>
+    <!-- 0.36 glance: the Weather widget and the weather on the watch (docs/GLANCE_036_NOTES.md) -->
+    <string name="widget_weather_name">Weather</string>
+    <string name="widget_weather_desc">The weather where you pray: now, today\'s high and low, and the forecast for each prayer</string>
+    <string name="wg_high_low">H:%1$s L:%2$s</string>
+    <string name="wg_off_title">Real weather is off</string>
+    <string name="wg_off_action">Tap to turn it on</string>
+    <string name="wg_wait_title">No weather yet</string>
+    <string name="wg_wait_action">It comes when your phone is online</string>
+    <string name="wg_old_title">Weather out of date</string>
+    <string name="wg_cd_now">Weather in %1$s: %2$s, %3$s</string>
+    <string name="wg_cd_now_noplace">Weather: %1$s, %2$s</string>
+    <string name="wg_cd_hl">High %1$s, low %2$s</string>
+    <string name="wg_cd_prayer">%1$s at %2$s: %3$s</string>
+    <string name="wg_cd_rain">rain chance %1$s</string>
 </resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.36 glance) Picture shown in the tile picker: the place, the Sun and the temperature large, the next hours, the next prayer in gold. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="192dp" android:height="192dp"
+    android:viewportWidth="192" android:viewportHeight="192">
+    <path android:fillColor="#FF000000" android:pathData="M96,0a96,96 0 1,0 0.01,0z"/>
+    <path android:fillColor="#FFE3C27E" android:pathData="M78,26h36a3,3 0 0 1 0,6h-36a3,3 0 0 1 0,-6z"/>
+    <path android:fillColor="#FFF7F2E7" android:pathData="M50,48a9,9 0 1,0 0.01,0z M49,34h2v6h-2z M49,62h2v6h-2z M36,56v-2h6v2z M58,56v-2h6v2z"/>
+    <path android:fillColor="#FFF7F2E7" android:pathData="M70,44h38a8,8 0 0 1 0,16h-38a8,8 0 0 1 0,-16z M70,60h28a8,8 0 0 1 0,6h-28a8,8 0 0 1 0,-6z"/>
+    <path android:fillColor="#FFF7F2E7" android:pathData="M122,46h32a3,3 0 0 1 0,6h-32a3,3 0 0 1 0,-6z"/>
+    <path android:fillColor="#FF9A9AA2" android:pathData="M122,58h24a3,3 0 0 1 0,6h-24a3,3 0 0 1 0,-6z"/>
+    <path android:fillColor="#FF9A9AA2" android:pathData="M44,86h16v4h-16z M76,86h16v4h-16z M108,86h16v4h-16z M140,86h12v4h-12z"/>
+    <path android:fillColor="#FFF7F2E7" android:pathData="M52,100a6,6 0 1,0 0.01,0z M84,100a6,6 0 1,0 0.01,0z M110,104h12a4,4 0 0 1 0,8h-12a4,4 0 0 1 0,-8z M140,104h12a4,4 0 0 1 0,8h-12a4,4 0 0 1 0,-8z"/>
+    <path android:fillColor="#FFF7F2E7" android:pathData="M45,120h14v5h-14z M77,120h14v5h-14z M109,120h14v5h-14z M139,120h14v5h-14z"/>
+    <path android:fillColor="#FFE3C27E" android:pathData="M58,140h76a4,4 0 0 1 0,8h-76a4,4 0 0 1 0,-8z"/>
+    <path android:fillColor="#FF9A9AA2" android:pathData="M74,164h44a3,3 0 0 1 0,6h-44a3,3 0 0 1 0,-6z"/>
+</vector>

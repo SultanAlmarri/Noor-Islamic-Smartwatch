@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.36 glance) The Weather widget: offered once Real weather is first turned on (its receiver is enabled then: WeatherWidgets.reveal).
+     Its smallest size keeps its 2×1 layout legible (WidgetScaleTest). The settings page as for every Minhad widget. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.noor.app.widget.WidgetConfigActivity"
+    android:description="@string/widget_weather_desc"
+    android:initialLayout="@layout/widget_v3"
+    android:minWidth="170dp"
+    android:minHeight="170dp"
+    android:minResizeWidth="170dp"
+    android:minResizeHeight="82dp"
+    android:previewImage="@drawable/widget_preview_weather"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

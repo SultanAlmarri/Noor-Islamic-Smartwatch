@@ -37,7 +37,8 @@ fun WeatherSign(kind: SkyKind, night: Boolean, size: Dp = 28.dp, modifier: Modif
     Canvas(modifier.size(size)) { scale(this.size.width / 32f, this.size.height / 32f, Offset.Zero) { draw(kind, night) } }
 }
 
-private fun DrawScope.draw(kind: SkyKind, night: Boolean) {
+// (0.36 glance: internal, so the Weather widget draws the same signs: widget/WeatherWidgets.kt.)
+internal fun DrawScope.draw(kind: SkyKind, night: Boolean) {
     when (kind) {
         SkyKind.CLEAR -> if (night) moon(16f, 16f, 9f) else sun(16f, 16f, 6.2f)
         SkyKind.PARTLY -> { if (night) moon(13f, 12f, 7f) else sun(12.5f, 12f, 5f); cloud(6f, 27f, 23f) }

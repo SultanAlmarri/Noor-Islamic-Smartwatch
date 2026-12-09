@@ -175,6 +175,7 @@ abstract class WidgetScaleTest(part: Int) {
             WidgetKind.NEXT -> R.xml.widget_next_info; WidgetKind.TODAY -> R.xml.widget_today_info; WidgetKind.SKY -> R.xml.widget_sky_info
             WidgetKind.RING -> R.xml.widget_ring_info; WidgetKind.STRIP -> R.xml.widget_strip_info; WidgetKind.DATE -> R.xml.widget_date_info
             WidgetKind.QIBLA -> R.xml.widget_qibla_info
+            WidgetKind.WEATHER -> R.xml.widget_weather_info // (0.36 glance)
         }
         val p = app.resources.getXml(res)
         var w = 0; var h = 0

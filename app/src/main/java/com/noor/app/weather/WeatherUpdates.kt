@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicLong
  * ([WeatherRefreshWorker]) and the home screen alike ([start] follows the repository). Each forecast once (by when it
  * was fetched).
  *
- * Today it looks for Minhad's own weather alerts. The widgets and the watch are to be hooked in here too (marked below).
+ * It looks for Minhad's own weather alerts, and redraws the Weather widget and sends the watch its weather (WeatherGlance).
  */
 object WeatherUpdates {
     private val last = AtomicLong(Long.MIN_VALUE)
@@ -22,7 +22,8 @@ object WeatherUpdates {
         if (last.getAndSet(forecast.fetchedAt) == forecast.fetchedAt) return
         val app = context.applicationContext as? NoorApplication ?: return
         app.container.scope.launch { WeatherAlertNotifier.check(app) }
-        // ---- The widgets and the watch: hook in here (coordinator). ----
+        // (0.36 glance) The Weather widget redrawn and the watch sent its snapshot from the new forecast.
+        runCatching { WeatherGlance.refreshed(app) }
     }
 
     /**
