@@ -153,6 +153,25 @@ you're in that country. But you should, of course, try to make it as worldwide a
   each licence asks, the privacy policy and Google Play's data-safety form listing every service the phone contacts,
   and nothing shown that is not available honestly where the user is.
 
+## The providers' answers (the owner, 9 December 2026)
+
+After `docs/research/036_WEATHER_SOURCES.md`, the owner sent emails (drafted for him in this session) to Open-Meteo, the
+US Aviation Weather Center (aviationweather.gov's Data API), Visual Crossing (its keyless tier) and, optionally, the
+UAE's NCM. His words: "All of them replied and gave me written approval to use it with no problem." So, on his word:
+- **Open-Meteo**: may be called directly from every phone (the primary source, with MET Norway as the fallback).
+- **aviationweather.gov**: METARs may be fetched from each phone.
+- **Visual Crossing**: written approval for the keyless tier from each installation (a third worldwide source).
+- The replies themselves were not pasted into the session: their exact conditions (limits, User-Agent, credit lines)
+  are to be read from them before building. Keep copies with the owner, not in this repository (they carry addresses).
+- **NCM (UAE)**: if it replied with a feed or API, its details and terms are needed before it can be used.
+
+**Scale: not a concern yet.** His words: "When the app grows to thousands of users, then we'll start to worry about it.
+But for now, we don't need to worry about it. I mean, we already only have one user currently, which is me." So build
+for direct calls now; keep the research's rules that cost nothing (each feature with a fallback source, a 429 stops and
+switches source, random timing, caching, one fetch shared by the sky and the weather app), and revisit the traffic
+clauses (MET's caching proxy above "a lot of traffic", Open-Meteo's per-application judgement) when users reach the
+thousands.
+
 ## Decisions waiting for him (when work starts)
 
 - Air quality: yes in principle ("every single data"); which source depends on its terms.
