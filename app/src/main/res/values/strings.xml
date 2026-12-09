@@ -1131,8 +1131,8 @@
     <string name="wx_hum_1">Comfortable</string>
     <string name="wx_hum_2">Humid</string>
     <string name="wx_hum_3">Muggy</string>
-    <string name="wx_feels_wind">The wind makes it feel cooler</string>
-    <string name="wx_feels_humid">Humidity makes it feel warmer</string>
+    <string name="wx_feels_why_wind">The wind cools it. Actual %1$s</string>
+    <string name="wx_feels_why_humid">Humidity warms it. Actual %1$s</string>
     <string name="wx_vis_dust">Dust is lowering it</string>
     <string name="wx_daylight">Daylight %1$s</string>
     <string name="wx_hm">%1$s h %2$s min</string>
@@ -1154,7 +1154,8 @@
     <string name="wx_map_open">Open the weather map</string>
     <string name="wx_map_card">Map</string>
     <!-- (0.36, round 8) The weather page's new tiles. -->
-    <string name="wx_uv_from_to">Strongest %1$s – %2$s</string>
+    <string name="wx_uv_from_to">Strongest %1$s – %2$s</string>
+    <string name="wx_uv_until">Strong until %1$s</string>
     <string name="wx_feels_actual">Actual temperature %1$s</string>
     <string name="wx_rain_from">Likely from %1$s</string>
     <string name="wx_rain_none">None expected today</string>

@@ -296,7 +296,7 @@ fun WeatherCards(
         // first, and only when it does (Google's "Rain starting soon", CARROT's and Mercury's next rain, the warnings);
         // the day in a line over its hours; Samsung's small swiped notes; the days; the details, most useful first;
         // then the Sun and the Moon (after the details, as Samsung and Apple have them); where it comes from.
-        Urgent(r, units)
+        Urgent(r, units) { open(it, r.today) }
         HoursCard(r, units, at)
         if (onOpenMap != null) com.noor.app.ui.weather.map.WeatherMapCard(point, units, onOpenMap)
         DaysCard(r, units) { open(Detail.TEMP, it) }
@@ -518,13 +518,15 @@ private fun WeatherReading.Insight.urgent() = this is WeatherReading.Insight.Rai
  * coming twelve hours as bars (Google's "Rain starting soon", CARROT's and Mercury's rain bars, AccuWeather's air bars).
  */
 @Composable
-private fun Urgent(r: WeatherReading, units: WxUnits) {
+private fun Urgent(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) {
     val items = remember(r) { r.insights().filter { it.urgent() } }
     if (items.isEmpty()) return
     val zone = r.zone; val h = r.fc.hourly; val air = r.fc.air
     val shape = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().clip(shape).background(Color(0x33F1B860)).border(1.dp, Color(0x80F1C878), shape).padding(bottom = 12.dp)) {
         items.forEach { item ->
+          // (Round 11) Each alert opens its own page: rain's, or the air's for dust.
+          Column(Modifier.fillMaxWidth().clickable { onOpen(if (item is WeatherReading.Insight.Rain) Detail.RAIN else Detail.AIR) }) {
             InsightRow(item, r, units)
             val start = r.now.epochSecond / 3600 * 3600
             // (From now to the end of the spell, at least twelve hours and at most a day, so all of it shows.)
@@ -553,6 +555,7 @@ private fun Urgent(r: WeatherReading, units: WxUnits) {
                         style = TextStyle(fontSize = 11.sp).merge(Tabular), color = Label)
                 }
             }
+          }
         }
     }
 }
@@ -983,7 +986,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (D
                 if (peak < 3f || hot.isEmpty()) null else Pair(maxOf(h.time[hot.first().first], now), h.time[hot.last().first] + 3600)
             }
             Tile(stringResource(R.string.wx_uv), Glyph.SUN, if (uv.isNaN()) "–" else f.number(uv.roundToInt()), null, stringResource(UV_WORDS[uvBand(uv)]),
-                if (span == null) stringResource(R.string.wx_uv_rest) else stringResource(R.string.wx_uv_from_to, t(span.first), t(span.second)), m, { onOpen(Detail.UV) }) {
+                if (span == null) stringResource(R.string.wx_uv_rest) else if (span.first <= now) stringResource(R.string.wx_uv_until, t(span.second).replace(' ', ' ')) else stringResource(R.string.wx_uv_from_to, t(span.first).replace(' ', ' '), t(span.second).replace(' ', ' ')), m, { onOpen(Detail.UV) }) {
                 val top = maxOf(8f, (uvDay.filter { !it.isNaN() }.maxOrNull() ?: 0f) + 1f)
                 Spark(uvDay, 0f, top, Brush.verticalGradient(UV_COLORS.reversed()), Color(0x40F2D64B), t(a), t(b),
                     nowAt = ((now - a).toFloat() / (b - a)).takeIf { it in 0f..1f })
@@ -1009,13 +1012,16 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (D
             val d = r.feelsLike - r.temperature
             val felt = series(h.feelsLike, hour0, 12); val real = series(h.temperature, hour0, 12)
             val all = (felt + real).filter { !it.isNaN() }
-            Tile(stringResource(R.string.wx_feels_title), Glyph.THERMO, units.temp(r.feelsLike), null, stringResource(when {
-                d.isNaN() || abs(d) < 1.5f -> R.string.wx_feels_same
-                d < 0 && r.wind >= 15f -> R.string.wx_feels_wind
-                d > 0 && r.humidity >= 45f -> R.string.wx_feels_humid
-                d < 0 -> R.string.wx_feels_cooler
-                else -> R.string.wx_feels_warmer
-            }), stringResource(R.string.wx_feels_actual, units.temp(r.temperature)), m, { onOpen(Detail.FEELS) }) {
+            // (Round 11) A short verdict that fits the tile's one line; why, under the picture, with the actual temperature.
+            val same = d.isNaN() || abs(d) < 1.5f
+            val actual = units.temp(r.temperature)
+            Tile(stringResource(R.string.wx_feels_title), Glyph.THERMO, units.temp(r.feelsLike), null,
+                stringResource(if (same) R.string.wx_feels_same else if (d < 0) R.string.wx_feels_cooler else R.string.wx_feels_warmer),
+                when {
+                    !same && d < 0 && r.wind >= 15f -> stringResource(R.string.wx_feels_why_wind, actual)
+                    !same && d > 0 && r.humidity >= 45f -> stringResource(R.string.wx_feels_why_humid, actual)
+                    else -> stringResource(R.string.wx_feels_actual, actual)
+                }, m, { onOpen(Detail.FEELS) }) {
                 val lo = (all.minOrNull() ?: 0f) - 1f; val hi = (all.maxOrNull() ?: 1f) + 1f
                 Spark(felt, lo, hi, Brush.horizontalGradient(listOf(heat(felt.first()), heat(felt.last()))), heat((lo + hi) / 2).copy(alpha = 0.3f), nowWord, in12, nowAt = 0f, second = real)
             }
