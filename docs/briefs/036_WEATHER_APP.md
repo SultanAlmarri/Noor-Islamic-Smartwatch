@@ -3,7 +3,9 @@
 **Status: an idea, not started.** The owner, 7 December 2026: "I am not telling you to work on it right now. Don't work
 on it right now." He will start it himself, probably once his gaming PC is on, and may give it to Fable 5.2 or to
 Claude. Whoever builds it reads this file, `docs/briefs/035_OWNER_REQUEST.md` (request 24, the real-weather sky) and
-`docs/research/036_WEATHER.md` (sources, terms, privacy, how it fits the renderer) first.
+`docs/research/036_WEATHER.md` (sources, terms, privacy, how it fits the renderer) first, then
+`docs/research/036_WEATHER_SOURCES.md` (9 December 2026: every free source for the weather app without a server, by feature
+and region, the Gulf, what stays impossible, and what only the owner can do; its notes in `docs/research/036_weather_sources/`).
 
 ## His words (7 December 2026, verbatim)
 
