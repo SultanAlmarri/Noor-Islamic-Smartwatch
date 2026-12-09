@@ -395,7 +395,9 @@ object Widgets {
         val waitMs = maxOf(0L, at - AHEAD_MS - clock().toEpochMilli())
         timer = scope.launch {
             kotlinx.coroutines.delay(waitMs)
-            try { ahead(app, at) } catch (e: Exception) { failed(app, e) }
+            // (0.36) A timer replaced by a newer one (armNext cancels it) is not a failure: until 0.35 its cancellation
+            // was caught here, logged as one, and re-armed the alarm for the next minute over the newer timer's.
+            try { ahead(app, at) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { failed(app, e) }
         }
     }
 

@@ -100,6 +100,8 @@ private class StudioRenderer(
     private var builtZone: java.time.ZoneId? = null
     private var dirty = true
     private var health: com.noor.prayer.face.FaceHealth? = null
+    /** (0.36) When the numbers were last kept for the watch's face page (the real clock, ms). */
+    private var healthKeptAt = 0L
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -148,7 +150,12 @@ private class StudioRenderer(
         // 0.32: Samsung Health's numbers, as its complications hold them now ("--" on the face while there are none).
         if (design.usesHealth) {
             val h = HealthSlots.read(slots, context.resources, now)
-            if (h != health) { health = h; dirty = true; HealthSlots.keep(context, h) }
+            val changed = h != health
+            if (changed) { health = h; dirty = true }
+            // (0.36) Kept again at most once a minute while they stay the same, so the face page's preview, which shows
+            // them for half an hour after they were kept, does not fall to "--" after half an hour of the same numbers.
+            val nowMs = System.currentTimeMillis()
+            if (HealthSlots.keepDue(changed, healthKeptAt, nowMs)) { HealthSlots.keep(context, h, nowMs); healthKeptAt = nowMs }
         } else health = null
         if (dirty || d == null || StudioSnapshot.stale(d.validUntil, builtAt, builtZone, now, zonedDateTime.zone)) {
             data = FaceData.build(design, config, now, zonedDateTime.zone, battery,

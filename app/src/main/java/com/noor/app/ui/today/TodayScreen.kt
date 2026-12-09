@@ -545,6 +545,15 @@ fun TodayContent(
         }
         }
 
+        // (0.36) The day shown, the day the list last took for today and the sheets open over it, held here rather than in
+        // the day's times below: those leave the composition while the weather is open, and until now closing the weather
+        // brought the list back at today with its sheets closed.
+        val pager = rememberPagerState(initialPage = DateWindow.pageOf(initialDate ?: today)) { DateWindow.pageCount }
+        var lastTodayPage by rememberSaveable { mutableIntStateOf(DateWindow.pageOf(today)) }
+        var calendarOpen by rememberSaveable { mutableStateOf(calendarOpenInitially) }
+        // (0.30) An Islamic day's sheet (its hadith), from the date line or the calendar; the coming great days.
+        var daySheet by rememberSaveable { mutableStateOf(daySheetInitially) }
+        var comingOpen by rememberSaveable { mutableStateOf(comingOpenInitially) }
         // (0.36) The weather's cards take the place of the day's times while it is open.
         AnimatedContent(wxOpenTarget && wxOn, Modifier.fillMaxWidth(), transitionSpec = {
             (fadeIn(tween(360, delayMillis = 90)) + slideInVertically(tween(420, delayMillis = 60, easing = NoorMotion.Ease)) { it / 10 }) togetherWith fadeOut(tween(160))
@@ -576,13 +585,11 @@ fun TodayContent(
         // The page is the land: its nearest ridge is the page colour, so the day's times sit on the ground under the sky.
         // (0.25: on a very wide screen the times keep a readable width, in the middle.)
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            val pager = rememberPagerState(initialPage = DateWindow.pageOf(initialDate ?: today)) { DateWindow.pageCount }
             val shown = DateWindow.dateOf(pager.currentPage)
             androidx.compose.runtime.SideEffect { viewingToday = shown == today }
             val todayPage = DateWindow.pageOf(today)
 
             // Follow the calendar over midnight when the user was looking at "today".
-            var lastTodayPage by rememberSaveable { mutableIntStateOf(todayPage) }
             LaunchedEffect(todayPage) {
                 if (todayPage != lastTodayPage && pager.currentPage == lastTodayPage) pager.scrollToPage(todayPage)
                 lastTodayPage = todayPage
@@ -609,10 +616,6 @@ fun TodayContent(
                 scope.launch { pager.animateScrollToPage((from + delta).coerceIn(0, DateWindow.pageCount - 1)) }
             }
 
-            var calendarOpen by rememberSaveable { mutableStateOf(calendarOpenInitially) }
-            // (0.30) An Islamic day's sheet (its hadith), from the date line or the calendar; the coming great days.
-            var daySheet by rememberSaveable { mutableStateOf(daySheetInitially) }
-            var comingOpen by rememberSaveable { mutableStateOf(comingOpenInitially) }
             DateBar(
                 date = shown, isToday = shown == today, hijri = HijriDate.of(shown, u.settings.hijriAdjust), f = f,
                 canPrev = shown > DateWindow.FIRST, canNext = shown < DateWindow.LAST,
