@@ -77,8 +77,11 @@ On the owner's PC, `tools/pc/gradle.sh`, 9 December 2026 (Robolectric software r
   `wear/build/screenshots/w036_tile_weather_*.png`).
 - After the tile's last change (the sky's word moved under the temperature: "Partly cloudy" was cut beside it): every
   core test (260, 4 skipped, 0 failures) and every wear test (83, 0 failures) passed. The app's widget tests
-  (`*Widget*`, `*Weather*`, `*Watch*`, LanguageSurfacesTest) were still running when this was committed: see the
-  coordinator's report.
+  (`*Widget*`, `*Weather*`, `*Watch*`, LanguageSurfacesTest, RemoteViewsOldAndroidTest: 55 classes, 71 tests) had
+  one failure: `WidgetOptionsTest.everyKindHasItsReceiverAndOptions` asked Android for each receiver without
+  `MATCH_DISABLED_COMPONENTS`, and the Weather widget's is declared disabled on purpose. The test now asks for
+  disabled receivers too and also checks that only the Weather widget's starts disabled; rerun: 7 tests, 0 failures.
+  The other 54 classes passed (70 tests, 0 failures).
 
 ## Not tested
 
