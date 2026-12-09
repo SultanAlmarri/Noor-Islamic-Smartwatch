@@ -219,7 +219,7 @@ internal fun CardLabel(text: String, glyph: Glyph? = null) {
 }
 
 /** (Round 8) The small line drawings beside each card's name (Apple's), in the label's colour. */
-internal enum class Glyph { SUN, WIND, DROP, THERMO, EYE, GAUGE, WAVES, RAIN, SUNSHINE, AIR, CALENDAR, MOON, MAP, CLOCK }
+internal enum class Glyph { SUN, WIND, DROP, THERMO, EYE, GAUGE, WAVES, RAIN, SUNSHINE, AIR, CALENDAR, MOON, MAP, CLOCK, CLOUD }
 
 @Composable
 internal fun GlyphIcon(g: Glyph, size: Dp = 15.dp, color: Color = Label) {
@@ -269,6 +269,12 @@ internal fun GlyphIcon(g: Glyph, size: Dp = 15.dp, color: Color = Label) {
                 lineTo(s * 0.94f, s * 0.78f); lineTo(s * 0.64f, s * 0.9f); lineTo(s * 0.36f, s * 0.78f); lineTo(s * 0.06f, s * 0.9f); close()
                 moveTo(s * 0.36f, s * 0.1f); lineTo(s * 0.36f, s * 0.78f); moveTo(s * 0.64f, s * 0.22f); lineTo(s * 0.64f, s * 0.9f)
             }, color, style = st)
+            Glyph.CLOUD -> drawPath(Path().apply {
+                moveTo(s * 0.24f, s * 0.78f); lineTo(s * 0.76f, s * 0.78f)
+                cubicTo(s * 0.98f, s * 0.78f, s * 0.98f, s * 0.46f, s * 0.76f, s * 0.46f)
+                cubicTo(s * 0.72f, s * 0.2f, s * 0.36f, s * 0.18f, s * 0.32f, s * 0.44f)
+                cubicTo(s * 0.06f, s * 0.42f, s * 0.04f, s * 0.78f, s * 0.24f, s * 0.78f); close()
+            }, color, style = st)
             Glyph.CLOCK -> { drawCircle(color, s * 0.42f, center, style = st); drawLine(color, center, o(0.5f, 0.24f), w, StrokeCap.Round); drawLine(color, center, o(0.7f, 0.6f), w, StrokeCap.Round) }
             Glyph.RAIN -> for (k in 0..2) drawLine(color, o(0.28f + 0.24f * k, 0.12f + 0.08f * (k % 2)), o(0.16f + 0.24f * k, 0.76f + 0.08f * (k % 2)), w, StrokeCap.Round)
         }
@@ -306,24 +312,25 @@ fun weatherMood(r: WeatherReading, at: Instant): List<Color> {
 @Composable
 fun WeatherCards(
     r: WeatherReading, units: WxUnits, at: Instant, point: GeoPoint, qibla: Double, hijri: String,
-    onOpenMoon: (() -> Unit)?, modifier: Modifier = Modifier, onOpenMap: (() -> Unit)? = null,
+    onOpenMoon: (() -> Unit)?, modifier: Modifier = Modifier, onOpenMap: (() -> Unit)? = null, hijriAdjust: Int = 0,
 ) {
     // (Round 10) Every card opens a page of its own.
     var opened by remember(r.today) { mutableStateOf<Opened?>(null) }
     val open: (Detail, LocalDate) -> Unit = { d, day -> opened = Opened(d, day) }
-    opened?.let { o -> DetailSheet(o, r, units, point, qibla, onDay = { day -> opened = o.copy(day = day) }, onClose = { opened = null }) }
+    opened?.let { o -> DetailSheet(o, r, units, point, qibla, hijriAdjust, onDay = { day -> opened = o.copy(day = day) }, onClose = { opened = null }, onFindMoon = onOpenMoon) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The order the best apps agree on (their real screens, round 6 of the brief): what is coming that matters
         // first, and only when it does (Google's "Rain starting soon", CARROT's and Mercury's next rain, the warnings);
         // the day in a line over its hours; Samsung's small swiped notes; the days; the details, most useful first;
         // then the Sun and the Moon (after the details, as Samsung and Apple have them); where it comes from.
         Urgent(r, units) { open(it, r.today) }
-        HoursCard(r, units, at)
+        HoursCard(r, units, at) { open(it, r.today) }
         if (onOpenMap != null) com.noor.app.ui.weather.map.WeatherMapCard(point, units, onOpenMap)
         DaysCard(r, units) { open(Detail.TEMP, it) }
         Details(r, units, qibla) { open(it, r.today) }
         SunCard(r, units, point) { open(Detail.SUN, r.today) }
-        MoonCard(r, units, point, hijri, onOpenMoon)
+        // (Round 13) The Moon card opens the weather's own Moon page (its "Find the Moon" leads on to the Moon page's compass).
+        MoonCard(r, units, point, hijri) { open(Detail.MOON, r.today) }
         Text(stringResource(R.string.wx_sources) + "\n" + stringResource(R.string.wx_updated, units.time(Instant.ofEpochSecond(r.fc.fetchedAt), r.zone)),
             style = TextStyle(fontSize = 12.sp, lineHeight = 17.sp), color = Color(0x99FFFFFF), modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
     }
@@ -395,7 +402,7 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
  * sunset). A switch over them shows the temperature, the rain, the wind or the air; a touch on a column opens its details.
  */
 @Composable
-private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant) {
+private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (Detail) -> Unit) {
     val f = units.f; val zone = r.zone; val h = r.fc.hourly; val air = r.fc.air
     val cols = remember(r) { r.columns(30) }
     val temps = cols.map { r.temperatureAt(it.at) }
@@ -406,7 +413,14 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant) {
     var picked by remember(r) { mutableStateOf<Int?>(null) }
     val shownIdx = cols.indexOfLast { it.at <= at }.coerceAtLeast(0)
     Card(Modifier.animateContentSize(), padding = 0.dp) {
-        Text(lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp), color = Value, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp))
+        // (Round 13) The day's line opens the page of what the hours show (the conditions, the rain, the wind, the air).
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = stringResource(R.string.wx_d_open)) {
+            onOpen(when (layer) { Layer.TEMP -> Detail.TEMP; Layer.RAIN -> Detail.RAIN; Layer.WIND -> Detail.WIND; Layer.AIR -> Detail.AIR })
+        }.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp), color = Value, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            Chevron()
+        }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             layers.forEach { l ->
                 Chip(stringResource(when (l) { Layer.TEMP -> R.string.wx_layer_temp; Layer.RAIN -> R.string.wx_layer_rain; Layer.WIND -> R.string.wx_layer_wind; Layer.AIR -> R.string.wx_layer_air }), l == layer) { layer = l }
@@ -786,7 +800,7 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
     // (Each as it looks when it stands highest that day, not at the phase's instant, when it may be below the horizon
     // and drawn lit from underneath.)
     val phaseStates = remember(r.now.epochSecond / 3600, point) { next.map { (_, t) -> (-12..12).map { Moon.at(Instant.ofEpochSecond(t.toLong() + it * 3600L), point) }.maxBy { it.altitude } } }
-    Card(Modifier.then(if (onOpenMoon != null) Modifier.clickable(role = Role.Button, onClick = onOpenMoon) else Modifier)) {
+    Card(onClick = onOpenMoon) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                 com.noor.app.ui.moon.MoonPicture(state, pictures, false, Modifier.size(96.dp))
@@ -797,7 +811,7 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
                 Text(stringResource(com.noor.app.ui.moon.PHASES[Moon.phaseIndex(state.elongation)]), style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Medium), color = Value)
                 Text(stringResource(R.string.wx_moon_lit, f.number((state.illuminated * 100).roundToInt()) + "%") + " · " + hijri, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label)
                 Text(stringResource(R.string.wx_moon_age) + " " + stringResource(R.string.wx_moon_age_v, f.number(age.roundToInt())) + " · " +
-                    stringResource(R.string.wx_moon_km, f.digits(String.format(java.util.Locale.ROOT, "%,d", (state.distanceKm / 100).roundToInt() * 100))),
+                    stringResource(R.string.wx_moon_km, f.digits(String.format(java.util.Locale.ROOT, "%,d", (com.noor.prayer.astro.MoonOrbit.distanceKm(state.unixSeconds) / 100).roundToInt() * 100))),
                     style = TextStyle(fontSize = 13.sp).merge(Tabular), color = Label, modifier = Modifier.padding(top = 2.dp))
             }
         }
@@ -1106,8 +1120,10 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (D
                     nowWord, in24, nowAt = 0f)
             }
         }
+        // (Round 13) The clouds, their layers through the coming day (the owner: "clouds don't get enough credit").
+        if (r.fc.hourly.size > 0) CloudsCard(r, units) { onOpen(Detail.CLOUDS) }
         // (Round 8) The sea across the page, not a lone tile beside a gap.
-        r.fc.sea?.let { sea -> SeaCard(sea, units) }
+        r.fc.sea?.let { sea -> SeaCard(sea, units) { onOpen(Detail.SEA) } }
     }
 }
 
@@ -1181,10 +1197,10 @@ private fun SunRing(frac: Float) {
 
 /** (Round 8) The sea: the water's temperature, the waves in words and metres, a drawn swell across the card. */
 @Composable
-private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits) {
+private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits, onClick: () -> Unit) {
     val f = units.f; val wh = sea.waveHeight
     val word = when { wh.isNaN() -> null; wh < 0.5f -> R.string.wx_sea_0; wh < 1.25f -> R.string.wx_sea_1; wh < 2.5f -> R.string.wx_sea_2; else -> R.string.wx_sea_3 }
-    Card(padding = 0.dp) {
+    Card(padding = 0.dp, onClick = onClick) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 CardLabel(stringResource(R.string.wx_sea), Glyph.WAVES)

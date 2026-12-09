@@ -556,7 +556,7 @@ fun TodayContent(
                 Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                     if (reading != null) com.noor.app.ui.weather.WeatherCards(reading, units, wxAt ?: u.now, u.place.point,
                         com.noor.prayer.qibla.Qibla.from(u.place.point).bearingDeg, com.noor.app.ui.weather.hijriText(f, today, u.settings.hijriAdjust),
-                        com.noor.app.ui.moon.LocalOpenMoon.current, onOpenMap = { wxMapOpen = true })
+                        com.noor.app.ui.moon.LocalOpenMoon.current, onOpenMap = { wxMapOpen = true }, hijriAdjust = u.settings.hijriAdjust)
                     // (Round 9) The tab bar is hidden while the weather is open: room for the system's bar only, not the tab bar's.
                     Spacer(Modifier.navigationBarsPadding().height(16.dp))
                 }

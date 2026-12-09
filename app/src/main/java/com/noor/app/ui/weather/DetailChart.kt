@@ -1,0 +1,346 @@
+package com.noor.app.ui.weather
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.noor.app.ui.theme.Tabular
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+
+/** How a series is drawn. */
+internal enum class Look { HEAT, UV, WHITE, CYAN, SOFT, GOLD, SILVER, CLOUD, RAIN_BARS, AQI_BARS }
+
+internal class Ser(val v: (Long) -> Float, val look: Look, val dashed: Boolean = false, val name: String? = null)
+
+/**
+ * How a measure is drawn and written: its series (the first is the measure), the number ([num], without its unit) and
+ * its [unit], which hours it covers, its scale, and the time between two points of the chart ([step]).
+ */
+internal class Spec(
+    val series: List<Ser>, val num: (Float) -> String, val unit: String?, val covered: (Long) -> Boolean,
+    val lo: Float? = null, val hi: ((Float) -> Float)? = null, val minSpan: Float = 1f, val step: Long = 3600L,
+) {
+    fun fmt(v: Float): String = if (v.isNaN()) "–" else num(v) + (unit?.let { if (it == "%") it else " $it" } ?: "")
+    val bars: Boolean get() = series[0].look == Look.RAIN_BARS || series[0].look == Look.AQI_BARS
+}
+
+/** A day of a measure, worked out once: the moments, the values of each series, the scale and its ticks. */
+internal class ChartData(val start: Long, val end: Long, val ts: LongArray, val vals: List<FloatArray>, val lo: Float, val hi: Float, val ticks: List<Float>) {
+    fun fx(t: Long) = ((t - start).toFloat() / (end - start)).coerceIn(0f, 1f)
+}
+
+internal fun chartData(sp: Spec, start: Long, end: Long): ChartData {
+    val n = ((end - start) / sp.step).toInt()
+    val ts = LongArray(n + 1) { start + it * sp.step }
+    val vals = sp.series.map { s -> FloatArray(ts.size) { i -> if (sp.covered(ts[i])) s.v(ts[i]) else Float.NaN } }
+    val all = vals.flatMap { a -> a.filter { !it.isNaN() } }
+    var lo = sp.lo ?: (all.minOrNull() ?: 0f)
+    var hi = sp.hi?.invoke(all.maxOrNull() ?: 0f) ?: (all.maxOrNull() ?: 1f)
+    if (hi - lo < sp.minSpan) { if (sp.lo == null) { val m = (hi + lo) / 2; lo = m - sp.minSpan / 2 }; hi = lo + sp.minSpan }
+    if (sp.lo == null) lo -= (hi - lo) * 0.08f
+    if (sp.hi == null) hi += (hi - lo) * 0.08f
+    return ChartData(start, end, ts, vals, lo, hi, niceTicks(lo, hi))
+}
+
+/** Three or four round values between [lo] and [hi] for the scale's lines. */
+internal fun niceTicks(lo: Float, hi: Float): List<Float> {
+    val range = hi - lo; if (range <= 0f || range.isNaN()) return emptyList()
+    val rough = range / 4.2f
+    val mag = 10f.pow(floor(log10(rough)))
+    // (2.5 only as 25, 250...: a scale never reads 22.5°.)
+    val step = (if (mag >= 10f) listOf(1f, 2f, 2.5f, 5f, 10f) else listOf(1f, 2f, 5f, 10f)).map { it * mag }.first { it >= rough * 0.999f }
+    val out = mutableListOf<Float>()
+    var v = ceil(lo / step) * step
+    while (v <= hi + 1e-3f) { if (v >= lo + range * 0.04f && v <= hi - range * 0.04f) out += v; v += step }
+    return out
+}
+
+internal val MoonSilver = Color(0xFFE4EAF8)
+
+internal fun uvColor(v: Float): Color {
+    val x = (v / 11f).coerceIn(0f, 1f) * (UV_COLORS.size - 1); val i = x.toInt().coerceAtMost(UV_COLORS.size - 2)
+    return lerp(UV_COLORS[i], UV_COLORS[i + 1], x - i)
+}
+
+/** The colour of a point of a series drawn with [look] (one colour along the line where the look has one). */
+private fun colourOf(look: Look, v: Float, fahrenheit: Boolean): Color = when (look) {
+    Look.HEAT -> heat(if (fahrenheit) (v - 32f) * 5f / 9f else v)
+    Look.UV -> uvColor(v)
+    Look.GOLD -> if (v >= 0f) lerp(Color(0xFFFFB23F), Color(0xFFFFE08A), (v / 60f).coerceIn(0f, 1f)) else Color(0x66FFCC57)
+    Look.SILVER -> if (v >= 0f) MoonSilver else Color(0x59E4EAF8)
+    Look.CYAN -> Color(0xFF7FD3E8)
+    Look.CLOUD -> Color(0xFFDDE6F2)
+    Look.SOFT -> Color(0x99FFFFFF)
+    else -> Color.White
+}
+private fun tintOf(look: Look, hiColour: Color): Color = when (look) {
+    Look.HEAT -> hiColour; Look.UV -> Color(0xFFF2D64B); Look.CYAN -> Color(0xFF7FD3E8); Look.GOLD -> Color(0xFFFFCC57)
+    Look.SILVER -> MoonSilver; Look.CLOUD -> Color(0xFFDDE6F2); else -> Color.White
+}
+private fun varies(look: Look) = look == Look.HEAT || look == Look.UV || look == Look.GOLD || look == Look.SILVER
+
+/**
+ * Runs of valid points made smooth between the hours (monotone cubic, Fritsch–Carlson: no overshoot past the hours'
+ * own values), [sub] points to an interval. Worked out once per size, never per frame.
+ */
+private fun smoothRuns(xs: FloatArray, ys: FloatArray, sub: Int): List<Pair<FloatArray, FloatArray>> {
+    val runs = mutableListOf<Pair<FloatArray, FloatArray>>()
+    var i = 0
+    while (i < ys.size) {
+        if (ys[i].isNaN()) { i++; continue }
+        var j = i; while (j + 1 < ys.size && !ys[j + 1].isNaN()) j++
+        val n = j - i + 1
+        if (n >= 2) {
+            val x = FloatArray(n) { xs[i + it] }; val y = FloatArray(n) { ys[i + it] }
+            val d = FloatArray(n - 1) { (y[it + 1] - y[it]) / (x[it + 1] - x[it]) }
+            val m = FloatArray(n) { k -> when (k) { 0 -> d[0]; n - 1 -> d[n - 2]; else -> if (d[k - 1] * d[k] <= 0f) 0f else (d[k - 1] + d[k]) / 2f } }
+            for (k in 0 until n - 1) {
+                if (d[k] == 0f) { m[k] = 0f; m[k + 1] = 0f; continue }
+                val a = m[k] / d[k]; val b = m[k + 1] / d[k]; val s = a * a + b * b
+                if (s > 9f) { val tau = 3f / kotlin.math.sqrt(s); m[k] = tau * a * d[k]; m[k + 1] = tau * b * d[k] }
+            }
+            val ox = FloatArray((n - 1) * sub + 1); val oy = FloatArray(ox.size)
+            for (k in 0 until n - 1) {
+                val hk = x[k + 1] - x[k]
+                for (q in 0 until sub) {
+                    val t = q.toFloat() / sub; val t2 = t * t; val t3 = t2 * t
+                    ox[k * sub + q] = x[k] + hk * t
+                    oy[k * sub + q] = (2 * t3 - 3 * t2 + 1) * y[k] + (t3 - 2 * t2 + t) * hk * m[k] + (-2 * t3 + 3 * t2) * y[k + 1] + (t3 - t2) * hk * m[k + 1]
+                }
+            }
+            ox[ox.size - 1] = x[n - 1]; oy[oy.size - 1] = y[n - 1]
+            runs += ox to oy
+        } else runs += floatArrayOf(xs[i]) to floatArrayOf(ys[i])
+        i = j + 1
+    }
+    return runs
+}
+
+/** A moment of a day marked on the chart's horizon (the Moon's rise and set). */
+internal class ChartEvent(val t: Long, val up: Boolean)
+
+/**
+ * The day as a chart, the same on every page: the scale's round values on the end side, the hours under it, night
+ * shaded, the prayers as gold lines named above, the hours already gone dimmed, now as a white line with a dot, and a
+ * finger reads any moment ([sel], 0..1 of the day; the page's large number follows it). The lines, fills and bars are
+ * built once for a size (drawWithCache); only the marks for now and the finger are drawn again as it moves.
+ */
+@Composable
+internal fun DayChart(
+    sp: Spec, data: ChartData, day: LocalDate, r: WeatherReading, units: WxUnits, sel: Float?, onSel: (Float?) -> Unit,
+    signs: Boolean = false, events: List<ChartEvent> = emptyList(), height: Dp = 214.dp,
+) {
+    val zone = r.zone; val f = units.f
+    val start = data.start; val end = data.end
+    val sd = remember(r, day) { r.sunDay(day) }
+    val prayers = sd.prayers
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val nowT = r.now.epochSecond
+    val namesH = 30.dp; val signsH = if (signs) 28.dp else 0.dp; val topPad = namesH + signsH + 6.dp; val botPad = 22.dp
+    val gutter = 36.dp
+    val lo = data.lo; val hi = data.hi
+    val fahrenheit = units.fahrenheit
+    Row(Modifier.fillMaxWidth().height(height)) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().pointerInput(start, rtl) {
+            fun frac(x: Float) = (x / size.width).let { if (rtl) 1f - it else it }.coerceIn(0f, 1f)
+            awaitEachGesture {
+                val down = awaitFirstDown(); onSel(frac(down.position.x)); down.consume()
+                while (true) {
+                    val e = awaitPointerEvent(); val c = e.changes.firstOrNull() ?: break
+                    if (!c.pressed) break
+                    onSel(frac(c.position.x)); c.consume()
+                }
+            }
+        }) {
+            val wDp = maxWidth
+            fun xDp(fr: Float) = wDp * (if (rtl) 1f - fr else fr)
+            // The chart itself, built once for its size.
+            Spacer(Modifier.fillMaxSize().mirrorRtl().drawWithCache {
+                val w = size.width; val y0 = topPad.toPx(); val y1 = size.height - botPad.toPx(); val hh = y1 - y0
+                fun X(fr: Float) = w * fr
+                fun Y(v: Float) = y1 - hh * ((v - lo) / (hi - lo)).coerceIn(0f, 1f)
+                val nowX = when { nowT < start -> 0f; nowT > end -> w; else -> X(data.fx(nowT)) }
+                val xs = FloatArray(data.ts.size) { X(data.fx(data.ts[it])) }
+                val sub = if (sp.step >= 3600L) 6 else 1
+                val lines = data.vals.mapIndexed { k, v ->
+                    if (sp.series[k].look == Look.RAIN_BARS || sp.series[k].look == Look.AQI_BARS) null
+                    else smoothRuns(xs, FloatArray(v.size) { if (v[it].isNaN()) Float.NaN else v[it] }, sub)
+                }
+                val paths = lines.mapIndexed { k, runs ->
+                    runs?.map { (px, py) -> Path().apply { moveTo(px[0], Y(py[0])); for (q in 1 until px.size) lineTo(px[q], Y(py[q])) } }
+                }
+                val fill = lines.getOrNull(0)?.map { (px, py) ->
+                    Path().apply { moveTo(px[0], y1); for (q in px.indices) lineTo(px[q], Y(py[q])); lineTo(px.last(), y1); close() }
+                }
+                val hiColour = heat(if (fahrenheit) (hi - 32f) * 5f / 9f else hi)
+                val tint = tintOf(sp.series[0].look, hiColour)
+                val fillBrush = Brush.verticalGradient(listOf(tint.copy(alpha = 0.30f), tint.copy(alpha = 0.02f)), y0, y1)
+                val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
+                val prayerDash = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))
+                val rise = sd.rise; val set = sd.set
+                val stroke = 2.75.dp.toPx(); val thin = 1.5.dp.toPx()
+                fun DrawScope.series(alpha: Float) {
+                    data.vals.forEachIndexed { k, v ->
+                        val s = sp.series[k]
+                        if (s.look == Look.RAIN_BARS || s.look == Look.AQI_BARS) {
+                            val n = data.ts.size - 1; val bw = w / n * 0.58f
+                            for (j in 0 until n) {
+                                val x = v[j]; if (x.isNaN()) continue
+                                val cx = X(data.fx(data.ts[j] + sp.step / 2)); val top = Y(x)
+                                drawRoundRect(Color(0x12FFFFFF), Offset(cx - bw / 2, y0), Size(bw, hh), CornerRadius(bw / 2), alpha = alpha)
+                                val col = if (s.look == Look.AQI_BARS) aqiColor(x) else if (x >= 40f) RainBlue else RainBlue.copy(alpha = 0.55f)
+                                if (y1 - top >= 1f) drawRoundRect(col, Offset(cx - bw / 2, top), Size(bw, y1 - top), CornerRadius(minOf(bw / 2, (y1 - top) / 2)), alpha = alpha)
+                            }
+                            return@forEachIndexed
+                        }
+                        if (k == 0) fill?.forEach { drawPath(it, fillBrush, alpha = alpha) }
+                        val ps = paths[k] ?: return@forEachIndexed
+                        if (s.dashed) { ps.forEach { drawPath(it, Color(0x8CFFFFFF), alpha = alpha, style = Stroke(thin, cap = StrokeCap.Round, pathEffect = dash)) }; return@forEachIndexed }
+                        if (!varies(s.look)) { ps.forEach { drawPath(it, colourOf(s.look, 0f, fahrenheit), alpha = alpha, style = Stroke(stroke, cap = StrokeCap.Round)) }; return@forEachIndexed }
+                        // (A colour that follows the value: short plain-coloured pieces, never a gradient brush on a
+                        // stroke, which an Android emulator's graphics did not survive: CLAUDE.md.)
+                        lines[k]?.forEach { (px, py) ->
+                            for (q in 1 until px.size) {
+                                val c = colourOf(s.look, (py[q - 1] + py[q]) / 2f, fahrenheit)
+                                drawLine(c, Offset(px[q - 1], Y(py[q - 1])), Offset(px[q], Y(py[q])), stroke, StrokeCap.Round, alpha = alpha)
+                            }
+                        }
+                    }
+                }
+                onDrawBehind {
+                    // Night, shaded.
+                    if (rise != null && set != null) listOf(0f to data.fx(rise), data.fx(set) to 1f).forEach { (a, b) ->
+                        if (b > a) drawRect(Color(0x2E000A1E), Offset(X(a), y0), Size(X(b) - X(a), hh))
+                    }
+                    // The scale's lines and the hours.
+                    data.ticks.forEach { v -> drawLine(Color(0x1CFFFFFF), Offset(0f, Y(v)), Offset(w, Y(v)), 1f) }
+                    drawLine(Color(0x33FFFFFF), Offset(0f, y1), Offset(w, y1), 1f)
+                    for (k in 1..3) { val x = X(k / 4f); drawLine(Color(0x14FFFFFF), Offset(x, y0), Offset(x, y1), 1f) }
+                    // The prayers.
+                    prayers.forEach { (p, t) ->
+                        val x = X(data.fx(t.epochSecond)); if (t.epochSecond !in start..end) return@forEach
+                        drawLine(if (p.isPrayer) Color(0x8CF1C878) else Color(0x40FFFFFF), Offset(x, y0 - 6.dp.toPx()), Offset(x, y1), 1.dp.toPx(), pathEffect = prayerDash)
+                    }
+                    if (sp.series[0].look == Look.GOLD || sp.series[0].look == Look.SILVER) drawLine(Color(0x73FFFFFF), Offset(0f, Y(0f)), Offset(w, Y(0f)), 1.dp.toPx())
+                    // The series: the hours gone dimmed, the rest full.
+                    clipRect(right = nowX) { series(0.42f) }
+                    clipRect(left = nowX) { series(1f) }
+                    events.forEach { e ->
+                        if (e.t !in start..end) return@forEach
+                        val o = Offset(X(data.fx(e.t)), Y(0f))
+                        drawCircle(Ink, 5.dp.toPx(), o); drawCircle(MoonSilver, 3.5.dp.toPx(), o)
+                    }
+                }
+            })
+            // Now and the moment read: drawn again as the finger moves (two lines and a few dots).
+            Canvas(Modifier.fillMaxSize().mirrorRtl()) {
+                val w = size.width; val y0 = topPad.toPx(); val y1 = size.height - botPad.toPx(); val hh = y1 - y0
+                fun Y(v: Float) = y1 - hh * ((v - lo) / (hi - lo)).coerceIn(0f, 1f)
+                if (nowT in start..end) {
+                    val x = w * data.fx(nowT)
+                    drawLine(Color(0xD9FFFFFF), Offset(x, y0 - 2.dp.toPx()), Offset(x, y1), 1.25.dp.toPx())
+                    val v = sp.series[0].v(nowT)
+                    if (!sp.bars && !v.isNaN() && sp.covered(nowT)) {
+                        drawCircle(Color.White.copy(alpha = 0.22f), 10.dp.toPx(), Offset(x, Y(v)))
+                        drawCircle(Ink, 6.dp.toPx(), Offset(x, Y(v))); drawCircle(Color.White, 4.5.dp.toPx(), Offset(x, Y(v)))
+                    }
+                }
+                if (sel != null) {
+                    val x = w * sel; val t = start + (sel * (end - start)).toLong()
+                    drawLine(Cream, Offset(x, y0 - 2.dp.toPx()), Offset(x, y1), 1.5.dp.toPx())
+                    sp.series.forEachIndexed { k, s ->
+                        val v = s.v(t); if (v.isNaN() || !sp.covered(t)) return@forEachIndexed
+                        if (sp.bars) { if (k == 0) drawCircle(Cream, 4.dp.toPx(), Offset(x, Y(v))); return@forEachIndexed }
+                        if (k == 0) { drawCircle(Cream, 7.dp.toPx(), Offset(x, Y(v))); drawCircle(Ink, 3.dp.toPx(), Offset(x, Y(v))) }
+                        else { drawCircle(Ink, 4.dp.toPx(), Offset(x, Y(v))); drawCircle(Color(0xCCFFFFFF), 2.5.dp.toPx(), Offset(x, Y(v))) }
+                    }
+                }
+            }
+            // The weather each three hours, over the chart (Apple's conditions chart).
+            if (signs) for (k in 0 until 8) {
+                val t = start + 5400L + k * 10800L
+                if (t > end) break
+                Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = xDp(data.fx(t)) - 12.dp, y = namesH + 2.dp)) {
+                    WeatherSign(r.kindAt(Instant.ofEpochSecond(t)), r.isNight(Instant.ofEpochSecond(t)), 24.dp)
+                }
+            }
+            // The prayers' names over their lines, in two rows so near ones never overlap; while a finger reads the chart
+            // its time takes their place (the gold lines stay).
+            if (sel == null) prayers.filter { it.first.isPrayer && it.second.epochSecond in start..end }.forEachIndexed { k, (p, t) ->
+                Text(f.prayerNameShort(p, day), style = TextStyle(fontSize = 10.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFF1C878), maxLines = 1, textAlign = TextAlign.Center,
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = (xDp(data.fx(t.epochSecond)) - 28.dp).coerceIn(0.dp, wDp - 56.dp), y = if (k % 2 == 0) 0.dp else 14.dp).width(56.dp))
+            }
+            // The hours under the chart.
+            listOf(6, 12, 18).forEach { hr ->
+                val t = start + hr * 3600L
+                Text(hourLabel(units, Instant.ofEpochSecond(t), r), style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.Center,
+                    modifier = Modifier.align(AbsoluteAlignment.BottomLeft).absoluteOffset(x = xDp(data.fx(t)) - 32.dp).width(64.dp))
+            }
+            // The moment read, named over its line.
+            if (sel != null) {
+                val t = start + (sel * (end - start)).toLong()
+                Text(units.time(Instant.ofEpochSecond(t), zone), style = TextStyle(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Ink, maxLines = 1, textAlign = TextAlign.Center,
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = (xDp(sel) - 36.dp).coerceIn(0.dp, wDp - 72.dp), y = 4.dp).width(72.dp)
+                        .clip(CircleShape).background(Cream).padding(vertical = 3.dp))
+            }
+        }
+        // The scale, on the end side (Apple's).
+        Box(Modifier.width(gutter).fillMaxHeight()) {
+            val plotDp = height - topPad - botPad
+            data.ticks.forEach { v ->
+                val y = topPad + plotDp * (1f - ((v - lo) / (hi - lo)).coerceIn(0f, 1f)) - 7.dp
+                Text(sp.num(v), style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
+                    modifier = Modifier.absoluteOffset(y = y).fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** "6 AM" (12-hour clock) or "06:00" (24-hour): an hour under a chart. */
+internal fun hourLabel(units: WxUnits, t: Instant, r: WeatherReading): String =
+    units.time(t, r.zone).let { s -> if (' ' in s) s.substringBefore(':') + " " + s.substringAfterLast(' ') else s }
