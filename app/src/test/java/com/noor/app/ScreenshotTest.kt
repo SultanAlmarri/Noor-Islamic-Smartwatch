@@ -532,7 +532,7 @@ class ScreenshotTest {
         // (0.27) The language control names English in English; the privacy policy names the services it speaks of.
         Regex("\\bEnglish\\b"), Regex("ArcGIS Online|Geocoder|HTTPS|\\bIP\\b|\\bkomoot\\b|\\bMUIS\\b|Google Play|\\bPlay\\b"),
         // (0.36) The weather's sources, as they write themselves: the forecast, the air and the map.
-        Regex("Open-Meteo|Copernicus|\\bCAMS\\b|OpenFreeMap|OpenMapTiles|Natural Earth|ECMWF|\\bNOAA\\b|EUMETSAT"),
+        Regex("Open-Meteo|Copernicus|\\bCAMS\\b|OpenFreeMap|OpenMapTiles|Natural Earth|ECMWF|\\bNOAA\\b|EUMETSAT|Deutscher Wetterdienst|\\bDWD\\b|MOSMIX|aviationweather\\.gov|\\bMETAR\\b|\\bWMO\\b|\\bWWIS\\b"),
         // (0.35) The watch install: the file's own name, and the credits of the adb pairing it follows, as they write themselves.
         Regex("Noor-watch\\.apk|Minhad-watch\\.apk|The Android Open Source Project|The BoringSSL Authors|BoringSSL|SPAKE2|RikkaW and RikkaApps|Shizuku|Apache 2\\.0|\\badb\\b"),
     ) + creditedPeople()

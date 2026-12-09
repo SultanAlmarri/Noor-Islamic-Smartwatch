@@ -61,7 +61,8 @@ internal fun WeatherAlertNotes(r: WeatherReading, units: WxUnits, onOpen: (Detai
         WeatherAlertsNav.detail.value = null
         if (System.currentTimeMillis() - at < 60_000L) onOpen(d)
     }
-    val items = remember(r) { WeatherAlerts.find(r).filter { it.kind !in PAGE_OWN } }
+    // (0.36, glue) Fog has its own card on the page (FogAlert, with the station's chance hour by hour): not twice.
+    val items = remember(r) { WeatherAlerts.find(r).filter { it.kind !in PAGE_OWN && it.kind != AlertKind.FOG } }
     if (items.isEmpty()) return
     val context = LocalContext.current
     val shape = RoundedCornerShape(24.dp)

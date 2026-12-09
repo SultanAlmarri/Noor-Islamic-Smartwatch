@@ -74,7 +74,21 @@ object WeatherAlertNotifier {
             }.sortedBy { it.second }
         }.getOrDefault(emptyList())
         val reading = WeatherReading(fc, now, zone, prayers)
-        val alerts = WeatherAlerts.toNotify(WeatherAlerts.find(reading), choices.kinds)
+        val found = WeatherAlerts.find(reading).toMutableList()
+        // (0.36, glue) Fog: where a weather station's forecast (DWD MOSMIX) is near and says fog is likely (50% or more)
+        // for the coming night or morning, and the model alone did not see it, that is the alert too. Only the data the
+        // weather page fetched is used: nothing more is downloaded in the background.
+        if (found.none { it.kind == AlertKind.FOG }) runCatching {
+            val station = FogRepository.of(app).mosmix.value
+            if (station != null && now.epochSecond - station.fetchedAt < 12 * 3600L) {
+                val dawn = FogOutlook.dawnFog(station.data, null, now, zone, FogOutlook.LIKELY_CHANCE)
+                val low = dawn?.lowestVisibility?.takeIf { !it.isNaN() && it < WeatherAlerts.FOG_VISIBILITY_M } ?: Float.NaN
+                if (dawn != null && dawn.chance != null && dawn.until.isAfter(now))
+                    found += WxAlert(AlertKind.FOG, dawn.from, dawn.until, !dawn.from.isAfter(now), low,
+                        nearFajr = prayers.any { it.first == Prayer.FAJR && !it.second.isBefore(dawn.from) && !it.second.isAfter(dawn.until) })
+            }
+        }
+        val alerts = WeatherAlerts.toNotify(found, choices.kinds)
         val plan = WeatherAlerts.plan(WeatherAlertPrefs.records(app), alerts, now, zone)
         if (plan.steps.isNotEmpty()) {
             val ctx = localized(app, s)
@@ -89,6 +103,44 @@ object WeatherAlertNotifier {
             }
         }
         WeatherAlertPrefs.saveRecords(app, plan.records)
+        // (0.36, glue) Official warnings for the prayer place, each once, as the agency issued them: marked "Official
+        // warning" with the agency's name, and silent in the quiet hours unless severe or extreme.
+        runCatching {
+            val fresh = OfficialWarnings.newSinceLastCheck(app).filter { it.severity <= WarningSeverity.MODERATE }
+            if (fresh.isNotEmpty()) {
+                val ctx = localized(app, s)
+                val nm = app.getSystemService(NotificationManager::class.java) ?: return@runCatching
+                ensureChannel(ctx, nm)
+                val quiet = WeatherAlerts.quiet(now, zone)
+                for (w in fresh.take(3)) nm.notify(OFFICIAL_ID + Math.floorMod(w.id.hashCode(), 40), official(app, ctx, w, now, quiet && w.severity > WarningSeverity.SEVERE))
+            }
+        }.onFailure { Log.w(TAG, "official warnings failed", it) }
+    }
+
+    private const val OFFICIAL_ID = 3660
+
+    private fun official(app: Context, ctx: Context, w: OfficialWarning, now: Instant, quietly: Boolean): android.app.Notification {
+        val agency = OfficialWarnings.source(w.source)?.let { ctx.getString(it.name) } ?: w.sender ?: ""
+        val title = w.headline?.takeIf { it.isNotBlank() } ?: w.event
+        val body = listOfNotNull(w.description?.takeIf { it.isNotBlank() }, w.instruction?.takeIf { it.isNotBlank() }).joinToString("\n\n").ifBlank { w.event }
+        val open = PendingIntent.getActivity(app, OFFICIAL_ID,
+            Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(com.noor.app.widget.Widgets.EXTRA_OPEN, "WEATHER:"),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val b = NotificationCompat.Builder(app, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body.lineSequence().first())
+            .setSubText(ctx.getString(R.string.wxw_official) + " · " + agency)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(open).setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setPriority(if (w.severity <= WarningSeverity.SEVERE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setOnlyAlertOnce(true)
+            .setSilent(quietly)
+            .setShowWhen(true).setWhen((w.onset ?: w.sent).let { if (it > 0) it * 1000L else now.toEpochMilli() })
+        w.until?.let { u -> b.setTimeoutAfter(((u - now.epochSecond).coerceAtLeast(600L)) * 1000L) }
+        return b.build()
     }
 
     internal fun build(app: Context, ctx: Context, a: WxAlert, units: WxUnits, zone: java.time.ZoneId, now: Instant, quietly: Boolean): android.app.Notification {
