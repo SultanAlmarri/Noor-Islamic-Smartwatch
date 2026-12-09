@@ -1447,4 +1447,30 @@
     <string name="wx_mw_ice_crystals">Ice crystals</string>
     <string name="wx_mw_snow_grains">Snow grains</string>
     <string name="wx_mw_precipitation">Precipitation</string>
+    <!-- (0.36, plan 036 places) Saved places to swipe between, and the forecast's confidence (ECMWF's ensemble). -->
+    <string name="wx_pl_prayer_place">Prayer place</string>
+    <string name="wx_pl_manage">Weather places</string>
+    <string name="wx_pl_title">Places</string>
+    <string name="wx_pl_close">Close</string>
+    <string name="wx_pl_intro">The weather opens on the place of your prayer times. Add other places to swipe to their weather; your prayer times stay as they are.</string>
+    <string name="wx_pl_add_hint">Add a city or town</string>
+    <string name="wx_pl_full">Up to %1$s places. Remove one to add another.</string>
+    <string name="wx_pl_already">That place is already in your places.</string>
+    <string name="wx_pl_up">Move %1$s up</string>
+    <string name="wx_pl_down">Move %1$s down</string>
+    <string name="wx_pl_remove">Remove %1$s</string>
+    <string name="wx_pl_local_time">Local time %1$s</string>
+    <string name="wx_pl_page_of">%1$s, place %2$s of %3$s</string>
+    <string name="wx_pl_fetching">Getting its weather…</string>
+    <string name="wx_pl_none_yet">No forecast yet. It comes when the phone is online.</string>
+    <string name="wx_pl_prayers_note">The prayer times on this page are those of %1$s, worked out as Minhad would there. Your own prayer times and alerts do not change.</string>
+    <string name="wx_pl_privacy">Added places are used only for the weather. When you look at one, its position, rounded to about %1$s km, is sent to Open-Meteo.</string>
+    <string name="wx_cf_title">Forecast confidence</string>
+    <string name="wx_cf_agree_rain">Forecasts agree: rain</string>
+    <string name="wx_cf_agree_dry">Forecasts agree: dry</string>
+    <string name="wx_cf_unsure_rain">Uncertain: %1$s of forecasts bring rain</string>
+    <string name="wx_cf_unsure_high">Uncertain: high between %1$s and %2$s</string>
+    <string name="wx_cf_rain_of">%1$s of %2$s forecasts bring at least a millimetre of rain</string>
+    <string name="wx_cf_high_between">Most forecasts put the high between %1$s and %2$s</string>
+    <string name="wx_cf_about">Minhad also reads %1$s runs of ECMWF\'s forecast, each started a little differently: where they agree the forecast is sure, and the faint band behind the temperatures shows how far most of them spread.</string>
 </resources>

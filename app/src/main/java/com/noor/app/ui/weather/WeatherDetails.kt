@@ -256,6 +256,7 @@ private fun DetailBody(open: Opened, r: WeatherReading, units: WxUnits, point: G
     }
     Extra(d, day, r, units, qibla)
     if (d == Detail.VISIBILITY) FogDetail(r, units, point, day)   // (0.36 fog: FogViews.kt)
+    if (d == Detail.TEMP || d == Detail.RAIN) ConfidenceCard(d == Detail.RAIN, day, r, units)   // (Plan 036 places) ConfidenceUi.kt
     Week(d, sp, day, days, r, units, point, onDay)
     Card(padding = 16.dp) {
         CardLabel(stringResource(R.string.wx_d_about))

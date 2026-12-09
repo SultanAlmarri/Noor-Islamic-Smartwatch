@@ -410,6 +410,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant) {
     val colW = 58.dp
     var picked by remember(r) { mutableStateOf<Int?>(null) }
     val shownIdx = cols.indexOfLast { it.at <= at }.coerceAtLeast(0)
+    val band = hoursBand(r, cols)   // (Plan 036 places) the forecast's confidence, ConfidenceUi.kt
     Card(Modifier.animateContentSize(), padding = 0.dp) {
         Text(lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp), color = Value, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -423,6 +424,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant) {
             if (layer == Layer.TEMP) Canvas(Modifier.width(colW * cols.size).height(lineTop + lineH + 8.dp).mirrorRtl()) {
                 val w = colW.toPx(); val y0 = lineTop.toPx(); val hh = lineH.toPx()
                 fun pt(i: Int) = Offset(w * i + w / 2, y0 + hh * (1f - if (hi - lo < 0.5f) 0.5f else (temps[i] - lo) / (hi - lo)))
+                confidenceBand(band, temps, w, y0, hh, lo, hi)
                 // (Round 8) The line stands on a soft fill of its own colours, fading down to the numbers.
                 val fill = Path(); var started = false
                 for (i in cols.indices) { if (temps[i].isNaN()) continue; val q = pt(i); if (!started) { fill.moveTo(q.x, y0 + hh + 10.dp.toPx()); fill.lineTo(q.x, q.y); started = true } else fill.lineTo(q.x, q.y) }
@@ -664,6 +666,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
                 else -> d.date.dayOfWeek.getDisplayName(DayStyle.SHORT, f.locale)
             }
             val dim = if (d.yesterday) 0.55f else 1f
+            val conf = confidenceDay(r, d.date)   // (Plan 036 places) ConfidenceUi.kt
             Row(Modifier.fillMaxWidth().height(50.dp).clickable(enabled = !d.yesterday) { onDay(d.date) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(name, style = TextStyle(fontSize = 15.sp, fontWeight = if (d.today) FontWeight.SemiBold else FontWeight.Normal), color = Value.copy(alpha = dim), modifier = Modifier.width(84.dp), maxLines = 1)
                 Column(Modifier.width(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -675,6 +678,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
                 Canvas(Modifier.weight(1f).height(6.dp).padding(horizontal = 8.dp).mirrorRtl()) {
                     val w = size.width; val span = (hi - lo).coerceAtLeast(1f)
                     drawLine(Color(0x22FFFFFF), Offset(0f, size.height / 2), Offset(w, size.height / 2), size.height, StrokeCap.Round)
+                    if (!d.yesterday) confidenceHalo(conf, d.low, d.high, lo, span)
                     if (!d.low.isNaN() && !d.high.isNaN()) {
                         val a = w * (d.low - lo) / span; val b = w * (d.high - lo) / span
                         drawLine(Brush.horizontalGradient(listOf(heat(d.low), heat(d.high)), a, b.coerceAtLeast(a + 1f)), Offset(a, size.height / 2), Offset(b.coerceAtLeast(a + 1f), size.height / 2), size.height, StrokeCap.Round, alpha = dim)
@@ -683,6 +687,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
                 }
                 Text(units.temp(d.high), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value.copy(alpha = dim), modifier = Modifier.width(38.dp))
             }
+            ConfidenceLine(r, units, d.date, Modifier.padding(start = 16.dp + 84.dp, end = 16.dp))
         }
         if (days.size > 8) Text(if (all) stringResource(R.string.wx_fewer) else stringResource(R.string.wx_15d, f.number(days.size - 1)), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1E1B8),
             modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { all = !all }.padding(16.dp), textAlign = TextAlign.Center)

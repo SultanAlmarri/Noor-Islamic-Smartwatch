@@ -100,6 +100,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         // (0.36 official warnings) The warnings and official forecasts kept go too.
         if (!on) { com.noor.app.weather.OfficialWarnings.clear(app); com.noor.app.weather.OfficialForecasts.clear(app) }
         if (!on) com.noor.app.weather.FogRepository.of(app).clear()   // (0.36 fog: the station forecast and the airports' reports)
+        if (!on) com.noor.app.weather.PlaceForecasts.of(app).clear()   // (Plan 036 places) the added places' weather and the ensembles
     }
     fun setSunPathShown(on: Boolean) = viewModelScope.launch { repo.setSunPathShown(on) }
     fun setVibration(on: Boolean) = viewModelScope.launch { repo.setVibration(on) }

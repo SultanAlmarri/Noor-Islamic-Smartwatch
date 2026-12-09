@@ -29,6 +29,8 @@ import kotlin.math.roundToLong
  */
 class WeatherRepository(
     private val context: Context,
+    /** (Plan 036 places) Where it is kept: the prayer place's "forecast"; an added place's "places/<id>" (PlaceForecasts). */
+    private val name: String = "forecast",
     /** (Bug hunt) Whether the Real weather switch is on now: asked under the lock, before fetching and before keeping. */
     private val switchedOn: suspend () -> Boolean = { true },
 ) {
@@ -39,7 +41,7 @@ class WeatherRepository(
     private var waitMinutes = RETRY_MINUTES
     /** (Bug hunt) The place and time zone of the last try: the wait after a failure holds only for them. */
     private var lastTryFor: String? = null
-    private val file get() = File(context.filesDir, "weather/forecast.json")
+    private val file get() = File(context.filesDir, "weather/$name.json")
 
     /** The forecast kept on the phone, read once at the start. */
     suspend fun load() = withContext(Dispatchers.IO) {
@@ -86,7 +88,7 @@ class WeatherRepository(
                 // (Bug hunt) The switch turned off while the answer was on its way: nothing is kept.
                 if (!switchedOn()) return@runCatching null
                 file.parentFile?.mkdirs()
-                val tmp = File(file.parentFile, "forecast.tmp")
+                val tmp = File(file.parentFile, file.nameWithoutExtension + ".tmp")
                 tmp.writeText(JSONObject().put("fetchedAt", t).put("lat", lat).put("lon", lon).put("zone", zone.id).put("forecast", f).put("air", a ?: "").put("sea", s ?: "").toString())
                 tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) }
                 parsed
