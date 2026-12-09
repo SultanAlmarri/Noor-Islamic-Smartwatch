@@ -1,8 +1,6 @@
 package com.noor.app.ui.weather
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,9 +91,18 @@ private fun severityWord(s: WarningSeverity): String = stringResource(when (s) {
     WarningSeverity.UNKNOWN -> R.string.wxw_sev_unknown
 })
 
+/**
+ * The agency's own page, for the whole warning or forecast. (The owner, 29 November 2026: "I don't want any button in my
+ * app to take you to an outside link": NoOutsideLinksTest.) The browser is not opened: the address is copied, and a note
+ * says so, to be pasted wherever one likes.
+ */
 private fun openLink(context: Context, url: String) {
     val u = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(u, u))
+        android.widget.Toast.makeText(context, context.getString(R.string.wxw_link_copied, u), android.widget.Toast.LENGTH_LONG).show()
+    }
 }
 
 /** The prayer place as the warnings see it, while the Real weather switch is on (null otherwise). */

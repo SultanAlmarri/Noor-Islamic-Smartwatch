@@ -1313,7 +1313,8 @@
     <string name="wxw_no_data_unreached">%1$s could not be reached. This does not mean there are no warnings.</string>
     <string name="wxw_no_data_partial">Part of %1$s\'s feed could not be read. This does not mean there are no warnings.</string>
     <string name="wxw_no_data_stale">%1$s\'s feed has not been updated for weeks, so it says nothing about today.</string>
-    <string name="wxw_open">Open %1$s</string>
+    <string name="wxw_open">Copy %1$s's web address</string>
+    <string name="wxw_link_copied">Web address copied: %1$s</string>
     <string name="wxw_link_only">The UAE\'s official weather warnings are issued by the %1$s.</string>
     <string name="wxw_from_until">From %1$s until %2$s</string>
     <string name="wxw_from">From %1$s</string>

@@ -1342,7 +1342,8 @@
     <string name="wxw_no_data_unreached">تعذّر الوصول إلى %1$s، وهذا لا يعني عدم وجود تحذيرات.</string>
     <string name="wxw_no_data_partial">تعذّرت قراءة جزء من نشرة %1$s، وهذا لا يعني عدم وجود تحذيرات.</string>
     <string name="wxw_no_data_stale">لم تُحدَّث نشرة %1$s منذ أسابيع، فهي لا تدل على شيء عن اليوم.</string>
-    <string name="wxw_open">افتح موقع %1$s</string>
+    <string name="wxw_open">انسخ عنوان موقع %1$s</string>
+    <string name="wxw_link_copied">نُسخ عنوان الموقع: %1$s</string>
     <string name="wxw_link_only">التحذيرات الجوية الرسمية في الإمارات يصدرها %1$s.</string>
     <string name="wxw_from_until">من %1$s حتى %2$s</string>
     <string name="wxw_from">ابتداءً من %1$s</string>

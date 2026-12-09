@@ -172,8 +172,10 @@ class WeatherDetailsDesignTest {
     private val latinLetters = Regex("[A-Za-z]")
     private val allowedInEnglish = listOf(Regex("منهاد"))
     // (The particles' names as they are written in every language; the forecasts' sources by their own names, as
-    // ScreenshotTest allows them, "Open-Meteo Marine" being the name of Open-Meteo's sea forecast.)
-    private val allowedInArabic = listOf(Regex("PM2\\.5|PM10"), Regex("Open-Meteo Marine|Open-Meteo|Copernicus|\\bCAMS\\b|ECMWF"))
+    // ScreenshotTest allows them, "Open-Meteo Marine" being the name of Open-Meteo's sea forecast; the fog page's German
+    // weather service, its MOSMIX forecast and the airports' METAR reports, as ScreenshotTest and PagesDesignTest allow.)
+    private val allowedInArabic = listOf(Regex("PM2\\.5|PM10"),
+        Regex("Open-Meteo Marine|Open-Meteo|Copernicus|\\bCAMS\\b|ECMWF|Deutscher Wetterdienst|\\bDWD\\b|MOSMIX|aviationweather\\.gov|\\bMETAR\\b|\\bWMO\\b|\\bWWIS\\b"))
 
     private fun checkLanguage(name: String) {
         val texts = rule.onAllNodes(SemanticsMatcher("any node") { true }, useUnmergedTree = true).fetchSemanticsNodes().flatMap { n ->
