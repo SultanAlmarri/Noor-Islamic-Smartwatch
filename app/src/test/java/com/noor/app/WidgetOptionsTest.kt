@@ -121,8 +121,11 @@ class WidgetOptionsTest {
         // Each is declared in the manifest, with its settings page.
         val pm = app.packageManager
         for (k in WidgetKind.entries) {
-            val info = pm.getReceiverInfo(android.content.ComponentName(app, k.provider), android.content.pm.PackageManager.GET_META_DATA)
+            // ((0.36 glance) The Weather widget's receiver is declared disabled until Real weather is first turned on: asked for as such.)
+            val info = pm.getReceiverInfo(android.content.ComponentName(app, k.provider),
+                android.content.pm.PackageManager.GET_META_DATA or android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS)
             assertNotNull("${k.name} declared", info.metaData?.getInt("android.appwidget.provider"))
+            assertEquals("${k.name} offered from the start", k != WidgetKind.WEATHER, info.enabled)
         }
     }
 
