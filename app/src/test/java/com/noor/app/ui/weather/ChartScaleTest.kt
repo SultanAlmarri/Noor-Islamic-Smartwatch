@@ -26,4 +26,16 @@ class ChartScaleTest {
         val t = ticks(v, minSpan = 1f)
         assertTrue("$t", t.all { it > 0f } && t.size in 2..5)
     }
+
+    /** (0.36 emulator check) A crescent a day old was "0 %" lit beside the word "crescent". */
+    @Test fun aThinCrescentIsNotNoughtPercent() {
+        val f = com.noor.app.util.Formatter(false, com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12)
+        org.junit.Assert.assertEquals("0.9%", litPercent(f, 0.0091))
+        org.junit.Assert.assertEquals("0%", litPercent(f, 0.0002))
+        org.junit.Assert.assertEquals("5%", litPercent(f, 0.0501))
+        org.junit.Assert.assertEquals("10%", litPercent(f, 0.0996))
+        org.junit.Assert.assertEquals("97%", litPercent(f, 0.968))
+        val ar = com.noor.app.util.Formatter(true, com.noor.app.data.Numerals.ARABIC_INDIC, com.noor.app.data.TimeFormat.H12)
+        org.junit.Assert.assertEquals("٠٫٩%", litPercent(ar, 0.0091))
+    }
 }

@@ -108,6 +108,15 @@ internal fun niceTicks(lo: Float, hi: Float, finer: Boolean = false): List<Float
 
 internal val MoonSilver = Color(0xFFE4EAF8)
 
+/**
+ * (0.36 emulator check) How much of the Moon is lit: whole percents, and one decimal under 10 % (a day after the new
+ * Moon, a crescent 0.9 % lit was "0 %" beside the word "crescent"; timeanddate.com writes 0.9 % too).
+ */
+internal fun litPercent(f: com.noor.app.util.Formatter, lit: Double): String {
+    val p = lit * 100
+    return (if (p < 9.95) f.decimal(String.format(java.util.Locale.ROOT, "%.1f", p).removeSuffix(".0")) else f.number(kotlin.math.round(p).toInt())) + "%"
+}
+
 internal fun uvColor(v: Float): Color {
     val x = (v / 11f).coerceIn(0f, 1f) * (UV_COLORS.size - 1); val i = x.toInt().coerceAtMost(UV_COLORS.size - 2)
     return lerp(UV_COLORS[i], UV_COLORS[i + 1], x - i)

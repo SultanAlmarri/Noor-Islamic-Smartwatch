@@ -819,7 +819,7 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
             Column(Modifier.weight(1f)) {
                 CardLabel(stringResource(R.string.wx_moon), Glyph.MOON)
                 Text(stringResource(com.noor.app.ui.moon.PHASES[Moon.phaseIndex(state.elongation)]), style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Medium), color = Value)
-                Text(stringResource(R.string.wx_moon_lit, f.number((state.illuminated * 100).roundToInt()) + "%") + " · " + hijri, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label)
+                Text(stringResource(R.string.wx_moon_lit, litPercent(f, state.illuminated)) + " · " + hijri, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label)
                 Text(stringResource(R.string.wx_moon_age) + " " + stringResource(R.string.wx_moon_age_v, f.number(age.roundToInt())) + " · " +
                     stringResource(R.string.wx_moon_km, f.digits(String.format(java.util.Locale.ROOT, "%,d", (com.noor.prayer.astro.MoonOrbit.distanceKm(state.unixSeconds) / 100).roundToInt() * 100))),
                     style = TextStyle(fontSize = 13.sp).merge(Tabular), color = Label, modifier = Modifier.padding(top = 2.dp))

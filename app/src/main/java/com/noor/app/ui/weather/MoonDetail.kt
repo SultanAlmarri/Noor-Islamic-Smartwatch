@@ -162,7 +162,7 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
             NoorTheme(ThemeMode.DARK) { MoonPicture(s, pictures, false, Modifier.requiredSize(280.dp)) }
         }
         Text(phaseName, style = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold), color = Value, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.wx_moon_lit, f.number((s.illuminated * 100).roundToInt()) + "%") + " · " + stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning),
+        Text(stringResource(R.string.wx_moon_lit, litPercent(f, s.illuminated)) + " · " + stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning),
             style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, textAlign = TextAlign.Center)
         Text(f.hijri(HijriDate.of(day, hijriAdjust)), style = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Gold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
     }
@@ -181,7 +181,7 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
         val facts = listOf(
             Triple(stringResource(R.string.wx_moonrise), info.rise?.let { units.time(it, zone) } ?: "–", ""),
             Triple(stringResource(R.string.wx_moonset), info.set?.let { units.time(it, zone) } ?: "–", ""),
-            Triple(stringResource(R.string.wx_moon_illum), f.number((s.illuminated * 100).roundToInt()) + "%", stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning)),
+            Triple(stringResource(R.string.wx_moon_illum), litPercent(f, s.illuminated), stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning)),
             Triple(stringResource(R.string.wx_moon_age), info.ageDays.roundToInt().let { n -> pluralStringResource(R.plurals.wx_moon_age_days, n, f.number(n)) }, stringResource(R.string.wx_moon_age_of)),
             Triple(stringResource(R.string.wx_moon_next_full), date(full), weekday(full) + " · " + inDays(full)),
             Triple(stringResource(R.string.wx_moon_next_new), date(new), weekday(new) + " · " + inDays(new)),
