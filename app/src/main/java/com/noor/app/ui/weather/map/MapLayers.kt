@@ -33,7 +33,9 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
         5f to 0x00DDE6F2, 30f to 0x4DDDE6F2, 60f to 0x99E6ECF5.toInt(), 90f to 0xD9F2F5FA.toInt(), 100f to 0xE6FFFFFF.toInt(),
     )),
     DUST(R.string.wx_ins_dust, Field.DUST, listOf(
-        20f to 0x00E8D9A0, 60f to 0x66E8D9A0, 150f to 0x99E7B860.toInt(), 400f to 0xBFD27E3A.toInt(), 1000f to 0xD98F4A2A.toInt(),
+        // (Round 10) Continuous from clean air up: with clean air drawn clear, a clean patch among dusty air showed the dark
+        // map through it as a black hole (the emulator, 9 December, west of Abu Dhabi).
+        0f to 0x1FE8D9A0, 30f to 0x38E8D9A0, 80f to 0x5CE6D29A, 150f to 0x80E7B860.toInt(), 400f to 0xA6D27E3A.toInt(), 1000f to 0xC48F4A2A.toInt(),
     ), air = true),
     AIR(R.string.wx_layer_air, Field.AQI, listOf(
         0f to 0x665BD06A, 50f to 0x805BD06A.toInt(), 51f to 0x8CF2D64B.toInt(), 100f to 0x8CF2D64B.toInt(), 101f to 0x99F29A3C.toInt(),

@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -73,6 +74,7 @@ import com.noor.app.util.Formatter
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
 import com.noor.prayer.astro.Moon
+import com.noor.prayer.astro.SunPath
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -116,10 +118,10 @@ fun kindWord(k: SkyKind, night: Boolean): String = stringResource(when (k) {
 private val Glass = Color(0x24FFFFFF)
 private val GlassEdge = Color(0x2EFFFFFF)
 /** (Round 8) Cards are lit glass: brighter at the top, a hairline that catches the light above and fades below. */
-private val GlassTop = Color(0x30FFFFFF)
-private val GlassFoot = Color(0x14FFFFFF)
-private val Label = Color(0xB8FFFFFF)
-private val Value = Color.White
+internal val GlassTop = Color(0x30FFFFFF)
+internal val GlassFoot = Color(0x14FFFFFF)
+internal val Label = Color(0xB8FFFFFF)
+internal val Value = Color.White
 
 /** The home screen's degrees (top start, mirroring the du'a sign): the sign and the temperature now. */
 @Composable
@@ -179,14 +181,15 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
 }
 
 @Composable
-private fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+internal fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Column(modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(GlassTop, GlassFoot)))
-        .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x0FFFFFFF))), shape).padding(padding), content = content)
+        .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x0FFFFFFF))), shape)
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(padding), content = content)
 }
 
 @Composable
-private fun CardLabel(text: String, glyph: Glyph? = null) {
+internal fun CardLabel(text: String, glyph: Glyph? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (glyph != null) { GlyphIcon(glyph); Spacer(Modifier.width(6.dp)) }
         Text(text, style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Label, maxLines = 1)
@@ -284,6 +287,10 @@ fun WeatherCards(
     r: WeatherReading, units: WxUnits, at: Instant, point: GeoPoint, qibla: Double, hijri: String,
     onOpenMoon: (() -> Unit)?, modifier: Modifier = Modifier, onOpenMap: (() -> Unit)? = null,
 ) {
+    // (Round 10) Every card opens a page of its own.
+    var opened by remember(r.today) { mutableStateOf<Opened?>(null) }
+    val open: (Detail, LocalDate) -> Unit = { d, day -> opened = Opened(d, day) }
+    opened?.let { o -> DetailSheet(o, r, units, point, qibla, onDay = { day -> opened = o.copy(day = day) }, onClose = { opened = null }) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The order the best apps agree on (their real screens, round 6 of the brief): what is coming that matters
         // first, and only when it does (Google's "Rain starting soon", CARROT's and Mercury's next rain, the warnings);
@@ -292,9 +299,9 @@ fun WeatherCards(
         Urgent(r, units)
         HoursCard(r, units, at)
         if (onOpenMap != null) com.noor.app.ui.weather.map.WeatherMapCard(point, units, onOpenMap)
-        DaysCard(r, units)
-        Details(r, units, qibla)
-        SunCard(r, units)
+        DaysCard(r, units) { open(Detail.TEMP, it) }
+        Details(r, units, qibla) { open(it, r.today) }
+        SunCard(r, units, point) { open(Detail.SUN, r.today) }
         MoonCard(r, units, point, hijri, onOpenMoon)
         Text(stringResource(R.string.wx_sources) + "\n" + stringResource(R.string.wx_updated, units.time(Instant.ofEpochSecond(r.fc.fetchedAt), r.zone)),
             style = TextStyle(fontSize = 12.sp, lineHeight = 17.sp), color = Color(0x99FFFFFF), modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
@@ -302,24 +309,24 @@ fun WeatherCards(
 }
 
 @Composable
-private fun prayerName(f: Formatter, p: Prayer, t: Instant, zone: ZoneId) = f.prayerNameShort(p, t.atZone(zone).toLocalDate())
+internal fun prayerName(f: Formatter, p: Prayer, t: Instant, zone: ZoneId) = f.prayerNameShort(p, t.atZone(zone).toLocalDate())
 
 /** What the hours show (Apple's, The Weather Channel's, CARROT's and AccuWeather's switch over their hours). */
 private enum class Layer { TEMP, RAIN, WIND, AIR }
 
-private val RainBlue = Color(0xFF8CC8FF)
+internal val RainBlue = Color(0xFF8CC8FF)
 
 /** The air's colour for a US AQI: the scale every app uses, green to maroon. */
-private fun aqiColor(a: Float): Color = when {
+internal fun aqiColor(a: Float): Color = when {
     a.isNaN() -> Color(0x33FFFFFF); a <= 50 -> Color(0xFF5BD06A); a <= 100 -> Color(0xFFF2D64B); a <= 150 -> Color(0xFFF29A3C)
     a <= 200 -> Color(0xFFE5484D); a <= 300 -> Color(0xFF9B59D0); else -> Color(0xFF8E2346)
 }
-private fun aqiBand(a: Float): Int = when { a.isNaN() -> -1; a <= 50 -> 0; a <= 100 -> 1; a <= 150 -> 2; a <= 200 -> 3; a <= 300 -> 4; else -> 5 }
-private val AQI_WORDS = listOf(R.string.wx_aqi_0, R.string.wx_aqi_1, R.string.wx_aqi_2, R.string.wx_aqi_3, R.string.wx_aqi_4, R.string.wx_aqi_5)
-private val AQI_ADVICE = listOf(R.string.wx_aqi_adv_0, R.string.wx_aqi_adv_1, R.string.wx_aqi_adv_2, R.string.wx_aqi_adv_3, R.string.wx_aqi_adv_4, R.string.wx_aqi_adv_5)
+internal fun aqiBand(a: Float): Int = when { a.isNaN() -> -1; a <= 50 -> 0; a <= 100 -> 1; a <= 150 -> 2; a <= 200 -> 3; a <= 300 -> 4; else -> 5 }
+internal val AQI_WORDS = listOf(R.string.wx_aqi_0, R.string.wx_aqi_1, R.string.wx_aqi_2, R.string.wx_aqi_3, R.string.wx_aqi_4, R.string.wx_aqi_5)
+internal val AQI_ADVICE = listOf(R.string.wx_aqi_adv_0, R.string.wx_aqi_adv_1, R.string.wx_aqi_adv_2, R.string.wx_aqi_adv_3, R.string.wx_aqi_adv_4, R.string.wx_aqi_adv_5)
 
 @Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     Text(text, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium), color = if (selected) Color(0xFF1B2B44) else Value, maxLines = 1,
         modifier = Modifier.clip(CircleShape).background(if (selected) Color(0xFFF1E1B8) else Color(0x22FFFFFF))
             .clickable(role = Role.Tab, onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp))
@@ -327,7 +334,7 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
 
 /** Label and value pairs, two to a row (Mercury's hour and day details). */
 @Composable
-private fun DetailGrid(pairs: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+internal fun DetailGrid(pairs: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         pairs.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
@@ -343,7 +350,7 @@ private fun DetailGrid(pairs: List<Pair<String, String>>, modifier: Modifier = M
     }
 }
 
-private fun speedUnit(units: WxUnits) = if (units.fahrenheit) R.string.wx_mph else R.string.wx_kmh
+internal fun speedUnit(units: WxUnits) = if (units.fahrenheit) R.string.wx_mph else R.string.wx_kmh
 
 /** One hour's details, as Mercury opens them on a touch. */
 @Composable
@@ -598,11 +605,10 @@ private fun InsightRow(item: WeatherReading.Insight, r: WeatherReading, units: W
  * dot on today's (Apple's). A touch on a day opens its details (Mercury's, Apple's).
  */
 @Composable
-private fun DaysCard(r: WeatherReading, units: WxUnits) {
+private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Unit) {
     val f = units.f; val zone = r.zone; val dl = r.fc.daily
     val days = remember(r) { r.days() }
     var all by rememberSaveable { mutableStateOf(false) }
-    var open by remember(r) { mutableStateOf<LocalDate?>(null) }
     val shown = if (all) days else days.take(8)
     val lo = days.minOf { if (it.low.isNaN()) 99f else it.low }; val hi = days.maxOf { if (it.high.isNaN()) -99f else it.high }
     val nowT = r.temperature
@@ -629,7 +635,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits) {
                 else -> d.date.dayOfWeek.getDisplayName(DayStyle.SHORT, f.locale)
             }
             val dim = if (d.yesterday) 0.55f else 1f
-            Row(Modifier.fillMaxWidth().height(50.dp).clickable { open = if (open == d.date) null else d.date }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(50.dp).clickable(enabled = !d.yesterday) { onDay(d.date) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(name, style = TextStyle(fontSize = 15.sp, fontWeight = if (d.today) FontWeight.SemiBold else FontWeight.Normal), color = Value.copy(alpha = dim), modifier = Modifier.width(84.dp), maxLines = 1)
                 Column(Modifier.width(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     WeatherSign(d.dayKind, false, 26.dp)
@@ -648,68 +654,86 @@ private fun DaysCard(r: WeatherReading, units: WxUnits) {
                 }
                 Text(units.temp(d.high), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value.copy(alpha = dim), modifier = Modifier.width(38.dp))
             }
-            AnimatedVisibility(open == d.date) {
-                val j = dl.indexOf(d.date)
-                if (j >= 0) {
-                    val mm = dl.rain[j]
-                    DetailGrid(listOf(
-                        stringResource(R.string.wx_sunrise) to units.time(Instant.ofEpochSecond(dl.sunrise[j]), zone),
-                        stringResource(R.string.wx_sunset) to units.time(Instant.ofEpochSecond(dl.sunset[j]), zone),
-                        stringResource(R.string.wx_uv_max) to (if (dl.uvMax[j].isNaN()) "–" else f.number(dl.uvMax[j].roundToInt())),
-                        stringResource(R.string.wx_wind_max) to units.speed(dl.windMax[j]) + " " + stringResource(speedUnit(units)),
-                        stringResource(R.string.wx_rain_chance) to f.number(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }) + "%",
-                        stringResource(R.string.wx_rain_amount) to stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm,
-                            f.digits(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", (if (mm.isNaN()) 0f else mm) / (if (units.fahrenheit) 25.4f else 1f)))),
-                    ), Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x14FFFFFF)).padding(14.dp))
-                }
-            }
         }
         if (days.size > 8) Text(if (all) stringResource(R.string.wx_fewer) else stringResource(R.string.wx_15d, f.number(days.size - 1)), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1E1B8),
             modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { all = !all }.padding(16.dp), textAlign = TextAlign.Center)
     }
 }
 
-/** The Sun's day as a wave with the Sun on it, sunrise and sunset under it (Samsung's card). */
+/**
+ * (Round 10) The Sun's real height through the day where the prayers are for (Minhad's own Sun, the one the prayer times
+ * come from), from an hour before Fajr to an hour after Isha: the horizon across, the day's arc in gold, the night
+ * below it dim, and each prayer a mark where the Sun is at its time, named underneath in two rows (Fajr and Shuruq are
+ * close). Sunrise, the day's length and sunset (with Maghrib) under it. Tapping it opens the Sun's page.
+ */
 @Composable
-private fun SunCard(r: WeatherReading, units: WxUnits) {
+private fun SunCard(r: WeatherReading, units: WxUnits, point: GeoPoint, onClick: () -> Unit) {
     val i = r.todayIndex
     if (i < 0) return
+    val f = units.f; val zone = r.zone
     val rise = r.fc.daily.sunrise[i]; val set = r.fc.daily.sunset[i]
-    val start = r.today.atStartOfDay(r.zone).toEpochSecond(); val end = start + 86400
-    fun x(t: Long) = ((t - start).toFloat() / (end - start)).coerceIn(0f, 1f)
-    val maghrib = r.prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(r.zone).toLocalDate() == r.today }?.second
-    Card {
+    val today = r.prayers.filter { it.second.atZone(zone).toLocalDate() == r.today }
+    val dayStart = r.today.atStartOfDay(zone).toEpochSecond()
+    val a = (today.firstOrNull { it.first == Prayer.FAJR }?.second?.epochSecond ?: (dayStart + 4 * 3600)) - 80 * 60
+    val b = (today.firstOrNull { it.first == Prayer.ISHA }?.second?.epochSecond ?: (dayStart + 20 * 3600)) + 80 * 60
+    val track = remember(r.today, point) { (0..96).map { k -> val t = a + (b - a) * k / 96; t to SunPath.elevation(Instant.ofEpochSecond(t), point).toFloat() } }
+    val top = maxOf(30f, track.maxOf { it.second }); val bottom = minOf(-12f, track.minOf { it.second })
+    val maghrib = today.firstOrNull { it.first == Prayer.MAGHRIB }?.second
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    fun fx(t: Long) = ((t - a).toFloat() / (b - a)).coerceIn(0f, 1f)
+    Card(onClick = onClick) {
         CardLabel(stringResource(R.string.wx_sun_title), Glyph.SUN)
-        Canvas(Modifier.fillMaxWidth().padding(top = 8.dp).height(64.dp).mirrorRtl()) {
-            val w = size.width; val h = size.height; val mid = h * 0.62f
-            val xr = x(rise) * w; val xs = x(set) * w
-            // The Sun's height through the day: a smooth wave, highest at noon, through the horizon at sunrise and sunset.
-            val noon = (xr + xs) / 2; val c0 = cos(PI * (xs - xr) / w).toFloat()
-            fun wave(xx: Float): Float = (cos(2 * PI * (xx - noon) / w).toFloat() - c0) / (1f - c0)
-            // (Under the horizon the night is drawn shallower, bending smoothly into it: no corner at sunrise or sunset.)
-            fun yOf(xx: Float) = mid - (h * 0.55f) * wave(xx).let { if (it < 0) 0.4f * kotlin.math.tanh(it / 0.4f) else it }
-            val p = Path()
-            for (k in 0..120) {
-                val xx = w * k / 120f
-                if (k == 0) p.moveTo(xx, yOf(xx)) else p.lineTo(xx, yOf(xx))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 10.dp).height(150.dp)) {
+            val wDp = maxWidth; val chartH = 104.dp; val horizonFrac = top / (top - bottom)
+            Canvas(Modifier.fillMaxWidth().height(chartH)) {
+                val w = size.width; val h = size.height
+                fun X(fr: Float) = w * (if (rtl) 1f - fr else fr)
+                fun Y(e: Float) = h * (top - e) / (top - bottom)
+                val y0 = Y(0f)
+                // The sky above the horizon, faintly lit; the horizon.
+                drawRect(Brush.verticalGradient(listOf(Color(0x00FFCC57), Color(0x14FFCC57)), 0f, y0), Offset.Zero, androidx.compose.ui.geometry.Size(w, y0))
+                drawLine(Color(0x59FFFFFF), Offset(0f, y0), Offset(w, y0), 1.dp.toPx())
+                val pts = track.map { (t, e) -> Offset(X(fx(t)), Y(e)) }
+                val path = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
+                // Below the horizon dim and dashed, above it gold (clipped at the horizon).
+                clipRect(top = y0) { drawPath(path, Color(0x40FFFFFF), style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())))) }
+                clipRect(bottom = y0) {
+                    val fill = Path().apply { addPath(path); lineTo(pts.last().x, y0); lineTo(pts.first().x, y0); close() }
+                    drawPath(fill, Brush.verticalGradient(listOf(Color(0x47FFCC57), Color(0x0AFFCC57)), 0f, y0))
+                    drawPath(path, Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFB23F)), 0f, y0), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+                }
+                // The prayers on the Sun's path.
+                today.forEach { (_, t) ->
+                    val e = SunPath.elevation(t, point).toFloat(); val o = Offset(X(fx(t.epochSecond)), Y(e))
+                    drawCircle(Color(0xFF1B2B44), 4.5.dp.toPx(), o); drawCircle(Color(0xFFF1C878), 3.dp.toPx(), o)
+                }
+                // The Sun now.
+                val now = r.now.epochSecond
+                if (now in a..b) {
+                    val e = SunPath.elevation(r.now, point).toFloat(); val o = Offset(X(fx(now)), Y(e))
+                    if (e > -1f) { drawCircle(Color(0x40FFCC57), 13.dp.toPx(), o); drawCircle(Color(0x66FFCC57), 9.dp.toPx(), o); drawCircle(Color(0xFFFFE08A), 6.dp.toPx(), o) }
+                    else { drawCircle(Color(0x33FFFFFF), 7.dp.toPx(), o); drawCircle(Color(0xCCFFFFFF), 4.dp.toPx(), o) }
+                }
             }
-            drawLine(Color(0x40FFFFFF), Offset(0f, mid), Offset(w, mid), 1.dp.toPx())
-            drawPath(p, Brush.horizontalGradient(listOf(Color(0x55FFCC57), Color(0xFFFFCC57), Color(0x55FFCC57))), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-            val xn = x(r.now.epochSecond) * w
-            val yn = yOf(xn)
-            drawCircle(Color(0x55FFCC57), 10.dp.toPx(), Offset(xn, yn)); drawCircle(Color(0xFFFFD36A), 6.dp.toPx(), Offset(xn, yn))
+            today.forEachIndexed { k, (p, t) ->
+                val x = wDp * (if (rtl) 1f - fx(t.epochSecond) else fx(t.epochSecond))
+                Column(Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset(x = (x - 36.dp).coerceIn(0.dp, wDp - 72.dp), y = chartH + 2.dp + (if (k % 2 == 0) 0.dp else 22.dp)).width(72.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(prayerName(f, p, t, zone) + " " + units.time(t, zone).substringBefore(' '), style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium).merge(Tabular),
+                        color = if (p.isPrayer) Color(0xFFF1C878) else Label, maxLines = 1)
+                }
+            }
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Column(Modifier.weight(1f)) { CardLabel(stringResource(R.string.wx_sunrise)); Text(units.time(Instant.ofEpochSecond(rise), r.zone), style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value) }
+            Column(Modifier.weight(1f)) { CardLabel(stringResource(R.string.wx_sunrise)); Text(units.time(Instant.ofEpochSecond(rise), zone), style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value) }
             val len = ((set - rise) / 60).toInt()
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 CardLabel(stringResource(R.string.wx_daylight, "").trim())
-                Text(stringResource(R.string.wx_hm, units.f.number(len / 60), units.f.number(len % 60)), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.wx_hm, f.number(len / 60), f.number(len % 60)), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.padding(top = 4.dp))
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                CardLabel(stringResource(R.string.wx_sunset)); Text(units.time(Instant.ofEpochSecond(set), r.zone), style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
-                // (Round 9) Maghrib beside the sunset, which had a thin card of its own above.
-                if (maghrib != null) Text(stringResource(R.string.wx_maghrib_at, units.time(maghrib, r.zone)), style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Color(0xFFF1C878))
+                CardLabel(stringResource(R.string.wx_sunset)); Text(units.time(Instant.ofEpochSecond(set), zone), style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
+                if (maghrib != null) Text(stringResource(R.string.wx_maghrib_at, units.time(maghrib, zone)), style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Color(0xFFF1C878))
             }
         }
     }
@@ -730,20 +754,48 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
     val sizePx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val assets = LocalContext.current.assets
     val pictures = remember(sizePx) { com.noor.app.ui.moon.MoonPictures(assets, sizePx) }
+    val smallPx = with(LocalDensity.current) { 34.dp.roundToPx() }
+    val small = remember(smallPx) { com.noor.app.ui.moon.MoonPictures(assets, smallPx) }
+    // (Round 10) Its age since the new Moon, and its path across today's sky (altitude every quarter hour).
+    val age = remember(r.now.epochSecond / 3600) { (r.now.epochSecond - Moon.previousPhase(r.now.epochSecond.toDouble(), 0)) / 86400.0 }
+    val dayStart = r.today.atStartOfDay(zone).toEpochSecond()
+    val path = remember(r.today, point) { (0..96).map { k -> val t = dayStart + k * 900L; t to Moon.at(Instant.ofEpochSecond(t), point).altitude.toFloat() } }
+    // (Each as it looks when it stands highest that day, not at the phase's instant, when it may be below the horizon
+    // and drawn lit from underneath.)
+    val phaseStates = remember(r.now.epochSecond / 3600, point) { next.map { (_, t) -> (-12..12).map { Moon.at(Instant.ofEpochSecond(t.toLong() + it * 3600L), point) }.maxBy { it.altitude } } }
     Card(Modifier.then(if (onOpenMoon != null) Modifier.clickable(role = Role.Button, onClick = onOpenMoon) else Modifier)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-                com.noor.app.ui.moon.MoonPicture(state, pictures, false, Modifier.size(96.dp))
-                // (Round 9) The disc's rim, faint, as the eye sees the dark Moon's edge: at new Moon the picture alone was
-                // an empty dark circle.
-                Canvas(Modifier.size(96.dp)) { drawCircle(Color(0x33FFFFFF), size.minDimension * 0.44f, style = Stroke(1.dp.toPx())) }
+                com.noor.app.ui.moon.MoonPicture(state, pictures, false, Modifier.size(96.dp), night = true)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 CardLabel(stringResource(R.string.wx_moon), Glyph.MOON)
                 Text(stringResource(com.noor.app.ui.moon.PHASES[Moon.phaseIndex(state.elongation)]), style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Medium), color = Value)
                 Text(stringResource(R.string.wx_moon_lit, f.number((state.illuminated * 100).roundToInt()) + "%") + " · " + hijri, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label)
+                Text(stringResource(R.string.wx_moon_age) + " " + stringResource(R.string.wx_moon_age_v, f.number(age.roundToInt())) + " · " +
+                    stringResource(R.string.wx_moon_km, f.digits(String.format(java.util.Locale.ROOT, "%,d", (state.distanceKm / 100).roundToInt() * 100))),
+                    style = TextStyle(fontSize = 13.sp).merge(Tabular), color = Label, modifier = Modifier.padding(top = 2.dp))
             }
+        }
+        // (Round 10) Its path across today: the horizon across, the Moon's height through the day in silver above it, dim below, now marked.
+        Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).height(64.dp).mirrorRtl()) {
+            val w = size.width; val h = size.height
+            val top = maxOf(30f, path.maxOf { it.second }); val bot = minOf(-30f, path.minOf { it.second })
+            fun X(t: Long) = w * ((t - dayStart).toFloat() / 86400f).coerceIn(0f, 1f)
+            fun Y(e: Float) = h * (top - e) / (top - bot)
+            val y0 = Y(0f)
+            drawLine(Color(0x4DFFFFFF), Offset(0f, y0), Offset(w, y0), 1.dp.toPx())
+            for (k in 1..3) drawLine(Color(0x1AFFFFFF), Offset(w * k / 4f, y0 - 3.dp.toPx()), Offset(w * k / 4f, y0 + 3.dp.toPx()), 1.dp.toPx())
+            val pp = Path().apply { path.forEachIndexed { k, (t, e) -> if (k == 0) moveTo(X(t), Y(e)) else lineTo(X(t), Y(e)) } }
+            clipRect(top = y0) { drawPath(pp, Color(0x33FFFFFF), style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())))) }
+            clipRect(bottom = y0) {
+                val fill = Path().apply { addPath(pp); lineTo(w, y0); lineTo(0f, y0); close() }
+                drawPath(fill, Brush.verticalGradient(listOf(Color(0x33DCE6FF), Color(0x05DCE6FF)), 0f, y0))
+                drawPath(pp, Color(0xFFE4EAF8), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            }
+            val o = Offset(X(r.now.epochSecond), Y(state.altitude.toFloat()))
+            drawCircle(Color(0x40DCE6FF), 9.dp.toPx(), o); drawCircle(if (state.altitude > 0) Color(0xFFF3F6FF) else Color(0x99F3F6FF), 5.dp.toPx(), o)
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth()) {
@@ -761,12 +813,11 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
             next.forEach { (k, t) ->
                 val at = Instant.ofEpochMilli((t * 1000).toLong())
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.size(18.dp)) {
-                        drawCircle(Color(0x33FFFFFF), size.minDimension / 2)
-                        val lit = when (k) { 0 -> 0f; 2 -> 1f; else -> 0.5f }
-                        if (lit == 1f) drawCircle(Color(0xFFEEF1FF), size.minDimension / 2)
-                        else if (lit == 0.5f) drawArc(Color(0xFFEEF1FF), if (k == 1) -90f else 90f, 180f, true)
+                    // (Round 10) Each coming phase as the Moon will look then: Minhad's own picture, small.
+                    Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                        com.noor.app.ui.moon.MoonPicture(phaseStates[next.indexOfFirst { it.first == k }], small, false, Modifier.size(34.dp), night = true)
                     }
+                    Spacer(Modifier.height(4.dp))
                     Text(stringResource(com.noor.app.ui.moon.PHASES[2 * k]), style = TextStyle(fontSize = 11.sp), color = Label, maxLines = 1, textAlign = TextAlign.Center)
                     Text(f.digits(at.atZone(zone).dayOfMonth.toString()) + " " + at.atZone(zone).month.getDisplayName(DayStyle.SHORT, f.locale), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium), color = Value)
                 }
@@ -777,7 +828,7 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
 }
 
 @Composable
-private fun compassWord(deg: Float): String {
+internal fun compassWord(deg: Float): String {
     val i = (((deg % 360f) + 360f) % 360f / 45f).roundToInt() % 8
     return stringResource(listOf(R.string.wx_dir_n, R.string.wx_dir_ne, R.string.wx_dir_e, R.string.wx_dir_se, R.string.wx_dir_s, R.string.wx_dir_sw, R.string.wx_dir_w, R.string.wx_dir_nw)[i])
 }
@@ -788,8 +839,8 @@ private fun compassWord(deg: Float): String {
  * number large with its unit small, one word, a 56 dp picture of the coming hours, two lines more.
  */
 @Composable
-private fun Tile(label: String, glyph: Glyph, value: String, unit: String?, verdict: String, sub: String, modifier: Modifier, visual: @Composable BoxScope.() -> Unit) {
-    Card(modifier, padding = 14.dp) {
+private fun Tile(label: String, glyph: Glyph, value: String, unit: String?, verdict: String, sub: String, modifier: Modifier, onClick: (() -> Unit)? = null, visual: @Composable BoxScope.() -> Unit) {
+    Card(modifier, padding = 14.dp, onClick = onClick) {
         CardLabel(label, glyph)
         Row(Modifier.padding(top = 6.dp)) {
             // (Round 9) The unit on the number's own baseline.
@@ -856,22 +907,22 @@ private fun TileRow(content: @Composable (Modifier) -> Unit) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) { content(Modifier.weight(1f)) }
 }
 
-private val UV_COLORS = listOf(Color(0xFF5BD06A), Color(0xFFF2D64B), Color(0xFFF29A3C), Color(0xFFE5484D), Color(0xFF9B59D0))
-private fun uvBand(uv: Float) = when { uv.isNaN() || uv < 3 -> 0; uv < 6 -> 1; uv < 8 -> 2; uv < 11 -> 3; else -> 4 }
-private val UV_WORDS = listOf(R.string.wx_uv_0, R.string.wx_uv_1, R.string.wx_uv_2, R.string.wx_uv_3, R.string.wx_uv_4)
+internal val UV_COLORS = listOf(Color(0xFF5BD06A), Color(0xFFF2D64B), Color(0xFFF29A3C), Color(0xFFE5484D), Color(0xFF9B59D0))
+internal fun uvBand(uv: Float) = when { uv.isNaN() || uv < 3 -> 0; uv < 6 -> 1; uv < 8 -> 2; uv < 11 -> 3; else -> 4 }
+internal val UV_WORDS = listOf(R.string.wx_uv_0, R.string.wx_uv_1, R.string.wx_uv_2, R.string.wx_uv_3, R.string.wx_uv_4)
 
 /**
  * The air, across the page (AccuWeather's air card): the index now and what it means, what to do about it, and the
  * next 24 hours as coloured bars. In the Gulf the dust makes this the detail that matters most.
  */
 @Composable
-private fun AirCard(r: WeatherReading, units: WxUnits) {
+private fun AirCard(r: WeatherReading, units: WxUnits, onClick: () -> Unit) {
     val air = r.fc.air ?: return
     val f = units.f; val zone = r.zone
     val aqi = r.aqi; val band = aqiBand(aqi)
     val start = r.now.epochSecond / 3600 * 3600
     val next = (0 until 24).map { air.at(air.usAqi, start + it * 3600L) }
-    Card {
+    Card(onClick = onClick) {
         CardLabel(stringResource(R.string.wx_air), Glyph.AIR)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Text(if (aqi.isNaN()) "–" else f.number(aqi.roundToInt()), style = TextStyle(fontFamily = Plex, fontSize = 34.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
@@ -900,13 +951,13 @@ private fun AirCard(r: WeatherReading, units: WxUnits) {
 }
 
 /** The Beaufort scale's words for a wind of [kmh] (Samsung's "There is a light breeze"). */
-private fun beaufort(kmh: Float): Int = when { kmh.isNaN() || kmh < 2 -> 0; kmh < 6 -> 1; kmh < 12 -> 2; kmh < 20 -> 3; kmh < 29 -> 4; kmh < 39 -> 5; kmh < 62 -> 6; else -> 7 }
-private val BFT = listOf(R.string.wx_bft_0, R.string.wx_bft_1, R.string.wx_bft_2, R.string.wx_bft_3, R.string.wx_bft_4, R.string.wx_bft_5, R.string.wx_bft_6, R.string.wx_bft_7)
+internal fun beaufort(kmh: Float): Int = when { kmh.isNaN() || kmh < 2 -> 0; kmh < 6 -> 1; kmh < 12 -> 2; kmh < 20 -> 3; kmh < 29 -> 4; kmh < 39 -> 5; kmh < 62 -> 6; else -> 7 }
+internal val BFT = listOf(R.string.wx_bft_0, R.string.wx_bft_1, R.string.wx_bft_2, R.string.wx_bft_3, R.string.wx_bft_4, R.string.wx_bft_5, R.string.wx_bft_6, R.string.wx_bft_7)
 
-private fun mmText(units: WxUnits, mm: Float): String = if (mm.isNaN() || mm < 0.05f) units.f.number(0) else units.f.digits(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", (if (mm.isNaN()) 0f else mm) / (if (units.fahrenheit) 25.4f else 1f)))
+internal fun mmText(units: WxUnits, mm: Float): String = if (mm.isNaN() || mm < 0.05f) units.f.number(0) else units.f.digits(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", (if (mm.isNaN()) 0f else mm) / (if (units.fahrenheit) 25.4f else 1f)))
 
 @Composable
-private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
+private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (Detail) -> Unit) {
     val f = units.f; val zone = r.zone; val h = r.fc.hourly
     val now = r.now.epochSecond; val hour0 = now / 3600 * 3600
     val nowWord = stringResource(R.string.wx_now)
@@ -914,7 +965,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
     fun t(at: Long) = units.time(Instant.ofEpochSecond(at), zone)
     val in24 = t(hour0 + 24 * 3600L); val in12 = t(hour0 + 12 * 3600L)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AirCard(r, units)
+        AirCard(r, units) { onOpen(Detail.AIR) }
         TileRow { m ->
             // UV: how strong now, in words; the day's curve from an hour before sunrise to an hour after sunset, coloured
             // by its strength; when the strong sun is (Samsung's "Low rest of day").
@@ -932,14 +983,14 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
                 if (peak < 3f || hot.isEmpty()) null else Pair(maxOf(h.time[hot.first().first], now), h.time[hot.last().first] + 3600)
             }
             Tile(stringResource(R.string.wx_uv), Glyph.SUN, if (uv.isNaN()) "–" else f.number(uv.roundToInt()), null, stringResource(UV_WORDS[uvBand(uv)]),
-                if (span == null) stringResource(R.string.wx_uv_rest) else stringResource(R.string.wx_uv_from_to, t(span.first), t(span.second)), m) {
+                if (span == null) stringResource(R.string.wx_uv_rest) else stringResource(R.string.wx_uv_from_to, t(span.first), t(span.second)), m, { onOpen(Detail.UV) }) {
                 val top = maxOf(8f, (uvDay.filter { !it.isNaN() }.maxOrNull() ?: 0f) + 1f)
                 Spark(uvDay, 0f, top, Brush.verticalGradient(UV_COLORS.reversed()), Color(0x40F2D64B), t(a), t(b),
                     nowAt = ((now - a).toFloat() / (b - a)).takeIf { it in 0f..1f })
             }
             // Wind: its speed large and in words; a small compass (the Kaaba on the rim) beside the gusts.
             Tile(stringResource(R.string.wx_wind), Glyph.WIND, units.speed(r.wind), stringResource(speedUnit(units)), stringResource(BFT[beaufort(r.wind)]),
-                stringResource(R.string.wx_wind_from, compassWord(r.windFrom)), m) {
+                stringResource(R.string.wx_wind_from, compassWord(r.windFrom)), m, { onOpen(Detail.WIND) }) {
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     Compass(r.windFrom, qibla, 56.dp)
                     Spacer(Modifier.width(12.dp))
@@ -964,7 +1015,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
                 d > 0 && r.humidity >= 45f -> R.string.wx_feels_humid
                 d < 0 -> R.string.wx_feels_cooler
                 else -> R.string.wx_feels_warmer
-            }), stringResource(R.string.wx_feels_actual, units.temp(r.temperature)), m) {
+            }), stringResource(R.string.wx_feels_actual, units.temp(r.temperature)), m, { onOpen(Detail.FEELS) }) {
                 val lo = (all.minOrNull() ?: 0f) - 1f; val hi = (all.maxOrNull() ?: 1f) + 1f
                 Spark(felt, lo, hi, Brush.horizontalGradient(listOf(heat(felt.first()), heat(felt.last()))), heat((lo + hi) / 2).copy(alpha = 0.3f), nowWord, in12, nowAt = 0f, second = real)
             }
@@ -972,7 +1023,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
             val dp = r.dewPoint
             val hb = when { dp.isNaN() -> 1; dp < 10f -> 0; dp < 16f -> 1; dp < 21f -> 2; else -> 3 }
             Tile(stringResource(R.string.wx_humidity), Glyph.DROP, f.number(r.humidity.roundToInt()), "%",
-                stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[hb]), stringResource(R.string.wx_dew, units.temp(dp)), m) {
+                stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[hb]), stringResource(R.string.wx_dew, units.temp(dp)), m, { onOpen(Detail.HUMIDITY) }) {
                 Spark(series(h.humidity, hour0, 24), 0f, 100f, SolidColor(Color(0xFF7FD3E8)), Color(0x557FD3E8), nowWord, in24, nowAt = 0f)
             }
         }
@@ -982,7 +1033,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
             val next = r.nextRain
             Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit),
                 if (next != null) stringResource(R.string.wx_rain_from, t(next.epochSecond)) else stringResource(R.string.wx_rain_none),
-                stringResource(R.string.wx_rain_sub, stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, r.rainLast24)), f.number(24)), m) {
+                stringResource(R.string.wx_rain_sub, stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, r.rainLast24)), f.number(24)), m, { onOpen(Detail.RAIN) }) {
                 RainBars(r, units, nowWord, in24)
             }
             // (Round 8) Sunshine: today's hours of bright sun out of the daylight, as a ring; tomorrow's beside it.
@@ -992,7 +1043,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
             fun hrs(sec: Float) = f.digits(String.format(java.util.Locale.ROOT, "%.1f", sec / 3600f).removeSuffix(".0"))
             Tile(stringResource(R.string.wx_sunshine), Glyph.SUNSHINE, if (sun.isNaN()) "–" else hrs(sun), stringResource(R.string.wx_h_unit),
                 stringResource(when { frac.isNaN() -> R.string.wx_sun_some; frac >= 0.75f -> R.string.wx_sun_lots; frac >= 0.35f -> R.string.wx_sun_some; else -> R.string.wx_sun_little }),
-                if (light.isNaN()) "" else stringResource(R.string.wx_sun_of, stringResource(R.string.wx_hm, f.number((light / 3600).toInt()), f.number(((light % 3600) / 60).toInt()))), m) {
+                if (light.isNaN()) "" else stringResource(R.string.wx_sun_of, stringResource(R.string.wx_hm, f.number((light / 3600).toInt()), f.number(((light % 3600) / 60).toInt()))), m, { onOpen(Detail.SUNSHINE) }) {
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     SunRing(if (frac.isNaN()) 0f else frac)
                     Spacer(Modifier.width(12.dp))
@@ -1015,7 +1066,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
             val kmUnit = stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km)
             Tile(stringResource(R.string.wx_visibility), Glyph.EYE, units.dist(vis), kmUnit,
                 if (dust >= WeatherReading.DUSTY) stringResource(R.string.wx_vis_dust) else stringResource(listOf(R.string.wx_vis_0, R.string.wx_vis_1, R.string.wx_vis_2, R.string.wx_vis_3)[vb]),
-                if (lowK == null) "" else stringResource(R.string.wx_vis_low, units.dist(km[lowK]) + " " + kmUnit, t(hour0 + lowK * 3600L)), m) {
+                if (lowK == null) "" else stringResource(R.string.wx_vis_low, units.dist(km[lowK]) + " " + kmUnit, t(hour0 + lowK * 3600L)), m, { onOpen(Detail.VISIBILITY) }) {
                 Spark(km, 0f, maxOf(30f, km.filter { !it.isNaN() }.maxOrNull() ?: 30f), SolidColor(Color(0xE6FFFFFF)), Color(0x40FFFFFF), nowWord, in24, nowAt = 0f)
             }
             // Pressure: the trend in words; the half day before and after, now in the middle.
@@ -1024,7 +1075,7 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double) {
             val prOk = pr.filter { !it.isNaN() }
             Tile(stringResource(R.string.wx_pressure), Glyph.GAUGE, if (r.pressure.isNaN()) "–" else f.number(r.pressure.roundToInt()), stringResource(R.string.wx_hpa_short),
                 stringResource(when { tr.isNaN() || abs(tr) < 0.6f -> R.string.wx_steady; tr > 0 -> R.string.wx_rising; else -> R.string.wx_falling }),
-                if (tr.isNaN()) "" else stringResource(R.string.wx_pres_change, (if (tr >= 0) "+" else "−") + f.digits(String.format(java.util.Locale.ROOT, "%.1f", abs(tr))), f.number(3)), m) {
+                if (tr.isNaN()) "" else stringResource(R.string.wx_pres_change, (if (tr >= 0) "+" else "−") + f.digits(String.format(java.util.Locale.ROOT, "%.1f", abs(tr))), f.number(3)), m, { onOpen(Detail.PRESSURE) }) {
                 Spark(pr, (prOk.minOrNull() ?: 1000f) - 1.5f, (prOk.maxOrNull() ?: 1020f) + 1.5f, SolidColor(Color(0xFFC9D6EA)), Color(0x33C9D6EA),
                     nowWord, in24, nowAt = 0f)
             }
@@ -1040,9 +1091,9 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
     val h = r.fc.hourly; val i0 = h.hourOf(r.now.epochSecond)
     val v = (0 until 24).map { h.rainChance.getOrElse(i0 + it) { 0f }.let { c -> if (c.isNaN()) 0f else c } }
     Column(Modifier.fillMaxSize()) {
-        // (Round 9) A dry day: not 24 empty tracks (they read as a barcode) but the next chance of rain in the days
+        // (Round 9) A dry day (every hour under 10%): not 24 empty tracks (they read as a barcode) but the next chance of rain in the days
         // ahead, or how long it stays dry (Apple's "None expected in next 10 days").
-        if (v.all { it < 5f }) {
+        if (v.all { it < 10f }) {
             val dl = r.fc.daily
             val j0 = r.todayIndex
             val next = if (j0 < 0) -1 else ((j0 + 1) until dl.size).firstOrNull { dl.rainChance[it] >= 20f } ?: -1
@@ -1072,7 +1123,7 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
 
 /** A small compass: the arrow the way the wind blows, the Kaaba on the rim at the Qibla's bearing. Never mirrored. */
 @Composable
-private fun Compass(from: Float, qibla: Double, side: Dp) {
+internal fun Compass(from: Float, qibla: Double, side: Dp) {
     val kaaba = painterResource(R.drawable.ic_kaaba)
     Box(Modifier.size(side), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -1191,7 +1242,7 @@ private fun PressureDial(hpa: Float, trend: Float, value: String, unit: String) 
 
 
 /** In Arabic, what runs with time or with a scale (the hours' line, the range bars, the Sun's day, gauges) runs from the right. Never the wind's compass. */
-private fun Modifier.mirrorRtl(): Modifier = composed {
+internal fun Modifier.mirrorRtl(): Modifier = composed {
     if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) graphicsLayer(scaleX = -1f) else this
 }
 

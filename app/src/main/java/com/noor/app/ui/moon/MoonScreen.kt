@@ -314,8 +314,10 @@ private fun FactRow(label: String, value: String) {
  * it does not vanish into a pale page. Its phase, the tilt of its lit side and its face are the same on both.
  */
 @Composable
-internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier) {
-    val dark = NoorTheme.colors.isDark
+internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier, night: Boolean = false) {
+    // ([night]: always as at night, its dark part in earthshine, as the weather page's Moons on their dark glass (round 10:
+    // the owner, 9 December, "the unlit part of the moon is just gone. it should be like real life").)
+    val dark = night || NoorTheme.colors.isDark
     val key = pictures.key(state, dark)
     val sync = com.noor.app.ui.today.SkyCompute.synchronous
     val now = if (sync) remember(key) { pictures.make(state, dark, MoonPictures.Res.FULL) } else null

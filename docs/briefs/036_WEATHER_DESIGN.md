@@ -508,3 +508,25 @@ professional app looks like that", and to use the best, most accurate map there 
 - Observed rain: there is no free radar for the UAE for an app that may be sold (RainViewer's UAE radar is free for
   personal and educational use only). EUMETSAT's Meteosat images (cloud and dust every 15 minutes) cover the Gulf;
   their terms for apps must be asked first.
+
+## Round 10 (9 December): every card opens, the real Sun, the real Moon
+
+The owner: "making every tab clickable … showing a lot more info … improving the moon", "the main priority is the
+actual app", and "the unlit part of the moon is just gone. it should be like real life".
+
+- **Detail pages** (`ui/weather/WeatherDetails.kt`): every tile (UV, wind, feels like, humidity, rain, sunshine,
+  visibility, pressure), the air card, the Sun card and each day of the daily forecast open a sheet over the weather,
+  the sky still showing above it. Each has the days to choose from, the measure now in a word, the whole day as a
+  chart (night shaded, the prayers as gold lines named above them, now as a white line, a finger reads any moment),
+  the day's highest, lowest and average (rain: the total and the likeliest hour; UV: when the sun is strong), what
+  else the measure has (the wind's compass with the Kaaba and the strongest gust, the air's PM2.5, PM10 and dust, a
+  day's sunrise, sunset, UV, wind and rain), the coming days as bars on a fixed scale, and what it means. A dry day
+  draws no chart of empty bars (they read as a barcode) but the next chance of rain. Charts only for days the hours
+  cover in full (20 hours or more), so a half-covered day never shows a false highest.
+- **The Sun card** draws the Sun's real height (Minhad's own `SunPath`, the Sun the prayer times come from) from an
+  hour before Fajr to an hour after Isha, each prayer marked where the Sun is at its time and named in two rows.
+- **The Moon card**: its age and distance, its path across today's sky, and the coming phases as Minhad's own Moon
+  pictures, each as it looks when it stands highest that day. Every Moon on the weather page is drawn as at night, its
+  dark part in earthshine (`MoonPicture(night = true)`), not cut away.
+- **The map's Dust layer**: clean air was fully clear, so a clean patch among dusty air showed the dark map through it
+  as a black hole (west of Abu Dhabi). The scale is now continuous from clean air up.
