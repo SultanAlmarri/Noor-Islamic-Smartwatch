@@ -72,7 +72,7 @@ also compiles the app's Kotlin): **21 tests in 6 classes, 0 failures, 0 errors.*
   NCM's RSS in English and Arabic (14 items, same ids); NCM's CAP message in both languages (event, headline,
   description, severity, sent/onset/expiry, both areas, sender, link); Kuwait's two-language message; Qatar's and
   Bahrain's `cap:`-prefixed messages; Oman's empty, 2023 feed; area matching by polygon (Riyadh and Diriyah in,
-  Jeddah and Al Kharj out; Kuwait City, Doha and Manama in; Dubai not in Qatar's), the 1 km edge and a circle; the
+  Jeddah and Al Kharj out; Kuwait City and Doha in; Dubai not in Qatar's), the 1 km edge and a circle; the
   words-only fallback (English, Arabic letter forms, a too-short name); cancelled, replaced, exercise and expired
   messages dropped; whole-feed reports (Riyadh in force; Jeddah none here and 1 elsewhere; a missing message makes
   "No data", never "none"; Kuwait on 9 Dec "none in force"; Oman stale so "No data"); "none in force" only within 60
