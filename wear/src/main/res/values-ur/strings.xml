@@ -168,4 +168,30 @@
     <!-- long -->
     <string name="ago_hours">%1$s گھنٹے پہلے</string>
     <string name="ago_days">%1$s دن پہلے</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string name="wxg_name">موسم</string>
+    <string name="wxg_clear_day">دھوپ</string>
+    <string name="wxg_clear_night">صاف</string>
+    <string name="wxg_partly">جزوی طور پر ابر آلود</string>
+    <string name="wxg_mostly">زیادہ تر ابر آلود</string>
+    <string name="wxg_cloudy">ابر آلود</string>
+    <string name="wxg_fog">دھند</string>
+    <string name="wxg_haze">گرد آلود</string>
+    <string name="wxg_drizzle">بوندا باندی</string>
+    <string name="wxg_rain">بارش</string>
+    <string name="wxg_showers">بوچھاڑ</string>
+    <string name="wxg_snow">برف باری</string>
+    <string name="wxg_thunder">گرج چمک کے ساتھ طوفان</string>
+    <string name="wxg_unknown">موسم</string>
+    <string name="wxg_high_low">زیادہ:%1$s کم:%2$s</string>
+    <string name="wxg_updated">اپ ڈیٹ %1$s</string>
+    <string name="wxg_off">آپ کے فون پر اصل موسم بند ہے</string>
+    <string name="wxg_none">ابھی آپ کے فون سے موسم نہیں آیا</string>
+    <string name="wxg_stale">%1$s سے اپ ڈیٹ نہیں ہوا</string>
+    <string name="wxg_stale_hint">اپ ڈیٹ کرنے کے لیے اپنے فون پر Minhad کھولیں</string>
+    <string name="wxg_feels">محسوس %1$s</string>
+    <string name="wxg_cd_now">%1$s میں موسم: %2$s، %3$s</string>
+    <string name="wxg_cd_hl">زیادہ سے زیادہ %1$s، کم سے کم %2$s</string>
+    <string name="wxg_high">زیادہ:%1$s</string>
+    <string name="wxg_low">کم:%1$s</string>
 </resources>

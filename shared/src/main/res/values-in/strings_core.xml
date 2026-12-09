@@ -158,4 +158,17 @@
     <string name="core_steps_unit">langkah</string>
     <!-- Rule 9: a place in IL is shown with Palestine's flag and this name. -->
     <string name="core_palestine">Palestina</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string-array name="core_prayers_genitive">
+        <item>Subuh</item>
+        <item>Terbit</item>
+        <item>Dzuhur</item>
+        <item>Ashar</item>
+        <item>Maghrib</item>
+        <item>Isya</item>
+    </string-array>
+    <string name="core_jumuah_genitive">Jumat</string>
+    <plurals name="core_steps_unit_count">
+        <item quantity="other">langkah</item>
+    </plurals>
 </resources>

@@ -168,4 +168,18 @@
     <string name="core_steps_unit">قدم</string>
 
     <string name="core_palestine">فلسطین</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string-array name="core_prayers_genitive">
+        <item>فجر</item>
+        <item>طلوعِ آفتاب</item>
+        <item>ظہر</item>
+        <item>عصر</item>
+        <item>مغرب</item>
+        <item>عشاء</item>
+    </string-array>
+    <string name="core_jumuah_genitive">جمعہ</string>
+    <plurals name="core_steps_unit_count">
+        <item quantity="one">قدم</item>
+        <item quantity="other">قدم</item>
+    </plurals>
 </resources>

@@ -178,4 +178,30 @@
     <string name="ago_min">%1$s мин назад</string>
     <string name="ago_hours">%1$s ч назад</string>
     <string name="ago_days">%1$s дн. назад</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string name="wxg_name">Погода</string>
+    <string name="wxg_clear_day">Солнечно</string>
+    <string name="wxg_clear_night">Ясно</string>
+    <string name="wxg_partly">Переменная облачность</string>
+    <string name="wxg_mostly">Преимущественно облачно</string>
+    <string name="wxg_cloudy">Пасмурно</string>
+    <string name="wxg_fog">Туман</string>
+    <string name="wxg_haze">Пыльная мгла</string>
+    <string name="wxg_drizzle">Морось</string>
+    <string name="wxg_rain">Дождь</string>
+    <string name="wxg_showers">Ливни</string>
+    <string name="wxg_snow">Снег</string>
+    <string name="wxg_thunder">Грозы</string>
+    <string name="wxg_unknown">Погода</string>
+    <string name="wxg_high_low">Макс.:%1$s мин.:%2$s</string>
+    <string name="wxg_updated">Обновлено %1$s</string>
+    <string name="wxg_off">Реальная погода выключена на телефоне</string>
+    <string name="wxg_none">С телефона пока нет погоды</string>
+    <string name="wxg_stale">Не обновлялось с %1$s</string>
+    <string name="wxg_stale_hint">Откройте Minhad на телефоне, чтобы обновить</string>
+    <string name="wxg_feels">Ощущается как %1$s</string>
+    <string name="wxg_cd_now">Погода, %1$s: %2$s, %3$s</string>
+    <string name="wxg_cd_hl">Максимум %1$s, минимум %2$s</string>
+    <string name="wxg_high">Макс.:%1$s</string>
+    <string name="wxg_low">Мин.:%1$s</string>
 </resources>

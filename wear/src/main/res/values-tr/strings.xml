@@ -164,4 +164,30 @@
     <string name="ago_min">%1$s dk önce</string>
     <string name="ago_hours">%1$s sa önce</string>
     <string name="ago_days">%1$s gün önce</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string name="wxg_name">Hava durumu</string>
+    <string name="wxg_clear_day">Güneşli</string>
+    <string name="wxg_clear_night">Açık</string>
+    <string name="wxg_partly">Parçalı bulutlu</string>
+    <string name="wxg_mostly">Çok bulutlu</string>
+    <string name="wxg_cloudy">Kapalı</string>
+    <string name="wxg_fog">Sis</string>
+    <string name="wxg_haze">Tozlu</string>
+    <string name="wxg_drizzle">Çisenti</string>
+    <string name="wxg_rain">Yağmur</string>
+    <string name="wxg_showers">Sağanak</string>
+    <string name="wxg_snow">Kar</string>
+    <string name="wxg_thunder">Gök gürültülü sağanak</string>
+    <string name="wxg_unknown">Hava durumu</string>
+    <string name="wxg_high_low">Y:%1$s D:%2$s</string>
+    <string name="wxg_updated">Güncellendi: %1$s</string>
+    <string name="wxg_off">Telefonunuzda gerçek hava durumu kapalı</string>
+    <string name="wxg_none">Telefonunuzdan henüz hava durumu gelmedi</string>
+    <string name="wxg_stale">Son güncelleme: %1$s</string>
+    <string name="wxg_stale_hint">Güncellemek için telefonunuzda Minhad’ı açın</string>
+    <string name="wxg_feels">Hissedilen %1$s</string>
+    <string name="wxg_cd_now">%1$s hava durumu: %2$s, %3$s</string>
+    <string name="wxg_cd_hl">En yüksek %1$s, en düşük %2$s</string>
+    <string name="wxg_high">Y:%1$s</string>
+    <string name="wxg_low">D:%1$s</string>
 </resources>

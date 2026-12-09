@@ -170,4 +170,30 @@
     <string name="ago_min">%1$s mnt lalu</string>
     <string name="ago_hours">%1$s j lalu</string>
     <string name="ago_days">%1$s hari lalu</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string name="wxg_name">Cuaca</string>
+    <string name="wxg_clear_day">Cerah</string>
+    <string name="wxg_clear_night">Cerah</string>
+    <string name="wxg_partly">Cerah berawan</string>
+    <string name="wxg_mostly">Berawan</string>
+    <string name="wxg_cloudy">Berawan tebal</string>
+    <string name="wxg_fog">Kabut</string>
+    <string name="wxg_haze">Berdebu</string>
+    <string name="wxg_drizzle">Gerimis</string>
+    <string name="wxg_rain">Hujan</string>
+    <string name="wxg_showers">Hujan lokal</string>
+    <string name="wxg_snow">Salju</string>
+    <string name="wxg_thunder">Hujan petir</string>
+    <string name="wxg_unknown">Cuaca</string>
+    <string name="wxg_high_low">T:%1$s R:%2$s</string>
+    <string name="wxg_updated">Diperbarui %1$s</string>
+    <string name="wxg_off">Cuaca nyata nonaktif di ponsel Anda</string>
+    <string name="wxg_none">Belum ada cuaca dari ponsel Anda</string>
+    <string name="wxg_stale">Tidak diperbarui sejak %1$s</string>
+    <string name="wxg_stale_hint">Buka Minhad di ponsel Anda untuk memperbaruinya</string>
+    <string name="wxg_feels">Terasa seperti %1$s</string>
+    <string name="wxg_cd_now">Cuaca di %1$s: %2$s, %3$s</string>
+    <string name="wxg_cd_hl">Tertinggi %1$s, terendah %2$s</string>
+    <string name="wxg_high">T:%1$s</string>
+    <string name="wxg_low">R:%1$s</string>
 </resources>

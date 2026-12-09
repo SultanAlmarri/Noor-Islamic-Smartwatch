@@ -167,4 +167,18 @@
     <string name="core_steps_unit">পদক্ষেপ</string>
 
     <string name="core_palestine">ফিলিস্তিন</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string-array name="core_prayers_genitive">
+        <item>ফজর</item>
+        <item>সূর্যোদয়</item>
+        <item>জোহর</item>
+        <item>আসর</item>
+        <item>মাগরিব</item>
+        <item>এশা</item>
+    </string-array>
+    <string name="core_jumuah_genitive">জুমা</string>
+    <plurals name="core_steps_unit_count">
+        <item quantity="one">পদক্ষেপ</item>
+        <item quantity="other">পদক্ষেপ</item>
+    </plurals>
 </resources>

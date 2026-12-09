@@ -182,4 +182,30 @@
     <string name="ago_min">hace %1$s min</string>
     <string name="ago_hours">hace %1$s h</string>
     <string name="ago_days">hace %1$s d</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string name="wxg_name">Tiempo</string>
+    <string name="wxg_clear_day">Soleado</string>
+    <string name="wxg_clear_night">Despejado</string>
+    <string name="wxg_partly">Parcialmente nublado</string>
+    <string name="wxg_mostly">Mayormente nublado</string>
+    <string name="wxg_cloudy">Nublado</string>
+    <string name="wxg_fog">Niebla</string>
+    <string name="wxg_haze">Polvo</string>
+    <string name="wxg_drizzle">Llovizna</string>
+    <string name="wxg_rain">Lluvia</string>
+    <string name="wxg_showers">Chubascos</string>
+    <string name="wxg_snow">Nieve</string>
+    <string name="wxg_thunder">Tormentas</string>
+    <string name="wxg_unknown">Tiempo</string>
+    <string name="wxg_high_low">Máx.:%1$s Mín.:%2$s</string>
+    <string name="wxg_updated">Actualizado: %1$s</string>
+    <string name="wxg_off">El tiempo real está desactivado en tu teléfono</string>
+    <string name="wxg_none">Aún no hay tiempo de tu teléfono</string>
+    <string name="wxg_stale">Sin actualizar desde %1$s</string>
+    <string name="wxg_stale_hint">Abre Minhad en tu teléfono para actualizarlo</string>
+    <string name="wxg_feels">Sensación de %1$s</string>
+    <string name="wxg_cd_now">Tiempo en %1$s: %2$s, %3$s</string>
+    <string name="wxg_cd_hl">Máxima %1$s, mínima %2$s</string>
+    <string name="wxg_high">Máx.:%1$s</string>
+    <string name="wxg_low">Mín.:%1$s</string>
 </resources>

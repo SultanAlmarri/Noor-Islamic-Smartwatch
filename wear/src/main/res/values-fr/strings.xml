@@ -186,4 +186,30 @@
     <string name="ago_min">il y a %1$s min</string>
     <string name="ago_hours">il y a %1$s h</string>
     <string name="ago_days">il y a %1$s j</string>
+    <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
+    <string name="wxg_name">Météo</string>
+    <string name="wxg_clear_day">Ensoleillé</string>
+    <string name="wxg_clear_night">Dégagé</string>
+    <string name="wxg_partly">Partiellement nuageux</string>
+    <string name="wxg_mostly">Plutôt nuageux</string>
+    <string name="wxg_cloudy">Nuageux</string>
+    <string name="wxg_fog">Brouillard</string>
+    <string name="wxg_haze">Poussière</string>
+    <string name="wxg_drizzle">Bruine</string>
+    <string name="wxg_rain">Pluie</string>
+    <string name="wxg_showers">Averses</string>
+    <string name="wxg_snow">Neige</string>
+    <string name="wxg_thunder">Orages</string>
+    <string name="wxg_unknown">Météo</string>
+    <string name="wxg_high_low">H:%1$s B:%2$s</string>
+    <string name="wxg_updated">Mise à jour&#160;: %1$s</string>
+    <string name="wxg_off">La météo réelle est désactivée sur votre téléphone</string>
+    <string name="wxg_none">Pas encore de météo de votre téléphone</string>
+    <string name="wxg_stale">Pas mise à jour depuis %1$s</string>
+    <string name="wxg_stale_hint">Ouvrez Minhad sur votre téléphone pour la mettre à jour</string>
+    <string name="wxg_feels">Ressenti %1$s</string>
+    <string name="wxg_cd_now">Météo à %1$s&#160;: %2$s, %3$s</string>
+    <string name="wxg_cd_hl">Maximale %1$s, minimale %2$s</string>
+    <string name="wxg_high">H:%1$s</string>
+    <string name="wxg_low">B:%1$s</string>
 </resources>
