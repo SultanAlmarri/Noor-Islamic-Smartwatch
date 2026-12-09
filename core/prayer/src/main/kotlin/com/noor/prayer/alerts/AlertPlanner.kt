@@ -139,6 +139,72 @@ object AlertPlanner {
         return DueReminder(prayer, date, at, ((left.seconds + 30) / 60).toInt())
     }
 
+    /**
+     * (0.36) [planned] (each reminder's next, strictly after [now]), but a reminder armed whose time has come and which
+     * Android has not delivered yet ([armed]) keeps that one: armed again at its own time it is delivered at once and
+     * [onRemind] / [onAfter] decide, as when it is delivered late. Until 0.35 anything that re-armed in that moment (a
+     * prayer's own alarm, the settings, the watch's settings arriving, a restart) put the next day's in its place: the
+     * reminder never came. The prayers' alarms ([plan]'s pending) and the user's alarms (the scheduler's keepDue) have
+     * been kept this way since 0.22 and 0.33. Kept only while it still applies: on, the same reminder at the same time
+     * (within [TOLERANCE]), and not yet too late for it to be shown.
+     */
+    fun keepDueReminders(config: WatchConfig, alerts: AlertSettings, device: AlertDevice, now: Instant,
+                         planned: List<PlannedReminder>, armed: List<PlannedReminder>): List<PlannedReminder> {
+        val due = armed.filter { r ->
+            !r.remindAt.isAfter(now) && run {
+                val again = if (r.after) onAfter(config, alerts, device, r.prayer, r.date, now) else onRemind(config, alerts, device, r.prayer, r.date, now)
+                // (Still due, and the same: the prayer's time as it was armed.)
+                again != null && Duration.between(again.at, r.at).abs() <= TOLERANCE
+            }
+        }
+        if (due.isEmpty()) return planned
+        val keys = due.map { it.prayer to it.after }.toSet()
+        return (planned.filterNot { (it.prayer to it.after) in keys } + due).sortedBy { it.remindAt }
+    }
+
+    // ---- (0.36) without the exact-alarm permission: wake-ups that keep the last wait short ----
+
+    /**
+     * Android's window for an inexact alarm ([inexactLatest]): it may deliver it up to this share of the wait from the
+     * moment it was set, ...
+     */
+    private const val INEXACT_SHARE = 0.75
+    /** ... at most this much late (AOSP `AlarmManagerService.maxTriggerTime`, Android 12 on). */
+    val INEXACT_CAP: Duration = Duration.ofHours(1)
+    /** A wait this short or shorter needs no wake-up before it: its window is at most 9 minutes, under [MAX_LATENESS]. */
+    val WAKE_FINAL_GAP: Duration = Duration.ofMinutes(12)
+    /** A wake-up aims to have come, at the latest, this long before the alert it is for. */
+    val WAKE_AIM: Duration = Duration.ofMinutes(1)
+    /** Never a wake-up sooner than this after now (each one re-arms; this bounds how many). */
+    val WAKE_MIN_STEP: Duration = Duration.ofMinutes(1)
+
+    /** The latest Android may deliver an inexact alarm set at [now] for [at] ([INEXACT_SHARE] of the wait, [INEXACT_CAP]). */
+    fun inexactLatest(now: Instant, at: Instant): Instant {
+        val wait = Duration.between(now, at).coerceAtLeast(Duration.ZERO)
+        return at.plus(minOf(Duration.ofMillis((wait.toMillis() * INEXACT_SHARE).toLong()), INEXACT_CAP))
+    }
+
+    /**
+     * (0.36) Without the exact-alarm permission (Android 14's default for a new install), Android may deliver an alarm
+     * up to three quarters of its wait late, at most an hour ([inexactLatest]): an Adhan armed at noon for Asr could
+     * come 50 minutes late, more than [MAX_LATENESS], and become a quiet "late" note; one of the user's alarms became
+     * nothing at all. Android works the window out from when the alarm is *set*, so an alarm set again shortly before its
+     * time has a short window. This is when to wake up and set every alarm again: the soonest of [targets] (the alerts
+     * and the user's alarms, as armed) whose wait is longer than [WAKE_FINAL_GAP] gets a wake-up early enough that even
+     * delivered as late as Android may, it comes before that alert ([WAKE_AIM]). Each wake-up re-arms everything (the
+     * same alarms at the same times, so it never calls anything twice) and asks for the next, so the waits shrink until
+     * the last is at most [WAKE_FINAL_GAP]: a window of at most 9 minutes. Null: nothing needs one.
+     */
+    fun wakeAt(now: Instant, targets: Collection<Instant>): Instant? {
+        val target = targets.filter { Duration.between(now, it) > WAKE_FINAL_GAP }.minOrNull() ?: return null
+        // The latest the wake-up may be delivered; then its lead L from now, the largest with L + min(0.75 L, cap) <= room.
+        val room = Duration.between(now, target.minus(WAKE_AIM)).toMillis()
+        val cap = INEXACT_CAP.toMillis()
+        val capFrom = (cap / INEXACT_SHARE).toLong()                // from this lead on, the window is the cap
+        val lead = if (room - cap >= capFrom) room - cap else (room / (1 + INEXACT_SHARE)).toLong()
+        return now.plusMillis(maxOf(lead, WAKE_MIN_STEP.toMillis()))
+    }
+
     /** Re-checks a firing alarm against the current settings and times. */
     fun onFire(config: WatchConfig, alerts: AlertSettings, device: AlertDevice, prayer: Prayer, date: LocalDate, now: Instant): FireDecision {
         if (!alerts.alertsOn(prayer, device, date)) return FireDecision.Skip

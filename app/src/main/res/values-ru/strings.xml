@@ -308,6 +308,7 @@
     <string name="history_o_call">Без звука: шёл звонок.</string>
     <string name="history_o_no_notifications">Ничего не удалось показать или воспроизвести: уведомления Minhad выключены.</string>
     <string name="history_o_late">Телефон спал: опоздание больше десяти минут, поэтому вместо азана — тихое уведомление.</string>
+    <string name="history_o_alarm_missed">Будильник пропущен: телефон был выключен или спал, опоздание больше десяти минут, поэтому вместо звонка — тихое уведомление.</string>
     <string name="history_o_no_settings">У Minhad ещё не было места или настроек, поэтому он не мог определить, какой намаз наступил.</string>
     <plurals name="history_late">
         <item quantity="one">опоздание %1$s мин</item>

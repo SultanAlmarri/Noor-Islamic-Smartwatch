@@ -51,6 +51,8 @@
     <string name="noor_alarm_snoozed">%1$s পর্যন্ত স্নুজ</string>
     <string name="noor_alarm_dismiss">বন্ধ করুন</string>
     <string name="noor_alarm_failed">অ্যালার্ম তার সাউন্ড বাজাতে পারেনি।</string>
+    <string name="noor_alarm_missed">মিস হওয়া অ্যালার্ম: %1$s, %2$s</string>
+    <string name="noor_alarm_missed_note">ফোন বন্ধ বা গভীর ঘুমে থাকায় এটি সময়মতো বাজতে পারেনি।</string>
     <string name="noor_alarm_call_snoozed">একটি কল এসেছিল: %1$s পর্যন্ত স্নুজ</string>
     <string name="noor_alarm_failed_exact">অ্যালার্ম বাজতে পারেনি, কারণ Minhad-এর জন্য সঠিক সময়ের অ্যালার্মের অনুমতি নেই। Minhad › আজান › অ্যালার্ম-এ অনুমতি দিন।</string>
     <string name="noor_alarm_failed_channel">অ্যালার্ম বাজতে পারেনি, কারণ Minhad-এর “আজান” বিজ্ঞপ্তি বন্ধ আছে।</string>

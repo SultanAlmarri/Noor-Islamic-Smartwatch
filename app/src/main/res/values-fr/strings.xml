@@ -321,6 +321,7 @@
     <string name="history_o_call">Muet&#160;: un appel était en cours.</string>
     <string name="history_o_no_notifications">Rien n’a pu être affiché ni joué&#160;: les notifications de Minhad sont désactivées.</string>
     <string name="history_o_late">Le téléphone était en veille&#160;: plus de dix minutes de retard, donc un avis discret à la place.</string>
+    <string name="history_o_alarm_missed">Alarme manquée&#160;: le téléphone était éteint ou en veille, plus de dix minutes de retard, donc un avis discret à la place.</string>
     <string name="history_o_no_settings">Minhad n’avait encore ni lieu ni réglages&#160;: il ne pouvait pas savoir quelle prière était due.</string>
     <plurals name="history_late">
         <item quantity="one">%1$s min de retard</item>

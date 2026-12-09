@@ -64,6 +64,38 @@ measured; **low** = one secondary reference only, or the authority's practice is
 | Spiritual Administration of Muslims (0.18) | Russia | Authority parameters | Fajr 16°, Isha 15° | Aladhan method 14 (placed at Ufa, seat of the Central Spiritual Administration) | Low. Russia has several spiritual administrations; Tatarstan's (DUM RT) publishes its own times and changed its method in 2014; not separated (no sub-national code yet). Above about 50° N in summer the angles are not reached and the high-latitude rule applies. |
 | Brunei Darussalam (0.18) | Brunei | Authority parameters | Fajr 20°, Isha 18° | Brunei Astronomical Society (bruneiastronomy.org: "the existing Brunei Darussalam calculation setting") | Low–medium. The Mufti Department's own timetable not compared. |
 
+#### Umm al-Qura: which evenings have Isha 120 minutes after Maghrib (0.36 alerts review)
+
+The question (a review of the alerts, 9 December 2026): the app gives Isha 120 minutes after Maghrib instead of 90 on
+the Gregorian days whose Umm al-Qura Hijri date is in Ramadan (`HijriDate.of(date).isRamadan`, in `WatchConfig.compute`
+and `PrayerProvider.day`). The Islamic day begins at Maghrib, so the evening before 1 Ramadan is already the first
+night of Ramadan (the first Taraweeh), and the evening of Ramadan's last day is the eve of Eid: should those two
+evenings be the other way round?
+
+What settles it for the Umm al-Qura method: the authority's own published times. KACST's Umm al-Qura service, the
+yearly table www.ummulqura.org.sa shows, for Makkah (21.426666 N, 39.831666 E, UTC+3):
+
+- Hijri year 1448: https://umqserv.kacst.gov.sa/api/v1/Prayer/GetPrayerHijriYear?lang=en&format=24&yh=1448&lat=21.426666&lon=39.831666&zone=3
+  (retrieved 16 November 2026, kept in `accuracy/data/ummalqura_makkah_1448.csv`): 2027-02-07, 30 Sha'ban, Maghrib
+  18:14, Isha 19:44 (90); 2027-02-08, 1 Ramadan, 18:15 / 20:15 (120); every day of Ramadan 120; 2027-03-08, 29
+  Ramadan (the eve of Eid: that Ramadan has 29 days), 18:28 / 20:28 (120); 2027-03-09, 1 Shawwal, 18:28 / 19:58 (90).
+- Hijri year 1447: the same request with `yh=1447` (read 9 December 2026): 2026-02-17, 29 Sha'ban, 18:20 / 19:50 (90);
+  2026-02-18, 1 Ramadan, 18:20 / 20:20 (120); 2026-03-19, 30 Ramadan, 18:32 / 20:32 (120); 2026-03-20, 1 Shawwal,
+  18:32 / 20:02 (90).
+
+So the authority's table counts 120 minutes on the Gregorian days 1 to the last of Ramadan (29 or 30) of its calendar: the evening before
+1 Ramadan is 90, the eve of Eid is 120. That is what the app does; nothing was changed. `RamadanIshaBoundaryTest`
+holds the four boundary evenings of both years against the table (the gap only; the times themselves are compared in
+`accuracy/`).
+
+Still open (not settled by that table, and not changed): (1) what the Grand Mosque in Makkah itself does on the first
+night of Taraweeh, when Ramadan is declared by sighting the evening before: a web search (9 December 2026) found only news reports of
+the General Presidency's Taraweeh schedules and imams (e.g.
+https://saudigazette.com.sa/article/658655/saudi-arabia/haram-presidency-announces-schedule-of-imams-for-leading-special-prayers-in-ramadan),
+none stating the Isha time of that evening, and no published schedule of the Haram's own (not read further: the
+question is the Haram's practice, which is not what the Umm al-Qura method gives); (2) when the month begins by sighting on another day than the Umm al-Qura calendar's, the app follows the
+calendar (with the user's Hijri adjustment, which moves the 120-minute evenings with it), as the KACST table does.
+
 ### Recognised methods (no official status claimed for the place)
 
 | Method | Countries | Parameters | Why this method | Confidence |

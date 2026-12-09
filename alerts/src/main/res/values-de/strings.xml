@@ -52,6 +52,8 @@
     <string name="noor_alarm_snoozed">Schlummern bis %1$s</string>
     <string name="noor_alarm_dismiss">Beenden</string>
     <string name="noor_alarm_failed">Der Wecker konnte seinen Ton nicht abspielen.</string>
+    <string name="noor_alarm_missed">Verpasster Wecker: %1$s, %2$s</string>
+    <string name="noor_alarm_missed_note">Er konnte nicht rechtzeitig klingeln, weil das Telefon aus oder im Tiefschlaf war.</string>
     <string name="noor_alarm_call_snoozed">Ein Anruf kam: Schlummern bis %1$s</string>
     <string name="noor_alarm_failed_exact">Der Wecker konnte nicht klingeln, weil genaue Wecker für Minhad nicht zugelassen sind. Lassen Sie sie unter Minhad › Adhan › Wecker zu.</string>
     <string name="noor_alarm_failed_channel">Der Wecker konnte nicht klingeln, weil die „Adhan“-Benachrichtigungen von Minhad ausgeschaltet sind.</string>

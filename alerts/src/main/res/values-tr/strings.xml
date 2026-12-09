@@ -55,6 +55,8 @@
     <string name="noor_alarm_snoozed">Ertelendi: %1$s</string>
     <string name="noor_alarm_dismiss">Kapat</string>
     <string name="noor_alarm_failed">Alarm sesini çalamadı.</string>
+    <string name="noor_alarm_missed">Kaçırılan alarm: %1$s, %2$s</string>
+    <string name="noor_alarm_missed_note">Telefon kapalı veya derin uykuda olduğu için zamanında çalamadı.</string>
     <string name="noor_alarm_call_snoozed">Bir arama geldi. Ertelendi: %1$s</string>
     <string name="noor_alarm_failed_exact">Minhad için tam zamanlı alarmlara izin verilmediğinden alarm çalamadı. Minhad › Ezan › Alarmlar bölümünden izin verin.</string>
     <string name="noor_alarm_failed_channel">Minhad’ın “Ezan” bildirimleri kapalı olduğundan alarm çalamadı.</string>

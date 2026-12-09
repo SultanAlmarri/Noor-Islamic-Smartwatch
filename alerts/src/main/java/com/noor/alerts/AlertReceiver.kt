@@ -39,7 +39,11 @@ class AlertReceiver : BroadcastReceiver() {
         val pending = goAsync()
         // (0.17: the user's alarms are neither a prayer alert nor in its history, like the reminders.)
         val alarm = intent.action == AlertScheduler.ACTION_ALARM || intent.action == AlertScheduler.ACTION_ALARM_DISMISS
-        val reminder = intent.action == AlertScheduler.ACTION_REMIND || alarm
+        // (0.36: nor is a wake-up, which only re-arms, below.)
+        val reminder = intent.action == AlertScheduler.ACTION_REMIND || intent.action == AlertScheduler.ACTION_REARM || alarm
+        // (0.36) A reminder being delivered is no longer waiting to be: the re-arming below plans its next.
+        if (intent.action == AlertScheduler.ACTION_REMIND) prayerOf(intent)?.let { p -> dateOf(intent)?.let { d ->
+            runCatching { AlertStore.claimReminder(app, p, intent.getBooleanExtra(AlertScheduler.EXTRA_AFTER, false), d) } } }
         // (0.22: a prayer alarm being delivered is marked at once, before anything else can run, so a reschedule meanwhile
         // (the app starting, a setting saved) neither arms it again nor counts it as lost.)
         val firing = if (intent.action == AlertScheduler.ACTION_FIRE) prayerOf(intent)?.let { p -> dateOf(intent)?.let { p to it } } else null
@@ -61,6 +65,8 @@ class AlertReceiver : BroadcastReceiver() {
                     AlertScheduler.ACTION_REMIND -> remind(app, intent, firedAt)
                     AlertScheduler.ACTION_ALARM -> if (!again && !staleSnooze) alarm(app, intent, firedAt)
                     AlertScheduler.ACTION_ALARM_DISMISS -> AlertScheduler.cancelSnooze(app, intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0))
+                    // (0.36) A wake-up without exact alarms: the re-arming in `finally` is all it is for.
+                    AlertScheduler.ACTION_REARM -> Unit
                     else -> handle(app, intent, firedAt)
                 }
             } catch (e: Exception) {
@@ -96,20 +102,29 @@ class AlertReceiver : BroadcastReceiver() {
      */
     private suspend fun alarm(context: Context, intent: Intent, firedAt: Long) {
         val id = intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0)
+        val text = intent.getStringExtra(AlertScheduler.EXTRA_ALARM_TEXT)
+        val snoozed = intent.getBooleanExtra(AlertScheduler.EXTRA_SNOOZE, false)
+        // (Claimed, and so forgotten, as it was delivered: onReceive. 0.36: its "Snoozed until …" note goes first of all;
+        // until 0.35 this came after the returns below, so a snooze whose times could not be read left its note, ongoing,
+        // with nothing to take it away. The slot as onReceive's claim has it: a tried alarm's is 0.)
+        if (snoozed) AlertNotifications.cancel(context, AlertNotifications.snoozedId(if (text != null) 0 else id))
         val date = intent.getStringExtra(AlertScheduler.EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return
         val host = context.alertHost ?: return
         val config = AlertScheduler.configFor(context) ?: return
         val alerts = config.alerts ?: AlertSettings()
         val now = Instant.ofEpochMilli(firedAt)
-        val text = intent.getStringExtra(AlertScheduler.EXTRA_ALARM_TEXT)
         val tried = text?.let { PrayerAlarm.decode(it) }
-        val snoozed = intent.getBooleanExtra(AlertScheduler.EXTRA_SNOOZE, false)
         if (snoozed) {
-            // (Claimed, and so forgotten, as it was delivered: onReceive.)
-            AlertNotifications.cancel(context, AlertNotifications.snoozedId(if (tried != null) 0 else id))
-            // (A snooze that comes long after its time, the phone having been off, wakes no one.)
+            // (A snooze that comes long after its time, the phone having been off, wakes no one. 0.36: but it says so,
+            // as an alarm missed, unless it was turned off, deleted or skipped meanwhile, or is a tried one.)
             val due = intent.getLongExtra(AlertScheduler.EXTRA_AT, firedAt)
-            if (firedAt - due > AlarmPlanner.MAX_LATENESS.toMillis()) return
+            val late = firedAt - due
+            if (late > AlarmPlanner.MAX_LATENESS.toMillis()) {
+                if (tried == null && late <= AlarmPlanner.MISSED_LIMIT.toMillis()) alerts.alarms.firstOrNull { it.id == id && it.enabled && !it.skips(date) }?.let { a ->
+                    AlarmDispatcher.missed(context, config, PlannedAlarm(a, date, config.day(date).instant(a.prayer) ?: Instant.ofEpochMilli(due), Instant.ofEpochMilli(due)), firedAt)
+                }
+                return
+            }
         }
         val planned = when {
             // (0.22: tried today at the place, not on the phone's own date.)
@@ -117,7 +132,12 @@ class AlertReceiver : BroadcastReceiver() {
             tried != null -> PlannedAlarm(tried, date, config.day(date).instant(tried.prayer) ?: now, now)
             // (Snoozed: it rings again unless it was turned off or deleted meanwhile, or (0.35) that day's ring skipped.)
             snoozed -> alerts.alarms.firstOrNull { it.id == id && it.enabled && !it.skips(date) }?.let { a -> PlannedAlarm(a, date, config.day(date).instant(a.prayer) ?: now, now) }
-            else -> AlarmPlanner.onFire(config, alerts, id, date, now)
+            else -> AlarmPlanner.onFire(config, alerts, id, date, now) ?: run {
+                // (0.36) More than ten minutes late (the phone off or asleep, an inexact alarm): not rung, but said, with
+                // the history, as a prayer's late alarm is. Until 0.35 it vanished without a word.
+                AlarmPlanner.missed(config, alerts, id, date, now)?.let { AlarmDispatcher.missed(context, config, it, firedAt) }
+                null
+            }
         } ?: return
         AlarmDispatcher.ring(context, config, alerts, planned, tried = text.takeIf { tried != null })
     }
@@ -458,6 +478,24 @@ internal object AlarmDispatcher {
             AlertNotifications.postAlarmBackup(context, id, title, body, p.at,
                 text.string(if (blocked) R.string.noor_alarm_failed_exact else R.string.noor_alarm_failed))
         }
+    }
+
+    /**
+     * (0.36) One of the user's alarms ([p], due at [PlannedAlarm.at]) came more than ten minutes late and did not ring:
+     * "Missed alarm: Wake up, 4:30 AM" (the alarm's name, or what it is, and its time, in the language and digits chosen
+     * in Minhad), quietly, with why, for an hour and a half; and a line in the alert history, as a prayer's late alarm
+     * has. Until 0.35 nothing at all was said.
+     */
+    fun missed(context: Context, config: WatchConfig, p: PlannedAlarm, firedAtMs: Long) {
+        AlertNotifications.ensureChannels(context)
+        val text = AlertText(context, config)
+        val name = text.alarmTitle(p.alarm, p.date)
+        AlertNotifications.post(context, AlertNotifications.alarmId(p.alarm.id), AlertNotifications.CHANNEL_SILENT,
+            text.string(R.string.noor_alarm_missed, name, text.time(p.at)), text.alarmBody(p.alarm, p.date, p.prayerAt), p.at,
+            text.string(R.string.noor_alarm_missed_note), AlertNotifications.PRAYER_NOTE_MS)
+        AlertLog.add(context, AlertDispatcher.recordFor(context, p.alarm.prayer, false, p.at.toEpochMilli(), firedAtMs, AlertOutcome.ALARM_MISSED)
+            // (Its own id, never a prayer's (those are positive), one per alarm even when several are missed at once.)
+            .copy(id = -(firedAtMs * 32 + p.alarm.id), alarm = name))
     }
 
     /**

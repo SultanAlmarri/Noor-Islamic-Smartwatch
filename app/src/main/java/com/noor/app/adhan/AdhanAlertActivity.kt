@@ -45,6 +45,10 @@ import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
@@ -78,7 +82,7 @@ class AdhanAlertActivity : AppCompatActivity() {
         // (0.33) The sky reaches under the status bar and the navigation bar on every Android (15 does it by itself), as
         // the app's own pages do; the bars' signs are the light ones, for the page is dark at every hour.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
-        val settings = (application as NoorApplication).container.settings.settings
+        val settings = ringPrefs(this)
         setContent {
             val now by AdhanService.nowPlaying.collectAsState()
             val context = LocalContext.current
@@ -97,7 +101,7 @@ class AdhanAlertActivity : AppCompatActivity() {
             var at by remember { mutableLongStateOf(System.currentTimeMillis()) }
             LaunchedEffect(Unit) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); at = System.currentTimeMillis() } }
             val formatter = remember(s, arabic, uiw) { s?.let { Formatter(arabic, it.numerals, it.timeFormat, uiw) } }
-            val zone = remember(s) { s?.let { runCatching { PrayerProvider.place(it)?.zone }.getOrNull() } ?: ZoneId.systemDefault() }
+            val zone = remember(s) { s?.place?.second ?: ZoneId.systemDefault() }
             val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(at).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
             val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).countdown(Duration.ofSeconds(it.toLong())) } } }
 
@@ -131,13 +135,13 @@ class AdhanAlertActivity : AppCompatActivity() {
             // The sky of this moment at the user's place, worked out off the main thread (the Sun, the afternoon, the
             // Moon: [ringSkyAt]) and again each minute; until it is known (a frame or two, while the screen is still
             // coming out of the dark) the screen waits, as it does for the settings, and after a moment shows the blue hour.
-            val place = remember(s) { s?.let { runCatching { PrayerProvider.place(it) }.getOrNull() } }
+            val place = s?.place
             val minute by produceState(System.currentTimeMillis() / 60_000) {
                 while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); value = System.currentTimeMillis() / 60_000 }
             }
             val moment by produceState<RingSky?>(null, place, minute) {
                 val p = place
-                value = if (p == null) null else withContext(Dispatchers.Default) { runCatching { ringSkyAt(Instant.now(), p.point, p.zone) }.getOrNull() }
+                value = if (p == null) null else withContext(Dispatchers.Default) { runCatching { ringSkyAt(Instant.now(), p.first, p.second) }.getOrNull() }
             }
             val sky = moment ?: RingSky.Unknown
             // (0.35) The Adhan's voice as light: its envelope, for one of the library's Adhans; an alarm breathes in its beat.
@@ -220,6 +224,36 @@ class AdhanAlertActivity : AppCompatActivity() {
         const val SNOOZED_STAYS_MS = 2_500L
     }
 }
+
+/**
+ * (0.36) What the ringing screen takes from the settings: the digits, the 12 or 24 hours, and the place (its point and
+ * time zone, for the sky of the moment and the clock). Null [place]: none known (the blue hour, the phone's own zone).
+ */
+internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat, val place: Pair<com.noor.prayer.GeoPoint, ZoneId>?) {
+    companion object {
+        fun of(s: com.noor.app.data.AppSettings) = RingPrefs(s.numerals, s.timeFormat,
+            runCatching { PrayerProvider.place(s) }.getOrNull()?.let { it.point to it.zone })
+
+        /** The copy the alarms keep for Direct Boot ([com.noor.prayer.WatchConfig], device-protected storage). */
+        fun of(c: com.noor.prayer.WatchConfig?) = RingPrefs(if (c?.arabicDigits == true) Numerals.ARABIC_INDIC else Numerals.WESTERN,
+            if (c?.use24h == true) TimeFormat.H24 else TimeFormat.H12, c?.let { cfg -> runCatching { cfg.point to cfg.zone }.getOrNull() })
+    }
+}
+
+/**
+ * (0.36) Where the ringing screen reads [RingPrefs] from. Once the phone has been unlocked, the app's settings, as
+ * always. Before the first unlock after a restart (Direct Boot: Samsung phones restart themselves at night, and Fajr
+ * may come before anyone unlocks), the app's settings are in storage Android keeps locked until then and its parts
+ * cannot start ([NoorApplication.container] refuses), so the screen reads the copy the alarms keep in device-protected
+ * storage ([com.noor.alerts.AlertScheduler.lockedConfig]), the same copy the Adhan itself was called from. Nothing else the
+ * screen touches is kept in locked storage: what sounds comes from the service, the sound's name and length from the
+ * bundled library (assets), the Adhan's light from assets, the sky from the engine. (A recording of the user's own is
+ * never played before the unlock: the default Adhan plays, AlertDispatcher.) Until 0.35 the screen was not allowed to
+ * open before the first unlock at all (it was not `directBootAware`): only the notification with Stop showed.
+ */
+internal fun ringPrefs(activity: android.app.Activity): Flow<RingPrefs> =
+    if (androidx.core.os.UserManagerCompat.isUserUnlocked(activity)) (activity.application as NoorApplication).container.settings.settings.map { RingPrefs.of(it) }
+    else flow { emit(RingPrefs.of(com.noor.alerts.AlertScheduler.lockedConfig(activity.applicationContext))) }.flowOn(Dispatchers.IO)
 
 /**
  * What the ringing screen knows of the sound as it goes (0.33): kept apart from the screen so its decisions can be

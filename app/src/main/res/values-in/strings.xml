@@ -295,6 +295,7 @@
     <string name="history_o_call">Senyap: sedang ada panggilan.</string>
     <string name="history_o_no_notifications">Tidak ada yang dapat ditampilkan atau diputar: notifikasi Minhad nonaktif.</string>
     <string name="history_o_late">Ponsel sedang tidur: terlambat lebih dari sepuluh menit, jadi hanya pemberitahuan senyap.</string>
+    <string name="history_o_alarm_missed">Alarm terlewat: ponsel mati atau sedang tidur, terlambat lebih dari sepuluh menit, jadi hanya pemberitahuan senyap.</string>
     <string name="history_o_no_settings">Minhad belum punya lokasi atau setelan, jadi tidak tahu salat mana yang tiba.</string>
     <plurals name="history_late">
         <item quantity="other">terlambat %1$s mnt</item>

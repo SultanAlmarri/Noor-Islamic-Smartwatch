@@ -165,6 +165,40 @@ internal object AlertStore {
         !again
     }
 
+    // ---- (0.36) the reminders before and after the prayers, as armed ----
+
+    private fun reminderKey(p: Prayer, after: Boolean) = "ra." + p.name + if (after) ".A" else ".B"
+
+    /** The reminders armed now: each with its prayer's date and time and when it shows. */
+    fun armedReminders(context: Context): List<com.noor.prayer.alerts.PlannedReminder> = Prayer.entries.flatMap { p ->
+        listOf(false, true).mapNotNull { after ->
+            prefs(context).getString(reminderKey(p, after), null)?.split('|')?.let { f ->
+                runCatching {
+                    com.noor.prayer.alerts.PlannedReminder(p, LocalDate.parse(f[0]), Instant.ofEpochMilli(f[1].toLong()), Instant.ofEpochMilli(f[2].toLong()), after)
+                }.getOrNull()
+            }
+        }
+    }
+
+    fun setArmedReminders(context: Context, reminders: List<com.noor.prayer.alerts.PlannedReminder>) = synchronized(this) {
+        val e = prefs(context).edit()
+        for (p in Prayer.entries) for (after in listOf(false, true)) {
+            val r = reminders.firstOrNull { it.prayer == p && it.after == after }
+            if (r == null) e.remove(reminderKey(p, after))
+            else e.putString(reminderKey(p, after), r.date.toString() + "|" + r.at.toEpochMilli() + "|" + r.remindAt.toEpochMilli())
+        }
+        e.apply()
+    }
+
+    /**
+     * The reminder of [p] ([after]) of [date] is being delivered: it is no longer waiting to be, so the re-arming that
+     * follows plans the next one instead of keeping this one ([com.noor.prayer.alerts.AlertPlanner.keepDueReminders]).
+     */
+    fun claimReminder(context: Context, p: Prayer, after: Boolean, date: LocalDate) = synchronized(this) {
+        val k = reminderKey(p, after)
+        if (prefs(context).getString(k, null)?.substringBefore('|') == date.toString()) prefs(context).edit().remove(k).apply()
+    }
+
     // ---- alarms being delivered now (this process) ----
 
     private val inFlight = ConcurrentHashMap.newKeySet<String>()

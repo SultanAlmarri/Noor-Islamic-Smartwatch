@@ -59,6 +59,8 @@
     <string name="noor_alarm_snoozed">Pospuesta hasta %1$s</string>
     <string name="noor_alarm_dismiss">Descartar</string>
     <string name="noor_alarm_failed">La alarma no pudo reproducir su sonido.</string>
+    <string name="noor_alarm_missed">Alarma perdida: %1$s, %2$s</string>
+    <string name="noor_alarm_missed_note">No pudo sonar a tiempo porque el teléfono estaba apagado o en reposo profundo.</string>
     <string name="noor_alarm_call_snoozed">Entró una llamada: pospuesta hasta %1$s</string>
     <string name="noor_alarm_failed_exact">La alarma no pudo sonar porque las alarmas exactas no están permitidas para Minhad. Permítelas en Minhad › Adhan › Alarmas.</string>
     <string name="noor_alarm_failed_channel">La alarma no pudo sonar porque las notificaciones «Adhan» de Minhad están desactivadas.</string>

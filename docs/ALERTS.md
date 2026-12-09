@@ -36,18 +36,28 @@ wear          AlertSection (permissions on the watch), ReceivedSounds
 - **Same times everywhere.** Alarms are planned from `WatchConfig`, the object the screens, the tile and the
   complication use, including official timetables. `AlertPlanner` is pure Kotlin and unit-tested (DST included).
 - **Scheduling.** One alarm per prayer (its next occurrence) with `setExactAndAllowWhileIdle`; without the exact-alarm
-  permission, `setAndAllowWhileIdle` (may be late) and the Adhan tab says so. Re-armed after every alarm, on settings,
+  permission, `setAndAllowWhileIdle` (may be late) and the Adhan tab says so. (0.36) Without it, Android may deliver an
+  alarm up to three quarters of its wait late, at most an hour, the window counted from when the alarm is set: an Adhan
+  armed at noon for Asr could come 50 minutes late and be only the "late" note. So a wake-up (`ACTION_REARM`, one inexact
+  alarm, `AlertPlanner.wakeAt`) re-arms everything before the next alert or alarm, early enough that even delivered as
+  late as Android may it comes first; each asks for the next, until the last wait is at most 12 minutes (a window of 9,
+  under the 10 minutes an alert may be late). It only re-arms (same alarms, same times, same rules: nothing is called
+  twice); with exact alarms there is none. The welcome, the Adhan tab, the alarms' page and the history still ask for
+  "Alarms & reminders". Re-armed after every alarm, on settings,
   location or timetable changes, after a restart, an app update, a clock or time-zone change, and when the exact-alarm
   permission is granted.
 - **Firing.** The receiver re-checks the alarm against current times and choices: on time → alert; more than 10 minutes
-  late (device off or in deep sleep) → a quiet "the time began at …" notification instead of a late Adhan; moved,
+  late (device off or in deep sleep) → a quiet "the time began at …" notification instead of a late Adhan (0.36: it stays
+  90 minutes; it stayed until the next prayer, so one posted after that, Fajr's after sunrise, went in a minute); moved,
   turned off or moved to the other device → nothing. A prayer's notification (and the one left after its Adhan) goes
   when the next prayer begins, at most 90 minutes later (0.22: it always stayed 90 minutes, so Maghrib's was still
   shown at Isha, and Fajr's after sunrise); so does every note of an alarm set before a prayer.
 - **Reminders (0.9.12).** `AlertPlanner.reminders` gives each alerting prayer's next reminder; `AlertScheduler` arms
   one plain exact alarm per prayer for it (not an alarm-clock alarm, so Android's "next alarm" stays the Adhan; inexact
   without the exact-alarm permission), re-armed with the prayer alarms. A reminder that would come before the previous
-  prayer has begun (short gaps at high latitudes or with large personal offsets) is left out. When it fires,
+  prayer has begun (short gaps at high latitudes or with large personal offsets) is left out. (0.36) One whose time has
+come and which Android has not delivered yet keeps that time when everything is re-armed (`keepDueReminders`, as the
+prayers' and the alarms' own); a reminder is claimed as it is delivered (`AlertStore.claimReminder`). When it fires,
   `AlertPlanner.onRemind` re-checks it: turned off, times moved later, or under a minute left → nothing; a little
   late → it states the minutes really left. Reminders are not recorded in Alert history (they are only a
   notification). Stored as `pre=<minutes>` in `AlertSettings`, written only when set, so watches up to 0.9.11 ignore
@@ -103,7 +113,11 @@ The user's own alarms, a number of minutes before or after a prayer ("25 minutes
 `AlertSettings.alarms` (`PrayerAlarm`, core). They ring on the phone only (`AlertHost.ringsAlarms`), whether or not
 the Adhan is on. `AlertScheduler` arms one alarm-clock alarm for each that is on (its next ring from
 `AlarmPlanner.next`); `AlertReceiver` checks it again as it fires (`AlarmPlanner.onFire`: turned off or deleted, the
-prayer moved later, or more than 10 minutes late: nothing) and `AlarmDispatcher.ring` sounds it through `AdhanService`
+prayer moved later, or more than 10 minutes late: no ring. 0.36: more than 10 minutes and up to 3 hours late, an alarm or
+its snooze posts a quiet "Missed alarm: Wake up, 4:30 AM" (`AlarmPlanner.missed`, `AlarmDispatcher.missed`, 90 minutes,
+in the language and digits chosen) and a line in Alert history (`ALARM_MISSED`, with the alarm's name); until 0.35 it
+vanished without a word. After a restart the scheduler keeps such a ring, and a snooze, up to those 3 hours so that
+it is said. A snooze's "Snoozed until …" note now goes as it is delivered, before anything else) and `AlarmDispatcher.ring` sounds it through `AdhanService`
 like the Adhan (same quiet rules, same foreground service and full-screen screen), but with the phone's alarm sound
 (`SoundSource.System`), or the user's recording, over and over for at most 10 minutes, with a repeating vibration and
 Snooze. An alarm never plays the Adhan, and never falls back to the backup Adhan. A notification-only alarm posts on
@@ -351,8 +365,10 @@ that is Android's rule.
   (`createDeviceProtectedStorageContext()`), with the remembered prayers, the snoozes and the alert history. Before
   the unlock the alarms are armed and fired from that copy; the rest of the app (settings, status bar notification,
   widgets, watch sync) does not start until the unlock. The bundled recordings play as usual; a prayer set to the
-  user's own recording plays the default Adhan instead, and its notification and Alert history say why. The Adhan
-  screen over the lock screen is not shown before the unlock (the notification with Stop is). After the unlock,
+  user's own recording plays the default Adhan instead, and its notification and Alert history say why. (0.36) The Adhan
+  screen over the lock screen is shown before the unlock too (`directBootAware`): it then reads only that copy
+  (`ringPrefs`: digits, 12/24 hours, place), never the app's settings, which cannot be read then (until 0.35 only the
+  notification with Stop showed). Tested in Robolectric (`RingBeforeUnlockTest`), not yet on a phone. After the unlock,
   `BOOT_COMPLETED` arms everything from the real settings again. No permission is involved: Direct Boot is Android's
   documented way for alarm apps to work after a restart.
 

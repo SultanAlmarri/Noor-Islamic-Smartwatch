@@ -299,6 +299,7 @@
     <string name="history_o_call">En silencio: había una llamada en curso.</string>
     <string name="history_o_no_notifications">No se pudo mostrar ni reproducir nada: las notificaciones de Minhad están desactivadas.</string>
     <string name="history_o_late">El teléfono estaba en reposo: más de diez minutos tarde, así que se mostró un aviso discreto.</string>
+    <string name="history_o_alarm_missed">Alarma perdida: el teléfono estaba apagado o en reposo, más de diez minutos tarde, así que se mostró un aviso discreto.</string>
     <string name="history_o_no_settings">Minhad aún no tenía ubicación ni ajustes, así que no podía saber qué oración tocaba.</string>
     <plurals name="history_late">
         <item quantity="one">%1$s min tarde</item>

@@ -278,6 +278,7 @@
     <string name="history_o_call">নীরব: কল চলছিল।</string>
     <string name="history_o_no_notifications">কিছুই দেখানো বা বাজানো যায়নি: Minhad-এর বিজ্ঞপ্তি বন্ধ।</string>
     <string name="history_o_late">ফোন ঘুমিয়ে ছিল: দশ মিনিটের বেশি দেরি, তাই এর বদলে একটি নীরব বিজ্ঞপ্তি।</string>
+    <string name="history_o_alarm_missed">অ্যালার্ম মিস হয়েছে: ফোন বন্ধ বা ঘুমিয়ে ছিল, দশ মিনিটের বেশি দেরি, তাই এর বদলে একটি নীরব বিজ্ঞপ্তি।</string>
     <string name="history_o_no_settings">Minhad-এর কাছে তখনো লোকেশন বা সেটিংস ছিল না, তাই কোন নামাজের সময় হয়েছে তা বলতে পারেনি।</string>
     <plurals name="history_late">
         <item quantity="one">%1$s মিনিট দেরি</item>

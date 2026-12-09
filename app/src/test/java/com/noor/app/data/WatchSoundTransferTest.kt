@@ -25,7 +25,7 @@ import java.io.InputStream
 @Config(sdk = [34])
 class WatchSoundTransferTest {
     /** A stream that records whether it was closed (closing it is what tells the watch the file is whole). */
-    private class Out : ByteArrayOutputStream() { var closed = false; override fun close() { closed = true; super.close() } }
+    private open class Out : ByteArrayOutputStream() { var closed = false; override fun close() { closed = true; super.close() } }
 
     @Test fun aSendCutShortIsNotEndedAndIsSentAgain() = runBlocking {
         val file = ByteArray(300_000) { (it % 251).toByte() }
@@ -53,6 +53,17 @@ class WatchSoundTransferTest {
         val t = runCatching { WatchSoundSender.transfer({ trickle }, slow, 300) { aborted = true } }.exceptionOrNull()
         assertTrue(t is kotlinx.coroutines.TimeoutCancellationException)
         assertFalse("a send stopped by its limit was ended as whole", slow.closed); assertTrue(aborted)
+
+        // (0.36) The stream of a send cut short is let go of, but only once the channel is closed as cut short (closed
+        // first, it would tell the watch the file is whole); if the channel could not be closed, it is left alone.
+        val order = ArrayList<String>()
+        val released = object : Out() { override fun close() { order += "stream"; super.close() } }
+        WatchSoundSender.releaseAfterAbort({ order += "channel" }, released)
+        assertEquals(listOf("channel", "stream"), order); assertTrue(released.closed)
+        val kept = Out()
+        WatchSoundSender.releaseAfterAbort({ throw java.io.IOException("no channel") }, kept)
+        assertFalse("the channel could not be closed: the stream is not ended", kept.closed)
+        WatchSoundSender.releaseAfterAbort({ }, null)
 
         // What was begun and not finished is sent again whatever the watch reports, per watch, until it goes whole.
         val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("noor_watch_sounds_test", Context.MODE_PRIVATE)

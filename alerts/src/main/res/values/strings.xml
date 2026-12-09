@@ -52,6 +52,8 @@
     <string name="noor_alarm_snoozed">Snoozed until %1$s</string>
     <string name="noor_alarm_dismiss">Dismiss</string>
     <string name="noor_alarm_failed">The alarm could not play its sound.</string>
+    <string name="noor_alarm_missed">Missed alarm: %1$s, %2$s</string>
+    <string name="noor_alarm_missed_note">It could not ring on time because the phone was off or in deep sleep.</string>
     <string name="noor_alarm_call_snoozed">A call came in: snoozed until %1$s</string>
     <string name="noor_alarm_failed_exact">The alarm could not ring because exact alarms are not allowed for Minhad. Allow them in Minhad › Adhan › Alarms.</string>
     <string name="noor_alarm_failed_channel">The alarm could not ring because Minhad’s “Adhan” notifications are turned off.</string>

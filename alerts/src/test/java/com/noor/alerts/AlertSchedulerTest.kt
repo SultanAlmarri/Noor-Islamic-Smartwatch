@@ -54,6 +54,9 @@ class AlertSchedulerTest {
     )
 
     @Test fun armsOneAlarmPerEnabledPrayerAndCancelsTheRest() = runBlocking {
+        // (0.36) With exact alarms, as this was written for (Robolectric's default is without: then a wake-up is armed
+        // too, `usesInexactAlarmsWhenExactOnesAreNotAllowed`).
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
         val am = shadowOf(app.getSystemService(AlarmManager::class.java))
         app.config = dubai.copy(alerts = AlertSettings(enabled = true))
         val status = AlertScheduler.reschedule(app)
@@ -79,6 +82,9 @@ class AlertSchedulerTest {
     }
 
     @Test fun remindersAreArmedBesideTheAlertsAndCancelledWhenTurnedOff() = runBlocking {
+        // (0.36) With exact alarms, as this was written for (Robolectric's default is without: then a wake-up is armed
+        // too, `usesInexactAlarmsWhenExactOnesAreNotAllowed`).
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
         val am = shadowOf(app.getSystemService(AlarmManager::class.java))
         val s = AlertSettings(enabled = true, reminderMinutes = 15)
         app.config = dubai.copy(alerts = s)
@@ -136,7 +142,14 @@ class AlertSchedulerTest {
             app.config = dubai.copy(alerts = AlertSettings(enabled = true))
             val status = AlertScheduler.reschedule(app)
             assertFalse(status.exact)
-            assertEquals(5, shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.size)
+            // The five prayers' alarms, and (0.36) one wake-up that sets them again shortly before the next is due.
+            val armed = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.map { shadowOf(it.operation).savedIntent.action }
+            assertEquals(5, armed.count { it == AlertScheduler.ACTION_FIRE })
+            // (On the real clock: none only when no prayer is more than 12 minutes away, which cannot be.)
+            val plan = com.noor.prayer.alerts.AlertPlanner.plan(app.config!!, app.config!!.alerts!!, com.noor.prayer.alerts.AlertDevice.PHONE, AlertClock.now())
+            assertTrue(com.noor.prayer.alerts.AlertPlanner.wakeAt(AlertClock.now(), plan.map { it.at }) != null)
+            assertEquals(1, armed.count { it == AlertScheduler.ACTION_REARM })
+            assertEquals(6, armed.size)
         } finally {
             org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
         }

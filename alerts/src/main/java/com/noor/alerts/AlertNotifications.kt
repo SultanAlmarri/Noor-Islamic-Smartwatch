@@ -319,9 +319,17 @@ object AlertNotifications {
             prayerNoteStays(nextPrayerAt(config, at)?.toEpochMilli() ?: 0L))
     }
 
-    /** A quiet note that a prayer time passed while the device could not alert (switched off or in deep sleep). */
+    /**
+     * A quiet note that a prayer time passed while the device could not alert (switched off or in deep sleep). (0.36: it
+     * stays [LATE_NOTE_MS] from when it is posted. It stayed until the next prayer, like the prayer's own note, at least
+     * a minute; but this one comes late, often after the next prayer has begun (Fajr's after sunrise, the phone switched
+     * on at 7), and then it was gone a minute later, before anyone had seen it.)
+     */
     fun postLate(context: Context, config: WatchConfig, p: Prayer, date: LocalDate, at: Instant) {
         val text = AlertText(context, config)
-        post(context, config, p, date, at, CHANNEL_SILENT, text.string(R.string.noor_alert_late, text.time(at)))
+        post(context, idFor(p), CHANNEL_SILENT, text.title(p, date), text.body(p, at), at, text.string(R.string.noor_alert_late, text.time(at)), LATE_NOTE_MS)
     }
+
+    /** (0.36) How long the note of a prayer that could not alert on time stays: an hour and a half, whatever came since. */
+    internal const val LATE_NOTE_MS = PRAYER_NOTE_MS
 }

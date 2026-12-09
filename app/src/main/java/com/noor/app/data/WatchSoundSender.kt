@@ -90,13 +90,14 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
         val (ext, open) = source(id) ?: return
         val channels = Wearable.getChannelClient(context)
         val channel = channels.openChannel(nodeId, "$PATH_PREFIX$id/$ext").await()
+        var out: java.io.OutputStream? = null
         try {
-            val out = channels.getOutputStream(channel).await()
+            out = channels.getOutputStream(channel).await()
             // Closing the stream marks the end of the file; the watch closes the channel once it has stored it.
             transfer(open, out, SEND_LIMIT_MS) { runCatching { channels.close(channel, ABORTED) } }
             Log.i(TAG, "Sent $id to $nodeId")
         } catch (e: Exception) {
-            runCatching { channels.close(channel, ABORTED).await() }
+            releaseAfterAbort({ channels.close(channel, ABORTED).await() }, out)
             throw e
         }
     }
@@ -131,7 +132,8 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
          * until 0.32 the stream was closed however the copy ended, so a send stopped by its 120 s limit, or by an error
          * part way, ended the file there, and the watch kept the part as the whole Adhan, which then stopped part way at
          * the prayer.) Cut short ([limitMs] passed, or an error), the stream is left open and [abort] is called (the
-         * channel is closed, not the file ended), and the error is thrown.
+         * channel is closed, not the file ended), and the error is thrown. (0.36: the caller then closes the stream once
+         * the channel is closed, [releaseAfterAbort].)
          */
         internal suspend fun transfer(open: () -> InputStream, out: java.io.OutputStream, limitMs: Long, abort: () -> Unit) {
             var whole = false
@@ -144,6 +146,18 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
                 if (!whole) abort()
             }
             out.close()
+        }
+
+        /**
+         * (0.36) A send cut short: the channel is closed as cut short ([closeChannel], waited for, even if the send itself
+         * was cancelled), and only then is [out] closed, to let go of its file descriptor (until 0.35 it was never closed:
+         * one descriptor leaked with every send cut short). Never before: closing the stream first would tell the watch
+         * the file is whole ([transfer]). If the channel could not be closed, the stream is left as it is, for the same
+         * reason (Android takes it back when the channel goes).
+         */
+        internal suspend fun releaseAfterAbort(closeChannel: suspend () -> Unit, out: java.io.OutputStream?) {
+            val closed = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { closeChannel() } }.isSuccess
+            if (closed) runCatching { out?.close() }
         }
 
         /** Channel path: /noor/sound/<id>/<extension>. */

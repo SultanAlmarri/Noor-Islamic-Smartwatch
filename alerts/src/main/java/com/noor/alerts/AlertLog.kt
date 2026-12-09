@@ -34,6 +34,11 @@ enum class AlertOutcome {
     LATE,
     /** There was no location or no settings, so Noor could not tell which prayer was due. */
     NO_SETTINGS,
+    /**
+     * (0.36) One of the user's alarms came more than ten minutes after its time (the phone off or asleep, no exact
+     * alarms) and did not ring; "Missed alarm" said so. [AlertRecord.alarm] names it.
+     */
+    ALARM_MISSED,
 }
 
 /**
@@ -61,6 +66,8 @@ data class AlertRecord(
     val ringerMode: Int = -1,
     /** A technical detail for the report (the player's error, the exception), never shown as the main text. */
     val detail: String? = null,
+    /** (0.36) One of the user's alarms, by its name as said then ([AlertOutcome.ALARM_MISSED]); null for a prayer's alert. */
+    val alarm: String? = null,
 ) {
     val delayMs: Long get() = firedAtMs - dueAtMs
 
@@ -68,6 +75,7 @@ data class AlertRecord(
         put("id", id); put("prayer", prayer?.name ?: ""); put("test", test); put("due", dueAtMs); put("fired", firedAtMs)
         put("outcome", outcome.name); put("sound", sound ?: ""); put("played", playedMs); put("stopped", stoppedByUser)
         put("exact", exactAlarms); put("vol", alarmVolumePercent); put("ringer", ringerMode); put("detail", detail ?: "")
+        if (alarm != null) put("alarm", alarm)
     }
 
     companion object {
@@ -86,6 +94,7 @@ data class AlertRecord(
                 alarmVolumePercent = o.optInt("vol", -1),
                 ringerMode = o.optInt("ringer", -1),
                 detail = o.optString("detail").ifEmpty { null },
+                alarm = o.optString("alarm").ifEmpty { null },
             )
         }.getOrNull()
     }

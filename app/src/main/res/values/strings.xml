@@ -266,6 +266,7 @@
     <string name="history_o_call">Silent: a call was in progress.</string>
     <string name="history_o_no_notifications">Nothing could be shown or played: notifications are off for Minhad.</string>
     <string name="history_o_late">The phone was asleep: over ten minutes late, so a quiet notice instead.</string>
+    <string name="history_o_alarm_missed">Alarm missed: the phone was off or asleep, over ten minutes late, so a quiet notice instead.</string>
     <string name="history_o_no_settings">Minhad had no location or settings yet, so it could not tell which prayer was due.</string>
     <plurals name="history_late">
         <item quantity="one">%1$s min late</item>
