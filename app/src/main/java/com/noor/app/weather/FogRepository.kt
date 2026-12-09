@@ -92,6 +92,13 @@ class FogRepository(private val context: Context) {
     }
 
     /**
+     * (Bug hunt, 9 Dec 2026) What is kept on the phone, read from its files if this process has not read them yet;
+     * nothing is downloaded. The background alert check runs in a fresh process, where [mosmix] was always null
+     * until the weather page called [refresh], so a station's fog forecast never raised an alert there.
+     */
+    suspend fun kept(): StationForecast? = lock.withLock { withContext(Dispatchers.IO) { load(); _mosmix.value } }
+
+    /**
      * Brings both up to date for the place at [lat],[lon] if they are old or for another place. Call it only while the
      * Real weather switch is on.
      */

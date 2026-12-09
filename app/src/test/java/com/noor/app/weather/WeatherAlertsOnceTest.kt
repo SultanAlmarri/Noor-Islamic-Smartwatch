@@ -126,6 +126,24 @@ class WeatherAlertsOnceTest {
         }
     }
 
+    /**
+     * (Bug hunt, 9 Dec 2026) Rain 14:00 to 16:00 told at 10:00; at 15:00 the forecast keeps it until 17:00, an hour
+     * later: under the threshold, so the notification is left as it was. It used to be taken down at 16:00, its old
+     * end, while the forecast still had the rain, and posted again quietly the next hour.
+     */
+    @Test fun anEndMovedALittleLaterIsNotTakenDownEarly() {
+        val a = rain(x.today(14), 70f, hours = 2)
+        var recs = plan(emptyMap(), listOf(a), x.today(10)).records
+        val longer = WxAlert(AlertKind.RAIN, x.today(15), x.today(17), true, 70f)
+        for (h in listOf(15, 16)) {
+            val p = plan(recs, listOf(longer), x.today(h, 10))
+            assertTrue("$h: ${p.steps}", p.steps.isEmpty())
+            recs = p.records
+        }
+        // over at 17:00 by the forecast: taken down then
+        assertEquals(listOf(Step.TakeDown(AlertKind.RAIN)), plan(recs, listOf(longer), x.today(17, 10)).steps)
+    }
+
     @Test fun recordsSurviveTheirFile() {
         val rec = WeatherAlerts.Record(AlertKind.FOG, 100L, 200L, Float.NaN, 300L, true)
         assertEquals(rec.toString(), WeatherAlerts.Record.decode(AlertKind.FOG, rec.encode()).toString())

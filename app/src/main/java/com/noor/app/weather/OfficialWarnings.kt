@@ -243,6 +243,29 @@ object OfficialWarnings {
     fun newOnes(report: WarningsReport?, seen: Set<String>, now: Long): List<OfficialWarning> =
         shown(report, now).filter { it.id !in seen }
 
+    /** At most this many official warnings are notified at once; the rest wait for the next check. */
+    const val TELL_AT_ONCE = 3
+
+    /**
+     * (Bug hunt, 9 Dec 2026) Of the warnings not yet told, the ones to notify now: moderate or worse, the most severe
+     * first, at most [TELL_AT_ONCE]. Only these are recorded as told, so a fourth or fifth arriving together is
+     * notified at the next check, not dropped for good (every new one used to be recorded as told before the
+     * notifier kept three).
+     */
+    fun toTell(fresh: List<OfficialWarning>): List<OfficialWarning> =
+        fresh.filter { it.severity <= WarningSeverity.MODERATE }.sortedBy { it.severity }.take(TELL_AT_ONCE)
+
+    /**
+     * Records [told] (warning id to when) after a check at [now]: [fresh] are told now; a warning told and still in
+     * force ([inForce]) stays told while it lasts (bug hunt, 9 Dec 2026: it was forgotten a week after it was told, and
+     * one in force longer was notified again); the ids of warnings over for a week are forgotten.
+     */
+    fun remember(told: MutableMap<String, Long>, fresh: List<OfficialWarning>, inForce: Set<String>, now: Long) {
+        fresh.forEach { told[it.id] = now }
+        for (k in told.keys) if (k in inForce) told[k] = now
+        told.entries.removeAll { now - it.value > 7 * 86400L }
+    }
+
     // ---------------------------------------------------------------------------------------------------------------
     // Keeping and fetching
 
@@ -340,10 +363,8 @@ object OfficialWarnings {
             withContext(Dispatchers.IO) {
                 val now = System.currentTimeMillis() / 1000
                 val told = seen(context)
-                val fresh = newOnes(r, told.keys, now)
-                fresh.forEach { told[it.id] = now }
-                // (Forget what was told more than a week ago: the ids of warnings long over.)
-                told.entries.removeAll { now - it.value > 7 * 86400L }
+                val fresh = toTell(newOnes(r, told.keys, now))
+                remember(told, fresh, shown(r, now).map { it.id }.toSet(), now)
                 runCatching { save(context, _report.value, told) }
                 fresh
             }

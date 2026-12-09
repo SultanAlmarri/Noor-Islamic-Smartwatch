@@ -228,6 +228,46 @@ class OfficialWarningsCapTest {
         assertNotNull(OfficialWarnings.source("ae-ncm"))
     }
 
+    /**
+     * (Bug hunt, 9 Dec 2026) Five moderate-or-worse warnings at once: the three most severe are told now and only they
+     * are recorded as told, so the other two are told at the next check (they were recorded as told and never shown);
+     * minor ones are never notified.
+     */
+    @Test fun atMostThreeAtOnceTheRestNextTime() {
+        val now = 2_000_000_000L
+        val ws = listOf(
+            warning("a", now + 6 * 3600), warning("b", now + 6 * 3600, WarningSeverity.EXTREME), warning("c", now + 6 * 3600),
+            warning("d", now + 6 * 3600, WarningSeverity.SEVERE), warning("e", now + 6 * 3600), warning("f", now + 6 * 3600, WarningSeverity.MINOR))
+        val r = WarningsReport("sa-ncm", riyadh.key, now, ws)
+        val told = mutableMapOf<String, Long>()
+        val first = OfficialWarnings.toTell(OfficialWarnings.newOnes(r, told.keys, now))
+        assertEquals(3, first.size)
+        assertEquals(listOf(WarningSeverity.EXTREME, WarningSeverity.SEVERE, WarningSeverity.MODERATE), first.map { it.severity })
+        val inForce = OfficialWarnings.shown(r, now).map { it.id }.toSet()
+        OfficialWarnings.remember(told, first, inForce, now)
+        val second = OfficialWarnings.toTell(OfficialWarnings.newOnes(r, told.keys, now + 3600))
+        assertEquals(2, second.size)
+        assertTrue(second.none { it.id in first.map { f -> f.id } })
+        OfficialWarnings.remember(told, second, inForce, now + 3600)
+        assertTrue(OfficialWarnings.toTell(OfficialWarnings.newOnes(r, told.keys, now + 7200)).isEmpty())
+    }
+
+    /** (Bug hunt, 9 Dec 2026) A warning in force for nine days is told once; its id is forgotten a week after it ends. */
+    @Test fun aLongWarningIsToldOnce() {
+        val start = 2_000_000_000L; val day = 86_400L
+        val w = warning("long", start + 9 * day)
+        val told = mutableMapOf<String, Long>()
+        for (d in 0..9) {
+            val now = start + d * day
+            val r = WarningsReport("sa-ncm", riyadh.key, now, listOf(w))
+            val fresh = OfficialWarnings.toTell(OfficialWarnings.newOnes(r, told.keys, now))
+            assertEquals("day $d", if (d == 0) 1 else 0, fresh.size)
+            OfficialWarnings.remember(told, fresh, OfficialWarnings.shown(r, now).map { it.id }.toSet(), now)
+        }
+        OfficialWarnings.remember(told, emptyList(), emptySet(), start + 17 * day)
+        assertTrue(told.isEmpty())
+    }
+
     private fun warning(id: String, until: Long, severity: WarningSeverity = WarningSeverity.MODERATE) = OfficialWarning(
         id, "sa-ncm", "Raised dust", null, null, null, severity, "Riyadh", until - 7200, null, until, null, null, "en", null)
 }

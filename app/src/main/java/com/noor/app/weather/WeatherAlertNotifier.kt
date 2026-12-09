@@ -84,7 +84,7 @@ object WeatherAlertNotifier {
         // weather page fetched is used: nothing more is downloaded in the background.
         if (found.none { it.kind == AlertKind.FOG }) runCatching {
             // (Bug hunt) Only a station near the prayer place: the one kept may be the last place's.
-            val station = FogRepository.of(app).mosmix.value?.takeIf { it.station.km(place.point.latitude, place.point.longitude) <= Stations.MAX_KM }
+            val station = FogRepository.of(app).kept()?.takeIf { it.station.km(place.point.latitude, place.point.longitude) <= Stations.MAX_KM }
             if (station != null && now.epochSecond - station.fetchedAt < 12 * 3600L) {
                 val dawn = FogOutlook.dawnFog(station.data, null, now, zone, FogOutlook.LIKELY_CHANCE)
                 val low = dawn?.lowestVisibility?.takeIf { !it.isNaN() && it < WeatherAlerts.FOG_VISIBILITY_M } ?: Float.NaN
@@ -126,12 +126,13 @@ object WeatherAlertNotifier {
                 if (posted.none { it.key != wid && it.value == nid && it.key in check.current }) nm.cancel(nid)
                 posted.remove(wid)
             }
-            val fresh = check.fresh.filter { it.severity <= WarningSeverity.MODERATE }
+            // (Already the ones to tell: moderate or worse, the most severe first, at most three; OfficialWarnings.toTell.)
+            val fresh = check.fresh
             if (fresh.isNotEmpty()) {
                 val ctx = localized(app, s)
                 ensureChannel(ctx, nm)
                 val quiet = WeatherAlerts.quiet(now, java.time.ZoneId.systemDefault())
-                for (w in fresh.take(3)) {
+                for (w in fresh) {
                     val nid = officialId(w.id)
                     nm.notify(nid, official(app, ctx, w, now, quiet && w.severity > WarningSeverity.SEVERE))
                     posted[w.id] = nid

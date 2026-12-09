@@ -38,7 +38,16 @@ class PlaceForecasts(private val context: Context) {
     private val ensembleWait = HashMap<String, Long>()
 
     @Synchronized
-    fun repository(p: SavedPlace): WeatherRepository = repos.getOrPut(p.id) { WeatherRepository(context, "places/" + p.id) }
+    fun repository(p: SavedPlace): WeatherRepository = repos.getOrPut(p.id) { WeatherRepository(context, "places/" + p.id, switchedOn) }
+
+    /**
+     * (Bug hunt, 9 Dec 2026) Whether the Real weather switch is on, asked by each place's repository before it fetches
+     * and again before it keeps an answer: a fetch under way when the switch was turned off wrote the place's file
+     * again after [clear] had deleted it (the prayer place's repository already asked).
+     */
+    private val switchedOn: suspend () -> Boolean = {
+        (context.applicationContext as? com.noor.app.NoorApplication)?.container?.settings?.current()?.realWeather ?: true
+    }
 
     /** The forecast kept for [p] (read from the phone on first use), as it changes. */
     fun forecast(p: SavedPlace): StateFlow<Forecast?> = repository(p).forecast

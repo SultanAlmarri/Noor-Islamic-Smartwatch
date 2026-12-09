@@ -205,7 +205,11 @@ object WeatherAlerts {
         // what the forecast no longer has, or what is over
         for ((kind, rec) in out.toMap()) {
             if (!rec.shown) continue
-            val still = alerts.any { it.kind == kind } && n < rec.until
+            // (Bug hunt, 9 Dec 2026) Until the later of the end it was shown with and the forecast's end now: a
+            // notification left as it was (its end moved under the threshold) was taken down at its old end while the
+            // forecast still had the event, then posted again an hour later.
+            val ends = alerts.filter { it.kind == kind }.maxOfOrNull { it.until.epochSecond }
+            val still = ends != null && n < max(rec.until, ends)
             if (!still) { steps += Step.TakeDown(kind); out[kind] = rec.copy(shown = false) }
         }
         return Plan(steps, out)
