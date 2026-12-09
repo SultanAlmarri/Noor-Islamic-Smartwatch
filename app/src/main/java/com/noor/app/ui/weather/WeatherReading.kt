@@ -1,0 +1,248 @@
+package com.noor.app.ui.weather
+
+import com.noor.app.weather.Forecast
+import com.noor.prayer.Prayer
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * (0.36) What the weather page says, worked out from the forecast and the day's prayer times: no Android, so tests can
+ * check it. Temperatures stay in °C here (the page converts); times are instants.
+ *
+ * [prayers]: today's and tomorrow's five prayers and Shuruq, in order.
+ */
+class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val prayers: List<Pair<Prayer, Instant>>) {
+    private val h = fc.hourly
+    val today: LocalDate = now.atZone(zone).toLocalDate()
+
+    // ---- the sky at a moment ----
+
+    /** The day's sunrise and sunset around [t] (from the forecast's days; the prayer times' Shuruq and Maghrib agree to a minute or two). */
+    private fun sunOf(t: Instant): Pair<Long, Long>? {
+        val i = fc.daily.indexOf(t.atZone(zone).toLocalDate()).takeIf { it >= 0 } ?: return null
+        return fc.daily.sunrise[i] to fc.daily.sunset[i]
+    }
+    fun isNight(t: Instant): Boolean = sunOf(t)?.let { (r, s) -> t.epochSecond < r || t.epochSecond > s } ?: (t.atZone(zone).hour !in 6..17)
+
+    /** The kind of sky in the hour holding [t]: the weather's code for rain, snow, fog and thunder; the cloud layers and the dust for the rest. */
+    fun kindAt(t: Instant): SkyKind = kindOfHour(h.hourOf(t.epochSecond))
+
+    fun kindOfHour(i: Int): SkyKind {
+        val code = h.code.getOrElse(i) { -1 }
+        when (code) {
+            95, 96, 99 -> return SkyKind.THUNDER
+            in 71..77, 85, 86 -> return SkyKind.SNOW
+            in 80..82 -> return SkyKind.SHOWERS
+            in 61..67 -> return SkyKind.RAIN
+            in 51..57 -> return SkyKind.DRIZZLE
+            45, 48 -> return SkyKind.FOG
+        }
+        val cover = coverOfHour(i)
+        val dust = fc.air?.at(fc.air.dust, h.time[i]) ?: Float.NaN
+        return when {
+            cover >= 85f -> SkyKind.CLOUDY
+            cover >= 55f -> SkyKind.MOSTLY
+            dust >= DUSTY && cover < 30f -> SkyKind.HAZE
+            cover >= 20f -> SkyKind.PARTLY
+            else -> SkyKind.CLEAR
+        }
+    }
+
+    /**
+     * How much of the sky the cloud covers as it is seen (0–100): low cloud hides the sky, middle cloud nearly as much,
+     * thin high cloud much less (Open-Meteo's own total counts high cirrus fully, and called a sunny day "cloudy").
+     */
+    fun coverOfHour(i: Int): Float {
+        val lo = h.cloudLow.getOrElse(i) { Float.NaN }; val mi = h.cloudMid.getOrElse(i) { Float.NaN }; val hi = h.cloudHigh.getOrElse(i) { Float.NaN }
+        if (lo.isNaN() || mi.isNaN() || hi.isNaN()) return h.cloud.getOrElse(i) { 0f }.let { if (it.isNaN()) 0f else it }
+        return seen(lo, mi, hi)
+    }
+
+    /** The kind that rules the hours from [a] to [b]: rain wins; otherwise the middle of the hours' kinds. */
+    fun ruling(a: Instant, b: Instant): SkyKind {
+        val i0 = h.hourOf(a.epochSecond); val i1 = maxOf(i0, h.hourOf(b.epochSecond))
+        val ks = (i0..i1).map { kindOfHour(it) }
+        for (wet in listOf(SkyKind.THUNDER, SkyKind.SNOW, SkyKind.RAIN, SkyKind.SHOWERS, SkyKind.DRIZZLE, SkyKind.FOG)) if (ks.count { it == wet } * 4 >= ks.size) return wet
+        val order = listOf(SkyKind.CLEAR, SkyKind.HAZE, SkyKind.PARTLY, SkyKind.MOSTLY, SkyKind.CLOUDY)
+        val dry = ks.filter { it in order }.ifEmpty { return ks.first() }
+        return order[(dry.sumOf { order.indexOf(it) }.toFloat() / dry.size).roundToInt()]
+    }
+
+    // ---- now ----
+
+    val temperature: Float get() = h.at(h.temperature, now.epochSecond)
+    val feelsLike: Float get() = h.at(h.feelsLike, now.epochSecond)
+    val kindNow: SkyKind get() = kindAt(now)
+    val todayIndex: Int get() = fc.daily.indexOf(today)
+    val high: Float get() = fc.daily.high.getOrElse(todayIndex) { Float.NaN }
+    val low: Float get() = fc.daily.low.getOrElse(todayIndex) { Float.NaN }
+
+    // ---- the day in a line ----
+
+    /** The day's sentence, in parts the page puts into words (so the words stay in the string resources). */
+    sealed interface Line {
+        /** "Partly cloudy, 30° around Dhuhr." (+ a wet or dusty spell after a prayer) */
+        data class Day(val kind: SkyKind, val peak: Float, val near: Prayer, val spell: Spell?) : Line
+        /** "Clear tonight, 22° by Fajr." */
+        data class Night(val kind: SkyKind, val byFajr: Float, val spell: Spell?) : Line
+    }
+    /** Rain or dust coming: [kind] RAIN or HAZE, [after] the prayer it follows (null: before Fajr). */
+    data class Spell(val kind: SkyKind, val after: Prayer?)
+
+    fun line(): Line {
+        val sunset = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(zone).toLocalDate() == today }?.second
+        val fajr = prayers.firstOrNull { it.first == Prayer.FAJR && it.second > now }?.second
+        val nightNow = sunset == null || now >= sunset || (fajr != null && fajr.atZone(zone).toLocalDate() == today)
+        val until = if (nightNow) (fajr ?: now.plusSeconds(10 * 3600)) else sunset!!
+        val spell = spell(now, if (nightNow) until else now.plusSeconds(14 * 3600))
+        if (nightNow) return Line.Night(ruling(now, until), h.at(h.temperature, until.epochSecond), spell)
+        // the day's warmest hour still to come, and the prayer nearest it
+        var peakT = Float.NEGATIVE_INFINITY; var peakAt = now.epochSecond
+        var t = now.epochSecond
+        while (t <= sunset.epochSecond) { val v = h.at(h.temperature, t); if (v > peakT) { peakT = v; peakAt = t }; t += 3600 }
+        val near = prayers.filter { it.first.isPrayer }.minBy { abs(it.second.epochSecond - peakAt) }.first
+        return Line.Day(ruling(now, sunset), peakT, near, spell)
+    }
+
+    /** The first rain (a chance of 40% or more, or rain falling) or dust in the hours from [a] to [b], with the prayer it comes after. */
+    fun spell(a: Instant, b: Instant): Spell? {
+        var t = a.epochSecond + 3600
+        while (t <= b.epochSecond) {
+            val i = h.hourOf(t)
+            val wet = h.rainChance.getOrElse(i) { 0f } >= 40f || h.rain.getOrElse(i) { 0f } >= 0.2f
+            val dusty = (fc.air?.at(fc.air.dust, t) ?: 0f) >= DUSTY && coverOfHour(i) < 50f
+            if (wet || dusty) return Spell(if (wet) SkyKind.RAIN else SkyKind.HAZE, prayerBefore(Instant.ofEpochSecond(t)))
+            t += 3600
+        }
+        return null
+    }
+    fun prayerBefore(t: Instant): Prayer? = prayers.lastOrNull { it.first.isPrayer && it.second <= t && it.second.atZone(zone).toLocalDate() == t.atZone(zone).toLocalDate() }?.first
+
+    // ---- the hours ----
+
+    /** A column of the hourly row: an hour, the moment now, a prayer or a sunrise (its own column, between the hours). */
+    data class Column(val at: Instant, val kind: Kind, val prayer: Prayer? = null) { enum class Kind { NOW, HOUR, PRAYER, SUNRISE, SUNSET } }
+
+    fun columns(hours: Int = 24): List<Column> {
+        val start = now.epochSecond / 3600 * 3600
+        val end = Instant.ofEpochSecond(start + hours * 3600L)
+        val out = mutableListOf(Column(now, Column.Kind.NOW))
+        for (k in 1..hours) out += Column(Instant.ofEpochSecond(start + k * 3600L), Column.Kind.HOUR)
+        for ((p, t) in prayers) if (t > now.plusSeconds(60) && t < end) out += when (p) {
+            Prayer.SHURUQ -> Column(t, Column.Kind.SUNRISE, p)
+            else -> Column(t, Column.Kind.PRAYER, p)
+        }
+        // an hour within ten minutes of a prayer gives way to it (the row is not two columns for one moment)
+        val marks = out.filter { it.kind == Column.Kind.PRAYER || it.kind == Column.Kind.SUNRISE }
+        return out.filterNot { c -> c.kind == Column.Kind.HOUR && marks.any { abs(it.at.epochSecond - c.at.epochSecond) < 600 } }.sortedBy { it.at }
+    }
+    fun temperatureAt(t: Instant): Float = h.at(h.temperature, t.epochSecond)
+    fun rainChanceAt(t: Instant): Float = h.rainChance.getOrElse(h.hourOf(t.epochSecond)) { Float.NaN }
+
+    // ---- insights: one line each ----
+
+    sealed interface Insight {
+        data class Rain(val from: Instant, val chance: Int) : Insight
+        data class Dust(val from: Instant, val until: Instant, val now: Boolean) : Insight
+        data class Sunset(val at: Instant, val maghrib: Instant) : Insight
+        data class Tomorrow(val warmer: Int, val windy: Boolean) : Insight
+        data class Uv(val from: Instant, val until: Instant) : Insight
+    }
+
+    fun insights(): List<Insight> {
+        val out = mutableListOf<Insight>()
+        // rain in the next 24 hours
+        run {
+            var t = now.epochSecond / 3600 * 3600
+            repeat(24) { t += 3600; val i = h.hourOf(t); val c = h.rainChance.getOrElse(i) { 0f }
+                if (c >= 40f) { out += Insight.Rain(Instant.ofEpochSecond(t), (c / 10f).roundToInt() * 10); return@run } }
+        }
+        // dust in the next 14 hours
+        fc.air?.let { air ->
+            var from: Long? = null; var until: Long? = null
+            var t = now.epochSecond / 3600 * 3600
+            for (k in 0..14) {
+                val dusty = air.at(air.dust, t) >= DUSTY
+                if (dusty) { if (from == null) from = t; until = t + 3600 } else if (from != null) break
+                t += 3600
+            }
+            if (from != null) out += Insight.Dust(Instant.ofEpochSecond(maxOf(from, now.epochSecond)), Instant.ofEpochSecond(until!!), from <= now.epochSecond)
+        }
+        // strong sun still to come today
+        run {
+            var from: Long? = null; var until: Long? = null
+            var t = now.epochSecond / 3600 * 3600
+            for (k in 0..12) { val uv = h.uv.getOrElse(h.hourOf(t)) { 0f }
+                if (uv >= 6f) { if (from == null) from = t; until = t + 3600 } else if (from != null) break
+                t += 3600 }
+            if (from != null) out += Insight.Uv(Instant.ofEpochSecond(maxOf(from, now.epochSecond)), Instant.ofEpochSecond(until!!))
+        }
+        // sunset beside Maghrib, while the day lasts
+        val i = todayIndex
+        val maghrib = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(zone).toLocalDate() == today }?.second
+        if (i >= 0 && maghrib != null && now.epochSecond < fc.daily.sunset[i]) out += Insight.Sunset(Instant.ofEpochSecond(fc.daily.sunset[i]), maghrib)
+        // tomorrow against today
+        if (i >= 0 && i + 1 < fc.daily.size) {
+            val d = (fc.daily.high[i + 1] - fc.daily.high[i]).roundToInt()
+            out += Insight.Tomorrow(if (abs(d) < 2) 0 else d, fc.daily.windMax[i + 1] >= 28f)
+        }
+        return out
+    }
+
+    // ---- the days ----
+
+    data class Day(val date: LocalDate, val low: Float, val high: Float, val rainChance: Float, val dayKind: SkyKind, val nightKind: SkyKind, val yesterday: Boolean, val today: Boolean)
+
+    fun days(): List<Day> = (0 until fc.daily.size).mapNotNull { j ->
+        val date = fc.daily.date[j]
+        if (date < today.minusDays(1)) return@mapNotNull null
+        val code = fc.daily.code[j]
+        val dk = codeKind(code)
+        // a dry day's sign is its daytime cloud (the code is the day's worst hour); its night, the hours after Isha
+        val start = date.atStartOfDay(zone).toInstant()
+        val hasHours = start.epochSecond + 9 * 3600 >= h.time[0] && start.epochSecond + 28 * 3600 <= h.time[h.size - 1]
+        val day = if (hasHours && dk in DRY) ruling(start.plusSeconds(9 * 3600), start.plusSeconds(15 * 3600)) else dk
+        val night = if (hasHours) ruling(start.plusSeconds(20 * 3600), start.plusSeconds(28 * 3600)) else if (dk in DRY) SkyKind.CLEAR else dk
+        Day(date, fc.daily.low[j], fc.daily.high[j], fc.daily.rainChance[j], day, night, date == today.minusDays(1), date == today)
+    }
+
+    // ---- the details ----
+
+    val aqi: Float get() = fc.air?.let { it.at(it.usAqi, now.epochSecond) } ?: Float.NaN
+    val uv: Float get() = h.at(h.uv, now.epochSecond)
+    val humidity: Float get() = h.at(h.humidity, now.epochSecond)
+    val dewPoint: Float get() = h.at(h.dewPoint, now.epochSecond)
+    val wind: Float get() = h.at(h.wind, now.epochSecond)
+    val gusts: Float get() = h.at(h.gusts, now.epochSecond)
+    val windFrom: Float get() = h.windFrom.getOrElse(h.hourOf(now.epochSecond)) { 0f }
+    val visibilityKm: Float get() = h.visibility.getOrElse(h.hourOf(now.epochSecond)) { Float.NaN } / 1000f
+    val dustNow: Float get() = fc.air?.let { it.at(it.dust, now.epochSecond) } ?: Float.NaN
+    val pressure: Float get() = h.at(h.pressure, now.epochSecond)
+    /** The pressure's change over the last three hours (hPa). */
+    val pressureTrend: Float get() = pressure - h.at(h.pressure, now.epochSecond - 3 * 3600)
+    /** When dust picks up in the next 12 hours (not already dusty), or null. */
+    val dustRises: Instant? get() {
+        val air = fc.air ?: return null
+        if (air.at(air.dust, now.epochSecond) >= DUSTY) return null
+        var t = now.epochSecond / 3600 * 3600
+        repeat(12) { t += 3600; if (air.at(air.dust, t) >= DUSTY) return Instant.ofEpochSecond(t) }
+        return null
+    }
+
+    companion object {
+        /** Dust near the ground (µg/m³) above which the air is dusty to the eye (CAMS's dust; a fresh breeze in the desert reaches it). */
+        const val DUSTY = 60f
+        /** The sky covered as seen, from the low, middle and high cloud (each 0–100). */
+        fun seen(low: Float, mid: Float, high: Float): Float = max(low, max(mid * 0.9f, high * 0.4f))
+        private val DRY = setOf(SkyKind.CLEAR, SkyKind.PARTLY, SkyKind.MOSTLY, SkyKind.CLOUDY, SkyKind.HAZE)
+        fun codeKind(code: Int): SkyKind = when (code) {
+            0, 1 -> SkyKind.CLEAR; 2 -> SkyKind.PARTLY; 3 -> SkyKind.CLOUDY; 45, 48 -> SkyKind.FOG
+            in 51..57 -> SkyKind.DRIZZLE; in 61..67 -> SkyKind.RAIN; in 71..77, 85, 86 -> SkyKind.SNOW; in 80..82 -> SkyKind.SHOWERS
+            95, 96, 99 -> SkyKind.THUNDER; else -> SkyKind.CLOUDY
+        }
+    }
+}

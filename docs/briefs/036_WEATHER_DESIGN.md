@@ -325,3 +325,35 @@ What Minhad does in it (prototype: `tools/weather/proto`, opened on a stand-in h
 Not decided yet: whether the ⋯ menu holds anything beyond language; the 48-hour view behind "48-hour forecast";
 how the band looks when the real weather (rain, dust) is drawn into the sky by the app rather than these fixed
 frames (they show one partly cloudy day).
+
+## Round 5 (9 December 2026): checked against the apps' real screens
+
+The owner asked for proof that the best apps were really studied. The earlier report was built from written reviews
+only, and round 4's "what each app gave" was partly from memory. This round, the real screenshots of 16 apps were
+opened on their official store pages and read one by one (Samsung Weather from SammyGuru's April 2026 phone
+screenshots and SammyFans' gallery, as it is not in the Play Store). The pictures and notes are outside the repository
+(store screenshots are not ours to publish): `ProjectMinhad/reports/Weather apps seen - proof.pdf`, made from
+`ProjectMinhad/research_notes/Weather app screens/proof.html`.
+
+Corrections to round 4:
+- **Samsung's scenery does not end in a flat colour.** The scene is in the top ~40% on opening, and its sky carries
+  on behind see-through glass cards; the land shows through them lower down; the place pill stays pinned.
+- **Sun and Moon.** Samsung has a Sun card (a wave with the Sun on it, sunrise, sunset) and a separate Moon card (a
+  real Moon picture, phase name, moonrise, moonset). Today Weather lists the next phases with dates.
+- **The interactive scenery's model is YoWindow** (10M+ downloads, 4.8★): drag a marker along the hours, the whole
+  scene goes to that hour, the readout shows that time, and the time *stays* until "← LIVE" is tapped.
+
+What changes in Minhad:
+- Detail tiles follow Samsung: small label with icon → one plain verdict ("Lower than yesterday", "The air is dry")
+  → the big number → a small gauge.
+- Below the band, the sky continues behind see-through cards.
+- A Sun card and a Moon card (the Moon as drawn by Minhad, phase, % lit, Hijri date, moonrise, moonset, the next
+  four phases); tapping the Moon card opens Minhad's Moon page.
+- Drag the sky or the hourly row to any time; letting go keeps that time; a "Now" pill returns (was: glide back).
+- Touch an hour or a prayer column for a small panel of that hour's details (Mercury).
+- Kept, now with evidence: the prayers as columns in the hours (CARROT, Mercury and The Weather Channel put sunset in
+  the row the same way); one sentence over the hours (Samsung, Google, The Weather Channel, Hello Weather); one-line
+  insights (Samsung, Google, WetterOnline), with "Rain starting at …" added; yesterday first and shared-scale
+  heat-coloured range bars with a now dot (Samsung, Apple, CARROT).
+- Not taken: people and buildings in the scene (Minhad: nature only), AI-written summaries, news, pollen, radar (no
+  free radar for the Gulf without a server: an honest gap).

@@ -36,6 +36,8 @@ class AppContainer(private val app: Application) {
     val world = com.noor.app.data.WorldStore(app, gazetteer)
     val location = LocationRepository(app, settings, gazetteer, world)
     val timetables = OfficialTimetables(app)
+    /** (0.36) Real weather (Open-Meteo), when its switch is on. */
+    val weather = com.noor.app.weather.WeatherRepository(app)
     // (0.35 bug hunt) With no handler, an error in any of the app's own jobs (a locate search, a refresh, a settings write
     // that failed) closed the whole app. Each job's own code handles what it expects; what slips through is logged.
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->

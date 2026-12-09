@@ -185,6 +185,13 @@ data class AppSettings(
     /** The stars and the Milky Way stand where they truly are for the place and time. Off: the finest night sky (0.11). */
     val trueStars: Boolean = false,
     /**
+     * (0.36) Real weather: the phone fetches the weather where the prayer times are for (Open-Meteo), the home screen
+     * shows the degrees, and tapping them opens Minhad's weather page. Off (default): nothing is fetched or shown.
+     */
+    val realWeather: Boolean = false,
+    /** (0.36) Temperatures in °F instead of °C. */
+    val fahrenheit: Boolean = false,
+    /**
      * (0.35) The prayer of Dawud counted on the night from Isha to Fajr (another recognised view, al-'Abbad), instead of
      * the default: the night's half and sixths from Maghrib, as Ibn Baz and Ibn 'Uthaymin count them (docs/DUA_TIMES.md 3.4).
      */

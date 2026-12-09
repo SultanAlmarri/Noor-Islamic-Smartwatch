@@ -91,6 +91,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setSkyGraphics(v: com.noor.app.data.SkyGraphics) = viewModelScope.launch { repo.setSkyGraphics(v) }
     fun setSeasons(on: Boolean) = viewModelScope.launch { repo.setSeasons(on) }
     fun setTrueStars(on: Boolean) = viewModelScope.launch { repo.setTrueStars(on) }
+    fun setFahrenheit(on: Boolean) = viewModelScope.launch { repo.setFahrenheit(on) }
+    /** (0.36) Off forgets the weather kept on the phone. */
+    fun setRealWeather(on: Boolean) = viewModelScope.launch {
+        repo.setRealWeather(on)
+        val app = getApplication<android.app.Application>() as com.noor.app.NoorApplication
+        if (!on) app.container.weather.clear()
+    }
     fun setSunPathShown(on: Boolean) = viewModelScope.launch { repo.setSunPathShown(on) }
     fun setVibration(on: Boolean) = viewModelScope.launch { repo.setVibration(on) }
     fun completeOnboarding() = viewModelScope.launch { repo.setOnboardingDone() }
