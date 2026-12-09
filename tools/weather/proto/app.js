@@ -45,7 +45,9 @@ const S = AR ? {
   insDust: 'الغبار', insDustV: (a, b) => `في الأجواء ${a} – ${b}`, insDustNow: b => `في الأجواء الآن حتى ${b}`,
   insSun: 'الغروب', insSunV: (s, m) => `${s}، قبل المغرب بـ${digits(m)} د`,
   insTom: 'غدًا', insTomV: (d, w) => (d === 0 ? 'مشابه لليوم' : `أبرد بنحو ${digits(Math.abs(d))}°`.replace('أبرد', d < 0 ? 'أبرد' : 'أدفأ')) + (w ? ' مع رياح نشطة' : ''),
-  newMoon: 'محاق', fullMoon: 'البدر ٢٤ ديسمبر',
+  moon: 'القمر', moonPh: ['محاق', 'هلال متزايد', 'تربيع أول', 'أحدب متزايد', 'بدر', 'أحدب متناقص', 'تربيع ثانٍ', 'هلال متناقص'], lit: p => `مضاء ${p}`, age: d => `عمره ${d} يوم`,
+  moonrise: 'شروق القمر', moonset: 'غروب القمر', dist: 'المسافة', moonNow: 'الآن', below: 'تحت الأفق', up: (dir, h) => `${dir} · ارتفاع ${h}°`,
+  qName: ['محاق', 'تربيع أول', 'بدر', 'تربيع ثانٍ'], months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], dirs: ['ش', 'ش ق', 'ق', 'ج ق', 'ج', 'ج غ', 'غ', 'ش غ'],
   air: 'جودة الهواء', aqiWord: ['جيدة', 'مقبولة', 'غير صحية للحساسين', 'غير صحية', 'غير صحية جدًا', 'خطرة'], dustRise: p => `يزداد الغبار ${p}`,
   uv: 'الأشعة فوق البنفسجية', uvWord: ['منخفضة', 'متوسطة', 'مرتفعة', 'مرتفعة جدًا', 'شديدة'],
   feelsT: 'الإحساس', feelsWord: ['قريبة من الفعلية', 'أبرد من الفعلية', 'أدفأ من الفعلية'],
@@ -53,7 +55,7 @@ const S = AR ? {
   hum: 'الرطوبة', dew: t => `نقطة الندى ${t}`, vis: 'مدى الرؤية', visWord: ['صافٍ', 'غبار خفيف', 'مغبر', 'ضعيف'],
   pres: 'الضغط', presWord: { rising: 'يرتفع', falling: 'ينخفض', steady: 'ثابت' }, sea: 'البحر', waves: h => `الموج ${digits(h)} م`,
   sources: 'Open-Meteo (ECMWF) · كوبرنيكوس (CAMS)', updated: t => `حُدّث ${t}`, kmh: 'كم/س', km: 'كم', hPa: 'هكتوباسكال',
-  date: 'الأربعاء <span>٩ ديسمبر ٢٠٢٦</span>', hijri: '٢٩ جمادى الآخرة ١٤٤٨ هـ', inX: d => `بعد ${d}`, nav: ['اليوم', 'القبلة', 'الأذان', 'الإعدادات'],
+  date: 'الأربعاء <span>٩ ديسمبر ٢٠٢٦</span>', hijri: '٢٩ جمادى الآخرة ١٤٤٨ هـ', hijriShort: '٢٩ جمادى الآخرة', inX: d => `بعد ${d}`, nav: ['اليوم', 'القبلة', 'الأذان', 'الإعدادات'],
   tap: t => `اضغط ⁦${t}⁩ في الأعلى لفتح الطقس`, lang: 'English', homeLink: 'الشاشة الرئيسية',
 } : {
   place: 'Dubai', yesterday: 'Yesterday', today: 'Today', now: 'Now', fajr: 'Fajr', shuruq: 'Shuruq', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha',
@@ -66,7 +68,9 @@ const S = AR ? {
   insDust: 'Dust', insDustV: (a, b) => `In the air ${a} – ${b}`, insDustNow: b => `In the air now, until ${b}`,
   insSun: 'Sunset', insSunV: (s, m) => `${s}, ${m} min before Maghrib`,
   insTom: 'Tomorrow', insTomV: (d, w) => (d === 0 ? 'Much the same' : `About ${Math.abs(d)}° ${d < 0 ? 'cooler' : 'warmer'}`) + (w ? ' and windy' : ''),
-  newMoon: 'New moon', fullMoon: 'Full moon 24 Dec',
+  moon: 'Moon', moonPh: ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'], lit: p => `${p} lit`, age: d => `${d} days old`,
+  moonrise: 'Moonrise', moonset: 'Moonset', dist: 'Distance', moonNow: 'Now', below: 'Below the horizon', up: (dir, h) => `${dir}, ${h}° up`,
+  qName: ['New moon', 'First quarter', 'Full moon', 'Last quarter'], months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dirs: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
   air: 'Air quality', aqiWord: ['Good', 'Moderate', 'Unhealthy for sensitive groups', 'Unhealthy', 'Very unhealthy', 'Hazardous'], dustRise: p => `Dust rises ${p}`,
   uv: 'UV index', uvWord: ['Low', 'Moderate', 'High', 'Very high', 'Extreme'],
   feelsT: 'Feels like', feelsWord: ['Close to actual', 'Cooler than actual', 'Warmer than actual'],
@@ -74,7 +78,7 @@ const S = AR ? {
   hum: 'Humidity', dew: t => `Dew point ${t}`, vis: 'Visibility', visWord: ['Clear', 'Light dust', 'Hazy', 'Poor'],
   pres: 'Pressure', presWord: { rising: 'Rising', falling: 'Falling', steady: 'Steady' }, sea: 'Sea', waves: h => `Waves ${h} m`,
   sources: 'Open-Meteo (ECMWF) · Copernicus (CAMS)', updated: t => `Updated ${t}`, kmh: 'km/h', km: 'km', hPa: 'hPa',
-  date: 'Wed <span>9 Dec 2026</span>', hijri: '29 Jumada al-Akhirah 1448 AH', inX: d => `in ${d}`, nav: ['Today', 'Qibla', 'Adhan', 'Settings'],
+  date: 'Wed <span>9 Dec 2026</span>', hijri: '29 Jumada al-Akhirah 1448 AH', hijriShort: '29 Jumada al-Akhirah', inX: d => `in ${d}`, nav: ['Today', 'Qibla', 'Adhan', 'Settings'],
   tap: t => `Tap ${t} at the top to open the weather`, lang: 'العربية', homeLink: 'Home screen',
 };
 
@@ -167,7 +171,8 @@ function paint(t, force) {
 }
 
 // ---- small drawings ----
-const ic = (path, sz = 15, sw = 1.6) => `<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+function ic(path, sz = 15, sw = 1.6) { return `<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`; }
+const ic_ = (path, sz = 15, sw = 1.6) => `<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 const KAABA = 'M4,7.2 L12,4 L20,7.2 L12,10.4 Z M3.4,8.3 L11.4,11.5 L11.4,21 L3.4,17.8 Z M12.6,11.5 L20.6,8.3 L20.6,17.8 L12.6,21 Z M3.4,10.6 L11.4,13.8 L11.4,15 L3.4,11.8 Z M12.6,13.8 L20.6,10.6 L20.6,11.8 L12.6,15 Z';
 const kaaba = (sz = 16, fill = '#fff') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24"><path d="${KAABA}" fill="${fill}" fill-rule="evenodd"/></svg>`;
 const pin = `<svg width="15" height="18" viewBox="0 0 15 18"><path d="M7.5 1A6 6 0 0 0 1.5 7c0 4.3 6 10 6 10s6-5.7 6-10a6 6 0 0 0-6-6z" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="7.5" cy="7" r="2.2" fill="#fff"/></svg>`;
@@ -301,7 +306,33 @@ let html = '';
   const [bn, bt] = before || NOW >= SUNSET ? [before ? S.sunset : S.sunrise, big] : [S.sunrise, big];
   html += `<div class="card"><div class="label">${ICONS.sunset}${bn}</div><div class="sunrow"><div><div class="big">${clock(bt, false)}<small>${AMPM(bt)}</small></div>
     <div class="sub">${before ? S.sunrise : S.sunset} ${clock(other)}</div></div><div style="${AR ? 'transform:scaleX(-1)' : ''}">${arc}</div></div>
-    <div class="moonrow"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#252b3b" stroke="rgba(255,255,255,0.45)" stroke-width="1"/></svg><span>${S.newMoon}</span><span class="end">${S.fullMoon}</span></div></div>`;
+    </div>`;
+}
+// 4b. the Moon: Minhad computes it itself, offline (here: moon.js; in the app: core/prayer's astronomy)
+{
+  const LAT = 25.2048, LON = 55.2708, TZ = 4, day0 = Date.UTC(2026, 11, 9) - TZ * 3600000, nowMs = day0 + NOW * 3600000;
+  const s = MOON.sky(nowMs, LAT, LON), m = s.m, rs = MOON.riseSet(day0, LAT, LON);
+  const e = m.elong, ph = e < 7 || e >= 353 ? 0 : e < 83 ? 1 : e < 97 ? 2 : e < 173 ? 3 : e < 187 ? 4 : e < 263 ? 5 : e < 277 ? 6 : 7;
+  const loc = ms => (ms - day0) / 3600000, dmy = ms => { const d = new Date(ms + TZ * 3600000); return AR ? `${digits(d.getUTCDate())} ${S.months[d.getUTCMonth()]}` : `${d.getUTCDate()} ${S.months[d.getUTCMonth()]}`; };
+  // the Moon as it looks: the lit side towards the Sun (on the right while it waxes, seen from the north), the terminator an ellipse
+  const disc = (illum, waxing, r) => {
+    const w = r * Math.abs(2 * illum - 1), lit = waxing ? 1 : 0, gib = illum > 0.5 ? 1 : 0;
+    const d = illum < 0.005 ? '' : illum > 0.995 ? `M${r} 0 A${r} ${r} 0 1 1 ${r} ${2 * r} A${r} ${r} 0 1 1 ${r} 0Z`
+      : `M${r} 0 A${r} ${r} 0 0 ${lit} ${r} ${2 * r} A${w} ${r} 0 0 ${lit ^ gib ^ 1 ? 1 : 0} ${r} 0Z`;
+    return `<svg width="${2 * r + 4}" height="${2 * r + 4}" viewBox="-2 -2 ${2 * r + 4} ${2 * r + 4}" style="flex:none">
+      <defs><radialGradient id="mg${r}" cx="0.42" cy="0.4" r="0.7"><stop offset="0" stop-color="#FFF8E4"/><stop offset="1" stop-color="#D9CFB6"/></radialGradient></defs>
+      <circle cx="${r}" cy="${r}" r="${r}" fill="#1b2130"/><circle cx="${r}" cy="${r}" r="${r}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+      ${d ? `<path d="${d}" fill="url(#mg${r})"/>` : ''}</svg>`;
+  };
+  const age = (nowMs - MOON.lastNew(nowMs)) / 86400000;
+  const next = MOON.phases(nowMs, 4);
+  const where = s.alt > 0 ? S.up(S.dirs[Math.round(s.az / 45) % 8], r0(s.alt)) : S.below;
+  const tm = h => h === null ? '—' : clock(loc(h));
+  html += `<div class="card"><div class="label">${ic('<path d="M12.5 10.2A5.5 5.5 0 0 1 5.8 3.5a5.5 5.5 0 1 0 6.7 6.7z"/>')}${S.moon}</div>
+    <div class="mtop">${disc(m.illum, e < 180, 30)}<div><div class="big">${S.moonPh[ph]}</div><div class="sub">${S.lit(pct(Math.round(m.illum * 100)))} · ${S.hijriShort}</div></div></div>
+    <div class="mcells"><div><div class="k">${S.moonrise}</div><div class="v">${tm(rs.rise)}</div></div><div><div class="k">${S.moonset}</div><div class="v">${tm(rs.set)}</div></div>
+      <div><div class="k">${S.moonNow}</div><div class="v">${where}</div></div><div><div class="k">${S.dist}</div><div class="v">${digits(Math.round(m.dist / 100) * 100 === 0 ? 0 : (Math.round(m.dist / 100) * 100).toLocaleString('en-US'))} ${S.km}</div></div></div>
+    <div class="mstrip">${next.map(p => `<div>${disc([0, 0.5, 1, 0.5][p.q / 90], p.q < 180, 13)}<b>${dmy(p.t)}</b><span>${S.qName[p.q / 90]}</span></div>`).join('')}</div></div>`;
 }
 // 5. details: a value, its word, a small drawing; no sentences
 {

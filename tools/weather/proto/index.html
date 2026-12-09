@@ -108,6 +108,14 @@ html[dir=rtl] .bar b { margin-left: 0; margin-right: -6px; }
 .big { font-size: 30px; font-weight: 400; line-height: 1.1; letter-spacing: -0.3px; }
 .big small { font-size: 16px; font-weight: 500; margin-inline-start: 5px; letter-spacing: 0; }
 .sub { font-size: 14px; color: var(--t2); margin-top: 3px; }
+.mtop { display: flex; align-items: center; gap: 16px; margin-top: 10px; }
+.mtop .big { margin: 0; }
+.mcells { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+.mcells .k { font-size: 12.5px; color: var(--t2); }
+.mcells .v { font-size: 17px; font-weight: 500; margin-top: 1px; white-space: nowrap; }
+.mstrip { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+.mstrip > div { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; color: var(--t2); text-align: center; }
+.mstrip b { font-weight: 600; color: #fff; font-size: 12.5px; }
 .moonrow { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14.5px; }
 .moonrow .end { margin-inline-start: auto; color: var(--t2); font-size: 13.5px; }
 /* details */
@@ -195,5 +203,6 @@ html[dir=rtl] .meter b { margin-left: 0; margin-right: -6px; }
 </div>
 <script src="data/data.js"></script>
 <script src="signs.js"></script>
+<script src="moon.js"></script>
 <script src="app.js"></script>
 </body></html>
