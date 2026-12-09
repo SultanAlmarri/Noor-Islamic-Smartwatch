@@ -1298,4 +1298,30 @@
     <string name="wx_about_pressure">الضغط الجوي عند مستوى البحر. الضغط الثابت أو المرتفع يعني عادة جوًا مستقرًا، والهبوط السريع يسبق غالبًا الرياح أو المطر.</string>
     <string name="wx_about_air">مؤشر جودة الهواء الأمريكي يجمع الجسيمات الدقيقة والغبار والغازات. في الخليج يرفعه الغبار أكثر من غيره، عبر الجسيمات الأكبر (PM10).</string>
     <string name="wx_about_sun">ارتفاع الشمس الحقيقي خلال اليوم في مكانك، كما يحسبه منهاد. العلامات الذهبية هي أوقات الصلاة: الفجر والعشاء حين تكون الشمس تحت الأفق بكثير، والعصر حين تطول الظلال.</string>
+    <!-- (0.36, plan 036 places) Saved places to swipe between, and the forecast's confidence (ECMWF's ensemble). -->
+    <string name="wx_pl_prayer_place">مكان المواقيت</string>
+    <string name="wx_pl_manage">أماكن الطقس</string>
+    <string name="wx_pl_title">الأماكن</string>
+    <string name="wx_pl_close">إغلاق</string>
+    <string name="wx_pl_intro">يُفتح الطقس على مكان مواقيت صلاتك. أضف أماكن أخرى لتنتقل إلى طقسها بالسحب، وتبقى مواقيت صلاتك كما هي.</string>
+    <string name="wx_pl_add_hint">أضف مدينة أو بلدة</string>
+    <string name="wx_pl_full">حتى %1$s أماكن. احذف مكانًا لتضيف غيره.</string>
+    <string name="wx_pl_already">هذا المكان موجود في أماكنك.</string>
+    <string name="wx_pl_up">نقل %1$s إلى أعلى</string>
+    <string name="wx_pl_down">نقل %1$s إلى أسفل</string>
+    <string name="wx_pl_remove">إزالة %1$s</string>
+    <string name="wx_pl_local_time">التوقيت المحلي %1$s</string>
+    <string name="wx_pl_page_of">%1$s، المكان %2$s من %3$s</string>
+    <string name="wx_pl_fetching">جارٍ جلب طقسه…</string>
+    <string name="wx_pl_none_yet">لا توقعات بعد. تصل حين يتصل الهاتف بالإنترنت.</string>
+    <string name="wx_pl_prayers_note">مواقيت الصلاة في هذه الصفحة مواقيت %1$s، محسوبة كما يحسبها منهاد هناك. ولا تتغير مواقيت صلاتك ولا تنبيهاتك.</string>
+    <string name="wx_pl_privacy">الأماكن المضافة للطقس فقط. حين تنظر إلى أحدها يُرسَل موقعه، مقرّبًا إلى نحو %1$s كيلومترات، إلى Open-Meteo.</string>
+    <string name="wx_cf_title">مدى يقين التوقعات</string>
+    <string name="wx_cf_agree_rain">التوقعات متفقة: مطر</string>
+    <string name="wx_cf_agree_dry">التوقعات متفقة: لا مطر</string>
+    <string name="wx_cf_unsure_rain">غير مؤكد: %1$s من التوقعات تأتي بالمطر</string>
+    <string name="wx_cf_unsure_high">غير مؤكد: العظمى بين %1$s و%2$s</string>
+    <string name="wx_cf_rain_of">%1$s من %2$s توقعًا تأتي بمليمتر من المطر على الأقل</string>
+    <string name="wx_cf_high_between">تضع أغلب التوقعات العظمى بين %1$s و%2$s</string>
+    <string name="wx_cf_about">يقرأ منهاد أيضًا %1$s نسخة من توقعات المركز الأوروبي (ECMWF)، تبدأ كلٌّ منها بفرق طفيف: حيث تتفق يكون التوقع أوثق، والشريط الباهت خلف درجات الحرارة يُظهر مدى تباعد أغلبها.</string>
 </resources>

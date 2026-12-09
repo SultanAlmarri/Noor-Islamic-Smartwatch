@@ -95,6 +95,16 @@ internet connection, the service you connect to sees your device's IP address.
    Copernicus CAMS, `marine-api.open-meteo.com` for the sea), together with the app's name and version, about every
    30 minutes while the home screen is open. The answer is kept on your device only. Turning the switch off stops it
    and deletes the kept forecast.
+   **Other places on the weather page** (only those you add yourself, up to nine): the list is kept on your device
+   only. When you look at one of these places' weather, its position, rounded to about 5 km (0.05 degrees), and its
+   time zone are sent to the same Open-Meteo services, with the app's name and version, at most about every 30 minutes
+   while you look at it. Nothing is sent for a place you do not look at, and these places never change your prayer
+   times, your alerts or what the home screen shows.
+   **How sure the forecast is** (the faint band and the "Forecasts agree" lines on the weather page): the same rounded
+   position and time zone, of the place of your prayer times and of each added place you look at, are sent to
+   Open-Meteo's Ensemble service (`ensemble-api.open-meteo.com`, ECMWF's 51-run ensemble), at most once every 6 hours
+   for each place, while the weather page is open. Turning the switch off deletes what was kept of the added places'
+   weather and of the ensembles (the list of places stays until you remove the places).
    **The weather map** (on the weather page, with the switch on): to draw the weather over the area on screen, the
    corners of that area and a grid of points across it (at least about 10 km apart) are sent to the same Open-Meteo
    services, when the map card is shown and when you move the map, at most once an hour for the same area. The map
@@ -279,6 +289,15 @@ Minhad · minhad.app@gmail.com
    (‏`api.open-meteo.com` للتوقعات، و‏`air-quality-api.open-meteo.com` لجودة الهواء والغبار من Copernicus CAMS،
    و‏`marine-api.open-meteo.com` للبحر)، مع اسم التطبيق وإصداره، كل 30 دقيقة تقريبًا ما دامت الشاشة الرئيسية مفتوحة.
    ويُحفظ الرد على جهازك فقط. وإيقاف المفتاح يوقف ذلك ويحذف التوقعات المحفوظة.
+   **أماكن أخرى في صفحة الطقس** (التي تضيفها أنت فقط، حتى تسعة أماكن): تُحفظ قائمتها على جهازك فقط. وحين تنظر إلى طقس
+   أحد هذه الأماكن يُرسَل موقعه، مقرّبًا إلى نحو 5 كيلومترات (0.05 درجة)، ومنطقته الزمنية إلى خدمات Open-Meteo نفسها،
+   مع اسم التطبيق وإصداره، مرة كل 30 دقيقة تقريبًا على الأكثر ما دمت تنظر إليه. ولا يُرسَل شيء عن مكان لا تنظر إليه،
+   ولا تغيّر هذه الأماكن مواقيت صلاتك ولا تنبيهاتك ولا ما تعرضه الشاشة الرئيسية.
+   **مدى يقين التوقعات** (الشريط الباهت وعبارات «التوقعات متفقة» في صفحة الطقس): يُرسَل الموقع المقرّب نفسه ومنطقته
+   الزمنية، للمكان الذي تُحسب له مواقيت صلاتك ولكل مكان مضاف تنظر إليه، إلى خدمة المجموعات في Open-Meteo
+   (‏`ensemble-api.open-meteo.com`، مجموعة المركز الأوروبي ECMWF ذات الـ51 نسخة)، مرة كل 6 ساعات على الأكثر لكل مكان،
+   ما دامت صفحة الطقس مفتوحة. وإيقاف المفتاح يحذف ما حُفظ من طقس الأماكن المضافة ومن المجموعات (وتبقى قائمة الأماكن
+   حتى تحذفها).
    **خريطة الطقس** (في صفحة الطقس، والمفتاح مشغّل): لرسم الطقس فوق المنطقة الظاهرة على الشاشة تُرسَل حدود تلك المنطقة
    وشبكة من النقاط فيها (يفصل بينها 10 كيلومترات على الأقل تقريبًا) إلى خدمات Open-Meteo نفسها، عند ظهور بطاقة الخريطة
    وعند تحريك الخريطة، ومرة في الساعة على الأكثر للمنطقة نفسها. وتُحمَّل الخريطة نفسها (السواحل والحدود والطرق وأسماء

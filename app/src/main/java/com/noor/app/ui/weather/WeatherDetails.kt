@@ -255,6 +255,7 @@ private fun DetailBody(open: Opened, r: WeatherReading, units: WxUnits, point: G
         Stats(d, sp, day, r, units, hours)
     }
     Extra(d, day, r, units, qibla)
+    if (d == Detail.TEMP || d == Detail.RAIN) ConfidenceCard(d == Detail.RAIN, day, r, units)   // (Plan 036 places) ConfidenceUi.kt
     Week(d, sp, day, days, r, units, point, onDay)
     Card(padding = 16.dp) {
         CardLabel(stringResource(R.string.wx_d_about))

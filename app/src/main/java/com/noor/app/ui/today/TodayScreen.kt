@@ -445,6 +445,9 @@ fun TodayContent(
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.noor.app.ui.weather.WeatherNav.open.value = false } }
     val wxOpenState = animateFloatAsState(if (wxOpenTarget) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = 220f), label = "weather")
     val wxVisible by remember { androidx.compose.runtime.derivedStateOf { wxOpenTarget || wxOpenState.value > 0.001f } }
+    // (Plan 036 places) The weather's places, swiped between: the prayer place first, then those the user added
+    // (ui/weather/PlacesWeather.kt). The degrees, the sky, the map and the notification stay the prayer place's.
+    val wxPlaces = if (wxOn) com.noor.app.ui.weather.rememberWxPlaces(wxOn, wxOpenTarget, u.place, u.settings, u.now) else null
     var wxAt by remember { mutableStateOf<java.time.Instant?>(null) }
     val units = remember(f, u.settings.fahrenheit) { com.noor.app.ui.weather.WxUnits(f, u.settings.fahrenheit) }
     val bridge = remember { RealSkyBridge() }
@@ -488,10 +491,11 @@ fun TodayContent(
         SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, startChip = { startChipPx.intValue }, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
             showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday && !wxOpenTarget, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh,
             wxOpen = { wxOpenState.value }, wxHolds = wxOpenTarget, onShownAt = { wxAt = it },
-            wxHero = if (wxVisible) { at, away, onNow ->
+            wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
+            wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
                 else Text(stringResource(if (forecast == null) R.string.wx_waiting else R.string.wx_offline), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky)
-            } else null)
+            } } else null)
         // (0.36) The degrees, top start (the du'a sign's mirror): only with real weather on and a forecast for now.
         if (reading != null && !wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             com.noor.app.ui.weather.WeatherDegrees(reading, units, { wxOpenTarget = true },
@@ -513,6 +517,9 @@ fun TodayContent(
                     .onSizeChanged { startChipPx.intValue = it.width }
                     .graphicsLayer { alpha = wxOpenState.value * (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) })
         }
+        // (Plan 036 places) On an added place's page, its name where the prayer place's stands (which its veil hides).
+        if (wxOpenTarget) com.noor.app.ui.weather.PlacesTitle(wxPlaces, units, u.now, Modifier.align(Alignment.TopCenter).padding(top = top + 6.dp, start = 64.dp, end = 64.dp)
+            .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f); translationY = scroll.value * 0.3f })
         // (0.27; 0.30 always) The sign of the times of du'a in the sky's upper corner, level with the place: lit while a
         // time is under way, unlit otherwise (the owner: "I want that icon to always remain there").
         if (onOpenDua != null) {
@@ -544,7 +551,7 @@ fun TodayContent(
             // (Round 5: the sky goes on under the cards, as in Samsung's, rather than a block of colour: from the land
             // into the sky's own blue by day, its night blue by night, deepening downwards.)
             // (Round 8) The colours follow the sky's mood at the moment shown: day, cloud and rain, dust, dawn and dusk, night.
-            val mood = reading?.let { com.noor.app.ui.weather.weatherMood(it, wxAt ?: u.now) }
+            val mood = (wxPlaces?.reading(wxPlaces.pager.currentPage) ?: reading)?.let { com.noor.app.ui.weather.weatherMood(it, wxAt ?: u.now) }
                 ?: listOf(Color(0x00142340), Color(0xFF142340), Color(0xFF0C1528), Color(0xFF080F1E))
             val t1 by androidx.compose.animation.animateColorAsState(mood[1], tween(700), label = "mood1")
             val t2 by androidx.compose.animation.animateColorAsState(mood[2], tween(700), label = "mood2")
@@ -554,9 +561,11 @@ fun TodayContent(
             Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to skyTones[0], 0.025f to skyTones[1], 0.4f to skyTones[2], 1f to skyTones[3], startY = 0f, endY = toneEnd)),
                 contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                    com.noor.app.ui.weather.PlacesPager(wxPlaces, units, wxAt ?: u.now, u.now) {
                     if (reading != null) com.noor.app.ui.weather.WeatherCards(reading, units, wxAt ?: u.now, u.place.point,
                         com.noor.prayer.qibla.Qibla.from(u.place.point).bearingDeg, com.noor.app.ui.weather.hijriText(f, today, u.settings.hijriAdjust),
                         com.noor.app.ui.moon.LocalOpenMoon.current, onOpenMap = { wxMapOpen = true })
+                    }
                     // (Round 9) The tab bar is hidden while the weather is open: room for the system's bar only, not the tab bar's.
                     Spacer(Modifier.navigationBarsPadding().height(16.dp))
                 }
@@ -684,6 +693,8 @@ private fun SkyHeader(
     wxHolds: Boolean = false,
     /** (0.36) The moment the sky was dragged to (null: now), for the weather's cards. */
     onShownAt: (java.time.Instant?) -> Unit = {},
+    /** (Plan 036 places) Over the sky, under the weather's words: another place's colours, on its page (PlacesVeil). */
+    wxVeil: (@Composable () -> Unit)? = null,
 ) {
     val st = u.state ?: return
     val place = u.place ?: return
@@ -968,6 +979,7 @@ private fun SkyHeader(
                 }
             }
         }
+        wxVeil?.invoke()
         // (0.36) The weather's words over the sky, under the place, where the next prayer stands (which steps back).
         // Outside the measured text, so the Sun's path does not move as they come in.
         if (wxHero != null) AtMoment(shown) { f0 ->

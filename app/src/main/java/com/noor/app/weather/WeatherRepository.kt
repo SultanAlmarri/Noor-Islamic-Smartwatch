@@ -28,7 +28,7 @@ import kotlin.math.roundToLong
  * fetched again when it is more than [FRESH_MINUTES] old or the place has moved; a failed fetch keeps the last one and
  * waits [RETRY_MINUTES] before trying again (a refusal for too many requests, longer).
  */
-class WeatherRepository(private val context: Context) {
+class WeatherRepository(private val context: Context, /** (Plan 036 places) Where it is kept: the prayer place's "forecast"; an added place's "places/<id>" (PlaceForecasts). */ private val name: String = "forecast") {
     private val _forecast = MutableStateFlow<Forecast?>(null)
     val forecast: StateFlow<Forecast?> = _forecast
     private val lock = Mutex()
@@ -36,7 +36,7 @@ class WeatherRepository(private val context: Context) {
     private var waitMinutes = RETRY_MINUTES
     /** The rounded position the kept forecast was asked for (the forecast's own is its model's grid point). */
     private var askedFor: Pair<Double, Double>? = null
-    private val file get() = File(context.filesDir, "weather/forecast.json")
+    private val file get() = File(context.filesDir, "weather/$name.json")
 
     /** The forecast kept on the phone, read once at the start. */
     suspend fun load() = withContext(Dispatchers.IO) {
@@ -75,7 +75,7 @@ class WeatherRepository(private val context: Context) {
                 val t = now.epochSecond
                 val parsed = Forecast.parse(f, a, s, t)
                 file.parentFile?.mkdirs()
-                val tmp = File(file.parentFile, "forecast.tmp")
+                val tmp = File(file.parentFile, file.nameWithoutExtension + ".tmp")
                 tmp.writeText(JSONObject().put("fetchedAt", t).put("lat", lat).put("lon", lon).put("forecast", f).put("air", a ?: "").put("sea", s ?: "").toString())
                 tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) }
                 parsed

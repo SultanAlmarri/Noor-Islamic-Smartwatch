@@ -97,6 +97,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         repo.setRealWeather(on)
         val app = getApplication<android.app.Application>() as com.noor.app.NoorApplication
         if (!on) app.container.weather.clear()
+        if (!on) com.noor.app.weather.PlaceForecasts.of(app).clear()   // (Plan 036 places) the added places' weather and the ensembles
     }
     fun setSunPathShown(on: Boolean) = viewModelScope.launch { repo.setSunPathShown(on) }
     fun setVibration(on: Boolean) = viewModelScope.launch { repo.setVibration(on) }
