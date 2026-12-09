@@ -287,3 +287,41 @@ refetching), so the page is built at once, with no fetch, and the fonts are prel
 half drawn. `bash tools/weather/proto/shoot.sh name 'query' …` renders phone-sized PNGs into `proto/out`
 (git-ignored) with headless Chrome. The prayer times in the prototype are fixed samples for Dubai, not computed: the
 app will use Minhad's own engine.
+
+## Round 4 (9 December 2026): the scenery as a band, the order of the best apps, much less text
+
+The owner's verdict on round 3: the sky filled the whole screen, there was far too much text, dust stood at the top,
+fifteen days at once was too much, and the Qibla was a diamond. "Notice how the entire scenery is just near the top
+of the screen, and then it ends, and then the information comes. This is what Minhad should do." He asked for the
+best idea of each top app, fitted to Minhad, not a copy of Samsung's. Round 4 replaces round 3's page entirely.
+
+What each app gave (from their store pictures and published screenshots):
+- **Samsung (One UI 7/8)**: the scenery as a band in the top ~40% of the screen, the place, temperature, condition
+  and high/low start-aligned in it; the band fades into a solid page colour taken from the scene; then the order:
+  a one-line summary over the hours, a small card of one-line insights you swipe, the days starting with yesterday.
+- **Apple**: restraint; the day's range bars on one shared scale with a dot for now.
+- **Pixel and Clime**: an insight is one line, not a paragraph.
+- **CARROT and Hello Weather**: the hourly temperature drawn as a line, coloured by heat.
+- **Weawow and Today Weather**: one card for the Sun and Moon together.
+
+What Minhad does in it (prototype: `tools/weather/proto`, opened on a stand-in home screen):
+- **The band is the home screen's band** (400 dp): the same sky, so opening the weather keeps the sky where it is.
+  Tapping the degrees: the prayers step down and fade, the "27°" grows into the big temperature (a soft spring),
+  the place and condition rise in after it, the cards rise in one after another, and the page colour turns from
+  the home's navy to the sky's. Back reverses it.
+- **Drag the sky through the day** (Fajr to Isha): 53 renders of Minhad's own sky (`proto/sky/day`, every 20
+  minutes from 4:30 to 21:50, from the bench; the app will draw them live) crossfade under the finger. The
+  temperature, the condition, a "Today 5:27 PM · Forecast" pill, the prayer under the thumb, the page colour and the
+  hourly row all follow. Let go and it glides back to now. A thin line on the dunes carries the five prayers.
+- **The page colour** is the sky's own colour, weighted toward its colourful parts (the blue between the clouds,
+  the sunset's orange), brought down to a depth white text reads on, with a quarter of Minhad's navy in it.
+- **Order**: (1) one line for the day ("Partly cloudy, 30° around Dhuhr. Dust after Asr.") over the hours, with the
+  prayers standing in the row as highlighted columns; (2) insights, one line each: dust, the sunset beside Maghrib,
+  tomorrow; (3) yesterday, today and six more days, with "15-day forecast" opening the rest; (4) the Sun and the
+  Moon; (5) details as a value and a word: air quality, UV, feels like, wind (with the Kaaba on the compass's rim
+  at the Qibla's bearing, the app's own Kaaba icon), humidity, visibility, pressure, sea; (6) one line of sources.
+- Dust moved from the top to an insight and a line in air quality.
+
+Not decided yet: whether the ⋯ menu holds anything beyond language; the 48-hour view behind "48-hour forecast";
+how the band looks when the real weather (rain, dust) is drawn into the sky by the app rather than these fixed
+frames (they show one partly cloudy day).
