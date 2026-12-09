@@ -85,19 +85,23 @@ class Forecast(
             val zone = runCatching { ZoneId.of(f.getString("timezone")) }.getOrDefault(ZoneId.of("UTC"))
             val h = f.getJSONObject("hourly")
             val d = f.getJSONObject("daily")
+            // (Round 12) The blend: see [BLEND_MODELS]. A forecast kept from before it (one model, no suffixes) reads as before.
+            val temp = blend(h, "temperature_2m", TEMP_MODELS)
+            val dew = blend(h, "dew_point_2m", TEMP_MODELS).also { dp -> for (k in dp.indices) if (dp[k] > temp.getOrElse(k) { Float.NaN }) dp[k] = temp[k] }
+            val (wind, windFrom) = blendWind(h)
             val hourly = Hourly(
                 longs(h, "time"),
-                floats(h, "temperature_2m"), floats(h, "apparent_temperature"), floats(h, "relative_humidity_2m"), floats(h, "dew_point_2m"),
+                temp, blend(h, "apparent_temperature", TEMP_MODELS), humidity(temp, dew, floats(h, "relative_humidity_2m")), dew,
                 floats(h, "precipitation_probability"), floats(h, "precipitation"), ints(h, "weather_code"),
                 floats(h, "cloud_cover"), floats(h, "cloud_cover_low"), floats(h, "cloud_cover_mid"), floats(h, "cloud_cover_high"),
-                floats(h, "visibility"), floats(h, "wind_speed_10m"), floats(h, "wind_direction_10m"), floats(h, "wind_gusts_10m"),
+                floats(h, "visibility"), wind, windFrom, floats(h, "wind_gusts_10m"),
                 floats(h, "uv_index"), floats(h, "pressure_msl"),
             )
             require(hourly.size > 0 && hourly.temperature.size == hourly.size) { "no hours" }
             val days = longs(d, "time")
             val daily = Daily(
                 Array(days.size) { Instant.ofEpochSecond(days[it]).atZone(zone).toLocalDate() }, ints(d, "weather_code"),
-                floats(d, "temperature_2m_max"), floats(d, "temperature_2m_min"), floats(d, "precipitation_probability_max"),
+                blend(d, "temperature_2m_max", TEMP_MODELS), blend(d, "temperature_2m_min", TEMP_MODELS), floats(d, "precipitation_probability_max"),
                 floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise"), longs(d, "sunset"), floats(d, "wind_speed_10m_max"),
                 floats(d, "sunshine_duration"), floats(d, "daylight_duration"),
             )
@@ -113,7 +117,57 @@ class Forecast(
             return Forecast(f.getDouble("latitude"), f.getDouble("longitude"), zone, fetchedAt, hourly, daily, a, m)
         }
 
-        private fun arr(o: JSONObject, k: String): JSONArray? = o.optJSONArray(k)
+        /**
+         * (Round 12) The models asked for, in one call: Open-Meteo's own choice for the place ("best_match": everything
+         * not blended, and the hours the others do not reach) and four global models, averaged where that was shown to
+         * be more accurate. A year of hourly forecasts against Dubai's and Abu Dhabi's airport observations (December
+         * 2025 to November 2026, `reports/Dubai forecast accuracy backtest.md` in the owner's project folder): the mean
+         * of ECMWF's 9 km model, ECMWF's AI model (AIFS) and DWD's ICON cut the day-ahead temperature error from
+         * 1.67 °C to 1.48 °C in Dubai (better than any one model) and from 1.55 °C to 0.95 °C in Abu Dhabi, and the dew
+         * point's from 2.63 °C to 1.99 °C in Dubai; with Canada's GEM added, the wind's from 1.46 to 1.05 m/s. Rain,
+         * the weather code, UV, visibility and gusts stay Open-Meteo's own (too few rainy hours to prove a blend better;
+         * the others are missing from some models).
+         */
+        const val BLEND_MODELS = "best_match,ecmwf_ifs,ecmwf_aifs025_single,icon_seamless,gem_seamless"
+        private val TEMP_MODELS = listOf("ecmwf_ifs", "ecmwf_aifs025_single", "icon_seamless")
+        private val WIND_MODELS = TEMP_MODELS + "gem_seamless"
+
+        /**
+         * [k] averaged over [models] hour by hour where at least two of them have it (ICON ends after about a week, GEM
+         * after ten days), Open-Meteo's own choice elsewhere. A one-model answer (no suffixes) is read as it is.
+         */
+        private fun blend(o: JSONObject, k: String, models: List<String>): FloatArray {
+            val base = floats(o, k)
+            if (o.has(k)) return base
+            val each = models.mapNotNull { m -> arr(o, "${k}_$m")?.let { floats(o, "${k}_$m") } }
+            return FloatArray(base.size) { i ->
+                val v = each.mapNotNull { a -> a.getOrNull(i)?.takeIf { !it.isNaN() } }
+                if (v.size >= 2) v.average().toFloat() else base[i]
+            }
+        }
+
+        /** The wind's speed (the mean of [WIND_MODELS]) and the direction it comes from (their mean as vectors). */
+        private fun blendWind(o: JSONObject): Pair<FloatArray, FloatArray> {
+            val speed = blend(o, "wind_speed_10m", WIND_MODELS); val from = floats(o, "wind_direction_10m")
+            if (o.has("wind_speed_10m")) return speed to from
+            val each = WIND_MODELS.mapNotNull { m -> if (o.has("wind_speed_10m_$m") && o.has("wind_direction_10m_$m")) floats(o, "wind_speed_10m_$m") to floats(o, "wind_direction_10m_$m") else null }
+            for (i in from.indices) {
+                var x = 0.0; var y = 0.0; var n = 0
+                each.forEach { (s, dir) -> val sv = s.getOrNull(i) ?: Float.NaN; val dv = dir.getOrNull(i) ?: Float.NaN
+                    if (!sv.isNaN() && !dv.isNaN()) { val r = Math.toRadians(dv.toDouble()); x += sv * Math.sin(r); y += sv * Math.cos(r); n++ } }
+                if (n >= 2 && (x != 0.0 || y != 0.0)) from[i] = ((Math.toDegrees(Math.atan2(x, y)) + 360.0) % 360.0).toFloat()
+            }
+            return speed to from
+        }
+
+        /** Relative humidity (%) from the blended temperature and dew point (Magnus), so the three always agree; [given] where either is missing. */
+        private fun humidity(t: FloatArray, td: FloatArray, given: FloatArray): FloatArray = FloatArray(t.size) { i ->
+            val a = t[i]; val b = td.getOrElse(i) { Float.NaN }
+            if (a.isNaN() || b.isNaN()) given.getOrElse(i) { Float.NaN }
+            else (100.0 * Math.exp(17.625 * b / (243.04 + b) - 17.625 * a / (243.04 + a))).toFloat().coerceIn(0f, 100f)
+        }
+
+        private fun arr(o: JSONObject, k: String): JSONArray? = o.optJSONArray(k) ?: o.optJSONArray("${k}_best_match")
         private fun longs(o: JSONObject, k: String): LongArray = arr(o, k)?.let { a -> LongArray(a.length()) { a.optLong(it) } } ?: LongArray(0)
         private fun floats(o: JSONObject, k: String): FloatArray {
             val a = arr(o, k) ?: return FloatArray(longs(o, "time").size) { Float.NaN }

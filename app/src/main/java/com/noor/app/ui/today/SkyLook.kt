@@ -199,9 +199,12 @@ internal class SkyLook(
      * null: on the path. (0.33: the sink is worked out for the radius of the Sun as it is seen, [SunSink.Shape].)
      */
     private val discAt: ((Float) -> Float)? = null,
+    private val discXAt: ((Float) -> Float)? = null,
 ) {
     /** (0.31) Where the centre of a Sun's disc of radius [r] px is drawn: sinking into the horizon ([SunSink]). */
     fun sunDiscY(r: Float): Float = if (sunHorizon == null) sunY else discAt?.invoke(r) ?: sunY
+    /** (Round 12) Where the disc is drawn across: on the path's own curve as it rises and sets ([SimpleArch.discX]). */
+    fun sunDiscX(r: Float): Float = if (sunHorizon == null) sunX else discXAt?.invoke(r) ?: sunX
 
     companion object {
         fun at(scene: SkyScene, view: SkyView, display: Double): SkyLook {
@@ -223,7 +226,7 @@ internal class SkyLook(
             val e = el.toFloat()
             val mist = if (!evening) 0.85f * smooth(0f, 1f, 1f - abs(e + 1f) / 13f) + 0.18f * night else 0.22f * night + 0.12f * smooth(0f, 1f, 1f - abs(e - 1f) / 10f)
             return SkyLook(el, sunX, sunY, view.azimuthAt(sunX), drawAlt * PI / 180, night, smooth(0.55f, 1f, night), mist,
-                moon.x, moon.y, moon.visibility, moon.light, moon.illumination, moon, g.horizonUnder(display), { r -> g.discY(display, r) })
+                moon.x, moon.y, moon.visibility, moon.light, moon.illumination, moon, g.horizonUnder(display), { r -> g.discY(display, r) }, { r -> g.discX(display, r) })
         }
 
         fun smooth(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }

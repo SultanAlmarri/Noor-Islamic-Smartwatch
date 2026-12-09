@@ -34,11 +34,13 @@ class StatusRaceTest {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val repo = app.container.settings
         repo.setManualCity("dxb"); repo.setLocationMode(LocationMode.MANUAL); repo.setOnboardingDone(); repo.setStatusNotification(true)
-        val settle = System.currentTimeMillis() + 15_000
-        while (StatusNotification.latest == null && System.currentTimeMillis() < settle) kotlinx.coroutines.delay(50)
-        kotlinx.coroutines.delay(800)
         val nm = app.getSystemService(NotificationManager::class.java)
         fun showing() = nm.activeNotifications.any { it.id == StatusNotification.ID }
+        // (Round 12) Until the notification is actually showing, not a fixed 0.8 s after it was built: with the whole PC
+        // running tests (14 at once) it took longer, and the test failed before its race began (9 December 2026).
+        val settle = System.currentTimeMillis() + 45_000
+        while (!(StatusNotification.latest != null && showing()) && System.currentTimeMillis() < settle) kotlinx.coroutines.delay(50)
+        kotlinx.coroutines.delay(800)
         assertTrue(showing())
         try {
             // A rebuild reads the settings (the notification on), and is slow to show it.

@@ -21,12 +21,40 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
 
     // ---- the sky at a moment ----
 
-    /** The day's sunrise and sunset around [t] (from the forecast's days; the prayer times' Shuruq and Maghrib agree to a minute or two). */
-    private fun sunOf(t: Instant): Pair<Long, Long>? {
-        val i = fc.daily.indexOf(t.atZone(zone).toLocalDate()).takeIf { it >= 0 } ?: return null
-        return fc.daily.sunrise[i] to fc.daily.sunset[i]
+    /**
+     * (Round 12) The Sun's own day: its noon, its prayers (Fajr to Isha), its sunrise and its sunset. Not the clock's
+     * calendar day: where the clock shown is not the place's own (a place typed in while the phone keeps another time
+     * zone), a calendar day holds the end of one solar day and the start of the next, and the Sun card showed sunrise
+     * at 7:11 PM, sunset at 4:50 AM and the prayers' names on top of each other (found 9 December 2026).
+     */
+    class SunDay(val noon: Long, val prayers: List<Pair<Prayer, Instant>>, val rise: Long?, val set: Long?)
+
+    /**
+     * The Sun's day for [date] on the clock shown: the solar noon nearest the clock's noon when the clock is the place's
+     * own (they are within three hours); otherwise, for today, the solar noon nearest now, and for another date the one
+     * nearest its clock noon.
+     */
+    fun sunDay(date: LocalDate): SunDay {
+        val clockNoon = date.atTime(12, 0).atZone(zone).toEpochSecond()
+        val base = date.atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond() + 43_200 - Math.round(fc.longitude * 240.0)
+        val noons = (-2..2).map { base + it * 86_400L }
+        val byClock = noons.minBy { abs(it - clockNoon) }
+        val noon = if (abs(byClock - clockNoon) <= 3 * 3600 || date != today) byClock else noons.minBy { abs(it - now.epochSecond) }
+        val ps = prayers.filter { abs(it.second.epochSecond - noon) < 12 * 3600 }
+        val rise = fc.daily.sunrise.filter { it in (noon - 12 * 3600)..noon }.maxOrNull()
+        val set = fc.daily.sunset.filter { it in noon..(noon + 12 * 3600) }.minOrNull()
+        return SunDay(noon, ps, rise, set)
     }
-    fun isNight(t: Instant): Boolean = sunOf(t)?.let { (r, s) -> t.epochSecond < r || t.epochSecond > s } ?: (t.atZone(zone).hour !in 6..17)
+
+    /** Today's Sun ([sunDay] of [today]). */
+    val sun: SunDay by lazy { sunDay(today) }
+
+    /** Night at [t]: the last sunrise before it is older than the last sunset (the forecast's days, whatever clock they are on). */
+    fun isNight(t: Instant): Boolean {
+        val s = t.epochSecond
+        val rise = fc.daily.sunrise.filter { it in 1..s }.maxOrNull(); val set = fc.daily.sunset.filter { it in 1..s }.maxOrNull()
+        return if (rise == null && set == null) t.atZone(zone).hour !in 6..17 else rise == null || (set != null && set > rise)
+    }
 
     /** The kind of sky in the hour holding [t]: the weather's code for rain, snow, fog and thunder; the cloud layers and the dust for the rest. */
     fun kindAt(t: Instant): SkyKind = kindOfHour(h.hourOf(t.epochSecond))
@@ -183,8 +211,9 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         }
         // sunset beside Maghrib, while the day lasts
         val i = todayIndex
-        val maghrib = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(zone).toLocalDate() == today }?.second
-        if (i >= 0 && maghrib != null && now.epochSecond < fc.daily.sunset[i]) out += Insight.Sunset(Instant.ofEpochSecond(fc.daily.sunset[i]), maghrib)
+        val maghrib = sun.prayers.firstOrNull { it.first == Prayer.MAGHRIB }?.second
+        val sunset = sun.set
+        if (maghrib != null && sunset != null && now.epochSecond < sunset) out += Insight.Sunset(Instant.ofEpochSecond(sunset), maghrib)
         // tomorrow against today
         if (i >= 0 && i + 1 < fc.daily.size) {
             val d = (fc.daily.high[i + 1] - fc.daily.high[i]).roundToInt()

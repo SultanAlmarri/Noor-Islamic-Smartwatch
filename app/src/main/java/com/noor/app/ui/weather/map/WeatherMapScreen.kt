@@ -323,6 +323,12 @@ fun WeatherMapScreen(
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
             .windowInsetsPadding(WindowInsets.navigationBars).padding(top = 14.dp, bottom = 10.dp)) {
             val at = Instant.ofEpochSecond(t0 + (hour * 3600).toLong())
+            // (Round 12) The live moment: the latest radar or satellite picture on the Rain layer, else the hour now. The
+            // owner, 9 December 2026: after playing and pausing "I can't return to my current time". As the best apps do
+            // (Apple's and Windy's maps): a Now button whenever the map is away from it, a Now mark on the bar, and a
+            // touch near that mark lands on it.
+            val live = if (rad != null && layer == MapLayer.RAIN) radarEnd else (g?.hourIndex(Instant.now().epochSecond) ?: 0f)
+            val atLive = abs(hour - live) < 0.05f
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     val near = prayers.filter { abs(it.second.epochSecond - at.epochSecond) <= 25 * 60 }.minByOrNull { abs(it.second.epochSecond - at.epochSecond) }
@@ -338,6 +344,10 @@ fun WeatherMapScreen(
                         style = TextStyle(fontSize = 13.sp).merge(Tabular), color = if (near != null) Gold else Soft)
                 }
                 // (The layer's value at the place of the prayer times, at the moment shown: on the radar, what it is.)
+                if (!atLive) {
+                    NowChip { playing = false; hour = live }
+                    Spacer(Modifier.width(8.dp))
+                }
                 if (onRadar) RadarTag(rad?.kind == Radar.Kind.SATELLITE)
                 else if (g != null) {
                     val here = layer.value(g, point.latitude, point.longitude, hour)
@@ -348,7 +358,7 @@ fun WeatherMapScreen(
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(stringResource(if (playing) R.string.wx_map_pause else R.string.wx_map_play), { playing = !playing }, light = true) { if (playing) drawPause(it) else drawPlay(it, rtl) }
                 Spacer(Modifier.width(10.dp))
-                TimeBar(g, hour, lo, radarEnd, rad?.kind == Radar.Kind.SATELLITE, prayers, zone, units, rtl, Modifier.weight(1f)) { hour = it; playing = false }
+                TimeBar(g, hour, lo, radarEnd, rad?.kind == Radar.Kind.SATELLITE, prayers, zone, units, rtl, Modifier.weight(1f), live) { hour = it; playing = false }
             }
             Spacer(Modifier.height(10.dp))
             if (onRadar && rad != null) RadarLegend(rad, units, Modifier.padding(horizontal = 18.dp))
@@ -382,6 +392,21 @@ private const val RADAR = "wx-radar"
 private const val LYR = "wx-layer"
 
 /** (Round 11) "Radar", where the forecast's value stands: a radar picture is seen, not a figure. */
+/** (Round 12) Back to the live moment: shown whenever the map is away from it (after playing, pausing or dragging). */
+@Composable
+private fun NowChip(onClick: () -> Unit) {
+    Row(Modifier.clip(CircleShape).background(Color.White).clickable(onClickLabel = stringResource(R.string.wx_now), onClick = onClick)
+        .padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(12.dp)) {
+            val r = size.minDimension / 2
+            drawArc(Color(0xFF1B2B44), -60f, 300f, false, Offset.Zero, size, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+            drawCircle(Color(0xFF1B2B44), 1.6.dp.toPx(), Offset(r, r))
+        }
+        Spacer(Modifier.width(5.dp))
+        Text(stringResource(R.string.wx_now), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFF1B2B44))
+    }
+}
+
 @Composable
 private fun RadarTag(satellite: Boolean) {
     Row(Modifier.clip(CircleShape).background(Color(0x332F7BEA)).border(0.75.dp, Color(0x662F7BEA), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -512,7 +537,7 @@ private fun Legend(layer: MapLayer, units: WxUnits, modifier: Modifier) {
  * knob. Dragging or tapping along it moves the moment.
  */
 @Composable
-private fun TimeBar(g: WeatherGrid?, hour: Float, lo: Float, radarEnd: Float, satellite: Boolean, prayers: List<Pair<Prayer, Instant>>, zone: ZoneId, units: WxUnits, rtl: Boolean, modifier: Modifier, onHour: (Float) -> Unit) {
+private fun TimeBar(g: WeatherGrid?, hour: Float, lo: Float, radarEnd: Float, satellite: Boolean, prayers: List<Pair<Prayer, Instant>>, zone: ZoneId, units: WxUnits, rtl: Boolean, modifier: Modifier, live: Float = 0f, onHour: (Float) -> Unit) {
     val f = units.f
     val total = ((g?.hours ?: 49) - 1).toFloat()
     val t0 = g?.time?.firstOrNull() ?: (Instant.now().epochSecond / 3600 * 3600)
@@ -528,6 +553,7 @@ private fun TimeBar(g: WeatherGrid?, hour: Float, lo: Float, radarEnd: Float, sa
     // (Round 11) The bar runs from [lo] (the radar's first picture, before now) to the forecast's last hour.
     val span = total - lo
     val radarWord = stringResource(if (satellite) R.string.wx_map_satellite else R.string.wx_map_radar); val forecastWord = stringResource(R.string.wx_map_forecast)
+    val nowWord = stringResource(R.string.wx_now)
     val dayLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     // (The radar's hours get at least a fifth of the bar: three hours among fifty were too thin to touch.)
@@ -535,12 +561,15 @@ private fun TimeBar(g: WeatherGrid?, hour: Float, lo: Float, radarEnd: Float, sa
     fun frac(h: Float) = if (h < 0f && lo < 0f) (h - lo) / -lo * past else past + h.coerceAtLeast(0f) / total * (1f - past)
     fun hourOf(fr: Float) = if (fr < past && lo < 0f) lo + fr / past * -lo else (fr - past) / (1f - past) * total
     fun xOf(h: Float, w: Float) = frac(h).coerceIn(0f, 1f) * w
+    // (Round 12) A touch within 12 dp of the live moment lands on it exactly.
+    fun pick(x: Float, width: Float, snap: Float): Float =
+        if (live in lo..total && abs(x - xOf(live, width)) < snap) live else hourOf(x / width).coerceIn(lo, total)
     Canvas(modifier.height(44.dp)
-        .pointerInput(total, lo, rtl) {
-            detectTapGestures { p -> val x = if (rtl) size.width - p.x else p.x; onHour(hourOf(x / size.width).coerceIn(lo, total)) }
+        .pointerInput(total, lo, rtl, live) {
+            detectTapGestures { p -> val x = if (rtl) size.width - p.x else p.x; onHour(pick(x, size.width.toFloat(), 12.dp.toPx())) }
         }
-        .pointerInput(total, lo, rtl) {
-            detectDragGestures { c, _ -> val x = if (rtl) size.width - c.position.x else c.position.x; onHour(hourOf(x / size.width).coerceIn(lo, total)) }
+        .pointerInput(total, lo, rtl, live) {
+            detectDragGestures { c, _ -> val x = if (rtl) size.width - c.position.x else c.position.x; onHour(pick(x, size.width.toFloat(), 12.dp.toPx())) }
         }) {
         val w = size.width; val mid = size.height * 0.62f
         fun X(h: Float) = xOf(h, w).let { if (rtl) w - it else it }
@@ -562,6 +591,12 @@ private fun TimeBar(g: WeatherGrid?, hour: Float, lo: Float, radarEnd: Float, sa
         }
         marks.forEach { h -> drawCircle(Gold, 2.6.dp.toPx(), Offset(X(h), mid)) }
         if (nowH in lo..total) drawLine(Color.White, Offset(X(nowH), mid - 7.dp.toPx()), Offset(X(nowH), mid + 7.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+        // (Round 12) The live moment's mark, named "Now" under the bar when the map is away from it.
+        if (live in lo..total && abs(hour - live) >= 0.05f) {
+            drawCircle(Color.White, 3.5.dp.toPx(), Offset(X(live), mid))
+            val nl = measurer.measure(nowWord, dayLabel)
+            drawText(nl, Color.White, Offset((X(live) - nl.size.width / 2f).coerceIn(0f, w - nl.size.width), mid + 8.dp.toPx()))
+        }
         drawCircle(Color(0x55000000), 11.dp.toPx(), Offset(X(hour), mid + 1.dp.toPx()))
         drawCircle(Color.White, 10.dp.toPx(), Offset(X(hour), mid))
         drawCircle(Color(0xFF1B2B44), 4.dp.toPx(), Offset(X(hour), mid))

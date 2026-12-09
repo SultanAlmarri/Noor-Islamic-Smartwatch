@@ -118,15 +118,15 @@ abstract class TodaySunsetStripDesignTest(part: Int) {
                 val sheet = Bitmap.createBitmap(cols * (fw + gap) + gap, rows * (fh + gap) + gap + 60, Bitmap.Config.ARGB_8888)
                 val c = Canvas(sheet); c.drawColor(Color.rgb(20, 20, 24))
                 val paint = Paint().apply { color = Color.WHITE; textSize = 34f; isAntiAlias = true }
-                val ruleName = when (sh.rule) { SunSink.Rule.TIMED_032 -> "0.32 (a few minutes' dive)"; SunSink.Rule.WINDOW_033A -> "0.33 round 2 (a window in space)"; SunSink.Rule.VISIBLE -> "0.33 round 3 (the visible Sun)" }
+                val ruleName = when (sh.rule) { SunSink.Rule.TIMED_032 -> "0.32 (a few minutes' dive)"; SunSink.Rule.WINDOW_033A -> "0.33 round 2 (a window in space)"; SunSink.Rule.VISIBLE -> "0.33 round 3 (the visible Sun)"; SunSink.Rule.ON_PATH -> "0.36 (on its own path)" }
                 c.drawText("$ruleName · $lv · ${sh.cityName} 29 Nov 2026 · ${if (morning) "sunrise" else "sunset"} · minutes from the true ${if (morning) "sunrise" else "sunset"}", 12f, 44f, paint)
                 for ((i, f) in frames.withIndex()) {
                     val x = gap + (i % cols) * (fw + gap); val y = 60 + gap + (i / cols) * (fh + gap)
                     c.drawBitmap(f.second, x.toFloat(), y.toFloat(), null)
                     c.drawText((if (f.first > 0) "+" else "") + f.first, x + 10f, y + 38f, paint)
                 }
-                File(dir, "strip_${when (sh.rule) { SunSink.Rule.TIMED_032 -> "032"; SunSink.Rule.WINDOW_033A -> "033"; SunSink.Rule.VISIBLE -> "033b" }}_${if (sh.city == "dxb") "" else "${sh.city}_"}${lv}_${if (morning) "rise" else "set"}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            } finally { SunSink.ruleForTests = SunSink.Rule.VISIBLE }
+                File(dir, "strip_${when (sh.rule) { SunSink.Rule.TIMED_032 -> "032"; SunSink.Rule.WINDOW_033A -> "033"; SunSink.Rule.VISIBLE -> "033b"; SunSink.Rule.ON_PATH -> "036" }}_${if (sh.city == "dxb") "" else "${sh.city}_"}${lv}_${if (morning) "rise" else "set"}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            } finally { SunSink.ruleForTests = SunSink.Rule.ON_PATH }
         }
     }
 }

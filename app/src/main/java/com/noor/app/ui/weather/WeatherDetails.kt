@@ -305,9 +305,9 @@ private fun DayChart(sp: Spec, day: LocalDate, r: WeatherReading, units: WxUnits
     if (hi - lo < sp.minSpan) { if (sp.lo == null) { val m = (hi + lo) / 2; lo = m - sp.minSpan / 2 }; hi = lo + sp.minSpan }
     if (sp.lo == null) lo -= (hi - lo) * 0.1f
     if (sp.hi == null) hi += (hi - lo) * 0.1f
-    val i = r.fc.daily.indexOf(day)
-    val rise = if (i >= 0) r.fc.daily.sunrise[i] else null; val set = if (i >= 0) r.fc.daily.sunset[i] else null
-    val prayers = r.prayers.filter { it.second.atZone(zone).toLocalDate() == day }
+    val sd = r.sunDay(day)
+    val rise = sd.rise; val set = sd.set
+    val prayers = sd.prayers
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val nowT = r.now.epochSecond
     fun fx(t: Long) = ((t - start).toFloat() / (end - start)).coerceIn(0f, 1f)
@@ -433,8 +433,9 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
             listOf(Triple(stringResource(R.string.wx_sunshine), hmSun, ""), Triple(stringResource(R.string.wx_daylight, "").trim(), hmLight, ""))
         }
         Detail.SUN -> {
-            if (j < 0) emptyList() else {
-                val rise = dl.sunrise[j]; val set = dl.sunset[j]
+            val sd = r.sunDay(day); val rise0 = sd.rise; val set0 = sd.set
+            if (j < 0 || rise0 == null || set0 == null) emptyList() else {
+                val rise = rise0; val set = set0
                 val noonT = (rise + set) / 2; val el = SunPath.elevation(Instant.ofEpochSecond(noonT), com.noor.prayer.GeoPoint(r.fc.latitude, r.fc.longitude))
                 listOf(Triple(stringResource(R.string.wx_sunrise), units.time(Instant.ofEpochSecond(rise), zone), ""),
                     Triple(stringResource(R.string.wx_sunset), units.time(Instant.ofEpochSecond(set), zone), ""),
@@ -471,8 +472,8 @@ private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, 
         Detail.TEMP -> if (j >= 0) Card(padding = 14.dp) {
             val mm = dl.rain[j]
             DetailGrid(listOf(
-                stringResource(R.string.wx_sunrise) to units.time(Instant.ofEpochSecond(dl.sunrise[j]), zone),
-                stringResource(R.string.wx_sunset) to units.time(Instant.ofEpochSecond(dl.sunset[j]), zone),
+                stringResource(R.string.wx_sunrise) to (r.sunDay(day).rise?.let { units.time(Instant.ofEpochSecond(it), zone) } ?: "–"),
+                stringResource(R.string.wx_sunset) to (r.sunDay(day).set?.let { units.time(Instant.ofEpochSecond(it), zone) } ?: "–"),
                 stringResource(R.string.wx_uv_max) to (if (dl.uvMax[j].isNaN()) "–" else f.number(dl.uvMax[j].roundToInt())),
                 stringResource(R.string.wx_wind_max) to units.speed(dl.windMax[j]) + " " + stringResource(speedUnit(units)),
                 stringResource(R.string.wx_rain_chance) to f.number(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }) + "%",
@@ -526,10 +527,12 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                 stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, dl.rain[j])))
             Detail.SUNSHINE -> Row_(dd, 0f, dl.sunshine[j] / 3600f, "", if (dl.sunshine[j].isNaN()) "–" else stringResource(R.string.wx_sun_hours, f.digits(String.format(java.util.Locale.ROOT, "%.1f", dl.sunshine[j] / 3600f).removeSuffix(".0"))))
             Detail.SUN -> {
-                val len = dl.sunset[j] - dl.sunrise[j]
-                val prev = (if (j > 0) dl.sunset[j - 1] - dl.sunrise[j - 1] else null)
+                // (Round 12) The Sun's own days (WeatherReading.sunDay), not the clock's.
+                val sd = r.sunDay(dd); val sdPrev = r.sunDay(dd.minusDays(1))
+                val len = if (sd.rise != null && sd.set != null) sd.set - sd.rise else 0L
+                val prev = if (j > 0 && sdPrev.rise != null && sdPrev.set != null) sdPrev.set - sdPrev.rise else null
                 val ch = prev?.let { len - it }
-                Row_(dd, Float.NaN, Float.NaN, units.time(Instant.ofEpochSecond(dl.sunrise[j]), zone) + "  –  " + units.time(Instant.ofEpochSecond(dl.sunset[j]), zone),
+                Row_(dd, Float.NaN, Float.NaN, (sd.rise?.let { units.time(Instant.ofEpochSecond(it), zone) } ?: "–") + "  –  " + (sd.set?.let { units.time(Instant.ofEpochSecond(it), zone) } ?: "–"),
                     stringResource(R.string.wx_hm, f.number((len / 3600).toInt()), f.number(((len % 3600) / 60).toInt())),
                     ch?.let { (if (it >= 0) "+" else "−") + stringResource(R.string.wx_d_sec, f.number(abs(it).toInt())) } ?: "")
             }

@@ -53,6 +53,62 @@ class ForecastTest {
         assertNotNull(fc.sea); assertTrue(fc.sea!!.temperature in 18f..32f)
     }
 
+    /**
+     * (Round 12) The Sun card's day is the Sun's own, whatever clock is shown. Found 9 December 2026: a place whose clock
+     * was another time zone's (Mountain View on a phone left on Dubai time) showed sunrise at 7:11 PM, sunset at 4:50 AM
+     * and the prayers' names on top of each other. Here Dubai's real answer is read on Los Angeles' clock (12 hours off).
+     */
+    @Test fun theSunsDayIsItsOwnWhateverTheClock() {
+        // On the place's own clock: today's prayers, today's sunrise and sunset, as before.
+        val own = WeatherReading(fc, now, zone, prayers)
+        assertEquals(prayersOf(today), own.sun.prayers)
+        assertEquals(fc.daily.sunrise[1], own.sun.rise); assertEquals(fc.daily.sunset[1], own.sun.set)
+        assertTrue(own.isNight(now.minusSeconds(3 * 3600))); assertFalse(own.isNight(at(today, 12, 0)))
+        // On a clock twelve hours off: still one whole solar day, the one around now, in order, sunrise before sunset.
+        val la = WeatherReading(fc, now, ZoneId.of("America/Los_Angeles"), prayers)
+        assertEquals(prayersOf(today), la.sun.prayers)
+        val rise = la.sun.rise!!; val set = la.sun.set!!
+        assertEquals(fc.daily.sunrise[1], rise); assertEquals(fc.daily.sunset[1], set)
+        assertTrue("${(set - rise) / 3600.0} h of daylight", (set - rise) in 10 * 3600L..11 * 3600L)
+        // Every day of the Sun page: sunrise before sunset, about a day apart from the next.
+        for (k in 0..10) {
+            val d = la.sunDay(la.today.plusDays(k.toLong()))
+            assertTrue("day $k", d.rise != null && d.set != null && d.rise!! < d.set!!)
+            if (k > 0) assertEquals(86_400.0, (d.noon - la.sunDay(la.today.plusDays(k - 1L)).noon).toDouble(), 1.0)
+        }
+        // Day and night by the Sun, not by the clock's hours.
+        assertFalse(la.isNight(at(today, 12, 0))); assertTrue(la.isNight(at(today, 23, 0)))
+    }
+
+    /**
+     * (Round 12) The blend: a real five-model answer for Dubai (9 December 2026). Temperature, feels-like and dew point
+     * are the mean of ECMWF 9 km, ECMWF AIFS and ICON; wind the mean of those and GEM; humidity follows from the blended
+     * temperature and dew point; the rest is Open-Meteo's own choice ("best_match").
+     */
+    @Test fun theModelsAreBlendedAsTheBacktestShowed() {
+        val raw = org.json.JSONObject(text("forecast_blend.json"))
+        val h = raw.getJSONObject("hourly"); val d = raw.getJSONObject("daily")
+        fun v(o: org.json.JSONObject, k: String, i: Int) = o.getJSONArray(k).optDouble(i, Double.NaN)
+        val b = Forecast.parse(raw.toString(), null, null, fetchedAt)
+        assertEquals(96, b.hourly.size)
+        for (i in 0 until b.hourly.size) {
+            val three = listOf("ecmwf_ifs", "ecmwf_aifs025_single", "icon_seamless").map { v(h, "temperature_2m_$it", i) }
+            assertEquals("hour $i", three.average(), b.hourly.temperature[i].toDouble(), 0.01)
+            val four = listOf("ecmwf_ifs", "ecmwf_aifs025_single", "icon_seamless", "gem_seamless").map { v(h, "wind_speed_10m_$it", i) }
+            assertEquals("hour $i", four.average(), b.hourly.wind[i].toDouble(), 0.01)
+            assertTrue(b.hourly.dewPoint[i] <= b.hourly.temperature[i])
+            assertTrue(b.hourly.humidity[i] in 1f..100f)
+            assertTrue(b.hourly.windFrom[i] in 0f..360f)
+            assertEquals(v(h, "precipitation_best_match", i), b.hourly.rain[i].toDouble(), 0.001)
+            assertEquals(h.getJSONArray("weather_code_best_match").getInt(i), b.hourly.code[i])
+        }
+        // The day's high: the same three where they reach; Open-Meteo's own beyond (ICON's run ends after about a week).
+        val hi1 = listOf("ecmwf_ifs", "ecmwf_aifs025_single", "icon_seamless").map { v(d, "temperature_2m_max_$it", 1) }.average()
+        assertEquals(hi1, b.daily.high[1].toDouble(), 0.01)
+        assertEquals(17, b.daily.size); assertTrue(b.daily.sunrise[1] > 0)
+        assertTrue((0 until b.daily.size).all { !b.daily.high[it].isNaN() && b.daily.high[it] >= b.daily.low[it] })
+    }
+
     @Test fun aMissingAirOrSeaAnswerIsNoError() {
         val bare = Forecast.parse(text("forecast.json"), "{\"error\":true}", null, fetchedAt)
         assertNull(bare.air); assertNull(bare.sea)

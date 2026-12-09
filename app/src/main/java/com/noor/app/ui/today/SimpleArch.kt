@@ -3,6 +3,7 @@ package com.noor.app.ui.today
 import com.noor.prayer.Prayer
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -154,6 +155,8 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
     /** Screen x of the Sun at [fraction] of the day. */
     fun x(fraction: Double): Float {
         val t = held(fraction)
+        if (smooth && t < rise) return edgeFrom + (xRise - edgeFrom) * (t / rise).toFloat()
+        if (smooth && t > set) return xSet + (edgeTo - xSet) * ((t - set) / (1.0 - set)).toFloat()
         return when {
             t < rise -> morning?.invoke(t)?.toFloat() ?: xRise
             t > set -> evening?.invoke(t)?.toFloat() ?: xSet
@@ -176,8 +179,72 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
             return base - (base - arcTopY) * sin(PI * u).toFloat()
         }
         if (polarDay) return if (t < rise) baseRise else baseSet
+        if (smooth) return if (t < rise) baseRise + troughMorning!!.at(depression(t) - depRise) else baseSet + troughEvening!!.at(depression(t) - depSet)
         return if (t < rise) baseRise + depth(t, depRise, kneeMorning) else baseSet + depth(t, depSet, kneeEvening)
     }
+
+    /**
+     * (Round 12) The night's part of the path, one smooth curve: the owner, 9 December 2026, "even below the horizon, it
+     * should be very accurate until it reaches ... midnight ... The curves would look real ... maybe they look like a
+     * sine wave ... the two edges of the screen would have midnight, and the middle will be ... the sun at its highest
+     * point, and the edges ... the sun at the lowest point". Until now the night was a monotone curve through Fajr's and
+     * Isha's azimuths with a depth of its own: it met the arch at a corner and bent at their marks.
+     *
+     * Now, from sunset to midnight (and midnight to sunrise): across, evenly in time, from the arch's end to the edge of
+     * the screen (midnight); down, by the Sun's real depth under the horizon through a smooth curve ([Trough]) chosen so
+     * that the path leaves the horizon at the arch's own slope (no corner), and is deepest at midnight, on the arch's own
+     * scale ([kArch]) where that fits the room under the horizon ([CAP]), less where not. The Sun's depth decides the
+     * height everywhere, so Isha (18° down) stands as much deeper than Maghrib as it really is, near enough, and the curve
+     * is as smooth as the Sun's own motion.
+     */
+    private class Trough(private val deepest: Float, private val c: Double, private val q: Double) {
+        /** Px under the end for a depth [d] (degrees past the end's own). */
+        fun at(d: Double): Float {
+            if (q < 1e-3 || d <= 0.0) return 0f
+            val x = min(d, q)
+            return if (kotlin.math.abs(c) < 1e-6) (deepest * x / q).toFloat()
+            else (deepest * (1 - kotlin.math.exp(-c * x)) / (1 - kotlin.math.exp(-c * q))).toFloat()
+        }
+        companion object {
+            /**
+             * A trough [deepest] px deep at [q] degrees, leaving its end at [startSlope] px a degree: 1 − e^(−c·d),
+             * scaled, with c found so (c > 0 bends towards the bottom, c < 0 steepens; c = 0 is straight).
+             */
+            fun of(deepest: Float, q: Double, startSlope: Double): Trough {
+                if (q < 1e-3 || deepest <= 0f) return Trough(0f, 0.0, q)
+                fun slopeAt0(c: Double) = if (kotlin.math.abs(c) < 1e-9) deepest / q else deepest * c / (1 - kotlin.math.exp(-c * q))
+                var lo = -40.0 / q; var hi = 40.0 / q
+                if (startSlope <= slopeAt0(lo)) return Trough(deepest, lo, q)
+                if (startSlope >= slopeAt0(hi)) return Trough(deepest, hi, q)
+                repeat(60) { val m = (lo + hi) / 2; if (slopeAt0(m) < startSlope) lo = m else hi = m }
+                return Trough(deepest, (lo + hi) / 2, q)
+            }
+        }
+    }
+
+    /** (Round 12) Whether the night's parts are the smooth troughs: a day with an arch that rises and sets, not polar. */
+    private val smooth = arch && !polarDay && rise > 1e-4 && set < 1 - 1e-4 && !kArch.isNaN()
+
+    private fun trough(rising: Boolean): Trough? {
+        if (!smooth) return null
+        val endT = if (rising) rise else set
+        val edgeT = if (rising) 0.0 else 1.0
+        val dep0 = if (rising) depRise else depSet
+        val q = max(0.0, depression(edgeT) - dep0)
+        val deepest = min((kArch * q).toFloat(), cap)
+        // The arch's slope at its end (px down a px across) ...
+        val spanX = max(1f, abs(xSet - xRise))
+        val archSlope = if (rising) (PI * (baseRise - arcTopY) - (baseSet - baseRise)) / spanX else (PI * (baseSet - arcTopY) + (baseSet - baseRise)) / spanX
+        // ... and the night's pace across and the Sun's rate of going down just past the end (per fraction of the day).
+        val across = abs(if (rising) (xRise - edgeFrom) / rise else (edgeTo - xSet) / (1.0 - set))
+        val step = 2.0 / (24 * 60)
+        val t1 = if (rising) endT - step else endT + step
+        val rate = (depression(t1) - dep0) / step
+        if (rate <= 1e-6) return Trough.of(deepest, q, deepest / max(q, 1e-3))
+        return Trough.of(deepest, q, max(0.0, archSlope.toDouble()) * across / rate)
+    }
+    private val troughMorning: Trough? = trough(rising = true)
+    private val troughEvening: Trough? = trough(rising = false)
 
     /** (0.31) Whether the Sun really rises (morning) and sets (evening) through the arch's ends that day. */
     private val risesHere = f[Prayer.SHURUQ]?.let { it < noon } == true
@@ -278,7 +345,7 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
                 val window = minOf(8.0 * r0, third, bySpeed)
                 (if (across > 1e-6) window / across * minute else 25 * minute).coerceIn(minute, 6 * 60 * minute)
             }
-            SunSink.Rule.VISIBLE -> 0.0
+            SunSink.Rule.VISIBLE, SunSink.Rule.ON_PATH -> 0.0
         }
         return Sink(at, lead, rising, across / minute, slope, span)
     }
@@ -299,6 +366,11 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      */
     fun sinkAt(fraction: Double, r: Float = SunSink.REF_RADIUS.toFloat() * w): Float {
         if (horizonUnder(fraction) == null || r <= 0f) return 0f
+        if (rule == SunSink.Rule.ON_PATH) {
+            // (Round 12) How far into the horizon the disc has gone along the path: 0 its lower edge on it, 1 its upper.
+            val h = horizonUnder(fraction)!!
+            return ((discY(fraction, r) - (h - r)) / (2 * r)).coerceIn(0f, 1f)
+        }
         val s = sinkOf(fraction) ?: return 0f
         val t = held(fraction)
         // (How long before the disc is under, a fraction of the day: more than 0 on the way, 0 or less under.)
@@ -313,8 +385,65 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
     fun discY(fraction: Double, r: Float): Float {
         val y = y(fraction)
         if (horizonUnder(fraction) == null) return y
+        if (rule == SunSink.Rule.ON_PATH) return onPath(fraction, r)?.second ?: y
         return SunSink.discY(y, r, leadAt(fraction), sinkAt(fraction, r))
     }
+
+    /** (Round 12) Where the centre of a Sun's disc of radius [r] px is drawn across at [fraction] ([discY]'s partner). */
+    fun discX(fraction: Double, r: Float): Float {
+        if (rule != SunSink.Rule.ON_PATH || horizonUnder(fraction) == null) return x(fraction)
+        return onPath(fraction, r)?.first ?: x(fraction)
+    }
+
+    /**
+     * (Round 12) The arch's own curve at [u] (0 at its start, 1 at its end), carried on past both ends as the same half
+     * sine, so that it goes on smoothly under the horizon: no corner where it crosses it.
+     */
+    private fun archAt(u: Double): Pair<Float, Float> {
+        val ub = u.coerceIn(0.0, 1.0).toFloat()
+        val base = baseRise + (baseSet - baseRise) * ub
+        return (xRise + (xSet - xRise) * u.toFloat()) to (base - (base - arcTopY) * sin(PI * u).toFloat())
+    }
+
+    /**
+     * (Round 12) The Sun's disc on the path as it rises and sets. The owner, 9 December 2026, again: "The sun during the
+     * sunrise and sunset has a weird curved path. I really don't like it ... It's been bothering me for a long time."
+     * 0.32 and 0.33's three rounds took the disc off the path near the horizon (it went down on a curve of its own, so
+     * that its upper edge met the horizon at the true sunset): the turn was what he saw. Now the disc never leaves the
+     * path: it goes down along the arch itself and on, under the horizon, along the arch's own curve carried on ([archAt]),
+     * so the land hides it as it goes. The moment stays true: over its last stretch the disc goes a little faster along
+     * the path (and comes up a little slower at sunrise), evenly, so that its upper edge is on the horizon exactly at the
+     * true sunset and sunrise. Null where the disc is far under the horizon (hidden; the path's own point is used).
+     */
+    private fun onPath(fraction: Double, r: Float): Pair<Float, Float>? {
+        if (!arch || polarDay || set - rise < 1e-9 || r <= 0f) return null
+        val t = held(fraction)
+        val evening = t >= noon
+        val sk = (if (evening) sinkSet else sinkRise) ?: return null
+        val h = (if (evening) baseSet else baseRise)
+        val lead = underBy(sk.at, h + r, evening)
+        val tau = if (evening) t + lead * smoothstep(sk.at - 2 * lead, sk.at, t)
+            else t - lead * (1.0 - smoothstep(sk.at, sk.at + 2 * lead, t))
+        return x(tau) to y(tau)
+    }
+
+    /**
+     * (Round 12) How long after the true sunset (before the true sunrise, [evening] false) the path's point is [depthY]
+     * (px, the disc's centre one radius under the horizon), a fraction of the day; kept for the radii asked.
+     */
+    private fun underBy(at: Double, depthY: Float, evening: Boolean): Double {
+        val key = depthY * (if (evening) 1f else -1f)
+        synchronized(unders) { unders[key]?.let { return it } }
+        val m = 1.0 / (24 * 60 * 4)
+        var k = 0
+        while (k < 4 * 180) { val tt = if (evening) at + k * m else at - k * m; if (y(tt) >= depthY) break; k++ }
+        val v = k * m
+        synchronized(unders) { if (unders.size > 16) unders.clear(); unders[key] = v }
+        return v
+    }
+    private val unders = HashMap<Float, Double>()
+
+    private fun smoothstep(a: Double, b: Double, x: Double): Double { val k = ((x - a) / (b - a)).coerceIn(0.0, 1.0); return k * k * (3 - 2 * k) }
 
     companion object {
         /** Degrees of azimuth across half the screen's width: the widest ordinary day fits (Dubai's June, ±117°). */
@@ -403,9 +532,9 @@ internal object SunSink {
     const val CORE_DP = 3.2f
 
     /** (0.33) The sinks' rules: round 3's (the visible Sun), and for the tests' before and after round 2's and 0.32's. */
-    enum class Rule { VISIBLE, WINDOW_033A, TIMED_032 }
-    /** (0.33) Tests only: which rule an arch made now uses. */
-    @Volatile internal var ruleForTests = Rule.VISIBLE
+    enum class Rule { ON_PATH, VISIBLE, WINDOW_033A, TIMED_032 }
+    /** (0.33) Tests only: which rule an arch made now uses. (Round 12: [Rule.ON_PATH], the disc never leaves the path.) */
+    @Volatile internal var ruleForTests = Rule.ON_PATH
 
     /** (0.33) The window is at most this many visible radii of the path's travel across (and a sixth of the arch's width). */
     const val WIDEST = 8.0
