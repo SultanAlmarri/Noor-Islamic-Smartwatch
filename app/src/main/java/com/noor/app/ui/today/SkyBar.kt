@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -75,6 +76,13 @@ internal object SkyBar {
 /** The sky line's glass, on a capsule or a disc. */
 internal fun Modifier.skyGlass(): Modifier = this.clip(CircleShape).background(SkyBar.Shade).background(SkyBar.Glass).border(SkyBar.EDGE, SkyBar.Edge, CircleShape)
 
+/** (10 December 2026) The same glass, turning dark as [dark] goes from 0 to 1 (read when drawn): a capsule over the
+ *  weather's cards once the page is scrolled, as Samsung's name turns into a dark capsule where it stands. */
+internal fun Modifier.skyGlassOf(dark: () -> Float): Modifier = this.skyGlass().drawBehind {
+    // (Measured on the owner's Samsung recording: its dark capsule reads (63, 61, 59) over sand, a warm dark grey.)
+    val a = dark().coerceIn(0f, 1f); if (a > 0f) drawRect(Color(0xFF3F3D3B).copy(alpha = 0.95f * a))
+}
+
 /**
  * The switch between the prayers and the weather: one capsule in one place, at the top start, in both (the owner, Round
  * 11: "Exactly where you put the temperature on the home screen ... put a button in the same place"; 10 December 2026:
@@ -91,6 +99,8 @@ internal fun WeatherSwitch(
     /** The way back's own width, in px, once measured: what stands after the switch on the weather is placed by it,
      *  where it will end, rather than following the capsule's width as it changes. */
     onPrayerWidth: (Int) -> Unit = {},
+    /** (10 December 2026) 0..1: dark, as the weather's place beside it, once the weather's page is scrolled. */
+    dark: () -> Float = { 0f },
 ) {
     val toWeather = stringResource(R.string.wx_degrees_desc, degrees)
     val toPrayers = stringResource(R.string.wx_back_prayers)
@@ -117,7 +127,7 @@ internal fun WeatherSwitch(
                 Spacer(Modifier.width(SkyBar.GAP))
                 Text(prayer, style = SkyBar.Words.merge(Tabular), color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-        }, modifier = Modifier.height(SkyBar.FACE).skyGlass()) { items, c ->
+        }, modifier = Modifier.height(SkyBar.FACE).skyGlassOf(dark)) { items, c ->
             val loose = c.copy(minWidth = 0, minHeight = 0)
             val a = items[0].measure(loose); val b = items[1].measure(loose)
             onPrayerWidth(b.width)

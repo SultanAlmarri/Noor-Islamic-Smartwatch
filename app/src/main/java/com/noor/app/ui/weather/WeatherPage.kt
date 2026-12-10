@@ -131,9 +131,20 @@ private val GlassEdge = Color(0x2EFFFFFF)
  * came out slate grey (#262E39 on #08101D). Deep navy at 40 to 50% over the page: on the night blue about #05204E, on the
  * day blue about #2B5279, as Apple's darker cards on its bright sky. A faint hairline above, fading below.
  */
-internal val GlassTop = Color(0x66021A33)
-internal val GlassFoot = Color(0x80021A33)
+// (10 December 2026, measured on the owner's Samsung recording, 1080 x 2520 at 3.0 px a dp, pixel by pixel) Samsung's
+// cards are the scene itself a little darkened: beside a card the sand reads (166, 137, 85), on it (145, 122, 73), about
+// an eighth of black, the same at its top and foot. Until then a navy glass (40% to 50%) that read as a dark band
+// wherever the cards went, under the place's name above all ("I can still see the dark band").
+internal val GlassTop = Color(0x21000000)
+internal val GlassFoot = Color(0x21000000)
 internal val Label = Color(0xB8FFFFFF)
+
+/** (10 December 2026, measured on the owner's Samsung recording at 3.0 px a dp) Its cards: 30 px from the screen's
+ *  sides and 30 px apart (10 dp), their corners a circle of 65 px (22 dp), their words 69 px inside them (23 dp). */
+internal val CardMargin = 10.dp
+internal val CardGap = 10.dp
+internal val CardCorner = 22.dp
+internal val CardInset = 22.dp
 internal val Value = Color.White
 
 /** The home screen's degrees (top start, mirroring the du'a sign): the sign and the temperature now. */
@@ -186,9 +197,16 @@ private val Tight = TextStyle(
 /** (10 December 2026) The hero's spaces, set so that the gaps seen between the glyphs are Samsung's (measured on the emulator). */
 internal object HeroGap {
     val digitsToWords = 0.dp
-    /** The room under the digits given back, in ems (27 dp of 82 sp, measured). */
-    const val underDigits = 0.33f
-    val wordsToRange = 30.dp
+    /** The room under the digits given back, in ems. */
+    const val underDigits = 0.453f
+    val wordsToRange = 20.dp
+    /** (10 December 2026, measured on the owner's own Samsung recording against this app on the same screen, 1080 x 2520 at
+     *  3.0 px a dp: the density is Minhad's own 16 dp card margin, 48 px in their first recording.) Samsung's digits are
+     *  152 px tall (82 sp here made 177 px), its sky's words, high and low and feel bold, the last two narrower than
+     *  these were by a fifth ("feels like" 328 px wide to 417). */
+    val digits = 70.sp
+    val words = 25.sp
+    val small = 15.sp
 }
 
 @Composable
@@ -201,9 +219,13 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
     val shadow = androidx.compose.ui.graphics.Shadow(Color(0x8C050A18), Offset(0f, 2f), 22f)
     // (Round 8) A soft shade behind the words, so they read over bright cloud (the 9 December screens: the condition
     // and the high and low were lost on white cloud).
+    // (10 December 2026, the owner's recording: "there's a dark square in the weather section ... in the scenery") It was
+    // this shade: its gradient was drawn into a rectangle 1.4 times the words' width, and had not faded out by the
+    // rectangle's end, so it stopped there along a straight upright line (575 px across on a 1080 px screen, from the sky
+    // down to the cards). Now a circle whose gradient is clear at its rim: nothing ends anywhere.
     Column(modifier.drawBehind {
-        drawRect(Brush.radialGradient(listOf(Color(0x47081530), Color(0x00081530)), center = Offset(size.width * 0.32f, size.height * 0.55f), radius = size.maxDimension * 0.85f),
-            topLeft = Offset(-size.width * 0.4f, -size.height * 0.3f), size = androidx.compose.ui.geometry.Size(size.width * 1.8f, size.height * 1.6f))
+        val c = Offset(size.width * 0.32f, size.height * 0.55f); val r = size.maxDimension * 0.85f
+        drawCircle(Brush.radialGradient(0f to Color(0x47081530), 0.55f to Color(0x24081530), 1f to Color(0x00081530), center = c, radius = r), radius = r, center = c)
     }) {
         // (10 December 2026, the owner: "take heavier inspiration from the Samsung app ... where the temperature is, what's
         // written and where") Samsung's hero, start-aligned: the temperature huge and light, the sky in words under it, and
@@ -214,19 +236,19 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         // those words to the high and low 40 dp; the high and low and the feel 17 sp, 27 dp apart. Until then the digits
         // were 100 sp and the words some 40 dp under them: "why is partly cloudy having such a big gap".) The lines
         // are trimmed to their glyphs ([Tight]) so that the spaces here are the spaces seen.
-        Text(units.temp(r.temperatureAt(at)), style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = 82.sp, lineHeight = 82.sp, letterSpacing = (-1.5).sp, shadow = shadow).merge(Tabular).merge(Tight),
+        Text(units.temp(r.temperatureAt(at)), style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits, letterSpacing = (-1.5).sp, shadow = shadow).merge(Tabular).merge(Tight),
             color = Sky.OnSky, maxLines = 1,
             // (Measured on the emulator: Plex's line keeps a third of an em of room under the digits even trimmed; it is
             // given back, so the words stand 11 dp under the digits, as Samsung's.)
-            modifier = Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - (82.sp * HeroGap.underDigits).roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } })
-        Text(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, shadow = shadow).merge(Tight), color = Sky.OnSky, maxLines = 1,
+            modifier = Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - (HeroGap.digits * HeroGap.underDigits).roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } })
+        Text(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = HeroGap.words, lineHeight = 30.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tight), color = Sky.OnSky, maxLines = 1,
             modifier = Modifier.padding(top = HeroGap.digitsToWords))
         Spacer(Modifier.height(HeroGap.wordsToRange))
-        Text("↑" + units.temp(hi) + " / ↓" + units.temp(lo), style = TextStyle(fontSize = 17.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
+        Text("↑" + units.temp(hi) + " / ↓" + units.temp(lo), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
         Text(stringResource(R.string.wx_hero_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
-            style = TextStyle(fontSize = 17.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1,
+            style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1,
             // (Trimmed lines are as tall as their glyphs: the 27 dp from line to line, measured, is made here.)
-            modifier = Modifier.padding(top = 7.dp))
+            modifier = Modifier)
         AnimatedVisibility(away) {
             // (The owner, 10 Dec 2026: "the button to go back now is like slightly covered and blurred") Solid, not faint glass:
             // it lay over the land, its words sand on sand. The way back to now is a clear button of its own.
@@ -242,10 +264,10 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
 }
 
 @Composable
-internal fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, onClick: (() -> Unit)? = null,
+internal fun Card(modifier: Modifier = Modifier, padding: Dp = CardInset, onClick: (() -> Unit)? = null,
                   /** (10 December 2026) Drawn over the card's glass, under its content: a tile's colour and picture. */
                   glow: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(CardCorner)
     Column(modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(GlassTop, GlassFoot))).then(if (glow != null) Modifier.drawBehind(glow) else Modifier)
         .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x29FFFFFF), Color(0x05FFFFFF))), shape)
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(padding), content = content)
@@ -377,7 +399,7 @@ fun WeatherCards(
     val moonAsked by WeatherNav.openMoon
     androidx.compose.runtime.LaunchedEffect(moonAsked) { if (moonAsked) { opened = Opened(Detail.MOON, r.today); WeatherNav.openMoon.value = false } }
     opened?.let { o -> DetailSheet(o, r, units, point, qibla, hijriAdjust, onDay = { day -> opened = o.copy(day = day) }, onClose = { opened = null }, onFindMoon = null) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(CardGap)) {
         OfficialWarningsCard(units, r.zone)   // (0.36 official warnings: OfficialCards.kt) Life safety: always first.
         HoursCard(r, units, at) { open(it, r.today) }
         // Samsung's highlight slot, right after the hours: rain or dust coming; the alerts (thunder, fog, heat and wind, as
@@ -485,8 +507,8 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
     Card(Modifier.animateContentSize(), padding = 0.dp) {
         Text(lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium), color = Value,
             modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = openHours) { onOpen(Detail.TEMP) }
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp))
-        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(0.75.dp).background(Color(0x29FFFFFF)))
+                .padding(start = CardInset, end = CardInset, top = 16.dp, bottom = 12.dp))
+        Box(Modifier.padding(horizontal = CardInset).fillMaxWidth().height(0.75.dp).background(Color(0x29FFFFFF)))
         Box(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState())) {
             Row {
                 cols.forEachIndexed { i, c ->
@@ -559,7 +581,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
 /** (Samsung's "48-hour forecast ›", "15-day forecast ›") A card's way on, small at its foot, at the end side. */
 @Composable
 private fun FooterLink(text: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = CardInset),
         horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         Text("$text ›", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, maxLines = 1)
     }
@@ -653,7 +675,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
             }
             val dim = if (d.yesterday) 0.55f else 1f
             val wet = !d.rainChance.isNaN() && d.rainChance >= 20f
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = !d.yesterday) { onDay(d.date) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = !d.yesterday) { onDay(d.date) }.padding(horizontal = CardInset), verticalAlignment = Alignment.CenterVertically) {
                 Text(name, style = TextStyle(fontSize = 16.sp, fontWeight = if (d.today) FontWeight.SemiBold else FontWeight.Medium), color = Value.copy(alpha = dim), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Row(Modifier.width(46.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
@@ -668,7 +690,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
                 Text(units.temp(d.high), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value.copy(alpha = dim), modifier = Modifier.width(38.dp), textAlign = TextAlign.End, maxLines = 1)
                 Text(units.temp(d.low), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label.copy(alpha = Label.alpha * dim), modifier = Modifier.width(38.dp), textAlign = TextAlign.End, maxLines = 1)
             }
-            ConfidenceLine(r, units, d.date, Modifier.padding(horizontal = 16.dp))
+            ConfidenceLine(r, units, d.date, Modifier.padding(horizontal = CardInset))
         }
         if (days.size > 8) FooterLink(if (all) stringResource(R.string.wx_fewer) else stringResource(R.string.wx_15d, f.number(days.count { !it.yesterday }))) { all = !all }
         else Spacer(Modifier.height(6.dp))

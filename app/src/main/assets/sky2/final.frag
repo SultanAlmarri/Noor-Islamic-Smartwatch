@@ -9,6 +9,7 @@ uniform sampler2D tBlur;
 uniform vec4 uText;       // bottom of the text written on the sky (px from the top); 0 = none
 uniform vec4 uPanel;      // top of the glass (px from the top; beyond the view = none), corner radius (px), tint 0..1, 1 = light glass
 uniform vec3 uPanelTint;  // the glass's own colour (display)
+uniform float uSceneBlur; // (10 Dec 2026) the scene out of focus behind the weather's scrolled cards, 0..1
 uniform float uFade;      // 0 = not yet shown (the waiting sky and the page's colour) .. 1 = fully shown
 uniform float uCover;     // how much of the sky is cloud, 0..1
 out vec4 o;
@@ -54,6 +55,22 @@ void main() {
     vec2 vp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) * (uView / uRes);
     vec3 c = texture(tScene, min(uv * uSceneScale.xy, uSceneScale.xy - uSceneScale.zw)).rgb;
     vec3 b = texture(tBlur, uv).rgb;
+    // (10 December 2026, measured on the owner's Samsung recording) As the weather's cards are scrolled up, the scene
+    // behind them goes out of focus with the finger, not darker: sharp at rest, a soft wash of its own colours once the
+    // page has moved some 160 dp. First towards the soft copy, then towards a wider one, so the blur seems to grow.
+    if (uSceneBlur > 0.0) {
+        vec2 o = vec2(34.0) / uView;
+        vec3 w = vec3(0.0);
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) w += texture(tBlur, uv + vec2(float(i), float(j)) * o).rgb;
+        w /= 25.0;
+        // (Its fine detail goes as Samsung's was measured to go, frame by frame, with the page's travel s (0..1 of
+        // 158 dp): some 12% gone at a fifth of the way, 31% at two fifths, 55% at three, 75% at four, all at the end.
+        // Mixing towards the soft copy takes detail away faster than the mix itself, hence the curve.)
+        float m = pow(uSceneBlur, 1.4) * (0.66 + 0.34 * smoothstep(0.8, 1.0, uSceneBlur));
+        vec3 soft = mix(b, w, m);
+        c = mix(c, soft, m);
+        b = soft;
+    }
     // Glow: only what is brighter than white spreads far; a breath of softness everywhere.
     c += max(b - 1.1, 0.0) * 0.10 + (b - c) * 0.02;
 

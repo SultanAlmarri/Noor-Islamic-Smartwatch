@@ -824,6 +824,8 @@ internal class RealSkyFrame(
     /** (0.18) For each level, the sets next on their way, not yet in the view: their pictures are read ahead. */
     val soon: List<List<CloudLeg>> = listOf(emptyList(), emptyList(), emptyList()),
 ) {
+    /** (10 December 2026) How far the whole scene is out of focus, 0..1: the weather's cards scrolled over it (Samsung's). */
+    var sceneBlur: Float = 0f
     val haze: Float get() = state.haze
 
     fun lightKey(): String = "${(sunEl * 40).toInt()} ${(sunDir[0] * 2000).toInt()} ${(sunDir[1] * 2000).toInt()} ${(moon[0] * 500).toInt()} ${(moon[1] * 500).toInt()} " +
@@ -923,6 +925,7 @@ internal class RealSkyFrame(
         u["uPanel"] = floatArrayOf(panelTop, panelRadius, if (lightGlass) 0.50f else 0.50f, if (lightGlass) 1f else 0f)
         u["uPanelTint"] = tint
         u["uFade"] = floatArrayOf(fade)
+        u["uSceneBlur"] = floatArrayOf(sceneBlur)
         u["uCelX"] = cel[0]; u["uCelY"] = cel[1]; u["uCelZ"] = cel[2]; u["uGalN"] = cel[3]; u["uGalC"] = cel[4]
         ui["uBiome"] = biome.ordinal
     }

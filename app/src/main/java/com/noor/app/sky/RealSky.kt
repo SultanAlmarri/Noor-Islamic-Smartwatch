@@ -256,7 +256,13 @@ internal class RealSkySetup(
     val seasons: Boolean = false,
     /** The stars stand where they truly are for the place and time (Settings; off unless asked). */
     val trueStars: Boolean = false,
-)
+) {
+    /** (10 December 2026, the owner's recording) How far the weather is open (0..1): its cards stand on the scene itself,
+     *  as Samsung's do, so the glass under the day's times goes down out of the view as it opens. Read at each frame. */
+    var weatherOpen: () -> Float = { 0f }
+    /** (10 December 2026, the owner's Samsung recording) How far the scene behind the weather's cards is out of focus, 0..1. */
+    var weatherBlur: () -> Float = { 0f }
+}
 
 /** How the home screen hands the scene of the moment to the renderer behind it. */
 internal class RealSkyBridge {

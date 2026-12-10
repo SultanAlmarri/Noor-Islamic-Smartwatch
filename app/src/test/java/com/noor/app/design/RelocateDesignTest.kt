@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * (0.34) The locate button beside the place's capsule, on every kind of screen: a 48 dp touch box (its disc 36 dp),
+ * (0.34; since 10 December 2026 the place's capsule alone, its menu holding the refresh) The locate button beside the place's capsule, on every kind of screen: a 48 dp touch box (its disc 36 dp),
  * level with the capsule, against its leading edge (left in English, right in Arabic), never over the capsule, the
  * du'a sign or the screen's edge; in English and Arabic, at the phone's usual text size and at 200 %, for a short
  * place ("Dubai", chosen by hand) and a long one (the automatic location's longest kind of name). The capsule itself
@@ -42,7 +42,7 @@ abstract class RelocatePlacement(private val size: String) {
 
     private fun bounds(tag: String): Rect? = rule.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
 
-    @Test fun theButtonStandsBesideTheCapsuleAndNeverOverAnything() {
+    @Test fun theCapsuleHoldsTheMiddleAloneAndNeverOverAnything() {
         File("build/design/relocate").mkdirs()
         val h = RenderHarness(rule)
         val tables = (RuntimeEnvironment.getApplication() as NoorApplication).container.timetables
@@ -54,22 +54,21 @@ abstract class RelocatePlacement(private val size: String) {
             h.settings = if (long) LONG else RenderHarness.DUBAI
             h.fontScale = scale; h.arabic = arabic
             rule.mainClock.advanceTimeBy(1500)
-            rule.waitUntil(20_000) { bounds("locate") != null && bounds("place_pill") != null }
+            rule.waitUntil(20_000) { bounds("place_pill") != null }
             val name = "${size}_${if (arabic) "ar" else "en"}_${(scale * 100).toInt()}_${if (long) "long" else "dubai"}"
             h.shot("relocate/$name")
-            val b = bounds("locate")!!; val pill = bounds("place_pill")!!; val disc = bounds("locate_disc")!!
+            val pill = bounds("place_pill")!!
             val dua = bounds("dua_sign") ?: bounds("dua_sign_quiet")
-            println("$name: locate $b, disc $disc, place $pill, du'a $dua (density $density, width $width)")
-            assertEquals("$name: a 48 dp touch box (width)", 48 * density, b.width, 1.5f)
-            assertEquals("$name: a 48 dp touch box (height)", 48 * density, b.height, 1.5f)
-            assertEquals("$name: a 36 dp disc", 36 * density, disc.width, 1.5f)
-            assertEquals("$name: level with the capsule", pill.center.y, b.center.y, 1.5f)
-            if (arabic) assertTrue("$name: on the capsule's leading side (right)", b.left >= pill.right - 1f)
-            else assertTrue("$name: on the capsule's leading side (left)", b.right <= pill.left + 1f)
-            assertTrue("$name: its touch box ends where the capsule begins", (if (arabic) b.left - pill.right else pill.left - b.right) < 2f)
-            assertTrue("$name: inside the screen with room to spare", b.left >= 16 * density && b.right <= width - 16 * density)
-            if (dua != null) assertTrue("$name: clear of the du'a sign ($b, $dua)", !b.overlaps(dua))
-            assertEquals("$name: the capsule stays in the middle", width / 2, pill.center.x, 1.5f)
+            println("$name: place $pill, du'a $dua (density $density, width $width)")
+            // (10 December 2026, the owner: "the top of the app is too cluttered ... the location name is always in the
+            // middle top section") No locate button beside it: the refresh is in the capsule's own menu.
+            assertTrue("$name: no button beside the capsule", bounds("locate") == null && bounds("locate_disc") == null)
+            // (Its tag holds its touch box: the sky line's height, 40 dp where the line is slim, 48 dp otherwise.)
+            assertTrue("$name: touched in the line's whole height (${pill.height / density} dp)", pill.height >= 40 * density - 1.5f)
+            assertTrue("$name: inside the screen with room to spare", pill.left >= 16 * density && pill.right <= width - 16 * density)
+            if (dua != null) assertTrue("$name: clear of the du'a sign ($pill, $dua)", !pill.overlaps(dua))
+            // In the middle wherever it is short enough to be (a long one gives way to the degrees' capsule at the start).
+            if (!long || pill.width < width - 2 * 120 * density) assertEquals("$name: the capsule stays in the middle", width / 2, pill.center.x, 1.5f)
         }
         h.fontScale = 1f; h.arabic = false; h.settings = RenderHarness.DUBAI
     }

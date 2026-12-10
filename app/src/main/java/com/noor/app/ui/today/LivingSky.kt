@@ -713,16 +713,22 @@ internal fun LivingSky(
             if (testKind != null) Weather.of(testKind, java.util.Random(4099L + testDay * 7919L))
             else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, real.biome, year).withReal(realDay)
         }
+        // (The blur behind the weather's cards follows the finger: every frame counts while it changes, and a moment more.)
+        val blurSeen = remember { floatArrayOf(0f, 0f) }
         val frame: () -> com.noor.app.sky.RealSkyFrame? = {
             val v = skyView; val l = look
+            val blur = real.weatherBlur().coerceIn(0f, 1f)
+            val nowMs = android.os.SystemClock.uptimeMillis().toFloat()
+            if (kotlin.math.abs(blur - blurSeen[0]) > 0.0005f) { blurSeen[0] = blur; blurSeen[1] = nowMs }
+            val blurring = nowMs - blurSeen[1] < 300f
             if (v == null || l == null || real.w <= 0f) null else {
                 val o = opening()
                 com.noor.app.sky.RealSkyFrame.of(
                     scene, v, l, real.biome, wx, year, display, scene.instantAt(display), real.w, real.h,
-                    textBottom = v.cloudTopY - 8 * densityValue, panelTop = real.panelTop, panelRadius = real.radius, lightGlass = real.lightGlass, tint = real.tint,
-                    fade = smoothstep(0f, 0.38f, o), busy = scrubbing || o < 1f, still = !ambient, lapse = OpeningSky.cloudLapse(o), trueStars = real.trueStars,
+                    textBottom = v.cloudTopY - 8 * densityValue, panelTop = real.weatherOpen().let { w -> real.panelTop + (real.h + real.radius * 4f - real.panelTop) * w * w * (3f - 2f * w) }, panelRadius = real.radius, lightGlass = real.lightGlass, tint = real.tint,
+                    fade = smoothstep(0f, 0.38f, o), busy = scrubbing || o < 1f || blurring, still = !ambient, lapse = OpeningSky.cloudLapse(o), trueStars = real.trueStars,
                     fogShown = if (tester.on) tester.fog else null,
-                )
+                ).also { it.sceneBlur = blur }
             }
         }
         androidx.compose.runtime.SideEffect { real.bridge.frame.value = frame }

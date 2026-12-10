@@ -4,11 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithText
+
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import com.noor.app.NoorApplication
 import com.noor.app.data.Relocator
 import org.junit.Assert.assertEquals
@@ -23,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * (0.34) The locate button in the hand (software): a touch asks for the search; TalkBack's words, in English and Arabic,
- * and "Finding your location…" while it runs; a long press shows the words; the answer is read as it comes (a polite
+ * and "Finding your location…" while it runs (since 10 December 2026 in the capsule's own menu); the answer is read as it comes (a polite
  * live region), "Turn on" opens the phone's location settings (here: the screen is told), and a touch puts the answer
  * away. Not a phone: Android's own permission dialog and location settings are not here.
  */
@@ -38,21 +36,28 @@ class RelocateTouchTest {
         val tables = (RuntimeEnvironment.getApplication() as NoorApplication).container.timetables
         val rig = RelocateRig()
         h.start2(tables, rig)
-        rule.waitUntil(20_000) { rule.onAllNodes(hasTestTag("locate"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        // (10 December 2026, the owner: "incorporate the refresh location feature inside when you press the location
+        // name") No button beside the capsule any more: a touch on the capsule offers it, first in its menu.
+        rule.waitUntil(20_000) { rule.onAllNodes(hasTestTag("place_pill"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("no button on the sky line", rule.onAllNodes(hasTestTag("locate"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        fun pill() = rule.onNodeWithTag("place_pill", useUnmergedTree = true)
         fun locate() = rule.onNodeWithTag("locate", useUnmergedTree = true)
         fun desc() = locate().fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+        fun openMenu() {
+            pill().performClick(); rule.waitForIdle()
+            rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("locate"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        }
 
+        openMenu()
         assertEquals("Update to my current location", desc())
+        assertTrue("and the other place, beside it", rule.onAllNodes(hasTestTag("change_location"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         locate().performClick(); rule.waitForIdle()
         assertEquals("a touch asks for the search", 1, rig.taps)
+        rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+        assertTrue("the menu goes once used", rule.onAllNodes(hasTestTag("locate"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         rig.refreshing = true; rule.waitForIdle()
-        assertEquals("Finding your location…", locate().fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        assertEquals("the capsule says so while it runs", "Finding your location…", pill().fetchSemanticsNode().config[SemanticsProperties.StateDescription])
         rig.refreshing = false; rule.waitForIdle()
-
-        // A long press: the words.
-        locate().performTouchInput { longClick() }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Update to my current location").fetchSemanticsNodes().isNotEmpty() }
-        rule.mainClock.advanceTimeBy(3_000); rule.waitForIdle()
 
         // The answer "Location is off": read as it comes; its "Turn on"; a touch on it puts it away.
         rig.event = Relocator.Event(1, Relocator.Outcome.ServicesOff)
@@ -79,6 +84,7 @@ class RelocateTouchTest {
         assertTrue(rule.onAllNodes(hasTestTag("locate_answer"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
 
         h.arabic = true; rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+        openMenu()
         assertEquals("تحديث موقعي الحالي", desc())
     }
 }

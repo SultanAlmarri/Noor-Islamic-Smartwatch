@@ -1,5 +1,7 @@
 package com.noor.app.ui.weather
 
+import com.noor.app.ui.today.skyGlassOf
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -336,27 +338,41 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
     // (10 December 2026, measured on the owner's Samsung recording: the name about 26 sp, bold, its pin after it.) Here
     // 22 sp, as it stands beside the switch on the sky line (48 dp, centred with every control on it); once the page is
     // scrolled, 15 sp in a capsule as tall as the rest (SkyBar.FACE), dark so it reads over the cards.
-    val small by remember { derivedStateOf { pinned() > 0.5f } }
-    Column(modifier, horizontalAlignment = Alignment.Start) {
+    // (10 December 2026, the owner's recording, again: "Look at the Samsung app. Look at the name, the location name, how it
+    // acts when I scroll down" and "the location name is always in the middle top section ... have some consistency")
+    // The very capsule the prayers show, in the very same place (the sky line's middle, TodayScreen's PlaceSpot), so
+    // opening the weather leaves it where it is. Scrolled, as Samsung's name does, it keeps its place and its size and
+    // only its glass turns dark, so it reads over the cards: nothing else changes, and nothing is laid behind it.
+    // (10 December 2026, the owner, with Samsung's recording measured frame by frame: "Look at the text saying Madinat Al
+    // Mataar, I want Minhad to act in the exact same way".) At rest: the name alone over the scene, bold, white, 21 sp
+    // (Samsung's capitals 44 px tall at density 3), its pin at the line's start side; no capsule. Once the page is
+    // scrolled ([pinned], run by the caller as Samsung's runs, 0..1 in 0.2 s): a dark capsule (#3F3D3B, 48 dp tall)
+    // fades in under it in the first half, and the words settle to 17 sp (36 px capitals), the pin staying where it was.
+    // Inside the capsule: 18 dp before the words, 10 dp beyond the pin's own box, the pin 3 dp from the words.
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     Box(Modifier.height(com.noor.app.ui.today.SkyBar.TOUCH)
         .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = label,
             onClick = com.noor.app.ui.components.withTick { if (w != null) w.managing = true else onPrayerPlace() })
-        .semantics(mergeDescendants = true) { contentDescription = name }, contentAlignment = Alignment.CenterStart) {
+        .semantics(mergeDescendants = true) { contentDescription = name }, contentAlignment = Alignment.Center) {
+    val p = pinned().coerceIn(0f, 1f)
     Row(
-        Modifier.height(com.noor.app.ui.today.SkyBar.FACE).clip(RoundedCornerShape(50))
-            .drawBehind { val a = pinned().coerceIn(0f, 1f); if (a > 0f) drawRect(Color(0xE60B1527).copy(alpha = 0.9f * a)) }
-            .padding(horizontal = if (small) com.noor.app.ui.today.SkyBar.INSET else 4.dp),
+        Modifier.height(48.dp).testTag("wx_place_pill")
+            .clip(CircleShape)
+            .drawBehind { val a = (pinned() * 2f).coerceIn(0f, 1f); if (a > 0f) drawRect(PinnedDark.copy(alpha = a)) }
+            .padding(start = 10.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(name, style = if (small) com.noor.app.ui.today.SkyBar.Words else TextStyle(fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, shadow = androidx.compose.ui.graphics.Shadow(Color(0x66000000), blurRadius = 8f)),
-            color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Icon(Icons.Outlined.LocationOn, null, tint = Sky.OnSky, modifier = Modifier.padding(start = 4.dp).size(com.noor.app.ui.today.SkyBar.ICON))
+        Icon(Icons.Outlined.LocationOn, null, tint = Color.White, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(3.dp))
+        Text(name, style = TextStyle(fontSize = (21f - 4f * p).sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
+            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f * (1f - p)), blurRadius = 8f)),
+            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
     }
     }
     val pages = w?.pages?.size ?: 0
     if (pages > 1) {
         val desc = stringResource(R.string.wx_pl_page_of, name, units.f.number(current + 1), units.f.number(pages))
-        Row(Modifier.padding(start = 14.dp, top = 2.dp).graphicsLayer { alpha = 1f - pinned().coerceIn(0f, 1f) }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 2.dp).graphicsLayer { alpha = 1f - pinned().coerceIn(0f, 1f) }, verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clearAndSetSemantics { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
                 repeat(pages) { i ->
                     val on = i == current
@@ -371,6 +387,9 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
     }
     }
 }
+
+/** Samsung's scrolled name capsule, as measured on the owner's recording (63, 61, 59). */
+private val PinnedDark = Color(0xFF3F3D3B)
 
 /**
  * The weather's cards for each place, swiped between, under a slim line: on the prayer place's page its tag, on another
