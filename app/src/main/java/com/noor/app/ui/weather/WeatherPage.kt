@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -925,7 +926,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                     val from = dayStart + 6 * 3600L; val to = dayStart + 19 * 3600L
                     val day = (0..13).map { h.at(h.uv, from + it * 3600L) }
                     if (day.all { it.isNaN() }) UvArc(if (uv.isNaN()) 0f else uv / 11f)
-                    else Column { UvDay(day.map { if (it.isNaN()) 0f else it }, ((now - from) / (to - from).toFloat())); AxisLabels(t(from), t(to)) }
+                    else Column(Modifier.fillMaxHeight().heightIn(max = 150.dp)) { UvDay(day.map { if (it.isNaN()) 0f else it }, ((now - from) / (to - from).toFloat()), Modifier.weight(1f).heightIn(min = 58.dp)); AxisLabels(t(from), t(to)) }
                 })
             // Humidity: against the same hour yesterday (Samsung's "Similar to yesterday"); a bar filled to it.
             val hum = r.humidity; val before = h.at(h.humidity, now - 86_400L)
@@ -952,7 +953,8 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 units.temp(dp), null, m, { onOpen(Detail.HUMIDITY) }, accent = COMFORT[humBand(dp)],
                 note = dayRange(h.dewPoint)?.let { (lo, hi) -> stringResource(R.string.wx_note_range, units.temp(lo), units.temp(hi)) }, visual = if (dp.isNaN()) null else ({
                     // (A day's dew point line was tried and read as a flat stripe: the drop and where it stands among the bands say more.)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) { DewDrop(dp); Spacer(Modifier.height(10.dp)); ComfortScale(dp) } }))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        DewDrop(dp, Modifier.height(62.dp)); Spacer(Modifier.height(10.dp)); ComfortScale(dp) } }))
         }
         TileRow { m ->
             // Pressure: the trend in words; the ring gauge with the value and unit inside.
@@ -971,7 +973,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) },
                 accent = if (r.dustNow >= WeatherReading.DUSTY) Color(0xFFD9B98A) else Color(0xFF8EC5F0),
                 note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), t(at)) }
-                    ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY) })
+                    ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY, Modifier.heightIn(min = 52.dp, max = 120.dp).fillMaxHeight()) })
         }
         TileRow { m ->
             // Feels like: warmer, cooler or close to the actual; the value.
@@ -991,7 +993,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val next = r.nextRain
             Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) stringResource(R.string.wx_rain_from, t(next.epochSecond)) else stringResource(R.string.wx_rain_none),
                 mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF)) {
-                Box(Modifier.fillMaxWidth().height(56.dp)) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L)) }
+                Box(Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 110.dp).fillMaxHeight()) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L)) }
             }
         }
         TileRow { m ->
@@ -1009,7 +1011,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 accent = Color(0xFFFFC94A),
                 note = if (!sun.isNaN() && !light.isNaN()) stringResource(R.string.wx_daylight, hours(light))
                     else r.fc.daily.sunset.getOrNull(r.todayIndex)?.takeIf { it > 0 }?.let { stringResource(R.string.wx_sunset) + " " + t(it) },
-                visual = if (frac.isNaN()) null else ({ SunRing(frac) }))
+                visual = if (frac.isNaN()) null else ({ SunRing(frac, Modifier.size(84.dp)) }))
             // (Round 13) Clouds: the sky covered as it is seen, in a word and a bar (the owner: "clouds don't get enough credit").
             val c = r.coverAt(now)
             Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), "%", m, { onOpen(Detail.CLOUDS) },
@@ -1018,7 +1020,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                     ?: if (c.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(12)),
                 visual = if (c.isNaN()) null else ({
                     // The next twelve hours of sky, two hours a step, from now at the start.
-                    Column { CloudStrip((0..6).map { r.coverAt(hour0 + it * 7200L).let { v -> if (v.isNaN()) c else v } }); AxisLabels(stringResource(R.string.wx_now), t(hour0 + 12 * 3600L)) } }))
+                    Column(Modifier.fillMaxHeight().heightIn(max = 140.dp)) { CloudStrip((0..6).map { r.coverAt(hour0 + it * 7200L).let { v -> if (v.isNaN()) c else v } }, Modifier.weight(1f).heightIn(min = 52.dp)); AxisLabels(stringResource(R.string.wx_now), t(hour0 + 12 * 3600L)) } }))
         }
         // (Round 8) The sea across the page, not a lone tile beside a gap.
         r.fc.sea?.let { sea -> SeaCard(sea, units) { onOpen(Detail.SEA) } }
@@ -1194,9 +1196,9 @@ private fun ComfortScale(dewC: Float) {
 
 /** (10 December 2026) A drop, filled as far as the dew point stands from dry to muggy (0 to 26 °C), in its band's colour. */
 @Composable
-private fun DewDrop(dewC: Float) {
+private fun DewDrop(dewC: Float, modifier: Modifier = Modifier.height(52.dp)) {
     val col = COMFORT[humBand(dewC)]
-    Canvas(Modifier.size(width = 40.dp, height = 52.dp)) {
+    Canvas(modifier.aspectRatio(40f / 52f)) {
         val w = size.width; val h = size.height
         val drop = Path().apply {
             moveTo(w / 2, 0f)
@@ -1253,8 +1255,8 @@ private fun smoothPath(ys: List<Float>, w: Float, p: Path = Path(), start: Boole
 
 /** (10 December 2026) Today's UV from 6 to 19 hours as a hill coloured green to violet by its height; a dot where it is now. */
 @Composable
-private fun UvDay(uv: List<Float>, nowFrac: Float) {
-    Canvas(Modifier.fillMaxWidth().height(58.dp).mirrorRtl()) {
+private fun UvDay(uv: List<Float>, nowFrac: Float, modifier: Modifier = Modifier.height(58.dp)) {
+    Canvas(modifier.fillMaxWidth().mirrorRtl()) {
         // Scaled to the day's peak (at least 8), so a winter's low day still reads as a hill.
         val w = size.width; val hgt = size.height; val top = 4.dp.toPx(); val maxU = maxOf(8f, (uv.maxOrNull() ?: 0f) * 1.3f)
         fun y(u: Float) = hgt - (u.coerceIn(0f, maxU) / maxU) * (hgt - top)
@@ -1283,8 +1285,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.waterCurve(levels: 
 
 /** (10 December 2026) The next twelve hours of sky in steps: bluer and clearer, or greyer with more clouds, as forecast. */
 @Composable
-private fun CloudStrip(covers: List<Float>) {
-    Canvas(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).mirrorRtl()) {
+private fun CloudStrip(covers: List<Float>, modifier: Modifier = Modifier.height(52.dp)) {
+    Canvas(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).mirrorRtl()) {
         val w = size.width; val hgt = size.height; val n = covers.size
         val fr = covers.map { (it / 100f).coerceIn(0f, 1f) }
         drawRect(Brush.horizontalGradient(fr.map { androidx.compose.ui.graphics.lerp(Color(0xFF4F95DA), Color(0xFF7D8DA3), it * it) }))
@@ -1345,10 +1347,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWater(p: Path, 
 /** How far one sees: three ridges, near to far; the far ones fade into the haze as the visibility falls (all clear from
  *  20 km, the nearest alone under 2 km), sand-coloured in dust. */
 @Composable
-private fun HazeHills(km: Float, dusty: Boolean) {
+private fun HazeHills(km: Float, dusty: Boolean, modifier: Modifier = Modifier.height(52.dp)) {
     val v = if (km.isNaN()) 20f else km
     val haze = if (dusty) Color(0xFFD9B98A) else Color(0xFFC9D6E8)
-    Canvas(Modifier.fillMaxWidth().height(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).mirrorRtl()) {
+    Canvas(modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).mirrorRtl()) {
         val w = size.width; val hgt = size.height
         // Each ridge: its height, its waviness and the distance (km) by which it is seen clearly.
         val ridges = listOf(Triple(0.34f, 1.6f, 20f), Triple(0.56f, 2.4f, 8f), Triple(0.80f, 3.4f, 2f))
@@ -1372,8 +1374,8 @@ private fun HazeHills(km: Float, dusty: Boolean) {
 
 /** The day's sunshine as part of its daylight: a ring filled in the Sun's gold. */
 @Composable
-private fun SunRing(frac: Float) {
-    Canvas(Modifier.size(68.dp)) {
+private fun SunRing(frac: Float, modifier: Modifier = Modifier.size(68.dp)) {
+    Canvas(modifier) {
         val st = 9.dp.toPx(); val tl = Offset(st / 2, st / 2); val sz = androidx.compose.ui.geometry.Size(size.width - st, size.height - st)
         // (10 December 2026) The Sun in the ring's middle, its glow as strong as the day is sunny.
         drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE28A).copy(alpha = 0.25f + 0.5f * frac), Color.Transparent), center = center, radius = size.width * 0.32f), size.width * 0.32f)
