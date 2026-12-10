@@ -425,6 +425,12 @@ fun WeatherCards(
     val moonAsked by WeatherNav.openMoon
     androidx.compose.runtime.LaunchedEffect(moonAsked) { if (moonAsked) { opened = Opened(Detail.MOON, r.today); WeatherNav.openMoon.value = false } }
     opened?.let { o -> DetailSheet(o, r, units, point, qibla, hijriAdjust, onDay = { day -> opened = o.copy(day = day) }, onClose = { opened = null }, onFindMoon = null) }
+    // (11 December 2026, measured on the emulator: opening the weather took one 136 ms frame on the main thread, every
+    // other under 25 ms; the owner: "still some choppiness".) The whole page was built in the frame of the touch. The
+    // cards first seen (the hours, what is urgent, the days) are built then; the rest, which stand below the screen's
+    // foot while the cards rise, two frames later.
+    var stage by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { repeat(2) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }; stage++ } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(CardGap)) {
         OfficialWarningsCard(units, r.zone)   // (0.36 official warnings: OfficialCards.kt) Life safety: always first.
         HoursCard(r, units, at) { open(it, r.today) }
@@ -434,10 +440,12 @@ fun WeatherCards(
         WeatherAlertNotes(r, units) { open(it, r.today) }
         FogAlert(r, units, point) { open(Detail.VISIBILITY, r.today) }   // (0.36 fog: FogViews.kt)
         DaysCard(r, units) { open(Detail.TEMP, it) }
+        if (stage < 1) return@Column
         // (In Samsung's activities' place.)
         if (onOpenMap != null) com.noor.app.ui.weather.map.WeatherMapCard(point, units, onOpenMap)
         AirCard(r, units) { open(Detail.AIR, r.today) }
         Details(r, units) { open(it, r.today) }
+        if (stage < 2) return@Column
         SunCard(r, units, point) { open(Detail.SUN, r.today) }
         // (Round 13) The Moon card opens the weather's own Moon page (its "Find the Moon" leads on to the Moon page's compass).
         MoonCard(r, units, point, hijri) { open(Detail.MOON, r.today) }
