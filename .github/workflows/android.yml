@@ -9,6 +9,12 @@ on:
 permissions:
   contents: write
 
+# (10 December 2026, the owner: "I don't like that GitHub is our bottleneck") A newer push to the same branch cancels the
+# run still going for an older one: its build would be replaced anyway, and runs queued behind each other took hours.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
