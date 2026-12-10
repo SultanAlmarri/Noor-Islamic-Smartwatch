@@ -1555,6 +1555,7 @@
     <string name="wx_cf_unsure_high">Tidak pasti: suhu tertinggi antara %1$s dan %2$s</string>
     <string name="wx_cf_rain_of">%1$s daripada %2$s ramalan membawa sekurang-kurangnya satu milimeter hujan</string>
     <string name="wx_cf_high_between">Kebanyakan ramalan meletakkan suhu tertinggi antara %1$s dan %2$s</string>
+    <string name="wx_cf_high_same">Kebanyakan ramalan bersetuju suhu tertinggi %1$s</string>
     <string name="wx_cf_about">Minhad juga membaca %1$s larian ramalan ECMWF, setiap satu dimulakan dengan sedikit perbezaan: apabila semuanya sepakat, ramalan itu meyakinkan, dan jalur samar di belakang suhu menunjukkan sejauh mana kebanyakannya berselerak.</string>
     <string name="widget_weather_name">Cuaca</string>
     <string name="widget_weather_desc">Cuaca di tempat anda solat: sekarang, suhu tertinggi dan terendah hari ini, dan ramalan untuk setiap waktu solat</string>

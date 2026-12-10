@@ -1491,6 +1491,7 @@
     <string name="wx_cf_unsure_high">غیر یقینی: زیادہ سے زیادہ %1$s اور %2$s کے درمیان</string>
     <string name="wx_cf_rain_of">%2$s میں سے %1$s پیشگوئیوں میں کم از کم ایک ملی میٹر بارش</string>
     <string name="wx_cf_high_between">زیادہ تر پیشگوئیاں زیادہ سے زیادہ درجۂ حرارت %1$s اور %2$s کے درمیان رکھتی ہیں</string>
+    <string name="wx_cf_high_same">زیادہ تر پیشگوئیاں %1$s زیادہ سے زیادہ پر متفق ہیں</string>
     <string name="wx_cf_about">Minhad، ECMWF کی پیشگوئی کے %1$s رن بھی پڑھتا ہے، ہر ایک ذرا مختلف طریقے سے شروع کیا گیا: جہاں وہ متفق ہوں وہاں پیشگوئی پکی ہے، اور درجۂ حرارت کے پیچھے ہلکی پٹی دکھاتی ہے کہ ان میں سے زیادہ تر کتنا پھیلتے ہیں۔</string>
     <string name="widget_weather_name">موسم</string>
     <string name="widget_weather_desc">جہاں آپ نماز پڑھتے ہیں وہاں کا موسم: ابھی، آج کا زیادہ سے زیادہ اور کم سے کم، اور ہر نماز کی پیشگوئی</string>

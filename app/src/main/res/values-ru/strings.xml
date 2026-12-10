@@ -1577,6 +1577,7 @@
     <string name="wx_cf_unsure_high">Неуверенно: максимум от %1$s до %2$s</string>
     <string name="wx_cf_rain_of">Хотя бы миллиметр дождя дают прогнозы: %1$s из %2$s</string>
     <string name="wx_cf_high_between">Большинство прогнозов дают максимум от %1$s до %2$s</string>
+    <string name="wx_cf_high_same">Большинство прогнозов сходятся на максимуме %1$s</string>
     <string name="wx_cf_about">Minhad также читает ансамбль ECMWF (вариантов прогноза: %1$s), каждый из которых начат чуть иначе: где они сходятся, прогноз надёжен, а бледная полоса за температурами показывает, насколько расходится большинство из них.</string>
     <string name="widget_weather_name">Погода</string>
     <string name="widget_weather_desc">Погода там, где вы молитесь: сейчас, максимум и минимум на сегодня и прогноз к каждому намазу</string>

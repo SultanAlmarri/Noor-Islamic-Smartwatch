@@ -1564,6 +1564,7 @@
     <string name="wx_cf_unsure_high">Incierto: máxima entre %1$s y %2$s</string>
     <string name="wx_cf_rain_of">%1$s de %2$s pronósticos traen al menos un milímetro de lluvia</string>
     <string name="wx_cf_high_between">La mayoría de los pronósticos sitúan la máxima entre %1$s y %2$s</string>
+    <string name="wx_cf_high_same">La mayoría de los pronósticos coinciden en una máxima de %1$s</string>
     <string name="wx_cf_about">Minhad también lee %1$s ejecuciones del pronóstico del ECMWF, cada una iniciada de forma algo distinta: donde coinciden, el pronóstico es seguro, y la franja tenue detrás de las temperaturas muestra cuánto se separan la mayoría.</string>
     <string name="widget_weather_name">Tiempo</string>
     <string name="widget_weather_desc">El tiempo donde rezas: ahora, la máxima y la mínima de hoy y el pronóstico para cada oración</string>

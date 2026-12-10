@@ -1520,6 +1520,7 @@
     <string name="wx_cf_unsure_high">Belirsiz: en yüksek %1$s ile %2$s arası</string>
     <string name="wx_cf_rain_of">%2$s tahminin %1$s tanesi en az bir milimetre yağmur getiriyor</string>
     <string name="wx_cf_high_between">Tahminlerin çoğu en yüksek sıcaklığı %1$s ile %2$s arasında veriyor</string>
+    <string name="wx_cf_high_same">Tahminlerin çoğu en yüksek %1$s diyor</string>
     <string name="wx_cf_about">Minhad ayrıca ECMWF tahmininin her biri biraz farklı başlatılmış %1$s çalıştırmasını da okur: hemfikir oldukları yerde tahmin sağlamdır; sıcaklıkların arkasındaki soluk bant çoğunun ne kadar dağıldığını gösterir.</string>
     <string name="widget_weather_name">Hava durumu</string>
     <string name="widget_weather_desc">Namaz kıldığınız yerde hava durumu: şu an, bugünün en yüksek ve en düşük sıcaklığı ve her vakit için tahmin</string>

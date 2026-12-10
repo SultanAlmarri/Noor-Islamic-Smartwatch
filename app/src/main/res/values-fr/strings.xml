@@ -1619,6 +1619,7 @@
     <string name="wx_cf_unsure_high">Incertain&#160;: maximale entre %1$s et %2$s</string>
     <string name="wx_cf_rain_of">%1$s prévisions sur %2$s donnent au moins un millimètre de pluie</string>
     <string name="wx_cf_high_between">La plupart des prévisions placent la maximale entre %1$s et %2$s</string>
+    <string name="wx_cf_high_same">La plupart des prévisions s\'accordent sur un maximum de %1$s</string>
     <string name="wx_cf_about">Minhad lit aussi %1$s versions de la prévision de l\'ECMWF, chacune lancée un peu différemment&#160;: là où elles concordent, la prévision est sûre, et la bande pâle derrière les températures montre jusqu\'où la plupart s\'écartent.</string>
     <string name="widget_weather_name">Météo</string>
     <string name="widget_weather_desc">La météo là où vous priez&#160;: en ce moment, les maximales et minimales du jour, et les prévisions pour chaque prière</string>

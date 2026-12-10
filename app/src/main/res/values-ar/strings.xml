@@ -1504,6 +1504,7 @@
     <string name="wx_cf_unsure_high">غير مؤكد: العظمى بين %1$s و%2$s</string>
     <string name="wx_cf_rain_of">%1$s من %2$s توقعًا تأتي بمليمتر من المطر على الأقل</string>
     <string name="wx_cf_high_between">تضع أغلب التوقعات العظمى بين %1$s و%2$s</string>
+    <string name="wx_cf_high_same">تتفق معظم التوقعات على عظمى قدرها %1$s</string>
     <string name="wx_cf_about">يقرأ منهاد أيضًا %1$s نسخة من توقعات المركز الأوروبي (ECMWF)، تبدأ كلٌّ منها بفرق طفيف: حيث تتفق يكون التوقع أوثق، والشريط الباهت خلف درجات الحرارة يُظهر مدى تباعد أغلبها.</string>
     <!-- 0.36 glance: the Weather widget and the weather on the watch (docs/GLANCE_036_NOTES.md) -->
     <string name="widget_weather_name">الطقس</string>

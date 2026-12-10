@@ -135,7 +135,9 @@ internal fun ConfidenceCard(rain: Boolean, day: LocalDate, r: WeatherReading, un
         Column {
             val lines = buildList {
                 if (!d.rainShare.isNaN()) add(stringResource(R.string.wx_cf_rain_of, f.number((d.rainShare * d.members).roundToInt()), f.number(d.members)))
-                if (!high.isNaN() && !d.highBelow.isNaN()) add(stringResource(R.string.wx_cf_high_between, units.temp(high + d.highBelow), units.temp(high + d.highAbove)))
+                // (10 December 2026, found on the emulator: "between 24° and 24°" when the runs agree to the degree.)
+                if (!high.isNaN() && !d.highBelow.isNaN()) { val lo = units.temp(high + d.highBelow); val hi = units.temp(high + d.highAbove)
+                    add(if (lo == hi) stringResource(R.string.wx_cf_high_same, lo) else stringResource(R.string.wx_cf_high_between, lo, hi)) }
             }.let { if (rain) it else it.reversed() }
             lines.forEachIndexed { k, s ->
                 Text(s, style = TextStyle(fontSize = if (k == 0) 17.sp else 15.sp, lineHeight = 22.sp, fontWeight = if (k == 0) FontWeight.Medium else FontWeight.Normal).merge(Tabular), color = Value)

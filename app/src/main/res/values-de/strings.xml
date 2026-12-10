@@ -1562,6 +1562,7 @@
     <string name="wx_cf_unsure_high">Unsicher: Höchstwert zwischen %1$s und %2$s</string>
     <string name="wx_cf_rain_of">%1$s von %2$s Vorhersagen bringen mindestens einen Millimeter Regen</string>
     <string name="wx_cf_high_between">Die meisten Vorhersagen sehen den Höchstwert zwischen %1$s und %2$s</string>
+    <string name="wx_cf_high_same">Die meisten Vorhersagen sind sich einig: Höchstwert %1$s</string>
     <string name="wx_cf_about">Minhad liest außerdem %1$s Läufe der ECMWF-Vorhersage, jeder etwas anders gestartet: Wo sie übereinstimmen, ist die Vorhersage sicher, und das blasse Band hinter den Temperaturen zeigt, wie weit die meisten auseinanderliegen.</string>
     <string name="widget_weather_name">Wetter</string>
     <string name="widget_weather_desc">Das Wetter dort, wo Sie beten: jetzt, die heutigen Höchst- und Tiefstwerte und die Vorhersage für jedes Gebet</string>
