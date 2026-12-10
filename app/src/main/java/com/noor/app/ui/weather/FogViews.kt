@@ -171,7 +171,7 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
         val o = obs?.near(point.latitude, point.longitude)   // (bug hunt: the airports near this place, not the last one's)
         val now = o?.current(r.now.epochSecond)
         if (now != null) Observation(now.first, now.second.first, now.second.second, r, units)
-        else if (o != null) Card(padding = 16.dp) {
+        else if (o != null) DetailCard {
             CardLabel(stringResource(R.string.wx_obs_title), Glyph.EYE)
             Text(stringResource(R.string.wx_obs_none, distText(units, Stations.MAX_KM.toFloat())), style = TextStyle(fontSize = 14.5.sp, lineHeight = 20.sp), color = Value,
                 modifier = Modifier.padding(top = 6.dp))
@@ -184,7 +184,7 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
     if (chances.count { !it.isNaN() } < 6) return
     val a = Instant.ofEpochSecond(start); val b = Instant.ofEpochSecond(end)
     Card(padding = 0.dp) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(start = CardInset, end = CardInset, top = DetailInsetV, bottom = 8.dp)) {
             CardLabel(stringResource(R.string.wx_fog_title), Glyph.EYE)
             val peakK = chances.indices.filter { !chances[it].isNaN() }.maxBy { chances[it] }
             val peak = chances[peakK]
@@ -193,12 +193,12 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
                 style = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, modifier = Modifier.padding(top = 6.dp))
         }
         FogBars(chances, 56.dp)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = CardInset, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             // (Bug hunt, 10 December 2026) Spread evenly, four labels stand at 0, 1/3, 2/3 and the end of the bars: label those hours.
             val n = chances.size
             listOf(0, n / 3, 2 * n / 3, n).forEach { hr -> Text(units.time(Instant.ofEpochSecond(start + hr * 3600L), zone), style = TextStyle(fontSize = 11.sp).merge(Tabular), color = Label) }
         }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 14.dp)) {
+        Column(Modifier.padding(start = CardInset, end = CardInset, top = 10.dp, bottom = DetailInsetV)) {
             val pairs = mutableListOf<Pair<String, String>>()
             FogOutlook.lowestVisibility(m, a, b)?.let { (t, v) ->
                 pairs += stringResource(R.string.wx_fog_lowest) to stringResource(R.string.wx_fog_around, visText(units, v), units.time(t, zone))
@@ -240,7 +240,7 @@ private fun meanOf(m: Mosmix, v: FloatArray, a: Instant, b: Instant): Float {
 @Composable
 private fun Observation(m: Metar, s: Station, km: Double, r: WeatherReading, units: WxUnits) {
     val f = units.f
-    Card(padding = 16.dp) {
+    DetailCard {
         CardLabel(stringResource(R.string.wx_obs_title), Glyph.EYE)
         val name = if (f.arabic && s.nameAr.isNotBlank()) s.nameAr else s.name
         val time = units.time(Instant.ofEpochSecond(m.observed), r.zone)

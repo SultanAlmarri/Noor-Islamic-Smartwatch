@@ -231,10 +231,10 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
             Triple(stringResource(R.string.wx_moon_next_new), date(new), weekday(new) + " · " + inDays(new)),
         )
         facts.chunked(2).forEachIndexed { row, pair ->
-            if (row > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color(0x14FFFFFF)))
+            if (row > 0) Box(Modifier.fillMaxWidth().padding(horizontal = CardInset).height(1.dp).background(Color(0x14FFFFFF)))
             Row(Modifier.fillMaxWidth()) {
                 pair.forEach { (k, v, sub) ->
-                    Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(Modifier.weight(1f).padding(horizontal = CardInset, vertical = 12.dp)) {
                         Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 1)
                         Text(v, style = TextStyle(fontFamily = Plex, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
                         if (sub.isNotEmpty()) Text(sub, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label, maxLines = 1)
@@ -245,7 +245,7 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
     }
 
     // Its height through the day, as the Sun's: moonrise and moonset on the horizon.
-    Card(padding = 14.dp) {
+    DetailCard {
         Text(stringResource(R.string.wx_c_moon), style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Value)
         Spacer(Modifier.height(4.dp))
         val events = listOfNotNull(info.rise?.let { ChartEvent(it.epochSecond, true) }, info.set?.let { ChartEvent(it.epochSecond, false) })
@@ -262,7 +262,7 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
     // The coming phases, as Minhad draws the Moon.
     val smallPx = with(LocalDensity.current) { 44.dp.roundToPx() }
     val small = remember(smallPx) { MoonPictures(assets, smallPx) }
-    Card(padding = 14.dp) {
+    DetailCard {
         CardLabel(stringResource(R.string.wx_moon_next))
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
             info.phases.forEachIndexed { i, (k, t) ->
@@ -320,7 +320,7 @@ private fun MoonCalendar(day: LocalDate, r: WeatherReading, units: WxUnits, poin
     val m = offMain(month, point, zone) { MoonMonth.of(month, zone, point) }
     val south = point.latitude < 0
     val first = WeekFields.of(f.locale).firstDayOfWeek
-    Card(padding = 14.dp) {
+    DetailCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 CardLabel(stringResource(R.string.wx_moon_calendar), Glyph.CALENDAR)
@@ -390,7 +390,7 @@ private fun MoonDistance(info: MoonDay, r: WeatherReading, units: WxUnits) {
     // The orbit's own range over the years (Meeus 50: about 356 400 to 406 700 km between the centres).
     val lo = 356_400.0; val hi = 406_700.0
     fun date(a: MoonOrbit.Apsis) = a.instant.atZone(zone).let { f.number(it.dayOfMonth) + " " + f.monthShort(it.month) }
-    Card(padding = 16.dp) {
+    DetailCard {
         CardLabel(stringResource(R.string.wx_moon_distance))
         Text(f.kilometres(d), style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.padding(top = 4.dp))
         if (near || far) Text(stringResource(if (near) R.string.wx_moon_near_perigee else R.string.wx_moon_near_apogee), style = TextStyle(fontSize = 14.sp, lineHeight = 19.sp), color = Gold, modifier = Modifier.padding(top = 2.dp))
@@ -428,7 +428,7 @@ internal fun SeaBody(r: WeatherReading, units: WxUnits) {
     val wh = sea.waveHeight
     val word = when { wh.isNaN() -> null; wh < 0.5f -> R.string.wx_sea_0; wh < 1.25f -> R.string.wx_sea_1; wh < 2.5f -> R.string.wx_sea_2; else -> R.string.wx_sea_3 }
     Hero(stringResource(R.string.wx_now), units.temp(sea.temperature), null, null, stringResource(R.string.wx_sea_temp) + (word?.let { " · " + stringResource(it) } ?: ""))
-    if (!wh.isNaN()) Card(padding = 16.dp) {
+    if (!wh.isNaN()) DetailCard {
         CardLabel(stringResource(R.string.wx_d_waves), Glyph.WAVES)
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
             Text(f.decimal(String.format(java.util.Locale.ROOT, "%.1f", wh)), style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.alignByBaseline())
@@ -467,7 +467,7 @@ internal fun SeaBody(r: WeatherReading, units: WxUnits) {
     val air = r.temperature
     if (!air.isNaN() && !sea.temperature.isNaN()) {
         val diff = units.t(sea.temperature) - units.t(air)
-        Card(padding = 16.dp) {
+        DetailCard {
             CardLabel(stringResource(R.string.wx_d_summary))
             Text(when {
                 abs(diff) < 1 -> res.getString(R.string.wx_sum_sea_same)

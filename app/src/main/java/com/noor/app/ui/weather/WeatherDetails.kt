@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -163,7 +165,13 @@ internal fun DetailSheet(open: Opened, r: WeatherReading, units: WxUnits, point:
         onDismissRequest = onClose, sheetState = state, containerColor = mood[2], contentColor = Value, scrimColor = Color(0x4D000000),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), dragHandle = null, tonalElevation = 0.dp,
     ) {
-        DetailPage(open, r, units, point, qibla, hijriAdjust, onDay, onClose, onFindMoon, Modifier.fillMaxHeight(0.92f))
+        // (10 December 2026, the owner: "so much empty space") As tall as the page, at most 92% of the screen: a short page
+        // (the sea, a day with little to show) was a sheet 92% tall with its foot empty.
+        // (A cap, not a size: 92% of the window, as fillMaxHeight(0.92f) gave before. The sheet's own constraints leave out
+        // the navigation bar, so a cap taken from them set a long page's top 48 dp lower than before; seen on the emulator.)
+        val cap = with(androidx.compose.ui.platform.LocalDensity.current) { (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height * 0.92f).toDp() }
+        DetailPage(open, r, units, point, qibla, hijriAdjust, onDay, onClose, onFindMoon,
+            if (cap > 0.dp) Modifier.heightIn(max = cap) else Modifier.fillMaxHeight(0.92f))
     }
 }
 
@@ -195,18 +203,19 @@ internal fun DetailPage(
                 }
             }
         }
-        val body = Modifier.fillMaxWidth().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 16.dp).navigationBarsPadding()
-        Column(body, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // (10 December 2026) Spaced as the weather page's cards are (WeatherPage.kt: CardMargin at the sides, CardGap between).
+        val body = Modifier.fillMaxWidth().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = CardMargin).navigationBarsPadding()
+        Column(body, verticalArrangement = Arrangement.spacedBy(CardGap)) {
             val days = stripDays(d, r)
             if (days.size > 1) DayStrip(days, open.day, r, units, onDay)
             AnimatedContent(open.day, transitionSpec = { fadeIn(tween(260, delayMillis = 60)) togetherWith fadeOut(tween(140)) using SizeTransform(clip = false) }, label = "detailDay") { day ->
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
                     when (d) {
                         Detail.MOON -> MoonBody(day, r, units, point, hijriAdjust, onDay, onFindMoon, previewSel)
                         Detail.SEA -> SeaBody(r, units)
                         else -> GenericBody(d, day, r, units, point, qibla, onDay, previewSel)
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(6.dp))
                 }
             }
         }
@@ -259,18 +268,50 @@ private fun DayStrip(days: List<LocalDate>, sel: LocalDate, r: WeatherReading, u
 
 internal val Ink = Color(0xFF1B2B44)
 
+/** (10 December 2026) A detail page's card: the weather page's card, its words CardInset from its sides, a little less above and below. */
+internal val DetailInsetV = 16.dp
+
+@Composable
+internal fun DetailCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Card(padding = 0.dp) { Column(Modifier.fillMaxWidth().padding(horizontal = CardInset, vertical = DetailInsetV), content = content) }
+}
+
+/**
+ * A line of figures cut to its figures: from the top of a digit (0.74 of the font's size over the baseline, Plex's
+ * figures standing 0.70 high) to the baseline, so the space around it is only the space set by the page.
+ */
+private fun Modifier.digitsOnly(size: androidx.compose.ui.unit.TextUnit): Modifier = this.layout { m, c ->
+    val p = m.measure(c.copy(minHeight = 0))
+    val base = p[androidx.compose.ui.layout.FirstBaseline]
+    if (base == androidx.compose.ui.layout.AlignmentLine.Unspecified) return@layout layout(p.width, p.height) { p.place(0, 0) }
+    val top = (base - (size.toPx() * 0.74f)).toInt().coerceAtLeast(0)
+    val bottom = (base + size.toPx() * 0.02f).toInt().coerceAtMost(p.height)
+    layout(p.width, bottom - top) { p.place(0, -top) }
+}
+
+/** The large number's lines trimmed to their glyphs, so the spaces between them are the spaces seen. */
+private val HeroTight = TextStyle(
+    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both),
+)
+
 /** The page's large number: what it is above it, the number with its unit, a second number beside it, and a line under it. */
 @Composable
 internal fun Hero(top: String, value: String, unit: String?, second: String?, caption: String) {
-    Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 2.dp)) {
-        Text(top, style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Cream, maxLines = 1)
-        Row {
-            val big = if (value.length > 6) 44.sp else 60.sp
-            Text(value, style = TextStyle(fontFamily = Plex, fontSize = big, lineHeight = big * 1.08f, fontWeight = FontWeight.Light).merge(Tabular), color = Value, maxLines = 1, modifier = Modifier.alignByBaseline())
-            if (unit != null) Text(if (unit == "%") unit else " $unit", style = TextStyle(fontFamily = Plex, fontSize = 22.sp, fontWeight = FontWeight.Normal), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.alignByBaseline())
-            if (second != null) Text("  $second", style = TextStyle(fontFamily = Plex, fontSize = 30.sp, fontWeight = FontWeight.Light).merge(Tabular), color = Label, maxLines = 1, modifier = Modifier.alignByBaseline())
+    // (10 December 2026, the owner: "so much empty space") Measured on the emulator, the number's line held some 20 dp of
+    // nothing above and under its digits (60 sp in a 65 sp line, the font's own room besides): the three lines took 115 dp.
+    // Now the number's lines are cut to its digits (from their tops to the baseline: [digitsOnly]) and the gaps are set
+    // here: the words above 8 dp over the digits, the line under them 10 dp below (Samsung's hero, measured on the owner's
+    // recording: 11 dp from digits to words).
+    Column(Modifier.fillMaxWidth().padding(horizontal = CardInset - CardMargin, vertical = 2.dp)) {
+        Text(top, style = TextStyle(fontSize = 13.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold).merge(Tabular).merge(HeroTight), color = Cream, maxLines = 1)
+        Row(Modifier.padding(top = 8.dp)) {
+            val big = if (value.length > 6) 44.sp else 58.sp
+            Text(value, style = TextStyle(fontFamily = Plex, fontSize = big, fontWeight = FontWeight.Light).merge(Tabular), color = Value, maxLines = 1, modifier = Modifier.digitsOnly(big).alignByBaseline())
+            if (unit != null) Text(if (unit == "%") unit else " $unit", style = TextStyle(fontFamily = Plex, fontSize = 22.sp, fontWeight = FontWeight.Normal), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.digitsOnly(22.sp).alignByBaseline())
+            if (second != null) Text("  $second", style = TextStyle(fontFamily = Plex, fontSize = 30.sp, fontWeight = FontWeight.Light).merge(Tabular), color = Label, maxLines = 1, modifier = Modifier.digitsOnly(30.sp).alignByBaseline())
         }
-        Text(caption, style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, maxLines = 2)
+        Text(caption, style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, maxLines = 2, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -296,9 +337,9 @@ private fun GenericBody(d: Detail, day: LocalDate, r: WeatherReading, units: WxU
 
     // (A dry day draws no chart of empty bars, which read as a barcode: the next chance of rain, or how long it stays dry.)
     val dry = d == Detail.RAIN && hours.filter { sp.covered(it) }.all { sp.series[0].v(it).let { v -> v.isNaN() || v < 10f } }
-    if (covered && !dry) Card(padding = 14.dp) {
+    if (covered && !dry) DetailCard {
         Text(stringResource(chartOf(d)), style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Value)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         DayChart(sp, data, day, r, units, sel, { sel = it }, signs = d == Detail.TEMP, height = if (d == Detail.TEMP) 236.dp else 214.dp)
         Text(stringResource(R.string.wx_d_slide), style = TextStyle(fontSize = 12.sp), color = Label.copy(alpha = 0.7f), modifier = Modifier.padding(top = 6.dp))
     }
@@ -316,7 +357,7 @@ private fun GenericBody(d: Detail, day: LocalDate, r: WeatherReading, units: WxU
 
 @Composable
 internal fun About(d: Detail) {
-    Card(padding = 16.dp) {
+    DetailCard {
         CardLabel(stringResource(R.string.wx_d_about))
         Text(stringResource(d.about), style = TextStyle(fontSize = 14.5.sp, lineHeight = 21.sp), color = Value.copy(alpha = 0.92f), modifier = Modifier.padding(top = 6.dp))
     }
@@ -332,7 +373,17 @@ private fun HeroFor(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
         val t = start + (sel * (end - start)).toLong()
         val v = sp.series[0].v(t)
         val extra = sp.series.drop(1).mapNotNull { s -> s.name?.let { n -> s.v(t).takeIf { x -> !x.isNaN() }?.let { "$n ${sp.fmt(it)}" } } }
-        Hero(units.time(Instant.ofEpochSecond(t), zone), if (v.isNaN()) "–" else sp.num(v), if (v.isNaN()) null else sp.unit, null, (listOf(measure) + extra).joinToString(" · "))
+        // (10 December 2026, the owner: "I look at time which has already passed ... it still says forecast. But that already
+        // happened.") A moment gone says so ("Earlier · 9:00 AM": its figures are the model's for that hour, not a
+        // measurement), now says "Now", a moment to come "Forecast · 9:00 PM". The Sun's and the Moon's heights are worked
+        // out, not forecast: their time alone.
+        val time = units.time(Instant.ofEpochSecond(t), zone)
+        val top = if (d == Detail.SUN || d == Detail.MOON) time else when (momentOf(t, r.now.epochSecond)) {
+            Moment.PAST -> stringResource(R.string.wx_at_earlier, time)
+            Moment.NOW -> stringResource(R.string.wx_now)
+            Moment.FUTURE -> stringResource(R.string.wx_at_forecast, time)
+        }
+        Hero(top, if (v.isNaN()) "–" else sp.num(v), if (v.isNaN()) null else sp.unit, null, (listOf(measure) + extra).joinToString(" · "))
         return
     }
     val nowT = r.now.epochSecond
@@ -504,7 +555,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
         Detail.MOON, Detail.SEA -> {}
     }
     if (out.isEmpty()) return
-    Card(padding = 16.dp) {
+    DetailCard {
         CardLabel(stringResource(R.string.wx_d_summary))
         Text(out.joinToString(" "), style = TextStyle(fontSize = 16.sp, lineHeight = 23.sp).merge(Tabular), color = Value, modifier = Modifier.padding(top = 6.dp))
     }
@@ -558,7 +609,7 @@ private fun Compare(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     })
     val gLo = minOf(a.lo, b.lo); val gHi = maxOf(a.hi, b.hi)
     val col = when (d) { Detail.UV -> Color(0xFFF2D64B); Detail.RAIN -> RainBlue; Detail.SUN, Detail.SUNSHINE -> Color(0xFFFFCC57); Detail.HUMIDITY -> Color(0xFF7FD3E8); else -> Color.White }
-    Card(padding = 16.dp) {
+    DetailCard {
         CardLabel(stringResource(R.string.wx_d_compare))
         Text(headline, style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold), color = Value, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
         listOf(prev to a, day to b).forEach { (dd, bar) ->
@@ -642,7 +693,7 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             pairs.forEachIndexed { i, (k, v, s) ->
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 14.dp).background(Color(0x1FFFFFFF)))
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 14.dp)) {
+                Column(Modifier.weight(1f).padding(horizontal = if (pairs.size > 2) 14.dp else CardInset, vertical = 14.dp)) {
                     Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(v, style = TextStyle(fontFamily = Plex, fontSize = if (v.length > 10) 15.sp else if (pairs.size > 2 && v.length >= 8) 17.sp else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
                     if (s.isNotEmpty()) Text(s, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label, maxLines = 2)
@@ -657,7 +708,7 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
 private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, qibla: Double) {
     val f = units.f; val zone = r.zone; val dl = r.fc.daily; val j = dl.indexOf(day); val h = r.fc.hourly
     when (d) {
-        Detail.TEMP -> if (j >= 0) Card(padding = 16.dp) {
+        Detail.TEMP -> if (j >= 0) DetailCard {
             val mm = dl.rain[j]
             DetailGrid(listOf(
                 stringResource(R.string.wx_sunrise) to (r.sunDay(day).rise?.let { units.time(Instant.ofEpochSecond(it), zone) } ?: "–"),
@@ -668,7 +719,7 @@ private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, 
                 stringResource(R.string.wx_rain_amount) to stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)),
             ))
         }
-        Detail.WIND -> if (day == r.today) Card(padding = 16.dp) {
+        Detail.WIND -> if (day == r.today) DetailCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Compass(r.windFrom, 104.dp, units.f)
                 Spacer(Modifier.width(16.dp))
@@ -681,7 +732,7 @@ private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, 
             }
         }
         Detail.AIR -> r.fc.air?.let { air ->
-            if (day == r.today) Card(padding = 16.dp) {
+            if (day == r.today) DetailCard {
                 val t = r.now.epochSecond
                 val ugU = stringResource(R.string.wx_map_unit_ug)
                 fun ug(v: Float) = if (v.isNaN()) "–" else f.number(v.roundToInt()) + " " + ugU
@@ -735,11 +786,11 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
     val top = rows.mapNotNull { it.hi.takeIf { v -> !v.isNaN() } }.maxOrNull() ?: 1f
     val gHi = when (d) { Detail.UV -> maxOf(11f, top); Detail.RAIN, Detail.HUMIDITY, Detail.CLOUDS -> 100f; Detail.SUNSHINE -> maxOf(13f, top); Detail.AIR -> maxOf(150f, top); else -> top }
     Card(padding = 0.dp) {
-        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) { CardLabel(stringResource(if (d == Detail.SUN) R.string.wx_d_sun_days else R.string.wx_d_next), Glyph.CALENDAR) }
+        Box(Modifier.padding(start = CardInset, end = CardInset, top = DetailInsetV, bottom = 4.dp)) { CardLabel(stringResource(if (d == Detail.SUN) R.string.wx_d_sun_days else R.string.wx_d_next), Glyph.CALENDAR) }
         rows.forEach { row ->
             val j = dl.indexOf(row.date)
             val on = row.date == day
-            Row(Modifier.fillMaxWidth().height(50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = 16.dp),
+            Row(Modifier.fillMaxWidth().height(50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayLabel(row.date, r, units), style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.width(78.dp))
                 WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
