@@ -64,7 +64,11 @@ jobs:
           cp app/build/screenshots/*.png out/shots/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: phone-${{ matrix.shard }}, path: out/, retention-days: 2 }
+        # (Block style: braces of ${{ }} inside a { } mapping made GitHub refuse the whole file.)
+        with:
+          name: phone-${{ matrix.shard }}
+          path: out/
+          retention-days: 2
 
   watch:
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
