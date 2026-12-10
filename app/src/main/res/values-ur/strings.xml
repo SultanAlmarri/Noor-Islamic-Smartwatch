@@ -1054,6 +1054,9 @@
     <string name="wx_15d">%1$s دن کی پیشگوئی</string>
     <string name="wx_fewer">کم دن</string>
     <string name="wx_scrub_pill">آج %1$s · پیشگوئی</string>
+    <string name="wx_scrub_past">آج اس سے پہلے · %1$s</string>
+    <string name="wx_at_earlier">پہلے · %1$s</string>
+    <string name="wx_at_forecast">پیشگوئی · %1$s</string>
     <string name="wx_ins_rain">بارش</string>
     <string name="wx_ins_rain_v">%2$s سے %1$s امکان</string>
     <string name="wx_ins_dust">گرد</string>

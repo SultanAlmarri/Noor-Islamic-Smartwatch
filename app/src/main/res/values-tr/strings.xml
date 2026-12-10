@@ -1083,6 +1083,9 @@
     <string name="wx_15d">%1$s günlük tahmin</string>
     <string name="wx_fewer">Daha az gün</string>
     <string name="wx_scrub_pill">Bugün %1$s · Tahmin</string>
+    <string name="wx_scrub_past">Bugün daha önce · %1$s</string>
+    <string name="wx_at_earlier">Daha önce · %1$s</string>
+    <string name="wx_at_forecast">Tahmin · %1$s</string>
     <string name="wx_ins_rain">Yağmur</string>
     <string name="wx_ins_rain_v">%2$s itibarıyla %1$s olasılık</string>
     <string name="wx_ins_dust">Toz</string>

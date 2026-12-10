@@ -1112,6 +1112,9 @@
     <string name="wx_15d">Prakiraan %1$s hari</string>
     <string name="wx_fewer">Lebih sedikit hari</string>
     <string name="wx_scrub_pill">Hari ini %1$s · Prakiraan</string>
+    <string name="wx_scrub_past">Sebelumnya hari ini · %1$s</string>
+    <string name="wx_at_earlier">Sebelumnya · %1$s</string>
+    <string name="wx_at_forecast">Prakiraan · %1$s</string>
     <string name="wx_ins_rain">Hujan</string>
     <string name="wx_ins_rain_v">Peluang %1$s mulai %2$s</string>
     <string name="wx_ins_dust">Debu</string>

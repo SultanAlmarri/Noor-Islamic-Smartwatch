@@ -1140,6 +1140,9 @@
     <string name="wx_15d">Прогноз на %1$s дней</string>
     <string name="wx_fewer">Меньше дней</string>
     <string name="wx_scrub_pill">Сегодня %1$s · Прогноз</string>
+    <string name="wx_scrub_past">Сегодня ранее · %1$s</string>
+    <string name="wx_at_earlier">Ранее · %1$s</string>
+    <string name="wx_at_forecast">Прогноз · %1$s</string>
     <string name="wx_ins_rain">Дождь</string>
     <string name="wx_ins_rain_v">Вероятность %1$s с %2$s</string>
     <string name="wx_ins_dust">Пыль</string>

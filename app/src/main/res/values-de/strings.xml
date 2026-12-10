@@ -1125,6 +1125,9 @@
     <string name="wx_15d">%1$s-Tage-Vorhersage</string>
     <string name="wx_fewer">Weniger Tage</string>
     <string name="wx_scrub_pill">Heute %1$s · Vorhersage</string>
+    <string name="wx_scrub_past">Früher am Tag · %1$s</string>
+    <string name="wx_at_earlier">Früher · %1$s</string>
+    <string name="wx_at_forecast">Vorhersage · %1$s</string>
     <string name="wx_ins_rain">Regen</string>
     <string name="wx_ins_rain_v">%1$s Wahrscheinlichkeit ab %2$s</string>
     <string name="wx_ins_dust">Staub</string>

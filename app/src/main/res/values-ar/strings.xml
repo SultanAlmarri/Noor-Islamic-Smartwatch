@@ -1058,6 +1058,9 @@
     <string name="wx_15d">توقعات %1$s يومًا</string>
     <string name="wx_fewer">أيام أقل</string>
     <string name="wx_scrub_pill">اليوم %1$s · توقعات</string>
+    <string name="wx_scrub_past">في وقت سابق اليوم · %1$s</string>
+    <string name="wx_at_earlier">في وقت سابق · %1$s</string>
+    <string name="wx_at_forecast">توقعات · %1$s</string>
     <string name="wx_ins_rain">المطر</string>
     <string name="wx_ins_rain_v">احتمال %1$s من %2$s</string>
     <string name="wx_ins_dust">الغبار</string>
