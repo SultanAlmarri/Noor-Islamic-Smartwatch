@@ -197,9 +197,7 @@ internal fun QiblaContent(
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val density = LocalDensity.current
     val spacing = 12.dp
-    // (10 December 2026) With the sky at the tab's head (TabSky) the title stands lower: still all on one screen.
-    val titleHeight = 16.dp + with(density) { 44.sp.toDp() } +
-        (if (com.noor.app.ui.today.LocalTabSky.current != null) com.noor.app.ui.components.Page.SkyTitleTop else 0.dp)
+    val titleHeight = 16.dp + with(density) { 44.sp.toDp() }
     val room = maxHeight - contentPadding.calculateTopPadding() - contentPadding.calculateBottomPadding() - titleHeight - spacing * 2 - 8.dp
     NoorPage(stringResource(R.string.qibla_title), contentPadding, spacing = spacing) {
         val place = p.place

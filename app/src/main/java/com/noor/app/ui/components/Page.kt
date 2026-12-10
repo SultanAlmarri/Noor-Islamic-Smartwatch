@@ -77,10 +77,6 @@ object Page {
     val BarHeight = 48.dp
     /** Between the groups of a page. */
     val GroupGap = 24.dp
-    /** (10 December 2026) The sky at the head of a tab's page (TabSky), under the status bar; the large title stands
-     *  [SkyTitleTop] lower than without it, on the sky over the land. */
-    val SkyHeight = 236.dp
-    val SkyTitleTop = 92.dp
 }
 
 /**
@@ -117,20 +113,7 @@ fun NoorPage(
     val from = with(density) { (if (large) 28.dp else 0.dp).toPx() }
     val over = with(density) { (if (large) 8.dp else 2.dp).toPx() }
     val bar: () -> Float = { ((scroll.value - from) / over).coerceIn(0f, 1f) }
-    // (10 December 2026) A tab's page stands under a window onto the sky of the moment (TabSky), as Today does: the large
-    // title on it, the page's first cards on its land, the whole scrolling with the page (the sky a little slower).
-    val tabSky = if (large) com.noor.app.ui.today.LocalTabSky.current else null
-    val skyFoot = com.noor.app.ui.theme.LocalBackdrop.current.at(0.3f)
-    val underBar = com.noor.app.ui.today.LocalSkyUnderBar.current
-    if (tabSky != null && underBar != null) {
-        val key = remember { Any() }
-        val covered = remember { androidx.compose.runtime.derivedStateOf { bar() < 0.5f } }.value
-        androidx.compose.runtime.LaunchedEffect(covered) { underBar[key] = covered }
-        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { underBar.remove(key) } }
-    }
     Box(Modifier.fillMaxSize()) {
-        if (tabSky != null) tabSky(skyFoot, { scroll.value.toFloat() }, Modifier.fillMaxWidth().height(top + Page.SkyHeight)
-            .graphicsLayer { translationY = -scroll.value.toFloat(); alpha = 1f - (scroll.value / (density.density * 260f)).coerceIn(0f, 1f) })
         Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(
                 Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth()
@@ -138,7 +121,7 @@ fun NoorPage(
                     .padding(horizontal = Page.Margin),
                 verticalArrangement = Arrangement.spacedBy(spacing),
             ) {
-                if (large) LargeTitle(title, Modifier.padding(top = if (tabSky != null) Page.SkyTitleTop else 0.dp), onSky = tabSky != null) else Spacer(Modifier.height(0.dp))
+                if (large) LargeTitle(title) else Spacer(Modifier.height(0.dp))
                 content()
                 Spacer(Modifier.height(8.dp))
             }
@@ -165,12 +148,11 @@ fun NoorPage(
 
 /** The large title of a tab's page. Arabic is joined writing, so only Latin titles have their letters tightened. */
 @Composable
-fun LargeTitle(title: String, modifier: Modifier = Modifier, onSky: Boolean = false) {
+fun LargeTitle(title: String, modifier: Modifier = Modifier) {
     val arabic = title.any { it in '؀'..'ۿ' || it in '\u0980'..'\u09FF' } // (0.34: Bengali's stacked letters too)
     Text(
-        title, color = if (onSky) androidx.compose.ui.graphics.Color.White else NoorTheme.colors.textPrimary,
-        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = if (arabic) 0.sp else (-0.8).sp,
-            shadow = if (onSky) androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0x73000000), blurRadius = 14f) else null),
+        title, color = NoorTheme.colors.textPrimary,
+        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = if (arabic) 0.sp else (-0.8).sp),
         modifier = modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() },
     )
 }
