@@ -15,68 +15,124 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
+# (10 December 2026, the owner: "make sure GitHub is not a bottleneck") One machine ran everything one after another:
+# about 70 minutes, 66 of them the phone's tests. Now the phone's tests are split four ways (-PtestShard, app/build.gradle.kts)
+# and run with the engine's, the watch's and the APK build on separate machines at once; "publish" waits for all of them
+# and publishes dev-latest only when every one passed, exactly as before. The owner's PC runs the same in tools/pc/ci.sh.
+env:
+  ROBO: -Probolectric.repo=https://maven-central.storage-download.googleapis.com/maven2/
+
 jobs:
-  build:
+  engine:
+    name: Prayer engine tests (accuracy against reference and official IACAD data)
     runs-on: ubuntu-latest
-    timeout-minutes: 150  # (0.27: the private repository's runners have 2 cores; tests alone took 37 min. 0.33: 678 tests, about 85 min of tests: 90 cut the APK build off)
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
+        with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-
-      # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
-      # tests use Google's public mirror of Maven Central for those jars.
-      - name: Prayer engine tests (accuracy against reference and official IACAD data)
-        run: ./gradlew :core:prayer:test --stacktrace
-
-      - name: Phone app tests (unit + rendered screens)
-        run: ./gradlew :alerts:testDebugUnitTest :app:testDebugUnitTest --stacktrace -Probolectric.repo=https://maven-central.storage-download.googleapis.com/maven2/
-
-      - name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
-        run: ./gradlew :wear:testDebugUnitTest --stacktrace -Probolectric.repo=https://maven-central.storage-download.googleapis.com/maven2/
-
-      - name: Build installable APKs
-        run: ./gradlew :app:assembleRelease :wear:assembleRelease --stacktrace
-
-      - name: Collect outputs
+      - run: ./gradlew :core:prayer:test --stacktrace
+      - name: Keep the report
         if: always()
+        run: mkdir -p out && (cd core/prayer/build && zip -qr ../../../out/engine-test-report.zip reports test-results) || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: engine, path: out/, retention-days: 2 }
+
+  phone:
+    name: Phone app tests ${{ matrix.shard }}/4 (unit + rendered screens)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
+      # tests use Google's public mirror of Maven Central for those jars. The alerts module's few tests go with share 0.
+      - run: ./gradlew ${{ matrix.shard == 0 && ':alerts:testDebugUnitTest' || '' }} :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/4 -PtestForks=2 --stacktrace $ROBO
+      - name: Keep the report and the screens
+        if: always()
+        run: |
+          mkdir -p out/app/${{ matrix.shard }} out/shots
+          cp -r app/build/reports app/build/test-results out/app/${{ matrix.shard }}/ 2>/dev/null || true
+          cp app/build/screenshots/*.png out/shots/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: phone-${{ matrix.shard }}, path: out/, retention-days: 2 }
+
+  watch:
+    name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :wear:testDebugUnitTest -PtestForks=2 --stacktrace $ROBO
+      - name: Keep the report and the screens
+        if: always()
+        run: |
+          mkdir -p out/shots
+          (cd wear/build && zip -qr ../../out/watch-test-report.zip reports test-results) || true
+          cp wear/build/screenshots/* out/shots/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: watch, path: out/, retention-days: 2 }
+
+  apks:
+    name: Build installable APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :app:assembleRelease :wear:assembleRelease --stacktrace
+      - name: Collect the APKs
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/Noor-phone.apk 2>/dev/null || true
-          cp wear/build/outputs/apk/release/wear-release.apk out/Noor-watch.apk 2>/dev/null || true
-          # (0.18: the app is Minhad; the same files under its name, and under the old one so earlier links keep working.)
-          cp out/Noor-phone.apk out/Minhad-phone.apk 2>/dev/null || true
-          cp out/Noor-watch.apk out/Minhad-watch.apk 2>/dev/null || true
+          cp app/build/outputs/apk/release/app-release.apk out/Noor-phone.apk
+          cp wear/build/outputs/apk/release/wear-release.apk out/Noor-watch.apk
           cp wear/build/generated/watchface/validation.txt out/watchface-validation.txt 2>/dev/null || true
-          (cd core/prayer/build && zip -qr ../../../out/engine-test-report.zip reports test-results) 2>/dev/null || true
-          (cd app/build && zip -qr ../../out/app-test-report.zip reports test-results) 2>/dev/null || true
-          (cd wear/build && zip -qr ../../out/watch-test-report.zip reports test-results) 2>/dev/null || true
-          mkdir -p shots && cp app/build/screenshots/*.png wear/build/screenshots/* shots/ 2>/dev/null || true
-          (cd shots && zip -qr ../out/screenshots.zip .) 2>/dev/null || true
-
       - uses: actions/upload-artifact@v4
-        # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
-        # so a refused upload must not stop the run, and the copies are kept days, not 90.
-        continue-on-error: true
-        if: always()
-        with:
-          retention-days: 3
-          name: noor-build-${{ github.run_number }}
-          path: out/
+        with: { name: apks, path: out/, retention-days: 2 }
 
+  publish:
+    name: Publish rolling development build
+    needs: [engine, phone, watch, apks]
+    if: github.ref == 'refs/heads/main' && success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: in }
+      - name: Gather the files
+        run: |
+          mkdir -p out
+          cp in/apks/Noor-phone.apk in/apks/Noor-watch.apk out/
+          # (0.18: the app is Minhad; the same files under its name, and under the old one so earlier links keep working.)
+          cp out/Noor-phone.apk out/Minhad-phone.apk; cp out/Noor-watch.apk out/Minhad-watch.apk
+          cp in/apks/watchface-validation.txt out/ 2>/dev/null || true
+          cp in/engine/engine-test-report.zip in/watch/watch-test-report.zip out/ 2>/dev/null || true
+          mkdir -p app && for s in 0 1 2 3; do cp -r in/phone-$s/app/$s app/ 2>/dev/null || true; done
+          (zip -qr out/app-test-report.zip app) || true
+          mkdir -p shots && cp in/phone-*/shots/* in/watch/shots/* shots/ 2>/dev/null || true
+          (cd shots && zip -qr ../out/screenshots.zip .) || true
       - name: Remove assets of the previous naming from the rolling release
-        if: github.ref == 'refs/heads/main' && success()
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           for a in Noor-debug.apk Noor-release-test-signed.apk; do gh release delete-asset dev-latest "$a" --yes 2>/dev/null || true; done
-
-      - name: Publish rolling development build
-        if: github.ref == 'refs/heads/main' && success()
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
           tag_name: dev-latest
           name: Development build (latest main)

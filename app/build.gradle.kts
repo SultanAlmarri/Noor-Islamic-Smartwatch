@@ -78,6 +78,13 @@ android {
                 // (0.31) On a machine with many cores, -PtestForks=N runs N test classes at once (the owner's PC:
                 // tools/pc/gradle.sh). Unset, as on GitHub's small machines, one at a time.
                 providers.gradleProperty("testForks").orNull?.toIntOrNull()?.let { t.maxParallelForks = it }
+                // (10 December 2026, the owner: "make sure GitHub is not a bottleneck") -PtestShard=i/n runs only the test
+                // classes whose name falls in share i of n (GitHub runs the n shares on n machines at once). Every class
+                // falls in exactly one share; a class's inner classes go with it.
+                providers.gradleProperty("testShard").orNull?.split("/")?.map { it.trim().toInt() }?.let { (i, n) ->
+                    t.exclude { e -> !e.isDirectory && e.name.endsWith(".class") &&
+                        Math.floorMod(e.path.substringBefore('$').removeSuffix(".class").hashCode(), n) != i }
+                }
                 // (0.34) The languages LanguageScreensTest draws: -Pnoor.langs=tr,ur or all (default: one per kind of writing).
                 providers.gradleProperty("noor.langs").orNull?.let { t.systemProperty("noor.langs", it) }
                 // (0.35) Conscrypt (the TLS keying material the adb pairing tests need on the JVM) reads a socket's host
