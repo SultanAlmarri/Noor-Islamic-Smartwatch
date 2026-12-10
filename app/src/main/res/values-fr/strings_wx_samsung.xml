@@ -7,4 +7,5 @@
     <string name="wx_hl_dust">Poussière en approche</string>
     <string name="wx_hl_dust_now">Poussière en ce moment</string>
     <string name="wx_word_now">%1$s en ce moment</string>
+    <string name="wxo_stale">Pas mis à jour depuis le %1$s</string>
 </resources>

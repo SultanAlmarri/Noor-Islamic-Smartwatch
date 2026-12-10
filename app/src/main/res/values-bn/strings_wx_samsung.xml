@@ -7,4 +7,5 @@
     <string name="wx_hl_dust">ধুলো আসছে</string>
     <string name="wx_hl_dust_now">এখন ধুলোময়</string>
     <string name="wx_word_now">এখন %1$s</string>
+    <string name="wxo_stale">%1$s থেকে হালনাগাদ হয়নি</string>
 </resources>

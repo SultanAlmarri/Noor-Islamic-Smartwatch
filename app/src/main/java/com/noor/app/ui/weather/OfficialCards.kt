@@ -285,6 +285,14 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
             Text(o.cityName, style = TextStyle(fontSize = 13.sp), color = Label, maxLines = 1)
         }
         val today = LocalDate.now(zone)
+        // (10 December 2026, seen on the emulator) A bulletin the service has not renewed for more than a day still
+        // fills "Today" (issued 8 Dec: "Today: Rain", while the models said 0%): said under the title, where it is read,
+        // not only in the small credit line at the bottom.
+        val issuedOn = o.issued?.toLocalDate()
+        if (issuedOn != null && issuedOn.isBefore(today.minusDays(1)))
+            Text(stringResource(R.string.wxo_stale, f.number(issuedOn.dayOfMonth) + " " + f.monthShort(issuedOn.month)),
+                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1D58A),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
         o.days.take(7).forEach { d ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (d.date == today) stringResource(R.string.wx_today) else f.weekdayShort(d.date.dayOfWeek),
