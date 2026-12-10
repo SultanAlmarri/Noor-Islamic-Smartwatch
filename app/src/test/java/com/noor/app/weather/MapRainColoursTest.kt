@@ -60,8 +60,40 @@ class MapRainColoursTest {
         // can be read back to rain and redrawn in the map's colours (and are).
         for (s in RadarSources.sources.filter { it.kind == Radar.Kind.SATELLITE }) {
             assertEquals(s.layer, true, s.scale != null)
-            assertEquals(s.layer, MapTileLooks.Look.HSAF_RAIN, s.look)
-            assertTrue(s.layer, s.tiles(java.time.Instant.EPOCH).endsWith("&${MapTileLooks.MARK}=${MapTileLooks.Look.HSAF_RAIN.code}"))
+            // (Each read as rain seen by its own satellite: Meteosat over the Indian Ocean for H63, at 0° for H60B.)
+            val look = if (s.layer.startsWith("msg_iodc:")) MapTileLooks.Look.HSAF_RAIN_IODC else MapTileLooks.Look.HSAF_RAIN
+            assertEquals(s.layer, look, s.look)
+            assertTrue(s.layer, s.tiles(java.time.Instant.EPOCH).endsWith("&${MapTileLooks.MARK}=${look.code}"))
         }
+    }
+
+    /**
+     * (Seen on the emulator, 10 December 2026: magenta wedges of "heavy rain" over Lapland and Novaya Zemlya.) Toward the
+     * edge of the satellite's sight its rain is not rain: it is shown well within it, and fades out before the edge.
+     */
+    @Test fun satelliteRainIsShownOnlyWellWithinTheSatellitesSight() {
+        val iodc = MapTileLooks.Look.HSAF_RAIN_IODC
+        assertEquals(1f, MapTileLooks.rainSeen(55.3, 25.2, iodc.satellite), 1e-6f)   // Dubai
+        assertEquals(1f, MapTileLooks.rainSeen(37.6, 55.8, iodc.satellite), 1e-6f)   // Moscow
+        assertEquals(0f, MapTileLooks.rainSeen(55.0, 71.0, iodc.satellite), 1e-6f)   // Novaya Zemlya
+        assertEquals(0f, MapTileLooks.rainSeen(20.0, 68.5, iodc.satellite), 1e-6f)   // Lapland
+        assertEquals(0f, MapTileLooks.rainSeen(-10.0, -50.0, iodc.satellite), 1e-6f) // the Southern Ocean
+        assertEquals(1f, MapTileLooks.rainSeen(-3.7, 40.4, MapTileLooks.Look.HSAF_RAIN.satellite), 1e-6f) // Madrid
+        var last = 1f
+        for (lat in 50..75) {
+            val k = MapTileLooks.rainSeen(45.5, lat.toDouble(), iodc.satellite)
+            assertTrue("lat $lat", k <= last && last - k < 0.4f); last = k
+        }
+        // A pixel of the heaviest rain the picture shows there is drawn clear; the same by Dubai is drawn.
+        fun at(lon: Double, lat: Double): DoubleArray {
+            val x = lon * 111319.49; val y = Math.log(Math.tan(Math.PI / 4 + Math.toRadians(lat) / 2)) * 6378137.0
+            return doubleArrayOf(x, y, x + 100.0, y + 100.0)
+        }
+        val heavy = intArrayOf(0xFF0C2C85.toInt())
+        MapTileLooks.redrawPixels(heavy, 1, 1, iodc, at(55.0, 71.0))
+        assertEquals(0, heavy[0])
+        val gulf = intArrayOf(0xFF0C2C85.toInt())
+        MapTileLooks.redrawPixels(gulf, 1, 1, iodc, at(55.3, 25.2))
+        assertTrue(a(gulf[0]) > 200)
     }
 }

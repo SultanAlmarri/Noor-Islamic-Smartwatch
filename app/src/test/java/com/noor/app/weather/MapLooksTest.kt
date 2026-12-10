@@ -91,4 +91,57 @@ class MapLooksTest {
         // The east edge (overcast) is nearly opaque white.
         assertTrue(a(px[(h / 2) * w + w - 1]) >= 0xD0)
     }
+
+    /**
+     * (The owner: satellite rain at the Gulf in "large blocky square pixels"; it should look as smooth as radar.) Close in,
+     * a tile is drawn from the satellite's own pixels on one grid for the world, enlarged smoothly: a lone pixel becomes a
+     * soft round dot, not a square, and two neighbouring tiles meet without a seam.
+     */
+    @Test fun satellitePixelsAreEnlargedSmoothlyAndWithoutSeams() {
+        val half = 20037508.342789244
+        fun tile(z: Int, x: Int, y: Int): DoubleArray {
+            val s = 2 * half / (1 shl z)
+            return doubleArrayOf(-half + x * s, half - (y + 1) * s, -half + (x + 1) * s, half - y * s)
+        }
+        // At zoom 5 and out, a tile's pixels are the satellite's own: asked for as they are.
+        assertEquals(null, MapTileLooks.dataGrid(tile(5, 20, 13), 256))
+        // At zoom 8 (by Dubai), a tile spans 32 of the satellite's pixels, asked for with a margin of 2 all round.
+        val left = tile(8, 167, 110); val right = tile(8, 168, 110)
+        val gl = MapTileLooks.dataGrid(left, 256)!!; val gr = MapTileLooks.dataGrid(right, 256)!!
+        assertEquals(36, gl.cols); assertEquals(36, gl.rows)
+        assertEquals(gl.box[0] + 32 * (gl.box[2] - gl.box[0]) / 36, gr.box[0], 1e-3)
+        // The rain as the satellite saw it: one heavy pixel, and a patch of light rain across the two tiles' edge.
+        val dataPx = 2 * half / (256 shl 5)
+        fun seen(g: MapTileLooks.DataGrid) = IntArray(g.cols * g.rows) { k ->
+            val col = Math.round((g.box[0] + half) / dataPx).toInt() + k % g.cols
+            val row = Math.round((half - g.box[3]) / dataPx).toInt() + k / g.cols
+            val x = col - 167 * 32; val y = row - 110 * 32
+            when {
+                x == 10 && y == 10 -> 0xFFFF0000.toInt()
+                x in 28..37 && y in 20..25 -> 0xFF3C78F0.toInt()
+                else -> 0
+            }
+        }
+        val l = MapTileLooks.enlarge(seen(gl), gl, left, 256, 256)
+        val r = MapTileLooks.enlarge(seen(gr), gr, right, 256, 256)
+        // The lone pixel: a soft dot, strongest at its middle, fading all round, with no step a square's edge would make.
+        val mid = 10 * 8 + 4
+        var maxStep = 0
+        for (j in 0 until 256) for (i in 1 until 256) {
+            maxStep = maxOf(maxStep, kotlin.math.abs(a(l[j * 256 + i]) - a(l[j * 256 + i - 1])))
+            if (j > 0) maxStep = maxOf(maxStep, kotlin.math.abs(a(l[j * 256 + i]) - a(l[(j - 1) * 256 + i])))
+        }
+        assertTrue("no hard edge: $maxStep", maxStep <= 24)
+        assertTrue("the dot shows", a(l[mid * 256 + mid]) >= 80)
+        assertTrue("round: its diagonal fades sooner than its side",
+            a(l[(mid + 10) * 256 + mid + 10]) < a(l[mid * 256 + mid + 10]))
+        assertEquals("clear well away", 0, a(l[(mid + 24) * 256 + mid]))
+        assertEquals("red", 0xFF, (l[mid * 256 + mid] shr 16) and 0xFF)
+        // The two tiles meet without a seam: across their edge, as smooth as within either.
+        for (j in 0 until 256) {
+            val across = kotlin.math.abs(a(l[j * 256 + 255]) - a(r[j * 256]))
+            assertTrue("row $j: $across", across <= 24)
+        }
+        assertTrue("the patch reaches across", a(l[(22 * 8 + 4) * 256 + 255]) > 200 && a(r[(22 * 8 + 4) * 256]) > 200)
+    }
 }

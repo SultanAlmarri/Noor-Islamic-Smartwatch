@@ -47,12 +47,11 @@ object RadarSources {
     }
 
     /**
-     * (Map round 13, the owner: satellite rain in "large blocky square pixels" close in.) Meteosat sees the ground in
-     * pixels some 3-5 km across: asked for no closer than zoom [SAT_ZOOM] (about 4.5 km a tile pixel at the Gulf), each
-     * of its pixels is one of the tile's, and the map enlarges the tiles smoothly beyond, as a radar's look; asked for
-     * at zoom 8, the server drew each as a block of 8 by 8.
+     * (Map round 13, the owner: satellite rain in "large blocky square pixels" close in.) The satellites' tiles are asked
+     * for up to zoom [SAT_ZOOM], and the map enlarges them beyond; from zoom [MapTileLooks.DATA_ZOOM] on, each is drawn on
+     * the phone from the satellite's own pixels, enlarged smoothly ([MapTileLooks.dataGrid]), not as the server's squares.
      */
-    private const val SAT_ZOOM = 5f
+    private const val SAT_ZOOM = 7f
 
     /** In order of preference: a radar before a satellite's estimate. */
     /**
@@ -75,7 +74,7 @@ object RadarSources {
         // (Meteosat over the Indian Ocean, 45.5° E: the Gulf to India; its rain rate every 15 minutes.)
         Wms("https://view.eumetsat.int/geoserver/wms",
             "https://view.eumetsat.int/geoserver/msg_iodc/h63/ows?service=WMS&version=1.3.0&request=GetCapabilities",
-            "msg_iodc:h63", Radar.Kind.SATELLITE, EUMETSAT, -60.0, 20.0, 60.0, 110.0, Duration.ofHours(3), SAT_ZOOM, H_SAF, MapTileLooks.Look.HSAF_RAIN),
+            "msg_iodc:h63", Radar.Kind.SATELLITE, EUMETSAT, -60.0, 20.0, 60.0, 110.0, Duration.ofHours(3), SAT_ZOOM, H_SAF, MapTileLooks.Look.HSAF_RAIN_IODC),
         // (Meteosat at 0°: Europe and Africa.)
         Wms("https://view.eumetsat.int/geoserver/wms",
             "https://view.eumetsat.int/geoserver/msg_fes/h60b/ows?service=WMS&version=1.3.0&request=GetCapabilities",

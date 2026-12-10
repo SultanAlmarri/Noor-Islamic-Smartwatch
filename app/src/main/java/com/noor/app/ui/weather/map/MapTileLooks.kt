@@ -11,9 +11,12 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.maplibre.android.module.http.HttpRequestUtil
 import java.io.ByteArrayOutputStream
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.atan
+import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.pow
 
 /**
@@ -27,12 +30,20 @@ import kotlin.math.pow
  * - **Satellite rain** ([Look.HSAF_RAIN]): EUMETSAT H SAF's rain rate (drawn by EUMETView in a pale yellow-green to blue
  *   ramp, the "lime-green blobs") is read back to mm/h and drawn in the map's own rain colours ([MapLayer.RAIN]), so the
  *   rain seen and the rain forecast share one look and one key.
+ *
+ * Close in, a tile is drawn from the satellite's own pixels, enlarged smoothly ([dataGrid], [enlarge]).
  */
 object MapTileLooks {
     const val MARK = "minhad"
 
-    /** What a tile becomes. The code is part of the tile's address, so MapLibre's cache keeps each look apart. */
-    enum class Look(val code: String) { CLOUDS("c1"), CLOUDS_IODC("ci1"), CLOUDS_AROUND_IODC("co1"), HSAF_RAIN("r1") }
+    /**
+     * What a tile becomes. The code is part of the tile's address, so MapLibre's cache keeps each look apart (and a new
+     * code for a look drawn anew, so that no tile drawn the old way is shown again). [satellite]: for rain, the longitude
+     * of the satellite it was seen by.
+     */
+    enum class Look(val code: String, val satellite: Double = 0.0) {
+        CLOUDS("c2"), CLOUDS_IODC("ci2"), CLOUDS_AROUND_IODC("co2"), HSAF_RAIN("r2"), HSAF_RAIN_IODC("ri2", MapTileLooks.IODC_LON)
+    }
 
     /** [url] marked to be drawn as [look]. */
     fun mark(url: String, look: Look) = "$url&$MARK=${look.code}"
@@ -57,51 +68,154 @@ object MapTileLooks {
             val code = req.url.queryParameter(MARK) ?: return chain.proceed(req)
             val look = Look.entries.firstOrNull { it.code == code }
             val clean = req.url.newBuilder().removeAllQueryParameters(MARK).build()
-            val resp = chain.proceed(req.newBuilder().url(clean).build())
+            val box = (clean.queryParameter("bbox") ?: clean.queryParameter("BBOX"))
+                ?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }?.takeIf { it.size == 4 }?.toDoubleArray()
+            val width = clean.queryParameter("width")?.toIntOrNull() ?: 256
+            val height = clean.queryParameter("height")?.toIntOrNull() ?: 256
+            // Close in: the satellite's own pixels around the tile, to be enlarged here.
+            val grid = if (look != null && box != null) dataGrid(box, width) else null
+            val asked = if (grid == null) clean else clean.newBuilder()
+                .setQueryParameter("bbox", grid.box.joinToString(",") { String.format(Locale.ROOT, "%.3f", it) })
+                .setQueryParameter("width", grid.cols.toString()).setQueryParameter("height", grid.rows.toString()).build()
+            val resp = chain.proceed(req.newBuilder().url(asked).build())
             if (look == null || !resp.isSuccessful) return resp
             val body = resp.body ?: return resp
             val type = body.contentType()
             val bytes = body.bytes()
-            val bbox = clean.queryParameter("bbox") ?: clean.queryParameter("BBOX")
-            val out = runCatching { redraw(bytes, look, bbox) }.onFailure { Log.i("NoorMap", "tile: ${it.message}") }.getOrNull()
+            val out = runCatching { redraw(bytes, look, box, grid, width, height) }
+                .onFailure { Log.i("NoorMap", "tile: ${it.message}") }.getOrNull()
             return resp.newBuilder().removeHeader("Content-Length")
                 .body(if (out != null) out.toResponseBody("image/png".toMediaType()) else bytes.toResponseBody(type)).build()
         }
     }
 
-    /** A tile's picture redrawn as [look]; null if it is not a picture. [bbox]: its corners, EPSG:3857 metres. */
-    private fun redraw(bytes: ByteArray, look: Look, bbox: String?): ByteArray? {
+    /**
+     * A tile's picture redrawn as [look]; null if it is not a picture. [box]: the tile's corners, EPSG:3857 metres; [grid]:
+     * the satellite's pixels the picture holds, if it was asked for as them, to be enlarged onto [width] × [height].
+     */
+    private fun redraw(bytes: ByteArray, look: Look, box: DoubleArray?, grid: DataGrid?, width: Int, height: Int): ByteArray? {
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
             inPremultiplied = false; inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return null
-        val w = bmp.width; val h = bmp.height
-        val px = IntArray(w * h)
+        var w = bmp.width; var h = bmp.height
+        var px = IntArray(w * h)
         bmp.getPixels(px, 0, w, 0, 0, w, h)
         bmp.recycle()
-        val box = bbox?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }?.takeIf { it.size == 4 }
-        redrawPixels(px, w, h, look, box?.let { doubleArrayOf(it[0], it[1], it[2], it[3]) })
+        redrawPixels(px, w, h, look, grid?.box ?: box)
+        if (grid != null && box != null) {
+            px = enlarge(px, DataGrid(grid.box, w, h), box, width, height)
+            w = width; h = height
+        }
         val out = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
         return ByteArrayOutputStream().use { s -> out.compress(Bitmap.CompressFormat.PNG, 100, s); out.recycle(); s.toByteArray() }
     }
 
+    // ---- The satellite's pixels, enlarged smoothly.
+
+    /**
+     * (Map round 13, the owner: satellite rain at the Gulf in "large blocky square pixels"; it should look as smooth as
+     * radar.) Meteosat sees the ground in pixels some 3-5 km across, about one pixel of a tile at zoom [DATA_ZOOM]: asked
+     * for a closer tile, EUMETView draws each as a square of many pixels (8 by 8 at zoom 8), and enlarged by the map they
+     * stay squares. So a closer tile is asked for as the satellite's pixels, on the grid of zoom [DATA_ZOOM]'s tile pixels
+     * (one grid for the whole world: neighbouring tiles read the same pixels, and meet without a seam), with a margin of
+     * [MARGIN] all round, and enlarged here with a cubic B-spline ([enlarge]): edges come out round and soft, as radar's.
+     */
+    const val DATA_ZOOM = 5
+    private const val HALF_WORLD = 20037508.342789244
+    private val DATA_PX = 2 * HALF_WORLD / (256 shl DATA_ZOOM)
+    private const val MARGIN = 2
+
+    /** The satellite's pixels around a tile: their box (EPSG:3857 metres, west, south, east, north), columns and rows. */
+    class DataGrid(val box: DoubleArray, val cols: Int, val rows: Int)
+
+    /** The satellite's pixels around a tile ([box], [width] pixels across); null if its own are no smaller than theirs. */
+    fun dataGrid(box: DoubleArray, width: Int): DataGrid? {
+        if ((box[2] - box[0]) / width > DATA_PX * 0.75) return null
+        val i0 = floor((box[0] + HALF_WORLD) / DATA_PX + 1e-6).toInt() - MARGIN
+        val i1 = ceil((box[2] + HALF_WORLD) / DATA_PX - 1e-6).toInt() + MARGIN
+        val j0 = floor((HALF_WORLD - box[3]) / DATA_PX + 1e-6).toInt() - MARGIN
+        val j1 = ceil((HALF_WORLD - box[1]) / DATA_PX - 1e-6).toInt() + MARGIN
+        return DataGrid(doubleArrayOf(-HALF_WORLD + i0 * DATA_PX, HALF_WORLD - j1 * DATA_PX,
+            -HALF_WORLD + i1 * DATA_PX, HALF_WORLD - j0 * DATA_PX), i1 - i0, j1 - j0)
+    }
+
+    /**
+     * [src] ([g]'s pixels, ARGB not pre-blended, rows from the north) enlarged onto a [w] × [h] tile covering [box], with
+     * a cubic B-spline over the pre-blended colour: no squares, no rings, and a lone pixel becomes a soft round dot.
+     */
+    fun enlarge(src: IntArray, g: DataGrid, box: DoubleArray, w: Int, h: Int): IntArray {
+        val n = g.cols * g.rows
+        val pa = FloatArray(n); val pr = FloatArray(n); val pg = FloatArray(n); val pb = FloatArray(n)
+        for (k in 0 until n) {
+            val c = src[k]; val a = ((c ushr 24) and 0xFF) / 255f
+            pa[k] = a; pr[k] = a * ((c shr 16) and 0xFF); pg[k] = a * ((c shr 8) and 0xFF); pb[k] = a * (c and 0xFF)
+        }
+        val gw = (g.box[2] - g.box[0]) / g.cols; val gh = (g.box[3] - g.box[1]) / g.rows
+        fun taps(count: Int, size: Int, at: (Int) -> Double): Pair<IntArray, FloatArray> {
+            val idx = IntArray(count * 4); val wt = FloatArray(count * 4)
+            for (o in 0 until count) {
+                val u = at(o) - 0.5
+                val u0 = floor(u).toInt(); val t = (u - u0).toFloat()
+                val t2 = t * t; val t3 = t2 * t
+                wt[o * 4] = (1 - t) * (1 - t) * (1 - t) / 6f
+                wt[o * 4 + 1] = (3 * t3 - 6 * t2 + 4) / 6f
+                wt[o * 4 + 2] = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6f
+                wt[o * 4 + 3] = t3 / 6f
+                for (m in 0 until 4) idx[o * 4 + m] = (u0 - 1 + m).coerceIn(0, size - 1)
+            }
+            return idx to wt
+        }
+        val (xi, xw) = taps(w, g.cols) { i -> (box[0] + (box[2] - box[0]) * (i + 0.5) / w - g.box[0]) / gw }
+        val (yi, yw) = taps(h, g.rows) { j -> (g.box[3] - (box[3] - (box[3] - box[1]) * (j + 0.5) / h)) / gh }
+        val out = IntArray(w * h)
+        for (j in 0 until h) for (i in 0 until w) {
+            var a = 0f; var r = 0f; var gg = 0f; var b = 0f
+            for (n2 in 0 until 4) {
+                val row = yi[j * 4 + n2] * g.cols; val wy = yw[j * 4 + n2]
+                for (m in 0 until 4) {
+                    val k = row + xi[i * 4 + m]; val wgt = wy * xw[i * 4 + m]
+                    a += wgt * pa[k]; r += wgt * pr[k]; gg += wgt * pg[k]; b += wgt * pb[k]
+                }
+            }
+            val ai = (a * 255f + 0.5f).toInt().coerceIn(0, 255)
+            out[j * w + i] = if (ai == 0) 0 else (ai shl 24) or
+                ((r / a + 0.5f).toInt().coerceIn(0, 255) shl 16) or ((gg / a + 0.5f).toInt().coerceIn(0, 255) shl 8) or
+                (b / a + 0.5f).toInt().coerceIn(0, 255)
+        }
+        return out
+    }
+
     /** [px] (ARGB, not pre-blended, [w] × [h], rows from the north) redrawn as [look] in place. */
     fun redrawPixels(px: IntArray, w: Int, h: Int, look: Look, box: DoubleArray?) {
-        when (look) {
-            Look.HSAF_RAIN -> for (i in px.indices) px[i] = rain(px[i])
-            Look.CLOUDS, Look.CLOUDS_IODC, Look.CLOUDS_AROUND_IODC -> {
-                for (j in 0 until h) {
-                    val lat = if (box == null) 0.0 else latOf(box[3] - (box[3] - box[1]) * (j + 0.5) / h)
-                    for (i in 0 until w) {
-                        val lon = if (box == null) 0.0 else Math.toDegrees((box[0] + (box[2] - box[0]) * (i + 0.5) / w) / EARTH)
-                        val k = when (look) {
-                            Look.CLOUDS_IODC -> iodcShare(lon, lat)
-                            Look.CLOUDS_AROUND_IODC -> (1f - iodcShare(lon, lat)) * worldSeen(lon, lat)
-                            else -> worldSeen(lon, lat)
-                        }
-                        px[j * w + i] = fade(cloud(px[j * w + i]), k)
-                    }
+        for (j in 0 until h) {
+            val lat = if (box == null) 0.0 else latOf(box[3] - (box[3] - box[1]) * (j + 0.5) / h)
+            for (i in 0 until w) {
+                val lon = if (box == null) look.satellite else Math.toDegrees((box[0] + (box[2] - box[0]) * (i + 0.5) / w) / EARTH)
+                val p = px[j * w + i]
+                px[j * w + i] = when (look) {
+                    Look.HSAF_RAIN, Look.HSAF_RAIN_IODC -> fade(rain(p), rainSeen(lon, lat, look.satellite))
+                    Look.CLOUDS_IODC -> fade(cloud(p), iodcShare(lon, lat))
+                    Look.CLOUDS_AROUND_IODC -> fade(cloud(p), (1f - iodcShare(lon, lat)) * worldSeen(lon, lat))
+                    Look.CLOUDS -> fade(cloud(p), worldSeen(lon, lat))
                 }
             }
         }
+    }
+
+    /**
+     * (Seen on the emulator, 10 December 2026: wedges of the heaviest rain, magenta, over Lapland and Novaya Zemlya, and
+     * streaks over the Southern Ocean.) H SAF's rain is read from a satellite looking down from over the equator: far
+     * from below it, toward the edge of the Earth's disc, it looks through so much air that its rain is no longer rain,
+     * and its pictures there show smooth ramps up to 50 mm/h. Its rain is shown out to [RAIN_NEAR] degrees of arc from the
+     * point below the satellite (some 58° of latitude straight north of it), fading out by [RAIN_FAR].
+     */
+    private const val RAIN_NEAR = 58.0
+    private const val RAIN_FAR = 64.0
+
+    /** How much of the rain a satellite over the equator at [satellite] degrees east reads at a place is shown (0 to 1). */
+    fun rainSeen(lon: Double, lat: Double, satellite: Double): Float {
+        val arc = Math.toDegrees(kotlin.math.acos((kotlin.math.cos(Math.toRadians(lat)) * kotlin.math.cos(Math.toRadians(lon - satellite))).coerceIn(-1.0, 1.0)))
+        val x = ((RAIN_FAR - arc) / (RAIN_FAR - RAIN_NEAR)).coerceIn(0.0, 1.0)
+        return (x * x * (3 - 2 * x)).toFloat()
     }
 
     // ---- Clouds.
