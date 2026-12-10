@@ -7,7 +7,10 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * (0.29) The month the Moon page travels through: [days] days either side of [anchor] (the moment the page opened, kept
@@ -85,11 +88,102 @@ class MoonTimeline private constructor(
         return (s - last).coerceAtLeast(0.0)
     }
 
+    /**
+     * (December 2026) The stops the Moon passes through as a finger travels, in order of position: every day and every
+     * principal phase that can be shown ([stopAt]: not a phase within [NOW_REACH] of now, not a day inside a phase's
+     * detent), each with its Moon as [KEY] floats ([keyOf]). Neighbours are a fifth of a day apart or more.
+     */
+    private val keyPos: DoubleArray
+    private val keyLook: FloatArray
+    private val keyIsNow: BooleanArray
+    init {
+        // (A day a phase's detent covers is never shown: [stopAt] gives the phase there.)
+        val marks = (-days..days).filter { stopAt(it.toDouble()).let { s -> !s.isPhase } }.map { Triple(it.toDouble(), dayStates[it + days], it == 0) } +
+            phases.filter { abs(it.position) > NOW_REACH }.map { Triple(it.position, it.state, false) }
+        val sorted = marks.sortedBy { it.first }
+        keyPos = DoubleArray(sorted.size) { sorted[it].first }
+        keyIsNow = BooleanArray(sorted.size) { sorted[it].third }
+        keyLook = FloatArray(sorted.size * KEY).also { o -> sorted.forEachIndexed { k, m -> keyOf(m.second, o, k * KEY) } }
+    }
+
+    /**
+     * (December 2026) What the Moon is drawn from at [position] while a finger travels (any position, not only the
+     * stops), into [out] ([LOOK] floats, as [looks] writes them). The page shows the month a day at a time, each day at the
+     * same clock time (and the principal phases at their moments): between two neighbouring stops the Moon goes from the
+     * one to the other evenly, its lit side, its tilt and its face turning the shorter way, so that it changes smoothly
+     * under the finger and is each stop's own Moon exactly on it. It is an in-between picture, not the Moon of an
+     * in-between hour (that turns with the sky through the day: the Moon would spin under the finger). [now] (a [KEY]
+     * look, [keyOf]) stands for day 0 when given: the page at rest on now shows the Moon of now, not of the moment the
+     * month was built. No allocation. Only for drawing the moving Moon: what the page says is always a stop's own.
+     */
+    fun lookAt(position: Double, out: FloatArray, now: FloatArray? = null) {
+        val p = position.coerceIn(keyPos.first(), keyPos.last())
+        var i = 0
+        while (i < keyPos.size - 2 && keyPos[i + 1] <= p) i++
+        val span = keyPos[i + 1] - keyPos[i]
+        val t = if (span > 0.0) ((p - keyPos[i]) / span).toFloat().coerceIn(0f, 1f) else 0f
+        val a = if (now != null && keyIsNow[i]) now else keyLook
+        val ao = if (a === now) 0 else i * KEY
+        val b = if (now != null && keyIsNow[i + 1]) now else keyLook
+        val bo = if (b === now) 0 else (i + 1) * KEY
+        // The sunlight's direction: between the two, made a unit again (through a full or a new Moon it passes the middle
+        // of the disc, as the lit side swings round, instead of turning the long way).
+        var lx = a[ao] + (b[bo] - a[ao]) * t; var ly = a[ao + 1] + (b[bo + 1] - a[ao + 1]) * t; var lz = a[ao + 2] + (b[bo + 2] - a[ao + 2]) * t
+        val l = sqrt(lx * lx + ly * ly + lz * lz)
+        if (l > 1e-6f) { lx /= l; ly /= l; lz /= l }
+        out[0] = lx; out[1] = ly; out[2] = lz
+        // The face: its axis the shorter way round, the libration in between.
+        val axis = a[ao + 3] + turn(a[ao + 3], b[bo + 3]) * t
+        faceInto(axis, a[ao + 4] + (b[bo + 4] - a[ao + 4]) * t, a[ao + 5] + (b[bo + 5] - a[ao + 5]) * t, out, 3)
+        out[12] = a[ao + 6] + (b[bo + 6] - a[ao + 6]) * t
+    }
+
     companion object {
         /** How near (in days) a position must be to a principal phase for the phase to be shown: its detent. */
         const val PHASE_REACH = 0.25
         /** "Now" keeps this much of the track (days) whatever phase is near. */
         const val NOW_REACH = 0.2
+        /** Floats in a look: the sunlight's direction in the disc's frame (3), the rows of the face (9), the lit share (1). */
+        const val LOOK = 13
+        /** Floats in a stop's Moon for [lookAt]: the sunlight's direction (3), the axis, the libration in longitude and latitude (deg), the lit share. */
+        const val KEY = 7
+
+        /** Writes [s] as a stop's Moon ([KEY] floats) into [out] at [at]. */
+        fun keyOf(s: MoonState, out: FloatArray, at: Int = 0) {
+            val l = com.noor.app.ui.today.MoonLook.lightOf(s)
+            out[at] = l[0]; out[at + 1] = l[1]; out[at + 2] = l[2]
+            out[at + 3] = s.axis.toFloat(); out[at + 4] = s.librationLon.toFloat(); out[at + 5] = s.librationLat.toFloat()
+            out[at + 6] = s.illuminated.toFloat()
+        }
+
+        /** From [a] to [b] (deg) the shorter way round. */
+        private fun turn(a: Float, b: Float): Float = ((b - a) % 360f + 540f) % 360f - 180f
+
+        /**
+         * [com.noor.app.ui.today.MoonLook.faceOf] for an axis and a libration (deg), its three rows into [out] from [at]:
+         * the same rotations (the disc to its axis, tilted by the libration in latitude, turned by that in longitude),
+         * without making arrays.
+         */
+        fun faceInto(axisDeg: Float, lonDeg: Float, latDeg: Float, out: FloatArray, at: Int) {
+            val ta = Math.toRadians(axisDeg.toDouble()); val lo = Math.toRadians(lonDeg.toDouble()); val la = Math.toRadians(latDeg.toDouble())
+            val st = sin(ta); val ct = cos(ta); val sb = sin(la); val cb = cos(la); val sl = sin(lo); val cl = cos(lo)
+            // ry · p: the disc's frame tilted by the libration in latitude.
+            val q00 = sb * st; val q01 = sb * ct; val q02 = cb
+            val q10 = ct; val q11 = -st; val q12 = 0.0
+            val q20 = -cb * st; val q21 = -cb * ct; val q22 = sb
+            // rz · (ry · p): turned by the libration in longitude.
+            out[at] = (cl * q00 - sl * q10).toFloat(); out[at + 1] = (cl * q01 - sl * q11).toFloat(); out[at + 2] = (cl * q02 - sl * q12).toFloat()
+            out[at + 3] = (sl * q00 + cl * q10).toFloat(); out[at + 4] = (sl * q01 + cl * q11).toFloat(); out[at + 5] = (sl * q02 + cl * q12).toFloat()
+            out[at + 6] = q20.toFloat(); out[at + 7] = q21.toFloat(); out[at + 8] = q22.toFloat()
+        }
+
+        /** Writes [s]'s look into [out] at [at]: what the GPU Moon is drawn from ([MoonShader]), as [MoonPictures] draws it. */
+        fun looks(s: MoonState, out: FloatArray, at: Int = 0) {
+            val l = com.noor.app.ui.today.MoonLook.lightOf(s); val f = com.noor.app.ui.today.MoonLook.faceOf(s)
+            out[at] = l[0]; out[at + 1] = l[1]; out[at + 2] = l[2]
+            for (r in 0..2) for (c in 0..2) out[at + 3 + 3 * r + c] = f[r][c]
+            out[at + 12] = s.illuminated.toFloat()
+        }
 
         private fun sec(t: Instant) = t.epochSecond + t.nano / 1e9
 

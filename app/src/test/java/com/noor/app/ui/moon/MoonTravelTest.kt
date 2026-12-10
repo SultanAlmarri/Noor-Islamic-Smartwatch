@@ -1,5 +1,6 @@
 package com.noor.app.ui.moon
 
+import androidx.compose.animation.core.calculateTargetValue
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.astro.Moon
 import com.noor.prayer.astro.MoonReport
@@ -150,6 +151,72 @@ class MoonTravelTest {
         val ev2 = MoonSkyEvents.of(at, dubai)
         assertTrue(ev2.nextSet!! < ev2.nextRise!!)
         assertEquals(12, ev2.nextRise!!.atZone(dxb).dayOfMonth)
+    }
+
+    /**
+     * (December 2026) The Moon drawn while a finger travels ([MoonTimeline.lookAt]): on every stop the page can rest on, the
+     * stop's own Moon (so nothing jumps when it comes to rest); between stops it changes smoothly, never by more than a
+     * degree for a thousandth of a day of travel, its face a true rotation throughout.
+     */
+    @Test fun theMovingMoonIsEachStopsOwnAndChangesSmoothlyBetween() {
+        val out = FloatArray(MoonTimeline.LOOK); val ref = FloatArray(MoonTimeline.LOOK)
+        val stops = (-15..15).map { tl.stopAt(it.toDouble()) } + tl.phases.map { tl.stopAt(it.position) }
+        for (s in stops.distinct()) {
+            tl.lookAt(s.position, out)
+            MoonTimeline.looks(tl.state(s), ref)
+            for (k in 0 until MoonTimeline.LOOK) assertEquals("look $k at the stop $s", ref[k], out[k], 2e-6f)
+        }
+        // Day 0 is the Moon of now when the page gives it.
+        val later = Moon.at(at.plusSeconds(1200), dubai)
+        val nowKey = FloatArray(MoonTimeline.KEY).also { MoonTimeline.keyOf(later, it) }
+        tl.lookAt(0.0, out, nowKey); MoonTimeline.looks(later, ref)
+        for (k in 0 until MoonTimeline.LOOK) assertEquals(ref[k], out[k], 2e-6f)
+        var p = -15.0
+        val prev = FloatArray(MoonTimeline.LOOK).also { tl.lookAt(p, it) }
+        var worst = 0.0
+        while (p < 15.0) {
+            p += 0.001
+            tl.lookAt(p, out)
+            assertTrue(out.all { it.isFinite() })
+            // Light: a unit vector; its turn since the last step (deg).
+            assertEquals(1.0, kotlin.math.sqrt((out[0] * out[0] + out[1] * out[1] + out[2] * out[2]).toDouble()), 1e-5)
+            worst = maxOf(worst, angle(prev, 0, out, 0))
+            // Face: orthonormal rows, each turning little.
+            for (r in 0..2) {
+                assertEquals(1.0, kotlin.math.sqrt((0..2).sumOf { (out[3 + 3 * r + it] * out[3 + 3 * r + it]).toDouble() }), 1e-5)
+                worst = maxOf(worst, angle(prev, 3 + 3 * r, out, 3 + 3 * r))
+            }
+            assertEquals(0.0, (0..2).sumOf { (out[3 + it] * out[6 + it]).toDouble() }, 1e-5)
+            assertTrue(abs(out[12] - prev[12]) < 0.002f)
+            out.copyInto(prev)
+        }
+        assertTrue("the most the Moon turns in a thousandth of a day of travel: $worst deg", worst < 1.0)
+    }
+
+    @Test fun theFaceWithoutArraysIsMoonLooksFace() {
+        val out = FloatArray(9)
+        for (h in 0 until 24 * 30 step 7) {
+            val s = Moon.at(at.plusSeconds(h * 3600L), dubai)
+            MoonTimeline.faceInto(s.axis.toFloat(), s.librationLon.toFloat(), s.librationLat.toFloat(), out, 0)
+            val f = com.noor.app.ui.today.MoonLook.faceOf(s)
+            for (r in 0..2) for (c in 0..2) assertEquals(f[r][c], out[3 * r + c], 1e-6f)
+        }
+    }
+
+    @Test fun aFlingEndsOnItsStop() {
+        val decay = androidx.compose.animation.core.exponentialDecay<Float>()
+        for (d in listOf(14f, -37f, 200f, -1234f, 5000f)) {
+            val v = MoonTravel.velocityFor(decay, d)
+            assertTrue((v > 0f) == (d > 0f))
+            assertEquals(d, decay.calculateTargetValue(0f, v), 0.01f * abs(d) + 0.5f)
+        }
+    }
+
+    private fun angle(a: FloatArray, i: Int, b: FloatArray, j: Int): Double {
+        val dot = (a[i] * b[j] + a[i + 1] * b[j + 1] + a[i + 2] * b[j + 2]).toDouble()
+        val na = kotlin.math.sqrt((a[i] * a[i] + a[i + 1] * a[i + 1] + a[i + 2] * a[i + 2]).toDouble())
+        val nb = kotlin.math.sqrt((b[j] * b[j] + b[j + 1] * b[j + 1] + b[j + 2] * b[j + 2]).toDouble())
+        return Math.toDegrees(kotlin.math.acos((dot / (na * nb)).coerceIn(-1.0, 1.0)))
     }
 
     @Test fun theDialsMoonMarkIsLitOnItsTrueSide() {

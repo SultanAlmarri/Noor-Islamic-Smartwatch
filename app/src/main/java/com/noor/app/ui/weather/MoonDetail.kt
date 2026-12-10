@@ -157,92 +157,24 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
     val travel = remember(day, point) { MoonTravel(scope) }
     val timeline = offMain(info.moment.epochSecond / 1800, point, zone) { MoonTimeline.build(info.moment, zone, point) }
     androidx.compose.runtime.SideEffect { if (timeline != null && travel.timeline !== timeline) travel.timeline = timeline }
-    val stop = travel.stop; val tl = travel.timeline
-    val onNow = stop == null || stop.isNow || tl == null
-    val s = if (onNow) info.state else tl!!.state(stop!!)
-    val shownAt = if (onNow) info.moment else tl!!.moment(stop!!)
-    val shownDay = shownAt.atZone(zone).toLocalDate()
-
-    // The Moon, large, as it is seen from here.
-    val phaseName = stringResource(PHASES[Moon.phaseIndex(s.elongation)])
     val sizePx = with(LocalDensity.current) { 280.dp.roundToPx() }
     val assets = LocalContext.current.assets
     val pictures = remember(sizePx) { MoonPictures(assets, sizePx) }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(when {
-                !onNow -> f.weekdayShort(shownDay.dayOfWeek) + " " + f.number(shownDay.dayOfMonth) + " " + f.monthShort(shownDay.month) + " · " + units.time(shownAt, zone)
-                isToday -> stringResource(R.string.wx_now)
-                else -> stringResource(R.string.wx_moon_highest_at, units.time(info.moment, zone))
-            },
-            style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Cream)
-        Box(Modifier.fillMaxWidth().height(226.dp), contentAlignment = Alignment.Center) {
-            // A faint light round it, as much as it is lit (the Moon page's own glow, a little wider here).
-            Canvas(Modifier.requiredSize(300.dp)) {
-                val lit = s.illuminated.toFloat()
-                drawCircle(Brush.radialGradient(0f to Color(0xFFDCE4FF).copy(alpha = 0.05f + 0.10f * lit), 0.55f to Color(0xFFDCE4FF).copy(alpha = 0.02f + 0.04f * lit), 1f to Color.Transparent), size.minDimension / 2)
-            }
-            NoorTheme(ThemeMode.DARK) { MoonPicture(s, pictures, travel.moving, Modifier.requiredSize(280.dp).moonDrag(travel, rtl)) }
-        }
-        Text(phaseName, style = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold), color = Value, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.wx_moon_lit, litPercent(f, s.illuminated)) + " · " + stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning),
-            style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, textAlign = TextAlign.Center)
-        Text(f.hijri(HijriDate.of(shownDay, hijriAdjust)), style = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Gold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-        Spacer(Modifier.height(8.dp))
-        val res = LocalContext.current.resources
-        NoorTheme(ThemeMode.DARK) {
-            MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), stringResource(R.string.moon_now),
-                stringResource(R.string.moon_back_now), point.latitude < 0, onBackToNow = { travel.backToNow() },
-                offsetLabel = { d -> res.getQuantityString(if (d > 0) R.plurals.moon_offset_later else R.plurals.moon_offset_earlier, abs(d), f.number(abs(d))) },
-                describe = { st ->
-                    val t = travel.timeline ?: return@MoonScrubber ""
-                    val st0 = if (st.isNow) info.state else t.state(st)
-                    val at0 = if (st.isNow) info.moment else t.moment(st)
-                    at0.atZone(zone).toLocalDate().let { d -> f.weekdayShort(d.dayOfWeek) + " " + f.number(d.dayOfMonth) + " " + f.monthShort(d.month) } + ", " +
-                        res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
-                }, modifier = Modifier.padding(horizontal = 8.dp))
-        }
-    }
+    com.noor.app.ui.moon.PicturesAhead(travel, pictures, dark = true)
+    // (December 2026) What follows the moment shown is composed by itself (the Moon and its words, the figures' card): a
+    // finger travelling through the month composes them again at each stop, never the chart, the calendar or the rest.
+    MoonBodyHeader(travel, info, isToday, units, point, zone, hijriAdjust, pictures, rtl)
 
     // Where to look for it now: the compass, here on the page (it was a page of its own).
     if (isToday) {
         val events = offMain(r.now.epochSecond / 60, point) { MoonSkyEvents.of(Instant.ofEpochSecond(r.now.epochSecond / 60 * 60), point) }
+        val offNow = !travel.atNow
         NoorTheme(ThemeMode.DARK) {
-            FindMoonSection(info.state, events, point, zone, r.now, f, null, offNow = !onNow, onBackToNow = { travel.backToNow() })
+            FindMoonSection(info.state, events, point, zone, r.now, f, null, offNow = offNow, onBackToNow = { travel.backToNow() }, travelling = { travel.moving })
         }
     }
 
-    // The figures.
-    val next = { k: Int -> info.phases.first { it.first == k }.second }
-    @Composable fun inDays(t: Instant): String {
-        val n = ChronoUnit.DAYS.between(day, t.atZone(zone).toLocalDate()).toInt()
-        return when (n) { 0 -> stringResource(R.string.wx_today); 1 -> stringResource(R.string.wx_ins_tomorrow); else -> pluralStringResource(R.plurals.wx_moon_in_days, n, f.number(n)) }
-    }
-    // (The day and month large, the weekday and how far off beneath: "Thu 24 Dec" does not fit one line in Arabic.)
-    fun date(t: Instant) = t.atZone(zone).let { f.number(it.dayOfMonth) + " " + f.monthShort(it.month) }
-    fun weekday(t: Instant) = f.weekdayShort(t.atZone(zone).dayOfWeek)
-    val full = next(Moon.FULL); val new = next(Moon.NEW)
-    Card(padding = 0.dp) {
-        val facts = listOf(
-            Triple(stringResource(R.string.wx_moonrise), info.rise?.let { units.time(it, zone) } ?: "–", ""),
-            Triple(stringResource(R.string.wx_moonset), info.set?.let { units.time(it, zone) } ?: "–", ""),
-            Triple(stringResource(R.string.wx_moon_illum), litPercent(f, s.illuminated), stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning)),
-            Triple(stringResource(R.string.wx_moon_age), info.ageDays.roundToInt().let { n -> pluralStringResource(R.plurals.wx_moon_age_days, n, f.number(n)) }, stringResource(R.string.wx_moon_age_of)),
-            Triple(stringResource(R.string.wx_moon_next_full), date(full), weekday(full) + " · " + inDays(full)),
-            Triple(stringResource(R.string.wx_moon_next_new), date(new), weekday(new) + " · " + inDays(new)),
-        )
-        facts.chunked(2).forEachIndexed { row, pair ->
-            if (row > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color(0x14FFFFFF)))
-            Row(Modifier.fillMaxWidth()) {
-                pair.forEach { (k, v, sub) ->
-                    Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 1)
-                        Text(v, style = TextStyle(fontFamily = Plex, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
-                        if (sub.isNotEmpty()) Text(sub, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label, maxLines = 1)
-                    }
-                }
-            }
-        }
-    }
+    MoonFacts(travel, info, units, day, zone)
 
     // Its height through the day, as the Sun's: moonrise and moonset on the horizon.
     Card(padding = 14.dp) {
@@ -280,6 +212,94 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
     MoonCalendar(day, r, units, point, onDay)
     MoonDistance(info, r, units)
     About(Detail.MOON)
+}
+
+/** (December 2026) The Moon page's head here: the Moon, large, as it is seen from here at the moment shown, its words and the scrubber. */
+@Composable
+private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, units: WxUnits, point: GeoPoint, zone: ZoneId, hijriAdjust: Int, pictures: MoonPictures, rtl: Boolean) {
+    val f = units.f
+    val stop = travel.stop; val tl = travel.timeline
+    val onNow = stop == null || stop.isNow || tl == null
+    val s = if (onNow) info.state else tl!!.state(stop!!)
+    val shownAt = if (onNow) info.moment else tl!!.moment(stop!!)
+    val shownDay = shownAt.atZone(zone).toLocalDate()
+
+    // The Moon, large, as it is seen from here.
+    val phaseName = stringResource(PHASES[Moon.phaseIndex(s.elongation)])
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(when {
+                !onNow -> f.weekdayShort(shownDay.dayOfWeek) + " " + f.number(shownDay.dayOfMonth) + " " + f.monthShort(shownDay.month) + " · " + units.time(shownAt, zone)
+                isToday -> stringResource(R.string.wx_now)
+                else -> stringResource(R.string.wx_moon_highest_at, units.time(info.moment, zone))
+            },
+            style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Cream)
+        Box(Modifier.fillMaxWidth().height(226.dp), contentAlignment = Alignment.Center) {
+            // A faint light round it, as much as it is lit (the Moon page's own glow, a little wider here).
+            Canvas(Modifier.requiredSize(300.dp)) {
+                val lit = s.illuminated.toFloat()
+                drawCircle(Brush.radialGradient(0f to Color(0xFFDCE4FF).copy(alpha = 0.05f + 0.10f * lit), 0.55f to Color(0xFFDCE4FF).copy(alpha = 0.02f + 0.04f * lit), 1f to Color.Transparent), size.minDimension / 2)
+            }
+            NoorTheme(ThemeMode.DARK) { MoonPicture(s, pictures, travel.moving, Modifier.requiredSize(280.dp).moonDrag(travel, rtl), travel) }
+        }
+        Text(phaseName, style = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold), color = Value, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.wx_moon_lit, litPercent(f, s.illuminated)) + " · " + stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning),
+            style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, textAlign = TextAlign.Center)
+        Text(f.hijri(HijriDate.of(shownDay, hijriAdjust)), style = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Gold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        Spacer(Modifier.height(8.dp))
+        val res = LocalContext.current.resources
+        NoorTheme(ThemeMode.DARK) {
+            MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), stringResource(R.string.moon_now),
+                stringResource(R.string.moon_back_now), point.latitude < 0, onBackToNow = { travel.backToNow() },
+                offsetLabel = { d -> res.getQuantityString(if (d > 0) R.plurals.moon_offset_later else R.plurals.moon_offset_earlier, abs(d), f.number(abs(d))) },
+                describe = { st ->
+                    val t = travel.timeline ?: return@MoonScrubber ""
+                    val st0 = if (st.isNow) info.state else t.state(st)
+                    val at0 = if (st.isNow) info.moment else t.moment(st)
+                    at0.atZone(zone).toLocalDate().let { d -> f.weekdayShort(d.dayOfWeek) + " " + f.number(d.dayOfMonth) + " " + f.monthShort(d.month) } + ", " +
+                        res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
+                }, modifier = Modifier.padding(horizontal = 8.dp))
+        }
+    }
+}
+
+/** (December 2026) The figures, for the moment shown (its lit share follows the finger; the rest are the day's). */
+@Composable
+private fun MoonFacts(travel: MoonTravel, info: MoonDay, units: WxUnits, day: LocalDate, zone: ZoneId) {
+    val f = units.f
+    val stop = travel.stop; val tl = travel.timeline
+    val s = if (stop == null || stop.isNow || tl == null) info.state else tl.state(stop)
+    // The figures.
+    val next = { k: Int -> info.phases.first { it.first == k }.second }
+    @Composable fun inDays(t: Instant): String {
+        val n = ChronoUnit.DAYS.between(day, t.atZone(zone).toLocalDate()).toInt()
+        return when (n) { 0 -> stringResource(R.string.wx_today); 1 -> stringResource(R.string.wx_ins_tomorrow); else -> pluralStringResource(R.plurals.wx_moon_in_days, n, f.number(n)) }
+    }
+    // (The day and month large, the weekday and how far off beneath: "Thu 24 Dec" does not fit one line in Arabic.)
+    fun date(t: Instant) = t.atZone(zone).let { f.number(it.dayOfMonth) + " " + f.monthShort(it.month) }
+    fun weekday(t: Instant) = f.weekdayShort(t.atZone(zone).dayOfWeek)
+    val full = next(Moon.FULL); val new = next(Moon.NEW)
+    Card(padding = 0.dp) {
+        val facts = listOf(
+            Triple(stringResource(R.string.wx_moonrise), info.rise?.let { units.time(it, zone) } ?: "–", ""),
+            Triple(stringResource(R.string.wx_moonset), info.set?.let { units.time(it, zone) } ?: "–", ""),
+            Triple(stringResource(R.string.wx_moon_illum), litPercent(f, s.illuminated), stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning)),
+            Triple(stringResource(R.string.wx_moon_age), info.ageDays.roundToInt().let { n -> pluralStringResource(R.plurals.wx_moon_age_days, n, f.number(n)) }, stringResource(R.string.wx_moon_age_of)),
+            Triple(stringResource(R.string.wx_moon_next_full), date(full), weekday(full) + " · " + inDays(full)),
+            Triple(stringResource(R.string.wx_moon_next_new), date(new), weekday(new) + " · " + inDays(new)),
+        )
+        facts.chunked(2).forEachIndexed { row, pair ->
+            if (row > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color(0x14FFFFFF)))
+            Row(Modifier.fillMaxWidth()) {
+                pair.forEach { (k, v, sub) ->
+                    Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 1)
+                        Text(v, style = TextStyle(fontFamily = Plex, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
+                        if (sub.isNotEmpty()) Text(sub, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** A small chevron pointing onward (to the end side). */

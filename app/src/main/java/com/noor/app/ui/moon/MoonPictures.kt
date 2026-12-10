@@ -65,6 +65,21 @@ internal class MoonPictures(private val assets: AssetManager, private val sizePx
         return p
     }
 
+    /** (December 2026) The light page's shade round the GPU Moon (as a full picture has it), made once: [shade]. Read while drawing: it draws again once made. */
+    private val shadePicture = androidx.compose.runtime.mutableStateOf<ImageBitmap?>(null)
+
+    /** The shade for the light page under the GPU Moon ([MoonShader]), centred as a full picture is; arithmetic: off the main thread. */
+    fun shade(): ImageBitmap {
+        shadePicture.value?.let { return it }
+        val r = sizePx * MOON_SHARE
+        val n = (r * 2).toInt() + 4 + 2 * SHADE_PAD
+        val bmp = Bitmap.createBitmap(shadeAlone(n, r), n, n, Bitmap.Config.ARGB_8888)
+        bmp.prepareToDraw()
+        return bmp.asImageBitmap().also { shadePicture.value = it }
+    }
+
+    fun shadeReady(): ImageBitmap? = shadePicture.value
+
     companion object {
         /** The disc's radius as a share of the picture's box. */
         const val MOON_SHARE = 0.37f
@@ -76,11 +91,11 @@ internal class MoonPictures(private val assets: AssetManager, private val sizePx
         }
 
         /** The night in front of the Moon in its pictures (linear RGB: a deep blue-black, as the sky beside a Moon at night). */
-        private val NIGHT = floatArrayOf(0.0028f, 0.0036f, 0.0072f)
+        internal val NIGHT = floatArrayOf(0.0028f, 0.0036f, 0.0072f)
         /** The lit soil's light on the light page (on the sky it is 1): the Moon in its own greys, not white on a pale page. */
-        private const val LIGHT_PAGE_EXPOSURE = 0.62f
+        internal const val LIGHT_PAGE_EXPOSURE = 0.62f
         /** Room round the disc for the light page's shade (px at full size), and how far it spreads. */
-        private const val SHADE_PAD = 16
+        internal const val SHADE_PAD = 16
         private const val SHADE_SPREAD = 5
         private const val INK_R = 0x1C; private const val INK_G = 0x20; private const val INK_B = 0x33
 
@@ -90,21 +105,7 @@ internal class MoonPictures(private val assets: AssetManager, private val sizePx
          * disc, round the lit edge only.
          */
         private fun overShade(px: IntArray, n: Int, r: Float, spread: Int) {
-            var a = FloatArray(n * n) { (px[it] ushr 24) / 255f }
-            var b = FloatArray(n * n)
-            repeat(3) {
-                for (pass in 0..1) {
-                    for (j in 0 until n) for (i in 0 until n) {
-                        var sum = 0f; var cnt = 0
-                        for (k in -spread..spread) {
-                            val x = if (pass == 0) i + k else i; val y = if (pass == 0) j else j + k
-                            if (x in 0 until n && y in 0 until n) { sum += a[y * n + x]; cnt++ }
-                        }
-                        b[j * n + i] = sum / cnt
-                    }
-                    val t = a; a = b; b = t
-                }
-            }
+            val a = blurred(FloatArray(n * n) { (px[it] ushr 24) / 255f }, n, spread)
             val c = n / 2f
             for (j in 0 until n) for (i in 0 until n) {
                 val idx = j * n + i
@@ -120,6 +121,48 @@ internal class MoonPictures(private val assets: AssetManager, private val sizePx
                 px[idx] = ((oa * 255f).roundToInt().coerceIn(0, 255) shl 24) or (mix((m shr 16) and 255, INK_R) shl 16) or
                     (mix((m shr 8) and 255, INK_G) shl 8) or mix(m and 255, INK_B)
             }
+        }
+
+        /**
+         * (December 2026) The light page's shade alone, for the GPU Moon ([MoonShader]) to be drawn over (as [overShade]
+         * puts it under a picture: the disc's opacity, as [MoonDisc] covers its pixels, blurred, in the page's ink, outside
+         * the disc): a picture of [n] px a side for a Moon of radius [r] in its middle. The Moon over it is the same as
+         * [overShade]'s mix (that is the Moon drawn over its shade).
+         */
+        fun shadeAlone(n: Int, r: Float, spread: Int = SHADE_SPREAD): IntArray {
+            val c = n / 2f
+            val cover = FloatArray(n * n) { k ->
+                val dx = (k % n + 0.5f - c) / r; val dy = (k / n + 0.5f - c) / r
+                ((1f - kotlin.math.sqrt(dx * dx + dy * dy)) * r + 0.5f).coerceIn(0f, 1f)
+            }
+            val a = blurred(cover, n, spread)
+            return IntArray(n * n) { idx ->
+                val i = idx % n; val j = idx / n
+                val d = hypot(i + 0.5f - c, j + 0.5f - c)
+                val sa = 0.34f * a[idx] * ((d - r) / 1.5f).coerceIn(0f, 1f)
+                if (sa <= 0.002f) 0 else ((sa * 255f).roundToInt().coerceIn(0, 255) shl 24) or (INK_R shl 16) or (INK_G shl 8) or INK_B
+            }
+        }
+
+
+        /** [a] blurred by three box passes each way of half-width [spread] (nearly a Gaussian). */
+        private fun blurred(a0: FloatArray, n: Int, spread: Int): FloatArray {
+            var a = a0
+            var b = FloatArray(n * n)
+            repeat(3) {
+                for (pass in 0..1) {
+                    for (j in 0 until n) for (i in 0 until n) {
+                        var sum = 0f; var cnt = 0
+                        for (k in -spread..spread) {
+                            val x = if (pass == 0) i + k else i; val y = if (pass == 0) j else j + k
+                            if (x in 0 until n && y in 0 until n) { sum += a[y * n + x]; cnt++ }
+                        }
+                        b[j * n + i] = sum / cnt
+                    }
+                    val t = a; a = b; b = t
+                }
+            }
+            return a
         }
     }
 }

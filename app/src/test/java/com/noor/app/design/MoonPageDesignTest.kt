@@ -143,12 +143,12 @@ class MoonPageDesignTest {
             h.shot("moonpage_crescent_$name", if (arabic) "هلال متناقص" else "Waning Crescent")
         }
 
-        // A finger on the Moon: dragged three days on, then "Now" brings it back.
+        // A finger on the Moon: dragged three days on (and held still before it lifts: no fling), then "Now" brings it back.
         h.theme = ThemeMode.DARK; h.arabic = false; h.fontScale = 1f
         fresh()
         val moonNode = rule.onAllNodesWithContentDescription("lit", substring = true, useUnmergedTree = true).onFirst()
         val perDay = MOON_DRAG_DP_PER_DAY * rule.activity.resources.displayMetrics.density
-        moonNode.performTouchInput { down(center); repeat(10) { moveBy(Offset((3.3f * perDay + 24f) / 10f, 0f)) }; up() }
+        moonNode.performTouchInput { down(center); repeat(10) { moveBy(Offset((3.3f * perDay + 24f) / 10f, 0f)) }; advanceEventTime(300); up() }
         rule.waitForIdle()
         h.shot("moonpage_dragged_en_dark", "Mon 14 Dec")
         // While a finger is on the scrubber: the offset over the thumb.
