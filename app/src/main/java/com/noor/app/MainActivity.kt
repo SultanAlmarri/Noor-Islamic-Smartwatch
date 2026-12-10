@@ -205,7 +205,9 @@ class MainActivity : AppCompatActivity() {
             val settings = live ?: first
             val s = settings ?: AppSettings()
             NoorTheme(s.theme, rememberSun(s)) {
-                CompositionLocalProvider(LocalAmbientMotion provides systemAllowsAmbientMotion(), LocalOpening provides opening) {
+                CompositionLocalProvider(LocalAmbientMotion provides systemAllowsAmbientMotion(), LocalOpening provides opening,
+                    com.noor.app.ui.today.LocalTabSky provides com.noor.app.ui.today.rememberTabSky(s),
+                    com.noor.app.ui.today.LocalSkyUnderBar provides remember { androidx.compose.runtime.mutableStateMapOf<Any, Boolean>() }) {
                     NoorBackground {
                         if (settings != null) NoorRoot(s, opening, startRoute(), widgetOpen) { widgetOpen = null }
                         OpeningVeil(opening)
@@ -390,7 +392,9 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     // Status bar icons: white over the Today sky, over the opening's dusk and in the dark theme, dark on light pages.
     val view = LocalView.current
     val veiled = opening.veiled
-    val lightPage = !dark && !veiled && route != Routes.PRAYERS && route != Routes.ONBOARDING
+    // (10 December 2026) White too over a tab's sky (TabSky), until the page is scrolled onto its own colour.
+    val skyUnder = com.noor.app.ui.today.LocalSkyUnderBar.current?.values?.any { it } == true
+    val lightPage = !dark && !veiled && route != Routes.PRAYERS && route != Routes.ONBOARDING && !skyUnder
     SideEffect {
         (view.context as? Activity)?.window?.let { w ->
             WindowCompat.getInsetsController(w, view).apply {
