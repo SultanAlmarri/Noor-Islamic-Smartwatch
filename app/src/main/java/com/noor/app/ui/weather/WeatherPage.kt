@@ -908,8 +908,10 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             }
             // Dew point: how the air feels by it (Samsung's "Noticeably humid"); the value.
             val dp = r.dewPoint
+            // (10 December 2026: the tile stood beside the wind's compass with nothing in its middle) Where the dew point
+            // stands from dry to muggy, the four bands of its word.
             Tile(stringResource(R.string.wx_obs_dew), Glyph.DROP, stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[humBand(dp)]),
-                units.temp(dp), null, m, { onOpen(Detail.HUMIDITY) })
+                units.temp(dp), null, m, { onOpen(Detail.HUMIDITY) }, visual = if (dp.isNaN()) null else ({ ComfortScale(dp) }))
         }
         TileRow { m ->
             // Pressure: the trend in words; the ring gauge with the value and unit inside.
@@ -923,14 +925,18 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val vb = when { vis.isNaN() -> 0; vis >= 10f -> 0; vis >= 4f -> 2; else -> 3 }
             Tile(stringResource(R.string.wx_visibility), Glyph.EYE,
                 if (r.dustNow >= WeatherReading.DUSTY) stringResource(R.string.wx_vis_dust) else stringResource(listOf(R.string.wx_vis_0, R.string.wx_vis_1, R.string.wx_vis_2, R.string.wx_vis_3)[vb]),
-                units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) })
+                units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) },
+                visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY) })
         }
         TileRow { m ->
             // Feels like: warmer, cooler or close to the actual; the value.
             val d = r.feelsLike - r.temperature
             val same = d.isNaN() || abs(d) < 1.5f
+            // (10 December 2026: the tile's middle was empty) The felt temperature beside the actual one on a cool-to-warm
+            // scale, the actual one's number under it.
             Tile(stringResource(R.string.wx_feels_title), Glyph.THERMO, stringResource(if (same) R.string.wx_feels_same else if (d < 0) R.string.wx_feels_cooler else R.string.wx_feels_warmer),
-                units.temp(r.feelsLike), null, m, { onOpen(Detail.FEELS) })
+                units.temp(r.feelsLike), null, m, { onOpen(Detail.FEELS) },
+                visual = if (d.isNaN()) null else ({ FeelsScale(d, stringResource(R.string.wx_feels_actual, units.temp(r.temperature))) }))
             // Rain: when it is likely; the next day's chance hour by hour; how much the next day brings.
             val next = r.nextRain
             Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) stringResource(R.string.wx_rain_from, t(next.epochSecond)) else stringResource(R.string.wx_rain_none),
@@ -1054,6 +1060,66 @@ internal fun Compass(from: Float, side: Dp, f: Formatter?, centre: List<String>?
             drawLine(Color.White, Offset(c.x, tail), Offset(c.x, tip - head * 0.6f), 2.dp.toPx(), StrokeCap.Round)
             drawPath(Path().apply { moveTo(c.x, tip); lineTo(c.x - head * 0.55f, tip - head); lineTo(c.x + head * 0.55f, tip - head); close() }, Color.White)
             drawCircle(Color.White, 2.8.dp.toPx(), Offset(c.x, tail))
+        }
+    }
+}
+
+/** The felt temperature against the actual one: a track from cool to warm, 8° either side of the actual (a ring in its
+ *  middle), the felt one a white dot; [caption] (the actual temperature) under it. */
+@Composable
+private fun FeelsScale(diff: Float, caption: String) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.fillMaxWidth().height(14.dp).mirrorRtl()) {
+            val y = size.height / 2; val h = 6.dp.toPx(); val w = size.width
+            drawLine(Brush.horizontalGradient(listOf(Color(0xFF6FB7FF), Color(0x55FFFFFF), Color(0xFFFFB35C))), Offset(h / 2, y), Offset(w - h / 2, y), h, StrokeCap.Round)
+            val mid = w / 2
+            drawCircle(Color(0xFF1B2B44), 6.dp.toPx(), Offset(mid, y)); drawCircle(Color.White.copy(alpha = 0.8f), 6.dp.toPx(), Offset(mid, y), style = Stroke(2.dp.toPx()))
+            val x = (mid + (diff / 8f).coerceIn(-1f, 1f) * (w / 2 - 7.dp.toPx()))
+            drawCircle(Color.White, 6.5.dp.toPx(), Offset(x, y)); drawCircle(Color(0xFF1B2B44), 2.5.dp.toPx(), Offset(x, y))
+        }
+        Text(caption, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp), color = Label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 2, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** The dew point from dry to muggy (0 to 26 °C): four segments, the bands of [humBand], and a dot where it stands. */
+@Composable
+private fun ComfortScale(dewC: Float) {
+    val bands = listOf(Color(0xFFBFE3FF), Color(0xFF8FD9B6), Color(0xFFF3D27A), Color(0xFFF59A6B))
+    Canvas(Modifier.fillMaxWidth().height(16.dp).mirrorRtl()) {
+        val y = size.height / 2; val h = 6.dp.toPx(); val gap = 3.dp.toPx()
+        val edges = listOf(0f, 10f, 16f, 21f, 26f).map { it / 26f * size.width }
+        for (k in 0..3) drawLine(bands[k].copy(alpha = if (humBand(dewC) == k) 1f else 0.35f),
+            Offset(edges[k] + (if (k == 0) h / 2 else gap / 2), y), Offset(edges[k + 1] - (if (k == 3) h / 2 else gap / 2), y), h, StrokeCap.Round)
+        val x = (dewC.coerceIn(0f, 26f) / 26f * size.width).coerceIn(7.dp.toPx(), size.width - 7.dp.toPx())
+        drawCircle(Color.White, 6.5.dp.toPx(), Offset(x, y)); drawCircle(Color(0xFF1B2B44), 2.5.dp.toPx(), Offset(x, y))
+    }
+}
+
+/** How far one sees: three ridges, near to far; the far ones fade into the haze as the visibility falls (all clear from
+ *  20 km, the nearest alone under 2 km), sand-coloured in dust. */
+@Composable
+private fun HazeHills(km: Float, dusty: Boolean) {
+    val v = if (km.isNaN()) 20f else km
+    val haze = if (dusty) Color(0xFFD9B98A) else Color(0xFFC9D6E8)
+    Canvas(Modifier.fillMaxWidth().height(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).mirrorRtl()) {
+        val w = size.width; val hgt = size.height
+        // Each ridge: its height, its waviness and the distance (km) by which it is seen clearly.
+        val ridges = listOf(Triple(0.34f, 1.6f, 20f), Triple(0.56f, 2.4f, 8f), Triple(0.80f, 3.4f, 2f))
+        drawRect(Brush.verticalGradient(listOf(haze.copy(alpha = 0f), haze.copy(alpha = if (v < 4f) 0.35f else 0.10f))))
+        val pi = Math.PI.toFloat()
+        ridges.forEachIndexed { k, (top, waves, clearAt) ->
+            val seen = (v / clearAt).coerceIn(0.08f, 1f)
+            val p = Path(); p.moveTo(0f, hgt)
+            var x = 0f
+            while (x <= w + 4f) {
+                val u = x / w
+                val yy = hgt * top - (kotlin.math.sin(u * waves * pi + k * 1.7f) * 0.13f + kotlin.math.sin(u * waves * 2.3f * pi + k) * 0.05f) * hgt
+                p.lineTo(x, yy); x += 3f
+            }
+            p.lineTo(w, hgt); p.close()
+            val base = listOf(Color(0xFF5E7899), Color(0xFF3E5677), Color(0xFF263A57))[k]
+            drawPath(p, androidx.compose.ui.graphics.lerp(haze.copy(alpha = 0.5f), base, seen).copy(alpha = 0.35f + 0.65f * seen))
         }
     }
 }
