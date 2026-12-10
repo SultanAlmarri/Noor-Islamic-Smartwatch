@@ -847,7 +847,7 @@ fun TodayContent(
     // moving, and stays there over the cards, turning dark once they are scrolled under it.
     if (wxOn && wxVisible) androidx.compose.ui.layout.Layout(content = {
         com.noor.app.ui.weather.PinnedPlace(wxPlaces, u.place.name(com.noor.app.ui.components.uiLang()), com.noor.prayer.geo.Flags.emoji(u.place.countryCode), units, onOpenLocation,
-            Modifier.graphicsLayer { alpha = (wxOpenState.value * 1.6f - 0.3f).coerceIn(0f, 1f) },
+            Modifier.graphicsLayer { alpha = (wxOpenState.value * 3f).coerceIn(0f, 1f) },   // (whole by a third of the way: see PlaceRow's)
             pinned = { wxPin.value }, now = u.now)
     }, Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 20.dp).padding(top = lineTop)) { items, c ->
         val w = c.maxWidth
@@ -1123,7 +1123,12 @@ private fun SkyHeader(
             // (10 December 2026) With the weather open the weather's own capsule (PinnedPlace) takes over from this one in
             // the same place, without a move: this one steps back, and takes no touch while it is gone.
             val rtl = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-            Box(Modifier.arrives(0, Opening.HEADER_AT, lift = 10.dp).graphicsLayer { val o = wxOpen(); alpha = (1.3f - o * 1.6f).coerceIn(0f, 1f) }
+            Box(Modifier.arrives(0, Opening.HEADER_AT, lift = 10.dp).graphicsLayer {
+                // (10 December 2026, the owner: "the transition between the weather section and the prayer section ... some
+                // choppiness, especially with the things disappearing".) The two capsules crossed in a fade, each half
+                // seen half way, and the name dimmed as it changed hands. They are the same words (PlaceWords) in the same
+                // place now: this one stays whole until the weather's is whole over it, and only then goes.
+                val o = wxOpen(); alpha = (2f - o * 3f).coerceIn(0f, 1f) }
                 .pointerInput(wxHolds) { if (wxHolds) awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } } }
                 .then(if (wxHolds) Modifier.clearAndSetSemantics { } else Modifier)) { PlaceRow(u, f, onOpenLocation, onRefresh, slim = hero.slimPlace, startChip = startChip) }
             Spacer(Modifier.height(2.dp))
@@ -1135,7 +1140,7 @@ private fun SkyHeader(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 // (0.15: while another day is listed below, the sky's "now" steps back and says it is today's.)
                 val elsewhere by animateFloatAsState(if (viewingToday) 0f else 1f, tween(NoorMotion.Standard), label = "elsewhere")
-                Column(Modifier.fillMaxWidth().graphicsLayer { val o = wxOpen(); alpha = (1f - away) * (1f - 0.45f * elsewhere) * (1f - o * 2.4f).coerceIn(0f, 1f); translationY = -12.dp.toPx() * away - 20.dp.toPx() * o
+                Column(Modifier.fillMaxWidth().graphicsLayer { val o = wxOpen(); alpha = (1f - away * 2f).coerceIn(0f, 1f) * (1f - 0.45f * elsewhere) * (1f - o * 2.4f).coerceIn(0f, 1f); translationY = -12.dp.toPx() * away - 20.dp.toPx() * o
                     // (10 December 2026) The prayer's name and countdown lift away and draw back a little as the weather comes.
                     scaleX = 1f - 0.06f * o; scaleY = scaleX }, horizontalAlignment = Alignment.CenterHorizontally) {
                     // 0.9.7: − time left before a prayer; once it has come, + time since it for a while (Countdowns),
@@ -1180,7 +1185,11 @@ private fun SkyHeader(
                     val at = caught?.second ?: scene.instantAt(f0).plusSeconds(30).truncatedTo(ChronoUnit.MINUTES)
                     ScrubReadout(
                         at = at, prayer = caught?.first, elevation = scene.elevationAt(f0), now = clock(), zone = place.zone, date = today, f = f, countdownMax = hero.countdownMax, titleSize = hero.titleSize, tight = !hero.caption,
-                        modifier = Modifier.matchParentSize().graphicsLayer { alpha = away * (1f - wxOpen()); translationY = 12.dp.toPx() * (1f - away) },
+                        modifier = Modifier.matchParentSize().graphicsLayer {
+                            // (10 December 2026, the owner's "choppiness ... things disappearing") The countdown goes in the
+                            // first half and the dragged moment comes in the second: two sets of digits were drawn over each
+                            // other, each half seen.
+                            alpha = (away * 2f - 1f).coerceIn(0f, 1f) * (1f - wxOpen()); translationY = 12.dp.toPx() * (1f - away) },
                     )
                 }
             }

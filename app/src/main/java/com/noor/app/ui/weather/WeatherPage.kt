@@ -207,6 +207,11 @@ internal object HeroGap {
     val digits = 70.sp
     val words = 25.sp
     val small = 15.sp
+    /** (10 December 2026, the English recording; see WeatherHero) Latin: 50 px more under the digits, words a fifth
+     *  smaller, 55 px more over the high and low. */
+    val digitsToWordsLatin = 17.dp
+    val wordsLatin = 20.sp
+    val wordsToRangeLatin = 38.dp
 }
 
 @Composable
@@ -223,6 +228,17 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
     // this shade: its gradient was drawn into a rectangle 1.4 times the words' width, and had not faded out by the
     // rectangle's end, so it stopped there along a straight upright line (575 px across on a 1080 px screen, from the sky
     // down to the cards). Now a circle whose gradient is clear at its rim: nothing ends anywhere.
+    // (10 December 2026, the owner's English Samsung recording: "the spacing in English is a bit weird. It's not like the
+    // Samsung app exactly ... Arabic is good".) Measured glyph to glyph on the same 1080 px screen: Samsung's English has
+    // 57 px from the digits' foot to the words' capitals (this had 7), its words 57 px from cap to descender (this 72),
+    // and 134 px from the words to the high and low (this 79). Arabic letters hang from the top of their line and Latin
+    // capitals stand at it, so the measures that are right in Arabic left the English crowded: Latin (and the scripts
+    // set like it) get their own.
+    val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    val arabicScript = lang == "ar" || lang == "ur" || lang == "fa"
+    val wordsSize = if (arabicScript) HeroGap.words else HeroGap.wordsLatin
+    val digitsToWords = if (arabicScript) HeroGap.digitsToWords else HeroGap.digitsToWordsLatin
+    val wordsToRange = if (arabicScript) HeroGap.wordsToRange else HeroGap.wordsToRangeLatin
     Column(modifier.drawBehind {
         val c = Offset(size.width * 0.32f, size.height * 0.55f); val r = size.maxDimension * 0.85f
         drawCircle(Brush.radialGradient(0f to Color(0x47081530), 0.55f to Color(0x24081530), 1f to Color(0x00081530), center = c, radius = r), radius = r, center = c)
@@ -241,9 +257,9 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
             // (Measured on the emulator: Plex's line keeps a third of an em of room under the digits even trimmed; it is
             // given back, so the words stand 11 dp under the digits, as Samsung's.)
             modifier = Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - (HeroGap.digits * HeroGap.underDigits).roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } })
-        Text(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = HeroGap.words, lineHeight = 30.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tight), color = Sky.OnSky, maxLines = 1,
-            modifier = Modifier.padding(top = HeroGap.digitsToWords))
-        Spacer(Modifier.height(HeroGap.wordsToRange))
+        Text(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = wordsSize, lineHeight = 30.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tight), color = Sky.OnSky, maxLines = 1,
+            modifier = Modifier.padding(top = digitsToWords))
+        Spacer(Modifier.height(wordsToRange))
         // (10 December 2026, the owner: "when I scroll through the scenery to look at the weather throughout the day, the
         // return to now button is partially hidden behind some data".) The way back to now takes the place of the high
         // and low and the feel while the sky is away from now, in their own room, so nothing under the hero is ever
