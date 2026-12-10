@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -260,6 +261,10 @@ fun WeatherMapScreen(
     val hourQ = (if (playing) (hour * 2f).roundToInt() / 2f else (hour * 4f).roundToInt() / 4f).coerceAtLeast(0f)
     // (Map round 13) Laid where the view is: a grid fetched on the far side of the date line moves by a turn of the Earth.
     val shift = grid?.let { g -> view?.let { v -> g.lonShiftFor((v.west + v.east) / 2) } } ?: 0.0
+    val radarIdx = if (onRadar && rad != null) rad.indexAt(t0 + (hour * 3600).toLong()) else -1
+    // (Map round 13) Whether the forecast's picture shows now, read when its layer is first made: made after the radar's
+    // frames, it was laid fully over their picture and nothing hid it again until the frame changed.
+    val forecastShown by rememberUpdatedState(radarIdx < 0)
     LaunchedEffect(style, grid, layer, hourQ, shift) {
         val s = style ?: return@LaunchedEffect; val g = grid ?: return@LaunchedEffect
         val w = g.west + shift; val e = g.east + shift
@@ -269,7 +274,7 @@ fun WeatherMapScreen(
         val src = s.getSourceAs<ImageSource>(SRC)
         if (src == null) {
             s.addSource(ImageSource(SRC, quad, bmp))
-            s.addLayerBelow(RasterLayer(LYR, SRC).withProperties(PropertyFactory.rasterOpacity(0.9f), PropertyFactory.rasterResampling("linear"),
+            s.addLayerBelow(RasterLayer(LYR, SRC).withProperties(PropertyFactory.rasterOpacity(if (forecastShown) 0.9f else 0f), PropertyFactory.rasterResampling("linear"),
                 PropertyFactory.rasterFadeDuration(0f)), MapStyle.BELOW)
         } else {
             src.setCoordinates(quad); src.setImage(bmp)
@@ -296,7 +301,6 @@ fun WeatherMapScreen(
                 .apply { rasterOpacityTransition = org.maplibre.android.style.layers.TransitionOptions(0, 0) }, MapStyle.BELOW)
         }
     }
-    val radarIdx = if (onRadar && rad != null) rad.indexAt(t0 + (hour * 3600).toLong()) else -1
     LaunchedEffect(style, rad, radarIdx) {
         val s = style ?: return@LaunchedEffect; val r = rad
         if (r != null) for (i in r.frames.indices) s.getLayer("$RADAR-l$i")?.setProperties(PropertyFactory.rasterOpacity(if (i == radarIdx) 0.85f else 0f))
