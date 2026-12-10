@@ -1380,6 +1380,12 @@
     <string name="wx_map_l_clouds">Nuages</string>
     <string name="wx_map_l_dust">Poussière</string>
     <string name="wx_map_l_air">Air</string>
+    <string name="wx_map_layers">Calques de la carte</string>
+    <string name="wx_map_your_place">Votre lieu</string>
+    <string name="wx_map_seen_and_forecast">Observé et prévisions</string>
+    <string name="wx_map_forecast_for">Prévisions pour %1$s</string>
+    <string name="wx_map_hide_reading">Masquer les valeurs</string>
+    <string name="wx_map_play_seen">Lire les images observées</string>
     <string name="wx_rain_next_day">Prochain risque&#160;: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">Sec pendant les %1$s prochains jours</string>
     <string name="wx_d_high">Maximum</string>

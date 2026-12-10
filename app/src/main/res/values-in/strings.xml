@@ -1310,6 +1310,12 @@
     <string name="wx_map_l_clouds">Awan</string>
     <string name="wx_map_l_dust">Debu</string>
     <string name="wx_map_l_air">Udara</string>
+    <string name="wx_map_layers">Lapisan peta</string>
+    <string name="wx_map_your_place">Tempat Anda</string>
+    <string name="wx_map_seen_and_forecast">Terpantau dan prakiraan</string>
+    <string name="wx_map_forecast_for">Prakiraan untuk %1$s</string>
+    <string name="wx_map_hide_reading">Sembunyikan data</string>
+    <string name="wx_map_play_seen">Putar gambar yang terpantau</string>
     <string name="wx_rain_next_day">Peluang berikutnya: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">Tanpa hujan selama %1$s hari ke depan</string>
     <string name="wx_d_high">Tertinggi</string>

@@ -1325,6 +1325,12 @@
     <string name="wx_map_l_clouds">Nubes</string>
     <string name="wx_map_l_dust">Polvo</string>
     <string name="wx_map_l_air">Aire</string>
+    <string name="wx_map_layers">Capas del mapa</string>
+    <string name="wx_map_your_place">Tu lugar</string>
+    <string name="wx_map_seen_and_forecast">Visto y pronóstico</string>
+    <string name="wx_map_forecast_for">Pronóstico para %1$s</string>
+    <string name="wx_map_hide_reading">Ocultar los datos</string>
+    <string name="wx_map_play_seen">Reproducir las imágenes vistas</string>
     <string name="wx_rain_next_day">Próxima posibilidad: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">Seco durante los próximos %1$s días</string>
     <string name="wx_d_high">Máximo</string>

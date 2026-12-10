@@ -1252,6 +1252,12 @@
     <string name="wx_map_l_clouds">بادل</string>
     <string name="wx_map_l_dust">گرد</string>
     <string name="wx_map_l_air">فضا</string>
+    <string name="wx_map_layers">نقشے کی پرتیں</string>
+    <string name="wx_map_your_place">آپ کی جگہ</string>
+    <string name="wx_map_seen_and_forecast">مشاہدہ اور پیشگوئی</string>
+    <string name="wx_map_forecast_for">پیشگوئی: %1$s</string>
+    <string name="wx_map_hide_reading">معلومات چھپائیں</string>
+    <string name="wx_map_play_seen">مشاہدہ شدہ تصاویر چلائیں</string>
     <string name="wx_rain_next_day">اگلا امکان: %1$s، %2$s</string>
     <string name="wx_rain_dry_days">اگلے %1$s دن خشک</string>
     <string name="wx_d_high">زیادہ سے زیادہ</string>

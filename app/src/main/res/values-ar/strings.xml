@@ -1260,6 +1260,12 @@
     <string name="wx_map_l_clouds">غيوم</string>
     <string name="wx_map_l_dust">غبار</string>
     <string name="wx_map_l_air">هواء</string>
+    <string name="wx_map_layers">طبقات الخريطة</string>
+    <string name="wx_map_your_place">مكانك</string>
+    <string name="wx_map_seen_and_forecast">المرصود والمتوقع</string>
+    <string name="wx_map_forecast_for">التوقعات: %1$s</string>
+    <string name="wx_map_hide_reading">إخفاء القراءة</string>
+    <string name="wx_map_play_seen">عرض الصور المرصودة</string>
     <string name="wx_rain_next_day">أقرب فرصة: %1$s، %2$s</string>
     <string name="wx_rain_dry_days">جاف خلال %1$s يومًا قادمة</string>
     <string name="wx_d_high">الأعلى</string>
