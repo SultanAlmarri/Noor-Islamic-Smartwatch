@@ -401,9 +401,15 @@ internal fun PlaceWords(name: String, pinned: () -> Float = { 0f }, busy: Boolea
             else Icon(Icons.Outlined.LocationOn, null, tint = Color.White, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(3.dp))
-        Text(name, style = TextStyle(fontSize = (21f - 4f * p).sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
+        // (10 December 2026, checked on the emulator with "Mohammed Bin Zayed City": "Mohammed …" on the prayers and
+        // "Mohammed Bin Z…" on the weather, with room still beside it; the owner: "my location's name seems to get cut off
+        // early, even though there's obviously some space available".) A long name first gets smaller, down to 15 sp, to
+        // fit the room it has, and is cut only when even that is not enough.
+        val most = 21f - 4f * p
+        androidx.compose.foundation.text.BasicText(name, style = TextStyle(color = Color.White, fontSize = most.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
             shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f * (1f - p)), blurRadius = 8f)),
-            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minOf(15f, most).sp, maxFontSize = most.sp, stepSize = 0.5.sp))
     }
 }
 
