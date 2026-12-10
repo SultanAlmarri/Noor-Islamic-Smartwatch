@@ -47,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -137,70 +139,18 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
         SideEffect { if (timeline != null && travel.timeline !== timeline) travel.timeline = timeline }
         if (report == null) return@NoorPage
 
-        val stop = travel.stop
-        val tl = travel.timeline
-        val onNow = stop == null || stop.isNow || tl == null
-        val shown = if (onNow) report.now else tl!!.state(stop!!)
-        val shownAt = if (onNow) now else tl!!.moment(stop!!)
-        val age = if (onNow) report.ageSeconds else tl!!.ageSeconds(shownAt)
-        val res = LocalContext.current.resources
-        val today = now.atZone(zone).toLocalDate()
-        val hijriAdjust = st?.hijriAdjust ?: 0
-        val phaseName = stringResource(PHASES[Moon.phaseIndex(shown.elongation)])
-        val lit = percent(f, ar, shown.illuminated)
-        val litLine = stringResource(R.string.moon_lit, lit)
-        val placeName = place.name(com.noor.app.ui.components.uiLang())
         val dark = c.isDark
         val sizePx = with(LocalDensity.current) { MOON_BOX.roundToPx() }
         val assets = LocalContext.current.assets
         val pictures = remember(sizePx) { MoonPictures(assets, sizePx) }
-        // Every day of the month (and its phases) made ahead in the small size, nearest first, once the page has
-        // settled: travelling through the month then never waits for a picture.
-        if (!com.noor.app.ui.today.SkyCompute.synchronous) LaunchedEffect(tl, dark) {
-            val t = tl ?: return@LaunchedEffect
-            delay(400)
-            val stops = (-t.days..t.days).sortedBy { abs(it) }.map { t.dayStop(it) } + t.phases.map { t.stopAt(it.position) }
-            for (s in stops) withContext(MoonPictures.renderer) { pictures.make(t.state(s), dark, MoonPictures.Res.LOW) }
-        }
-
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            // (Review: the Moon's box keeps its size, for the glow round it at night, but takes only a little more than the
-            // disc's height in the page, so the scrubber and Find the Moon come up.)
-            Box(Modifier.fillMaxWidth().height(MOON_ROW), contentAlignment = Alignment.Center) {
-                MoonPicture(shown, pictures, travel.moving, Modifier.requiredSize(MOON_BOX).moonDrag(travel, rtl)
-                    .semantics { contentDescription = "$phaseName, $litLine" })
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(phaseName, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = 0.sp),
-                color = c.textPrimary, textAlign = TextAlign.Center)
-            Text("$litLine  ·  " + stringResource(R.string.moon_age_old, ageText(age, res, f)), style = MaterialTheme.typography.titleMedium.merge(Tabular),
-                color = c.textSecondary, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(2.dp))
-            Text(whenText(res, f, shownAt, zone, today) + "  ·  " + hijriUnbroken(f, HijriDate.of(shownAt.atZone(zone).toLocalDate(), hijriAdjust)),
-                style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textMuted, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(10.dp))
-            MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), stringResource(R.string.moon_now),
-                stringResource(R.string.moon_back_now), point.latitude < 0, onBackToNow = { travel.backToNow() },
-                offsetLabel = { d -> res.getQuantityString(if (d > 0) R.plurals.moon_offset_later else R.plurals.moon_offset_earlier, abs(d), f.number(abs(d))) },
-                describe = { s ->
-                val t = travel.timeline ?: return@MoonScrubber ""
-                val st0 = if (s.isNow) report.now else t.state(s)
-                val at0 = if (s.isNow) now else t.moment(s)
-                whenText(res, f, at0, zone, today) + ", " + res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " +
-                    res.getString(R.string.moon_lit, percent(f, ar, st0.illuminated))
-            })
-            // One line under it (review: two grey lines were one too many): where it is seen from, and at now how to
-            // travel. Both laid out, one shown, so nothing below moves when the page leaves now.
-            Box(contentAlignment = Alignment.TopCenter) {
-                val hint = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
-                Text(stringResource(R.string.moon_seen_from_hint, placeName), style = hint, color = c.textMuted.copy(alpha = if (onNow) 1f else 0f),
-                    textAlign = TextAlign.Center, modifier = if (onNow) Modifier else Modifier.clearAndSetSemantics { })
-                Text(stringResource(R.string.moon_seen_from_then, placeName), style = hint, color = c.textMuted.copy(alpha = if (onNow) 0f else 1f),
-                    textAlign = TextAlign.Center, modifier = if (onNow) Modifier.clearAndSetSemantics { } else Modifier)
-            }
-        }
-
-        FindMoonSection(report.now, events, point, zone, now, f, compass, offNow = !onNow, onBackToNow = { travel.backToNow() })
+        PicturesAhead(travel, pictures, dark)
+        // (December 2026) What follows the moment shown is composed by itself: a finger travelling through the month
+        // composes the Moon, its words and the scrubber again at each stop, never the rest of the page (until then the
+        // whole page, Find the Moon and the rows included, was composed again at every day the finger passed).
+        MoonHeader(travel, report, now, zone, point, f, ar, st?.hijriAdjust ?: 0, place.name(com.noor.app.ui.components.uiLang()), pictures, rtl)
+        // (Changes only when the page leaves now or comes back.)
+        val onNow = travel.atNow
+        FindMoonSection(report.now, events, point, zone, now, f, compass, offNow = !onNow, onBackToNow = { travel.backToNow() }, travelling = { travel.moving })
 
         val m = report.now
         SettingsSection(stringResource(R.string.moon_group_now)) {
@@ -221,6 +171,84 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
             }
         }
         Spacer(Modifier.height(32.dp))
+    }
+}
+
+/**
+ * (December 2026) The part of the page that follows the moment shown (the Moon, its phase, lit share, age, day and Hijri
+ * date, the scrubber and the line under it), composed by itself so that travelling through the month composes only it.
+ * The Moon itself follows the finger every frame in its drawing ([MoonPicture] with [travel]), not here.
+ */
+@Composable
+private fun MoonHeader(
+    travel: MoonTravel, report: MoonReport, now: Instant, zone: ZoneId, point: com.noor.prayer.GeoPoint, f: Formatter, ar: Boolean,
+    hijriAdjust: Int, placeName: String, pictures: MoonPictures, rtl: Boolean,
+) {
+    val c = NoorTheme.colors
+    SideEffect { travel.nowIs(report.now) }
+    val stop = travel.stop
+    val tl = travel.timeline
+    val onNow = stop == null || stop.isNow || tl == null
+    val shown = if (onNow) report.now else tl!!.state(stop!!)
+    val shownAt = if (onNow) now else tl!!.moment(stop!!)
+    val age = if (onNow) report.ageSeconds else tl!!.ageSeconds(shownAt)
+    val res = LocalContext.current.resources
+    val today = now.atZone(zone).toLocalDate()
+    val phaseName = stringResource(PHASES[Moon.phaseIndex(shown.elongation)])
+    val lit = percent(f, ar, shown.illuminated)
+    val litLine = stringResource(R.string.moon_lit, lit)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // (Review: the Moon's box keeps its size, for the glow round it at night, but takes only a little more than the
+        // disc's height in the page, so the scrubber and Find the Moon come up.)
+        Box(Modifier.fillMaxWidth().height(MOON_ROW), contentAlignment = Alignment.Center) {
+            MoonPicture(shown, pictures, travel.moving, Modifier.requiredSize(MOON_BOX).moonDrag(travel, rtl)
+                .semantics { contentDescription = "$phaseName, $litLine" }, travel)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(phaseName, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = 0.sp),
+            color = c.textPrimary, textAlign = TextAlign.Center)
+        Text("$litLine  ·  " + stringResource(R.string.moon_age_old, ageText(age, res, f)), style = MaterialTheme.typography.titleMedium.merge(Tabular),
+            color = c.textSecondary, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(2.dp))
+        Text(whenText(res, f, shownAt, zone, today) + "  ·  " + hijriUnbroken(f, HijriDate.of(shownAt.atZone(zone).toLocalDate(), hijriAdjust)),
+            style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textMuted, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(10.dp))
+        MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), stringResource(R.string.moon_now),
+            stringResource(R.string.moon_back_now), point.latitude < 0, onBackToNow = { travel.backToNow() },
+            offsetLabel = { d -> res.getQuantityString(if (d > 0) R.plurals.moon_offset_later else R.plurals.moon_offset_earlier, abs(d), f.number(abs(d))) },
+            describe = { s ->
+            val t = travel.timeline ?: return@MoonScrubber ""
+            val st0 = if (s.isNow) report.now else t.state(s)
+            val at0 = if (s.isNow) now else t.moment(s)
+            whenText(res, f, at0, zone, today) + ", " + res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " +
+                res.getString(R.string.moon_lit, percent(f, ar, st0.illuminated))
+        })
+        // One line under it (review: two grey lines were one too many): where it is seen from, and at now how to
+        // travel. Both laid out, one shown, so nothing below moves when the page leaves now.
+        Box(contentAlignment = Alignment.TopCenter) {
+            val hint = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
+            Text(stringResource(R.string.moon_seen_from_hint, placeName), style = hint, color = c.textMuted.copy(alpha = if (onNow) 1f else 0f),
+                textAlign = TextAlign.Center, modifier = if (onNow) Modifier else Modifier.clearAndSetSemantics { })
+            Text(stringResource(R.string.moon_seen_from_then, placeName), style = hint, color = c.textMuted.copy(alpha = if (onNow) 0f else 1f),
+                textAlign = TextAlign.Center, modifier = if (onNow) Modifier.clearAndSetSemantics { } else Modifier)
+        }
+    }
+}
+
+/**
+ * Every day of the month (and its phases) made ahead in the small size, nearest first, once the page has settled:
+ * travelling through the month then never waits for a picture. (December 2026) Only where the Moon is drawn from pictures:
+ * the GPU Moon ([MoonShader]) needs none.
+ */
+@Composable
+internal fun PicturesAhead(travel: MoonTravel, pictures: MoonPictures, dark: Boolean) {
+    if (com.noor.app.ui.today.SkyCompute.synchronous || MoonShader.possible()) return
+    val tl = travel.timeline
+    LaunchedEffect(tl, dark) {
+        val t = tl ?: return@LaunchedEffect
+        delay(400)
+        val stops = (-t.days..t.days).sortedBy { abs(it) }.map { t.dayStop(it) } + t.phases.map { t.stopAt(it.position) }
+        for (s in stops) withContext(MoonPictures.renderer) { pictures.make(t.state(s), dark, MoonPictures.Res.LOW) }
     }
 }
 
@@ -314,10 +342,26 @@ private fun FactRow(label: String, value: String) {
  * does not vanish into a pale page. Its phase, the tilt of its lit side and its face are the same on both.
  */
 @Composable
-internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier) {
+internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boolean, modifier: Modifier, travel: MoonTravel? = null) {
     val dark = NoorTheme.colors.isDark
-    val key = pictures.key(state, dark)
     val sync = com.noor.app.ui.today.SkyCompute.synchronous
+    // (December 2026) On Android 13 and later the Moon is drawn by the GPU every frame ([MoonShader]): while a finger
+    // travels ([travel]), going smoothly from stop to stop under it ([MoonTimeline.lookAt]) instead of a day at a time; at
+    // rest, the stop's own Moon. Until the face's map is read, nothing (as until the first picture); if the GPU program
+    // is refused, pictures.
+    if (!sync && MoonShader.possible() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        val assets = LocalContext.current.assets
+        val gpu by androidx.compose.runtime.produceState(MoonShader.ready()?.takeIf { dark || pictures.shadeReady() != null }.let { (it != null) to it }, dark) {
+            MoonShader.ready()?.let { if (dark || pictures.shadeReady() != null) { value = true to it; return@produceState } }
+            value = true to withContext(MoonPictures.renderer) {
+                val map = com.noor.app.ui.today.MoonFace.map ?: com.noor.app.ui.today.MoonFace.load(assets) ?: return@withContext null
+                if (!dark) pictures.shade()
+                MoonShader.of(map)
+            }
+        }
+        if (!gpu.first || gpu.second != null) { GpuMoonPicture(gpu.second, state, pictures, dark, travel, modifier); return }
+    }
+    val key = pictures.key(state, dark)
     val now = if (sync) remember(key) { pictures.make(state, dark, MoonPictures.Res.FULL) } else null
     var latest by remember { mutableStateOf<MoonPictures.Picture?>(null) }
     if (!sync) LaunchedEffect(key, moving) {
@@ -345,6 +389,38 @@ internal fun MoonPicture(state: MoonState, pictures: MoonPictures, moving: Boole
             val w = (img.width * scale).roundToInt(); val h = (img.height * scale).roundToInt()
             drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height),
                 dstOffset = IntOffset((cx - w / 2f).roundToInt(), (cy - h / 2f).roundToInt()), dstSize = IntSize(w, h))
+        }
+    }
+}
+
+/**
+ * (December 2026) [MoonPicture] on the GPU: the glow round it on the dark page and the shade round it on the light page
+ * as before, and the Moon itself drawn by [MoonShader] from its look: while [travel] moves, the look where the finger is
+ * between two stops (read here, in the drawing, so each frame draws again without composing anything); at rest, [state]'s.
+ * Placed as a full picture is (its box on whole pixels), so nothing shifts between the two.
+ */
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun GpuMoonPicture(shader: MoonShader?, state: MoonState, pictures: MoonPictures, dark: Boolean, travel: MoonTravel?, modifier: Modifier) {
+    val rest = remember(state) { FloatArray(MoonTimeline.LOOK).also { MoonTimeline.looks(state, it) } }
+    val live = remember { FloatArray(MoonTimeline.LOOK) }
+    Canvas(modifier) {
+        val look = travel?.lookWhileMoving(live) ?: rest
+        val lit = look[12]
+        val cx = size.width / 2; val cy = size.height / 2
+        val moonR = size.minDimension * MoonPictures.MOON_SHARE
+        if (dark) {
+            // Its light in the air round it, as on the home sky at night: faint, and only as much as it is lit.
+            val r = moonR * 1.55f
+            drawCircle(Brush.radialGradient(0f to Color(0xFFDCE4FF).copy(alpha = 0.10f * lit + 0.02f), 0.62f to Color(0xFFDCE4FF).copy(alpha = 0.04f * lit),
+                1f to Color.Transparent, center = Offset(cx, cy), radius = r), r, Offset(cx, cy))
+        }
+        val sh = shader ?: return@Canvas
+        val n = (moonR * 2).toInt() + 4 + if (dark) 0 else 2 * MoonPictures.SHADE_PAD
+        val left = (cx - n / 2f).roundToInt(); val top = (cy - n / 2f).roundToInt()
+        if (!dark) pictures.shadeReady()?.let { drawImage(it, Offset(left.toFloat(), top.toFloat())) }
+        drawIntoCanvas {
+            sh.draw(it.nativeCanvas, left + n / 2f, top + n / 2f, moonR, look, if (dark) 1f else MoonPictures.LIGHT_PAGE_EXPOSURE, MoonPictures.NIGHT)
         }
     }
 }

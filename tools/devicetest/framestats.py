@@ -54,7 +54,7 @@ def main(name, dump, out):
                ui_p50=round(pct(ui, 50), 2), ui_p90=round(pct(ui, 90), 2), ui_p99=round(pct(ui, 99), 2), ui_max=round(max(ui or [0]), 2),
                ui_over_8ms=sum(1 for x in ui if x > 8.0), ui_over_16ms=sum(1 for x in ui if x > interval),
                render_p50=round(pct(render, 50), 2), render_p90=round(pct(render, 90), 2),
-               total_p50=round(pct(total, 50), 2), total_p90=round(pct(total, 90), 2),
+               total_p50=round(pct(total, 50), 2), total_p90=round(pct(total, 90), 2), total_p99=round(pct(total, 99), 2),
                late=sum(1 for x in total if x > interval))
     # The system's own summary lines, for reference.
     for line in text.splitlines():
@@ -63,7 +63,7 @@ def main(name, dump, out):
             res["system_janky"] = line.split(":", 1)[1].strip()
     print(f"{name:28s} frames {res['frames']:4d} | main thread ms p50 {res['ui_p50']:6.2f} p90 {res['ui_p90']:6.2f} "
           f"p99 {res['ui_p99']:7.2f} max {res['ui_max']:7.2f} | >16 ms {res['ui_over_16ms']:3d} | "
-          f"render p50 {res['render_p50']:6.2f} | late {res['late']:4d}")
+          f"render p50 {res['render_p50']:6.2f} | total p50 {res['total_p50']:6.2f} p90 {res['total_p90']:6.2f} p99 {res['total_p99']:7.2f} | late {res['late']:4d}")
     with open(out, "a", encoding="utf-8") as f:
         f.write(json.dumps(res) + "\n")
 

@@ -100,7 +100,7 @@ internal object MoonFace {
  */
 internal object MoonDisc {
     /** The colour of moonlight on the page (sRGB, 0..1) and towards the horizon (the air's red). */
-    private val HIGH = floatArrayOf(0.953f, 0.933f, 0.875f)
+    internal val HIGH = floatArrayOf(0.953f, 0.933f, 0.875f)
     private val LOW = floatArrayOf(1.0f, 0.72f, 0.50f)
 
     /**

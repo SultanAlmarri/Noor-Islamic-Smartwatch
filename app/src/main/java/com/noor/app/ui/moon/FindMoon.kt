@@ -107,7 +107,7 @@ class TestCompass(val heading: Double?, val noSensor: Boolean = false)
 @Composable
 internal fun FindMoonSection(
     moon: MoonState, events: MoonSkyEvents?, point: GeoPoint, zone: ZoneId, now: Instant, f: Formatter, test: TestCompass?,
-    offNow: Boolean = false, onBackToNow: () -> Unit = {},
+    offNow: Boolean = false, onBackToNow: () -> Unit = {}, travelling: () -> Boolean = { false },
 ) {
     val c = NoorTheme.colors
     val context = LocalContext.current
@@ -212,7 +212,15 @@ internal fun FindMoonSection(
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Box(Modifier.weight(1f).widthIn(max = 220.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                            MoonDial({ fine()?.trueHeadingDeg }, target, up, ahead, moon, f, Modifier.fillMaxWidth().aspectRatio(1f).clearAndSetSemantics { })
+                            // (December 2026) While a finger travels through the month the dial holds still (the card is
+                            // dimmed then, about now): it is not drawn again for each of the compass's readings (up to 50
+                            // a second) while the Moon above follows the finger, and takes up the compass again once the
+                            // month comes to rest.
+                            val held = remember { doubleArrayOf(Double.NaN) }
+                            MoonDial({
+                                if (travelling()) held[0].takeIf { !it.isNaN() }
+                                else fine()?.trueHeadingDeg.also { held[0] = it ?: Double.NaN }
+                            }, target, up, ahead, moon, f, Modifier.fillMaxWidth().aspectRatio(1f).clearAndSetSemantics { })
                         }
                         Spacer(Modifier.width(12.dp))
                         AltitudeGauge(moon.apparentAltitude, up, f, Modifier.width(100.dp))
@@ -306,6 +314,9 @@ private fun MoonDial(headingNow: () -> Double?, target: Double?, up: Boolean, ah
     val glyphR = with(density) { 14.dp.toPx() }
     val lit = moon.illuminated.toFloat()
     val limb = moon.brightLimb
+    // (December 2026) Two paths kept and drawn again in place: nothing made for each of the compass's readings.
+    val notch = remember { Path() }
+    val litPath = remember { Path() }
     Canvas(modifier) {
         val heading = headingNow()
         val h = heading ?: 0.0
@@ -334,7 +345,8 @@ private fun MoonDial(headingNow: () -> Double?, target: Double?, up: Boolean, ah
         if (heading != null) {
             // Where the phone points: the fixed mark at the top.
             val top = cy - r - 6.dp.toPx()
-            val notch = Path().apply {
+            notch.rewind()
+            notch.apply {
                 moveTo(cx, top + 9.dp.toPx()); lineTo(cx - 7.dp.toPx(), top - 5.dp.toPx()); lineTo(cx + 7.dp.toPx(), top - 5.dp.toPx()); close()
             }
             drawPath(notch, if (ahead) c.success else c.textPrimary)
@@ -346,7 +358,7 @@ private fun MoonDial(headingNow: () -> Double?, target: Double?, up: Boolean, ah
             // where it is lit, grey where it is not, its lit side turned as it is seen, a thin ring.
             val a = if (up) 1f else 0.6f
             drawCircle(MARK_DARK, glyphR, at, alpha = a)
-            rotate(litTurn(limb), pivot = at) { drawPath(litShape(at, glyphR, lit), MARK_LIT, alpha = a) }
+            rotate(litTurn(limb), pivot = at) { drawPath(litShape(at, glyphR, lit, litPath), MARK_LIT, alpha = a) }
             drawCircle(if (up) accent else c.textSecondary, glyphR + 0.75.dp.toPx(), at, style = Stroke(if (up) 1.5.dp.toPx() else 1.dp.toPx()), alpha = if (up) 1f else 0.8f)
         }
         drawCircle(c.background, 6.dp.toPx(), centre)
@@ -362,9 +374,10 @@ private val MARK_DARK = Color(0xFF595959)
  * the half disc towards the Sun, bounded on the other side by the terminator, a half ellipse whose half-width is
  * r·(1 − 2k) (towards the Sun for a crescent, away from it for a gibbous Moon).
  */
-internal fun litShape(c: Offset, r: Float, k: Float): Path {
+internal fun litShape(c: Offset, r: Float, k: Float, into: Path = Path()): Path {
     val e = r * (1f - 2f * k.coerceIn(0f, 1f))
-    return Path().apply {
+    into.rewind()
+    return into.apply {
         moveTo(c.x, c.y - r)
         arcTo(Rect(c, r), -90f, 180f, false)
         val aw = abs(e).coerceAtLeast(0.01f)

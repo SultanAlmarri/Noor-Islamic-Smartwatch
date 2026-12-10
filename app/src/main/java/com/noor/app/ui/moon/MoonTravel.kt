@@ -1,8 +1,15 @@
 package com.noor.app.ui.moon
 
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.splineBasedDecay
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -31,11 +38,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -55,6 +62,7 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.astro.Moon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -89,12 +97,44 @@ internal class MoonTravel(private val scope: CoroutineScope) {
     /** The finger lifts: glide to the stop it left, so the thumb rests on what is shown. */
     fun end() { touching = false; stop?.let { glideTo(it.position.toFloat()) } ?: run { moving = false } }
 
-    fun glideTo(target: Float) {
+    /**
+     * (December 2026) The finger lifts from the Moon moving at [velocity] (days a second): the month runs on and slows
+     * as any list flung on Android does ([decay], Android's own fling, worked out in [pxPerDay] pixels of the drag), and
+     * comes to rest on the stop nearest where that fling would end. The fling is made just as much longer or shorter as
+     * it takes to end on that stop, so it never snaps at the end; a stop behind the fling's way (a slow lift) is reached
+     * by a spring that starts at the finger's own speed. A fling that would run past the end of the month keeps the
+     * finger's speed and stops at the end, as a list does at its last item.
+     */
+    fun fling(velocity: Float, decay: DecayAnimationSpec<Float>, pxPerDay: Float) {
+        touching = false
+        val t = timeline ?: run { moving = false; return }
+        val from = position
+        val natural = decay.calculateTargetValue(from * pxPerDay, velocity * pxPerDay) / pxPerDay
+        val target = t.stopAt(natural.toDouble()).position.toFloat().coerceIn(-limit, limit)
+        val dist = (target - from) * pxPerDay
+        if (abs(velocity * pxPerDay) < FLING_MIN_PX || abs(dist) < 0.5f || (dist > 0f) != (velocity > 0f)) { glideTo(target, velocity); return }
+        val v = if (abs(natural) > limit) velocity * pxPerDay else velocityFor(decay, dist)
         glide?.cancel()
         moving = true
         glide = scope.launch {
             try {
-                animate(position, target.coerceIn(-limit, limit), animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)) { v, _ -> position = v }
+                AnimationState(from * pxPerDay, v).animateDecay(decay) {
+                    // (The fling is sized to end on the stop; the last few hundredths of a pixel are not left to chance.)
+                    val p = value / pxPerDay
+                    position = if ((dist > 0f && p >= target) || (dist < 0f && p <= target)) target else p
+                    if (position == target) cancelAnimation()
+                }
+                position = target
+            } finally { if (!touching) moving = false }
+        }
+    }
+
+    fun glideTo(target: Float, velocity: Float = 0f) {
+        glide?.cancel()
+        moving = true
+        glide = scope.launch {
+            try {
+                animate(position, target.coerceIn(-limit, limit), velocity, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)) { v, _ -> position = v }
             } finally { if (!touching) moving = false }
         }
     }
@@ -103,6 +143,43 @@ internal class MoonTravel(private val scope: CoroutineScope) {
     fun jumpTo(stop: MoonTimeline.Stop) { glide?.cancel(); position = stop.position.toFloat(); moving = false }
 
     fun backToNow() = glideTo(0f)
+
+    /**
+     * What the Moon is drawn from while it moves: the look at [position], between the stops on either side
+     * ([MoonTimeline.lookAt], into [out]), or null at rest (the stop's own Moon is drawn then). Read while drawing, so only the drawing follows
+     * each frame, never the page's composition.
+     */
+    fun lookWhileMoving(out: FloatArray): FloatArray? {
+        val t = timeline ?: return null
+        if (!moving) return null
+        t.lookAt(position.toDouble(), out, nowKey)
+        return out
+    }
+
+    /** The Moon of now (what the page shows at rest on now), for day 0 while moving: [MoonTimeline.lookAt]'s `now`. */
+    fun nowIs(s: com.noor.prayer.astro.MoonState) {
+        if (nowOf === s) return
+        nowKey = FloatArray(MoonTimeline.KEY).also { MoonTimeline.keyOf(s, it) }; nowOf = s
+    }
+    private var nowKey: FloatArray? = null
+    private var nowOf: com.noor.prayer.astro.MoonState? = null
+
+    companion object {
+        /** Below this speed (px a second) a lift is not a fling: the thumb glides to the nearest stop. */
+        const val FLING_MIN_PX = 50f
+
+        /** The initial speed (px a second, signed like [distance]) at which [decay] comes to rest [distance] px on. */
+        fun velocityFor(decay: DecayAnimationSpec<Float>, distance: Float): Float {
+            val d = abs(distance)
+            var lo = 0f; var hi = 1000f
+            while (abs(decay.calculateTargetValue(0f, hi)) < d && hi < 1e7f) hi *= 2f
+            repeat(40) {
+                val m = (lo + hi) / 2f
+                if (abs(decay.calculateTargetValue(0f, m)) < d) lo = m else hi = m
+            }
+            return if (distance >= 0f) hi else -hi
+        }
+    }
 }
 
 /**
@@ -127,15 +204,33 @@ internal const val MOON_DRAG_DP_PER_DAY = 14f
 /**
  * Horizontal drags on the large Moon move [travel] (the thumb follows the finger: to the right is later in a
  * left-to-right language, earlier in Arabic, as the scrubber under it). Vertical movement is left to the page's scroll.
+ * (December 2026) Let go while moving, the month runs on as a fling and settles on a stop ([MoonTravel.fling]); a
+ * finger that stops before it lifts does not fling (the speed is the finger's at the moment it lifts: every event of the
+ * gesture, the lift too, goes to the [VelocityTracker], as Compose's own draggables do).
  */
 internal fun Modifier.moonDrag(travel: MoonTravel, rtl: Boolean): Modifier = pointerInput(travel, rtl) {
     val perDay = MOON_DRAG_DP_PER_DAY.dp.toPx()
-    detectHorizontalDragGestures(
-        onDragStart = { travel.start() },
-        onDragEnd = { travel.end() },
-        onDragCancel = { travel.end() },
-        onHorizontalDrag = { change, dx -> change.consume(); travel.dragBy((if (rtl) -dx else dx) / perDay) },
-    )
+    val decay = splineBasedDecay<Float>(this)
+    val tracker = VelocityTracker()
+    coroutineScope {
+        // Every event of the first finger, seen before the drag below handles it (a new touch starts afresh).
+        launch {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull()?.let { tracker.addPointerInputChange(it) }
+                }
+            }
+        }
+        detectHorizontalDragGestures(
+            onDragStart = { travel.start() },
+            onDragEnd = {
+                val vx = tracker.calculateVelocity().x
+                travel.fling((if (rtl) -vx else vx) / perDay, decay, perDay)
+            },
+            onDragCancel = { travel.end() },
+            onHorizontalDrag = { change, dx -> change.consume(); travel.dragBy((if (rtl) -dx else dx) / perDay) },
+        )
+    }
 }
 
 /**
@@ -283,11 +378,8 @@ internal fun DrawScope.phaseGlyph(kind: Int, at: Offset, r: Float, southern: Boo
         Moon.FIRST_QUARTER, Moon.LAST_QUARTER -> {
             // First quarter lit on the right (seen from the north), last quarter on the left.
             val right = (kind == Moon.FIRST_QUARTER) != southern
-            val half = Path().apply {
-                addArc(androidx.compose.ui.geometry.Rect(at, r), if (right) -90f else 90f, 180f)
-                close()
-            }
-            drawPath(half, GLYPH_LIT)
+            // (The half disc as a wedge from the centre: no Path made for every frame the scrubber is drawn.)
+            drawArc(GLYPH_LIT, if (right) -90f else 90f, 180f, useCenter = true, topLeft = Offset(at.x - r, at.y - r), size = Size(2 * r, 2 * r))
         }
     }
     drawCircle(outline, r, at, style = Stroke(1.dp.toPx()))
