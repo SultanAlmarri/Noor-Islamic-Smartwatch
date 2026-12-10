@@ -117,11 +117,27 @@ abstract class WidgetEditorTest(private val part: Int) {
     }
 
     @Test fun theEditor() {
-        rig.start()
-        // The first part: the tasks and the words; the others: their share of the widgets and of the room.
-        if (part > 0) everyOptionIsThereAndNothingElse()
-        if (part == 0) { theTasks(); wordsAndTouch() }
-        if (part > 0) room()
+        // (10 December 2026) Compose state is written, and its changes applied, on the main thread only: a write or an
+        // apply on a worker woke the composition there while the main thread measured ("performMeasureAndLayout called
+        // during measure layout", WidgetEditorTest2 on GitHub; "SnapshotStateObserver" in WidgetEditorTest1).
+        val main = android.os.Looper.getMainLooper()
+        val offMain = java.util.concurrent.atomic.AtomicInteger(0)
+        val firstOffMain = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        fun onMainOnly(what: String) {
+            if (main.isCurrentThread) return
+            if (offMain.incrementAndGet() <= 3) firstOffMain += "$what on \"${Thread.currentThread().name}\":\n" +
+                Throwable().stackTrace.drop(2).take(30).joinToString("\n") { "      at $it" }
+        }
+        val writes = androidx.compose.runtime.snapshots.Snapshot.registerGlobalWriteObserver { onMainOnly("state written") }
+        val applies = androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { _, _ -> onMainOnly("changes applied") }
+        try {
+            rig.start()
+            // The first part: the tasks and the words; the others: their share of the widgets and of the room.
+            if (part > 0) everyOptionIsThereAndNothingElse()
+            if (part == 0) { theTasks(); wordsAndTouch() }
+            if (part > 0) room()
+        } finally { writes.dispose(); applies.dispose() }
+        if (offMain.get() > 0) problems += "Compose state written or applied off the main thread ${offMain.get()} times; the first:\n" + firstOffMain.joinToString("\n")
         File("build/widgets033").apply { mkdirs() }.resolve("editor${part + 1}.txt").writeText(report.toString() + "\nPROBLEMS (${problems.size}):\n" + problems.joinToString("\n"))
         assertTrue("The editor:\n" + problems.joinToString("\n"), problems.isEmpty())
     }

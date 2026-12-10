@@ -19,7 +19,11 @@ import com.noor.app.util.Formatter
 @Composable
 fun rememberAppFormatter(): Formatter {
     val app = LocalContext.current.applicationContext as? NoorApplication
-    val s by (app?.container?.settings?.settings ?: kotlinx.coroutines.flow.emptyFlow()).collectAsState(initial = null)
+    // (10 December 2026) Collected on the main thread whatever dispatcher the composition's effects use: the settings are
+    // shared from a worker, and in Compose's tests (an unconfined dispatcher) the state was written on that worker
+    // (WidgetEditorTest's main-thread guard). In the app the effects come back to the main thread anyway.
+    val s by (app?.container?.settings?.settings ?: kotlinx.coroutines.flow.emptyFlow())
+        .collectAsState(initial = null, context = kotlinx.coroutines.Dispatchers.Main.immediate)
     val ar = isArabicUi()
     val words = uiWords()
     return remember(ar, words, s?.numerals, s?.timeFormat) { Formatter(ar, s?.numerals ?: Numerals.WESTERN, s?.timeFormat ?: TimeFormat.H12, words) }

@@ -57,6 +57,7 @@ import com.noor.app.widget.WidgetLooks
 import com.noor.app.widget.WidgetOptions
 import com.noor.app.widget.Widgets
 import com.noor.app.widget.plain
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -77,7 +78,7 @@ internal fun rememberWall(given: List<Color>? = null): List<Color> {
     val context = LocalContext.current
     var wall by remember { mutableStateOf(NeutralWall) }
     LaunchedEffect(Unit) {
-        val found = withContext(Dispatchers.Default) {
+        val found = offMain {
             runCatching {
                 if (android.os.Build.VERSION.SDK_INT < 27) null
                 else android.app.WallpaperManager.getInstance(context.applicationContext).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)?.let { w ->
@@ -113,7 +114,7 @@ internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Mod
     // the turning seconds for 59 seconds of every minute.
     if (motion && at == null) LaunchedEffect(o.after, o.language, o.digits) {
         while (true) {
-            val next = runCatching { withContext(Dispatchers.Default) { Widgets.nextMinuteFor(context, m.kind, o) } }.getOrNull()
+            val next = runCatching { offMain { Widgets.nextMinuteFor(context, m.kind, o) } }.getOrNull()
                 ?: (System.currentTimeMillis() / 60_000L + 1) * 60_000L + 40L
             delay(maxOf(200L, next - System.currentTimeMillis()))
             minute++
@@ -122,7 +123,7 @@ internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Mod
     LaunchedEffect(o, size, minute) { EditorWork.doing {
         delay(60)
         var looks: WidgetLooks? = null; var facts: WidgetFacts? = null; var spots: List<PartSpot> = emptyList()
-        val built = withContext(Dispatchers.Default) {
+        val built = offMain {
             try {
                 Widgets.previewBuilt(context, m.kind, o, size.first, size.second, at) { b ->
                     looks = b.design.looks; facts = b.design.facts; spots = PartSpots.of(m.kind, b.design)
@@ -292,11 +293,11 @@ internal fun rememberMinis(m: EditorModel, key: Any, variants: List<Pair<String,
         val density = context.resources.displayMetrics.density
         for ((id, o) in variants) {
             val size = com.noor.app.widget.previewSize(m.kind, o, null)
-            val views = withContext(Dispatchers.Default) { runCatching { Widgets.previewBuilt(context, m.kind, o, size.first, size.second, at) }.getOrNull() } ?: continue
+            val views = offMain { runCatching { Widgets.previewBuilt(context, m.kind, o, size.first, size.second, at) }.getOrNull() } ?: continue
             // (Applied on the main thread, as a home screen applies them; then made small off it.)
             val full = runCatching { com.noor.app.widget.draw(context, views, size) }.onFailure { android.util.Log.w("MinhadWidget", "mini", it) }.getOrNull() ?: continue
             val k = minOf(boxW / size.first, boxH / size.second)
-            val small = withContext(Dispatchers.Default) {
+            val small = offMain {
                 Bitmap.createScaledBitmap(full, maxOf(1, (size.first * k * density).toInt()), maxOf(1, (size.second * k * density).toInt()), true)
             }
             minis = minis + (id to small)
@@ -305,6 +306,18 @@ internal fun rememberMinis(m: EditorModel, key: Any, variants: List<Pair<String,
     } }
     return minis
 }
+
+/**
+ * [work] done off the main thread, and its answer handed back ON the main thread, whatever dispatcher the caller runs on.
+ * The editor's effects write Compose state (the preview, its parts, the small pictures) after their work, and that state
+ * must be written on the main thread. In the app a composition's effects come back to the main thread by themselves;
+ * in Compose's tests they run on an unconfined dispatcher, so a plain `withContext(Dispatchers.Default)` came back on the
+ * worker that did the work: the state was written there, and the change it announced woke the composition there while
+ * the main thread was measuring ("performMeasureAndLayout called during measure layout", WidgetEditorTest2 on GitHub,
+ * 10 December 2026). The extra `Main.immediate` costs nothing when the caller is already on the main thread.
+ */
+internal suspend fun <T> offMain(work: suspend CoroutineScope.() -> T): T =
+    withContext(Dispatchers.Main.immediate) { withContext(Dispatchers.Default, work) }
 
 /** How many of the editor's pictures are being made (the tests wait for none before they look). */
 internal object EditorWork {
