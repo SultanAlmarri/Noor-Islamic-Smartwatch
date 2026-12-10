@@ -8,4 +8,5 @@
     <string name="wx_hl_dust_now">ابھی گرد آلود</string>
     <string name="wx_word_now">ابھی %1$s</string>
     <string name="wxo_stale">%1$s سے اپ ڈیٹ نہیں ہوا</string>
+    <string name="alarms_suggest">تجاویز</string>
 </resources>

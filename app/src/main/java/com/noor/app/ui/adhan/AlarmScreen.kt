@@ -126,7 +126,8 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     val saved = s.alerts.alarms.firstOrNull { it.id == id }
     val isNew = saved == null
     // (The draft as text, so it survives the screen being recreated; a new one carries the last id until it is saved.)
-    var draftText by rememberSaveable { mutableStateOf((saved ?: PrayerAlarm(PrayerAlarm.MAX, Prayer.FAJR, 15, after = false)).encode()) }
+    // (10 December 2026) A suggestion from the empty Alarms tab opens the editor filled in (a negative [id], AlarmPresets).
+    var draftText by rememberSaveable { mutableStateOf((saved ?: AlarmPresets.of(id) ?: PrayerAlarm(PrayerAlarm.MAX, Prayer.FAJR, 15, after = false)).encode()) }
     val draft = PrayerAlarm.decode(draftText) ?: return
     fun set(change: (PrayerAlarm) -> PrayerAlarm) { draftText = change(draft).normalized().encode() }
     val snackbar = remember { SnackbarHostState() }
@@ -516,6 +517,15 @@ internal fun AlarmsList(
     if (a.alarms.isEmpty()) {
         EmptyCard(Icons.Rounded.Alarm, stringResource(R.string.alarms_none), stringResource(R.string.alarms_empty_footer, f.number(25)),
             stringResource(R.string.alarm_add), { onOpen(0) })
+        // (10 December 2026: the new Alarms tab was one card and an empty page) The usual ones, a touch away: each opens
+        // the editor filled in, to be saved there (nothing is set by the touch alone).
+        Spacer(Modifier.height(8.dp))
+        SettingsSection(stringResource(R.string.alarms_suggest)) {
+            AlarmPresets.ALL.forEachIndexed { i, p ->
+                if (i > 0) OptionDivider()
+                OptionRow(alarmRelation(p, f), null, onOpen = { onOpen(AlarmPresets.idOf(i)) })
+            }
+        }
         return
     }
     // (0.21) In the order of the day: by prayer, then before it, then after it.
@@ -856,4 +866,18 @@ private fun OneLineHeading(text: String, style: androidx.compose.ui.text.TextSty
         Text(text, style = style.copy(fontSize = style.fontSize * size, lineHeight = style.lineHeight * size), color = color,
             modifier = Modifier.semantics { heading() })
     }
+}
+
+/**
+ * (10 December 2026) The suggestions of the empty Alarms tab. A suggestion opens the editor through the alarm route's
+ * id: -1 is the first, -2 the second, and so on (saved alarms are 1..[PrayerAlarm.MAX], 0 a new one).
+ */
+internal object AlarmPresets {
+    val ALL = listOf(
+        PrayerAlarm(PrayerAlarm.MAX, Prayer.FAJR, 30, after = false),
+        PrayerAlarm(PrayerAlarm.MAX, Prayer.FAJR, 15, after = false),
+        PrayerAlarm(PrayerAlarm.MAX, Prayer.DHUHR, 15, after = false),
+    )
+    fun idOf(index: Int) = -(index + 1)
+    fun of(id: Int): PrayerAlarm? = if (id < 0) ALL.getOrNull(-id - 1) else null
 }

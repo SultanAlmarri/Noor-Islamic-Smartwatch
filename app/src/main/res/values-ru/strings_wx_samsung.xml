@@ -8,4 +8,5 @@
     <string name="wx_hl_dust_now">Сейчас пыльно</string>
     <string name="wx_word_now">Сейчас: %1$s</string>
     <string name="wxo_stale">Не обновлялся с %1$s</string>
+    <string name="alarms_suggest">Предложения</string>
 </resources>

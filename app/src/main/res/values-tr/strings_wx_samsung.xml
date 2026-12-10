@@ -8,4 +8,5 @@
     <string name="wx_hl_dust_now">Şu an tozlu</string>
     <string name="wx_word_now">Şu an %1$s</string>
     <string name="wxo_stale">%1$s tarihinden beri güncellenmedi</string>
+    <string name="alarms_suggest">Öneriler</string>
 </resources>

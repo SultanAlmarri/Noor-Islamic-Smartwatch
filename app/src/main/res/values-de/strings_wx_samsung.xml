@@ -8,4 +8,5 @@
     <string name="wx_hl_dust_now">Jetzt staubig</string>
     <string name="wx_word_now">Jetzt %1$s</string>
     <string name="wxo_stale">Seit %1$s nicht aktualisiert</string>
+    <string name="alarms_suggest">Vorschläge</string>
 </resources>
