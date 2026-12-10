@@ -867,7 +867,7 @@ private fun Modifier.fadedEdges(scroll: ScrollState): Modifier = graphicsLayer {
 @Composable
 private fun Brand(spec: Spec, carry: () -> Float, enter: () -> Float, modifier: Modifier = Modifier) {
     // Wordmark: منهاد in Kufi is Minhad's logo (shown in both languages, like the icon); the Latin name beneath only in English.
-    val name = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi, fontSize = (if (!spec.brandStacked) 30.sp else if (spec.large) 56.sp else if (spec.wide) 48.sp else 44.sp) * limitedGrowth(1f), fontWeight = FontWeight.Normal, shadow = SkyShade)
+    val name = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi, lineBreak = com.noor.app.ui.theme.KufiBreak, fontSize = (if (!spec.brandStacked) 30.sp else if (spec.large) 56.sp else if (spec.wide) 48.sp else 44.sp) * limitedGrowth(1f), fontWeight = FontWeight.Normal, shadow = SkyShade)
     if (!spec.brandStacked) Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         LaunchMark(30.dp, carry)
         Spacer(Modifier.width(8.dp))

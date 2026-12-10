@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
 
@@ -22,6 +23,13 @@ val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
 /** Reem Kufi for Arabic display names. */
 val Kufi = FontFamily(Font(R.font.reem_kufi, FontWeight.Normal))
+
+/**
+ * How Reem Kufi's words break (every Kufi text uses it). 10 December 2026, the Android 16 emulator in Arabic: «منهاد»
+ * was drawn as «منها» above «د», even with soft wrap off, while Android 14 drew it whole. Android 16's paragraph line
+ * breaker split the word; the Heading line break did not, on the same emulator. Kufi names are short headings.
+ */
+val KufiBreak = LineBreak.Heading
 
 // (0.25, second review) No sentence-case style is letter-spaced: Material's own label styles are (0.3 to 0.8 sp), and it
 // was the one thing that still told these pages from an iPhone's. Only the ALL-CAPS section headers are spaced, and they

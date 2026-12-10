@@ -101,7 +101,8 @@ internal object Type {
         fontWeight = weight, fontSize = size, lineHeight = size * 1.12f, fontFeatureSettings = "tnum", letterSpacing = (-0.02).em,
     )
     /** Arabic display names (the prayer, the month) are in Reem Kufi. */
-    fun kufi(size: TextUnit) = base.copy(fontFamily = Kufi, fontSize = size, lineHeight = size * 1.35f)
+    // (Android 16 split a Kufi word over two lines with the paragraph line break: the phone's KufiBreak, 10 Dec 2026.)
+    fun kufi(size: TextUnit) = base.copy(fontFamily = Kufi, fontSize = size, lineHeight = size * 1.35f, lineBreak = androidx.compose.ui.text.style.LineBreak.Heading)
 }
 
 /** A label in small capitals: upper case in English, as written in Arabic. */

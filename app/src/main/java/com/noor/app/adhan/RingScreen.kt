@@ -464,7 +464,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
     val k = if (wide) 0.62f else if (short) 0.8f else 1f
     val title: @Composable (Modifier) -> Unit = { m ->
         val style = when {
-            hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, fontWeight = FontWeight.Normal, fontSize = grown(type.nameAr * k, 1.15f), lineHeight = grown(type.nameAr * k * 1.36f, 1.15f))
+            hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, lineBreak = com.noor.app.ui.theme.KufiBreak, fontWeight = FontWeight.Normal, fontSize = grown(type.nameAr * k, 1.15f), lineHeight = grown(type.nameAr * k * 1.36f, 1.15f))
             hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontSize = grown(type.name * k, 1.15f), lineHeight = grown(type.name * k * 1.14f, 1.15f), letterSpacing = (-0.02).em)
             // (Lying down, an alarm's name stands beside its time: a little larger than the rest is drawn there, so it still leads.)
             else -> MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(type.label * (if (wide) 0.75f else k)), lineHeight = grown(type.label * (if (wide) 0.75f else k) * (if (arabic) 1.5f else 1.18f)),

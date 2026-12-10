@@ -1129,7 +1129,7 @@ private fun PrayerTitle(name: String, arabic: Boolean, size: Float, time: String
         heading()
         if (spoken != null) contentDescription = listOfNotNull(spoken, name, time).joinToString(", ")
     }) {
-        Text(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp)
+        Text(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp, lineBreak = com.noor.app.ui.theme.KufiBreak)
             else MaterialTheme.typography.headlineMedium.copy(fontSize = size.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)).copy(shadow = SkyText.Shadow), color = Sky.OnSky)
         if (time != null) {
             Text("  ·  ", style = MaterialTheme.typography.titleMedium.copy(shadow = SkyText.Shadow), color = Sky.OnSkyMuted)
