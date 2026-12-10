@@ -984,7 +984,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             Tile(stringResource(R.string.wx_feels_title), Glyph.THERMO, stringResource(if (same) R.string.wx_feels_same else if (d < 0) R.string.wx_feels_cooler else R.string.wx_feels_warmer),
                 units.temp(r.feelsLike), null, m, { onOpen(Detail.FEELS) },
                 accent = if (same) Color(0xFFB8C6D9) else if (d < 0) Color(0xFF6FB7FF) else Color(0xFFFFB35C),
-                visual = if (d.isNaN()) null else ({ FeelsScale(d, stringResource(when {
+                visual = if (d.isNaN()) null else ({ FeelsScale(d, units.temp(r.feelsLike), units.temp(r.temperature), stringResource(when {
                     // Why it feels so (Apple's "Wind is making it feel cooler"), the actual temperature with it.
                     d <= -1.5f && r.wind >= 10f -> R.string.wx_feels_why_wind
                     d >= 1.5f && r.humidity >= 50f -> R.string.wx_feels_why_humid
@@ -1163,20 +1163,37 @@ internal fun Compass(from: Float, side: Dp, f: Formatter?, centre: List<String>?
 }
 
 /** The felt temperature against the actual one: a track from cool to warm, 8° either side of the actual (a ring in its
- *  middle), the felt one a white dot; [caption] (the actual temperature) under it. */
+ *  middle; 5° either side since 10 December 2026, so the two marks and their numbers stand apart), the felt one a white dot; [caption] (the actual temperature) under it. */
 @Composable
-private fun FeelsScale(diff: Float, caption: String) {
+private fun FeelsScale(diff: Float, feels: String, actual: String, caption: String) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // (10 December 2026, the owner: "I don't like empty space") Each temperature over its mark: the felt one bold over
+        // the dot, the actual one over the ring (alone when they are too close to tell apart).
+        val fx = 0.5f + (diff / 5f).coerceIn(-1f, 1f) * 0.44f
+        Box(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            if (abs(diff) >= 2f) AtFraction(0.5f) { Text(actual, style = TextStyle(fontSize = 12.sp, lineHeight = 18.sp).merge(Tabular), color = Label, maxLines = 1) }
+            AtFraction(fx) { Text(feels, style = TextStyle(fontFamily = Plex, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1) }
+        }
         Canvas(Modifier.fillMaxWidth().height(20.dp).mirrorRtl()) {
             val y = size.height / 2; val h = 10.dp.toPx(); val w = size.width
             drawLine(Brush.horizontalGradient(listOf(Color(0xFF6FB7FF), Color(0x55FFFFFF), Color(0xFFFFB35C))), Offset(h / 2, y), Offset(w - h / 2, y), h, StrokeCap.Round)
             val mid = w / 2
             drawCircle(Color(0xFF1B2B44), 7.5.dp.toPx(), Offset(mid, y)); drawCircle(Color.White.copy(alpha = 0.85f), 7.5.dp.toPx(), Offset(mid, y), style = Stroke(2.5.dp.toPx()))
-            val x = (mid + (diff / 8f).coerceIn(-1f, 1f) * (w / 2 - 9.dp.toPx()))
+            val x = (mid + (diff / 5f).coerceIn(-1f, 1f) * (w / 2 - 9.dp.toPx()))
             drawCircle(Color.White, 8.dp.toPx(), Offset(x, y)); drawCircle(Color(0xFF1B2B44), 3.dp.toPx(), Offset(x, y))
         }
         Text(caption, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp), color = Label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             maxLines = 2, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** [content] centred over [fraction] of the width (from the start: mirrored in Arabic), kept inside it. */
+@Composable
+private fun AtFraction(fraction: Float, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, Modifier.fillMaxWidth()) { ms, c ->
+        val p = ms.first().measure(c.copy(minWidth = 0))
+        val x = (fraction * c.maxWidth - p.width / 2f).toInt().coerceIn(0, maxOf(0, c.maxWidth - p.width))
+        layout(c.maxWidth, p.height) { p.placeRelative(x, 0) }
     }
 }
 
@@ -1390,7 +1407,18 @@ private fun SunRing(frac: Float, modifier: Modifier = Modifier.size(68.dp)) {
 private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits, onClick: () -> Unit) {
     val f = units.f; val wh = sea.waveHeight
     val word = when { wh.isNaN() -> null; wh < 0.5f -> R.string.wx_sea_0; wh < 1.25f -> R.string.wx_sea_1; wh < 2.5f -> R.string.wx_sea_2; else -> R.string.wx_sea_3 }
-    Card(padding = 0.dp, onClick = onClick) {
+    val amp = if (wh.isNaN()) 0.3f else (wh / 2.5f).coerceIn(0.15f, 1f)
+    // (10 December 2026, the owner: "I don't like empty space") The sea standing in the card's lower half, its swell as
+    // high as the waves, and a teal light from the top corner like the tiles'.
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    Card(padding = 0.dp, onClick = onClick, glow = {
+        drawRect(Brush.radialGradient(listOf(Color(0xFF4FD1E0).copy(alpha = 0.26f), Color.Transparent), center = Offset(if (rtl) 0f else size.width, 0f), radius = size.width * 0.7f))
+        val top = size.height * 0.52f; val a = 7.dp.toPx() * amp; val len = size.width / (1.6f + 1.2f * amp)
+        val p = Path(); var x = 0f; p.moveTo(0f, size.height); p.lineTo(0f, top)
+        while (x < size.width) { p.cubicTo(x + len * 0.25f, top - a, x + len * 0.25f, top - a, x + len * 0.5f, top); p.cubicTo(x + len * 0.75f, top + a, x + len * 0.75f, top + a, x + len, top); x += len }
+        p.lineTo(size.width, size.height); p.close()
+        drawPath(p, Brush.verticalGradient(listOf(Color(0x3D4FB8D8), Color(0x142B6E99)), startY = top, endY = size.height))
+    }) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 CardLabel(stringResource(R.string.wx_sea), Glyph.WAVES)
@@ -1403,7 +1431,6 @@ private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits, onCl
             }
         }
         // The swell, its height following the waves (calm: a long low swell; rough: short and high).
-        val amp = if (wh.isNaN()) 0.3f else (wh / 2.5f).coerceIn(0.15f, 1f)
         Canvas(Modifier.fillMaxWidth().height(34.dp)) {
             for (k in 0..2) {
                 val y0 = size.height * (0.35f + 0.25f * k); val a = 6.dp.toPx() * amp * (1f - 0.25f * k); val len = size.width / (2.2f + 1.5f * amp)
