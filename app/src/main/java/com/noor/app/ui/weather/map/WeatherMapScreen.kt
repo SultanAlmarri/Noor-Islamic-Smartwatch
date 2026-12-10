@@ -289,7 +289,7 @@ fun WeatherMapScreen(
         val r = rad ?: return@LaunchedEffect
         // (Map round 13) The picture under every frame, where the frames' own satellite does not see.
         r.backdrop?.let { b ->
-            s.addSource(RasterSource("$RADAR-sb", TileSet("2.2.0", b).apply { maxZoom = 6f; attribution = r.credit }, r.tileSize))
+            s.addSource(RasterSource("$RADAR-sb", TileSet("2.2.0", b).apply { maxZoom = RadarSources.WORLD_CLOUDS.maxZoom; attribution = r.credit }, r.tileSize))
             s.addLayerBelow(RasterLayer("$RADAR-lb", "$RADAR-sb").withProperties(PropertyFactory.rasterOpacity(0f),
                 PropertyFactory.rasterFadeDuration(0f), PropertyFactory.rasterResampling("linear")), MapStyle.BELOW)
         }

@@ -87,14 +87,16 @@ object MapTileLooks {
     fun redrawPixels(px: IntArray, w: Int, h: Int, look: Look, box: DoubleArray?) {
         when (look) {
             Look.HSAF_RAIN -> for (i in px.indices) px[i] = rain(px[i])
-            Look.CLOUDS -> for (i in px.indices) px[i] = cloud(px[i])
-            Look.CLOUDS_IODC, Look.CLOUDS_AROUND_IODC -> {
-                val inside = look == Look.CLOUDS_IODC
+            Look.CLOUDS, Look.CLOUDS_IODC, Look.CLOUDS_AROUND_IODC -> {
                 for (j in 0 until h) {
                     val lat = if (box == null) 0.0 else latOf(box[3] - (box[3] - box[1]) * (j + 0.5) / h)
                     for (i in 0 until w) {
                         val lon = if (box == null) 0.0 else Math.toDegrees((box[0] + (box[2] - box[0]) * (i + 0.5) / w) / EARTH)
-                        val k = iodcShare(lon, lat).let { if (inside) it else 1f - it }
+                        val k = when (look) {
+                            Look.CLOUDS_IODC -> iodcShare(lon, lat)
+                            Look.CLOUDS_AROUND_IODC -> (1f - iodcShare(lon, lat)) * worldSeen(lon, lat)
+                            else -> worldSeen(lon, lat)
+                        }
                         px[j * w + i] = fade(cloud(px[j * w + i]), k)
                     }
                 }
@@ -144,6 +146,26 @@ object MapTileLooks {
     const val IODC_LAT = IODC_FAR
     const val IODC_WEST = IODC_LON - IODC_FAR
     const val IODC_EAST = IODC_LON + IODC_FAR
+
+    /**
+     * The world's picture is put together from the ring of weather satellites over the equator (GOES West and East,
+     * Meteosat at 0° and 45.5° E, Himawari), and ends where the last of them stops seeing, some 73-75 degrees of arc from
+     * the point below it: beyond, toward the poles, it has nothing, and its edge was a hard line across the Arctic, with
+     * the cold ground near it drawn as a grey film. It fades out from [WORLD_NEAR] to [WORLD_FAR] degrees from the nearest.
+     */
+    private val GEO_LONS = doubleArrayOf(-137.2, -75.2, 0.0, 45.5, 140.7)
+    private const val WORLD_NEAR = 60.0
+    private const val WORLD_FAR = 71.0
+
+    /** How much of the world's picture is shown at a place (1 well within a satellite's sight, 0 near its edge). */
+    fun worldSeen(lon: Double, lat: Double): Float {
+        val c = kotlin.math.cos(Math.toRadians(lat))
+        var best = -1.0
+        for (g in GEO_LONS) best = maxOf(best, c * kotlin.math.cos(Math.toRadians(lon - g)))
+        val arc = Math.toDegrees(kotlin.math.acos(best.coerceIn(-1.0, 1.0)))
+        val x = ((WORLD_FAR - arc) / (WORLD_FAR - WORLD_NEAR)).coerceIn(0.0, 1.0)
+        return (x * x * (3 - 2 * x)).toFloat()
+    }
 
     /** The share of a place's cloud taken from Meteosat over the Indian Ocean (the rest from the world's picture). */
     fun iodcShare(lon: Double, lat: Double): Float {

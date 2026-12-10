@@ -55,6 +55,25 @@ class MapLooksTest {
         for (i in 0 until 64) assertEquals("pixel $i", full.toFloat(), (a(inside[i]) + a(around[i])).toFloat(), 2f)
     }
 
+    @Test fun theWorldsPictureFadesBeforeItsEdge() {
+        // Seen well by some satellite: London, Dubai, Tokyo, New York, the Pacific.
+        for ((lon, lat) in listOf(-0.1 to 51.5, 55.3 to 25.2, 139.7 to 35.7, -74.0 to 40.7, -160.0 to 0.0))
+            assertEquals("$lon,$lat", 1f, MapTileLooks.worldSeen(lon, lat), 1e-6f)
+        // Past the satellites' sight, where the picture has nothing: gone, not a hard edge.
+        for ((lon, lat) in listOf(0.0 to 80.0, 100.0 to 75.0, -30.0 to -78.0)) assertEquals("$lon,$lat", 0f, MapTileLooks.worldSeen(lon, lat), 1e-6f)
+        // Between, smooth: no step bigger than a tenth for half a degree north.
+        var last = 1f; var lat = 50.0
+        while (lat <= 80.0) {
+            val k = MapTileLooks.worldSeen(20.0, lat)
+            assertTrue("$lat", k <= last && last - k < 0.1f); last = k; lat += 0.5
+        }
+        // Drawn: a cold pixel near the edge is fainter than the same pixel well within sight.
+        val near = intArrayOf(grey(220)); val well = intArrayOf(grey(220))
+        MapTileLooks.redrawPixels(near, 1, 1, MapTileLooks.Look.CLOUDS, doubleArrayOf(20.0 * 111319.49, 68.0 * 111319.49 * 1.8, 20.1 * 111319.49, 68.1 * 111319.49 * 1.8))
+        MapTileLooks.redrawPixels(well, 1, 1, MapTileLooks.Look.CLOUDS, doubleArrayOf(20.0 * 111319.49, 0.0, 20.1 * 111319.49, 1000.0))
+        assertTrue("${a(near[0])} < ${a(well[0])}", a(near[0]) < a(well[0]))
+    }
+
     @Test fun forecastCloudsAreWhiteAndClearWhereClear() {
         val r = WeatherGrid.Region.around(20.0, 50.0, 30.0, 60.0)
         val n = r.rows * r.cols
