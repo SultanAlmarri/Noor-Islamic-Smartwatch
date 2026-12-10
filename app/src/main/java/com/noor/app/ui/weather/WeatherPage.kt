@@ -1267,16 +1267,24 @@ private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits, onCl
 /** The pressure's dial (Samsung's, Google's): 960 to 1060 hPa round three quarters of a circle, the value in the middle, an arrow for the trend. */
 @Composable
 private fun PressureDial(hpa: Float, trend: Float, value: String, unit: String) {
-    Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+    // (10 December 2026, with the other squares' new pictures) A barometer's face: fine ticks round the outside, the
+    // track filled in lavender from the low end to the reading, a bolder knob.
+    Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
-            val c = center; val rad = size.minDimension / 2 - 10.dp.toPx()
+            val c = center; val st = 9.dp.toPx(); val rad = size.minDimension / 2 - 14.dp.toPx()
             val tl = Offset(c.x - rad, c.y - rad); val sz = androidx.compose.ui.geometry.Size(rad * 2, rad * 2)
-            drawArc(Color(0x33FFFFFF), 135f, 270f, false, tl, sz, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
+            for (k in 0..40) {
+                val a = (135f + 270f * k / 40f) * PI.toFloat() / 180f
+                val r0 = rad + st / 2 + 3.dp.toPx(); val r1 = r0 + (if (k % 10 == 0) 6.dp.toPx() else 3.dp.toPx())
+                drawLine(Color.White.copy(alpha = if (k % 10 == 0) 0.55f else 0.25f), Offset(c.x + r0 * cos(a), c.y + r0 * sin(a)), Offset(c.x + r1 * cos(a), c.y + r1 * sin(a)), 1.2.dp.toPx(), StrokeCap.Round)
+            }
+            drawArc(Color(0x2EFFFFFF), 135f, 270f, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
             if (!hpa.isNaN()) {
                 val frac = ((hpa - 960f) / 100f).coerceIn(0f, 1f)
+                drawArc(Brush.sweepGradient(0f to Color(0xFF7A5CFF), 0.375f to Color(0xFF7A5CFF), 1f to Color(0xFFD9CCFF), center = c), 135f, 270f * frac, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
                 val ang = (135f + 270f * frac) * PI.toFloat() / 180f
-                drawCircle(Color.White, 6.dp.toPx(), Offset(c.x + rad * cos(ang), c.y + rad * sin(ang)))
-                drawCircle(Color(0xFF1B2B44), 3.dp.toPx(), Offset(c.x + rad * cos(ang), c.y + rad * sin(ang)))
+                drawCircle(Color.White, st * 0.78f, Offset(c.x + rad * cos(ang), c.y + rad * sin(ang)))
+                drawCircle(Color(0xFF1B2B44), st * 0.32f, Offset(c.x + rad * cos(ang), c.y + rad * sin(ang)))
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
