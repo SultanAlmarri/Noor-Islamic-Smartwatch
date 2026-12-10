@@ -129,7 +129,7 @@ internal fun ConfidenceCard(rain: Boolean, day: LocalDate, r: WeatherReading, un
     val d = confidenceDay(r, day) ?: return
     val f = units.f; val j = r.fc.daily.indexOf(day)
     val high = r.fc.daily.high.getOrElse(j) { Float.NaN }
-    Card(padding = 16.dp) {
+    DetailCard {
         CardLabel(stringResource(R.string.wx_cf_title), Glyph.GAUGE)
         Spacer(Modifier.height(8.dp))
         Column {

@@ -128,6 +128,14 @@ class WeatherDetailsDesignTest {
             detail(Detail.TEMP); shot("conditions")
             detail(Detail.TEMP, today.plusDays(1)); shot("conditions_tomorrow")
             detail(Detail.TEMP, sel = 0.62f); shot("conditions_finger")
+            // (10 December 2026, the owner: "shuruq is not there, and when I scroll through the day ... the names just
+            // disappear"; "I thought forecasts were for the future") With a finger on the chart at 2:53 PM, the page read at
+            // 11 PM: all six names still over the chart, and the moment called earlier, not forecast.
+            val names = if (ar) listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء") else listOf("Fajr", "Shuruq", "Dhuhr", "Asr", "Maghrib", "Isha")
+            names.forEach { n -> if (rule.onAllNodes(hasText(n), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) chartProblems += "$tag: \"$n\" not on the chart under a finger" }
+            val earlier = if (ar) "في وقت سابق" else "Earlier"; val forecast = if (ar) "توقعات" else "Forecast"
+            if (rule.onAllNodes(hasText(earlier, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) chartProblems += "$tag: a past moment is not called earlier"
+            if (rule.onAllNodes(hasText("$forecast ·", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) chartProblems += "$tag: a past moment is called a forecast"
             detail(Detail.TEMP, today.plusDays(6)); shot("conditions_day6")
             for (d in listOf(Detail.UV, Detail.WIND, Detail.FEELS, Detail.HUMIDITY, Detail.RAIN, Detail.SUNSHINE, Detail.CLOUDS, Detail.VISIBILITY, Detail.PRESSURE, Detail.AIR, Detail.SUN, Detail.SEA)) {
                 detail(d); shot(d.name.lowercase())
@@ -156,9 +164,11 @@ class WeatherDetailsDesignTest {
         }
         assertTrue("Text in the wrong language:\n" + languageProblems.joinToString("\n"), languageProblems.isEmpty())
         assertTrue("Cards that do not open:\n" + tapProblems.joinToString("\n"), tapProblems.isEmpty())
+        assertTrue("The day chart:\n" + chartProblems.joinToString("\n"), chartProblems.isEmpty())
     }
 
     private val tapProblems = mutableListOf<String>()
+    private val chartProblems = mutableListOf<String>()
 
     private fun save(name: String) {
         rule.waitForIdle()

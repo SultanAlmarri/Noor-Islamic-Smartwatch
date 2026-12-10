@@ -36,7 +36,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -180,10 +182,53 @@ private fun smoothRuns(xs: FloatArray, ys: FloatArray, sub: Int): List<Pair<Floa
 internal class ChartEvent(val t: Long, val up: Boolean)
 
 /**
+ * (10 December 2026, the owner: "shuruq is not there") Names placed over a chart in rows, so that near ones never
+ * overlap: each goes in the first row where it keeps [gap] from every name already there, else in the row where it
+ * overlaps least. [centres] and [widths] in px across a width of [total]; returns each name's row and start, in the
+ * order given (the day's order).
+ */
+internal fun staggerNames(centres: FloatArray, widths: FloatArray, total: Float, gap: Float, maxRows: Int = 3): List<Pair<Int, Float>> {
+    val rows = List(maxRows) { mutableListOf<Pair<Float, Float>>() }
+    return centres.indices.map { i ->
+        val w = widths[i]; val l = (centres[i] - w / 2f).coerceIn(0f, maxOf(0f, total - w)); val r = l + w
+        fun overlap(k: Int) = rows[k].sumOf { (a, b) -> maxOf(0f, minOf(r + gap, b) - maxOf(l - gap, a)).toDouble() }
+        val k = (0 until maxRows).firstOrNull { overlap(it) == 0.0 } ?: (0 until maxRows).minBy { overlap(it) }
+        rows[k] += l to r
+        k to l
+    }
+}
+
+/** A prayer's name over a chart: its place in the day (0..1), its row, its start and width on the screen. */
+private class NameMark(val prayer: com.noor.prayer.Prayer, val fr: Float, val row: Int, val left: Dp, val width: Dp, val text: String)
+
+/** (10 December 2026) Where a moment stands against now: gone, now, or to come. */
+internal enum class Moment { PAST, NOW, FUTURE }
+
+/** Within [near] seconds of now a moment is now; before, it is gone (its figures are what the model gave for it). */
+internal fun momentOf(t: Long, now: Long, near: Long = 10 * 60L): Moment = when {
+    kotlin.math.abs(t - now) <= near -> Moment.NOW
+    t < now -> Moment.PAST
+    else -> Moment.FUTURE
+}
+
+/** The names' rows: one line of the small names. */
+private val NameRow = 13.dp
+private val NameStyle = TextStyle(fontSize = 10.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold,
+    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false))
+/** Shuruq is not a prayer: named in the sunrise's pale cream, its line faint, the five prayers in gold. */
+private val ShuruqName = Color(0xD9F1E1B8)
+
+/**
  * The day as a chart, the same on every page: the scale's round values on the end side, the hours under it, night
- * shaded, the prayers as gold lines named above, the hours already gone dimmed, now as a white line with a dot, and a
- * finger reads any moment ([sel], 0..1 of the day; the page's large number follows it). The lines, fills and bars are
- * built once for a size (drawWithCache); only the marks for now and the finger are drawn again as it moves.
+ * shaded, the prayers as gold lines named above (Fajr, Shuruq, Dhuhr, Asr, Maghrib and Isha, at the app's own times,
+ * in up to three rows so near ones never overlap), the hours already gone dimmed, now as a white line with a dot, and a
+ * finger reads any moment ([sel], 0..1 of the day; the page's large number follows it, and the moment's time stands
+ * under its line). The lines, fills and bars are built once for a size (drawWithCache); only the marks for now and the
+ * finger are drawn again as it moves.
+ *
+ * (10 December 2026, the owner: "when I scroll through the day ... the names just disappear") The names were drawn only
+ * while no finger was on the chart (`if (sel == null)`: the moment's time took their place at the top). They now stay
+ * whatever the finger does; the moment's time takes the place of the hours under the chart instead.
  */
 @Composable
 internal fun DayChart(
@@ -193,14 +238,30 @@ internal fun DayChart(
     val zone = r.zone; val f = units.f
     val start = data.start; val end = data.end
     val sd = remember(r, day) { r.sunDay(day) }
-    val prayers = sd.prayers
+    // (All six, as the app works them out: never moved by the weather.)
+    val prayers = remember(sd, start, end) { sd.prayers.filter { it.second.epochSecond in start..end } }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val nowT = r.now.epochSecond
-    val namesH = 30.dp; val signsH = if (signs) 28.dp else 0.dp; val topPad = namesH + signsH + 6.dp; val botPad = 22.dp
     val gutter = 36.dp
     val lo = data.lo; val hi = data.hi
     val fahrenheit = units.fahrenheit
-    Row(Modifier.fillMaxWidth().height(height)) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labels = prayers.map { (p, _) -> f.prayerNameShort(p, day) }
+    BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
+        val plotW = maxWidth - gutter
+        val marks = remember(labels, prayers, plotW, rtl, start, end, density) {
+            with(density) {
+                val wPx = plotW.toPx()
+                val widths = FloatArray(labels.size) { measurer.measure(labels[it], NameStyle, maxLines = 1).size.width.toFloat() }
+                val centres = FloatArray(prayers.size) { k -> data.fx(prayers[k].second.epochSecond).let { fr -> wPx * (if (rtl) 1f - fr else fr) } }
+                val placed = staggerNames(centres, widths, wPx, 5.dp.toPx())
+                prayers.indices.map { k -> NameMark(prayers[k].first, data.fx(prayers[k].second.epochSecond), placed[k].first, placed[k].second.toDp(), widths[k].toDp() + 1.dp, labels[k]) }
+            }
+        }
+        val rows = maxOf(1, (marks.maxOfOrNull { it.row } ?: 0) + 1)
+        val namesH = NameRow * rows + 3.dp; val signsH = if (signs) 28.dp else 0.dp; val topPad = namesH + signsH + 6.dp; val botPad = 22.dp
+    Row(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().pointerInput(start, rtl) {
             fun frac(x: Float) = (x / size.width).let { if (rtl) 1f - it else it }.coerceIn(0f, 1f)
             awaitEachGesture {
@@ -279,10 +340,10 @@ internal fun DayChart(
                     data.ticks.forEach { v -> drawLine(Color(0x1CFFFFFF), Offset(0f, Y(v)), Offset(w, Y(v)), 1f) }
                     drawLine(Color(0x33FFFFFF), Offset(0f, y1), Offset(w, y1), 1f)
                     for (k in 1..3) { val x = X(k / 4f); drawLine(Color(0x14FFFFFF), Offset(x, y0), Offset(x, y1), 1f) }
-                    // The prayers.
-                    prayers.forEach { (p, t) ->
-                        val x = X(data.fx(t.epochSecond)); if (t.epochSecond !in start..end) return@forEach
-                        drawLine(if (p.isPrayer) Color(0x8CF1C878) else Color(0x40FFFFFF), Offset(x, y0 - 6.dp.toPx()), Offset(x, y1), 1.dp.toPx(), pathEffect = prayerDash)
+                    // The prayers, and Shuruq.
+                    marks.forEach { m ->
+                        val x = X(m.fr)
+                        drawLine(if (m.prayer.isPrayer) Color(0x8CF1C878) else Color(0x4DFFFFFF), Offset(x, y0 - 6.dp.toPx()), Offset(x, y1), 1.dp.toPx(), pathEffect = prayerDash)
                     }
                     if (sp.series[0].look == Look.GOLD || sp.series[0].look == Look.SILVER) drawLine(Color(0x73FFFFFF), Offset(0f, Y(0f)), Offset(w, Y(0f)), 1.dp.toPx())
                     // The series: the hours gone dimmed, the rest full.
@@ -310,7 +371,7 @@ internal fun DayChart(
                 }
                 if (sel != null) {
                     val x = w * sel; val t = start + (sel * (end - start)).toLong()
-                    drawLine(Cream, Offset(x, y0 - 2.dp.toPx()), Offset(x, y1), 1.5.dp.toPx())
+                    drawLine(Cream, Offset(x, y0 - 2.dp.toPx()), Offset(x, y1 + 2.dp.toPx()), 1.5.dp.toPx())
                     sp.series.forEachIndexed { k, s ->
                         val v = s.v(t); if (v.isNaN() || !sp.covered(t)) return@forEachIndexed
                         if (sp.bars) { if (k == 0) drawCircle(Cream, 4.dp.toPx(), Offset(x, Y(v))); return@forEachIndexed }
@@ -327,23 +388,20 @@ internal fun DayChart(
                     WeatherSign(r.kindAt(Instant.ofEpochSecond(t)), r.isNight(Instant.ofEpochSecond(t)), 24.dp)
                 }
             }
-            // The prayers' names over their lines, in two rows so near ones never overlap; while a finger reads the chart
-            // its time takes their place (the gold lines stay).
-            if (sel == null) prayers.filter { it.first.isPrayer && it.second.epochSecond in start..end }.forEachIndexed { k, (p, t) ->
-                Text(f.prayerNameShort(p, day), style = TextStyle(fontSize = 10.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFF1C878), maxLines = 1, textAlign = TextAlign.Center,
-                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = (xDp(data.fx(t.epochSecond)) - 28.dp).coerceIn(0.dp, wDp - 56.dp), y = if (k % 2 == 0) 0.dp else 14.dp).width(56.dp))
+            // The prayers' names (and Shuruq's) over their lines, always: a finger on the chart no longer hides them.
+            marks.forEach { m ->
+                Text(m.text, style = NameStyle, color = if (m.prayer.isPrayer) Gold else ShuruqName, maxLines = 1, softWrap = false,
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = m.left, y = NameRow * m.row).width(m.width))
             }
-            // The hours under the chart.
-            listOf(6, 12, 18).forEach { hr ->
+            // The hours under the chart; while a finger reads it, the moment's time in their place, under its line.
+            if (sel == null) listOf(6, 12, 18).forEach { hr ->
                 val t = start + hr * 3600L
                 Text(hourLabel(units, Instant.ofEpochSecond(t), r), style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.align(AbsoluteAlignment.BottomLeft).absoluteOffset(x = xDp(data.fx(t)) - 32.dp).width(64.dp))
-            }
-            // The moment read, named over its line.
-            if (sel != null) {
+            } else {
                 val t = start + (sel * (end - start)).toLong()
-                Text(units.time(Instant.ofEpochSecond(t), zone), style = TextStyle(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Ink, maxLines = 1, textAlign = TextAlign.Center,
-                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = (xDp(sel) - 36.dp).coerceIn(0.dp, wDp - 72.dp), y = 4.dp).width(72.dp)
+                Text(units.time(Instant.ofEpochSecond(t), zone), style = TextStyle(fontSize = 11.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Ink, maxLines = 1, textAlign = TextAlign.Center,
+                    modifier = Modifier.align(AbsoluteAlignment.BottomLeft).absoluteOffset(x = (xDp(sel) - 36.dp).coerceIn(0.dp, wDp - 72.dp), y = 1.dp).width(72.dp)
                         .clip(CircleShape).background(Cream).padding(vertical = 3.dp))
             }
         }
@@ -353,8 +411,42 @@ internal fun DayChart(
             data.ticks.forEach { v ->
                 val y = topPad + plotDp * (1f - ((v - lo) / (hi - lo)).coerceIn(0f, 1f)) - 7.dp
                 // (0.36 emulator check) Held left to right (ltrFigure): in Arabic "-25°" read "25°-".
-                Text(com.noor.app.util.ltrFigure(sp.num(v)), style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
+                // (A share, as the cloud's or the air's, reads "75%": a bare 75 was read as degrees.)
+                Text(com.noor.app.util.ltrFigure(sp.num(v) + (if (sp.unit == "%") "%" else "")), style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.absoluteOffset(y = y).fillMaxWidth())
+            }
+        }
+    }
+    }
+}
+
+/**
+ * (10 December 2026) The prayers' names (and Shuruq's) in a band of their own over a chart that is not a [DayChart] (the
+ * clouds' layers), placed as the day chart's are. [from]..[to]: the chart's span, epoch seconds.
+ */
+@Composable
+internal fun PrayerNames(prayers: List<Pair<com.noor.prayer.Prayer, Instant>>, day: LocalDate, from: Long, to: Long, f: com.noor.app.util.Formatter) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shown = prayers.filter { it.second.epochSecond in from..to }
+    if (shown.isEmpty()) return
+    val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    val labels = shown.map { (p, _) -> f.prayerNameShort(p, day) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val w = maxWidth
+        val marks = remember(labels, shown, w, rtl, density) {
+            with(density) {
+                val wPx = w.toPx(); fun fr(t: Instant) = ((t.epochSecond - from).toFloat() / (to - from)).coerceIn(0f, 1f)
+                val widths = FloatArray(labels.size) { measurer.measure(labels[it], NameStyle, maxLines = 1).size.width.toFloat() }
+                val centres = FloatArray(shown.size) { k -> fr(shown[k].second).let { x -> wPx * (if (rtl) 1f - x else x) } }
+                val placed = staggerNames(centres, widths, wPx, 5.dp.toPx())
+                shown.indices.map { k -> NameMark(shown[k].first, fr(shown[k].second), placed[k].first, placed[k].second.toDp(), widths[k].toDp() + 1.dp, labels[k]) }
+            }
+        }
+        val rows = maxOf(1, (marks.maxOfOrNull { it.row } ?: 0) + 1)
+        Box(Modifier.fillMaxWidth().height(NameRow * rows + 2.dp)) {
+            marks.forEach { m ->
+                Text(m.text, style = NameStyle, color = if (m.prayer.isPrayer) Gold else ShuruqName, maxLines = 1, softWrap = false,
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = m.left, y = NameRow * m.row).width(m.width))
             }
         }
     }

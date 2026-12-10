@@ -134,7 +134,8 @@ internal fun CloudCrossSection(start: Long, end: Long, r: WeatherReading, units:
         if (nightFrom != null) out += ((nightFrom - start).toFloat() / (end - start)) to 1f
         out
     }
-    val marks = remember(r, start, end) { r.prayers.filter { it.first.isPrayer && it.second.epochSecond in start..end }.map { ((it.second.epochSecond - start).toFloat() / (end - start)) } }
+    // (10 December 2026) The five prayers in gold and Shuruq, faint: all six, at the app's own times.
+    val marks = remember(r, start, end) { r.prayers.filter { it.second.epochSecond in start..end }.map { ((it.second.epochSecond - start).toFloat() / (end - start)) to it.first.isPrayer } }
     val nowFr = ((r.now.epochSecond - start).toFloat() / (end - start)).takeIf { it in 0f..1f }
     val names = listOf(stringResource(R.string.wx_cl_high), stringResource(R.string.wx_cl_mid), stringResource(R.string.wx_cl_low))
     Box(modifier.fillMaxWidth().height(height)) {
@@ -158,7 +159,7 @@ internal fun CloudCrossSection(start: Long, end: Long, r: WeatherReading, units:
                 nights.forEach { (a, b) -> drawRect(Color(0x30000A1E), Offset(w * a, 0f), Size(w * (b - a), size.height)) }
                 for (k in 1..2) drawLine(Color(0x14FFFFFF), Offset(0f, laneH * k), Offset(w, laneH * k), 1f)
                 bands.forEach { (p, b) -> drawPath(p, b) }
-                if (prayers) marks.forEach { fr -> drawLine(Color(0x8CF1C878), Offset(w * fr, 0f), Offset(w * fr, size.height), 1.dp.toPx()) }
+                if (prayers) marks.forEach { (fr, prayer) -> drawLine(if (prayer) Color(0x8CF1C878) else Color(0x4DFFFFFF), Offset(w * fr, 0f), Offset(w * fr, size.height), 1.dp.toPx()) }
                 nowFr?.let { fr -> drawLine(Color(0xD9FFFFFF), Offset(w * fr, 0f), Offset(w * fr, size.height), 1.25.dp.toPx()) }
             }
         })
@@ -175,9 +176,12 @@ internal fun CloudLayersCard(day: LocalDate, r: WeatherReading, units: WxUnits) 
     val zone = r.zone
     val start = day.atStartOfDay(zone).toEpochSecond(); val end = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Card(padding = 14.dp) {
+    DetailCard {
         Text(stringResource(R.string.wx_cl_layers), style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Value)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
+        // (10 December 2026) The prayers named over their lines, as on the day's chart above.
+        PrayerNames(r.sunDay(day).prayers, day, start, end, units.f)
+        Spacer(Modifier.height(4.dp))
         CloudCrossSection(start, end, r, units, 132.dp, labels = true, prayers = true)
         BoxWithConstraints(Modifier.fillMaxWidth().height(18.dp)) {
             val w = maxWidth
@@ -197,7 +201,7 @@ internal fun CloudsAtPrayers(day: LocalDate, r: WeatherReading, units: WxUnits) 
     val f = units.f; val zone = r.zone; val h = r.fc.hourly
     val ps = r.sunDay(day).prayers.filter { it.first.isPrayer && covers(h, it.second.epochSecond) }
     if (ps.size < 2) return
-    Card(padding = 14.dp) {
+    DetailCard {
         CardLabel(stringResource(R.string.wx_cl_prayers))
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             ps.forEach { (p, t) ->

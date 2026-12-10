@@ -21,9 +21,13 @@ Switching days cross-fades the page.
 
 - a y-axis with round ticks, and hour labels at 6, 12 and 18;
 - night shaded;
-- the prayers as thin dashed gold lines, named above the chart (two rows, so they never collide);
+- the prayers as thin dashed gold lines, named above the chart, and Shuruq as a faint line named in pale cream (since
+  10 December 2026: all six, in up to three rows chosen so no two names overlap, `staggerNames`; they stay while a
+  finger reads the chart);
 - the hours already past dimmed, and now as a white line with a dot;
-- a finger on the chart reads the time and value in a cream pill.
+- a finger on the chart reads the time and value: the time in a cream pill under its line (in the hours' place), the
+  value in the page's large number, whose words say "Earlier · 9:00 AM", "Now" or "Forecast · 9:00 PM" (the Sun's
+  and the Moon's heights, worked out rather than forecast, say only the time).
 
 Lines are smoothed with a monotone cubic, so the smoothing never invents a peak. The static drawing is cached for its
 size, and the finger's marks are drawn on a separate layer, so dragging redraws only the marks (no allocation per
@@ -163,3 +167,34 @@ for this round on the same day (timeanddate.com's Moon distance table and Windy'
   The same three tests were run on this branch's base commit (`1c46a2e6`) in a temporary checkout. They fail the
   same way, with the same messages; the screen tests flag the same texts. They are left for whoever owns those parts.
 - These are **software renders** (Robolectric), not a phone. Nothing in this round has been run on a phone.
+
+## 10 December 2026: empty space, the prayers' names, past hours (branch `fix/wxdet-1210`)
+
+The owner's words: "there's so much empty space"; "shuruq is not there, and when I scroll through the day ... the
+names just disappear"; "I look at time which has already passed ... it still says forecast. But that already
+happened."
+
+- **Space.** Measured on an emulator (1080 x 2400, 2.625 px a dp) with the app's own pages: the sheet was always 92% of
+  the screen, so a short page (the Sea: 84 dp of nothing at its foot) ended in an empty band; the large number's three
+  lines took about 115 dp, some 20 dp of it the font's own room above and under the digits. Now the sheet is as tall as
+  its page (at most 92%), the number is cut to its digits (`digitsOnly`), and the pages use the weather page's own
+  measures, which were taken from the owner's Samsung recordings (`reports/rec-1210b/measurements.txt`: 10 dp side
+  margin, 10 dp between cards, 22 dp text inset): `CardMargin`, `CardGap`, and `DetailCard` (CardInset across, 16 dp
+  above and below).
+- **Names.** They were drawn only while no finger was on the chart (`if (sel == null)` in `DayChart`): the moment's
+  time took their place. Shuruq was filtered out (`isPrayer`). Now all six are drawn always, staggered; the clouds'
+  layers carry the same names (`PrayerNames`). The times are `WeatherReading.prayers`, the app's own, never moved by
+  the weather.
+- **Past hours.** The weather hero's scrub pill said "Today 5:31 AM · Forecast" for a morning already gone, and a
+  detail page's number under a finger gave only the time. A moment gone now says earlier (`wx_scrub_past`,
+  `wx_at_earlier`): Open-Meteo's past hours are its model's values for those hours, not measurements, so the words claim
+  neither forecast nor observation. Now is "Now"; a moment to come keeps "Forecast" (`wx_at_forecast`).
+- Apple's own words on these pages, read on 10 December 2026: "Move your pointer over a chart to see data for specific
+  times" (https://support.apple.com/guide/weather-mac/apdw93f0ea3e/mac); MacRumors on iOS 17's details: they "offer a
+  'daily summary' instead of a forecast" (https://www.macrumors.com/guide/ios-17-weather-app/).
+- Tests: `PrayerMarksTest` (the rows never overlap, every name placed, a moment gone is never a forecast) and
+  `WeatherDetailsDesignTest` (with a finger on the chart, all six names are on it and the moment is "Earlier", in both
+  languages). Seen on an emulator (not a phone) in Arabic and English: the pictures before the change with Open-Meteo's
+  Dubai answer kept in the tests (`forecast_blend.json`) moved by a day, as Open-Meteo refused this PC's requests that
+  afternoon (its daily limit); the pictures after it with Open-Meteo's live answer, fetched at 5:53 PM Dubai time once
+  the limit was lifted: `reports/wxdet-1210/`.
