@@ -403,6 +403,11 @@ private fun nowWord(d: Detail, r: WeatherReading, units: WxUnits): String = when
     Detail.MOON, Detail.SEA -> ""
 }
 
+/** The prayer nearest the moment [t] (epoch seconds), only where it is within [within] seconds of it: a summary says
+ *  "Warmest around Dhuhr" only when Dhuhr is near the warmest hour (not of a midnight high, five hours before Fajr). */
+internal fun <P> prayerNear(prayers: List<Pair<P, Instant>>, t: Long, within: Long = 75 * 60L): Pair<P, Instant>? =
+    prayers.minByOrNull { abs(it.second.epochSecond - t) }?.takeIf { abs(it.second.epochSecond - t) <= within }
+
 /** The cloud in a word: clear, some cloud, mostly cloudy, overcast. */
 internal fun cloudWord(cover: Float): Int = when {
     cover.isNaN() || cover < 20f -> R.string.wx_cl_0; cover < 55f -> R.string.wx_cl_1; cover < 85f -> R.string.wx_cl_2; else -> R.string.wx_cl_3
@@ -428,7 +433,10 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     when (d) {
         Detail.TEMP -> {
             if (full) range() else if (j >= 0) out += res.getString(R.string.wx_sum_hilo, units.temp(dl.high[j]), units.temp(dl.low[j]))
-            if (full && mx != null && prayers.isNotEmpty()) out += res.getString(R.string.wx_sum_warmest, f.prayerName(prayers.minBy { abs(it.second.epochSecond - mx.first) }.first))
+            // (10 December 2026, seen on the emulator: "a high of 24° at 12:00 AM. Warmest around Fajr", 5 h 31 min
+            // later) Only where a prayer is near the warmest hour: within 75 minutes of it.
+            val near = if (mx == null) null else prayerNear(prayers, mx.first)
+            if (full && near != null) out += res.getString(R.string.wx_sum_warmest, f.prayerName(near.first))
         }
         Detail.FEELS -> if (full) {
             val diffs = hours.filter { covers(h, it) }.map { it to (h.at(h.feelsLike, it) - h.at(h.temperature, it)) }.filter { !it.second.isNaN() }
