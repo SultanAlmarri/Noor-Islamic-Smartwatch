@@ -74,6 +74,8 @@ import java.time.ZoneId
 class AdhanAlertActivity : AppCompatActivity() {
     private val ring = RingState()
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(inLockedLanguage(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
@@ -254,6 +256,25 @@ internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat
 internal fun ringPrefs(activity: android.app.Activity): Flow<RingPrefs> =
     if (androidx.core.os.UserManagerCompat.isUserUnlocked(activity)) (activity.application as NoorApplication).container.settings.settings.map { RingPrefs.of(it) }
     else flow { emit(RingPrefs.of(com.noor.alerts.AlertScheduler.lockedConfig(activity.applicationContext))) }.flowOn(Dispatchers.IO)
+
+/**
+ * (Bug hunt, 11 December 2026) The ringing screen's language before the first unlock after a restart. Android keeps the
+ * language chosen for Minhad (Android 13+'s "App languages", which Minhad's own Language setting writes) in storage it
+ * locks until then, so it cannot apply it: with Minhad in Arabic on a phone in English, Fajr after a nightly restart rang
+ * with "Fajr", "Stop" and "Hide and keep playing" in English beside Arabic-Indic digits, while its notification (from
+ * the alarms' copy) was in Arabic; after the unlock the same screen is Arabic, right to left. Before the unlock the
+ * language is taken from that copy ([com.noor.alerts.AlertScheduler.lockedConfig], device-protected storage), as the
+ * screen's digits and clock already are ([ringPrefs]). Once unlocked, Android's own is used, as always.
+ */
+internal fun inLockedLanguage(base: Context): Context {
+    if (runCatching { androidx.core.os.UserManagerCompat.isUserUnlocked(base) }.getOrDefault(true)) return base
+    val tag = runCatching { com.noor.alerts.AlertScheduler.lockedConfig(base.applicationContext ?: base)?.language }.getOrNull()
+        ?.takeIf { it.isNotEmpty() } ?: return base
+    val locale = java.util.Locale.forLanguageTag(tag)
+    val now = base.resources.configuration
+    if (now.locales[0].language == locale.language) return base
+    return base.createConfigurationContext(android.content.res.Configuration(now).apply { setLocale(locale); setLayoutDirection(locale) })
+}
 
 /**
  * What the ringing screen knows of the sound as it goes (0.33): kept apart from the screen so its decisions can be
