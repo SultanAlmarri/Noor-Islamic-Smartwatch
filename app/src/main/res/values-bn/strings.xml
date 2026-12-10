@@ -1046,6 +1046,9 @@
     <string name="wx_15d">%1$s দিনের পূর্বাভাস</string>
     <string name="wx_fewer">কম দিন</string>
     <string name="wx_scrub_pill">আজ %1$s · পূর্বাভাস</string>
+    <string name="wx_scrub_past">আজ এর আগে · %1$s</string>
+    <string name="wx_at_earlier">আগে · %1$s</string>
+    <string name="wx_at_forecast">পূর্বাভাস · %1$s</string>
     <string name="wx_ins_rain">বৃষ্টি</string>
     <string name="wx_ins_rain_v">%2$s থেকে %1$s সম্ভাবনা</string>
     <string name="wx_ins_dust">ধুলো</string>

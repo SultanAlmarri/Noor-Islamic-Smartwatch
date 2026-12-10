@@ -244,20 +244,30 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         Text(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = HeroGap.words, lineHeight = 30.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tight), color = Sky.OnSky, maxLines = 1,
             modifier = Modifier.padding(top = HeroGap.digitsToWords))
         Spacer(Modifier.height(HeroGap.wordsToRange))
-        Text("↑" + units.temp(hi) + " / ↓" + units.temp(lo), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
-        Text(stringResource(R.string.wx_hero_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
-            style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1,
-            // (Trimmed lines are as tall as their glyphs: the 27 dp from line to line, measured, is made here.)
-            modifier = Modifier)
-        AnimatedVisibility(away) {
-            // (The owner, 10 Dec 2026: "the button to go back now is like slightly covered and blurred") Solid, not faint glass:
-            // it lay over the land, its words sand on sand. The way back to now is a clear button of its own.
-            Row(Modifier.padding(top = 10.dp).clip(CircleShape).background(Color(0xE60B1527)).border(0.75.dp, Color(0x33FFFFFF), CircleShape)
-                .clickable(role = Role.Button, onClick = onNow).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.wx_scrub_pill, units.time(at, zone)), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Sky.OnSky)
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.wx_now) + " ›", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFF0B1527),
-                    modifier = Modifier.clip(CircleShape).background(Color(0xFFF1E1B8)).padding(horizontal = 12.dp, vertical = 4.dp))
+        // (10 December 2026, the owner: "when I scroll through the scenery to look at the weather throughout the day, the
+        // return to now button is partially hidden behind some data".) The way back to now takes the place of the high
+        // and low and the feel while the sky is away from now, in their own room, so nothing under the hero is ever
+        // reached: it stood under them, over the first card's top.
+        val shownAway by androidx.compose.animation.core.animateFloatAsState(if (away) 1f else 0f, androidx.compose.animation.core.tween(220), label = "away")
+        Box {
+            Column(Modifier.graphicsLayer { alpha = 1f - shownAway }) {
+                Text("↑" + units.temp(hi) + " / ↓" + units.temp(lo), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
+                Text(stringResource(R.string.wx_hero_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
+                    style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
+            }
+            if (shownAway > 0f) {
+                // (The owner, 10 Dec 2026: "the button to go back now is like slightly covered and blurred") Solid, not
+                // faint glass. (10 December 2026, the owner: "I look at time which has already passed ... it still says
+                // forecast. But that already happened.") An hour gone by is said to be earlier, not a forecast.
+                val past = at.isBefore(Instant.now().minusSeconds(60))
+                Row(Modifier.graphicsLayer { alpha = shownAway }.clip(CircleShape).background(Color(0xE60B1527)).border(0.75.dp, Color(0x33FFFFFF), CircleShape)
+                    .then(if (away) Modifier.clickable(role = Role.Button, onClick = onNow) else Modifier)
+                    .padding(start = 14.dp, end = 5.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(if (past) R.string.wx_scrub_past else R.string.wx_scrub_pill, units.time(at, zone)), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Sky.OnSky, maxLines = 1)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.wx_now) + " ›", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFF0B1527), maxLines = 1,
+                        modifier = Modifier.clip(CircleShape).background(Color(0xFFF1E1B8)).padding(horizontal = 12.dp, vertical = 3.dp))
+                }
             }
         }
     }

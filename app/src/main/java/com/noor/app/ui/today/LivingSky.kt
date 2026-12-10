@@ -958,9 +958,7 @@ internal fun LivingSky(
                 // from the path which the sun is going to cross".) A trail of light: the way the Sun has come is drawn, in
                 // gold by day (and the sky under it fills with its light, the day so far), in moonlight silver by night,
                 // brightest just behind the Sun; the way still to go is only a fine string of dots, lit as it passes.
-                val fillPassed = Path()
                 val tail = Path()
-                val fillBrush = Brush.verticalGradient(listOf(Color(0x38FFCC57), Color(0x05FFCC57)), archTop, hy)
                 val archBrush = Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFB23F)), archTop, hy)
                 val archStroke = Stroke(stroke * 1.4f, cap = StrokeCap.Round)
                 onDrawBehind {
@@ -988,8 +986,10 @@ internal fun LivingSky(
                         if (hasDay && shownF > dayFrom) sunPath(scene, g, minOf(shownF, dayTo), passed, from = dayFrom) else passed.rewind()
                         if (!passed.isEmpty) {
                             val upTo = minOf(shownF, dayTo)
-                            fillPassed.rewind(); fillPassed.addPath(passed); fillPassed.lineTo(g.x(upTo), hy); fillPassed.lineTo(g.x(dayFrom), hy); fillPassed.close()
-                            drawPath(fillPassed, fillBrush, alpha = pathAlpha)
+                            // (10 December 2026, the owner: "the sun seems to have a very weird visual bug. It has a line
+                            // coming down from the sun and some weird colors ... like the completed section is a different
+                            // color".) The light that filled the day so far down to the horizon ended in an upright edge
+                            // under the Sun: gone. The way the Sun has come is told by its gold line alone.
                             drawPath(passed, shade, style = dashShade)
                             drawPath(passed, archBrush, alpha = 0.9f * pathAlpha, style = archStroke)
                             // Brightest just behind the Sun: the last hour and a half of its way, in steps that grow brighter.
@@ -1067,8 +1067,17 @@ internal fun LivingSky(
                     val sunAt = Offset(g.x(shownF), g.y(sunEl, shownF))
                     val sunShown = sunDiscShown(sunEl)
                     val near = 9.dp.toPx(); val clear = 20.dp.toPx()
+                    // (10 December 2026, the owner: "when the sun reaches one of the prayer time points, that point
+                    // disappears. I don't like that.") A mark the Sun's disc stands on is not taken away: it opens into a
+                    // ring round the disc, so the moment is seen to be reached, and the Sun is never turned into a ring.
+                    val ringR = 15.dp.toPx()
                     if (showPath) marks.forEach { (p, f, pt) ->
-                        val markAlpha = marksIn * (1f - sunShown * (1f - smoothstep(near, clear, (pt - sunAt).getDistance())))
+                        val onSun = sunShown * (1f - smoothstep(near, clear, (pt - sunAt).getDistance()))
+                        if (onSun > 0.01f) {
+                            drawCircle(MarkRing.copy(alpha = 0.45f * onSun * marksIn), ringR, pt, style = Stroke(3.4.dp.toPx()))
+                            drawCircle(MarkGold.copy(alpha = onSun * marksIn), ringR, pt, style = Stroke(1.7.dp.toPx()))
+                        }
+                        val markAlpha = marksIn * (1f - onSun)
                         val passed = smoothstep(-1f, 1f, ((shownF - f) / soft).toFloat())
 
                         // Below the horizon a mark sits on the land: a soft shadow keeps it readable there.

@@ -1029,6 +1029,11 @@
     <string name="wx_15d">%1$s-day forecast</string>
     <string name="wx_fewer">Fewer days</string>
     <string name="wx_scrub_pill">Today %1$s · Forecast</string>
+    <!-- (10 December 2026, the owner: "I thought forecasts were for the future") A moment already gone is not a forecast:
+         its figures are the model's for that hour (Open-Meteo's past hours), so it says earlier, never forecast. -->
+    <string name="wx_scrub_past">Earlier today · %1$s</string>
+    <string name="wx_at_earlier">Earlier · %1$s</string>
+    <string name="wx_at_forecast">Forecast · %1$s</string>
     <string name="wx_ins_rain">Rain</string>
     <string name="wx_ins_rain_v">%1$s chance from %2$s</string>
     <string name="wx_ins_dust">Dust</string>

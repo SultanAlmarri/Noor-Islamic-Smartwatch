@@ -354,20 +354,7 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
         .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = label,
             onClick = com.noor.app.ui.components.withTick { if (w != null) w.managing = true else onPrayerPlace() })
         .semantics(mergeDescendants = true) { contentDescription = name }, contentAlignment = Alignment.Center) {
-    val p = pinned().coerceIn(0f, 1f)
-    Row(
-        Modifier.height(48.dp).testTag("wx_place_pill")
-            .clip(CircleShape)
-            .drawBehind { val a = (pinned() * 2f).coerceIn(0f, 1f); if (a > 0f) drawRect(PinnedDark.copy(alpha = a)) }
-            .padding(start = 10.dp, end = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Outlined.LocationOn, null, tint = Color.White, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(3.dp))
-        Text(name, style = TextStyle(fontSize = (21f - 4f * p).sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
-            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f * (1f - p)), blurRadius = 8f)),
-            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-    }
+    PlaceWords(name, pinned, modifier = Modifier.testTag("wx_place_pill"))
     }
     val pages = w?.pages?.size ?: 0
     if (pages > 1) {
@@ -390,6 +377,35 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
 
 /** Samsung's scrolled name capsule, as measured on the owner's recording (63, 61, 59). */
 private val PinnedDark = Color(0xFF3F3D3B)
+
+/**
+ * (10 December 2026, the owner: "there's not much consistency with the way that Madinat al Matar looks. On the prayer
+ * section and in the weather section, it looks different. I don't like that inconsistency.") The place's name as it is
+ * written on both pages, the same in every way: bold white words over the scene with a pin at the line's start side
+ * (a small spinner there while the phone's position is looked for: [busy]), 21 sp at rest; once the weather is
+ * scrolled ([pinned] 0..1), in a dark capsule, 17 sp (Samsung's, measured). The capsule is 48 dp tall, or what the line
+ * allows.
+ */
+@Composable
+internal fun PlaceWords(name: String, pinned: () -> Float = { 0f }, busy: Boolean = false, modifier: Modifier = Modifier) {
+    val p = pinned().coerceIn(0f, 1f)
+    Row(
+        modifier.heightIn(max = 48.dp).fillMaxHeight()
+            .clip(CircleShape)
+            .drawBehind { val a = (pinned() * 2f).coerceIn(0f, 1f); if (a > 0f) drawRect(PinnedDark.copy(alpha = a)) }
+            .padding(start = 10.dp, end = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+            else Icon(Icons.Outlined.LocationOn, null, tint = Color.White, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(3.dp))
+        Text(name, style = TextStyle(fontSize = (21f - 4f * p).sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
+            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f * (1f - p)), blurRadius = 8f)),
+            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    }
+}
 
 /**
  * The weather's cards for each place, swiped between, under a slim line: on the prayer place's page its tag, on another

@@ -819,8 +819,12 @@ fun TodayContent(
             }
         }
         WeatherSwitch(
-            degrees = reading?.let { units.temp(it.temperature) } ?: "",
-            sign = { s -> if (reading != null) com.noor.app.ui.weather.WeatherSign(reading.kindNow, reading.isNight(reading.now), s) },
+            // (10 December 2026, the owner: "when I scroll through the day, why does the temperature not adjust in the top
+            // right? ... to show me the real temperature throughout that specific time".) The degrees and the sign follow
+            // the moment the sky is dragged to (the hour's forecast, or the model's value for an hour gone by), and come
+            // back to now with it.
+            degrees = reading?.let { r -> units.temp(wxAt?.let { r.temperatureAt(it) } ?: r.temperature) } ?: "",
+            sign = { s -> if (reading != null) { val at = wxAt; if (at != null) com.noor.app.ui.weather.WeatherSign(reading.kindAt(at), reading.isNight(at), s) else com.noor.app.ui.weather.WeatherSign(reading.kindNow, reading.isNight(reading.now), s) } },
             // (10 December 2026) The next prayer's name alone on the way back (its time is on the prayers it leads to): the
             // place's capsule keeps the middle of the line beside it.
             prayer = nextP?.let { (p, _, date) -> f.prayerName(p, date) } ?: stringResource(R.string.tab_today),
@@ -847,10 +851,10 @@ fun TodayContent(
             pinned = { wxPin.value }, now = u.now)
     }, Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 20.dp).padding(top = lineTop)) { items, c ->
         val w = c.maxWidth
-        val p = items[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = PlaceSpot.width(w, startChipPx.intValue, this)))
+        val p = items[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = PlaceSpot.width(w, startChipPx.intValue, this, endFree = true)))
         // (Its capsule is the column's first 48 dp: centred on the column's width, which is the capsule's unless the page
         // dots under it are wider.)
-        val x0 = PlaceSpot.x(w, p.width, startChipPx.intValue, this)
+        val x0 = PlaceSpot.x(w, p.width, startChipPx.intValue, this, endFree = true)
         layout(w, p.height) { p.placeRelative(x0, 0) }
     }
     // (0.36) The weather map, over everything, from the weather page's map card.
@@ -1198,6 +1202,11 @@ private fun SkyHeader(
                     // (Measured on the owner's Samsung recording: its hero goes up with the cards, at their speed, and fades as
                     // it goes, to about a third when the page has moved 118 dp: gone by some 170 dp.)
                     alpha = (o * 1.25f).coerceIn(0f, 1f) * (1f - scroll.value / 170.dp.toPx()).coerceIn(0f, 1f)
+                    // (10 December 2026, the owner: "a dark box ... initially it's not visible, but once you start scrolling
+                    // down just a little bit, that black box starts becoming visible".) A layer that is part see-through is
+                    // drawn apart, cut to its own box: the hero's soft shade, wider than the box, showed the box's edges.
+                    // Its alpha is laid on each thing it draws instead, so the shade is never cut.
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                     val k = 0.62f + 0.38f * o
                     scaleX = k; scaleY = k
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(heroOrigin, 0f)
@@ -1593,29 +1602,18 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
         // (10 December 2026) Seen as tall as every control on the sky line (SkyBar.FACE, was 44 dp), in their glass and
         // edge; touched in the line's 48 dp box.
         Box {
-        Row(
+        // (10 December 2026, the owner: "not much consistency with the way that Madinat al Matar looks" on the two
+        // pages.) The very words the weather shows (PlaceWords): no capsule of glass, no flag, no chevron; its pin turns
+        // into a spinner while the phone's position is looked for.
+        val placeName = place.name(com.noor.app.ui.components.uiLang())
+        Box(
             Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
                 role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.change_location), onClick = com.noor.app.ui.components.withTick { menu = true })
-                .padding(vertical = ((if (slim) 40.dp else 48.dp) - SkyBar.FACE) / 2)
-                .testTag("place_pill").height(SkyBar.FACE).skyGlass()
-                .padding(start = SkyBar.INSET, end = 10.dp)
-                .semantics(mergeDescendants = true) { if (u.refreshing) stateDescription = busyWords },
-            verticalAlignment = Alignment.CenterVertically,
+                .testTag("place_pill").height(if (slim) 40.dp else 48.dp)
+                .semantics(mergeDescendants = true) { contentDescription = placeName + ", " + label; if (u.refreshing) stateDescription = busyWords },
+            contentAlignment = Alignment.Center,
         ) {
-            val flag = Flags.emoji(place.countryCode)
-            if (flag != null) Text(flag, fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp))
-            else Icon(if (place.fromGps) Icons.Rounded.MyLocation else Icons.Rounded.Place, null, tint = Sky.OnSky, modifier = Modifier.padding(end = 8.dp).size(16.dp))
-            // 0.15.2: the place alone, on one line (its second line, "Chosen by you" / "Current location", was noise
-            // on the sky): a small arrow says the place follows the phone; Settings says the rest.
-            val placeName = place.name(com.noor.app.ui.components.uiLang())
-            Text(placeName, style = SkyBar.Words,
-                color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = placeName + ", " + label })
-            if (place.fromGps && flag != null) Icon(Icons.Rounded.NearMe, null, tint = Sky.OnSkySecondary, modifier = Modifier.padding(start = 6.dp).size(13.dp))
-            Spacer(Modifier.width(4.dp))
-            // While the phone is looked for, the chevron turns into a small spinner (the locate button's "Finding your
-            // location…" goes with it).
-            if (u.refreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = Sky.OnSkySecondary, strokeWidth = 1.6.dp)
-            else Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sky.OnSkySecondary, modifier = Modifier.size(18.dp))
+            com.noor.app.ui.weather.PlaceWords(placeName, busy = u.refreshing)
         }
         PlaceMenu(menu, { menu = false }, u.refreshing, onRefresh, onOpenLocation)
         }
@@ -1633,15 +1631,19 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
  * from the weather) would be reached, after it with 8 dp between, and shortened with dots only where even that is no room.
  */
 internal object PlaceSpot {
-    fun width(w: Int, chip: Int, d: androidx.compose.ui.unit.Density): Int = with(d) {
+    // (10 December 2026, the owner, in English: "my location's name seems to get cut off early, even though there's
+    // obviously some space available" on the weather.) [endFree]: nothing stands at the line's end (the weather's line):
+    // the name may go on to its end, still centred while it can be.
+    fun width(w: Int, chip: Int, d: androidx.compose.ui.unit.Density, endFree: Boolean = false): Int = with(d) {
         val side = 52.dp.roundToPx(); val lead = if (chip > 0) chip + 4.dp.roundToPx() else side
-        (w - lead - side).coerceAtLeast(0)
+        (w - lead - (if (endFree) 0 else side)).coerceAtLeast(0)
     }
     /** Its start, from the line's start side (placed relative: mirrored in Arabic). */
-    fun x(w: Int, pill: Int, chip: Int, d: androidx.compose.ui.unit.Density): Int = with(d) {
+    fun x(w: Int, pill: Int, chip: Int, d: androidx.compose.ui.unit.Density, endFree: Boolean = false): Int = with(d) {
         val side = 52.dp.roundToPx(); val lead = if (chip > 0) chip + 4.dp.roundToPx() else side
+        val end = if (endFree) 0 else side
         val centred = ((w - pill - 2 * side) / 2f).roundToInt() + side
-        maxOf(centred, lead).coerceAtMost(maxOf(lead, w - side - pill))
+        maxOf(centred, lead).coerceAtMost(maxOf(lead, w - end - pill))
     }
 }
 
