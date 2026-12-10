@@ -15,4 +15,5 @@
     <string name="wx_note_clearer">Lebih cerah mulai %1$s</string>
     <string name="wx_note_cloudier">Lebih berawan mulai %1$s</string>
     <string name="wx_note_steady">Sedikit berubah dalam %1$s jam</string>
+    <string name="wx_waves_ft">Gelombang %1$s kaki</string>
 </resources>

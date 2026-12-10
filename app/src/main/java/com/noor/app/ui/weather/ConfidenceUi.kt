@@ -116,7 +116,7 @@ private fun sayText(s: Confidence.Say?, high: Float, units: WxUnits): String? = 
     null -> null
     Confidence.Say.AgreeRain -> stringResource(R.string.wx_cf_agree_rain)
     Confidence.Say.AgreeDry -> stringResource(R.string.wx_cf_agree_dry)
-    is Confidence.Say.UnsureRain -> stringResource(R.string.wx_cf_unsure_rain, units.f.number(s.percent) + "%")
+    is Confidence.Say.UnsureRain -> stringResource(R.string.wx_cf_unsure_rain, units.f.percent(s.percent))
     is Confidence.Say.UnsureHigh -> if (high.isNaN()) null else stringResource(R.string.wx_cf_unsure_high, units.temp(high + s.below), units.temp(high + s.above))
 }
 

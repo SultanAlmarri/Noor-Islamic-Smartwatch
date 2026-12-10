@@ -78,7 +78,9 @@ class StatusCountdownService : Service() {
             StatusNotification.refreshAsync(applicationContext)
             return START_NOT_STICKY
         }
-        if (!wanted) { halt(remove = false); return START_NOT_STICKY }
+        // (Bug hunt, 10 December 2026) Released before Android delivered this start: what was posted just now goes as the
+        // release asked (removed when the notification was turned off; kept when Android's own countdown took over).
+        if (!wanted) { halt(remove = removeOnRelease); return START_NOT_STICKY }
         return START_STICKY
     }
 
@@ -141,6 +143,8 @@ class StatusCountdownService : Service() {
         @Volatile internal var instance: StatusCountdownService? = null
         /** Whether the notification wants the service now (set by [keep], cleared by [release]). */
         @Volatile internal var wanted = false
+        /** What the last [release] asked for its notification (a start already on its way honours it). */
+        @Volatile internal var removeOnRelease = false
         /** After the service itself could not go foreground: not started again before this (elapsed realtime). */
         @Volatile internal var brokenUntil = 0L
 
@@ -171,7 +175,7 @@ class StatusCountdownService : Service() {
 
         /** The service is not needed (turned off, or Android's Chronometer ticks the notification). */
         fun release(context: Context, remove: Boolean) = synchronized(lock) {
-            wanted = false
+            wanted = false; removeOnRelease = remove
             instance?.halt(remove)
         }
     }

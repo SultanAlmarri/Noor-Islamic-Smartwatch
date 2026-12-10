@@ -168,8 +168,12 @@ internal fun EditorStage(m: EditorModel, maxWidget: Dp, modifier: Modifier = Mod
                 TeachGlow(if (glow != null || (!taught && motion)) PartSpots.everyOutline(m.spots, shownSize.first.toFloat(), shownSize.second.toFloat()) else emptyList(),
                     { if (m.part != null) 0f else glow ?: teach.value }, scale, Modifier.matchParentSize())
                 PartOutline(m.part?.let { PartSpots.outlines(m.spots, it, shownSize.first.toFloat(), shownSize.second.toFloat()) } ?: emptyList(), m.part, scale, motion, Modifier.matchParentSize())
-                Box(Modifier.matchParentSize().semantics { contentDescription = described }.pointerInput(m.kind, scale) {
+                val scaleNow = androidx.compose.runtime.rememberUpdatedState(scale)
+                Box(Modifier.matchParentSize().semantics { contentDescription = described }.pointerInput(m.kind) {
+                    // (Bug hunt, 10 December 2026) The scale read as it is at the tap: as a key, a new preview's size
+                    // restarted the detector and a tap in progress was lost.
                     detectTapGestures { p ->
+                        val scale = scaleNow.value
                         val hit = PartSpots.hit(spots, p.x / (density * scale), p.y / (density * scale))
                         haptics.feel(Feel.TICK)
                         when {

@@ -175,8 +175,12 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     /** A column of the hourly row: an hour, the moment now, a prayer or a sunrise (its own column, between the hours). */
     data class Column(val at: Instant, val kind: Kind, val prayer: Prayer? = null) { enum class Kind { NOW, HOUR, PRAYER, SUNRISE, SUNSET } }
 
+    /** (Bug hunt, 10 December 2026) The forecast's own hour holding now: in a half-hour zone (India, Iran) the forecast's
+     *  hours are local whole hours, half past the UTC hour, and labels cut to the hour would be half an hour out. */
+    val hourStart: Long get() = h.time.lastOrNull { it <= now.epochSecond } ?: (now.epochSecond / 3600 * 3600)
+
     fun columns(hours: Int = 24): List<Column> {
-        val start = now.epochSecond / 3600 * 3600
+        val start = hourStart
         // (Bug hunt) Not past the forecast's last hour: an old forecast's last hour is not repeated after it.
         val end = Instant.ofEpochSecond(minOf(start + hours * 3600L, if (h.size > 0) h.time[h.size - 1] + 1 else start))
         val out = mutableListOf(Column(now, Column.Kind.NOW))

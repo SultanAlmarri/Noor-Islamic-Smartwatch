@@ -216,12 +216,14 @@ object StatusNotification {
         val config = if (s.statusNotification) WearSync.configFor(s, System.currentTimeMillis(), app.container.timetables) else null
         if (config == null) {
             StatusCountdownService.release(app, remove = true)
-            nm.cancel(ID)
             StatusTicker.stop()
+            // (Bug hunt, 10 December 2026) Under the same lock as [post]: a tick already under way when the switch went off
+            // posted after this cancel, and the frozen countdown stayed in the shade.
+            synchronized(postLock) { switchedOff = true; nm.cancel(ID); latest = null }
             cancelRefresh(app)
-            latest = null
             return
         }
+        switchedOff = false
         val ctx = localized(app, s)
         val arabic = ctx.resources.configuration.locales[0].language == "ar"
         // (0.34) The words of the notification's language when it is neither English nor Arabic.
@@ -327,9 +329,15 @@ object StatusNotification {
 
     /** Shows [n] (built by [prepare]). */
     internal fun post(t: Ticking, n: android.app.Notification) {
-        latest = n
-        runCatching { NotificationManagerCompat.from(t.app).notify(ID, n) }
+        synchronized(postLock) {
+            if (switchedOff) return
+            latest = n
+            runCatching { NotificationManagerCompat.from(t.app).notify(ID, n) }
+        }
     }
+    private val postLock = Any()
+    /** The person turned the notification off: a tick still on its way posts nothing ([post]). */
+    @Volatile private var switchedOff = false
 
     /**
      * The digits Android writes in its own countdown are those of the phone's language (Arabic-Indic for Arabic),

@@ -251,7 +251,14 @@ class MainActivity : AppCompatActivity() {
         val lang = com.noor.app.data.Language.entries.firstOrNull { named != null && it.lang == named } ?: com.noor.app.data.Language.SYSTEM
         val repo = (application as NoorApplication).container.settings
         lifecycleScope.launch {
-            if (repo.current().language != lang) { repo.setLanguage(lang); com.noor.alerts.AlertNotifications.ensureChannels(this@MainActivity) }
+            if (repo.current().language != lang) {
+                repo.setLanguage(lang); com.noor.alerts.AlertNotifications.ensureChannels(this@MainActivity)
+                // (Bug hunt, 10 December 2026) Changed from Android's own "App languages" page: the saved places named in
+                // the new language too, as a change in Minhad's settings does (they stayed in the old one).
+                val container = (application as NoorApplication).container
+                val l = com.noor.prayer.text.Langs.of(lang.tag, android.content.res.Resources.getSystem().configuration.locales[0])
+                container.scope.launch { runCatching { container.location.nameIn(l) } }
+            }
         }
     }
 }

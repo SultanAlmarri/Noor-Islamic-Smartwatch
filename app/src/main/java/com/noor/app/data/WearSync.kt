@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 
 /** What the phone knows about the watch side. */
@@ -42,9 +43,16 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
     }
 
     /** Sends the current settings now (the "Sync now" button). */
-    suspend fun syncNow(): Boolean = DailyConfig.get(settings.current(), tables)?.copy(updatedAtEpochMs = System.currentTimeMillis())?.let { push(it) } ?: false
+    // (Bug hunt, 10 December 2026) One send at a time, and "Sync now" reads the settings inside that turn: it could finish
+    // with the settings read before a change and land on the watch after the automatic send of the new ones.
+    suspend fun syncNow(): Boolean = sendLock.withLock {
+        DailyConfig.get(settings.current(), tables)?.copy(updatedAtEpochMs = System.currentTimeMillis())?.let { send(it) } ?: false
+    }
 
-    private suspend fun push(c: WatchConfig): Boolean = runCatching {
+    private val sendLock = kotlinx.coroutines.sync.Mutex()
+    private suspend fun push(c: WatchConfig): Boolean = sendLock.withLock { send(c) }
+
+    private suspend fun send(c: WatchConfig): Boolean = runCatching {
         // (0.33) A phone without Google Play services has no Wear OS watch to send to (PlayServices says why it is asked).
         if (!PlayServices.available(context)) return false
         val req = PutDataMapRequest.create(WatchConfig.PATH).apply {

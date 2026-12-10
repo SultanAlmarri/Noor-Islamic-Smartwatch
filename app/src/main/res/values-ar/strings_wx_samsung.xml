@@ -15,4 +15,5 @@
     <string name="wx_note_clearer">يصفو من %1$s</string>
     <string name="wx_note_cloudier">تزداد الغيوم من %1$s</string>
     <string name="wx_note_steady">تغيّر طفيف خلال %1$s ساعة</string>
+    <string name="wx_waves_ft">الموج %1$s قدم</string>
 </resources>

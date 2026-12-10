@@ -261,6 +261,17 @@ class AdhanService : Service() {
             shutdown()
             return
         }
+        // (Bug hunt, 10 December 2026) A call that began before the Adhan's sound came out ends it, as a call does once it
+        // plays: a silent note, never the fallback sound or Android's backup Adhan during the call.
+        if (result.byCall && req.alarmId == 0 && !result.played) {
+            log(req) { it.copy(outcome = AlertOutcome.SILENT, detail = listOfNotNull(it.detail, "a call began", result.report).joinToString("; ")) }
+            stopVibration(this)
+            current = null
+            AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_SILENT, req.title, req.body,
+                Instant.ofEpochMilli(req.atMs), timeoutMs = AlertNotifications.prayerNoteStays(req.nextPrayerAtMs))
+            shutdown()
+            return
+        }
         if (result.played) {
             log(req) { it.copy(outcome = if (usingFallback) AlertOutcome.PLAYED_FALLBACK else AlertOutcome.PLAYED,
                 playedMs = result.playedMs, stoppedByUser = result.stoppedByUser,

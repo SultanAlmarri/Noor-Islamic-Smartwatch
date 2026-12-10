@@ -208,7 +208,7 @@ internal fun CloudsAtPrayers(day: LocalDate, r: WeatherReading, units: WxUnits) 
                     Spacer(Modifier.height(6.dp))
                     WeatherSign(r.kindAt(t), r.isNight(t), 30.dp)
                     Spacer(Modifier.height(4.dp))
-                    Text(if (c.isNaN()) "–" else f.number(c.roundToInt()) + "%", style = TextStyle(fontFamily = Plex, fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
+                    Text(if (c.isNaN()) "–" else f.percent(c.roundToInt()), style = TextStyle(fontFamily = Plex, fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value)
                 }
             }
         }
@@ -220,7 +220,7 @@ internal fun CloudsAtPrayers(day: LocalDate, r: WeatherReading, units: WxUnits) 
 internal fun CloudsCard(r: WeatherReading, units: WxUnits, onClick: () -> Unit) {
     val f = units.f; val zone = r.zone
     val c = r.coverAt(r.now.epochSecond)
-    val start = r.now.epochSecond / 3600 * 3600; val end = start + 24 * 3600L
+    val start = r.hourStart; val end = start + 24 * 3600L
     Card(padding = 14.dp, onClick = onClick) {
         CardLabel(stringResource(R.string.wx_clouds_title), Glyph.CLOUD)
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {

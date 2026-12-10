@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (Bug hunt, 10 December 2026) The backup Adhan is named only as a URI string (AlertNotifications.backupSound), so the
+     release build's resource shrinker removed it: the backup notification had no sound to play. Kept explicitly. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/noor_backup_adhan" />

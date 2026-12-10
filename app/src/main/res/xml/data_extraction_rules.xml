@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (Bug hunt, 10 December 2026) Android 12 and newer: as backup_rules.xml, for the cloud backup and a move to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="mbgl-offline.db" />
+        <exclude domain="file" path="mbgl-offline.db-journal" />
+        <exclude domain="file" path="weather/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="mbgl-offline.db" />
+        <exclude domain="file" path="mbgl-offline.db-journal" />
+        <exclude domain="file" path="weather/" />
+    </device-transfer>
+</data-extraction-rules>

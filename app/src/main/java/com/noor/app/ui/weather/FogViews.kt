@@ -130,7 +130,7 @@ private fun whenText(fog: FogOutlook.DawnFog, r: WeatherReading, units: WxUnits)
         else -> 0
     }
     val chance = fog.chance
-    return if (chance != null) stringResource(listOf(R.string.wx_fog_chance_at, R.string.wx_fog_chance_tonight, R.string.wx_fog_chance_tomorrow)[which], units.f.number(chance) + "%", time)
+    return if (chance != null) stringResource(listOf(R.string.wx_fog_chance_at, R.string.wx_fog_chance_tonight, R.string.wx_fog_chance_tomorrow)[which], units.f.percent(chance), time)
     else stringResource(listOf(R.string.wx_fog_model_at, R.string.wx_fog_model_tonight, R.string.wx_fog_model_tomorrow)[which], time)
 }
 
@@ -182,13 +182,15 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
             CardLabel(stringResource(R.string.wx_fog_title), Glyph.EYE)
             val peakK = chances.indices.filter { !chances[it].isNaN() }.maxBy { chances[it] }
             val peak = chances[peakK]
-            Text(if (peak >= 10f) stringResource(R.string.wx_fog_peak, f.number(peak.roundToInt()) + "%", units.time(Instant.ofEpochSecond(start + peakK * 3600L), zone))
-                else stringResource(R.string.wx_fog_none, f.number(10) + "%"),
+            Text(if (peak >= 10f) stringResource(R.string.wx_fog_peak, f.percent(peak.roundToInt()), units.time(Instant.ofEpochSecond(start + peakK * 3600L), zone))
+                else stringResource(R.string.wx_fog_none, f.percent(10)),
                 style = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, modifier = Modifier.padding(top = 6.dp))
         }
         FogBars(chances, 56.dp)
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf(0, 6, 12, 18).forEach { hr -> Text(units.time(Instant.ofEpochSecond(start + hr * 3600L), zone), style = TextStyle(fontSize = 11.sp).merge(Tabular), color = Label) }
+            // (Bug hunt, 10 December 2026) Spread evenly, four labels stand at 0, 1/3, 2/3 and the end of the bars: label those hours.
+            val n = chances.size
+            listOf(0, n / 3, 2 * n / 3, n).forEach { hr -> Text(units.time(Instant.ofEpochSecond(start + hr * 3600L), zone), style = TextStyle(fontSize = 11.sp).merge(Tabular), color = Label) }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 14.dp)) {
             val pairs = mutableListOf<Pair<String, String>>()
@@ -196,10 +198,10 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
                 pairs += stringResource(R.string.wx_fog_lowest) to stringResource(R.string.wx_fog_around, visText(units, v), units.time(t, zone))
             }
             FogOutlook.peakOf(m, m.lowVisibility, a, b).takeIf { !it.isNaN() }?.let {
-                pairs += stringResource(R.string.wx_fog_under, visText(units, FogOutlook.FOG_METRES)) to f.number(it.roundToInt()) + "%"
+                pairs += stringResource(R.string.wx_fog_under, visText(units, FogOutlook.FOG_METRES)) to f.percent(it.roundToInt())
             }
             if (m.offers(m.thunder)) FogOutlook.peakOf(m, m.thunder, a, b).takeIf { !it.isNaN() }?.let {
-                pairs += stringResource(R.string.wx_fog_thunder) to f.number(it.roundToInt()) + "%"
+                pairs += stringResource(R.string.wx_fog_thunder) to f.percent(it.roundToInt())
             }
             meanOf(m, m.tempError, a, b).takeIf { !it.isNaN() }?.let { k ->
                 val e = if (units.fahrenheit) k * 1.8f else k
@@ -239,7 +241,7 @@ private fun Observation(m: Metar, s: Station, km: Double, r: WeatherReading, uni
         val old = r.now.epochSecond - m.observed > 75 * 60
         Text(stringResource(R.string.wx_obs_at, name, time) + if (old) " (" + stringResource(R.string.wx_obs_latest) + ")" else "",
             style = TextStyle(fontSize = 14.5.sp, lineHeight = 20.sp).merge(Tabular), color = Label, modifier = Modifier.padding(top = 6.dp))
-        val words = m.words.mapIndexed { i, w -> stringResource(wordRes(w)).let { if (i > 0 && !f.arabic) it.replaceFirstChar { c -> c.lowercase() } else it } }
+        val words = m.words.mapIndexed { i, w -> stringResource(wordRes(w)).let { if (i > 0 && !f.arabic && f.locale.language != "de") it.replaceFirstChar { c -> c.lowercase(f.locale) } else it } }
         val vis = if (m.visibility.isNaN()) null else stringResource(if (m.visibilityAtLeast) R.string.wx_obs_vis_plus else R.string.wx_obs_vis, visText(units, m.visibility))
         val head = listOfNotNull(words.joinToString(f.listComma).ifEmpty { null }, vis).joinToString(" · ")
         if (head.isNotEmpty()) Text(head, style = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value,
@@ -254,7 +256,7 @@ private fun Observation(m: Metar, s: Station, km: Double, r: WeatherReading, uni
         DetailGrid(listOf(
             stringResource(R.string.wx_obs_temp) to units.temp(m.temperature),
             stringResource(R.string.wx_obs_dew) to units.temp(m.dewPoint),
-            stringResource(R.string.wx_obs_humidity) to m.humidity.let { if (it.isNaN()) "–" else f.number(it.roundToInt()) + "%" },
+            stringResource(R.string.wx_obs_humidity) to m.humidity.let { if (it.isNaN()) "–" else f.percent(it.roundToInt()) },
             stringResource(R.string.wx_obs_wind) to wind,
         ))
         Spacer(Modifier.height(12.dp))

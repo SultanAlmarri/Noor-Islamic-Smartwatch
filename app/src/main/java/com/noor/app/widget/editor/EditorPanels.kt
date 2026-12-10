@@ -484,7 +484,7 @@ private fun ControlBody(m: EditorModel, c: WidgetControl) {
             // From the least the widget honours: under it the text would not read, and it is made more solid.
             val least = m.facts.minOpacity.coerceIn(20, 100)
             val shown = o.opacity.coerceIn(least, 100)
-            SliderGroup(stringResource(R.string.w033_transparency), nf.number(100 - shown) + "%", (100 - shown).toFloat(), 0f..(100 - least).toFloat()) {
+            SliderGroup(stringResource(R.string.w033_transparency), nf.percent(100 - shown), (100 - shown).toFloat(), 0f..(100 - least).toFloat()) {
                 m.set(o.copy(opacity = (100 - it.toInt()).coerceIn(least, 100)), "opacity")
             }
         }
@@ -517,10 +517,10 @@ private fun ControlBody(m: EditorModel, c: WidgetControl) {
             val colors = NoorTheme.colors
             // (100 %, the widget's own size, is marked on the track and named under it: 0.33's review, "100 % sits about a
             // quarter along" with nothing to say so.)
-            SliderGroup(stringResource(R.string.widget_opt_text), nf.number((shown * 100 + 0.5f).toInt()) + "%", shown, lo..hi, steps = ((m.facts.textMax - m.facts.textMin) / 5 - 1).coerceAtLeast(0),
+            SliderGroup(stringResource(R.string.widget_opt_text), nf.percent((shown * 100 + 0.5f).toInt()), shown, lo..hi, steps = ((m.facts.textMax - m.facts.textMin) / 5 - 1).coerceAtLeast(0),
                 low = { Icon(Icons.Rounded.TextFields, null, tint = colors.textSecondary, modifier = Modifier.size(15.dp)) },
                 high = { Icon(Icons.Rounded.TextFields, null, tint = colors.textSecondary, modifier = Modifier.size(24.dp)) },
-                mark = (1f to (nf.number(100) + "%")).takeIf { 1f in lo..hi }) {
+                mark = (1f to (nf.percent(100))).takeIf { 1f in lo..hi }) {
                 m.set(o.copy(textScale = ((it * 100 / 5 + 0.5f).toInt() * 5).coerceIn(m.facts.textMin, m.facts.textMax)), "text")
             }
         }
@@ -581,6 +581,9 @@ private fun BackgroundSwatch(bg: WidgetBackground, m: EditorModel, selected: Boo
 private fun ColourChoice(value: Int, key: String, onChange: (Int, String?) -> Unit) {
     val c = NoorTheme.colors
     var custom by remember { mutableStateOf(value !in SWATCHES) }
+    // (Bug hunt, 10 December 2026) Undo or "Back to the original look" set a swatch again: the row follows, instead of
+    // staying on "Custom" with no swatch ringed.
+    androidx.compose.runtime.LaunchedEffect(value) { if (value in SWATCHES) custom = false }
     val own = stringResource(R.string.w_custom)
     SwatchRow(SWATCHES, value.takeIf { !custom }, fill = { solid(it) }, name = { stringResource(SWATCH_NAMES[SWATCHES.indexOf(it).coerceAtLeast(0)]) }, trailing = {
         Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.RadioButton, onClick = withFeel(Feel.TICK) { custom = true }), contentAlignment = Alignment.Center) {

@@ -147,6 +147,13 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     fun locationServicesOn() = container.location.servicesOn()
     /** Automatic mode at once; the first fix arrives in the background (the home screen shows it when it comes). */
     fun useAutomatic(done: () -> Unit) = viewModelScope.launch {
+        // (Bug hunt, 10 December 2026) With the phone's location off, nothing could be found: the times, Qibla and alarms
+        // quietly moved to the last saved position (or "Set location"). Android's location page is opened instead, and
+        // the chosen place stays until the person comes back with location on.
+        if (!locationServicesOn()) {
+            runCatching { getApplication<Application>().startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return@launch
+        }
         container.settings.setLocationMode(com.noor.app.data.LocationMode.AUTO)
         container.scope.launch { runCatching { container.location.refresh() } }
         done()

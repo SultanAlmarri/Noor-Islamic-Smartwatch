@@ -68,6 +68,9 @@ class WidgetConfigActivity : AppCompatActivity() {
                     if (settings != null) WidgetEditor(kind, start, size,
                         onChange = { o ->
                             if (editingDefaults) WidgetOptionsStore.saveDefaults(this@WidgetConfigActivity, kind, o)
+                            // (Bug hunt, 10 December 2026) Not for a widget removed while this page was open: its options
+                            // were written back after Android had them cleared, and stayed for good.
+                            else if (runCatching { manager.getAppWidgetInfo(id) }.getOrNull() == null) Unit
                             else WidgetOptionsStore.save(this@WidgetConfigActivity, id,
                                 if (guessed && o.layout == start.layout && Widgets.reportedSize(manager, id) == null) o.copy(layout = WidgetLayout.AUTO) else o)
                             Widgets.refreshAsync(this@WidgetConfigActivity)

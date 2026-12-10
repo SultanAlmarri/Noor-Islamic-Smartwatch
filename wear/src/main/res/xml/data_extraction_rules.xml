@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (Bug hunt, 10 December 2026) Android 12 and newer: as backup_rules.xml, for the cloud backup and a move to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="sounds/received/" />
+        <exclude domain="sharedpref" path="noor_face.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="sounds/received/" />
+        <exclude domain="sharedpref" path="noor_face.xml" />
+    </device-transfer>
+</data-extraction-rules>

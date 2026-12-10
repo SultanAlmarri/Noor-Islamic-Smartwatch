@@ -116,7 +116,9 @@ class FogRepository(private val context: Context) {
         _stationNear.value = near.isNotEmpty()
         if (near.isEmpty()) { if (_mosmix.value != null) { File(dir, "mosmix.kmz").delete(); File(dir, "mosmix.json").delete(); _mosmix.value = null }; return }
         val kept = _mosmix.value
-        val sameStation = kept != null && kept.station.id == near[0].first.id
+        // (Bug hunt, 10 December 2026) Kept from any of the nearest stations (the nearest may have no file): fresh is fresh,
+        // and its ETag is sent; before, a 404 at the nearest meant the full file again every 15 minutes.
+        val sameStation = kept != null && near.any { it.first.id == kept.station.id }
         if (!force && sameStation && now - kept!!.fetchedAt < MOSMIX_HOURS * 3600) return
         if (!force && now < mosmixWait) return
         val etag = if (sameStation) runCatching { JSONObject(File(dir, "mosmix.json").readText()).optString("etag") }.getOrNull() else null

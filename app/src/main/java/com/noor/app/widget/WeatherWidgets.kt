@@ -151,7 +151,7 @@ internal object WeatherWidgets {
         val cols = prayers.filter { it.second > now && it.second.epochSecond <= last }.take(5).map { (p, at) ->
             val rain = r.rainChanceAt(at).takeIf { !it.isNaN() }?.roundToInt()?.takeIf { it >= RAIN_FROM }
             Col(p, at, f.prayerName(p, at.atZone(zone).toLocalDate()), f.timeAt(at, zone), deg(r.temperatureAt(at)), r.kindAt(at), r.isNight(at),
-                rain?.let { f.number(it) + "%" })
+                rain?.let { f.percent(it) })
         }
         val night = r.isNight(now)
         val kind = r.kindNow

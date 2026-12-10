@@ -107,7 +107,7 @@ object AlertScheduler {
         runCatching { AlertStore.setArmedAlarms(context, alarms) }
         if (host?.ringsAlarms == true) runCatching { rearmSnoozes(context) }
         // (0.36) Without exact alarms, a wake-up that sets them all again shortly before the next is due ([applyWake]).
-        applyWake(context, if (canScheduleExact(context)) null else AlertPlanner.wakeAt(now, plan.map { it.at } + alarms.map { it.at }))
+        applyWake(context, if (canScheduleExact(context)) null else AlertPlanner.wakeAt(now, plan.map { it.at } + alarms.map { it.at } + reminders.map { it.remindAt }))
         return apply(context, config, plan, reminders).also { runCatching { AlertStore.setArmedReminders(context, reminders) } }
     }
 

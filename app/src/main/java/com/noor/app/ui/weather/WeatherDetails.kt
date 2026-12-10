@@ -471,7 +471,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             if (full && peak != null) out += res.getString(R.string.wx_sum_rain, res.getString(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)), at(peak.first))
             else {
                 val next = if (j < 0) -1 else ((j + 1) until dl.size).firstOrNull { dl.rainChance[it] >= 20f } ?: -1
-                out += if (next >= 0) res.getString(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.FULL, f.locale), f.number(dl.rainChance[next].roundToInt()) + "%")
+                out += if (next >= 0) res.getString(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.FULL, f.locale), f.percent(dl.rainChance[next].roundToInt()))
                     else res.getString(R.string.wx_rain_dry_days, f.number(maxOf(0, dl.size - 1 - maxOf(j, 0))))
             }
         }
@@ -529,12 +529,15 @@ private fun Compare(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     val hm = stringResource(R.string.wx_hm, "%1\$s", "%2\$s")
     fun hmText(sec: Float) = hm.replace("%1\$s", f.number((sec / 3600).toInt())).replace("%2\$s", f.number(((sec % 3600) / 60).toInt()))
     val kmh = stringResource(speedUnit(units))
+    // (Bug hunt, 10 December 2026) A day the forecast left without a value: a dash, not NaN.roundToInt() (which throws).
+    fun rnd(v: Float) = if (v.isNaN()) "–" else f.number(v.roundToInt())
+    fun pc(v: Float) = if (v.isNaN()) "–" else f.percent(v.roundToInt())
     val (a, b) = when (d) {
         Detail.TEMP -> if (j >= 0 && jp >= 0) Bar(dl.low[jp], dl.high[jp], units.temp(dl.low[jp]) + " – " + units.temp(dl.high[jp])) to
             Bar(dl.low[j], dl.high[j], units.temp(dl.low[j]) + " – " + units.temp(dl.high[j])) else null to null
-        Detail.UV -> if (j >= 0 && jp >= 0) Bar(0f, dl.uvMax[jp], f.number(dl.uvMax[jp].roundToInt())) to Bar(0f, dl.uvMax[j], f.number(dl.uvMax[j].roundToInt())) else null to null
+        Detail.UV -> if (j >= 0 && jp >= 0) Bar(0f, dl.uvMax[jp], rnd(dl.uvMax[jp])) to Bar(0f, dl.uvMax[j], rnd(dl.uvMax[j])) else null to null
         Detail.WIND -> if (j >= 0 && jp >= 0) Bar(0f, dl.windMax[jp], units.speed(dl.windMax[jp]) + " " + kmh) to Bar(0f, dl.windMax[j], units.speed(dl.windMax[j]) + " " + kmh) else null to null
-        Detail.RAIN -> if (j >= 0 && jp >= 0) Bar(0f, dl.rainChance[jp], f.number(dl.rainChance[jp].roundToInt()) + "%") to Bar(0f, dl.rainChance[j], f.number(dl.rainChance[j].roundToInt()) + "%") else null to null
+        Detail.RAIN -> if (j >= 0 && jp >= 0) Bar(0f, dl.rainChance[jp], pc(dl.rainChance[jp])) to Bar(0f, dl.rainChance[j], pc(dl.rainChance[j])) else null to null
         Detail.SUNSHINE -> if (j >= 0 && jp >= 0 && !dl.sunshine[j].isNaN() && !dl.sunshine[jp].isNaN()) Bar(0f, dl.sunshine[jp], hmText(dl.sunshine[jp])) to Bar(0f, dl.sunshine[j], hmText(dl.sunshine[j])) else null to null
         Detail.SUN -> {
             val p = r.sunDay(prev); val c = r.sunDay(day)
@@ -661,7 +664,7 @@ private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, 
                 stringResource(R.string.wx_sunset) to (r.sunDay(day).set?.let { units.time(Instant.ofEpochSecond(it), zone) } ?: "–"),
                 stringResource(R.string.wx_uv_max) to (if (dl.uvMax[j].isNaN()) "–" else f.number(dl.uvMax[j].roundToInt())),
                 stringResource(R.string.wx_wind_max) to units.speed(dl.windMax[j]) + " " + stringResource(speedUnit(units)),
-                stringResource(R.string.wx_rain_chance) to f.number(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }) + "%",
+                stringResource(R.string.wx_rain_chance) to f.percent(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }),
                 stringResource(R.string.wx_rain_amount) to stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)),
             ))
         }
@@ -708,7 +711,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
             Detail.TEMP -> Row_(dd, if (dl.low[j].isNaN() || dl.high[j].isNaN()) Float.NaN else units.t(dl.low[j]).toFloat(), units.t(dl.high[j]).toFloat(), units.temp(dl.low[j]), units.temp(dl.high[j]))
             Detail.UV -> Row_(dd, 0f, dl.uvMax[j], "", if (dl.uvMax[j].isNaN()) "–" else f.number(dl.uvMax[j].roundToInt()) + " · " + stringResource(UV_WORDS[uvBand(dl.uvMax[j])]))
             Detail.WIND -> Row_(dd, 0f, dl.windMax[j], "", units.speed(dl.windMax[j]) + " " + stringResource(speedUnit(units)))
-            Detail.RAIN -> Row_(dd, 0f, dl.rainChance[j], f.number(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }) + "%",
+            Detail.RAIN -> Row_(dd, 0f, dl.rainChance[j], f.percent(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }),
                 stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, dl.rain[j])))
             Detail.SUNSHINE -> Row_(dd, 0f, dl.sunshine[j] / 3600f, "", if (dl.sunshine[j].isNaN()) "–" else stringResource(R.string.wx_sun_hours, f.decimal(String.format(java.util.Locale.ROOT, "%.1f", dl.sunshine[j] / 3600f).removeSuffix(".0"))))
             Detail.SUN -> {

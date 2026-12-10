@@ -15,4 +15,5 @@
     <string name="wx_note_clearer">%1$s سے صاف</string>
     <string name="wx_note_cloudier">%1$s سے زیادہ بادل</string>
     <string name="wx_note_steady">%1$s گھنٹوں تک معمولی تبدیلی</string>
+    <string name="wx_waves_ft">لہریں %1$s فٹ</string>
 </resources>

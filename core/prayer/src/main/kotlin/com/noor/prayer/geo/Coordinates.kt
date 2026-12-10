@@ -87,9 +87,12 @@ object Coordinates {
         if (nums.size > 1 && nums.drop(1).any { it < 0 || it >= 60 }) return null
         if (nums.size > 1 && nums.dropLast(1).drop(1).any { it != Math.floor(it) }) return null
         val deg = nums[0]
+        // (Bug hunt, 10 December 2026) The sign from the text: "-0 7 39" is -0.0 degrees, which is not < 0, and London's
+        // longitude came out east of Greenwich.
+        val minus = deg < 0 || group.first { !isLetter(it) }.trimStart().startsWith("-")
         var v = abs(deg) + nums.getOrElse(1) { 0.0 } / 60.0 + nums.getOrElse(2) { 0.0 } / 3600.0
-        if (deg < 0 || letter == "S" || letter == "W") v = -v
-        if (deg < 0 && (letter == "S" || letter == "W")) return null
+        if (minus || letter == "S" || letter == "W") v = -v
+        if (minus && (letter == "S" || letter == "W")) return null
         return v to letter
     }
 

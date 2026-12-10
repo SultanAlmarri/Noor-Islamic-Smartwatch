@@ -96,7 +96,7 @@ import kotlin.math.sin
 class WxUnits(val f: Formatter, val fahrenheit: Boolean) {
     fun t(c: Float): Int = if (c.isNaN()) 0 else (if (fahrenheit) c * 9f / 5f + 32f else c).roundToInt()   // (NaN: callers show "–"; never throws)
     // (0.36 emulator check) Below zero, held left to right (ltrFigure): in Arabic "-3°" read "3°-".
-    fun temp(c: Float): String = if (c.isNaN()) "–" else t(c).let { v -> if (v < 0) com.noor.app.util.ltrFigure(f.number(v) + "°") else f.number(v) + "°" }
+    fun temp(c: Float): String = if (c.isNaN()) "–" else t(c).let { v -> if (v < 0) com.noor.app.util.ltrFigure(f.number(v) + "°") else f.number(v) + f.bidiJoin + "°" }  // (Bug hunt, 10 December 2026: bidiJoin, or Arabic-Indic digits read "°٢٤")
     fun speed(kmh: Float): String = if (kmh.isNaN()) "–" else f.number((if (fahrenheit) kmh * 0.621371f else kmh).roundToInt())
     fun dist(km: Float): String = if (km.isNaN()) "–" else f.decimal(String.format(java.util.Locale.ROOT, if (km < 10) "%.1f" else "%.0f", if (fahrenheit) km * 0.621371f else km))
     fun time(t: Instant, zone: ZoneId): String = f.timeAt(t, zone)
@@ -609,7 +609,7 @@ private class HL(val glyph: Glyph, val head: String, val line: String, val figur
 private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) {
     val f = units.f; val zone = r.zone
     val hl = when (item) {
-        is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, units.time(item.from, zone)), f.number(item.chance) + "%")
+        is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, units.time(item.from, zone)), f.percent(item.chance))
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),
             if (item.now) stringResource(R.string.wx_ins_dust_now, units.time(item.until, zone)) else stringResource(R.string.wx_ins_dust_v, units.time(item.from, zone), units.time(item.until, zone)),
             // (Self-review, 10 December 2026: the big figure repeated the time already in the line.) How long the dust
@@ -906,9 +906,10 @@ internal fun mmText(units: WxUnits, mm: Float): String = if (mm.isNaN() || mm < 
 @Composable
 private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) {
     val f = units.f; val zone = r.zone; val h = r.fc.hourly
-    val now = r.now.epochSecond; val hour0 = now / 3600 * 3600
+    val now = r.now.epochSecond; val hour0 = r.hourStart
     fun t(at: Long) = units.time(Instant.ofEpochSecond(at), zone)
-    val dayStart = r.now.atZone(zone).toLocalDate().atStartOfDay(zone).toEpochSecond(); val dayEnd = dayStart + 86_400L
+    val today = r.now.atZone(zone).toLocalDate()
+    val dayStart = today.atStartOfDay(zone).toEpochSecond(); val dayEnd = today.plusDays(1).atStartOfDay(zone).toEpochSecond()
     // Today's lowest and highest of an hourly value (the humidity's and dew point's notes).
     fun dayRange(v: FloatArray): Pair<Float, Float>? {
         var lo = Float.POSITIVE_INFINITY; var hi = Float.NEGATIVE_INFINITY
@@ -923,7 +924,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 if (uv.isNaN()) "–" else f.number(uv.roundToInt()), null, m, { onOpen(Detail.UV) },
                 accent = UV_COLORS[uvBand(uv)], note = uvNote(r, dayEnd, ::t), visual = {
                     // (10 December 2026, the owner: "more informative, not only more text") Today's UV through the day, where it is now.
-                    val from = dayStart + 6 * 3600L; val to = dayStart + 19 * 3600L
+                    val from = today.atTime(6, 0).atZone(zone).toEpochSecond(); val to = today.atTime(19, 0).atZone(zone).toEpochSecond()
                     val day = (0..13).map { h.at(h.uv, from + it * 3600L) }
                     if (day.all { it.isNaN() }) UvArc(if (uv.isNaN()) 0f else uv / 11f)
                     else Column(Modifier.fillMaxHeight().heightIn(max = 150.dp)) { UvDay(day.map { if (it.isNaN()) 0f else it }, ((now - from) / (to - from).toFloat()), Modifier.weight(1f).heightIn(min = 58.dp)); AxisLabels(t(from), t(to)) }
@@ -933,7 +934,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val cmp = if (hum.isNaN() || before.isNaN()) null else (hum - before).let { d -> when { abs(d) < 5f -> R.string.wx_cmp_same; d > 0 -> R.string.wx_cmp_higher; else -> R.string.wx_cmp_lower } }
             Tile(stringResource(R.string.wx_humidity), Glyph.DROP, if (cmp != null) stringResource(cmp) else stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[humBand(r.dewPoint)]),
                 pct(f, hum), "%", m, { onOpen(Detail.HUMIDITY) },
-                accent = Color(0xFF5FD4F5), note = dayRange(h.humidity)?.let { (lo, hi) -> stringResource(R.string.wx_note_range, pct(f, lo) + "%", pct(f, hi) + "%") },
+                accent = Color(0xFF5FD4F5), note = dayRange(h.humidity)?.let { (lo, hi) -> stringResource(R.string.wx_note_range, f.percent(lo.roundToInt()), f.percent(hi.roundToInt())) },
                 fill = if (hum.isNaN()) null else {
                     // The water's surface is the next day's humidity, hour by hour, from now at the start.
                     val next = (0..24).map { h.at(h.humidity, now + it * 3600L).let { v -> if (v.isNaN()) hum else v } / 100f };
@@ -1057,7 +1058,7 @@ internal fun visLow(r: WeatherReading, nowKm: Float): Pair<Float, Long>? {
 /** (10 December 2026) The first hour in the next twelve when the sky's cover is 30 points away from [now] (clearer or cloudier). */
 internal fun cloudTurn(r: WeatherReading, now: Float): Pair<Boolean, Long>? {
     if (now.isNaN()) return null
-    val hour0 = r.now.epochSecond / 3600 * 3600
+    val hour0 = r.hourStart
     for (k in 1..12) {
         val at = hour0 + k * 3600L; val c = r.coverAt(at)
         if (!c.isNaN() && abs(c - now) >= 30f) return (c < now) to at
@@ -1083,13 +1084,15 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
             Row(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlyphIcon(Glyph.DROP, 16.dp, RainBlue)
                 Spacer(Modifier.width(8.dp))
-                Text(if (next >= 0) stringResource(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale), units.f.number(dl.rainChance[next].roundToInt()) + "%")
+                Text(if (next >= 0) stringResource(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale), units.f.percent(dl.rainChance[next].roundToInt()))
                     else stringResource(R.string.wx_rain_dry_days, units.f.number(maxOf(0, dl.size - 1 - maxOf(j0, 0)))),
                     style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 2)
             }
             return@Column
         }
-        Row(Modifier.fillMaxWidth().weight(1f).mirrorRtl(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+        // (Bug hunt, 10 December 2026) Not mirrored: a Row already runs from the right in Arabic, and mirroring it too put
+        // "now" on the left under the far end's label.
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
             v.forEach { c ->
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(Color(0x14FFFFFF)), contentAlignment = Alignment.BottomCenter) {
                     if (c >= 1f) Box(Modifier.fillMaxWidth().fillMaxHeight((c / 100f).coerceIn(0.06f, 1f)).background(if (c >= 40f) RainBlue else RainBlue.copy(alpha = 0.45f)))
@@ -1427,7 +1430,8 @@ private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits, onCl
             }
             Column(horizontalAlignment = Alignment.End) {
                 if (word != null) Text(stringResource(word), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium), color = Value)
-                if (!wh.isNaN()) Text(stringResource(R.string.wx_waves, f.decimal(String.format(java.util.Locale.ROOT, "%.1f", wh))), style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label)
+                if (!wh.isNaN()) Text(stringResource(if (units.fahrenheit) R.string.wx_waves_ft else R.string.wx_waves,
+                    f.decimal(String.format(java.util.Locale.ROOT, "%.1f", if (units.fahrenheit) wh * 3.28084f else wh))), style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label)
             }
         }
         // The swell, its height following the waves (calm: a long low swell; rough: short and high).

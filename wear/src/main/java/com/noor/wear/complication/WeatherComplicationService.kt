@@ -71,6 +71,10 @@ internal object WeatherComplications {
             }
             data(context, config, w, type, stale)?.let { entries += TimelineEntry(TimeInterval(Instant.ofEpochMilli(stale), Instant.ofEpochMilli(stale).plusSeconds(30L * 86_400L)), it) }
         }
+        // (Bug hunt, 10 December 2026) Every later entry must be of the first one's type or NoData, or the library throws on
+        // the main thread and the watch app's process dies: the first can be NoData (the day's high and low not known in the
+        // watch's date yet) while a later one is a range.
+        entries.removeAll { it.complicationData.type != first.type && it.complicationData.type != ComplicationType.NO_DATA }
         return ComplicationDataTimeline(first, entries)
     }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (Bug hunt, 10 December 2026) Android 11 and older. What is fetched again by itself is left out of the backup: the
+     weather map's picture cache alone can pass Google's 25 MB limit, above which nothing of the app is backed up. -->
+<full-backup-content>
+        <exclude domain="file" path="mbgl-offline.db" />
+        <exclude domain="file" path="mbgl-offline.db-journal" />
+        <exclude domain="file" path="weather/" />
+</full-backup-content>

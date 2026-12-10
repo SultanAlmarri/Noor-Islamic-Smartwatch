@@ -467,7 +467,7 @@ private fun formatValue(layer: MapLayer, v: Float, units: WxUnits): String {
         MapLayer.WIND -> units.speed(v) + " " + stringResource(if (units.fahrenheit) R.string.wx_mph else R.string.wx_kmh)
         MapLayer.RAIN -> stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm,
             f.decimal(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", if (units.fahrenheit) v / 25.4f else v)))
-        MapLayer.CLOUDS -> f.number(v.roundToInt()) + "%"
+        MapLayer.CLOUDS -> f.percent(v.roundToInt())
         MapLayer.DUST -> f.number(v.roundToInt()) + " " + stringResource(R.string.wx_map_unit_ug)
         MapLayer.AIR -> f.number(v.roundToInt()) + " " + stringResource(R.string.wx_map_unit_aqi)
     }
@@ -629,7 +629,7 @@ private fun Readout(g: WeatherGrid, at: LatLng, hour: Float, units: WxUnits, mod
         }
         val rows = buildList {
             add(stringResource(R.string.wx_layer_rain) to formatValueRaw(MapLayer.RAIN, rain, units))
-            add(stringResource(R.string.wx_clouds) to (if (cloud.isNaN()) "–" else f.number(cloud.roundToInt()) + "%"))
+            add(stringResource(R.string.wx_clouds) to (if (cloud.isNaN()) "–" else f.percent(cloud.roundToInt())))
             if (!dust.isNaN()) add(stringResource(R.string.wx_ins_dust) to f.number(dust.roundToInt()) + " " + stringResource(R.string.wx_map_unit_ug))
             if (!aqi.isNaN()) add(stringResource(R.string.wx_layer_air) to f.number(aqi.roundToInt()))
         }

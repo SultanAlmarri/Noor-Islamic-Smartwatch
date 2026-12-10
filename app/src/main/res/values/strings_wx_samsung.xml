@@ -15,4 +15,5 @@
     <string name="wx_note_clearer">Clearer from %1$s</string>
     <string name="wx_note_cloudier">Cloudier from %1$s</string>
     <string name="wx_note_steady">Little change for %1$s hours</string>
+    <string name="wx_waves_ft">Waves %1$s ft</string>
 </resources>

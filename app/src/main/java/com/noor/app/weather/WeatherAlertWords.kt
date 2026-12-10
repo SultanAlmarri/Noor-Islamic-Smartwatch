@@ -36,10 +36,10 @@ object WeatherAlertWords {
         val start = units.time(a.from, zone)
         return when (a.kind) {
             AlertKind.RAIN -> if (a.ongoing) c.getString(R.string.wxa_now_until, until)
-                else c.getString(R.string.wx_ins_rain_v, f.number(a.value.toInt()) + "%", at(a.from))
+                else c.getString(R.string.wx_ins_rain_v, f.percent(a.value.toInt()), at(a.from))
             AlertKind.THUNDER -> when {
                 a.ongoing -> c.getString(R.string.wxa_now_until, until)
-                a.value >= 0f -> c.getString(R.string.wxa_thunder_v, at(a.from), f.number(a.value.toInt()) + "%")
+                a.value >= 0f -> c.getString(R.string.wxa_thunder_v, at(a.from), f.percent(a.value.toInt()))
                 else -> c.getString(R.string.wxa_from, at(a.from))
             }
             AlertKind.DUST -> listOfNotNull(
