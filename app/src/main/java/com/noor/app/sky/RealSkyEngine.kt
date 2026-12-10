@@ -897,6 +897,12 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
     /** (0.33) The last frame's: whether something lively is on show (every frame counts), and the calm scene's pace (ms). */
     private var livelyNow = false
     private var intervalNow = 100L
+    /**
+     * (Bug hunt, 10 December 2026) The last frame's: a thunderhead is in the view (the loop wakes for the next stroke),
+     * and a stroke was lit in the last picture drawn (one more picture is drawn after it, so it never stays lit).
+     */
+    private var thunderNow = false
+    private var strokeDrawn = false
     /** (0.33) Something new was handed over since the loop last looked (guarded by [lock]): a wait does not begin. */
     private var kicked = false
     private var appearing = false
@@ -1057,7 +1063,13 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
 
         if (!ready && !shown) return false
         // (While birds cross or a star falls, or a set of clouds comes in, every frame counts.)
-        val lively = (u["uBirds"]?.get(0) ?: -1f) >= 0f || (u["uMeteor"]?.get(0) ?: 0f) > 0f || (u["uThunder"]?.get(0) ?: 0f) > 0f || appearing
+        // (Bug hunt, 10 December 2026) Lightning counts only while a stroke is lit (uThunder x), and for the one picture
+        // after it; until now a thunderhead anywhere in the view (uThunder y) kept every frame drawn, ~30 a second for the
+        // whole storm. Between strokes the loop rests and wakes for the next one (see the wait in run).
+        val stroke = (u["uThunder"]?.get(0) ?: 0f) > 0f
+        thunderNow = (u["uThunder"]?.getOrNull(1) ?: 0f) > 0f
+        val lively = (u["uBirds"]?.get(0) ?: -1f) >= 0f || (u["uMeteor"]?.get(0) ?: 0f) > 0f || stroke || strokeDrawn || appearing
+        strokeDrawn = stroke
         livelyNow = lively
         intervalNow = if (water) tier.waterMs else tier.stillMs
         val sceneDue = busyNow || lively || !shown || fade < 1f || now - lastScene >= intervalNow
@@ -1113,6 +1125,17 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
 
     override fun run() {
         try { loop() } finally {
+            // (Bug hunt, 10 December 2026) The loop ends only when the engine dies (no EGL, or the real sky failed and the
+            // 0.9 sky took over), and it never draws again; but it kept its GL context (every texture and target on the
+            // GPU), its surfaces, the reading threads, the pictures read and not yet uploaded and the pooled buffers for
+            // as long as the process lived. Let go of them here, on the render thread: releaseContext() (the EGL surfaces
+            // and context, which frees its GL objects, and the maps that point into it; it is the path a lost context
+            // already takes), the reading threads (nothing more is asked of them; those reading finish), what they read,
+            // and the pool. Outside the lock, as the surface is destroyed before [boundTo] is cleared: a view going
+            // meanwhile is released either by [detach] or below.
+            runCatching { releaseContext() }
+            runCatching { loader.shutdownNow(); loader.awaitTermination(2L, java.util.concurrent.TimeUnit.SECONDS) }
+            loaded.clear(); trimMemory()
             // Stopped (no EGL, or the real sky failed): let go of the gone views' textures; from now on [detach]
             // releases them itself.
             synchronized(lock) {
@@ -1169,7 +1192,10 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             }
             if (surfaceChanged || f == null || failed) continue
             try {
-                if (!glReady || (!firstShown && !attempting)) { attempting = true; RealSky.beginAttempt(app) }
+                // (Bug hunt, 10 December 2026) Only until the first picture is shown: a context lost later (the system
+                // taking it back) rebuilt GL and counted one more failed start each time, never cleared (succeeded() runs
+                // once), so a phone that loses its context now and then ended up with the real sky turned off.
+                if (!firstShown && (!glReady || !attempting)) { attempting = true; RealSky.beginAttempt(app) }
                 if (!glReady) initGl()
                 if (f.still && f === stillDrawn && sizedFor == "$surfaceW x $surfaceH ${tier.name}") {
                     // (0.33: until told something new, not four times a second.)
@@ -1234,7 +1260,11 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
                     shown && (busyNow || fade < 1f) -> refreshMs() - elapsed
                     busyNow || !shown || fade < 1f -> 4L
                     livelyNow -> tier.frameMs - elapsed
-                    else -> RealSkyFrame.calmWait(tier.frameMs, intervalNow, SystemClock.uptimeMillis() - lastScene, if (f.still) -1f else (t0 - epoch) / 1000f + f.lapse)
+                    else -> {
+                        val calm = RealSkyFrame.calmWait(tier.frameMs, intervalNow, SystemClock.uptimeMillis() - lastScene, if (f.still) -1f else (t0 - epoch) / 1000f + f.lapse)
+                        // (Bug hunt, 10 December 2026) With a thunderhead in the view: awake for the next stroke.
+                        if (thunderNow && !f.still) min(calm, (f.toNextStroke((t0 - epoch) / 1000f + f.lapse) - elapsed).coerceAtLeast(1L)) else calm
+                    }
                 }
                 if (wait > 0) synchronized(lock) { if (!kicked) runCatching { lock.wait(wait) } }
             } catch (e: Throwable) {

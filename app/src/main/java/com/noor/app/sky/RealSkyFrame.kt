@@ -866,11 +866,14 @@ internal class RealSkyFrame(
         var flash = 0f
         var strike = floatArrayOf(0f, 0.16f, 0.987f)
         var bolt = floatArrayOf(0f, 4f, 0f, 0f)
+        var lit = false
         if (thunder != null && !still) {
             val k = (t * 0.9f).toInt()
             val ph = t * 0.9f - k
-            if (CloudField.hash(seed.toInt(), k, 91) < 0.30f) {
-                flash = if (ph < 0.07f) 1f else if (ph > 0.13f && ph < 0.19f) 0.7f else if (ph > 0.24f && ph < 0.27f) 0.35f else 0f
+            if (CloudField.hash(seed.toInt(), k, 91) < STROKE_CHANCE) {
+                // (Bug hunt, 10 December 2026) The stroke's flicker (its three pulses and the dark between them).
+                lit = ph < STROKE_LIT
+                flash =if (ph < 0.07f) 1f else if (ph > 0.13f && ph < 0.19f) 0.7f else if (ph > 0.24f && ph < 0.27f) 0.35f else 0f
                 // (A tower stands so many degrees right of its set's middle; left of it when the set passes turned about.)
                 val towers = SkyDirector.THUNDER.getValue(thunder.set)
                 val tower = towers[(CloudField.hash(seed.toInt(), k, 95) * towers.size).toInt().coerceIn(0, towers.size - 1)]
@@ -882,8 +885,13 @@ internal class RealSkyFrame(
             }
         }
         u["uBolt"] = bolt
-        // (While a thunderhead is in the view every frame counts: a stroke lasts a few of them.)
-        u["uThunder"] = floatArrayOf(if (thunder != null && !still) 1f else 0f)
+        // (While a stroke is lit every frame counts: it lasts a few of them.)
+        // (Bug hunt, 10 December 2026) x: a stroke is lit now; y: a thunderhead is in the view (strokes may come). Until
+        // now x was 1 for as long as a thunderhead stood in the view, so the renderer drew every frame (~30 a second) for
+        // all of a stormy afternoon, though a stroke lights only 0.3 s of a third of its 1.1 s windows. Between strokes the
+        // renderer now rests and wakes for the next one (RealSkyEngine, [toNextStroke]); the strokes drawn are the same.
+        // (Read by the renderer only: no shader has this uniform.)
+        u["uThunder"] = floatArrayOf(if (lit) 1f else 0f, if (thunder != null && !still) 1f else 0f)
         u["uSky"] = floatArrayOf(s.aurora, 0f, flash, 0f)
         u["uFlash"] = floatArrayOf(strike[0], strike[1], strike[2], flash)
         u["uLand"] = floatArrayOf(biome.ordinal.toFloat(), s.season, s.snow, s.wet)
@@ -919,12 +927,28 @@ internal class RealSkyFrame(
         ui["uBiome"] = biome.ordinal
     }
 
+    /**
+     * (Bug hunt, 10 December 2026) While a thunderhead is in the view ([fill]'s `uThunder` y), how long the renderer may
+     * rest before the next lightning stroke begins (ms), from [time], the renderer's clock as [calmWait] reads it (seconds,
+     * lapse included). The windows are [fill]'s own (k = t·0.9, a stroke where the hash is under [STROKE_CHANCE]); at most
+     * a minute ahead is looked at. Woken a hair early, it is asked again and waits out the rest.
+     */
+    internal fun toNextStroke(time: Float): Long {
+        var k = (time * 0.9f).toInt() + 1
+        val last = k + 64
+        while (k < last && CloudField.hash(seed.toInt(), k, 91) >= STROKE_CHANCE) k++
+        return (ceil((k / 0.9f - time) * 1000f).toLong() + 1L).coerceAtLeast(1L)
+    }
+
     companion object {
         private const val DEG = PI / 180
         /** A flock of birds sets out every so many seconds and takes this long to cross; a shooting star's chance. */
         private const val BIRDS_EVERY = 210f
         private const val BIRDS_CROSS = 75f
         private const val METEOR_EVERY = 38f
+        /** (Bug hunt, 10 December 2026) Lightning ([fill]): a window each 1/0.9 s, a stroke in this share of them, lit for this much of its window. */
+        private const val STROKE_CHANCE = 0.30f
+        private const val STROKE_LIT = 0.27f
 
         /**
          * (0.33) How long the renderer may sleep after a frame of a calm scene (nothing dragged, nothing lively on show):

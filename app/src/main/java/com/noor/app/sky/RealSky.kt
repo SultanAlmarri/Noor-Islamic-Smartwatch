@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -268,16 +269,23 @@ internal class RealSkyBridge {
  * is told whenever anything it shows has changed, and only then.
  */
 @Composable
-internal fun RealSkyLayer(modifier: Modifier, frame: () -> RealSkyFrame?) {
+internal fun RealSkyLayer(modifier: Modifier, hidden: Boolean = false, frame: () -> RealSkyFrame?) {
     val context = LocalContext.current
     val engine = remember { RealSky.engine(context) }
+    // (Bug hunt, 10 December 2026) [hidden]: something opaque covers the whole sky (the weather map). The engine is told
+    // it is out of sight, as on pause, so it stops drawing pictures nobody sees (it went on at the tier's pace under the map).
+    val hiddenNow = rememberUpdatedState(hidden)
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             TextureView(ctx).apply {
                 isOpaque = true
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) = engine.attach(st, w, h)
+                    // (Bug hunt, 10 December 2026) attach() sets the engine visible: kept out of sight while hidden.
+                    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                        engine.attach(st, w, h)
+                        if (hiddenNow.value) engine.setVisible(false)
+                    }
                     // (0.36) A new size only: the same texture, and whether the sky is drawn stays the lifecycle's
                     // (LifecycleResumeEffect below). Until 0.35 this attached again, which also set the engine visible: a
                     // size change while the app was paused (a fold, a window resized in the background) drew it unseen.
@@ -291,8 +299,10 @@ internal fun RealSkyLayer(modifier: Modifier, frame: () -> RealSkyFrame?) {
         },
     )
     LaunchedEffect(engine) { snapshotFlow { frame() }.collect { f -> if (f != null) engine.submit(f) } }
-    LifecycleResumeEffect(engine) {
-        engine.setVisible(true)
+    // (Bug hunt, 10 December 2026) Keyed on [hidden] too: hiding pauses the engine at once (onPauseOrDispose), and showing
+    // again draws only while the app is resumed (the effect starts again on the next resume, or at once if resumed).
+    LifecycleResumeEffect(engine, hidden) {
+        engine.setVisible(!hidden)
         onPauseOrDispose { engine.setVisible(false) }
     }
 }

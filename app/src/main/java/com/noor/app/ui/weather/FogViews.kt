@@ -31,6 +31,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.repeatOnLifecycle
 import com.noor.app.R
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.weather.FogOutlook
@@ -63,10 +64,15 @@ private fun FogRepository.StationForecast.near(point: GeoPoint) = station.km(poi
 internal fun FogAlert(r: WeatherReading, units: WxUnits, point: GeoPoint, onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val repo = remember { FogRepository.of(ctx) }
-    LaunchedEffect(point.latitude, point.longitude) {
-        while (true) {
-            runCatching { repo.refresh(point.latitude, point.longitude) }
-            kotlinx.coroutines.delay(15 * 60_000L)
+    // (Bug hunt, 10 December 2026) Only while the app is in view (STARTED), as TodayScreen's weather loop: the plain
+    // loop went on fetching every quarter hour in the background while Android kept the process.
+    val life = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(point.latitude, point.longitude, life) {
+        life.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                runCatching { repo.refresh(point.latitude, point.longitude) }
+                kotlinx.coroutines.delay(15 * 60_000L)
+            }
         }
     }
     val kept by repo.mosmix.collectAsState()

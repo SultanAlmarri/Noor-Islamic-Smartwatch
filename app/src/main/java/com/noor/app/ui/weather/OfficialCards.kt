@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.noor.app.R
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.weather.OfficialForecast
@@ -141,9 +142,14 @@ fun OfficialWarningsCard(units: WxUnits, zone: ZoneId) {
     val place = warningPlace(units.f.arabic) ?: return
     val source = OfficialWarnings.sourceFor(place.countryCode) ?: return
     val report by OfficialWarnings.report.collectAsStateWithLifecycle()
-    if (source.kind != WarningSource.Kind.LINK_ONLY) LaunchedEffect(place.key) {
+    // (Bug hunt, 10 December 2026) Only while the app is in view (STARTED), as TodayScreen's weather loop: a plain loop
+    // went on asking the agency in the background while Android kept the process, costing battery and data.
+    val life = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    if (source.kind != WarningSource.Kind.LINK_ONLY) LaunchedEffect(place.key, life) {
         // (Asked when the page opens, then each minute: refresh() asks the agency again only every 15 minutes.)
-        while (true) { runCatching { OfficialWarnings.refresh(context, place) }; delay(60_000L) }
+        life.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) { runCatching { OfficialWarnings.refresh(context, place) }; delay(60_000L) }
+        }
     }
     val now = minuteNow()
     val r = report?.takeIf { it.sourceId == source.id && it.key == place.key }
@@ -270,10 +276,15 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
     val place = warningPlace(units.f.arabic) ?: return
     if (OfficialForecasts.nearest(place.point, place.countryCode) == null) return
     var fc by remember(place.key) { mutableStateOf<OfficialForecast?>(null) }
-    LaunchedEffect(place.key) {
-        while (true) {
-            fc = runCatching { OfficialForecasts.load(context, place.point, place.countryCode, place.arabic, LocalDate.now(zone)) }.getOrNull()
-            delay(30 * 60_000L)
+    // (Bug hunt, 10 December 2026) Only while the app is in view (STARTED): the plain loop fetched every half hour in
+    // the background too.
+    val life = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(place.key, life) {
+        life.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                fc = runCatching { OfficialForecasts.load(context, place.point, place.countryCode, place.arabic, LocalDate.now(zone)) }.getOrNull()
+                delay(30 * 60_000L)
+            }
         }
     }
     val o = fc ?: return

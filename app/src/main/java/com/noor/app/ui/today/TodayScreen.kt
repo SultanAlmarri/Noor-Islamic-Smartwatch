@@ -510,7 +510,9 @@ fun TodayContent(
         Box(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() }.background(RealSky.WAITING_SKY)) {
             Box(Modifier.fillMaxSize().padding(top = home.heroHeight).background(pageColor, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
         }
-        RealSkyLayer(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() - wxSkyLift.toPx() * wxOpenState.value }) { bridge.frame.value?.invoke() }
+        // (Bug hunt, 10 December 2026) Hidden while the weather map (opaque, the whole screen) is over it: the sky went on
+        // drawing unseen under the map.
+        RealSkyLayer(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() - wxSkyLift.toPx() * wxOpenState.value }, hidden = wxMapOpen && reading != null) { bridge.frame.value?.invoke() }
     }
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         val todayDay = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(today)?.day }

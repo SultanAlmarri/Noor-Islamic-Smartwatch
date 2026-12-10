@@ -99,6 +99,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.geo.Flags
 import com.noor.prayer.geo.Gazetteer
 import com.noor.prayer.geo.WorldPlaces
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -189,20 +190,26 @@ fun rememberWxPlaces(on: Boolean, open: Boolean, place: ResolvedPlace, settings:
     // The page looked at is brought up to date (only it, and only while the weather is open).
     val waiting = remember { mutableStateOf(emptySet<String>()) }
     val settled = pager.settledPage
-    LaunchedEffect(on, open, settled, pages, place.point, place.zone) {
+    // (Bug hunt, 10 December 2026) Only while the app is in view (STARTED), as TodayScreen's weather loop: the plain
+    // loops went on fetching in the background while Android kept the process with the weather left open.
+    val life = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(on, open, settled, pages, place.point, place.zone, life) {
         if (!on || !open) return@LaunchedEffect
-        when (val p = pages.getOrNull(settled)) {
-            is WeatherPlace.Extra -> while (true) {
-                val sp = p.place
-                if (forecasts[sp.id] == null) waiting.value = waiting.value + sp.id
-                runCatching { store.refresh(sp) }
-                waiting.value = waiting.value - sp.id
-                runCatching { store.refreshConfidence(sp.id, sp.point, sp.zone()) }
-                delay(10 * 60_000L)
-            }
-            else -> while (true) {
-                runCatching { store.refreshConfidence(PlaceForecasts.PRAYER, place.point, place.zone) }
-                delay(30 * 60_000L)
+        val p = pages.getOrNull(settled)
+        life.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            when (p) {
+                is WeatherPlace.Extra -> while (true) {
+                    val sp = p.place
+                    if (forecasts[sp.id] == null) waiting.value = waiting.value + sp.id
+                    runCatching { store.refresh(sp) }
+                    waiting.value = waiting.value - sp.id
+                    runCatching { store.refreshConfidence(sp.id, sp.point, sp.zone()) }
+                    delay(10 * 60_000L)
+                }
+                else -> while (true) {
+                    runCatching { store.refreshConfidence(PlaceForecasts.PRAYER, place.point, place.zone) }
+                    delay(30 * 60_000L)
+                }
             }
         }
     }
