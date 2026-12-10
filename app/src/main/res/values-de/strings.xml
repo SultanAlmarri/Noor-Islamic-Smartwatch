@@ -1320,6 +1320,12 @@
     <string name="wx_map_l_clouds">Wolken</string>
     <string name="wx_map_l_dust">Staub</string>
     <string name="wx_map_l_air">Luft</string>
+    <string name="wx_map_layers">Kartenebenen</string>
+    <string name="wx_map_your_place">Ihr Ort</string>
+    <string name="wx_map_seen_and_forecast">Erfasst und Vorhersage</string>
+    <string name="wx_map_forecast_for">Vorhersage für %1$s</string>
+    <string name="wx_map_hide_reading">Werte ausblenden</string>
+    <string name="wx_map_play_seen">Erfasste Bilder abspielen</string>
     <string name="wx_rain_next_day">Nächste Chance: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">Trocken in den nächsten %1$s Tagen</string>
     <string name="wx_d_high">Höchstwert</string>

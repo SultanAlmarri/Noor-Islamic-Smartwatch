@@ -1278,6 +1278,12 @@
     <string name="wx_map_l_clouds">Bulut</string>
     <string name="wx_map_l_dust">Toz</string>
     <string name="wx_map_l_air">Hava kalitesi</string>
+    <string name="wx_map_layers">Harita katmanları</string>
+    <string name="wx_map_your_place">Konumunuz</string>
+    <string name="wx_map_seen_and_forecast">Gözlem ve tahmin</string>
+    <string name="wx_map_forecast_for">%1$s için tahmin</string>
+    <string name="wx_map_hide_reading">Değerleri gizle</string>
+    <string name="wx_map_play_seen">Gözlem görüntülerini oynat</string>
     <string name="wx_rain_next_day">Sonraki olasılık: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">Önümüzdeki %1$s gün yağış yok</string>
     <string name="wx_d_high">En yüksek</string>

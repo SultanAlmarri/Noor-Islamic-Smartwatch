@@ -1241,6 +1241,12 @@
     <string name="wx_map_l_clouds">মেঘ</string>
     <string name="wx_map_l_dust">ধুলো</string>
     <string name="wx_map_l_air">বায়ু</string>
+    <string name="wx_map_layers">মানচিত্রের স্তর</string>
+    <string name="wx_map_your_place">আপনার জায়গা</string>
+    <string name="wx_map_seen_and_forecast">দেখা ও পূর্বাভাস</string>
+    <string name="wx_map_forecast_for">পূর্বাভাস: %1$s</string>
+    <string name="wx_map_hide_reading">তথ্য লুকান</string>
+    <string name="wx_map_play_seen">দেখা ছবিগুলো চালান</string>
     <string name="wx_rain_next_day">পরের সম্ভাবনা: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">পরের %1$s দিন শুকনো</string>
     <string name="wx_d_high">সর্বোচ্চ</string>

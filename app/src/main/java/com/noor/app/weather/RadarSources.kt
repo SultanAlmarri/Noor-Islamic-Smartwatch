@@ -112,6 +112,9 @@ object RadarSources {
         radar(WORLD_CLOUDS, world, now)
     }
 
+    /** (Map round 14) Whether a source of rain seen may be used at [point] (the map then waits for it before showing Now). */
+    fun covers(point: GeoPoint): Boolean = sources.any { it.covers(point) }
+
     /** The rain map for [point], or null where no source may be used there (or none answers). */
     suspend fun load(@Suppress("UNUSED_PARAMETER") context: Context, point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
         for (s in sources) if (s.covers(point)) {

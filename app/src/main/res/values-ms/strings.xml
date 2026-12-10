@@ -1313,6 +1313,12 @@
     <string name="wx_map_l_clouds">Awan</string>
     <string name="wx_map_l_dust">Debu</string>
     <string name="wx_map_l_air">Udara</string>
+    <string name="wx_map_layers">Lapisan peta</string>
+    <string name="wx_map_your_place">Tempat anda</string>
+    <string name="wx_map_seen_and_forecast">Dikesan dan ramalan</string>
+    <string name="wx_map_forecast_for">Ramalan untuk %1$s</string>
+    <string name="wx_map_hide_reading">Sembunyikan data</string>
+    <string name="wx_map_play_seen">Mainkan imej yang dikesan</string>
     <string name="wx_rain_next_day">Peluang seterusnya: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">Tiada hujan untuk %1$s hari akan datang</string>
     <string name="wx_d_high">Tertinggi</string>

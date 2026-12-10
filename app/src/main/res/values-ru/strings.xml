@@ -1335,6 +1335,12 @@
     <string name="wx_map_l_clouds">Облака</string>
     <string name="wx_map_l_dust">Пыль</string>
     <string name="wx_map_l_air">Воздух</string>
+    <string name="wx_map_layers">Слои карты</string>
+    <string name="wx_map_your_place">Ваше место</string>
+    <string name="wx_map_seen_and_forecast">Наблюдения и прогноз</string>
+    <string name="wx_map_forecast_for">Прогноз на %1$s</string>
+    <string name="wx_map_hide_reading">Скрыть данные</string>
+    <string name="wx_map_play_seen">Показать снимки наблюдений</string>
     <string name="wx_rain_next_day">Ближайший шанс: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">Без дождя ближайшие %1$s дн.</string>
     <string name="wx_d_high">Максимум</string>

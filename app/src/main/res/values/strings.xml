@@ -1228,6 +1228,12 @@
     <string name="wx_map_l_clouds">Clouds</string>
     <string name="wx_map_l_dust">Dust</string>
     <string name="wx_map_l_air">Air</string>
+    <string name="wx_map_layers">Map layers</string>
+    <string name="wx_map_your_place">Your place</string>
+    <string name="wx_map_seen_and_forecast">Seen and forecast</string>
+    <string name="wx_map_forecast_for">Forecast for %1$s</string>
+    <string name="wx_map_hide_reading">Hide the reading</string>
+    <string name="wx_map_play_seen">Play the pictures seen</string>
     <string name="wx_rain_next_day">Next chance: %1$s, %2$s</string>
     <string name="wx_rain_dry_days">Dry for the next %1$s days</string>
     <string name="wx_d_high">Highest</string>
