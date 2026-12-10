@@ -121,9 +121,14 @@ fun kindWord(k: SkyKind, night: Boolean): String = stringResource(when (k) {
 
 private val Glass = Color(0x24FFFFFF)
 private val GlassEdge = Color(0x2EFFFFFF)
-/** (Round 8) Cards are lit glass: brighter at the top, a hairline that catches the light above and fades below. */
-internal val GlassTop = Color(0x30FFFFFF)
-internal val GlassFoot = Color(0x14FFFFFF)
+/**
+ * (10 December 2026, measured against the owner's Samsung recording) Cards are dark glass that takes the page's colour:
+ * Samsung's are a deeper blue on its blue (#052848 on #072565), where Minhad's white glass on its near-black night page
+ * came out slate grey (#262E39 on #08101D). Deep navy at 40 to 50% over the page: on the night blue about #05204E, on the
+ * day blue about #2B5279, as Apple's darker cards on its bright sky. A faint hairline above, fading below.
+ */
+internal val GlassTop = Color(0x66021A33)
+internal val GlassFoot = Color(0x80021A33)
 internal val Label = Color(0xB8FFFFFF)
 internal val Value = Color.White
 
@@ -211,7 +216,7 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
 internal fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Column(modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(GlassTop, GlassFoot)))
-        .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x0FFFFFFF))), shape)
+        .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x29FFFFFF), Color(0x05FFFFFF))), shape)
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(padding), content = content)
 }
 
@@ -301,7 +306,9 @@ fun weatherMood(r: WeatherReading, at: Instant): List<Color> {
     val tones = when {
         twilight -> listOf(0xFF6E5A86, 0xFF473F6B, 0xFF262848)
         night && (grey || dust) -> listOf(0xFF2A2C38, 0xFF1A1C26, 0xFF101219)
-        night -> listOf(0xFF142340, 0xFF0C1528, 0xFF080F1E)
+        // (10 December 2026) The night is Samsung's deep blue (#1D3D91 at the land, #072565 under the cards, measured on the
+        // owner's recording), not near-black: the page reads as the sky going on, and the cards as glass on it.
+        night -> listOf(0xFF17357F, 0xFF0A2766, 0xFF07215A)
         dust -> listOf(0xFF9C7B52, 0xFF6E5638, 0xFF3F3122)
         grey -> listOf(0xFF5D6E82, 0xFF425264, 0xFF2A3644)
         else -> listOf(0xFF4E7FB2, 0xFF34618F, 0xFF223F63)

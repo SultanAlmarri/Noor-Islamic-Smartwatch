@@ -593,7 +593,7 @@ fun TodayContent(
             // into the sky's own blue by day, its night blue by night, deepening downwards.)
             // (Round 8) The colours follow the sky's mood at the moment shown: day, cloud and rain, dust, dawn and dusk, night.
             val mood = (wxPlaces?.reading(wxPlaces.pager.currentPage) ?: reading)?.let { com.noor.app.ui.weather.weatherMood(it, wxAt ?: u.now) }
-                ?: listOf(Color(0x00142340), Color(0xFF142340), Color(0xFF0C1528), Color(0xFF080F1E))
+                ?: listOf(Color(0x0017357F), Color(0xFF17357F), Color(0xFF0A2766), Color(0xFF07215A))
             val t1 by androidx.compose.animation.animateColorAsState(mood[1], tween(700), label = "mood1")
             val t2 by androidx.compose.animation.animateColorAsState(mood[2], tween(700), label = "mood2")
             val t3 by androidx.compose.animation.animateColorAsState(mood[3], tween(700), label = "mood3")

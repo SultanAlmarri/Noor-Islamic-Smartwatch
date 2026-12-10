@@ -271,7 +271,7 @@ fun PlacesHero(w: WxPlaces?, units: WxUnits, at: Instant, away: Boolean, onNow: 
 fun PlacesVeil(w: WxPlaces?, open: () -> Float, at: Instant) {
     if (w == null || w.pages.size < 2) return
     val nearest by remember(w) { derivedStateOf { w.position().roundToInt().coerceAtLeast(1) } }
-    val mood = w.reading(nearest)?.let { weatherMood(it, at) } ?: listOf(Color(0x00142340), Color(0xFF142340), Color(0xFF0C1528), Color(0xFF080F1E))
+    val mood = w.reading(nearest)?.let { weatherMood(it, at) } ?: listOf(Color(0x0017357F), Color(0xFF17357F), Color(0xFF0A2766), Color(0xFF07215A))
     val top by animateColorAsState(mood[2], tween(500), label = "veilTop")
     val bottom by animateColorAsState(mood[1], tween(500), label = "veilBottom")
     val blocking by remember(w) { derivedStateOf { w.elsewhere() > 0.5f } }
