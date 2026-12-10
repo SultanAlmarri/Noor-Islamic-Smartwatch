@@ -1252,6 +1252,10 @@
     <string name="wx_map_radar_colours">Farben: die Skala von %1$s, von leicht bis stark.</string>
     <string name="wx_map_radar_by">Erfasster Regen: %1$s.</string>
     <string name="wx_map_source">Vorhersage: Open-Meteo. Staub und Luft: Copernicus CAMS. Gezeichnet aus einem Raster von Vorhersagepunkten.</string>
+    <string name="wx_map_clouds_seen">Vom Satelliten erfasste Wolken</string>
+    <string name="wx_map_clouds_forecast">Wolkenvorhersage</string>
+    <string name="wx_map_clouds_by">Erfasste Wolken: %1$s.</string>
+    <string name="wx_map_base_credit">Karte: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende.</string>
     <string name="wx_map_unit_mmh">mm/h</string>
     <string name="wx_map_unit_inh">in/h</string>
     <string name="wx_map_unit_ug">µg/m³</string>

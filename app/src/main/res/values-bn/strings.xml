@@ -1173,6 +1173,10 @@
     <string name="wx_map_radar_colours">রং: %1$s-এর নিজস্ব মাপকাঠি, হালকা থেকে ভারী।</string>
     <string name="wx_map_radar_by">দেখা বৃষ্টি: %1$s।</string>
     <string name="wx_map_source">পূর্বাভাস: Open-Meteo। ধুলো ও বায়ু: Copernicus CAMS। পূর্বাভাস-বিন্দুর গ্রিড থেকে আঁকা।</string>
+    <string name="wx_map_clouds_seen">স্যাটেলাইটে দেখা মেঘ</string>
+    <string name="wx_map_clouds_forecast">মেঘের পূর্বাভাস</string>
+    <string name="wx_map_clouds_by">দেখা মেঘ: %1$s।</string>
+    <string name="wx_map_base_credit">মানচিত্র: OpenFreeMap, © OpenMapTiles, © OpenStreetMap অবদানকারীরা।</string>
     <string name="wx_map_unit_mmh">মিমি/ঘণ্টা</string>
     <string name="wx_map_unit_inh">ইঞ্চি/ঘণ্টা</string>
     <string name="wx_map_unit_ug">µg/m³</string>

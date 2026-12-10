@@ -1309,6 +1309,10 @@
     <string name="wx_map_radar_colours">Couleurs&#160;: l\'échelle de %1$s, de faible à forte.</string>
     <string name="wx_map_radar_by">Pluie observée&#160;: %1$s.</string>
     <string name="wx_map_source">Prévisions&#160;: Open-Meteo. Poussière et air&#160;: Copernicus CAMS. Tracé à partir d\'une grille de points de prévision.</string>
+    <string name="wx_map_clouds_seen">Nuages vus par satellite</string>
+    <string name="wx_map_clouds_forecast">Prévisions de nuages</string>
+    <string name="wx_map_clouds_by">Nuages observés&#160;: %1$s.</string>
+    <string name="wx_map_base_credit">Carte&#160;: OpenFreeMap, © OpenMapTiles, © contributeurs d\'OpenStreetMap.</string>
     <string name="wx_map_unit_mmh">mm/h</string>
     <string name="wx_map_unit_inh">in/h</string>
     <string name="wx_map_unit_ug">µg/m³</string>

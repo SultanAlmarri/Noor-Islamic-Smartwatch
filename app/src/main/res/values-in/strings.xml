@@ -1239,6 +1239,10 @@
     <string name="wx_map_radar_colours">Warna: skala yang dipakai %1$s, dari ringan ke lebat.</string>
     <string name="wx_map_radar_by">Hujan terpantau: %1$s.</string>
     <string name="wx_map_source">Prakiraan: Open-Meteo. Debu dan udara: Copernicus CAMS. Digambar dari jaringan titik prakiraan.</string>
+    <string name="wx_map_clouds_seen">Awan terpantau satelit</string>
+    <string name="wx_map_clouds_forecast">Prakiraan awan</string>
+    <string name="wx_map_clouds_by">Awan terpantau: %1$s.</string>
+    <string name="wx_map_base_credit">Peta: OpenFreeMap, © OpenMapTiles, © kontributor OpenStreetMap.</string>
     <string name="wx_map_unit_mmh">mm/jam</string>
     <string name="wx_map_unit_inh">inci/jam</string>
     <string name="wx_map_unit_ug">µg/m³</string>

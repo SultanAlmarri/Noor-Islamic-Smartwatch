@@ -1254,6 +1254,10 @@
     <string name="wx_map_radar_colours">Colores: la escala de %1$s, de débil a fuerte.</string>
     <string name="wx_map_radar_by">Lluvia observada: %1$s.</string>
     <string name="wx_map_source">Pronóstico: Open-Meteo. Polvo y aire: Copernicus CAMS. Dibujado a partir de una cuadrícula de puntos de pronóstico.</string>
+    <string name="wx_map_clouds_seen">Nubes vistas por satélite</string>
+    <string name="wx_map_clouds_forecast">Pronóstico de nubes</string>
+    <string name="wx_map_clouds_by">Nubes observadas: %1$s.</string>
+    <string name="wx_map_base_credit">Mapa: OpenFreeMap, © OpenMapTiles, © colaboradores de OpenStreetMap.</string>
     <string name="wx_map_unit_mmh">mm/h</string>
     <string name="wx_map_unit_inh">in/h</string>
     <string name="wx_map_unit_ug">µg/m³</string>

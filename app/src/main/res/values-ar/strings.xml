@@ -1187,6 +1187,10 @@
     <string name="wx_map_radar_colours">الألوان: مقياس %1$s نفسه، من الخفيف إلى الغزير.</string>
     <string name="wx_map_radar_by">المطر المرصود: %1$s.</string>
     <string name="wx_map_source">التوقعات: Open-Meteo. الغبار والهواء: كوبرنيكوس CAMS. مرسومة من شبكة نقاط التوقعات.</string>
+    <string name="wx_map_clouds_seen">سحب رصدها القمر الصناعي</string>
+    <string name="wx_map_clouds_forecast">توقعات السحب</string>
+    <string name="wx_map_clouds_by">السحب المرصودة: %1$s.</string>
+    <string name="wx_map_base_credit">الخريطة: OpenFreeMap و© OpenMapTiles و© المساهمون في OpenStreetMap.</string>
     <string name="wx_map_unit_mmh">مم/س</string>
     <string name="wx_map_unit_inh">إنش/س</string>
     <string name="wx_map_unit_ug">ميكروغرام/م³</string>

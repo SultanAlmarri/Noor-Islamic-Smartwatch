@@ -7,18 +7,26 @@ import com.noor.app.weather.WeatherGrid.Field
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.ln
 import kotlin.math.tan
 
 /**
  * (0.36) The weather map's layers: what each draws, from which of the grid's values, and in which colours. The scales
- * are the ones weather maps share (Windy's, the national services'): rain from pale blue to magenta, temperature from
- * violet through blue, green and yellow to deep red, wind by its strength, dust in the desert's own ochres.
+ * are the ones weather maps share (Windy's, the national services'): temperature from violet through blue, green and
+ * yellow to deep red, wind by its strength, dust in the desert's own ochres.
+ *
+ * (Map round 13, the owner, 10 December 2026: the clouds were "blurry grey-white blobs with big dark round holes", the rain
+ * "pale lime-green blobs with hard edges".) Rain now in a radar's colours (light blue, blue, green, yellow, orange, red,
+ * magenta), clear where it is dry and fading in at its edges; clouds white, as thick as the sky is covered, clear where
+ * it is clear, never a colour laid over the map.
  */
 enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float, Int>>, val air: Boolean = false) {
     RAIN(R.string.wx_layer_rain, Field.RAIN, listOf(
-        0.05f to 0x00A0D8FF, 0.15f to 0x8CA0D8FF.toInt(), 0.6f to 0xB34FA8FF.toInt(), 2f to 0xCC2E6BFF.toInt(),
-        5f to 0xD98E44FF.toInt(), 10f to 0xE6E040C8.toInt(), 25f to 0xF2FF4060.toInt(),
+        RAIN_FROM to 0x0064AAFF, 0.3f to 0x9964AAFF.toInt(), 1f to 0xC23C78F0.toInt(), 2.5f to 0xCC22B4AA.toInt(),
+        5f to 0xD9F0DC3C.toInt(), 10f to 0xE6F59A2D.toInt(), 20f to 0xEBE6372D.toInt(), 40f to 0xF0C8288C.toInt(), 80f to 0xF0A050DC.toInt(),
     )),
     TEMP(R.string.wx_layer_temp, Field.TEMP, listOf(
         -40f to 0xC0F0E6FF.toInt(), -25f to 0xC09A6BD8.toInt(), -10f to 0xC04B5FD6.toInt(), 0f to 0xC03D9BE0.toInt(),
@@ -30,7 +38,9 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
         40f to 0xB8D2C24A.toInt(), 55f to 0xBFE88A3A.toInt(), 75f to 0xC4D9433E.toInt(), 100f to 0xCC9B3A9E.toInt(),
     )),
     CLOUDS(R.string.wx_clouds, Field.CLOUD, listOf(
-        5f to 0x00DDE6F2, 30f to 0x4DDDE6F2, 60f to 0x99E6ECF5.toInt(), 90f to 0xD9F2F5FA.toInt(), 100f to 0xE6FFFFFF.toInt(),
+        // (Light until the sky is mostly covered: two thirds of the world is under some cloud, and a map drawn
+        // nearly white from afar hid the land beneath.)
+        10f to 0x00F4F7FB, 30f to 0x30F4F7FB, 60f to 0x6CF7F9FC, 85f to 0xA8FAFBFD.toInt(), 100f to 0xD8FFFFFF.toInt(),
     )),
     DUST(R.string.wx_ins_dust, Field.DUST, listOf(
         // (Round 10) Continuous from clean air up: with clean air drawn clear, a clean patch among dusty air showed the dark
@@ -42,9 +52,10 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
         150f to 0x99F29A3C.toInt(), 151f to 0xA6E5484D.toInt(), 200f to 0xA6E5484D.toInt(), 201f to 0xB39B59D0.toInt(), 300f to 0xB38E2346.toInt(),
     ), air = true);
 
-    /** The colour (ARGB) of [v] on this layer's scale; clear for NaN. */
+    /** The colour (ARGB, not pre-blended) of [v] on this layer's scale; clear for NaN, and for rain under [RAIN_FROM]. */
     fun color(v: Float): Int {
         if (v.isNaN()) return 0
+        if (this == RAIN && v < RAIN_FROM) return 0
         if (v <= stops.first().first) return stops.first().second
         for (i in 1 until stops.size) {
             val (b, cb) = stops[i]
@@ -67,47 +78,109 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
             return (ch(24) shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
         }
 
-        /**
-         * (The owner, 10 December 2026: the map "switches between blue blobs and the real satellite picture ... just put
-         * the most accurate one") The forecast rain in the colours of the rain picture seen before it (a satellite's or a
-         * radar's own steps, mm/h, [com.noor.app.weather.Radar.scale]), stepped as that picture is, so that the map keeps
-         * one look from the last picture seen into the forecast, with one key. Under [RAIN_FROM] mm nothing is drawn.
-         */
-        fun stepped(scale: List<Pair<Float, Int>>, v: Float): Int {
-            if (v.isNaN() || v < RAIN_FROM) return 0
-            val c = scale.lastOrNull { v >= it.first }?.second ?: scale.first().second
-            return (c and 0x00FFFFFF) or (0xF2 shl 24)
-        }
-
-        /** The least rain in an hour (mm) the forecast draws in a rain picture's colours. */
-        const val RAIN_FROM = 0.1f
-
         fun mercY(lat: Double): Double = ln(tan(PI / 4 + Math.toRadians(lat) / 2))
         fun latOfMercY(y: Double): Double = Math.toDegrees(2 * atan(exp(y)) - PI / 2)
 
         /**
-         * The layer at [hour] over the whole grid, as a picture laid on the map between the grid's corners: rows
-         * evenly spaced in the map's own (Mercator) projection, so it lies true at every latitude.
+         * The layer at [hour] over the whole grid, as colours (ARGB, not pre-blended) row by row from the north: rows
+         * evenly spaced in the map's own (Mercator) projection, so it lies true at every latitude, and a smooth
+         * (Catmull-Rom) curve between the grid's points. [width] × the height that keeps the grid's shape on the map
+         * (at most [maxHeight]) is returned with the colours.
          */
-        fun paint(g: WeatherGrid, layer: MapLayer, hour: Float, width: Int = 256, rainScale: List<Pair<Float, Int>>? = null): Bitmap {
-            val colour: (Float) -> Int = if (layer == RAIN && rainScale != null) { v -> stepped(rainScale, v) } else layer::color
+        fun colours(g: WeatherGrid, layer: MapLayer, hour: Float, width: Int = 640, maxHeight: Int = 1280): Triple<IntArray, Int, Int> {
             val y0 = mercY(g.south); val y1 = mercY(g.north)
             val spanX = g.east - g.west
-            val height = (width * (y1 - y0) / Math.toRadians(spanX)).toInt().coerceIn(32, 1024)
-            val px = IntArray(width * height)
+            val height = (width * (y1 - y0) / Math.toRadians(spanX)).toInt().coerceIn(32, maxHeight)
+            val rows = g.rows; val cols = g.cols
+            val v: FloatArray = if (layer == WIND) {
+                val u = g.pointsAt(Field.WIND_U, hour); val w = g.pointsAt(Field.WIND_V, hour)
+                if (u == null || w == null) FloatArray(rows * cols) { Float.NaN } else FloatArray(rows * cols) { hypot(u[it], w[it]) }
+            } else g.pointsAt(layer.field, hour) ?: FloatArray(rows * cols) { Float.NaN }
+            fillGaps(v, rows, cols)
+            val lo = if (layer == TEMP) -90f else 0f; val hi = if (layer == CLOUDS) 100f else Float.MAX_VALUE
+            // (Where each column of the picture falls between the grid's columns.)
+            val c0 = IntArray(width); val fx = FloatArray(width)
+            for (i in 0 until width) {
+                val x = ((spanX * (i + 0.5) / width) / g.step).coerceIn(0.0, cols - 1.0)
+                c0[i] = floor(x).toInt().coerceAtMost(cols - 2).coerceAtLeast(0); fx[i] = (x - c0[i]).toFloat()
+            }
+            val f = FloatArray(width * height)
+            val across = FloatArray(cols)
+            fun at(r: Int, c: Int) = v[r.coerceIn(0, rows - 1) * cols + c.coerceIn(0, cols - 1)]
             for (j in 0 until height) {
                 // (Rows from the top, north.)
                 val lat = latOfMercY(y1 - (y1 - y0) * (j + 0.5) / height)
+                val y = ((lat - g.south) / g.step).coerceIn(0.0, rows - 1.0)
+                val r0 = floor(y).toInt().coerceAtMost(rows - 2).coerceAtLeast(0); val fy = (y - r0).toFloat()
+                for (c in 0 until cols) across[c] = cr(at(r0 - 1, c), at(r0, c), at(r0 + 1, c), at(r0 + 2, c), fy)
+                val row = j * width
                 for (i in 0 until width) {
-                    val lon = g.west + spanX * (i + 0.5) / width
-                    px[j * width + i] = colour(layer.value(g, lat, lon, hour))
+                    val c = c0[i]
+                    val a = across[(c - 1).coerceAtLeast(0)]; val b = across[c]; val cc = across[(c + 1).coerceAtMost(cols - 1)]; val d = across[(c + 2).coerceAtMost(cols - 1)]
+                    var value = cr(a, b, cc, d, fx[i])
+                    // (Where a neighbour is missing, straight between the two around it.)
+                    if (value.isNaN()) value = if (b.isNaN()) cc else if (cc.isNaN()) b else b + (cc - b) * fx[i]
+                    // (The curve can overshoot a little: nothing below none, no cloud above a full sky.)
+                    f[row + i] = value.coerceIn(lo, hi)
                 }
             }
+            // (Curves drawn across rows and columns leave one rainy point a rounded square, plain to see when the
+            // points are far apart: softened by a third of the points' spacing, it is round, as weather is.)
+            soften(f, width, height, (width * g.step / spanX / 3.0).roundToInt().coerceIn(0, 24))
+            return Triple(IntArray(width * height) { layer.color(f[it]) }, width, height)
+        }
+
+        /** [colours] as a picture to lay on the map between the grid's corners. */
+        fun paint(g: WeatherGrid, layer: MapLayer, hour: Float, width: Int = 640): Bitmap {
+            val (px, w, h) = colours(g, layer, hour, width)
             // (Android's usual pre-blended pixels are what MapLibre expects: stored plain, faint edges came out hard and jagged.)
-            return Bitmap.createBitmap(px, width, height, Bitmap.Config.ARGB_8888)
+            return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+        }
+
+        private fun cr(a: Float, b: Float, c: Float, d: Float, x: Float): Float =
+            b + 0.5f * x * (c - a + x * (2f * a - 5f * b + 4f * c - d + x * (3f * (b - c) + d - a)))
+
+        /** Three running means across and three down (nearly a Gaussian blur of about [r] pixels), edges held. */
+        internal fun soften(f: FloatArray, w: Int, h: Int, r: Int) {
+            if (r < 1) return
+            val line = FloatArray(maxOf(w, h)); val n = 2 * r + 1
+            fun pass(count: Int, len: Int, at: (Int, Int) -> Int) {
+                for (k in 0 until count) {
+                    for (i in 0 until len) line[i] = f[at(k, i)]
+                    var sum = 0f
+                    for (i in -r..r) sum += line[i.coerceIn(0, len - 1)]
+                    for (i in 0 until len) {
+                        f[at(k, i)] = sum / n
+                        sum += line[(i + r + 1).coerceAtMost(len - 1)] - line[(i - r).coerceAtLeast(0)]
+                    }
+                }
+            }
+            repeat(3) { pass(h, w) { k, i -> k * w + i }; pass(w, h) { k, i -> i * w + k } }
+        }
+
+        /** Points the service gave nothing for take the mean of their neighbours (a few rounds), so leave no hole. */
+        internal fun fillGaps(v: FloatArray, rows: Int, cols: Int) {
+            repeat(8) {
+                var left = false
+                val copy = v.copyOf()
+                for (r in 0 until rows) for (c in 0 until cols) {
+                    val i = r * cols + c
+                    if (!copy[i].isNaN()) continue
+                    var s = 0f; var n = 0
+                    if (r > 0 && !copy[i - cols].isNaN()) { s += copy[i - cols]; n++ }
+                    if (r < rows - 1 && !copy[i + cols].isNaN()) { s += copy[i + cols]; n++ }
+                    if (c > 0 && !copy[i - 1].isNaN()) { s += copy[i - 1]; n++ }
+                    if (c < cols - 1 && !copy[i + 1].isNaN()) { s += copy[i + 1]; n++ }
+                    if (n > 0) v[i] = s / n else left = true
+                }
+                if (!left) return
+            }
         }
     }
 }
+
+/** The least rain in an hour (mm) the map draws: drier is clear. */
+const val RAIN_FROM = 0.1f
 
 /**
  * The map under the weather: OpenFreeMap's vector tiles (OpenMapTiles' schema), drawn dark and quiet so the weather's

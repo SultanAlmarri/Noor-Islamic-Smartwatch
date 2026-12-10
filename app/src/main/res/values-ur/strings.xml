@@ -1181,6 +1181,10 @@
     <string name="wx_map_radar_colours">رنگ: %1$s کا اپنا پیمانہ، ہلکی سے تیز تک۔</string>
     <string name="wx_map_radar_by">نظر آنے والی بارش: %1$s۔</string>
     <string name="wx_map_source">پیشگوئی: Open-Meteo۔ گرد اور ہوا: ⁦Copernicus CAMS⁩۔ پیشگوئی کے نقاط کے جال سے بنایا گیا۔</string>
+    <string name="wx_map_clouds_seen">سیٹلائٹ پر نظر آنے والے بادل</string>
+    <string name="wx_map_clouds_forecast">بادلوں کی پیشگوئی</string>
+    <string name="wx_map_clouds_by">نظر آنے والے بادل: %1$s۔</string>
+    <string name="wx_map_base_credit">نقشہ: ⁦OpenFreeMap⁩، ⁦© OpenMapTiles⁩، ⁦© OpenStreetMap⁩ کے معاونین۔</string>
     <string name="wx_map_unit_mmh">ملی میٹر/گھنٹہ</string>
     <string name="wx_map_unit_inh">انچ/گھنٹہ</string>
     <string name="wx_map_unit_ug">µg/m³</string>

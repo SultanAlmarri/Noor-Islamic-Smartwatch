@@ -2,7 +2,6 @@ package com.noor.app.ui.weather.map
 
 import android.graphics.Paint
 import android.graphics.PointF
-import android.view.Gravity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -107,8 +106,11 @@ import org.maplibre.android.style.sources.TileSet
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.TextStyle as DayStyle
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 private val Panel = Color(0xF20E1728)
 private val Edge = Color(0x26FFFFFF)
@@ -135,12 +137,19 @@ fun WeatherMapScreen(
 
     var layer by rememberSaveable { mutableStateOf(MapLayer.RAIN) }
     var grid by remember { mutableStateOf<WeatherGrid?>(null) }
+    // (Map round 13) Fine points about the place itself, for its value under the time: read from the view's grid, points
+    // far apart when the whole world is in view, Dubai's air came out as the Saudi desert's.
+    var home by remember { mutableStateOf<WeatherGrid?>(null) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var hour by remember { mutableFloatStateOf(0f) }
-    var hourSet by remember { mutableStateOf(false) }
+    // (Map round 13) The moment shown follows the live one (the latest picture seen, else the hour now) until the time
+    // bar or play takes it elsewhere; the Now button brings it back.
+    var followLive by remember { mutableStateOf(true) }
     var playing by remember { mutableStateOf(false) }
     var view by remember { mutableStateOf<View?>(null) }
+    // (Map round 13) The view where the map came to rest: the grid is fetched for it, not for every step of a move.
+    var idleView by remember { mutableStateOf<View?>(null) }
     var moving by remember { mutableStateOf(false) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -150,13 +159,18 @@ fun WeatherMapScreen(
     // "now" on the time bar, on the rain layer.
     var radar by remember { mutableStateOf<Radar?>(null) }
     LaunchedEffect(point) { radar = RadarSources.load(context, point) }
+    // (Map round 13) The clouds seen by satellite, asked for when the clouds layer is first shown.
+    var clouds by remember { mutableStateOf<Radar?>(null) }
+    LaunchedEffect(point, layer == MapLayer.CLOUDS) { if (layer == MapLayer.CLOUDS && clouds == null) clouds = RadarSources.clouds(point) }
 
     // ---- The map view, tied to the screen's life.
     val mapView = remember {
         MapLibre.getInstance(context)
+        MapTileLooks.install()
+        // (Map round 13) Out to the whole world (the owner: "look at weather anywhere").
         MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true)
             .camera(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(5.2).build())
-            .minZoomPreference(2.0).maxZoomPreference(10.5)
+            .minZoomPreference(0.0).maxZoomPreference(10.5)
             .rotateGesturesEnabled(false).tiltGesturesEnabled(false).compassEnabled(false).logoEnabled(false))
             .apply { onCreate(null) }
     }
@@ -182,57 +196,75 @@ fun WeatherMapScreen(
     LaunchedEffect(mapView) {
         mapView.getMapAsync { m ->
             map = m
-            m.uiSettings.apply {
-                isAttributionEnabled = true
-                attributionGravity = Gravity.TOP or Gravity.END
-                setAttributionMargins(0, topInset + with(density) { 64.dp.roundToPx() }, with(density) { 14.dp.roundToPx() }, 0)
-            }
+            // (Map round 13, the owner, 10 December 2026: the map's credits window "popped up by accident") No small (i)
+            // button over the map: every source is credited in words under the map, the map's own among them.
+            m.uiSettings.isAttributionEnabled = false
+            // (Map round 13) The view's edges from the camera: its middle, its zoom (the world is 512 dp across at zoom 0)
+            // and the map's size, so that longitudes run on unbroken across the date line and round the world's copies.
             fun readView() {
-                val b = m.projection.visibleRegion.latLngBounds
-                view = View(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast)
+                val t = m.cameraPosition.target ?: return
+                val d = mapView.resources.displayMetrics.density
+                val wDp = mapView.width / d; val hDp = mapView.height / d
+                if (wDp <= 0f || hDp <= 0f) return
+                val world = 512.0 * 2.0.pow(m.cameraPosition.zoom)
+                val lonSpan = wDp / world * 360.0
+                val my = MapLayer.mercY(t.latitude); val dy = hDp / world * 2 * PI
+                view = View(MapLayer.latOfMercY(my - dy / 2), t.longitude - lonSpan / 2, MapLayer.latOfMercY(my + dy / 2), t.longitude + lonSpan / 2)
                 cameraTick++
             }
             m.addOnCameraMoveStartedListener { moving = true }
             m.addOnCameraMoveListener { readView() }
-            m.addOnCameraIdleListener { moving = false; readView() }
+            m.addOnCameraIdleListener { moving = false; readView(); idleView = view }
             m.addOnMapClickListener { ll -> picked = if (picked != null) null else ll; true }
-            m.setStyle(Style.Builder().fromJson(MapStyle.json(arabic))) { s -> style = s; readView() }
+            m.setStyle(Style.Builder().fromJson(MapStyle.json(arabic))) { s -> style = s; readView(); idleView = view }
         }
     }
 
-    // ---- The grid for the view: fetched when the view leaves the one on hand, or needs finer points.
-    LaunchedEffect(view, layer.air) {
-        val v = view ?: return@LaunchedEffect
-        delay(300)
+    // ---- The grid for the view: fetched when the map comes to rest outside the one on hand, or close enough in that it
+    // needs finer points. (Map round 13) The picture on hand stays until the new one is ready; nothing says "loading"
+    // unless there is nothing to show yet.
+    LaunchedEffect(idleView, layer.air) {
+        val v = idleView ?: return@LaunchedEffect
+        if (grid != null) delay(450)
         val r = WeatherGrid.Region.around(v.south, v.west, v.north, v.east)
         val g0 = grid
-        if (g0 != null && g0.covers(r) && (!layer.air || g0.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
+        if (g0 != null && g0.serves(v.south, v.west, v.north, v.east, r.step * SERVE_COARSER) && (!layer.air || g0.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
         loading = true
-        val g = grids.get(r, layer.air)
-        loading = false
-        if (g != null) {
-            failed = false
-            if (!hourSet) { hour = g.hourIndex(Instant.now().epochSecond); hourSet = true }
-            grid = g
-        } else if (grid == null) failed = true
+        try {
+            val g = grids.get(r, layer.air)
+            if (g != null) { failed = false; grid = g } else if (grid == null) failed = true
+        } finally { loading = false }
+    }
+
+    LaunchedEffect(point, layer.air) {
+        val h = home
+        if (h != null && (!layer.air || h.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
+        val r = WeatherGrid.Region.around(point.latitude - HOME_REACH, point.longitude - HOME_REACH, point.latitude + HOME_REACH, point.longitude + HOME_REACH)
+        grids.get(r, layer.air)?.let { home = it }
     }
 
     // ---- (Round 11) The time bar's span: the radar's hours before the forecast's, on the rain layer. Hours count from the
     // grid's first (the hour now begins in), so the radar's are below zero.
-    val rad = radar.takeIf { layer == MapLayer.RAIN }
+    val rad = when (layer) { MapLayer.RAIN -> radar; MapLayer.CLOUDS -> clouds; else -> null }
     val t0 = grid?.time?.firstOrNull() ?: (Instant.now().epochSecond / 3600 * 3600)
     val lo = rad?.let { ((it.first - t0) / 3600f).coerceAtMost(0f) } ?: 0f
     val radarEnd = rad?.let { (it.last - t0) / 3600f } ?: Float.NEGATIVE_INFINITY
     // (The radar is shown up to its latest picture; after it, the forecast.)
     val onRadar = rad != null && hour <= radarEnd + 1f / 120f
     LaunchedEffect(rad == null) { if (rad == null && hour < 0f) hour = grid?.hourIndex(Instant.now().epochSecond) ?: 0f }
+    // (Round 12) The live moment: the latest radar or satellite picture of the layer, else the hour now.
+    val live = if (rad != null) radarEnd else (grid?.hourIndex(Instant.now().epochSecond) ?: 0f)
+    LaunchedEffect(followLive, live, grid != null) { if (followLive && grid != null) hour = live }
 
     // ---- The layer's picture, laid on the map under the roads, repainted as the hour or the layer changes.
     val hourQ = (if (playing) (hour * 2f).roundToInt() / 2f else (hour * 4f).roundToInt() / 4f).coerceAtLeast(0f)
-    LaunchedEffect(style, grid, layer, hourQ, radar) {
+    // (Map round 13) Laid where the view is: a grid fetched on the far side of the date line moves by a turn of the Earth.
+    val shift = grid?.let { g -> view?.let { v -> g.lonShiftFor((v.west + v.east) / 2) } } ?: 0.0
+    LaunchedEffect(style, grid, layer, hourQ, shift) {
         val s = style ?: return@LaunchedEffect; val g = grid ?: return@LaunchedEffect
-        val quad = LatLngQuad(LatLng(g.north, g.west), LatLng(g.north, g.east), LatLng(g.south, g.east), LatLng(g.south, g.west))
-        val bmp = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, hourQ, rainScale = radar?.scale) }
+        val w = g.west + shift; val e = g.east + shift
+        val quad = LatLngQuad(LatLng(g.north, w), LatLng(g.north, e), LatLng(g.south, e), LatLng(g.south, w))
+        val bmp = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, hourQ) }
         if (style !== s) return@LaunchedEffect
         val src = s.getSourceAs<ImageSource>(SRC)
         if (src == null) {
@@ -250,6 +282,12 @@ fun WeatherMapScreen(
         s.layers.filter { it.id.startsWith(RADAR) }.forEach { s.removeLayer(it) }
         s.sources.filter { it.id.startsWith(RADAR) }.forEach { s.removeSource(it) }
         val r = rad ?: return@LaunchedEffect
+        // (Map round 13) The picture under every frame, where the frames' own satellite does not see.
+        r.backdrop?.let { b ->
+            s.addSource(RasterSource("$RADAR-sb", TileSet("2.2.0", b).apply { maxZoom = 6f; attribution = r.credit }, r.tileSize))
+            s.addLayerBelow(RasterLayer("$RADAR-lb", "$RADAR-sb").withProperties(PropertyFactory.rasterOpacity(0f),
+                PropertyFactory.rasterFadeDuration(0f), PropertyFactory.rasterResampling("linear")), MapStyle.BELOW)
+        }
         r.frames.forEachIndexed { i, fr ->
             val tiles = TileSet("2.2.0", fr.tiles).apply { maxZoom = r.maxZoom; attribution = r.credit }
             s.addSource(RasterSource("$RADAR-s$i", tiles, r.tileSize))
@@ -262,6 +300,7 @@ fun WeatherMapScreen(
     LaunchedEffect(style, rad, radarIdx) {
         val s = style ?: return@LaunchedEffect; val r = rad
         if (r != null) for (i in r.frames.indices) s.getLayer("$RADAR-l$i")?.setProperties(PropertyFactory.rasterOpacity(if (i == radarIdx) 0.85f else 0f))
+        s.getLayer("$RADAR-lb")?.setProperties(PropertyFactory.rasterOpacity(if (radarIdx >= 0) 0.85f else 0f))
         s.getLayer(LYR)?.setProperties(PropertyFactory.rasterOpacity(if (radarIdx >= 0) 0f else 0.9f))
     }
 
@@ -327,7 +366,6 @@ fun WeatherMapScreen(
             // owner, 9 December 2026: after playing and pausing "I can't return to my current time". As the best apps do
             // (Apple's and Windy's maps): a Now button whenever the map is away from it, a Now mark on the bar, and a
             // touch near that mark lands on it.
-            val live = if (rad != null && layer == MapLayer.RAIN) radarEnd else (g?.hourIndex(Instant.now().epochSecond) ?: 0f)
             val atLive = abs(hour - live) < 0.05f
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -340,29 +378,34 @@ fun WeatherMapScreen(
                         else at.atZone(zone).dayOfWeek.getDisplayName(DayStyle.SHORT, f.locale) + " " + units.time(Instant.ofEpochSecond(at.epochSecond / 900 * 900), zone)
                     Text(title, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Color.White)
                     Text(near?.let { f.prayerNameShort(it.first, it.second.atZone(zone).toLocalDate()) + " · " + units.time(it.second, zone) }
-                        ?: stringResource(if (onRadar) (if (rad?.kind == Radar.Kind.SATELLITE) R.string.wx_map_sat_seen else R.string.wx_map_radar_seen) else if (rad != null) R.string.wx_map_rain_forecast else layer.label),
+                        ?: stringResource(if (layer == MapLayer.CLOUDS && rad != null) (if (onRadar) R.string.wx_map_clouds_seen else R.string.wx_map_clouds_forecast)
+                            else if (onRadar) (if (rad?.kind == Radar.Kind.SATELLITE) R.string.wx_map_sat_seen else R.string.wx_map_radar_seen) else if (rad != null) R.string.wx_map_rain_forecast else layer.label),
                         style = TextStyle(fontSize = 13.sp).merge(Tabular), color = if (near != null) Gold else Soft)
                 }
                 // (The layer's value at the place of the prayer times, at the moment shown: on the radar, what it is.)
                 if (!atLive) {
-                    NowChip { playing = false; hour = live }
+                    NowChip { playing = false; hour = live; followLive = true }
                     Spacer(Modifier.width(8.dp))
                 }
                 if (onRadar) RadarTag(rad?.kind == Radar.Kind.SATELLITE)
                 else if (g != null) {
-                    val here = layer.value(g, point.latitude, point.longitude, hour)
+                    val hg = home?.takeIf { !layer.air || it.has(WeatherGrid.Field.DUST) } ?: g
+                    // (Each grid counts hours from its own first: the same moment in the place's.)
+                    val hh = if (hg === g || g.time.isEmpty()) hour else hg.hourIndex(g.time[0] + (hour * 3600f).roundToLong())
+                    val here = layer.value(hg, point.latitude, point.longitude, hh)
                     Text(formatValue(layer, here, units), style = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Color.White)
                 }
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(stringResource(if (playing) R.string.wx_map_pause else R.string.wx_map_play), { playing = !playing }, light = true) { if (playing) drawPause(it) else drawPlay(it, rtl) }
+                RoundButton(stringResource(if (playing) R.string.wx_map_pause else R.string.wx_map_play), { playing = !playing; followLive = false }, light = true) { if (playing) drawPause(it) else drawPlay(it, rtl) }
                 Spacer(Modifier.width(10.dp))
-                TimeBar(g, hour, lo, radarEnd, rad?.kind == Radar.Kind.SATELLITE, prayers, zone, units, rtl, Modifier.weight(1f), live) { hour = it; playing = false }
+                TimeBar(g, hour, lo, radarEnd, rad?.kind == Radar.Kind.SATELLITE, prayers, zone, units, rtl, Modifier.weight(1f), live) { hour = it; playing = false; followLive = abs(it - live) < 0.05f }
             }
             Spacer(Modifier.height(10.dp))
-            // (The forecast rain is drawn in the picture's own colours where it has a known scale: the same key throughout.)
-            if (rad != null && (onRadar || rad.scale != null)) RadarLegend(rad, units, Modifier.padding(horizontal = 18.dp))
+            // (Map round 13) One key for the rain seen and forecast where the phone redraws the pictures in the map's own
+            // colours (EUMETSAT's); a radar drawn in its own colours says so while it is shown.
+            if (layer == MapLayer.RAIN && rad != null && onRadar && rad.scale == null) RadarLegend(rad, units, Modifier.padding(horizontal = 18.dp))
             else Legend(layer, units, Modifier.padding(horizontal = 18.dp))
             Spacer(Modifier.height(12.dp))
             // (Round 9) All six layers in one row of equal tabs, each its colours over a short name: the scrolling chips
@@ -378,10 +421,11 @@ fun WeatherMapScreen(
                     }
                 }
             }
-            Text(stringResource(R.string.wx_map_source) + (rad?.let { " " + stringResource(R.string.wx_map_radar_by, it.credit) } ?: ""), style = TextStyle(fontSize = 11.sp), color = Color(0x80FFFFFF), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp))
+            Text(stringResource(R.string.wx_map_source) + (rad?.let { " " + stringResource(if (layer == MapLayer.CLOUDS) R.string.wx_map_clouds_by else R.string.wx_map_radar_by, it.credit) } ?: "") +
+                " " + stringResource(R.string.wx_map_base_credit), style = TextStyle(fontSize = 11.sp), color = Color(0x80FFFFFF), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp))
         }
 
-        AnimatedVisibility(loading || failed, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 64.dp), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility((loading || failed) && grid == null, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 64.dp), enter = fadeIn(), exit = fadeOut()) {
             Text(stringResource(if (failed) R.string.wx_map_failed else R.string.wx_map_loading), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color.White,
                 modifier = Modifier.clip(CircleShape).background(Panel).padding(horizontal = 16.dp, vertical = 8.dp))
         }
@@ -389,6 +433,10 @@ fun WeatherMapScreen(
 }
 
 private const val SRC = "wx-src"
+/** (Map round 13) A grid up to this much coarser than a view would be fetched at still serves it (a little zoom asks nothing). */
+private const val SERVE_COARSER = 1.6
+/** How far about the place (degrees) its own fine points reach: some 50 points, 0.1° apart. */
+private const val HOME_REACH = 0.25
 private const val RADAR = "wx-radar"
 private const val LYR = "wx-layer"
 
@@ -451,7 +499,9 @@ private fun RadarLegend(r: Radar, units: WxUnits, modifier: Modifier) {
 }
 
 /** A place's point on the screen, for a view [v] drawn over [w]×[h] (Mercator, north up); null off the screen. */
-private fun screenOf(v: View, w: Float, h: Float, lat: Double, lon: Double): Offset? {
+private fun screenOf(v: View, w: Float, h: Float, lat: Double, lon0: Double): Offset? {
+    // (Map round 13) The place's longitude taken round the world to the view's (which may run past 180°).
+    val lon = lon0 + Math.round(((v.west + v.east) / 2 - lon0) / 360.0) * 360.0
     val x = ((lon - v.west) / (v.east - v.west) * w).toFloat()
     val yN = MapLayer.mercY(v.north); val yS = MapLayer.mercY(v.south)
     val y = ((yN - MapLayer.mercY(lat)) / (yN - yS) * h).toFloat()

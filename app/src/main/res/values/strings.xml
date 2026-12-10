@@ -1158,6 +1158,10 @@
     <string name="wx_map_radar_colours">Colours: the scale used by %1$s, light to heavy.</string>
     <string name="wx_map_radar_by">Rain seen: %1$s.</string>
     <string name="wx_map_source">Forecast: Open-Meteo. Dust and air: Copernicus CAMS. Drawn from a grid of forecast points.</string>
+    <string name="wx_map_clouds_seen">Clouds seen by satellite</string>
+    <string name="wx_map_clouds_forecast">Cloud forecast</string>
+    <string name="wx_map_clouds_by">Clouds seen: %1$s.</string>
+    <string name="wx_map_base_credit">Map: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors.</string>
     <string name="wx_map_unit_mmh">mm/h</string>
     <string name="wx_map_unit_inh">in/h</string>
     <string name="wx_map_unit_ug">µg/m³</string>

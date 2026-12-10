@@ -213,6 +213,7 @@ dependencies {
     // (0.36) The weather map: MapLibre (BSD-2), drawing OpenFreeMap's vector tiles (docs/PRIVACY.md); the weather layers
     // on it are drawn by Minhad itself from Open-Meteo's grid (ui/weather/map).
     implementation(libs.maplibre)
+    implementation(libs.okhttp)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

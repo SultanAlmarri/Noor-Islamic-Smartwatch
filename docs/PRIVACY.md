@@ -109,8 +109,9 @@ internet connection, the service you connect to sees your device's IP address.
    for each place, while the weather page is open. Turning the switch off deletes what was kept of the added places'
    weather and of the ensembles (the list of places stays until you remove the places).
    **The weather map** (on the weather page, with the switch on): to draw the weather over the area on screen, the
-   corners of that area and a grid of points across it (at least about 10 km apart) are sent to the same Open-Meteo
-   services, when the map card is shown and when you move the map, at most once an hour for the same area. The map
+   corners of that area and a grid of points across it (at least about 10 km apart, farther apart the farther out you
+   look, up to the whole world) are sent to the same Open-Meteo services, when the map card is shown and when the map
+   comes to rest after you move it, at most once an hour for the same area. The map
    itself (coastlines, borders, roads and place names) is loaded from OpenFreeMap (`tiles.openfreemap.org`), which,
    like any map service, learns which pieces of the map your device asks for (and so the area you look at) and your
    IP address. OpenFreeMap needs no account and sets no identifier. What comes back is kept on your device for up to
@@ -121,6 +122,12 @@ internet connection, the service you connect to sees your device's IP address.
    Canada's radar (`geo.weather.gc.ca`); in the Gulf, the Middle East, Africa, Europe and South Asia, EUMETSAT's
    satellite estimate of the rain (`view.eumetsat.int`). Each learns, as any map service does, the area you look at and
    your IP address; none needs an account or sets an identifier. Nothing is kept beyond the map's own short cache.
+   **The clouds seen on the map** (its clouds layer): the list of the latest pictures, and then the pictures of the area
+   on screen, are asked of EUMETSAT (`view.eumetsat.int`): its picture of the whole world from the ring of weather
+   satellites, and, where the place of your prayer times lies under Meteosat over the Indian Ocean (the Gulf, the Middle
+   East, Africa, Europe and South and Central Asia), that satellite's own pictures. EUMETSAT learns, as any map service
+   does, the area you look at and your IP address; it needs no account and sets no identifier. Nothing is kept beyond the
+   map's own short cache.
    **Fog and visibility** (the weather page's fog line and its Visibility page, with the switch on): Minhad picks, on
    your device, the nearest weather station of the German weather service's MOSMIX forecast (within about 50 km of the
    place your prayer times are for) and the nearest airports (up to three, within about 50 km). It then asks the German
@@ -339,8 +346,8 @@ Minhad · minhad.app@gmail.com
    ما دامت صفحة الطقس مفتوحة. وإيقاف المفتاح يحذف ما حُفظ من طقس الأماكن المضافة ومن المجموعات (وتبقى قائمة الأماكن
    حتى تحذفها).
    **خريطة الطقس** (في صفحة الطقس، والمفتاح مشغّل): لرسم الطقس فوق المنطقة الظاهرة على الشاشة تُرسَل حدود تلك المنطقة
-   وشبكة من النقاط فيها (يفصل بينها 10 كيلومترات على الأقل تقريبًا) إلى خدمات Open-Meteo نفسها، عند ظهور بطاقة الخريطة
-   وعند تحريك الخريطة، ومرة في الساعة على الأكثر للمنطقة نفسها. وتُحمَّل الخريطة نفسها (السواحل والحدود والطرق وأسماء
+   وشبكة من النقاط فيها (يفصل بينها 10 كيلومترات على الأقل تقريبًا، وتتباعد كلما ابتعدت بالنظر حتى العالم كله) إلى خدمات
+   Open-Meteo نفسها، عند ظهور بطاقة الخريطة وعندما تستقر الخريطة بعد تحريكها، ومرة في الساعة على الأكثر للمنطقة نفسها. وتُحمَّل الخريطة نفسها (السواحل والحدود والطرق وأسماء
    الأماكن) من OpenFreeMap (‏`tiles.openfreemap.org`)، وهي كأي خدمة خرائط تعرف أجزاء الخريطة التي يطلبها جهازك (ومن ثمّ
    المنطقة التي تنظر إليها) وعنوان IP لجهازك. ولا تتطلب OpenFreeMap حسابًا ولا تضع معرّفًا. ويُحفظ ما يصل على جهازك
    ساعة على الأكثر.
@@ -350,6 +357,11 @@ Minhad · minhad.app@gmail.com
    الخليج والشرق الأوسط وأفريقيا وأوروبا وجنوب آسيا تقدير المطر من الأقمار الصناعية لدى EUMETSAT (‏`view.eumetsat.int`).
    وكل منها، كأي خدمة خرائط، يعرف المنطقة التي تنظر إليها وعنوان IP لجهازك، ولا يتطلب أيٌّ منها حسابًا ولا يضع معرّفًا.
    ولا يُحفظ شيء بعد ذاكرة الخريطة المؤقتة القصيرة.
+   **السحب المرصودة على الخريطة** (طبقة السحب): تُطلب قائمة أحدث الصور ثم صور المنطقة الظاهرة على الشاشة من EUMETSAT
+   (‏`view.eumetsat.int`): صورتها للعالم كله من حلقة أقمار الطقس الصناعية، وصور القمر Meteosat فوق المحيط الهندي نفسه حيث
+   يقع المكان الذي تُحسب له مواقيت صلاتك تحته (الخليج والشرق الأوسط وأفريقيا وأوروبا وجنوب آسيا ووسطها). وتعرف EUMETSAT،
+   كأي خدمة خرائط، المنطقة التي تنظر إليها وعنوان IP لجهازك، ولا تتطلب حسابًا ولا تضع معرّفًا. ولا يُحفظ شيء بعد ذاكرة
+   الخريطة المؤقتة القصيرة.
    **الضباب ومدى الرؤية** (سطر الضباب في صفحة الطقس وصفحة «مدى الرؤية»، والمفتاح مشغّل): يختار منهاد على جهازك أقرب محطة
    أرصاد من محطات توقعات MOSMIX لهيئة الأرصاد الألمانية (في نطاق 50 كيلومترًا تقريبًا من المكان الذي تُحسب له مواقيت صلاتك)،
    وأقرب المطارات (حتى ثلاثة، في نطاق 50 كيلومترًا تقريبًا). ثم يطلب من هيئة الأرصاد الألمانية Deutscher Wetterdienst

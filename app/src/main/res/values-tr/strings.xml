@@ -1210,6 +1210,10 @@
     <string name="wx_map_radar_colours">Renkler: %1$s ölçeği, hafiften şiddetliye.</string>
     <string name="wx_map_radar_by">Gözlenen yağmur: %1$s.</string>
     <string name="wx_map_source">Tahmin: Open-Meteo. Toz ve hava kalitesi: Copernicus CAMS. Tahmin noktalarından oluşan bir ızgaradan çizilir.</string>
+    <string name="wx_map_clouds_seen">Uydunun gördüğü bulutlar</string>
+    <string name="wx_map_clouds_forecast">Bulut tahmini</string>
+    <string name="wx_map_clouds_by">Gözlenen bulutlar: %1$s.</string>
+    <string name="wx_map_base_credit">Harita: OpenFreeMap, © OpenMapTiles, © OpenStreetMap katkıda bulunanları.</string>
     <string name="wx_map_unit_mmh">mm/sa</string>
     <string name="wx_map_unit_inh">inç/sa</string>
     <string name="wx_map_unit_ug">µg/m³</string>

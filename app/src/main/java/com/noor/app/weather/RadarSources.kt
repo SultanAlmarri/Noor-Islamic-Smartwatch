@@ -2,6 +2,7 @@ package com.noor.app.weather
 
 import android.content.Context
 import android.util.Log
+import com.noor.app.ui.weather.map.MapTileLooks
 import com.noor.prayer.GeoPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,10 +35,15 @@ object RadarSources {
         val endpoint: String, val capabilities: String, val layer: String, val kind: Radar.Kind, val credit: String,
         val south: Double, val west: Double, val north: Double, val east: Double, val window: Duration, val maxZoom: Float,
         val scale: List<Pair<Float, Int>>? = null,
+        /** (Map round 13) How the phone redraws its tiles ([MapTileLooks]); null: as the source draws them. */
+        val look: MapTileLooks.Look? = null,
     ) {
         fun covers(p: GeoPoint) = p.latitude in south..north && p.longitude in west..east
-        fun tiles(time: Instant) = "$endpoint?service=WMS&version=1.3.0&request=GetMap&layers=$layer&styles=&format=image/png" +
-            "&transparent=true&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&time=$time"
+        fun tiles(time: Instant, look: MapTileLooks.Look? = this.look): String {
+            val url = "$endpoint?service=WMS&version=1.3.0&request=GetMap&layers=$layer&styles=&format=image/png" +
+                "&transparent=true&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&time=$time"
+            return if (look != null) MapTileLooks.mark(url, look) else url
+        }
     }
 
     /** In order of preference: a radar before a satellite's estimate. */
@@ -61,12 +67,43 @@ object RadarSources {
         // (Meteosat over the Indian Ocean, 45.5° E: the Gulf to India; its rain rate every 15 minutes.)
         Wms("https://view.eumetsat.int/geoserver/wms",
             "https://view.eumetsat.int/geoserver/msg_iodc/h63/ows?service=WMS&version=1.3.0&request=GetCapabilities",
-            "msg_iodc:h63", Radar.Kind.SATELLITE, EUMETSAT, -60.0, 20.0, 60.0, 110.0, Duration.ofHours(3), 8f, H_SAF),
+            "msg_iodc:h63", Radar.Kind.SATELLITE, EUMETSAT, -60.0, 20.0, 60.0, 110.0, Duration.ofHours(3), 8f, H_SAF, MapTileLooks.Look.HSAF_RAIN),
         // (Meteosat at 0°: Europe and Africa.)
         Wms("https://view.eumetsat.int/geoserver/wms",
             "https://view.eumetsat.int/geoserver/msg_fes/h60b/ows?service=WMS&version=1.3.0&request=GetCapabilities",
-            "msg_fes:h60b", Radar.Kind.SATELLITE, EUMETSAT, -60.0, -45.0, 62.0, 20.0, Duration.ofHours(3), 8f, H_SAF),
+            "msg_fes:h60b", Radar.Kind.SATELLITE, EUMETSAT, -60.0, -45.0, 62.0, 20.0, Duration.ofHours(3), 8f, H_SAF, MapTileLooks.Look.HSAF_RAIN),
     )
+
+    /**
+     * (Map round 13, the owner, 10 December 2026: "clouds look like clouds") The clouds as satellites see them, in
+     * infrared (day and night alike), redrawn on the phone as white cloud over the map ([MapTileLooks]):
+     * EUMETSAT's picture of the whole world from the ring of weather satellites (Meteosat, GOES, Himawari), every three
+     * hours; and where the place of the prayer times is under Meteosat over the Indian Ocean (45.5° E: the Gulf, the Middle
+     * East, Africa, Europe, South and Central Asia), that satellite's own pictures every 15 minutes, over the world's.
+     */
+    internal val WORLD_CLOUDS = Wms("https://view.eumetsat.int/geoserver/wms",
+        "https://view.eumetsat.int/geoserver/mumi/worldcloudmap_ir108/ows?service=WMS&version=1.3.0&request=GetCapabilities",
+        "mumi:worldcloudmap_ir108", Radar.Kind.SATELLITE, EUMETSAT_DATA, -85.0, -180.0, 85.0, 180.0, Duration.ofHours(12), 6f, look = MapTileLooks.Look.CLOUDS)
+    internal val IODC_CLOUDS = Wms("https://view.eumetsat.int/geoserver/wms",
+        "https://view.eumetsat.int/geoserver/msg_iodc/ir108/ows?service=WMS&version=1.3.0&request=GetCapabilities",
+        "msg_iodc:ir108", Radar.Kind.SATELLITE, EUMETSAT_DATA, -MapTileLooks.IODC_LAT, MapTileLooks.IODC_WEST, MapTileLooks.IODC_LAT, MapTileLooks.IODC_EAST,
+        Duration.ofHours(3), 7f, look = MapTileLooks.Look.CLOUDS_IODC)
+
+    /** The clouds seen for [point] ([WORLD_CLOUDS], [IODC_CLOUDS]), or null if neither answers. */
+    suspend fun clouds(point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
+        val now = Instant.now()
+        val world = runCatching { times(http(WORLD_CLOUDS.capabilities), WORLD_CLOUDS.layer) }
+            .onFailure { Log.i(TAG, "clouds: ${it.message}") }.getOrDefault(emptyList())
+        if (MapTileLooks.iodcShare(point.longitude, point.latitude) >= 0.5f) {
+            val r = runCatching { radar(IODC_CLOUDS, times(http(IODC_CLOUDS.capabilities), IODC_CLOUDS.layer), now) }
+                .onFailure { Log.i(TAG, "clouds iodc: ${it.message}") }.getOrNull()
+            if (r != null) {
+                val back = world.lastOrNull { !it.isAfter(now) }?.let { WORLD_CLOUDS.tiles(it, MapTileLooks.Look.CLOUDS_AROUND_IODC) }
+                return@withContext Radar(r.frames, r.maxZoom, r.credit, r.tileSize, r.kind, r.scale, backdrop = back)
+            }
+        }
+        radar(WORLD_CLOUDS, world, now)
+    }
 
     /** The rain map for [point], or null where no source may be used there (or none answers). */
     suspend fun load(@Suppress("UNUSED_PARAMETER") context: Context, point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
@@ -120,6 +157,7 @@ object RadarSources {
 
     /** The credit EUMETSAT's data policy asks for: "Contains modified EUMETSAT [data/product] [year]". */
     private val EUMETSAT get() = "Contains modified EUMETSAT H SAF data ${java.time.Year.now()}"
+    private val EUMETSAT_DATA get() = "Contains modified EUMETSAT data ${java.time.Year.now()}"
 
 
     /** At most this many pictures in an animation (every source's tiles are fetched for each). */

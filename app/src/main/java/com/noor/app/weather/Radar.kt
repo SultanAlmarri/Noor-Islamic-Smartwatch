@@ -25,6 +25,11 @@ class Radar(
      * picture; null where it is not known (the key then says the colours are the source's own).
      */
     val scale: List<Pair<Float, Int>>? = null,
+    /**
+     * (Map round 13) A picture shown under every frame, where the frames' own source does not reach (the clouds: the
+     * world's picture around Meteosat's over the Indian Ocean); null for none.
+     */
+    val backdrop: String? = null,
 ) {
     enum class Kind { RADAR, SATELLITE }
 

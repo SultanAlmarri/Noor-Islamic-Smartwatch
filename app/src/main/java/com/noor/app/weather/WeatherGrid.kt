@@ -16,6 +16,7 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -44,10 +45,40 @@ class WeatherGrid(
     /** The fractional hour of [epochSec] in [time], clamped. */
     fun hourIndex(epochSec: Long): Float = if (time.size < 2) 0f else ((epochSec - time[0]) / 3600f).coerceIn(0f, (time.size - 1).toFloat())
 
+    /**
+     * (Map round 13) [lon] moved by whole turns of the Earth into the grid's own span where it can be: the map's
+     * longitudes run on past 180° (a view across the date line) while the touch and the place give them from −180° to 180°.
+     */
+    fun wrapLon(lon: Double): Double {
+        if (lon >= west - 1e-9 && lon <= east + 1e-9) return lon
+        val k = Math.floor((lon - west) / 360.0)
+        val x = lon - k * 360.0
+        return if (x <= east + 1e-9) x else lon
+    }
+
+    /** The whole turns (a multiple of 360°) to add to the grid's longitudes to bring its middle nearest [centerLon]. */
+    fun lonShiftFor(centerLon: Double): Double = Math.round((centerLon - (west + east) / 2) / 360.0) * 360.0
+
+    /**
+     * (Map round 13) Whether this grid can stand for a view from [s],[w] to [n],[e] (longitudes may run past 180°) that
+     * would be fetched at [wantStep]: it covers the whole view, whole turns of the Earth apart allowed, and its points are
+     * no farther apart than asked (a finer grid from a closer look serves a wider look as long as it covers it).
+     */
+    fun serves(s: Double, w: Double, n: Double, e: Double, wantStep: Double): Boolean {
+        if (step > wantStep + 1e-9) return false
+        // (Up to ±85°, the map's edge, or the lattice's last row short of the poles: a coarse world grid's rows stop at
+        // 84° when 12° apart, and the sliver beyond is left.)
+        val sMin = maxOf(-85.0, Math.ceil(-90.0 / step - 1e-9) * step); val nMax = minOf(85.0, Math.floor(90.0 / step + 1e-9) * step)
+        if (s.coerceAtLeast(sMin) < south - 1e-9 || n.coerceAtMost(nMax) > north + 1e-9) return false
+        if (e - w >= 360.0 - 1e-9) return east - west >= 360.0 - step - 1e-9
+        val w1 = wrapLon(w)
+        return w1 >= west - 1e-9 && w1 + (e - w) <= east + 1e-9
+    }
+
     /** [f] at a place and moment, straight between the four points and the two hours around it; NaN outside the grid. */
     fun sample(f: Field, lat: Double, lon: Double, hour: Float): Float {
         val v = fields[f] ?: return Float.NaN
-        val y = (lat - south) / step; val x = (lon - west) / step
+        val y = (lat - south) / step; val x = (wrapLon(lon) - west) / step
         if (y < 0 || x < 0 || y > rows - 1 || x > cols - 1) return Float.NaN
         val r0 = floor(y).toInt().coerceAtMost(rows - 2); val c0 = floor(x).toInt().coerceAtMost(cols - 2)
         val fy = (y - r0).toFloat(); val fx = (x - c0).toFloat()
@@ -87,6 +118,20 @@ class WeatherGrid(
         }
     }
 
+    /**
+     * (Map round 13) [f] at every point (rows from the south, each from the west) at [hour], straight between the two hours
+     * around it; for the map's picture, which curves between the points itself. Null if the grid has no [f].
+     */
+    fun pointsAt(f: Field, hour: Float): FloatArray? {
+        val v = fields[f] ?: return null
+        val n = rows * cols
+        val t0 = hour.toInt().coerceIn(0, hours - 1); val t1 = (t0 + 1).coerceAtMost(hours - 1); val ft = (hour - t0).coerceIn(0f, 1f)
+        return FloatArray(n) { i ->
+            val a = v[t0 * n + i]; val b = v[t1 * n + i]
+            if (a.isNaN()) b else if (b.isNaN()) a else a + (b - a) * ft
+        }
+    }
+
     fun windSpeed(lat: Double, lon: Double, hour: Float): Float =
         hypot(sample(Field.WIND_U, lat, lon, hour), sample(Field.WIND_V, lat, lon, hour))
 
@@ -97,31 +142,51 @@ class WeatherGrid(
     }
 
     /** Whether this grid covers [r] at least as finely as it asks. */
-    fun covers(r: Region): Boolean = r.step >= step - 1e-9 && r.south >= south - 1e-9 && r.west >= west - 1e-9 &&
-        r.north <= north + 1e-9 && r.east <= east + 1e-9
+    fun covers(r: Region): Boolean = r.step >= step - 1e-9 && r.south >= south - 1e-9 && r.north <= north + 1e-9 &&
+        wrapLon(r.west).let { w -> w >= west - 1e-9 && w + (r.east - r.west) <= east + 1e-9 }
 
     /** A region to fetch: its south-west corner and spacing snapped to a fixed lattice, so nearby views share a grid. */
     class Region(val south: Double, val west: Double, val step: Double, val rows: Int, val cols: Int) {
         val north get() = south + step * (rows - 1)
         val east get() = west + step * (cols - 1)
+        val points get() = rows * cols
         val key get() = String.format(Locale.ROOT, "%.3f_%.3f_%.3f_%d_%d", south, west, step, rows, cols)
 
         companion object {
-            /** The most points asked for at once: Open-Meteo counts each point as one call (10 000 a day are free). */
-            const val MAX_SIDE = 15
-            private val STEPS = doubleArrayOf(0.1, 0.15, 0.25, 0.4, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0)
+            /**
+             * (Map round 13) The most points asked for at once. Open-Meteo counts each point as one call, and its free
+             * service allows 600 a minute, 5 000 an hour and 10 000 a day from one address (its X-RateLimit headers and
+             * terms, checked 10 December 2026): a view's grid stays well under a minute's worth.
+             */
+            const val MAX_POINTS = 300
+            /** The lattice's spacings (degrees), finest first: never closer than about 10 km (docs/PRIVACY.md). */
+            val STEPS = doubleArrayOf(0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.5, 9.0, 10.0, 12.0, 15.0, 18.0, 20.0)
+            /** The margin fetched beyond each side of the view, as a share of the view (a small move needs nothing new). */
+            const val MARGIN = 0.1
 
-            /** The grid that holds the view from [s],[w] to [n],[e] (with a margin) in at most [MAX_SIDE] points a side. */
-            fun around(s: Double, w: Double, n: Double, e: Double): Region {
-                val padLat = (n - s) * 0.12; val padLon = (e - w) * 0.12
-                val s1 = (s - padLat).coerceAtLeast(-85.0); val n1 = (n + padLat).coerceAtMost(85.0)
-                val w1 = w - padLon; val e1 = e + padLon
-                val span = maxOf(n1 - s1, e1 - w1)
-                val step = STEPS.firstOrNull { span / it <= MAX_SIDE - 1 } ?: STEPS.last()
-                val south = floor(s1 / step) * step; val west = floor(w1 / step) * step
-                val rows = (ceil((n1 - south) / step).toInt() + 1).coerceIn(2, MAX_SIDE)
-                val cols = (ceil((e1 - west) / step).toInt() + 1).coerceIn(2, MAX_SIDE)
-                return Region(south, west, step, rows, cols)
+            /**
+             * (Map round 13, the owner, 10 December 2026: "the weather only covers a square around my place") The grid that
+             * holds the view from [s],[w] to [n],[e] (with a margin), as finely as [maxPoints] allow: coarse over the whole
+             * world, fine close in. Longitudes may run past ±180° (a view across the date line, or the world's copies side
+             * by side): a view wider than the Earth takes the Earth once, centred on it. Latitudes stop at ±85°, as the map.
+             */
+            fun around(s: Double, w: Double, n: Double, e: Double, maxPoints: Int = MAX_POINTS): Region {
+                val padLat = (n - s) * MARGIN; val padLon = (e - w) * MARGIN
+                val s1 = (s - padLat).coerceIn(-85.0, 84.0); val n1 = (n + padLat).coerceIn(s1 + 0.1, 85.0)
+                var w1 = w - padLon; var e1 = e + padLon
+                if (e1 - w1 >= 360.0) { val c = (w + e) / 2; w1 = c - 180.0; e1 = c + 180.0 }
+                for (step in STEPS) {
+                    var south = floor(s1 / step) * step
+                    if (south < -90.0 - 1e-9) south += step
+                    var rows = ceil((n1 - south) / step - 1e-9).toInt() + 1
+                    while (rows > 2 && south + (rows - 1) * step > 90.0 + 1e-9) rows--
+                    val west = floor(w1 / step) * step
+                    // (A whole Earth is one turn: its last column is its first again, so it joins up on the map.)
+                    val cols = if (e1 - w1 >= 360.0 - 1e-9) (360.0 / step).roundToInt() + 1 else ceil((e1 - west) / step - 1e-9).toInt() + 1
+                    if (rows.coerceAtLeast(2) * cols.coerceAtLeast(2) <= maxPoints || step == STEPS.last())
+                        return Region(south, west, step, rows.coerceAtLeast(2), cols.coerceAtLeast(2))
+                }
+                error("unreachable")
             }
         }
     }
@@ -198,23 +263,29 @@ class WeatherGrids(private val context: Context) {
     /** A grid that covers [r] (kept or fetched), with the air when [air]; null if none could be had. */
     suspend fun get(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lock.withLock {
         val now = System.currentTimeMillis() / 1000
-        fun fresh(g: WeatherGrid) = now - g.fetchedAt < KEEP_SECONDS && (!air || g.has(WeatherGrid.Field.DUST))
+        fun fresh(g: WeatherGrid) = now - g.fetchedAt < keepFor(g.step) && (!air || g.has(WeatherGrid.Field.DUST))
         memory.values.firstOrNull { it.covers(r) && fresh(it) }?.let { return@withLock it }
+        val file = File(dir, r.key + (if (air) "_a" else "") + ".json")
+        withContext(Dispatchers.IO) { runCatching { parsed(JSONObject(file.readText()), r).takeIf { fresh(it) } }.getOrNull() }?.let { g ->
+            memory[r.key] = g; trimMemory(); return@withLock g
+        }
+        // (Map round 13) Within Open-Meteo's free limits, counted here as it counts them (a point a call): past a minute's
+        // share the fetch waits (the map keeps its picture meanwhile; a newer view cancels the wait); past an hour's share
+        // nothing more is asked until it frees.
+        if (!GridBudget.take(FORECAST_HOST, r.points)) { Log.i(TAG, "grid: the hour's share of Open-Meteo is spent"); return@withLock null }
+        val airOk = air && GridBudget.take(AIR_HOST, r.points)
         withContext(Dispatchers.IO) {
-            val file = File(dir, r.key + (if (air) "_a" else "") + ".json")
             runCatching {
-                val o = JSONObject(file.readText())
-                parsed(o, r).takeIf { fresh(it) }
-            }.getOrNull() ?: runCatching {
                 val lats = StringBuilder(); val lons = StringBuilder()
                 for (i in 0 until r.rows) for (j in 0 until r.cols) {
                     if (lats.isNotEmpty()) { lats.append(','); lons.append(',') }
                     lats.append(String.format(Locale.ROOT, "%.3f", r.south + i * r.step))
                     lons.append(String.format(Locale.ROOT, "%.3f", normLon(r.west + j * r.step)))
                 }
+                // (Sent in the request's body: a view's few hundred points make an address longer than servers take.)
                 val at = "latitude=$lats&longitude=$lons&timeformat=unixtime&forecast_hours=$HOURS"
-                val f = http("https://api.open-meteo.com/v1/forecast?$at&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m")
-                val a = if (air) runCatching { http("https://air-quality-api.open-meteo.com/v1/air-quality?$at&hourly=dust,us_aqi") }
+                val f = http("https://$FORECAST_HOST/v1/forecast", "$at&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m")
+                val a = if (airOk) runCatching { http("https://$AIR_HOST/v1/air-quality", "$at&hourly=dust,us_aqi") }
                     .onFailure { Log.i(TAG, "grid air: ${it.message}") }.getOrNull() else null
                 val o = JSONObject().put("fetchedAt", now).put("forecast", f).put("air", a ?: "")
                 // (Bug hunt, 9 Dec 2026) The switch turned off while the answer was on its way: nothing is kept.
@@ -225,22 +296,24 @@ class WeatherGrids(private val context: Context) {
                 file.writeText(o.toString())
                 parsed(o, r)
             }.onFailure { Log.i(TAG, "grid: ${it.message}") }.getOrNull()
-        }?.also { g ->
-            memory[r.key] = g
-            while (memory.size > 4) memory.remove(memory.keys.first())
-        }
+        }?.also { g -> memory[r.key] = g; trimMemory() }
     }
+
+    private fun trimMemory() { while (memory.size > 6) memory.remove(memory.keys.first()) }
 
     private fun parsed(o: JSONObject, r: WeatherGrid.Region) =
         WeatherGrid.parse(o.getString("forecast"), o.optString("air").ifBlank { null }, r.south, r.west, r.step, r.rows, r.cols, o.getLong("fetchedAt"))
 
-    private fun http(url: String): String {
+    private fun http(url: String, form: String): String {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 12_000; readTimeout = 25_000
             setRequestProperty("User-Agent", WeatherRepository.USER_AGENT)
             setRequestProperty("Accept-Encoding", "gzip")
+            requestMethod = "POST"; doOutput = true
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
         }
         try {
+            c.outputStream.use { it.write(form.toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
             if (code !in 200..299) throw java.io.IOException("HTTP $code")
             val raw = c.inputStream
@@ -253,9 +326,43 @@ class WeatherGrids(private val context: Context) {
         private const val TAG = "NoorWeather"
         const val HOURS = 49
         const val KEEP_SECONDS = 3600L
-        const val KEEP_FILES = 6
+        /** (Map round 13) The world's coarse grids (2° apart and more) change little in three hours: kept that long. */
+        fun keepFor(step: Double): Long = if (step >= 2.0) 3 * KEEP_SECONDS else KEEP_SECONDS
+        const val KEEP_FILES = 16
+        const val FORECAST_HOST = "api.open-meteo.com"
+        const val AIR_HOST = "air-quality-api.open-meteo.com"
         fun normLon(l: Double): Double = ((l + 540.0) % 360.0) - 180.0
         @Volatile private var shared: WeatherGrids? = null
         fun of(context: Context): WeatherGrids = shared ?: synchronized(this) { shared ?: WeatherGrids(context.applicationContext).also { shared = it } }
     }
+}
+
+/**
+ * (Map round 13) The calls the map has made to each Open-Meteo service in the last hour, kept below the free service's
+ * limits for one address (600 a minute, 5 000 an hour; each point is one call): [take] waits for a minute's share, and
+ * refuses past an hour's.
+ */
+internal object GridBudget {
+    const val PER_MINUTE = 540
+    const val PER_HOUR = 4500
+    private val spent = HashMap<String, ArrayDeque<LongArray>>()
+
+    /** Whether [n] calls to [host] may be made at [nowMs], and if so, counts them; null: wait and ask again. */
+    @Synchronized internal fun tryTake(host: String, n: Int, nowMs: Long): Boolean? {
+        val q = spent.getOrPut(host) { ArrayDeque() }
+        while (q.isNotEmpty() && nowMs - q.first()[0] >= 3_600_000L) q.removeFirst()
+        if (q.sumOf { it[1] } + n > PER_HOUR) return false
+        if (q.filter { nowMs - it[0] < 60_000L }.sumOf { it[1] } + n > PER_MINUTE) return null
+        q.addLast(longArrayOf(nowMs, n.toLong()))
+        return true
+    }
+
+    suspend fun take(host: String, n: Int): Boolean {
+        while (true) {
+            tryTake(host, n, System.currentTimeMillis())?.let { return it }
+            kotlinx.coroutines.delay(2_000)
+        }
+    }
+
+    @Synchronized internal fun reset() = spent.clear()
 }

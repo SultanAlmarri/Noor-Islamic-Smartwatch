@@ -1267,6 +1267,10 @@
     <string name="wx_map_radar_colours">Цвета: шкала %1$s, от слабого к сильному.</string>
     <string name="wx_map_radar_by">Наблюдаемый дождь: %1$s.</string>
     <string name="wx_map_source">Прогноз: Open-Meteo. Пыль и воздух: Copernicus CAMS. Построено по сетке точек прогноза.</string>
+    <string name="wx_map_clouds_seen">Облака по данным спутника</string>
+    <string name="wx_map_clouds_forecast">Прогноз облачности</string>
+    <string name="wx_map_clouds_by">Наблюдаемые облака: %1$s.</string>
+    <string name="wx_map_base_credit">Карта: OpenFreeMap, © OpenMapTiles, © участники OpenStreetMap.</string>
     <string name="wx_map_unit_mmh">мм/ч</string>
     <string name="wx_map_unit_inh">дюйм/ч</string>
     <string name="wx_map_unit_ug">мкг/м³</string>
