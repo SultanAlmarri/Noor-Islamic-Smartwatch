@@ -751,9 +751,12 @@ fun TodayContent(
     // the cards pass under it, the way back (sharp, never faded) and the place's name where it stood.
     val wxPinFrom = with(LocalDensity.current) { (home.heroHeight * 0.3f).toPx() }
     val wxPinSpan = with(LocalDensity.current) { 56.dp.toPx() }
-    if (wxOpenTarget && wxOn) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(top + 60.dp)
+    // (10 December 2026, seen on the emulator) Solid down to the sky line's bottom, then a 20 dp fade: it ended 6 dp
+    // under the controls, already half clear beside them, so the cards' words showed faintly around the place's name.
+    val shadeSolid = (lineTop + SkyBar.TOUCH) / (lineTop + SkyBar.TOUCH + 20.dp)
+    if (wxOpenTarget && wxOn) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(lineTop + SkyBar.TOUCH + 20.dp)
         .graphicsLayer { alpha = ((scroll.value - wxPinFrom) / wxPinSpan).coerceIn(0f, 1f) }
-        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xF20A1426), Color(0xD90A1426), Color(0x000A1426)))))
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color(0xFF0A1426), shadeSolid to Color(0xFF0A1426), 1f to Color(0x000A1426))))
     // (10 December 2026) The sky line's start, fixed over the page in both: one switch for both ways (SkyBar.kt), the
     // degrees turning into the way back to the prayers within the one capsule, on the sky line's centre (the place's
     // capsule's and the du'a sign's: it was 7 dp above them). On the weather, the place's name right after it.
