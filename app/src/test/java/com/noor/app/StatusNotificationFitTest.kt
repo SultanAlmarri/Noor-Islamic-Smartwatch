@@ -587,7 +587,7 @@ class StatusNotificationFitTest {
                 val ctx = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = scale })
                 val c = StatusNotification.content(usual, s, now, false)
                 assertEquals("Maghrib", c.prayer)
-                val n = StatusNotification.buildLive(ctx, app, c, now, Formatter(false, Numerals.WESTERN, s.timeFormat))
+                val n = StatusNotification.buildLive(ctx, app, c, now, Formatter(false, Numerals.WESTERN, s.timeFormat), nowBar = true)
                 val title = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)!!
                 // (0.35: an ordinary space between the name and the time; until 0.35 a thin one in this form.)
                 assertTrue(title.toString(), title.toString().contains("Maghrib " + c.time.substringBefore(' ')) && !title.toString().contains("PM"))

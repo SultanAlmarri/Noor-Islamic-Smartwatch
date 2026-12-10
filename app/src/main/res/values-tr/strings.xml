@@ -1042,10 +1042,6 @@
     <string name="w035_exact_note">Tam zamanlı alarmlar olmadan widget dakikayı biraz geç değiştirebilir.</string>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">Hava</string>
-    <string name="wx_tab_off_title">Gerçek hava durumu kapalı</string>
-    <string name="wx_tab_off_body">Namaz vakitlerinizin hesaplandığı yerin tahminini görmek ve ana ekrandaki gökyüzünün gerçek bulutları, yağmuru, sisi ve tozu izlemesi için açın. Yerin konumu, yaklaşık 5 km\'ye yuvarlanarak Open-Meteo\'ya gönderilir; ayrıntılar Ayarlar › Gizlilik politikası bölümünde.</string>
-    <string name="wx_tab_turn_on">Aç</string>
-    <string name="wx_tab_not_now">Şimdi değil</string>
     <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
     <string name="lang_beta">Beta</string>
     <string name="dua_english_translation">İngilizce çeviri</string>
@@ -1352,20 +1348,9 @@
     <string name="wxa_kind_fog">Sis ve düşük görüş</string>
     <string name="wxa_kind_heat">Aşırı sıcak</string>
     <string name="wxa_kind_wind">Kuvvetli rüzgâr</string>
-    <string name="wxw_title">Resmî uyarılar</string>
     <string name="wxw_official">Resmî uyarı</string>
-    <string name="wxw_none">Yürürlükte uyarı yok</string>
     <string name="wxw_checked">%1$s · son kontrol %2$s</string>
     <string name="wxw_checked_at">Son kontrol %1$s</string>
-    <string name="wxw_elsewhere">%1$s genelinde başka yerlerde yürürlükteki uyarılar: %2$s</string>
-    <string name="wxw_checking">%1$s kontrol ediliyor…</string>
-    <string name="wxw_no_data">Resmî uyarılar: veri yok</string>
-    <string name="wxw_no_data_unreached">%1$s kaynağına ulaşılamadı. Bu, uyarı olmadığı anlamına gelmez.</string>
-    <string name="wxw_no_data_partial">%1$s akışının bir kısmı okunamadı. Bu, uyarı olmadığı anlamına gelmez.</string>
-    <string name="wxw_no_data_stale">%1$s akışı haftalardır güncellenmedi; bu yüzden bugün hakkında bir şey söylemiyor.</string>
-    <string name="wxw_open">%1$s web adresini kopyala</string>
-    <string name="wxw_link_copied">Web adresi kopyalandı: %1$s</string>
-    <string name="wxw_link_only">BAE’nin resmî hava durumu uyarılarını %1$s yayımlar.</string>
     <string name="wxw_from_until">Başlangıç %1$s, bitiş %2$s</string>
     <string name="wxw_from">Başlangıç: %1$s</string>
     <string name="wxw_until">Bitiş: %1$s</string>

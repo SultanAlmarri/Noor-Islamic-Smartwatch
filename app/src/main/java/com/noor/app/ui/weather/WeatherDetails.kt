@@ -659,7 +659,7 @@ private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, 
         }
         Detail.WIND -> if (day == r.today) Card(padding = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Compass(r.windFrom, qibla, 96.dp)
+                Compass(r.windFrom, 104.dp, units.f)
                 Spacer(Modifier.width(16.dp))
                 val s = day.atStartOfDay(zone).toEpochSecond()
                 val g = (0..23).map { s + it * 3600L }.maxByOrNull { h.at(h.gusts, it).let { v -> if (v.isNaN()) -1f else v } }

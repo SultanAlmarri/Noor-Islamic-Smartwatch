@@ -365,7 +365,8 @@ object OfficialWarnings {
                 val told = seen(context)
                 val fresh = toTell(newOnes(r, told.keys, now))
                 remember(told, fresh, shown(r, now).map { it.id }.toSet(), now)
-                runCatching { save(context, _report.value, told) }
+                // (Bug hunt, 9 Dec 2026) Not kept if the switch was turned off meanwhile ([clear] waits for this lock).
+                if (app.container.settings.current().realWeather) runCatching { save(context, _report.value, told) }
                 fresh
             }
         }

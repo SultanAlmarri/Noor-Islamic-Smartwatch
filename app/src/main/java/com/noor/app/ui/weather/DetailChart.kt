@@ -210,6 +210,9 @@ internal fun DayChart(
                     if (!c.pressed) break
                     onSel(frac(c.position.x)); c.consume()
                 }
+                // (The owner, 10 Dec 2026: "when I let go of the screen, they don't go back to the current position") Let go,
+                // the chart reads now again.
+                onSel(null)
             }
         }) {
             val wDp = maxWidth

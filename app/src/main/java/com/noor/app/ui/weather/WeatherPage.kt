@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -193,11 +194,14 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         Text("↑" + units.temp(hi) + "  ↓" + units.temp(lo) + "   " + stringResource(R.string.wx_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
             style = TextStyle(fontSize = 16.sp, shadow = shadow).merge(Tabular), color = Sky.OnSkySecondary)
         AnimatedVisibility(away) {
-            Row(Modifier.padding(top = 10.dp).clip(CircleShape).background(Color(0x40081530)).border(0.75.dp, GlassEdge, CircleShape)
-                .clickable(role = Role.Button, onClick = onNow).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            // (The owner, 10 Dec 2026: "the button to go back now is like slightly covered and blurred") Solid, not faint glass:
+            // it lay over the land, its words sand on sand. The way back to now is a clear button of its own.
+            Row(Modifier.padding(top = 10.dp).clip(CircleShape).background(Color(0xE60B1527)).border(0.75.dp, Color(0x33FFFFFF), CircleShape)
+                .clickable(role = Role.Button, onClick = onNow).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.wx_scrub_pill, units.time(at, zone)), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Sky.OnSky)
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.wx_now) + " ›", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFF1E1B8))
+                Text(stringResource(R.string.wx_now) + " ›", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFF0B1527),
+                    modifier = Modifier.clip(CircleShape).background(Color(0xFFF1E1B8)).padding(horizontal = 12.dp, vertical = 4.dp))
             }
         }
     }
@@ -318,7 +322,9 @@ fun WeatherCards(
     // (Round 10) Every card opens a page of its own.
     var opened by remember(r.today) { mutableStateOf<Opened?>(null) }
     val open: (Detail, LocalDate) -> Unit = { d, day -> opened = Opened(d, day) }
-    opened?.let { o -> DetailSheet(o, r, units, point, qibla, hijriAdjust, onDay = { day -> opened = o.copy(day = day) }, onClose = { opened = null }, onFindMoon = onOpenMoon) }
+    val moonAsked by WeatherNav.openMoon
+    androidx.compose.runtime.LaunchedEffect(moonAsked) { if (moonAsked) { opened = Opened(Detail.MOON, r.today); WeatherNav.openMoon.value = false } }
+    opened?.let { o -> DetailSheet(o, r, units, point, qibla, hijriAdjust, onDay = { day -> opened = o.copy(day = day) }, onClose = { opened = null }, onFindMoon = null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The order the best apps agree on (their real screens, round 6 of the brief): what is coming that matters
         // first, and only when it does (Google's "Rain starting soon", CARROT's and Mercury's next rain, the warnings);
@@ -704,7 +710,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
             }
             ConfidenceLine(r, units, d.date, Modifier.padding(start = 16.dp + 84.dp, end = 16.dp))
         }
-        if (days.size > 8) Text(if (all) stringResource(R.string.wx_fewer) else stringResource(R.string.wx_15d, f.number(days.size - 1)), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1E1B8),
+        if (days.size > 8) Text(if (all) stringResource(R.string.wx_fewer) else stringResource(R.string.wx_15d, f.number(days.count { !it.yesterday })), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1E1B8),
             modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { all = !all }.padding(16.dp), textAlign = TextAlign.Center)
     }
 }
@@ -1041,11 +1047,11 @@ private fun Details(r: WeatherReading, units: WxUnits, qibla: Double, onOpen: (D
                 Spark(uvDay, 0f, top, Brush.verticalGradient(UV_COLORS.reversed()), Color(0x40F2D64B), t(a), t(b),
                     nowAt = ((now - a).toFloat() / (b - a)).takeIf { it in 0f..1f })
             }
-            // Wind: its speed large and in words; a small compass (the Kaaba on the rim) beside the gusts.
+            // Wind: its speed large and in words; a small compass beside the gusts.
             Tile(stringResource(R.string.wx_wind), Glyph.WIND, units.speed(r.wind), stringResource(speedUnit(units)), stringResource(BFT[beaufort(r.wind)]),
                 stringResource(R.string.wx_wind_from, compassWord(r.windFrom)), m, { onOpen(Detail.WIND) }) {
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Compass(r.windFrom, qibla, 56.dp)
+                    Compass(r.windFrom, 64.dp, units.f)
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(stringResource(R.string.wx_gusts), style = TextStyle(fontSize = 12.sp), color = Label)
@@ -1179,25 +1185,41 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
     }
 }
 
-/** A small compass: the arrow the way the wind blows, the Kaaba on the rim at the Qibla's bearing. Never mirrored. */
+/**
+ * The wind's compass (the owner, 10 Dec 2026: "the wind compass ... doesn't make sense"): north up, the four points
+ * lettered (north's tick red), the arrow the way the wind blows, from a dot on the side it comes from. Never mirrored.
+ * (Until then it had no letters and a Kaaba on its rim, so nothing said which way was north; the Qibla has its own tab.)
+ */
 @Composable
-internal fun Compass(from: Float, qibla: Double, side: Dp) {
-    val kaaba = painterResource(R.drawable.ic_kaaba)
-    Box(Modifier.size(side), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val c = center; val rad = size.minDimension / 2 - 5.dp.toPx()
-            drawCircle(Color(0x14FFFFFF), rad, c)
-            drawCircle(Color(0x40FFFFFF), rad, c, style = Stroke(1.dp.toPx()))
-            for (k in 0 until 4) { val a = k * PI / 2; drawLine(Color(0x80FFFFFF), Offset(c.x + (rad - 4.dp.toPx()) * sin(a).toFloat(), c.y - (rad - 4.dp.toPx()) * cos(a).toFloat()), Offset(c.x + rad * sin(a).toFloat(), c.y - rad * cos(a).toFloat()), 1.dp.toPx()) }
-            rotate(from + 180f, c) {
-                val tip = c.y - rad + 5.dp.toPx(); val tail = c.y + rad - 6.dp.toPx()
-                drawLine(Color.White, Offset(c.x, tail), Offset(c.x, tip + 6.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
-                drawPath(Path().apply { moveTo(c.x, tip); lineTo(c.x - 5.dp.toPx(), tip + 9.dp.toPx()); lineTo(c.x + 5.dp.toPx(), tip + 9.dp.toPx()); close() }, Color.White)
-            }
+internal fun Compass(from: Float, side: Dp, f: Formatter?) {
+    val letters = f?.other?.compass ?: if (f?.arabic == true) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val letterSp = (side.value * 0.13f).coerceIn(9f, 14f).sp
+    val styled = letters.mapIndexed { k, l -> measurer.measure(l, TextStyle(fontSize = letterSp, fontWeight = FontWeight.SemiBold, color = if (k == 0) Color(0xFFFF8A80) else Color(0xCCFFFFFF))) }
+    Canvas(Modifier.size(side)) {
+        val c = center; val rad = size.minDimension / 2 - 1.dp.toPx()
+        drawCircle(Color(0x14FFFFFF), rad, c)
+        drawCircle(Color(0x40FFFFFF), rad, c, style = Stroke(1.dp.toPx()))
+        for (k in 0 until 36) {
+            val a = k * 10.0 * PI / 180; val card = k % 9 == 0
+            val r0 = rad - if (card) 5.dp.toPx() else 2.5.dp.toPx()
+            drawLine(if (k == 0) Color(0xFFFF6E62) else Color(if (card) 0xB3FFFFFF else 0x4DFFFFFF),
+                Offset(c.x + r0 * sin(a).toFloat(), c.y - r0 * cos(a).toFloat()), Offset(c.x + rad * sin(a).toFloat(), c.y - rad * cos(a).toFloat()), if (card) 1.5.dp.toPx() else 1.dp.toPx())
         }
-        val a = qibla * PI / 180; val rr = side.value / 2 - 5f
-        Icon(kaaba, stringResource(R.string.wx_qibla), tint = Color(0xFFF1E1B8),
-            modifier = Modifier.absoluteOffset((rr * sin(a)).toFloat().dp, (-rr * cos(a)).toFloat().dp).size(14.dp).clip(CircleShape).background(Color(0xFF2A4A72)).padding(1.5.dp))
+        val lr = rad - 5.dp.toPx() - letterSp.toPx() * 0.75f
+        styled.forEachIndexed { k, t ->
+            val a = k * PI / 2
+            drawText(t, topLeft = Offset(c.x + lr * sin(a).toFloat() - t.size.width / 2f, c.y - lr * cos(a).toFloat() - t.size.height / 2f))
+        }
+        // The arrow: from a dot where the wind comes from, through the middle, to its head where it goes.
+        val inner = lr - letterSp.toPx() * 0.7f
+        rotate(from, c) {
+            val tail = c.y - inner; val tip = c.y + inner
+            val head = (inner * 0.42f).coerceAtMost(10.dp.toPx())
+            drawLine(Color.White, Offset(c.x, tail), Offset(c.x, tip - head * 0.6f), 2.dp.toPx(), StrokeCap.Round)
+            drawPath(Path().apply { moveTo(c.x, tip); lineTo(c.x - head * 0.55f, tip - head); lineTo(c.x + head * 0.55f, tip - head); close() }, Color.White)
+            drawCircle(Color.White, 2.8.dp.toPx(), Offset(c.x, tail))
+        }
     }
 }
 
@@ -1241,40 +1263,6 @@ private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits, onCl
     }
 }
 
-/** The wind's compass: the arrow the way the wind blows, its speed in the middle, the Kaaba on the rim at the Qibla's bearing. */
-@Composable
-private fun WindDial(from: Float, qibla: Double, speed: String, unit: String) {
-    val kaaba = painterResource(R.drawable.ic_kaaba)
-    val side = 104.dp
-    Box(Modifier.size(side), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
-            val c = center; val rad = size.minDimension / 2 - 10.dp.toPx()
-            drawCircle(Color(0x33FFFFFF), rad, c, style = Stroke(1.5.dp.toPx()))
-            for (k in 0 until 36) {
-                val a = (k * 10.0) * PI / 180
-                val r0 = rad - if (k % 9 == 0) 7.dp.toPx() else 3.dp.toPx()
-                drawLine(Color(if (k % 9 == 0) 0x99FFFFFF else 0x55FFFFFF), Offset(c.x + r0 * sin(a).toFloat(), c.y - r0 * cos(a).toFloat()), Offset(c.x + rad * sin(a).toFloat(), c.y - rad * cos(a).toFloat()), 1.dp.toPx())
-            }
-            // (The wind blows from [from]: the arrow crosses the dial the way it goes, round the speed in the middle.)
-            rotate(from + 180f, c) {
-                val tip = c.y - rad + 4.dp.toPx(); val tail = c.y + rad - 4.dp.toPx(); val gap = 24.dp.toPx()
-                drawLine(Color.White, Offset(c.x, tail), Offset(c.x, c.y + gap), 2.dp.toPx(), StrokeCap.Round)
-                drawLine(Color.White, Offset(c.x, c.y - gap), Offset(c.x, tip + 8.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
-                drawPath(Path().apply { moveTo(c.x, tip); lineTo(c.x - 6.dp.toPx(), tip + 12.dp.toPx()); lineTo(c.x + 6.dp.toPx(), tip + 12.dp.toPx()); close() }, Color.White)
-                drawCircle(Color.White, 3.dp.toPx(), Offset(c.x, tail))
-            }
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(speed, style = TextStyle(fontFamily = Plex, fontSize = 22.sp, fontWeight = FontWeight.Medium, lineHeight = 24.sp).merge(Tabular), color = Value)
-            Text(unit, style = TextStyle(fontSize = 11.sp, lineHeight = 12.sp), color = Label)
-        }
-        val a = qibla * PI / 180
-        val rr = side.value / 2 - 10f
-        Icon(kaaba, stringResource(R.string.wx_qibla), tint = Color(0xFFF1E1B8),
-            // (absoluteOffset: a compass is never mirrored in Arabic; the Qibla is where it is.)
-            modifier = Modifier.absoluteOffset((rr * sin(a)).toFloat().dp, (-rr * cos(a)).toFloat().dp).size(18.dp).clip(CircleShape).background(Color(0xFF2A4A72)).padding(2.dp))
-    }
-}
 
 /** The pressure's dial (Samsung's, Google's): 960 to 1060 hPa round three quarters of a circle, the value in the middle, an arrow for the trend. */
 @Composable

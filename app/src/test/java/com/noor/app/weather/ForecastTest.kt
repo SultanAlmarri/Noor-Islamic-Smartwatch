@@ -130,9 +130,9 @@ class ForecastTest {
         assertTrue(cols.zipWithNext().all { (a, b) -> a.at <= b.at })
         assertEquals(listOf(Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA, Prayer.FAJR, Prayer.SHURUQ),
             cols.mapNotNull { it.prayer })
-        // the days: yesterday, today and fifteen more
+        // the days: yesterday, today and fourteen more (the owner, 10 Dec 2026: a 15-day forecast, today included)
         val days = r.days()
-        assertEquals(17, days.size)
+        assertEquals(16, days.size)
         assertTrue(days[0].yesterday); assertTrue(days[1].today)
     }
 

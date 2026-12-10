@@ -74,9 +74,14 @@ class PlaceForecasts(private val context: Context) {
 
     /** Forgets every kept forecast and ensemble (the switch turned off). The list of places stays. */
     suspend fun clear() {
-        withContext(Dispatchers.IO) { File(context.filesDir, "weather/places").deleteRecursively(); ensembleDir.deleteRecursively() }
+        withContext(Dispatchers.IO) { File(context.filesDir, "weather/places").deleteRecursively() }
         synchronized(this) { repos.clear() }
-        ensembleLock.withLock { synchronized(confidences) { confidences.values.forEach { it.value = null } }; keptFor.clear(); ensembleTries.clear() }
+        // (Bug hunt, 9 Dec 2026) The ensembles deleted under their lock: an ensemble fetch under way (it holds the lock)
+        // wrote its file after the folder had gone.
+        ensembleLock.withLock {
+            withContext(Dispatchers.IO) { ensembleDir.deleteRecursively() }
+            synchronized(confidences) { confidences.values.forEach { it.value = null } }; keptFor.clear(); ensembleTries.clear()
+        }
     }
 
     // ---- the ensemble ----
@@ -114,6 +119,8 @@ class PlaceForecasts(private val context: Context) {
             runCatching {
                 val body = http(url(lat, lon, zone))
                 val c = Confidence(Ensemble.parse(body, now), zone)
+                // (Bug hunt, 9 Dec 2026) The switch turned off while the answer was on its way: nothing is kept.
+                if (!switchedOn()) return@runCatching null
                 ensembleDir.mkdirs()
                 val tmp = File(ensembleDir, "$key.json.tmp")
                 tmp.writeText(JSONObject().put("fetchedAt", now).put("lat", lat).put("lon", lon).put("ensemble", body).toString())

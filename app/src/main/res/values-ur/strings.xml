@@ -1013,10 +1013,6 @@
     <string name="w035_exact_note">درست وقت کے الارمز کے بغیر ویجیٹ کا منٹ کچھ تاخیر سے بدل سکتا ہے۔</string>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">موسم</string>
-    <string name="wx_tab_off_title">اصل موسم بند ہے</string>
-    <string name="wx_tab_off_body">اپنے اوقاتِ نماز والی جگہ کی پیشگوئی دیکھنے اور ہوم اسکرین کے آسمان کو اصل بادلوں، بارش، دھند اور گرد کے مطابق چلانے کے لیے اسے آن کریں۔ جگہ کا مقام، تقریباً 5 کلومیٹر تک گول کر کے، Open-Meteo کو بھیجا جاتا ہے؛ مزید تفصیل ترتیبات › رازداری کی پالیسی میں۔</string>
-    <string name="wx_tab_turn_on">آن کریں</string>
-    <string name="wx_tab_not_now">ابھی نہیں</string>
     <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
     <string name="lang_beta">بیٹا</string>
     <string name="dua_english_translation">انگریزی ترجمہ</string>
@@ -1323,20 +1319,9 @@
     <string name="wxa_kind_fog">دھند اور کم حدِ نگاہ</string>
     <string name="wxa_kind_heat">شدید گرمی</string>
     <string name="wxa_kind_wind">تیز ہوا</string>
-    <string name="wxw_title">سرکاری انتباہات</string>
     <string name="wxw_official">سرکاری انتباہ</string>
-    <string name="wxw_none">کوئی انتباہ نافذ نہیں</string>
     <string name="wxw_checked">%1$s · آخری جانچ %2$s</string>
     <string name="wxw_checked_at">آخری جانچ %1$s</string>
-    <string name="wxw_elsewhere">%1$s میں دوسری جگہوں پر نافذ انتباہات: %2$s</string>
-    <string name="wxw_checking">%1$s سے معلوم کیا جا رہا ہے…</string>
-    <string name="wxw_no_data">سرکاری انتباہات: کوئی ڈیٹا نہیں</string>
-    <string name="wxw_no_data_unreached">%1$s تک رسائی نہیں ہو سکی۔ اس کا مطلب یہ نہیں کہ کوئی انتباہ نہیں۔</string>
-    <string name="wxw_no_data_partial">%1$s کی فیڈ کا کچھ حصہ پڑھا نہیں جا سکا۔ اس کا مطلب یہ نہیں کہ کوئی انتباہ نہیں۔</string>
-    <string name="wxw_no_data_stale">%1$s کی فیڈ ہفتوں سے اپ ڈیٹ نہیں ہوئی، اس لیے یہ آج کے بارے میں کچھ نہیں بتاتی۔</string>
-    <string name="wxw_open">%1$s کا ویب ایڈریس کاپی کریں</string>
-    <string name="wxw_link_copied">ویب ایڈریس کاپی ہو گیا: %1$s</string>
-    <string name="wxw_link_only">متحدہ عرب امارات کے سرکاری موسمی انتباہات %1$s جاری کرتا ہے۔</string>
     <string name="wxw_from_until">%1$s سے %2$s تک</string>
     <string name="wxw_from">%1$s سے</string>
     <string name="wxw_until">%1$s تک</string>

@@ -67,6 +67,21 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
             return (ch(24) shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
         }
 
+        /**
+         * (The owner, 10 December 2026: the map "switches between blue blobs and the real satellite picture ... just put
+         * the most accurate one") The forecast rain in the colours of the rain picture seen before it (a satellite's or a
+         * radar's own steps, mm/h, [com.noor.app.weather.Radar.scale]), stepped as that picture is, so that the map keeps
+         * one look from the last picture seen into the forecast, with one key. Under [RAIN_FROM] mm nothing is drawn.
+         */
+        fun stepped(scale: List<Pair<Float, Int>>, v: Float): Int {
+            if (v.isNaN() || v < RAIN_FROM) return 0
+            val c = scale.lastOrNull { v >= it.first }?.second ?: scale.first().second
+            return (c and 0x00FFFFFF) or (0xF2 shl 24)
+        }
+
+        /** The least rain in an hour (mm) the forecast draws in a rain picture's colours. */
+        const val RAIN_FROM = 0.1f
+
         fun mercY(lat: Double): Double = ln(tan(PI / 4 + Math.toRadians(lat) / 2))
         fun latOfMercY(y: Double): Double = Math.toDegrees(2 * atan(exp(y)) - PI / 2)
 
@@ -74,7 +89,8 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
          * The layer at [hour] over the whole grid, as a picture laid on the map between the grid's corners: rows
          * evenly spaced in the map's own (Mercator) projection, so it lies true at every latitude.
          */
-        fun paint(g: WeatherGrid, layer: MapLayer, hour: Float, width: Int = 256): Bitmap {
+        fun paint(g: WeatherGrid, layer: MapLayer, hour: Float, width: Int = 256, rainScale: List<Pair<Float, Int>>? = null): Bitmap {
+            val colour: (Float) -> Int = if (layer == RAIN && rainScale != null) { v -> stepped(rainScale, v) } else layer::color
             val y0 = mercY(g.south); val y1 = mercY(g.north)
             val spanX = g.east - g.west
             val height = (width * (y1 - y0) / Math.toRadians(spanX)).toInt().coerceIn(32, 1024)
@@ -84,7 +100,7 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
                 val lat = latOfMercY(y1 - (y1 - y0) * (j + 0.5) / height)
                 for (i in 0 until width) {
                     val lon = g.west + spanX * (i + 0.5) / width
-                    px[j * width + i] = layer.color(layer.value(g, lat, lon, hour))
+                    px[j * width + i] = colour(layer.value(g, lat, lon, hour))
                 }
             }
             // (Android's usual pre-blended pixels are what MapLibre expects: stored plain, faint edges came out hard and jagged.)

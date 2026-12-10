@@ -24,6 +24,10 @@ class NoOutsideLinksTest {
 
     private fun opensOutside(line: String): Boolean {
         val code = line.substringBefore("//")
-        return "Intent.ACTION_VIEW" in code || "LocalUriHandler" in code || "openUri(" in code || "CustomTabsIntent" in code
+        // (The owner, 10 Dec 2026: "I really don't want anything in my app to open an external link or just copy a link to a
+        // website") Copying a web address for the user to paste elsewhere is the same outside link (the official
+        // warnings did until then).
+        return "Intent.ACTION_VIEW" in code || "LocalUriHandler" in code || "openUri(" in code || "CustomTabsIntent" in code ||
+            "setPrimaryClip" in code || "ClipData.newPlainText" in code
     }
 }

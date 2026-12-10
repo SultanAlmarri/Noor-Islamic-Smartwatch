@@ -229,10 +229,10 @@ fun WeatherMapScreen(
 
     // ---- The layer's picture, laid on the map under the roads, repainted as the hour or the layer changes.
     val hourQ = (if (playing) (hour * 2f).roundToInt() / 2f else (hour * 4f).roundToInt() / 4f).coerceAtLeast(0f)
-    LaunchedEffect(style, grid, layer, hourQ) {
+    LaunchedEffect(style, grid, layer, hourQ, radar) {
         val s = style ?: return@LaunchedEffect; val g = grid ?: return@LaunchedEffect
         val quad = LatLngQuad(LatLng(g.north, g.west), LatLng(g.north, g.east), LatLng(g.south, g.east), LatLng(g.south, g.west))
-        val bmp = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, hourQ) }
+        val bmp = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, hourQ, rainScale = radar?.scale) }
         if (style !== s) return@LaunchedEffect
         val src = s.getSourceAs<ImageSource>(SRC)
         if (src == null) {
@@ -361,7 +361,8 @@ fun WeatherMapScreen(
                 TimeBar(g, hour, lo, radarEnd, rad?.kind == Radar.Kind.SATELLITE, prayers, zone, units, rtl, Modifier.weight(1f), live) { hour = it; playing = false }
             }
             Spacer(Modifier.height(10.dp))
-            if (onRadar && rad != null) RadarLegend(rad, units, Modifier.padding(horizontal = 18.dp))
+            // (The forecast rain is drawn in the picture's own colours where it has a known scale: the same key throughout.)
+            if (rad != null && (onRadar || rad.scale != null)) RadarLegend(rad, units, Modifier.padding(horizontal = 18.dp))
             else Legend(layer, units, Modifier.padding(horizontal = 18.dp))
             Spacer(Modifier.height(12.dp))
             // (Round 9) All six layers in one row of equal tabs, each its colours over a short name: the scrolling chips

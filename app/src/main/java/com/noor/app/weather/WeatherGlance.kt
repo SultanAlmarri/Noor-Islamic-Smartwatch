@@ -36,6 +36,34 @@ object WeatherGlance {
         scope.launch { WeatherToWatch.send(app) }
     }
 
+    /**
+     * (Bug hunt, 9 Dec 2026) The Real weather switch set to [on], with all that follows (off: everything kept is deleted;
+     * either way the widgets and the watch are told), in the app's own scope: run in the settings page's, leaving the
+     * page at once cut it short while a fetch held the forecast's lock, so the kept weather was not deleted. The
+     * Weather tab's "Turn on" uses it too (it set the switch alone: the widgets and the watch were not told).
+     */
+    fun setRealWeather(context: Context, on: Boolean): kotlinx.coroutines.Job = scope.launch {
+        val app = context.applicationContext as com.noor.app.NoorApplication
+        app.container.settings.setRealWeather(on)
+        if (!on) {
+            runCatching { app.container.weather.clear() }
+            // (0.36 official warnings) The warnings and official forecasts kept go too.
+            runCatching { OfficialWarnings.clear(app) }; runCatching { OfficialForecasts.clear(app) }
+            runCatching { FogRepository.of(app).clear() }   // (0.36 fog: the station forecast and the airports' reports)
+            runCatching { PlaceForecasts.of(app).clear() }  // (Plan 036 places) the added places' weather and the ensembles
+            runCatching { WeatherGrids.of(app).clear() }    // (Bug hunt) the map's grids, and the map card's picture
+            runCatching { kotlinx.coroutines.withContext(Dispatchers.IO) { java.io.File(app.cacheDir, "wx-card").deleteRecursively() } }
+        }
+        switched(app, on)
+    }
+
+    /** (Bug hunt, 9 Dec 2026) °C or °F changed: the widgets and the watch show the new unit at once, not at the next forecast. */
+    fun setFahrenheit(context: Context, on: Boolean): kotlinx.coroutines.Job = scope.launch {
+        val app = context.applicationContext as com.noor.app.NoorApplication
+        app.container.settings.setFahrenheit(on)
+        refreshed(app)
+    }
+
     /** The Real weather switch changed: the widgets say so, the watch is told (off: nothing but "off" is sent). */
     fun switched(context: Context, on: Boolean) {
         val app = context.applicationContext
@@ -70,7 +98,10 @@ object WeatherToWatch {
         val r = WeatherReading(fc, now, fc.zone, emptyList())
         fun sky(i: Int) = r.kindOfHour(i).name.let { n -> WatchWeather.Sky.entries.firstOrNull { it.name == n } }
         fun pct(v: Float) = if (v.isNaN()) -1 else Math.round(v).coerceIn(0, 100)
-        val start = now.epochSecond / 3600 * 3600
+        // (Bug hunt, 9 Dec 2026) The forecast's own hour holding now: Open-Meteo's hours are the place's, so in a zone a half
+        // or three quarters of an hour off UTC (India, Iran, Nepal...) none falls on a whole UTC hour, and the watch was
+        // always sent no hours ("no forecast yet").
+        val start = h.time.lastOrNull { it <= now.epochSecond } ?: (now.epochSecond / 3600 * 3600)
         val hours = (0 until WatchWeather.HOURS).mapNotNull { k ->
             val t = start + k * 3600L
             val i = h.time.indexOf(t).takeIf { it >= 0 } ?: return@mapNotNull null

@@ -504,20 +504,36 @@ object StatusNotification {
      * in it. On every Android 16 phone, not only Samsung's: Android's own shade shows the title and the second line both
      * (its card has the room the countdown needs, collapsed and expanded), its status-bar chip the chip's text.
      */
-    internal fun buildLive(ctx: Context, app: Context, c: Content, now: Instant, f: Formatter, seconds: Boolean = true): android.app.Notification {
+    internal fun buildLive(ctx: Context, app: Context, c: Content, now: Instant, f: Formatter, seconds: Boolean = true,
+                           nowBar: Boolean = CountdownFit.samsung() && locked(app)): android.app.Notification {
         val count = countText(c, now, f, seconds)
-        // (0.27 review) What the first line leaves out whole (never cut) opens the second: (0.35) the prayer's time, where
-        // the Now Bar's line has room for the name alone.
-        val (first, form) = liveTitle(ctx, c)
-        val moved = if (form >= TITLE_NAME_ONLY) c.time else null
-        // (0.28) The second line too is one line that Android ends with dots: it says as much as fits (what moved from the
-        // first line, then the place and the date, the place by its own name where the whole does not fit), never cut;
-        // expanded, everything, each on its own line. (0.35) The countdown first, always; the form chosen for the countdown
-        // at its longest in its period, its digits the widest (as the first line's was in 0.33), so that it does not change
-        // from one second to the next.
         val lineFits = lineFits(ctx)
-        val second = secondLine(count, moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits,
-            sizing = CountdownFit.widest(longestText(c, now, f, seconds), linePaint(ctx)))
+        val first: CharSequence; val form: Int; val second: String; val big: List<String>
+        if (nowBar) {
+            // (0.35, the owner's Now Bar) On a locked Galaxy the title is also the Now Bar's first line: the prayer and its
+            // time only, the countdown the chip's text (its second line) and, in the shade, the second line's start.
+            // (0.27 review) What the first line leaves out whole (never cut) opens the second.
+            val t = liveTitle(ctx, c); first = t.first; form = t.second
+            val moved = if (form >= TITLE_NAME_ONLY) c.time else null
+            // (0.28) The second line too is one line that Android ends with dots: it says as much as fits, never cut;
+            // expanded, everything, each on its own line. The form chosen for the countdown at its longest in its period,
+            // its digits the widest, so that it does not change from one second to the next.
+            second = secondLine(count, moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits,
+                sizing = CountdownFit.widest(longestText(c, now, f, seconds), linePaint(ctx)))
+            big = listOfNotNull(countLine(count, ""), moved, c.place, hijriFor(c.hijri) { lineFits(it) })
+        } else {
+            // (The owner, 10 December 2026, his photo labelled "THIS IS WHAT I WANT" beside two of 0.36's: "the notification
+            // layout is still wrong ... Fix it, totally fix it.") In the shade, his layout of 29 November: the countdown and
+            // the prayer with its time on the first line, «−1:39:09  العصر 3:09 م», then the place, then the date. 0.35 had
+            // moved the countdown to a line of its own for the Now Bar, and the shade lost his layout: now the Now Bar's
+            // form is used only while the phone is locked (Samsung's Now Bar is on the lock screen), and the shade's
+            // whenever it is not; the ticker writes the notification again within a second of the phone being unlocked
+            // (StatusCountdownService: USER_PRESENT).
+            val t = shadeTitle(ctx, app, c, now, f, seconds); first = t.first; form = t.second
+            val moved = when { form == SHADE_COUNT_ONLY -> "${c.prayer} ${c.time}"; form >= SHADE_NAME_ONLY -> c.time; else -> null }
+            second = shadeLine(moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits)
+            big = listOfNotNull(moved, c.place, hijriFor(c.hijri) { lineFits(it) })
+        }
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app, CHANNEL)
@@ -533,12 +549,12 @@ object StatusNotification {
             // (0.31: "1448 AH" never broken over two lines here either, as in Minhad's own notification; 0.33 review: and
             // where the date does not fit one line whole, without its "AH", rather than the era on a line of its own.)
             // (0.35) The countdown first, on a line of its own, then what moved, the place and the date.
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(countLine(count, ""), moved, c.place, hijriFor(c.hijri) { lineFits(it) }).joinToString("\n")))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(big.joinToString("\n")))
             .setShowWhen(false)
             // (0.31) Where the line shows the time without its AM/PM (TITLE_BARE), the time is spoken whole from the line
             // itself (a TtsSpan, fitTitle) and the notification's ticker text, which accessibility services read, says it
             // whole too. (0.35) And where the time left the line for the second.
-            .apply { if (form >= TITLE_BARE) setTicker("${c.prayer} ${c.time}") }
+            .apply { if (if (nowBar) form >= TITLE_BARE else form >= SHADE_BARE) setTicker("${c.prayer} ${c.time}") }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -585,6 +601,87 @@ object StatusNotification {
         val wide: (CharSequence) -> Boolean = { fits(CountdownFit.widest(it.toString(), paint)) }
         val from = (c.week + Titled(c.prayer, c.time, c.event)).maxOf { fitTitle(it.name, it.time, wide, it.prayer).second }
         return fitTitle(c.prayer, c.time, wide, c.event, from)
+    }
+
+    /** Whether the phone is locked (its lock screen, where Samsung's Now Bar is, is showing). */
+    internal var locked: (Context) -> Boolean = { context ->
+        runCatching { context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }.getOrDefault(false)
+    }
+
+    /**
+     * (The owner, 10 December 2026: [buildLive]) The shade's first line, as the owner wants it always: the countdown and
+     * the prayer with its time, «−1:39:09  العصر 3:09 م» / "−1:39:09  Asr 3:09 PM" (0.33's forms, [shadeForms]), the first
+     * form that fits the shade's card ([shadeFits]: the card, not the Now Bar), chosen as 0.33 chose it with the countdown
+     * at its longest and its digits the widest, and (round 11) one form for every prayer line of today and tomorrow, so the
+     * layout is the same every second and for every prayer.
+     */
+    internal fun shadeTitle(ctx: Context, app: Context, c: Content, now: Instant, f: Formatter, seconds: Boolean,
+                            fits: (CharSequence) -> Boolean = shadeFits(ctx), rtl: Boolean = shadeRtl(app)): Pair<CharSequence, Int> {
+        val longest = CountdownFit.widest(longestText(c, now, f, seconds), titlePaint(ctx))
+        val fitsAt = { name: String, time: String, prayer: com.noor.prayer.Prayer? ->
+            val forms = shadeForms(name, time, longest, rtl, prayer)
+            (0 until SHADE_COUNT_ONLY).firstOrNull { forms[it]?.let(fits) == true } ?: SHADE_COUNT_ONLY
+        }
+        val from = (c.week + Titled(c.prayer, c.time, c.event)).maxOf { fitsAt(it.name, it.time, it.prayer) }
+        val shown = shadeForms(c.prayer, c.time, countText(c, now, f, seconds), rtl, c.event)
+        val measured = shadeForms(c.prayer, c.time, longest, rtl, c.event)
+        // From the form every line can take; where none from there applies to this line (a time whose AM/PM its prayer does
+        // not imply), the nearest before it that fits, rather than its name alone.
+        val i = (from until SHADE_COUNT_ONLY).firstOrNull { measured[it]?.let(fits) == true }
+            ?: (minOf(from, SHADE_COUNT_ONLY) - 1 downTo 0).firstOrNull { measured[it]?.let(fits) == true } ?: SHADE_COUNT_ONLY
+        return shown[i]!! to i
+    }
+
+    /** The shade's first-line forms, by number (null: a form that does not apply); the last, [SHADE_COUNT_ONLY], the countdown alone. */
+    internal fun shadeForms(name: String, time: String, countdown: String, rtl: Boolean, prayer: com.noor.prayer.Prayer?): List<CharSequence?> {
+        val nb = time.replace(' ', '\u202F')
+        // A prayer in Latin letters: the countdown, first in the text, drawn at the line's far end in a right-to-left shade
+        // (LRM), the prayer embedded left to right. A prayer in Arabic: a right-to-left line (RLM), the countdown on the
+        // right, read first, the prayer on its left (0.33's forms, drawn right on the owner's Galaxy).
+        val arabic = rightToLeft(name)
+        val mark = if (rtl && !arabic) "\u200E" else "\u200F"
+        val line = { cd: String, gap: String, p: String ->
+            if (arabic) "$mark${ltr(cd)}$mark$gap$p" else "$mark${ltr(cd)}$mark$gap\u202A$p\u202C"
+        }
+        val bare = impliedMarkerDropped(time, prayer, arabic)
+        return listOf(
+            null, null,
+            line(countdown, "\u2002", "$name $time"),
+            line(countdown, "\u2009\u2009", "$name\u2009$nb"),
+            line(countdown, "\u2009", "$name\u2009$nb"),
+            null,
+            bare?.let { spoken(line(countdown, "\u2002", "$name\u2009$it"), it, time) },
+            bare?.takeIf { arabic || rtl }?.let { spoken(line(countdown, "\u2009\u2009", "$name\u2009$it"), it, time) },
+            line(countdown, "\u2003", name),
+            line(countdown, "\u2009\u2009", name),
+            "$mark${ltr(countdown)}",
+        )
+    }
+    /** The shade's form without the AM/PM its prayer implies. */
+    internal const val SHADE_BARE = 6
+    /** The shade's form with the name alone (its time on the second line). */
+    internal const val SHADE_NAME_ONLY = 8
+    /** The countdown alone (the prayer and its time on the second line). */
+    internal const val SHADE_COUNT_ONLY = 10
+
+    /** Whether a first line fits the shade's card (as [titleFits], without the Now Bar's narrower line). */
+    internal fun shadeFits(ctx: Context, screenWidthPx: Int = ctx.resources.displayMetrics.widthPixels,
+                           samsung: Boolean = CountdownFit.samsung()): (CharSequence) -> Boolean {
+        val dm = ctx.resources.displayMetrics
+        val paint = titlePaint(ctx)
+        val avail = (screenWidthPx - (if (samsung) ONE_UI_LIVE_DP else 140f) * dm.density) * LIVE_MARGIN
+        return { text -> android.text.Layout.getDesiredWidth(text.toString(), paint) <= avail }
+    }
+
+    /** The shade's second line: what moved from the first, then the place, then the date, as much as fits whole (0.33's). */
+    internal fun shadeLine(moved: String?, place: String?, short: String?, hijri: String, fits: (CharSequence) -> Boolean): String {
+        val sep = "  ·  "
+        val day = CountdownFit.withoutYear(com.noor.shared.CoreWords.withoutEra(hijri))
+        val forms = listOfNotNull(
+            listOfNotNull(moved, place, hijri), short?.let { listOfNotNull(moved, it, hijri) }, short?.let { listOfNotNull(moved, it, day) },
+            short?.let { listOfNotNull(moved, it) }, listOfNotNull(moved, hijri), listOfNotNull(moved ?: hijri),
+        ).map { it.joinToString(sep) }.distinct()
+        return forms.firstOrNull(fits) ?: forms.last()
     }
 
     /**

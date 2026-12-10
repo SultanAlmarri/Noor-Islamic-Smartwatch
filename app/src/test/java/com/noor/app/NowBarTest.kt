@@ -178,7 +178,7 @@ class NowBarTest {
                     val mark = if (arabic) "‏" else "‎"
                     val old = if (arabic) "$mark${StatusNotification.ltr(cd)}$mark ${c.prayer} ${c.time}" else "$mark${StatusNotification.ltr(cd)}$mark ‪${c.prayer} ${c.time}‬"
                     val (vOld, tOld, _) = pill(ctx, old, StatusNotification.chipText(cd), arabic)
-                    val n = StatusNotification.buildLive(ctx, app, c, now, f)
+                    val n = StatusNotification.buildLive(ctx, app, c, now, f, nowBar = true)
                     val (vNew, tNew, _) = pill(ctx, n.extras.getCharSequence(Notification.EXTRA_TITLE)!!, StatusNotification.chipText(cd), arabic)
                     println("the owner's moment, ${if (arabic) "ar" else "en"}: 0.34's first line cut ${tOld.layout.getEllipsisCount(0)} characters; now ${tNew.layout.getEllipsisCount(0)}")
                     if (arabic) assertTrue("0.34's line was cut in the pill, as in the photo", tOld.layout.getEllipsisCount(0) > 0)
@@ -206,7 +206,7 @@ class NowBarTest {
                         val c = StatusNotification.content(config, s, now, arabic)
                         assertEquals(name, prayer, c.event)
                         if (name == "jumuah") assertEquals(if (arabic) "الجمعة" else "Jumu’ah", c.prayer)
-                        val n = StatusNotification.buildLive(ctx, app, c, now, f)
+                        val n = StatusNotification.buildLive(ctx, app, c, now, f, nowBar = true)
                         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)!!
                         val cd = c.countdown(now, f)
                         val chip = StatusNotification.chipText(cd)

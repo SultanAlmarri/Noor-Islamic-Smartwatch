@@ -138,6 +138,13 @@ class StatusLiveLayoutTest {
                 app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = scale; if (arabic) setLocale(java.util.Locale("ar")) })
             }
             val fitsCache = HashMap<String, (CharSequence) -> Boolean>()
+            val shadeCache = HashMap<String, (CharSequence) -> Boolean>()
+            fun shadeFor(arabic: Boolean, r: Room) = shadeCache.getOrPut("$arabic|$r") {
+                StatusNotification.shadeFits(ctxFor(arabic, r.scale), (r.screen * d.density).toInt(), r.oneUi)
+            }
+            // (The owner, 10 December 2026: "Fix it, totally fix it") The shade's first line, unlocked: the countdown, the
+            // prayer and its time, «−1:39:09  العصر 3:09 م», in either direction of the shade.
+            val shadeLacking = TreeMap<String, MutableList<String>>()
             fun fitsFor(arabic: Boolean, r: Room) = fitsCache.getOrPut("$arabic|$r") {
                 StatusNotification.titleFits(ctxFor(arabic, r.scale), (r.screen * d.density).toInt(), r.oneUi)
             }
@@ -175,6 +182,14 @@ class StatusLiveLayoutTest {
                                 assertTrue("$r: the time on the line: $text", text.contains(c.time.substringBefore(' ')))
                                 assertTrue("$r: the line fits: $text", fitsFor(arabic, r)(line))
                             } else lacking.getOrPut("$r") { ArrayList() } += "$city $day ${if (arabic) "ar" else "en"} $numerals $tf: $text"
+                            if (r.asserted || !r.oneUi) for (rtl in listOf(true, false)) {
+                                val (sl, sf) = StatusNotification.shadeTitle(ctxFor(arabic, r.scale), app, c, now, f, true, shadeFor(arabic, r), rtl)
+                                val st = sl.toString()
+                                assertTrue("$r shade: the countdown on the first line: $st", st.contains(StatusNotification.ltr(c.countdown(now, f))))
+                                assertTrue("$r shade: the name whole: $st", st.contains(c.prayer))
+                                if (sf < StatusNotification.SHADE_NAME_ONLY) assertTrue("$r shade: the time: $st", st.contains(c.time.substringBefore(' ')))
+                                else shadeLacking.getOrPut("$r") { ArrayList() } += "$city $day ${if (arabic) "ar" else "en"} $numerals $tf rtl $rtl: $st"
+                            }
                         }
                     }
                 }
@@ -187,6 +202,8 @@ class StatusLiveLayoutTest {
             // The owner's rule: at One UI's room as measured and the usual text size, never the time on a line of its own.
             // (0.35: One UI's room for the first line is now its Now Bar's, NOW_BAR_DP, narrower than the shade's card.)
             for (r in rooms.filter { it.asserted }) assertTrue("$r: the time left the first line: ${lacking["$r"]?.take(10)}", lacking["$r"].isNullOrEmpty())
+            shadeLacking.forEach { (k, v) -> println("  shade: the time on its own line, $k: ${v.size}" + v.take(6).joinToString("") { "\n    $it" }) }
+            for (r in rooms.filter { it.asserted }) assertTrue("$r shade: the time left the first line: ${shadeLacking["$r"]?.take(10)}", shadeLacking["$r"].isNullOrEmpty())
 
             // 2 · His two moments (29 November 1:29:52 PM, Asr in 1:39:09; 30 November 9:36:54 PM, Fajr in 7:48:06), his
             // settings (Minhad in Arabic, Western digits, 12-hour), his phone in Arabic (the shade right to left): the line he wants, «العصر 3:09 م» and «الفجر 5:25 ص» beside the countdown, the marker too.
@@ -318,6 +335,38 @@ class StatusLiveLayoutTest {
                 if (left.size == 2) assertTrue("${if (arabic) "ar" else "en"}: the template aligns a line to the shade's side: $left", left[true]!! > left[false]!!)
             }
             sheet("android_template", template)
+
+            // 3 · (The owner, 10 December 2026, "THIS IS WHAT I WANT": «−1:39:09  العصر 3:09 م», «زعبيل الأولى، دبي»,
+            // «19 جمادى الآخرة 1448 هـ».) His moment in Android's own template, his phone in Arabic (the shade right to left),
+            // unlocked: collapsed and expanded, Minhad in Arabic and in English. And locked (the Now Bar's form), for comparison.
+            val owner = ArrayList<Triple<String, View, Int>>()
+            for (arabic in listOf(true, false)) for (locked in listOf(false, true)) {
+                val f = Formatter(arabic, Numerals.WESTERN, s.timeFormat)
+                val c = StatusNotification.content(cfgAsr, s, nowAsr, arabic)
+                val ctx = ctxFor(arabic, 1f)
+                val shade = StatusNotification.shadeRtl
+                val n = try { StatusNotification.shadeRtl = { true }; StatusNotification.buildLive(ctx, app, c, nowAsr, f, nowBar = locked) } finally { StatusNotification.shadeRtl = shade }
+                val title = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString()
+                val big = n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString().lines()
+                val cd = StatusNotification.ltr(c.countdown(nowAsr, f))
+                if (!locked) {
+                    if (arabic) assertEquals("−1:39:09", c.countdown(nowAsr, f))
+                    assertTrue("his first line: $title", title.contains(cd) && title.contains("${c.prayer} ${c.time}"))
+                    assertEquals("then the place, then the date: $big", 2, big.size)
+                    assertEquals(c.place, big[0])
+                    assertTrue("the date: $big", big[1].contains("1448"))
+                    n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().let { assertTrue("collapsed: the place first: $it", it.startsWith(c.place!!.substringBefore('،').substringBefore(','))) }
+                } else assertTrue("locked: the countdown on its own line: $big", big.first() == cd)
+                val w = ((411 - StatusNotification.ONE_UI_LIVE_DP) * d.density).toInt()
+                for (expanded in listOf(false, true)) {
+                    val host = FrameLayout(ctx).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                    val b = android.app.Notification.Builder.recoverBuilder(ctx, n)
+                    val v = (if (expanded) b.createBigContentView() else b.createContentView()).apply(ctx, host)
+                    host.addView(v); lay(host, w)
+                    owner += Triple("Android's template, phone ar, Minhad ${if (arabic) "ar" else "en"}, ${if (locked) "LOCKED (Now Bar form)" else "unlocked"}, ${if (expanded) "expanded" else "collapsed"}", host, w)
+                }
+            }
+            sheet("owner_wanted_layout", owner)
         } finally { CountdownFit.samsung = samsung }
     }
 

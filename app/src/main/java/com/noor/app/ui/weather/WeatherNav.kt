@@ -16,4 +16,6 @@ object WeatherNav {
     fun requestClose() { closing.value = true }
     /** Whether the weather map is open: the tab bar steps aside for it. */
     val mapOpen = mutableStateOf(false)
+    /** (The owner, 10 Dec 2026: one Moon page) The Moon on the home sky, tapped with the weather on, opens the weather's Moon page. */
+    val openMoon = mutableStateOf(false)
 }

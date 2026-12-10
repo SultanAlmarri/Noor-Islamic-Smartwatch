@@ -189,6 +189,12 @@ class WeatherGrids(private val context: Context) {
     private val memory = LinkedHashMap<String, WeatherGrid>()
     private val dir get() = File(context.filesDir, "weather/grids")
 
+    /**
+     * (Bug hunt, 9 Dec 2026) Forgets every grid, on the phone and in memory (the switch turned off), under the grids' own
+     * lock: a grid fetch under way finishes first, and finding the switch off keeps nothing.
+     */
+    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { dir.deleteRecursively(); memory.clear() } }
+
     /** A grid that covers [r] (kept or fetched), with the air when [air]; null if none could be had. */
     suspend fun get(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lock.withLock {
         val now = System.currentTimeMillis() / 1000
@@ -211,6 +217,8 @@ class WeatherGrids(private val context: Context) {
                 val a = if (air) runCatching { http("https://air-quality-api.open-meteo.com/v1/air-quality?$at&hourly=dust,us_aqi") }
                     .onFailure { Log.i(TAG, "grid air: ${it.message}") }.getOrNull() else null
                 val o = JSONObject().put("fetchedAt", now).put("forecast", f).put("air", a ?: "")
+                // (Bug hunt, 9 Dec 2026) The switch turned off while the answer was on its way: nothing is kept.
+                if ((context.applicationContext as? com.noor.app.NoorApplication)?.container?.settings?.current()?.realWeather == false) return@runCatching null
                 dir.mkdirs()
                 // (Only the latest few grids are kept on the phone.)
                 dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(KEEP_FILES - 1)?.forEach { it.delete() }

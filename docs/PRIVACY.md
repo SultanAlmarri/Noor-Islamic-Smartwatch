@@ -89,7 +89,8 @@ internet connection, the service you connect to sees your device's IP address.
    about you beyond what such a request always carries: your IP address and Android's standard description of the
    device (its Android version and model).
 
-4. **Real weather, only if you turn it on** (Settings, Home screen, "Real weather"; off unless you turn it on). The
+4. **Real weather, only if you turn it on** (off until you open the Weather tab, which turns it on, or turn it on in
+   Settings, Home screen, "Real weather", where you can also turn it off at any time). The
    position your prayer times are for, rounded to about 5 km (0.05 degrees), and its time zone are sent to
    Open-Meteo (`api.open-meteo.com` for the forecast, `air-quality-api.open-meteo.com` for the air and dust from
    Copernicus CAMS, `marine-api.open-meteo.com` for the sea), together with the app's name and version, about every
@@ -164,7 +165,9 @@ Between your own devices:
 7. **Your watch.** If you use Minhad on a Wear OS watch paired with your phone, the phone sends the watch what it
    needs to show the same times: your position and place name, time zone, calculation settings, alert choices, the
    coming weeks' prayer times, your chosen watch face or design, and, if you chose them for alerts on the watch,
-   Adhan recordings or sounds you imported. The watch tells the phone its app version, its Wear OS version, the
+   Adhan recordings or sounds you imported. With Real weather on, it also sends the weather the phone holds for the
+   place of your prayer times (the place's name, its position to a tenth of a degree, and the coming hours' forecast);
+   with it off, only that it is off. The watch tells the phone its app version, its Wear OS version, the
    state of the watch face, whether notifications and exact alarms are allowed, and which sounds it holds. This
    travels over Wear OS's own connection between your paired devices (provided by Google Play services). If you set
    the watch up on the watch itself with "Use my location", that position stays on the watch.
@@ -314,7 +317,8 @@ Minhad · minhad.app@gmail.com
    البيانات المفتوحة في سنغافورة (`data.gov.sg`) مرة في الأسبوع على الأكثر. لا يتضمن الطلب شيئًا عنك سوى ما يحمله أي طلب من هذا النوع: عنوان IP، ووصف أندرويد
    المعتاد للجهاز (إصدار أندرويد وطراز الهاتف).
 
-4. **الطقس الحقيقي، إن شغّلته فقط** (الإعدادات، الشاشة الرئيسية، «الطقس الحقيقي»؛ متوقف ما لم تشغّله). يُرسَل الموقع
+4. **الطقس الحقيقي، إن شغّلته فقط** (متوقف حتى تفتح تبويب «الطقس» فيشغّله، أو تشغّله من الإعدادات، الشاشة الرئيسية،
+   «الطقس الحقيقي»، وهناك تستطيع إيقافه في أي وقت). يُرسَل الموقع
    الذي تُحسب له مواقيت صلاتك، مقرّبًا إلى نحو 5 كيلومترات (0.05 درجة)، ومنطقته الزمنية إلى Open-Meteo
    (‏`api.open-meteo.com` للتوقعات، و‏`air-quality-api.open-meteo.com` لجودة الهواء والغبار من Copernicus CAMS،
    و‏`marine-api.open-meteo.com` للبحر)، مع اسم التطبيق وإصداره، كل 30 دقيقة تقريبًا ما دامت الشاشة الرئيسية مفتوحة،
@@ -381,7 +385,8 @@ Minhad · minhad.app@gmail.com
 7. **ساعتك.** إذا استخدمت منهاد على ساعة Wear OS مقترنة بهاتفك، يرسل الهاتف إلى الساعة ما تحتاج إليه لعرض المواقيت
    نفسها: موقعك واسم المكان، والمنطقة الزمنية، وإعدادات الحساب، وخيارات التنبيهات، ومواقيت الأسابيع القادمة،
    وواجهة الساعة أو التصميم الذي اخترته، وكذلك تسجيلات الأذان أو الأصوات التي استوردتها إذا اخترتها لتنبيهات
-   الساعة. وتخبر الساعةُ الهاتفَ بإصدار تطبيقها وإصدار Wear OS وحالة واجهة الساعة، وهل الإشعارات والمنبّهات
+   الساعة. وإذا كان «الطقس الحقيقي» مفعّلًا يرسل إليها أيضًا الطقس الذي يحفظه الهاتف لمكان مواقيتك (اسم المكان، وموقعه
+   بدقة عُشر درجة، وتوقعات الساعات القادمة)، وإذا كان متوقفًا فلا يرسل إلا أنه متوقف. وتخبر الساعةُ الهاتفَ بإصدار تطبيقها وإصدار Wear OS وحالة واجهة الساعة، وهل الإشعارات والمنبّهات
    الدقيقة مسموحة، وأي الأصوات لديها. يجري ذلك عبر اتصال Wear OS نفسه بين جهازيك المقترنين (توفّره خدمات
    Google Play). وإذا أعددت الساعة من الساعة نفسها بخيار «استخدام موقعي» فذلك الموقع يبقى على الساعة.
 

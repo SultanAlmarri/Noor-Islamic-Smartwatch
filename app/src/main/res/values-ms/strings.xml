@@ -1077,10 +1077,6 @@
     <string name="w035_exact_note">Tanpa penggera tepat, widget mungkin lewat sedikit menukar minitnya.</string>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">Cuaca</string>
-    <string name="wx_tab_off_title">Cuaca sebenar dimatikan</string>
-    <string name="wx_tab_off_body">Hidupkan untuk melihat ramalan di tempat waktu solat anda, dan supaya langit skrin utama mengikut awan, hujan, kabus dan debu yang sebenar. Kedudukan tempat itu, dibundarkan kepada kira-kira 5 km, dihantar kepada Open-Meteo; maklumat lanjut di Tetapan › Dasar privasi.</string>
-    <string name="wx_tab_turn_on">Hidupkan</string>
-    <string name="wx_tab_not_now">Bukan sekarang</string>
     <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
     <string name="lang_beta">Beta</string>
     <string name="dua_english_translation">Terjemahan bahasa Inggeris</string>
@@ -1387,20 +1383,9 @@
     <string name="wxa_kind_fog">Kabus dan jarak penglihatan rendah</string>
     <string name="wxa_kind_heat">Cuaca panas melampau</string>
     <string name="wxa_kind_wind">Angin kencang</string>
-    <string name="wxw_title">Amaran rasmi</string>
     <string name="wxw_official">Amaran rasmi</string>
-    <string name="wxw_none">Tiada amaran berkuat kuasa</string>
     <string name="wxw_checked">%1$s · disemak %2$s</string>
     <string name="wxw_checked_at">Disemak %1$s</string>
-    <string name="wxw_elsewhere">Amaran berkuat kuasa di kawasan lain di %1$s: %2$s</string>
-    <string name="wxw_checking">Menyemak %1$s…</string>
-    <string name="wxw_no_data">Amaran rasmi: tiada data</string>
-    <string name="wxw_no_data_unreached">%1$s tidak dapat dihubungi. Ini tidak bermakna tiada amaran.</string>
-    <string name="wxw_no_data_partial">Sebahagian suapan %1$s tidak dapat dibaca. Ini tidak bermakna tiada amaran.</string>
-    <string name="wxw_no_data_stale">Suapan %1$s tidak dikemas kini selama berminggu-minggu, jadi ia tidak memberitahu apa-apa tentang hari ini.</string>
-    <string name="wxw_open">Salin alamat web %1$s</string>
-    <string name="wxw_link_copied">Alamat web disalin: %1$s</string>
-    <string name="wxw_link_only">Amaran cuaca rasmi UAE dikeluarkan oleh %1$s.</string>
     <string name="wxw_from_until">Dari %1$s hingga %2$s</string>
     <string name="wxw_from">Mulai %1$s</string>
     <string name="wxw_until">Hingga %1$s</string>

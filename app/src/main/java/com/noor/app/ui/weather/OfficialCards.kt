@@ -91,20 +91,6 @@ private fun severityWord(s: WarningSeverity): String = stringResource(when (s) {
     WarningSeverity.UNKNOWN -> R.string.wxw_sev_unknown
 })
 
-/**
- * The agency's own page, for the whole warning or forecast. (The owner, 29 November 2026: "I don't want any button in my
- * app to take you to an outside link": NoOutsideLinksTest.) The browser is not opened: the address is copied, and a note
- * says so, to be pasted wherever one likes.
- */
-private fun openLink(context: Context, url: String) {
-    val u = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
-    runCatching {
-        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        cm.setPrimaryClip(android.content.ClipData.newPlainText(u, u))
-        android.widget.Toast.makeText(context, context.getString(R.string.wxw_link_copied, u), android.widget.Toast.LENGTH_LONG).show()
-    }
-}
-
 /** The prayer place as the warnings see it, while the Real weather switch is on (null otherwise). */
 @Composable
 private fun warningPlace(arabic: Boolean): WarningPlace? {
@@ -155,10 +141,9 @@ fun OfficialWarningsCard(units: WxUnits, zone: ZoneId) {
     val place = warningPlace(units.f.arabic) ?: return
     val source = OfficialWarnings.sourceFor(place.countryCode) ?: return
     val report by OfficialWarnings.report.collectAsStateWithLifecycle()
-    var busy by remember(place.key) { mutableStateOf(source.kind != WarningSource.Kind.LINK_ONLY) }
     if (source.kind != WarningSource.Kind.LINK_ONLY) LaunchedEffect(place.key) {
         // (Asked when the page opens, then each minute: refresh() asks the agency again only every 15 minutes.)
-        while (true) { runCatching { OfficialWarnings.refresh(context, place) }; busy = false; delay(60_000L) }
+        while (true) { runCatching { OfficialWarnings.refresh(context, place) }; delay(60_000L) }
     }
     val now = minuteNow()
     val r = report?.takeIf { it.sourceId == source.id && it.key == place.key }
@@ -167,31 +152,10 @@ fun OfficialWarningsCard(units: WxUnits, zone: ZoneId) {
     val agency = stringResource(source.name)
     when (OfficialWarnings.status(source, r, place, now)) {
         WarningsStatus.IN_FORCE -> InForce(OfficialWarnings.shown(r, now), source, r!!, units, zone, now) { opened = it }
-        WarningsStatus.NONE_IN_FORCE -> StatusLine(
-            title = stringResource(R.string.wxw_none),
-            sub = stringResource(R.string.wxw_checked, agency, units.time(Instant.ofEpochSecond(r!!.checkedAt), zone)),
-            more = r.elsewhere.takeIf { it > 0 }?.let { n ->
-                stringResource(R.string.wxw_elsewhere, com.noor.app.data.WorldStore.countryName(place.countryCode ?: "", units.f.arabic), units.f.number(n))
-            },
-            onClick = { openLink(context, source.page(units.f.arabic)) },
-        )
-        WarningsStatus.NO_DATA -> if (busy && r == null) StatusLine(stringResource(R.string.wxw_title), stringResource(R.string.wxw_checking, agency), null, null)
-            else StatusLine(
-                title = stringResource(R.string.wxw_no_data),
-                sub = stringResource(when {
-                    r?.stale == true -> R.string.wxw_no_data_stale
-                    r?.incomplete == true -> R.string.wxw_no_data_partial
-                    else -> R.string.wxw_no_data_unreached
-                }, agency),
-                more = stringResource(R.string.wxw_open, agency),
-                onClick = { openLink(context, source.page(units.f.arabic)) },
-            )
-        WarningsStatus.LINK_ONLY -> StatusLine(
-            title = stringResource(R.string.wxw_title),
-            sub = stringResource(R.string.wxw_link_only, agency),
-            more = stringResource(R.string.wxw_open, agency),
-            onClick = { openLink(context, source.page(units.f.arabic)) },
-        )
+        // (The owner, 10 Dec 2026: "why is the first thing I see just to copy a link? ... that does not look nice and
+        // professional") Only warnings in force are shown, as the top weather apps do; nothing when none are, when the
+        // agency could not be reached, or where it publishes no feed (the UAE): never a card that only copies an address.
+        WarningsStatus.NONE_IN_FORCE, WarningsStatus.NO_DATA, WarningsStatus.LINK_ONLY -> Unit
         WarningsStatus.NO_SOURCE -> Unit
     }
 }
@@ -205,22 +169,6 @@ private fun WarnSign(color: Color, size: androidx.compose.ui.unit.Dp = 18.dp) {
         drawPath(tri, color, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawLine(color, Offset(s * 0.5f, s * 0.4f), Offset(s * 0.5f, s * 0.62f), w, StrokeCap.Round)
         drawCircle(color, w * 0.7f, Offset(s * 0.5f, s * 0.75f))
-    }
-}
-
-/** One line of state (none in force, no data, the UAE's link): quiet glass, never a tick that reads as "safe". */
-@Composable
-private fun StatusLine(title: String, sub: String, more: String?, onClick: (() -> Unit)?) {
-    Card(padding = 0.dp, onClick = onClick) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            WarnSign(Label)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value)
-                Text(sub, style = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp).merge(Tabular), color = Label)
-                if (more != null) Text(more + if (onClick != null) " ›" else "", style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1E1B8))
-            }
-        }
     }
 }
 
@@ -296,11 +244,6 @@ private fun WarningSheet(w: OfficialWarning, source: WarningSource, units: WxUni
                 Text(listOfNotNull(w.sender?.takeIf { it.isNotBlank() && !it.contains('@') }, credit).distinct().joinToString("\n") + "\n" + stringResource(R.string.wxw_unaltered) +
                     if (checkedAt > 0) "\n" + stringResource(R.string.wxw_checked_at, units.time(Instant.ofEpochSecond(checkedAt), zone)) else "",
                     style = TextStyle(fontSize = 12.5.sp, lineHeight = 18.sp).merge(Tabular), color = Label)
-                val link = w.web?.takeIf { it.isNotBlank() } ?: source.page(units.f.arabic)
-                Box(Modifier.clip(CircleShape).background(Color(0x26FFFFFF)).clickable(role = Role.Button) { openLink(context, link) }
-                    .padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.wxw_open, stringResource(source.name)) + " ›", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Color(0xFFF1E1B8))
-                }
                 Spacer(Modifier.height(12.dp))
             }
         }
@@ -335,7 +278,7 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
     }
     val o = fc ?: return
     val f = units.f
-    Card(padding = 0.dp, onClick = { openLink(context, o.page) }) {
+    Card(padding = 0.dp) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             CardLabel(stringResource(R.string.wxo_title), Glyph.CALENDAR)
             Spacer(Modifier.weight(1f))

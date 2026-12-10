@@ -12,8 +12,7 @@ import java.time.ZoneId
  * (0.36, weather alerts) A made-up forecast for Dubai around 9 December 2026, calm to begin with (25 °C, a light breeze,
  * 20 km of visibility, clean air), hour by hour from the 8th to the end of the 11th, for the alerts' tests to change.
  */
-class WxFixture {
-    val zone: ZoneId = ZoneId.of("Asia/Dubai")
+class WxFixture(val zone: ZoneId = ZoneId.of("Asia/Dubai")) {
     val day: LocalDate = LocalDate.of(2026, 12, 9)
     private val first = day.minusDays(1).atStartOfDay(zone).toEpochSecond()
     val n = 96

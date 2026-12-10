@@ -48,7 +48,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.data.ThemeMode
+import com.noor.app.ui.moon.FindMoonSection
 import com.noor.app.ui.moon.MoonPicture
+import com.noor.app.ui.moon.MoonScrubber
+import com.noor.app.ui.moon.MoonSkyEvents
+import com.noor.app.ui.moon.MoonTimeline
+import com.noor.app.ui.moon.MoonTravel
+import com.noor.app.ui.moon.moonDrag
 import com.noor.app.ui.moon.MoonPictures
 import com.noor.app.ui.moon.PHASES
 import com.noor.app.ui.theme.NoorTheme
@@ -142,8 +148,20 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
     val sp = specOf(Detail.MOON, r, units, point)
     val info = offMain(day, point, zone, if (isToday) r.now.epochSecond / 300 else 0L) { MoonDay.of(day, isToday, r.now, zone, point, sp) }
     if (info == null) { Spacer(Modifier.height(640.dp)); return }
-    val s = info.state
     var sel by remember(day) { mutableStateOf(previewSel) }
+    // (The owner, 10 Dec 2026: "I can't interact with the moon ... why is it when I click on find the moon, you just take
+    // me to the old section?") The Moon page's travel through the month, here: a finger drags the Moon (or the scrubber
+    // under it) back and forth through the days and phases; letting go rests on a day, and "Now" comes back.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val travel = remember(day, point) { MoonTravel(scope) }
+    val timeline = offMain(info.moment.epochSecond / 1800, point, zone) { MoonTimeline.build(info.moment, zone, point) }
+    androidx.compose.runtime.SideEffect { if (timeline != null && travel.timeline !== timeline) travel.timeline = timeline }
+    val stop = travel.stop; val tl = travel.timeline
+    val onNow = stop == null || stop.isNow || tl == null
+    val s = if (onNow) info.state else tl!!.state(stop!!)
+    val shownAt = if (onNow) info.moment else tl!!.moment(stop!!)
+    val shownDay = shownAt.atZone(zone).toLocalDate()
 
     // The Moon, large, as it is seen from here.
     val phaseName = stringResource(PHASES[Moon.phaseIndex(s.elongation)])
@@ -151,7 +169,11 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
     val assets = LocalContext.current.assets
     val pictures = remember(sizePx) { MoonPictures(assets, sizePx) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (isToday) stringResource(R.string.wx_now) else stringResource(R.string.wx_moon_highest_at, units.time(info.moment, zone)),
+        Text(when {
+                !onNow -> f.weekdayShort(shownDay.dayOfWeek) + " " + f.number(shownDay.dayOfMonth) + " " + f.monthShort(shownDay.month) + " · " + units.time(shownAt, zone)
+                isToday -> stringResource(R.string.wx_now)
+                else -> stringResource(R.string.wx_moon_highest_at, units.time(info.moment, zone))
+            },
             style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Cream)
         Box(Modifier.fillMaxWidth().height(226.dp), contentAlignment = Alignment.Center) {
             // A faint light round it, as much as it is lit (the Moon page's own glow, a little wider here).
@@ -159,12 +181,34 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
                 val lit = s.illuminated.toFloat()
                 drawCircle(Brush.radialGradient(0f to Color(0xFFDCE4FF).copy(alpha = 0.05f + 0.10f * lit), 0.55f to Color(0xFFDCE4FF).copy(alpha = 0.02f + 0.04f * lit), 1f to Color.Transparent), size.minDimension / 2)
             }
-            NoorTheme(ThemeMode.DARK) { MoonPicture(s, pictures, false, Modifier.requiredSize(280.dp)) }
+            NoorTheme(ThemeMode.DARK) { MoonPicture(s, pictures, travel.moving, Modifier.requiredSize(280.dp).moonDrag(travel, rtl)) }
         }
         Text(phaseName, style = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold), color = Value, textAlign = TextAlign.Center)
         Text(stringResource(R.string.wx_moon_lit, litPercent(f, s.illuminated)) + " · " + stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning),
             style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, textAlign = TextAlign.Center)
-        Text(f.hijri(HijriDate.of(day, hijriAdjust)), style = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Gold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        Text(f.hijri(HijriDate.of(shownDay, hijriAdjust)), style = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Gold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        Spacer(Modifier.height(8.dp))
+        val res = LocalContext.current.resources
+        NoorTheme(ThemeMode.DARK) {
+            MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), stringResource(R.string.moon_now),
+                stringResource(R.string.moon_back_now), point.latitude < 0, onBackToNow = { travel.backToNow() },
+                offsetLabel = { d -> res.getQuantityString(if (d > 0) R.plurals.moon_offset_later else R.plurals.moon_offset_earlier, abs(d), f.number(abs(d))) },
+                describe = { st ->
+                    val t = travel.timeline ?: return@MoonScrubber ""
+                    val st0 = if (st.isNow) info.state else t.state(st)
+                    val at0 = if (st.isNow) info.moment else t.moment(st)
+                    at0.atZone(zone).toLocalDate().let { d -> f.weekdayShort(d.dayOfWeek) + " " + f.number(d.dayOfMonth) + " " + f.monthShort(d.month) } + ", " +
+                        res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
+                }, modifier = Modifier.padding(horizontal = 8.dp))
+        }
+    }
+
+    // Where to look for it now: the compass, here on the page (it was a page of its own).
+    if (isToday) {
+        val events = offMain(r.now.epochSecond / 60, point) { MoonSkyEvents.of(Instant.ofEpochSecond(r.now.epochSecond / 60 * 60), point) }
+        NoorTheme(ThemeMode.DARK) {
+            FindMoonSection(info.state, events, point, zone, r.now, f, null, offNow = !onNow, onBackToNow = { travel.backToNow() })
+        }
     }
 
     // The figures.
@@ -235,17 +279,6 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
 
     MoonCalendar(day, r, units, point, onDay)
     MoonDistance(info, r, units)
-    if (onFind != null) Card(padding = 16.dp, onClick = onFind) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0x1FFFFFFF)), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.MOON, 16.dp, Value) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.moon_find_title), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = Value)
-                Text(stringResource(R.string.wx_moon_find_sub), style = TextStyle(fontSize = 13.sp, lineHeight = 17.sp), color = Label)
-            }
-            Chevron()
-        }
-    }
     About(Detail.MOON)
 }
 

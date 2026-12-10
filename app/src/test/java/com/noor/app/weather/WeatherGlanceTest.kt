@@ -127,6 +127,22 @@ class WeatherGlanceTest {
         assertEquals("الطقس الحقيقي متوقف", glance(ar, "ar", on = false).title)
     }
 
+    /**
+     * (Bug hunt, 9 Dec 2026) In a zone half an hour or three quarters off UTC the forecast's hours are the place's, never
+     * on a whole UTC hour: the watch still gets its hours, from the one holding now.
+     */
+    @Test fun theWatchGetsItsHoursInHalfHourZones() {
+        for (id in listOf("Asia/Kolkata", "Asia/Tehran", "Asia/Kathmandu")) {
+            val x = WxFixture(ZoneId.of(id))
+            val now = x.today(14, 10)
+            val f = x.forecast(now)
+            val w = WeatherToWatch.snapshot(f, true, false, "Here", null, f.latitude, f.longitude, now)
+            assertEquals(id, WatchWeather.HOURS, w.hours.size)
+            assertEquals(id, x.today(14).epochSecond, w.hours.first().at)
+            assertEquals(id, WatchWeather.State.FRESH, w.state(now.toEpochMilli()))
+        }
+    }
+
     @Test fun theWatchSnapshotSurvivesTheTrip() {
         // Half an hour after the phone fetched it (the watch shows it as now's for three hours).
         val now = Instant.ofEpochSecond(fetchedAt + 1800)

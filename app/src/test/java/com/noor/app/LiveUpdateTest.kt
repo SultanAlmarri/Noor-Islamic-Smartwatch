@@ -40,7 +40,16 @@ class LiveUpdateTest {
         val before = ZonedDateTime.of(2026, 11, 4, 9, 37, 16, 0, dubai).toInstant()
         val c = StatusNotification.content(config, s, before, arabic = false)
         val f = com.noor.app.util.Formatter(false, s.numerals, s.timeFormat)
-        val n = StatusNotification.buildLive(app, app, c, before, f)
+        // (The owner, 10 Dec 2026) Unlocked, in the shade: his layout, the countdown and the prayer with its time on the
+        // first line (the countdown first in the text, drawn at the line's far end in a left-to-right shade), then the place,
+        // then the date.
+        val shade = StatusNotification.buildLive(app, app, c, before, f, nowBar = false)
+        assertEquals("‏⁦‎−2:27:44⁩‏ ‪Dhuhr 12:05 PM‬", shade.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertTrue(shade.extras.getCharSequence(Notification.EXTRA_TEXT).toString().startsWith(c.place!!))
+        assertEquals(c.place, shade.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().lines().first())
+        assertTrue(shade.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().lines()[1].contains("Jumada"))
+        // Locked on a Galaxy (Samsung's Now Bar): the prayer and its time, the countdown on the second line.
+        val n = StatusNotification.buildLive(app, app, c, before, f, nowBar = true)
         assertNull("a custom view is never promoted", n.contentView)
         assertNull(n.bigContentView)
         // (0.27, the owner) The timer always carries Minhad's icon (0.24's switch to leave it out, and 0.23.2's ways of filling
@@ -80,12 +89,12 @@ class LiveUpdateTest {
         } finally { java.util.Locale.setDefault(phoneLocale) }
         // With Arabic-Indic digits chosen in the app, the countdown is in them, whatever the phone's language.
         val ai = com.noor.app.util.Formatter(false, com.noor.app.data.Numerals.ARABIC_INDIC, s.timeFormat)
-        assertTrue(StatusNotification.buildLive(app, app, c, before, ai).extras.getCharSequence(Notification.EXTRA_TEXT).toString().startsWith("\u200E\u2066\u200E\u2212\u0662:\u0662\u0667:\u0664\u0664\u2069"))
+        assertTrue(StatusNotification.buildLive(app, app, c, before, ai, nowBar = true).extras.getCharSequence(Notification.EXTRA_TEXT).toString().startsWith("\u200E\u2066\u200E\u2212\u0662:\u0662\u0667:\u0664\u0664\u2069"))
 
         // After the prayer, during its "since" period: "+" and the time since it.
         val after = ZonedDateTime.of(2026, 11, 4, 12, 20, 0, 0, dubai).toInstant()
         val a = StatusNotification.content(config, s, after, arabic = false)
-        val m = StatusNotification.buildLive(app, app, a, after, f)
+        val m = StatusNotification.buildLive(app, app, a, after, f, nowBar = true)
         assertTrue(a.elapsed)
         assertTrue(m.extras.getCharSequence(Notification.EXTRA_TEXT).toString().startsWith("\u200E\u2066\u200E+15:00\u2069"))
         assertEquals("\u200EDhuhr 12:05 PM", m.extras.getCharSequence(Notification.EXTRA_TITLE).toString())

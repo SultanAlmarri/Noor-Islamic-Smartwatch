@@ -76,7 +76,7 @@ class WeatherRepository(
             runCatching {
                 val tz = URLEncoder.encode(zone.id, "UTF-8")
                 val at = "latitude=$lat&longitude=$lon&timezone=$tz&timeformat=unixtime"
-                val f = get("https://api.open-meteo.com/v1/forecast?$at&past_days=1&forecast_days=16&past_hours=24&forecast_hours=72&models=${Forecast.BLEND_MODELS}" +
+                val f = get("https://api.open-meteo.com/v1/forecast?$at&past_days=1&forecast_days=15&past_hours=24&forecast_hours=72&models=${Forecast.BLEND_MODELS}" +
                     "&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code," +
                     "cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,pressure_msl" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset,wind_speed_10m_max,sunshine_duration,daylight_duration")

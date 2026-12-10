@@ -91,18 +91,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setSkyGraphics(v: com.noor.app.data.SkyGraphics) = viewModelScope.launch { repo.setSkyGraphics(v) }
     fun setSeasons(on: Boolean) = viewModelScope.launch { repo.setSeasons(on) }
     fun setTrueStars(on: Boolean) = viewModelScope.launch { repo.setTrueStars(on) }
-    fun setFahrenheit(on: Boolean) = viewModelScope.launch { repo.setFahrenheit(on) }
-    /** (0.36) Off forgets the weather kept on the phone. */
-    fun setRealWeather(on: Boolean) = viewModelScope.launch {
-        repo.setRealWeather(on)
-        val app = getApplication<android.app.Application>() as com.noor.app.NoorApplication
-        if (!on) app.container.weather.clear()
-        // (0.36 official warnings) The warnings and official forecasts kept go too.
-        if (!on) { com.noor.app.weather.OfficialWarnings.clear(app); com.noor.app.weather.OfficialForecasts.clear(app) }
-        if (!on) com.noor.app.weather.FogRepository.of(app).clear()   // (0.36 fog: the station forecast and the airports' reports)
-        if (!on) com.noor.app.weather.PlaceForecasts.of(app).clear()   // (Plan 036 places) the added places' weather and the ensembles
-        com.noor.app.weather.WeatherGlance.switched(app, on) // (0.36 glance) the Weather widget and the watch
-    }
+    /** (Bug hunt) In the app's own scope, so leaving the page does not cut it short; the widgets and the watch follow. */
+    fun setFahrenheit(on: Boolean) = com.noor.app.weather.WeatherGlance.setFahrenheit(getApplication(), on)
+    /** (0.36) Off forgets the weather kept on the phone (bug hunt: in the app's own scope, WeatherGlance.setRealWeather). */
+    fun setRealWeather(on: Boolean) = com.noor.app.weather.WeatherGlance.setRealWeather(getApplication(), on)
     fun setSunPathShown(on: Boolean) = viewModelScope.launch { repo.setSunPathShown(on) }
     fun setVibration(on: Boolean) = viewModelScope.launch { repo.setVibration(on) }
     fun completeOnboarding() = viewModelScope.launch { repo.setOnboardingDone() }

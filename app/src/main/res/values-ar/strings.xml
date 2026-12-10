@@ -1330,20 +1330,9 @@
     <string name="wxa_kind_wind">الرياح القوية</string>
 
     <!-- (0.36) Official weather warnings and the official forecast (OfficialWarnings, OfficialForecasts, OfficialCards) -->
-    <string name="wxw_title">التحذيرات الرسمية</string>
     <string name="wxw_official">تحذير رسمي</string>
-    <string name="wxw_none">لا توجد تحذيرات سارية</string>
     <string name="wxw_checked">%1$s · آخر تحقق %2$s</string>
     <string name="wxw_checked_at">آخر تحقق %1$s</string>
-    <string name="wxw_elsewhere">تحذيرات سارية في مناطق أخرى من %1$s: %2$s</string>
-    <string name="wxw_checking">جارٍ التحقق لدى %1$s…</string>
-    <string name="wxw_no_data">التحذيرات الرسمية: لا توجد بيانات</string>
-    <string name="wxw_no_data_unreached">تعذّر الوصول إلى %1$s، وهذا لا يعني عدم وجود تحذيرات.</string>
-    <string name="wxw_no_data_partial">تعذّرت قراءة جزء من نشرة %1$s، وهذا لا يعني عدم وجود تحذيرات.</string>
-    <string name="wxw_no_data_stale">لم تُحدَّث نشرة %1$s منذ أسابيع، فهي لا تدل على شيء عن اليوم.</string>
-    <string name="wxw_open">انسخ عنوان موقع %1$s</string>
-    <string name="wxw_link_copied">نُسخ عنوان الموقع: %1$s</string>
-    <string name="wxw_link_only">التحذيرات الجوية الرسمية في الإمارات يصدرها %1$s.</string>
     <string name="wxw_from_until">من %1$s حتى %2$s</string>
     <string name="wxw_from">ابتداءً من %1$s</string>
     <string name="wxw_until">حتى %1$s</string>
@@ -1611,8 +1600,4 @@
     </plurals>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">الطقس</string>
-    <string name="wx_tab_off_title">الطقس الحقيقي متوقف</string>
-    <string name="wx_tab_off_body">شغّله لترى توقعات الطقس في المكان الذي تُحسب له مواقيت صلاتك، ولتتبع سماء الشاشة الرئيسية الغيوم والمطر والضباب والغبار الحقيقية. يُرسَل موقع المكان مقرّبًا إلى نحو 5 كيلومترات إلى Open-Meteo؛ وفي الإعدادات › الخصوصية تفصيل ذلك.</string>
-    <string name="wx_tab_turn_on">تشغيل</string>
-    <string name="wx_tab_not_now">ليس الآن</string>
 </resources>

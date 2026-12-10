@@ -256,6 +256,9 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     fun days(): List<Day> = (0 until fc.daily.size).mapNotNull { j ->
         val date = fc.daily.date[j]
         if (date < today.minusDays(1)) return@mapNotNull null
+        // (The owner, 10 Dec 2026: "every single app puts 15-day forecast") Today and the 14 after it; a 16th day, its
+        // forecast barely begun, is not shown.
+        if (date > today.plusDays(DAYS_AHEAD.toLong() - 1)) return@mapNotNull null
         val code = fc.daily.code[j]
         val dk = codeKind(code)
         // a dry day's sign is its daytime cloud (the code is the day's worst hour); its night, the hours after Isha
@@ -309,6 +312,8 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     val daylightToday: Float get() = fc.daily.daylight.getOrElse(todayIndex) { Float.NaN }
 
     companion object {
+        /** The days the page shows: today and the 14 after it. */
+        const val DAYS_AHEAD = 15
         /** Dust near the ground (µg/m³) above which the air is dusty to the eye (CAMS's dust; a fresh breeze in the desert reaches it). */
         const val DUSTY = 60f
         /** The sky covered as seen, from the low, middle and high cloud (each 0–100). */

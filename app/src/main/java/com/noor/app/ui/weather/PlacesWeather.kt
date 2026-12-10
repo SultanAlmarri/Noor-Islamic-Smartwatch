@@ -308,6 +308,32 @@ fun PlacesTitle(w: WxPlaces?, units: WxUnits, now: Instant, modifier: Modifier =
 }
 
 /**
+ * (The owner, 10 Dec 2026, Samsung's recording: "the location you're in stays in the same spot even though you're
+ * scrolling down. And you can even click the location ... and change the location") Once the weather page is scrolled,
+ * the place's name stays at the top, where the place stood: the place of the page on show, with its flag; a touch opens
+ * the places (to choose another, or add one). Without the places (none kept), it opens the prayer place's page.
+ */
+@Composable
+fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: WxUnits, onPrayerPlace: () -> Unit, modifier: Modifier = Modifier) {
+    val current by remember(w) { derivedStateOf { w?.position()?.roundToInt() ?: 0 } }
+    val extra = (w?.place(current) as? WeatherPlace.Extra)?.place
+    val name = extra?.shownName(units.f.arabic) ?: prayerName
+    val flag = if (extra != null) Flags.emoji(extra.countryCode) else prayerFlag
+    val label = stringResource(R.string.wx_pl_manage)
+    Row(
+        modifier.clip(RoundedCornerShape(50)).background(Color(0xE60B1527)).border(0.75.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = com.noor.app.ui.components.withTick { if (w != null) w.managing = true else onPrayerPlace() })
+            .heightIn(min = 40.dp).padding(start = 14.dp, end = 10.dp)
+            .semantics(mergeDescendants = true) { contentDescription = name },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        flag?.let { Text(it, fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp)) }
+        Text(name, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sky.OnSkySecondary, modifier = Modifier.padding(start = 4.dp).size(20.dp))
+    }
+}
+
+/**
  * The weather's cards for each place, swiped between, under a slim line: on the prayer place's page its tag, on another
  * its time there; the page dots; the places button. [prayerPage]: the prayer place's cards, as before. With no added
  * place there is no pager at all, only the line (so a place can be added) over the same cards.

@@ -1086,10 +1086,6 @@
     <string name="w035_exact_note">Sin alarmas exactas, el widget puede cambiar de minuto con un poco de retraso.</string>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">Tiempo</string>
-    <string name="wx_tab_off_title">El tiempo real está desactivado</string>
-    <string name="wx_tab_off_body">Actívalo para ver el pronóstico del lugar de tus horarios de oración y para que el cielo de la pantalla de inicio siga las nubes, la lluvia, la niebla y el polvo reales. La posición del lugar, redondeada a unos 5 km, se envía a Open-Meteo; más en Ajustes › Política de privacidad.</string>
-    <string name="wx_tab_turn_on">Activar</string>
-    <string name="wx_tab_not_now">Ahora no</string>
     <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
     <string name="lang_beta">Beta</string>
     <string name="dua_english_translation">Traducción al inglés</string>
@@ -1396,20 +1392,9 @@
     <string name="wxa_kind_fog">Niebla y poca visibilidad</string>
     <string name="wxa_kind_heat">Calor extremo</string>
     <string name="wxa_kind_wind">Viento fuerte</string>
-    <string name="wxw_title">Avisos oficiales</string>
     <string name="wxw_official">Aviso oficial</string>
-    <string name="wxw_none">No hay avisos en vigor</string>
     <string name="wxw_checked">%1$s · comprobado a las %2$s</string>
     <string name="wxw_checked_at">Comprobado a las %1$s</string>
-    <string name="wxw_elsewhere">Avisos en vigor en otras zonas de %1$s: %2$s</string>
-    <string name="wxw_checking">Consultando: %1$s…</string>
-    <string name="wxw_no_data">Avisos oficiales: sin datos</string>
-    <string name="wxw_no_data_unreached">No se pudo contactar con: %1$s. Eso no significa que no haya avisos.</string>
-    <string name="wxw_no_data_partial">No se pudo leer parte de la fuente de %1$s. Eso no significa que no haya avisos.</string>
-    <string name="wxw_no_data_stale">La fuente de %1$s lleva semanas sin actualizarse, así que no dice nada sobre hoy.</string>
-    <string name="wxw_open">Copiar la dirección web de %1$s</string>
-    <string name="wxw_link_copied">Dirección web copiada: %1$s</string>
-    <string name="wxw_link_only">Los avisos meteorológicos oficiales de los Emiratos Árabes Unidos los emite el %1$s.</string>
     <string name="wxw_from_until">De %1$s a %2$s</string>
     <string name="wxw_from">Desde %1$s</string>
     <string name="wxw_until">Hasta %1$s</string>

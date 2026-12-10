@@ -1141,10 +1141,6 @@
     <string name="w035_exact_note">Sans alarmes exactes, le widget peut changer de minute avec un peu de retard.</string>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">Météo</string>
-    <string name="wx_tab_off_title">La météo réelle est désactivée</string>
-    <string name="wx_tab_off_body">Activez-la pour voir les prévisions du lieu de vos horaires de prière et pour que le ciel de l\'écran d\'accueil suive les vrais nuages, la pluie, le brouillard et la poussière. La position du lieu, arrondie à environ 5 km, est envoyée à Open-Meteo ; plus de détails dans Réglages › Politique de confidentialité.</string>
-    <string name="wx_tab_turn_on">Activer</string>
-    <string name="wx_tab_not_now">Pas maintenant</string>
     <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
     <string name="lang_beta">Bêta</string>
     <string name="dua_english_translation">Traduction anglaise</string>
@@ -1451,20 +1447,9 @@
     <string name="wxa_kind_fog">Brouillard et faible visibilité</string>
     <string name="wxa_kind_heat">Chaleur extrême</string>
     <string name="wxa_kind_wind">Vent fort</string>
-    <string name="wxw_title">Avertissements officiels</string>
     <string name="wxw_official">Avertissement officiel</string>
-    <string name="wxw_none">Aucun avertissement en vigueur</string>
     <string name="wxw_checked">%1$s · vérifié à %2$s</string>
     <string name="wxw_checked_at">Vérifié à %1$s</string>
-    <string name="wxw_elsewhere">Avertissements en vigueur ailleurs dans le pays (%1$s)&#160;: %2$s</string>
-    <string name="wxw_checking">Vérification auprès de&#160;: %1$s…</string>
-    <string name="wxw_no_data">Avertissements officiels&#160;: aucune donnée</string>
-    <string name="wxw_no_data_unreached">Impossible de joindre&#160;: %1$s. Cela ne veut pas dire qu\'il n\'y a aucun avertissement.</string>
-    <string name="wxw_no_data_partial">Une partie du flux (%1$s) n\'a pas pu être lue. Cela ne veut pas dire qu\'il n\'y a aucun avertissement.</string>
-    <string name="wxw_no_data_stale">Le flux (%1$s) n\'a pas été mis à jour depuis des semaines&#160;: il ne dit donc rien d\'aujourd\'hui.</string>
-    <string name="wxw_open">Copier l\'adresse web (%1$s)</string>
-    <string name="wxw_link_copied">Adresse web copiée&#160;: %1$s</string>
-    <string name="wxw_link_only">Les avertissements météo officiels des Émirats arabes unis sont émis par le %1$s.</string>
     <string name="wxw_from_until">De %1$s à %2$s</string>
     <string name="wxw_from">À partir de %1$s</string>
     <string name="wxw_until">Jusqu\'à %1$s</string>

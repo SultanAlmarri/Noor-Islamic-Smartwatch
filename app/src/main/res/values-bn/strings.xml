@@ -1005,10 +1005,6 @@
     <string name="w035_exact_note">সঠিক সময়ের অ্যালার্ম ছাড়া উইজেটের মিনিট একটু দেরিতে বদলাতে পারে।</string>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">আবহাওয়া</string>
-    <string name="wx_tab_off_title">আসল আবহাওয়া বন্ধ আছে</string>
-    <string name="wx_tab_off_body">আপনার নামাজের সময়ের জায়গার পূর্বাভাস দেখতে এবং হোম স্ক্রিনের আকাশকে আসল মেঘ, বৃষ্টি, কুয়াশা ও ধুলো অনুসরণ করাতে এটি চালু করুন। জায়গার অবস্থান, প্রায় ৫ কিমি পর্যন্ত গোল করে, Open-Meteo-তে পাঠানো হয়; সেটিংস › গোপনীয়তা নীতিতে আরও আছে।</string>
-    <string name="wx_tab_turn_on">চালু করুন</string>
-    <string name="wx_tab_not_now">এখন নয়</string>
     <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
     <string name="lang_beta">বেটা</string>
     <string name="dua_english_translation">ইংরেজি অনুবাদ</string>
@@ -1315,20 +1311,9 @@
     <string name="wxa_kind_fog">কুয়াশা ও কম দৃশ্যমানতা</string>
     <string name="wxa_kind_heat">তীব্র গরম</string>
     <string name="wxa_kind_wind">জোরালো বাতাস</string>
-    <string name="wxw_title">সরকারি সতর্কবার্তা</string>
     <string name="wxw_official">সরকারি সতর্কবার্তা</string>
-    <string name="wxw_none">কোনো সতর্কবার্তা বলবৎ নেই</string>
     <string name="wxw_checked">%1$s · যাচাই %2$s</string>
     <string name="wxw_checked_at">যাচাই %1$s</string>
-    <string name="wxw_elsewhere">%1$s-এর অন্য এলাকায় বলবৎ সতর্কবার্তা: %2$s</string>
-    <string name="wxw_checking">%1$s-এ যাচাই করা হচ্ছে…</string>
-    <string name="wxw_no_data">সরকারি সতর্কবার্তা: কোনো তথ্য নেই</string>
-    <string name="wxw_no_data_unreached">%1$s-এর সঙ্গে যোগাযোগ করা যায়নি। এর মানে এই নয় যে কোনো সতর্কবার্তা নেই।</string>
-    <string name="wxw_no_data_partial">%1$s-এর ফিডের একাংশ পড়া যায়নি। এর মানে এই নয় যে কোনো সতর্কবার্তা নেই।</string>
-    <string name="wxw_no_data_stale">%1$s-এর ফিড কয়েক সপ্তাহ ধরে হালনাগাদ হয়নি, তাই এটি আজকের বিষয়ে কিছু বলে না।</string>
-    <string name="wxw_open">%1$s-এর ওয়েব ঠিকানা কপি করুন</string>
-    <string name="wxw_link_copied">ওয়েব ঠিকানা কপি হয়েছে: %1$s</string>
-    <string name="wxw_link_only">সংযুক্ত আরব আমিরাতের সরকারি আবহাওয়া সতর্কবার্তা জারি করে %1$s।</string>
     <string name="wxw_from_until">%1$s থেকে %2$s পর্যন্ত</string>
     <string name="wxw_from">%1$s থেকে</string>
     <string name="wxw_until">%1$s পর্যন্ত</string>

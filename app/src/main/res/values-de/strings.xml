@@ -1084,10 +1084,6 @@
     <string name="w035_exact_note">Ohne genaue Wecker kann das Widget die Minute etwas verspätet wechseln.</string>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">Wetter</string>
-    <string name="wx_tab_off_title">Echtes Wetter ist aus</string>
-    <string name="wx_tab_off_body">Schalten Sie es ein, um die Vorhersage für den Ort Ihrer Gebetszeiten zu sehen und den Himmel auf dem Startbildschirm echten Wolken, Regen, Nebel und Staub folgen zu lassen. Die Position des Ortes, auf etwa 5 km gerundet, wird an Open-Meteo gesendet; mehr unter Einstellungen › Datenschutzerklärung.</string>
-    <string name="wx_tab_turn_on">Einschalten</string>
-    <string name="wx_tab_not_now">Nicht jetzt</string>
     <!-- (0.36) weather, alerts, places, widget, details: translated 9 Dec 2026 -->
     <string name="lang_beta">Beta</string>
     <string name="dua_english_translation">Englische Übersetzung</string>
@@ -1394,20 +1390,9 @@
     <string name="wxa_kind_fog">Nebel und schlechte Sicht</string>
     <string name="wxa_kind_heat">Extreme Hitze</string>
     <string name="wxa_kind_wind">Starker Wind</string>
-    <string name="wxw_title">Amtliche Warnungen</string>
     <string name="wxw_official">Amtliche Warnung</string>
-    <string name="wxw_none">Keine Warnungen in Kraft</string>
     <string name="wxw_checked">%1$s · geprüft um %2$s</string>
     <string name="wxw_checked_at">Geprüft um %1$s</string>
-    <string name="wxw_elsewhere">Warnungen anderswo in %1$s in Kraft: %2$s</string>
-    <string name="wxw_checking">Abfrage: %1$s…</string>
-    <string name="wxw_no_data">Amtliche Warnungen: keine Daten</string>
-    <string name="wxw_no_data_unreached">Keine Verbindung zu: %1$s. Das heißt nicht, dass es keine Warnungen gibt.</string>
-    <string name="wxw_no_data_partial">Ein Teil des Datenstroms von %1$s konnte nicht gelesen werden. Das heißt nicht, dass es keine Warnungen gibt.</string>
-    <string name="wxw_no_data_stale">Der Datenstrom von %1$s wurde seit Wochen nicht aktualisiert und sagt daher nichts über heute aus.</string>
-    <string name="wxw_open">Webadresse von %1$s kopieren</string>
-    <string name="wxw_link_copied">Webadresse kopiert: %1$s</string>
-    <string name="wxw_link_only">Die amtlichen Wetterwarnungen der VAE gibt diese Behörde heraus: %1$s.</string>
     <string name="wxw_from_until">Von %1$s bis %2$s</string>
     <string name="wxw_from">Ab %1$s</string>
     <string name="wxw_until">Bis %1$s</string>

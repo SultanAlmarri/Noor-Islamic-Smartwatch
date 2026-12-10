@@ -443,7 +443,13 @@ fun TodayContent(
     var wxOpenTarget by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(wxOn) { if (!wxOn) wxOpenTarget = false }
     val wxPending = com.noor.app.ui.weather.WeatherNav.pending.value
-    LaunchedEffect(wxPending, wxOn) { if (wxPending && wxOn) { wxOpenTarget = true; com.noor.app.ui.weather.WeatherNav.pending.value = false } }
+    // (Bug hunt, 9 Dec 2026) The switch as it is now, not as this screen last saw it: coming back to Today just after
+    // Real weather was turned off, the first frame still had it on, the Weather tab's tap was used up and the weather
+    // closed again, and the "Turn on" question never showed (seen on the emulator).
+    val wxSettings = remember { (skyContext.applicationContext as? com.noor.app.NoorApplication)?.container?.settings }
+    LaunchedEffect(wxPending, wxOn) {
+        if (wxPending && wxOn && wxSettings?.current()?.realWeather != false) { wxOpenTarget = true; com.noor.app.ui.weather.WeatherNav.pending.value = false }
+    }
     // (0.36, the Weather tab) The Today tab closes the weather; with Real weather off, the Weather tab says what it is and
     // offers to turn it on (never on by itself: it sends the place's rounded position to Open-Meteo).
     val wxClosing = com.noor.app.ui.weather.WeatherNav.closing.value
@@ -451,16 +457,12 @@ fun TodayContent(
     // weather's saved state, and the weather would show, then slide away.
     if (wxClosing && wxOpenTarget) wxOpenTarget = false
     LaunchedEffect(wxClosing) { if (wxClosing) { wxOpenTarget = false; com.noor.app.ui.weather.WeatherNav.closing.value = false } }
+    // (The owner, 10 Dec 2026: "if you already added the weather to the bottom navigation bar, why ... do I have to turn
+    // it on?") The Weather tab is the choice: tapped with Real weather off, it turns it on and opens the weather; no
+    // question first. Settings still turns it off (and deletes what was kept); docs/PRIVACY.md says so.
     if (wxPending && !wxOn) {
         val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.noor.app.NoorApplication
-        val scope = androidx.compose.runtime.rememberCoroutineScope()
-        val dismiss = { com.noor.app.ui.weather.WeatherNav.pending.value = false }
-        androidx.compose.material3.AlertDialog(onDismissRequest = dismiss,
-            icon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.WbCloudy, null) },
-            title = { Text(stringResource(R.string.wx_tab_off_title)) },
-            text = { Text(stringResource(R.string.wx_tab_off_body)) },
-            confirmButton = { androidx.compose.material3.TextButton({ scope.launch { appCtx.container.settings.setRealWeather(true) } }) { Text(stringResource(R.string.wx_tab_turn_on)) } },
-            dismissButton = { androidx.compose.material3.TextButton(dismiss) { Text(stringResource(R.string.wx_tab_not_now)) } })
+        LaunchedEffect(Unit) { if (wxSettings?.current()?.realWeather != true) com.noor.app.weather.WeatherGlance.setRealWeather(appCtx, true) }
     }
     androidx.activity.compose.BackHandler(enabled = wxOpenTarget) { wxOpenTarget = false }
     // (0.36) The weather map, opened from the weather page; Back closes it first. While the weather is open the app's
@@ -477,6 +479,10 @@ fun TodayContent(
     val wxPlaces = if (wxOn) com.noor.app.ui.weather.rememberWxPlaces(wxOn, wxOpenTarget, u.place, u.settings, u.now) else null
     var wxAt by remember { mutableStateOf<java.time.Instant?>(null) }
     val units = remember(f, u.settings.fahrenheit) { com.noor.app.ui.weather.WxUnits(f, u.settings.fahrenheit) }
+    // (Round 11) The width of the capsule at the sky's start (the degrees, or the way back from the weather): the place's capsule keeps clear of it.
+    val startChipPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // (The owner, 10 Dec 2026: the scenery placed as Samsung's) How far the sky and its land rise while the weather is open.
+    val wxSkyLift = (home.heroHeight - maxHeight * 0.385f + 20.dp).coerceAtLeast(0.dp)
     val bridge = remember { RealSkyBridge() }
     val pagePx = with(LocalDensity.current) { Triple(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), home.heroHeight.toPx()) }
     val glassRadius = with(LocalDensity.current) { 28.dp.toPx() }
@@ -495,7 +501,7 @@ fun TodayContent(
         Box(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() }.background(RealSky.WAITING_SKY)) {
             Box(Modifier.fillMaxSize().padding(top = home.heroHeight).background(pageColor, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
         }
-        RealSkyLayer(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() }) { bridge.frame.value?.invoke() }
+        RealSkyLayer(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() - wxSkyLift.toPx() * wxOpenState.value }) { bridge.frame.value?.invoke() }
     }
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         val todayDay = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(today)?.day }
@@ -513,16 +519,25 @@ fun TodayContent(
         val headerFoot = com.noor.app.ui.theme.LocalBackdrop.current.at((home.heroHeight / pageHeight).coerceIn(0f, 1f))
         // (Round 11) The width of the capsule at the sky's start (the degrees, or the way back from the weather), so that the
         // place's capsule keeps clear of it (PlaceRow).
-        val startChipPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
         if (reading == null && !wxOpenTarget) androidx.compose.runtime.SideEffect { startChipPx.intValue = 0 }
+        // (The owner, 10 Dec 2026: one Moon page) With the weather on, a tap on the Moon opens the weather and its Moon page
+        // (its compass and its travel through the month are there); with it off, the Moon page of its own.
+        val outerMoon = com.noor.app.ui.moon.LocalOpenMoon.current
+        val moonHere: (() -> Unit)? = if (wxOn && outerMoon != null) ({ com.noor.app.ui.weather.WeatherNav.openMoon.value = true; wxOpenTarget = true }) else outerMoon
+        androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.moon.LocalOpenMoon provides moonHere) {
         SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, startChip = { startChipPx.intValue }, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
             showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday && !wxOpenTarget, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh,
             wxOpen = { wxOpenState.value }, wxHolds = wxOpenTarget, onShownAt = { wxAt = it },
+            // (The owner, 10 Dec 2026: "I really hate that the scenery is not ... moved up a bit in the weather section, like
+            // the Samsung app") The land rises with the weather so that it lies whole under the temperature, as Samsung's
+            // scene does, its foot melting into the cards (it lay behind the first card until then).
+            wxSkyLift = wxSkyLift,
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
                 else Text(stringResource(if (forecast == null) R.string.wx_waiting else R.string.wx_offline), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky)
             } } else null)
+        }
         // (0.36) The degrees, top start (the du'a sign's mirror): only with real weather on and a forecast for now.
         if (reading != null && !wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             com.noor.app.ui.weather.WeatherDegrees(reading, units, { wxOpenTarget = true },
@@ -533,20 +548,6 @@ fun TodayContent(
         // (Round 11, the owner: "it's not clear where I can go back to the prayer home screen ... Exactly where you put the
         // temperature on the home screen ... put a button in the same place") With the weather open, the degrees' place
         // holds the way back: the Today tab's sign and the next prayer, in the same glass capsule.
-        if (wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            // (Bug hunt, 9 Dec 2026) After Isha, tomorrow's Fajr: the chip said "Today" until midnight.
-            val nextP = remember(u.now, todayDay, wxDays) {
-                listOf(today to todayDay, today.plusDays(1) to wxDays.getOrNull(1)).firstNotNullOfOrNull { (date, d) ->
-                    d?.let { day -> com.noor.prayer.Prayer.entries.filter { it.isPrayer }.firstNotNullOfOrNull { p -> day.instant(p)?.takeIf { it.isAfter(u.now) }?.let { Triple(p, it, date) } } }
-                }
-            }
-            com.noor.app.ui.weather.PrayersChip(
-                nextP?.let { (p, at, date) -> f.prayerName(p, date) + " " + f.timeAt(at, u.place.zone) } ?: stringResource(R.string.tab_today),
-                { wxOpenTarget = false },
-                Modifier.align(Alignment.TopStart).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
-                    .onSizeChanged { startChipPx.intValue = it.width }
-                    .graphicsLayer { alpha = wxOpenState.value * (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) })
-        }
         // (Plan 036 places) On an added place's page, its name where the prayer place's stands (which its veil hides).
         if (wxOpenTarget) com.noor.app.ui.weather.PlacesTitle(wxPlaces, units, u.now, Modifier.align(Alignment.TopCenter).padding(top = top + 6.dp, start = 64.dp, end = 64.dp)
             .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f); translationY = scroll.value * 0.3f })
@@ -710,6 +711,31 @@ fun TodayContent(
         }
         }
     }
+    // (The owner, 10 Dec 2026, Samsung's recording) Scrolled, the weather's top stays: a shade over the status bar so
+    // the cards pass under it, the way back (sharp, never faded) and the place's name where it stood.
+    val wxPinFrom = with(LocalDensity.current) { (home.heroHeight * 0.3f).toPx() }
+    val wxPinSpan = with(LocalDensity.current) { 56.dp.toPx() }
+    val wxPinned by remember { androidx.compose.runtime.derivedStateOf { scroll.value > wxPinFrom } }
+    if (wxOpenTarget && wxOn) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(top + 60.dp)
+        .graphicsLayer { alpha = ((scroll.value - wxPinFrom) / wxPinSpan).coerceIn(0f, 1f) }
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xF20A1426), Color(0xD90A1426), Color(0x000A1426)))))
+    if (wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+        // (Bug hunt, 9 Dec 2026) After Isha, tomorrow's Fajr: the chip said "Today" until midnight.
+        val nextP = remember(u.now, wxDays) {
+            listOf(today to wxDays.getOrNull(0), today.plusDays(1) to wxDays.getOrNull(1)).firstNotNullOfOrNull { (date, d) ->
+                d?.let { day -> com.noor.prayer.Prayer.entries.filter { it.isPrayer }.firstNotNullOfOrNull { p -> day.instant(p)?.takeIf { it.isAfter(u.now) }?.let { Triple(p, it, date) } } }
+            }
+        }
+        com.noor.app.ui.weather.PrayersChip(
+            nextP?.let { (p, at, date) -> f.prayerName(p, date) + " " + f.timeAt(at, u.place.zone) } ?: stringResource(R.string.tab_today),
+            { wxOpenTarget = false },
+            Modifier.align(Alignment.TopStart).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
+                .onSizeChanged { startChipPx.intValue = it.width }
+                .graphicsLayer { alpha = wxOpenState.value })
+        if (wxOn && wxPinned) com.noor.app.ui.weather.PinnedPlace(wxPlaces, u.place.name(com.noor.app.ui.components.uiLang()), com.noor.prayer.geo.Flags.emoji(u.place.countryCode), units, onOpenLocation,
+            Modifier.align(Alignment.TopCenter).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp).widthIn(max = 240.dp)
+                .graphicsLayer { alpha = ((scroll.value - wxPinFrom) / wxPinSpan).coerceIn(0f, 1f) })
+    }
     // (0.36) The weather map, over everything, from the weather page's map card.
     // (Bug hunt, 9 Dec 2026) The map closes if its data goes (a new place, until its forecast comes): it vanished but
     // stayed "open", the tab bar hidden and Back swallowed, then came back by itself.
@@ -745,6 +771,8 @@ private fun SkyHeader(
     onShownAt: (java.time.Instant?) -> Unit = {},
     /** (Plan 036 places) Over the sky, under the weather's words: another place's colours, on its page (PlacesVeil). */
     wxVeil: (@Composable () -> Unit)? = null,
+    /** (The owner, 10 Dec 2026: the scenery placed as Samsung's) How far the sky and its land rise while the weather is open. */
+    wxSkyLift: Dp = 0.dp,
 ) {
     val st = u.state ?: return
     val place = u.place ?: return
@@ -957,7 +985,7 @@ private fun SkyHeader(
             androidx.compose.runtime.SideEffect { OpeningSky.shownForTests = display }
             LivingSky(
                 scene, layout, display = display, scrubbing = scrubbing || intro, page = page ?: c.background, description = desc,
-                modifier = Modifier.fillMaxSize(), parallax = { scroll.value.toFloat() }, stillTime = previewSkyTime,
+                modifier = Modifier.fillMaxSize().graphicsLayer { translationY = -wxSkyLift.toPx() * wxOpen() }, parallax = { scroll.value.toFloat() }, stillTime = previewSkyTime,
                 opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() },
             )
         }
