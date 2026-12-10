@@ -133,6 +133,19 @@ object Widgets {
     private val refreshQueued = java.util.concurrent.atomic.AtomicBoolean(false)
     private val refreshGate = Mutex()
 
+    /**
+     * (For the tests, 10 December 2026) Returns once no update is waiting or running, and none has started for 300 ms
+     * (at most [maxMs]). A test that counts what one update hands over waited a fixed 0.6 s for the app's own update
+     * after a settings change; on a loaded PC that one came later, took the hand-over first, and the test saw none.
+     */
+    internal suspend fun quiet(maxMs: Long = 15_000) {
+        val end = System.currentTimeMillis() + maxMs; var calm = 0
+        while (System.currentTimeMillis() < end) {
+            if (!refreshQueued.get() && !refreshGate.isLocked && !lock.isLocked) { if (++calm >= 6) return } else calm = 0
+            kotlinx.coroutines.delay(50)
+        }
+    }
+
     internal fun forget(ids: IntArray) { for (id in ids) { built.remove(id); handed.remove(id) } }
 
     /**

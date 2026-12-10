@@ -100,7 +100,9 @@ class WidgetsHandOverTest {
         fun mark(id: Int) { shadow.getViewFor(id).contentDescription = "as handed before" }
         fun kept(id: Int) = shadow.getViewFor(id).contentDescription?.toString() == "as handed before"
 
-        // The first update hands both over.
+        // The first update hands both over. (Once the app's own updates after the settings above are done: they came
+        // late on a loaded PC and took the hand-over first.)
+        Widgets.quiet()
         Widgets.again(intArrayOf(next, date))
         Widgets.refresh(app, moment)
         assertEquals(2, Widgets.lastHanded); assertEquals(0, Widgets.lastKept)
