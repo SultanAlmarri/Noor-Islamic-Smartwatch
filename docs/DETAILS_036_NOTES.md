@@ -194,5 +194,7 @@ happened."
   'daily summary' instead of a forecast" (https://www.macrumors.com/guide/ios-17-weather-app/).
 - Tests: `PrayerMarksTest` (the rows never overlap, every name placed, a moment gone is never a forecast) and
   `WeatherDetailsDesignTest` (with a finger on the chart, all six names are on it and the moment is "Earlier", in both
-  languages). Seen on the emulator in Arabic and English with Open-Meteo's real Dubai answer of 9 December moved by a
-  day (Open-Meteo refused this PC's requests that day: its daily limit): `reports/wxdet-1210/`.
+  languages). Seen on an emulator (not a phone) in Arabic and English: the pictures before the change with Open-Meteo's
+  Dubai answer kept in the tests (`forecast_blend.json`) moved by a day, as Open-Meteo refused this PC's requests that
+  afternoon (its daily limit); the pictures after it with Open-Meteo's live answer, fetched at 5:53 PM Dubai time once
+  the limit was lifted: `reports/wxdet-1210/`.
