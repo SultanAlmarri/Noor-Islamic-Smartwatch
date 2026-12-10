@@ -95,4 +95,22 @@ class MapGridViewTest {
         assertEquals(true, GridBudget.tryTake("h", 300, t + 3_600_000L + 61_000))
         GridBudget.reset()
     }
+
+    /**
+     * (Seen on the emulator, 10 December 2026: zoomed out from a city, the layer was a small square for some 20 seconds,
+     * until the view's own grid came.) While the view's own is fetched, the widest grid on hand that covers the view is
+     * shown in its place; once the view's own covers it, that is shown.
+     */
+    @Test fun aWiderGridStandsInWhileTheViewsOwnIsFetched() {
+        val world = grid(WeatherGrid.Region.around(-85.0, -180.0, 85.0, 180.0)) { _, _ -> 20f }
+        val city = grid(WeatherGrid.Region.around(24.9, 55.0, 25.5, 55.6)) { _, _ -> 25f }
+        val gulf = view(25.2, 55.3, 5.5)
+        val street = view(25.2, 55.3, 11.0)
+        assertTrue(com.noor.app.ui.weather.map.shownGrid(city, world, gulf, false) === world)
+        assertTrue(com.noor.app.ui.weather.map.shownGrid(city, world, street, false) === city)
+        assertTrue(com.noor.app.ui.weather.map.shownGrid(city, null, gulf, false) === city)
+        assertNull(com.noor.app.ui.weather.map.shownGrid(null, world, gulf, false))
+        // (The air's layer needs the air's fields: a wide grid without them does not stand in.)
+        assertTrue(com.noor.app.ui.weather.map.shownGrid(city, world, gulf, true) === city)
+    }
 }

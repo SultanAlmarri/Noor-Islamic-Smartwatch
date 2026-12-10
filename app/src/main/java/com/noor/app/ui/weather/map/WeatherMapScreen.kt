@@ -141,6 +141,10 @@ fun WeatherMapScreen(
     // (Map round 13) Fine points about the place itself, for its value under the time: read from the view's grid, points
     // far apart when the whole world is in view, Dubai's air came out as the Saudi desert's.
     var home by remember { mutableStateOf<WeatherGrid?>(null) }
+    // (Map round 13, seen on the emulator: zoomed out from a city, the layer was a small square in the middle of the
+    // Gulf for some 20 seconds, until the view's own grid came.) The widest grid on hand, shown in place of the view's
+    // own where that covers only part of the view, until the view's own is fetched.
+    var wide by remember { mutableStateOf<WeatherGrid?>(null) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var hour by remember { mutableFloatStateOf(0f) }
@@ -233,7 +237,12 @@ fun WeatherMapScreen(
         loading = true
         try {
             val g = grids.get(r, layer.air)
-            if (g != null) { failed = false; grid = g } else if (grid == null) failed = true
+            if (g != null) {
+                failed = false; grid = g
+                val w = wide
+                if (w == null || (layer.air && !w.has(WeatherGrid.Field.DUST)) ||
+                    (g.north - g.south) * (g.east - g.west) >= (w.north - w.south) * (w.east - w.west)) wide = g
+            } else if (grid == null) failed = true
         } finally { loading = false }
     }
 
@@ -260,16 +269,20 @@ fun WeatherMapScreen(
     // ---- The layer's picture, laid on the map under the roads, repainted as the hour or the layer changes.
     val hourQ = (if (playing) (hour * 2f).roundToInt() / 2f else (hour * 4f).roundToInt() / 4f).coerceAtLeast(0f)
     // (Map round 13) Laid where the view is: a grid fetched on the far side of the date line moves by a turn of the Earth.
-    val shift = grid?.let { g -> view?.let { v -> g.lonShiftFor((v.west + v.east) / 2) } } ?: 0.0
+    val shown = view.let { v -> shownGrid(grid, wide, v?.let { doubleArrayOf(it.south, it.west, it.north, it.east) }, layer.air) }
+    val shift = shown?.let { g -> view?.let { v -> g.lonShiftFor((v.west + v.east) / 2) } } ?: 0.0
     val radarIdx = if (onRadar && rad != null) rad.indexAt(t0 + (hour * 3600).toLong()) else -1
     // (Map round 13) Whether the forecast's picture shows now, read when its layer is first made: made after the radar's
     // frames, it was laid fully over their picture and nothing hid it again until the frame changed.
     val forecastShown by rememberUpdatedState(radarIdx < 0)
-    LaunchedEffect(style, grid, layer, hourQ, shift) {
-        val s = style ?: return@LaunchedEffect; val g = grid ?: return@LaunchedEffect
+    LaunchedEffect(style, shown, layer, hourQ, shift) {
+        val s = style ?: return@LaunchedEffect; val g = shown ?: return@LaunchedEffect
         val w = g.west + shift; val e = g.east + shift
         val quad = LatLngQuad(LatLng(g.north, w), LatLng(g.north, e), LatLng(g.south, e), LatLng(g.south, w))
-        val bmp = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, hourQ) }
+        // (Each grid counts hours from its own first: the same moment in the one shown.)
+        val gv = grid
+        val hq = if (g === gv || gv == null || gv.time.isEmpty()) hourQ else g.hourIndex(gv.time[0] + (hourQ * 3600f).roundToLong()).coerceAtLeast(0f)
+        val bmp = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, hq) }
         if (style !== s) return@LaunchedEffect
         val src = s.getSourceAs<ImageSource>(SRC)
         if (src == null) {
@@ -434,6 +447,18 @@ fun WeatherMapScreen(
                 modifier = Modifier.clip(CircleShape).background(Panel).padding(horizontal = 16.dp, vertical = 8.dp))
         }
     }
+}
+
+/**
+ * (Map round 13) The grid whose picture is laid on the map: the view's own ([grid]), or, where that covers only part of
+ * [view] (south, west, north, east) and the widest on hand ([wide]) covers it all, that one, until the view's own is
+ * fetched; [air]: the layer needs the air's fields.
+ */
+internal fun shownGrid(grid: WeatherGrid?, wide: WeatherGrid?, view: DoubleArray?, air: Boolean): WeatherGrid? {
+    val g = grid ?: return null
+    if (view == null || wide == null || wide === g || (air && !wide.has(WeatherGrid.Field.DUST))) return g
+    val (s, w, n, e) = view.toList()
+    return if (!g.serves(s, w, n, e, Double.MAX_VALUE) && wide.serves(s, w, n, e, Double.MAX_VALUE)) wide else g
 }
 
 private const val SRC = "wx-src"
