@@ -9,4 +9,10 @@
     <string name="wx_word_now">এখন %1$s</string>
     <string name="wxo_stale">%1$s থেকে হালনাগাদ হয়নি</string>
     <string name="alarms_suggest">পরামর্শ</string>
+    <string name="wx_note_range">আজ %1$s – %2$s</string>
+    <string name="wx_note_hours">%2$s ঘণ্টায় %1$s</string>
+    <string name="wx_note_vis_low">সর্বনিম্ন %1$s, %2$s-এ</string>
+    <string name="wx_note_clearer">%1$s থেকে পরিষ্কার</string>
+    <string name="wx_note_cloudier">%1$s থেকে আরও মেঘলা</string>
+    <string name="wx_note_steady">%1$s ঘণ্টা তেমন বদল নেই</string>
 </resources>

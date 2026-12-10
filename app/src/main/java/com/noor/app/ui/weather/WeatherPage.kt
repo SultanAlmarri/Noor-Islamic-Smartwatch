@@ -797,6 +797,9 @@ internal fun compassWord(deg: Float): String {
 @Composable
 private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, unit: String?, modifier: Modifier, onClick: (() -> Unit)? = null,
                  under: (@Composable () -> Unit)? = null,
+                 /** (10 December 2026, the owner: "they could be more informative") One line of what is coming, under the
+                  *  value (Apple's tile footers): when the UV is strong, the gusts, the day's range, when the clouds clear. */
+                 note: String? = null,
                  /** (10 December 2026, the owner: the squares looked "empty and lifeless") The tile's own colour, by what it
                   *  shows and how much: a soft light from its top corner, and its little drawing in it. */
                  accent: Color? = null,
@@ -826,6 +829,8 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 30.sp, stepSize = 1.sp))
             if (unit != null) Text(" $unit", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.alignByBaseline())
         }
+        if (!note.isNullOrEmpty()) Text(note, style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular),
+            color = Label, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         if (under != null) { Spacer(Modifier.height(10.dp)); under() }
     }
 }
@@ -902,23 +907,41 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
     val f = units.f; val zone = r.zone; val h = r.fc.hourly
     val now = r.now.epochSecond; val hour0 = now / 3600 * 3600
     fun t(at: Long) = units.time(Instant.ofEpochSecond(at), zone)
+    val dayStart = r.now.atZone(zone).toLocalDate().atStartOfDay(zone).toEpochSecond(); val dayEnd = dayStart + 86_400L
+    // Today's lowest and highest of an hourly value (the humidity's and dew point's notes).
+    fun dayRange(v: FloatArray): Pair<Float, Float>? {
+        var lo = Float.POSITIVE_INFINITY; var hi = Float.NEGATIVE_INFINITY
+        for (i in 0 until h.size) if (h.time[i] in dayStart until dayEnd && !v[i].isNaN()) { lo = minOf(lo, v[i]); hi = maxOf(hi, v[i]) }
+        return if (lo <= hi) lo to hi else null
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TileRow { m ->
             // UV: how strong now, in words; the number; Samsung's rainbow bar with a knob at it.
             val uv = r.uv
             Tile(stringResource(R.string.wx_uv), Glyph.SUN, stringResource(R.string.wx_word_now, stringResource(UV_WORDS[uvBand(uv)])),
                 if (uv.isNaN()) "–" else f.number(uv.roundToInt()), null, m, { onOpen(Detail.UV) },
-                accent = UV_COLORS[uvBand(uv)], visual = { UvArc(if (uv.isNaN()) 0f else uv / 11f) })
+                accent = UV_COLORS[uvBand(uv)], note = uvNote(r, dayEnd, ::t), visual = {
+                    // (10 December 2026, the owner: "more informative, not only more text") Today's UV through the day, where it is now.
+                    val from = dayStart + 6 * 3600L; val to = dayStart + 19 * 3600L
+                    val day = (0..13).map { h.at(h.uv, from + it * 3600L) }
+                    if (day.all { it.isNaN() }) UvArc(if (uv.isNaN()) 0f else uv / 11f)
+                    else Column { UvDay(day.map { if (it.isNaN()) 0f else it }, ((now - from) / (to - from).toFloat())); AxisLabels(t(from), t(to)) }
+                })
             // Humidity: against the same hour yesterday (Samsung's "Similar to yesterday"); a bar filled to it.
             val hum = r.humidity; val before = h.at(h.humidity, now - 86_400L)
             val cmp = if (hum.isNaN() || before.isNaN()) null else (hum - before).let { d -> when { abs(d) < 5f -> R.string.wx_cmp_same; d > 0 -> R.string.wx_cmp_higher; else -> R.string.wx_cmp_lower } }
             Tile(stringResource(R.string.wx_humidity), Glyph.DROP, if (cmp != null) stringResource(cmp) else stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[humBand(r.dewPoint)]),
                 pct(f, hum), "%", m, { onOpen(Detail.HUMIDITY) },
-                accent = Color(0xFF5FD4F5), fill = if (hum.isNaN()) null else ({ waterTo(hum / 100f, rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) }))
+                accent = Color(0xFF5FD4F5), note = dayRange(h.humidity)?.let { (lo, hi) -> stringResource(R.string.wx_note_range, pct(f, lo) + "%", pct(f, hi) + "%") },
+                fill = if (hum.isNaN()) null else {
+                    // The water's surface is the next day's humidity, hour by hour, from now at the start.
+                    val next = (0..24).map { h.at(h.humidity, now + it * 3600L).let { v -> if (v.isNaN()) hum else v } / 100f };
+                    { waterCurve(next, rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) } })
         }
         TileRow { m ->
             // Wind: in words; the compass with the way it comes from and its speed in the middle (no number under it).
-            Tile(stringResource(R.string.wx_wind), Glyph.WIND, stringResource(BFT[beaufort(r.wind)]), null, null, m, { onOpen(Detail.WIND) }, accent = Color(0xFF5CE0C6)) {
+            Tile(stringResource(R.string.wx_wind), Glyph.WIND, stringResource(BFT[beaufort(r.wind)]), null, null, m, { onOpen(Detail.WIND) }, accent = Color(0xFF5CE0C6),
+                note = if (r.gusts.isNaN()) null else stringResource(R.string.wx_gusts) + " " + units.speed(r.gusts) + " " + stringResource(speedUnit(units))) {
                 Compass(r.windFrom, 120.dp, units.f, centre = listOf(compassWord(r.windFrom), units.speed(r.wind), stringResource(speedUnit(units))))
             }
             // Dew point: how the air feels by it (Samsung's "Noticeably humid"); the value.
@@ -926,14 +949,18 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             // (10 December 2026: the tile stood beside the wind's compass with nothing in its middle) Where the dew point
             // stands from dry to muggy, the four bands of its word.
             Tile(stringResource(R.string.wx_obs_dew), Glyph.DROP, stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[humBand(dp)]),
-                units.temp(dp), null, m, { onOpen(Detail.HUMIDITY) }, accent = COMFORT[humBand(dp)], visual = if (dp.isNaN()) null else ({
+                units.temp(dp), null, m, { onOpen(Detail.HUMIDITY) }, accent = COMFORT[humBand(dp)],
+                note = dayRange(h.dewPoint)?.let { (lo, hi) -> stringResource(R.string.wx_note_range, units.temp(lo), units.temp(hi)) }, visual = if (dp.isNaN()) null else ({
+                    // (A day's dew point line was tried and read as a flat stripe: the drop and where it stands among the bands say more.)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) { DewDrop(dp); Spacer(Modifier.height(10.dp)); ComfortScale(dp) } }))
         }
         TileRow { m ->
             // Pressure: the trend in words; the ring gauge with the value and unit inside.
             val tr = r.pressureTrend
             Tile(stringResource(R.string.wx_pressure), Glyph.GAUGE, stringResource(when { tr.isNaN() || abs(tr) < 0.6f -> R.string.wx_steady; tr > 0 -> R.string.wx_rising; else -> R.string.wx_falling }),
-                null, null, m, { onOpen(Detail.PRESSURE) }, accent = Color(0xFFB59CFF)) {
+                null, null, m, { onOpen(Detail.PRESSURE) }, accent = Color(0xFFB59CFF),
+                note = if (tr.isNaN()) null else stringResource(R.string.wx_note_hours,
+                    com.noor.app.util.ltrFigure(f.decimal(String.format(java.util.Locale.ROOT, "%+.1f", tr))) + " " + stringResource(R.string.wx_hpa_short), f.number(3))) {
                 PressureDial(r.pressure, tr, if (r.pressure.isNaN()) "–" else f.number(r.pressure.roundToInt()), stringResource(R.string.wx_hpa_short))
             }
             // Visibility: how far, in words; the distance.
@@ -942,7 +969,9 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             Tile(stringResource(R.string.wx_visibility), Glyph.EYE,
                 if (r.dustNow >= WeatherReading.DUSTY) stringResource(R.string.wx_vis_dust) else stringResource(listOf(R.string.wx_vis_0, R.string.wx_vis_1, R.string.wx_vis_2, R.string.wx_vis_3)[vb]),
                 units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) },
-                accent = if (r.dustNow >= WeatherReading.DUSTY) Color(0xFFD9B98A) else Color(0xFF8EC5F0), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY) })
+                accent = if (r.dustNow >= WeatherReading.DUSTY) Color(0xFFD9B98A) else Color(0xFF8EC5F0),
+                note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), t(at)) }
+                    ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY) })
         }
         TileRow { m ->
             // Feels like: warmer, cooler or close to the actual; the value.
@@ -953,7 +982,11 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             Tile(stringResource(R.string.wx_feels_title), Glyph.THERMO, stringResource(if (same) R.string.wx_feels_same else if (d < 0) R.string.wx_feels_cooler else R.string.wx_feels_warmer),
                 units.temp(r.feelsLike), null, m, { onOpen(Detail.FEELS) },
                 accent = if (same) Color(0xFFB8C6D9) else if (d < 0) Color(0xFF6FB7FF) else Color(0xFFFFB35C),
-                visual = if (d.isNaN()) null else ({ FeelsScale(d, stringResource(R.string.wx_feels_actual, units.temp(r.temperature))) }))
+                visual = if (d.isNaN()) null else ({ FeelsScale(d, stringResource(when {
+                    // Why it feels so (Apple's "Wind is making it feel cooler"), the actual temperature with it.
+                    d <= -1.5f && r.wind >= 10f -> R.string.wx_feels_why_wind
+                    d >= 1.5f && r.humidity >= 50f -> R.string.wx_feels_why_humid
+                    else -> R.string.wx_feels_actual }, units.temp(r.temperature))) }))
             // Rain: when it is likely; the next day's chance hour by hour; how much the next day brings.
             val next = r.nextRain
             Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) stringResource(R.string.wx_rain_from, t(next.epochSecond)) else stringResource(R.string.wx_rain_none),
@@ -973,15 +1006,61 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 if (sun.isNaN()) (if (light.isNaN()) "" else stringResource(R.string.wx_daylight, hours(light)))
                 else stringResource(when { frac.isNaN() -> R.string.wx_sun_some; frac >= 0.75f -> R.string.wx_sun_lots; frac >= 0.35f -> R.string.wx_sun_some; else -> R.string.wx_sun_little }),
                 if (sun.isNaN()) "–" else f.decimal(String.format(java.util.Locale.ROOT, "%.1f", sun / 3600f).removeSuffix(".0")), if (sun.isNaN()) null else stringResource(R.string.wx_h_unit), m, { onOpen(Detail.SUNSHINE) },
-                accent = Color(0xFFFFC94A), visual = if (frac.isNaN()) null else ({ SunRing(frac) }))
+                accent = Color(0xFFFFC94A),
+                note = if (!sun.isNaN() && !light.isNaN()) stringResource(R.string.wx_daylight, hours(light))
+                    else r.fc.daily.sunset.getOrNull(r.todayIndex)?.takeIf { it > 0 }?.let { stringResource(R.string.wx_sunset) + " " + t(it) },
+                visual = if (frac.isNaN()) null else ({ SunRing(frac) }))
             // (Round 13) Clouds: the sky covered as it is seen, in a word and a bar (the owner: "clouds don't get enough credit").
             val c = r.coverAt(now)
             Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), "%", m, { onOpen(Detail.CLOUDS) },
-                accent = Color(0xFFDCE4F0), visual = if (c.isNaN()) null else ({ CloudSky(c) }))
+                accent = Color(0xFFDCE4F0),
+                note = cloudTurn(r, c)?.let { (clearer, at) -> stringResource(if (clearer) R.string.wx_note_clearer else R.string.wx_note_cloudier, t(at)) }
+                    ?: if (c.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(12)),
+                visual = if (c.isNaN()) null else ({
+                    // The next twelve hours of sky, two hours a step, from now at the start.
+                    Column { CloudStrip((0..6).map { r.coverAt(hour0 + it * 7200L).let { v -> if (v.isNaN()) c else v } }); AxisLabels(stringResource(R.string.wx_now), t(hour0 + 12 * 3600L)) } }))
         }
         // (Round 8) The sea across the page, not a lone tile beside a gap.
         r.fc.sea?.let { sea -> SeaCard(sea, units) { onOpen(Detail.SEA) } }
     }
+}
+
+/**
+ * (10 December 2026) The UV tile's note: strong (3 and up, when sun protection is advised) until when, or from when to
+ * when later today, or low for the rest of the day.
+ */
+@Composable
+private fun uvNote(r: WeatherReading, dayEnd: Long, t: (Long) -> String): String? {
+    val h = r.fc.hourly; if (h.size == 0) return null
+    val i0 = h.hourOf(r.now.epochSecond)
+    var first = -1; var last = -1
+    for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (!h.uv[i].isNaN() && h.uv[i] >= 3f) { if (first < 0) first = i; last = i } }
+    return when {
+        first < 0 -> stringResource(R.string.wx_uv_rest)
+        first == i0 -> stringResource(R.string.wx_uv_until, t(h.time[last] + 3600))
+        else -> stringResource(R.string.wx_uv_from_to, t(h.time[first]), t(h.time[last] + 3600))
+    }
+}
+
+/** (10 December 2026) The next day's lowest visibility (km) and its hour, when it falls well below today's clear view. */
+internal fun visLow(r: WeatherReading, nowKm: Float): Pair<Float, Long>? {
+    val h = r.fc.hourly; if (h.size == 0 || nowKm.isNaN()) return null
+    val i0 = h.hourOf(r.now.epochSecond); var best = -1
+    for (i in i0 + 1 until minOf(h.size, i0 + 25)) if (!h.visibility[i].isNaN() && (best < 0 || h.visibility[i] < h.visibility[best])) best = i
+    if (best < 0) return null
+    val km = h.visibility[best] / 1000f
+    return if (km < 10f && km < nowKm - 2f) km to h.time[best] else null
+}
+
+/** (10 December 2026) The first hour in the next twelve when the sky's cover is 30 points away from [now] (clearer or cloudier). */
+internal fun cloudTurn(r: WeatherReading, now: Float): Pair<Boolean, Long>? {
+    if (now.isNaN()) return null
+    val hour0 = r.now.epochSecond / 3600 * 3600
+    for (k in 1..12) {
+        val at = hour0 + k * 3600L; val c = r.coverAt(at)
+        if (!c.isNaN() && abs(c - now) >= 30f) return (c < now) to at
+    }
+    return null
 }
 
 /** How muggy the air feels by its dew point (°C): dry, comfortable, humid, muggy. */
@@ -1117,7 +1196,7 @@ private fun ComfortScale(dewC: Float) {
 @Composable
 private fun DewDrop(dewC: Float) {
     val col = COMFORT[humBand(dewC)]
-    Canvas(Modifier.size(width = 44.dp, height = 56.dp)) {
+    Canvas(Modifier.size(width = 40.dp, height = 52.dp)) {
         val w = size.width; val h = size.height
         val drop = Path().apply {
             moveTo(w / 2, 0f)
@@ -1152,6 +1231,77 @@ private fun CloudSky(cover: Float) {
             drawCircle(tone, r, c); drawCircle(tone, r * 0.75f, c + Offset(-r * 0.9f, r * 0.25f)); drawCircle(tone, r * 0.8f, c + Offset(r * 0.95f, r * 0.2f))
             drawRoundRect(tone, Offset(c.x - r * 1.6f, c.y), androidx.compose.ui.geometry.Size(r * 3.3f, r * 0.95f), androidx.compose.ui.geometry.CornerRadius(r * 0.5f))
         }
+    }
+}
+
+/** Small time labels at the two ends of a tile's little chart. */
+@Composable
+private fun AxisLabels(start: String, end: String) {
+    Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        val st = TextStyle(fontSize = 10.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium).merge(Tabular)
+        Text(start, style = st, color = Label, maxLines = 1); Text(end, style = st, color = Label, maxLines = 1)
+    }
+}
+
+/** A smooth line through [ys] spread evenly across [w] (quadratic through the midpoints). */
+private fun smoothPath(ys: List<Float>, w: Float, p: Path = Path(), start: Boolean = true): Path {
+    val n = ys.size; val dx = w / (n - 1)
+    if (start) p.moveTo(0f, ys[0]) else p.lineTo(0f, ys[0])
+    for (i in 1 until n) { val mx = (i - 0.5f) * dx; p.quadraticTo((i - 1) * dx, ys[i - 1], mx, (ys[i - 1] + ys[i]) / 2) }
+    p.lineTo(w, ys[n - 1]); return p
+}
+
+/** (10 December 2026) Today's UV from 6 to 19 hours as a hill coloured green to violet by its height; a dot where it is now. */
+@Composable
+private fun UvDay(uv: List<Float>, nowFrac: Float) {
+    Canvas(Modifier.fillMaxWidth().height(58.dp).mirrorRtl()) {
+        // Scaled to the day's peak (at least 8), so a winter's low day still reads as a hill.
+        val w = size.width; val hgt = size.height; val top = 4.dp.toPx(); val maxU = maxOf(8f, (uv.maxOrNull() ?: 0f) * 1.3f)
+        fun y(u: Float) = hgt - (u.coerceIn(0f, maxU) / maxU) * (hgt - top)
+        val ys = uv.map { y(it) }
+        val area = smoothPath(ys, w, Path().apply { moveTo(0f, hgt) }, start = false).apply { lineTo(w, hgt); close() }
+        val stops = listOf(11f to 4, 8f to 3, 6f to 2, 3f to 1, 0f to 0).map { (u, k) -> (1f - u / maxU).coerceIn(0f, 1f) to UV_COLORS[k] }.toTypedArray()
+        drawPath(area, Brush.verticalGradient(*stops, startY = top, endY = hgt), alpha = 0.85f)
+        drawPath(smoothPath(ys, w), Color.White.copy(alpha = 0.9f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+        drawLine(Color.White.copy(alpha = 0.3f), Offset(0f, hgt - 0.5f), Offset(w, hgt - 0.5f), 1.dp.toPx())
+        if (nowFrac in 0f..1f) {
+            val x = nowFrac * w; val k = nowFrac * (uv.size - 1); val i = k.toInt().coerceAtMost(uv.size - 2)
+            val yy = y(uv[i] + (uv[i + 1] - uv[i]) * (k - i))
+            drawLine(Color.White.copy(alpha = 0.55f), Offset(x, yy), Offset(x, hgt), 1.2.dp.toPx())
+            drawCircle(Color.White, 6.dp.toPx(), Offset(x, yy)); drawCircle(Color(0xFF1B2B44), 2.5.dp.toPx(), Offset(x, yy))
+        }
+    }
+}
+
+/** (10 December 2026) The humidity as water whose surface is the next day's humidity, hour by hour (now at the start). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.waterCurve(levels: List<Float>, rtl: Boolean) {
+    val ys = levels.map { size.height * (1f - it.coerceIn(0.03f, 1f)) }
+    val p = smoothPath(ys, size.width, Path().apply { moveTo(0f, size.height) }, start = false).apply { lineTo(size.width, size.height); close() }
+    val top = ys.minOrNull() ?: 0f
+    if (rtl) scale(-1f, 1f, pivot = center) { drawWater(p, top) } else drawWater(p, top)
+}
+
+/** (10 December 2026) The next twelve hours of sky in steps: bluer and clearer, or greyer with more clouds, as forecast. */
+@Composable
+private fun CloudStrip(covers: List<Float>) {
+    Canvas(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).mirrorRtl()) {
+        val w = size.width; val hgt = size.height; val n = covers.size
+        val fr = covers.map { (it / 100f).coerceIn(0f, 1f) }
+        drawRect(Brush.horizontalGradient(fr.map { androidx.compose.ui.graphics.lerp(Color(0xFF4F95DA), Color(0xFF7D8DA3), it * it) }))
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.22f))))
+        // Where a step's clouds stand, varied from step to step so a steady sky does not read as a pattern.
+        val spots = listOf(listOf(0.5f to 0.40f, 0.2f to 0.74f, 0.8f to 0.70f), listOf(0.35f to 0.68f, 0.75f to 0.34f, 0.1f to 0.30f), listOf(0.6f to 0.62f, 0.25f to 0.32f, 0.9f to 0.40f))
+        val sw = w / n
+        for (i in 0 until n) {
+            val f = fr[i]; val count = (f * 3.4f).toInt().coerceAtMost(3); if (count == 0) continue
+            val tone = androidx.compose.ui.graphics.lerp(Color.White, Color(0xFFD5DCE6), f)
+            for (j in 0 until count) {
+                val (sx, sy) = spots[i % 3][j]; val r = hgt * (0.10f + 0.05f * f) * (if ((i + j) % 2 == 0) 1f else 0.82f); val c = Offset((i + sx) * sw, sy * hgt)
+                drawCircle(tone, r, c); drawCircle(tone, r * 0.72f, c + Offset(-r * 0.85f, r * 0.3f)); drawCircle(tone, r * 0.78f, c + Offset(r * 0.9f, r * 0.25f))
+            }
+        }
+        // Now: a thin line at the start.
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(1.5.dp.toPx(), 0f), Offset(1.5.dp.toPx(), hgt), 3.dp.toPx())
     }
 }
 

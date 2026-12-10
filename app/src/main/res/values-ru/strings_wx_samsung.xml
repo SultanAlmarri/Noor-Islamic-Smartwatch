@@ -9,4 +9,10 @@
     <string name="wx_word_now">Сейчас: %1$s</string>
     <string name="wxo_stale">Не обновлялся с %1$s</string>
     <string name="alarms_suggest">Предложения</string>
+    <string name="wx_note_range">Сегодня %1$s – %2$s</string>
+    <string name="wx_note_hours">%1$s за %2$s ч</string>
+    <string name="wx_note_vis_low">Минимум %1$s в %2$s</string>
+    <string name="wx_note_clearer">Яснее с %1$s</string>
+    <string name="wx_note_cloudier">Облачнее с %1$s</string>
+    <string name="wx_note_steady">Без больших перемен %1$s ч</string>
 </resources>

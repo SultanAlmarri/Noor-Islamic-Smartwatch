@@ -9,4 +9,10 @@
     <string name="wx_word_now">%1$s sekarang</string>
     <string name="wxo_stale">Tidak dikemas kini sejak %1$s</string>
     <string name="alarms_suggest">Cadangan</string>
+    <string name="wx_note_range">Hari ini %1$s – %2$s</string>
+    <string name="wx_note_hours">%1$s dalam %2$s jam</string>
+    <string name="wx_note_vis_low">Terendah %1$s pada %2$s</string>
+    <string name="wx_note_clearer">Lebih cerah dari %1$s</string>
+    <string name="wx_note_cloudier">Lebih mendung dari %1$s</string>
+    <string name="wx_note_steady">Sedikit perubahan dalam %1$s jam</string>
 </resources>

@@ -9,4 +9,10 @@
     <string name="wx_word_now">%1$s الآن</string>
     <string name="wxo_stale">لم يُحدَّث منذ %1$s</string>
     <string name="alarms_suggest">اقتراحات</string>
+    <string name="wx_note_range">اليوم %1$s – %2$s</string>
+    <string name="wx_note_hours">%1$s خلال %2$s ساعات</string>
+    <string name="wx_note_vis_low">الأدنى %1$s عند %2$s</string>
+    <string name="wx_note_clearer">يصفو من %1$s</string>
+    <string name="wx_note_cloudier">تزداد الغيوم من %1$s</string>
+    <string name="wx_note_steady">تغيّر طفيف خلال %1$s ساعة</string>
 </resources>

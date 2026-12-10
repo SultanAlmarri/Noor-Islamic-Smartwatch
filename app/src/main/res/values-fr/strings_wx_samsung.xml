@@ -9,4 +9,10 @@
     <string name="wx_word_now">%1$s en ce moment</string>
     <string name="wxo_stale">Pas mis à jour depuis le %1$s</string>
     <string name="alarms_suggest">Suggestions</string>
+    <string name="wx_note_range">Aujourd’hui %1$s – %2$s</string>
+    <string name="wx_note_hours">%1$s en %2$s h</string>
+    <string name="wx_note_vis_low">Minimum %1$s à %2$s</string>
+    <string name="wx_note_clearer">Plus dégagé dès %1$s</string>
+    <string name="wx_note_cloudier">Plus nuageux dès %1$s</string>
+    <string name="wx_note_steady">Peu de changement sur %1$s h</string>
 </resources>

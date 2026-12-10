@@ -9,4 +9,10 @@
     <string name="wx_word_now">Şu an %1$s</string>
     <string name="wxo_stale">%1$s tarihinden beri güncellenmedi</string>
     <string name="alarms_suggest">Öneriler</string>
+    <string name="wx_note_range">Bugün %1$s – %2$s</string>
+    <string name="wx_note_hours">%2$s saatte %1$s</string>
+    <string name="wx_note_vis_low">En düşük %1$s, saat %2$s</string>
+    <string name="wx_note_clearer">%1$s itibarıyla açılıyor</string>
+    <string name="wx_note_cloudier">%1$s itibarıyla bulutlanıyor</string>
+    <string name="wx_note_steady">%1$s saat boyunca az değişim</string>
 </resources>
