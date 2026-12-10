@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.36, 10 December 2026) The weather page laid out as Samsung Weather's: the hero's feel, the hours' footer, the highlight card, the tiles' verdicts. -->
+<resources>
+    <string name="wx_hero_feels">Hissedilen %1$s</string>
+    <string name="wx_hourly_more">Saatlik tahmin</string>
+    <string name="wx_hl_rain">Yağmur geliyor</string>
+    <string name="wx_hl_dust">Toz geliyor</string>
+    <string name="wx_hl_dust_now">Şu an tozlu</string>
+    <string name="wx_word_now">Şu an %1$s</string>
+</resources>

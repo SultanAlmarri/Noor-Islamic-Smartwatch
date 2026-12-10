@@ -79,7 +79,7 @@ class TabLabelsFitTest {
             rule.waitForIdle()
             val r = rule.activity.resources
             val ctx = rule.activity.createConfigurationContext(Configuration(r.configuration).apply { setLocale(Locale.forLanguageTag(l.tag)) })
-            val names = listOf(R.string.tab_today, R.string.tab_qibla, R.string.tab_adhan, R.string.tab_settings).map { ctx.getString(it) }
+            val names = listOf(R.string.tab_today, R.string.tab_qibla, R.string.tab_adhan, R.string.alarms_title, R.string.tab_settings).map { ctx.getString(it) }
             for (name in names) {
                 val nodes = rule.onAllNodesWithText(name, useUnmergedTree = true).fetchSemanticsNodes()
                 if (nodes.isEmpty()) { problems += "${l.tag} ${(s * 100).toInt()}%: \"$name\" not on the bar"; continue }

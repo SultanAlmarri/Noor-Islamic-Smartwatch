@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.36, 10 December 2026) The weather page laid out as Samsung Weather's: the hero's feel, the hours' footer, the highlight card, the tiles' verdicts. -->
+<resources>
+    <string name="wx_hero_feels">Ressenti %1$s</string>
+    <string name="wx_hourly_more">Prévisions heure par heure</string>
+    <string name="wx_hl_rain">Pluie en approche</string>
+    <string name="wx_hl_dust">Poussière en approche</string>
+    <string name="wx_hl_dust_now">Poussière en ce moment</string>
+    <string name="wx_word_now">%1$s en ce moment</string>
+</resources>

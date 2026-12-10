@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.36, 10 December 2026) The weather page laid out as Samsung Weather's: the hero's feel, the hours' footer, the highlight card, the tiles' verdicts. -->
+<resources>
+    <string name="wx_hero_feels">অনুভূত হচ্ছে %1$s</string>
+    <string name="wx_hourly_more">ঘণ্টাভিত্তিক পূর্বাভাস</string>
+    <string name="wx_hl_rain">বৃষ্টি আসছে</string>
+    <string name="wx_hl_dust">ধুলো আসছে</string>
+    <string name="wx_hl_dust_now">এখন ধুলোময়</string>
+    <string name="wx_word_now">এখন %1$s</string>
+</resources>

@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
@@ -144,10 +145,12 @@ class WeatherDetailsDesignTest {
                 }
             }
             shot("cards")
-            val labels = if (ar) listOf("السحب", "القمر", "البحر", "الشمس", "الرطوبة", "مدى الرؤية", "الضغط", "جودة الهواء", "الرياح", "المطر", "الحرارة المحسوسة", "ساعات الشمس", "اليوم")
-                else listOf("Clouds", "Moon", "Sea", "Sun", "Humidity", "Visibility", "Pressure", "Air quality", "Wind", "Rain", "UV index", "Feels like", "Sunshine", "Today")
+            // (10 December 2026, Samsung's layout) The Sun and Moon cards carry no title, as Samsung's: they are found by their
+            // sunrise and moonrise (named for TalkBack); the air's card is "Air quality index"; dew point has its own tile.
+            val labels = if (ar) listOf("السحب", "شروق القمر", "البحر", "الشروق", "الرطوبة", "نقطة الندى", "مدى الرؤية", "الضغط", "مؤشر جودة الهواء", "الرياح", "المطر", "الحرارة المحسوسة", "ساعات الشمس", "اليوم")
+                else listOf("Clouds", "Moonrise", "Sea", "Sunrise", "Humidity", "Dew point", "Visibility", "Pressure", "Air quality index", "Wind", "Rain", "UV index", "Feels like", "Sunshine", "Today")
             labels.forEach { l ->
-                val n = rule.onAllNodes(hasText(l) and (hasClickAction() or hasAnyAncestor(hasClickAction())), useUnmergedTree = true).fetchSemanticsNodes().size
+                val n = rule.onAllNodes((hasText(l) or hasContentDescription(l)) and (hasClickAction() or hasAnyAncestor(hasClickAction())), useUnmergedTree = true).fetchSemanticsNodes().size
                 if (n == 0) tapProblems += "$tag: \"$l\" cannot be tapped"
             }
         }

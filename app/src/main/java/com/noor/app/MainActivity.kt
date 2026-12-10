@@ -56,7 +56,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Watch
-import androidx.compose.material.icons.rounded.WbCloudy
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -318,14 +318,19 @@ internal object Routes {
     fun adhanAlarm(id: Int) = "adhan/alarm/$id"
     // 0.15.2: four, in the order of use (the owner: the watch "should just be put in the settings"): the watch's page
     // opens from Settings, set up once and left.
-    val tabs = listOf(PRAYERS, QIBLA, ADHAN, SETTINGS)
+    val tabs = listOf(PRAYERS, QIBLA, ADHAN, ALARMS, SETTINGS)
+    /** (The owner, 10 December 2026) The alarms have a tab of their own: the Adhan page's "Alarms" section, on its own. */
+    const val ALARMS = "alarms"
     /**
      * (0.36) The tab bar's five: the weather has a tab of its own (the owner, 9 December 2026: "put the weather app at the
      * bottom ... with them"). It is not a page of its own: it opens the weather on the home screen ([WEATHER] is only the
      * tab bar's name for that).
      */
     const val WEATHER = "weather"
-    val bar = listOf(PRAYERS, WEATHER, QIBLA, ADHAN, SETTINGS)
+    // (The owner, 10 December 2026: "I don't want the weather to be in the navigation bar. Instead, you should put the
+    // alarms in the navigation bar ... today, qibla, adhan, alarms, settings, and the weather would be accessible just by
+    // clicking the temperature in the corner.")
+    val bar = listOf(PRAYERS, QIBLA, ADHAN, ALARMS, SETTINGS)
     /**
      * Pages that are a task of their own, shown without the tab bar (0.15: every other page keeps it). 0.26: the alarm
      * editor too, as Samsung's Clock has it: its Cancel and Save are at its foot, where the tab bar would be.
@@ -458,7 +463,7 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
         androidx.compose.animation.AnimatedVisibility(!(wx.mapOpen.value && route == Routes.PRAYERS),
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it }) {
-            NoorTabBar(if (wx.open.value && inTab == Routes.PRAYERS) Routes.WEATHER else inTab, { r ->
+            NoorTabBar(inTab, { r ->
                 when {
                     // (Bug hunt, 9 Dec 2026) To the home screen itself whenever it is not the page on show: from a page
                     // opened over Today (the Moon's), the tap did nothing (the tab was already Today), and the weather
@@ -512,7 +517,18 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
                 AdhanScreen(page, onOpenPrayer = { e.ifTop { nav.navigate(Routes.adhanPrayer(it)) } },
                     onOpenLibrary = { e.ifTop { nav.navigate(Routes.ADHAN_LIBRARY) } }, onOpenMySounds = { e.ifTop { nav.navigate(Routes.ADHAN_SOUNDS) } },
                     onOpenHistory = { e.ifTop { nav.navigate(Routes.ADHAN_HISTORY) } }, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } },
-                    onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(null)) } }, onOpenAlarm = { e.ifTop { nav.navigate(Routes.adhanAlarm(it)) } })
+                    onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(null)) } }, onOpenAlarm = { e.ifTop { nav.navigate(Routes.adhanAlarm(it)) } },
+                    only = 0)
+                }
+            }
+            // (10 December 2026) The alarms' own tab: the same page's alarms, without the switch between the two.
+            composable(Routes.ALARMS) { e ->
+                CompositionLocalProvider(LocalTabReselect provides (taps[Routes.ALARMS] ?: 0)) {
+                AdhanScreen(page, onOpenPrayer = { e.ifTop { nav.navigate(Routes.adhanPrayer(it)) } },
+                    onOpenLibrary = { e.ifTop { nav.navigate(Routes.ADHAN_LIBRARY) } }, onOpenMySounds = { e.ifTop { nav.navigate(Routes.ADHAN_SOUNDS) } },
+                    onOpenHistory = { e.ifTop { nav.navigate(Routes.ADHAN_HISTORY) } }, onOpenLocation = { e.ifTop { nav.navigate(Routes.CITIES) } },
+                    onOpenVoice = { e.ifTop { nav.navigate(Routes.adhanVoice(null)) } }, onOpenAlarm = { e.ifTop { nav.navigate(Routes.adhanAlarm(it)) } },
+                    only = 1)
                 }
             }
             composable(Routes.ADHAN_PRAYER) { e ->
@@ -685,9 +701,9 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
                 // a new painter for each, so the Today and Qibla tabs were composed again though nothing of theirs had
                 // changed (RecompositionLocksTest, now and then).
                 Tab(route == Routes.PRAYERS, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_tab_today)), stringResource(R.string.tab_today)) { go(Routes.PRAYERS) }
-                Tab(route == Routes.WEATHER, rememberVectorPainter(Icons.Rounded.WbCloudy), stringResource(R.string.tab_weather)) { go(Routes.WEATHER) }
                 Tab(route == Routes.QIBLA, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_kaaba)), stringResource(R.string.tab_qibla)) { go(Routes.QIBLA) }
                 Tab(route == Routes.ADHAN, rememberVectorPainter(Icons.Rounded.Mosque), stringResource(R.string.tab_adhan)) { go(Routes.ADHAN) }
+                Tab(route == Routes.ALARMS, rememberVectorPainter(Icons.Rounded.Alarm), stringResource(R.string.alarms_title)) { go(Routes.ALARMS) }
                 Tab(route == Routes.SETTINGS, rememberVectorPainter(Icons.Rounded.Settings), stringResource(R.string.tab_settings)) { go(Routes.SETTINGS) }
             }
         }

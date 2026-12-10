@@ -97,6 +97,10 @@ class PlacesPagerTest {
                 val w = rememberWxPlaces(on = true, open = true, place = dubai, settings = AppSettings(), now = now)
                 places = w
                 Column(Modifier.fillMaxSize().background(Color(0xFF223F63)).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                    // (10 December 2026) The place's name and the dots that say which page is on show stand at the top
+                    // start, as Samsung's (PinnedPlace); the strip with its "Prayer place" tag above the cards is gone
+                    // at the owner's word. Rendered here as on the home screen, so the same things are checked.
+                    PinnedPlace(w, "Dubai", null, units, {})
                     PlacesPager(w, units, now, now) { Text("The prayer place's cards, as before", color = Color.White) }
                 }
             }
@@ -105,10 +109,9 @@ class PlacesPagerTest {
         val w = places!!
         assertEquals(WeatherPlace.Prayer, w.pages[0])
         assertEquals(abuDhabi, (w.pages[1] as WeatherPlace.Extra).place)
-        // the prayer place's page: its tag, its own cards, the dots
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("Prayer place").fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(rule.onAllNodesWithText("The prayer place's cards, as before").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(rule.onAllNodesWithContentDescription("Prayer place, place 1 of 2").fetchSemanticsNodes().isNotEmpty())
+        // the prayer place's page: its name, its own cards, the dots
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("The prayer place's cards, as before").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(rule.onAllNodesWithContentDescription("Dubai, place 1 of 2").fetchSemanticsNodes().isNotEmpty())
         rule.waitUntil(10_000) { w.confidence(0) != null }
         shot("places_1_prayer_place")
 

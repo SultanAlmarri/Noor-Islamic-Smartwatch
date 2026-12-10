@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -314,22 +316,52 @@ fun PlacesTitle(w: WxPlaces?, units: WxUnits, now: Instant, modifier: Modifier =
  * the places (to choose another, or add one). Without the places (none kept), it opens the prayer place's page.
  */
 @Composable
-fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: WxUnits, onPrayerPlace: () -> Unit, modifier: Modifier = Modifier) {
+fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: WxUnits, onPrayerPlace: () -> Unit, modifier: Modifier = Modifier,
+                pinned: () -> Float = { 1f }, now: Instant = Instant.now()) {
     val current by remember(w) { derivedStateOf { w?.position()?.roundToInt() ?: 0 } }
     val extra = (w?.place(current) as? WeatherPlace.Extra)?.place
     val name = extra?.shownName(units.f.arabic) ?: prayerName
-    val flag = if (extra != null) Flags.emoji(extra.countryCode) else prayerFlag
     val label = stringResource(R.string.wx_pl_manage)
+    // (The owner, 10 December 2026: "The location thing needs to be in the same place as the Samsung Weather app.")
+    // Samsung's: the place's name and a pin, alone at the top on the start side, over the scene; once the page is
+    // scrolled, the same words in a dark capsule that stays there. No flag, no arrow ([prayerFlag] is kept for callers).
+    // With more than one place, the dots under the name say which page is on show (Samsung's).
+    // (10 December 2026, measured on the owner's Samsung recording: the name about 26 sp, bold, its pin after it.) Here
+    // 22 sp, as it stands beside the switch on the sky line (48 dp, centred with every control on it); once the page is
+    // scrolled, 15 sp in a capsule as tall as the rest (SkyBar.FACE), dark so it reads over the cards.
+    val small by remember { derivedStateOf { pinned() > 0.5f } }
+    Column(modifier, horizontalAlignment = Alignment.Start) {
+    Box(Modifier.height(com.noor.app.ui.today.SkyBar.TOUCH)
+        .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = label,
+            onClick = com.noor.app.ui.components.withTick { if (w != null) w.managing = true else onPrayerPlace() })
+        .semantics(mergeDescendants = true) { contentDescription = name }, contentAlignment = Alignment.CenterStart) {
     Row(
-        modifier.clip(RoundedCornerShape(50)).background(Color(0xE60B1527)).border(0.75.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = com.noor.app.ui.components.withTick { if (w != null) w.managing = true else onPrayerPlace() })
-            .heightIn(min = 40.dp).padding(start = 14.dp, end = 10.dp)
-            .semantics(mergeDescendants = true) { contentDescription = name },
+        Modifier.height(com.noor.app.ui.today.SkyBar.FACE).clip(RoundedCornerShape(50))
+            .drawBehind { val a = pinned().coerceIn(0f, 1f); if (a > 0f) drawRect(Color(0xE60B1527).copy(alpha = 0.9f * a)) }
+            .padding(horizontal = if (small) com.noor.app.ui.today.SkyBar.INSET else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        flag?.let { Text(it, fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp)) }
-        Text(name, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sky.OnSkySecondary, modifier = Modifier.padding(start = 4.dp).size(20.dp))
+        Text(name, style = if (small) com.noor.app.ui.today.SkyBar.Words else TextStyle(fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, shadow = androidx.compose.ui.graphics.Shadow(Color(0x66000000), blurRadius = 8f)),
+            color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Icon(Icons.Outlined.LocationOn, null, tint = Sky.OnSky, modifier = Modifier.padding(start = 4.dp).size(com.noor.app.ui.today.SkyBar.ICON))
+    }
+    }
+    val pages = w?.pages?.size ?: 0
+    if (pages > 1) {
+        val desc = stringResource(R.string.wx_pl_page_of, name, units.f.number(current + 1), units.f.number(pages))
+        Row(Modifier.padding(start = 14.dp, top = 2.dp).graphicsLayer { alpha = 1f - pinned().coerceIn(0f, 1f) }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clearAndSetSemantics { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
+                repeat(pages) { i ->
+                    val on = i == current
+                    Box(Modifier.padding(end = 6.dp).size(6.dp).clip(CircleShape).background(if (on) Color.White else Color(0x66FFFFFF)))
+                }
+            }
+            // An added place's own time (it may be hours from the prayer place's), as the strip over the cards said it.
+            if (extra != null) Text(stringResource(R.string.wx_pl_local_time, units.time(now, extra.zone())),
+                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, shadow = androidx.compose.ui.graphics.Shadow(Color(0x66000000), blurRadius = 6f)).merge(Tabular),
+                color = Sky.OnSkySecondary, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+        }
+    }
     }
 }
 
@@ -341,7 +373,9 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
 @Composable
 fun PlacesPager(w: WxPlaces?, units: WxUnits, at: Instant, now: Instant, prayerPage: @Composable () -> Unit) {
     if (w == null) { prayerPage(); return }
-    PlacesStrip(w, units, now)
+    // (The owner, 10 December 2026: "the button that says prayer place, and the button on the right ... Why is that even
+    // there? I can just press the location on the top.") The strip over the cards is gone: the place's name at the top
+    // opens the places, and the dots stand under it there, as Samsung's.
     if (w.pages.size < 2) {
         CompositionLocalProvider(LocalWxConfidence provides w.confidence(0)) { prayerPage() }
     } else {

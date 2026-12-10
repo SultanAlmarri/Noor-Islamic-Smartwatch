@@ -474,6 +474,13 @@ fun TodayContent(
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.noor.app.ui.weather.WeatherNav.open.value = false; com.noor.app.ui.weather.WeatherNav.mapOpen.value = false } }
     val wxOpenState = animateFloatAsState(if (wxOpenTarget) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = 220f), label = "weather")
     val wxVisible by remember { androidx.compose.runtime.derivedStateOf { wxOpenTarget || wxOpenState.value > 0.001f } }
+    /** The weather wholly open: what only the prayers have (the du'a sign) is gone, and takes no touch. */
+    val wxFull by remember { androidx.compose.runtime.derivedStateOf { wxOpenTarget && wxOpenState.value > 0.98f } }
+    /** The top of the sky line's touch boxes: centred on the place's capsule's row, which stands 6 dp under the status bar
+     *  (SkyHeader) and is 48 dp tall, 40 dp in a slim sky (HeroGeometry.slimPlace): so top + 6 dp, or top + 2 dp. */
+    val lineTop = top + 6.dp + ((if (home.heroHeight - top < 300.dp) 40.dp else 48.dp) - SkyBar.TOUCH) / 2
+    val swAwayPx = with(LocalDensity.current) { home.heroHeight.toPx() } * 0.5f
+    val rtlSign = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     // (Plan 036 places) The weather's places, swiped between: the prayer place first, then those the user added
     // (ui/weather/PlacesWeather.kt). The degrees, the sky, the map and the notification stay the prayer place's.
     val wxPlaces = if (wxOn) com.noor.app.ui.weather.rememberWxPlaces(wxOn, wxOpenTarget, u.place, u.settings, u.now) else null
@@ -481,6 +488,8 @@ fun TodayContent(
     val units = remember(f, u.settings.fahrenheit) { com.noor.app.ui.weather.WxUnits(f, u.settings.fahrenheit) }
     // (Round 11) The width of the capsule at the sky's start (the degrees, or the way back from the weather): the place's capsule keeps clear of it.
     val startChipPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    /** The switch's width as the way back (where the weather's place stands after it). */
+    val prayerChipPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // (The owner, 10 Dec 2026: the scenery placed as Samsung's) How far the sky and its land rise while the weather is open.
     val wxSkyLift = (home.heroHeight - maxHeight * 0.385f + 20.dp).coerceAtLeast(0.dp)
     val bridge = remember { RealSkyBridge() }
@@ -539,21 +548,18 @@ fun TodayContent(
             } } else null)
         }
         // (0.36) The degrees, top start (the du'a sign's mirror): only with real weather on and a forecast for now.
-        if (reading != null && !wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            com.noor.app.ui.weather.WeatherDegrees(reading, units, { wxOpenTarget = true },
-                Modifier.align(Alignment.TopStart).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
-                    .onSizeChanged { startChipPx.intValue = it.width }
-                    .graphicsLayer { alpha = (1f - wxOpenState.value) * (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) })
-        }
+        // (10 December 2026) One switch for both ways, in the one place (SkyBar.kt): the degrees turn into the way back.
+        // It stands on the sky line's centre, as the place's capsule and the du'a sign do (it was 7 dp above them).
         // (Round 11, the owner: "it's not clear where I can go back to the prayer home screen ... Exactly where you put the
         // temperature on the home screen ... put a button in the same place") With the weather open, the degrees' place
         // holds the way back: the Today tab's sign and the next prayer, in the same glass capsule.
         // (Plan 036 places) On an added place's page, its name where the prayer place's stands (which its veil hides).
-        if (wxOpenTarget) com.noor.app.ui.weather.PlacesTitle(wxPlaces, units, u.now, Modifier.align(Alignment.TopCenter).padding(top = top + 6.dp, start = 64.dp, end = 64.dp)
-            .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f); translationY = scroll.value * 0.3f })
+        // (10 December 2026) An added place's name is the one at the top start now (PinnedPlace): no second title here.
         // (0.27; 0.30 always) The sign of the times of du'a in the sky's upper corner, level with the place: lit while a
         // time is under way, unlit otherwise (the owner: "I want that icon to always remain there").
-        if (onOpenDua != null) {
+        // (The owner, 10 December 2026: "once you click the temperature, some things need to disappear, like the ... times of
+        // dua icon.") Not while the weather is open; the way back to the prayers stands in its corner.
+        if (onOpenDua != null && !wxFull) {
             val dua = remember(u.now, u.place, u.settings, u.profile, u.tablesVersion) { com.noor.app.ui.dua.duaWindowNow(u.now, u.place.zone, u.settings.hijriAdjust) { dayFor(it)?.day } }
             val duaNext = remember(u.now, u.place, u.settings, u.profile, u.tablesVersion, dua == null) {
                 if (dua != null) null else com.noor.app.ui.dua.duaWindowNext(u.now, u.place.zone, u.settings.hijriAdjust) { dayFor(it)?.day }
@@ -563,8 +569,9 @@ fun TodayContent(
             // with the place. Until 0.31 it stood 4 dp in, its disc 10 dp from the edge (the owner, 29 November 2026:
             // "The place is good, but the alignment ... it's too close to the side").
             Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-                com.noor.app.ui.dua.HomeDuaSign(dua, u.now, clock, f, onOpenDua, Modifier.align(Alignment.TopEnd).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
-                    .graphicsLayer { alpha = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f) }, next = duaNext)
+                com.noor.app.ui.dua.HomeDuaSign(dua, u.now, clock, f, onOpenDua, Modifier.align(Alignment.TopEnd).padding(top = lineTop)
+                    // (It goes with the weather's opening, on the same spring, rather than at a stroke.)
+                    .graphicsLayer { val o = wxOpenState.value; alpha = (1f - o) * (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f); scaleX = 1f - 0.15f * o; scaleY = scaleX }, next = duaNext)
             }
         }
         // (0.34) The locate button's answer, under the place's capsule, over the sky's words for a few seconds.
@@ -584,8 +591,22 @@ fun TodayContent(
         var daySheet by rememberSaveable { mutableStateOf(daySheetInitially) }
         var comingOpen by rememberSaveable { mutableStateOf(comingOpenInitially) }
         // (0.36) The weather's cards take the place of the day's times while it is open.
+        val risePx = with(LocalDensity.current) { 72.dp.roundToPx() }
+        // (10 December 2026, the owner: "make sure that the transition between the prayer section and the weather section is
+        // absolutely breathtaking ... the smoothest ... but of course, don't make it annoying.") The cards rise into place
+        // on a spring (the same feel as the opening's: no overshoot to speak of, about 450 ms, taken over by a touch), as
+        // the day's times settle down and away beneath them; going back, the times rise and the cards sink.
         AnimatedContent(wxOpenTarget && wxOn, Modifier.fillMaxWidth(), transitionSpec = {
-            ((fadeIn(tween(360, delayMillis = 90)) + slideInVertically(tween(420, delayMillis = 60, easing = NoorMotion.Ease)) { it / 10 }) togetherWith fadeOut(tween(160)))
+            val rise = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.86f, stiffness = 240f)
+            val toWeather = targetState
+            // (A set distance, not a share of the page: a fifth of the long weather page was hundreds of dp, so the cards
+            // came late and at a rush.)
+            // (The weather's colours come in quickly, so the prayers' panel, which the sky draws and lifts with the land,
+            // is never seen bare between the two: the recording showed a band of plain navy for a tenth of a second.)
+            ((fadeIn(tween(if (toWeather) 150 else 260, delayMillis = if (toWeather) 0 else 60)) + slideInVertically(rise) { if (toWeather) risePx else risePx / 2 } +
+                androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 240f), initialScale = 0.97f)) togetherWith
+                (fadeOut(tween(170)) + androidx.compose.animation.slideOutVertically(tween(260, easing = NoorMotion.Ease)) { if (toWeather) risePx / 3 else risePx } +
+                    androidx.compose.animation.scaleOut(tween(260), targetScale = 0.98f)))
                 .using(androidx.compose.animation.SizeTransform(clip = false))
         }, label = "weatherPage") { wxPage ->
         if (wxPage) {
@@ -603,18 +624,33 @@ fun TodayContent(
             // screen, and the scene melts into the sky's colour over the 4% above it, with no edge.) Here the scene had 47%
             // and ended in the page's hard rounded edge. The cards rise so that the first starts at 38.5% of the screen, and
             // the weather's sky colour fades in over the [FADE] above it, covering that edge.
-            val fade = 48.dp
-            val lift = (home.heroHeight + 16.dp - pageHeight * 0.385f).coerceAtLeast(0.dp) + fade
+            // (The owner, 10 December 2026: "the transition between ... the data and the scenery is very abrupt. Like you go
+            // from sand dunes, which have a brownish color, immediately to dark blue ... it should match each scenery.")
+            // Until then 48 dp from clear to the weather's colour. Now three times as tall, on an eased curve, and through
+            // the scenery's own ground first (sand under the dunes, green under the meadow and the forest, red rock under
+            // the canyon, ice in the Arctic, the sea's blue), darkened with the hour, so the land dissolves into the page.
+            // (Second look, the same day: 140 dp of it lay over the hero's last lines, the high and low hidden.) The melt is
+            // Samsung's length (about 30-40 dp, measured), into the land's own colour, opaque; the land's colour then turns
+            // into the weather's over [TURN] under the first cards, so nowhere is there a line from sand to blue.
+            // (Measured: Samsung's first card starts 970 px down its 2520, 55 dp under the hero's last line; on a shorter
+            // screen 38.5% left only 32 dp, and the melt lay over "Feels like". 40.5%, and a 32 dp melt.)
+            val fade = 32.dp
+            val lift = (home.heroHeight + 10.dp - pageHeight * 0.405f).coerceAtLeast(0.dp) + fade
             val fadeAt = with(LocalDensity.current) { fade.toPx() } / toneEnd
+            val ground = sceneryFoot(Biome.of(u.settings.scenery), t1)
+            val turnAt = with(LocalDensity.current) { 260.dp.toPx() } / toneEnd
             Box(Modifier.fillMaxWidth()
                 .layout { m, c ->
                     val up = lift.roundToPx()
                     val p = m.measure(c)
                     layout(p.width, (p.height - up).coerceAtLeast(0)) { p.place(0, -up) }
                 }
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to skyTones[0], fadeAt to skyTones[1], 0.4f to skyTones[2], 1f to skyTones[3], startY = 0f, endY = toneEnd)),
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to ground.copy(alpha = 0f), fadeAt * 0.45f to ground.copy(alpha = 0.6f), fadeAt to ground,
+                    fadeAt + turnAt * 0.5f to androidx.compose.ui.graphics.lerp(ground, skyTones[1], 0.55f), fadeAt + turnAt to skyTones[1],
+                    maxOf(0.45f, fadeAt + turnAt + 0.05f) to skyTones[2], 1f to skyTones[3], startY = 0f, endY = toneEnd)),
                 contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = fade + 16.dp)) {
+                Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = fade + 10.dp)) {
                     com.noor.app.ui.weather.PlacesPager(wxPlaces, units, wxAt ?: u.now, u.now) {
                     if (reading != null) com.noor.app.ui.weather.WeatherCards(reading, units, wxAt ?: u.now, u.place.point,
                         com.noor.prayer.qibla.Qibla.from(u.place.point).bearingDeg, com.noor.app.ui.weather.hijriText(f, today, u.settings.hijriAdjust),
@@ -715,26 +751,48 @@ fun TodayContent(
     // the cards pass under it, the way back (sharp, never faded) and the place's name where it stood.
     val wxPinFrom = with(LocalDensity.current) { (home.heroHeight * 0.3f).toPx() }
     val wxPinSpan = with(LocalDensity.current) { 56.dp.toPx() }
-    val wxPinned by remember { androidx.compose.runtime.derivedStateOf { scroll.value > wxPinFrom } }
     if (wxOpenTarget && wxOn) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(top + 60.dp)
         .graphicsLayer { alpha = ((scroll.value - wxPinFrom) / wxPinSpan).coerceIn(0f, 1f) }
         .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xF20A1426), Color(0xD90A1426), Color(0x000A1426)))))
-    if (wxOpenTarget) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+    // (10 December 2026) The sky line's start, fixed over the page in both: one switch for both ways (SkyBar.kt), the
+    // degrees turning into the way back to the prayers within the one capsule, on the sky line's centre (the place's
+    // capsule's and the du'a sign's: it was 7 dp above them). On the weather, the place's name right after it.
+    val swAway by remember { androidx.compose.runtime.derivedStateOf { !wxOpenTarget && wxOpenState.value < 0.02f && scroll.value > swAwayPx } }
+    if ((reading != null || wxVisible) && !swAway) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
         // (Bug hunt, 9 Dec 2026) After Isha, tomorrow's Fajr: the chip said "Today" until midnight.
         val nextP = remember(u.now, wxDays) {
             listOf(today to wxDays.getOrNull(0), today.plusDays(1) to wxDays.getOrNull(1)).firstNotNullOfOrNull { (date, d) ->
                 d?.let { day -> com.noor.prayer.Prayer.entries.filter { it.isPrayer }.firstNotNullOfOrNull { p -> day.instant(p)?.takeIf { it.isAfter(u.now) }?.let { Triple(p, it, date) } } }
             }
         }
-        com.noor.app.ui.weather.PrayersChip(
-            nextP?.let { (p, at, date) -> f.prayerName(p, date) + " " + f.timeAt(at, u.place.zone) } ?: stringResource(R.string.tab_today),
-            { wxOpenTarget = false },
-            Modifier.align(Alignment.TopStart).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp)
+        WeatherSwitch(
+            degrees = reading?.let { units.temp(it.temperature) } ?: "",
+            sign = { s -> if (reading != null) com.noor.app.ui.weather.WeatherSign(reading.kindNow, reading.isNight(reading.now), s) },
+            prayer = nextP?.let { (p, at, date) -> f.prayerName(p, date) + " " + f.timeAt(at, u.place.zone) } ?: stringResource(R.string.tab_today),
+            opened = wxOpenTarget, open = { wxOpenState.value },
+            onOpen = { wxOpenTarget = true }, onClose = { wxOpenTarget = false },
+            onPrayerWidth = { if (prayerChipPx.intValue != it) prayerChipPx.intValue = it },
+            modifier = Modifier.align(Alignment.TopStart).padding(top = lineTop)
                 .onSizeChanged { startChipPx.intValue = it.width }
-                .graphicsLayer { alpha = wxOpenState.value })
-        if (wxOn && wxPinned) com.noor.app.ui.weather.PinnedPlace(wxPlaces, u.place.name(com.noor.app.ui.components.uiLang()), com.noor.prayer.geo.Flags.emoji(u.place.countryCode), units, onOpenLocation,
-            Modifier.align(Alignment.TopCenter).padding(top = top + if (home.heroHeight - top < 300.dp) 2.dp else 6.dp).widthIn(max = 240.dp)
-                .graphicsLayer { alpha = ((scroll.value - wxPinFrom) / wxPinSpan).coerceIn(0f, 1f) })
+                .graphicsLayer {
+                    // Fading with the scroll on the prayers (as the sky's words do); staying, over the cards, on the weather.
+                    val o = wxOpenState.value
+                    val fade = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f)
+                    alpha = fade + (1f - fade) * o
+                })
+        // The place, as Samsung's at the top start, after the switch; it glides there from the middle, where the prayers'
+        // capsule holds it, as the weather opens; a dark capsule once the page is scrolled.
+        if (wxOn && wxVisible) com.noor.app.ui.weather.PinnedPlace(wxPlaces, u.place.name(com.noor.app.ui.components.uiLang()), com.noor.prayer.geo.Flags.emoji(u.place.countryCode), units, onOpenLocation,
+            Modifier.align(Alignment.TopStart).padding(top = lineTop)
+                .offset { androidx.compose.ui.unit.IntOffset(prayerChipPx.intValue + 8.dp.roundToPx(), 0) }
+                .widthIn(max = 240.dp)
+                .graphicsLayer {
+                    val o = wxOpenState.value
+                    alpha = ((o - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                    // From towards the middle (where the place stood) to its place.
+                    translationX = (1f - o) * 56.dp.toPx() * rtlSign
+                },
+            pinned = { ((scroll.value - wxPinFrom) / wxPinSpan).coerceIn(0f, 1f) }, now = u.now)
     }
     // (0.36) The weather map, over everything, from the weather page's map card.
     // (Bug hunt, 9 Dec 2026) The map closes if its data goes (a new place, until its forecast comes): it vanished but
@@ -999,7 +1057,12 @@ private fun SkyHeader(
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.arrives(0, Opening.HEADER_AT, lift = 10.dp)) { PlaceRow(u, f, onOpenLocation, onRefresh, slim = hero.slimPlace, startChip = startChip) }
+            // (10 December 2026) With the weather open the place stands where Samsung's does, at the top start (PinnedPlace):
+            // this capsule steps back, and takes no touch while it is gone.
+            val rtl = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+            Box(Modifier.arrives(0, Opening.HEADER_AT, lift = 10.dp).graphicsLayer { val o = wxOpen(); alpha = (1f - o * 1.4f).coerceIn(0f, 1f); translationX = -o * 56.dp.toPx() * rtl }
+                .pointerInput(wxHolds) { if (wxHolds) awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } } }
+                .then(if (wxHolds) Modifier.clearAndSetSemantics { } else Modifier)) { PlaceRow(u, f, onOpenLocation, onRefresh, slim = hero.slimPlace, startChip = startChip) }
             Spacer(Modifier.height(2.dp))
             // The next prayer; while the Sun is being drawn along its path, the moment it stands at takes its place.
             val awayState = animateFloatAsState(if (scrubbing) 1f else 0f, tween(NoorMotion.Standard), label = "scrub")
@@ -1009,7 +1072,9 @@ private fun SkyHeader(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 // (0.15: while another day is listed below, the sky's "now" steps back and says it is today's.)
                 val elsewhere by animateFloatAsState(if (viewingToday) 0f else 1f, tween(NoorMotion.Standard), label = "elsewhere")
-                Column(Modifier.fillMaxWidth().graphicsLayer { alpha = (1f - away) * (1f - 0.45f * elsewhere) * (1f - wxOpen()); translationY = -12.dp.toPx() * away }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().graphicsLayer { val o = wxOpen(); alpha = (1f - away) * (1f - 0.45f * elsewhere) * (1f - o * 2.4f).coerceIn(0f, 1f); translationY = -12.dp.toPx() * away - 20.dp.toPx() * o
+                    // (10 December 2026) The prayer's name and countdown lift away and draw back a little as the weather comes.
+                    scaleX = 1f - 0.06f * o; scaleY = scaleX }, horizontalAlignment = Alignment.CenterHorizontally) {
                     // 0.9.7: − time left before a prayer; once it has come, + time since it for a while (Countdowns),
                     // then the next prayer's countdown. The notification shows the same.
                     val cd = com.noor.prayer.Countdowns.of(st, u.now, u.settings.elapsedAfterPrayer)
@@ -1060,14 +1125,22 @@ private fun SkyHeader(
         wxVeil?.invoke()
         // (0.36) The weather's words over the sky, under the place, where the next prayer stands (which steps back).
         // Outside the measured text, so the Sun's path does not move as they come in.
+        val heroOrigin = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else 0f
         if (wxHero != null) AtMoment(shown) { f0 ->
             val away = held || scrubbing
             val at = if (away) current.instantAt(f0) else u.now
-            Box(Modifier.fillMaxWidth().padding(top = top + 6.dp + (if (hero.slimPlace) 40.dp else 48.dp) + 12.dp).padding(horizontal = 24.dp)
+            // (10 December 2026) The hero's words start where the cards' words do (16 dp to the card, 16 dp inside it), as
+            // Samsung's line up with its cards' (it was 24 dp).
+            Box(Modifier.fillMaxWidth().padding(top = top + 6.dp + (if (hero.slimPlace) 40.dp else 48.dp) + 12.dp).padding(horizontal = 32.dp)
                 .graphicsLayer {
+                    // (10 December 2026) The temperature grows out of the switch at the top start, where it was small,
+                    // to its full size: from 62% and from above, on the opening's spring, as it comes into sight.
                     val o = wxOpen()
-                    alpha = o * (1f - scroll.value / (totalPx * 0.5f)).coerceIn(0f, 1f)
-                    translationY = (1f - o) * 18.dp.toPx() + scroll.value * 0.3f
+                    alpha = (o * 1.25f).coerceIn(0f, 1f) * (1f - scroll.value / (totalPx * 0.5f)).coerceIn(0f, 1f)
+                    val k = 0.62f + 0.38f * o
+                    scaleX = k; scaleY = k
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(heroOrigin, 0f)
+                    translationY = -(1f - o) * 44.dp.toPx() + scroll.value * 0.3f
                 }) { wxHero(at, away) { backToNow() } }
         }
         // 0.15: the sky's gesture said once, where it is done, until it has been used (help in context, not a tour):
@@ -1447,18 +1520,20 @@ private const val STEADY_SUFFIX = 0.38f
 @Composable
 private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRefresh: () -> Unit, slim: Boolean = false, startChip: () -> Int = { 0 }) {
     val place = u.place ?: return
-    val glass = Color.White.copy(alpha = 0.14f)
-    val glassEdge = Color.White.copy(alpha = 0.22f)
     val label = stringResource(if (place.fromGps) R.string.loc_label_auto else R.string.loc_label_manual)
     // (0.34) The capsule is laid out exactly as it was (in the middle, 52 dp clear of either side, as in a Box until
     // 0.33), and the button stands in that free side, against the capsule's leading edge: never over the du'a sign (on
     // the trailing side), never moving the place's words. Its 48 dp box ends where the capsule begins.
     androidx.compose.ui.layout.Layout(content = {
+        // (10 December 2026) Seen as tall as every control on the sky line (SkyBar.FACE, was 44 dp), in their glass and
+        // edge; touched in the line's 48 dp box.
+        // (The touch box adds height only: a wider box left the capsule 12 dp from the locate button, RelocateDesignTest.)
         Row(
-            Modifier.testTag("place_pill").clip(RoundedCornerShape(50)).background(glass).border(0.5.dp, glassEdge, RoundedCornerShape(50))
-                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.change_location), onClick = onOpenLocation)
-                .heightIn(min = if (slim) 40.dp else 44.dp)
-                .padding(start = 12.dp, end = 10.dp)
+            Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
+                role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.change_location), onClick = com.noor.app.ui.components.withTick(onOpenLocation))
+                .padding(vertical = ((if (slim) 40.dp else 48.dp) - SkyBar.FACE) / 2)
+                .testTag("place_pill").height(SkyBar.FACE).skyGlass()
+                .padding(start = SkyBar.INSET, end = 10.dp)
                 .semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1468,7 +1543,7 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
             // 0.15.2: the place alone, on one line (its second line, "Chosen by you" / "Current location", was noise
             // on the sky): a small arrow says the place follows the phone; Settings says the rest.
             val placeName = place.name(com.noor.app.ui.components.uiLang())
-            Text(placeName, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, lineHeight = 18.sp),
+            Text(placeName, style = SkyBar.Words,
                 color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = placeName + ", " + label })
             if (place.fromGps && flag != null) Icon(Icons.Rounded.NearMe, null, tint = Sky.OnSkySecondary, modifier = Modifier.padding(start = 6.dp).size(13.dp))
             Spacer(Modifier.width(4.dp))
@@ -1923,4 +1998,20 @@ private fun NoLocation(top: Dp, bottom: Dp, onOpenLocation: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * (10 December 2026) The colour of a scenery's ground at the foot of the sky, met by the weather's page colour [page]:
+ * the land's own tint (sand, forest, ice, sea, meadow, red rock), as dark as the hour makes the land (the page's colour
+ * says how light the sky is: at night the land is near black, and a pale band of sand lay between dark dunes and the
+ * cards), brought towards the page's colour.
+ */
+internal fun sceneryFoot(b: Biome, page: Color): Color {
+    val land = when (b) {
+        Biome.DUNES -> Color(0xFFA9825A); Biome.RAINFOREST -> Color(0xFF2F4A3A); Biome.ARCTIC -> Color(0xFFB9C8D6)
+        Biome.OCEAN -> Color(0xFF2F5D7A); Biome.MEADOW -> Color(0xFF5E7F3E); Biome.CANYON -> Color(0xFF8C4E34)
+    }
+    val light = ((page.luminance() - 0.03f) / 0.15f).coerceIn(0.12f, 1f)
+    val lit = Color(land.red * light, land.green * light, land.blue * light)
+    return androidx.compose.ui.graphics.lerp(page, lit, 0.35f + 0.35f * light)
 }

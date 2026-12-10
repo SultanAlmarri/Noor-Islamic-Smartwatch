@@ -90,7 +90,7 @@ internal object Locate {
     /** The touch box: Android's least, whatever is drawn. */
     val BOX = 48.dp
     /** The sign itself. */
-    val GLYPH = 18.dp
+    val GLYPH = 20.dp
     /** Between the disc and the capsule: the box's own margin, so the box ends where the capsule begins. */
     val GAP = (BOX - DISC) / 2
 
@@ -128,7 +128,7 @@ internal fun LocateButton(running: Boolean, onClick: () -> Unit, modifier: Modif
                     // Glass, as the place's capsule and the du'a sign: a shade under it so it reads on a pale sky.
                     drawCircle(Color.Black.copy(alpha = 0.10f), r, center)
                     drawCircle(Color.White.copy(alpha = 0.14f), r, center)
-                    drawCircle(Color.White.copy(alpha = 0.22f), r - 0.25.dp.toPx(), center, style = Stroke(0.5.dp.toPx()))
+                    drawCircle(SkyBar.Edge, r - (SkyBar.EDGE / 2).toPx(), center, style = Stroke(SkyBar.EDGE.toPx()))
                 }
                 LocateGlyph(running, glyph, Modifier.size(Locate.GLYPH))
             }

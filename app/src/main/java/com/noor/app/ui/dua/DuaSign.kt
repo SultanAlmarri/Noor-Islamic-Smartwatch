@@ -138,7 +138,7 @@ fun HomeDuaSign(window: DuaWindow?, now: Instant, clock: () -> Instant, f: Forma
                 drawCircle(Color.Black.copy(alpha = 0.10f * (1f - k)), r, center)
                 drawCircle(Color.White.copy(alpha = 0.14f * (1f - k)), r, center)
             }
-            drawCircle(Color.White.copy(alpha = 0.22f), r, center, style = Stroke(0.8.dp.toPx()))
+            drawCircle(Color.White.copy(alpha = 0.22f), r - 0.375.dp.toPx(), center, style = Stroke(0.75.dp.toPx()))  // (the sky line's edge: com.noor.app.ui.today.SkyBar)
             with(DuaHands) { drawHands(center, r * 1.12f, Color.White.copy(alpha = 0.92f + 0.08f * k)) }
             // The time left: a ring that empties clockwise towards the window's end.
             if (shown != null && k > 0f) {

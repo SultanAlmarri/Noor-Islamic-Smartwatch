@@ -132,6 +132,8 @@ fun AdhanScreen(
      * [onLeave] is that page's way back, so Back returns there and not to the Adhan tab's first page.
      */
     onLeave: (() -> Unit)? = null,
+    /** (10 December 2026) Only the prayers' Adhan (0) or only the alarms (1), each its own tab; null: both, under the switch. */
+    only: Int? = null,
 ) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val a = s.alerts
@@ -162,7 +164,7 @@ fun AdhanScreen(
     // for what it holds, "Sound and devices" ("More settings" was the name of a drawer).
     var page by rememberSaveable { mutableStateOf(if (onLeave != null) 1 else 0) }
     /** 0.17.1: 0 the prayers' Adhan, 1 the alarms. */
-    var section by rememberSaveable { mutableStateOf(0) }
+    var section by rememberSaveable { mutableStateOf(only ?: 0) }
     // (0.26 review) The alarms being chosen to delete, held here so that Delete stands in a bar at the page's foot.
     val alarmChoice = remember { AlarmChoice() }
     LaunchedEffect(section) { if (section != 1) alarmChoice.stop() }
@@ -187,7 +189,7 @@ fun AdhanScreen(
     val footBottom = (contentPadding.calculateBottomPadding() - com.noor.app.TabBarClear).coerceAtLeast(0.dp)
     // (While choosing, the list's end is lifted clear of the bar with Delete.)
     val tabPadding = if (choosing) PaddingValues(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + FootBarHeight + 12.dp) else contentPadding
-    if (shown == 0) NoorPage(stringResource(R.string.tab_adhan), tabPadding, floating = {
+    if (shown == 0) NoorPage(stringResource(if (only == 1) R.string.alarms_title else R.string.tab_adhan), tabPadding, floating = {
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             NoorSnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally).padding(bottom = if (choosing) 0.dp else contentPadding.calculateBottomPadding()))
             if (choosing) AlarmsDeleteBar(alarmChoice, a, vm, footBottom)
@@ -204,7 +206,7 @@ fun AdhanScreen(
             .sortedByDescending { it.blocking }
         // 0.17.1: the Adhan and the alarms, each a page of its own under one switch (the owner: "like the clock app,
         // but specialised for prayer times").
-        Segmented(listOf(0 to stringResource(R.string.adhan_prayers), 1 to stringResource(R.string.alarms_title)), section, { section = it })
+        if (only == null) Segmented(listOf(0 to stringResource(R.string.adhan_prayers), 1 to stringResource(R.string.alarms_title)), section, { section = it })
         if (section == 1) {
             if (alarmIssues.isNotEmpty()) FixCard(alarmIssues, if (alarmIssues.any { it.blocking }) stringResource(R.string.alarms_fix_blocked) else null, f)
             AlarmsList(a, rings, f, onOpen = onOpenAlarm, onToggle = { id, on -> vm.setAlarmOn(id, on) }, vm = vm, choice = alarmChoice)
