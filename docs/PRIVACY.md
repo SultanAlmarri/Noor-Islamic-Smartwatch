@@ -170,7 +170,11 @@ Between your own devices:
    with it off, only that it is off. The watch tells the phone its app version, its Wear OS version, the
    state of the watch face, whether notifications and exact alarms are allowed, and which sounds it holds. This
    travels over Wear OS's own connection between your paired devices (provided by Google Play services). If you set
-   the watch up on the watch itself with "Use my location", that position stays on the watch.
+   the watch up on the watch itself with "Use my location", that position stays on the watch. If you install the
+   watch app from the phone over Wi-Fi (Watch screen, when the watch has no Play Store copy), the phone looks for the
+   watch's Wireless debugging service on your local network and sends the app to it directly over that network,
+   never through the internet; the phone remembers the watch's network address and pairing so the next install
+   needs no new code. That pairing is not included in your Android backup.
 
 Only when you choose to:
 
@@ -388,7 +392,11 @@ Minhad · minhad.app@gmail.com
    الساعة. وإذا كان «الطقس الحقيقي» مفعّلًا يرسل إليها أيضًا الطقس الذي يحفظه الهاتف لمكان مواقيتك (اسم المكان، وموقعه
    بدقة عُشر درجة، وتوقعات الساعات القادمة)، وإذا كان متوقفًا فلا يرسل إلا أنه متوقف. وتخبر الساعةُ الهاتفَ بإصدار تطبيقها وإصدار Wear OS وحالة واجهة الساعة، وهل الإشعارات والمنبّهات
    الدقيقة مسموحة، وأي الأصوات لديها. يجري ذلك عبر اتصال Wear OS نفسه بين جهازيك المقترنين (توفّره خدمات
-   Google Play). وإذا أعددت الساعة من الساعة نفسها بخيار «استخدام موقعي» فذلك الموقع يبقى على الساعة.
+   Google Play). وإذا أعددت الساعة من الساعة نفسها بخيار «استخدام موقعي» فذلك الموقع يبقى على الساعة. وإذا ثبّتَّ
+   تطبيق الساعة من الهاتف عبر Wi-Fi (من شاشة الساعة، حين لا تكون نسخة المتجر على الساعة)، يبحث الهاتف في شبكتك
+   المحلية عن خدمة «تصحيح الأخطاء اللاسلكي» في الساعة ويرسل التطبيق إليها مباشرة عبر تلك الشبكة، لا عبر الإنترنت؛
+   ويحفظ الهاتف عنوان الساعة في الشبكة واقترانها كي لا يحتاج التثبيت التالي إلى رمز جديد. ولا يدخل هذا الاقتران في
+   نسختك الاحتياطية على أندرويد.
 
 وفقط عندما تختار أنت:
 

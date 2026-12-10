@@ -5,4 +5,5 @@
         <exclude domain="file" path="mbgl-offline.db" />
         <exclude domain="file" path="mbgl-offline.db-journal" />
         <exclude domain="file" path="weather/" />
+        <exclude domain="sharedpref" path="noor_wifi_pairing.xml" />
 </full-backup-content>
