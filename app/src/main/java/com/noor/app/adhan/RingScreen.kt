@@ -531,15 +531,19 @@ internal fun RingScreen(
             var dua: androidx.compose.ui.layout.Placeable? = null
             var duaY = 0
             if (duaM != null) {
-                val gap = DUA_GAP.roundToPx()
-                val below = (y + tall + gap).roundToInt()
+                // (0.37 review: "compact ... the card must not cover the screen") It stands on the group of buttons, no
+                // taller than about a third of the screen ([DUA_MOST_PART]); the sky and the words stay in sight above it.
+                // Its words scroll inside it when they need more room (the largest text); it does not grow. Where even that
+                // leaves it too little room under the words (a phone lying down), it rises over them and they give way.
+                val below = (y + tall + DUA_GAP.roundToPx()).roundToInt()
                 val bottom = limbY - DUA_ABOVE_EDGE.roundToPx()
-                val covers = bottom - below < DUA_LEAST.roundToPx()
-                val from = if (!covers) below else top.roundToInt()
+                val most = (constraints.maxHeight * DUA_MOST_PART).roundToInt()
+                val room = bottom - below
+                val cap = if (room >= DUA_LEAST.roundToPx()) minOf(room, most) else minOf(bottom - top.roundToInt(), maxOf(most, DUA_LEAST.roundToPx()))
                 val w = minOf(constraints.maxWidth - 2 * DUA_SIDE.roundToPx(), DUA_MOST_WIDE.roundToPx()).coerceAtLeast(0)
-                dua = duaM.measure(Constraints(minWidth = w, maxWidth = w, minHeight = 0, maxHeight = (bottom - from).coerceAtLeast(0)))
-                duaY = if (covers) from else from
-                duaCovers.floatValue = if (covers) 1f else 0f
+                dua = duaM.measure(Constraints(minWidth = w, maxWidth = w, minHeight = 0, maxHeight = cap.coerceAtLeast(0)))
+                duaY = bottom - dua.height
+                duaCovers.floatValue = if (duaY < below) 1f else 0f
             }
             layout(constraints.maxWidth, constraints.maxHeight) {
                 if (fit < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, y) { scaleX = fit; scaleY = fit; transformOrigin = TransformOrigin(0.5f, 0f) }
@@ -1057,7 +1061,9 @@ internal fun springOut(x: Float): Float { val t = x.coerceIn(0f, 1f); return if 
 private const val BREATH = 5.2f
 private const val VOICE_WAVE = 5.6f
 /** (0.37) The du'a's card: its least height under the words before it takes their place, its gaps, its widest. */
-private val DUA_LEAST = 220.dp
+private val DUA_LEAST = 150.dp
+/** (0.37 review) The most of the screen's height the du'a's card takes: about its middle third. */
+private const val DUA_MOST_PART = 0.38f
 private val DUA_GAP = 18.dp
 private val DUA_ABOVE_EDGE = 14.dp
 private val DUA_SIDE = 18.dp

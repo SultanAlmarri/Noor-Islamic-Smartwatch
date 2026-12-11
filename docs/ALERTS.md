@@ -198,8 +198,13 @@ the notification, the window's flags and the screen before the first unlock are 
   after the figures as the eye reads.
 - **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds in the Adhan's
   last 8 seconds and stays with Done.
-  - The Arabic du'a is large and centred. Its transliteration is a tap away; then its meaning and its reference.
-  - The two hadiths (Bukhari 614, Muslim 384) are sections that open to their whole text.
+  - One hadith only, Sahih al-Bukhari 614 (the owner: "it should just be one hadith"). Its chain line is small. Its whole
+    Arabic text is centred, with the du'a inside it larger and brighter so that it reads first.
+  - In Arabic, only the reference «صحيح البخاري ٦١٤» follows. In every other language, the du'a's transliteration
+    (small, italic, shown at once), its meaning (Muhsin Khan) and "Sahih al-Bukhari 614" follow. Nothing opens or
+    expands. Muslim 384 stays in DUA_TIMES.md and on the Du'a page.
+  - The card is compact: it stands on the buttons, at most 36% of the screen's height, with the sky and the words in
+    sight above it. At large text sizes its words scroll inside it; it does not grow.
   - Once the Adhan has ended, the screen stays on a minute more while the du'a is there, each touch again. Then it
     behaves as before.
 - Debug only: `TestHookReceiver` ALARM (an alarm in a few seconds) and RING_SKY (the sky at another hour of

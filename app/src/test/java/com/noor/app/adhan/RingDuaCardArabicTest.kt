@@ -12,7 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
@@ -33,8 +33,9 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.ZoneId
 
 /**
- * (0.37) The du'a after the Adhan in Arabic, with Arabic-Indic digits: the du'a, its two references as «صحيح البخاري ٦١٤»
- * and «صحيح مسلم ٣٨٤», no Latin letter anywhere on the card; and (the 11 December review) the time the Adhan has left
+ * (0.37) The du'a after the Adhan in Arabic, with Arabic-Indic digits: (the 11 December review) the one hadith, Sahih
+ * al-Bukhari 614, its chain and its whole text with the du'a in it, then only its reference «صحيح البخاري ٦١٤»: no second
+ * hadith, no Latin spelling, nothing to open; compact, on the buttons; no Latin letter anywhere on the card; and (the 11 December review) the time the Adhan has left
  * read in words, «بقي ١:٤٠», not as a minus that right to left stood after the figures.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -65,15 +66,24 @@ class RingDuaCardArabicTest {
         phase = RingPhase.ENDED; rule.waitForIdle()
         rule.onNodeWithTag("ring_dua").assertIsDisplayed()
         rule.onNodeWithText("الدعاء بعد الأذان", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithTag("ring_dua_text", useUnmergedTree = true).assert(androidx.compose.ui.test.hasText(DuaEvidence.adhanDua))
-        rule.onNodeWithTag("ring_dua_hadith_0").assert(hasText("صحيح البخاري ٦١٤"))
-        rule.onNodeWithTag("ring_dua_hadith_1").assert(hasText("صحيح مسلم ٣٨٤"))
-        rule.onNodeWithText("من السنة", useUnmergedTree = true).assertExists()
-        // Opened, each hadith reads to its last words.
-        rule.onNodeWithTag("ring_dua_hadith_0").performScrollTo().performClick(); rule.waitForIdle()
+        val bukhari = com.noor.prayer.dua.DuaItem.AFTER_ADHAN.evidence[0]
+        rule.onNodeWithTag("ring_dua_chain", useUnmergedTree = true).assert(hasText(bukhari.chainAr)).assert(hasText("عن النبي ﷺ", substring = true))
+        rule.onNodeWithTag("ring_dua_text", useUnmergedTree = true).assert(hasText(DuaEvidence.adhanDua, substring = true)).assert(hasText(bukhari.arabic, substring = true))
+        rule.onNode(bareText("من قال حين يسمع النداء"), useUnmergedTree = true).assertIsDisplayed()
         rule.onNode(bareText("حلت له شفاعتي يوم القيامة"), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("ring_dua_hadith_1").performScrollTo().performClick(); rule.waitForIdle()
-        rule.onNode(bareText("فمن سأل لي الوسيلة حلت له الشفاعة"), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).performScrollTo().assert(hasText("صحيح البخاري ٦١٤"))
+        // One hadith, nothing else under it.
+        assertTrue("no second hadith", rule.onAllNodes(bareText("مسلم"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue("no list of hadiths", rule.onAllNodes(bareText("من السنة"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue("no Latin spelling", rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.TestTag, "ring_dua_latin"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue("nothing to expand", rule.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Expand), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        // Compact: on the buttons, about a third of the screen at most.
+        val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val card = rule.onNodeWithTag("ring_dua").fetchSemanticsNode().boundsInRoot
+        val done = rule.onNodeWithText("تم").fetchSemanticsNode().boundsInRoot
+        assertTrue("the card ($card) stands above Done ($done)", card.bottom <= done.top)
+        assertTrue("the card (${card.height}) is no taller than about a third of the screen (${screen.height})", card.height <= screen.height * 0.39f)
+        assertTrue("the sky stays in sight above the card ($card)", card.top >= screen.height * 0.25f)
         val latin = Regex("[A-Za-z]")
         val onCard = rule.onAllNodes(SemanticsMatcher("on the card") { true }, useUnmergedTree = true).fetchSemanticsNodes()
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
