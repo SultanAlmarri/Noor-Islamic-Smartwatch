@@ -52,6 +52,23 @@ class SearchFoldTest {
         }
     }
 
+    /**
+     * (Bug hunt, 11 December 2026) The watch's place search ([com.noor.prayer.geo.Gazetteer.search], WearViewModel.search)
+     * folds the Latin names with Gazetteer.fold, which did not fold stroked letters or Turkish ı: "Tromso", "Wroclaw",
+     * "Lodz" and "Diyarbakir" found nothing on the watch.
+     */
+    @Test fun theWatchSearchFindsStrokedAndDotlessLetters() {
+        val gaz = java.util.zip.GZIPInputStream(File("../../shared/src/main/assets/gazetteer.bin").inputStream()).bufferedReader()
+            .useLines { com.noor.prayer.geo.Gazetteer.parse(it.toList().asSequence()) }
+        for ((typed, cc, name) in listOf(Triple("Tromso", "NO", "Tromsø"), Triple("Wroclaw", "PL", "Wrocław"), Triple("Lodz", "PL", "Łódź"))) {
+            val found = gaz.search(typed, 12)
+            assertTrue(found.any { it.countryCode == cc && it.name == name }, "$typed: ${found.map { it.name + "/" + it.countryCode }}")
+        }
+        val tr = gaz.search("Diyarbakir", 12)
+        assertTrue(tr.any { it.countryCode == "TR" && WorldPlaces.fold(it.name).startsWith("diyarbakir") }, "${tr.map { it.name + "/" + it.countryCode }}")
+        assertEquals("tromso", com.noor.prayer.geo.Gazetteer.fold("Tromsø"))
+    }
+
     @Test fun aTurkishCityTypedOnATurkishKeyboardIsFound() {
         // (0.35) The offline list the apps ship: world.bin was removed; the gazetteer is what is searched offline.
         val world = java.util.zip.GZIPInputStream(File("../../shared/src/main/assets/gazetteer.bin").inputStream()).bufferedReader()

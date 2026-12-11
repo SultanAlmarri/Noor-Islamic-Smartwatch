@@ -1,7 +1,6 @@
 package com.noor.prayer.geo
 
 import com.noor.prayer.GeoPoint
-import java.text.Normalizer
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
@@ -92,8 +91,12 @@ class Gazetteer(val places: List<GazPlace>) {
             }.getOrNull()
         }.toList())
 
-        fun fold(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "").lowercase().replace('’', '\'').replace('‘', '\'')
+        /**
+         * (Bug hunt, 11 December 2026) The phone's fold ([WorldPlaces.fold]), so the watch's search (WearViewModel.search)
+         * folds as the phone's does: until then letters with a stroke (ø, ł, đ, ħ) and Turkish dotless ı were kept, and
+         * "Tromso", "Wroclaw", "Lodz" or "Diyarbakir" found nothing on the watch.
+         */
+        fun fold(s: String): String = WorldPlaces.fold(s)
 
         fun distanceKm(a: GeoPoint, b: GeoPoint): Double {
             val p1 = Math.toRadians(a.latitude); val p2 = Math.toRadians(b.latitude)
