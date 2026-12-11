@@ -258,17 +258,34 @@ fun WeatherMapScreen(
     }
     // The world's: under every view, for the layers drawn from points (and the wind's streaks).
     val wantsWorldGrid = usesGrid || layer == MapLayer.WIND
-    // (Map round 17: asked for as the map opens, whatever the layer. Before, it was asked for when the clouds, the dust or
-    // the air were chosen, and Open-Meteo took 10-20 s to answer it: the dust layer came 20 s after its touch.)
+    var fineTried by remember { mutableStateOf(false) }
+    // (Map round 17) The view's own grid, with the air's fields, asked for as the map opens, whatever the layer. Before, a
+    // grid was asked for only when the clouds, the dust or the air were chosen, and waited behind the world's: the dust
+    // layer came 20 s after its touch.
     LaunchedEffect(Unit) {
         // (First the view's own grid, fine, with the air: the clouds, the dust and the air drawn sharp at once. Asked for
         // after the world's, it waited for the next minute's share of Open-Meteo's calls, and the clouds were the world
         // grid's 15-degree smear meanwhile: the owner's review of the previews, 11 December 2026.)
-        val v = snapshotFlow { idleView }.first { it != null }!!
+        // (The view once the map has settled: the first, as the style loads, may be another.)
+        snapshotFlow { idleView }.first { it != null }
+        delay(MOVE_SETTLE_MS)
+        val v = idleView!!
         val r = WeatherGrid.Region.around(v.south, v.west, v.north, v.east)
         if (r.step < WORLD_STEP && fine == null) fetch(r, true)?.let { if (fine == null) fine = it }
+        fineTried = true
+    }
+    // (The world's grid only where the view's own cannot serve: zoomed out, or the view's own not had. Asked for at
+    // once, its 465 points took Open-Meteo's whole minute share, and the view's grid then waited up to a minute.)
+    LaunchedEffect(wantsWorldGrid, idleView, fine, fineTried) {
+        if (!wantsWorldGrid) return@LaunchedEffect
+        val v = idleView ?: return@LaunchedEffect
+        val f = fine
+        if (f != null && f.serves(v.south, v.west, v.north, v.east, Double.MAX_VALUE)) return@LaunchedEffect
+        if (!fineTried && WeatherGrid.Region.around(v.south, v.west, v.north, v.east).step < WORLD_STEP) return@LaunchedEffect
         val w = world
         if (w != null && w.has(WeatherGrid.Field.DUST)) return@LaunchedEffect
+        // (A view the view's own grid will serve once fetched, after a move: that first.)
+        if (WeatherGrid.Region.around(v.south, v.west, v.north, v.east).step < WORLD_STEP) delay(3_000)
         // (With the air's fields always: the world's grid is asked for once, and then every layer drawn from points is
         // at hand at once. Asked for twice, the second would wait for the next minute's share of calls.)
         fetch(WeatherGrid.Region.world(), true)?.let { world = it }
@@ -282,7 +299,8 @@ fun WeatherMapScreen(
         val g0 = fine
         if (g0 != null && g0.serves(v.south, v.west, v.north, v.east, r.step * SERVE_COARSER) && (!layer.air || g0.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
         delay(MOVE_SETTLE_MS)
-        fetch(r, layer.air)?.let { fine = it }
+        // (Map round 17: always with the air's fields, so that the dust and the air find it.)
+        fetch(r, true)?.let { fine = it }
     }
     LaunchedEffect(point, layer.air) {
         val h = home
@@ -822,7 +840,7 @@ private class PictureCache {
             // (The world's grid is painted widened by 150° each side, wider than its own turn of the Earth: a view
             // across ±180°, or the whole world on a phone, is covered whichever way it is moved.)
             val wide = if (g.wholeWorld) g.widened(WORLD_WIDEN) else g
-            GridPicture(MapLayer.paint(wide, l, wide.hourIndex(t), if (g.wholeWorld) 900 else 640), wide).also {
+            GridPicture(MapLayer.paint(wide, l, wide.hourIndex(t), if (g.wholeWorld) 900 else if (l == MapLayer.CLOUDS) 960 else 640), wide).also {
                 android.util.Log.i("NoorMap", "painted ${l.name} ${it.bitmap.width}x${it.bitmap.height} in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
             }
         }
