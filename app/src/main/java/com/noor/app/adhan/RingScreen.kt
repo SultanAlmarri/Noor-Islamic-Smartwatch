@@ -252,6 +252,8 @@ internal object RingDebug {
      * screen shows, in place of now; 0: now, as always. Never set by the app itself.
      */
     @Volatile var skyAtMs = 0L
+    /** (0.37) The concept prototypes for the owner ([RingBackdrop], the debug build's RING_LOOK hook); null: none. */
+    @Volatile var look: RingBackdrop? = null
 }
 
 /**
@@ -405,8 +407,20 @@ internal fun RingScreen(
         // (0.37) The Earth comes up into its place under the sky as the screen opens, and everything on its edge with it.
         val earthShift = { (1f - easeOut(span(E_EARTH))) * earthRise }
 
-        val scene = scenery != null
-        if (scenery != null) {
+        val look = RingDebug.look
+        val scene = scenery != null && look == null
+        if (look != null) {
+            RingBackdropLayer(look, ui.prayer, remember(look) { RingStage(
+                mid = { wordsMid.floatValue.let { if (it > 0f) it / constraints.maxHeight else 0.36f } },
+                horizon = { if (limb.floatValue > 0f) limb.floatValue / constraints.maxHeight else 0.75f },
+                enter = { enter.value }, time = { time.floatValue }, voice = { energy() * ringing }) }, null)
+            // (Under the buttons, a soft shade.)
+            Spacer(Modifier.fillMaxSize().drawWithCache {
+                val l = limb.floatValue
+                val foot = Brush.verticalGradient(0f to Color.Transparent, 1f to RingInk.Night.copy(alpha = 0.55f), startY = l - 48.dp.toPx(), endY = size.height)
+                onDrawBehind { if (l > 0f) drawRect(foot, topLeft = Offset(0f, l - 48.dp.toPx())) }
+            })
+        } else if (scenery != null) {
             // (0.37) The living scene, once the screen knows where its land's edge stands; and over it a soft shade where
             // the words and the buttons are, so that they read over the brightest sky and the busiest land.
             // (Under it, drawn at once, the sky of the moment as the screen has always drawn it: what shows until the
@@ -443,7 +457,7 @@ internal fun RingScreen(
             drawRingStars(sky, limb.floatValue, time.floatValue, span(E_STARS))
         }
         }
-        Canvas(Modifier.fillMaxSize().graphicsLayer {
+        if (look == null) Canvas(Modifier.fillMaxSize().graphicsLayer {
             val t = time.floatValue
             // The light breathes with the sound: slowly for the Adhan, in an alarm's own beat for an alarm; still once it
             // has ended. (0.35) With the Adhan's envelope it swells with each phrase of the call and settles between them.
@@ -465,13 +479,13 @@ internal fun RingScreen(
             scaleX = k * (1f + 0.30f * bloom); scaleY = k * (1f + 0.65f * bloom)
             translationY = earthShift()
         }) { drawRingGlow(sky, limb.floatValue) }
-        if (!scene) Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = earthShift() }) { drawRingEarth(sky, limb.floatValue) }
-        if (!alarm && !scene) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(E_LINE) * (1f - leave); translationY = earthShift() }) { drawRingArc(progress(), limb.floatValue, rim = sky.rim, sun = sky.sunAlpha) }
+        if (!scene && look == null) Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = earthShift() }) { drawRingEarth(sky, limb.floatValue) }
+        if (!alarm && !scene && look == null) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(E_LINE) * (1f - leave); translationY = earthShift() }) { drawRingArc(progress(), limb.floatValue, rim = sky.rim, sun = sky.sunAlpha) }
         // An alarm rings: two rings of light leave the Earth's edge in its beat, one half a beat after the other, and
         // fade as they rise. (0.37) The Adhan: three, slower, in the light of the hour, as strong as the voice is loud,
         // so that the call is seen going out over the Earth. Each is one line drawn once; only its layer's size and
         // strength change.
-        if (motion && !scene) {
+        if (motion && !scene && look == null) {
             val rings = if (alarm) 2 else 3
             val ink = if (alarm) Sky.GoldOnSky else lerp(sky.rim, Sky.GoldOnSky, 0.35f)
             for (k in 0 until rings) Canvas(Modifier.fillMaxSize().testTag("ring_ripples").graphicsLayer {
@@ -489,7 +503,7 @@ internal fun RingScreen(
         }
         // The low Sun, over the Adhan's line on the edge and behind the Earth. (0.37) It comes up into its place in the
         // morning and down into it in the evening, as the screen opens.
-        if (sky.sunAlpha > 0f && !scene) Spacer(Modifier.fillMaxSize().graphicsLayer {
+        if (sky.sunAlpha > 0f && !scene && look == null) Spacer(Modifier.fillMaxSize().graphicsLayer {
             alpha = entered(E_SUN)
             translationY = (1f - easeOut(span(E_SUN))) * sunRise * (if (sky.rising) 1f else -1f) + earthShift()
         }.drawWithCache {
@@ -688,7 +702,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
             // rays of it turn slowly round it, as light through a high window.
             Box(Modifier.arrives(E_SIGN).drawBehind { drawHalo(light()) }, contentAlignment = Alignment.Center) {
                 // (Drawn once; only its turn and its strength change, frame by frame.)
-                Spacer(Modifier.matchParentSize().graphicsLayer {
+                if (RingDebug.look == null) Spacer(Modifier.matchParentSize().graphicsLayer {
                     val t = spin()
                     rotationZ = if (t < 0f) 0f else t * 1.5f
                     alpha = 0.35f + 0.65f * light()

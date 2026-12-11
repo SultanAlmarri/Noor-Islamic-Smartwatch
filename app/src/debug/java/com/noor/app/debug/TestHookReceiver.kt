@@ -55,6 +55,17 @@ class TestHookReceiver : BroadcastReceiver() {
                             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
                         Log.i(TAG, "RING_SKY done at=$at")
                     }
+                    "com.noor.smartwatch.debug.RING_LOOK" -> {
+                        // (0.37) The concept prototypes behind the Adhan's ringing screen: --es look A | B | C | off.
+                        val look = intent.getStringExtra("look") ?: "off"
+                        com.noor.app.adhan.RingDebug.look = when (look) {
+                            "A" -> com.noor.app.adhan.RingBackdrop.GEOMETRY
+                            "B" -> com.noor.app.adhan.RingBackdrop.CALL
+                            "C" -> com.noor.app.adhan.RingBackdrop.CALLIGRAPHY
+                            else -> null
+                        }
+                        Log.i(TAG, "RING_LOOK done look=$look")
+                    }
                     "com.noor.smartwatch.debug.CITY" -> {
                         app.container.settings.setOnboardingDone()
                         app.container.settings.setManualCity(intent.getStringExtra("city") ?: "dxb")
