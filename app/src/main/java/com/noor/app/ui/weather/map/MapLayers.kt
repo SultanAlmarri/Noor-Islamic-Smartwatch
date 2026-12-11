@@ -138,7 +138,11 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
             }
             // (Curves drawn across rows and columns leave one rainy point a rounded square, plain to see when the
             // points are far apart: softened by a third of the points' spacing, it is round, as weather is.)
-            soften(f, width, height, (width * g.step / spanX / 3.0).roundToInt().coerceIn(0, 24))
+            // (Map round 17: the clouds softened half as much, and their cover given a gentle S-curve, so that their edges
+            // read as edges and the land shows through thin cloud: "a blurry white smear", the owner's review.)
+            val clouds = layer == CLOUDS
+            soften(f, width, height, (width * g.step / spanX / (if (clouds) 6.0 else 3.0)).roundToInt().coerceIn(0, 24))
+            if (clouds) for (k in f.indices) { val x = (f[k] / 100f).coerceIn(0f, 1f); f[k] = 100f * (0.4f * x + 0.6f * x * x * (3f - 2f * x)) }
             return Triple(IntArray(width * height) { layer.color(f[it]) }, width, height)
         }
 

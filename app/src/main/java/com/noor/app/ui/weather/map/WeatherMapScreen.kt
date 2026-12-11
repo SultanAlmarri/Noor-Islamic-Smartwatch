@@ -261,6 +261,12 @@ fun WeatherMapScreen(
     // (Map round 17: asked for as the map opens, whatever the layer. Before, it was asked for when the clouds, the dust or
     // the air were chosen, and Open-Meteo took 10-20 s to answer it: the dust layer came 20 s after its touch.)
     LaunchedEffect(Unit) {
+        // (First the view's own grid, fine, with the air: the clouds, the dust and the air drawn sharp at once. Asked for
+        // after the world's, it waited for the next minute's share of Open-Meteo's calls, and the clouds were the world
+        // grid's 15-degree smear meanwhile: the owner's review of the previews, 11 December 2026.)
+        val v = snapshotFlow { idleView }.first { it != null }!!
+        val r = WeatherGrid.Region.around(v.south, v.west, v.north, v.east)
+        if (r.step < WORLD_STEP && fine == null) fetch(r, true)?.let { if (fine == null) fine = it }
         val w = world
         if (w != null && w.has(WeatherGrid.Field.DUST)) return@LaunchedEffect
         // (With the air's fields always: the world's grid is asked for once, and then every layer drawn from points is
@@ -556,7 +562,8 @@ fun WeatherMapScreen(
                 playHolder[0] = Between(a, b, sh)
                 // (Round the loop, from its last picture to its first, the thumb goes back at once; the map cross-fades.)
                 pos.floatValue = if (b > a) a + sh * (b - a) else if (sh < 0.5f) a.toFloat() else b.toFloat()
-                val n = if (sh < 0.5f) a else b
+                // (The moment named on the card: the step nearest the thumb, as its label says.)
+                val n = timeline.between(pos.floatValue).nearest
                 if (n != near) { near = n; chosen = if (n == timeline.nowIndex) null else timeline.steps[n].time }
             }
         }
@@ -570,7 +577,9 @@ fun WeatherMapScreen(
         usesGrid && world == null && fine == null && gridBusy == 0 && gridFailure != null -> gridFailure
         else -> null
     }
-    val loadingNow = failure == null && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || (step.seen && seenBusy) ||
+    // (Map round 17: not while the moment moves, Play's or a finger's: the map then shows what it has, and Play's own
+    // gathering is on its button.)
+    val loadingNow = failure == null && !inMotion && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || (step.seen && seenBusy) ||
         (usesGrid && gridTime != null && worldGrid == null && fineGrid == null) || (set != null && !worldTried && frames == null))
     // (Not for the first quarter of a second: stepping through hours already loaded does not flicker.)
     var loadingShown by remember { mutableStateOf(false) }

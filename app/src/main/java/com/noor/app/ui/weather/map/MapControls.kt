@@ -178,7 +178,7 @@ internal fun MapLayerPicker(current: MapLayer, loading: Boolean, motion: Boolean
         // The pill: white glass behind the layer shown; a slow, faint line along its foot while its weather comes.
         Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(seg).fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(Color.White)) {
             LoadingLine(loading, motion, Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 10.dp, bottom = 4.dp)
-                .fillMaxWidth().height(2.dp))
+                .fillMaxWidth().height(3.dp))
         }
         Row(Modifier.fillMaxSize()) {
             layers.forEach { l ->
@@ -252,8 +252,8 @@ internal fun BoxScope.MapLoading(status: MapStatus?, motion: Boolean, topPad: an
 }
 
 /**
- * (Map round 17) The loading cue: a short, faint line gliding slowly along a thin track, eased at both ends, in the ink of
- * the pill it sits in; it fades in and out (never flashes) and stands still, at half its track, when the phone's
+ * (Map round 17) The loading cue: a short line gliding slowly along a thin track, eased at both ends, in the ink of the
+ * pill it sits in (soft, but plain to see: the first, fainter, was "almost invisible" in the owner's review); it fades in and out (never flashes) and stands still, at half its track, when the phone's
  * animations are off ([motion]). Tagged [MapTags.LOADING] while shown.
  */
 @Composable
@@ -266,11 +266,11 @@ internal fun LoadingLine(loading: Boolean, motion: Boolean, modifier: Modifier =
         infiniteRepeatable(tween(LOADING_GLIDE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "glide") else null
     Canvas(modifier.then(if (loading) Modifier.testTag(MapTags.LOADING) else Modifier)) {
         val w = size.width; val h = size.height; val y = h / 2f
-        drawLine(ink.copy(alpha = 0.10f * shown), Offset(0f, y), Offset(w, y), h, StrokeCap.Round)
-        val seg = w * 0.34f
+        drawLine(ink.copy(alpha = 0.14f * shown), Offset(0f, y), Offset(w, y), h, StrokeCap.Round)
+        val seg = w * 0.42f
         val p = glide?.value ?: 0.5f
         val x0 = (if (rtl) 1f - p else p) * (w - seg)
-        drawLine(ink.copy(alpha = 0.38f * shown), Offset(x0, y), Offset(x0 + seg, y), h, StrokeCap.Round)
+        drawLine(ink.copy(alpha = 0.62f * shown), Offset(x0, y), Offset(x0 + seg, y), h, StrokeCap.Round)
     }
 }
 

@@ -92,6 +92,9 @@ object MapTileLooks {
         if (installed) return
         synchronized(this) {
             if (installed) return
+            // (MapLibre's HTTP layer may only be touched once MapLibre is set up: the weather page's card installs this
+            // before any map exists. Found on the emulator, 11 December 2026: the app stopped as the card showed.)
+            org.maplibre.android.MapLibre.getInstance(context.applicationContext)
             TileStore.init(context)
             com.noor.app.weather.WorldTiles.dir = java.io.File(context.cacheDir, "map-lists")
             // (MapLibre's own client asks up to 20 tiles of one host at once. Map round 15: on the emulator, 11 December, a
