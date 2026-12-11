@@ -123,6 +123,7 @@ fun WeatherMapScreen(
     val motion = systemAllowsAmbientMotion()
 
     var layer by rememberSaveable { mutableStateOf(cardLayer) }
+    remember { MapTrace.open(layer) }
     // ---- The grids of points: the world's, the view's own (finer), the place's, and around a touched place.
     var world by remember { mutableStateOf<WeatherGrid?>(null) }
     var fine by remember { mutableStateOf<WeatherGrid?>(null) }
@@ -232,8 +233,10 @@ fun WeatherMapScreen(
             m.addOnCameraMoveListener { readView() }
             m.addOnCameraIdleListener { moving = false; readView(); idleView = view }
             m.addOnMapClickListener { ll -> picked = ll; true }
+            mapView.addOnDidFinishRenderingFrameListener { fully, _, _ -> MapTrace.rendered(fully) }
             m.setStyle(Style.Builder().fromJson(MapStyle.json(arabic))) { s ->
                 style = s; canvas = MapCanvas(s, motion); readView(); idleView = view
+                MapTrace.note("style")
                 keepPlaceClear(s, point, mapView.resources.displayMetrics.density)
             }
         }
@@ -331,6 +334,7 @@ fun WeatherMapScreen(
         c.showTiles(key, WORLD_OPACITY, keep)
         c.picture(MapCanvas.WORLD, null, null, 0f); c.picture(MapCanvas.FINE, null, null, 0f)
         drawnKey = key
+        MapTrace.shown("tiles $key")
         delay(MapCanvas.FADE_MS + 80)
         c.dropFaded(keep + key)
     }
@@ -346,6 +350,7 @@ fun WeatherMapScreen(
         c.picture(MapCanvas.WORLD, wb?.bitmap, wb?.quad(shift), GRID_OPACITY)
         c.picture(MapCanvas.FINE, fb?.bitmap, fb?.quad(shift), GRID_OPACITY)
         drawnKey = wantedKey
+        MapTrace.shown("grid $wantedKey")
         delay(MapCanvas.FADE_MS + 80); c.dropFaded(emptySet())
     }
     // Nothing of the forecast wanted at this moment (a picture seen alone, or none to be had): what is shown fades out, once
@@ -384,6 +389,7 @@ fun WeatherMapScreen(
                 c.fade("$prefix-l$i", o, if (playing && on) 0L else MapCanvas.FADE_MS)
             }
             c.fade("$prefix-lb", if (on && seenFrame >= 0) SEEN_OPACITY else if (on) MapCanvas.PRELOAD else 0f)
+            if (on && seenFrame >= 0) MapTrace.shown("seen $prefix $seenFrame")
         }
     }
 
@@ -431,7 +437,15 @@ fun WeatherMapScreen(
                 val lat = i.getFloatExtra("lat", (t?.latitude ?: point.latitude).toFloat()).toDouble()
                 val lon = i.getFloatExtra("lon", (t?.longitude ?: point.longitude).toFloat()).toDouble()
                 m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), z))
-                i.getStringExtra("layer")?.let { n -> MapLayer.entries.firstOrNull { it.name == n }?.let { l -> playing = false; if ((chosen ?: 0L) <= openedAt) chosen = null; layer = l } }
+                i.getStringExtra("layer")?.let { n -> MapLayer.entries.firstOrNull { it.name == n }?.let { l -> playing = false; if ((chosen ?: 0L) <= openedAt) chosen = null; if (l != layer) MapTrace.pick(l); layer = l } }
+                // (Map round 17, measuring a cold start: every cache of the map's emptied; the app is then stopped by adb.)
+                if (i.hasExtra("clearcache")) {
+                    org.maplibre.android.offline.OfflineManager.getInstance(context).clearAmbientCache(object : org.maplibre.android.offline.OfflineManager.FileSourceCallback {
+                        override fun onSuccess() { MapTrace.note("cleared ambient cache") }
+                        override fun onError(message: String) { MapTrace.note("ambient cache: $message") }
+                    })
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { grids.clear(); MapTrace.note("cleared grids") }
+                }
                 if (i.hasExtra("hours")) chosen = openedAt / 3600 * 3600 + i.getIntExtra("hours", 0) * 3600L
                 // (Map round 16, measuring: the map's layers listed, or those whose names start so turned off.)
                 style?.let { st ->
@@ -488,6 +502,7 @@ fun WeatherMapScreen(
             enter = fadeIn() + slideInVertically(spring(dampingRatio = 0.82f, stiffness = 300f)) { -it }) {
             MapTopBar(layer, loading = status == MapStatus.LOADING, motion = motion, onClose = onClose, onPick = { l ->
                 if (l != layer) {
+                    MapTrace.pick(l)
                     playing = false
                     // (Another layer keeps a forecast hour; a moment in the past becomes Now: MapTimeline.)
                     if ((chosen ?: 0L) <= openedAt) chosen = null

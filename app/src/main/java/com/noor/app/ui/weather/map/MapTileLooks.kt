@@ -117,13 +117,16 @@ object MapTileLooks {
             val asked = if (grid == null) clean else clean.newBuilder()
                 .setQueryParameter("bbox", grid.box.joinToString(",") { String.format(Locale.ROOT, "%.3f", it) })
                 .setQueryParameter("width", grid.cols.toString()).setQueryParameter("height", grid.rows.toString()).build()
+            val t0 = android.os.SystemClock.elapsedRealtime()
             val resp = chain.proceed(req.newBuilder().url(asked).build())
             if (look == null || !resp.isSuccessful) return resp
             val body = resp.body ?: return resp
             val type = body.contentType()
             val bytes = body.bytes()
+            val t1 = android.os.SystemClock.elapsedRealtime()
             val out = runCatching { behindTheScreen { redraw(bytes, look, box, grid, width, height) } }
                 .onFailure { Log.i("NoorMap", "tile: ${it.message}") }.getOrNull()
+            MapTrace.note("tile look=${look.code} net=${t1 - t0} redraw=${android.os.SystemClock.elapsedRealtime() - t1} in=${bytes.size} out=${out?.size ?: 0}")
             return resp.newBuilder().removeHeader("Content-Length")
                 .body(if (out != null) out.toResponseBody("image/png".toMediaType()) else bytes.toResponseBody(type)).build()
         }
@@ -135,6 +138,7 @@ object MapTileLooks {
      */
     private fun world(chain: Interceptor.Chain, req: okhttp3.Request, clean: okhttp3.HttpUrl, look: Look): Response {
         count(look.family, +1)
+        val t0 = android.os.SystemClock.elapsedRealtime()
         try {
             val resp = try {
                 chain.proceed(req.newBuilder().url(clean).header("User-Agent", com.noor.app.weather.WorldTiles.USER_AGENT).build())
@@ -142,6 +146,7 @@ object MapTileLooks {
             if (!resp.isSuccessful) { if (resp.code != 404) count(look.family, 0, Failure.REFUSED); return resp }
             val body = resp.body ?: return resp
             val bytes = body.bytes()
+            val t1 = android.os.SystemClock.elapsedRealtime()
             val zxy = tileOf(clean.encodedPath)
             val out = runCatching { behindTheScreen {
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
@@ -153,6 +158,7 @@ object MapTileLooks {
                 ByteArrayOutputStream().use { s -> o.compress(Bitmap.CompressFormat.PNG, 100, s); o.recycle(); s.toByteArray() }
             } }.onFailure { Log.i("NoorMap", "world tile: ${it.message}") }.getOrNull() ?: return resp.newBuilder().body(bytes.toResponseBody(body.contentType())).build()
             count(look.family, 0, ok = true)
+            MapTrace.note("tile look=${look.code} z=${zxy?.get(0)} net=${t1 - t0} redraw=${android.os.SystemClock.elapsedRealtime() - t1} in=${bytes.size} out=${out.size}")
             return resp.newBuilder().removeHeader("Content-Length").body(out.toResponseBody("image/png".toMediaType())).build()
         } finally { count(look.family, -1) }
     }

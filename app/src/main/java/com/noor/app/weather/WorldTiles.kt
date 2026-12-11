@@ -65,7 +65,9 @@ object WorldTiles {
     private val lock = Mutex()
 
     /** A set's hours, kept for [KEEP_SECONDS] (the service makes a new run about every 6 hours). */
-    suspend fun load(s: Set): Result = lock.withLock {
+    suspend fun load(s: Set): Result = com.noor.app.ui.weather.map.MapTrace.timed("list yr ${s.name}") { loadTimed(s) }
+
+    private suspend fun loadTimed(s: Set): Result = lock.withLock {
         val now = Instant.now().epochSecond
         kept[s]?.takeIf { now - it.fetchedAt < KEEP_SECONDS }?.let { return@withLock Result(it, null) }
         withContext(Dispatchers.IO) {

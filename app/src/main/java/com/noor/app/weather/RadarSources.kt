@@ -97,7 +97,9 @@ object RadarSources {
         Duration.ofHours(3), SAT_ZOOM, look = MapTileLooks.Look.CLOUDS_IODC)
 
     /** The clouds seen for [point] ([WORLD_CLOUDS], [IODC_CLOUDS]), or null if neither answers. */
-    suspend fun clouds(point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
+    suspend fun clouds(point: GeoPoint): Radar? = com.noor.app.ui.weather.map.MapTrace.timed("list clouds") { cloudsTimed(point) }
+
+    private suspend fun cloudsTimed(point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
         val now = Instant.now()
         val world = runCatching { times(http(WORLD_CLOUDS.capabilities), WORLD_CLOUDS.layer) }
             .onFailure { Log.i(TAG, "clouds: ${it.message}") }.getOrDefault(emptyList())
@@ -116,7 +118,9 @@ object RadarSources {
     fun covers(point: GeoPoint): Boolean = sources.any { it.covers(point) }
 
     /** The rain map for [point], or null where no source may be used there (or none answers). */
-    suspend fun load(@Suppress("UNUSED_PARAMETER") context: Context, point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
+    suspend fun load(@Suppress("UNUSED_PARAMETER") context: Context, point: GeoPoint): Radar? = com.noor.app.ui.weather.map.MapTrace.timed("list rain") { loadTimed(point) }
+
+    private suspend fun loadTimed(point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
         for (s in sources) if (s.covers(point)) {
             val r = runCatching { radar(s, times(http(s.capabilities), s.layer), Instant.now()) }
                 .onFailure { Log.i(TAG, "${s.layer}: ${it.message}") }.getOrNull()

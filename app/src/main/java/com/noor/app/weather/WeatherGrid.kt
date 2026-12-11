@@ -293,7 +293,10 @@ class WeatherGrids(private val context: Context) {
     suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { dir.deleteRecursively(); memory.clear() } }
 
     /** A grid that covers [r] (kept or fetched), with the air when [air]; null if none could be had. */
-    suspend fun get(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lock.withLock {
+    suspend fun get(r: WeatherGrid.Region, air: Boolean): WeatherGrid? =
+        com.noor.app.ui.weather.map.MapTrace.timed("grid points=${r.points} step=${r.step} air=$air") { getTimed(r, air) }
+
+    private suspend fun getTimed(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lock.withLock {
         val now = System.currentTimeMillis() / 1000
         fun fresh(g: WeatherGrid) = now - g.fetchedAt < keepFor(g.step) && (!air || g.has(WeatherGrid.Field.DUST))
         memory.values.firstOrNull { it.covers(r) && fresh(it) }?.let { return@withLock it }
