@@ -134,6 +134,8 @@ fun WeatherMapScreen(
     var probe by remember { mutableStateOf<WeatherGrid?>(null) }
     var gridBusy by remember { mutableIntStateOf(0) }
     var gridFailure by remember { mutableStateOf<MapTileLooks.Failure?>(null) }
+    var gridRetryAt by remember { mutableLongStateOf(0L) }
+    var gridRetry by remember { mutableIntStateOf(0) }
     // (Map round 14) The moment the map opened: Now on the time bar. The moment chosen is a time (null: Now).
     val openedAt = rememberSaveable { Instant.now().epochSecond }
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -254,55 +256,51 @@ fun WeatherMapScreen(
     // ---- The grids. (Each fetch counts in [gridBusy]: the map shows its loading while the layer waits for one.)
     suspend fun fetch(r: WeatherGrid.Region, air: Boolean): WeatherGrid? {
         gridBusy++
-        try { return grids.get(r, air).also { gridFailure = if (it == null) grids.failure else null } } finally { gridBusy-- }
+        try { return grids.get(r, air).also { gridFailure = if (it == null) grids.failure else null; gridRetryAt = grids.retryAtMs } } finally { gridBusy-- }
+    }
+    // (Map round 17) Open-Meteo asked the map to wait (too many asks): once it may, the grids are asked for again, the old
+    // grid (or the "busy" note) shown meanwhile.
+    LaunchedEffect(gridRetryAt) {
+        val wait = gridRetryAt - System.currentTimeMillis()
+        if (gridRetryAt == 0L || wait <= 0) return@LaunchedEffect
+        delay(wait + 1_000)
+        gridRetry++
     }
     // The world's: under every view, for the layers drawn from points (and the wind's streaks).
-    val wantsWorldGrid = usesGrid || layer == MapLayer.WIND
+    // (Map round 17, Open-Meteo's free calls: an opening cost about 650 of its 5,000 an hour, shared with the app's own
+    // forecast.) Only when a picture drawn from points is wanted: not at Now on a layer with pictures seen (the clouds',
+    // the rain's), nor for the temperature drawn from tiles; and the air's values only for the dust and the air.
+    val wantsWorldGrid = (usesGrid || layer == MapLayer.WIND) && (chosen != null || seen == null)
     var fineTried by remember { mutableStateOf(false) }
-    // (Map round 17) The view's own grid, with the air's fields, asked for as the map opens, whatever the layer. Before, a
-    // grid was asked for only when the clouds, the dust or the air were chosen, and waited behind the world's: the dust
-    // layer came 20 s after its touch.
-    LaunchedEffect(Unit) {
-        // (First the view's own grid, fine, with the air: the clouds, the dust and the air drawn sharp at once. Asked for
-        // after the world's, it waited for the next minute's share of Open-Meteo's calls, and the clouds were the world
-        // grid's 15-degree smear meanwhile: the owner's review of the previews, 11 December 2026.)
-        // (The view once the map has settled: the first, as the style loads, may be another.)
-        snapshotFlow { idleView }.first { it != null }
-        delay(MOVE_SETTLE_MS)
-        val v = idleView!!
-        val r = WeatherGrid.Region.around(v.south, v.west, v.north, v.east)
-        if (r.step < WORLD_STEP && fine == null) fetch(r, true)?.let { if (fine == null) fine = it }
-        fineTried = true
-    }
     // (The world's grid only where the view's own cannot serve: zoomed out, or the view's own not had. Asked for at
     // once, its 465 points took Open-Meteo's whole minute share, and the view's grid then waited up to a minute.)
-    LaunchedEffect(wantsWorldGrid, idleView, fine, fineTried) {
+    LaunchedEffect(wantsWorldGrid, idleView, fine, fineTried, gridRetry, layer.air) {
         if (!wantsWorldGrid) return@LaunchedEffect
         val v = idleView ?: return@LaunchedEffect
         val f = fine
-        if (f != null && f.serves(v.south, v.west, v.north, v.east, Double.MAX_VALUE)) return@LaunchedEffect
-        if (!fineTried && WeatherGrid.Region.around(v.south, v.west, v.north, v.east).step < WORLD_STEP) return@LaunchedEffect
+        if (f != null && WeatherGrids.fresh(f) && f.serves(v.south, v.west, v.north, v.east, Double.MAX_VALUE)) return@LaunchedEffect
+        if (!fineTried && WeatherGrid.Region.around(v.south, v.west, v.north, v.east, WeatherGrid.Region.VIEW_POINTS).step < WORLD_STEP) return@LaunchedEffect
         val w = world
-        if (w != null && w.has(WeatherGrid.Field.DUST)) return@LaunchedEffect
+        if (w != null && WeatherGrids.fresh(w) && (!layer.air || w.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
         // (A view the view's own grid will serve once fetched, after a move: that first.)
-        if (WeatherGrid.Region.around(v.south, v.west, v.north, v.east).step < WORLD_STEP) delay(3_000)
-        // (With the air's fields always: the world's grid is asked for once, and then every layer drawn from points is
-        // at hand at once. Asked for twice, the second would wait for the next minute's share of calls.)
-        fetch(WeatherGrid.Region.world(), true)?.let { world = it }
+        if (WeatherGrid.Region.around(v.south, v.west, v.north, v.east, WeatherGrid.Region.VIEW_POINTS).step < WORLD_STEP) delay(3_000)
+        fetch(WeatherGrid.Region.world(), layer.air)?.let { world = it }
     }
     // The view's own, finer, once the map comes to rest closer in than the world's grid serves.
-    LaunchedEffect(idleView, layer.air, wantsWorldGrid) {
+    LaunchedEffect(idleView, layer.air, wantsWorldGrid, gridRetry) {
         val v = idleView ?: return@LaunchedEffect
         if (!wantsWorldGrid) return@LaunchedEffect
-        val r = WeatherGrid.Region.around(v.south, v.west, v.north, v.east)
-        if (r.step >= WORLD_STEP) return@LaunchedEffect
+        val r = WeatherGrid.Region.around(v.south, v.west, v.north, v.east, WeatherGrid.Region.VIEW_POINTS)
+        if (r.step >= WORLD_STEP) { fineTried = true; return@LaunchedEffect }
         val g0 = fine
-        if (g0 != null && g0.serves(v.south, v.west, v.north, v.east, r.step * SERVE_COARSER) && (!layer.air || g0.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
+        if (g0 != null && WeatherGrids.fresh(g0) && g0.serves(v.south, v.west, v.north, v.east, r.step * SERVE_COARSER) && (!layer.air || g0.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
         delay(MOVE_SETTLE_MS)
-        // (Map round 17: always with the air's fields, so that the dust and the air find it.)
-        fetch(r, true)?.let { fine = it }
+        fetch(r, layer.air)?.let { fine = it }
+        fineTried = true
     }
-    LaunchedEffect(point, layer.air) {
+    // (The home's grid: for the card's reading at an hour of the forecast, so asked for only once one is chosen.)
+    LaunchedEffect(point, layer.air, chosen != null) {
+        if (chosen == null) return@LaunchedEffect
         val h = home
         if (h != null && (!layer.air || h.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
         val r = WeatherGrid.Region.around(point.latitude - HOME_REACH, point.longitude - HOME_REACH, point.latitude + HOME_REACH, point.longitude + HOME_REACH)

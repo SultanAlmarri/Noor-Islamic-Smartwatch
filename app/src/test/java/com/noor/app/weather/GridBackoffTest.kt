@@ -65,4 +65,13 @@ class GridBackoffTest {
         assertSame(fineNoAir, WeatherGrids.staleFor(listOf(world, fineNoAir), view, air = false))
         assertNull(WeatherGrids.staleFor(listOf(elsewhere), view, air = false))
     }
+
+    @Test fun anOldGridKeptMeanwhileIsAskedForAgainOnceAllowed() {
+        // (The map asks again for a grid no longer fresh: the one kept while Open-Meteo asked it to wait.)
+        val g = grid(6.0, 36.0, 2.0, 16, 16, air = true)
+        assertEquals(true, WeatherGrids.fresh(g, nowS = 60))
+        assertEquals(false, WeatherGrids.fresh(g, nowS = WeatherGrids.keepFor(2.0) + 1))
+        // A wait longer than the map sits out is not sat out: the old grid is shown instead.
+        assertEquals(true, Backoff().refused(0, 3600) > WeatherGrids.WAIT_IN_PLACE_MS)
+    }
 }
