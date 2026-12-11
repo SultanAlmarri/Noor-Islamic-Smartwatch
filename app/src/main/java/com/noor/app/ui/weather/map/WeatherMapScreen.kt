@@ -373,6 +373,22 @@ fun WeatherMapScreen(
         warming += id
         scope.launch { MapPrefetch.warm(urls); warming -= id; warmed += id }
     }
+    // (Map round 17) The rain's and the clouds' pictures at Now, over the view, fetched onto the phone as the map opens:
+    // the layers most often chosen next, their full picture then at once (before: 2-12 s on the touch, waiting on the
+    // satellite's and the radar's servers). Only the tiles the view would show, once an opening; only after the first
+    // picture is on the map and its tiles are in, so that nothing the map is drawing waits for them.
+    var openWarmed by remember { mutableStateOf(false) }
+    LaunchedEffect(radar, clouds, drawnKey != null) {
+        if (drawnKey == null || openWarmed || (radar == null && clouds == null)) return@LaunchedEffect
+        withTimeoutOrNull(OPEN_WARM_WAIT_MS) { MapTileLooks.net.first { n -> n.pending.values.all { it == 0 } } }
+        delay(200)
+        for ((r, prefix) in listOf(clouds to CLOUDS_SEEN, radar to RAIN_SEEN)) {
+            r ?: continue
+            val k = r.frames.indexOfLast { it.time <= openedAt }.takeIf { it >= 0 } ?: r.frames.lastIndex
+            if (k >= 0) warm("$prefix-l$k", seenUrls(r, k))
+        }
+        if (radar != null && clouds != null) openWarmed = true
+    }
 
     // Tiles: loaded unseen, then cross-faded in over what is shown.
     LaunchedEffect(canvas, tileKey, inMotion) {
@@ -883,6 +899,8 @@ private const val WORLD_WIDEN = 150.0
 private const val MOVE_SETTLE_MS = 450L
 /** How far about the place (degrees) its own fine points reach: some 50 points, 0.1° apart. */
 private const val HOME_REACH = 0.25
+/** (Map round 17) How long the rain's and clouds' pictures at Now wait at open for the first picture's tiles to be in. */
+private const val OPEN_WARM_WAIT_MS = 3_000L
 private const val RAIN_SEEN = "wx-rain"
 private const val CLOUDS_SEEN = "wx-cloud"
 private const val WORLD_OPACITY = 0.9f

@@ -233,3 +233,17 @@ section"; the player "horrible ... so choppy ... weird golden dots on the line .
   first gathers every picture of its loop onto the phone (all pictures seen, or 16 forecast steps: rain an hour apart,
   the rest three), then moves at a steady pace (`PlayClock`: 650 ms a picture seen, 750 ms a forecast step; rest, then an
   eased glide; a longer rest at the end), drawn every frame without composing the screen.
+- **Clouds** (`CloudLook`; the owner's review of the previews, "still big soft blobs"): the forecast's cover (a value
+  every 2° in the view's grid, the finest Open-Meteo's free share of calls allows at this zoom) says how much of the sky
+  is covered; the look is drawn from a texture fixed to the Earth: gradient noise, up to five octaves, its places pushed
+  about by a slower noise, made even (each value as likely as any other) and set against the cover over a soft band. At
+  0 % nothing, at 100 % a deck; in between, ragged decks thick in the middle and thin at the edges. The share of a region
+  at least half dense, and its mean density, are the forecast's cover (tested at 20-80 %, within 6 points); a finer
+  octave thins the decks a little (alpha only, white throughout); at most 88 % opaque. It drifts with the grid's mean
+  wind, hour by hour. Worked out at every other pixel and filled in between, off the main thread, kept like every grid
+  picture.
+- **The grids' order**: the view's own grid (190 points, with the air's fields) first, once the map has settled; the
+  world's (465) only where the view's cannot serve. Before, the world's took the minute's share of calls and the view's
+  waited for the next minute: dust 20-26 s after its touch, now 0.2 s.
+- **At open**: once the first picture is on the map and its tiles are in, the rain's and the clouds' pictures at Now,
+  over the view only, are fetched onto the phone (the layers most often chosen next).
