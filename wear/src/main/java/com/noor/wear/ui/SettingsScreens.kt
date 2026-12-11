@@ -379,7 +379,9 @@ fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, 
                     item {
                         NoorChip((Flags.emoji(g.countryCode)?.let { "$it " } ?: "") + (if (t.arabic) g.nameAr ?: g.name else g.name), null,
                             { onPick(SetupPlace(g.point, g.zoneId, g.name, g.nameAr, g.countryCode, g.region, fromGps = false)) },
-                            secondary = g.admin1Name.ifBlank { null })
+                            // (Bug hunt, 11 December 2026) The region in Arabic where its Arabic name is known, as on
+                            // the phone; until then always in English ("البرشاء" over "Dubai").
+                            secondary = ((if (t.arabic) g.admin1NameAr?.ifBlank { null } else null) ?: g.admin1Name).ifBlank { null })
                     }
                 }
                 item { Spacer(Modifier.height(6.dp)) }
