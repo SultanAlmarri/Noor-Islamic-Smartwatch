@@ -180,12 +180,6 @@ class AdhanAlertActivity : AppCompatActivity() {
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
                         snoozedAt = until,
                         numerals = s?.numerals ?: Numerals.WESTERN, duaNow = duaNow,
-                        // (0.37) The home screen's own sky and scenery at this moment, at the user's place.
-                        scenery = place?.let { pl -> { horizon, opening ->
-                            val at = RingDebug.skyAtMs.takeIf { it > 0 }?.let(Instant::ofEpochMilli) ?: Instant.ofEpochMilli(minute * 60_000)
-                            RingScenery(at, pl.first, pl.second, s?.scenery ?: com.noor.app.data.Scenery.DEFAULT, s?.skyGraphics ?: com.noor.app.data.SkyGraphics.AUTO,
-                                s?.hijriAdjust ?: 0, horizon, opening)
-                        } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
                             val at = ring.positionAt(System.currentTimeMillis())
@@ -254,15 +248,10 @@ class AdhanAlertActivity : AppCompatActivity() {
  * (0.36) What the ringing screen takes from the settings: the digits, the 12 or 24 hours, and the place (its point and
  * time zone, for the sky of the moment and the clock). Null [place]: none known (the blue hour, the phone's own zone).
  */
-internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat, val place: Pair<com.noor.prayer.GeoPoint, ZoneId>?,
-    /** (0.37) The home screen's scenery and graphics, and the Hijri day's adjustment (the Moon): the scene behind the screen. */
-    val scenery: com.noor.app.data.Scenery = com.noor.app.data.Scenery.DEFAULT,
-    val skyGraphics: com.noor.app.data.SkyGraphics = com.noor.app.data.SkyGraphics.AUTO,
-    val hijriAdjust: Int = 0,
-) {
+internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat, val place: Pair<com.noor.prayer.GeoPoint, ZoneId>?) {
     companion object {
         fun of(s: com.noor.app.data.AppSettings) = RingPrefs(s.numerals, s.timeFormat,
-            runCatching { PrayerProvider.place(s) }.getOrNull()?.let { it.point to it.zone }, s.scenery, s.skyGraphics, s.hijriAdjust)
+            runCatching { PrayerProvider.place(s) }.getOrNull()?.let { it.point to it.zone })
 
         /** The copy the alarms keep for Direct Boot ([com.noor.prayer.WatchConfig], device-protected storage). */
         fun of(c: com.noor.prayer.WatchConfig?) = RingPrefs(if (c?.arabicDigits == true) Numerals.ARABIC_INDIC else Numerals.WESTERN,

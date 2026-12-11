@@ -56,8 +56,8 @@ import java.time.ZoneId
  * (0.33; 0.35) What the hand can do on the ringing screen, and what it cannot do by mistake: Stop is one large button,
  * tapped (0.35: the slide could not be done half asleep), which acts when the finger lifts, not when it lands, does
  * nothing for a touch that began in the first moments the screen is up (nor shows a press), and only once; a screen
- * reader's click and a keyboard's Enter stop; an alarm that has Snooze has it as the large gold button and Stop as glass
- * above it, apart, never taller than it even in the largest text (0.35, the lead's decision), and no Hide; the Adhan Hide (at the top, far from Stop: 0.35 review) and no
+ * reader's click and a keyboard's Enter stop; an alarm that has Snooze has Stop as the large gold button and Snooze as glass
+ * above it, apart, never taller than it even in the largest text (0.37; 0.35 had them the other way round), and no Hide; the Adhan Hide (at the top, far from Stop: 0.35 review) and no
  * Snooze; snoozed, nothing is left to touch (0.35 review: the screen says until when and goes); an ended sound has Done
  * alone, which takes no touch in its first moments either, and the controls that have gone cannot be touched or read out. The page is not composed again as time passes, and its clock stands still while the screen is
  * out of sight. One method: a single activity serves it all.
@@ -190,15 +190,18 @@ class RingScreenTest {
         assertTrue("an alarm's name stands over its time", rule.onNodeWithText("25 minutes before Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <=
             rule.onNodeWithText("5:12", useUnmergedTree = true).getUnclippedBoundsInRoot().top + 0.5.dp)
         assertTrue("an alarm has no Hide", rule.onAllNodes(SemanticsMatcher("hide") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Hide" in it.text } }).fetchSemanticsNodes().isEmpty())
-        // (0.35, the lead's decision) An alarm that has Snooze: the large gold button at the foot snoozes (as its volume keys
-        // do); Stop is the second button, of glass, above it and apart, smaller, plainly "Stop", 56 dp high at least.
+        // (0.37, the owner's coordinator: "Stop primary and Snooze secondary"; 0.35 had them the other way round) An alarm
+        // that has Snooze: the large gold button at the foot stops; Snooze is the second button, of glass, above it and
+        // apart, smaller, plainly "Snooze 10 min", 56 dp high at least.
         val snooze = rule.onNodeWithTag("ring_snooze")
         snooze.assert(hasText("Snooze 10 min"))
         stop().assert(hasText("Stop"))
-        assertTrue("Stop is 56 dp high at least", height(stop()) >= 56.dp)
-        assertTrue("Snooze is the large one (72 dp, the foot's width)", height(snooze) >= 72.dp && snooze.getUnclippedBoundsInRoot().let { it.right - it.left } >= 300.dp)
-        assertTrue("Snooze is the larger", height(snooze) > height(stop()) && snooze.getUnclippedBoundsInRoot().let { it.right - it.left } > stop().getUnclippedBoundsInRoot().let { it.right - it.left })
-        assertTrue("Stop stands above Snooze, 16 dp apart at least", snooze.getUnclippedBoundsInRoot().top - stop().getUnclippedBoundsInRoot().bottom >= 16.dp)
+        snooze.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Button))
+        stop().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Button))
+        assertTrue("Snooze is 56 dp high at least", height(snooze) >= 56.dp)
+        assertTrue("Stop is the large one (72 dp, the foot's width)", height(stop()) >= 72.dp && stop().getUnclippedBoundsInRoot().let { it.right - it.left } >= 300.dp)
+        assertTrue("Stop is the larger", height(stop()) > height(snooze) && stop().getUnclippedBoundsInRoot().let { it.right - it.left } > snooze.getUnclippedBoundsInRoot().let { it.right - it.left })
+        assertTrue("Snooze stands above Stop, 16 dp apart at least", stop().getUnclippedBoundsInRoot().top - snooze.getUnclippedBoundsInRoot().bottom >= 16.dp)
         snooze.assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, snoozes)
         assertEquals("Snooze does not stop", 0, stops)
@@ -231,9 +234,9 @@ class RingScreenTest {
 
         // ---- The largest text (0.35 review): the glass button is never taller than the gold one ----
         phase = RingPhase.RINGING; ui = alarm; fontScale = 2f; again()
-        assertTrue("at 200% the glass Stop (${height(stop())}) is not taller than the gold Snooze (${height(rule.onNodeWithTag("ring_snooze"))})",
-            height(stop()) <= height(rule.onNodeWithTag("ring_snooze")) + 0.5.dp)
-        // The glass Stop stops, and does not snooze.
+        assertTrue("at 200% the glass Snooze (${height(rule.onNodeWithTag("ring_snooze"))}) is not taller than the gold Stop (${height(stop())})",
+            height(rule.onNodeWithTag("ring_snooze")) <= height(stop()) + 0.5.dp)
+        // The gold Stop stops, and does not snooze.
         stops = 0; snoozes = 0
         stop().performClick(); rule.waitForIdle()
         assertEquals(1, stops); assertEquals(0, snoozes)
