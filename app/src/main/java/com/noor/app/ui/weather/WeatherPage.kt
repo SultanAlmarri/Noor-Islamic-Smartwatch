@@ -1,5 +1,6 @@
 package com.noor.app.ui.weather
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
@@ -409,6 +410,12 @@ fun weatherMood(r: WeatherReading, at: Instant): List<Color> {
 }
 
 /**
+ * (11 December 2026) Whether the weather's page has come to rest after opening (read when asked): its cards below the
+ * screen's foot are built only then ([WeatherCards]). At rest unless the home screen says otherwise.
+ */
+val LocalWxSettled = androidx.compose.runtime.staticCompositionLocalOf<() -> Boolean> { { true } }
+
+/**
  * The weather page under the sky, in Samsung Weather's order (the owner, 10 December 2026: "the order of things, the
  * order of data, how it's presented"): the official warnings first (life safety); the day in a sentence over its hours
  * (the prayers among them); what is coming that matters (rain, dust, the alerts, fog), as Samsung's highlight; the days;
@@ -429,8 +436,15 @@ fun WeatherCards(
     // other under 25 ms; the owner: "still some choppiness".) The whole page was built in the frame of the touch. The
     // cards first seen (the hours, what is urgent, the days) are built then; the rest, which stand below the screen's
     // foot while the cards rise, two frames later.
+    // (11 December 2026, the owner: the change to the weather "is very choppy") Those two later frames fell in the middle
+    // of the cards' rise, each a long one, and were seen as hitches. The rest are built once the page has come to rest
+    // ([LocalWxSettled]), where a long frame moves nothing.
     var stage by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { repeat(2) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }; stage++ } }
+    val settled = LocalWxSettled.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { settled() }.first { it }
+        repeat(2) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }; stage++ }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(CardGap)) {
         OfficialWarningsCard(units, r.zone)   // (0.36 official warnings: OfficialCards.kt) Life safety: always first.
         HoursCard(r, units, at) { open(it, r.today) }
