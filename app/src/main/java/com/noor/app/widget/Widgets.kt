@@ -282,7 +282,12 @@ object Widgets {
                              * (0.35 bug hunt C1) What each widget counts to or from: a widget's own options (its language,
                              * digits, "after the Adhan") may make it count to another prayer than the app's [content].
                              */
-                            val contents: List<StatusNotification.Content> = emptyList())
+                            val contents: List<StatusNotification.Content> = emptyList(),
+                            /**
+                             * (Bug hunt, 11 December 2026) A Weather widget is placed: it names the next prayer and its
+                             * forecast, so it changes at each prayer too, not only each quarter hour ([nextChange]).
+                             */
+                            val nextPrayer: Boolean = false)
 
     private suspend fun prepare(app: NoorApplication, now: Instant): Prepared? {
         val all = WidgetKind.entries.associateWith { ids(app, it.provider) }
@@ -306,7 +311,8 @@ object Widgets {
         android.util.Log.i("NoorWidgets", "built: $lastTimings")
         val prayers = all.any { (k, ids) -> k.prayers && ids.isNotEmpty() }
         val contents = builtNow.values.mapNotNull { it.content }.distinctBy { listOf(it.event, it.countAt, it.elapsed, it.refreshAt) }
-        return Prepared(now, fr.c, views, builtNow, prayers, all.any { (k, ids) -> !k.prayers && ids.isNotEmpty() }, fr.zone, follows, prints, contents)
+        return Prepared(now, fr.c, views, builtNow, prayers, all.any { (k, ids) -> !k.prayers && ids.isNotEmpty() }, fr.zone, follows, prints, contents,
+            nextPrayer = all[WidgetKind.WEATHER]?.isNotEmpty() == true)
     }
 
     private fun push(app: Context, p: Prepared) {
@@ -443,6 +449,9 @@ object Widgets {
         // are redrawn each minute anyway; until 0.31 a Hijri date widget over the live sky kept the sky of its last update
         // (midnight's night sky) all day, and one dark or light as the phone is changed only at midnight.
         if (p.follows) candidates += Instant.ofEpochMilli((nowMs / QUARTER + 1) * QUARTER)
+        // (Bug hunt, 11 December 2026) The Weather widget's next prayer: until then a Weather widget alone (no prayer widget
+        // beside it, whose minute updates carried it) named a prayer already past as the next for up to a quarter hour.
+        if (p.nextPrayer) c?.nextAt?.takeIf { it.isAfter(p.now) }?.let { candidates += it }
         // (0.35 bug hunt C1) Every widget's own countdown, not only the app's: a widget counting straight to the next
         // prayer while the app shows the time since the Adhan turns its minute a second later than the app's "+mm", and
         // until 0.34 it was redrawn on the app's second and showed a minute too many for the rest of that minute.
