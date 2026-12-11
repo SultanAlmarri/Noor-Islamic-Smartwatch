@@ -285,15 +285,22 @@ vec4 deckAt(sampler2D t, float level, float az, float el, vec2 vp) {
         float n = deckNoise(q, dq, level > 0.5 ? DECK_MID : DECK_HIGH, vec2(0.53, 0.19) * level);
         // (Patchy, as such veils are, about as much as under the top: thicker and brighter where it is thick.)
         a = clamp(cov * (n - 0.2) * 3.3, 0.0, 1.0);
-        // (Their glow kept rich: the owner asked for "the most beautiful" pink and purple clouds; the colour held a
-        // little fuller and brighter towards the top, where they are seen whole and nothing is in front of them.)
-        c = lit * (0.92 + 0.60 * n) * mix(1.0, 1.22, smoothstep(40.0, 54.0, el));
-        c = max(mix(vec3(luma(c)), c, 1.18), 0.0);
-        // (The owner's "pinkish, purplish": the glow turned from salmon towards rose where the veil is thick, and lilac
-        // where it is thin, at the same brightness.)
-        float l = luma(c);
-        vec3 tint = mix(vec3(0.95, 0.78, 1.15) * (l / 0.8429), c * vec3(1.0, 0.84, 1.14), smoothstep(0.35, 0.65, n));
-        c = tint * (l / max(luma(tint), 1e-5));
+        c = lit * (0.80 + 0.55 * n);
+        // Only in the glow of sunrise and sunset (the Sun from 10 degrees up to 9 down; by day a veil is white and
+        // by night the Moon's): their glow kept rich, as the owner asked for "the most beautiful" pink and purple
+        // clouds, the colour held a little fuller and brighter towards the top, where they are seen whole and nothing
+        // is in front of them, and turned from salmon towards rose where the veil is thick and lilac where it is thin,
+        // at the same brightness (the owner's "pinkish, purplish"; the lilac 15% fuller than its plain mix, so the thin
+        // parts read lively rather than grey-mauve).
+        float glow = smoothstep(10.0, 2.0, uSunEl) * smoothstep(-9.0, -4.0, uSunEl);
+        if (glow > 0.0) {
+            vec3 g = lit * (0.92 + 0.60 * n) * mix(1.0, 1.22, smoothstep(40.0, 54.0, el));
+            g = max(mix(vec3(luma(g)), g, 1.18), 0.0);
+            float l = luma(g);
+            vec3 lilac = mix(vec3(l), vec3(0.95, 0.78, 1.15) * (l / 0.8429), 1.15);
+            vec3 tint = mix(lilac, g * vec3(1.0, 0.84, 1.14), smoothstep(0.35, 0.65, n));
+            c = mix(c, tint * (l / max(luma(tint), 1e-5)), glow);
+        }
     }
     return vec4(c * a, a);
 }
