@@ -166,11 +166,11 @@ internal fun WindCompass(
             k * 30 to measurer.measure(f.number(k * 30), TextStyle(fontSize = numberSp.sp, fontWeight = FontWeight.Medium, color = Color(0xA6FFFFFF)).merge(Tabular))
         }
     }
-    val hubFrac = if (numbers) 0.42f else 0.47f
+    val hubFrac = 0.42f
     val big = (side.value * if (centre == null) 0.11f else 0.135f).coerceIn(15f, 24f)
     val styledCentre = remember(centreLines, side, big) {
         val maxW = (side.value * hubFrac * 0.92f)
-        val sizes = if (centre == null) listOf(big, 11.5f) else listOf(9.5f, big, 9f)
+        val sizes = if (centre == null) listOf(big, 11.5f) else listOf(9f, big, 8.5f)
         val weights = if (centre == null) listOf(FontWeight.SemiBold, FontWeight.Medium) else listOf(FontWeight.SemiBold, FontWeight.SemiBold, FontWeight.Normal)
         centreLines.take(3).mapIndexed { k, s -> Triple(s, sizes.getOrElse(k) { 10f }, weights.getOrElse(k) { FontWeight.Normal }) } to maxW
     }
@@ -198,8 +198,8 @@ internal fun WindCompass(
         // dial; both ends inside the ring of letters (so it never hides one), both halves outside the hub (its words stay clear).
         val arrowAt = if (from.isNaN()) Float.NaN else angle.value + (swing?.value ?: 0f) * sway
         if (!arrowAt.isNaN()) {
-            val tipR = maxOf(lr - letterSp.sp.toPx() * 0.66f - 2.dp.toPx(), hub + 8.dp.toPx())
-            val headLen = ((tipR - hub) * 0.58f).coerceIn(6.dp.toPx(), 14.dp.toPx())
+            val tipR = maxOf(lr - letterSp.sp.toPx() * 0.55f - 1.5.dp.toPx(), hub + 10.dp.toPx())
+            val headLen = ((tipR - hub) * 0.6f).coerceIn(7.dp.toPx(), 14.dp.toPx())
             val headHalf = headLen * 0.48f
             val notch = tipR - headLen * 0.74f
             val wide = 1.7.dp.toPx(); val thin = 0.8.dp.toPx()
