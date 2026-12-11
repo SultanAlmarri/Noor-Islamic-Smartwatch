@@ -257,8 +257,8 @@ private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, 
                     val t = travel.timeline ?: return@MoonScrubber ""
                     val st0 = if (st.isNow) info.state else t.state(st)
                     val at0 = if (st.isNow) info.moment else t.moment(st)
-                    at0.atZone(zone).toLocalDate().let { d -> f.weekdayShort(d.dayOfWeek) + " " + f.number(d.dayOfMonth) + " " + f.monthShort(d.month) } + ", " +
-                        res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
+                    at0.atZone(zone).toLocalDate().let { d -> f.weekdayShort(d.dayOfWeek) + " " + f.number(d.dayOfMonth) + " " + f.monthShort(d.month) } + listComma(f) +
+                        res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + listComma(f) + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
                 }, modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
