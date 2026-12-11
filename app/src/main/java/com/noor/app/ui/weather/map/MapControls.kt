@@ -211,7 +211,11 @@ internal val PICKER_H = 54.dp
 internal val TOP_GAP = 12.dp
 
 /** The map's glass: a deep blue, lit a little from above, its edge brighter at the top. */
-internal fun Modifier.mapGlass(shape: androidx.compose.ui.graphics.Shape): Modifier = this.clip(shape)
+// (Map round 15, the panning measured slower: each glass surface, with all it holds, is kept as one picture, drawn again only
+// when something in it changes; while the map moves under it, it is laid over the map as it is, not drawn anew each frame.)
+internal fun Modifier.mapGlass(shape: androidx.compose.ui.graphics.Shape): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .clip(shape)
     .background(Brush.verticalGradient(listOf(Color(0xEB1A2740), Color(0xEB0E1728))))
     .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x47FFFFFF), Color(0x12FFFFFF))), shape)
 

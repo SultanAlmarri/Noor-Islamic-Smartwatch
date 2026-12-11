@@ -65,6 +65,8 @@ import com.noor.prayer.Prayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -153,7 +155,12 @@ fun WeatherMapScreen(
         val jobs = WorldTiles.Set.entries.map { s -> launch { WorldTiles.load(s).let { r -> r.frames?.let { worldSets[s] = it }; if (r.failure != null) worldFailure = r.failure } } }
         jobs.forEach { it.join() }; worldTried = true
     }
-    val net by MapTileLooks.net.collectAsState()
+    // (Only what the screen shows of the network: whether a service failed, and whether the pictures seen are on their
+    // way. Not the whole count, which changes with every tile asked for and answered: collecting it recomposed the
+    // whole screen twice per tile while the map was moved, the cause of the slower panning measured in round 15.)
+    val netFailure by remember { MapTileLooks.net.map { it.failure }.distinctUntilChanged() }.collectAsState(MapTileLooks.net.value.failure)
+    val seenBusy by remember { MapTileLooks.net.map { it.busy(MapTileLooks.Family.SEEN) }.distinctUntilChanged() }
+        .collectAsState(MapTileLooks.net.value.busy(MapTileLooks.Family.SEEN))
     val set = layer.worldSet
     // (The service is beta: if its tiles are refused, these layers are drawn from Open-Meteo's grid instead.)
     var tilesBroken by remember { mutableStateOf(emptySet<WorldTiles.Set>()) }
@@ -397,12 +404,12 @@ fun WeatherMapScreen(
     // ---- What the map says over itself.
     val tilesFailed = set != null && worldTried && frames == null
     val failure = when {
-        tilesFor && net.failure != null && drawnKey != wantedKey -> net.failure
+        tilesFor && netFailure != null && drawnKey != wantedKey -> netFailure
         tilesFailed && usesGrid && world == null && fine == null -> gridFailure ?: worldFailure
         usesGrid && world == null && fine == null && gridBusy == 0 && gridFailure != null -> gridFailure
         else -> null
     }
-    val loadingNow = failure == null && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || (step.seen && net.busy(MapTileLooks.Family.SEEN)) ||
+    val loadingNow = failure == null && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || (step.seen && seenBusy) ||
         (usesGrid && gridTime != null && worldGrid == null && fineGrid == null) || (set != null && !worldTried && frames == null))
     // (Not for the first quarter of a second: stepping through hours already loaded does not flicker.)
     var loadingShown by remember { mutableStateOf(false) }

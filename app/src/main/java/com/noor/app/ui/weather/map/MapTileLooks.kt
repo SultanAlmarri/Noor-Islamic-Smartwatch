@@ -122,7 +122,7 @@ object MapTileLooks {
             val body = resp.body ?: return resp
             val type = body.contentType()
             val bytes = body.bytes()
-            val out = runCatching { redraw(bytes, look, box, grid, width, height) }
+            val out = runCatching { behindTheScreen { redraw(bytes, look, box, grid, width, height) } }
                 .onFailure { Log.i("NoorMap", "tile: ${it.message}") }.getOrNull()
             return resp.newBuilder().removeHeader("Content-Length")
                 .body(if (out != null) out.toResponseBody("image/png".toMediaType()) else bytes.toResponseBody(type)).build()
@@ -143,7 +143,7 @@ object MapTileLooks {
             val body = resp.body ?: return resp
             val bytes = body.bytes()
             val zxy = tileOf(clean.encodedPath)
-            val out = runCatching {
+            val out = runCatching { behindTheScreen {
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
                     inPremultiplied = false; inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return@runCatching null
                 val w = bmp.width; val h = bmp.height
@@ -151,10 +151,21 @@ object MapTileLooks {
                 worldPixels(px, w, h, look, zxy?.let { tileBox(it[0], it[1], it[2]) })
                 val o = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
                 ByteArrayOutputStream().use { s -> o.compress(Bitmap.CompressFormat.PNG, 100, s); o.recycle(); s.toByteArray() }
-            }.onFailure { Log.i("NoorMap", "world tile: ${it.message}") }.getOrNull() ?: return resp.newBuilder().body(bytes.toResponseBody(body.contentType())).build()
+            } }.onFailure { Log.i("NoorMap", "world tile: ${it.message}") }.getOrNull() ?: return resp.newBuilder().body(bytes.toResponseBody(body.contentType())).build()
             count(look.family, 0, ok = true)
             return resp.newBuilder().removeHeader("Content-Length").body(out.toResponseBody("image/png".toMediaType())).build()
         } finally { count(look.family, -1) }
+    }
+
+    /**
+     * (Map round 15, the panning measured slower) Work on a tile (decoding, redrawing, encoding again) at the priority of
+     * background work: on a phone with few cores it gives way to the screen's own threads while the map is moved.
+     */
+    private inline fun <T> behindTheScreen(block: () -> T): T {
+        val tid = android.os.Process.myTid()
+        val was = runCatching { android.os.Process.getThreadPriority(tid) }.getOrNull()
+        runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) }
+        try { return block() } finally { if (was != null) runCatching { android.os.Process.setThreadPriority(was) } }
     }
 
     /** The zoom, column and row of a tile's address (`.../{z}/{x}/{y}.png`); null if it has none. */

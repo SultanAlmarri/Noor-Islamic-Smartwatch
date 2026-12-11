@@ -164,3 +164,16 @@ Tests: `MapControlsTouchTest` (one touch per layer, English and Arabic; the load
 `MapGridViewTest.everyLayerCoversTheWholeWorldZoomedOut` (no clear pixel on any layer, the old pole lattice kept as a
 case), `MapWorldTilesTest` and `WorldTilesParseTest` (reading the tiles, the rain kept apart, the list of hours, the
 User-Agent).
+
+Panning (measured after the first round 15 commit: slower than before). The bench build (R8, as users get it, plus the
+test hooks) of origin/main with the hook (e89776b5) against this branch, on emulator-5560, in the order before, after,
+after, before, each pan six 250 ms swipes (`dumpsys gfxinfo framestats`, `tools/devicetest/framestats.py`):
+- Found and fixed: the screen collected `MapTileLooks.net` whole, which changes as every tile is asked for and answered,
+  so the whole screen was composed again twice per tile while the map moved. It now collects only the failure and
+  whether the pictures seen are on their way. Each tile's decoding, redrawing and encoding runs at background priority.
+  The glass surfaces (the layers' bar, the card, the buttons) are kept as offscreen pictures.
+- After these, the main thread and the render thread are as before while panning (main p99 6–22 ms against 21 ms,
+  render p50 14–15 against 14–16 ms), but a close-in pan on the temperature still totals about 9 ms more per frame at
+  the median (34 against 25 ms) and draws half the frames: the map itself (MapLibre, on its own thread, on the
+  emulator's software GPU) draws and fetches the forecast's tiles as it moves, where before it drew one picture. Not
+  yet fixed: drawing the world forecast as one picture (as the grids are) would remove it, at the cost of detail close in.
