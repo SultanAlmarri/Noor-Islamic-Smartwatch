@@ -53,7 +53,10 @@ class TestHookReceiver : BroadcastReceiver() {
                         val at = intent.getStringExtra("at") ?: "now"
                         com.noor.app.adhan.RingDebug.skyAtMs = if (at == "now") 0L else java.time.LocalDate.now().atTime(java.time.LocalTime.parse(at))
                             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-                        Log.i(TAG, "RING_SKY done at=$at")
+                        // (Previews: --ez bare true, the scene alone, no words or buttons; --ei seed N, another day's weather.)
+                        com.noor.app.adhan.RingDebug.bare = intent.getBooleanExtra("bare", false)
+                        com.noor.app.adhan.RingDebug.seedOffset = intent.getIntExtra("seed", 0).toLong()
+                        Log.i(TAG, "RING_SKY done at=$at bare=${com.noor.app.adhan.RingDebug.bare} seed=${com.noor.app.adhan.RingDebug.seedOffset}")
                     }
                     "com.noor.smartwatch.debug.CITY" -> {
                         app.container.settings.setOnboardingDone()
@@ -83,7 +86,8 @@ class TestHookReceiver : BroadcastReceiver() {
                         val repo = app.container.settings
                         intent.getStringExtra("scenery")?.let { n -> com.noor.app.data.Scenery.entries.firstOrNull { it.name == n }?.let { repo.setScenery(it) } }
                         intent.getStringExtra("graphics")?.let { n -> com.noor.app.data.SkyGraphics.entries.firstOrNull { it.name == n }?.let { repo.setSkyGraphics(it) } }
-                        Log.i(TAG, "SKY done ${intent.getStringExtra("scenery")} ${intent.getStringExtra("graphics")}")
+                        intent.getStringExtra("tier")?.let { n -> com.noor.app.sky.RealSky.debugTier = com.noor.app.sky.RealSky.Tier.entries.firstOrNull { it.name == n } }
+                        Log.i(TAG, "SKY done ${intent.getStringExtra("scenery")} ${intent.getStringExtra("graphics")} tier=${com.noor.app.sky.RealSky.debugTier}")
                     }
                     "com.noor.smartwatch.debug.STATUS" -> {
                         app.container.settings.setStatusNotification(true)
@@ -164,7 +168,7 @@ class TestHookReceiver : BroadcastReceiver() {
         repo.updateAlerts { a ->
             a.copy(enabled = true, device = AlertDevice.PHONE).fullVolumeFromStart().let { s ->
                 val which = if (scheduled) Prayer.entries.filter { it != Prayer.SHURUQ } else listOf(prayer)
-                which.fold(s) { acc, p -> acc.with(p, acc.alert(p).copy(enabled = true, mode = AlertMode.ADHAN, maxSeconds = max, volumePercent = 100)) }
+                which.fold(s) { acc, p -> acc.with(p, acc.alert(p).copy(enabled = true, mode = AlertMode.ADHAN, maxSeconds = max, volumePercent = 100).let { x -> intent.getStringExtra("sound")?.let { x.copy(soundId = it) } ?: x }) }
             }
         }
         if (scheduled) {

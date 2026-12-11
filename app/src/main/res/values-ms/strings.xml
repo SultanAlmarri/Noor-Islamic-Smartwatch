@@ -354,6 +354,8 @@
     <string name="ring_finished_adhan">Azan selesai</string>
     <string name="ring_finished_sound">Bunyi selesai</string>
     <string name="ring_snoozed_caption">Ditunda hingga</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">Ucapkan</string>
     <!-- long -->
     <string name="since_prayer">Masa sejak waktu solat bermula</string>
     <string name="since_sunrise">Masa sejak Syuruk</string>

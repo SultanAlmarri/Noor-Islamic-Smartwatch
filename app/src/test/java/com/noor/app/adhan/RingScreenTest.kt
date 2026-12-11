@@ -35,6 +35,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.noor.alerts.AdhanService.Playing
@@ -228,7 +229,10 @@ class RingScreenTest {
         assertEquals("a tap in Done's first moments does nothing", 0, dones)
         rule.mainClock.advanceTimeBy(PHASE_GUARD_MS); rule.waitForIdle()
         rule.mainClock.autoAdvance = true
-        rule.onNodeWithText("Adhan finished · Makkah", useUnmergedTree = true).assertIsDisplayed()
+        // (0.37, the owner: no "Adhan finished": the du'a and Done are all there is once it has ended; the prayer's name stays.)
+        assertTrue("no \"finished\" line", rule.onAllNodesWithText("finished", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue("nor the sound's capsule", rule.onAllNodesWithTag("ring_pill", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithText("Fajr", useUnmergedTree = true).assertIsDisplayed()
         assertTrue("Done is 56 dp high at least", rule.onNodeWithText("Done").getUnclippedBoundsInRoot().let { it.bottom - it.top } >= 56.dp)
         rule.onNodeWithText("Done").assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, dones)

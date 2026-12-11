@@ -68,7 +68,8 @@ class RingDuaCardArabicTest {
         rule.onNodeWithTag("ring_dua").assertIsDisplayed()
         rule.onNodeWithText("الدعاء بعد الأذان", useUnmergedTree = true).assertIsDisplayed()
         val bukhari = com.noor.prayer.dua.DuaItem.AFTER_ADHAN.evidence[0]
-        rule.onNodeWithTag("ring_dua_chain", useUnmergedTree = true).assert(hasText(bukhari.chainAr)).assert(hasText("عن النبي ﷺ", substring = true))
+        // (0.37, the owner's design: as in English, the Prophet's words alone, no narrator's line.)
+        assertTrue("no narrator's line", rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.TestTag, "ring_dua_chain"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         rule.onNodeWithTag("ring_dua_text", useUnmergedTree = true).assert(hasText(DuaEvidence.adhanDua, substring = true)).assert(hasText(bukhari.arabic, substring = true))
         rule.onNode(bareText("من قال حين يسمع النداء"), useUnmergedTree = true).assertIsDisplayed()
         rule.onNode(bareText("حلت له شفاعتي يوم القيامة"), useUnmergedTree = true).assertIsDisplayed()

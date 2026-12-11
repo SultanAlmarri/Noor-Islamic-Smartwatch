@@ -1,16 +1,11 @@
 package com.noor.app.adhan
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,7 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,8 +26,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -40,12 +38,13 @@ import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
@@ -53,32 +52,28 @@ import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.uiWords
-import com.noor.app.ui.dua.DuaHands
 import com.noor.app.ui.theme.Plex
-import com.noor.app.ui.theme.Sky
 import com.noor.app.util.Formatter
 import com.noor.prayer.dua.DuaEvidence
 import com.noor.prayer.dua.DuaItem
 import com.noor.prayer.dua.Evidence
-import com.noor.prayer.dua.Translator
-import com.noor.prayer.dua.Typeset
 
 /**
  * (0.37, the owner, 11 December 2026: "Maybe put the dua for the end of the adhan ... authentic hadiths of course") The
  * du'a after the Adhan, on the Adhan's ringing screen: it unfolds as the Adhan ends and stays with Done.
  *
- * (0.37 review: compact, one hadith; the owner: "in Arabic, it should just be the hadith, and the actual dua is more
- * clear. It should just be one hadith.") A card standing on the buttons, under half the screen, every word in sight
- * at the usual text size; the sky above it, and the prayer's name, time and place, smaller, at the top. It holds the one hadith, Sahih al-Bukhari 614, and says whose words they are: its
- * chain's line («عن جابر بن عبد الله رضي الله عنهما، عن النبي ﷺ»; in every other language over it the published
- * translation's own opening, "Narrated Jabir bin ʿAbdullah: Allah's Messenger (ﷺ) said,"), small, then the hadith's own
- * words, centred, each part on its own lines: the du'a large and in gold, so that it is what reads first, the words
- * before and after it smaller and quieter.
- * In Arabic, under it, only its reference («صحيح البخاري ٦١٤»). In every other language, under it, the du'a's Latin
- * spelling, small, then its meaning as the published translation gives it (Muhsin Khan's; in the nine other languages
- * that English, said to be one: Minhad never translates a hadith, docs/DUA_TIMES.md), and its reference. Nothing to open.
- * When its words need more room than that (the largest text), they scroll inside it, fading at its foot; it does not
- * grow. A pane of the night's glass, dark enough for its words over the brightest light of any hour (`RingContrastTest`).
+ * One hadith, Sahih al-Bukhari 614, on a pane of the night's glass standing on the buttons, under half the screen. The
+ * owner's own design (the approved preview, dua-card-en-v5): in English, the published translation's own words (Muhsin
+ * Khan's, as sunnah.com carries it) in four parts, each centred on lines of its own: what the Prophet ﷺ said before the
+ * du'a; the du'a in its Latin spelling, larger, bold and in gold, no word of it ever broken at its hyphens; its meaning in
+ * the translation's brackets; the rest of the hadith; then only "Sahih al-Bukhari 614" (no translator, no narrator). In
+ * Arabic, the same, in the hadith's own Arabic (its matn as sunnah.com has it, letter for letter) with the du'a in gold,
+ * then «صحيح البخاري ٦١٤». In the nine other languages: the Arabic, the du'a's Latin spelling in gold, and the hadith in
+ * the language as HadeethEnc publishes it ([PublishedHadith]) where it does (none in French or Malay: Minhad never
+ * translates a hadith), then the reference.
+ *
+ * Its words are made a little smaller (to [SMALLEST] of their size) before they would have to scroll; only past that (the
+ * largest text) do they scroll inside it, fading at its foot: it does not grow. Nothing to open.
  * [unfold] (0.., read while drawing): how far it has unfolded; what is under the du'a comes a little after it.
  */
 @Composable
@@ -86,10 +81,19 @@ internal fun RingDuaCard(numerals: Numerals, modifier: Modifier = Modifier, unfo
     val arabic = isArabicUi()
     val words = uiWords()
     val f = remember(arabic, numerals, words) { Formatter(arabic, numerals, TimeFormat.H12, words) }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(17.dp)
     val scroll = rememberScrollState()
     val bukhari = DuaItem.AFTER_ADHAN.evidence[0]
-    Box(modifier.clip(shape).background(RingInk.Card).border(1.dp, RingInk.CardEdge, shape)
+    val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    val english = !arabic && lang == "en"
+    // (Made smaller, a step at a time, while its words would scroll; anew whenever the text's size changes.)
+    val fontScale = LocalDensity.current.fontScale
+    val k = remember(fontScale, lang) { mutableFloatStateOf(1f) }
+    LaunchedEffect(fontScale, lang) {
+        snapshotFlow { scroll.maxValue }.collect { over -> if (over > 0 && k.floatValue > SMALLEST) k.floatValue = maxOf(SMALLEST, k.floatValue - 0.04f) }
+    }
+    fun size(v: Float): TextUnit = (v * k.floatValue).sp
+    Box(modifier.clip(shape).background(CARD).border(0.6.dp, CARD_EDGE, shape)
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -98,73 +102,106 @@ internal fun RingDuaCard(numerals: Numerals, modifier: Modifier = Modifier, unfo
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = size.height - h, endY = size.height), topLeft = Offset(0f, size.height - h), blendMode = BlendMode.DstOut)
             }
         }) {
-        Column(Modifier.verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 8.dp).testTag("ring_dua"), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Canvas(Modifier.size(14.dp)) {
-                    // (The sign of du'a, two raised hands, in the app's gold: its 24-unit drawing made 14 dp.)
-                    val k = size.minDimension / 24f
-                    scale(k, k, Offset.Zero) { drawPath(DuaHands.path, Sky.GoldOnSky) }
-                }
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.dua_after_adhan), style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
-                    color = Sky.GoldOnSky, modifier = Modifier.semantics { heading() })
-            }
-            // Whose words: outside Arabic, the published translation's own opening (Muhsin Khan's, as on sunnah.com).
-            if (!arabic) Text(Typeset.english(said(bukhari.english.orEmpty())), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
-                color = RingInk.Label, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("ring_dua_said"))
-            // The hadith, right to left whatever the screen's language: its chain's line, then its words, each part on
-            // lines of its own: what the Prophet ﷺ says around the du'a smaller and quieter, the du'a itself large, in gold.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Text(bukhari.chainAr, style = TextStyle(fontFamily = Plex, fontSize = 12.sp, lineHeight = 17.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Center),
-                    color = RingInk.Quiet, modifier = Modifier.fillMaxWidth().padding(top = if (arabic) 6.dp else 2.dp).testTag("ring_dua_chain"))
-                val hadith = remember(bukhari.arabic) { emphasised(bukhari.arabic, DuaEvidence.adhanDua) }
-                Text(hadith, style = TextStyle(fontFamily = Plex, fontSize = 14.sp, lineHeight = 21.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Center),
-                    color = RingInk.Quiet, modifier = Modifier.fillMaxWidth().padding(top = 2.dp).testTag("ring_dua_text"))
-            }
+        Column(Modifier.verticalScroll(scroll).padding(start = 19.dp, end = 19.dp, top = 17.dp, bottom = 14.dp).testTag("ring_dua"), horizontalAlignment = Alignment.CenterHorizontally) {
+            val header = stringResource(R.string.dua_after_adhan)
+            Text(if (arabic) header else header.uppercase(java.util.Locale.forLanguageTag(lang)),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = size(if (arabic) 13f else 10.7f), lineHeight = size(if (arabic) 20f else 14f), fontWeight = FontWeight.Bold,
+                    letterSpacing = if (arabic) 0.sp else 1.5.sp),
+                color = HEADER, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+            val body = MaterialTheme.typography.bodyLarge.copy(fontSize = size(13.7f), lineHeight = size(19.9f), textAlign = TextAlign.Center)
             val below = Modifier.graphicsLayer { alpha = ((unfold() - 0.25f) / 0.6f).coerceIn(0f, 1f) }
-            Column(below, horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!arabic) {
-                    // Its Latin spelling, the published translation's, for who cannot read the Arabic: smaller, shown.
-                    Text(Typeset.english(DuaEvidence.adhanDuaLatin), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontStyle = FontStyle.Italic),
-                        color = RingInk.Quiet, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("ring_dua_latin"))
-                    Text(Typeset.english(DuaEvidence.adhanDuaMeaning) + ".", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                        color = Sky.OnSky, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            if (english) {
+                val p = RingDuaText.english(bukhari)
+                Text(p.said, style = body, color = SAID, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("ring_dua_said"))
+                Latin(p.latin, size(17.5f), size(24.9f), Modifier.padding(top = 9.dp))
+                Column(below, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(p.meaning, style = body, color = Color.White, modifier = Modifier.fillMaxWidth().padding(top = 9.dp).testTag("ring_dua_meaning"))
+                    Text(p.tail, style = body, color = SAID, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("ring_dua_tail"))
+                    Reference(reference(bukhari, f), size(10.7f), size(15f))
                 }
-                val credit = when {
-                    arabic -> ""
-                    f.other != null -> " · " + stringResource(R.string.dua_english_translation_by, Translator.MUHSIN_KHAN.en)
-                    else -> " · " + stringResource(R.string.dua_translated_by, Translator.MUHSIN_KHAN.en)
+            } else {
+                // The hadith, right to left whatever the screen's language: the du'a in it large and in gold.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    val hadith = remember(bukhari.arabic, k.floatValue) { emphasised(bukhari.arabic, DuaEvidence.adhanDua, k.floatValue) }
+                    Text(hadith, style = TextStyle(fontFamily = Plex, fontSize = size(15f), lineHeight = size(24f), textDirection = TextDirection.Rtl, textAlign = TextAlign.Center),
+                        color = SAID, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("ring_dua_text"))
                 }
-                Text(reference(bukhari, f) + credit, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
-                    color = RingInk.Quiet, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("ring_dua_reference"))
+                Column(below, horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!arabic) {
+                        Latin("'" + DuaEvidence.adhanDuaLatin + "'", size(15f), size(21.5f), Modifier.padding(top = 8.dp))
+                        PublishedHadith.bukhari614[lang]?.let { t ->
+                            Text(t.text, style = body, color = Color.White, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("ring_dua_translation"))
+                        }
+                    }
+                    Reference(reference(bukhari, f), size(if (arabic) 12f else 10.7f), size(if (arabic) 19f else 15f))
+                }
             }
         }
     }
 }
 
-/** The translation's opening, to its first "said," ("Narrated Jabir bin `Abdullah: Allah's Messenger (ﷺ) said,"). */
-private fun said(english: String): String = english.indexOf("said,").let { if (it < 0) "" else english.substring(0, it + 5) }
+/** The du'a's Latin spelling, in gold: balanced lines, never broken at a hyphen (each shown as one that does not break). */
+@Composable
+private fun Latin(latin: String, size: TextUnit, line: TextUnit, modifier: Modifier) {
+    Text(RingDuaText.unbroken(latin), style = MaterialTheme.typography.titleLarge.copy(fontSize = size, lineHeight = line, fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center, lineBreak = LineBreak.Heading), color = DUA_GOLD, modifier = modifier.fillMaxWidth().testTag("ring_dua_latin"))
+}
+
+@Composable
+private fun Reference(text: String, size: TextUnit, line: TextUnit) {
+    Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = size, lineHeight = line), color = Color.White.copy(alpha = 0.6f),
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 9.dp).testTag("ring_dua_reference"))
+}
+
+/** (0.37) The published English translation of Bukhari 614 as the card shows it, apart from drawing so it can be tested. */
+internal object RingDuaText {
+    /** Its parts, each the translation's own words, letter for letter: together, the whole of it after the narrator's line. */
+    class Parts(val said: String, val latin: String, val meaning: String, val tail: String)
+
+    /**
+     * "Narrated Jabir bin `Abdullah: " goes (the owner: no narrator); what is left is cut where the du'a's Latin spelling
+     * begins ('Allahumma ...), where it ends (... wa`adtahu'), and after its meaning's closing bracket and comma.
+     */
+    fun english(e: Evidence): Parts {
+        val all = e.english.orEmpty()
+        val text = all.substring(all.indexOf(": ").let { if (it < 0) 0 else it + 2 })
+        val a = text.indexOf("'" + DuaEvidence.adhanDuaLatin.substringBefore(' '))
+        val b = text.indexOf(DuaEvidence.adhanDuaLatin).let { if (it < 0) -1 else it + DuaEvidence.adhanDuaLatin.length + 1 }
+        val c = text.indexOf("],", b).let { if (it < 0) -1 else it + 2 }
+        require(a > 0 && b > a && c > b) { "Bukhari 614's English is not as published" }
+        return Parts(text.substring(0, a).trim(), text.substring(a, b).trim(), text.substring(b, c).trim(), text.substring(c).trim())
+    }
+
+    /** The same words, each hyphen one that never breaks a line (U+2011): "hadhihi-dda`watit-tammah" stays whole. */
+    fun unbroken(s: String): String = s.replace('-', '‑')
+}
 
 /**
  * The hadith's words exactly as they are, in three paragraphs (no letter added or taken: a paragraph's style breaks the
  * line): what comes before the du'a ([dua], a part of [hadith]), the du'a large and in gold, what comes after.
  */
-private fun emphasised(hadith: String, dua: String): AnnotatedString = buildAnnotatedString {
+private fun emphasised(hadith: String, dua: String, k: Float): AnnotatedString = buildAnnotatedString {
     val i = hadith.indexOf(dua)
     if (i < 0) { append(hadith); return@buildAnnotatedString }
-    val quiet = ParagraphStyle(textAlign = TextAlign.Center, lineHeight = 21.sp)
+    val quiet = ParagraphStyle(textAlign = TextAlign.Center, lineHeight = (24 * k).sp)
     withStyle(quiet) { append(hadith.substring(0, i)) }
     // (The mark that ends the du'a, «،», stays on its line, quiet.)
     var j = i + dua.length
     while (j < hadith.length && (hadith[j] == '،' || hadith[j] == ' ')) j++
-    withStyle(ParagraphStyle(textAlign = TextAlign.Center, lineHeight = 31.sp)) {
-        withStyle(SpanStyle(color = DUA_GOLD, fontWeight = FontWeight.Medium, fontSize = 21.sp)) { append(dua) }
+    withStyle(ParagraphStyle(textAlign = TextAlign.Center, lineHeight = (35 * k).sp)) {
+        withStyle(SpanStyle(color = DUA_GOLD, fontWeight = FontWeight.SemiBold, fontSize = (21.5f * k).sp)) { append(dua) }
         append(hadith.substring(i + dua.length, j))
     }
     if (j < hadith.length) withStyle(quiet) { append(hadith.substring(j)) }
 }
 
-/** (0.37 review) The du'a's own gold, warm and light, the card's brightest words. */
+/** The least its words are made before they scroll. */
+private const val SMALLEST = 0.84f
+/** (0.37, the approved preview) The card's glass, its edge, its heading, the hadith's words around the du'a, the du'a's gold. */
+private val CARD = Color(0xBD100C1E)
+private val CARD_EDGE = Color(0x24FFFFFF)
+private val HEADER = Color(0xFFF3CF8A)
+private val SAID = Color(0xE0FFFFFF)
 private val DUA_GOLD = Color(0xFFF9E2B0)
 
 /** "Sahih al-Bukhari 614", "صحيح البخاري ٦١٤": a text's first reference. */

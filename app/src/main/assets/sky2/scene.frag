@@ -220,19 +220,67 @@ vec3 sunLight(vec3 rd, float shows) {
 
 // ---- The clouds ---------------------------------------------------------------------------------------------------
 
+// A layer's window read at a direction (degrees): nothing outside it.
+vec4 windowAt(sampler2D t, float az, float el) {
+    vec2 uv = vec2(0.5 + az / (2.0 * SKYWIN_AZ), (SKYWIN_EL1 - el) / (SKYWIN_EL1 - SKYWIN_EL0));
+    if (uv.y >= 1.0 || uv.y < 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return vec4(0.0);
+    // (Where one set passes out and the next comes in, the two are added: together never more than solid.)
+    vec4 c = texture(t, vec2(uv.x, 1.0 - uv.y));
+    return c / max(c.a, 1.0);
+}
+
+// Where the window is carried on over its top (SKYWIN_GO and on): the direction in the window that a direction of the
+// view [az], [el] reads, for the [k]th repeat of the strip of rows under the top (SKYWIN_A to SKYWIN_B), [q] degrees
+// into it. (0.37, the owner on the ringing screen's top: the flat plane of cloud that went on overhead (0.37's first
+// way) "looks quite weird and inconsistent". A window's rows are seen low and foreshortened; stretched out over the
+// zenith as a plane, every cloud became a long smear towards the top, streaks like flames, nothing like the rounded
+// clouds under them.) Carried on, the clouds stay as they are seen under the top, rounded and lit as they are there,
+// and grow larger evenly, as clouds coming overhead do (m: one and a half times by 49 degrees, twice by 64), across as
+// much as up: never stretched one way. Each repeat of the strip is set a little to the side, so no row comes twice
+// alike over another, and passes into the next over its last degrees: no seam.
+vec2 carried(float az, float el, out float k, out float q) {
+    float m = 1.0 + max(el - SKYWIN_GO, 0.0) / 30.0;
+    float p = SKYWIN_GO - SKYWIN_A + 30.0 * log(m), h = SKYWIN_B - SKYWIN_A;
+    k = floor(p / h); q = p - k * h;
+    return vec2(az / m, SKYWIN_A + q);
+}
+float carriedSide(float k) { return k < 0.5 ? 0.0 : (fract(sin(k * 12.9898) * 43758.5453) - 0.5) * 8.0; }
+// The brightness of the sky behind a direction of the view (degrees).
+float skyLumaAt(float fpx, float az, float el) {
+    float dx = fpx * tan(az * DEG);
+    vec2 vp = vec2(0.5 * uView.x + dx, uCam.y - tan(el * DEG) * sqrt(fpx * fpx + dx * dx));
+    return luma(skyAt(clamp(vp, vec2(0.0), uView.xy)));
+}
+vec4 windowOn(sampler2D t, float az, float el) {
+    if (el <= SKYWIN_GO) return windowAt(t, az, el);
+    float k, q;
+    vec2 d = carried(az, el, k, q);
+    vec4 c = windowAt(t, d.x + carriedSide(k), d.y);
+    float w = smoothstep(SKYWIN_B - SKYWIN_A - SKYWIN_SEAM, SKYWIN_B - SKYWIN_A, q);
+    if (w > 0.0) c = mix(c, windowAt(t, d.x + carriedSide(k + 1.0), d.y - (SKYWIN_B - SKYWIN_A)), w);
+    return c;
+}
+
 // A layer of cloud at a point of the view: colour (already multiplied by opacity) and opacity.
 vec4 layerAt(sampler2D t, vec4 f, float slide, vec2 vp) {
     // Each layer is kept as a window of the sky in equal angles (layer.frag): the point of the view, as a direction.
     float fpx = 1.15 * uView.x, dx = vp.x - 0.5 * uView.x;
     float az = atan(dx / fpx) / DEG, el = atan((uCam.y - vp.y) / sqrt(fpx * fpx + dx * dx)) / DEG;
-    // (Over the window's top: its last rows, mirrored, thinning out: SKYWIN_TOP.)
-    float over = max(el - SKYWIN_EL1, 0.0);
-    if (over >= SKYWIN_TOP) return vec4(0.0);
-    vec2 uv = vec2(0.5 + az / (2.0 * SKYWIN_AZ), (SKYWIN_EL1 - el + 2.0 * over) / (SKYWIN_EL1 - SKYWIN_EL0));
-    if (uv.y >= 1.0 || uv.y < 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return vec4(0.0);
-    // (Where one set passes out and the next comes in, the two are added: together never more than solid.)
-    vec4 c = texture(t, vec2(uv.x, 1.0 - uv.y));
-    return c / max(c.a, 1.0) * smoothstep(SKYWIN_TOP, 0.0, over);
+    if (el <= SKYWIN_GO) return windowAt(t, az, el);
+    // (0.37, the ringing screen: its low horizon shows the sky up to some 53 degrees, over the window's top at 40.)
+    vec4 c = windowOn(t, az, el);
+    // The clouds carried on are lit and hazed as they are lower down: towards the zenith the sky is darker than there,
+    // in the twilight much darker. They are darkened towards the sky round them, never brightened; only half way, as
+    // the light on them is mostly the Sun's own (layer.frag: a cloud overhead still has the Sun after sunset).
+    // (Each repeat by the sky where it was read, the two passing into each other as the clouds do.)
+    float k, q;
+    vec2 d = carried(az, el, k, q);
+    float here = luma(skyAt(vp));
+    float r = clamp(sqrt(here / max(skyLumaAt(fpx, d.x + carriedSide(k), d.y), 1e-5)), 0.55, 1.0);
+    float w = smoothstep(SKYWIN_B - SKYWIN_A - SKYWIN_SEAM, SKYWIN_B - SKYWIN_A, q);
+    if (w > 0.0) r = mix(r, clamp(sqrt(here / max(skyLumaAt(fpx, d.x + carriedSide(k + 1.0), d.y - (SKYWIN_B - SKYWIN_A)), 1e-5)), 0.55, 1.0), w);
+    c.rgb *= r;
+    return c;
 }
 
 // Round the Sun the lower clouds stand apart when the weather lets it through (uSunPart.x). Not as a round hole: in
@@ -501,7 +549,18 @@ vec4 landAt(vec2 luv, vec3 rd, vec3 hazeCol, out float t) {
     land += K * uFlash.w * vec3(0.16, 0.18, 0.22);
     // (0.14: the hour of colour is exposed down for its sky (final.frag, `exposure`); the land is given most of that
     // back, so that the place is still seen under the evening and not only its outline.)
-    land *= mix(1.0, 1.30, hourOfColour());
+    // (0.37: only while the Sun still shines on it. Once it is down the land has only the twilight sky's light.)
+    land *= mix(1.0, 1.30, hourOfColour() * smoothstep(-1.0, 1.0, uSunEl));
+    // (0.37, the owner on the ringing screen's sunset: the dunes stayed bright as the sky darkened) The land goes down
+    // into the twilight with the Sun, towards a quarter by the Sun 8 degrees under, as far as the night's own long
+    // exposure (uNight, above) has not yet taken over: deep night is as it was.
+    // (0.37, again, the owner's coordinator on the sheets: at the Adhan of Maghrib, the Sun 1.6 under, sand and beach
+    // still looked lit by day under a twilight sky.) The twilight's light is dim, and it comes from the whole sky, its
+    // blue and violet with the glow low in the west: under it bright, coloured ground goes darker and greyer, warm
+    // violet, a little under the glow of the horizon. Dark ground (forest, rock) changes little; snow goes violet.
+    float dusk = smoothstep(0.5, -3.0, uSunEl) * (1.0 - uNight);
+    land *= mix(mix(0.25, 1.0, smoothstep(-7.0, 1.0, uSunEl)), 1.0, uNight);
+    land = mix(land, vec3(luma(land)) * vec3(1.02, 0.90, 1.08), 0.45 * dusk);
 
     // The air between: far things fade into the colour of the air at the horizon (`hazeCol`).
     float tk = t * 0.001;

@@ -28,6 +28,7 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.Prayer
 import com.noor.prayer.dua.DuaEvidence
 import com.noor.prayer.dua.DuaItem
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -85,17 +86,24 @@ class RingDuaCardTest {
         assertTrue("the card ($cardB) stands above the buttons (Hide $hideB, Stop $stopB)", cardB.bottom <= hideB.top && cardB.bottom <= stopB.top)
         // Ended: it stays, with Done.
         phase = RingPhase.ENDED; rule.waitForIdle()
-        rule.onNodeWithText("Du’a after the Adhan", useUnmergedTree = true).assertIsDisplayed()
-        // The one hadith, said to be the Prophet's words: the translation's own opening, its chain, its whole text with the du'a in it.
-        rule.onNodeWithTag("ring_dua_said", useUnmergedTree = true).assert(hasText("Narrated Jabir bin ʿAbdullah: Allah's Messenger (ﷺ) said,"))
+        // (The owner's design: its heading in small capitals.)
+        rule.onNodeWithText("DU’A AFTER THE ADHAN", useUnmergedTree = true).assertIsDisplayed()
+        // (0.37, the owner's design) The one hadith in the published translation's own words, in four parts: what the
+        // Prophet ﷺ said before the du'a, the du'a's Latin spelling, its bracketed meaning, the rest; then only its reference.
         val bukhari = DuaItem.AFTER_ADHAN.evidence[0]
-        rule.onNodeWithTag("ring_dua_chain", useUnmergedTree = true).assert(hasText(bukhari.chainAr))
-        rule.onNodeWithTag("ring_dua_text", useUnmergedTree = true).assertIsDisplayed()
-            .assert(hasText(bukhari.arabic, substring = true)).assert(hasText(DuaEvidence.adhanDua, substring = true))
-        // Under it, shown at once: the Latin spelling, the meaning, the reference.
-        rule.onNodeWithTag("ring_dua_latin", useUnmergedTree = true).assert(hasText("Allahumma Rabba", substring = true))
-        rule.onNodeWithText("O Allah! Lord of this perfect call", substring = true, useUnmergedTree = true).assertExists()
-        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).assert(hasText("Sahih al-Bukhari 614 · tr. Muhsin Khan"))
+        val parts = RingDuaText.english(bukhari)
+        assertEquals("the four parts are the published translation after the narrator's line, letter for letter",
+            bukhari.english!!.substringAfter("Narrated Jabir bin `Abdullah: "), listOf(parts.said, parts.latin, parts.meaning, parts.tail).joinToString(" "))
+        rule.onNodeWithTag("ring_dua_said", useUnmergedTree = true).assert(hasText("Allah's Messenger (ﷺ) said, \"Whoever after listening to the Adhan says,"))
+        rule.onNodeWithTag("ring_dua_latin", useUnmergedTree = true).assertIsDisplayed()
+            .assert(hasText(RingDuaText.unbroken("'" + DuaEvidence.adhanDuaLatin + "'")))
+        assertTrue("no hyphen in it can break a line", RingDuaText.unbroken(DuaEvidence.adhanDuaLatin).none { it == '-' })
+        assertEquals("only the hyphens are shown otherwise", DuaEvidence.adhanDuaLatin, RingDuaText.unbroken(DuaEvidence.adhanDuaLatin).replace('‑', '-'))
+        rule.onNodeWithTag("ring_dua_meaning", useUnmergedTree = true).assert(hasText("[" + DuaEvidence.adhanDuaMeaning + "],"))
+        rule.onNodeWithTag("ring_dua_tail", useUnmergedTree = true).assert(hasText("then my intercession for him will be allowed on the Day of Resurrection\"."))
+        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).assert(hasText("Sahih al-Bukhari 614"))
+        assertTrue("no narrator", rule.onAllNodesWithText("Narrated", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue("no translator", rule.onAllNodesWithText("Muhsin Khan", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         // One hadith, nothing to open.
         assertTrue("no second hadith", rule.onAllNodesWithText("Muslim", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue("no list of hadiths", rule.onAllNodesWithText("From the Sunnah", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())

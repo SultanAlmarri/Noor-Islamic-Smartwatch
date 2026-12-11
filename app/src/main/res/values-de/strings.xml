@@ -378,6 +378,8 @@
     <string name="ring_finished_adhan">Adhan beendet</string>
     <string name="ring_finished_sound">Ton beendet</string>
     <string name="ring_snoozed_caption">Schlummern bis</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">Sprich</string>
     <string name="since_prayer">Zeit seit Beginn des Gebets</string>
     <string name="since_sunrise">Zeit seit Sonnenaufgang</string>
     <string name="loc_title">Standort</string>

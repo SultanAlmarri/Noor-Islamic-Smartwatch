@@ -11,10 +11,13 @@
 #define SKYWIN_AZ 26.0
 #define SKYWIN_EL0 -1.0
 #define SKYWIN_EL1 40.0
-// (0.35) Past the window's top the clouds are read back down from it, mirrored, and thin out over this many degrees:
-// on a narrow, tall screen (a foldable's cover screen) the sky's top stands a degree or two over 40, and there the
-// clouds ended at a stroke, in an arc of bare blue (scene.frag's layerAt, stars.vert's gap).
-#define SKYWIN_TOP 6.0
+// (0.37) Over SKYWIN_GO the window is carried on to the zenith (scene.frag's windowOn, stars.vert's gap): the ringing
+// screen's low horizon shows the sky to some 53 degrees. The rows from SKYWIN_A to SKYWIN_B are repeated, each repeat
+// passing into the next over its last SKYWIN_SEAM degrees, while the clouds grow evenly larger.
+#define SKYWIN_GO 34.0
+#define SKYWIN_A 22.0
+#define SKYWIN_B 38.0
+#define SKYWIN_SEAM 4.0
 // How many degrees of sky a set of clouds takes on its way, from one seam to the next (SkyDirector.PITCH).
 #define SKY_PITCH 64.0
 

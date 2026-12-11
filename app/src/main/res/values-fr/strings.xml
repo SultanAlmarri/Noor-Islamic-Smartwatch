@@ -392,6 +392,8 @@
     <string name="ring_finished_adhan">Adhan terminé</string>
     <string name="ring_finished_sound">Son terminé</string>
     <string name="ring_snoozed_caption">Répété jusqu’à</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">Dites</string>
     <!-- long -->
     <!-- long -->
     <string name="since_prayer">Temps écoulé depuis le début de la prière</string>

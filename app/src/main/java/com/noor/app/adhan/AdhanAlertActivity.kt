@@ -89,6 +89,11 @@ class AdhanAlertActivity : AppCompatActivity() {
         // the app's own pages do; the bars' signs are the light ones, for the page is dark at every hour.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         val settings = ringPrefs(this)
+        // (Debug builds only: pictures of the bare scene, with no status bar or navigation bar over it.)
+        if (RingDebug.bare) androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
         setContent {
             val now by AdhanService.nowPlaying.collectAsState()
             val context = LocalContext.current
@@ -143,6 +148,16 @@ class AdhanAlertActivity : AppCompatActivity() {
                 val p = playing
                 value = if (p == null || p.alarmId != 0 || p.loop) null else withContext(Dispatchers.IO) { VoiceEnvelope.load(context, p.asset) }
             }
+            // (0.37) The Adhan's words as the muezzin says them: only for one of Minhad's own Adhans whose phrases were
+            // found in the recording itself (AdhanPhrases); never for a sound of the user's, nor for an alarm or a sound effect.
+            val phrases by produceState<AdhanPhrases?>(null, playing?.asset, playing?.alarmId) {
+                val p = playing
+                value = if (p == null || p.alarmId != 0 || p.loop) null else withContext(Dispatchers.IO) { AdhanPhrases.load(context, p.asset) }
+            }
+            // (0.37) The day's real weather, where the home screen follows it and its forecast is kept on the phone: the
+            // scene's clouds are the day's own (com.noor.app.sky.Observed), as on the home screen. Read only, never fetched here.
+            val scene = s?.scene
+            LaunchedEffect(scene, s?.realWeather) { if (scene != null && s?.realWeather == true) runCatching { ringWeather(this@AdhanAlertActivity, scene) } }
             val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
             val ui = remember(playing, arabic, uiw, zone, sky, sound, parted, ring.soundIsTheChosen) {
                 playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
@@ -166,7 +181,16 @@ class AdhanAlertActivity : AppCompatActivity() {
                 }
             }
             // (0.37) The Adhan's last seconds: the du'a unfolds as the muezzin finishes.
-            val duaNow by remember { derivedStateOf { ring.remainingSeconds in 0..DUA_LEAD_S } }
+            // (With the Adhan's words, when its last words have been said.)
+            val duaNow by produceState(false, phrases) {
+                while (true) {
+                    val w = phrases
+                    val pos = ring.positionAt(System.currentTimeMillis())
+                    value = if (w != null) (pos >= 0 && pos >= w.endMs) || ring.remainingSeconds in 0..1 else ring.remainingSeconds in 0..DUA_LEAD_S
+                    delay(200)
+                }
+            }
+            val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
             val until = ring.snoozedUntilMs.takeIf { it > 0 }?.let { ms ->
                 (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).clockAt(Instant.ofEpochMilli(ms), zone)
             }
@@ -180,6 +204,9 @@ class AdhanAlertActivity : AppCompatActivity() {
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
                         snoozedAt = until,
                         numerals = s?.numerals ?: Numerals.WESTERN, duaNow = duaNow,
+                        // (0.37) The user's own scene of the moment behind it all, and the Adhan's words over it.
+                        scenery = scene?.let { pl -> { horizon, shown -> RingScenery(pl, horizon, onShown = shown) } },
+                        live = phrases?.let { w -> { LiveAdhanWords(w, { ring.positionAt(System.currentTimeMillis()) }, lang) } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
                             val at = ring.positionAt(System.currentTimeMillis())
@@ -248,15 +275,67 @@ class AdhanAlertActivity : AppCompatActivity() {
  * (0.36) What the ringing screen takes from the settings: the digits, the 12 or 24 hours, and the place (its point and
  * time zone, for the sky of the moment and the clock). Null [place]: none known (the blue hour, the phone's own zone).
  */
-internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat, val place: Pair<com.noor.prayer.GeoPoint, ZoneId>?) {
+internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat, val place: Pair<com.noor.prayer.GeoPoint, ZoneId>?,
+    /** (0.37) The user's scene at that place (scenery, graphics, the Moon's day), as the home screen draws it; null: no place. */
+    val scene: RingPlace? = null,
+    /** (0.37) Whether the home screen follows the real weather. */
+    val realWeather: Boolean = false,
+) {
     companion object {
-        fun of(s: com.noor.app.data.AppSettings) = RingPrefs(s.numerals, s.timeFormat,
-            runCatching { PrayerProvider.place(s) }.getOrNull()?.let { it.point to it.zone })
+        fun of(s: com.noor.app.data.AppSettings): RingPrefs {
+            val place = runCatching { PrayerProvider.place(s) }.getOrNull()
+            return RingPrefs(s.numerals, s.timeFormat, place?.let { it.point to it.zone },
+                place?.let { RingPlace(it.point, it.zone, s.scenery, s.skyGraphics, s.hijriAdjust, landSeed(it.nameEn, it.point), s.seasons, s.trueStars) },
+                s.realWeather)
+        }
 
         /** The copy the alarms keep for Direct Boot ([com.noor.prayer.WatchConfig], device-protected storage). */
-        fun of(c: com.noor.prayer.WatchConfig?) = RingPrefs(if (c?.arabicDigits == true) Numerals.ARABIC_INDIC else Numerals.WESTERN,
-            if (c?.use24h == true) TimeFormat.H24 else TimeFormat.H12, c?.let { cfg -> runCatching { cfg.point to cfg.zone }.getOrNull() })
+        fun of(c: com.noor.prayer.WatchConfig?, look: Pair<com.noor.app.data.Scenery, com.noor.app.data.SkyGraphics>? = null): RingPrefs {
+            val place = c?.let { cfg -> runCatching { cfg.point to cfg.zone }.getOrNull() }
+            return RingPrefs(if (c?.arabicDigits == true) Numerals.ARABIC_INDIC else Numerals.WESTERN,
+                if (c?.use24h == true) TimeFormat.H24 else TimeFormat.H12, place,
+                place?.let { (pt, z) -> RingPlace(pt, z, look?.first ?: com.noor.app.data.Scenery.DEFAULT, look?.second ?: com.noor.app.data.SkyGraphics.AUTO,
+                    c.hijriAdjust, landSeed(c.placeEn, pt)) })
+        }
+
+        /** The home screen's seed for a place (TodayScreen): the same place has the same day's weather on both. */
+        fun landSeed(nameEn: String, point: com.noor.prayer.GeoPoint): Long = nameEn.hashCode().toLong() * 7919L + (point.latitude * 100).toLong()
     }
+}
+
+/**
+ * (0.37) The user's scenery and graphics, kept where the ringing screen can read them before the first unlock after a
+ * restart (device-protected storage, as the alarms' own copy: [ringPrefs]). Written each time the screen reads them unlocked.
+ */
+internal object RingLook {
+    private const val FILE = "ring_look"
+    private fun prefs(context: Context) = context.createDeviceProtectedStorageContext().getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    fun save(context: Context, s: com.noor.app.data.AppSettings) {
+        runCatching { prefs(context).edit().putString("scenery", s.scenery.name).putString("graphics", s.skyGraphics.name).apply() }
+    }
+    fun read(context: Context): Pair<com.noor.app.data.Scenery, com.noor.app.data.SkyGraphics>? = runCatching {
+        val p = prefs(context)
+        val sc = p.getString("scenery", null)?.let { n -> com.noor.app.data.Scenery.entries.firstOrNull { it.name == n } } ?: return@runCatching null
+        val g = p.getString("graphics", null)?.let { n -> com.noor.app.data.SkyGraphics.entries.firstOrNull { it.name == n } } ?: com.noor.app.data.SkyGraphics.AUTO
+        sc to g
+    }.getOrNull()
+}
+
+/**
+ * (0.37) The day's real weather for the ringing screen's scene, from the forecast the phone keeps (never fetched here),
+ * when nothing has set it yet in this process: com.noor.app.sky.Observed, as the home screen sets it.
+ */
+private suspend fun ringWeather(activity: android.app.Activity, scene: RingPlace) {
+    if (com.noor.app.sky.Observed.today.value != null) return
+    if (!androidx.core.os.UserManagerCompat.isUserUnlocked(activity)) return
+    val repo = (activity.application as NoorApplication).container.weather
+    withContext(Dispatchers.IO) { repo.load() }
+    val now = Instant.now()
+    val fc = repo.forecast.value?.takeIf { it.isFor(scene.point, scene.zone) && it.covers(now) } ?: return
+    val day = now.atZone(scene.zone).toLocalDate()
+    val start = day.atStartOfDay(scene.zone).toInstant(); val end = day.plusDays(1).atStartOfDay(scene.zone).toInstant()
+    val o = withContext(Dispatchers.Default) { com.noor.app.sky.Observed.of(fc, start, end) } ?: return
+    if (com.noor.app.sky.Observed.today.value == null) com.noor.app.sky.Observed.today.value = o
 }
 
 /**
@@ -271,8 +350,8 @@ internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat
  * open before the first unlock at all (it was not `directBootAware`): only the notification with Stop showed.
  */
 internal fun ringPrefs(activity: android.app.Activity): Flow<RingPrefs> =
-    if (androidx.core.os.UserManagerCompat.isUserUnlocked(activity)) (activity.application as NoorApplication).container.settings.settings.map { RingPrefs.of(it) }
-    else flow { emit(RingPrefs.of(com.noor.alerts.AlertScheduler.lockedConfig(activity.applicationContext))) }.flowOn(Dispatchers.IO)
+    if (androidx.core.os.UserManagerCompat.isUserUnlocked(activity)) (activity.application as NoorApplication).container.settings.settings.map { RingLook.save(activity.applicationContext, it); RingPrefs.of(it) }
+    else flow { emit(RingPrefs.of(com.noor.alerts.AlertScheduler.lockedConfig(activity.applicationContext), RingLook.read(activity.applicationContext))) }.flowOn(Dispatchers.IO)
 
 /**
  * (Bug hunt, 11 December 2026) The ringing screen's language before the first unlock after a restart. Android keeps the

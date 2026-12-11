@@ -373,6 +373,8 @@
     <string name="ring_finished_adhan">Азан завершён</string>
     <string name="ring_finished_sound">Звук завершён</string>
     <string name="ring_snoozed_caption">Отложено до</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">Скажите</string>
     <!-- long -->
     <string name="since_prayer">Прошло с начала намаза</string>
     <string name="since_sunrise">Прошло с восхода</string>
