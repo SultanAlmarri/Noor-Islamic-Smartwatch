@@ -690,6 +690,8 @@
     <string name="alarm_skipped_tomorrow">কাল বাজবে না</string>
     <string name="alarm_skipped_on">%1$s বাজবে না</string>
     <string name="alarm_rings_again">আবার বাজবে %1$s</string>
+    <string name="alarm_rings_again_today">আজ আবার বাজবে %1$s</string>
+    <string name="alarm_rings_again_tomorrow">আগামীকাল আবার বাজবে %1$s</string>
     <string name="alarm_warn_exact">Minhad-এর জন্য সঠিক সময়ের অ্যালার্মের অনুমতি না দেওয়া পর্যন্ত অ্যালার্ম বাজবে না।</string>
     <string name="alarm_exact_title">অ্যালার্ম সময়মতো বাজতে দিন</string>
     <string name="alarm_exact_body">Android আপনাকে Minhad-এর জন্য “অ্যালার্ম ও রিমাইন্ডার” অনুমতি দিতে বলে। এটি ছাড়া আপনার অ্যালার্ম বাজতে পারবে না।</string>
@@ -1587,4 +1589,7 @@
         <item quantity="one">%1$s দিন</item>
         <item quantity="other">%1$s দিন</item>
     </plurals>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">আপনি এড়িয়ে গেছেন: এবার এটি বাজবে না। পরের দিন আবার বাজবে।</string>
+    <string name="history_o_alarm_skip_undone">এড়িয়ে যাওয়া হয়েছিল, পরে সময়ের আগেই ফিরিয়ে আনা হয়েছে: যেমন ঠিক করা তেমন বাজবে।</string>
 </resources>

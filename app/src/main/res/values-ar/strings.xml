@@ -694,6 +694,8 @@
     <string name="alarm_skipped_tomorrow">لن يرنّ غدًا</string>
     <string name="alarm_skipped_on">لن يرنّ يوم %1$s</string>
     <string name="alarm_rings_again">يرنّ مجددًا %1$s</string>
+    <string name="alarm_rings_again_today">يرنّ مجددًا اليوم %1$s</string>
+    <string name="alarm_rings_again_tomorrow">يرنّ مجددًا غدًا %1$s</string>
     <string name="alarm_warn_exact">لن ترنّ المنبهات حتى تسمح بالمنبّهات الدقيقة لمنهاد.</string>
     <string name="alarm_exact_title">ليرنّ المنبه في وقته</string>
     <string name="alarm_exact_body">يطلب أندرويد أن تسمح لمنهاد بـ«المنبّهات والتذكيرات». بدونها لا يمكن أن ترنّ منبهاتك.</string>
@@ -1620,4 +1622,7 @@
     </plurals>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">الطقس</string>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">تخطّيتَه، فلا يرنّ هذه المرة، ويرنّ مجددًا في يومه التالي.</string>
+    <string name="history_o_alarm_skip_undone">تخطّيتَه ثم تراجعت قبل موعده، فيرنّ كما ضُبط.</string>
 </resources>

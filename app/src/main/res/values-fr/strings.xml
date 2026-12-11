@@ -793,6 +793,8 @@
     <string name="alarm_skipped_tomorrow">Ne sonnera pas demain</string>
     <string name="alarm_skipped_on">Ne sonnera pas %1$s</string>
     <string name="alarm_rings_again">Sonnera de nouveau %1$s</string>
+    <string name="alarm_rings_again_today">Sonnera de nouveau aujourd’hui à %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Sonnera de nouveau demain à %1$s</string>
     <string name="alarm_warn_exact">Les alarmes ne peuvent pas sonner tant que les alarmes exactes ne sont pas autorisées pour Minhad.</string>
     <string name="alarm_exact_title">Faire sonner les alarmes à l’heure</string>
     <string name="alarm_exact_body">Android vous demande d’autoriser «&#160;Alarmes et rappels&#160;» pour Minhad. Sans cela, vos alarmes ne peuvent pas sonner.</string>
@@ -1725,4 +1727,7 @@
         <item quantity="many">%1$s jours</item>
         <item quantity="other">%1$s jours</item>
     </plurals>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Passée par vous&#160;: elle ne sonne pas cette fois. Elle sonne de nouveau à son prochain jour.</string>
+    <string name="history_o_alarm_skip_undone">Passée, puis annulée avant son heure&#160;: elle sonne comme prévu.</string>
 </resources>

@@ -751,6 +751,8 @@
     <string name="alarm_skipped_tomorrow">Morgen übersprungen</string>
     <string name="alarm_skipped_on">%1$s übersprungen</string>
     <string name="alarm_rings_again">Klingelt wieder %1$s</string>
+    <string name="alarm_rings_again_today">Klingelt heute wieder %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Klingelt morgen wieder %1$s</string>
     <string name="alarm_warn_exact">Wecker können nicht klingeln, bis genaue Wecker für Minhad zugelassen sind.</string>
     <string name="alarm_exact_title">Wecker pünktlich klingeln lassen</string>
     <string name="alarm_exact_body">Android bittet Sie, „Wecker und Erinnerungen“ für Minhad zuzulassen. Ohne das können Ihre Wecker nicht klingeln.</string>
@@ -1666,4 +1668,7 @@
         <item quantity="one">%1$s Tag</item>
         <item quantity="other">%1$s Tage</item>
     </plurals>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Von Ihnen übersprungen: Dieses Mal klingelt er nicht. Am nächsten Tag klingelt er wieder.</string>
+    <string name="history_o_alarm_skip_undone">Übersprungen, dann vor seiner Zeit rückgängig gemacht: Er klingelt wie eingestellt.</string>
 </resources>

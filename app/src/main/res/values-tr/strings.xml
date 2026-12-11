@@ -716,6 +716,8 @@
     <string name="alarm_skipped_tomorrow">Yarın çalmayacak</string>
     <string name="alarm_skipped_on">%1$s çalmayacak</string>
     <string name="alarm_rings_again">Tekrar çalacak: %1$s</string>
+    <string name="alarm_rings_again_today">Tekrar çalacak: bugün %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Tekrar çalacak: yarın %1$s</string>
     <string name="alarm_warn_exact">Minhad için tam zamanlı alarmlara izin verilene kadar alarmlar çalamaz.</string>
     <string name="alarm_exact_title">Alarmlar zamanında çalsın</string>
     <string name="alarm_exact_body">Android, Minhad için “Alarmlar ve hatırlatıcılar” izni vermenizi istiyor. Bu izin olmadan alarmlarınız çalamaz.</string>
@@ -1624,4 +1626,7 @@
         <item quantity="one">%1$s gün</item>
         <item quantity="other">%1$s gün</item>
     </plurals>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Sizin tarafınızdan atlandı: bu sefer çalmaz. Bir sonraki gününde yeniden çalar.</string>
+    <string name="history_o_alarm_skip_undone">Atlandı, sonra vaktinden önce geri alındı: ayarlandığı gibi çalar.</string>
 </resources>

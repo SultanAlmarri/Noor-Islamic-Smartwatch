@@ -764,6 +764,8 @@
     <string name="alarm_skipped_tomorrow">Пропущен завтра</string>
     <string name="alarm_skipped_on">Пропущен: %1$s</string>
     <string name="alarm_rings_again">Снова зазвонит: %1$s</string>
+    <string name="alarm_rings_again_today">Снова зазвонит сегодня в %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Снова зазвонит завтра в %1$s</string>
     <string name="alarm_warn_exact">Будильники не зазвонят, пока для Minhad не разрешены точные будильники.</string>
     <string name="alarm_exact_title">Чтобы будильники звонили вовремя</string>
     <string name="alarm_exact_body">Android просит разрешить Minhad «Будильники и напоминания». Без этого ваши будильники не смогут зазвонить.</string>
@@ -1685,4 +1687,7 @@
         <item quantity="many">%1$s дней</item>
         <item quantity="other">%1$s дня</item>
     </plurals>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Пропущен вами: в этот раз не звонит. Снова зазвонит в свой следующий день.</string>
+    <string name="history_o_alarm_skip_undone">Пропуск отменён до его времени: звонит как задано.</string>
 </resources>

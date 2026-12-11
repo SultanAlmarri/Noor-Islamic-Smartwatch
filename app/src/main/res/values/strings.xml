@@ -677,6 +677,8 @@
     <string name="alarm_skipped_tomorrow">Skipped tomorrow</string>
     <string name="alarm_skipped_on">Skipped %1$s</string>
     <string name="alarm_rings_again">Rings again %1$s</string>
+    <string name="alarm_rings_again_today">Rings again today %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Rings again tomorrow %1$s</string>
     <string name="alarm_warn_exact">Alarms cannot ring until exact alarms are allowed for Minhad.</string>
     <string name="alarm_exact_title">Let alarms ring on time</string>
     <string name="alarm_exact_body">Android asks you to allow “Alarms &amp; reminders” for Minhad. Without it, your alarms cannot ring.</string>
@@ -1585,4 +1587,7 @@
     </plurals>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">Weather</string>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Skipped by you: this ring does not sound. The alarm rings again on its next day.</string>
+    <string name="history_o_alarm_skip_undone">Skipped, then the skip was undone before its time: it rings as set.</string>
 </resources>

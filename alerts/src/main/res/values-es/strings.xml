@@ -72,4 +72,13 @@
         <item quantity="other">%1$s horas</item>
     </plurals>
     <string name="noor_alarm_hm">%1$s %2$s</string>
+    <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
+    <string name="noor_channel_upcoming">Próximas alarmas</string>
+    <string name="noor_channel_upcoming_desc">Un aviso discreto media hora antes de que suene cada una de tus alarmas, con la opción de omitirla hoy.</string>
+    <string name="noor_upcoming_title">Alarma a las %1$s</string>
+    <string name="noor_upcoming_skip">Omitir hoy</string>
+    <string name="noor_upcoming_keep">Mantener</string>
+    <string name="noor_upcoming_skipped_title">Omitida</string>
+    <string name="noor_upcoming_skipped">Tu alarma de las %1$s no sonará hoy</string>
+    <string name="noor_upcoming_undo">Deshacer</string>
 </resources>

@@ -790,21 +790,38 @@ private fun SkippedStrip(said: List<String>, onUndo: () -> Unit) {
 
 /**
  * (0.35) What a skipped alarm's card says: which ring is skipped, by the day it rings ("Skipped today", "Skipped
- * tomorrow", "Skipped Wednesday"), and when it rings again ([next]: "Rings again Thu 4:27 AM").
+ * tomorrow", "Skipped Wednesday"), and when it rings again ([next]: [ringsAgain]).
  */
 @Composable
 private fun skippedLine(skipped: PlannedAlarm, next: PlannedAlarm?, zone: ZoneId, f: Formatter): List<String> {
+    val now = minuteNow()
     val day = skipped.at.atZone(zone).toLocalDate()
-    val today = minuteNow().atZone(zone).toLocalDate()
+    val today = now.atZone(zone).toLocalDate()
     val first = when (day) {
         today -> stringResource(R.string.alarm_skipped_today)
         today.plusDays(1) -> stringResource(R.string.alarm_skipped_tomorrow)
         else -> stringResource(R.string.alarm_skipped_on, f.weekday(day))
     }
-    val again = next?.let { n ->
-        stringResource(R.string.alarm_rings_again, f.weekdayShort(n.at.atZone(zone).dayOfWeek) + NBSP + f.timeAt(n.at, zone).together())
-    }
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    val again = next?.let { n -> ringsAgain(n.at, now, zone, f) { id, arg -> res.getString(id, arg) } }
     return listOfNotNull(first, again)
+}
+
+/**
+ * (0.37) When a skipped alarm rings again, named as an alarm clock names it: "Rings again today 4:27 AM", "Rings again
+ * tomorrow 4:27 AM", and by its weekday only two days or more ahead ("Rings again Thu 4:27 AM"). (Until 0.37 always
+ * the weekday: a daily alarm skipped today said "Tuesday" on a Monday.) [string] gives a string resource with one
+ * argument (the app's resources, in the app's language).
+ */
+internal fun ringsAgain(next: java.time.Instant, now: java.time.Instant, zone: ZoneId, f: Formatter, string: (Int, String) -> String): String {
+    val day = next.atZone(zone).toLocalDate()
+    val today = now.atZone(zone).toLocalDate()
+    val time = f.timeAt(next, zone).together()
+    return when (day) {
+        today -> string(R.string.alarm_rings_again_today, time)
+        today.plusDays(1) -> string(R.string.alarm_rings_again_tomorrow, time)
+        else -> string(R.string.alarm_rings_again, f.weekdayShort(day.dayOfWeek) + NBSP + time)
+    }
 }
 
 /**
