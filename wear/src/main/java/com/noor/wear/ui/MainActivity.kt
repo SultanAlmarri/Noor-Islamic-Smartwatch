@@ -45,7 +45,10 @@ class MainActivity : ComponentActivity() {
         this == null -> null
         dataString == WatchReport.LINK_ACTIVATE_FACE -> Dest.FACE
         dataString == WatchReport.LINK_STUDIO -> Dest.FACES
-        else -> getStringExtra(EXTRA_DEST)?.takeIf { it in Dest.external }
+        // (Bug hunt, 11 December 2026) Dest.HOME too: the tiles' "All times", the next prayer's and the weather's
+        // complications ask for the home screen. Until then it was ignored, and the app came back on whatever page it was
+        // left on (seen on a Wear OS emulator: "All times" opened Settings → Language).
+        else -> getStringExtra(EXTRA_DEST)?.takeIf { it in Dest.external || it == Dest.HOME }
     }
 
     companion object {

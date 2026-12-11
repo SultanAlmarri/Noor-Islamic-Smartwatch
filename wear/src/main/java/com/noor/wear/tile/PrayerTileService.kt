@@ -121,6 +121,8 @@ class PrayerTileService : TileService() {
                     ActionBuilders.AndroidActivity.Builder()
                         .setPackageName(context.packageName)
                         .setClassName(MainActivity::class.java.name)
+                        // (Bug hunt, 11 December 2026) "All times": the home screen, not the page the app was left on.
+                        .addKeyToExtraMapping(MainActivity.EXTRA_DEST, ActionBuilders.AndroidStringExtra.Builder().setValue(com.noor.wear.ui.Dest.HOME).build())
                         .build()
                 )
                 .build()

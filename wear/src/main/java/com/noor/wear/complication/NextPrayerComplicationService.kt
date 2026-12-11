@@ -2,7 +2,6 @@ package com.noor.wear.complication
 
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.graphics.drawable.Icon
 import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant
 import androidx.wear.protolayout.expression.DynamicBuilders.DynamicFloat
@@ -77,8 +76,9 @@ class NextPrayerComplicationService : SuspendingTimelineComplicationDataSourceSe
 internal class ComplicationBuilder(private val context: Context, private val config: WatchConfig) {
     private val text = WearText(config)
 
+    // (Bug hunt, 11 December 2026) The home screen, where the next prayer is (it opened the page the app was left on).
     private val tap: PendingIntent = PendingIntent.getActivity(
-        context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        context, 0, MainActivity.intent(context, com.noor.wear.ui.Dest.HOME),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

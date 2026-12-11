@@ -97,15 +97,15 @@ class ToolsTileService : TileService() {
                 }
             }.build()
 
-        private fun open(context: Context, dest: String?) = clickable(
+        private fun open(context: Context, dest: String) = clickable(
             ActionBuilders.LaunchAction.Builder().setAndroidActivity(
                 ActionBuilders.AndroidActivity.Builder()
                     .setPackageName(context.packageName)
                     .setClassName(MainActivity::class.java.name)
-                    .apply { if (dest != null) addKeyToExtraMapping(MainActivity.EXTRA_DEST, ActionBuilders.AndroidStringExtra.Builder().setValue(dest).build()) }
+                    .addKeyToExtraMapping(MainActivity.EXTRA_DEST, ActionBuilders.AndroidStringExtra.Builder().setValue(dest).build())
                     .build()
             ).build(),
-            id = dest ?: "home",
+            id = dest,
         )
 
         /**
@@ -169,7 +169,7 @@ class ToolsTileService : TileService() {
                         )
                     },
                     bottomSlot = {
-                        textEdgeButton(onClick = open(context, null)) {
+                        textEdgeButton(onClick = open(context, Dest.HOME)) {
                             PrayerTileService.label(context.getString(R.string.tile_all_times), 15f, PrayerTileService.ON_GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD)
                         }
                     },
