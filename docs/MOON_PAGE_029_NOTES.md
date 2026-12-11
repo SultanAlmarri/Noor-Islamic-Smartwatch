@@ -11,7 +11,7 @@ been run on a phone or an emulator: not the touch, not the haptics, not the comp
 ## 1. Travel through the month
 
 - **The gesture.** A horizontal drag on the large Moon, or on the slim scrubber under it, moves the moment shown up to
-  15 days either way. On the Moon, 14 dp of finger is one day; on the scrubber the thumb follows the finger (a tap goes to
+  15 days either way (30 since 11 December 2026). On the Moon, 14 dp of finger is one day (24 since 11 December); on the scrubber the thumb follows the finger (a tap goes to
   a day). The thumb follows the finger to the right for later in English, to the left in Arabic (the track is mirrored;
   the Moon and the phase glyphs are not, they are pictures of the sky). Vertical movement is left to the page's scroll.
 - **What is shown at a position** (`MoonTimeline.stopAt`): the nearest whole day, at the same clock time as now
@@ -111,9 +111,10 @@ page calls `MoonDisc.render`, `MoonFace` and `MoonLook.lightOf/faceOf` as they a
   its lit side and of its axis, and its libration are its own, but not the sky's daily turn (the parallactic angle),
   which at a fixed clock time differs from day to day by tens of degrees, up to half a turn near the zenith, and made
   the Moon swing "up and down and left and right" under the finger (the owner). `MoonTimeline.turned`, `lookAt(north)`,
-  `MoonTravel.seen`; `MoonSteadyTest`. Flings slow exponentially in proportion to the finger's speed
-  (`MoonTravel.planFling`, `GLIDE_TAU` 0.28 s) instead of Android's list fling, which carried a gentle flick under two
-  days. Measured: `reports/moonwind-1211`.
+  `MoonTravel.seen`; `MoonSteadyTest`. Flings slow exponentially and run on by the square of the finger's speed
+  (`MoonTravel.planFling`, `GLIDE_K`: v² / 2000 dp; a slow lift a few hours, ~450 dp/s about 4 days, ~1100 dp/s four
+  weeks) instead of Android's list fling, which carried a gentle flick under two days; the drag is 24 dp a day, one to
+  one, and the window a lunation and a day either side (`MoonTimeline.PAGE_DAYS`). Measured: `reports/moonwind-1211`.
 
 ## The design review's findings, and what was changed (29 November 2026, later)
 
