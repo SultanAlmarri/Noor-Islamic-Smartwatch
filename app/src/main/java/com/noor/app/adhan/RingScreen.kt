@@ -674,7 +674,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
                 if (RingDebug.look == null) Spacer(Modifier.matchParentSize().graphicsLayer {
                     val t = spin()
                     rotationZ = if (t < 0f) 0f else t * 1.5f
-                    alpha = 0.35f + 0.65f * light()
+                    alpha = 0.22f + 0.38f * light()
                 }.drawWithCache {
                     val rays = haloRays(this.size)
                     onDrawBehind { rays() }
