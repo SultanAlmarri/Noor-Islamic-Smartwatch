@@ -106,6 +106,13 @@ class RingDesignTest {
         return bmp
     }
 
+    /** (0.37) Whether [n] is within the du'a's card. */
+    private fun inDua(n: androidx.compose.ui.semantics.SemanticsNode): Boolean {
+        var p: androidx.compose.ui.semantics.SemanticsNode? = n
+        while (p != null) { if (p.config.getOrNull(SemanticsProperties.TestTag) == "ring_dua") return true; p = p.parent }
+        return false
+    }
+
     private fun check(name: String) {
         val d = rule.density.density
         val w = h.widthDp * d; val ht = h.heightDp * d
@@ -114,7 +121,9 @@ class RingDesignTest {
             val texts = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
             for (t in texts) {
                 if (h.arabic && Regex("[A-Za-z]").containsMatchIn(t)) problems += "$name (Arabic screen): \"$t\""
-                if (!h.arabic && Regex("[\\u0600-\\u06FF]").containsMatchIn(t)) problems += "$name (English screen): \"$t\""
+                // (0.37) The du'a after the Adhan and its two hadiths are Arabic in every language (as on the Du'a page:
+                // DuaDesignTest); everything else on an English screen is English.
+                if (!h.arabic && Regex("[\\u0600-\\u06FF]").containsMatchIn(t) && !inDua(n)) problems += "$name (English screen): \"$t\""
             }
             if (n.config.contains(SemanticsProperties.Text)) {
                 val b = n.boundsInRoot

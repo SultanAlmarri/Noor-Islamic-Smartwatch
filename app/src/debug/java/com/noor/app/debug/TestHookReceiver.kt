@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
  *   With `scheduled`, no test alarm: every prayer's Adhan is on (limited to [max] seconds) and the real prayer alarms
  *   are armed; the next one is logged (NEXT at=<epoch ms>) so the test can move the clock to just before it and let
  *   the actual scheduled path fire, exactly as at a prayer time.
+ * - ALARM (0.37): one of the user's alarms rung through the alarm editor's "Try it" path in [seconds] (not saved):
+ *   [minutes] before [prayer] (or `after`), Snooze [snooze] minutes, an optional [label]; for the ringing screen's pictures.
  * - DUMP: writes the alert history to logcat (tag NoorE2E), one line per alert.
  * - CITY: a chosen city by id (e.g. dxb, ist), onboarding done; used by tools/devicetest/home_sky.sh.
  * - SKY: the home scenery and the sky's quality by name (Scenery, SkyGraphics); used by tools/devicetest/real_sky.sh.
@@ -45,6 +47,14 @@ class TestHookReceiver : BroadcastReceiver() {
             try {
                 when (intent.action) {
                     "com.noor.smartwatch.debug.SETUP" -> setup(app, intent)
+                    "com.noor.smartwatch.debug.RING_SKY" -> {
+                        // (0.37) The ringing screen's sky at another hour of today (--es at HH:mm, the phone's zone), to
+                        // see each prayer's scene at any time; --es at now: the real sky again.
+                        val at = intent.getStringExtra("at") ?: "now"
+                        com.noor.app.adhan.RingDebug.skyAtMs = if (at == "now") 0L else java.time.LocalDate.now().atTime(java.time.LocalTime.parse(at))
+                            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        Log.i(TAG, "RING_SKY done at=$at")
+                    }
                     "com.noor.smartwatch.debug.CITY" -> {
                         app.container.settings.setOnboardingDone()
                         app.container.settings.setManualCity(intent.getStringExtra("city") ?: "dxb")
@@ -118,6 +128,16 @@ class TestHookReceiver : BroadcastReceiver() {
                         val e = result.exceptionOrNull()
                         Log.i(TAG, "WIFI_INSTALL done ok=${result.isSuccess} why=${(e as? com.noor.app.watchinstall.WifiInstaller.Failed)?.why} " +
                             "detail=${(e as? com.noor.app.watchinstall.WifiInstaller.Failed)?.detail ?: e?.toString()}")
+                    }
+                    // (0.37) One of the user's alarms, tried as the alarm editor's "Try it" does (the same receiver, player and
+                    // ringing screen), without saving it: [minutes] before (or with `after`, after) [prayer], Snooze [snooze].
+                    "com.noor.smartwatch.debug.ALARM" -> {
+                        val alarm = com.noor.prayer.alerts.PrayerAlarm(com.noor.prayer.alerts.PrayerAlarm.MAX,
+                            intent.getStringExtra("prayer")?.let { n -> Prayer.entries.firstOrNull { it.name == n } } ?: Prayer.FAJR,
+                            intent.getIntExtra("minutes", 25), intent.getBooleanExtra("after", false),
+                            label = intent.getStringExtra("label").orEmpty(), snoozeMinutes = intent.getIntExtra("snooze", 10))
+                        val ok = AlertScheduler.tryAlarm(app, alarm, intent.getIntExtra("seconds", 5))
+                        Log.i(TAG, "ALARM done ok=$ok exact=${AlertScheduler.canScheduleExact(app)}")
                     }
                     "com.noor.smartwatch.debug.DUMP" -> AlertLog.all(app).forEach { r ->
                         Log.i(TAG, "RECORD prayer=${r.prayer} test=${r.test} outcome=${r.outcome} playedMs=${r.playedMs} " +

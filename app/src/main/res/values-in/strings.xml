@@ -1645,4 +1645,8 @@
     <plurals name="wx_moon_age_days">
         <item quantity="other">%1$s hari</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Doa setelah azan</string>
+    <string name="ring_dua_hadiths">Dari Sunnah</string>
+    <string name="ring_dua_transliteration">Transliterasi</string>
 </resources>

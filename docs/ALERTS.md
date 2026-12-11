@@ -169,6 +169,44 @@ a second while the screen is in sight, for the line of light and the time left).
 The window's flags (over the lock screen, turn the screen on, keep it on while ringing), the full-screen intent and
 the heads-up fallback are unchanged.
 
+### 0.37: the living scene, the motion, real buttons, and the du'a after the Adhan
+
+The owner, 11 December 2026: the screens "don't look that beautiful ... none of the animations that I wanted"; Hide and
+keep playing "doesn't even look like a button"; "make sure they have breathtaking animations"; and, on the first draft,
+"why does the screen still look so bland and empty and dead". What changed (the sound, Stop, Snooze, the volume keys,
+the notification, the window's flags and the screen before the first unlock are as they were):
+
+- **The scene** (`RingScenery.kt`): the home screen's own sky and scenery (the user's scenery, at the home screen's
+  graphics level; the real sky where the phone runs it) fill the screen behind the words. They show the prayer's moment
+  at the user's place. As the screen opens, the sky runs through the last 18 minutes up to it: at Maghrib the Sun is
+  seen going down. The clouds run and settle; the renderer's clouds, stars and birds live on.
+  - Until the real sky has its first picture (a moment in a process just started), the 0.33 sky of the moment
+    (`RingSky`) shows. The live scene comes over it in 0.9 s.
+  - A soft shade lies where the words and the buttons are.
+  - The alarm's screen has the same scene.
+  - The renders and tests draw the 0.33 picture (the `scenery` slot is empty there).
+- **The motion** (`RingScreen.kt`): one entrance of 1.8 s, which starts when the window is in sight.
+  - The light opens in bloom over the horizon and settles into its breath.
+  - The sign, the name, the time and the place come up on a soft spring, one after another; the buttons settle in last.
+  - The light breathes with the Adhan's voice (`VoiceEnvelope`). A soft gold halo and faint rays turn slowly round the
+    prayer's sign, as bright as the voice is loud.
+  - Without the scene, three rings of light rise from the Earth's edge with the voice, and the stars come out one by
+    one and twinkle.
+  - With "Remove animations" the screen is the still picture (`RingMotionTest`).
+- **Buttons**: Stop carries its sign; Snooze has its own sign; Done has a check.
+  - "Hide and keep playing" is a glass capsule with a white word and its sign, at least 48 dp high, that gives under the
+    finger. It stays at the top, far from Stop.
+- **Time left in Arabic and Urdu**: the words say it («بقي ٠:١٩»), the figures isolated left to right. A minus there stood
+  after the figures as the eye reads.
+- **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds in the Adhan's
+  last 8 seconds and stays with Done.
+  - The Arabic du'a is large and centred. Its transliteration is a tap away; then its meaning and its reference.
+  - The two hadiths (Bukhari 614, Muslim 384) are sections that open to their whole text.
+  - Once the Adhan has ended, the screen stays on a minute more while the du'a is there, each touch again. Then it
+    behaves as before.
+- Debug only: `TestHookReceiver` ALARM (an alarm in a few seconds) and RING_SKY (the scene at another hour of
+  today, for pictures).
+
 ### 0.35: why the slide could not be done, and the button that replaced it
 
 The owner, 8 December 2026, from his Galaxy: "The adhan on my phone just went off ... and I couldn't swipe to turn it

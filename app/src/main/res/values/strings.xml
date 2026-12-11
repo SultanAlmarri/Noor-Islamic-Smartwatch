@@ -1579,4 +1579,8 @@
     </plurals>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">Weather</string>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Du’a after the Adhan</string>
+    <string name="ring_dua_hadiths">From the Sunnah</string>
+    <string name="ring_dua_transliteration">Transliteration</string>
 </resources>

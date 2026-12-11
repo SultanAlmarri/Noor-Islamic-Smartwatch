@@ -1581,4 +1581,8 @@
         <item quantity="one">%1$s দিন</item>
         <item quantity="other">%1$s দিন</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">আজানের পর দোয়া</string>
+    <string name="ring_dua_hadiths">সুন্নাহ থেকে</string>
+    <string name="ring_dua_transliteration">প্রতিবর্ণীকরণ</string>
 </resources>

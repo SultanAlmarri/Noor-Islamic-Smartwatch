@@ -1614,4 +1614,8 @@
     </plurals>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">الطقس</string>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">الدعاء بعد الأذان</string>
+    <string name="ring_dua_hadiths">من السنة</string>
+    <string name="ring_dua_transliteration">النطق بالحروف اللاتينية</string>
 </resources>

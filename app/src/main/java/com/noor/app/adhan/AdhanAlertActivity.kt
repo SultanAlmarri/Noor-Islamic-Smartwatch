@@ -73,6 +73,10 @@ import java.time.ZoneId
  */
 class AdhanAlertActivity : AppCompatActivity() {
     private val ring = RingState()
+    /** (0.37) Touches and keys while the du'a after the Adhan is on screen: each gives the reader another [DUA_READ_MS]. */
+    private val touches = mutableIntStateOf(0)
+
+    override fun onUserInteraction() { super.onUserInteraction(); touches.intValue++ }
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(inLockedLanguage(newBase))
 
@@ -121,18 +125,6 @@ class AdhanAlertActivity : AppCompatActivity() {
                     while (true) { ring.sample(AdhanService.progress, System.currentTimeMillis()); delay(250) }
                 }
             }
-            // The phases' own ends: an ended sound stays half a minute at most, no longer holding the screen on; a snoozed
-            // alarm says until when for a moment and goes (0.35 review: a "Stop alarm" left where Stop was, for half a
-            // minute, was there for a second drowsy tap to cancel the snooze, with no way back; the notification has it).
-            LaunchedEffect(ring.phase) {
-                when (ring.phase) {
-                    RingPhase.RINGING -> window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    RingPhase.SNOOZED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(SNOOZED_STAYS_MS); ring.leave() }
-                    RingPhase.ENDED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave() }
-                    // (Stopped elsewhere: the notification's Stop, a call. The screen's own buttons close it at once, below.)
-                    RingPhase.LEAVING -> close()
-                }
-            }
 
             // The sky of this moment at the user's place, worked out off the main thread (the Sun, the afternoon, the
             // Moon: [ringSkyAt]) and again each minute; until it is known (a frame or two, while the screen is still
@@ -143,7 +135,7 @@ class AdhanAlertActivity : AppCompatActivity() {
             }
             val moment by produceState<RingSky?>(null, place, minute) {
                 val p = place
-                value = if (p == null) null else withContext(Dispatchers.Default) { runCatching { ringSkyAt(Instant.now(), p.first, p.second) }.getOrNull() }
+                value = if (p == null) null else withContext(Dispatchers.Default) { runCatching { ringSkyAt(RingDebug.skyAtMs.takeIf { it > 0 }?.let(Instant::ofEpochMilli) ?: Instant.now(), p.first, p.second) }.getOrNull() }
             }
             val sky = moment ?: RingSky.Unknown
             // (0.35) The Adhan's voice as light: its envelope, for one of the library's Adhans; an alarm breathes in its beat.
@@ -155,6 +147,26 @@ class AdhanAlertActivity : AppCompatActivity() {
             val ui = remember(playing, arabic, uiw, zone, sky, sound, parted, ring.soundIsTheChosen) {
                 playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
             }
+            // The phases' own ends: an ended sound stays half a minute at most, no longer holding the screen on; a snoozed
+            // alarm says until when for a moment and goes (0.35 review: a "Stop alarm" left where Stop was, for half a
+            // minute, was there for a second drowsy tap to cancel the snooze, with no way back; the notification has it).
+            // (0.37) An Adhan that ended with its du'a on screen holds the screen on a minute more for it to be read, each
+            // touch another minute, then lets the screen time out as before.
+            val reading = ring.phase == RingPhase.ENDED && ui?.dua == true
+            LaunchedEffect(ring.phase, reading, if (reading) touches.intValue else 0) {
+                when (ring.phase) {
+                    RingPhase.RINGING -> window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    RingPhase.SNOOZED -> { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(SNOOZED_STAYS_MS); ring.leave() }
+                    RingPhase.ENDED -> {
+                        if (reading) { window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(DUA_READ_MS) }
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(ENDED_STAYS_MS); ring.leave()
+                    }
+                    // (Stopped elsewhere: the notification's Stop, a call. The screen's own buttons close it at once, below.)
+                    RingPhase.LEAVING -> close()
+                }
+            }
+            // (0.37) The Adhan's last seconds: the du'a unfolds as the muezzin finishes.
+            val duaNow by remember { derivedStateOf { ring.remainingSeconds in 0..DUA_LEAD_S } }
             val until = ring.snoozedUntilMs.takeIf { it > 0 }?.let { ms ->
                 (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).clockAt(Instant.ofEpochMilli(ms), zone)
             }
@@ -167,6 +179,13 @@ class AdhanAlertActivity : AppCompatActivity() {
                         onHide = { ring.leave(); close() }, onDone = { ring.leave(); close() },
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
                         snoozedAt = until,
+                        numerals = s?.numerals ?: Numerals.WESTERN, duaNow = duaNow,
+                        // (0.37) The home screen's own sky and scenery at this moment, at the user's place.
+                        scenery = place?.let { pl -> { horizon, opening ->
+                            val at = RingDebug.skyAtMs.takeIf { it > 0 }?.let(Instant::ofEpochMilli) ?: Instant.ofEpochMilli(minute * 60_000)
+                            RingScenery(at, pl.first, pl.second, s?.scenery ?: com.noor.app.data.Scenery.DEFAULT, s?.skyGraphics ?: com.noor.app.data.SkyGraphics.AUTO,
+                                s?.hijriAdjust ?: 0, horizon, opening)
+                        } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
                             val at = ring.positionAt(System.currentTimeMillis())
@@ -222,6 +241,10 @@ class AdhanAlertActivity : AppCompatActivity() {
 
     internal companion object {
         const val ENDED_STAYS_MS = 30_000L
+        /** (0.37) How long an ended Adhan holds the screen on for its du'a to be read (each touch: again). */
+        const val DUA_READ_MS = 60_000L
+        /** (0.37) How many seconds before the Adhan's end its du'a unfolds. */
+        const val DUA_LEAD_S = 8
         /** (0.35 review) How long "Snoozed until …" is said before the screen goes. */
         const val SNOOZED_STAYS_MS = 2_500L
     }
@@ -231,10 +254,15 @@ class AdhanAlertActivity : AppCompatActivity() {
  * (0.36) What the ringing screen takes from the settings: the digits, the 12 or 24 hours, and the place (its point and
  * time zone, for the sky of the moment and the clock). Null [place]: none known (the blue hour, the phone's own zone).
  */
-internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat, val place: Pair<com.noor.prayer.GeoPoint, ZoneId>?) {
+internal data class RingPrefs(val numerals: Numerals, val timeFormat: TimeFormat, val place: Pair<com.noor.prayer.GeoPoint, ZoneId>?,
+    /** (0.37) The home screen's scenery and graphics, and the Hijri day's adjustment (the Moon): the scene behind the screen. */
+    val scenery: com.noor.app.data.Scenery = com.noor.app.data.Scenery.DEFAULT,
+    val skyGraphics: com.noor.app.data.SkyGraphics = com.noor.app.data.SkyGraphics.AUTO,
+    val hijriAdjust: Int = 0,
+) {
     companion object {
         fun of(s: com.noor.app.data.AppSettings) = RingPrefs(s.numerals, s.timeFormat,
-            runCatching { PrayerProvider.place(s) }.getOrNull()?.let { it.point to it.zone })
+            runCatching { PrayerProvider.place(s) }.getOrNull()?.let { it.point to it.zone }, s.scenery, s.skyGraphics, s.hijriAdjust)
 
         /** The copy the alarms keep for Direct Boot ([com.noor.prayer.WatchConfig], device-protected storage). */
         fun of(c: com.noor.prayer.WatchConfig?) = RingPrefs(if (c?.arabicDigits == true) Numerals.ARABIC_INDIC else Numerals.WESTERN,
@@ -480,7 +508,8 @@ internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky:
     // unlabelled times one over the other.)
     val own = if (parted) body.take(1).map { if (prayer == null || prayer == Prayer.SHURUQ) it else "$name $it" } else emptyList()
     val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + own + body.drop(1)
-    return RingUi(false, prayer, name, p.title, facts, sound, null, sky, adhan = adhan && prayer != Prayer.SHURUQ)
+    // (0.37) A prayer's Adhan (one of the library's: what is known to be an Adhan) brings its du'a; Shuruq has none.
+    return RingUi(false, prayer, name, p.title, facts, sound, null, sky, adhan = adhan && prayer != Prayer.SHURUQ, dua = adhan && prayer != null && prayer != Prayer.SHURUQ)
 }
 
 /**

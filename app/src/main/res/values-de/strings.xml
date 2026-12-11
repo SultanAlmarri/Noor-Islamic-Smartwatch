@@ -1660,4 +1660,8 @@
         <item quantity="one">%1$s Tag</item>
         <item quantity="other">%1$s Tage</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Dua nach dem Adhan</string>
+    <string name="ring_dua_hadiths">Aus der Sunna</string>
+    <string name="ring_dua_transliteration">Umschrift</string>
 </resources>

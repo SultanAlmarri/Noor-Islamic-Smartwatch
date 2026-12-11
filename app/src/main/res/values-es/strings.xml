@@ -1664,4 +1664,8 @@
         <item quantity="many">%1$s días</item>
         <item quantity="other">%1$s días</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Dua después del Adhan</string>
+    <string name="ring_dua_hadiths">De la Sunna</string>
+    <string name="ring_dua_transliteration">Transliteración</string>
 </resources>

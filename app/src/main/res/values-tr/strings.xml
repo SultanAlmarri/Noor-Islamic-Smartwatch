@@ -1618,4 +1618,8 @@
         <item quantity="one">%1$s gün</item>
         <item quantity="other">%1$s gün</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Ezandan sonra dua</string>
+    <string name="ring_dua_hadiths">Sünnetten</string>
+    <string name="ring_dua_transliteration">Okunuşu</string>
 </resources>
