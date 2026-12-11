@@ -289,6 +289,11 @@ vec4 deckAt(sampler2D t, float level, float az, float el, vec2 vp) {
         // little fuller and brighter towards the top, where they are seen whole and nothing is in front of them.)
         c = lit * (0.92 + 0.60 * n) * mix(1.0, 1.22, smoothstep(40.0, 54.0, el));
         c = max(mix(vec3(luma(c)), c, 1.18), 0.0);
+        // (The owner's "pinkish, purplish": the glow turned from salmon towards rose where the veil is thick, and lilac
+        // where it is thin, at the same brightness.)
+        float l = luma(c);
+        vec3 tint = mix(vec3(0.95, 0.78, 1.15) * (l / 0.8429), c * vec3(1.0, 0.84, 1.14), smoothstep(0.35, 0.65, n));
+        c = tint * (l / max(luma(tint), 1e-5));
     }
     return vec4(c * a, a);
 }
