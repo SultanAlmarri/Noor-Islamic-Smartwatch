@@ -177,3 +177,25 @@ after, before, each pan six 250 ms swipes (`dumpsys gfxinfo framestats`, `tools/
   the median (34 against 25 ms) and draws half the frames: the map itself (MapLibre, on its own thread, on the
   emulator's software GPU) draws and fetches the forecast's tiles as it moves, where before it drew one picture. Not
   yet fixed: drawing the world forecast as one picture (as the grids are) would remove it, at the cost of detail close in.
+
+## Round 16 (11 December 2026): panning close in, back to before round 15
+
+Measured on the bench build (R8, as users get it, plus the test hooks) on emulator-5560, origin/main (b648b7af)
+against this branch, in the order main, branch, branch, main; six 250 ms swipes per pan, `dumpsys gfxinfo framestats`.
+
+- **The cause**: the ten frames of the rain seen by satellite are raster layers kept at no opacity under every layer.
+  At no opacity a layer is still "visible" to MapLibre, which loads (and has redrawn, `MapTileLooks.Redraw`) its tiles
+  wherever the map moves. Found with the test hook's `dump` and `hide` (layers listed; layers turned off by name while
+  panning): turning those ten off alone took a close-in pan from about 50 frames to about 104 and its median frame from
+  29–34 ms to 23.5 ms; turning off the forecast's own picture as well changed nothing more.
+- **The fix**: `MapCanvas` turns a layer off (visibility none) once it has faded out, and on before it fades in; the
+  pictures seen are added off. Close-in pan on the temperature: median frame 25.3–25.6 ms against 31.0–31.8 ms on main
+  (before round 15, e89776b5: about 25 ms), 98–120 frames against 49–50; zoomed out 19.1–21.6 against 34.8–36.1 ms.
+- **The forecast's tiles as one picture** (`TileStitch`): the view and a tile around it, at the zoom's own level of
+  detail, made again only when the map comes to rest beyond it; while the map moves it is one picture and nothing is
+  asked for. On its own (before the fix above) it did not change the close-in pan (34–35 against 30–32 ms on main); it
+  is kept because the map then asks nothing while it moves (fewer requests to MET Norway) and its tiles are kept,
+  recoloured, for the next picture. Beyond the tile to spare, a fast pan shows the map without the forecast until it
+  comes to rest. While Play runs, each new hour shows "Loading the weather…" while its tiles come.
+- Test: `TileStitchTest` (the tiles chosen cover the view with a tile to spare, at the map's detail, within the
+  picture's limit, round the Earth when wider; a pan within the spare tile needs no new picture).

@@ -168,6 +168,32 @@ object MapTileLooks {
         try { return block() } finally { if (was != null) runCatching { android.os.Process.setThreadPriority(was) } }
     }
 
+    /**
+     * (Map round 16) One of MET Norway's world tiles fetched by [TileStitch] (not by the map): asked for with the app's
+     * name (its terms), counted while on its way (the map's loading and its failures, as [world]), and redrawn in the
+     * map's colours ([worldPixels]); its pixels, [side] × [side], or null if it could not be had.
+     */
+    fun worldTile(client: OkHttpClient, url: String, look: Look, z: Int, x: Int, y: Int, side: Int): IntArray? {
+        count(look.family, +1)
+        try {
+            val req = okhttp3.Request.Builder().url(url).header("User-Agent", com.noor.app.weather.WorldTiles.USER_AGENT).build()
+            val resp = try { client.newCall(req).execute() } catch (e: java.io.IOException) { count(look.family, 0, Failure.OFFLINE); return null }
+            resp.use { r ->
+                if (!r.isSuccessful) { if (r.code != 404) count(look.family, 0, Failure.REFUSED); return null }
+                val bytes = r.body?.bytes() ?: return null
+                val px = runCatching { behindTheScreen {
+                    var bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+                        inPremultiplied = false; inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return@behindTheScreen null
+                    if (bmp.width != side || bmp.height != side) bmp = Bitmap.createScaledBitmap(bmp, side, side, false)
+                    val p = IntArray(side * side); bmp.getPixels(p, 0, side, 0, 0, side, side); bmp.recycle()
+                    worldPixels(p, side, side, look, tileBox(z, x, y)); p
+                } }.onFailure { Log.i("NoorMap", "world tile: ${it.message}") }.getOrNull() ?: return null
+                count(look.family, 0, ok = true)
+                return px
+            }
+        } finally { count(look.family, -1) }
+    }
+
     /** The zoom, column and row of a tile's address (`.../{z}/{x}/{y}.png`); null if it has none. */
     internal fun tileOf(path: String): IntArray? {
         val m = Regex("/(\\d+)/(\\d+)/(\\d+)\\.(png|webp)$").find(path) ?: return null
