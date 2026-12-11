@@ -1137,6 +1137,15 @@
     <string name="wx_dir_sw">من الجنوب الغربي</string>
     <string name="wx_dir_w">من الغرب</string>
     <string name="wx_dir_nw">من الشمال الغربي</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">شمال</string>
+    <string name="wx_pt_ne">شمال شرق</string>
+    <string name="wx_pt_e">شرق</string>
+    <string name="wx_pt_se">جنوب شرق</string>
+    <string name="wx_pt_s">جنوب</string>
+    <string name="wx_pt_sw">جنوب غرب</string>
+    <string name="wx_pt_w">غرب</string>
+    <string name="wx_pt_nw">شمال غرب</string>
     <string name="wx_layer_temp">الحرارة</string>
     <string name="wx_layer_rain">المطر</string>
     <string name="wx_layer_wind">الرياح</string>
@@ -1311,7 +1320,7 @@
     <string name="wx_moon_km">%1$s كم</string>
     <string name="wx_about_temp">درجة الحرارة في الظل على ارتفاع مترين فوق الأرض. الخط المتقطع هو اليوم السابق للمقارنة. الأشرطة الداكنة هي الليل، والخطوط الذهبية هي أوقات الصلاة.</string>
     <string name="wx_about_uv">مؤشر الأشعة فوق البنفسجية يقيس قوة أشعة الشمس الحارقة، من منخفض إلى معتدل ومرتفع ومرتفع جدًا ثم شديد. من المعتدل فما فوق استظل والبس قبعة واستعمل واقي الشمس، خاصة حول الظهر.</string>
-    <string name="wx_about_wind">سرعة الرياح هي المتوسط على ارتفاع عشرة أمتار فوق الأرض، والهبّات (الخط المتقطع) أقوى الدفعات. على البوصلة تدل الكعبة على اتجاه القبلة.</string>
+    <string name="wx_about_wind">سرعة الرياح هي المتوسط على ارتفاع عشرة أمتار فوق الأرض، والهبّات (الخط المتقطع) أقوى الدفعات. على البوصلة يشير السهم إلى الجهة التي تهب منها الرياح.</string>
     <string name="wx_about_feels">الحرارة المحسوسة تجمع درجة الحرارة (الخط المتقطع) مع الرطوبة والرياح والشمس. الهواء الرطب يجعل الحر أشد، والرياح تجعل الجو البارد أبرد.</string>
     <string name="wx_about_humidity">الرطوبة النسبية هي مقدار بخار الماء في الهواء. ونقطة الندى تدل على الإحساس بالرطوبة: كلما ارتفعت ثقل الهواء.</string>
     <string name="wx_about_rain">الأعمدة هي احتمال المطر في كل ساعة، والمجموع هو ما يتوقع أن يهطل خلال اليوم.</string>

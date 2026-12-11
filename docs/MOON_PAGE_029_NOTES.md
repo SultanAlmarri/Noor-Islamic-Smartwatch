@@ -106,8 +106,14 @@ page calls `MoonDisc.render`, `MoonFace` and `MoonLook.lightOf/faceOf` as they a
 - The compass reads the top of the phone held flat (as the Qibla page). Raising the phone to the sky makes it say "Hold
   your phone flat"; an augmented view (the camera, the phone held up) would need the full orientation and is not built.
 - On the light page a crescent's dark part is the page (by day, as the 0.27 review chose), so a thin crescent floats.
-- The tilt shown for another day is the true one at that clock time, even when the Moon is then below the horizon (as
-  the page has always shown it).
+- ~~The tilt shown for another day is the true one at that clock time~~ (until 11 December 2026). Since then every
+  moment of the month is drawn in the sky's turn of the moment shown at rest (now): its phase, the position angle of
+  its lit side and of its axis, and its libration are its own, but not the sky's daily turn (the parallactic angle),
+  which at a fixed clock time differs from day to day by tens of degrees, up to half a turn near the zenith, and made
+  the Moon swing "up and down and left and right" under the finger (the owner). `MoonTimeline.turned`, `lookAt(north)`,
+  `MoonTravel.seen`; `MoonSteadyTest`. Flings slow exponentially in proportion to the finger's speed
+  (`MoonTravel.planFling`, `GLIDE_TAU` 0.28 s) instead of Android's list fling, which carried a gentle flick under two
+  days. Measured: `reports/moonwind-1211`.
 
 ## The design review's findings, and what was changed (29 November 2026, later)
 

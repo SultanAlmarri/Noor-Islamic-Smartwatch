@@ -1261,6 +1261,15 @@
     <string name="wx_dir_sw">sud-ouest</string>
     <string name="wx_dir_w">ouest</string>
     <string name="wx_dir_nw">nord-ouest</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">N</string>
+    <string name="wx_pt_ne">NE</string>
+    <string name="wx_pt_e">E</string>
+    <string name="wx_pt_se">SE</string>
+    <string name="wx_pt_s">S</string>
+    <string name="wx_pt_sw">SO</string>
+    <string name="wx_pt_w">O</string>
+    <string name="wx_pt_nw">NO</string>
     <string name="wx_layer_temp">Température</string>
     <string name="wx_layer_rain">Pluie</string>
     <string name="wx_layer_wind">Vent</string>
@@ -1431,7 +1440,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Température à l\'ombre, à deux mètres du sol. La ligne en pointillés est la veille, pour comparer. Les bandes ombrées sont la nuit&#160;; les lignes dorées sont les prières.</string>
     <string name="wx_about_uv">L\'indice UV mesure les rayons brûlants du Soleil, de faible à extrême en passant par modéré, élevé et très élevé. Dès modéré, cherchez l\'ombre, portez un chapeau et mettez de la crème solaire, surtout autour du Dhohr.</string>
-    <string name="wx_about_wind">La vitesse du vent est la moyenne à dix mètres du sol&#160;; les rafales (en pointillés) sont les pointes les plus fortes. Sur la boussole, la Kaaba indique la Qibla.</string>
+    <string name="wx_about_wind">La vitesse du vent est la moyenne à dix mètres du sol&#160;; les rafales (en pointillés) sont les pointes les plus fortes. Sur la boussole, la flèche indique d’où vient le vent.</string>
     <string name="wx_about_feels">La température ressentie combine la température (en pointillés) avec l\'humidité, le vent et le soleil. L\'air humide rend la chaleur plus pesante&#160;; le vent rend l\'air frais plus froid.</string>
     <string name="wx_about_humidity">L\'humidité relative indique à quel point l\'air est chargé de vapeur d\'eau. Le point de rosée dit à quel point l\'air est lourd&#160;: plus il est haut, plus l\'air est pesant.</string>
     <string name="wx_about_rain">Les barres indiquent la probabilité de pluie à chaque heure. Le total est la quantité attendue sur la journée.</string>

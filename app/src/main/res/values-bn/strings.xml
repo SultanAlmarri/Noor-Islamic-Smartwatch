@@ -1125,6 +1125,15 @@
     <string name="wx_dir_sw">দক্ষিণ-পশ্চিম</string>
     <string name="wx_dir_w">পশ্চিম</string>
     <string name="wx_dir_nw">উত্তর-পশ্চিম</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">উত্তর</string>
+    <string name="wx_pt_ne">উত্তর-পূর্ব</string>
+    <string name="wx_pt_e">পূর্ব</string>
+    <string name="wx_pt_se">দক্ষিণ-পূর্ব</string>
+    <string name="wx_pt_s">দক্ষিণ</string>
+    <string name="wx_pt_sw">দক্ষিণ-পশ্চিম</string>
+    <string name="wx_pt_w">পশ্চিম</string>
+    <string name="wx_pt_nw">উত্তর-পশ্চিম</string>
     <string name="wx_layer_temp">তাপমাত্রা</string>
     <string name="wx_layer_rain">বৃষ্টি</string>
     <string name="wx_layer_wind">বাতাস</string>
@@ -1295,7 +1304,7 @@
     <string name="wx_moon_km">%1$s কিমি</string>
     <string name="wx_about_temp">ছায়ায়, মাটি থেকে দুই মিটার উপরের তাপমাত্রা। ড্যাশ রেখাটি তুলনার জন্য আগের দিন। ছায়াঘেরা পট্টিগুলো রাত; সোনালি রেখাগুলো নামাজ।</string>
     <string name="wx_about_uv">ইউভি সূচক সূর্যের পোড়ানো রশ্মি মাপে, কম থেকে মাঝারি, বেশি ও খুব বেশি হয়ে চরম পর্যন্ত। মাঝারি থেকে উপরে ছায়ায় থাকুন, টুপি পরুন ও সানস্ক্রিন ব্যবহার করুন, বিশেষ করে জোহরের আশপাশে।</string>
-    <string name="wx_about_wind">বাতাসের গতি মাটি থেকে দশ মিটার উপরের গড়; দমকা হাওয়া (ড্যাশ রেখা) সবচেয়ে জোরালো ঝাপটা। কম্পাসে কাবা কিবলা নির্দেশ করে।</string>
+    <string name="wx_about_wind">বাতাসের গতি মাটি থেকে দশ মিটার উপরের গড়; দমকা হাওয়া (ড্যাশ রেখা) সবচেয়ে জোরালো ঝাপটা। কম্পাসে তীরটি সেই দিক দেখায় যেদিক থেকে বাতাস আসছে।</string>
     <string name="wx_about_feels">অনুভূত তাপমাত্রা আসল তাপমাত্রাকে (ড্যাশ রেখা) আর্দ্রতা, বাতাস ও রোদের সঙ্গে মেলায়। আর্দ্র বাতাসে গরম আরও গরম লাগে; বাতাসে ঠান্ডা আরও ঠান্ডা লাগে।</string>
     <string name="wx_about_humidity">আপেক্ষিক আর্দ্রতা বলে বাতাসে কতটা জলীয় বাষ্প ভরা আছে। শিশিরাঙ্ক বলে কতটা ভ্যাপসা লাগে: এটি যত বেশি, বাতাস তত ভারী।</string>
     <string name="wx_about_rain">দণ্ডগুলো প্রতি ঘণ্টায় বৃষ্টির সম্ভাবনা। মোট হলো সারা দিনে যতটা বৃষ্টি হওয়ার আশা করা হচ্ছে।</string>

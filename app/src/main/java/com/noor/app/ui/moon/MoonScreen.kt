@@ -185,7 +185,8 @@ private fun MoonHeader(
     hijriAdjust: Int, placeName: String, pictures: MoonPictures, rtl: Boolean,
 ) {
     val c = NoorTheme.colors
-    SideEffect { travel.nowIs(report.now) }
+    // (Set here, not after the composition: the picture below is drawn in now's sky from the first frame.)
+    travel.nowIs(report.now)
     val stop = travel.stop
     val tl = travel.timeline
     val onNow = stop == null || stop.isNow || tl == null
@@ -201,7 +202,9 @@ private fun MoonHeader(
         // (Review: the Moon's box keeps its size, for the glow round it at night, but takes only a little more than the
         // disc's height in the page, so the scrubber and Find the Moon come up.)
         Box(Modifier.fillMaxWidth().height(MOON_ROW), contentAlignment = Alignment.Center) {
-            MoonPicture(shown, pictures, travel.moving, Modifier.requiredSize(MOON_BOX).moonDrag(travel, rtl)
+            // (11 December 2026) Off now, the stop's Moon in now's sky ([MoonTravel.seen]): it no longer turns with the
+            // sky's daily turn from one day to the next.
+            MoonPicture(if (onNow) shown else travel.seen(shown), pictures, travel.moving, Modifier.requiredSize(MOON_BOX).moonDrag(travel, rtl)
                 .semantics { contentDescription = "$phaseName, $litLine" }, travel)
         }
         Spacer(Modifier.height(10.dp))
@@ -248,7 +251,7 @@ internal fun PicturesAhead(travel: MoonTravel, pictures: MoonPictures, dark: Boo
         val t = tl ?: return@LaunchedEffect
         delay(400)
         val stops = (-t.days..t.days).sortedBy { abs(it) }.map { t.dayStop(it) } + t.phases.map { t.stopAt(it.position) }
-        for (s in stops) withContext(MoonPictures.renderer) { pictures.make(t.state(s), dark, MoonPictures.Res.LOW) }
+        for (s in stops) withContext(MoonPictures.renderer) { pictures.make(travel.seen(t.state(s)), dark, MoonPictures.Res.LOW) }
     }
 }
 

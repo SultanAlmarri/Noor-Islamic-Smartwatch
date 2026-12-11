@@ -1219,6 +1219,15 @@
     <string name="wx_dir_sw">юго-запад</string>
     <string name="wx_dir_w">запад</string>
     <string name="wx_dir_nw">северо-запад</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">С</string>
+    <string name="wx_pt_ne">СВ</string>
+    <string name="wx_pt_e">В</string>
+    <string name="wx_pt_se">ЮВ</string>
+    <string name="wx_pt_s">Ю</string>
+    <string name="wx_pt_sw">ЮЗ</string>
+    <string name="wx_pt_w">З</string>
+    <string name="wx_pt_nw">СЗ</string>
     <string name="wx_layer_temp">Температура</string>
     <string name="wx_layer_rain">Дождь</string>
     <string name="wx_layer_wind">Ветер</string>
@@ -1389,7 +1398,7 @@
     <string name="wx_moon_km">%1$s км</string>
     <string name="wx_about_temp">Температура в тени, в двух метрах над землёй. Пунктир — предыдущий день, для сравнения. Затенённые полосы — ночь; золотые линии — намазы.</string>
     <string name="wx_about_uv">УФ-индекс показывает силу обжигающих лучей Солнца: от низкого через умеренный, высокий и очень высокий до экстремального. Начиная с умеренного, держитесь в тени, носите головной убор и пользуйтесь солнцезащитным кремом, особенно около Зухра.</string>
-    <string name="wx_about_wind">Скорость ветра — среднее значение в десяти метрах над землёй; порывы (пунктир) — самые сильные всплески. На компасе Кааба отмечает киблу.</string>
+    <string name="wx_about_wind">Скорость ветра — среднее значение в десяти метрах над землёй; порывы (пунктир) — самые сильные всплески. На компасе стрелка указывает, откуда дует ветер.</string>
     <string name="wx_about_feels">Ощущаемая температура объединяет температуру воздуха (пунктир) с влажностью, ветром и солнцем. Во влажном воздухе жара ощущается сильнее; ветер делает прохладу холоднее.</string>
     <string name="wx_about_humidity">Относительная влажность показывает, насколько воздух насыщен водяным паром. Точка росы говорит, насколько душно: чем она выше, тем тяжелее воздух.</string>
     <string name="wx_about_rain">Столбики — вероятность дождя в каждый час. Всего — сколько осадков ожидается за день.</string>

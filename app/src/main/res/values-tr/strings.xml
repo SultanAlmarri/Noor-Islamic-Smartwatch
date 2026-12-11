@@ -1162,6 +1162,15 @@
     <string name="wx_dir_sw">güneybatı</string>
     <string name="wx_dir_w">batı</string>
     <string name="wx_dir_nw">kuzeybatı</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">K</string>
+    <string name="wx_pt_ne">KD</string>
+    <string name="wx_pt_e">D</string>
+    <string name="wx_pt_se">GD</string>
+    <string name="wx_pt_s">G</string>
+    <string name="wx_pt_sw">GB</string>
+    <string name="wx_pt_w">B</string>
+    <string name="wx_pt_nw">KB</string>
     <string name="wx_layer_temp">Sıcaklık</string>
     <string name="wx_layer_rain">Yağmur</string>
     <string name="wx_layer_wind">Rüzgâr</string>
@@ -1332,7 +1341,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Gölgede, yerden iki metre yükseklikteki sıcaklık. Kesikli çizgi karşılaştırma için önceki gündür. Gölgeli bantlar geceyi, altın çizgiler namaz vakitlerini gösterir.</string>
     <string name="wx_about_uv">UV indeksi, Güneş’in yakıcı ışınlarını ölçer: düşükten orta, yüksek ve çok yükseğe, oradan aşırıya. Orta ve üzerinde gölgede durun, şapka takın ve güneş kremi kullanın; özellikle Öğle vakti civarında.</string>
-    <string name="wx_about_wind">Rüzgâr hızı, yerden on metre yükseklikteki ortalamadır; hamleler (kesikli) en kuvvetli ani esişlerdir. Pusulada Kâbe kıbleyi gösterir.</string>
+    <string name="wx_about_wind">Rüzgâr hızı, yerden on metre yükseklikteki ortalamadır; hamleler (kesikli) en kuvvetli ani esişlerdir. Pusulada ok, rüzgârın geldiği yönü gösterir.</string>
     <string name="wx_about_feels">Hissedilen sıcaklık, sıcaklığı (kesikli) nem, rüzgâr ve güneşle birleştirir. Nemli hava sıcağı daha sıcak, rüzgâr serin havayı daha soğuk hissettirir.</string>
     <string name="wx_about_humidity">Bağıl nem, havanın ne kadar su buharıyla dolu olduğunu gösterir. Çiy noktası havanın ne kadar bunaltıcı hissettirdiğini söyler: ne kadar yüksekse hava o kadar ağırdır.</string>
     <string name="wx_about_rain">Çubuklar her saatin yağmur olasılığıdır. Toplam, gün boyunca düşmesi beklenen miktardır.</string>
