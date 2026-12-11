@@ -310,40 +310,29 @@ fun WeatherMapScreen(
         else -> null
     }
 
-    // Tiles (map round 16): put together into one picture of the view and a tile around it ([TileStitch]), made again only
-    // when the map comes to rest beyond it or at another level of detail; while the map moves it is that one picture.
-    var shownTiles by remember { mutableStateOf<Pair<String, TileStitch.Span>?>(null) }
-    val widthDp = screen.width / density.density
-    val wantSpan = if (tileKey == null || widthDp <= 0f) null else idleView?.let { v ->
-        val wide = TileStitch.span(v.south, v.west, v.north, v.east, widthDp, frames!!.maxZoom.toInt(), 1)
-        val need = TileStitch.spanAt(wide.z, v.south, v.west, v.north, v.east, 0)
-        shownTiles?.takeIf { it.first == tileKey && it.second.covers(need) }?.second ?: wide
-    }
-    LaunchedEffect(canvas, tileKey, wantSpan) {
+    // Tiles: loaded unseen, then cross-faded in over what is shown.
+    LaunchedEffect(canvas, tileKey) {
         val c = canvas ?: return@LaunchedEffect
-        val key = tileKey ?: return@LaunchedEffect
-        val sp = wantSpan ?: return@LaunchedEffect
-        val had = shownTiles
-        if (had != null && had.first == key && had.second == sp) { drawnKey = key; return@LaunchedEffect }
+        val key = tileKey
+        // (None wanted: what is shown stays until another picture takes its place, or the next effect takes it away.)
+        if (key == null) return@LaunchedEffect
         // (A finger running along the bar: the hours it only passes over are not asked for.)
-        if (!playing && had?.first != key) delay(PASSING_MS)
-        val look = tileLook!!; val fr = frames!!
-        val bmp = TileStitch.picture(fr.tiles[tileIdx], look, sp, context.cacheDir)
-        if (bmp == null) {
-            // (Refused: these layers are drawn from Open-Meteo's grid instead. No connection: what is shown stays, and the
-            // map says why.)
-            if (look.family in MapTileLooks.net.value.refused) set?.let { tilesBroken = tilesBroken + it }
-            return@LaunchedEffect
+        if (!playing && !c.showing(key)) delay(PASSING_MS)
+        c.ensureTiles(key, frames!!.url(tileIdx, tileLook!!), frames.maxZoom)
+        if (!c.showing(key)) {
+            delay(120)
+            withTimeoutOrNull(if (playing) 2_500 else 8_000) { MapTileLooks.net.first { !it.busy(tileLook.family) } }
+            delay(60)
+            if (tileLook.family in MapTileLooks.net.value.refused) { set?.let { tilesBroken = tilesBroken + it }; return@LaunchedEffect }
         }
-        c.picture(MapCanvas.TILES, bmp, TileStitch.quad(sp), WORLD_OPACITY)
+        // (Play: the next hour is loaded while this one is shown.)
+        val next = if (playing && forecastTime != null) frames.nearest(timeline.steps[timeline.next(index)].time).takeIf { it != tileIdx } else null
+        val keep = next?.let { n -> setOf("wx-t-${tileLook.code}-${frames.times[n]}").also { c.ensureTiles(it.first(), frames.url(n, tileLook), frames.maxZoom) } }.orEmpty()
+        c.showTiles(key, WORLD_OPACITY, keep)
         c.picture(MapCanvas.WORLD, null, null, 0f); c.picture(MapCanvas.FINE, null, null, 0f)
-        shownTiles = key to sp
         drawnKey = key
-        // (Play: the next hour's tiles are fetched while this one is shown.)
-        if (playing && forecastTime != null) {
-            val n = fr.nearest(timeline.steps[timeline.next(index)].time)
-            if (n != tileIdx) TileStitch.prefetch(fr.tiles[n], look, sp, context.cacheDir)
-        }
+        delay(MapCanvas.FADE_MS + 80)
+        c.dropFaded(keep + key)
     }
     // Pictures of the grids: painted off the main thread, cross-faded in.
     LaunchedEffect(canvas, layer, gridTime, worldGrid, fineGrid, shift) {
@@ -353,10 +342,11 @@ fun WeatherMapScreen(
         if (!playing && listOfNotNull(worldGrid, fineGrid).any { !pictures.has(it, layer, t) }) delay(PASSING_MS)
         val wb = worldGrid?.let { pictures.get(it, layer, t) }
         val fb = fineGrid?.let { pictures.get(it, layer, t) }
-        c.picture(MapCanvas.TILES, null, null, 0f); shownTiles = null
+        c.showTiles(null, 0f)
         c.picture(MapCanvas.WORLD, wb?.bitmap, wb?.quad(shift), GRID_OPACITY)
         c.picture(MapCanvas.FINE, fb?.bitmap, fb?.quad(shift), GRID_OPACITY)
         drawnKey = wantedKey
+        delay(MapCanvas.FADE_MS + 80); c.dropFaded(emptySet())
     }
     // Nothing of the forecast wanted at this moment (a picture seen alone, or none to be had): what is shown fades out, once
     // the pictures seen are in; while a layer's weather is still on its way, the last picture stays.
@@ -365,9 +355,10 @@ fun WeatherMapScreen(
         if (wantedKey != null || waitingAtNow) return@LaunchedEffect
         if (step.seen) { delay(150); withTimeoutOrNull(4_000) { MapTileLooks.net.first { !it.busy(MapTileLooks.Family.SEEN) } } }
         else if (gridBusy > 0 || (set != null && !worldTried)) return@LaunchedEffect
-        c.picture(MapCanvas.TILES, null, null, 0f); shownTiles = null
+        c.showTiles(null, 0f)
         c.picture(MapCanvas.WORLD, null, null, 0f); c.picture(MapCanvas.FINE, null, null, 0f)
         drawnKey = null
+        delay(MapCanvas.FADE_MS + 80); c.dropFaded(emptySet())
     }
 
     // ---- The pictures seen: every frame a layer of its own, rain's and clouds' apart, added once; the frame shown and the
@@ -442,7 +433,7 @@ fun WeatherMapScreen(
                 m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), z))
                 i.getStringExtra("layer")?.let { n -> MapLayer.entries.firstOrNull { it.name == n }?.let { l -> playing = false; if ((chosen ?: 0L) <= openedAt) chosen = null; layer = l } }
                 if (i.hasExtra("hours")) chosen = openedAt / 3600 * 3600 + i.getIntExtra("hours", 0) * 3600L
-                // (Map round 16, measuring: the map's layers listed, or those whose names start so hidden.)
+                // (Map round 16, measuring: the map's layers listed, or those whose names start so turned off.)
                 style?.let { st ->
                     if (i.hasExtra("dump")) android.util.Log.i("NoorMap", "layers: " + st.layers.joinToString { l ->
                         l.id + "=" + l.visibility.value + ((l as? org.maplibre.android.style.layers.RasterLayer)?.rasterOpacity?.let { o -> "@" + o.toString().substringAfter("value=").take(40) } ?: "") })

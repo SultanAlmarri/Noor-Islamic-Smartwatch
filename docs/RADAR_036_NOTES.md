@@ -181,21 +181,21 @@ after, before, each pan six 250 ms swipes (`dumpsys gfxinfo framestats`, `tools/
 ## Round 16 (11 December 2026): panning close in, back to before round 15
 
 Measured on the bench build (R8, as users get it, plus the test hooks) on emulator-5560, origin/main (b648b7af)
-against this branch, in the order main, branch, branch, main; six 250 ms swipes per pan, `dumpsys gfxinfo framestats`.
+against this branch, in alternating order; six 250 ms swipes per pan, `dumpsys gfxinfo framestats`.
 
 - **The cause**: the ten frames of the rain seen by satellite are raster layers kept at no opacity under every layer.
   At no opacity a layer is still "visible" to MapLibre, which loads (and has redrawn, `MapTileLooks.Redraw`) its tiles
-  wherever the map moves. Found with the test hook's `dump` and `hide` (layers listed; layers turned off by name while
-  panning): turning those ten off alone took a close-in pan from about 50 frames to about 104 and its median frame from
-  29–34 ms to 23.5 ms; turning off the forecast's own picture as well changed nothing more.
+  wherever the map moves. Found with the test hook's `dump` and `hide` (the map's layers listed; layers turned off by
+  name while panning): turning those ten off alone took a close-in pan from about 50 frames to about 104 and its median
+  frame from 29-34 ms to 23.5 ms; turning off the forecast's own tiles as well changed nothing more.
 - **The fix**: `MapCanvas` turns a layer off (visibility none) once it has faded out, and on before it fades in; the
-  pictures seen are added off. Close-in pan on the temperature: median frame 25.3–25.6 ms against 31.0–31.8 ms on main
-  (before round 15, e89776b5: about 25 ms), 98–120 frames against 49–50; zoomed out 19.1–21.6 against 34.8–36.1 ms.
-- **The forecast's tiles as one picture** (`TileStitch`): the view and a tile around it, at the zoom's own level of
-  detail, made again only when the map comes to rest beyond it; while the map moves it is one picture and nothing is
-  asked for. On its own (before the fix above) it did not change the close-in pan (34–35 against 30–32 ms on main); it
-  is kept because the map then asks nothing while it moves (fewer requests to MET Norway) and its tiles are kept,
-  recoloured, for the next picture. Beyond the tile to spare, a fast pan shows the map without the forecast until it
-  comes to rest. While Play runs, each new hour shows "Loading the weather…" while its tiles come.
-- Test: `TileStitchTest` (the tiles chosen cover the view with a tile to spare, at the map's detail, within the
-  picture's limit, round the Earth when wider; a pan within the spare tile needs no new picture).
+  pictures seen are added off.
+- **Tried and dropped**: the forecast's tiles put together on the phone into one picture of the view. It did not change
+  the close-in pan (34-35 against 30-32 ms on main, before the fix above), and it showed "Loading the weather..." at
+  every hour of Play and no forecast at the edges after a fast pan until the map came to rest.
+- **Measured** (main, branch, branch, main; median frame, frames drawn): close-in pan on the temperature 27.1 and
+  31.8 ms (73, 50 frames) against 39.0 and 39.5 ms (40, 44) on main; on the dust 25.0 and 25.2 against 31.1 and 24.4 ms;
+  zoomed out 20.6 and 18.8 against 31.1 and 31.7 ms; changing layer 48.2 and 43.3 against 52.3 and 51.6 ms (worst
+  hundredth 187 and 119 against 152 and 124); Play on the temperature 26.5 and 30.0 against 35.4 and 26.3 ms. Before
+  round 15 (e89776b5) a close-in pan measured about 25 ms: the second run here is above it; the forecast's tiles, loaded
+  as the map moves, are what remains.
