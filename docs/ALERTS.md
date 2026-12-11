@@ -159,7 +159,7 @@ sound is what it always did; what changed is how it looks and how it is touched:
 | **Stop** (0.35: the Adhan's, and an alarm's without Snooze, one large gold button, tapped; an alarm's with Snooze, a pane of glass above its gold Snooze (0.37: the gold one at the foot, Snooze the glass above); it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen is gone at once (a 200 ms exit) |
 | **Snooze** (an alarm with Snooze; 0.35: the large gold button at the foot; 0.37: the pane of glass above Stop) | `AdhanService.snooze`, as before; "Snoozed until …" shows for 2.5 s with nothing to touch, then the screen goes (the notification keeps "Stop alarm") |
 | **A volume key** (0.35, while it rings) | the Adhan stops; an alarm with Snooze snoozes; an alarm without Snooze stops |
-| **Hide and keep playing** (the Adhan and the prayers' other alerts, 0.35: at the top under the status bar; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
+| **Hide and keep playing** (the Adhan and the prayers' other alerts, 0.35: at the top under the status bar; 0.37: a pane of glass directly above Stop, at the foot; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
 | the sound plays to its end | the screen stays, with what sounded and **Done**, for at most half a minute, no longer holding the phone's screen on; it closes when the screen goes off. (Until 0.32 it vanished at once.) |
 | the sound is stopped elsewhere (the notification's Stop, a call, an alarm nobody stopped in its ten minutes) | the screen goes, as before |
 
@@ -178,8 +178,7 @@ the notification, the window's flags and the screen before the first unlock are 
 
 - **The scene, a draft rejected**: the home screen's own live sky and scenery behind the words was tried and shown
   to the owner, who rejected it ("makes no sense. i hate this idea. make something more breathtaking"). It was taken
-  out again (it is in the branch's history). Three abstract concepts to stand behind the words are prototyped for the
-  owner to choose from (`RingBackdrops.kt`, shown only by the debug build's RING_LOOK hook). Until one is chosen the
+  out again (it is in the branch's history), as were three abstract concepts that followed it (rejected too). The
   screen keeps the 0.33 picture: the Earth's edge under the sky of the moment.
 - **The motion** (`RingScreen.kt`): one entrance of 1.8 s, which starts when the window is in sight.
   - The light opens in bloom over the horizon and settles into its breath.
@@ -189,11 +188,12 @@ the notification, the window's flags and the screen before the first unlock are 
   - Without the scene, three rings of light rise from the Earth's edge with the voice, and the stars come out one by
     one and twinkle.
   - With "Remove animations" the screen is the still picture (`RingMotionTest`).
-- **Buttons**: Stop carries its sign; Snooze has its own sign; Done has a check. An alarm that has Snooze: Stop is now
-  the large gold button at the foot and Snooze the pane of glass above it (0.35 had them the other way round; the
-  volume keys still snooze it).
-  - "Hide and keep playing" is a glass capsule with a white word and its sign, at least 48 dp high, that gives under the
-    finger. It stays at the top, far from Stop.
+- **Buttons, one group at the foot** (the owner: "why is one button on the top of the screen and the other is on the
+  bottom? That doesn't really make sense"). Stop is always the large gold button, under the thumb, with its sign.
+  Directly above it, 20 dp apart, a pane of glass with its sign: the Adhan's "Hide and keep playing" (at the top in
+  0.35 and 0.36), or an alarm's Snooze (0.35 had an alarm's the other way round, the gold one snoozing; the volume keys
+  still snooze it). Lying down, the two stand side by side. When the Adhan has ended, Done (with a check) stands where
+  Stop stood. Nothing stands at the top.
 - **Time left in Arabic and Urdu**: the words say it («بقي ٠:١٩»), the figures isolated left to right. A minus there stood
   after the figures as the eye reads.
 - **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds in the Adhan's
@@ -202,8 +202,8 @@ the notification, the window's flags and the screen before the first unlock are 
   - The two hadiths (Bukhari 614, Muslim 384) are sections that open to their whole text.
   - Once the Adhan has ended, the screen stays on a minute more while the du'a is there, each touch again. Then it
     behaves as before.
-- Debug only: `TestHookReceiver` ALARM (an alarm in a few seconds), RING_SKY (the sky at another hour of
-  today, for pictures) and RING_LOOK (the concepts).
+- Debug only: `TestHookReceiver` ALARM (an alarm in a few seconds) and RING_SKY (the sky at another hour of
+  today, for pictures).
 
 ### 0.35: why the slide could not be done, and the button that replaced it
 

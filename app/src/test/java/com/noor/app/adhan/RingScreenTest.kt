@@ -176,9 +176,14 @@ class RingScreenTest {
         hide.assert(hasText("Hide and keep playing")).assertHasClickAction().performClick(); rule.waitForIdle()
         assertEquals(1, hides)
         assertTrue("Hide is 48 dp high at least", height(hide) >= 47.9.dp)
-        // (0.35 review) At the top, over the words, far from Stop: never where a thumb feeling for Stop lands.
-        assertTrue("Hide stands over the words", hide.getUnclippedBoundsInRoot().bottom <= rule.onNodeWithTag("ring_words").getUnclippedBoundsInRoot().top)
-        assertTrue("Hide is far from Stop", stop().getUnclippedBoundsInRoot().top - hide.getUnclippedBoundsInRoot().bottom >= 300.dp)
+        // (0.37, the owner: "why is one button on the top of the screen and the other is on the bottom?") The buttons are
+        // one group at the foot: Hide, of glass, directly above the gold Stop and apart from it, smaller; nothing at the top.
+        hide.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Button))
+        val hideBox = hide.getUnclippedBoundsInRoot(); val stopBox = stop().getUnclippedBoundsInRoot()
+        assertTrue("Hide stands under the words, in the foot", hideBox.top >= rule.onNodeWithTag("ring_words").getUnclippedBoundsInRoot().bottom)
+        assertTrue("Hide is in the group at the foot", hideBox.top >= rule.onNodeWithTag("ring_foot").getUnclippedBoundsInRoot().top)
+        assertTrue("Hide stands directly above Stop, 16 dp apart at least and no more than 40", stopBox.top - hideBox.bottom in 16.dp..40.dp)
+        assertTrue("Stop is the larger", height(stop()) > height(hide) && stopBox.right - stopBox.left > hideBox.right - hideBox.left)
         stop().performClick(); rule.waitForIdle()
         assertEquals(1, stops)
 

@@ -9,8 +9,8 @@ import org.junit.Test
 /**
  * (0.33) The ringing screen's words are read at every hour: white on the sky down to where words may stand
  * ([RingSky.TEXT_FLOOR]), with the light over the Earth's edge and the low Sun's own light at their strongest, at every
- * height of the Sun, morning and evening, and (0.35) in every afternoon's late light; the Adhan's "Hide and keep
- * playing" on the sky at the top; and the controls on the Earth, which takes some of the sky's blue by day. 4.5:1 for
+ * height of the Sun, morning and evening, and (0.35) in every afternoon's late light; (0.37) the Adhan's "Hide and keep
+ * playing" on its glass at the foot with Snooze and Done; and the controls on the Earth, which takes some of the sky's blue by day. 4.5:1 for
  * text (WCAG AA), 3:1 for signs and large type. And each prayer's own light is what it is said to be (0.35).
  */
 class RingContrastTest {
@@ -34,9 +34,6 @@ class RingContrastTest {
                 if (f <= 0.4f && Sky.contrast(Sky.GoldOnSky, bg) < 3.0) bad += "Sun %.1f° %s, %.2f: the sign %.2f:1".format(e, if (evening) "evening" else "morning", f, Sky.contrast(Sky.GoldOnSky, bg))
                 f += 0.02f
             }
-            // (0.35 review) "Hide and keep playing" stands at the top of the sky, in the quiet text's colour.
-            val top = sky.skyAt(0.02f)
-            if (Sky.contrast(Sky.OnSkySecondary.on(top), top) < 4.5) bad += "Sun %.1f° %s: Hide at the top %.2f:1".format(e, if (evening) "evening" else "morning", Sky.contrast(Sky.OnSkySecondary.on(top), top))
         }
         assertTrue("${bad.size} places where the words cannot be read:\n" + bad.take(40).joinToString("\n"), bad.isEmpty())
     }
@@ -48,10 +45,10 @@ class RingContrastTest {
             val at = "Sun %.1f° %s".format(e, if (evening) "evening" else "morning")
             for (earth in listOf(sky.earthTop, sky.earthFoot)) {
                 val glass = RingInk.Track.on(earth)
-                // (0.35) Snooze and Done are words on glass; Stop is a gold button, which must stand out from the Earth as
+                // (0.35) Snooze and Done (0.37: and the Adhan's Hide, now beside them at the foot) are words on glass; Stop is a gold button, which must stand out from the Earth as
                 // a shape (3:1, WCAG's for a control's edge), and its word on it.
-                need("Snooze and Done on their glass", Sky.OnSky, glass, 4.5, at)
-                need("Snooze's sign on its glass", Sky.GoldOnSky, glass, 3.0, at)
+                need("Snooze, Hide and Done on their glass", Sky.OnSky, glass, 4.5, at)
+                need("Snooze's and Hide's signs on their glass", Sky.GoldOnSky, glass, 3.0, at)
                 // (Stop's gold is the sky's: the lamp's at night, deeper by day, goldFor.)
                 val (top, foot) = goldFor(sky.night)
                 need("Stop's gold against the Earth", foot, earth, 3.0, at)

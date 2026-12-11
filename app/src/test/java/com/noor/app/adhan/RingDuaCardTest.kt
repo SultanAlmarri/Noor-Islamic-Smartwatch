@@ -68,10 +68,11 @@ class RingDuaCardTest {
         // Its last seconds: it unfolds.
         ending = true; rule.waitForIdle()
         rule.onNodeWithTag("ring_dua").assertIsDisplayed()
-        // (While it plays, "Hide and keep playing" stays, clear of the card.)
+        // (While it plays, the group of buttons at the foot stays, clear of the card: the card stands above it.)
         val hideB = rule.onNodeWithTag("ring_hide").fetchSemanticsNode().boundsInRoot
+        val stopB = rule.onNodeWithTag("ring_stop").fetchSemanticsNode().boundsInRoot
         val cardB = rule.onNodeWithTag("ring_dua").fetchSemanticsNode().boundsInRoot
-        assertTrue("the card ($cardB) stands under Hide ($hideB)", cardB.top >= hideB.bottom)
+        assertTrue("the card ($cardB) stands above the buttons (Hide $hideB, Stop $stopB)", cardB.bottom <= hideB.top && cardB.bottom <= stopB.top)
         // Ended: it stays, with Done.
         phase = RingPhase.ENDED; rule.waitForIdle()
         rule.onNodeWithText("Du’a after the Adhan", useUnmergedTree = true).assertIsDisplayed()
