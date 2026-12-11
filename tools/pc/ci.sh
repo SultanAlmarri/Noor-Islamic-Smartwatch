@@ -62,7 +62,8 @@ if [ "$ex" != "EXIT 0" ] || [ "$fail" != 0 ] || [ ! -f "$PHONE" ] || [ ! -f "$WA
 
 # 2. On the emulator: install, open, open the weather, look for a crash.
 if $ADB get-state >/dev/null 2>&1; then
-  $ADB logcat -c
+  # (11 December 2026: the screenshots came out black, the emulator's screen asleep.) Wake it and lift the keyguard.
+  $ADB shell input keyevent KEYCODE_WAKEUP; $ADB shell wm dismiss-keyguard; $ADB logcat -c
   $ADB install -r "$PHONE" | tail -1 | tee -a "$OUT/summary.txt"
   $ADB shell am force-stop com.noor.smartwatch; $ADB shell monkey -p com.noor.smartwatch -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 25; $ADB exec-out screencap -p > "$OUT/home.png"
