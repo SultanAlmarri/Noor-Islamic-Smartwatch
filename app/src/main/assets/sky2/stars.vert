@@ -26,14 +26,15 @@ float win(sampler2D t, float az, float el) {
 float gap(sampler2D t, vec4 f, float slide, vec2 vp, float level) {
     float fpx = uCam.x, dx = vp.x - 0.5 * uView.x;
     float az = atan(dx / fpx) * 57.29578, el = atan((uCam.y - vp.y) / sqrt(fpx * fpx + dx * dx)) * 57.29578;
-    if (el <= 31.0) return 1.0 - win(t, az, el);
+    float lo = level < 0.5 ? 20.0 : 31.0, hi = level < 0.5 ? 30.0 : 39.0;    // (scene.frag's layerAt: DECK_HIGH_GO)
+    if (el <= lo) return 1.0 - win(t, az, el);
     // (scene.frag's deckAt over the top: its clouds are made there, from noise this pass does not have; a star there
     // is dimmed by the deck's mean, its amount of cloud, and the low deck's thinning: SKYWIN_GO 34, DECK_THIN 0.35.)
     float a0 = clamp(az * 0.8, -18.0, 18.0), m = 0.0;
     for (int i = -1; i <= 1; i++) for (int j = 0; j < 3; j++) m += win(t, a0 + float(i) * 6.0, 29.0 + float(j) * 4.0);
     m /= 9.0;
     if (level > 1.5) m *= mix(1.0, 0.35, smoothstep(34.0, 54.0, el));
-    float a = el >= 39.0 ? m : mix(win(t, az, el), m, smoothstep(31.0, 39.0, el));
+    float a = el >= hi ? m : mix(win(t, az, el), m, smoothstep(lo, hi, el));
     return 1.0 - a;
 }
 

@@ -277,7 +277,12 @@ vec4 deckAt(sampler2D t, float level, float az, float el, vec2 vp) {
         float n = deckNoise(q, dq, DECK_LOW, vec2(0.0));
         float th = mix(0.66, 0.36, cov);
         a = smoothstep(th - 0.05, th + 0.09, n) * mix(1.0, DECK_THIN, smoothstep(SKYWIN_GO, 54.0, el));
-        float sky = luma(skyAt(vp)), under = luma(skyAt(vec2(vp.x, uCam.y - tan(33.0 * DEG) * length(vec2(vp.x - 0.5 * uView.x, fpx)))));
+        // (The sky under the deck is read over a little patch, not one pixel: read along one row, the sky's own fine
+        // grain ran up the whole deck as faint upright lines.)
+        float sky = luma(skyAt(vp)), under = 0.0;
+        vec2 u0 = vec2(vp.x, uCam.y - tan(33.0 * DEG) * length(vec2(vp.x - 0.5 * uView.x, fpx)));
+        for (int i = -2; i <= 2; i++) for (int j = 0; j < 2; j++) under += luma(skyAt(u0 + vec2(float(i) * 0.008, float(j) * 0.012 - 0.006) * uView.x));
+        under /= 10.0;
         c = lit * mix(1.12, 0.72, smoothstep(th, th + 0.22, n)) * clamp(sqrt(sky / max(under, 1e-5)), 0.55, 1.0);
     } else {
         // High and middle cloud: a veil, thicker and thinner, lit as it is lower down: up there it still has the Sun
@@ -311,10 +316,14 @@ vec4 layerAt(sampler2D t, vec4 f, float slide, vec2 vp, float level) {
     // Each layer is kept as a window of the sky in equal angles (layer.frag): the point of the view, as a direction.
     float fpx = 1.15 * uView.x, dx = vp.x - 0.5 * uView.x;
     float az = atan(dx / fpx) / DEG, el = atan((uCam.y - vp.y) / sqrt(fpx * fpx + dx * dx)) / DEG;
-    if (el <= SKYWIN_GO - 3.0) return windowAt(t, az, el);
+    // (The high veil passes into its deck lower down, from 20 to 30 degrees: its picture is fibrous cirrus, and
+    // stretched upwards where the window is tall its fibres hung round a high Sun like tendrils, as the owner had
+    // rejected them overhead.)
+    float lo = level < 0.5 ? DECK_HIGH_GO : SKYWIN_GO - 3.0, hi = level < 0.5 ? DECK_HIGH_GO + 10.0 : SKYWIN_EL1 - 1.0;
+    if (el <= lo) return windowAt(t, az, el);
     vec4 deck = deckAt(t, level, az, el, vp);
-    if (el >= SKYWIN_EL1 - 1.0) return deck;
-    return mix(windowAt(t, az, el), deck, smoothstep(SKYWIN_GO - 3.0, SKYWIN_EL1 - 1.0, el));
+    if (el >= hi) return deck;
+    return mix(windowAt(t, az, el), deck, smoothstep(lo, hi, el));
 }
 
 // Round the Sun the lower clouds stand apart when the weather lets it through (uSunPart.x). Not as a round hole: in

@@ -20,6 +20,8 @@
 #define DECK_MID 0.35
 #define DECK_HIGH 0.22
 #define DECK_THIN 0.35
+// (The high veil's deck comes in lower, from here to 10 degrees higher: scene.frag's layerAt.)
+#define DECK_HIGH_GO 20.0
 // How many degrees of sky a set of clouds takes on its way, from one seam to the next (SkyDirector.PITCH).
 #define SKY_PITCH 64.0
 
