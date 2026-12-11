@@ -135,7 +135,7 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
         // the page shows now).
         var anchor by remember(at, point) { mutableStateOf(now) }
         LaunchedEffect(now) { if (travel.atNow && abs(now.epochSecond - anchor.epochSecond) > 1800) anchor = now }
-        val timeline = computed(anchor, point, zone) { MoonTimeline.build(anchor, zone, point) }
+        val timeline = computed(anchor, point, zone) { MoonTimeline.build(anchor, zone, point, MoonTimeline.PAGE_DAYS) }
         SideEffect { if (timeline != null && travel.timeline !== timeline) travel.timeline = timeline }
         if (report == null) return@NoorPage
 

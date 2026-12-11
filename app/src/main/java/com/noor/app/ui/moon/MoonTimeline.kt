@@ -230,7 +230,13 @@ class MoonTimeline private constructor(
 
         private fun sec(t: Instant) = t.epochSecond + t.nano / 1e9
 
-        /** Builds the window (about 40 ms of arithmetic on a phone: off the main thread). */
+        /**
+         * (11 December 2026, review: ±15 days was short) The pages' window: a lunation and a day either side, so every
+         * phase of the month before and after is in reach.
+         */
+        const val PAGE_DAYS = 30
+
+        /** Builds the window (about 40 ms of arithmetic on a phone for ±15 days: off the main thread). */
         fun build(anchor: Instant, zone: ZoneId, point: GeoPoint, days: Int = 15): MoonTimeline {
             fun dm(n: Int) = if (n == 0) anchor else anchor.atZone(zone).plusDays(n.toLong()).toInstant()
             val from = sec(dm(-days)); val to = sec(dm(days))

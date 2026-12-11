@@ -155,7 +155,7 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val travel = remember(day, point) { MoonTravel(scope) }
-    val timeline = offMain(info.moment.epochSecond / 1800, point, zone) { MoonTimeline.build(info.moment, zone, point) }
+    val timeline = offMain(info.moment.epochSecond / 1800, point, zone) { MoonTimeline.build(info.moment, zone, point, MoonTimeline.PAGE_DAYS) }
     androidx.compose.runtime.SideEffect { if (timeline != null && travel.timeline !== timeline) travel.timeline = timeline }
     val sizePx = with(LocalDensity.current) { 280.dp.roundToPx() }
     val assets = LocalContext.current.assets

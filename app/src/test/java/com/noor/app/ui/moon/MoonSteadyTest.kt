@@ -125,30 +125,46 @@ class MoonSteadyTest {
      * speed, slowing smoothly and coming to rest exactly on a stop. Android's list fling, used until now, carried a gentle
      * flick (300 dp/s) under two days and a medium one (500 dp/s) about four.
      */
+    /**
+     * (11 December 2026, the review's targets) The finger tracks the Moon one to one while it drags; let go, the month
+     * runs on by the square of its speed: a slow lift adds at most about a day, a medium flick 3 to 7 days, a fast one two
+     * weeks or more; on the page's window of a lunation and a day either side; always landing on a stop, starting at the
+     * finger's own speed.
+     */
     @Test fun aFlingCarriesTheFingersSpeedAndLandsOnAStop() {
         val c = cases[0]
-        val tl = MoonTimeline.build(c.at.toInstant(), c.zone, c.point)
+        val tl = MoonTimeline.build(c.at.toInstant(), c.zone, c.point, MoonTimeline.PAGE_DAYS)
+        assertTrue("a lunation either side", tl.days >= 30)
         val dpPerDay = MOON_DRAG_DP_PER_DAY
         var last = 0f
-        for (dps in listOf(150f, 300f, 500f, 800f, 1200f, 3000f)) {
+        for (dps in listOf(76f, 150f, 190f, 286f, 457f, 762f, 1143f, 3000f)) {
             val v = dps / dpPerDay
             val p = MoonTravel.planFling(0f, v, tl)
-            assertNotNull("a fling of $dps dp/s", p); p!!
-            val stop = tl.stopAt(p.target.toDouble())
-            assertEquals("lands on a stop", stop.position.toFloat(), p.target, 1e-6f)
-            assertTrue("further for a faster finger: $dps dp/s goes ${p.target} days", p.target >= last); last = p.target
-            assertTrue("never past the month", abs(p.target) <= tl.days)
-            // It ends where the plan says: v0 / (4.2 friction) days on.
-            assertEquals(p.target, p.velocity / (4.2f * p.friction), 0.02f)
-            println(String.format(java.util.Locale.ROOT, "fling %5.0f dp/s (%5.1f days/s): rests %5.2f days on, starts at %5.1f days/s (finger %5.1f), slows by e every %.2f s",
-                dps, v, p.target, p.velocity, v, 1f / (4.2f * p.friction)))
+            // (A slow lift whose nearest stop is where it is: the spring settles it there, no fling.)
+            val rest = p?.target ?: tl.stopAt((v * MoonTravel.glideTau(v)).toDouble()).position.toFloat()
+            if (p != null) {
+                val stop = tl.stopAt(p.target.toDouble())
+                assertEquals("lands on a stop", stop.position.toFloat(), p.target, 1e-6f)
+                // It ends where the plan says: v0 / (4.2 friction) days on.
+                assertEquals(p.target, p.velocity / (4.2f * p.friction), 0.02f)
+            }
+            assertTrue("further for a faster finger: $dps dp/s goes $rest days", rest >= last); last = rest
+            assertTrue("never past the window", abs(rest) <= tl.days)
+            println(String.format(java.util.Locale.ROOT, "fling %5.0f dp/s (%5.2f days/s): runs on %5.2f days (unrounded %5.2f), %s",
+                dps, v, rest, v * MoonTravel.glideTau(v), p?.let { String.format(java.util.Locale.ROOT, "starts at %.2f days/s, slows by e every %.2f s", it.velocity, 1f / (4.2f * it.friction)) } ?: "spring to the stop"))
         }
-        // A gentle flick goes some days, a brisk one weeks; the start is the finger's own speed unless braking to the month's end.
-        assertTrue(MoonTravel.planFling(0f, 300f / dpPerDay, tl)!!.target >= 4f)
-        assertTrue(MoonTravel.planFling(0f, 800f / dpPerDay, tl)!!.target >= 12f)
-        val mid = MoonTravel.planFling(0f, 400f / dpPerDay, tl)!!
-        assertEquals(400f / dpPerDay, mid.velocity, 400f / dpPerDay * 0.01f)
+        fun runsOn(dps: Float): Float { val v = dps / dpPerDay; return v * MoonTravel.glideTau(v) }
+        // A slow lift: hours to about a day.
+        assertTrue(runsOn(76f) <= 0.3f); assertTrue(runsOn(190f) <= 1.2f)
+        // A medium flick: 3 to 7 days; a fast one: two weeks or more.
+        assertTrue(runsOn(457f) in 3f..7f)
+        assertTrue(runsOn(1143f) >= 14f)
+        // By the square of the speed: twice as fast, four times as far.
+        assertEquals(4f, runsOn(600f) / runsOn(300f), 1e-3f)
+        // Landing on its stop, it starts at the finger's own speed (within the rounding to the stop).
+        val mid = MoonTravel.planFling(0f, 457f / dpPerDay, tl)!!
+        assertEquals(457f / dpPerDay, mid.velocity, 457f / dpPerDay * 0.25f)
         // Backwards (to the left in English) the same.
-        assertTrue(MoonTravel.planFling(0f, -500f / dpPerDay, tl)!!.target <= -6f)
+        assertTrue(MoonTravel.planFling(0f, -1143f / dpPerDay, tl)!!.target <= -14f)
     }
 }

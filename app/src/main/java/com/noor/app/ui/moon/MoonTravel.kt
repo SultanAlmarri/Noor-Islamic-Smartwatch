@@ -89,7 +89,7 @@ internal class MoonTravel(private val scope: CoroutineScope) {
     val stop: MoonTimeline.Stop? by derivedStateOf { timeline?.stopAt(position.toDouble()) }
     val atNow: Boolean by derivedStateOf { stop?.isNow ?: true }
 
-    private val limit: Float get() = (timeline?.days ?: 15).toFloat()
+    private val limit: Float get() = (timeline?.days ?: MoonTimeline.PAGE_DAYS).toFloat()
 
     fun start() { glide?.cancel(); touching = true; moving = true }
     fun dragBy(days: Float) { position = (position + days).coerceIn(-limit, limit) }
@@ -105,11 +105,12 @@ internal class MoonTravel(private val scope: CoroutineScope) {
      * (11 December 2026, the owner: "the scrolling is not that good ... I have to scroll my finger multiple times to get
      * to a certain place") Until then it slowed as Android's list fling does, whose reach grows far slower than the
      * finger's speed: a gentle flick (300 dp a second) carried the month under two days, a medium one (500 dp/s) four. It
-     * now slows exponentially, as iOS's scrolling does, so it goes on in proportion to the finger's speed (about
-     * [GLIDE_TAU] of a second's worth of it: a gentle flick some days, a brisk one two weeks or to the month's end), starts
-     * at the finger's own speed and ends exactly on the stop nearest where it would have ended: the slowing is made a
-     * little stronger or weaker for that, never the speed changed at the lift, so it never snaps. Towards the month's end
-     * it brakes harder to stop there, instead of running into it at full speed.
+     * now slows exponentially, starts at the finger's own speed and ends exactly on the stop nearest where it would have
+     * ended: the slowing is made a little stronger or weaker for that, never the speed changed at the lift, so it never
+     * snaps. Towards the window's end it brakes harder to stop there, instead of running into it at full speed.
+     * (Review the same evening: a slow lift must add little, so a finger can make small, precise moves.) How far it runs
+     * on grows with the square of the finger's speed ([GLIDE_K]): a slow lift (under 100 dp/s) a few hours, a medium
+     * flick (~450 dp/s) 3 to 7 days, a fast one (over 1 000 dp/s) two weeks or more.
      */
     fun fling(velocity: Float, pxPerDay: Float) {
         touching = false
@@ -117,7 +118,7 @@ internal class MoonTravel(private val scope: CoroutineScope) {
         val from = position
         val plan = planFling(from, velocity, t)
         if (abs(velocity * pxPerDay) < FLING_MIN_PX || plan == null) {
-            glideTo(t.stopAt((from + velocity * GLIDE_TAU).toDouble()).position.toFloat(), velocity); return
+            glideTo(t.stopAt((from + velocity * glideTau(velocity)).toDouble()).position.toFloat(), velocity); return
         }
         val target = plan.target
         val decay = exponentialDecay<Float>(frictionMultiplier = plan.friction, absVelocityThreshold = 0.05f)
@@ -195,15 +196,21 @@ internal class MoonTravel(private val scope: CoroutineScope) {
         /** Below this speed (px a second) a lift is not a fling: the thumb glides to the nearest stop. */
         const val FLING_MIN_PX = 50f
 
-        /** (11 December 2026) A fling carries the month on for this much of a second's worth of the finger's speed (iOS's scroll views ~0.5 s). */
-        const val GLIDE_TAU = 0.28f
+        /**
+         * (11 December 2026, review) A fling at v dp a second runs on v² / [GLIDE_K] dp of the drag (an exponential slowing
+         * whose time, v / [GLIDE_K] s, grows with the speed): 76 dp/s about 3 dp, 450 dp/s about 100 dp (4 days), 1 100
+         * dp/s about 600 dp (25 days).
+         */
+        const val GLIDE_K = 2000f
+        /** The time (s) in which a fling at [velocity] (days a second) slows by e: [GLIDE_K] in the drag's own dp. */
+        fun glideTau(velocity: Float): Float = abs(velocity) * MOON_DRAG_DP_PER_DAY / GLIDE_K
         /** The strongest and the weakest slowing a fling is given to end on its stop (s for the speed to fall by e). */
-        private const val TAU_MIN = 0.12f
-        private const val TAU_MAX = 0.7f
+        private const val TAU_MIN = 0.06f
+        private const val TAU_MAX = 1.2f
 
         /**
          * (11 December 2026) Where a finger lifted at [from] (days) moving at [velocity] (days a second) comes to rest, and
-         * how: on the stop nearest where an exponential slowing of [GLIDE_TAU] would end, starting at the finger's own
+         * how: on the stop nearest where an exponential slowing of [glideTau] would end, starting at the finger's own
          * speed, the slowing made as much stronger or weaker as it takes to end there exactly (within [TAU_MIN]..[TAU_MAX]
          * of a second; beyond that the start is made slower or faster). Null when the stop is not ahead (the nearest stop
          * is behind the finger, or where it is): a spring takes it there.
@@ -211,7 +218,7 @@ internal class MoonTravel(private val scope: CoroutineScope) {
         fun planFling(from: Float, velocity: Float, t: MoonTimeline): Fling? {
             val limit = t.days.toFloat()
             if (velocity == 0f || velocity.isNaN()) return null
-            val natural = from + velocity * GLIDE_TAU
+            val natural = from + velocity * glideTau(velocity)
             val target = t.stopAt(natural.toDouble()).position.toFloat().coerceIn(-limit, limit)
             val dist = target - from
             if (abs(dist) < 0.02f || (dist > 0f) != (velocity > 0f)) return null
@@ -251,7 +258,11 @@ internal object ScrubGeometry {
 }
 
 /** How far (dp) a finger moves on the large Moon for one day. */
-internal const val MOON_DRAG_DP_PER_DAY = 14f
+/**
+ * How far a finger drags the Moon for a day (it follows the finger one to one). (11 December 2026, review: 14 dp a day
+ * made a short, slow drag of 114 dp eight days: too coarse for a small, precise move; flings carry the long ones.)
+ */
+internal const val MOON_DRAG_DP_PER_DAY = 24f
 
 /**
  * Horizontal drags on the large Moon move [travel] (the thumb follows the finger: to the right is later in a
@@ -313,7 +324,7 @@ internal fun MoonScrubber(
     val measurer = rememberTextMeasurer()
     val pillStyle = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     val stop = travel.stop
-    val days = timeline?.days ?: 15
+    val days = timeline?.days ?: MoonTimeline.PAGE_DAYS
     val describeNow by rememberUpdatedState(describe)
     val offsetNow by rememberUpdatedState(offsetLabel)
     val a11y = if (stop != null) Modifier.semantics {
@@ -331,7 +342,7 @@ internal fun MoonScrubber(
             Modifier.fillMaxWidth().height(46.dp).then(a11y)
                 .pointerInput(travel, rtl) {
                     val e = edge.toPx()
-                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: 15, rtl)
+                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: MoonTimeline.PAGE_DAYS, rtl)
                     detectTapGestures { o ->
                         val t = travel.timeline ?: return@detectTapGestures
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -343,7 +354,7 @@ internal fun MoonScrubber(
                 }
                 .pointerInput(travel, rtl) {
                     val e = edge.toPx()
-                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: 15, rtl)
+                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: MoonTimeline.PAGE_DAYS, rtl)
                     detectHorizontalDragGestures(
                         onDragStart = { o -> travel.start(); travel.dragTo(daysAt(o.x)) },
                         onDragEnd = { travel.end() },
