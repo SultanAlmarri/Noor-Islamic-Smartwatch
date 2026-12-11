@@ -332,6 +332,9 @@ class WelcomeDesignTest {
             assertTrue("Nothing is looked for", shownForTests?.seeking == false)
             assertEquals("…and the place does not follow the phone", LocationMode.MANUAL, runBlocking { repo.current() }.locationMode)
             assertEquals(0, finished)
+            // (Bug hunt, 11 December 2026) The refusal is on record, as the location page's own refusals are: refused twice
+            // here, the page's "Use my current location" did nothing at its first touch.
+            assertTrue("The refusal is remembered", com.noor.app.ui.components.refusedBefore(app, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
         refusing = false
 

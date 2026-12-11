@@ -311,7 +311,14 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     val foreground = rememberSingleLauncher(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         // Allowed (precise or approximate: Minhad works with either): the place follows the phone, and is shown.
         // Refused: a city is chosen by hand.
-        if (result.values.any { it }) { vm.setLocationMode(LocationMode.AUTO); if (vm.locationServicesOn()) seeking = true else locationOff = true } else toCity()
+        if (result.values.any { it }) { vm.setLocationMode(LocationMode.AUTO); if (vm.locationServicesOn()) seeking = true else locationOff = true }
+        else {
+            // (Bug hunt, 11 December 2026) Remembered as every other location request does: refused twice here, Android
+            // no longer asks, and the location page's "Use my current location" then did nothing at its first touch
+            // (it opens Android's page for the app only once a refusal is on record, LocationScreen's HomePane).
+            com.noor.app.ui.components.markRefused(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+            toCity()
+        }
     }
     // Back from Android's location settings: switched on, the place is looked for as after allowing it; still off, the
     // same words stay (a city can still be chosen instead).

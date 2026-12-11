@@ -269,6 +269,12 @@ class WorldPlaces private constructor(
                     // (0.35 bug hunt) Turkish dotless i has no accent to take off: "Diyarbakır" typed on a Turkish
                     // keyboard never found "Diyarbakir". (Dotted capital İ folds to i through its accent, below.)
                     ch == 'ı' -> 'i'
+                    // (Bug hunt, 11 December 2026) Letters whose stroke is not an accent Unicode takes off either: "Tromso",
+                    // "Wroclaw" and "Lodz" typed on a plain keyboard found nothing offline (Tromsø, Wrocław, Łódź).
+                    ch == 'ø' || ch == 'Ø' -> 'o'
+                    ch == 'ł' || ch == 'Ł' -> 'l'
+                    ch == 'đ' || ch == 'Đ' -> 'd'
+                    ch == 'ħ' || ch == 'Ħ' -> 'h'
                     Character.isSurrogate(ch) -> ch
                     else -> {
                         val d = java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD)

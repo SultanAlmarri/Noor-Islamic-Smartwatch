@@ -38,6 +38,20 @@ class SearchFoldTest {
         assertEquals("einstellungen", WorldPlaces.fold("EINSTELLUNGEN"))
     }
 
+    /** (Bug hunt, 11 December 2026) Letters with a stroke, which Unicode does not take apart into a letter and an accent. */
+    @Test fun strokedLettersFoldToTheirPlainLetter() {
+        assertEquals("tromso", WorldPlaces.fold("Tromsø"))
+        assertEquals("lodz", WorldPlaces.fold("Łódź"))
+        assertEquals("wroclaw", WorldPlaces.fold("WROCŁAW"))
+        assertEquals("dakovo", WorldPlaces.fold("Đakovo"))
+        val world = java.util.zip.GZIPInputStream(File("../../shared/src/main/assets/gazetteer.bin").inputStream()).bufferedReader()
+            .useLines { WorldPlaces.of(com.noor.prayer.geo.Gazetteer.parse(it.toList().asSequence()).places) }
+        for ((typed, cc, name) in listOf(Triple("Tromso", "NO", "Tromsø"), Triple("Wroclaw", "PL", "Wrocław"), Triple("Lodz", "PL", "Łódź"))) {
+            val found = world.search(typed, 10)
+            assertTrue(found.any { it.countryCode == cc && it.name == name }, "$typed: ${found.map { it.name + "/" + it.countryCode }}")
+        }
+    }
+
     @Test fun aTurkishCityTypedOnATurkishKeyboardIsFound() {
         // (0.35) The offline list the apps ship: world.bin was removed; the gazetteer is what is searched offline.
         val world = java.util.zip.GZIPInputStream(File("../../shared/src/main/assets/gazetteer.bin").inputStream()).bufferedReader()
