@@ -247,3 +247,15 @@ section"; the player "horrible ... so choppy ... weird golden dots on the line .
   waited for the next minute: dust 20-26 s after its touch, now 0.2 s.
 - **At open**: once the first picture is on the map and its tiles are in, the rain's and the clouds' pictures at Now,
   over the view only, are fetched onto the phone (the layers most often chosen next).
+- **Open-Meteo's free calls** (found while measuring, 12 December 2026: a day of test openings from one address spent
+  its hour, and Open-Meteo refused everything, the app's own forecast too, for an hour, HTTP 429 with Retry-After 3600).
+  Its limits are for each connection (about 600 calls a minute, 5,000 an hour, 10,000 a day; a place a call, more for
+  more than ten values or two weeks). The map now keeps to its own share (`MapCallBudget`: 1,500 an hour, 4,000 a day,
+  kept across restarts), so the forecast always has the rest; asks for a grid only when a picture needs one (not at Now
+  on the clouds or the rain, not for the temperature drawn from tiles); asks for the air only for the dust and the air,
+  reusing the forecast's part already on the phone; a view grid of at most 120 places (`VIEW_POINTS`); any fresh grid on
+  the phone that holds the view is used, another opening's included. Refused (429): every request to the service waits
+  out its Retry-After, or a wait doubling from 5 s (`Backoff`); a wait of up to 20 s is sat out with the pill's line, a
+  longer one shows the last grid had for the place (or the still "busy" note) and the map asks again once allowed.
+  Cost, counted as Open-Meteo counts: before this round, an opening 64 calls and a tour of the layers some 1,700; midway
+  (the view grid with the air at open) 444 an opening; now 0 an opening, about 240 for a tour, 0 again within the hour.
