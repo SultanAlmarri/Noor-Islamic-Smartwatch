@@ -198,13 +198,16 @@ the notification, the window's flags and the screen before the first unlock are 
   after the figures as the eye reads.
 - **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds in the Adhan's
   last 8 seconds and stays with Done.
-  - One hadith only, Sahih al-Bukhari 614 (the owner: "it should just be one hadith"). Its chain line is small. Its whole
-    Arabic text is centred, with the du'a inside it larger and brighter so that it reads first.
+  - One hadith only, Sahih al-Bukhari 614 (the owner: "it should just be one hadith"). Its chain line is small (in other
+    languages under Muhsin Khan's own opening, "Narrated Jabir bin ʿAbdullah: Allah's Messenger (ﷺ) said,"). The
+    hadith's exact Arabic follows in three parts on their own lines: «مَنْ قَالَ حِينَ يَسْمَعُ النِّدَاءَ» small and
+    quiet, the du'a large in gold, «حَلَّتْ لَهُ شَفَاعَتِي يَوْمَ الْقِيَامَةِ» small and quiet.
   - In Arabic, only the reference «صحيح البخاري ٦١٤» follows. In every other language, the du'a's transliteration
-    (small, italic, shown at once), its meaning (Muhsin Khan) and "Sahih al-Bukhari 614" follow. Nothing opens or
+    (12 sp, italic, shown at once), its meaning (Muhsin Khan, 13 sp) and "Sahih al-Bukhari 614" follow. Nothing opens or
     expands. Muslim 384 stays in DUA_TIMES.md and on the Du'a page.
-  - The card is compact: it stands on the buttons, at most 36% of the screen's height, with the sky and the words in
-    sight above it. At large text sizes its words scroll inside it; it does not grow.
+  - The card stands on the buttons, at most half the screen's height, over the land down to just above the line under the edge (as in the owner's mock), every word in sight at the usual text size.
+    The prayer's name, time and place stay in sight above it: they move up and become smaller (to 45% at least) as it
+    comes. At large text sizes its words scroll inside it; it does not grow. Its glass is nearly opaque.
   - Once the Adhan has ended, the screen stays on a minute more while the du'a is there, each touch again. Then it
     behaves as before.
 - Debug only: `TestHookReceiver` ALARM (an alarm in a few seconds) and RING_SKY (the sky at another hour of

@@ -63,6 +63,7 @@ class RingDesignTest {
     private val problems = mutableListOf<String>()
     /** Each still's words' top, in dp (0.33 review: one anchor for every variant). */
     private val tops = mutableMapOf<String, Float>()
+    private val withDua = mutableSetOf<String>()
     private lateinit var h: RingShots
     private var type by mutableStateOf(RingType.Chosen)
 
@@ -135,6 +136,14 @@ class RingDesignTest {
         if (words == null || foot == null) { problems += "$name: the screen's parts were not found"; return }
         if (words.bottom > foot.top * RingSky.TEXT_FLOOR + 1f) problems += "$name: the words reach ${"%.2f".format(words.bottom / foot.top)} of the way down the sky (the light over the edge begins at ${RingSky.TEXT_FLOOR})"
         if (words.top < 0f) problems += "$name: the words are cut at the top"
+        // (0.37 review, the owner's mock) With the du'a's card, the words move up and become smaller to stay in sight
+        // above it: they stand clear of it, and are not held to the top anchor below.
+        val dua = nodes.firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "ring_dua" }?.boundsInRoot
+        if (dua != null) {
+            withDua += name
+            // (Once settled, on a phone held upright; lying down, the card rises over the words and they give way.)
+            if (!name.startsWith("motion_") && h.heightDp > h.widthDp && words.bottom > dua.top + 0.5f) problems += "$name: the words (${words.bottom / d} dp) reach under the du'a's card (${dua.top / d} dp)"
+        }
         tops[name] = words.top / d
         // (0.33 review) Never touching the status bar: the bar the renders give (32 dp, 24 lying down) and a clear gap under it.
         val bar = if (h.widthDp > h.heightDp) 24f else 32f
@@ -292,13 +301,13 @@ class RingDesignTest {
 
         // (0.33 review) One top anchor: every alarm of a size (with or without Snooze, by night or by day, ringing or
         // snoozed) puts its words' top at one height, and so does the Adhan with its ended screen and Shuruq: nothing
-        // moves when one becomes another. (An alarm and the Adhan are different pages, with different words, and the
+        // moves when one becomes another (0.37: but for an ended Adhan whose du'a is there, checked above instead). (An alarm and the Adhan are different pages, with different words, and the
         // alarm's stand higher, clear of the light over its taller controls; a name of the user's long enough to need
         // more lines rises with its own snoozed screen.)
         for (group in listOf(listOf("alarm_fajr_en", "alarm_no_snooze_en", "alarm_by_day_en", "snoozed_en"), listOf("alarm_named_en", "snoozed_named_en"),
                 listOf("adhan_fajr_en", "ended_fajr_en", "shuruq_en"), listOf("alarm_fajr_ar", "snoozed_ar"), listOf("adhan_fajr_ar", "ended_fajr_ar"),
                 listOf("tall_alarm_en", "tall_snoozed_en"), listOf("tall_adhan_en", "tall_ended_en"))) {
-            val at = group.associateWith { tops[it] }
+            val at = group.filter { it !in withDua }.associateWith { tops[it] }
             if (at.values.any { it == null } || at.values.filterNotNull().let { it.max() - it.min() } > 0.5f) problems += "the words' top differs between $at"
         }
         assertTrue("${problems.size} problems:\n" + problems.joinToString("\n"), problems.isEmpty())

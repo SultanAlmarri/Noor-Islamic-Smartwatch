@@ -35,7 +35,8 @@ import java.time.ZoneId
 /**
  * (0.37) The du'a after the Adhan in Arabic, with Arabic-Indic digits: (the 11 December review) the one hadith, Sahih
  * al-Bukhari 614, its chain and its whole text with the du'a in it, then only its reference «صحيح البخاري ٦١٤»: no second
- * hadith, no Latin spelling, nothing to open; compact, on the buttons; no Latin letter anywhere on the card; and (the 11 December review) the time the Adhan has left
+ * hadith, no Latin spelling, nothing to open; on the buttons, under half the screen, every word in sight without
+ * scrolling, the prayer's words in sight above it; no Latin letter anywhere on the card; and (the 11 December review) the time the Adhan has left
  * read in words, «بقي ١:٤٠», not as a minus that right to left stood after the figures.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -70,20 +71,23 @@ class RingDuaCardArabicTest {
         rule.onNodeWithTag("ring_dua_chain", useUnmergedTree = true).assert(hasText(bukhari.chainAr)).assert(hasText("عن النبي ﷺ", substring = true))
         rule.onNodeWithTag("ring_dua_text", useUnmergedTree = true).assert(hasText(DuaEvidence.adhanDua, substring = true)).assert(hasText(bukhari.arabic, substring = true))
         rule.onNode(bareText("من قال حين يسمع النداء"), useUnmergedTree = true).assertIsDisplayed()
-        rule.onNode(bareText("حلت له شفاعتي يوم القيامة"), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).performScrollTo().assert(hasText("صحيح البخاري ٦١٤"))
+        rule.onNode(bareText("حلت له شفاعتي يوم القيامة"), useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).assert(hasText("صحيح البخاري ٦١٤"))
         // One hadith, nothing else under it.
         assertTrue("no second hadith", rule.onAllNodes(bareText("مسلم"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue("no list of hadiths", rule.onAllNodes(bareText("من السنة"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue("no Latin spelling", rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.TestTag, "ring_dua_latin"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue("nothing to expand", rule.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Expand), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        // Compact: on the buttons, about a third of the screen at most.
+        // On the buttons, under half the screen; the prayer's words in sight above it; every word in sight without scrolling.
         val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
         val card = rule.onNodeWithTag("ring_dua").fetchSemanticsNode().boundsInRoot
         val done = rule.onNodeWithText("تم").fetchSemanticsNode().boundsInRoot
         assertTrue("the card ($card) stands above Done ($done)", card.bottom <= done.top)
-        assertTrue("the card (${card.height}) is no taller than about a third of the screen (${screen.height})", card.height <= screen.height * 0.39f)
-        assertTrue("the sky stays in sight above the card ($card)", card.top >= screen.height * 0.25f)
+        assertTrue("the card (${card.height}) is half the screen at most (${screen.height})", card.height <= screen.height * 0.51f)
+        val words = rule.onNodeWithTag("ring_words").fetchSemanticsNode().boundsInRoot
+        assertTrue("the prayer's words ($words) stay in sight above the card ($card)", words.height > 0f && words.bottom <= card.top && words.top >= 0f)
+        val last = rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue("every word in sight without scrolling", last.positionInRoot.y + last.size.height <= card.bottom)
         val latin = Regex("[A-Za-z]")
         val onCard = rule.onAllNodes(SemanticsMatcher("on the card") { true }, useUnmergedTree = true).fetchSemanticsNodes()
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }

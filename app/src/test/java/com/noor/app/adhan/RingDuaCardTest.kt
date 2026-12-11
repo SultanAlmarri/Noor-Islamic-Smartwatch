@@ -40,10 +40,11 @@ import java.time.ZoneId
 /**
  * (0.37) The du'a after the Adhan on the Adhan's ringing screen, in English: not while the Adhan plays, there in its last
  * seconds and once it has ended. (The 11 December review: compact, one hadith.) One hadith, Sahih al-Bukhari 614: its
- * chain's line and its whole Arabic text with the du'a in it, then the du'a's Latin spelling shown at once (nothing to
- * open), its meaning as the published translation gives it, and the reference. No second hadith, nothing to expand. The
- * card stands on the buttons, no taller than about a third of the screen, the sky above it in sight; at twice the text
- * size it does not grow, its words scroll inside it, read to the last. Never on an alarm's screen.
+ * translation's opening ("Narrated Jabir ... said,"), its chain's line and its whole Arabic text with the du'a in it,
+ * then the du'a's Latin spelling shown at once (nothing to open), its meaning as the published translation gives it,
+ * and the reference. No second hadith, nothing to expand. The card stands on the buttons, under half the screen, every
+ * word in sight without scrolling, the prayer's words in sight above it; at twice the text size it does not grow, its
+ * words scroll inside it, read to the last. Never on an alarm's screen.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -100,19 +101,24 @@ class RingDuaCardTest {
         assertTrue("no list of hadiths", rule.onAllNodesWithText("From the Sunnah", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue("nothing to expand", rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         rule.onNodeWithText("Done").assertIsDisplayed()
-        // Compact: on the buttons, about a third of the screen at most, the sky above it.
+        // On the buttons, under half the screen; the prayer's words in sight above it; every word in sight without scrolling.
         val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        fun compact(what: String) {
-            val card = rule.onNodeWithTag("ring_dua").fetchSemanticsNode().boundsInRoot
+        fun card() = rule.onNodeWithTag("ring_dua").fetchSemanticsNode().boundsInRoot
+        fun placed(what: String) {
+            val card = card()
             val done = rule.onNodeWithText("Done").fetchSemanticsNode().boundsInRoot
             assertTrue("$what: the card ($card) stands above Done ($done)", card.bottom <= done.top)
-            assertTrue("$what: the card (${card.height}) is no taller than about a third of the screen (${screen.height})", card.height <= screen.height * 0.39f)
-            assertTrue("$what: the sky stays in sight above the card ($card)", card.top >= screen.height * 0.25f)
+            assertTrue("$what: the card (${card.height}) is half the screen at most (${screen.height})", card.height <= screen.height * 0.51f)
         }
-        compact("at the usual text size")
+        placed("at the usual text size")
+        val words = rule.onNodeWithTag("ring_words").fetchSemanticsNode().boundsInRoot
+        assertTrue("the prayer's words ($words) stay in sight above the card (${card()})", words.height > 0f && words.bottom <= card().top && words.top >= 0f)
+        val last = rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).fetchSemanticsNode()
+        val lastFoot = last.positionInRoot.y + last.size.height
+        assertTrue("every word in sight without scrolling (the reference's foot $lastFoot, the card's ${card().bottom})", lastFoot <= card().bottom)
         // Twice the text size: the card does not grow; its words scroll inside it, to the last.
         textScale = 2f; rule.waitForIdle()
-        compact("at twice the text size")
+        placed("at twice the text size")
         rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         textScale = 1f; rule.waitForIdle()
         // An alarm's screen has none.

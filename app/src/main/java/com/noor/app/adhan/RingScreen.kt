@@ -217,7 +217,7 @@ internal object RingInk {
     val HideGlass = Color(0x2BFFFFFF)
     val HideEdge = Color(0x4DFFFFFF)
     /** (0.37) The du'a's card: the night's own glass, dark enough for its words over the brightest light of any hour. */
-    val Card = Color(0xDB070D18)
+    val Card = Color(0xF2070D18)
     val CardEdge = Color(0x29FFFFFF)
     /** (0.37) A section within the card (each hadith), and the transliteration's capsule. */
     val Section = Color(0x12FFFFFF)
@@ -481,7 +481,7 @@ internal fun RingScreen(
                 // (Measured, never placed: how much "Snoozed until" adds to an alarm's words when it has opened.)
                 if (ui.alarm) Box(Modifier.layoutId("caption").clearAndSetSemantics { }) { SnoozedCaption(wide) }
                 Box(Modifier.layoutId("foot").testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp)
+                    .padding(start = 24.dp, end = 24.dp, top = if (short) FOOT_TOP_SHORT else FOOT_TOP, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp)
                     .graphicsLayer {
                         // (0.37) The buttons settle in last, on the Earth that has come up under them.
                         val x = span(E_CONTROLS)
@@ -530,24 +530,39 @@ internal fun RingScreen(
             val duaM = measurables.firstOrNull { it.layoutId == "dua" }
             var dua: androidx.compose.ui.layout.Placeable? = null
             var duaY = 0
+            // (0.37 review, the owner's mock) With the du'a: the words stay in sight, drawn smaller ([DUA_WORDS_LEAST] at
+            // least) and moved up under the bar, and the card stands on the group of buttons, under half the screen
+            // ([DUA_MOST_PART]), every word of it in sight at the usual text size. Its words scroll inside it when they need
+            // more (the largest text); it does not grow. Where even the smallest words leave it too little room (a phone
+            // lying down), it rises over them and they give way.
+            var wordsK = 1f
+            var wordsY = y
             if (duaM != null) {
-                // (0.37 review: "compact ... the card must not cover the screen") It stands on the group of buttons, no
-                // taller than about a third of the screen ([DUA_MOST_PART]); the sky and the words stay in sight above it.
-                // Its words scroll inside it when they need more room (the largest text); it does not grow. Where even that
-                // leaves it too little room under the words (a phone lying down), it rises over them and they give way.
-                val below = (y + tall + DUA_GAP.roundToPx()).roundToInt()
-                val bottom = limbY - DUA_ABOVE_EDGE.roundToPx()
+                val gap = DUA_GAP.roundToPx()
+                // (Like the owner's mock: over the land, down to just above the line under the edge.)
+                val bottom = limbY + ((if (short) FOOT_TOP_SHORT else FOOT_TOP) - DUA_ABOVE_FOOT).roundToPx()
                 val most = (constraints.maxHeight * DUA_MOST_PART).roundToInt()
-                val room = bottom - below
+                val least = (words.height * fit * DUA_WORDS_LEAST).roundToInt()
+                val room = bottom - top.roundToInt() - gap - least
                 val cap = if (room >= DUA_LEAST.roundToPx()) minOf(room, most) else minOf(bottom - top.roundToInt(), maxOf(most, DUA_LEAST.roundToPx()))
                 val w = minOf(constraints.maxWidth - 2 * DUA_SIDE.roundToPx(), DUA_MOST_WIDE.roundToPx()).coerceAtLeast(0)
                 dua = duaM.measure(Constraints(minWidth = w, maxWidth = w, minHeight = 0, maxHeight = cap.coerceAtLeast(0)))
                 duaY = bottom - dua.height
-                duaCovers.floatValue = if (duaY < below) 1f else 0f
+                val covers = room < DUA_LEAST.roundToPx()
+                duaCovers.floatValue = if (covers) 1f else 0f
+                if (!covers) {
+                    // (As the card comes, the words go up and become smaller with it: one movement.)
+                    val k = ((duaY - gap - top) / (words.height * fit)).coerceIn(DUA_WORDS_LEAST, 1f)
+                    val d = duaIn.value.coerceIn(0f, 1f)
+                    val toY = if (y + words.height * fit * k <= duaY - gap) y.toFloat() else top
+                    wordsK = 1f + (k - 1f) * d
+                    wordsY = (y + (toY - y) * d).roundToInt()
+                }
             }
             layout(constraints.maxWidth, constraints.maxHeight) {
-                if (fit < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, y) { scaleX = fit; scaleY = fit; transformOrigin = TransformOrigin(0.5f, 0f) }
-                else words.place((constraints.maxWidth - words.width) / 2, y)
+                val wk = fit * wordsK
+                if (wk < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, wordsY) { scaleX = wk; scaleY = wk; transformOrigin = TransformOrigin(0.5f, 0f) }
+                else words.place((constraints.maxWidth - words.width) / 2, wordsY)
                 foot.place((constraints.maxWidth - foot.width) / 2, limbY)
                 dua?.place((constraints.maxWidth - dua.width) / 2, duaY)
             }
@@ -1062,11 +1077,16 @@ private const val BREATH = 5.2f
 private const val VOICE_WAVE = 5.6f
 /** (0.37) The du'a's card: its least height under the words before it takes their place, its gaps, its widest. */
 private val DUA_LEAST = 150.dp
-/** (0.37 review) The most of the screen's height the du'a's card takes: about its middle third. */
-private const val DUA_MOST_PART = 0.38f
-private val DUA_GAP = 18.dp
-private val DUA_ABOVE_EDGE = 14.dp
-private val DUA_SIDE = 18.dp
+/** (0.37 review) The most of the screen's height the du'a's card takes: half. */
+private const val DUA_MOST_PART = 0.5f
+/** (0.37 review) The least the words are drawn while the du'a's card is there, of their size (they stay in sight). */
+private const val DUA_WORDS_LEAST = 0.45f
+private val DUA_GAP = 8.dp
+/** (0.37 review) The air over the foot's first line (its top padding), and how much of it the du'a's card leaves free. */
+private val FOOT_TOP = 28.dp
+private val FOOT_TOP_SHORT = 20.dp
+private val DUA_ABOVE_FOOT = 8.dp
+private val DUA_SIDE = 10.dp
 private val DUA_MOST_WIDE = 560.dp
 /** (0.35) How far Stop's light reaches past its edge. */
 private val HALO_REACH = 32.dp
