@@ -1274,6 +1274,12 @@
     <string name="wx_map_clouds_forecast">Прогноз облачности</string>
     <string name="wx_map_clouds_by">Наблюдаемые облака: %1$s.</string>
     <string name="wx_map_base_credit">Карта: OpenFreeMap, © OpenMapTiles, © участники OpenStreetMap.</string>
+    <string name="wx_map_offline">Нет соединения. Карта показывает то, что есть.</string>
+    <string name="wx_map_busy">Служба погоды занята. Повторите через минуту.</string>
+    <string name="wx_map_world_credit">Температура, дождь и ветер: MET Norway.</string>
+    <string name="wx_map_forecast_elsewhere">в остальных местах прогноз</string>
+    <string name="wx_map_sources">Источники</string>
+    <string name="wx_map_base_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="wx_map_unit_mmh">мм/ч</string>
     <string name="wx_map_unit_inh">дюйм/ч</string>
     <string name="wx_map_unit_ug">мкг/м³</string>

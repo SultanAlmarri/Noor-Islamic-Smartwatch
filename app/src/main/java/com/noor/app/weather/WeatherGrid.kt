@@ -132,6 +132,31 @@ class WeatherGrid(
         }
     }
 
+    /** Whether the grid goes all the way round the Earth (its last column is its first again). */
+    val wholeWorld get() = east - west >= 360.0 - step - 1e-9
+
+    /**
+     * (Map round 15) A whole-world grid widened by at least [extra] degrees on each side, its columns repeated round the
+     * Earth, so that its picture still covers a view that runs past ±180°, or the world's copies side by side on a phone
+     * zoomed far out (the map draws a picture once, not on each copy of the world). Any other grid is itself.
+     */
+    fun widened(extra: Double): WeatherGrid {
+        if (!wholeWorld) return this
+        val add = ceil(extra / step - 1e-9).toInt(); val turn = cols - 1
+        val nc = cols + 2 * add
+        // (And a row more toward each pole where its rows stop short of the map's edge, ±85.05°, the last row's values
+        // repeated: the picture then reaches the map's top and bottom.)
+        val padS = if (south > -85.0511) 1 else 0; val padN = if (north < 85.0511) 1 else 0
+        val nr = rows + padS + padN
+        val nf = fields.mapValues { (_, v) ->
+            FloatArray(hours * nr * nc) { i ->
+                val t = i / (nr * nc); val r = ((i / nc) % nr - padS).coerceIn(0, rows - 1); val c = i % nc
+                v[t * rows * cols + r * cols + Math.floorMod(c - add, turn)]
+            }
+        }
+        return WeatherGrid(south - padS * step, west - add * step, step, nr, nc, time, nf, fetchedAt)
+    }
+
     fun windSpeed(lat: Double, lon: Double, hour: Float): Float =
         hypot(sample(Field.WIND_U, lat, lon, hour), sample(Field.WIND_V, lat, lon, hour))
 
@@ -159,6 +184,13 @@ class WeatherGrid(
              * terms, checked 10 December 2026): a view's grid stays well under a minute's worth.
              */
             const val MAX_POINTS = 300
+            /**
+             * (Map round 15) The whole world's grid, under every view (so no part of the world is ever without weather):
+             * 12° apart, 465 points (within a minute's share, [GridBudget.PER_MINUTE]), asked for once and kept for
+             * [WeatherGrids.keepFor] (six hours); the view's own, finer grid is laid over it close in.
+             */
+            const val WORLD_POINTS = 500
+            fun world(): Region = around(-85.0, -180.0, 85.0, 180.0, WORLD_POINTS)
             /** The lattice's spacings (degrees), finest first: never closer than about 10 km (docs/PRIVACY.md). */
             val STEPS = doubleArrayOf(0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.5, 9.0, 10.0, 12.0, 15.0, 18.0, 20.0)
             /** The margin fetched beyond each side of the view, as a share of the view (a small move needs nothing new). */
@@ -272,7 +304,7 @@ class WeatherGrids(private val context: Context) {
         // (Map round 13) Within Open-Meteo's free limits, counted here as it counts them (a point a call): past a minute's
         // share the fetch waits (the map keeps its picture meanwhile; a newer view cancels the wait); past an hour's share
         // nothing more is asked until it frees.
-        if (!GridBudget.take(FORECAST_HOST, r.points)) { Log.i(TAG, "grid: the hour's share of Open-Meteo is spent"); return@withLock null }
+        if (!GridBudget.take(FORECAST_HOST, r.points)) { Log.i(TAG, "grid: the hour's share of Open-Meteo is spent"); failure = com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED; return@withLock null }
         val airOk = air && GridBudget.take(AIR_HOST, r.points)
         withContext(Dispatchers.IO) {
             runCatching {
@@ -292,12 +324,21 @@ class WeatherGrids(private val context: Context) {
                 if ((context.applicationContext as? com.noor.app.NoorApplication)?.container?.settings?.current()?.realWeather == false) return@runCatching null
                 dir.mkdirs()
                 // (Only the latest few grids are kept on the phone.)
-                dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(KEEP_FILES - 1)?.forEach { it.delete() }
+                dir.listFiles()?.filterNot { it.name.startsWith(WeatherGrid.Region.world().key) }?.sortedByDescending { it.lastModified() }?.drop(KEEP_FILES - 1)?.forEach { it.delete() }
                 file.writeText(o.toString())
                 parsed(o, r)
-            }.onFailure { Log.i(TAG, "grid: ${it.message}") }.getOrNull()
-        }?.also { g -> memory[r.key] = g; trimMemory() }
+            }.onFailure {
+                Log.i(TAG, "grid: ${it.message}")
+                failure = if (it is HttpRefused) com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED else com.noor.app.ui.weather.map.MapTileLooks.Failure.OFFLINE
+            }.getOrNull()
+        }?.also { g -> memory[r.key] = g; trimMemory(); failure = null }
     }
+
+    /** (Map round 15) Why the last grid could not be had (the service refused, or no connection); null after one came. */
+    @Volatile var failure: com.noor.app.ui.weather.map.MapTileLooks.Failure? = null
+        private set
+
+    private class HttpRefused(code: Int) : java.io.IOException("HTTP $code")
 
     private fun trimMemory() { while (memory.size > 6) memory.remove(memory.keys.first()) }
 
@@ -315,7 +356,7 @@ class WeatherGrids(private val context: Context) {
         try {
             c.outputStream.use { it.write(form.toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
-            if (code !in 200..299) throw java.io.IOException("HTTP $code")
+            if (code !in 200..299) throw HttpRefused(code)
             val raw = c.inputStream
             val s = if (c.contentEncoding.equals("gzip", ignoreCase = true)) java.util.zip.GZIPInputStream(raw) else raw
             return s.bufferedReader().use { it.readText() }
@@ -327,7 +368,7 @@ class WeatherGrids(private val context: Context) {
         const val HOURS = 49
         const val KEEP_SECONDS = 3600L
         /** (Map round 13) The world's coarse grids (2° apart and more) change little in three hours: kept that long. */
-        fun keepFor(step: Double): Long = if (step >= 2.0) 3 * KEEP_SECONDS else KEEP_SECONDS
+        fun keepFor(step: Double): Long = if (step >= 10.0) 6 * KEEP_SECONDS else if (step >= 2.0) 3 * KEEP_SECONDS else KEEP_SECONDS
         const val KEEP_FILES = 16
         const val FORECAST_HOST = "api.open-meteo.com"
         const val AIR_HOST = "air-quality-api.open-meteo.com"
@@ -351,7 +392,8 @@ internal object GridBudget {
     @Synchronized internal fun tryTake(host: String, n: Int, nowMs: Long): Boolean? {
         val q = spent.getOrPut(host) { ArrayDeque() }
         while (q.isNotEmpty() && nowMs - q.first()[0] >= 3_600_000L) q.removeFirst()
-        if (q.sumOf { it[1] } + n > PER_HOUR) return false
+        // (Map round 15: more than a minute's share at once would have waited for ever: refused.)
+        if (n > PER_MINUTE || q.sumOf { it[1] } + n > PER_HOUR) return false
         if (q.filter { nowMs - it[0] < 60_000L }.sumOf { it[1] } + n > PER_MINUTE) return null
         q.addLast(longArrayOf(nowMs, n.toLong()))
         return true

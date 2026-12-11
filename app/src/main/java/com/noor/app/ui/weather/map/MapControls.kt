@@ -5,6 +5,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +49,8 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -106,8 +119,8 @@ internal val Panel = Color(0xF20E1728)
 internal val Edge = Color(0x26FFFFFF)
 internal val Soft = Color(0xB3FFFFFF)
 internal val Gold = Color(0xFFF1C878)
-private val Cream = Color(0xFFF1E1B8)
-private val Ink = Color(0xFF1B2B44)
+internal val Cream = Color(0xFFF1E1B8)
+internal val Ink = Color(0xFF1B2B44)
 private val SeenBlue = Color(0xFF6FB7FF)
 
 /** Test tags of the map's controls. */
@@ -115,7 +128,9 @@ internal object MapTags {
     const val CLOSE = "map-close"
     const val HERE = "map-here"
     const val LAYERS = "map-layers"
-    const val SHEET = "map-layer-sheet"
+    const val SWEEP = "map-loading-sweep"
+    const val STATUS = "map-status"
+    const val SOURCES = "map-sources"
     const val PLAY = "map-play"
     const val NOW = "map-now"
     const val BAR = "map-bar"
@@ -130,31 +145,174 @@ internal object MapTags {
  */
 internal fun Modifier.keepsTouches(): Modifier = pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
 
-/** Close, the layer button, back to the place. */
+/**
+ * (Map round 15, the owner, 11 December 2026: "the fact that I have to click twice to change the weather displayed setting
+ * on the map ... make it look cleaner".) The top of the map: close, and every layer at once in one segmented control of
+ * glass, each its sign and its short name; one touch shows a layer. The white pill behind the layer shown slides to the
+ * one touched (a spring), and sweeps with light while that layer's weather is on its way ([loading]).
+ */
 @Composable
-internal fun MapTopBar(layer: MapLayer, onClose: () -> Unit, onLayers: () -> Unit, onHere: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun MapTopBar(layer: MapLayer, loading: Boolean, motion: Boolean, onClose: () -> Unit, onPick: (MapLayer) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 14.dp, end = 14.dp, top = TOP_GAP, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton(stringResource(R.string.wx_map_close), onClose, Modifier.testTag(MapTags.CLOSE)) { drawClose(it) }
-        Spacer(Modifier.weight(1f))
-        // (One button for the layers, named for the one shown: the six tabs under the map are gone.)
-        val desc = stringResource(R.string.wx_map_layers)
-        Row(Modifier.testTag(MapTags.LAYERS).heightIn(min = 48.dp).clip(CircleShape).background(Panel).border(0.75.dp, Edge, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = desc, onClick = onLayers).semantics { contentDescription = desc }
-            .padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(18.dp)) { drawLayers(Color.White) }
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(layer.label), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1)
-            Spacer(Modifier.width(6.dp))
-            Canvas(Modifier.size(10.dp)) {
-                val s = size.minDimension
-                drawLine(Soft, Offset(s * 0.1f, s * 0.3f), Offset(s * 0.5f, s * 0.7f), 1.8.dp.toPx(), StrokeCap.Round)
-                drawLine(Soft, Offset(s * 0.5f, s * 0.7f), Offset(s * 0.9f, s * 0.3f), 1.8.dp.toPx(), StrokeCap.Round)
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        RoundButton(stringResource(R.string.wx_map_here), onHere, Modifier.testTag(MapTags.HERE)) { drawTarget(it) }
+        Spacer(Modifier.width(10.dp))
+        MapLayerPicker(layer, loading, motion, onPick, Modifier.weight(1f))
     }
 }
+
+/** The layers side by side ([MapTopBar]); in Arabic from the right, as the row. */
+@Composable
+internal fun MapLayerPicker(current: MapLayer, loading: Boolean, motion: Boolean, onPick: (MapLayer) -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(18.dp)
+    val layers = MapLayer.entries
+    val haptics = LocalHapticFeedback.current
+    BoxWithConstraints(modifier.height(PICKER_H).testTag(MapTags.LAYERS).mapGlass(shape).keepsTouches().padding(3.dp)) {
+        val seg = maxWidth / layers.size
+        val target = seg * layers.indexOf(current)
+        val x by androidx.compose.animation.core.animateDpAsState(target,
+            if (motion) androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 520f) else androidx.compose.animation.core.snap(), label = "pill")
+        val sweep = if (loading && motion) rememberInfiniteTransition(label = "pill-sweep")
+            .animateFloat(-0.6f, 1.6f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "sweep") else null
+        // The pill: white glass behind the layer shown; light runs across it while its weather comes.
+        Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(seg).fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(Color.White)
+            .drawWithContent {
+                drawContent()
+                val s = sweep?.value ?: return@drawWithContent
+                val w = size.width; val cx = w * s
+                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Gold.copy(alpha = 0.55f), Color.Transparent), cx - w * 0.45f, cx + w * 0.45f))
+            })
+        Row(Modifier.fillMaxSize()) {
+            layers.forEach { l ->
+                val on = l == current
+                val fg by androidx.compose.animation.animateColorAsState(if (on) Ink else Color.White.copy(alpha = 0.86f),
+                    if (motion) tween(220) else snap(), label = "fg")
+                val label = stringResource(l.short)
+                Column(Modifier.weight(1f).fillMaxHeight().testTag(MapTags.layer(l))
+                    .semantics { selected = on; contentDescription = label }
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
+                        if (!on) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onPick(l) }
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Canvas(Modifier.size(18.dp)) { drawLayerSign(l, fg) }
+                    Spacer(Modifier.height(3.dp))
+                    androidx.compose.foundation.text.BasicText(label, Modifier.padding(horizontal = 2.dp),
+                        style = TextStyle(fontSize = 11.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+                        color = { fg }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.5.sp, maxFontSize = 11.5.sp, stepSize = 0.5.sp))
+                }
+            }
+        }
+    }
+}
+
+/** The picker's height: a sign and a short name, 48 dp and more to the touch. */
+internal val PICKER_H = 54.dp
+/** The room between the status bar and the controls. */
+internal val TOP_GAP = 12.dp
+
+/** The map's glass: a deep blue, lit a little from above, its edge brighter at the top. */
+internal fun Modifier.mapGlass(shape: androidx.compose.ui.graphics.Shape): Modifier = this.clip(shape)
+    .background(Brush.verticalGradient(listOf(Color(0xEB1A2740), Color(0xEB0E1728))))
+    .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x47FFFFFF), Color(0x12FFFFFF))), shape)
+
+/** Back to the place: a disc above the card's end (where the thumb is). */
+@Composable
+internal fun HereButton(onHere: () -> Unit, modifier: Modifier = Modifier) =
+    RoundButton(stringResource(R.string.wx_map_here), onHere, modifier.testTag(MapTags.HERE)) { drawTarget(it) }
+
+/** What the map says over itself: its weather on the way, or why it cannot come. */
+enum class MapStatus { LOADING, OFFLINE, BUSY }
+
+/**
+ * (Map round 15, the owner: "The loading should be displayed a lot better ... maybe a loading animation.") While a layer's
+ * weather is on its way the map is never left blank and still: the last picture stays, a soft band of light sweeps slowly
+ * across the whole map (from the right in Arabic), and a small capsule under the layers says so; it says instead when
+ * there is no connection or the service refused, and goes once the weather is in. Nothing moves when the phone's
+ * animations are off ([motion]).
+ */
+@Composable
+internal fun BoxScope.MapLoading(status: MapStatus?, motion: Boolean, topPad: androidx.compose.ui.unit.Dp) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    AnimatedVisibility(status == MapStatus.LOADING && motion, Modifier.matchParentSize(), enter = fadeIn(tween(400)), exit = fadeOut(tween(500))) {
+        val t = rememberInfiniteTransition(label = "map-sweep").animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = androidx.compose.animation.core.FastOutSlowInEasing)), label = "t")
+        Box(Modifier.fillMaxSize().testTag(MapTags.SWEEP).drawBehind {
+            val w = size.width; val h = size.height
+            val p = if (rtl) 1f - t.value else t.value
+            val cx = -w * 0.5f + p * w * 2f
+            // (A band some half the screen wide, leaning as light through a window, faint enough to read the map through.)
+            drawRect(Brush.linearGradient(listOf(Color.Transparent, Color(0x26BFD9FF), Color(0x4DFFFFFF), Color(0x26BFD9FF), Color.Transparent),
+                start = Offset(cx - w * 0.4f, 0f), end = Offset(cx + w * 0.4f, h * 0.3f)))
+            // (Its bright edge: a thin line of gold leading the light.)
+            drawRect(Brush.linearGradient(listOf(Color.Transparent, Gold.copy(alpha = 0.22f), Color.Transparent),
+                start = Offset(cx + w * 0.02f, 0f), end = Offset(cx + w * 0.1f, h * 0.3f)))
+        })
+    }
+    AnimatedVisibility(status != null, Modifier.align(Alignment.TopCenter).padding(top = topPad),
+        enter = fadeIn(tween(220)) + slideInVertically(if (motion) spring(dampingRatio = 0.7f, stiffness = 420f) else snap()) { -it / 2 },
+        exit = fadeOut(tween(260))) {
+        val s = status ?: MapStatus.LOADING
+        val text = stringResource(when (s) { MapStatus.LOADING -> R.string.wx_map_loading; MapStatus.OFFLINE -> R.string.wx_map_offline; MapStatus.BUSY -> R.string.wx_map_busy })
+        val shine = if (s == MapStatus.LOADING && motion) rememberInfiniteTransition(label = "shine")
+            .animateFloat(-0.5f, 1.5f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "x") else null
+        Row(Modifier.testTag(MapTags.STATUS).padding(horizontal = 24.dp).mapGlass(CircleShape).semantics { contentDescription = text }
+            .drawWithContent {
+                drawContent()
+                val p = shine?.value ?: return@drawWithContent
+                val cx = size.width * (if (rtl) 1f - p else p)
+                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x33FFFFFF), Color.Transparent), cx - size.width * 0.25f, cx + size.width * 0.25f))
+            }
+            .padding(start = 14.dp, end = 16.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (s == MapStatus.LOADING) {
+                val pulse = if (motion) rememberInfiniteTransition(label = "dot").animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "a") else null
+                Box(Modifier.size(8.dp).graphicsLayer { alpha = pulse?.value ?: 1f }.clip(CircleShape).background(Gold))
+            } else Canvas(Modifier.size(14.dp)) { drawCloudOff(Color.White) }
+            Spacer(Modifier.width(8.dp))
+            Text(text, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 2)
+        }
+    }
+}
+
+/** The sign of a layer, drawn in [c] (the same weight as the map's other signs). */
+internal fun DrawScope.drawLayerSign(l: MapLayer, c: Color) {
+    val s = size.minDimension; val w = 1.7.dp.toPx()
+    val st = Stroke(w, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+    when (l) {
+        MapLayer.RAIN -> drawPath(Path().apply {
+            moveTo(s * 0.5f, s * 0.08f); cubicTo(s * 0.62f, s * 0.3f, s * 0.84f, s * 0.48f, s * 0.84f, s * 0.64f)
+            cubicTo(s * 0.84f, s * 0.84f, s * 0.68f, s * 0.95f, s * 0.5f, s * 0.95f); cubicTo(s * 0.32f, s * 0.95f, s * 0.16f, s * 0.84f, s * 0.16f, s * 0.64f)
+            cubicTo(s * 0.16f, s * 0.48f, s * 0.38f, s * 0.3f, s * 0.5f, s * 0.08f); close() }, c, style = st)
+        MapLayer.TEMP -> {
+            drawRoundRect(c, Offset(s * 0.38f, s * 0.05f), Size(s * 0.24f, s * 0.6f), CornerRadius(s * 0.12f), style = st)
+            drawCircle(c, s * 0.2f, Offset(s * 0.5f, s * 0.76f))
+            drawLine(c, Offset(s * 0.5f, s * 0.35f), Offset(s * 0.5f, s * 0.7f), w * 1.3f, StrokeCap.Round)
+        }
+        MapLayer.WIND -> {
+            drawPath(Path().apply { moveTo(s * 0.06f, s * 0.36f); lineTo(s * 0.66f, s * 0.36f); cubicTo(s * 0.92f, s * 0.36f, s * 0.92f, s * 0.06f, s * 0.68f, s * 0.08f) }, c, style = st)
+            drawPath(Path().apply { moveTo(s * 0.06f, s * 0.58f); lineTo(s * 0.8f, s * 0.58f); cubicTo(s * 1.0f, s * 0.58f, s * 1.0f, s * 0.9f, s * 0.76f, s * 0.88f) }, c, style = st)
+            drawLine(c, Offset(s * 0.06f, s * 0.8f), Offset(s * 0.46f, s * 0.8f), w, StrokeCap.Round)
+        }
+        MapLayer.CLOUDS -> drawPath(Path().apply {
+            moveTo(s * 0.26f, s * 0.8f); cubicTo(s * 0.04f, s * 0.8f, s * 0.04f, s * 0.5f, s * 0.26f, s * 0.5f)
+            cubicTo(s * 0.28f, s * 0.24f, s * 0.62f, s * 0.18f, s * 0.7f, s * 0.42f); cubicTo(s * 0.96f, s * 0.4f, s * 1.0f, s * 0.8f, s * 0.74f, s * 0.8f); close() }, c, style = st)
+        MapLayer.DUST -> {
+            for ((k, y) in listOf(0.28f, 0.52f, 0.76f).withIndex()) drawLine(c, Offset(s * (0.08f + k * 0.1f), s * y), Offset(s * (0.62f + k * 0.08f), s * y), w, StrokeCap.Round)
+            drawCircle(c, w * 0.8f, Offset(s * 0.86f, s * 0.28f)); drawCircle(c, w * 0.8f, Offset(s * 0.9f, s * 0.6f)); drawCircle(c, w * 0.8f, Offset(s * 0.2f, s * 0.92f))
+        }
+        MapLayer.AIR -> {
+            drawArc(c, 150f, 240f, false, Offset(s * 0.08f, s * 0.12f), Size(s * 0.84f, s * 0.84f), style = st)
+            drawLine(c, Offset(s * 0.5f, s * 0.54f), Offset(s * 0.7f, s * 0.32f), w * 1.2f, StrokeCap.Round)
+            drawCircle(c, w * 1.1f, Offset(s * 0.5f, s * 0.54f))
+        }
+    }
+}
+
+/** A cloud crossed out: no connection, or the service refused. */
+internal fun DrawScope.drawCloudOff(c: Color) {
+    drawLayerSign(MapLayer.CLOUDS, c)
+    val s = size.minDimension
+    drawLine(c, Offset(s * 0.1f, s * 0.08f), Offset(s * 0.9f, s * 0.92f), 1.7.dp.toPx(), StrokeCap.Round)
+}
+
 
 /** What the bottom card says about the moment shown. */
 internal class MapMoment(
@@ -178,14 +336,14 @@ internal fun MapBottomCard(
     dayMarks: List<Pair<Long, String>>, legend: @Composable () -> Unit, credits: String,
     onPlay: () -> Unit, onNow: () -> Unit, onPick: (Int) -> Unit, modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(26.dp)
-    Column(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 10.dp).padding(bottom = 8.dp)
-        .testTag(MapTags.CARD).clip(shape).background(Panel).border(0.75.dp, Edge, shape).keepsTouches()
+    val shape = RoundedCornerShape(24.dp)
+    Column(modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 8.dp)
+        .testTag(MapTags.CARD).mapGlass(shape).keepsTouches()
         .padding(top = 12.dp, bottom = 10.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(moment.title, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Color.White, maxLines = 1)
-                Text(moment.subtitle, style = TextStyle(fontSize = 13.sp).merge(Tabular), color = if (moment.prayer) Gold else Soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(moment.subtitle, style = TextStyle(fontSize = 13.sp).merge(Tabular), color = if (moment.prayer) Gold else Soft, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (index != timeline.nowIndex) {
                 NowChip(onNow)
@@ -207,7 +365,38 @@ internal fun MapBottomCard(
         }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.padding(horizontal = 16.dp)) { legend() }
-        Text(credits, style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp), color = Color(0x80FFFFFF), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
+        MapSources(credits)
+    }
+}
+
+/**
+ * (Map round 15: the card's credits, a long grey paragraph, made one line.) "Sources" and the map's own notice, which its
+ * licence asks to be shown; a touch opens every source in the card (no link leaves the app), another closes them.
+ */
+@Composable
+internal fun MapSources(credits: String) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val label = stringResource(R.string.wx_map_sources)
+    Column(Modifier.fillMaxWidth().testTag(MapTags.SOURCES)
+        .clickable(onClickLabel = label, role = Role.Button) { open = !open }
+        .semantics { stateDescription = if (open) credits else label }
+        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp).heightIn(min = 32.dp), verticalArrangement = Arrangement.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xB3FFFFFF), maxLines = 1)
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "chev")
+            Canvas(Modifier.padding(start = 3.dp).size(10.dp).graphicsLayer { rotationZ = turn }) {
+                val w = size.width; val st = 1.3.dp.toPx()
+                drawLine(Color(0xB3FFFFFF), Offset(w * 0.15f, w * 0.35f), Offset(w * 0.5f, w * 0.7f), st, StrokeCap.Round)
+                drawLine(Color(0xB3FFFFFF), Offset(w * 0.5f, w * 0.7f), Offset(w * 0.85f, w * 0.35f), st, StrokeCap.Round)
+            }
+            Spacer(Modifier.width(10.dp))
+            if (!open) Text(stringResource(R.string.wx_map_base_short), style = TextStyle(fontSize = 10.5.sp), color = Color(0x80FFFFFF),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        }
+        androidx.compose.animation.AnimatedVisibility(open, enter = androidx.compose.animation.expandVertically() + fadeIn(),
+            exit = androidx.compose.animation.shrinkVertically() + fadeOut()) {
+            Text(credits, style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp), color = Color(0x99FFFFFF), modifier = Modifier.padding(top = 4.dp))
+        }
     }
 }
 
@@ -289,44 +478,10 @@ internal fun MapTimeBar(timeline: MapTimeline, index: Int, seenWord: String?, pr
     }
 }
 
-/**
- * The layers, as a sheet over the map (the button at the top opens it): each its colours, its name, and what it shows,
- * seen and forecast or forecast only. A touch picks one and closes the sheet; a touch beside it, or Back, closes it.
- */
-@Composable
-internal fun BoxScope.MapLayerSheet(open: Boolean, current: MapLayer, seen: Set<MapLayer>, onPick: (MapLayer) -> Unit, onDismiss: () -> Unit) {
-    AnimatedVisibility(open, Modifier.matchParentSize(), enter = fadeIn(), exit = fadeOut()) {
-        Box(Modifier.fillMaxSize().background(Color(0x73000000))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = stringResource(R.string.wx_map_close), onClick = onDismiss))
-    }
-    AnimatedVisibility(open, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-        val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        // (Each tile's colours run as its key's do: from the right in Arabic.)
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        Column(Modifier.fillMaxWidth().testTag(MapTags.SHEET).clip(shape).background(Color(0xFA0E1728)).border(0.75.dp, Edge, shape).keepsTouches()
-            .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 14.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 36.dp, height = 4.dp).clip(CircleShape).background(Color(0x40FFFFFF)))
-            Text(stringResource(R.string.wx_map_layers), style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold), color = Color.White,
-                modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 12.dp))
-            MapLayer.entries.chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { l ->
-                        val on = l == current
-                        val tileShape = RoundedCornerShape(16.dp)
-                        Column(Modifier.weight(1f).heightIn(min = 76.dp).testTag(MapTags.layer(l)).clip(tileShape)
-                            .background(if (on) Color(0x26F1E1B8) else Color(0x12FFFFFF)).border(if (on) 1.5.dp else 0.75.dp, if (on) Cream else Edge, tileShape)
-                            .semantics { selected = on }
-                            .clickable(role = Role.RadioButton) { onPick(l) }.padding(horizontal = 10.dp, vertical = 10.dp)) {
-                            Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(Brush.horizontalGradient(keyTicks(l).map { Color(l.color(it) or (0xFF shl 24)) }.let { if (rtl) it.reversed() else it })))
-                            Spacer(Modifier.height(8.dp))
-                            Text(stringResource(l.label), style = TextStyle(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold), color = if (on) Cream else Color.White, maxLines = 2)
-                            Text(stringResource(if (l in seen) R.string.wx_map_seen_and_forecast else R.string.wx_map_forecast), style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp), color = Soft, maxLines = 2)
-                        }
-                    }
-                }
-            }
-        }
-    }
+/** A layer's short name, for the picker. */
+internal val MapLayer.short: Int get() = when (this) {
+    MapLayer.RAIN -> R.string.wx_map_l_rain; MapLayer.TEMP -> R.string.wx_map_l_temp; MapLayer.WIND -> R.string.wx_map_l_wind
+    MapLayer.CLOUDS -> R.string.wx_map_l_clouds; MapLayer.DUST -> R.string.wx_map_l_dust; MapLayer.AIR -> R.string.wx_map_l_air
 }
 
 /** (Round 12) Back to Now: shown whenever the map is away from it. 48 dp tall to the touch. */
@@ -509,7 +664,7 @@ internal fun MapReadout(g: WeatherGrid, lat: Double, lon: Double, hour: Float, c
 @Composable
 internal fun RoundButton(desc: String, onClick: () -> Unit, modifier: Modifier = Modifier, light: Boolean = false, draw: DrawScope.(Color) -> Unit) {
     val fg = if (light) Ink else Color.White
-    Box(modifier.size(48.dp).clip(CircleShape).background(if (light) Cream else Panel).border(0.75.dp, if (light) Color.Transparent else Edge, CircleShape)
+    Box(modifier.size(48.dp).then(if (light) Modifier.clip(CircleShape).background(Cream) else Modifier.mapGlass(CircleShape))
         .clickable(role = Role.Button, onClickLabel = desc, onClick = onClick).semantics { contentDescription = desc }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(18.dp)) { draw(fg) }
     }

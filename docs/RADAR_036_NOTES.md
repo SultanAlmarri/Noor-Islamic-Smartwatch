@@ -118,3 +118,49 @@ once with a finger's movement and checks it answered (and shows the old panel lo
 So: close, one layer button (the layer's name; it opens a sheet of the six, each with its colours and "Seen and
 forecast" or "Forecast"), back to the place; and one floating card: the moment and what the picture is, the value at
 the user's place, play, the slim time bar with Now, a thin key, and the credits.
+
+## Round 15 (11 December 2026): the whole world, one touch per layer, and a loading that shows itself
+
+The owner, 11 December: "It still doesn't load the whole world. When I click on a specific weather setting, I should be
+able to see the entire world with that weather setting ... the fact that I have to click twice to change the weather
+displayed setting ... make it run very fast and very smooth ... The loading should be displayed a lot better."
+
+What was wrong:
+- **No weather over the whole world** (every layer, zoomed out): a view of the whole world asked for a grid whose rows
+  reached the poles (−90° and 90°, the lattice in `WeatherGrid.Region.around`); `MapLayer.colours` laid the picture's
+  rows from `mercY(south)` to `mercY(north)`, infinite at the poles, so every row was NaN and the picture wholly clear.
+  Now the picture stops at the map's edge (`MapLayer.southOf`/`northOf`, ±85.05°).
+- **Rain at Now** showed only the satellite's disc (or a radar's box); elsewhere nothing.
+- **The base map's tiles** waited behind the pictures seen: all 13 frames were loaded at once, and OkHttp's 64 requests
+  were taken by them (the dark band in the first "before" picture). Now only the frame shown and the next two load, and
+  the dispatcher allows 128 (16 a host).
+- **A world grid could wait for ever**: `GridBudget.take` waited for a minute's share that a grid of more points than
+  a minute allows never gets. Now such a grid is refused, and the world's grid is 12° apart (465 points, under 540).
+- **Pictures took five seconds to paint** on the emulator: the colour of each pixel was read from a list of boxed
+  pairs, and the blur called a lambda per pixel. Now plain arrays: 5.1 s → 0.14 s for a world picture.
+
+What changed:
+- **Temperature, wind and rain** come from MET Norway's world forecast tiles (`tiles.yr.no`, `WorldTiles`): numbers
+  coded as colours, redrawn on the phone in the map's colours (`MapTileLooks.worldPixels`). The whole world at every
+  zoom, only what is on screen fetched, no Open-Meteo calls. Terms: client.yr-maps.met.no/termsofservice (no
+  registration, CC BY 4.0, `User-Agent: Minhad/<version> minhad.app@gmail.com`, under 80 requests a second). The
+  service calls itself beta: its address is one constant (`WorldTiles.BASE`), and if its list or its tiles are refused
+  these layers are drawn from Open-Meteo's grid as before.
+- **Clouds, dust and air** (forecast) are drawn from a grid of the whole world (`Region.world()`, asked once with the
+  air's fields and kept six hours), widened round the Earth (`WeatherGrid.widened`), with the view's finer grid laid
+  over it close in.
+- **Rain seen** keeps its source; around the satellite's disc (or the radar's box) the world forecast's rain is drawn,
+  masked where the rain seen is, and the card says "forecast elsewhere".
+- **Controls**: close and the six layers side by side in one glass bar (a sign and a short name each, one touch, a
+  white pill that springs to the layer chosen); back to the place above the card's end; the card's credits one line
+  ("Sources", which opens them all in the card). Arabic mirrors all of it.
+- **Loading**: the last picture stays until the new one is in, then the two cross-fade (`MapCanvas`, on MapLibre's
+  render thread); while the weather comes a soft band of light sweeps across the map, the chosen layer's pill shimmers,
+  and a capsule under the layers says so, or says "No connection" or "The weather service is busy". Nothing moves when
+  the phone's animations are off.
+- The city's name no longer lies under the place's dot (an unseen symbol over it, placed first).
+
+Tests: `MapControlsTouchTest` (one touch per layer, English and Arabic; the loading's sweep and capsule; the sources),
+`MapGridViewTest.everyLayerCoversTheWholeWorldZoomedOut` (no clear pixel on any layer, the old pole lattice kept as a
+case), `MapWorldTilesTest` and `WorldTilesParseTest` (reading the tiles, the rain kept apart, the list of hours, the
+User-Agent).

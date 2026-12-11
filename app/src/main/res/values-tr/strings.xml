@@ -1217,6 +1217,12 @@
     <string name="wx_map_clouds_forecast">Bulut tahmini</string>
     <string name="wx_map_clouds_by">Gözlenen bulutlar: %1$s.</string>
     <string name="wx_map_base_credit">Harita: OpenFreeMap, © OpenMapTiles, © OpenStreetMap katkıda bulunanları.</string>
+    <string name="wx_map_offline">Bağlantı yok. Harita elindekini gösteriyor.</string>
+    <string name="wx_map_busy">Hava durumu hizmeti meşgul. Bir dakika sonra yeniden deneyin.</string>
+    <string name="wx_map_world_credit">Sıcaklık, yağmur ve rüzgâr: MET Norway.</string>
+    <string name="wx_map_forecast_elsewhere">başka yerlerde tahmin</string>
+    <string name="wx_map_sources">Kaynaklar</string>
+    <string name="wx_map_base_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="wx_map_unit_mmh">mm/sa</string>
     <string name="wx_map_unit_inh">inç/sa</string>
     <string name="wx_map_unit_ug">µg/m³</string>

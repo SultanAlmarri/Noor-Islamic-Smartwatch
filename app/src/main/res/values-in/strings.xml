@@ -1246,6 +1246,12 @@
     <string name="wx_map_clouds_forecast">Prakiraan awan</string>
     <string name="wx_map_clouds_by">Awan terpantau: %1$s.</string>
     <string name="wx_map_base_credit">Peta: OpenFreeMap, © OpenMapTiles, © kontributor OpenStreetMap.</string>
+    <string name="wx_map_offline">Tidak ada koneksi. Peta menampilkan yang dimilikinya.</string>
+    <string name="wx_map_busy">Layanan cuaca sedang sibuk. Coba lagi dalam satu menit.</string>
+    <string name="wx_map_world_credit">Suhu, hujan, dan angin: MET Norway.</string>
+    <string name="wx_map_forecast_elsewhere">prakiraan di tempat lain</string>
+    <string name="wx_map_sources">Sumber</string>
+    <string name="wx_map_base_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="wx_map_unit_mmh">mm/jam</string>
     <string name="wx_map_unit_inh">inci/jam</string>
     <string name="wx_map_unit_ug">µg/m³</string>

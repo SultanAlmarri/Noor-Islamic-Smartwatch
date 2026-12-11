@@ -125,13 +125,21 @@ object RadarSources {
         null
     }
 
+    /** (Map round 15) The world forecast's rain drawn around [s]'s rain seen: outside its disc or its box. */
+    internal fun outside(s: Wms): MapTileLooks.Look? = when (s.look) {
+        MapTileLooks.Look.HSAF_RAIN -> MapTileLooks.Look.YR_RAIN_NOT_FES
+        MapTileLooks.Look.HSAF_RAIN_IODC -> MapTileLooks.Look.YR_RAIN_NOT_IODC
+        null -> if (s.west < -130) MapTileLooks.Look.YR_RAIN_NOT_CA else MapTileLooks.Look.YR_RAIN_NOT_US
+        else -> null
+    }
+
     /** The radar of [s] at [now]: its pictures of the last [Wms.window], at most [MAX_FRAMES], evenly thinned. */
     internal fun radar(s: Wms, all: List<Instant>, now: Instant): Radar? {
         val recent = all.filter { !it.isAfter(now) && !it.isBefore(now.minus(s.window)) }.sorted()
         if (recent.isEmpty()) return null
         val kept = if (recent.size <= MAX_FRAMES) recent
             else (0 until MAX_FRAMES).map { recent[(it * (recent.size - 1) / (MAX_FRAMES - 1f)).toInt()] }.distinct()
-        return Radar(kept.map { Radar.Frame(it.epochSecond, s.tiles(it)) }, s.maxZoom, s.credit, kind = s.kind, scale = s.scale)
+        return Radar(kept.map { Radar.Frame(it.epochSecond, s.tiles(it)) }, s.maxZoom, s.credit, kind = s.kind, scale = s.scale, outside = outside(s))
     }
 
     /**

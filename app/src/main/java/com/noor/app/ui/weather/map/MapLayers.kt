@@ -45,7 +45,8 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
     DUST(R.string.wx_ins_dust, Field.DUST, listOf(
         // (Round 10) Continuous from clean air up: with clean air drawn clear, a clean patch among dusty air showed the dark
         // map through it as a black hole (the emulator, 9 December, west of Abu Dhabi).
-        0f to 0x1FE8D9A0, 30f to 0x38E8D9A0, 80f to 0x5CE6D29A, 150f to 0x80E7B860.toInt(), 400f to 0xA6D27E3A.toInt(), 1000f to 0xC48F4A2A.toInt(),
+        // (Map round 15: the clean air a little plainer, so the world zoomed out reads as covered, not as empty.)
+        0f to 0x30E8D9A0, 30f to 0x47E8D9A0, 80f to 0x66E6D29A, 150f to 0x80E7B860.toInt(), 400f to 0xA6D27E3A.toInt(), 1000f to 0xC48F4A2A.toInt(),
     ), air = true),
     AIR(R.string.wx_layer_air, Field.AQI, listOf(
         0f to 0x665BD06A, 50f to 0x805BD06A.toInt(), 51f to 0x8CF2D64B.toInt(), 100f to 0x8CF2D64B.toInt(), 101f to 0x99F29A3C.toInt(),
@@ -56,16 +57,17 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
     fun color(v: Float): Int {
         if (v.isNaN()) return 0
         if (this == RAIN && v < RAIN_FROM) return 0
-        if (v <= stops.first().first) return stops.first().second
-        for (i in 1 until stops.size) {
-            val (b, cb) = stops[i]
-            if (v <= b) {
-                val (a, ca) = stops[i - 1]
-                return mix(ca, cb, (v - a) / (b - a))
-            }
+        // (Map round 15: plain arrays, not the list's pairs: a world picture asks this half a million times, and the
+        // boxed pairs made a picture take five seconds on the emulator.)
+        val at = stopAt; val c = stopColor
+        if (v <= at[0]) return c[0]
+        for (i in 1 until at.size) {
+            if (v <= at[i]) return mix(c[i - 1], c[i], (v - at[i - 1]) / (at[i] - at[i - 1]))
         }
-        return stops.last().second
+        return c[c.size - 1]
     }
+    private val stopAt: FloatArray = FloatArray(stops.size) { stops[it].first }
+    private val stopColor: IntArray = IntArray(stops.size) { stops[it].second }
 
     /** The value this layer shows at a place and hour. */
     fun value(g: WeatherGrid, lat: Double, lon: Double, hour: Float): Float =
@@ -74,8 +76,14 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
     companion object {
         fun mix(a: Int, b: Int, t: Float): Int {
             val u = t.coerceIn(0f, 1f)
-            fun ch(s: Int) = (((a ushr s) and 0xFF) + (((b ushr s) and 0xFF) - ((a ushr s) and 0xFF)) * u).toInt().coerceIn(0, 255)
-            return (ch(24) shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+            var out = 0
+            var sh = 0
+            while (sh <= 24) {
+                val x = (a ushr sh) and 0xFF; val y = (b ushr sh) and 0xFF
+                out = out or (((x + (y - x) * u).toInt().coerceIn(0, 255)) shl sh)
+                sh += 8
+            }
+            return out
         }
 
         fun mercY(lat: Double): Double = ln(tan(PI / 4 + Math.toRadians(lat) / 2))
@@ -88,7 +96,11 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
          * (at most [maxHeight]) is returned with the colours.
          */
         fun colours(g: WeatherGrid, layer: MapLayer, hour: Float, width: Int = 640, maxHeight: Int = 1280): Triple<IntArray, Int, Int> {
-            val y0 = mercY(g.south); val y1 = mercY(g.north)
+            // (Map round 15, the owner, 11 December 2026: "It still doesn't load the whole world.") The picture runs from
+            // [southOf] to [northOf]: the grid's rows, but never past the map's edge (±85.05°). A world grid's lattice
+            // reaches the poles (−90°, 90° at 10° spacing), where the map's projection is infinite: the picture's rows all
+            // came out NaN, so it was wholly clear, and the zoomed-out map showed no weather at all on any layer.
+            val y0 = mercY(southOf(g)); val y1 = mercY(northOf(g))
             val spanX = g.east - g.west
             val height = (width * (y1 - y0) / Math.toRadians(spanX)).toInt().coerceIn(32, maxHeight)
             val rows = g.rows; val cols = g.cols
@@ -130,7 +142,14 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
             return Triple(IntArray(width * height) { layer.color(f[it]) }, width, height)
         }
 
-        /** [colours] as a picture to lay on the map between the grid's corners. */
+        /** The map's own edge: Web Mercator stops at this latitude, north and south. */
+        const val MAP_EDGE = 85.0511
+
+        /** The south and north edges of [g]'s picture ([colours]): its rows, kept within the map's edge. */
+        fun southOf(g: WeatherGrid): Double = g.south.coerceIn(-MAP_EDGE, MAP_EDGE)
+        fun northOf(g: WeatherGrid): Double = g.north.coerceIn(-MAP_EDGE, MAP_EDGE)
+
+        /** [colours] as a picture to lay on the map between [southOf], [northOf] and the grid's west and east. */
         fun paint(g: WeatherGrid, layer: MapLayer, hour: Float, width: Int = 640): Bitmap {
             val (px, w, h) = colours(g, layer, hour, width)
             // (Android's usual pre-blended pixels are what MapLibre expects: stored plain, faint edges came out hard and jagged.)
@@ -144,18 +163,23 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
         internal fun soften(f: FloatArray, w: Int, h: Int, r: Int) {
             if (r < 1) return
             val line = FloatArray(maxOf(w, h)); val n = 2 * r + 1
-            fun pass(count: Int, len: Int, at: (Int, Int) -> Int) {
-                for (k in 0 until count) {
-                    for (i in 0 until len) line[i] = f[at(k, i)]
-                    var sum = 0f
-                    for (i in -r..r) sum += line[i.coerceIn(0, len - 1)]
-                    for (i in 0 until len) {
-                        f[at(k, i)] = sum / n
-                        sum += line[(i + r + 1).coerceAtMost(len - 1)] - line[(i - r).coerceAtLeast(0)]
-                    }
+            // (Map round 15: a pass along a line of [len] from [start], [stride] apart; no lambda per pixel, whose boxed
+            // numbers made a world picture take seconds.)
+            fun pass(start: Int, stride: Int, len: Int) {
+                var p = start
+                for (i in 0 until len) { line[i] = f[p]; p += stride }
+                var sum = 0f
+                for (i in -r..r) sum += line[i.coerceIn(0, len - 1)]
+                p = start
+                for (i in 0 until len) {
+                    f[p] = sum / n; p += stride
+                    sum += line[(i + r + 1).coerceAtMost(len - 1)] - line[(i - r).coerceAtLeast(0)]
                 }
             }
-            repeat(3) { pass(h, w) { k, i -> k * w + i }; pass(w, h) { k, i -> i * w + k } }
+            repeat(3) {
+                for (k in 0 until h) pass(k * w, 1, w)
+                for (k in 0 until w) pass(k, w, h)
+            }
         }
 
         /** Points the service gave nothing for take the mean of their neighbours (a few rounds), so leave no hole. */

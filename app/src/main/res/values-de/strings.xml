@@ -1259,6 +1259,12 @@
     <string name="wx_map_clouds_forecast">Wolkenvorhersage</string>
     <string name="wx_map_clouds_by">Erfasste Wolken: %1$s.</string>
     <string name="wx_map_base_credit">Karte: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende.</string>
+    <string name="wx_map_offline">Keine Verbindung. Die Karte zeigt, was sie hat.</string>
+    <string name="wx_map_busy">Der Wetterdienst ist ausgelastet. Versuchen Sie es in einer Minute erneut.</string>
+    <string name="wx_map_world_credit">Temperatur, Regen und Wind: MET Norway.</string>
+    <string name="wx_map_forecast_elsewhere">anderswo Vorhersage</string>
+    <string name="wx_map_sources">Quellen</string>
+    <string name="wx_map_base_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="wx_map_unit_mmh">mm/h</string>
     <string name="wx_map_unit_inh">in/h</string>
     <string name="wx_map_unit_ug">µg/m³</string>

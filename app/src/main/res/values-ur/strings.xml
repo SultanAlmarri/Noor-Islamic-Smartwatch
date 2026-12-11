@@ -1188,6 +1188,12 @@
     <string name="wx_map_clouds_forecast">بادلوں کی پیشگوئی</string>
     <string name="wx_map_clouds_by">نظر آنے والے بادل: %1$s۔</string>
     <string name="wx_map_base_credit">نقشہ: ⁦OpenFreeMap⁩، ⁦© OpenMapTiles⁩، ⁦© OpenStreetMap⁩ کے معاونین۔</string>
+    <string name="wx_map_offline">کنکشن نہیں۔ نقشہ وہی دکھا رہا ہے جو اس کے پاس ہے۔</string>
+    <string name="wx_map_busy">موسم کی سروس مصروف ہے۔ ایک منٹ بعد دوبارہ کوشش کریں۔</string>
+    <string name="wx_map_world_credit">درجۂ حرارت، بارش اور ہوا: ⁦MET Norway⁩۔</string>
+    <string name="wx_map_forecast_elsewhere">باقی جگہوں پر پیشگوئی</string>
+    <string name="wx_map_sources">ماخذ</string>
+    <string name="wx_map_base_short">⁦© OpenMapTiles⁩ ⁦© OpenStreetMap⁩</string>
     <string name="wx_map_unit_mmh">ملی میٹر/گھنٹہ</string>
     <string name="wx_map_unit_inh">انچ/گھنٹہ</string>
     <string name="wx_map_unit_ug">µg/m³</string>

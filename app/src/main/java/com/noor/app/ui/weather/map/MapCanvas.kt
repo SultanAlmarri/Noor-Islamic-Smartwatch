@@ -1,0 +1,107 @@
+package com.noor.app.ui.weather.map
+
+import android.graphics.Bitmap
+import org.maplibre.android.geometry.LatLngQuad
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.layers.TransitionOptions
+import org.maplibre.android.style.sources.ImageSource
+import org.maplibre.android.style.sources.RasterSource
+import org.maplibre.android.style.sources.TileSet
+
+/**
+ * (Map round 15, the owner, 11 December 2026: "make it run very fast and very smooth".) The weather's own layers on the
+ * map, and how one gives way to another: never a blank map between two pictures. A new picture comes in over the one shown
+ * and the two cross-fade ([FADE_MS], on MapLibre's render thread: nothing of it runs on the main thread), so another layer,
+ * another hour or a finer grid flows in over the last; a picture of tiles is first loaded unseen (drawn at [PRELOAD]: at
+ * none MapLibre loads nothing) and shown once its tiles are in. With the phone's animations off ([motion] false) every
+ * change is at once. Every call is made on the main thread (the style's own rule).
+ */
+internal class MapCanvas(private val style: org.maplibre.android.maps.Style, private val motion: Boolean) {
+    private val fadeMs get() = if (motion) FADE_MS else 0L
+
+    private fun layer(id: String) = style.getLayer(id) as? RasterLayer
+    private fun RasterLayer.fadeTo(o: Float, ms: Long = fadeMs) {
+        rasterOpacityTransition = TransitionOptions(ms, 0)
+        setProperties(PropertyFactory.rasterOpacity(o))
+    }
+
+    // ---- Pictures of a grid (ImageSource): two tiers, the world's and the view's, each two slots that take turns.
+
+    private class Tier(val ids: Array<String>) { var active = -1; var bitmap: Bitmap? = null }
+    private val tiers = mapOf(WORLD to Tier(arrayOf("wx-world-a", "wx-world-b")), FINE to Tier(arrayOf("wx-fine-a", "wx-fine-b")))
+
+    /** Shows [bmp] between [quad]'s corners on [tier] ([WORLD] or [FINE]), cross-faded over the last; null: none. */
+    fun picture(tier: String, bmp: Bitmap?, quad: LatLngQuad?, opacity: Float) {
+        val t = tiers.getValue(tier)
+        if (bmp == null || quad == null) {
+            t.ids.forEach { layer(it)?.fadeTo(0f) }; t.active = -1; t.bitmap = null; return
+        }
+        // (The same picture, moved by a turn of the Earth: moved, not faded.)
+        if (bmp === t.bitmap && t.active >= 0) {
+            style.getSourceAs<ImageSource>(t.ids[t.active])?.setCoordinates(quad); layer(t.ids[t.active])?.fadeTo(opacity); return
+        }
+        val next = if (t.active == 0) 1 else 0
+        val id = t.ids[next]
+        val src = style.getSourceAs<ImageSource>(id)
+        if (src == null) {
+            style.addSource(ImageSource(id, quad, bmp))
+            style.addLayerBelow(RasterLayer(id, id).withProperties(PropertyFactory.rasterOpacity(0f), PropertyFactory.rasterResampling("linear"),
+                PropertyFactory.rasterFadeDuration(0f)), MapStyle.BELOW)
+        } else { src.setCoordinates(quad); src.setImage(bmp) }
+        layer(id)?.fadeTo(opacity)
+        if (t.active >= 0) layer(t.ids[t.active])?.fadeTo(0f)
+        t.active = next; t.bitmap = bmp
+    }
+
+    // ---- Pictures of tiles (the world forecast's hours, by id).
+
+    private val tiles = LinkedHashMap<String, Float>()
+
+    /** Adds the tiles [url] as [id] if they are not there, unseen but loading. */
+    fun ensureTiles(id: String, url: String, maxZoom: Float) {
+        if (tiles.containsKey(id) && style.getLayer(id) != null) {
+            if ((tiles[id] ?: 0f) <= 0f) { layer(id)?.fadeTo(PRELOAD, 0); tiles[id] = PRELOAD }
+            return
+        }
+        style.addSource(RasterSource(id, TileSet("2.2.0", url).apply { this.maxZoom = maxZoom; minZoom = 0f }, 256))
+        style.addLayerBelow(RasterLayer(id, id).withProperties(PropertyFactory.rasterOpacity(PRELOAD), PropertyFactory.rasterResampling("linear"),
+            // (Tiles that come while the map moves come in softly.)
+            PropertyFactory.rasterFadeDuration(if (motion) 180f else 0f)), MapStyle.BELOW)
+        tiles[id] = PRELOAD
+    }
+
+    /** Shows tiles [id] at [opacity] over the others, which fade out ([keep] stay loaded, unseen). */
+    fun showTiles(id: String?, opacity: Float, keep: Set<String> = emptySet()) {
+        for (other in tiles.keys.toList()) if (other != id) {
+            val o = if (other in keep) PRELOAD else 0f
+            if (tiles[other] != o) { layer(other)?.fadeTo(o); tiles[other] = o }
+        }
+        if (id != null && tiles.containsKey(id)) { layer(id)?.fadeTo(opacity); tiles[id] = opacity }
+    }
+
+    /** Takes away the tiles faded out (call [FADE_MS] after [showTiles]), and the oldest unseen beyond a few. */
+    fun dropFaded(keep: Set<String>) {
+        for ((id, o) in tiles.entries.toList()) if (o <= 0f && id !in keep) {
+            style.getLayer(id)?.let { style.removeLayer(it) }; style.getSource(id)?.let { style.removeSource(it) }; tiles.remove(id)
+        }
+        val unseen = tiles.filter { it.value == PRELOAD && it.key !in keep }.keys.toList()
+        unseen.dropLast(MAX_UNSEEN).forEach { id -> style.getLayer(id)?.let { style.removeLayer(it) }; style.getSource(id)?.let { style.removeSource(it) }; tiles.remove(id) }
+    }
+
+    /** Whether tiles [id] are shown now. */
+    fun showing(id: String) = (tiles[id] ?: 0f) > PRELOAD
+
+    /** Fades [id] (any layer, e.g. a picture seen) to [o]. */
+    fun fade(id: String, o: Float, ms: Long = fadeMs) { layer(id)?.fadeTo(o, ms) }
+
+    companion object {
+        const val WORLD = "world"
+        const val FINE = "fine"
+        /** How long one picture takes to give way to the next. */
+        const val FADE_MS = 320L
+        /** A picture loading unseen: drawn at a thousandth, so that MapLibre loads its tiles before it is shown. */
+        const val PRELOAD = 0.001f
+        const val MAX_UNSEEN = 3
+    }
+}

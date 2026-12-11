@@ -41,12 +41,43 @@ object MapTileLooks {
      * code for a look drawn anew, so that no tile drawn the old way is shown again). [satellite]: for rain, the longitude
      * of the satellite it was seen by.
      */
-    enum class Look(val code: String, val satellite: Double = 0.0) {
-        CLOUDS("c2"), CLOUDS_IODC("ci2"), CLOUDS_AROUND_IODC("co2"), HSAF_RAIN("r2"), HSAF_RAIN_IODC("ri2", MapTileLooks.IODC_LON)
+    enum class Look(val code: String, val satellite: Double = 0.0, val family: Family = Family.SEEN) {
+        CLOUDS("c2"), CLOUDS_IODC("ci2"), CLOUDS_AROUND_IODC("co2"), HSAF_RAIN("r2"), HSAF_RAIN_IODC("ri2", MapTileLooks.IODC_LON),
+        // (Map round 15) MET Norway's world forecast ([com.noor.app.weather.WorldTiles]): numbers coded as colours, drawn in
+        // the map's own colours.
+        YR_TEMP("yt1", family = Family.TEMP), YR_WIND("yw1", family = Family.WIND), YR_RAIN("yr1", family = Family.RAIN),
+        // Its rain where a source of rain seen does not reach (there, at the moments seen, the pictures seen are shown):
+        // outside Meteosat's disc at 0°, at 45.5° E, outside the US radar's box, Canada's.
+        YR_RAIN_NOT_FES("yrf1", 0.0, Family.RAIN), YR_RAIN_NOT_IODC("yri1", MapTileLooks.IODC_LON, Family.RAIN),
+        YR_RAIN_NOT_US("yru1", family = Family.RAIN), YR_RAIN_NOT_CA("yrc1", family = Family.RAIN);
+
+        /** A look of MET Norway's tiles (`{z}/{x}/{y}`), not a WMS's. */
+        val world get() = code.startsWith("y")
     }
 
+    /** What a tile is of, to tell when a layer's tiles are all in ([net]). */
+    enum class Family { TEMP, WIND, RAIN, SEEN }
+
     /** [url] marked to be drawn as [look]. */
-    fun mark(url: String, look: Look) = "$url&$MARK=${look.code}"
+    fun mark(url: String, look: Look) = url + (if ('?' in url) "&" else "?") + "$MARK=${look.code}"
+
+    /** Why tiles could not be had lately. */
+    enum class Failure { OFFLINE, REFUSED }
+
+    /**
+     * (Map round 15) The marked tiles on their way, by [Family], and the last failure (cleared by the next tile that comes):
+     * the map shows its loading while its layer's tiles are on their way, and says so when they cannot be had.
+     */
+    class Net(val pending: Map<Family, Int>, val failure: Failure?, val refused: Set<Family> = emptySet()) {
+        fun busy(f: Family) = (pending[f] ?: 0) > 0
+    }
+    val net = kotlinx.coroutines.flow.MutableStateFlow(Net(emptyMap(), null))
+    private fun count(f: Family, d: Int, failure: Failure? = null, ok: Boolean = false) = synchronized(net) {
+        val p = net.value.pending.toMutableMap(); p[f] = ((p[f] ?: 0) + d).coerceAtLeast(0)
+        // (Which kinds of tiles a service refused lately: the map draws those layers another way, map round 15.)
+        val r = net.value.refused.let { if (ok) it - f else if (failure == Failure.REFUSED) it + f else it }
+        net.value = Net(p, if (ok) null else failure ?: net.value.failure, r)
+    }
 
     @Volatile private var installed = false
 
@@ -55,8 +86,11 @@ object MapTileLooks {
         if (installed) return
         synchronized(this) {
             if (installed) return
-            // (MapLibre's own client asks up to 20 tiles of one host at once.)
-            val d = Dispatcher().apply { maxRequestsPerHost = 20 }
+            // (MapLibre's own client asks up to 20 tiles of one host at once. Map round 15: on the emulator, 11 December, a
+            // third of the base map stayed dark for seconds after the map opened: OkHttp's default of 64 requests at once
+            // was all taken by the satellite's slow pictures, every frame of them asked for at once, and the base map's
+            // tiles waited behind them. Now more at once, fewer of one host, and the frames are asked for a few at a time.)
+            val d = Dispatcher().apply { maxRequests = 128; maxRequestsPerHost = 16 }
             HttpRequestUtil.setOkHttpClient(OkHttpClient.Builder().dispatcher(d).addInterceptor(Redraw).build())
             installed = true
         }
@@ -68,6 +102,12 @@ object MapTileLooks {
             val code = req.url.queryParameter(MARK) ?: return chain.proceed(req)
             val look = Look.entries.firstOrNull { it.code == code }
             val clean = req.url.newBuilder().removeAllQueryParameters(MARK).build()
+            if (look != null && look.world) return world(chain, req, clean, look)
+            count(Family.SEEN, +1)
+            try { return seen(chain, req, clean, look) } finally { count(Family.SEEN, -1) }
+        }
+
+        private fun seen(chain: Interceptor.Chain, req: okhttp3.Request, clean: okhttp3.HttpUrl, look: Look?): Response {
             val box = (clean.queryParameter("bbox") ?: clean.queryParameter("BBOX"))
                 ?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }?.takeIf { it.size == 4 }?.toDoubleArray()
             val width = clean.queryParameter("width")?.toIntOrNull() ?: 256
@@ -87,6 +127,114 @@ object MapTileLooks {
             return resp.newBuilder().removeHeader("Content-Length")
                 .body(if (out != null) out.toResponseBody("image/png".toMediaType()) else bytes.toResponseBody(type)).build()
         }
+    }
+
+    /**
+     * (Map round 15) One of MET Norway's world tiles: asked for with the app's name (its terms), counted while on its way,
+     * and redrawn in the map's colours ([worldPixels]).
+     */
+    private fun world(chain: Interceptor.Chain, req: okhttp3.Request, clean: okhttp3.HttpUrl, look: Look): Response {
+        count(look.family, +1)
+        try {
+            val resp = try {
+                chain.proceed(req.newBuilder().url(clean).header("User-Agent", com.noor.app.weather.WorldTiles.USER_AGENT).build())
+            } catch (e: java.io.IOException) { count(look.family, 0, Failure.OFFLINE); throw e }
+            if (!resp.isSuccessful) { if (resp.code != 404) count(look.family, 0, Failure.REFUSED); return resp }
+            val body = resp.body ?: return resp
+            val bytes = body.bytes()
+            val zxy = tileOf(clean.encodedPath)
+            val out = runCatching {
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+                    inPremultiplied = false; inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return@runCatching null
+                val w = bmp.width; val h = bmp.height
+                val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h); bmp.recycle()
+                worldPixels(px, w, h, look, zxy?.let { tileBox(it[0], it[1], it[2]) })
+                val o = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+                ByteArrayOutputStream().use { s -> o.compress(Bitmap.CompressFormat.PNG, 100, s); o.recycle(); s.toByteArray() }
+            }.onFailure { Log.i("NoorMap", "world tile: ${it.message}") }.getOrNull() ?: return resp.newBuilder().body(bytes.toResponseBody(body.contentType())).build()
+            count(look.family, 0, ok = true)
+            return resp.newBuilder().removeHeader("Content-Length").body(out.toResponseBody("image/png".toMediaType())).build()
+        } finally { count(look.family, -1) }
+    }
+
+    /** The zoom, column and row of a tile's address (`.../{z}/{x}/{y}.png`); null if it has none. */
+    internal fun tileOf(path: String): IntArray? {
+        val m = Regex("/(\\d+)/(\\d+)/(\\d+)\\.(png|webp)$").find(path) ?: return null
+        return intArrayOf(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt())
+    }
+
+    /** A tile's corners in EPSG:3857 metres (west, south, east, north). */
+    internal fun tileBox(z: Int, x: Int, y: Int): DoubleArray {
+        val size = 2 * HALF_WORLD / (1 shl z)
+        return doubleArrayOf(-HALF_WORLD + x * size, HALF_WORLD - (y + 1) * size, -HALF_WORLD + (x + 1) * size, HALF_WORLD - y * size)
+    }
+
+    /**
+     * The value one pixel of MET Norway's tiles codes (client.yr-maps.met.no/concepts, read 11 December 2026), in the
+     * map layer's own unit; NaN where it has none.
+     * - temperature: red − 128, °C;
+     * - wind: east and north parts, each (red or green − 128) / 2 m/s; its speed in km/h;
+     * - rain: one of seven colours, each a band of mm/h (none below 0.03, white where there is no data); the middle of
+     *   its band.
+     */
+    fun worldValue(look: Look, argb: Int): Float {
+        val r = (argb shr 16) and 0xFF; val g = (argb shr 8) and 0xFF; val b = argb and 0xFF
+        return when (look.family) {
+            Family.TEMP -> r - 128f
+            Family.WIND -> kotlin.math.hypot((r - 128) / 2f, (g - 128) / 2f) * 3.6f
+            else -> {
+                var best = Float.NaN; var d = Int.MAX_VALUE
+                for ((c, v) in YR_RAIN_BANDS) {
+                    val e = kotlin.math.abs(((c shr 16) and 0xFF) - r) + kotlin.math.abs(((c shr 8) and 0xFF) - g) + kotlin.math.abs((c and 0xFF) - b)
+                    if (e < d) { d = e; best = v }
+                }
+                best
+            }
+        }
+    }
+
+    /** MET Norway's rain colours and the rain (mm/h) each stands for here (NaN: no data). */
+    internal val YR_RAIN_BANDS = listOf(
+        0xFFFFFF to Float.NaN, 0x000000 to 0f, 0x91E4FF to 0.04f, 0x5ED7FF to 0.12f, 0x00AAFF to 0.5f, 0x0080FF to 2.2f,
+        0x0055FF to 8.5f, 0x7A0087 to 25f,
+    )
+
+    /**
+     * [px] (one of MET Norway's tiles, [w] × [h], [box] its corners) redrawn in place in the map layer's colours: the values
+     * softened by a pixel (rain's bands and the temperature's whole degrees then meet in a soft edge, as weather does), and
+     * the rain outside a source seen faded out across its edge.
+     */
+    fun worldPixels(px: IntArray, w: Int, h: Int, look: Look, box: DoubleArray?) {
+        val layer = when (look.family) { Family.TEMP -> MapLayer.TEMP; Family.WIND -> MapLayer.WIND; else -> MapLayer.RAIN }
+        val v = FloatArray(w * h) { val x = worldValue(look, px[it]); if (look.family == Family.RAIN && x.isNaN()) 0f else x }
+        MapLayer.soften(v, w, h, 1)
+        for (j in 0 until h) {
+            val lat = if (box == null) 0.0 else latOf(box[3] - (box[3] - box[1]) * (j + 0.5) / h)
+            for (i in 0 until w) {
+                val k = j * w + i
+                // (Rain: any rain at all drawn at least as light rain, as the rain seen is ([rain]): the forecast's rain
+                // around the satellite's disc then reads as plainly as the rain inside it. The softened edge, under
+                // 0.03 mm/h, stays clear.)
+                var c = if (look.family == Family.RAIN) { val x = v[k]; if (x >= 0.03f) layer.color(x.coerceAtLeast(RAIN_FROM + 0.1f)) else 0 } else layer.color(v[k])
+                if (box != null && c != 0) {
+                    val lon = Math.toDegrees((box[0] + (box[2] - box[0]) * (i + 0.5) / w) / EARTH)
+                    val keep = when (look) {
+                        Look.YR_RAIN_NOT_FES, Look.YR_RAIN_NOT_IODC -> 1f - rainSeen(lon, lat, look.satellite)
+                        Look.YR_RAIN_NOT_US -> 1f - inBox(lon, lat, 24.0, -126.0, 50.0, -66.0)
+                        Look.YR_RAIN_NOT_CA -> 1f - inBox(lon, lat, 41.5, -141.0, 70.0, -52.0)
+                        else -> 1f
+                    }
+                    c = fade(c, keep)
+                }
+                px[k] = c
+            }
+        }
+    }
+
+    /** 1 well inside a box, 0 outside it, smoothly across a degree at its edges. */
+    internal fun inBox(lon: Double, lat: Double, s: Double, w: Double, n: Double, e: Double): Float {
+        fun edge(d: Double) = (d.coerceIn(0.0, 1.0)).let { it * it * (3 - 2 * it) }
+        return (edge(lat - s) * edge(n - lat) * edge(lon - w) * edge(e - lon)).toFloat()
     }
 
     /**
@@ -196,6 +344,8 @@ object MapTileLooks {
                     Look.CLOUDS_IODC -> fade(cloud(p), iodcShare(lon, lat))
                     Look.CLOUDS_AROUND_IODC -> fade(cloud(p), (1f - iodcShare(lon, lat)) * worldSeen(lon, lat))
                     Look.CLOUDS -> fade(cloud(p), worldSeen(lon, lat))
+                    // (The world forecast's tiles are redrawn by [worldPixels], never here.)
+                    else -> p
                 }
             }
         }

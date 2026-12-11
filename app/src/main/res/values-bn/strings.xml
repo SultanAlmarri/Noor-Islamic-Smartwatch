@@ -1180,6 +1180,12 @@
     <string name="wx_map_clouds_forecast">মেঘের পূর্বাভাস</string>
     <string name="wx_map_clouds_by">দেখা মেঘ: %1$s।</string>
     <string name="wx_map_base_credit">মানচিত্র: OpenFreeMap, © OpenMapTiles, © OpenStreetMap অবদানকারীরা।</string>
+    <string name="wx_map_offline">সংযোগ নেই। মানচিত্রে যা আছে তা-ই দেখানো হচ্ছে।</string>
+    <string name="wx_map_busy">আবহাওয়া পরিষেবা ব্যস্ত। এক মিনিট পরে আবার চেষ্টা করুন।</string>
+    <string name="wx_map_world_credit">তাপমাত্রা, বৃষ্টি ও বাতাস: MET Norway।</string>
+    <string name="wx_map_forecast_elsewhere">অন্যত্র পূর্বাভাস</string>
+    <string name="wx_map_sources">উৎস</string>
+    <string name="wx_map_base_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="wx_map_unit_mmh">মিমি/ঘণ্টা</string>
     <string name="wx_map_unit_inh">ইঞ্চি/ঘণ্টা</string>
     <string name="wx_map_unit_ug">µg/m³</string>
