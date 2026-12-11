@@ -854,7 +854,7 @@ private fun WindCard(day: LocalDate, r: WeatherReading, units: WxUnits, at: Long
     DetailCard {
         CardLabel(top)
         Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
-            WindCompass(from, 208.dp, units.f, sway = swayDeg(wind, gust), description = fromWords + ", " + windDegrees(units.f, from))
+            WindCompass(from, 208.dp, units.f, sway = swayDeg(wind, gust), description = fromWords + listComma(units.f) + windDegrees(units.f, from))
         }
         Text(fromWords + "  ·  " + windDegrees(units.f, from), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2)
@@ -864,7 +864,7 @@ private fun WindCard(day: LocalDate, r: WeatherReading, units: WxUnits, at: Long
         DetailGrid(listOfNotNull(
             stringResource(R.string.wx_m_wind) to units.speed(wind) + " " + unit,
             stringResource(R.string.wx_gusts) to units.speed(gust) + " " + unit,
-            g?.let { stringResource(R.string.wx_d_gusts_max) + ", " + units.time(Instant.ofEpochSecond(it), zone) to units.speed(h.at(h.gusts, it)) + " " + unit },
+            g?.let { stringResource(R.string.wx_d_gusts_max) + listComma(units.f) + units.time(Instant.ofEpochSecond(it), zone) to units.speed(h.at(h.gusts, it)) + " " + unit },
         ))
     }
 }

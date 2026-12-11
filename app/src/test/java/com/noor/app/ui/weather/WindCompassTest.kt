@@ -24,6 +24,13 @@ class WindCompassTest {
         assertEquals(-1, windPoint(Float.NaN))
     }
 
+    /** One line's parts are joined with the Arabic comma in Arabic script ("أقوى هبّة، 2:00 م"), never a Latin one. */
+    @Test fun theCommaIsTheLanguages() {
+        assertEquals(", ", listComma(en))
+        assertEquals("، ", listComma(arIndic))
+        assertEquals("، ", listComma(Formatter(true, Numerals.WESTERN, TimeFormat.H12)))
+    }
+
     @Test fun degreesInTheDigitsChosen() {
         // (Every value is a left-to-right isolate, so an Arabic line shows "282°", never "°282".)
         fun plain(s: String): String { assertTrue("isolated: $s", s.startsWith("\u2066") && s.endsWith("\u2069")); return s.drop(1).dropLast(1) }

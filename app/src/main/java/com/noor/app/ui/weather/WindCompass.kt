@@ -83,6 +83,12 @@ internal fun windDegrees(f: Formatter, deg: Float): String {
 }
 
 /**
+ * The comma between two parts of one line: the Arabic comma "، " in a language written in Arabic script (Arabic, Urdu),
+ * ", " otherwise. (Coordinator's review, 12 December 2026: "أقوى هبّة, 2:00 م" had a Latin comma.)
+ */
+internal fun listComma(f: Formatter): String = if (f.lang.script == com.noor.prayer.text.Script.ARABIC) "، " else ", "
+
+/**
  * The angle to turn to for [target] (deg) from [current] (deg, unwrapped: it may be any number of turns round): the
  * same direction as [target], at most half a turn from [current]. So the arrow goes from 350° to 10° through north
  * (20°), never back round through south (340°).

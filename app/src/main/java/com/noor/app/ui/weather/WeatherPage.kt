@@ -1018,7 +1018,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 // in the middle the point and bearing, then the speed in the units chosen.
                 val pt = windPointShort(r.windFrom); val deg = windDegrees(units.f, r.windFrom)
                 WindCompass(r.windFrom, 120.dp, units.f, centre = listOf(if (pt.length <= 3) "$pt $deg" else deg, units.speed(r.wind), stringResource(speedUnit(units))),
-                    sway = swayDeg(r.wind, r.gusts), description = stringResource(R.string.wx_wind_from, compassWord(r.windFrom)) + ", " + deg)
+                    sway = swayDeg(r.wind, r.gusts), description = stringResource(R.string.wx_wind_from, compassWord(r.windFrom)) + listComma(units.f) + deg)
             }
             // Dew point: how the air feels by it (Samsung's "Noticeably humid"); the value.
             val dp = r.dewPoint
