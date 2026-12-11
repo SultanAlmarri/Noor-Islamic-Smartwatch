@@ -1293,7 +1293,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Temperature in the shade, two metres above the ground. The dashed line is the day before, to compare. The shaded bands are night; the gold lines are the prayers.</string>
     <string name="wx_about_uv">The UV index measures the Sun\'s burning rays, from low through moderate, high and very high to extreme. From moderate upward, seek shade, wear a hat and use sunscreen, most of all around Dhuhr.</string>
-    <string name="wx_about_wind">Wind speed is the average ten metres above the ground; gusts (dashed) are the strongest bursts. On the compass, the arrow points to where the wind comes from.</string>
+    <string name="wx_about_wind">Wind speed is the average ten metres above the ground; gusts (dashed) are the strongest bursts. On the compass, the arrow shows the way the wind blows: it comes from the feathered end.</string>
     <string name="wx_about_feels">Feels like combines the temperature (dashed) with humidity, wind and sun. Humid air makes heat feel hotter; wind makes cool air feel colder.</string>
     <string name="wx_about_humidity">Relative humidity is how full of water vapour the air is. The dew point says how muggy it feels: the higher it is, the heavier the air.</string>
     <string name="wx_about_rain">The bars are the chance of rain each hour. The total is what is expected to fall over the day.</string>

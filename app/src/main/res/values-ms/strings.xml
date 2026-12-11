@@ -1376,7 +1376,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Suhu di tempat teduh, dua meter di atas tanah. Garis putus-putus ialah hari sebelumnya, sebagai perbandingan. Jalur berlorek ialah waktu malam; garis emas ialah waktu solat.</string>
     <string name="wx_about_uv">Indeks UV mengukur sinaran Matahari yang membakar, daripada rendah kepada sederhana, tinggi dan sangat tinggi hingga ekstrem. Mulai sederhana, cari tempat teduh, pakai topi dan gunakan pelindung matahari, terutamanya sekitar waktu Zohor.</string>
-    <string name="wx_about_wind">Kelajuan angin ialah purata pada sepuluh meter di atas tanah; tiupan kencang (putus-putus) ialah hembusan paling kuat. Pada kompas, anak panah menunjuk ke arah datangnya angin.</string>
+    <string name="wx_about_wind">Kelajuan angin ialah purata pada sepuluh meter di atas tanah; tiupan kencang (putus-putus) ialah hembusan paling kuat. Pada kompas, anak panah menunjukkan arah tiupan angin: angin datang dari hujung yang berbulu.</string>
     <string name="wx_about_feels">Suhu terasa menggabungkan suhu (putus-putus) dengan kelembapan, angin dan matahari. Udara lembap membuat bahang terasa lebih panas; angin membuat udara sejuk terasa lebih dingin.</string>
     <string name="wx_about_humidity">Kelembapan relatif ialah sejauh mana udara penuh dengan wap air. Takat embun menunjukkan betapa lembap dan bahang rasanya: semakin tinggi, semakin berat udara.</string>
     <string name="wx_about_rain">Bar ialah peluang hujan setiap jam. Jumlah ialah hujan yang dijangka turun sepanjang hari.</string>

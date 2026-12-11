@@ -25,13 +25,15 @@ class WindCompassTest {
     }
 
     @Test fun degreesInTheDigitsChosen() {
-        assertEquals("270°", windDegrees(en, 270f))
-        assertEquals("0°", windDegrees(en, 359.6f))
-        assertEquals("0°", windDegrees(en, 360f))
-        assertEquals("90°", windDegrees(en, 89.5f))
-        assertEquals("315°", windDegrees(en, -45f))
+        // (Every value is a left-to-right isolate, so an Arabic line shows "282°", never "°282".)
+        fun plain(s: String): String { assertTrue("isolated: $s", s.startsWith("\u2066") && s.endsWith("\u2069")); return s.drop(1).dropLast(1) }
+        assertEquals("270°", plain(windDegrees(en, 270f)))
+        assertEquals("0°", plain(windDegrees(en, 359.6f)))
+        assertEquals("0°", plain(windDegrees(en, 360f)))
+        assertEquals("90°", plain(windDegrees(en, 89.5f)))
+        assertEquals("315°", plain(windDegrees(en, -45f)))
         assertEquals("–", windDegrees(en, Float.NaN))
-        assertEquals("٢٧٠°", windDegrees(arIndic, 270f))
+        assertEquals("\u2066٢٧٠°\u2069", windDegrees(arIndic, 270f))
         assertTrue("no Latin letter in Arabic", windDegrees(arIndic, 45f).none { it in 'A'..'Z' || it in 'a'..'z' })
     }
 

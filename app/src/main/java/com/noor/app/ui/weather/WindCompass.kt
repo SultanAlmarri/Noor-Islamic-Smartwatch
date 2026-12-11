@@ -54,11 +54,13 @@ import kotlin.math.sin
  *   words are the language's (the four points' letters, the numbers in the digits chosen, the point's short name).
  * - A tick every 5° (every 10° on the small tile), longer every 30°, the 30° marks numbered (30, 60, 120 ...) and the
  *   four points lettered, north's in red.
- * - THE ARROW POINTS TO WHERE THE WIND COMES FROM. That is the meteorological convention every forecast uses for the
- *   direction ("a west wind", "270°" = from the west), and what a weather vane does: it turns into the wind. The head is
- *   towards that bearing, just inside its letter; a tapered shaft runs across the dial to a feathered tail on the side the
- *   wind blows to. The four letters are drawn over it with a dark halo, so none is ever hidden. The
- *   bearing in degrees and its point ("270°", "W") are in the middle.
+ * - THE ARROW SHOWS THE WAY THE WIND BLOWS: IT COMES FROM THE FEATHERED END. An arrow in flight downwind: its feathered
+ *   tail at the bearing the wind comes from (the meteorological direction every forecast gives: "a west wind", "270°" =
+ *   from the west), its head at the side the wind blows to. (Coordinator's review, 11 December 2026: an arrow is read as
+ *   moving head first, so a head at the west read as a wind going west, against "From the west"; Apple Weather reads the
+ *   same way.) One needle, continuous behind the hub; both ends just inside the letters, which are drawn over it with a
+ *   dark halo, so none is ever hidden. The bearing in degrees and its point ("270°", "W") are in the middle, and the
+ *   degrees are a left-to-right isolate, so Arabic text never moves the degree sign to the number's other side.
  * - It turns to the direction when it is shown, and whenever the moment shown changes (the hour, or a finger along the
  *   day's chart), always the shorter way round ([turnTowards]) and on a soft spring, as a vane settles. With gusts well
  *   above the mean wind it sways a little round that direction ([swayDeg]); never in tests, or with Android's
@@ -76,7 +78,8 @@ internal fun windPoint(deg: Float): Int {
 internal fun windDegrees(f: Formatter, deg: Float): String {
     if (deg.isNaN() || deg.isInfinite()) return "–"
     val d = ((deg.roundToInt() % 360) + 360) % 360
-    return f.number(d) + "°"
+    // (A left-to-right isolate: in an Arabic line "282°" otherwise showed as "°282".)
+    return "\u2066" + f.number(d) + "°\u2069"
 }
 
 /**
@@ -194,8 +197,9 @@ internal fun WindCompass(
         }
         val lr = rad - 1.5.dp.toPx() - majorLen - letterSp.sp.toPx() * 0.72f
         val hub = rad * hubFrac
-        // The needle: a slender tapered arrow, its head towards where the wind comes from, its feathered tail across the
-        // dial; both ends inside the ring of letters (so it never hides one), both halves outside the hub (its words stay clear).
+        // The needle: an arrow in flight downwind, its feathered tail towards where the wind comes from ("up" once turned to
+        // [arrowAt]), its head across the dial where the wind blows to; both ends inside the ring of letters (so it never
+        // hides one); one line, faint behind the hub (its words stay clear) and bright either side of it.
         val arrowAt = if (from.isNaN()) Float.NaN else angle.value + (swing?.value ?: 0f) * sway
         if (!arrowAt.isNaN()) {
             val tipR = maxOf(lr - letterSp.sp.toPx() * 0.55f - 1.5.dp.toPx(), hub + 10.dp.toPx())
@@ -205,24 +209,28 @@ internal fun WindCompass(
             val wide = 1.7.dp.toPx(); val thin = 0.8.dp.toPx()
             rotate(arrowAt, c) {
                 val x = c.x; val y = c.y
-                // Head half: a shaft narrowing from the hub to the head, and the head with its notch.
-                val shaft = Path().apply { moveTo(x - wide, y - hub); lineTo(x - thin, y - notch); lineTo(x + thin, y - notch); lineTo(x + wide, y - hub); close() }
-                val head = Path().apply { moveTo(x, y - tipR); lineTo(x - headHalf, y - tipR + headLen); lineTo(x, y - notch); lineTo(x + headHalf, y - tipR + headLen); close() }
-                // Tail half: thinner, ending in two feathers.
+                // Head half (towards where the wind blows, "down" here): a shaft widening from the hub to the head, and the
+                // head with its notch.
+                val shaft = Path().apply { moveTo(x - thin, y + hub); lineTo(x - wide, y + notch); lineTo(x + wide, y + notch); lineTo(x + thin, y + hub); close() }
+                val head = Path().apply { moveTo(x, y + tipR); lineTo(x - headHalf, y + tipR - headLen); lineTo(x, y + notch); lineTo(x + headHalf, y + tipR - headLen); close() }
+                // Tail half (towards where it comes from, "up"): the same slender shaft, ending in two pairs of feathers
+                // swept back from the shaft, as on an arrow.
                 val tailR = tipR - 1.dp.toPx()
-                val tail = Path().apply { moveTo(x - wide * 0.8f, y + hub); lineTo(x - thin * 0.7f, y + tailR); lineTo(x + thin * 0.7f, y + tailR); lineTo(x + wide * 0.8f, y + hub); close() }
+                val tail = Path().apply { moveTo(x - thin, y - hub); lineTo(x - thin, y - tailR); lineTo(x + thin, y - tailR); lineTo(x + thin, y - hub); close() }
                 val fl = (headLen * 0.62f).coerceAtLeast(4.dp.toPx())
                 val shade = Color(0x59000000); val off = Offset(0f, 1.dp.toPx())
                 // A soft shade under it, so it stands off the dial.
                 translate(off.x, off.y) {
                     drawPath(shaft, shade); drawPath(head, shade); drawPath(tail, shade)
                 }
+                // The line through the hub, faint, so the needle reads as one.
+                drawLine(Color(0x66FFFFFF), Offset(x, y - hub), Offset(x, y + hub), thin * 1.6f, StrokeCap.Butt)
                 drawPath(shaft, Color.White); drawPath(head, Color.White)
-                drawPath(tail, Color(0xD9FFFFFF))
+                drawPath(tail, Color(0xE6FFFFFF))
                 for (k in 0..1) {
-                    val fy = y + tailR - k * fl * 0.55f
-                    drawLine(Color(0xD9FFFFFF), Offset(x, fy - fl * 0.5f), Offset(x - fl * 0.42f, fy), 1.3.dp.toPx(), StrokeCap.Round)
-                    drawLine(Color(0xD9FFFFFF), Offset(x, fy - fl * 0.5f), Offset(x + fl * 0.42f, fy), 1.3.dp.toPx(), StrokeCap.Round)
+                    val fy = y - tailR + k * fl * 0.55f
+                    drawLine(Color(0xE6FFFFFF), Offset(x, fy + fl * 0.5f), Offset(x - fl * 0.42f, fy), 1.3.dp.toPx(), StrokeCap.Round)
+                    drawLine(Color(0xE6FFFFFF), Offset(x, fy + fl * 0.5f), Offset(x + fl * 0.42f, fy), 1.3.dp.toPx(), StrokeCap.Round)
                 }
             }
         }

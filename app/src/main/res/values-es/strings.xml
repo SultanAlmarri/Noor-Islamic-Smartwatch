@@ -1385,7 +1385,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Temperatura a la sombra, a dos metros del suelo. La línea discontinua es el día anterior, para comparar. Las franjas sombreadas son la noche; las líneas doradas, las oraciones.</string>
     <string name="wx_about_uv">El índice UV mide los rayos del Sol que queman, de bajo a extremo, pasando por moderado, alto y muy alto. A partir de moderado, busca la sombra, ponte un sombrero y usa protector solar, sobre todo en torno al Dhuhr.</string>
-    <string name="wx_about_wind">La velocidad del viento es la media a diez metros del suelo; las rachas (discontinua) son los golpes más fuertes. En la brújula, la flecha señala de dónde viene el viento.</string>
+    <string name="wx_about_wind">La velocidad del viento es la media a diez metros del suelo; las rachas (discontinua) son los golpes más fuertes. En la brújula, la flecha muestra hacia dónde sopla el viento: viene del extremo con plumas.</string>
     <string name="wx_about_feels">La sensación térmica combina la temperatura (discontinua) con la humedad, el viento y el sol. El aire húmedo hace que el calor se note más; el viento hace que el aire fresco se note más frío.</string>
     <string name="wx_about_humidity">La humedad relativa indica cuánto vapor de agua lleva el aire. El punto de rocío dice lo bochornoso que se siente: cuanto más alto, más pesado el aire.</string>
     <string name="wx_about_rain">Las barras son la probabilidad de lluvia de cada hora. El total es lo que se espera que caiga a lo largo del día.</string>

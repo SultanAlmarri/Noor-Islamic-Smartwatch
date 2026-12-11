@@ -1383,7 +1383,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Temperatur im Schatten, zwei Meter über dem Boden. Die gestrichelte Linie ist der Vortag, zum Vergleich. Die schattierten Bänder sind die Nacht, die goldenen Linien die Gebete.</string>
     <string name="wx_about_uv">Der UV-Index misst die sonnenbrandwirksame Strahlung der Sonne, von niedrig über mäßig, hoch und sehr hoch bis extrem. Ab mäßig: Schatten suchen, einen Hut tragen und Sonnenschutz verwenden, vor allem um Dhuhr.</string>
-    <string name="wx_about_wind">Die Windgeschwindigkeit ist der Mittelwert zehn Meter über dem Boden; Böen (gestrichelt) sind die stärksten Stöße. Auf dem Kompass zeigt der Pfeil, woher der Wind kommt.</string>
+    <string name="wx_about_wind">Die Windgeschwindigkeit ist der Mittelwert zehn Meter über dem Boden; Böen (gestrichelt) sind die stärksten Stöße. Auf dem Kompass zeigt der Pfeil, wohin der Wind weht: Er kommt vom gefiederten Ende.</string>
     <string name="wx_about_feels">Die gefühlte Temperatur verbindet die Temperatur (gestrichelt) mit Luftfeuchtigkeit, Wind und Sonne. Feuchte Luft lässt Hitze heißer wirken; Wind lässt kühle Luft kälter wirken.</string>
     <string name="wx_about_humidity">Die relative Luftfeuchtigkeit gibt an, wie viel Wasserdampf die Luft enthält. Der Taupunkt sagt, wie schwül es sich anfühlt: Je höher er ist, desto drückender die Luft.</string>
     <string name="wx_about_rain">Die Balken zeigen die Regenwahrscheinlichkeit für jede Stunde. Die Summe ist die Menge, die im Laufe des Tages fallen soll.</string>
