@@ -55,15 +55,17 @@ internal object MapPrefetch {
      * The tiles MapLibre asks for to draw a source of [tileSize] pixels over [v] at the map's [zoom]: its zoom is the
      * map's, plus one for 256-pixel tiles, rounded (MapLibre's own rule for raster sources), at most the source's
      * [maxZoom]; and the same view's tiles a few zooms out, which MapLibre asks for first to have something to show
-     * (its prefetch, [PARENTS] zooms).
+     * (its prefetch, [PARENTS] zooms). With [ring], that many tiles more round the view at the map's own zoom (only):
+     * the edge tiles MapLibre asks for where the view's box and its own cover differ by a little.
      */
-    fun cover(v: View, zoom: Double, tileSize: Int, maxZoom: Float): List<Tile> {
+    fun cover(v: View, zoom: Double, tileSize: Int, maxZoom: Float, ring: Int = 0): List<Tile> {
         val z0 = (zoom + ln(512.0 / tileSize) / ln(2.0)).roundToInt().coerceIn(0, floor(maxZoom.toDouble()).toInt())
         val out = ArrayList<Tile>()
         for (z in z0 downTo maxOf(0, z0 - PARENTS)) {
             val n = 1 shl z
-            val x0 = floor(xOf(v.west) * n).toInt(); val x1 = floor(xOf(v.east) * n - 1e-9).toInt()
-            val y0 = floor(yOf(v.north) * n).toInt().coerceIn(0, n - 1); val y1 = floor(yOf(v.south) * n - 1e-9).toInt().coerceIn(0, n - 1)
+            val r = if (z == z0) ring else 0
+            val x0 = floor(xOf(v.west) * n).toInt() - r; val x1 = floor(xOf(v.east) * n - 1e-9).toInt() + r
+            val y0 = (floor(yOf(v.north) * n).toInt() - r).coerceIn(0, n - 1); val y1 = (floor(yOf(v.south) * n - 1e-9).toInt() + r).coerceIn(0, n - 1)
             val xs = (x0..x1).map { Math.floorMod(it, n) }.distinct().take(n)
             for (y in y0..y1) for (x in xs) out += Tile(z, x, y)
         }
@@ -92,8 +94,8 @@ internal object MapPrefetch {
     private const val HALF_WORLD = 20037508.342789244
 
     /** The addresses of the tiles of each template in [templates] over [v]. */
-    fun urls(templates: List<String>, v: View, zoom: Double, tileSize: Int, maxZoom: Float): List<String> {
-        val tiles = cover(v, zoom, tileSize, maxZoom)
+    fun urls(templates: List<String>, v: View, zoom: Double, tileSize: Int, maxZoom: Float, ring: Int = 0): List<String> {
+        val tiles = cover(v, zoom, tileSize, maxZoom, ring)
         return templates.flatMap { tpl -> tiles.map { url(tpl, it) } }
     }
 

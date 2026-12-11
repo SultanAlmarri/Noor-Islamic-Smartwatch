@@ -358,9 +358,9 @@ fun WeatherMapScreen(
     // The tiles of a step's picture over the view, at the map's zoom (to fetch them ahead: MapPrefetch).
     fun viewNow() = idleView ?: view
     fun zoomNow() = map?.cameraPosition?.zoom ?: START_ZOOM
-    fun seenUrls(r: Radar, k: Int): List<String> = viewNow()?.let { v ->
-        MapPrefetch.urls(listOf(r.frames[k].tiles), v, zoomNow(), r.tileSize, r.maxZoom) +
-            r.backdrop?.let { b -> MapPrefetch.urls(listOf(b), v, zoomNow(), r.tileSize, RadarSources.WORLD_CLOUDS.maxZoom) }.orEmpty() }.orEmpty()
+    fun seenUrls(r: Radar, k: Int, ring: Int = 0): List<String> = viewNow()?.let { v ->
+        MapPrefetch.urls(listOf(r.frames[k].tiles), v, zoomNow(), r.tileSize, r.maxZoom, ring) +
+            r.backdrop?.let { b -> MapPrefetch.urls(listOf(b), v, zoomNow(), r.tileSize, RadarSources.WORLD_CLOUDS.maxZoom, ring) }.orEmpty() }.orEmpty()
     fun tileUrls(f: WorldTiles.Frames, look: MapTileLooks.Look, n: Int): List<String> = viewNow()?.let { v ->
         MapPrefetch.urls(listOf(f.url(n, look)), v, zoomNow(), 256, f.maxZoom) }.orEmpty()
     // Which pictures' tiles are on the phone for this view (then a step to them is at once).
@@ -375,7 +375,8 @@ fun WeatherMapScreen(
     }
     // (Map round 17) The rain's and the clouds' pictures at Now, over the view, fetched onto the phone as the map opens:
     // the layers most often chosen next, their full picture then at once (before: 2-12 s on the touch, waiting on the
-    // satellite's and the radar's servers). Only the tiles the view would show, once an opening; only after the first
+    // satellite's and the radar's servers). Only the tiles the view would show and a ring of one round them at the map's
+    // zoom (the edge tiles MapLibre asks for besides: each cost 1-3 s when left), once an opening; only after the first
     // picture is on the map and its tiles are in, so that nothing the map is drawing waits for them.
     var openWarmed by remember { mutableStateOf(false) }
     LaunchedEffect(radar, clouds, drawnKey != null) {
@@ -385,7 +386,7 @@ fun WeatherMapScreen(
         for ((r, prefix) in listOf(clouds to CLOUDS_SEEN, radar to RAIN_SEEN)) {
             r ?: continue
             val k = r.frames.indexOfLast { it.time <= openedAt }.takeIf { it >= 0 } ?: r.frames.lastIndex
-            if (k >= 0) warm("$prefix-l$k", seenUrls(r, k))
+            if (k >= 0) warm("$prefix-l$k", seenUrls(r, k, ring = 1))
         }
         if (radar != null && clouds != null) openWarmed = true
     }
