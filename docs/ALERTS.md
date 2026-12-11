@@ -96,11 +96,44 @@ every scheduled Adhan as "played 0 s" while tests played. Since 0.9.7:
   heads-up and full-screen alerts (the Adhan channel has no sound of its own; `setOnlyAlertOnce` is used instead).
 - `AdhanService` starts the sound only once Android reports it in the foreground (it waits up to 1 s).
 - `AlertPlayer` no longer stops when audio focus is lost or refused: only a phone call stops the Adhan. If playback ends
-  early or the player fails, it resumes where it was (at most three times). The history records why it ended.
+  early or the player fails once sound has come out, it resumes where it was (at most three times). The history records
+  why it ended.
 
 `AdhanPlaybackTest` covers the alarm type and the focus and call rules; `tools/devicetest/alert_e2e.sh` has `scheduled`
 and `scheduled-hardened` scenarios that let the real prayer alarm fire (device clock moved to 45 s before it), the latter
 with Android 17's hardening at its strictest (`cmd audio set-enable-hardening enable`).
+
+### A quick start, and "played" means heard (11 December 2026)
+
+Found at Asr on an emulator whose computer was heavily loaded: Android reported Noor "not responding"
+("executing service AdhanService, waited 21203ms"), and the Adhan was never heard although the history would have said
+it played.
+
+- **Android gives the service 20 seconds** for `onCreate` and `onStartCommand` together, counted until
+  `onStartCommand` returns, not until the notification is up. The notification went up in time (about 5 s in), but the
+  sound was then set up inside `onStartCommand`: the alarm volume (`AlarmVolume.take`: a dozen calls to Android's audio
+  service and two writes to the disk), audio focus and opening the player took over 16 s more on that machine. Now
+  `onStartCommand` only puts the service in the foreground (with the notification and Stop) and returns; the sound
+  starts in the next message on the main thread, a moment later. A Stop that comes in between ends the alert, with the
+  history closed as "stopped" (`AdhanService.sounding` tells the sound being replaced from the new one's).
+- `onCreate` makes the notification categories only if one is missing (`ensureChannelsIfMissing`: one call to Android
+  instead of about ten; the apps make and rename them at their start and when the language changes).
+- The service's history changes are written off the main thread, in order (`AlertLog.updateSoon`, on `alertScope`);
+  `AlertLog.all` first waits for those already asked, so the history never reads behind them.
+- **"Played" means sound came out.** The player used to count a sound as started as soon as it was told to start. On
+  that emulator the decoder then failed four times in a row before any sound came out; each failure was "recovered" as
+  though the Adhan were sounding, for 3.5 minutes, and neither the fallback nor Android's backup Adhan came. Now
+  `AlertPlayer` counts a sound as heard only once the player's place has moved past 0 (it looks every 250 ms after
+  telling it to start), or the sound ran to its end. A failure before that is nothing heard: the service goes on to Noor's
+  short Adhan, then Android's backup Adhan, as for a file that cannot be opened, and the history says why ("player error
+  ... before any sound came out"). A player whose place has not moved 8 s after it was told to start counts the same
+  ("no sound came out within 8 s"), like one that is not ready within 8 s. Only a sound that has been heard is resumed
+  after an error. A sound that took 2 s or more to come out is noted in the history.
+
+`AdhanServiceStartTest` covers both: nothing of the sound is set up before `onStartCommand` returns, Stop in between,
+a decoder failing before any sound (no recovery, not "played"), and the fallback, then the backup, with their history.
+The emulator's ANR itself came from the load on its computer (other apps on it stopped responding at the same moment);
+the change makes Noor's part of the wait short, which matters most on slow watches and busy phones.
 
 ## Alarms before and after the prayers (0.17)
 
@@ -387,6 +420,7 @@ original alert sounds. Credits, licences, provenance and the exact edits: [SOUND
 | Imported sounds: import, reject non-audio, rename, replace, delete, survive restart | `alerts` `SoundLibraryTest` (audio check replaced by a test probe) | Pass |
 | Screens | Software-rendered screenshots (phone 26–35, watch w05–w06) | Rendered |
 | Fallback chain, backup channel, history, vibrate no longer silencing the Adhan | `alerts` `AlertReliabilityTest`, `AlertSchedulerTest` (Robolectric) | Pass |
+| The service returns from `onStartCommand` before setting the sound up; a decoder failing before any sound goes to the fallback, then the backup, and is not recorded as played (11 December 2026) | `alerts` `AdhanServiceStartTest` (Robolectric) | See the commit's test run |
 | Alarm → Adhan on a real Android system, with Noor's process killed, the screen off and the device in Doze: normal, on vibrate, and without exact alarms (backup channel) | `tools/devicetest/alert_e2e.sh` on Android 14 and 15 emulators (`.github/workflows/device-alerts.yml`); passes only if Android itself reports Noor playing on the alarm stream for at least 25 s | See the workflow's latest run |
 | Real playback heard on a phone, a phone maker's battery manager, lock screen, watch transfer | Needs a real phone and watch | **Not yet tested** (see "Testing on a phone") |
 

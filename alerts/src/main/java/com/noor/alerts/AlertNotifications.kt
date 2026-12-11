@@ -55,6 +55,20 @@ object AlertNotifications {
     private const val NOOR_GOLD = 0xFFB4883A.toInt()
     private const val ID_PRAYER_BASE = 4200
 
+    /**
+     * (ANR, 11 December 2026) [ensureChannels] only if one of Noor's categories is missing: one call to Android instead of
+     * some ten. For the player service's onCreate, which Android times; the apps make them (and rename them to the
+     * app's language) at their start and when the language changes.
+     */
+    internal fun ensureChannelsIfMissing(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        val have = runCatching { nm.notificationChannels.mapTo(HashSet()) { it.id } }.getOrNull()
+        if (have != null && have.containsAll(ALL_CHANNELS)) return
+        ensureChannels(context)
+    }
+
+    private val ALL_CHANNELS get() = listOf(CHANNEL_ADHAN, CHANNEL_NOTIFY, CHANNEL_SILENT, CHANNEL_BACKUP, CHANNEL_ALARM_BACKUP, CHANNEL_REMIND)
+
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         // Category names follow the language chosen in the app (renaming a channel is allowed; its sound is not touched).

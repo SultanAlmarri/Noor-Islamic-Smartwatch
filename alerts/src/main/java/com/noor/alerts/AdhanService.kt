@@ -104,6 +104,11 @@ class AdhanService : Service() {
     private var current: PlayRequest? = null
     /** Whether [current] is sounding with its fallback (the chosen sound could not be played). */
     private var currentFallback = false
+    /**
+     * (11 December 2026) The request whose sound [player] was last asked to play. Since the sound starts in a message
+     * after onStartCommand, the player may for a moment still hold the alert a new one is taking the place of.
+     */
+    private var sounding: PlayRequest? = null
     private val main = Handler(Looper.getMainLooper())
     /**
      * (0.35 bug hunt) The latest start delivered: the service stops for it only ([shutdown]), so a start Android has
@@ -124,7 +129,9 @@ class AdhanService : Service() {
         super.onCreate()
         player = AlertPlayer(this)
         live = this
-        AlertNotifications.ensureChannels(this)
+        // (ANR, 11 December 2026) Only when one is missing: the app makes them at its start, and onCreate is timed by
+        // Android with onStartCommand (making them all, in the app's language, is some ten calls to Android).
+        AlertNotifications.ensureChannelsIfMissing(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -190,17 +197,25 @@ class AdhanService : Service() {
                 if (req.vibrate || AudioOutputs.silentDevice(this)) vibrate(this, repeat = req.loop)
                 // Claim audio only once Android counts this service as running in the foreground (normally at once;
                 // at most a second): on Android 17 a request made a moment too early is refused as from the background.
-                whenForeground(SystemClock.elapsedRealtime()) { if (current === req) start(req, req.source, usingFallback = false) }
+                // (ANR, 11 December 2026) Never inside onStartCommand: Android allows it 20 seconds, with onCreate,
+                // and setting the sound up (the alarm volume: a dozen calls to Android's audio service and two writes to
+                // the disk; audio focus; opening the player) took more than 16 of them on a starved emulator after the
+                // notification was up. In a message of its own it starts a moment later, once onStartCommand has
+                // returned. ([current] === [req]: a Stop or another alert that came first is not undone.)
+                val since = SystemClock.elapsedRealtime()
+                main.post { whenForeground(since) { if (current === req) start(req, req.source, usingFallback = false) } }
             }
             ACTION_STOP -> {
                 val req = current
                 when {
-                    player.isPlaying -> player.stop()
+                    player.isPlaying && sounding === req -> player.stop()
                     // (0.32 bug hunt) Stop in the moment before the sound starts (up to a second, [whenForeground]):
                     // ended as a stop by the user, so the prayer's notification stays in the shade and its history
                     // entry is closed, as when Stop comes a second later. (It used to be dropped: no notification,
-                    // and the history said "starting" for good.)
+                    // and the history said "starting" for good.) (11 December 2026: what the player still holds then is
+                    // the alert this one is taking the place of, and it goes too.)
                     req != null -> {
+                        player.stop(notify = false)
                         log(req) { it.copy(outcome = AlertOutcome.PLAYED, playedMs = 0, stoppedByUser = true) }
                         done(req, note = null)
                     }
@@ -237,6 +252,7 @@ class AdhanService : Service() {
 
     private fun start(req: PlayRequest, source: SoundSource, usingFallback: Boolean) {
         currentFallback = usingFallback
+        sounding = req
         player.play(source, req.volumePercent, req.gradualSeconds, req.maxSeconds, req.loop) { result -> ended(req, result, usingFallback) }
     }
 
@@ -310,8 +326,12 @@ class AdhanService : Service() {
         shutdown()
     }
 
+    /**
+     * (ANR, 11 December 2026) Written on [alertScope], in order ([AlertLog.updateSoon]): the history is a file read and
+     * written whole, and this runs on the main thread, in onStartCommand too (an alert cut short, a Stop).
+     */
     private fun log(req: PlayRequest, change: (AlertRecord) -> AlertRecord) {
-        if (req.logId != 0L) runCatching { AlertLog.update(this, req.logId, change) }
+        if (req.logId != 0L) AlertLog.updateSoon(this, req.logId, change)
     }
 
     private fun done(req: PlayRequest, note: String?) {

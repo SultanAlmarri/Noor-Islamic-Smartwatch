@@ -48,7 +48,18 @@ class AlertPlayer(
     private var startedAt = 0L
     private var rampMs = 0L
     private var fadingOut = false
-    private var started = false
+    /** The player was told to start ([startedAt]): the rise, the time limit and the previews' bar count from then. */
+    private var begun = false
+    /**
+     * (Bug hunt, 11 December 2026) Sound has come out: the player's place has moved past 0 ([listen]), or the sound ran
+     * to its end. Until then "started" meant only that the player was told to start: on a starved emulator the decoder
+     * then failed four times in a row, each failure was "recovered" as if the Adhan had been sounding, and the history
+     * said it played for 3.5 minutes while nothing was heard, and neither the fallback nor Android's backup Adhan came.
+     * A failure before this goes to the caller as nothing heard ([PlayResult.played] false), which tries the next sound.
+     */
+    private var heard = false
+    /** When [listen] began waiting for the first sound (moved on while a preview is held by [pause]). */
+    private var listenFrom = 0L
     private var source: SoundSource? = null
     private var recoveries = 0
     /**
@@ -63,8 +74,8 @@ class AlertPlayer(
 
     val isPlaying: Boolean get() = player != null
 
-    /** (0.33) How long the sound loaded now has sounded (ms); 0 before it starts and when none is loaded. */
-    val playedMs: Long get() = if (player != null && started) SystemClock.elapsedRealtime() - startedAt else 0L
+    /** (0.33) How long the sound loaded now has sounded (ms); 0 before any sound has come out and when none is loaded. */
+    val playedMs: Long get() = if (player != null && heard) SystemClock.elapsedRealtime() - startedAt else 0L
 
     // ---- 0.27: the app's player for previews (the owner, 28 November 2026: "when I press on the adhan ... have a
     // progress bar. I can move, and I can pause it, and continue playing it"). Alerts never pause or seek. ----
@@ -75,15 +86,15 @@ class AlertPlayer(
     val isPaused: Boolean get() = player != null && paused
 
     /** Where the sound is, in milliseconds from its start (0 until it has started). */
-    val positionMs: Int get() = player?.takeIf { started }?.let { runCatching { it.currentPosition }.getOrNull() } ?: 0
+    val positionMs: Int get() = player?.takeIf { begun }?.let { runCatching { it.currentPosition }.getOrNull() } ?: 0
 
     /** How long the sound is, in milliseconds (0 until it has started, or for a stream of unknown length). */
-    val durationMs: Int get() = player?.takeIf { started }?.let { runCatching { it.duration }.getOrNull() }?.takeIf { it > 0 } ?: 0
+    val durationMs: Int get() = player?.takeIf { begun }?.let { runCatching { it.duration }.getOrNull() }?.takeIf { it > 0 } ?: 0
 
     /** Holds the sound where it is (a time limit, if any, is dropped: a preview held is the listener's). */
     fun pause() {
         val mp = player ?: return
-        if (!started || paused) return
+        if (!begun || paused) return
         runCatching { mp.pause() }.onSuccess { paused = true; main.removeCallbacks(limit) }
     }
 
@@ -97,7 +108,7 @@ class AlertPlayer(
     /** Moves to [ms] from the start (playing or held). */
     fun seekTo(ms: Int) {
         val mp = player ?: return
-        if (!started) return
+        if (!begun) return
         runCatching { mp.seekTo(ms.coerceIn(0, (durationMs - 1).coerceAtLeast(0))) }
     }
 
@@ -119,7 +130,8 @@ class AlertPlayer(
         target = volume.take(this, gain(volumePercent))
         rampMs = gradualSeconds.coerceAtLeast(0) * 1000L
         fadingOut = false
-        started = false
+        begun = false
+        heard = false
         paused = false
         recoveries = 0
         limitSeconds = maxSeconds.coerceAtLeast(0)
@@ -149,16 +161,18 @@ class AlertPlayer(
                 is SoundSource.System -> mp.setDataSource(app, android.net.Uri.parse(source.uri))
             }
             mp.isLooping = loop
-            val v = if (started) currentGain() else if (rampMs > 0) START_GAIN * target else target
+            val v = if (begun) currentGain() else if (rampMs > 0) START_GAIN * target else target
             mp.setVolume(v, v)
             mp.setOnPreparedListener {
                 if (player !== it) return@setOnPreparedListener
                 main.removeCallbacks(watchdog)
                 if (seekMs > 0) runCatching { it.seekTo(seekMs) }
                 it.start()
-                if (!started) {
+                if (!begun) {
                     startedAt = SystemClock.elapsedRealtime()
-                    started = true
+                    begun = true
+                    listenFrom = startedAt
+                    main.postDelayed(listen, LISTEN_MS)
                     if (rampMs > 0) main.post(ramp)
                     if (maxSeconds > 0) main.postDelayed(limit, maxSeconds * 1000L)
                 }
@@ -167,13 +181,23 @@ class AlertPlayer(
                 // A recording that "completes" well before its end was cut off by the system: carry on from there.
                 val dur = runCatching { done.duration }.getOrDefault(-1)
                 val pos = runCatching { done.currentPosition }.getOrDefault(-1)
-                if (player === done && dur > 0 && pos in 0 until dur - EARLY_END_MS) recover("ended early at ${pos / 1000} of ${dur / 1000} s", pos, maxSeconds)
-                else finish(null, reason = "completed")
+                if (player === done && dur > 0 && pos in 0 until dur - EARLY_END_MS) {
+                    if (pos > 0) heard = true
+                    // (11 December 2026) Ended at once, nothing having come out: nothing heard, the caller tries the next sound.
+                    if (heard) recover("ended early at ${pos / 1000} of ${dur / 1000} s", pos, maxSeconds)
+                    else finish("ended at once, before any sound came out")
+                } else {
+                    // (Run to its end: a sound shorter than [listen]'s first look was heard all the same.)
+                    heard = true
+                    finish(null, reason = "completed")
+                }
             }
             mp.setOnErrorListener { failed, what, extra ->
                 val pos = runCatching { failed.currentPosition }.getOrDefault(0)
-                if (started) recover("player error $what/$extra at ${pos / 1000} s", pos, maxSeconds)
-                else finish("player error $what/$extra")
+                // (11 December 2026) Only a sound that has been heard is recovered; a failure before (the decoder that
+                // could not be set up) is nothing heard: the caller goes on to the fallback, then Android's backup Adhan.
+                if (heard) recover("player error $what/$extra at ${pos / 1000} s", pos, maxSeconds)
+                else finish("player error $what/$extra" + if (begun) " before any sound came out" else "")
                 true
             }
             mp.prepareAsync()
@@ -181,7 +205,7 @@ class AlertPlayer(
             main.removeCallbacks(watchdog)
             main.postDelayed(watchdog, PREPARE_TIMEOUT_MS)
         } catch (e: Exception) {
-            if (started) recover("${e.javaClass.simpleName}: ${e.message}", seekMs, maxSeconds)
+            if (heard) recover("${e.javaClass.simpleName}: ${e.message}", seekMs, maxSeconds)
             else finish("${e.javaClass.simpleName}: ${e.message}")
         }
     }
@@ -248,7 +272,29 @@ class AlertPlayer(
     }
 
     private val limit = Runnable { events += "time limit"; fadeOutAndStop() }
-    private val watchdog = Runnable { if (!started) finish("not ready after ${PREPARE_TIMEOUT_MS / 1000} s") }
+    private val watchdog = Runnable { if (!begun) finish("not ready after ${PREPARE_TIMEOUT_MS / 1000} s") }
+
+    /**
+     * (11 December 2026) Watches for the first sound once the player is told to start: [heard] as soon as its place moves
+     * past 0. A player whose place has not moved after [HEARD_TIMEOUT_MS] plays nothing (a decoder that never got going):
+     * nothing heard, and the caller tries the next sound, as for a player that never became ready ([watchdog]).
+     */
+    private val listen = object : Runnable {
+        override fun run() {
+            val mp = player ?: return
+            if (heard) return
+            val now = SystemClock.elapsedRealtime()
+            if (paused) { listenFrom = now; main.postDelayed(this, LISTEN_MS); return }
+            if ((runCatching { mp.currentPosition }.getOrNull() ?: 0) > 0) {
+                heard = true
+                // (Slow to come out: noted for the history, which helps to tell a starved device.)
+                if (now - startedAt >= SLOW_SOUND_MS) events += "sound came out after ${(now - startedAt) / 1000} s"
+                return
+            }
+            if (now - listenFrom >= HEARD_TIMEOUT_MS) { finish("no sound came out within ${HEARD_TIMEOUT_MS / 1000} s"); return }
+            main.postDelayed(this, LISTEN_MS)
+        }
+    }
 
     /** A call starting (ringing, or in a call) ends the alert: the Adhan never talks over a call. */
     private val callWatch = object : Runnable {
@@ -285,15 +331,16 @@ class AlertPlayer(
         return runCatching { audio?.requestAudioFocus(req) }.getOrNull() ?: AudioManager.AUDIOFOCUS_REQUEST_FAILED
     }
 
-    private fun elapsedS(): Long = if (started) (SystemClock.elapsedRealtime() - startedAt) / 1000 else 0
+    private fun elapsedS(): Long = if (begun) (SystemClock.elapsedRealtime() - startedAt) / 1000 else 0
 
-    /** Ends the current play. [error] = why nothing could be heard (only meaningful before the sound started). */
+    /** Ends the current play. [error] = why nothing could be heard (only meaningful before any sound came out). */
     private fun finish(error: String?, byUser: Boolean = false, reason: String? = null, call: Boolean = false) {
         val cb = onEnd
         onEnd = null
-        val playedMs = if (started) SystemClock.elapsedRealtime() - startedAt else 0L
-        // Once the player has started, sound came out, whatever ends it later.
-        val heard = started
+        // (11 December 2026) Once sound has come out ([heard]: not merely the player told to start), it played,
+        // whatever ends it later.
+        val wasHeard = heard
+        val playedMs = if (wasHeard) SystemClock.elapsedRealtime() - startedAt else 0L
         events += reason ?: when {
             byUser -> "stopped by the user"
             fadingOut -> "time limit reached"
@@ -302,12 +349,12 @@ class AlertPlayer(
         }
         val report = events.joinToString("; ")
         release()
-        cb?.invoke(PlayResult(played = heard, playedMs = playedMs, stoppedByUser = byUser,
-            error = if (heard) null else error ?: if (byUser) "stopped before it started" else "ended before it started", report = report, byCall = call))
+        cb?.invoke(PlayResult(played = wasHeard, playedMs = playedMs, stoppedByUser = byUser,
+            error = if (wasHeard) null else error ?: if (byUser) "stopped before it started" else "ended before it started", report = report, byCall = call))
     }
 
     private fun release() {
-        main.removeCallbacks(ramp); main.removeCallbacks(limit); main.removeCallbacks(watchdog); main.removeCallbacks(callWatch)
+        main.removeCallbacks(ramp); main.removeCallbacks(limit); main.removeCallbacks(watchdog); main.removeCallbacks(callWatch); main.removeCallbacks(listen)
         player?.let { mp -> runCatching { mp.stop() }; runCatching { mp.release() } }
         player = null
         paused = false
@@ -321,6 +368,10 @@ class AlertPlayer(
         private const val FADE_MS = 1500L
         private const val START_GAIN = 0.05f
         private const val PREPARE_TIMEOUT_MS = 8_000L
+        /** How often [listen] looks for the first sound, and how long it waits for it (as long as for the player's preparing). */
+        private const val LISTEN_MS = 250L
+        private const val HEARD_TIMEOUT_MS = 8_000L
+        private const val SLOW_SOUND_MS = 2_000L
         private const val CALL_CHECK_MS = 1_000L
         private const val EARLY_END_MS = 2_500
         private const val MAX_RECOVERIES = 3

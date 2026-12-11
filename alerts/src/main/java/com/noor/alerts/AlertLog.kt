@@ -2,6 +2,11 @@ package com.noor.alerts
 
 import android.content.Context
 import com.noor.prayer.Prayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -122,7 +127,29 @@ object AlertLog {
         return f
     }
 
-    fun all(context: Context): List<AlertRecord> = synchronized(lock) { read(file(context)) }
+    /**
+     * (ANR, 11 December 2026) The player service's changes are written on [alertScope], one at a time and in the order
+     * they were asked ([updateSoon]): the file is read and written whole, and the service runs on the main thread, which
+     * Android times while it starts. [all] first waits for those already asked (a few seconds at most), so what it
+     * reads is never behind them.
+     */
+    private val writes = Dispatchers.IO.limitedParallelism(1)
+    private const val CATCH_UP_MS = 5_000L
+
+    /** [update], soon, off the caller's thread; changes asked this way are written in order. */
+    fun updateSoon(context: Context, id: Long, change: (AlertRecord) -> AlertRecord) {
+        val app = context.applicationContext
+        alertScope.launch(writes) { runCatching { update(app, id, change) } }
+    }
+
+    private fun caughtUp() {
+        runCatching { runBlocking { withTimeoutOrNull(CATCH_UP_MS) { withContext(writes) {} } } }
+    }
+
+    fun all(context: Context): List<AlertRecord> {
+        caughtUp()
+        return synchronized(lock) { read(file(context)) }
+    }
 
     fun add(context: Context, record: AlertRecord) = synchronized(lock) {
         val f = file(context)
