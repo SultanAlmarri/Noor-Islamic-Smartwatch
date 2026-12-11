@@ -137,17 +137,26 @@ class PrayerTileService : TileService() {
             val zone = config.zone
             // 0.25: the prayer in gold, its time very large, the countdown under it, the two after it quiet.
             val small = device.screenWidthDp < 210
+            // (Bug hunt, 11 December 2026, on a 454 px round emulator) Arabic script's lines are taller than Latin's, and so
+            // are Arabic-Indic digits: in Arabic the countdown and the two prayers after it fell off the tile, and in
+            // Indonesian with Arabic-Indic digits the two prayers did. Then the name and the time a little smaller, and (seen
+            // on that emulator: the prayers' line was squeezed to 2 px, the script's tall lines filling the column) the
+            // countdown line left out where it can only say "Next" ([countdown]: no live count in those digits), so
+            // the two prayers after it show.
+            val tall = t.lang.tag in setOf("ar", "ur", "fa") || config.arabicDigits
+            val liveCount = !config.arabicDigits && watchWritesWesternDigits()
             return scope(context, device) {
                 primaryLayout(
                     titleSlot = { label(t.placeWithFlag(config), 13f, QUIET) },
                     mainSlot = {
-                        column(
-                            label(t.name(iv.next), if (small) 18f else 25f, GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD),
-                            label(t.time(iv.end, zone), if (small) 29f else 40f, INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
-                            text(countdown(context, t, config, iv), typography = if (small) Typography.TITLE_SMALL else Typography.TITLE_MEDIUM, color = colorScheme.primary),
+                        column(*listOfNotNull(
+                            label(t.name(iv.next), if (small) (if (tall) 16f else 18f) else (if (tall) 21f else 25f), GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD),
+                            label(t.time(iv.end, zone), if (small) (if (tall) 25f else 29f) else (if (tall) 33f else 40f), INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
+                            if (tall && !liveCount) null
+                            else text(countdown(context, t, config, iv), typography = if (small) Typography.TITLE_SMALL else Typography.TITLE_MEDIUM, color = colorScheme.primary),
                             spacer(height = dp(if (small) 1f else 4f)),
                             label(following.joinToString("  ·  ") { t.shortName(it.next) + " " + t.timeShort(it.end, zone) }, if (small) 12f else 13f, QUIET, maxLines = 2),
-                        )
+                        ).toTypedArray())
                     },
                     bottomSlot = {
                         textEdgeButton(onClick = openApp(context)) { label(context.getString(R.string.tile_all_times), 15f, ON_GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD) }
