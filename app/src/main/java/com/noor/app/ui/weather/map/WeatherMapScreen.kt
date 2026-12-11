@@ -315,6 +315,25 @@ fun WeatherMapScreen(
         }
     }
 
+    // (Debug and bench builds only, for the device tests: the camera and the layer set from the command line, since adb
+    // cannot pinch. `am broadcast -a com.noor.smartwatch.debug.MAP --ef zoom 0.6 --ef lat 20 --ef lon 30 --es layer TEMP`.)
+    if (com.noor.app.BuildConfig.TEST_ROUTES) DisposableEffect(map) {
+        val m = map ?: return@DisposableEffect onDispose { }
+        val r = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: android.content.Intent) {
+                val t = m.cameraPosition.target
+                val z = i.getFloatExtra("zoom", m.cameraPosition.zoom.toFloat()).toDouble()
+                val lat = i.getFloatExtra("lat", (t?.latitude ?: point.latitude).toFloat()).toDouble()
+                val lon = i.getFloatExtra("lon", (t?.longitude ?: point.longitude).toFloat()).toDouble()
+                m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), z))
+                i.getStringExtra("layer")?.let { n -> MapLayer.entries.firstOrNull { it.name == n }?.let { l -> playing = false; if ((chosen ?: 0L) <= openedAt) chosen = null; layer = l } }
+                if (i.hasExtra("hours")) chosen = openedAt / 3600 * 3600 + i.getIntExtra("hours", 0) * 3600L
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(context, r, android.content.IntentFilter("com.noor.smartwatch.debug.MAP"), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+        onDispose { runCatching { context.unregisterReceiver(r) } }
+    }
+
     BackHandler(enabled = sheetOpen) { sheetOpen = false }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF141E30)).onSizeChanged { screen = it }) {
