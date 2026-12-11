@@ -1277,9 +1277,10 @@ private fun SkyHeader(
  */
 @Composable
 private fun PrayerTitle(name: String, arabic: Boolean, size: Float, time: String? = null, spoken: String? = null) {
+    val comma = spokenComma()
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {
         heading()
-        if (spoken != null) contentDescription = listOfNotNull(spoken, name, time).joinToString(", ")
+        if (spoken != null) contentDescription = listOfNotNull(spoken, name, time).joinToString(comma)
     }) {
         Text(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp, lineBreak = com.noor.app.ui.theme.KufiBreak)
             else MaterialTheme.typography.headlineMedium.copy(fontSize = size.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)).copy(shadow = SkyText.Shadow), color = Sky.OnSky)
@@ -1600,6 +1601,7 @@ private const val STEADY_SUFFIX = 0.38f
 private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRefresh: () -> Unit, slim: Boolean = false, startChip: () -> Int = { 0 }) {
     val place = u.place ?: return
     val label = stringResource(if (place.fromGps) R.string.loc_label_auto else R.string.loc_label_manual)
+    val comma = spokenComma()
     // (10 December 2026, the owner's recording: "incorporate the refresh location feature inside when you press the location
     // name, because I feel like the top of the app is too cluttered. Plus, I want some consistency. Like, the location
     // name is always in the middle top section.") The locate button beside the capsule is gone: a touch on the capsule
@@ -1619,7 +1621,7 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
             Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
                 role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.change_location), onClick = com.noor.app.ui.components.withTick { menu = true })
                 .testTag("place_pill").height(if (slim) 40.dp else 48.dp)
-                .semantics(mergeDescendants = true) { contentDescription = placeName + ", " + label; if (u.refreshing) stateDescription = busyWords },
+                .semantics(mergeDescendants = true) { contentDescription = placeName + comma + label; if (u.refreshing) stateDescription = busyWords },
             contentAlignment = Alignment.Center,
         ) {
             com.noor.app.ui.weather.PlaceWords(placeName, busy = u.refreshing)
@@ -2115,3 +2117,9 @@ internal fun sceneryFoot(b: Biome, page: Color): Color {
     val lit = Color(land.red * light, land.green * light, land.blue * light)
     return androidx.compose.ui.graphics.lerp(page, lit, 0.35f + 0.35f * light)
 }
+
+/** (Bug hunt, 11 December 2026) The comma TalkBack reads between the parts of a label: Arabic's "،" in Arabic and Urdu
+ *  ("دبي, اخترتها أنت" had a Latin comma in it), as the place names already do (WorldStore). */
+@Composable
+internal fun spokenComma(): String =
+    if (androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("ar", "ur", "fa")) "، " else ", "

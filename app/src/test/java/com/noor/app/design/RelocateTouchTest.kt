@@ -83,7 +83,11 @@ class RelocateTouchTest {
         rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
         assertTrue(rule.onAllNodes(hasTestTag("locate_answer"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
 
+        fun pillWords() = pill().fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+        assertTrue("English joins the place and how it was chosen with a comma: ${pillWords()}", pillWords().contains(", "))
         h.arabic = true; rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+        // (Bug hunt, 11 December 2026) TalkBack read "دبي, اخترتها أنت", a Latin comma in Arabic.
+        assertTrue("Arabic's own comma: ${pillWords()}", pillWords().contains("، ") && !pillWords().contains(","))
         openMenu()
         assertEquals("تحديث موقعي الحالي", desc())
     }
