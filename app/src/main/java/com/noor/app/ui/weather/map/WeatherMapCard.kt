@@ -79,6 +79,9 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
     var shown by remember { mutableStateOf(MapLayer.TEMP) }
     val shape = RoundedCornerShape(26.dp)
+    // (Map round 17) The map's lists (the world forecast's hours, the pictures seen of rain and clouds) asked for now, so
+    // that the map, opened from here, has them at once. The same services the map asks; each list kept a while.
+    LaunchedEffect(point) { MapPrefetch.lists(context, point) }
     // (The same lit glass as the page's other cards.)
     Column(modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x14FFFFFF))))
         .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x0FFFFFFF))), shape)

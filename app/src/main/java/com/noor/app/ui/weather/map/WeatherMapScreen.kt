@@ -124,6 +124,9 @@ fun WeatherMapScreen(
 
     var layer by rememberSaveable { mutableStateOf(cardLayer) }
     remember { MapTrace.open(layer) }
+    // (Map round 17) Every list the map may need, asked for at once as it opens (most are on hand already: the weather
+    // page asks as soon as it shows the map's card).
+    remember { MapTileLooks.install(context); MapPrefetch.lists(context, point) }
     // ---- The grids of points: the world's, the view's own (finer), the place's, and around a touched place.
     var world by remember { mutableStateOf<WeatherGrid?>(null) }
     var fine by remember { mutableStateOf<WeatherGrid?>(null) }
@@ -135,6 +138,14 @@ fun WeatherMapScreen(
     val openedAt = rememberSaveable { Instant.now().epochSecond }
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     var playing by remember { mutableStateOf(false) }
+    // (Map round 17) While Play gathers its pictures: how many are in (0 to 1); null when it is not gathering.
+    var buffering by remember { mutableStateOf<Float?>(null) }
+    // (Map round 17) A finger on the time bar; and the moment as a position between steps while Play or the finger moves
+    // it (read only by the map's cross-fade and the bar's drawing: no composition per frame).
+    var scrubbing by remember { mutableStateOf(false) }
+    val pos = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val playLoop = remember { mutableStateOf(emptyList<Int>()) }
+    val movingShown = remember { androidx.compose.animation.core.Animatable(0f) }
     // (Map round 14) The view, read in drawing only (a move of the map redraws the place's dot, not the whole screen).
     var view by remember { mutableStateOf<View?>(null) }
     var idleView by remember { mutableStateOf<View?>(null) }
@@ -149,7 +160,7 @@ fun WeatherMapScreen(
     val pictures = remember { PictureCache() }
 
     // ---- The world forecast's tiles, the three sets asked for at once.
-    val worldSets = remember { mutableStateMapOf<WorldTiles.Set, WorldTiles.Frames>() }
+    val worldSets = remember { mutableStateMapOf<WorldTiles.Set, WorldTiles.Frames>().apply { WorldTiles.Set.entries.forEach { s -> WorldTiles.peek(s)?.let { put(s, it) } } } }
     var worldFailure by remember { mutableStateOf<MapTileLooks.Failure?>(null) }
     var worldTried by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -178,16 +189,14 @@ fun WeatherMapScreen(
     LaunchedEffect(point) { if (rainMaySee) { radar = withTimeoutOrNull(SEEN_WAIT) { RadarSources.load(context, point) }; radarDone = true } }
     var clouds by remember { mutableStateOf<Radar?>(null) }
     var cloudsDone by remember { mutableStateOf(false) }
-    LaunchedEffect(point, layer == MapLayer.CLOUDS) {
-        if (layer == MapLayer.CLOUDS && !cloudsDone) { clouds = withTimeoutOrNull(SEEN_WAIT) { RadarSources.clouds(point) }; cloudsDone = true }
-    }
+    // (Map round 17: asked for as the map opens, not when the clouds are chosen: their list took 2 s, after the touch.)
+    LaunchedEffect(point) { clouds = withTimeoutOrNull(SEEN_WAIT) { RadarSources.clouds(point) }; cloudsDone = true }
     val seen = when (layer) { MapLayer.RAIN -> radar; MapLayer.CLOUDS -> clouds; else -> null }
     val seenPending = when (layer) { MapLayer.RAIN -> !radarDone; MapLayer.CLOUDS -> !cloudsDone; else -> false }
 
     // ---- The map view, tied to the screen's life.
     val mapView = remember {
         MapLibre.getInstance(context)
-        MapTileLooks.install()
         MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true)
             .camera(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(START_ZOOM).build())
             .minZoomPreference(0.0).maxZoomPreference(10.5)
@@ -249,10 +258,11 @@ fun WeatherMapScreen(
     }
     // The world's: under every view, for the layers drawn from points (and the wind's streaks).
     val wantsWorldGrid = usesGrid || layer == MapLayer.WIND
-    LaunchedEffect(wantsWorldGrid, layer.air) {
-        if (!wantsWorldGrid) return@LaunchedEffect
+    // (Map round 17: asked for as the map opens, whatever the layer. Before, it was asked for when the clouds, the dust or
+    // the air were chosen, and Open-Meteo took 10-20 s to answer it: the dust layer came 20 s after its touch.)
+    LaunchedEffect(Unit) {
         val w = world
-        if (w != null && (!layer.air || w.has(WeatherGrid.Field.DUST))) return@LaunchedEffect
+        if (w != null && w.has(WeatherGrid.Field.DUST)) return@LaunchedEffect
         // (With the air's fields always: the world's grid is asked for once, and then every layer drawn from points is
         // at hand at once. Asked for twice, the second would wait for the next minute's share of calls.)
         fetch(WeatherGrid.Region.world(), true)?.let { world = it }
@@ -313,37 +323,66 @@ fun WeatherMapScreen(
         else -> null
     }
 
+    // (Map round 17) Play's pictures cross-fade, and a finger on the bar moves the moment between steps: the map is then
+    // drawn by [present] every frame, and the effects below, which show one step's picture, wait until it rests.
+    val inMotion = scrubbing || (playing && buffering == null)
+    if (!inMotion) androidx.compose.runtime.SideEffect { pos.floatValue = index.toFloat() }
+    LaunchedEffect(inMotion) {
+        if (inMotion) movingShown.animateTo(1f, androidx.compose.animation.core.tween(160))
+        else { delay(450); movingShown.animateTo(0f, androidx.compose.animation.core.tween(380)) }
+    }
+    // The tiles of a step's picture over the view, at the map's zoom (to fetch them ahead: MapPrefetch).
+    fun viewNow() = idleView ?: view
+    fun zoomNow() = map?.cameraPosition?.zoom ?: START_ZOOM
+    fun seenUrls(r: Radar, k: Int): List<String> = viewNow()?.let { v ->
+        MapPrefetch.urls(listOf(r.frames[k].tiles), v, zoomNow(), r.tileSize, r.maxZoom) +
+            r.backdrop?.let { b -> MapPrefetch.urls(listOf(b), v, zoomNow(), r.tileSize, RadarSources.WORLD_CLOUDS.maxZoom) }.orEmpty() }.orEmpty()
+    fun tileUrls(f: WorldTiles.Frames, look: MapTileLooks.Look, n: Int): List<String> = viewNow()?.let { v ->
+        MapPrefetch.urls(listOf(f.url(n, look)), v, zoomNow(), 256, f.maxZoom) }.orEmpty()
+    // Which pictures' tiles are on the phone for this view (then a step to them is at once).
+    val warmed = remember { HashSet<String>() }
+    val warming = remember { HashSet<String>() }
+    LaunchedEffect(idleView) { warmed.clear() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun warm(id: String, urls: List<String>) {
+        if (id in warmed || id in warming || urls.isEmpty()) return
+        warming += id
+        scope.launch { MapPrefetch.warm(urls); warming -= id; warmed += id }
+    }
+
     // Tiles: loaded unseen, then cross-faded in over what is shown.
-    LaunchedEffect(canvas, tileKey) {
+    LaunchedEffect(canvas, tileKey, inMotion) {
         val c = canvas ?: return@LaunchedEffect
         val key = tileKey
         // (None wanted: what is shown stays until another picture takes its place, or the next effect takes it away.)
-        if (key == null) return@LaunchedEffect
-        // (A finger running along the bar: the hours it only passes over are not asked for.)
-        if (!playing && !c.showing(key)) delay(PASSING_MS)
+        if (key == null || inMotion) return@LaunchedEffect
         c.ensureTiles(key, frames!!.url(tileIdx, tileLook!!), frames.maxZoom)
         if (!c.showing(key)) {
-            delay(120)
-            withTimeoutOrNull(if (playing) 2_500 else 8_000) { MapTileLooks.net.first { !it.busy(tileLook.family) } }
-            delay(60)
+            // (Map round 17) Its tiles: from the phone at once if they were fetched ahead; else as they come, for at most
+            // [TILE_WAIT_MS], then shown as they are, the rest coming in place (before: up to 8 s, all or nothing).
+            withTimeoutOrNull(150) { MapTileLooks.net.first { it.busy(tileLook.family) } }
+            withTimeoutOrNull(TILE_WAIT_MS) { MapTileLooks.net.first { !it.busy(tileLook.family) } }
             if (tileLook.family in MapTileLooks.net.value.refused) { set?.let { tilesBroken = tilesBroken + it }; return@LaunchedEffect }
         }
-        // (Play: the next hour is loaded while this one is shown.)
-        val next = if (playing && forecastTime != null) frames.nearest(timeline.steps[timeline.next(index)].time).takeIf { it != tileIdx } else null
-        val keep = next?.let { n -> setOf("wx-t-${tileLook.code}-${frames.times[n]}").also { c.ensureTiles(it.first(), frames.url(n, tileLook), frames.maxZoom) } }.orEmpty()
-        c.showTiles(key, WORLD_OPACITY, keep)
+        c.showTiles(key, WORLD_OPACITY)
         c.picture(MapCanvas.WORLD, null, null, 0f); c.picture(MapCanvas.FINE, null, null, 0f)
         drawnKey = key
         MapTrace.shown("tiles $key")
+        warmed += key
+        // (The hours either side, and Play's next, fetched ahead: a step along the bar shows them at once.)
+        if (forecastTime != null) for (j in listOf(index + 1, index - 1, index + playEvery(layer))) {
+            if (j !in timeline.steps.indices || timeline.steps[j].seen) continue
+            val n = frames.nearest(timeline.steps[j].time)
+            warm("wx-t-${tileLook.code}-${frames.times[n]}", tileUrls(frames, tileLook, n))
+        }
         delay(MapCanvas.FADE_MS + 80)
-        c.dropFaded(keep + key)
+        c.dropFaded(setOf(key))
     }
     // Pictures of the grids: painted off the main thread, cross-faded in.
-    LaunchedEffect(canvas, layer, gridTime, worldGrid, fineGrid, shift) {
+    LaunchedEffect(canvas, layer, gridTime, worldGrid, fineGrid, shift, inMotion) {
         val c = canvas ?: return@LaunchedEffect
         val t = gridTime ?: return@LaunchedEffect
-        if (worldGrid == null && fineGrid == null) return@LaunchedEffect
-        if (!playing && listOfNotNull(worldGrid, fineGrid).any { !pictures.has(it, layer, t) }) delay(PASSING_MS)
+        if (inMotion || (worldGrid == null && fineGrid == null)) return@LaunchedEffect
         val wb = worldGrid?.let { pictures.get(it, layer, t) }
         val fb = fineGrid?.let { pictures.get(it, layer, t) }
         c.showTiles(null, 0f)
@@ -355,9 +394,9 @@ fun WeatherMapScreen(
     }
     // Nothing of the forecast wanted at this moment (a picture seen alone, or none to be had): what is shown fades out, once
     // the pictures seen are in; while a layer's weather is still on its way, the last picture stays.
-    LaunchedEffect(canvas, wantedKey, waitingAtNow, step.seen, gridBusy > 0, worldTried) {
+    LaunchedEffect(canvas, wantedKey, waitingAtNow, step.seen, gridBusy > 0, worldTried, inMotion) {
         val c = canvas ?: return@LaunchedEffect
-        if (wantedKey != null || waitingAtNow) return@LaunchedEffect
+        if (wantedKey != null || waitingAtNow || inMotion) return@LaunchedEffect
         if (step.seen) { delay(150); withTimeoutOrNull(4_000) { MapTileLooks.net.first { !it.busy(MapTileLooks.Family.SEEN) } } }
         else if (gridBusy > 0 || (set != null && !worldTried)) return@LaunchedEffect
         c.showTiles(null, 0f)
@@ -366,44 +405,160 @@ fun WeatherMapScreen(
         delay(MapCanvas.FADE_MS + 80); c.dropFaded(emptySet())
     }
 
-    // ---- The pictures seen: every frame a layer of its own, rain's and clouds' apart, added once; the frame shown and the
-    // next two load (the rest wait at none, so that the base map's tiles are not kept waiting: map round 15).
+    // ---- The pictures seen: every frame a layer of its own, rain's and clouds' apart, added once (off). The frame shown is
+    // on; its neighbours are fetched ahead onto the phone, not drawn (map round 17: before, two more frames were drawn
+    // unseen and took the satellite's slow answers from the frame shown).
     LaunchedEffect(style, radar) { style?.let { s -> radar?.let { addSeen(s, it, RAIN_SEEN) } } }
     LaunchedEffect(style, clouds) { style?.let { s -> clouds?.let { addSeen(s, it, CLOUDS_SEEN) } } }
     // (Another layer's pictures seen stay until the new layer's picture is in: then they fade.)
     val revealed = wantedKey == null || drawnKey == wantedKey
-    LaunchedEffect(canvas, radar, clouds, layer, seenFrame, playing, revealed) {
+    LaunchedEffect(canvas, radar, clouds, layer, seenFrame, revealed, inMotion) {
         val c = canvas ?: return@LaunchedEffect
+        if (inMotion) return@LaunchedEffect
         for ((r, prefix, on) in listOf(Triple(radar, RAIN_SEEN, layer == MapLayer.RAIN), Triple(clouds, CLOUDS_SEEN, layer == MapLayer.CLOUDS))) {
             r ?: continue
             if (!on && !revealed) continue
-            for (i in r.frames.indices) {
-                val o = when {
-                    !on -> 0f
-                    i == seenFrame -> SEEN_OPACITY
-                    seenFrame >= 0 && (i - seenFrame + r.frames.size) % r.frames.size in 1..2 -> MapCanvas.PRELOAD
-                    seenFrame < 0 && i >= r.frames.size - 2 -> MapCanvas.PRELOAD
-                    else -> 0f
-                }
-                // (Play steps through the frames at once; a change of layer fades.)
-                c.fade("$prefix-l$i", o, if (playing && on) 0L else MapCanvas.FADE_MS)
-            }
-            c.fade("$prefix-lb", if (on && seenFrame >= 0) SEEN_OPACITY else if (on) MapCanvas.PRELOAD else 0f)
+            for (i in r.frames.indices) c.fade("$prefix-l$i", if (on && i == seenFrame) SEEN_OPACITY else 0f)
+            c.fade("$prefix-lb", if (on && seenFrame >= 0) SEEN_OPACITY else 0f)
             if (on && seenFrame >= 0) MapTrace.shown("seen $prefix $seenFrame")
+            if (on && seenFrame >= 0) for (d in listOf(-1, 1, -2, 2)) {
+                val k = seenFrame + d
+                if (k in r.frames.indices) warm("$prefix-l$k", seenUrls(r, k))
+            }
         }
     }
 
-    // ---- Play: the part the moment is in, round and round (MapTimeline.next); each forecast hour waits for its picture.
-    LaunchedEffect(playing, timeline, layer) {
-        if (!playing) return@LaunchedEffect
+    // ---- (Map round 17) The map while the moment moves: the pictures either side of it, cross-faded ([Crossfade]).
+    /** A step's picture: a layer (a picture seen, or an hour of the world forecast's tiles), or an hour of the grids. */
+    class Pic(val id: String?, val gridTime: Long?, val ensure: (MapCanvas) -> Unit = {}, val urls: () -> List<String> = { emptyList() })
+    fun picOf(i: Int): Pic? {
+        val st = timeline.steps[i]
+        val r = seen
+        if (st.seen) {
+            if (r == null) return null
+            val k = r.frames.indexOfFirst { it.time == st.time }.takeIf { it >= 0 } ?: return null
+            val prefix = if (layer == MapLayer.CLOUDS) CLOUDS_SEEN else RAIN_SEEN
+            return Pic("$prefix-l$k", null, urls = { seenUrls(r, k) })
+        }
+        val f = frames
+        if (f != null && set != null) {
+            val n = f.nearest(st.time)
+            val id = "wx-t-${set.look.code}-${f.times[n]}"
+            return Pic(id, null, ensure = { c -> c.ensureTiles(id, f.url(n, set.look), f.maxZoom) }, urls = { tileUrls(f, set.look, n) })
+        }
+        return if (usesGrid) Pic(null, st.time) else null
+    }
+    fun ready(c: MapCanvas, p: Pic): Boolean {
+        val id = p.id ?: return false
+        if (id !in warmed) { warm(id, p.urls()); return false }
+        return c.onFor(id) >= READY_MS
+    }
+    val playHolder = remember { arrayOfNulls<Between>(1) }
+    fun present(c: MapCanvas, bt: Between, window: List<Int>) {
+        val pa = picOf(bt.a) ?: return
+        val pb = if (bt.b != bt.a) picOf(bt.b) else null
+        val seenPrefix = if (layer == MapLayer.CLOUDS) CLOUDS_SEEN else RAIN_SEEN
+        val seenDeck = seen?.frames?.indices?.map { k -> "$seenPrefix-l$k" }.orEmpty()
+        // (Between two pictures seen, the forecast's tiles round them, if any, stay as they are; else every layer is
+        // the deck's: the moment may cross Now.)
+        val bothSeen = timeline.steps[bt.a].seen && timeline.steps[bt.b].seen
+        val deck = if (bothSeen) seenDeck else seenDeck + c.tileIds()
+        fun gridPic(g: WeatherGrid?, t: Long?) = if (g == null || t == null) null
+            else pictures.peek(g, layer, t) ?: null.also { scope.launch { pictures.get(g, layer, t) } }
+        fun showGrids(ta: Long, tb: Long?, s: Float): Boolean {
+            val wa = gridPic(worldGrid, ta); val fa = gridPic(fineGrid, ta)
+            if (wa == null && fa == null) return false
+            val wb = gridPic(worldGrid, tb); val fb = gridPic(fineGrid, tb)
+            val sh = if (tb != null && (wb != null || fb != null)) s else 0f
+            c.blendPictures(MapCanvas.WORLD, wa?.let { it.bitmap to it.quad(shift) }, wb?.let { it.bitmap to it.quad(shift) }, sh, GRID_OPACITY)
+            c.blendPictures(MapCanvas.FINE, fa?.let { it.bitmap to it.quad(shift) }, fb?.let { it.bitmap to it.quad(shift) }, sh, GRID_OPACITY)
+            return true
+        }
+        // The grids' pictures (painted, cross-faded); the layers off.
+        if (pa.gridTime != null && (pb == null || pb.gridTime != null)) {
+            if (showGrids(pa.gridTime, pb?.gridTime, bt.s)) c.blend(deck, null, null, 0f, 0f)
+            return
+        }
+        // Across Now from a picture seen to the grids' forecast, or back: the nearer alone.
+        if (pa.gridTime != null || pb?.gridTime != null) {
+            val near = if (bt.s < 0.5f) pa else pb!!
+            if (near.gridTime != null) { if (showGrids(near.gridTime, null, 0f)) c.blend(deck, null, null, 0f, 0f); return }
+            if (near.id != null && ready(c, near)) {
+                c.blend(deck, near.id, null, 0f, SEEN_OPACITY)
+                c.picture(MapCanvas.WORLD, null, null, 0f, 0L); c.picture(MapCanvas.FINE, null, null, 0f, 0L)
+            }
+            return
+        }
+        // Layers: the window's are on (loading unseen), so that the next is drawn before it is needed.
+        val keep = window.mapNotNull { j -> picOf(j)?.takeIf { it.id != null }?.also { it.ensure(c) }?.id }.toSet()
+        pa.ensure(c); pb?.ensure(c)
+        val aOk = ready(c, pa); val bOk = pb?.id != null && ready(c, pb)
+        val (x, y, s) = when {
+            aOk && bOk -> Triple(pa.id, pb!!.id, bt.s)
+            aOk -> Triple(pa.id, null, 0f)
+            bOk && bt.s >= 0.5f -> Triple(pb!!.id, null, 0f)
+            else -> return   // (neither in yet: the picture shown stays)
+        }
+        val seenNow = timeline.steps[if (bt.s < 0.5f) bt.a else bt.b].seen
+        c.blend(deck, x, y, s, if (seenNow) SEEN_OPACITY else WORLD_OPACITY, keep + setOfNotNull(pa.id, pb?.id))
+        if (seenNow) c.fade("$seenPrefix-lb", SEEN_OPACITY, 0L) else c.fade("$seenPrefix-lb", 0f, 0L)
+        if (!bothSeen) { c.picture(MapCanvas.WORLD, null, null, 0f, 0L); c.picture(MapCanvas.FINE, null, null, 0f, 0L) }
+    }
+    LaunchedEffect(inMotion, canvas, layer, timeline, seen, frames, worldGrid, fineGrid, shift) {
+        val c = canvas ?: return@LaunchedEffect
+        if (!inMotion) return@LaunchedEffect
         while (true) {
-            val i = timeline.indexOf(chosen)
-            val st = timeline.steps[i]
-            val nx = timeline.steps[timeline.next(i)]
-            if (!nx.seen) listOfNotNull(worldGrid, fineGrid).forEach { g -> launch { pictures.get(g, layer, nx.time) } }
-            delay(if (st.seen) SEEN_STEP_MS else FORECAST_STEP_MS)
-            if (!st.seen) withTimeoutOrNull(2_000) { snapshotFlow { drawnKey == wantedKey }.first { it } }
-            chosen = nx.time
+            androidx.compose.runtime.withFrameNanos { }
+            val bt = (if (playing) playHolder[0] else null) ?: timeline.between(pos.floatValue)
+            // (The next pictures loading unseen: Play's next two; either side of the finger's.)
+            val w = if (playing) playLoop.value.let { l -> val k = l.indexOf(bt.a); if (k < 0) emptyList() else listOf(l[(k + 2) % l.size], l[(k + 1) % l.size]) }
+                else listOf(bt.a - 1, bt.b + 1).filter { it in timeline.steps.indices }
+            present(c, bt, w)
+        }
+    }
+
+    // ---- Play (map round 17): every picture of the loop gathered onto the phone first (a ring fills round the button),
+    // then a steady clock moves the moment through them, resting on each and gliding into the next ([PlayClock]), round
+    // and round, with a longer rest at the end. The part the moment is in: the pictures seen, or the forecast's hours
+    // ([MapTimeline.loop]: an hour apart for rain, three for the rest).
+    LaunchedEffect(playing, timeline, layer, seen, frames, worldGrid, fineGrid) {
+        if (!playing) { buffering = null; playHolder[0] = null; return@LaunchedEffect }
+        val start = timeline.indexOf(chosen)
+        val loop = timeline.loop(start, playEvery(layer))
+        if (loop.size < 2) { playing = false; return@LaunchedEffect }
+        playLoop.value = loop
+        buffering = 0f
+        val pics = loop.mapNotNull { picOf(it) }
+        val total = pics.size.coerceAtLeast(1)
+        var done = 0
+        kotlinx.coroutines.coroutineScope {
+            pics.forEach { p ->
+                launch {
+                    if (p.gridTime != null) {
+                        worldGrid?.let { pictures.get(it, layer, p.gridTime) }; fineGrid?.let { pictures.get(it, layer, p.gridTime) }
+                    } else if (p.id != null) { MapPrefetch.warm(p.urls()); warmed += p.id }
+                    done++; buffering = done.toFloat() / total
+                }
+            }
+        }
+        val clock = PlayClock(if (timeline.steps[start].seen) SEEN_STEP_MS else FORECAST_STEP_MS)
+        val k0 = loop.indexOfFirst { it >= start }.let { if (it < 0) 0 else it }
+        playHolder[0] = Between(loop[k0], loop[k0], 0f)
+        buffering = null
+        var t0 = -1L
+        var near = -1
+        while (true) {
+            androidx.compose.runtime.withFrameNanos { now ->
+                val ms = now / 1_000_000
+                if (t0 < 0) t0 = ms - clock.startOf(k0)
+                val (k, sh) = clock.at(ms - t0, loop.size)
+                val a = loop[k]; val b = loop[(k + 1) % loop.size]
+                playHolder[0] = Between(a, b, sh)
+                // (Round the loop, from its last picture to its first, the thumb goes back at once; the map cross-fades.)
+                pos.floatValue = if (b > a) a + sh * (b - a) else if (sh < 0.5f) a.toFloat() else b.toFloat()
+                val n = if (sh < 0.5f) a else b
+                if (n != near) { near = n; chosen = if (n == timeline.nowIndex) null else timeline.steps[n].time }
+            }
         }
     }
 
@@ -444,7 +599,9 @@ fun WeatherMapScreen(
                         override fun onSuccess() { MapTrace.note("cleared ambient cache") }
                         override fun onError(message: String) { MapTrace.note("ambient cache: $message") }
                     })
-                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { grids.clear(); MapTrace.note("cleared grids") }
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                        grids.clear(); TileStore.clear(); com.noor.app.weather.WorldTiles.clear(); RadarSources.clear(); MapTrace.note("cleared grids, tiles, lists")
+                    }
                 }
                 if (i.hasExtra("hours")) chosen = openedAt / 3600 * 3600 + i.getIntExtra("hours", 0) * 3600L
                 // (Map round 16, measuring: the map's layers listed, or those whose names start so turned off.)
@@ -479,7 +636,8 @@ fun WeatherMapScreen(
             }
         }
 
-        // ---- The loading: a soft sweep of light over the map, and a capsule under the layers.
+        // ---- (Map round 17) Nothing of the loading over the map (it is on the layer's pill): only a still capsule under
+        // the layers when the weather cannot come.
         MapLoading(status, motion, topPad = with(density) { (topInset).toDp() } + TOP_GAP + PICKER_H + 12.dp)
 
         // ---- A touch's reading, over the place touched: the forecast at the moment shown (on a picture seen, at Now).
@@ -541,7 +699,15 @@ fun WeatherMapScreen(
                 if (mid <= start || mid >= end) null else mid to Instant.ofEpochSecond(mid).atZone(zone).dayOfWeek.getDisplayName(DayStyle.SHORT, f.locale)
             }
         }
-        val prayerTimes = remember(prayers) { prayers.filter { it.first.isPrayer }.map { it.second.epochSecond } }
+        val nowWord = stringResource(R.string.wx_now)
+        val labelOf: (Int) -> String = { i ->
+            val st = timeline.steps[i]
+            when {
+                i == timeline.nowIndex -> nowWord
+                st.seen -> units.time(Instant.ofEpochSecond(st.time), zone)
+                else -> dayHour(st.time, zone, units)
+            }
+        }
         val credits = (if (tilesFor) stringResource(R.string.wx_map_world_credit) + " " else "") + stringResource(R.string.wx_map_source) +
             (seen?.let { " " + stringResource(if (layer == MapLayer.CLOUDS) R.string.wx_map_clouds_by else R.string.wx_map_radar_by, it.credit) } ?: "") +
             " " + stringResource(R.string.wx_map_base_credit)
@@ -552,12 +718,15 @@ fun WeatherMapScreen(
                     Spacer(Modifier.weight(1f))
                     HereButton({ map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(point.latitude, point.longitude)), 600) })
                 }
-                MapBottomCard(moment, timeline, index, playing, seenWord, prayerTimes, dayMarks,
+                MapBottomCard(moment, timeline, index, playing, seenWord, dayMarks,
                     legend = { if (layer == MapLayer.RAIN && seen != null && step.seen && seen.scale == null) RadarLegend(seen, units) else Legend(layer, units) },
                     credits = credits,
                     onPlay = { playing = !playing },
                     onNow = { playing = false; chosen = null },
-                    onPick = { i -> playing = false; chosen = if (i == timeline.nowIndex) null else timeline.steps[i].time })
+                    onPick = { i -> playing = false; chosen = if (i == timeline.nowIndex) null else timeline.steps[i].time },
+                    buffering = buffering,
+                    position = { pos.floatValue }, moving = { movingShown.value }, labelOf = labelOf,
+                    onScrub = { p -> if (p != null) { playing = false; scrubbing = true; pos.floatValue = p } else scrubbing = false })
             }
         }
     }
@@ -618,13 +787,27 @@ internal class GridPicture(val bitmap: Bitmap, val grid: WeatherGrid) {
  */
 private class PictureCache {
     private val kept = object : LinkedHashMap<String, GridPicture>(8, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, GridPicture>?) = size > 10
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, GridPicture>?) = size > KEPT_PICTURES
     }
     private fun key(g: WeatherGrid, l: MapLayer, t: Long) = "${System.identityHashCode(g)}:${l.name}:$t"
 
+    /** (Map round 17) Pictures being painted: a second ask for one waits for it rather than paint it again. */
+    private val painting = HashMap<String, kotlinx.coroutines.CompletableDeferred<GridPicture>>()
+
     suspend fun get(g: WeatherGrid, l: MapLayer, t: Long): GridPicture {
         val k = key(g, l, t)
-        synchronized(kept) { kept[k] }?.let { return it }
+        var mine = false
+        val d = synchronized(kept) {
+            kept[k]?.let { return it }
+            painting[k] ?: kotlinx.coroutines.CompletableDeferred<GridPicture>().also { painting[k] = it; mine = true }
+        }
+        if (!mine) return d.await()
+        try { return paint(g, l, t, k).also { d.complete(it) } }
+        catch (e: Throwable) { d.completeExceptionally(e); throw e }
+        finally { synchronized(kept) { painting.remove(k) } }
+    }
+
+    private suspend fun paint(g: WeatherGrid, l: MapLayer, t: Long, k: String): GridPicture {
         val p = withContext(Dispatchers.Default) {
             val t0 = android.os.SystemClock.elapsedRealtime()
             // (The world's grid is painted widened by 150° each side, wider than its own turn of the Earth: a view
@@ -639,6 +822,14 @@ private class PictureCache {
     }
 
     fun has(g: WeatherGrid, l: MapLayer, t: Long) = synchronized(kept) { kept.containsKey(key(g, l, t)) }
+
+    /** The picture if it is painted already (for Play's cross-fade, every frame: never waits). */
+    fun peek(g: WeatherGrid, l: MapLayer, t: Long): GridPicture? = synchronized(kept) { kept[key(g, l, t)] }
+
+    companion object {
+        /** (Map round 17: 10 before.) Play's 16 pictures of the world's grid and of the view's, and a few more. */
+        const val KEPT_PICTURES = 36
+    }
 }
 
 /**
@@ -672,10 +863,19 @@ private const val GRID_OPACITY = 0.9f
 private const val SEEN_OPACITY = 0.85f
 /** (Map round 14) How long the map waits for the pictures seen before the layer is the forecast's alone. */
 private const val SEEN_WAIT = 8_000L
-private const val SEEN_STEP_MS = 550L
-private const val FORECAST_STEP_MS = 320L
-/** A forecast hour the finger stays on less than this is passed over, not loaded. */
-private const val PASSING_MS = 60L
+/**
+ * (Map round 17) Play's steady pace: a picture seen every 650 ms (they are 10-15 minutes apart), an hour of the forecast
+ * every 750 ms (one to three hours apart); each rests, then glides into the next ([PlayClock]).
+ */
+private const val SEEN_STEP_MS = 650L
+private const val FORECAST_STEP_MS = 750L
+/**
+ * (Map round 17) A step's tiles are waited for at most this long, then shown as they are, the rest coming in place
+ * (round 15 waited up to 8 s for all of them). Tiles fetched ahead are on the phone and come at once.
+ */
+private const val TILE_WAIT_MS = 1_500L
+/** (Map round 17) While the moment moves, a picture is cross-faded in once its layer has been loading this long unseen. */
+private const val READY_MS = 120L
 /** Loading shown only after this long (stepping through what is loaded does not flicker). */
 private const val LOADING_SHOWN_MS = 250L
 

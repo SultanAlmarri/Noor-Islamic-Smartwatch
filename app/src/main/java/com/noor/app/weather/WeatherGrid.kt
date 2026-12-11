@@ -3,6 +3,8 @@ package com.noor.app.weather
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -283,6 +285,12 @@ class WeatherGrid(
  */
 class WeatherGrids(private val context: Context) {
     private val lock = Mutex()
+    /**
+     * (Map round 17) One lock for each grid, not one for all: before, the view's grid, waiting for Open-Meteo's minute
+     * share, kept the world's grid waiting behind it (the dust layer took 20 s on the emulator, 11 December 2026).
+     */
+    private val locks = HashMap<String, Mutex>()
+    private fun lockFor(key: String) = synchronized(locks) { locks.getOrPut(key) { Mutex() } }
     private val memory = LinkedHashMap<String, WeatherGrid>()
     private val dir get() = File(context.filesDir, "weather/grids")
 
@@ -290,19 +298,19 @@ class WeatherGrids(private val context: Context) {
      * (Bug hunt, 9 Dec 2026) Forgets every grid, on the phone and in memory (the switch turned off), under the grids' own
      * lock: a grid fetch under way finishes first, and finding the switch off keeps nothing.
      */
-    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { dir.deleteRecursively(); memory.clear() } }
+    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { dir.deleteRecursively(); synchronized(memory) { memory.clear() } } }
 
     /** A grid that covers [r] (kept or fetched), with the air when [air]; null if none could be had. */
     suspend fun get(r: WeatherGrid.Region, air: Boolean): WeatherGrid? =
         com.noor.app.ui.weather.map.MapTrace.timed("grid points=${r.points} step=${r.step} air=$air") { getTimed(r, air) }
 
-    private suspend fun getTimed(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lock.withLock {
+    private suspend fun getTimed(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lockFor(r.key + air).withLock {
         val now = System.currentTimeMillis() / 1000
         fun fresh(g: WeatherGrid) = now - g.fetchedAt < keepFor(g.step) && (!air || g.has(WeatherGrid.Field.DUST))
-        memory.values.firstOrNull { it.covers(r) && fresh(it) }?.let { return@withLock it }
+        synchronized(memory) { memory.values.firstOrNull { it.covers(r) && fresh(it) } }?.let { return@withLock it }
         val file = File(dir, r.key + (if (air) "_a" else "") + ".json")
         withContext(Dispatchers.IO) { runCatching { parsed(JSONObject(file.readText()), r).takeIf { fresh(it) } }.getOrNull() }?.let { g ->
-            memory[r.key] = g; trimMemory(); return@withLock g
+            synchronized(memory) { memory[r.key] = g; trimMemory() }; return@withLock g
         }
         // (Map round 13) Within Open-Meteo's free limits, counted here as it counts them (a point a call): past a minute's
         // share the fetch waits (the map keeps its picture meanwhile; a newer view cancels the wait); past an hour's share
@@ -311,17 +319,22 @@ class WeatherGrids(private val context: Context) {
         val airOk = air && GridBudget.take(AIR_HOST, r.points)
         withContext(Dispatchers.IO) {
             runCatching {
-                val lats = StringBuilder(); val lons = StringBuilder()
-                for (i in 0 until r.rows) for (j in 0 until r.cols) {
-                    if (lats.isNotEmpty()) { lats.append(','); lons.append(',') }
-                    lats.append(String.format(Locale.ROOT, "%.3f", r.south + i * r.step))
-                    lons.append(String.format(Locale.ROOT, "%.3f", normLon(r.west + j * r.step)))
-                }
+                // (Map round 17) Open-Meteo answers a request of many points one point after another (465 points took
+                // some 10 s; 120 points 3 s, measured 11 December 2026): the points are asked for in parts of at most
+                // [CHUNK], all at once, and the forecast and the air at once too. The same points are counted.
+                val points = ArrayList<Pair<String, String>>(r.points)
+                for (i in 0 until r.rows) for (j in 0 until r.cols)
+                    points += String.format(Locale.ROOT, "%.3f", r.south + i * r.step) to String.format(Locale.ROOT, "%.3f", normLon(r.west + j * r.step))
                 // (Sent in the request's body: a view's few hundred points make an address longer than servers take.)
-                val at = "latitude=$lats&longitude=$lons&timeformat=unixtime&forecast_hours=$HOURS"
-                val f = http("https://$FORECAST_HOST/v1/forecast", "$at&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m")
-                val a = if (airOk) runCatching { http("https://$AIR_HOST/v1/air-quality", "$at&hourly=dust,us_aqi") }
-                    .onFailure { Log.i(TAG, "grid air: ${it.message}") }.getOrNull() else null
+                val parts = points.chunked(CHUNK).map { c ->
+                    "latitude=${c.joinToString(",") { it.first }}&longitude=${c.joinToString(",") { it.second }}&timeformat=unixtime&forecast_hours=$HOURS"
+                }
+                val (f, a) = kotlinx.coroutines.coroutineScope {
+                    val fj = parts.map { at -> async { http("https://$FORECAST_HOST/v1/forecast", "$at&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m") } }
+                    val aj = if (airOk) parts.map { at -> async { runCatching { http("https://$AIR_HOST/v1/air-quality", "$at&hourly=dust,us_aqi") }
+                        .onFailure { Log.i(TAG, "grid air: ${it.message}") }.getOrNull() } } else null
+                    joined(fj.awaitAll()) to aj?.awaitAll()?.let { all -> if (all.any { it == null }) null else joined(all.filterNotNull()) }
+                }
                 val o = JSONObject().put("fetchedAt", now).put("forecast", f).put("air", a ?: "")
                 // (Bug hunt, 9 Dec 2026) The switch turned off while the answer was on its way: nothing is kept.
                 if ((context.applicationContext as? com.noor.app.NoorApplication)?.container?.settings?.current()?.realWeather == false) return@runCatching null
@@ -334,7 +347,18 @@ class WeatherGrids(private val context: Context) {
                 Log.i(TAG, "grid: ${it.message}")
                 failure = if (it is HttpRefused) com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED else com.noor.app.ui.weather.map.MapTileLooks.Failure.OFFLINE
             }.getOrNull()
-        }?.also { g -> memory[r.key] = g; trimMemory(); failure = null }
+        }?.also { g -> synchronized(memory) { memory[r.key] = g; trimMemory() }; failure = null }
+    }
+
+    /** The answers of the parts of a request ([CHUNK]), each a list of points (or one point alone), as one list in order. */
+    private fun joined(parts: List<String>): String {
+        if (parts.size == 1) return parts[0]
+        val out = org.json.JSONArray()
+        for (p in parts) {
+            val t = p.trimStart()
+            if (t.startsWith("[")) { val a = org.json.JSONArray(t); for (k in 0 until a.length()) out.put(a.get(k)) } else out.put(JSONObject(t))
+        }
+        return out.toString()
     }
 
     /** (Map round 15) Why the last grid could not be had (the service refused, or no connection); null after one came. */
@@ -373,6 +397,8 @@ class WeatherGrids(private val context: Context) {
         /** (Map round 13) The world's coarse grids (2° apart and more) change little in three hours: kept that long. */
         fun keepFor(step: Double): Long = if (step >= 10.0) 6 * KEEP_SECONDS else if (step >= 2.0) 3 * KEEP_SECONDS else KEEP_SECONDS
         const val KEEP_FILES = 16
+        /** (Map round 17) The most points asked for in one request; more are asked for in parts, at once. */
+        const val CHUNK = 120
         const val FORECAST_HOST = "api.open-meteo.com"
         const val AIR_HOST = "air-quality-api.open-meteo.com"
         fun normLon(l: Double): Double = ((l + 540.0) % 360.0) - 180.0

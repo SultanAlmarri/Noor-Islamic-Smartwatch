@@ -199,3 +199,37 @@ against this branch, in alternating order; six 250 ms swipes per pan, `dumpsys g
   hundredth 187 and 119 against 152 and 124); Play on the temperature 26.5 and 30.0 against 35.4 and 26.3 ms. Before
   round 15 (e89776b5) a close-in pan measured about 25 ms: the second run here is above it; the forecast's tiles, loaded
   as the map moves, are what remains.
+
+## Round 17 (11 December 2026): a calm loading cue, a map that is quick, and a real scrubber
+
+The owner: the loading "way too fast and bright and way too annoying ... don't have the loading animation be on the map
+itself. Just keep it on that indicator"; the map "very slow ... I want it to work immediately ... Especially the cloud
+section"; the player "horrible ... so choppy ... weird golden dots on the line ... Think of something actually good."
+
+- **Measuring** (`MapTrace`, log tag `NoorMapT`): when a layer is chosen (`pick`), when its picture is put on the map
+  (`shown`), when MapLibre has drawn it whole (`full`), each list and grid fetched and each tile redrawn (`tile look=..
+  net= redraw=`). The debug hook's `clearcache` empties every cache for a cold start. Scripts and results:
+  `ProjectMinhad/reports/mapux-1211/`.
+- **Causes found** (emulator, before): the world forecast's three lists came one after another behind one lock; the
+  clouds' list was asked for only when the clouds were chosen, and its two satellites' lists one after the other;
+  EUMETView takes 0.6-4.6 s to draw any tile, 256 or 512 pixels alike, and three frames of them were asked for at once
+  (the frame shown and two unseen); Open-Meteo took 10-20 s for the world's 465 points, and the view's grid waited
+  behind it on one lock (the dust layer: 20 s); Play waited for each hour's tiles and cut between pictures seen.
+- **Loading**: nothing over the map. A slow, faint line glides along the foot of the chosen layer's pill (1.6 s each
+  way, eased, ink at 38 %; still when the phone's animations are off; said to screen readers). The capsule over the map
+  is left only for "no connection" and "the service is busy". Play's gathering is a thin ring on its button.
+- **Speed**: every list asked for at once, and as soon as the weather page shows the map's card (`MapPrefetch.lists`;
+  kept in memory, and the forecast's lists on the phone between runs); the world's grid (with the air) asked for as the
+  map opens, in parts of 120 points at once, and each grid under its own lock; the satellite's tiles 512 pixels (a
+  quarter as many); every redrawn tile kept on the phone (`TileStore`: 24 MB in memory, 96 MB on disk, a forecast tile
+  3 h, a picture seen 24 h) and served from there at once; the neighbouring hours and frames fetched ahead over the
+  view, at most six at a time and never counted as loading (`MapPrefetch.warm`); a step waits for its tiles at most
+  1.5 s, then shows them as they come. Cloud tiles are redrawn faster (cosines once a row and a column, a table of the
+  greys), the same pixels.
+- **Player** (`MapPlayer.kt`, `MapTimeBar`): one track, the past (blue, named) apart from the forecast at Now, which is
+  marked across the track and named; day names; no prayer dots. The moment is a position between steps: a finger moves
+  it continuously and the map cross-fades the two pictures either side (`Crossfade`: together always as opaque as one,
+  so the map never shows through mid-change); a white label with the moment rides over the thumb while it moves. Play
+  first gathers every picture of its loop onto the phone (all pictures seen, or 16 forecast steps: rain an hour apart,
+  the rest three), then moves at a steady pace (`PlayClock`: 650 ms a picture seen, 750 ms a forecast step; rest, then an
+  eased glide; a longer rest at the end), drawn every frame without composing the screen.

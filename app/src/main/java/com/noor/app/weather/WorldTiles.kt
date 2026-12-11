@@ -61,15 +61,32 @@ object WorldTiles {
 
     class Result(val frames: Frames?, val failure: MapTileLooks.Failure?)
 
-    private val kept = HashMap<Set, Frames>()
-    private val lock = Mutex()
+    private val kept = java.util.concurrent.ConcurrentHashMap<Set, Frames>()
+    /**
+     * (Map round 17) One lock for each set: before, one lock for the three made them come one after another (the
+     * temperature's list in 0.5-1.3 s, the rain's only after 0.9-1.9 s, on the emulator, 11 December 2026). A second ask
+     * for the same set waits for the first and takes its answer.
+     */
+    private val locks = Set.entries.associateWith { Mutex() }
+
+    /** (Map round 17) Where the lists are kept between the app's runs, so that the map opens on them at once. */
+    @Volatile var dir: java.io.File? = null
 
     /** A set's hours, kept for [KEEP_SECONDS] (the service makes a new run about every 6 hours). */
     suspend fun load(s: Set): Result = com.noor.app.ui.weather.map.MapTrace.timed("list yr ${s.name}") { loadTimed(s) }
 
-    private suspend fun loadTimed(s: Set): Result = lock.withLock {
+    /** A set's hours if on hand (in memory, fresh), without asking. */
+    fun peek(s: Set): Frames? = kept[s]?.takeIf { Instant.now().epochSecond - it.fetchedAt < KEEP_SECONDS }
+
+    private suspend fun loadTimed(s: Set): Result = locks.getValue(s).withLock {
         val now = Instant.now().epochSecond
         kept[s]?.takeIf { now - it.fetchedAt < KEEP_SECONDS }?.let { return@withLock Result(it, null) }
+        // (Map round 17) The list kept on the phone, if its run is fresh: the tiles' addresses hold their run, and a run's
+        // tiles are served for hours after the next run comes.
+        val file = dir?.let { java.io.File(it, "yr-${s.dataset}.json") }
+        withContext(Dispatchers.IO) { file?.takeIf { it.exists() }?.let { f -> runCatching { val o = JSONObject(f.readText()); parse(o.getString("list"), o.getLong("at")) }.getOrNull() } }
+            ?.takeIf { now - it.fetchedAt < KEEP_SECONDS && it.times.last() > now }
+            ?.let { kept[s] = it; return@withLock Result(it, null) }
         withContext(Dispatchers.IO) {
             val c = (URL("$BASE/${s.dataset}/available.json").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000; readTimeout = 15_000
@@ -78,8 +95,13 @@ object WorldTiles {
             try {
                 val code = c.responseCode
                 if (code !in 200..299) { Log.i(TAG, "${s.dataset}: HTTP $code"); return@withContext Result(kept[s], MapTileLooks.Failure.REFUSED) }
-                val f = parse(c.inputStream.bufferedReader().use { it.readText() }, now)
-                if (f == null) Result(kept[s], MapTileLooks.Failure.REFUSED) else { kept[s] = f; Result(f, null) }
+                val text = c.inputStream.bufferedReader().use { it.readText() }
+                val f = parse(text, now)
+                if (f == null) Result(kept[s], MapTileLooks.Failure.REFUSED) else {
+                    kept[s] = f
+                    file?.let { out -> runCatching { out.parentFile?.mkdirs(); out.writeText(JSONObject().put("at", now).put("list", text).toString()) } }
+                    Result(f, null)
+                }
             } catch (e: java.io.IOException) {
                 Log.i(TAG, "${s.dataset}: ${e.message}")
                 Result(kept[s], MapTileLooks.Failure.OFFLINE)
@@ -103,5 +125,8 @@ object WorldTiles {
         else Frames(LongArray(order.size) { times[order[it]] }, order.map { tiles[it] }, o.optDouble("maxzoom", 5.0).toFloat(), fetchedAt)
     }.onFailure { Log.i(TAG, "parse: ${it.message}") }.getOrNull()
 
-    private const val KEEP_SECONDS = 30 * 60L
+    private const val KEEP_SECONDS = 45 * 60L
+
+    /** Forgets the lists (the test hook's cold start). */
+    fun clear() { kept.clear(); dir?.listFiles()?.filter { it.name.startsWith("yr-") }?.forEach { it.delete() } }
 }

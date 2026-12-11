@@ -5,6 +5,8 @@ import android.util.Log
 import com.noor.app.ui.weather.map.MapTileLooks
 import com.noor.prayer.GeoPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -41,7 +43,7 @@ object RadarSources {
         fun covers(p: GeoPoint) = p.latitude in south..north && p.longitude in west..east
         fun tiles(time: Instant, look: MapTileLooks.Look? = this.look): String {
             val url = "$endpoint?service=WMS&version=1.3.0&request=GetMap&layers=$layer&styles=&format=image/png" +
-                "&transparent=true&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&time=$time"
+                "&transparent=true&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=$TILE&height=$TILE&time=$time"
             return if (look != null) MapTileLooks.mark(url, look) else url
         }
     }
@@ -52,6 +54,13 @@ object RadarSources {
      * the phone from the satellite's own pixels, enlarged smoothly ([MapTileLooks.dataGrid]), not as the server's squares.
      */
     private const val SAT_ZOOM = 7f
+
+    /**
+     * (Map round 17) The pictures seen are asked for in tiles of 512 pixels, a quarter as many as of 256: EUMETView takes
+     * about a second to draw any tile (0.6 to 4.6 s on 11 December 2026, the same for 256 or 512 pixels), so the number
+     * of tiles, not their size, is what the map waited for.
+     */
+    const val TILE = 512
 
     /** In order of preference: a radar before a satellite's estimate. */
     /**
@@ -97,15 +106,44 @@ object RadarSources {
         Duration.ofHours(3), SAT_ZOOM, look = MapTileLooks.Look.CLOUDS_IODC)
 
     /** The clouds seen for [point] ([WORLD_CLOUDS], [IODC_CLOUDS]), or null if neither answers. */
-    suspend fun clouds(point: GeoPoint): Radar? = com.noor.app.ui.weather.map.MapTrace.timed("list clouds") { cloudsTimed(point) }
+    suspend fun clouds(point: GeoPoint): Radar? = com.noor.app.ui.weather.map.MapTrace.timed("list clouds") {
+        kept("clouds", point) { cloudsTimed(point) }
+    }
+
+    /**
+     * (Map round 17) A list of pictures seen, kept [KEEP_MS] (new pictures come every 5 to 15 minutes), so that the map,
+     * opened again or asked for it twice (the weather page asks as soon as it shows the map's card: MapPrefetch), has it
+     * at once; a second ask while the first is on its way waits for it. A list that could not be had is not kept.
+     */
+    private class Kept(val at: Long, val radar: Radar)
+    private val keptLists = HashMap<String, Kept>()
+    private val listLocks = HashMap<String, kotlinx.coroutines.sync.Mutex>()
+    private suspend fun kept(kind: String, point: GeoPoint, load: suspend () -> Radar?): Radar? {
+        // (Per place, to a tenth of a degree: the source chosen depends on it.)
+        val key = kind + ":" + Math.round(point.latitude * 10) + ":" + Math.round(point.longitude * 10)
+        val lock = synchronized(listLocks) { listLocks.getOrPut(key) { kotlinx.coroutines.sync.Mutex() } }
+        return lock.withLock {
+            val now = android.os.SystemClock.elapsedRealtime()
+            synchronized(keptLists) { keptLists[key]?.takeIf { now - it.at < KEEP_MS } }?.let { return@withLock it.radar }
+            load()?.also { r -> synchronized(keptLists) { keptLists[key] = Kept(now, r) } }
+        }
+    }
+    private const val KEEP_MS = 4 * 60_000L
+
+    /** Forgets the lists kept (the test hook's cold start). */
+    fun clear() = synchronized(keptLists) { keptLists.clear() }
 
     private suspend fun cloudsTimed(point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
         val now = Instant.now()
+        // (Map round 17) Both satellites' lists asked for at once (each took 1-1.5 s, one after the other before).
+        val iodc = if (MapTileLooks.iodcShare(point.longitude, point.latitude) >= 0.5f) async {
+            runCatching { radar(IODC_CLOUDS, times(http(IODC_CLOUDS.capabilities), IODC_CLOUDS.layer), now) }
+                .onFailure { Log.i(TAG, "clouds iodc: ${it.message}") }.getOrNull()
+        } else null
         val world = runCatching { times(http(WORLD_CLOUDS.capabilities), WORLD_CLOUDS.layer) }
             .onFailure { Log.i(TAG, "clouds: ${it.message}") }.getOrDefault(emptyList())
-        if (MapTileLooks.iodcShare(point.longitude, point.latitude) >= 0.5f) {
-            val r = runCatching { radar(IODC_CLOUDS, times(http(IODC_CLOUDS.capabilities), IODC_CLOUDS.layer), now) }
-                .onFailure { Log.i(TAG, "clouds iodc: ${it.message}") }.getOrNull()
+        if (iodc != null) {
+            val r = iodc.await()
             if (r != null) {
                 val back = world.lastOrNull { !it.isAfter(now) }?.let { WORLD_CLOUDS.tiles(it, MapTileLooks.Look.CLOUDS_AROUND_IODC) }
                 return@withContext Radar(r.frames, r.maxZoom, r.credit, r.tileSize, r.kind, r.scale, backdrop = back)
@@ -118,7 +156,9 @@ object RadarSources {
     fun covers(point: GeoPoint): Boolean = sources.any { it.covers(point) }
 
     /** The rain map for [point], or null where no source may be used there (or none answers). */
-    suspend fun load(@Suppress("UNUSED_PARAMETER") context: Context, point: GeoPoint): Radar? = com.noor.app.ui.weather.map.MapTrace.timed("list rain") { loadTimed(point) }
+    suspend fun load(@Suppress("UNUSED_PARAMETER") context: Context, point: GeoPoint): Radar? = com.noor.app.ui.weather.map.MapTrace.timed("list rain") {
+        kept("rain", point) { loadTimed(point) }
+    }
 
     private suspend fun loadTimed(point: GeoPoint): Radar? = withContext(Dispatchers.IO) {
         for (s in sources) if (s.covers(point)) {
@@ -143,7 +183,7 @@ object RadarSources {
         if (recent.isEmpty()) return null
         val kept = if (recent.size <= MAX_FRAMES) recent
             else (0 until MAX_FRAMES).map { recent[(it * (recent.size - 1) / (MAX_FRAMES - 1f)).toInt()] }.distinct()
-        return Radar(kept.map { Radar.Frame(it.epochSecond, s.tiles(it)) }, s.maxZoom, s.credit, kind = s.kind, scale = s.scale, outside = outside(s))
+        return Radar(kept.map { Radar.Frame(it.epochSecond, s.tiles(it)) }, s.maxZoom, s.credit, tileSize = TILE, kind = s.kind, scale = s.scale, outside = outside(s))
     }
 
     /**
