@@ -1287,7 +1287,6 @@
     <string name="wx_map_clouds_by">Наблюдаемые облака: %1$s.</string>
     <string name="wx_map_base_credit">Карта: OpenFreeMap, © OpenMapTiles, © участники OpenStreetMap.</string>
     <string name="wx_map_offline">Нет соединения. Карта показывает то, что есть.</string>
-    <string name="wx_map_busy">Служба погоды занята. Повторите через минуту.</string>
     <string name="wx_map_world_credit">Температура, дождь и ветер: MET Norway.</string>
     <string name="wx_map_forecast_elsewhere">в остальных местах прогноз</string>
     <string name="wx_map_sources">Источники</string>

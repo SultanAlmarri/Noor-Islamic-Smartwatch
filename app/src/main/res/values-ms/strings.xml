@@ -1265,7 +1265,6 @@
     <string name="wx_map_clouds_by">Awan dikesan: %1$s.</string>
     <string name="wx_map_base_credit">Peta: OpenFreeMap, © OpenMapTiles, © penyumbang OpenStreetMap.</string>
     <string name="wx_map_offline">Tiada sambungan. Peta menunjukkan apa yang ada.</string>
-    <string name="wx_map_busy">Perkhidmatan cuaca sibuk. Cuba lagi dalam seminit.</string>
     <string name="wx_map_world_credit">Suhu, hujan dan angin: MET Norway.</string>
     <string name="wx_map_forecast_elsewhere">ramalan di tempat lain</string>
     <string name="wx_map_sources">Sumber</string>

@@ -1207,7 +1207,6 @@
     <string name="wx_map_clouds_by">السحب المرصودة: %1$s.</string>
     <string name="wx_map_base_credit">الخريطة: OpenFreeMap و© OpenMapTiles و© المساهمون في OpenStreetMap.</string>
     <string name="wx_map_offline">لا اتصال. تعرض الخريطة ما لديها.</string>
-    <string name="wx_map_busy">خدمة الطقس مشغولة. حاول بعد دقيقة.</string>
     <string name="wx_map_world_credit">الحرارة والمطر والرياح: معهد الأرصاد الجوية النرويجي.</string>
     <string name="wx_map_forecast_elsewhere">وتوقعات في غيرها</string>
     <string name="wx_map_sources">المصادر</string>
