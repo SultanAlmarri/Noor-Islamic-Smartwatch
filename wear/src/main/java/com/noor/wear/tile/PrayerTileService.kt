@@ -145,6 +145,13 @@ class PrayerTileService : TileService() {
                 .build()
         }
 
+        /**
+         * Whether the prayer tile's lines are tall (see [prayerLayout]): Arabic script, Arabic-Indic digits, and (polish
+         * hunt, 16 December 2026, seen on a 454 px round Wear OS emulator) Bengali, whose letters stand as high and reach
+         * as low: "5:34 ভোর" at full size pushed the line of the next two prayers off the foot of the tile.
+         */
+        internal fun tallLines(tag: String, arabicDigits: Boolean): Boolean = tag in setOf("ar", "ur", "fa", "bn") || arabicDigits
+
         private fun openApp(context: Context) = clickable(
             ActionBuilders.LaunchAction.Builder()
                 .setAndroidActivity(
@@ -173,7 +180,7 @@ class PrayerTileService : TileService() {
             // on that emulator: the prayers' line was squeezed to 2 px, the script's tall lines filling the column) the
             // countdown line left out where it can only say "Next" ([countdown]: no live count in those digits), so
             // the two prayers after it show.
-            val tall = t.lang.tag in setOf("ar", "ur", "fa") || config.arabicDigits
+            val tall = tallLines(t.lang.tag, config.arabicDigits)
             val liveCount = !config.arabicDigits && watchWritesWesternDigits()
             return scope(context, device) {
                 primaryLayout(
@@ -182,11 +189,13 @@ class PrayerTileService : TileService() {
                         column(*listOfNotNull(
                             label(t.name(iv.next), if (small) (if (tall) 16f else 18f) else (if (tall) 19f else 25f), GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD),
                             if (tall) timeLabel(if (impliedBy(iv.next.prayer, iv.end.atZone(zone).hour)) t.timeShort(iv.end, zone) else t.time(iv.end, zone),
-                                t.timeShort(iv.end, zone), if (small) 23f else 29f, INK)
+                                t.timeShort(iv.end, zone), if (small) 23f else 28f, INK)
                             else label(t.time(iv.end, zone), if (small) 29f else 40f, INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
                             if (tall && !liveCount) null
                             else text(countdown(context, t, config, iv), typography = if (small) Typography.TITLE_SMALL else Typography.TITLE_MEDIUM, color = colorScheme.primary),
-                            spacer(height = dp(if (small) 1f else 4f)),
+                            // (Polish hunt, 16 December 2026) No gap in tall lines: the tails of ق, ع and ہ in the line below
+                            // were cut by the foot of the tile's middle (Arabic and Urdu, 454 px round emulator).
+                            spacer(height = dp(if (tall) 0f else if (small) 1f else 4f)),
                             label(following.joinToString("  ·  ") { t.shortName(it.next) + " " + t.timeShort(it.end, zone) }, if (small) 12f else 13f, QUIET, maxLines = 2),
                         ).toTypedArray())
                     },
