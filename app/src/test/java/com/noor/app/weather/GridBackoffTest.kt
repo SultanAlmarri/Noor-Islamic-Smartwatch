@@ -35,6 +35,30 @@ class GridBackoffTest {
         assertEquals(3_600_000L, Backoff().refused(0, 100_000))
     }
 
+    @Test fun theMapAndTheForecastShareOneWaitAndCountARefusalOnce() {
+        var now = 1_000_000L
+        val gate = RateGate(RateGate.MemoryStore(), clock = { now }, jitter = { 0.0 })
+        // The forecast refused: the map waits as long, though its own services have not refused it.
+        gate.refused(600_000L)
+        assertEquals(600_000L, OpenMeteoShare.waitMs(0L, gate))
+        assertEquals(600_000L, OpenMeteoShare.waitMs(5_000L, gate))
+        // A refusal the map is told the same of while the forecast already waits is not counted again.
+        assertEquals(false, OpenMeteoShare.refused(gate, 300L))
+        now += 600_000L
+        assertEquals(0L, OpenMeteoShare.waitMs(0L, gate))
+        // The minute's share (a short wait, or none) stays the map's own: the forecast keeps asking.
+        assertEquals(false, OpenMeteoShare.refused(gate, 10L))
+        assertEquals(false, OpenMeteoShare.refused(gate, null))
+        assertEquals(0L, gate.waitMs())
+        // The hour's share spent, told to the map: the forecast waits too, once.
+        assertEquals(true, OpenMeteoShare.refused(gate, 3_600L))
+        assertEquals(3_600_000L, gate.waitMs())
+        assertEquals(false, OpenMeteoShare.refused(gate, 3_600L))
+        // An answer ends it for both.
+        gate.answered()
+        assertEquals(0L, OpenMeteoShare.waitMs(0L, gate))
+    }
+
     @Test fun eachServiceWaitsOnItsOwn() {
         HostBackoff.reset()
         HostBackoff.of(WeatherGrids.FORECAST_HOST).refused(System.currentTimeMillis(), 30)

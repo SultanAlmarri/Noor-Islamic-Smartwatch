@@ -329,10 +329,12 @@ class WeatherGrids(private val context: Context) {
         // A longer wait (the hour's share spent: Open-Meteo then says an hour) is not waited here: the last grid had for
         // the place is used, however old, or none (the map says the service is busy), and [retryAtMs] says when the map
         // may ask again.
+        // (15 Dec 2026) Open-Meteo refuses a whole connection, so the forecast's wait ([ForecastGate]) holds the map too.
+        val gate = ForecastGate.of(context).also { withContext(Dispatchers.IO) { it.warm() } }
         var tries = 0
         while (true) {
             val hosts = if (air) listOf(FORECAST_HOST, AIR_HOST) else listOf(FORECAST_HOST)
-            val w = hosts.maxOf { HostBackoff.of(it).waitMs(System.currentTimeMillis()) }
+            val w = OpenMeteoShare.waitMs(hosts.maxOf { HostBackoff.of(it).waitMs(System.currentTimeMillis()) }, gate)
             if (w > WAIT_IN_PLACE_MS) {
                 Log.i(TAG, "grid: Open-Meteo asked to wait ${w / 1000} s")
                 retryAtMs = System.currentTimeMillis() + w
@@ -346,6 +348,7 @@ class WeatherGrids(private val context: Context) {
                 if (e.code != 429) break
                 val host = e.host ?: FORECAST_HOST
                 HostBackoff.of(host).refused(System.currentTimeMillis(), e.retryAfterS)
+                OpenMeteoShare.refused(gate, e.retryAfterS)
                 if (++tries >= TRIES) break
             }
         }
@@ -444,7 +447,7 @@ class WeatherGrids(private val context: Context) {
             }.getOrNull()
         }
         // (The forecast had but the air refused for asking too much: the dust waits and asks again; what came is kept.)
-        if (g != null) { synchronized(memory) { memory[r.key] = g; trimMemory() }; failure = null; HostBackoff.of(FORECAST_HOST).ok() }
+        if (g != null) { synchronized(memory) { memory[r.key] = g; trimMemory() }; failure = null; HostBackoff.of(FORECAST_HOST).ok(); ForecastGate.of(context).answered() }
         tooMany?.let { throw it }
         if (g != null && airOk) HostBackoff.of(AIR_HOST).ok()
         return g
@@ -563,6 +566,25 @@ internal class Backoff(private val baseMs: Long = 5_000L, private val maxMs: Lon
     }
 
     @Synchronized fun ok() { inARow = 0 }
+}
+
+/**
+ * (15 Dec 2026) The map and the forecast ask Open-Meteo from one connection, and a refusal holds for all of it: the
+ * map waits while the forecast's [RateGate] waits, and tells it of a refusal that holds the connection longer than the
+ * map waits in place (the hour's share spent), once: so the forecast does not ask only to be refused, and a refusal is
+ * counted once. A refusal for the minute's share (a short Retry-After, or none) stays the map's own ([HostBackoff]):
+ * the gate's shortest wait is a minute, longer than the map's.
+ */
+internal object OpenMeteoShare {
+    fun waitMs(mapWaitMs: Long, gate: RateGate): Long = maxOf(mapWaitMs, gate.waitMs())
+
+    /** Returns whether the refusal was passed on to [gate]. */
+    fun refused(gate: RateGate, retryAfterS: Long?): Boolean {
+        val ms = retryAfterS?.takeIf { it > 0 }?.times(1000L) ?: return false
+        if (ms <= WeatherGrids.WAIT_IN_PLACE_MS || gate.waitMs() >= ms) return false
+        gate.refused(ms)
+        return true
+    }
 }
 
 /** (Map round 17) Each service's [Backoff], shared by every grid asked of it. */
