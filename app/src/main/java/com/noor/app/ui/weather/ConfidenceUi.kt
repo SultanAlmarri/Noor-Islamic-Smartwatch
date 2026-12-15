@@ -134,7 +134,11 @@ internal fun ConfidenceCard(rain: Boolean, day: LocalDate, r: WeatherReading, un
         Spacer(Modifier.height(8.dp))
         Column {
             val lines = buildList {
-                if (!d.rainShare.isNaN()) add(stringResource(R.string.wx_cf_rain_of, f.number((d.rainShare * d.members).roundToInt()), f.number(d.members)))
+                // (Polish hunt, 16 December 2026, seen on the emulator) "0 of 51 forecasts bring at least a millimetre of
+                // rain", in Arabic "٠ من ٥١ توقعًا…", whose Arabic zero read as a bullet: none and all are said in words.
+                if (!d.rainShare.isNaN()) { val wet = (d.rainShare * d.members).roundToInt(); val n = f.number(d.members)
+                    add(when (wet) { 0 -> stringResource(R.string.wx_cf_rain_none, n); d.members -> stringResource(R.string.wx_cf_rain_all, n)
+                        else -> stringResource(R.string.wx_cf_rain_of, f.number(wet), n) }) }
                 // (10 December 2026, found on the emulator: "between 24° and 24°" when the runs agree to the degree.)
                 if (!high.isNaN() && !d.highBelow.isNaN()) { val lo = units.temp(high + d.highBelow); val hi = units.temp(high + d.highAbove)
                     add(if (lo == hi) stringResource(R.string.wx_cf_high_same, lo) else stringResource(R.string.wx_cf_high_between, lo, hi)) }

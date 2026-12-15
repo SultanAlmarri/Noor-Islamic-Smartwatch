@@ -1514,6 +1514,8 @@
     <string name="wx_cf_unsure_rain">অনিশ্চিত: %1$s পূর্বাভাসে বৃষ্টি</string>
     <string name="wx_cf_unsure_high">অনিশ্চিত: সর্বোচ্চ %1$s থেকে %2$s</string>
     <string name="wx_cf_rain_of">%2$sটি পূর্বাভাসের %1$sটিতে অন্তত এক মিলিমিটার বৃষ্টি</string>
+    <string name="wx_cf_rain_none">%1$sটি পূর্বাভাসের কোনোটিতেই এক মিলিমিটার বৃষ্টিও নেই</string>
+    <string name="wx_cf_rain_all">%1$sটি পূর্বাভাসের সবগুলোতেই অন্তত এক মিলিমিটার বৃষ্টি</string>
     <string name="wx_cf_high_between">বেশিরভাগ পূর্বাভাসে সর্বোচ্চ তাপমাত্রা %1$s থেকে %2$s</string>
     <string name="wx_cf_high_same">বেশিরভাগ পূর্বাভাসে সর্বোচ্চ %1$s</string>
     <string name="wx_cf_about">Minhad ECMWF-এর পূর্বাভাসের %1$sটি রানও পড়ে, প্রতিটি একটু ভিন্নভাবে শুরু করা: যেখানে সেগুলো একমত সেখানে পূর্বাভাস নিশ্চিত, আর তাপমাত্রার পেছনের হালকা পট্টিটি দেখায় বেশিরভাগ কতটা ছড়িয়ে আছে।</string>

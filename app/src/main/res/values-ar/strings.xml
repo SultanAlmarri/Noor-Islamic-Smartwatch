@@ -1539,6 +1539,8 @@
     <string name="wx_cf_unsure_rain">غير مؤكد: %1$s من التوقعات تأتي بالمطر</string>
     <string name="wx_cf_unsure_high">غير مؤكد: العظمى بين %1$s و%2$s</string>
     <string name="wx_cf_rain_of">%1$s من %2$s توقعًا تأتي بمليمتر من المطر على الأقل</string>
+    <string name="wx_cf_rain_none">لا يأتي أيٌّ من التوقعات الـ%1$s بمليمتر واحد من المطر</string>
+    <string name="wx_cf_rain_all">كل التوقعات الـ%1$s تأتي بمليمتر من المطر على الأقل</string>
     <string name="wx_cf_high_between">تضع أغلب التوقعات العظمى بين %1$s و%2$s</string>
     <string name="wx_cf_high_same">تتفق معظم التوقعات على عظمى قدرها %1$s</string>
     <string name="wx_cf_about">يقرأ منهاد أيضًا %1$s نسخة من توقعات المركز الأوروبي (ECMWF)، تبدأ كلٌّ منها بفرق طفيف: حيث تتفق يكون التوقع أوثق، والشريط الباهت خلف درجات الحرارة يُظهر مدى تباعد أغلبها.</string>
