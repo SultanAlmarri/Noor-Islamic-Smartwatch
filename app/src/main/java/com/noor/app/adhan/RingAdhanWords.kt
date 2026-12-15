@@ -1,0 +1,281 @@
+package com.noor.app.adhan
+
+import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.noor.app.R
+import com.noor.app.ui.components.LocalAmbientMotion
+import com.noor.app.ui.theme.Plex
+import kotlinx.coroutines.delay
+
+/**
+ * (0.37, the owner approved the preview on 11 December 2026) Where each phrase of one of Minhad's own Adhans is in its
+ * file: the breaths `tools/sounds/phrases.py` found in that very recording (`voice/<name>.phr`), each "<start ms> <end ms>
+ * <units>". A recording whose phrases could not be found with confidence has no file, and then no words are shown, never
+ * wrong ones (19 of the 20 have them; adhan_dubai_fajr does not). A sound of the user's, and the alert sounds, never do.
+ */
+internal class AdhanPhrases(val breaths: List<Breath>) {
+    class Breath(val startMs: Long, val endMs: Long, val units: List<String>)
+
+    /** The breath being said at [ms], or the last one said (until the next begins); -1 before the first. */
+    fun indexAt(ms: Long): Int {
+        if (ms < 0) return -1
+        var i = -1
+        for ((k, b) in breaths.withIndex()) if (ms >= b.startMs - LEAD_MS) i = k else break
+        return i
+    }
+
+    /** The end of the call: its last breath's end. */
+    val endMs: Long get() = breaths.lastOrNull()?.endMs ?: 0L
+
+    companion object {
+        /** A phrase comes up a little before its voice does, as the breath is drawn. */
+        const val LEAD_MS = 250L
+
+        fun assetFor(sound: String): String = "voice/" + sound.substringAfterLast('/').substringBeforeLast('.') + ".phr"
+
+        fun parse(text: String): AdhanPhrases? {
+            val out = text.lines().filter { it.isNotBlank() }.map { line ->
+                val p = line.trim().split(' ')
+                if (p.size != 3) return null
+                val units = p[2].split('+')
+                if (units.any { it !in AdhanWords.UNITS }) return null
+                val a = p[0].toLongOrNull() ?: return null; val b = p[1].toLongOrNull() ?: return null
+                if (b <= a) return null
+                Breath(a, b, units)
+            }
+            if (out.isEmpty() || out.zipWithNext().any { (x, y) -> y.startMs < x.endMs }) return null
+            return AdhanPhrases(out)
+        }
+
+        /** The phrases of the bundled sound [asset] ("sounds/adhan_makkah.ogg"), if it has them; null for anything else. */
+        fun load(context: Context, asset: String?): AdhanPhrases? {
+            if (asset == null || !asset.startsWith("sounds/adhan_")) return null
+            return runCatching { context.assets.open(assetFor(asset)).bufferedReader().use { parse(it.readText()) } }.getOrNull()
+        }
+    }
+}
+
+/**
+ * (0.37) The Adhan's words, as the ringing screen shows them: each phrase's Arabic, its Latin spelling, and, where a
+ * published translation gives it, its meaning; and what the listener says back (Sahih Muslim 384 and 385: the same
+ * words, and at both «حي على» «لا حول ولا قوة إلا بالله»).
+ *
+ * The meanings are never Minhad's own. English: HadeethEnc's published translation of Muslim 385
+ * ([PublishedHadith.muslim385], each a part of it), except two: the reply at «حي على» in the owner's chosen words (11
+ * December 2026: "Lā ḥawla wa lā quwwata illā billāh" / "There is no might nor power except with Allah"), and Fajr's
+ * «الصلاة خير من النوم», which Muslim 385 does not have: "Prayer is better than sleep", Sunan Abi Dawud 500 as sunnah.com
+ * publishes it (tr. Ahmad Hasan). German: every phrase is in HadeethEnc's German Muslim 385 (Fajr's is not). Russian: only
+ * the reply «لا حول ولا قوة إلا بالله» is translated there (the rest it spells out). Bengali, Spanish, French, Indonesian,
+ * Malay, Turkish and Urdu: their published translations spell the phrases out or keep them in Arabic, so they show the
+ * Arabic and its Latin spelling without a meaning (`AdhanWordsTest` holds every meaning to its published text).
+ */
+internal object AdhanWords {
+    class Unit(val ar: String, val latin: String)
+
+    private const val TAKBIR = "اللَّهُ أَكْبَرُ"
+    val units: Map<String, Unit> = mapOf(
+        "T" to Unit(TAKBIR, "Allāhu akbar"),
+        "S1" to Unit("أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللَّهُ", "Ashhadu an lā ilāha illā-llāh"),
+        "S2" to Unit("أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ", "Ashhadu anna Muḥammadan rasūlu-llāh"),
+        "H1" to Unit("حَيَّ عَلَى الصَّلَاةِ", "Ḥayya ʿala-ṣ-ṣalāh"),
+        "H2" to Unit("حَيَّ عَلَى الْفَلَاحِ", "Ḥayya ʿala-l-falāḥ"),
+        "F" to Unit("الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ", "Aṣ-ṣalātu khayrun mina-n-nawm"),
+        "L" to Unit("لَا إِلٰهَ إِلَّا اللَّهُ", "Lā ilāha illā-llāh"),
+    )
+    val UNITS: Set<String> get() = units.keys
+    /** The reply at both «حي على» (Muslim 385). */
+    val HAWL = Unit("لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", "Lā ḥawla wa lā quwwata illā billāh")
+
+    /** The meanings, by language (Android's code) and unit ("HAWL": the reply at «حي على»). See the class's note. */
+    val meanings: Map<String, Map<String, String>> = mapOf(
+        "en" to mapOf(
+            "T" to "Allah is the Greatest",
+            "S1" to "I bear witness that there is no god but Allah",
+            "S2" to "I bear witness that Muhammad is the Messenger of Allah",
+            "H1" to "Come to prayer",
+            "H2" to "Come to success",
+            "L" to "There is no god but Allah",
+            "HAWL" to "There is no might nor power except with Allah",
+            "F" to "Prayer is better than sleep",
+        ),
+        "de" to mapOf(
+            "T" to "Allah ist der Größte",
+            "S1" to "Ich bezeuge, dass es keinen anbetungswürdigen Gott außer Allah gibt",
+            "S2" to "Ich bezeuge, dass Muhammad der Gesandte Allahs ist",
+            "H1" to "Kommt zum Gebet",
+            "H2" to "Kommt zum Erfolg",
+            "L" to "Es gibt keinen anbetungswürdigen Gott außer Allah",
+            "HAWL" to "Es gibt keine Macht und keine Kraft außer bei Allah",
+        ),
+        "ru" to mapOf(
+            "HAWL" to "Нет силы и мощи, кроме как у Аллаха",
+        ),
+    )
+    /** The English meanings that are not parts of Muslim 385's published translation (see the class's note). */
+    val ownSources = mapOf("HAWL" to "the owner's chosen wording, 11 December 2026", "F" to "Sunan Abi Dawud 500, tr. Ahmad Hasan (sunnah.com)")
+
+    private fun meaningOf(lang: String, key: String): String? = meanings[if (lang == "id") "in" else lang]?.get(key)
+
+    /** What one breath says and what is said back, in [lang] ("ar": the Arabic only). */
+    class Said(val ar: String, val latin: String, val meaning: String?, val replyAr: String, val replyLatin: String, val replyMeaning: String?)
+
+    fun said(b: AdhanPhrases.Breath, lang: String): Said {
+        val w = b.units.map { units.getValue(it) }
+        val r = b.units.map { if (it == "H1" || it == "H2") HAWL else units.getValue(it) }
+        val rk = b.units.map { if (it == "H1" || it == "H2") "HAWL" else it }
+        fun join(xs: List<String?>): String? = if (xs.any { it == null }) null else xs.joinToString(", ")
+        return Said(
+            w.joinToString("، ") { it.ar }, w.joinToString(", ") { it.latin }, join(b.units.map { meaningOf(lang, it) }),
+            r.joinToString("، ") { it.ar }, r.joinToString(", ") { it.latin }, join(rk.map { meaningOf(lang, it) }),
+        )
+    }
+}
+
+/**
+ * (0.37, the owner approved the preview: "this level of quality") The phrase being said, over the sky: its Arabic,
+ * large, in the light of the sky (on one line, smaller only if it must be); under it its meaning (in Arabic nothing: it is
+ * the Arabic; where no published meaning is known, its Latin spelling); and once the muezzin has said it, a pane of glass
+ * with "Say" and the reply: its Latin spelling, bold, and its meaning (in Arabic, the Arabic reply). Each line keeps to
+ * one line, drawn smaller only when it must be: a single word never goes onto a line of its own.
+ * [position]: where the player is in the sound, ms (below 0: not known). [lang]: the screen's language.
+ */
+@Composable
+internal fun LiveAdhanWords(phrases: AdhanPhrases, position: () -> Long, lang: String, modifier: Modifier = Modifier) {
+    val motion = LocalAmbientMotion.current
+    val arabic = lang == "ar"
+    // (A few times a second: only which phrase, and whether it has been said, change what is drawn.)
+    val now by produceState(-1 to false, phrases) {
+        while (true) {
+            val ms = position()
+            val i = phrases.indexAt(ms)
+            value = i to (i >= 0 && ms >= phrases.breaths[i].endMs)
+            delay(80)
+        }
+    }
+    val (index, done) = now
+    AnimatedContent(targetState = index, modifier = modifier.testTag("ring_live_words"), label = "phrase", contentAlignment = Alignment.TopCenter,
+        transitionSpec = {
+            val inMs = if (motion) 900 else 0
+            (fadeIn(tween(inMs, delayMillis = if (motion) 200 else 0)) + slideInVertically(tween(inMs + 200)) { it / 8 }) togetherWith
+                (fadeOut(tween(if (motion) 550 else 0)) + slideOutVertically(tween(if (motion) 750 else 0)) { -it / 10 })
+        }) { i ->
+        if (i < 0) { Spacer(Modifier.fillMaxWidth().height(1.dp)); return@AnimatedContent }
+        val s = AdhanWords.said(phrases.breaths[i], lang)
+        val under = if (arabic) null else s.meaning ?: s.latin
+        Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = listOfNotNull(s.ar, under).joinToString(". ") },
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            // The Arabic: in a box of its own height, standing on its foot, so the lines under it keep their places.
+            Box(Modifier.fillMaxWidth().height(PHRASE_BOX).padding(horizontal = 26.dp), contentAlignment = Alignment.BottomCenter) {
+                val most = if (s.ar.length > 26) 38f else 45f
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    BasicText(s.ar, Modifier.fillMaxWidth().testTag("ring_live_ar"), maxLines = 1, softWrap = false,
+                        style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = most.sp, lineHeight = (most * 1.5f).sp, color = Color.White,
+                            textAlign = TextAlign.Center, textDirection = TextDirection.Rtl, shadow = Shadow(Color(0x73FFD6A0), Offset.Zero, 48f)),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = most.sp, stepSize = 1.sp))
+                }
+            }
+            if (under != null) {
+                Spacer(Modifier.height(8.dp))
+                OneLine(under, 19f, FontWeight.Medium, Color.White.copy(alpha = 0.97f), WORDS_SHADOW, Modifier.padding(horizontal = 12.dp).testTag("ring_live_meaning"))
+            }
+            Spacer(Modifier.height(if (under != null) 30.dp else 22.dp))
+            // Once he has said it: what the listener says (Muslim 385).
+            Box(Modifier.heightIn(min = 96.dp), contentAlignment = Alignment.TopCenter) { SayReveal(done, motion, s, arabic) }
+        }
+    }
+}
+
+/** The reply's pane, coming in once the muezzin has said the words. */
+@Composable
+private fun SayReveal(done: Boolean, motion: Boolean, s: AdhanWords.Said, arabic: Boolean) {
+    AnimatedVisibility(visible = done, enter = fadeIn(tween(if (motion) 650 else 0)) + slideInVertically(tween(if (motion) 750 else 0)) { it / 6 },
+        exit = fadeOut(tween(if (motion) 250 else 0))) { SayBox(s, arabic) }
+}
+
+/** The pane of glass with "Say" and the reply. */
+@Composable
+private fun SayBox(s: AdhanWords.Said, arabic: Boolean) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.padding(horizontal = 12.dp).widthIn(max = 366.dp).background(Color(0x4D140C20), shape).border(0.6.dp, Color(0x47FFE1B4), shape)
+        .padding(horizontal = 15.dp, vertical = 11.dp).testTag("ring_say"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text1(stringResource(R.string.ring_say), TextStyle(fontSize = 12.sp, letterSpacing = 2.3.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFFFD58F),
+            shadow = Shadow(Color(0x80000000), Offset(0f, 1f), 3f)))
+        Spacer(Modifier.height(3.dp))
+        if (arabic) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                BasicText(s.replyAr, Modifier.testTag("ring_say_reply"), maxLines = 1, softWrap = false,
+                    style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 40.sp, color = Color(0xFFFFF6E4),
+                        textAlign = TextAlign.Center, textDirection = TextDirection.Rtl, shadow = SAY_SHADOW),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 26.sp, stepSize = 1.sp))
+            }
+        } else {
+            OneLine(s.replyLatin, 23.6f, FontWeight.Bold, Color(0xFFFFF6E4), SAY_SHADOW, Modifier.testTag("ring_say_reply"))
+            s.replyMeaning?.let {
+                Spacer(Modifier.height(4.dp))
+                OneLine(it, 15.2f, FontWeight.SemiBold, Color.White, SAY_SHADOW, Modifier.testTag("ring_say_meaning"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Text1(text: String, style: TextStyle) = BasicText(text, style = style, maxLines = 1)
+
+/** One line, drawn smaller (to [LEAST_SP] at most) rather than broken. */
+@Composable
+private fun OneLine(text: String, size: Float, weight: FontWeight, color: Color, shadow: Shadow, modifier: Modifier = Modifier) {
+    // (At the largest text sizes the line is still one line: its size is held in dp.)
+    val sp = with(LocalDensity.current) { size.dp.toSp() }
+    BasicText(text, modifier, maxLines = 1, softWrap = false,
+        style = TextStyle(fontSize = sp, lineHeight = sp * 1.25f, fontWeight = weight, color = color, textAlign = TextAlign.Center, textDirection = TextDirection.Ltr, shadow = shadow),
+        autoSize = TextAutoSize.StepBased(minFontSize = with(LocalDensity.current) { LEAST_SP.dp.toSp() }, maxFontSize = sp, stepSize = 0.5.sp))
+}
+
+private val PHRASE_BOX = 126.dp
+private const val LEAST_SP = 11.4f
+private val WORDS_SHADOW = Shadow(Color(0xCC14081E), Offset(0f, 2f), 22f)
+private val SAY_SHADOW = Shadow(Color(0x8C000000), Offset(0f, 1f), 3f)

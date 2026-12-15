@@ -66,10 +66,38 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
 
     init { thread.start() }
 
-    fun submit(frame: RealSkyFrame) { pending.set(frame); synchronized(lock) { kicked = true; lock.notifyAll() } }
+    /**
+     * (0.37) Who draws through this engine now: the layer whose view was attached last ([attach]); the home screen's and
+     * the ringing screen's each have their own (the ringing screen opens over the app in a task of its own). A frame from
+     * any other layer is kept for when that layer has the surface again, never drawn on another's.
+     */
+    @Volatile private var owner: Any? = null
+    /** (0.37) The layer whose view the EGL surface is on, and the last layer a whole picture of the scene was put on the screen for. */
+    @Volatile private var boundOwner: Any? = null
+    @Volatile var drawnFor: Any? = null
+        private set
+    /** The layer under the one in front (one deep), whose view is still there: the surface goes back to it when the front one goes. */
+    private var under: Held? = null
+    private class Held(val st: SurfaceTexture, val w: Int, val h: Int, val owner: Any?)
+    private val lastFrames = java.util.WeakHashMap<Any, RealSkyFrame>()
+    /** What each layer last said about being drawn (its screen in front or not), for when the surface goes back to it. */
+    private val wantsVisible = java.util.WeakHashMap<Any, Boolean>()
 
-    fun attach(st: SurfaceTexture, w: Int, h: Int) {
-        synchronized(lock) { surface = st; surfaceW = w; surfaceH = h; surfaceChanged = true; visible = true; kicked = true; lock.notifyAll() }
+    fun submit(frame: RealSkyFrame, from: Any? = null) {
+        if (from != null) synchronized(lastFrames) { lastFrames[from] = frame }
+        if (from != null && owner != null && from !== owner) return
+        pending.set(frame); synchronized(lock) { kicked = true; lock.notifyAll() }
+    }
+
+    fun attach(st: SurfaceTexture, w: Int, h: Int, from: Any? = null) {
+        synchronized(lock) {
+            val was = surface
+            if (was != null && was !== st && owner !== from) under = Held(was, surfaceW, surfaceH, owner)
+            if (under?.owner === from) under = null
+            surface = st; surfaceW = w; surfaceH = h; surfaceChanged = true; visible = true; kicked = true; owner = from
+            lock.notifyAll()
+        }
+        if (from != null) synchronized(lastFrames) { lastFrames[from] }?.let { pending.set(it) }
         if (!shown) RealSky.waiting(true)
     }
 
@@ -84,11 +112,22 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
      */
     fun detach(st: SurfaceTexture) {
         synchronized(lock) {
+            if (under?.st === st) under = null
             if (surface === st) {
-                surface = null; surfaceChanged = true; visible = false
-                RealSky.waiting(false)
+                // (0.37) The ringing screen going from over a home screen still in sight (a window beside it): the surface
+                // goes back to the home screen's, with its own last picture; it is drawn as its lifecycle says ([setVisible]).
+                val back = under
+                under = null
+                if (back != null) {
+                    surface = back.st; surfaceW = back.w; surfaceH = back.h; surfaceChanged = true; owner = back.owner
+                    visible = back.owner?.let { o -> wantsVisible[o] } ?: false; kicked = true
+                    back.owner?.let { o -> synchronized(lastFrames) { lastFrames[o] } }?.let { pending.set(it) }
+                } else {
+                    surface = null; surfaceChanged = true; visible = false; owner = null
+                    RealSky.waiting(false)
+                }
                 // Leaving before the first picture was shown is not a failed start.
-                if (attempting && !firstShown) { attempting = false; RealSky.cancelAttempt(app) }
+                if (back == null && attempting && !firstShown) { attempting = false; RealSky.cancelAttempt(app) }
             }
             // (The render thread reads [surface] and sets [boundTo] to a texture only while it holds the lock.)
             if (exited || boundTo !== st) runCatching { st.release() } else retired += st
@@ -110,7 +149,15 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         while (each.hasNext()) { val st = each.next(); if (st !== boundTo) { runCatching { st.release() }; each.remove() } }
     }
 
-    fun setVisible(v: Boolean) { synchronized(lock) { visible = v; kicked = true; lock.notifyAll() } }
+    fun setVisible(v: Boolean, from: Any? = null) {
+        // (0.37) Only the layer in front says whether the surface is drawn: the home screen behind the ringing screen pausing
+        // or resuming does not stop or start the ringing screen's sky.
+        synchronized(lock) {
+            if (from != null) wantsVisible[from] = v
+            if (from != null && owner != null && from !== owner) return
+            visible = v; kicked = true; lock.notifyAll()
+        }
+    }
 
     @Volatile private var warm = false
     @Volatile private var warmBiome: Biome? = null
@@ -196,6 +243,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
             eglSurface = EGL14.EGL_NO_SURFACE
         }
         boundTo = null
+        boundOwner = owner
         val st = surface
         if (st != null) {
             eglSurface = EGL14.eglCreateWindowSurface(display, config, st, intArrayOf(EGL14.EGL_NONE), 0)
@@ -1225,6 +1273,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
                         if (slowFrames >= 4 && RealSky.stepDown(app, tier)) { slowFrames = 0; tier = RealSky.tierFor(app, rendererId); sizedFor = "" }
                     }
                     if (!firstShown && fade >= 1f) { firstShown = true; attempting = false; RealSky.succeeded(app); onFirstFrame?.invoke() }
+                    if (shown && fade >= 1f) drawnFor = boundOwner
                     if (fade >= 1f && shownLogged != landKey) { shownLogged = landKey; Log.i(TAG, "Real sky shown: ${f.biome.id}") }
                     val swapped = SystemClock.uptimeMillis()
                     if (busyNow && !wasBusy) busyScale = min(1f, busyScale + 0.1f)

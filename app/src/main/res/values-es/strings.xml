@@ -363,6 +363,8 @@
     <string name="ring_finished_adhan">Adhan terminado</string>
     <string name="ring_finished_sound">Sonido terminado</string>
     <string name="ring_snoozed_caption">Pospuesta hasta</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">Di</string>
     <string name="since_prayer">Tiempo desde el inicio de la oración</string>
     <!-- long -->
     <string name="since_sunrise">Tiempo desde la salida del sol</string>
@@ -1681,6 +1683,10 @@
         <item quantity="many">%1$s días</item>
         <item quantity="other">%1$s días</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Dua después del Adhan</string>
+    <string name="ring_dua_hadiths">De la Sunna</string>
+    <string name="ring_dua_transliteration">Transliteración</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Omitida por ti: esta vez no suena. Vuelve a sonar en su próximo día.</string>
     <string name="history_o_alarm_skip_undone">Omitida y luego deshecha antes de su hora: suena según lo configurado.</string>

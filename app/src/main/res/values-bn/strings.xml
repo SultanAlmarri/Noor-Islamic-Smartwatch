@@ -333,6 +333,8 @@
     <string name="ring_finished_adhan">আজান শেষ</string>
     <string name="ring_finished_sound">সাউন্ড শেষ</string>
     <string name="ring_snoozed_caption">স্নুজ, যতক্ষণ না</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">বলুন</string>
     <string name="since_prayer">নামাজ শুরুর পর থেকে সময়</string>
     <string name="since_sunrise">সূর্যোদয়ের পর থেকে সময়</string>
     <string name="loc_title">লোকেশন</string>
@@ -1598,6 +1600,10 @@
         <item quantity="one">%1$s দিন</item>
         <item quantity="other">%1$s দিন</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">আজানের পর দোয়া</string>
+    <string name="ring_dua_hadiths">সুন্নাহ থেকে</string>
+    <string name="ring_dua_transliteration">প্রতিবর্ণীকরণ</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">আপনি এড়িয়ে গেছেন: এবার এটি বাজবে না। পরের দিন আবার বাজবে।</string>
     <string name="history_o_alarm_skip_undone">এড়িয়ে যাওয়া হয়েছিল, পরে সময়ের আগেই ফিরিয়ে আনা হয়েছে: যেমন ঠিক করা তেমন বাজবে।</string>

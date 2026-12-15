@@ -117,7 +117,10 @@ void main() {
         d *= k;
         // Dimmed warm light turns muddy; as the eye sees shade, it is cool. Lean the darkened part towards blue.
         d = mix(d, luma(d) * vec3(0.88, 0.97, 1.16), 0.5 * (1.0 - k));
-        d = easeTo(d, lim);
+        // (0.37) Eased in as the limit comes on: easeTo bends everything over half the limit, so taken whole right
+        // from the oval's edge, where the limit is still 1, a bright sky stepped down by a tenth along one sharp
+        // curve across the upper screen (the ring's midday sky, under its overcast).
+        d = mix(d, easeTo(d, lim), saturate((1.0 - lim) / 0.12));
         d = mix(d, open, keep);
     }
 

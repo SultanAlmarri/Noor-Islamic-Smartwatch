@@ -17,16 +17,25 @@ out vec4 vCol;
 
 // How much sky a layer of cloud leaves open at a point of the view. (Each layer is kept as a window of the sky in
 // equal angles, 26 degrees to either side of the view's middle and from 1 degree under the horizon to 40 over it:
-// see layer.frag and scene.frag's layerAt; past 40 degrees, as layerAt reads it: mirrored, thinning out over 6 degrees,
-// common.glsl's SKYWIN_TOP.)
-float gap(sampler2D t, vec4 f, float slide, vec2 vp) {
+// see layer.frag and scene.frag's layerAt, which this reads as it does; over the top, see gap.)
+float win(sampler2D t, float az, float el) {
+    vec2 uv = vec2(0.5 + az / 52.0, (40.0 - el) / 41.0);
+    if (uv.y >= 1.0 || uv.y < 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return 0.0;
+    return min(textureLod(t, vec2(uv.x, 1.0 - uv.y), 0.0).a, 1.0);
+}
+float gap(sampler2D t, vec4 f, float slide, vec2 vp, float level) {
     float fpx = uCam.x, dx = vp.x - 0.5 * uView.x;
     float az = atan(dx / fpx) * 57.29578, el = atan((uCam.y - vp.y) / sqrt(fpx * fpx + dx * dx)) * 57.29578;
-    float over = max(el - 40.0, 0.0);
-    if (over >= 6.0) return 1.0;
-    vec2 uv = vec2(0.5 + az / 52.0, (40.0 - el + 2.0 * over) / 41.0);
-    if (uv.y >= 1.0 || uv.y < 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return 1.0;
-    return 1.0 - min(textureLod(t, vec2(uv.x, 1.0 - uv.y), 0.0).a * smoothstep(6.0, 0.0, over), 1.0);
+    float lo = level < 0.5 ? 20.0 : 31.0, hi = level < 0.5 ? 30.0 : 39.0;    // (scene.frag's layerAt: DECK_HIGH_GO)
+    if (el <= lo) return 1.0 - win(t, az, el);
+    // (scene.frag's deckAt over the top: its clouds are made there, from noise this pass does not have; a star there
+    // is dimmed by the deck's mean, its amount of cloud, and the low deck's thinning: SKYWIN_GO 34, DECK_THIN 0.35.)
+    float a0 = clamp(az * 0.8, -18.0, 18.0), m = 0.0;
+    for (int i = -1; i <= 1; i++) for (int j = 0; j < 3; j++) m += win(t, a0 + float(i) * 6.0, 29.0 + float(j) * 4.0);
+    m /= 9.0;
+    if (level > 1.5) m *= mix(1.0, 0.35, smoothstep(34.0, 54.0, el));
+    float a = el >= hi ? m : mix(win(t, az, el), m, smoothstep(lo, hi, el));
+    return 1.0 - a;
 }
 
 void main() {
@@ -40,7 +49,7 @@ void main() {
     float alt = asin(clamp(dir.y, -1.0, 1.0)) * 57.29578;
     bool vis = d.z > 0.0 && alt > 0.5 && p.x > 0.0 && p.x < uView.x && p.y > 0.0 && p.y < uView.y;
     vec2 uv = vec2(p.x / uView.x, 1.0 - p.y / uView.y);
-    float through = !vis ? 0.0 : uCloudD.w < 0.5 ? 1.0 : gap(tCloud0, uCloudF0, uCloudD.x, p) * gap(tCloud1, uCloudF1, uCloudD.y, p) * gap(tCloud2, uCloudF2, uCloudD.z, p);
+    float through = !vis ? 0.0 : uCloudD.w < 0.5 ? 1.0 : gap(tCloud0, uCloudF0, uCloudD.x, p, 0.0) * gap(tCloud1, uCloudF1, uCloudD.y, p, 1.0) * gap(tCloud2, uCloudF2, uCloudD.z, p, 2.0);
     float lk = uLandFrame.x / uView.x;
     float lx = p.x * lk;
     if (uCam.w > 0.5) lx = uLandFrame.x - lx;

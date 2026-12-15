@@ -68,6 +68,8 @@ internal data class RingSky(
     val dawn: Float = 0f,
     /** (0.35) The Moon, where it is above the horizon. */
     val moon: RingMoon? = null,
+    /** (0.37) The morning's sky (the Sun rising), not the evening's: the low Sun comes up into its place as the screen opens, or down. */
+    val rising: Boolean = true,
 ) {
     /** The sky's own colour at [f] of the way from the top of the screen (0) to the Earth's edge (1). */
     fun skyAt(f: Float): Color {
@@ -183,7 +185,7 @@ internal data class RingSky(
                 earthFoot = Sky.mix(s.mid, Ink, 0.92f - 0.12f * day),
                 night = s.night,
                 sunDeg = elevationDeg.toFloat(), sunAlpha = sun,
-                dawn = band, moon = moon,
+                dawn = band, moon = moon, rising = !evening,
             )
             // The horizon's own colour comes up the sky as far as the words allow: where they may still stand
             // ([TEXT_FLOOR]) the quiet text must read with the light over the edge at its strongest.
@@ -205,14 +207,13 @@ private val RingStars: List<Triple<Float, Float, Float>> = run {
     List(150) { Triple(next(), next(), 0.20f + 0.75f * next() * next() * next()) }
 }
 
-/** The sky and its stars, down to the Earth's edge whose highest point is at [limbY]. Never mirrored: it is the sky. */
-internal fun DrawScope.drawRingSky(sky: RingSky, limbY: Float, moonLit: Path? = null) {
+/**
+ * The sky and its stars, down to the Earth's edge whose highest point is at [limbY]. Never mirrored: it is the sky.
+ * (0.37) [stars] false: the stars are drawn apart ([drawRingStars]), where they come out one by one and twinkle.
+ */
+internal fun DrawScope.drawRingSky(sky: RingSky, limbY: Float, moonLit: Path? = null, stars: Boolean = true) {
     drawRect(Brush.verticalGradient(sky.stops, startY = 0f, endY = limbY))
-    if (sky.night > 0.05f) for ((x, y, b) in RingStars) {
-        // (Fewer and fainter towards the edge, where the air is thick; at dawn the stars low in the sky go first.)
-        val a = sky.night * b * (1f - y * y) * (1f - sky.dawn * ((y - 0.40f) / 0.50f).coerceIn(0f, 1f))
-        drawCircle(Color.White.copy(alpha = a.coerceIn(0f, 1f)), radius = (0.5f + 1.1f * b) * density, center = Offset(x * size.width, y * limbY * 0.96f))
-    }
+    if (stars) drawRingStars(sky, limbY, -1f, 1f)
     sky.moon?.let { drawRingMoon(it, sky, limbY, moonLit) }
     if (sky.dawn > 0f) {
         // The true dawn: a thin white light lying along the whole of the horizon, following its curve, brightest on the
@@ -225,6 +226,41 @@ internal fun DrawScope.drawRingSky(sky: RingSky, limbY: Float, moonLit: Path? = 
             f0 + (1f - f0) * 0.22f to DawnBand.copy(alpha = 0.30f * a), f0 + (1f - f0) * 0.55f to DawnBand.copy(alpha = 0.09f * a), 1f to Color.Transparent,
             center = Offset(size.width / 2f, limbY + r), radius = r + reach), r + reach, Offset(size.width / 2f, limbY + r))
     }
+}
+
+/**
+ * (0.37) The stars at [t] seconds (below 0: still, each at its own brightness), [appear] of the way through the screen's
+ * entrance (0..1): each comes out at its own moment, the brightest first, as they do at dusk; then each twinkles a little
+ * in its own time, never off. Not where the Moon's disc is.
+ */
+internal fun DrawScope.drawRingStars(sky: RingSky, limbY: Float, t: Float, appear: Float) {
+    if (sky.night <= 0.05f) return
+    val moon = sky.moon?.let { Offset(it.x * size.width, it.y * limbY) }
+    val clear = RingMoon.RADIUS.toPx() * 1.6f
+    for ((i, star) in RingStars.withIndex()) {
+        val (x, y, b) = star
+        // (Fewer and fainter towards the edge, where the air is thick; at dawn the stars low in the sky go first.)
+        var a = sky.night * b * (1f - y * y) * (1f - sky.dawn * ((y - 0.40f) / 0.50f).coerceIn(0f, 1f))
+        if (appear < 1f) {
+            val at = 0.02f + 0.60f * (1f - b) * StarSeeds[i].first
+            a *= ((appear - at) / 0.14f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+        }
+        if (t >= 0f) {
+            val (s1, s2) = StarSeeds[i]
+            a *= 0.72f + 0.28f * (0.5f + 0.5f * kotlin.math.sin(t * (0.55f + 1.6f * s1) + 6.2832f * s2))
+        }
+        if (a <= 0.004f) continue
+        val c = Offset(x * size.width, y * limbY * 0.96f)
+        if (moon != null && (c - moon).getDistance() < clear) continue
+        drawCircle(Color.White.copy(alpha = a.coerceIn(0f, 1f)), radius = (0.5f + 1.1f * b) * density, center = c)
+    }
+}
+
+/** (0.37) Each star's own moment to come out and its own twinkle (pace, phase): fixed, as the stars are. */
+private val StarSeeds: List<Pair<Float, Float>> = run {
+    var seed = 0x2F6E2B1L
+    fun next(): Float { seed = (seed * 6364136223846793005L + 1442695040888963407L); return ((seed ushr 33) and 0xFFFFFF).toFloat() / 0xFFFFFF }
+    List(RingStars.size) { next() to next() }
 }
 
 private val DawnBand = Color(0xFFE6EEFF)
@@ -362,11 +398,14 @@ internal fun DrawScope.drawRingArc(progress: Float, limbY: Float, alpha: Float =
     drawArc(ink.copy(alpha = alpha), 270f - sweep / 2f, sweep, false, topLeft, box, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
 }
 
-/** One ring of light on the Earth's edge, from side to side (an alarm's; its layer makes it rise and fade). A plain colour. */
-internal fun DrawScope.drawRingRipple(limbY: Float) {
+/**
+ * One ring of light on the Earth's edge, from side to side (an alarm's in gold; 0.37, the Adhan's in the light of the hour
+ * [color], [width] dp); its layer makes it rise and fade. A plain colour.
+ */
+internal fun DrawScope.drawRingRipple(limbY: Float, color: Color = Sky.GoldOnSky, width: Float = 1.75f) {
     val r = size.width * RingSky.EARTH_R
     val half = Math.toDegrees(asin(0.5 / RingSky.EARTH_R)).toFloat() * 1.05f
-    drawArc(Sky.GoldOnSky, 270f - half, half * 2f, false, Offset(size.width / 2f - r, limbY), Size(r * 2f, r * 2f), style = Stroke(1.75.dp.toPx()))
+    drawArc(color, 270f - half, half * 2f, false, Offset(size.width / 2f - r, limbY), Size(r * 2f, r * 2f), style = Stroke(width.dp.toPx()))
 }
 
 /** How far the Earth's edge has dropped at the sides of a screen [width] wide. */

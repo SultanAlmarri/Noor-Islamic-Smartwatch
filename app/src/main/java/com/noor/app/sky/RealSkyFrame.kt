@@ -541,8 +541,13 @@ internal object SkyDirector {
     }
 
     /** The set a level shows on leg [k] of the day (null: that level is empty for the leg): see [programme]. */
-    fun setFor(w: Weather, level: Int, k: Int, biome: Biome, year: Float = 0.5f, rise: Float = 6f, set: Float = 18f): String? =
-        programme(w, biome, year, rise, set).sets[level].getOrNull(k - FIRST_LEG)
+    fun setFor(w: Weather, level: Int, k: Int, biome: Biome, year: Float = 0.5f, rise: Float = 6f, set: Float = 18f): String? {
+        val s = programme(w, biome, year, rise, set).sets[level].getOrNull(k - FIRST_LEG) ?: return null
+        // (0.37) The ringing screen's choice: another set where the programme has one (an empty level stays empty).
+        val p = w.prefer ?: return s
+        val turned = s.endsWith(TURNED)
+        return p(level, s.removeSuffix(TURNED)) + (if (turned) TURNED else "")
+    }
 
     /**
      * The sets a level shows at hour [h] of the day, and where each stands. The sets of a level follow one another

@@ -327,6 +327,8 @@
     <string name="ring_finished_adhan">انتهى الأذان</string>
     <string name="ring_finished_sound">انتهى الصوت</string>
     <string name="ring_snoozed_caption">مؤجل حتى</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">قل</string>
     <string name="since_prayer">الوقت منذ دخول الصلاة</string>
     <string name="since_sunrise">الوقت منذ الشروق</string>
     <!-- 0.9.7: choosing a location (search, country → city → area, coordinates, satellite map) -->
@@ -1631,6 +1633,10 @@
     </plurals>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">الطقس</string>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">الدعاء بعد الأذان</string>
+    <string name="ring_dua_hadiths">من السنة</string>
+    <string name="ring_dua_transliteration">النطق بالحروف اللاتينية</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">تخطّيتَه، فلا يرنّ هذه المرة، ويرنّ مجددًا في يومه التالي.</string>
     <string name="history_o_alarm_skip_undone">تخطّيتَه ثم تراجعت قبل موعده، فيرنّ كما ضُبط.</string>

@@ -355,6 +355,8 @@
     <string name="ring_finished_adhan">Azan selesai</string>
     <string name="ring_finished_sound">Suara selesai</string>
     <string name="ring_snoozed_caption">Ditunda sampai</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">Ucapkan</string>
     <string name="since_prayer">Waktu sejak salat masuk</string>
     <string name="since_sunrise">Waktu sejak terbit</string>
     <!-- 0.9.7: choosing a location -->
@@ -1662,6 +1664,10 @@
     <plurals name="wx_moon_age_days">
         <item quantity="other">%1$s hari</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Doa setelah azan</string>
+    <string name="ring_dua_hadiths">Dari Sunnah</string>
+    <string name="ring_dua_transliteration">Transliterasi</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Dilewati oleh Anda: kali ini tidak berbunyi. Alarm berbunyi lagi pada hari berikutnya.</string>
     <string name="history_o_alarm_skip_undone">Dilewati, lalu diurungkan sebelum waktunya: berbunyi sesuai pengaturan.</string>

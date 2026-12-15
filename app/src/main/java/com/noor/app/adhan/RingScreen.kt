@@ -37,6 +37,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Snooze
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import com.noor.app.data.Numerals
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +64,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -69,6 +77,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
@@ -157,6 +167,8 @@ internal data class RingUi(
     val sky: RingSky,
     /** What sounds is known to be an Adhan (one of the library's voices): "Makkah Adhan", "Adhan finished". */
     val adhan: Boolean = false,
+    /** (0.37) A prayer's Adhan: the du'a after the Adhan unfolds as it ends ([RingDuaCard]). */
+    val dua: Boolean = false,
 )
 
 /**
@@ -195,14 +207,30 @@ internal object RingInk {
     val TrackEdge = Color(0x38FFFFFF)
     val Label = Color(0xD9FFFFFF)
     val Quiet = Color(0xC7FFFFFF)
-    val GoldTop = Color(0xFFF8DCA2)
-    val GoldFoot = Color(0xFFE3C27E)
-    val OnGold = Color(0xFF1C1407)
+    // (0.37, the approved preview: one gold at every hour.)
+    val GoldTop = Color(0xFFF1D08E)
+    val GoldFoot = Color(0xFFD9A95C)
+    val OnGold = Color(0xFF2A1D0C)
     /** (0.35) The light Stop gives off. */
     val Halo = Color(0xFFFFC862)
     /** (0.35) Stop's gold under a bright day sky: deeper and quieter than the lamp's gold of the night. */
-    val GoldDayTop = Color(0xFFE9C47E)
-    val GoldDayFoot = Color(0xFFCFA45C)
+    val GoldDayTop = Color(0xFFF1D08E)
+    val GoldDayFoot = Color(0xFFD9A95C)
+    /** (0.37) "Hide and keep playing": a capsule of glass on the sky, and its edge. */
+    val HideGlass = Color(0x24FFFFFF)
+    val HideEdge = Color(0x47FFFFFF)
+    /** (0.37) Done, the sound's capsule and its rule, the prayer's sign. */
+    val DoneGlass = Color(0x29FFFFFF)
+    val DoneEdge = Color(0x4DFFFFFF)
+    val Pill = Color(0x6B120C1E)
+    val PillEdge = Color(0x38FFFFFF)
+    val PillRule = Color(0x4DFFFFFF)
+    val Sign = Color(0xFFF6C97A)
+    /** (0.37) The du'a's card: the night's own glass, dark enough for its words over the brightest light of any hour. */
+    val Card = Color(0xF2070D18)
+    val CardEdge = Color(0x29FFFFFF)
+    /** (0.37) A section within the card (each hadith), and the transliteration's capsule. */
+    val Section = Color(0x12FFFFFF)
 }
 
 /**
@@ -227,6 +255,17 @@ internal object RingDebug {
     var pageCompositions = 0
     /** How many times the picture's clock has moved on (it must stand still while the screen is out of sight). */
     var ticks = 0
+    /** (0.37) Where the entrance stood when the screen was first composed: 0 (it plays), or 1 (still: "Remove animations"). */
+    var enterAtStart = -1f
+    /**
+     * (0.37) For pictures of each prayer's scene at any hour (the debug build's RING_SKY hook): the moment whose sky the
+     * screen shows, in place of now; 0: now, as always. Never set by the app itself.
+     */
+    @Volatile var skyAtMs = 0L
+    /** (0.37, debug builds' RING_SKY --ez bare true) Only the scene: no words, no buttons, no shade, for pictures of it. */
+    @Volatile var bare = false
+    /** (0.37, debug builds' RING_SKY --ei seed N) Added to the scene's seed: another day's weather over the same place. */
+    @Volatile var seedOffset = 0L
 }
 
 /**
@@ -264,6 +303,17 @@ internal fun RingScreen(
     insets: WindowInsets = WindowInsets.safeDrawing,
     type: RingType = RingType.Chosen,
     controls: RingControls = RingControls.Chosen,
+    /** (0.37) The digits the du'a's references are written in. */
+    numerals: Numerals = Numerals.WESTERN,
+    /** (0.37) The Adhan is ending (its last seconds): the du'a unfolds now rather than when it has ended. */
+    duaNow: Boolean = false,
+    /**
+     * (0.37) The user's own scene behind everything (RingScenery), given where the land's edge stands (a part of the
+     * screen's height) and what to call when it is on the screen. Null (no place known): the screen's own drawn sky.
+     */
+    scenery: (@Composable (horizon: Float, onShown: () -> Unit) -> Unit)? = null,
+    /** (0.37) The Adhan's words as the muezzin says them (LiveAdhanWords), over the sky; null: none (scenery only). */
+    live: (@Composable () -> Unit)? = null,
 ) {
     SideEffect { RingDebug.pageCompositions++ }
     val motion = LocalAmbientMotion.current
@@ -275,7 +325,11 @@ internal fun RingScreen(
     val voiceLight = remember { mutableFloatStateOf(-1f) }
     val voiceMix = remember { mutableFloatStateOf(0f) }
     val currentVoice by rememberUpdatedState(voice)
-    val enter = remember { Animatable(if (motion) 0f else 1f) }
+    // (0.37, the owner: "breathtaking animations") The entrance, one timeline of [ENTER_MS] that every part reads its own
+    // span of ([span]): the scene comes alive (the sky out of the dark, the light rising over the Earth's edge, the
+    // stars coming out one by one, the low Sun settling into its place), then the prayer's sign and name on a soft spring,
+    // the time, the place, the sound's line, and the buttons last. Still with "Remove animations": everything in place.
+    val enter = remember { Animatable(if (motion) 0f else 1f).also { RingDebug.enterAtStart = it.value } }
     val leave by animateFloatAsState(if (phase == RingPhase.LEAVING) 1f else 0f, tween(if (motion) 240 else 0), label = "leave")
     val ringing by animateFloatAsState(if (phase == RingPhase.RINGING) 1f else 0f, tween(if (motion) 420 else 0), label = "ringing")
 
@@ -285,7 +339,13 @@ internal fun RingScreen(
     if (motion) {
         // (0.35, the owner: "make sure nothing is annoying") Quick: the sky, then the words, in about half a second; the
         // buttons are there from the first frame.
-        LaunchedEffect(Unit) { enter.animateTo(1f, tween(ENTER_MS, easing = LinearOutSlowInEasing)) }
+        // (0.37) From when the window is in sight (the screen lights for it a moment after it is made): not played unseen.
+        val window = androidx.compose.ui.platform.LocalWindowInfo.current
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.withTimeoutOrNull(1500) { snapshotFlow { window.isWindowFocused }.first { it } }
+            withFrameNanos { }
+            enter.animateTo(1f, tween(ENTER_MS, easing = LinearEasing))
+        }
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -306,6 +366,12 @@ internal fun RingScreen(
         }
     }
     val limb = remember { mutableFloatStateOf(0f) }
+    // (0.37) The middle of the words.
+    val wordsMid = remember { mutableFloatStateOf(0f) }
+    // (0.37) With the user's scene: where its land's edge stands (a part of the screen's height), and the middle of the
+    // Adhan's words over it (px; 0: none).
+    val horizon = remember { mutableFloatStateOf(RING_HORIZON) }
+    val liveMid = remember { mutableFloatStateOf(0f) }
     // (0.35) The buttons take no touch that begins in the first moments they are in sight ([TAP_GUARD_MS], counted from
     // the first frame), nor in the first moments after the screen changes ([PHASE_GUARD_MS]: Done coming in where Stop
     // was): a hand that was on the glass as it lit, a pocket, a second tap. A touch that began before then does nothing
@@ -317,104 +383,193 @@ internal fun RingScreen(
         if (firstGuard[0]) { firstGuard[0] = false; withFrameNanos { }; delay(TAP_GUARD_MS) } else delay(PHASE_GUARD_MS)
         armed = true
     }
-    val hideShown by animateFloatAsState(if (phase == RingPhase.RINGING) 1f else 0f, tween(if (motion) 260 else 0), label = "hide")
     val sky = ui.sky
     val alarm = ui.alarm
     // How strongly the light is lit now, 0..1: its own breath, or the voice's ([voice]); read while drawing only.
     val light = remember(alarm) { { lightOf(time.floatValue, alarm, voiceLight.floatValue, voiceMix.floatValue) } }
-    // (Each part comes in after the one before it, a twelfth of the way apart: the sky, the words, the controls.)
-    fun entered(i: Int): Float = ((enter.value - i * 0.085f) / (1f - 6 * 0.085f)).coerceIn(0f, 1f)
+    // (0.37) How loud the voice is now, as far as it is known, 0..1 (its own steady middle when it is not).
+    val energy = remember { { val m = voiceMix.floatValue; (1f - m) * 0.55f + m * (0.20f + 0.80f * voiceLight.floatValue.coerceAtLeast(0f)) } }
+    /** (0.37) How far through its own span of the entrance ([ENTRANCE]) part [i] is, 0..1. */
+    fun span(i: Int): Float = ENTRANCE[i].let { (a, b) -> ((enter.value - a) / (b - a)).coerceIn(0f, 1f) }
+    fun entered(i: Int): Float = easeOut(span(i))
+
+    // (0.37) The du'a after the Adhan: it unfolds as the Adhan ends ([duaNow]) or has ended, and then stays.
+    // (A new sound that rings afresh closes it; so does one that is not a prayer's Adhan.)
+    var duaOn by remember(ui.dua) { mutableStateOf(false) }
+    LaunchedEffect(ui.dua, phase, duaNow) {
+        if (ui.dua && (phase == RingPhase.ENDED || (phase == RingPhase.RINGING && duaNow))) duaOn = true
+        else if (phase == RingPhase.RINGING && !duaNow) duaOn = false
+    }
+    val duaIn = remember { Animatable(0f) }
+    LaunchedEffect(duaOn) { if (duaOn) duaIn.animateTo(1f, if (motion) spring(dampingRatio = 0.78f, stiffness = 55f) else snap()) else duaIn.snapTo(0f) }
+    // (Where the card has no room under the words, a small phone, it takes their place: the words give way to it.)
+    val duaCovers = remember { mutableFloatStateOf(0f) }
+    // (0.37) The Adhan's words show while it rings, until the du'a comes; the shade round them comes and goes with them.
+    val liveOn = live != null && !duaOn && phase == RingPhase.RINGING
+    val liveShade = animateFloatAsState(if (liveOn) 1f else 0f, tween(if (motion) 600 else 0), label = "liveShade")
 
     BoxWithConstraints(modifier.fillMaxSize().background(RingInk.Night).semantics { paneTitle = ui.spoken }) {
         val wide = maxWidth > maxHeight && maxHeight < 520.dp
         val short = maxHeight < 620.dp
-        val rise = with(LocalDensity.current) { 14.dp.toPx() }
-        fun Modifier.arrives(i: Int) = graphicsLayer { val e = entered(i); alpha = e * (1f - leave); translationY = (1f - e) * rise }
+        val density = LocalDensity.current
+        val rise = with(density) { 30.dp.toPx() }
+        val earthRise = with(density) { 72.dp.toPx() }
+        val sunRise = with(density) { 26.dp.toPx() }
+        // (0.37) A part arrives on a soft spring: up from a little below, a little smaller, and out of nothing.
+        fun Modifier.arrives(i: Int) = graphicsLayer {
+            val x = span(i); val k = springOut(x)
+            alpha = easeOut(x) * (1f - leave)
+            translationY = (1f - k) * rise
+            val sc = 0.94f + 0.06f * k
+            scaleX = sc; scaleY = sc
+        }
+        // (0.37) The Earth comes up into its place under the sky as the screen opens, and everything on its edge with it.
+        val earthShift = { (1f - easeOut(span(E_EARTH))) * earthRise }
 
-        Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = entered(0) }.drawWithCache {
-            val l = limb.floatValue
-            // (The Moon's lit part, made once for its phase.)
-            val lit = sky.moon?.let { moonLitPath(it, RingMoon.RADIUS.toPx()) }
-            onDrawBehind { drawRingSky(sky, l, lit) }
-        })
-        Canvas(Modifier.fillMaxSize().graphicsLayer {
-            val t = time.floatValue
-            // The light breathes with the sound: slowly for the Adhan, in an alarm's own beat for an alarm; still once it
-            // has ended. (0.35) With the Adhan's envelope it swells with each phrase of the call and settles between them.
-            val own = when {
-                t < 0f -> 1f
-                alarm -> 0.70f + 0.30f * sin(PI.toFloat() * t / ALARM_BEAT).let { it * it }
-                else -> 0.86f + 0.14f * sin(2f * PI.toFloat() * t / 4.8f)
+        val scene = scenery != null
+        if (scenery != null) {
+            // (0.37, the owner approved the preview) The user's own scene of the moment, the whole screen (RingScenery).
+            // Under it, on the very first frame, the screen's own sky of the moment, so it opens at once onto the hour's
+            // colours, never onto the dark: the scene comes in over it as soon as it is on the screen, and if it never
+            // is, this stays.
+            Spacer(Modifier.fillMaxSize().drawWithCache {
+                val lit = sky.moon?.let { moonLitPath(it, RingMoon.RADIUS.toPx()) }
+                val l = size.height * horizon.floatValue
+                onDrawBehind { drawRingSky(sky, l, lit, stars = true) }
+            })
+            SceneryHost(scenery, horizon)
+            // (T.html, the approved preview) A soft shade where the words and the buttons are, so they read over the brightest
+            // sky and the busiest land: at the top, round the Adhan's words while they show, and over the foot.
+            if (!RingDebug.bare) Spacer(Modifier.fillMaxSize().drawWithCache {
+                val h = size.height; val w = size.width
+                val top = Brush.verticalGradient(0f to SCRIM.copy(alpha = 0.55f), 1f to Color.Transparent, startY = 0f, endY = h * 0.233f)
+                val foot = Brush.verticalGradient(0f to SCRIM_FOOT.copy(alpha = 0f), 0.4f to SCRIM_FOOT.copy(alpha = 0.55f), 1f to SCRIM_FOOT.copy(alpha = 0.82f),
+                    startY = h * 0.708f, endY = h)
+                val rx = w * 0.685f; val ry = h * 0.208f
+                val words = Brush.radialGradient(0f to SCRIM_WORDS.copy(alpha = 0.55f), 0.6f to SCRIM_WORDS.copy(alpha = 0.30f), 1f to SCRIM_WORDS.copy(alpha = 0f),
+                    center = Offset(w / 2f, 0f), radius = rx)
+                onDrawBehind {
+                    drawRect(top, size = Size(w, h * 0.233f))
+                    val k = liveShade.value
+                    if (k > 0f && liveMid.floatValue > 0f) withTransform({ translate(0f, liveMid.floatValue); scale(1f, ry / rx, Offset(w / 2f, 0f)) }) {
+                        drawRect(words, topLeft = Offset(0f, -rx), size = Size(w, 2f * rx), alpha = k)
+                    }
+                    drawRect(foot, topLeft = Offset(0f, h * 0.708f), size = Size(w, h * 0.292f))
+                }
+            })
+        } else {
+            // (The sky is there from the first frame, half lit, and comes into its full light: never an empty dark screen.)
+            Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = 0.55f + 0.45f * entered(E_SKY) }.drawWithCache {
+                val l = limb.floatValue
+                // (The Moon's lit part, made once for its phase.)
+                val lit = sky.moon?.let { moonLitPath(it, RingMoon.RADIUS.toPx()) }
+                onDrawBehind { drawRingSky(sky, l, lit, stars = !motion) }
+            })
+            // (0.37) The stars, come out one by one as the screen opens, then each twinkling in its own time.
+            if (motion && sky.night > 0.05f) Canvas(Modifier.fillMaxSize().testTag("ring_stars")) {
+                drawRingStars(sky, limb.floatValue, time.floatValue, span(E_STARS))
             }
-            val m = if (alarm || t < 0f) 0f else voiceMix.floatValue
-            val breath = own * (1f - m) + (0.66f + 0.34f * voiceLight.floatValue.coerceAtLeast(0f)) * m
-            val alive = 0.80f + (breath - 0.80f) * ringing
-            alpha = entered(0) * (0.40f + 0.60f * level().coerceIn(0f, 1f)) * alive * (1f - 0.45f * leave)
-            transformOrigin = TransformOrigin(0.5f, if (size.height > 0f) limb.floatValue / size.height else 1f)
-            val k = 0.90f + 0.10f * alive
-            scaleX = k; scaleY = k
-        }) { drawRingGlow(sky, limb.floatValue) }
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(0) }) { drawRingEarth(sky, limb.floatValue) }
-        if (!alarm) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(3) * (1f - leave) }) { drawRingArc(progress(), limb.floatValue, rim = sky.rim, sun = sky.sunAlpha) }
-        // An alarm rings: two rings of light leave the Earth's edge in its beat, one half a beat after the other, and
-        // fade as they rise. Each is one line drawn once; only its layer's size and strength change.
-        else if (motion) for (k in 0..1) Canvas(Modifier.fillMaxSize().graphicsLayer {
-            val t = time.floatValue
-            if (t < 0f || size.height <= 0f) { alpha = 0f; return@graphicsLayer }
-            val p = (t / ALARM_BEAT + k * 0.5f) % 1f
-            transformOrigin = TransformOrigin(0.5f, (limb.floatValue + size.width * RingSky.EARTH_R) / size.height)
-            val s = 1f + 0.09f * p
-            scaleX = s; scaleY = s
-            // (0.35 review: gone by six tenths of its rise, so that in a still it is never a second horizon.)
-            alpha = entered(2) * ringing * (1f - leave) * (1f - p / 0.6f).coerceAtLeast(0f) * 0.75f
-        }) { drawRingRipple(limb.floatValue) }
-        // The low Sun, over the Adhan's line on the edge and behind the Earth.
-        if (sky.sunAlpha > 0f) Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = entered(0) }.drawWithCache {
-            val l = limb.floatValue
-            val earth = earthPath(size.width, l)
-            onDrawBehind { drawRingSun(sky, l, earth) }
-        })
+            Canvas(Modifier.fillMaxSize().graphicsLayer {
+                val t = time.floatValue
+                // The light breathes with the sound: slowly for the Adhan, in an alarm's own beat for an alarm; still once it
+                // has ended. (0.35) With the Adhan's envelope it swells with each phrase of the call and settles between them.
+                // (0.37: a deeper breath than 0.35's, which could hardly be seen on a phone: the light swells and settles.)
+                val own = when {
+                    t < 0f -> 1f
+                    alarm -> 0.62f + 0.38f * sin(PI.toFloat() * t / ALARM_BEAT).let { it * it }
+                    else -> 0.70f + 0.30f * (0.5f + 0.5f * sin(2f * PI.toFloat() * t / BREATH))
+                }
+                val m = if (alarm || t < 0f) 0f else voiceMix.floatValue
+                val breath = own * (1f - m) + (0.50f + 0.50f * voiceLight.floatValue.coerceAtLeast(0f)) * m
+                val alive = 0.85f + (breath - 0.85f) * ringing
+                // (0.37) The screen opens on the light in bloom: high and full over the Earth's edge, it settles into its breath.
+                val bloom = 1f - easeOut(span(E_GLOW))
+                val settled = (0.40f + 0.60f * level().coerceIn(0f, 1f)) * alive
+                alpha = (settled + (1f - settled) * bloom) * (1f - 0.45f * leave)
+                transformOrigin = TransformOrigin(0.5f, if (size.height > 0f) limb.floatValue / size.height else 1f)
+                val k = 0.84f + 0.18f * alive
+                scaleX = k * (1f + 0.30f * bloom); scaleY = k * (1f + 0.65f * bloom)
+                translationY = earthShift()
+            }) { drawRingGlow(sky, limb.floatValue) }
+            Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = earthShift() }) { drawRingEarth(sky, limb.floatValue) }
+            if (!alarm) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = entered(E_LINE) * (1f - leave); translationY = earthShift() }) { drawRingArc(progress(), limb.floatValue, rim = sky.rim, sun = sky.sunAlpha) }
+            // An alarm rings: two rings of light leave the Earth's edge in its beat, one half a beat after the other, and
+            // fade as they rise. (0.37) The Adhan: three, slower, in the light of the hour, as strong as the voice is loud,
+            // so that the call is seen going out over the Earth. Each is one line drawn once; only its layer's size and
+            // strength change.
+            if (motion) {
+                val rings = if (alarm) 2 else 3
+                val ink = if (alarm) Sky.GoldOnSky else lerp(sky.rim, Sky.GoldOnSky, 0.35f)
+                for (k in 0 until rings) Canvas(Modifier.fillMaxSize().testTag("ring_ripples").graphicsLayer {
+                    val t = time.floatValue
+                    if (t < 0f || size.height <= 0f) { alpha = 0f; return@graphicsLayer }
+                    val p = if (alarm) (t / ALARM_BEAT + k * 0.5f) % 1f else (t / VOICE_WAVE + k / 3f) % 1f
+                    transformOrigin = TransformOrigin(0.5f, (limb.floatValue + size.width * RingSky.EARTH_R) / size.height)
+                    val s = 1f + (if (alarm) 0.09f else 0.13f) * p
+                    scaleX = s; scaleY = s
+                    translationY = earthShift()
+                    // (0.35 review: gone by six tenths of its rise, so that in a still it is never a second horizon.)
+                    alpha = entered(E_LINE) * ringing * (1f - leave) * (if (alarm) (1f - p / 0.6f).coerceAtLeast(0f) * 0.75f
+                        else (1f - p / 0.7f).coerceAtLeast(0f).let { it * it } * (0.10f + 0.55f * energy()))
+                }) { drawRingRipple(limb.floatValue, ink, if (alarm) 1.75f else 1.25f) }
+            }
+            // The low Sun, over the Adhan's line on the edge and behind the Earth. (0.37) It comes up into its place in the
+            // morning and down into it in the evening, as the screen opens.
+            if (sky.sunAlpha > 0f) Spacer(Modifier.fillMaxSize().graphicsLayer {
+                alpha = entered(E_SUN)
+                translationY = (1f - easeOut(span(E_SUN))) * sunRise * (if (sky.rising) 1f else -1f) + earthShift()
+            }.drawWithCache {
+                val l = limb.floatValue
+                val earth = earthPath(size.width, l)
+                onDrawBehind { drawRingSun(sky, l, earth) }
+            })
 
+        }
         Layout(
             content = {
-                Words(ui, clock, snoozedAt.takeIf { phase == RingPhase.SNOOZED }, { snoozeOpen.value }, wide, short, type, Modifier.layoutId("words").testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))) { arrives(it) }
+                val wordsMod = Modifier.layoutId("words").testTag("ring_words").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))
+                    .graphicsLayer { alpha = 1f - duaCovers.floatValue * duaIn.value.coerceIn(0f, 1f) }
+                if (scene && !ui.alarm) SceneWords(ui, clock, wordsMod) { arrives(it) }
+                else Words(ui, clock, snoozedAt.takeIf { phase == RingPhase.SNOOZED }, { snoozeOpen.value }, wide, short, type, wordsMod,
+                    light, { if (motion) time.floatValue else -1f }) { arrives(it) }
+                // (0.37) The Adhan's words as the muezzin says them, in the sky between the prayer's name and the buttons.
+                if (live != null && liveOn) Box(Modifier.layoutId("live").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))
+                    .graphicsLayer { alpha = (1f - leave) * entered(E_LINE) }) { live() }
+                // (0.37) The du'a after the Adhan, unfolding over the sky.
+                if (duaOn) Box(Modifier.layoutId("dua").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)).graphicsLayer {
+                    val v = duaIn.value
+                    alpha = v.coerceIn(0f, 1f) * (1f - leave)
+                    translationY = (1f - v) * 56.dp.toPx()
+                    val sc = 0.94f + 0.06f * v
+                    scaleX = sc; scaleY = sc
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                }) { RingDuaCard(numerals, unfold = { duaIn.value }) }
                 // (Measured, never placed: how much "Snoozed until" adds to an alarm's words when it has opened.)
                 if (ui.alarm) Box(Modifier.layoutId("caption").clearAndSetSemantics { }) { SnoozedCaption(wide) }
-                // (0.35 review) The Adhan's "Hide and keep playing": at the top, far from Stop.
-                if (!ui.alarm) Box(Modifier.layoutId("hide").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)).graphicsLayer { alpha = hideShown * (1f - leave) }) {
-                    TopHide(onHide, { armed }, phase == RingPhase.RINGING, lines = if (wide) 3 else 1)
-                }
                 Box(Modifier.layoutId("foot").testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(start = 24.dp, end = 24.dp, top = if (short) 20.dp else 28.dp, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp)
-                    .graphicsLayer { alpha = 1f - leave }) {
-                    Controls(ui, phase, wide, short, controls, time, remaining, { armed }, light, onStop, onSnooze, onDone)
+                    .padding(start = 24.dp, end = 24.dp, top = if (short) FOOT_TOP_SHORT else FOOT_TOP, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp)
+                    .graphicsLayer {
+                        // (0.37) The buttons settle in last, on the Earth that has come up under them.
+                        val x = span(E_CONTROLS)
+                        alpha = (1f - leave) * easeOut(x)
+                        translationY = (1f - springOut(x)) * rise * 1.2f
+                    }) {
+                    Controls(ui, phase, wide, short, controls, time, remaining, { armed }, light, onStop, onSnooze, onHide, onDone)
                 }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (RingDebug.bare) 0f else 1f },
         ) { measurables, constraints ->
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
             val foot = measurables.first { it.layoutId == "foot" }.measure(loose)
-            val hideM = measurables.firstOrNull { it.layoutId == "hide" }
             val limbY = constraints.maxHeight - foot.height
             // (0.33 review) The words never touch the status bar: a clear gap under it, and under 24 dp where a window
-            // reports no bar at all. (0.35) "Hide and keep playing" stands just under the bar, the words under it.
-            // (0.35 review: at the largest text on a small phone the words and Hide stood a few pixels under the clock in the
-            // bar: a little air under it, [BAR_AIR], before anything.)
+            // reports no bar at all. (0.35 review: at the largest text on a small phone the words stood a few pixels under
+            // the clock in the bar: a little air under it, [BAR_AIR], before anything.) (0.37) Nothing else stands at the
+            // top: "Hide and keep playing" is in the group of buttons at the foot.
             val bar = insets.getTop(this).coerceAtLeast(MIN_BAR.roundToPx()) + BAR_AIR.roundToPx()
-            // (A phone lying down has little height and room at the sides: there it stands in the top corner at the end
-            // of a line (the right in English, the left in Arabic), beside the words, where it is clear of them (they are
-            // centred): on one line, or narrower on two or three (a small phone); where even that is not, over them.)
-            val margin = HIDE_MARGIN.roundToPx()
             val wordsM = measurables.first { it.layoutId == "words" }
-            val wordsWide = if (hideM != null && wide) wordsM.maxIntrinsicWidth(Constraints.Infinity) - 2 * WORDS_SIDE_WIDE.roundToPx() else 0
-            val side = (constraints.maxWidth - wordsWide) / 2 - margin - HIDE_GAP.roundToPx()
-            val hideMost = if (hideM == null || !wide) loose.maxWidth else hideM.maxIntrinsicWidth(Constraints.Infinity).let { natural ->
-                if (natural <= side) natural else if (side >= HIDE_LEAST.roundToPx()) side else loose.maxWidth
-            }
-            val hide = hideM?.measure(loose.copy(maxWidth = hideMost))
-            val hideBeside = hide != null && wide && hide.width <= side
             val words = wordsM.measure(loose.copy(maxHeight = Constraints.Infinity))
-            val top = (bar + (if (hideBeside) 0 else hide?.height ?: 0) + (if (short) BAR_GAP_SHORT else BAR_GAP).roundToPx()).toFloat()
+            val top = (bar + (if (short) BAR_GAP_SHORT else BAR_GAP).roundToPx()).toFloat()
             // The words' top stands at one height on every screen of a size, whatever rings and in whatever state ([ANCHOR]
             // of the way down under the bar: an alarm with or without Snooze or a name of its own, the Adhan, the ended
             // and the snoozed screens), so nothing moves when one becomes another; and never so low that they reach the
@@ -433,17 +588,64 @@ internal fun RingScreen(
             val unopened = caption - (caption * snoozeOpen.value).roundToInt()
             val snoozeRoom = if (ui.alarm && ui.snoozeLabel == null && !wide) (SNOOZE_HEIGHT + SNOOZE_GAP).toPx() else 0f
             val floorAsAlarm = (limbY - snoozeRoom) * RingSky.TEXT_FLOOR
-            val y = (top + (constraints.maxHeight - top) * ANCHOR).coerceAtMost(floorAsAlarm - tall - unopened * fit).coerceAtMost(floor - tall).coerceAtLeast(top).roundToInt()
+            val anchored = if (scene && !ui.alarm) top + SCENE_WORDS_TOP.toPx() else top + (constraints.maxHeight - top) * ANCHOR
+            val y = anchored.coerceAtMost(floorAsAlarm - tall - unopened * fit).coerceAtMost(floor - tall).coerceAtLeast(top).roundToInt()
             limb.floatValue = limbY.toFloat()
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                if (fit < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, y) { scaleX = fit; scaleY = fit; transformOrigin = TransformOrigin(0.5f, 0f) }
-                else words.place((constraints.maxWidth - words.width) / 2, y)
-                foot.place((constraints.maxWidth - foot.width) / 2, limbY)
-                if (hide != null) {
-                    val endX = if (layoutDirection == LayoutDirection.Rtl) margin else constraints.maxWidth - hide.width - margin
-                    // (place, not placeRelative: the corner is chosen above, by the language.)
-                    hide.place(if (hideBeside) endX else (constraints.maxWidth - hide.width) / 2, bar)
+            // (0.37) The scene's land stands where the approved preview has it, and always over the buttons.
+            horizon.floatValue = minOf(RING_HORIZON, (limbY - HORIZON_OVER_FOOT.toPx()) / constraints.maxHeight).coerceAtLeast(0.45f)
+            // (0.37) The Adhan's words: their top where the preview has it ([LIVE_TOP] of the screen), under the prayer's
+            // name; on a short screen, up to the name, and never down onto the buttons.
+            val liveP = measurables.firstOrNull { it.layoutId == "live" }?.measure(Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth))
+            var liveY = 0
+            if (liveP != null) {
+                val under = (y + tall + LIVE_GAP.toPx()).roundToInt()
+                liveY = maxOf(under, (constraints.maxHeight * LIVE_TOP).roundToInt())
+                val most = (limbY - LIVE_GAP.toPx() - liveP.height).roundToInt()
+                if (liveY > most) liveY = maxOf(under - LIVE_GAP.roundToPx(), most)
+                liveMid.floatValue = liveY + liveP.height * 0.42f
+            }
+            wordsMid.floatValue = y + tall / 2f
+            // (0.37) The du'a's card: in the sky between the words and the Earth's edge; where that leaves it too little room
+            // (a small phone, a phone lying down), from under the status bar to the edge, the words giving way to it.
+            val duaM = measurables.firstOrNull { it.layoutId == "dua" }
+            var dua: androidx.compose.ui.layout.Placeable? = null
+            var duaY = 0
+            // (0.37 review, the owner's mock) With the du'a: the words stay in sight, drawn smaller ([DUA_WORDS_LEAST] at
+            // least) and moved up under the bar, and the card stands on the group of buttons, under half the screen
+            // ([DUA_MOST_PART]), every word of it in sight at the usual text size. Its words scroll inside it when they need
+            // more (the largest text); it does not grow. Where even the smallest words leave it too little room (a phone
+            // lying down), it rises over them and they give way.
+            var wordsK = 1f
+            var wordsY = y
+            if (duaM != null) {
+                val gap = DUA_GAP.roundToPx()
+                // (Like the owner's mock: over the land, down to just above the line under the edge.)
+                val bottom = limbY + ((if (short) FOOT_TOP_SHORT else FOOT_TOP) - DUA_ABOVE_FOOT).roundToPx()
+                val most = (constraints.maxHeight * DUA_MOST_PART).roundToInt()
+                val least = (words.height * fit * DUA_WORDS_LEAST).roundToInt()
+                val room = bottom - top.roundToInt() - gap - least
+                val cap = if (room >= DUA_LEAST.roundToPx()) minOf(room, most) else minOf(bottom - top.roundToInt(), maxOf(most, DUA_LEAST.roundToPx()))
+                val w = minOf(constraints.maxWidth - 2 * DUA_SIDE.roundToPx(), DUA_MOST_WIDE.roundToPx()).coerceAtLeast(0)
+                dua = duaM.measure(Constraints(minWidth = w, maxWidth = w, minHeight = 0, maxHeight = cap.coerceAtLeast(0)))
+                duaY = bottom - dua.height
+                val covers = room < DUA_LEAST.roundToPx()
+                duaCovers.floatValue = if (covers) 1f else 0f
+                if (!covers) {
+                    // (As the card comes, the words go up and become smaller with it: one movement.)
+                    val k = ((duaY - gap - top) / (words.height * fit)).coerceIn(DUA_WORDS_LEAST, 1f)
+                    val d = duaIn.value.coerceIn(0f, 1f)
+                    val toY = if (y + words.height * fit * k <= duaY - gap) y.toFloat() else top
+                    wordsK = 1f + (k - 1f) * d
+                    wordsY = (y + (toY - y) * d).roundToInt()
                 }
+            }
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                liveP?.place(0, liveY)
+                val wk = fit * wordsK
+                if (wk < 1f) words.placeWithLayer((constraints.maxWidth - words.width) / 2, wordsY) { scaleX = wk; scaleY = wk; transformOrigin = TransformOrigin(0.5f, 0f) }
+                else words.place((constraints.maxWidth - words.width) / 2, wordsY)
+                foot.place((constraints.maxWidth - foot.width) / 2, limbY)
+                dua?.place((constraints.maxWidth - dua.width) / 2, duaY)
             }
         }
     }
@@ -457,7 +659,8 @@ internal fun RingScreen(
  * Snoozed ([snoozedAt]), the large time is the one it rings again at, under "Snoozed until", and the sign is Snooze's.
  */
 @Composable
-private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pair<String, String?>?, snoozeOpen: () -> Float, wide: Boolean, short: Boolean, type: RingType, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
+private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pair<String, String?>?, snoozeOpen: () -> Float, wide: Boolean, short: Boolean, type: RingType, modifier: Modifier,
+                  light: () -> Float, spin: () -> Float, arrives: Modifier.(Int) -> Modifier) {
     val arabic = isArabicUi()
     val motion = LocalAmbientMotion.current
     val hero = !ui.alarm
@@ -471,7 +674,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
                 letterSpacing = (-0.01).em, lineBreak = LineBreak.Heading)
         }
         Text(ui.title, style = style, color = Sky.OnSky, textAlign = if (wide) TextAlign.Start else TextAlign.Center, maxLines = if (hero) 1 else if (wide) 2 else 3, overflow = TextOverflow.Ellipsis,
-            modifier = m.arrives(1).semantics { heading(); contentDescription = ui.spoken })
+            modifier = m.arrives(E_NAME).semantics { heading(); contentDescription = ui.spoken })
     }
     val size = (if (hero) type.clock * (if (wide) 0.8f else k) else type.alarmClock * k)
     // (A prayer's time is a line under its name and grows a little with the text size; an alarm's is already as large as
@@ -481,7 +684,7 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
     val markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = grown(size * (if (hero) 0.4f else 0.3f), most), fontWeight = FontWeight.Normal)
     val time: @Composable (Modifier) -> Unit = { m ->
         // (Snoozed, the time it rings again takes the time now's place: the one dissolves into the other.)
-        Crossfade(snoozedAt, m.arrives(2), tween(if (motion) 360 else 0), label = "clock") { until ->
+        Crossfade(snoozedAt, m.arrives(E_TIME), tween(if (motion) 360 else 0), label = "clock") { until ->
             (until ?: clock())?.let { ClockText(it, clockStyle, Sky.OnSky, markerStyle = markerStyle, markerColor = Sky.OnSkySecondary) }
         }
     }
@@ -500,10 +703,10 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
         val style = MaterialTheme.typography.bodyLarge.copy(fontSize = grown(17f), lineHeight = grown(if (arabic) 28f else 24f))
         // (An alarm with a name of its own also says what it is to the prayer: that on a line of its own, the prayer's time
         // and the place under it, rather than the line breaking wherever it fills.)
-        if (ui.alarm && ui.facts.size >= 3) Column(m.arrives(3).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (ui.alarm && ui.facts.size >= 3) Column(m.arrives(E_FACTS).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
             FactsLine(ui.facts.take(1), style, Sky.OnSkySecondary, center = true)
             FactsLine(ui.facts.drop(1), style, Sky.OnSkySecondary, center = true)
-        } else if (ui.facts.isNotEmpty()) FactsLine(ui.facts, style, Sky.OnSkySecondary, m.arrives(3), center = true)
+        } else if (ui.facts.isNotEmpty()) FactsLine(ui.facts, style, Sky.OnSkySecondary, m.arrives(E_FACTS), center = true)
     }
     if (wide) Column(modifier.padding(horizontal = WORDS_SIDE_WIDE), horizontalAlignment = Alignment.CenterHorizontally) {
         Row {
@@ -521,7 +724,18 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
         facts(Modifier.padding(top = 2.dp))
     } else Column(modifier.padding(horizontal = if (short) 20.dp else 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!short) {
-            Box(Modifier.arrives(1)) {
+            // (0.37) The sign stands in a soft light of gold that breathes with the sound (the Adhan's voice), and soft
+            // rays of it turn slowly round it, as light through a high window.
+            Box(Modifier.arrives(E_SIGN).drawBehind { drawHalo(light()) }, contentAlignment = Alignment.Center) {
+                // (Drawn once; only its turn and its strength change, frame by frame.)
+                Spacer(Modifier.matchParentSize().graphicsLayer {
+                    val t = spin()
+                    rotationZ = if (t < 0f) 0f else t * 1.5f
+                    alpha = 0.22f + 0.38f * light()
+                }.drawWithCache {
+                    val rays = haloRays(this.size)
+                    onDrawBehind { rays() }
+                })
                 when {
                     snoozedAt != null -> Icon(Icons.Rounded.Snooze, null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
                     ui.alarm -> Icon(Icons.Rounded.Alarm, null, tint = Sky.GoldOnSky, modifier = Modifier.size(28.dp))
@@ -539,6 +753,34 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
     }
 }
 
+/** (0.37) The light round the prayer's sign: a soft disc of gold, as bright as the sound is loud ([lit], 0..1). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHalo(lit: Float) {
+    val r = minOf(size.width, size.height) * 1.6f
+    drawCircle(Brush.radialGradient(0f to RingInk.Halo.copy(alpha = 0.34f * lit), 0.45f to RingInk.Halo.copy(alpha = 0.12f * lit), 1f to Color.Transparent, center = center, radius = r), r, center)
+}
+
+/**
+ * (0.37) Soft rays of that light round the sign, as light through a high window: ten, faint and fading outward; their
+ * layer turns once in four minutes and brightens with the sound.
+ */
+private fun androidx.compose.ui.draw.CacheDrawScope.haloRays(size: androidx.compose.ui.geometry.Size): androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit {
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val s = minOf(size.width, size.height)
+    val far = s * 6f
+    val ray = Brush.radialGradient(0f to RingInk.Halo.copy(alpha = 0.10f), 0.30f to RingInk.Halo.copy(alpha = 0.035f), 1f to Color.Transparent, center = c, radius = far)
+    val path = androidx.compose.ui.graphics.Path().apply {
+        for (i in 0 until 10) {
+            val a = Math.toRadians(i * 36.0 + 9.0); val w = Math.toRadians(if (i % 2 == 0) 4.0 else 2.4)
+            moveTo(c.x, c.y)
+            lineTo(c.x + far * kotlin.math.cos(a - w).toFloat(), c.y + far * kotlin.math.sin(a - w).toFloat())
+            lineTo(c.x + far * kotlin.math.cos(a + w).toFloat(), c.y + far * kotlin.math.sin(a + w).toFloat())
+            close()
+        }
+    }
+    return { drawPath(path, ray) }
+}
+
+
 /** "Snoozed until", in gold, over the time a snoozed alarm rings again. */
 @Composable
 private fun SnoozedCaption(wide: Boolean) {
@@ -553,7 +795,7 @@ private fun SnoozedCaption(wide: Boolean) {
 @Composable
 private fun Controls(
     ui: RingUi, phase: RingPhase, wide: Boolean, short: Boolean, style: RingControls, time: androidx.compose.runtime.FloatState, remaining: () -> String?, armed: () -> Boolean,
-    light: () -> Float, onStop: () -> Unit, onSnooze: () -> Unit, onDone: () -> Unit,
+    light: () -> Float, onStop: () -> Unit, onSnooze: () -> Unit, onHide: () -> Unit, onDone: () -> Unit,
 ) {
     val motion = LocalAmbientMotion.current
     val ringing = phase == RingPhase.RINGING || phase == RingPhase.LEAVING
@@ -562,7 +804,7 @@ private fun Controls(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // (An alarm has no line of its own: it has no end to count to. The room is the Earth's edge's, which falls away to the sides.)
         SoundLine(ui, phase, time, remaining)
-        Spacer(Modifier.height(if (ui.alarm && wide) 30.dp else if (ui.alarm) 18.dp else 16.dp))
+        Spacer(Modifier.height(if (ui.alarm && wide) 30.dp else if (ui.alarm) 18.dp else 17.dp))
         Box(contentAlignment = Alignment.Center) {
             // (Out of sight they are out of reach too: not touched, not read out.)
             val live = phase == RingPhase.RINGING
@@ -571,21 +813,30 @@ private fun Controls(
             fun Modifier.goes(f: () -> Float, live: Boolean) = graphicsLayer { alpha = ((f() - 0.5f) * 2f).coerceIn(0f, 1f) }.then(if (live) Modifier else Modifier.clearAndSetSemantics { })
             val stopHeight = if (wide) STOP_HEIGHT_WIDE else if (short) STOP_HEIGHT_SHORT else STOP_HEIGHT
             val pair = style == RingControls.PAIR
-            // (0.35, the lead's decision for the owner) An alarm that has Snooze: the large gold button at the foot snoozes,
-            // as an iPhone's does, so that the screen and the volume keys agree; Stop is the pane of glass above it, still
-            // large and plainly "Stop", to be chosen rather than hit. An alarm without Snooze, and every Adhan: the large
-            // gold button stops.
-            val snoozeFirst = ui.alarm && ui.snoozeLabel != null
+            // (0.37, the owner's coordinator: "Stop primary and Snooze secondary"; and "why is one button on the top of the
+            // screen and the other is on the bottom?") The buttons are one group at the foot, under the thumb. Stop is
+            // always the large gold button, the one the thumb finds. Above it, apart, a pane of glass with its own sign,
+            // a little narrower and lower, to be chosen rather than hit: an alarm's Snooze, or the Adhan's "Hide and keep
+            // playing" (at the top in 0.35 and 0.36). Lying down, the two side by side. (0.35 had an alarm's the other way
+            // round: the gold one snoozed.) The volume keys still snooze an alarm that has Snooze.
             val stopWord = stringResource(R.string.adhan_screen_stop)
-            val second: (@Composable (Modifier) -> Unit)? = if (!snoozeFirst) null else { m ->
-                GlassChoice(stopWord, onStop, armed, live, if (wide || pair) stopHeight else SNOOZE_HEIGHT, stopHeight, m.goes({ shown }, live), tag = "ring_stop")
+            val second: (@Composable (Modifier) -> Unit)? = when {
+                !ui.alarm -> { m ->
+                    // (0.37, the approved preview: glass, no arrow.)
+                    GlassChoice(stringResource(R.string.adhan_screen_close), onHide, armed, live, if (wide || pair) stopHeight else HIDE_HEIGHT, stopHeight, m.goes({ shown }, live),
+                        sign = null, tag = "ring_hide", textSize = 14.5f)
+                }
+                ui.snoozeLabel != null -> { m ->
+                    GlassChoice(ui.snoozeLabel, onSnooze, armed, live, if (wide || pair) stopHeight else SNOOZE_HEIGHT, stopHeight, m.goes({ shown }, live), sign = Icons.Rounded.Snooze, tag = "ring_snooze")
+                }
+                else -> null
             }
             val orb = style == RingControls.ORB && !wide
             val halo = style == RingControls.GLOW || style == RingControls.ORB
             val first: @Composable (Modifier) -> Unit = { m ->
-                GoldButton(if (snoozeFirst) ui.snoozeLabel!! else stopWord, if (snoozeFirst) onSnooze else onStop, armed, if (orb) ORB_SIZE else stopHeight, m.goes({ shown }, live),
+                GoldButton(stopWord, onStop, armed, if (orb) ORB_SIZE else stopHeight, m.goes({ shown }, live),
                     enabled = live, sky = ui.sky, halo = if (halo) ({ light() * ((shown - 0.5f) * 2f).coerceIn(0f, 1f) }) else null, round = orb,
-                    tag = if (snoozeFirst) "ring_snooze" else "ring_stop")
+                    tag = "ring_stop", sign = Icons.Rounded.Stop)
             }
             val snooze = second
             val stop = first
@@ -600,11 +851,15 @@ private fun Controls(
                 snooze?.let { it(Modifier.weight(1f)); Spacer(Modifier.width(24.dp)) }
                 stop(if (snooze != null) Modifier.weight(1f) else Modifier.width(360.dp))
             } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                snooze?.let { it(Modifier.fillMaxWidth(SNOOZE_WIDTH)); Spacer(Modifier.height(if (orb) SNOOZE_GAP + 8.dp else SNOOZE_GAP)) }
+                snooze?.let { it(Modifier.fillMaxWidth(if (ui.alarm) SNOOZE_WIDTH else HIDE_WIDTH)); Spacer(Modifier.height(if (orb) SNOOZE_GAP + 8.dp else if (ui.alarm) SNOOZE_GAP else HIDE_GAP)) }
                 stop(if (orb) Modifier.size(ORB_SIZE) else Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
             }
-            if (phase == RingPhase.ENDED) GlassButton(stringResource(R.string.done), onDone, armed, Modifier.widthIn(max = 360.dp).fillMaxWidth().graphicsLayer { comes(shown) })
+            // (0.37) Done stands where Stop stood, at the foot of the group.
+            if (phase == RingPhase.ENDED) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (pair || wide) 0.dp else 6.dp).height(if (orb) ORB_SIZE else stopHeight).fillMaxWidth(),
+                contentAlignment = Alignment.Center) {
+                GlassButton(stringResource(R.string.done), onDone, armed, Modifier.widthIn(max = 440.dp).fillMaxWidth().graphicsLayer { comes(shown) })
+            }
         }
     }
 }
@@ -617,42 +872,38 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.comes(shown: Float) 
 }
 
 /**
- * "Makkah Adhan · −2:41" with three small bars that move while it sounds: that something plays, which voice, and for
- * how much longer (0.33 review: the voice is named as a voice, so that "Makkah" is not read as a place under "Dubai").
- * Once it has played to its end: "Adhan finished · Makkah".
+ * "Makkah Adhan │ −2:41" on a capsule of glass, with small bars of gold that move while it sounds: that something plays,
+ * which voice, and for how much longer (0.33 review: the voice is named as a voice, so that "Makkah" is not read as a
+ * place under "Dubai"). (0.37, the approved preview) Once it has played to its end it is gone: the du'a and Done are all
+ * there is then (the owner: no "Adhan finished"); its room stays, so nothing under it moves.
  */
 @Composable
 private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runtime.FloatState, remaining: () -> String?) {
-    val style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(15f), lineHeight = grown(22f)).merge(figures(isArabicUi()))
-    val playing = phase == RingPhase.RINGING
+    val style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(13f), lineHeight = grown(18f), fontWeight = FontWeight.Medium).merge(figures(isArabicUi()))
+    val playing = phase == RingPhase.RINGING || phase == RingPhase.LEAVING
     // (Whether there is a time left to write changes once or twice in a sound's life; the time itself is read further in.)
     val left by rememberUpdatedState(remaining)
     val counting by remember { derivedStateOf { left() != null } }
-    Row(Modifier.heightIn(min = if (ui.alarm) 0.dp else 30.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        if (ui.alarm) return@Row
-        if (phase == RingPhase.ENDED) {
-            // (What is known of it, and no more: an Adhan of the library is an Adhan; anything else is a sound.)
-            val ended = stringResource(if (ui.adhan) R.string.ring_finished_adhan else R.string.ring_finished_sound)
-            Text(listOfNotNull(ended, ui.sound).joinToString(" · "), style = style, color = RingInk.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            return@Row
-        }
-        // (Until the player says where it is, and for a sound without a name, there is nothing to write: then no bars either.)
-        if (ui.sound == null && !(playing && counting)) return@Row
-        if (playing) {
-            Canvas(Modifier.size(width = 14.dp, height = 14.dp).clearAndSetSemantics { }) {
+    Box(Modifier.heightIn(min = if (ui.alarm) 0.dp else PILL_HEIGHT), contentAlignment = Alignment.Center) {
+        if (ui.alarm || !playing) return@Box
+        // (Until the player says where it is, and for a sound without a name, there is nothing to write: then no capsule.)
+        if (ui.sound == null && !counting) return@Box
+        Row(Modifier.heightIn(min = PILL_HEIGHT).widthIn(min = PILL_WIDTH).clip(CircleShape).background(RingInk.Pill).border(0.6.dp, RingInk.PillEdge, CircleShape)
+            .padding(start = 15.dp, end = 18.dp).semantics(mergeDescendants = true) { }.testTag("ring_pill"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Canvas(Modifier.size(width = 13.dp, height = 12.dp).clearAndSetSemantics { }) {
                 val t = time.floatValue
-                val w = 2.5.dp.toPx(); val gap = (size.width - 3 * w) / 2f
-                for (i in 0 until 3) {
-                    // (Still, the bars stand at three heights; alive, each rises and falls in its own time.)
-                    val h = if (t < 0f) (if (i == 0) 0.55f else if (i == 1) 1f else 0.7f)
-                        else 0.35f + 0.65f * (0.5f + 0.5f * sin(2f * PI.toFloat() * (t / (if (i == 0) 0.9f else if (i == 1) 0.62f else 0.78f) + i * 0.3f)))
-                    drawRoundRect(Sky.GoldOnSky, Offset(i * (w + gap), size.height * (1f - h)), Size(w, size.height * h), CornerRadius(w / 2f))
+                val w = 1.9.dp.toPx(); val gap = (size.width - 4 * w) / 3f
+                for (i in 0 until 4) {
+                    // (Still, the bars stand at four heights; alive, each rises and falls in its own time.)
+                    val h = if (t < 0f) BARS[i] else 0.3f + 0.7f * (0.5f + 0.5f * sin(2f * PI.toFloat() * (t / (0.62f + 0.13f * i) + i * 0.3f)))
+                    drawRoundRect(RingInk.Sign, Offset(i * (w + gap), (size.height - size.height * h) / 2f), Size(w, size.height * h), CornerRadius(w / 2f))
                 }
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(7.dp))
+            ui.sound?.let { Text(if (ui.adhan) stringResource(R.string.ring_voice_adhan, it) else it, style = style, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
+            Remaining(remaining, style, ui.sound != null)
         }
-        ui.sound?.let { Text(if (ui.adhan) stringResource(R.string.ring_voice_adhan, it) else it, style = style, color = RingInk.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
-        if (playing) Remaining(remaining, style, ui.sound != null)
     }
 }
 
@@ -661,30 +912,33 @@ private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runti
 private fun Remaining(remaining: () -> String?, style: TextStyle, afterName: Boolean) {
     val left = remaining() ?: return
     val spoken = stringResource(R.string.ring_left, left)
-    if (afterName) Text(" · ", style = style, color = RingInk.Quiet, modifier = Modifier.clearAndSetSemantics { })
+    if (afterName) Box(Modifier.padding(horizontal = 12.dp).size(width = 0.75.dp, height = 18.dp).background(RingInk.PillRule).clearAndSetSemantics { })
     // (A true minus sign, as the app's countdowns have, and left to right whatever the language. The design review asked
     // for "2:41 left"; the lead kept the minus, the app's established form for a countdown, and the voice now reads as a
     // voice, "Makkah Adhan", so the line no longer reads as a place and a time past. A screen reader says "2:41 left".)
-    Text("⁦−$left⁩", style = style, color = RingInk.Quiet, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = spoken })
+    // (0.37) Right to left (Arabic, Urdu), a minus before the figures stood at the line's far end, after them as the
+    // eye reads ("٠:١٩-"): there the words say it ("بقي ٠:١٩"), the figures kept whole in their own run.
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
+    Text(if (rtl) stringResource(R.string.ring_left, "\u2066$left\u2069") else "⁦−$left⁩", style = style, color = RingInk.Quiet, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
 /**
  * (0.35) The second choice: a pane of glass above the gold button and apart from it, a little narrower and lower, so that
- * a thumb feeling for the gold one does not land on it (an alarm's Stop, when the gold button snoozes it). Its words keep
+ * a thumb feeling for the gold one does not land on it (0.37: an alarm's Snooze, the gold button being Stop). Its words keep
  * to one line: without the [sign] when they need its room, then a little smaller; only past that on two (0.35 review:
  * in the largest text on a small phone it grew taller than the gold one). Never taller than the gold button ([most]).
  */
 @Composable
 private fun GlassChoice(label: String, onClick: () -> Unit, armed: () -> Boolean, enabled: Boolean, height: Dp, most: Dp, modifier: Modifier = Modifier,
-                        sign: androidx.compose.ui.graphics.vector.ImageVector? = null, tag: String) {
+                        sign: androidx.compose.ui.graphics.vector.ImageVector? = null, tag: String, textSize: Float = 17f) {
     val icon = sign != null
     val source = remember { MutableInteractionSource() }
     val early = remember { EarlyPress() }
     val tap = withTick(onClick)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val base = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f), lineHeight = grown(24f), fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-    BoxWithConstraints(modifier.heightIn(min = minOf(height, most), max = most).pressScale(source).clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
+    val base = MaterialTheme.typography.titleLarge.copy(fontSize = grown(textSize), lineHeight = grown(textSize * 1.3f), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    BoxWithConstraints(modifier.heightIn(min = minOf(height, most), max = most).pressScale(source).clip(CircleShape).background(RingInk.HideGlass).border(0.76.dp, RingInk.HideEdge, CircleShape)
         .earlyPress(early, armed).clickable(source, androidx.compose.material3.ripple(color = Color.White), enabled = enabled && armed() && !early.on, role = Role.Button) { tap() }
         .padding(horizontal = 18.dp, vertical = 6.dp).testTag(tag),
         contentAlignment = Alignment.Center) {
@@ -726,7 +980,8 @@ private const val SNOOZE_LEAST_SP = 14f
  */
 @Composable
 private fun GoldButton(label: String, onStop: () -> Unit, armed: () -> Boolean, height: Dp, modifier: Modifier = Modifier, enabled: Boolean = true,
-                       sky: RingSky? = null, halo: (() -> Float)? = null, round: Boolean = false, tag: String = "ring_stop") {
+                       sky: RingSky? = null, halo: (() -> Float)? = null, round: Boolean = false, tag: String = "ring_stop",
+                       sign: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     val haptics = LocalHapticFeedback.current
     val stop by rememberUpdatedState(onStop)
     // (Once: a second tap as the screen dissolves does nothing more.)
@@ -784,10 +1039,14 @@ private fun GoldButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
             contentAlignment = Alignment.Center,
         ) {
             // (A longer word, "Snooze 10 min" in the largest text, is drawn a little smaller rather than cut.)
-            val most = grown(23f)
-            BasicText(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = most, lineHeight = grown(28f), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-                color = { RingInk.OnGold }, maxLines = if (round) 2 else 1, overflow = TextOverflow.Ellipsis,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = most, stepSize = 1.sp))
+            // (0.37) Its sign before its word (a square for Stop, Snooze's own): a button that reads as one at a glance.
+            val most = grown(19f)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                if (sign != null && !round) { Icon(sign, null, tint = RingInk.OnGold, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(8.dp)) }
+                BasicText(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = most, lineHeight = grown(28f), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+                    color = { RingInk.OnGold }, maxLines = if (round) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = most, stepSize = 1.sp))
+            }
         }
     }
 }
@@ -797,28 +1056,14 @@ private fun GoldButton(label: String, onStop: () -> Unit, armed: () -> Boolean, 
 private fun GlassButton(label: String, onClick: () -> Unit, armed: () -> Boolean, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val early = remember { EarlyPress() }
-    Box(modifier.heightIn(min = 60.dp).pressScale(source).clip(CircleShape).background(RingInk.Track).border(1.dp, RingInk.TrackEdge, CircleShape)
+    Box(modifier.heightIn(min = STOP_HEIGHT).pressScale(source).clip(CircleShape).background(RingInk.DoneGlass).border(0.76.dp, RingInk.DoneEdge, CircleShape)
         .earlyPress(early, armed).clickable(source, androidx.compose.material3.ripple(color = Color.White), enabled = armed() && !early.on, role = Role.Button, onClick = withTick(onClick)).padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center) {
-        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(19f)), color = Sky.OnSky, maxLines = 1, softWrap = false)
-    }
-}
-
-/**
- * (0.35 review) "Hide and keep playing": the Adhan's quiet way out, at the top under the status bar, as a sheet is let
- * down (a sign pointing down before the words), far from Stop: the screen goes and the Adhan plays on.
- */
-@Composable
-private fun TopHide(onClick: () -> Unit, armed: () -> Boolean, live: Boolean, lines: Int = 1) {
-    val tap = withTick(onClick)
-    val early = remember { EarlyPress() }
-    Row(Modifier.heightIn(min = 48.dp).clip(CircleShape).then(if (live) Modifier else Modifier.clearAndSetSemantics { })
-        .earlyPress(early, armed).clickable(enabled = live && armed() && !early.on, role = Role.Button) { tap() }.padding(start = if (lines > 1) 8.dp else 12.dp, end = if (lines > 1) 10.dp else 18.dp).testTag("ring_hide"),
-        verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Sky.OnSkySecondary, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.adhan_screen_close), style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(15f, 1.2f), lineHeight = grown(19f, 1.2f)), color = Sky.OnSkySecondary,
-            maxLines = lines, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Check, null, tint = Sky.OnSky, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = MaterialTheme.typography.titleLarge.copy(fontSize = grown(18f), fontWeight = FontWeight.SemiBold), color = Sky.OnSky, maxLines = 1, softWrap = false)
+        }
     }
 }
 
@@ -842,12 +1087,36 @@ private fun Modifier.earlyPress(e: EarlyPress, armed: () -> Boolean): Modifier =
     }
 }
 
-/** (0.35) "Hide and keep playing" from the side of a phone lying down. */
-private val HIDE_MARGIN = 12.dp
-/** (0.35) The least width it is given beside the words (on up to three lines) before it goes over them instead. */
-private val HIDE_LEAST = 120.dp
-/** (0.35) The least room between it and the words beside it. */
-private val HIDE_GAP = 8.dp
+/** (0.37) The user's scene, composed again only when where its land's edge stands moves. */
+@Composable
+private fun SceneryHost(scenery: @Composable (Float, () -> Unit) -> Unit, horizon: androidx.compose.runtime.MutableFloatState) {
+    scenery(horizon.floatValue) { }
+}
+
+/**
+ * (0.37, the approved preview) A prayer's words over its scene: its sign in gold, its name, and on one line under it the
+ * time and the place; all of it small and high under the status bar, so the sky is the screen, and each with a soft shadow
+ * of the night so it reads over any sky.
+ */
+@Composable
+private fun SceneWords(ui: RingUi, clock: () -> Pair<String, String?>?, modifier: Modifier, arrives: Modifier.(Int) -> Modifier) {
+    val arabic = isArabicUi()
+    val d = LocalDensity.current.density
+    val shadow = androidx.compose.ui.graphics.Shadow(Color(0xCC14081E), Offset(0f, 0.76f * d), 8.4f * d)
+    Column(modifier.padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(painterResource(ui.prayer?.let { prayerIcon(it) } ?: R.drawable.ic_notification), null, tint = RingInk.Sign, modifier = Modifier.arrives(E_SIGN).size(30.dp))
+        Spacer(Modifier.height(4.dp))
+        val style = if (arabic) MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, lineBreak = com.noor.app.ui.theme.KufiBreak, fontWeight = FontWeight.Normal,
+            fontSize = grown(30f, 1.15f), lineHeight = grown(42f, 1.15f), shadow = shadow)
+        else MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(32f, 1.15f), lineHeight = grown(38f, 1.15f), shadow = shadow)
+        Text(ui.title, style = style, color = Sky.OnSky, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.arrives(E_NAME).semantics { heading(); contentDescription = ui.spoken })
+        val time = clock()?.let { (t, m) -> if (m == null) t else "$t $m" }
+        FactsLine(listOfNotNull(time) + ui.facts, MaterialTheme.typography.bodyLarge.merge(figures(arabic)).copy(fontSize = grown(15.2f), lineHeight = grown(if (arabic) 26f else 21f), shadow = shadow),
+            Color.White.copy(alpha = 0.92f), Modifier.arrives(E_TIME).padding(top = 2.dp), center = true)
+    }
+}
+
 /** The words' own margin at each side on a phone lying down. */
 private val WORDS_SIDE_WIDE = 32.dp
 
@@ -880,8 +1149,53 @@ internal fun goldFor(night: Float): Pair<Color, Color> =
 internal val STOP_HEIGHT = 76.dp
 internal val STOP_HEIGHT_SHORT = 68.dp
 internal val STOP_HEIGHT_WIDE = 64.dp
-/** (0.35) The entrance: the sky and the words, a little after one another, in this long. */
-private const val ENTER_MS = 520
+/** (0.37) The entrance's whole length (0.35's was 520 ms, too quick to be seen as more than a fade). */
+internal const val ENTER_MS = 1800
+/** (0.37) The entrance's parts, and the span of it ([ENTER_MS], 0..1) each takes: the scene first, the buttons last. */
+private const val E_SKY = 0
+private const val E_GLOW = 1
+private const val E_EARTH = 2
+private const val E_STARS = 3
+private const val E_SUN = 4
+private const val E_SIGN = 5
+private const val E_NAME = 6
+private const val E_TIME = 7
+private const val E_FACTS = 8
+private const val E_LINE = 9
+private const val E_CONTROLS = 10
+private val ENTRANCE: Array<Pair<Float, Float>> = arrayOf(
+    0.00f to 0.30f, // the sky, half lit at once, into its full light
+    0.00f to 0.85f, // the light, in bloom at once, settling into its breath
+    0.00f to 0.50f, // the Earth coming up into its place
+    0.00f to 0.90f, // the stars, each at its own moment
+    0.04f to 0.60f, // the low Sun settling into its place
+    0.06f to 0.46f, // the prayer's sign
+    0.10f to 0.52f, // the prayer's name
+    0.18f to 0.62f, // the time
+    0.26f to 0.70f, // the place
+    0.30f to 0.76f, // the sound's line on the edge
+    0.40f to 0.95f, // the buttons, together
+)
+/** (0.37) Out quickly, settling slowly. */
+internal fun easeOut(x: Float): Float { val y = 1f - x.coerceIn(0f, 1f); return 1f - y * y * y }
+/** (0.37) A soft spring (closed form, so that every part can read it while drawing): it overshoots by about 5% and settles. */
+internal fun springOut(x: Float): Float { val t = x.coerceIn(0f, 1f); return if (t >= 1f) 1f else 1f - kotlin.math.exp(-5.2f * t) * kotlin.math.cos(6.4f * t) * (1f - t) }
+/** (0.37) The Adhan's breath when its voice is not known, and the time its rings of light take to rise, in seconds. */
+private const val BREATH = 5.2f
+private const val VOICE_WAVE = 5.6f
+/** (0.37) The du'a's card: its least height under the words before it takes their place, its gaps, its widest. */
+private val DUA_LEAST = 150.dp
+/** (0.37 review) The most of the screen's height the du'a's card takes: half. */
+private const val DUA_MOST_PART = 0.5f
+/** (0.37 review) The least the words are drawn while the du'a's card is there, of their size (they stay in sight). */
+private const val DUA_WORDS_LEAST = 0.45f
+private val DUA_GAP = 8.dp
+/** (0.37 review) The air over the foot's first line (its top padding), and how much of it the du'a's card leaves free. */
+private val FOOT_TOP = 28.dp
+private val FOOT_TOP_SHORT = 20.dp
+private val DUA_ABOVE_FOOT = 8.dp
+private val DUA_SIDE = 10.dp
+private val DUA_MOST_WIDE = 560.dp
 /** (0.35) How far Stop's light reaches past its edge. */
 private val HALO_REACH = 32.dp
 private const val HALO_SHELLS = 32
@@ -898,6 +1212,28 @@ private val ORB_SIZE = 132.dp
 
 /** An alarm's Snooze: its height (at the least), its width against Stop's, and the gap under it, over Stop. */
 internal val SNOOZE_HEIGHT = 58.dp
+/**
+ * (0.37, the approved preview) "Hide and keep playing": its height (the preview's 44 dp made the 48 dp a touch needs),
+ * its width against Stop's, and the gap under it. (Stop keeps 0.35's size, 72 dp at the least, `RingScreenTest`.)
+ */
+internal val HIDE_HEIGHT = 48.dp
+private const val HIDE_WIDTH = 0.70f
+private val HIDE_GAP = 17.dp
+/** (0.37) The sound's capsule over the buttons. */
+private val PILL_HEIGHT = 35.dp
+private val PILL_WIDTH = 198.dp
+private val BARS = floatArrayOf(0.27f, 0.67f, 1f, 0.47f)
+/** (0.37, the approved preview) The user's scene's land edge, a part of the screen's height, and the least it stands over the buttons. */
+internal const val RING_HORIZON = 0.675f
+private val HORIZON_OVER_FOOT = 16.dp
+/** (0.37) The prayer's name under the status bar, over the scene, and the Adhan's words: their top (of the screen's height) and gap. */
+private val SCENE_WORDS_TOP = 22.dp
+internal const val LIVE_TOP = 0.292f
+private val LIVE_GAP = 12.dp
+/** (0.37, the approved preview) The shades over the scene: at the top, round the Adhan's words, over the foot. */
+private val SCRIM = Color(0xFF0E0A22)
+private val SCRIM_WORDS = Color(0xFF100820)
+private val SCRIM_FOOT = Color(0xFF0A0610)
 private const val SNOOZE_WIDTH = 0.86f
 private val SNOOZE_GAP = 20.dp
 /** (0.35) How long after the controls are first in sight, and after each change of the screen, before a touch that begins on them counts. */

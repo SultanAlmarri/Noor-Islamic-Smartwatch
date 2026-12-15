@@ -11,10 +11,17 @@
 #define SKYWIN_AZ 26.0
 #define SKYWIN_EL0 -1.0
 #define SKYWIN_EL1 40.0
-// (0.35) Past the window's top the clouds are read back down from it, mirrored, and thin out over this many degrees:
-// on a narrow, tall screen (a foldable's cover screen) the sky's top stands a degree or two over 40, and there the
-// clouds ended at a stroke, in an arc of bare blue (scene.frag's layerAt, stars.vert's gap).
-#define SKYWIN_TOP 6.0
+// (0.37) From SKYWIN_GO - 3 to SKYWIN_EL1 - 1 each layer passes into a deck of its own kind of cloud, made, that goes
+// on to the zenith (scene.frag's deckAt, stars.vert's gap): the ringing screen's low horizon shows the sky to some 53
+// degrees. DECK_*: noise tiles to a unit of the layer's height (the size of its clouds overhead); DECK_THIN: how much
+// of the low deck is left by 54 degrees.
+#define SKYWIN_GO 34.0
+#define DECK_LOW 0.60
+#define DECK_MID 0.35
+#define DECK_HIGH 0.22
+#define DECK_THIN 0.35
+// (The high veil's deck comes in lower, from here to 10 degrees higher: scene.frag's layerAt.)
+#define DECK_HIGH_GO 20.0
 // How many degrees of sky a set of clouds takes on its way, from one seam to the next (SkyDirector.PITCH).
 #define SKY_PITCH 64.0
 
