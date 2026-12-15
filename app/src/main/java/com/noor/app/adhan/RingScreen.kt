@@ -248,6 +248,9 @@ private fun grown(base: Float, max: Float = 1.3f): TextUnit = with(LocalDensity.
  * asked for; in Arabic the font's own choice for Arabic stands.
  */
 private val LatinFigures = TextStyle(fontFeatureSettings = "tnum, locl=0")
+
+/** (0.38) Between the facts under a name (its time, the place): " · ", and in Arabic script the Arabic comma ("١٢:١٧ م، دبي"). */
+internal fun factsSeparator(arabic: Boolean): String = if (arabic) "، " else " · "
 private fun figures(arabic: Boolean): TextStyle = if (arabic) Tabular else LatinFigures
 
 /** For tests: how many times the page's own body has been composed (it must not be once a frame, nor once a second). */
@@ -289,7 +292,7 @@ internal object RingDebug {
  * @param voice (0.35) the Adhan's loudness where it is now, 0..1, from its envelope ([VoiceEnvelope]); below 0 when it
  *   is not known (an alarm, a sound of the user's, before the player is heard): the light then breathes on its own.
  * @param progress how far the sound has come, 0..1; below 0 when that cannot be said (an alarm rings over and over).
- * @param remaining the time the sound has left ("2:41"), or null.
+ * @param remaining the time the sound has left ("2:41"), or null: (0.38) said to a screen reader, not written.
  * @param level the sound's loudness against what it rises to, 0..1 ("Start softly"): the light rises with it.
  */
 @Composable
@@ -311,7 +314,7 @@ internal fun RingScreen(
      * (0.37) The user's own scene behind everything (RingScenery), given where the land's edge stands (a part of the
      * screen's height) and what to call when it is on the screen. Null (no place known): the screen's own drawn sky.
      */
-    scenery: (@Composable (horizon: Float, onShown: () -> Unit) -> Unit)? = null,
+    scenery: (@Composable (horizon: Float, wordsFoot: Float, onShown: () -> Unit) -> Unit)? = null,
     /** (0.37) The Adhan's words as the muezzin says them (LiveAdhanWords), over the sky; null: none (scenery only). */
     live: (@Composable () -> Unit)? = null,
 ) {
@@ -371,6 +374,9 @@ internal fun RingScreen(
     // (0.37) With the user's scene: where its land's edge stands (a part of the screen's height), and the middle of the
     // Adhan's words over it (px; 0: none).
     val horizon = remember { mutableFloatStateOf(RING_HORIZON) }
+    // (0.38) Where the words over the scene end (a part of the screen's height; 0 until measured): the Sun's highest
+    // point stands under it ([RingSkyPlan.arcTop]).
+    val wordsFoot = remember { mutableFloatStateOf(0f) }
     val liveMid = remember { mutableFloatStateOf(0f) }
     // (0.35) The buttons take no touch that begins in the first moments they are in sight ([TAP_GUARD_MS], counted from
     // the first frame), nor in the first moments after the screen changes ([PHASE_GUARD_MS]: Done coming in where Stop
@@ -437,7 +443,7 @@ internal fun RingScreen(
                 val l = size.height * horizon.floatValue
                 onDrawBehind { drawRingSky(sky, l, lit, stars = true) }
             })
-            SceneryHost(scenery, horizon)
+            SceneryHost(scenery, horizon, wordsFoot)
             // (T.html, the approved preview) A soft shade where the words and the buttons are, so they read over the brightest
             // sky and the busiest land: at the top, round the Adhan's words while they show, and over the foot.
             if (!RingDebug.bare) Spacer(Modifier.fillMaxSize().drawWithCache {
@@ -605,6 +611,7 @@ internal fun RingScreen(
                 liveMid.floatValue = liveY + liveP.height * 0.42f
             }
             wordsMid.floatValue = y + tall / 2f
+            if (scene) wordsFoot.floatValue = (y + tall) / constraints.maxHeight
             // (0.37) The du'a's card: in the sky between the words and the Earth's edge; where that leaves it too little room
             // (a small phone, a phone lying down), from under the status bar to the edge, the words giving way to it.
             val duaM = measurables.firstOrNull { it.layoutId == "dua" }
@@ -704,9 +711,9 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
         // (An alarm with a name of its own also says what it is to the prayer: that on a line of its own, the prayer's time
         // and the place under it, rather than the line breaking wherever it fills.)
         if (ui.alarm && ui.facts.size >= 3) Column(m.arrives(E_FACTS).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
-            FactsLine(ui.facts.take(1), style, Sky.OnSkySecondary, center = true)
-            FactsLine(ui.facts.drop(1), style, Sky.OnSkySecondary, center = true)
-        } else if (ui.facts.isNotEmpty()) FactsLine(ui.facts, style, Sky.OnSkySecondary, m.arrives(E_FACTS), center = true)
+            FactsLine(ui.facts.take(1), style, Sky.OnSkySecondary, center = true, separator = factsSeparator(arabic))
+            FactsLine(ui.facts.drop(1), style, Sky.OnSkySecondary, center = true, separator = factsSeparator(arabic))
+        } else if (ui.facts.isNotEmpty()) FactsLine(ui.facts, style, Sky.OnSkySecondary, m.arrives(E_FACTS), center = true, separator = factsSeparator(arabic))
     }
     if (wide) Column(modifier.padding(horizontal = WORDS_SIDE_WIDE), horizontalAlignment = Alignment.CenterHorizontally) {
         Row {
@@ -872,8 +879,8 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.comes(shown: Float) 
 }
 
 /**
- * "Makkah Adhan │ −2:41" on a capsule of glass, with small bars of gold that move while it sounds: that something plays,
- * which voice, and for how much longer (0.33 review: the voice is named as a voice, so that "Makkah" is not read as a
+ * "Makkah Adhan" on a capsule of glass, with small bars of gold that move while it sounds: that something plays,
+ * which voice (0.38: and, to a screen reader, for how much longer) (0.33 review: the voice is named as a voice, so that "Makkah" is not read as a
  * place under "Dubai"). (0.37, the approved preview) Once it has played to its end it is gone: the du'a and Done are all
  * there is then (the owner: no "Adhan finished"); its room stays, so nothing under it moves.
  */
@@ -881,13 +888,10 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.comes(shown: Float) 
 private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runtime.FloatState, remaining: () -> String?) {
     val style = MaterialTheme.typography.titleSmall.copy(fontSize = grown(13f), lineHeight = grown(18f), fontWeight = FontWeight.Medium).merge(figures(isArabicUi()))
     val playing = phase == RingPhase.RINGING || phase == RingPhase.LEAVING
-    // (Whether there is a time left to write changes once or twice in a sound's life; the time itself is read further in.)
-    val left by rememberUpdatedState(remaining)
-    val counting by remember { derivedStateOf { left() != null } }
     Box(Modifier.heightIn(min = if (ui.alarm) 0.dp else PILL_HEIGHT), contentAlignment = Alignment.Center) {
         if (ui.alarm || !playing) return@Box
-        // (Until the player says where it is, and for a sound without a name, there is nothing to write: then no capsule.)
-        if (ui.sound == null && !counting) return@Box
+        // (0.38) A sound without a name: nothing to write, so no capsule; the time left is still said.
+        if (ui.sound == null) { SpokenLeft(remaining); return@Box }
         Row(Modifier.heightIn(min = PILL_HEIGHT).widthIn(min = PILL_WIDTH).clip(CircleShape).background(RingInk.Pill).border(0.6.dp, RingInk.PillEdge, CircleShape)
             .padding(start = 15.dp, end = 18.dp).semantics(mergeDescendants = true) { }.testTag("ring_pill"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -901,25 +905,22 @@ private fun SoundLine(ui: RingUi, phase: RingPhase, time: androidx.compose.runti
                 }
             }
             Spacer(Modifier.width(7.dp))
-            ui.sound?.let { Text(if (ui.adhan) stringResource(R.string.ring_voice_adhan, it) else it, style = style, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
-            Remaining(remaining, style, ui.sound != null)
+            ui.sound.let { Text(if (ui.adhan) stringResource(R.string.ring_voice_adhan, it) else it, style = style, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
+            SpokenLeft(remaining)
         }
     }
 }
 
-/** The time left, the one thing that changes by the second: composed again alone. */
+/**
+ * The time left, the one thing that changes by the second: composed again alone. (0.38) Said to a screen reader ("2:41
+ * left"), no longer written: the capsule says only what sounds, "Makkah Adhan" (as Samsung's Clock and Apple's alarm
+ * screens show no countdown). Until 0.37 "−2:41" stood after the name.
+ */
 @Composable
-private fun Remaining(remaining: () -> String?, style: TextStyle, afterName: Boolean) {
+private fun SpokenLeft(remaining: () -> String?) {
     val left = remaining() ?: return
     val spoken = stringResource(R.string.ring_left, left)
-    if (afterName) Box(Modifier.padding(horizontal = 12.dp).size(width = 0.75.dp, height = 18.dp).background(RingInk.PillRule).clearAndSetSemantics { })
-    // (A true minus sign, as the app's countdowns have, and left to right whatever the language. The design review asked
-    // for "2:41 left"; the lead kept the minus, the app's established form for a countdown, and the voice now reads as a
-    // voice, "Makkah Adhan", so the line no longer reads as a place and a time past. A screen reader says "2:41 left".)
-    // (0.37) Right to left (Arabic, Urdu), a minus before the figures stood at the line's far end, after them as the
-    // eye reads ("٠:١٩-"): there the words say it ("بقي ٠:١٩"), the figures kept whole in their own run.
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
-    Text(if (rtl) stringResource(R.string.ring_left, "\u2066$left\u2069") else "⁦−$left⁩", style = style, color = RingInk.Quiet, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = spoken })
+    Box(Modifier.size(1.dp).semantics { contentDescription = spoken })
 }
 
 /**
@@ -1089,8 +1090,9 @@ private fun Modifier.earlyPress(e: EarlyPress, armed: () -> Boolean): Modifier =
 
 /** (0.37) The user's scene, composed again only when where its land's edge stands moves. */
 @Composable
-private fun SceneryHost(scenery: @Composable (Float, () -> Unit) -> Unit, horizon: androidx.compose.runtime.MutableFloatState) {
-    scenery(horizon.floatValue) { }
+private fun SceneryHost(scenery: @Composable (Float, Float, () -> Unit) -> Unit, horizon: androidx.compose.runtime.MutableFloatState,
+                        wordsFoot: androidx.compose.runtime.MutableFloatState) {
+    scenery(horizon.floatValue, wordsFoot.floatValue) { }
 }
 
 /**
@@ -1104,8 +1106,9 @@ private fun SceneWords(ui: RingUi, clock: () -> Pair<String, String?>?, modifier
     val d = LocalDensity.current.density
     val shadow = androidx.compose.ui.graphics.Shadow(Color(0xCC14081E), Offset(0f, 0.76f * d), 8.4f * d)
     Column(modifier.padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(painterResource(ui.prayer?.let { prayerIcon(it) } ?: R.drawable.ic_notification), null, tint = RingInk.Sign, modifier = Modifier.arrives(E_SIGN).size(30.dp))
-        Spacer(Modifier.height(4.dp))
+        // (0.38, the owner's review of 15 Dec: "two suns", the sign of the Sun over "Dhuhr" and the scene's own Sun behind
+        // the name.) Over the scene the sky itself shows the hour: no sign. The Sun's highest point stands under the words
+        // ([RingSkyPlan.arcTop]), so no name is ever written over its disc.
         val style = if (arabic) MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, lineBreak = com.noor.app.ui.theme.KufiBreak, fontWeight = FontWeight.Normal,
             fontSize = grown(30f, 1.15f), lineHeight = grown(42f, 1.15f), shadow = shadow)
         else MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(32f, 1.15f), lineHeight = grown(38f, 1.15f), shadow = shadow)
@@ -1113,7 +1116,7 @@ private fun SceneWords(ui: RingUi, clock: () -> Pair<String, String?>?, modifier
             modifier = Modifier.arrives(E_NAME).semantics { heading(); contentDescription = ui.spoken })
         val time = clock()?.let { (t, m) -> if (m == null) t else "$t $m" }
         FactsLine(listOfNotNull(time) + ui.facts, MaterialTheme.typography.bodyLarge.merge(figures(arabic)).copy(fontSize = grown(15.2f), lineHeight = grown(if (arabic) 26f else 21f), shadow = shadow),
-            Color.White.copy(alpha = 0.92f), Modifier.arrives(E_TIME).padding(top = 2.dp), center = true)
+            Color.White.copy(alpha = 0.92f), Modifier.arrives(E_TIME).padding(top = 2.dp), center = true, separator = factsSeparator(arabic))
     }
 }
 

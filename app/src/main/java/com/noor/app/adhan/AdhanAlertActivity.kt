@@ -113,7 +113,9 @@ class AdhanAlertActivity : AppCompatActivity() {
             LaunchedEffect(Unit) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); at = System.currentTimeMillis() } }
             val formatter = remember(s, arabic, uiw) { s?.let { Formatter(arabic, it.numerals, it.timeFormat, uiw) } }
             val zone = remember(s) { s?.place?.second ?: ZoneId.systemDefault() }
-            val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(at).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
+            // (0.38, the owner: "Why are you displaying the phone time? ... Just display the prayer time.") A prayer's screen
+            // gives the prayer's own time, never the clock's; an alarm's, the time now, which is what an alarm is for.
+            val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(ringTimeMs(ring.playing, at)).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
             val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).countdown(Duration.ofSeconds(it.toLong())) } } }
 
             // What is sounding, or was: kept when the sound ends, for the screen's last state.
@@ -158,9 +160,8 @@ class AdhanAlertActivity : AppCompatActivity() {
             // scene's clouds are the day's own (com.noor.app.sky.Observed), as on the home screen. Read only, never fetched here.
             val scene = s?.scene
             LaunchedEffect(scene, s?.realWeather) { if (scene != null && s?.realWeather == true) runCatching { ringWeather(this@AdhanAlertActivity, scene) } }
-            val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
-            val ui = remember(playing, arabic, uiw, zone, sky, sound, parted, ring.soundIsTheChosen) {
-                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
+            val ui = remember(playing, arabic, uiw, zone, sky, sound, ring.soundIsTheChosen) {
+                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
             }
             // The phases' own ends: an ended sound stays half a minute at most, no longer holding the screen on; a snoozed
             // alarm says until when for a moment and goes (0.35 review: a "Stop alarm" left where Stop was, for half a
@@ -205,7 +206,7 @@ class AdhanAlertActivity : AppCompatActivity() {
                         snoozedAt = until,
                         numerals = s?.numerals ?: Numerals.WESTERN, duaNow = duaNow,
                         // (0.37) The user's own scene of the moment behind it all, and the Adhan's words over it.
-                        scenery = scene?.let { pl -> { horizon, shown -> RingScenery(pl, horizon, onShown = shown) } },
+                        scenery = scene?.let { pl -> { horizon, foot, shown -> RingScenery(pl, horizon, wordsFoot = foot, onShown = shown) } },
                         live = phrases?.let { w -> { LiveAdhanWords(w, { ring.positionAt(System.currentTimeMillis()) }, lang) } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
@@ -557,12 +558,12 @@ internal fun ringSound(context: Context, asset: String?, file: String?, arabic: 
 /**
  * What the screen says for what is sounding ([p]). An alarm: its name, and under the clock its prayer, that prayer's time
  * and the place (the alert's own line, `AlertText.alarmBody`). A prayer's alert: the prayer's name alone as the largest
- * word (the alert's sentence, "Time for Fajr", is what a screen reader says), and under the clock the place; the
- * prayer's own time joins it once the clock has moved on from it ([parted]), and not before, when the two would say the
- * same time twice. Shuruq keeps the alert's own words: "Shuruq", and "Fajr time has ended" under the clock. [adhan]: what
+ * word (the alert's sentence, "Time for Fajr", is what a screen reader says), and under its time ([ringTimeMs]) the
+ * place. (0.38, the owner: the phone's clock is never said on a prayer's screen; until 0.37 the clock stood there, and
+ * the prayer's time joined it once the minute had turned: "8:52 PM · Dhuhr 8:51 PM · Dubai".) Shuruq keeps the alert's own words: "Shuruq", and "Fajr time has ended" under the clock. [adhan]: what
  * sounds is one of the library's Adhans ("Makkah Adhan"; never at Shuruq, which has none).
  */
-internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false, adhan: Boolean = false,
+internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, adhan: Boolean = false,
                     /** (0.34) The words of a language other than English and Arabic. */ words: com.noor.prayer.text.Words? = null): RingUi {
     val body = p.body.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
     if (p.alarmId != 0) return RingUi(true, null, p.title, p.title, body, null, p.snoozeLabel, sky)
@@ -572,13 +573,16 @@ internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky:
         null, Prayer.SHURUQ -> parts.firstOrNull() ?: p.title
         else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, words).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
     }
-    // (0.35 review: once the clock has moved on, the prayer's own time says whose it is: "Fajr 5:12 AM · Dubai", not two
-    // unlabelled times one over the other.)
-    val own = if (parted) body.take(1).map { if (prayer == null || prayer == Prayer.SHURUQ) it else "$name $it" } else emptyList()
-    val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + own + body.drop(1)
+    val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + body.drop(1)
     // (0.37) A prayer's Adhan (one of the library's: what is known to be an Adhan) brings its du'a; Shuruq has none.
     return RingUi(false, prayer, name, p.title, facts, sound, null, sky, adhan = adhan && prayer != Prayer.SHURUQ, dua = adhan && prayer != null && prayer != Prayer.SHURUQ)
 }
+
+/**
+ * (0.38) The moment whose time the ringing screen shows, at [nowMs]: a prayer's own time (the alert's, [AdhanService.Playing.atMs]),
+ * however long after it the screen is up; for one of the user's alarms, the time now.
+ */
+internal fun ringTimeMs(p: AdhanService.Playing?, nowMs: Long): Long = if (p != null && p.alarmId == 0) p.atMs else nowMs
 
 /**
  * The ringing screen for [now] as it stands while the sound plays, with the time [clock] and the sky for the Sun at

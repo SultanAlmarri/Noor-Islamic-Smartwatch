@@ -76,7 +76,7 @@ internal data class RingPlace(
  * [horizon]: where the land's edge stands, as a part of the screen's height.
  */
 @Composable
-internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = Modifier, onShown: () -> Unit = {}) {
+internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = Modifier, wordsFoot: Float = 0f, onShown: () -> Unit = {}) {
     val context = LocalContext.current
     val motion = LocalAmbientMotion.current
     @Suppress("UNUSED_VARIABLE") val autoNow = SkyLevels.autoLevel.value   // (read: a step down recomposes, as on the home screen)
@@ -104,8 +104,9 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
     }
     val prefer = remember(path, minute) { RingClouds.prefer(RingClouds.lightOf(path.elevationAt(minute))) }
     val display = path.fraction(at).coerceIn(0.0, 1.0)
-    val layout = remember(horizon) {
-        SceneLayout(cloudTop = 0.10f, arcTop = 0.16f, horizon = horizon.coerceIn(0.45f, 0.9f), ground = (horizon + 0.22f).coerceAtMost(0.98f))
+    val layout = remember(horizon, wordsFoot) {
+        val h = horizon.coerceIn(0.45f, 0.9f)
+        SceneLayout(cloudTop = 0.10f, arcTop = RingSkyPlan.arcTop(wordsFoot, h), horizon = h, ground = (horizon + 0.22f).coerceAtMost(0.98f))
     }
     val bridge = remember { RealSkyBridge() }
     val density = LocalDensity.current
@@ -178,6 +179,17 @@ internal object RingSkyPlan {
         return if (abs(el) <= FACE_SUN) path.fraction(at) else null
     }
 
+    /**
+     * (0.38) The top of the Sun's and the Moon's arch (a part of the screen's height), where the Sun stands at its highest:
+     * [SUN_UNDER_WORDS] under the foot of the prayer's words ([wordsFoot]; 0 before they are measured), so that the name
+     * and its line are never written over the disc (the owner, 15 Dec: Dhuhr's Sun stood behind "Dhuhr"); never higher
+     * than 0.37's [ARC_TOP], nor so low that the arch is shorter than [ARCH_LEAST] over the land's edge ([horizon]).
+     */
+    fun arcTop(wordsFoot: Float, horizon: Float): Float = maxOf(ARC_TOP, minOf(wordsFoot + SUN_UNDER_WORDS, horizon - ARCH_LEAST))
+
+    const val ARC_TOP = 0.16f
+    const val SUN_UNDER_WORDS = 0.07f
+    const val ARCH_LEAST = 0.22f
     private const val HORIZON = -0.8333
     /** The Sun this near the horizon (degrees, over or under it): the screen faces it. */
     const val FACE_SUN = 12.0
