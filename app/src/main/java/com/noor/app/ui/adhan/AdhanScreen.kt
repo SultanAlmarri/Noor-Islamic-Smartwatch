@@ -209,7 +209,8 @@ fun AdhanScreen(
         if (only == null) Segmented(listOf(0 to stringResource(R.string.adhan_prayers), 1 to stringResource(R.string.alarms_title)), section, { section = it })
         if (section == 1) {
             if (alarmIssues.isNotEmpty()) FixCard(alarmIssues, if (alarmIssues.any { it.blocking }) stringResource(R.string.alarms_fix_blocked) else null, f)
-            AlarmsList(a, rings, f, onOpen = onOpenAlarm, onToggle = { id, on -> vm.setAlarmOn(id, on) }, vm = vm, choice = alarmChoice)
+            AlarmsList(a, rings, f, onOpen = onOpenAlarm, onToggle = { id, on -> vm.setAlarmOn(id, on) }, vm = vm, choice = alarmChoice,
+                onSettings = { page = 2 })
         } else {
         // The one switch, always under the same name (0.25: switched on, the card read "NEXT ADHAN / Fajr 5:20 AM"
         // beside a switch with no name). Under it what happens next; or Off; or, in the danger colour, that it will not
@@ -317,6 +318,9 @@ fun AdhanScreen(
                 kind = com.noor.app.ui.components.ButtonKind.Plain, compact = true)
         }
     }
+    } else if (shown == 2) {
+        // (15 December 2026) The alarms' own settings (⋮ > Settings on the alarms' list).
+        AlarmSettingsPage(contentPadding, a.alarmNoticeMinutes, f, onBack = { page = 0 }) { vm.setAlarmNotice(it) }
     } else NoorPage(stringResource(R.string.a026_devices), contentPadding, onBack = onLeave ?: { page = 0 }) {
         // (0.32) Reached from the Galaxy Watch page, the alerts may be off altogether: their one switch is here too, so
         // the page is never a choice of devices for alerts that will not sound. (On the Adhan tab it is the page before.)

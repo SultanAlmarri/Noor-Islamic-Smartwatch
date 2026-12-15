@@ -69,7 +69,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Yaklaşan alarmlar</string>
-    <string name="noor_channel_upcoming_desc">Her alarmınız çalmadan yarım saat önce, Kapat seçeneğiyle sessiz bir bildirim.</string>
+    <string name="noor_channel_upcoming_desc">Her alarmınız çalmadan önce, Kapat seçeneğiyle sessiz bir bildirim (Alarmlar sekmesinin ayarlarında değiştirilmedikçe yarım saat önce).</string>
     <string name="noor_upcoming_alarm">Yaklaşan alarm</string>
     <string name="noor_upcoming_skipped_title">Atlandı</string>
     <string name="noor_upcoming_skipped">%1$s alarmınız bugün çalmayacak</string>

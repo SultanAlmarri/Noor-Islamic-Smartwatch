@@ -342,6 +342,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     private fun update(change: (AlertSettings) -> AlertSettings) = viewModelScope.launch { repo.updateAlerts(change) }
 
     fun setEnabled(on: Boolean) = update { it.copy(enabled = on) }
+    /** (15 December 2026) Minutes before each alarm its "Upcoming alarm" notice comes (the re-arming that follows moves it). */
+    fun setAlarmNotice(minutes: Int) = update { it.copy(alarmNoticeMinutes = minutes.takeIf { m -> m in AlertSettings.ALARM_NOTICE_CHOICES } ?: AlertSettings.DEFAULT_ALARM_NOTICE) }
     /** The alerts turned on from one prayer's switch (0.15): that prayer alone alerts. */
     fun enableOnly(p: Prayer) = update { s -> Prayer.entries.fold(s.copy(enabled = true)) { x, q -> x.with(q, x.alert(q).copy(enabled = q == p)) } }
     fun setDevice(d: AlertDevice) = update { it.copy(device = d) }

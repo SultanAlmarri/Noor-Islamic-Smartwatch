@@ -143,6 +143,12 @@ data class AlertSettings(
      * They ring on the phone, whether or not the Adhan is on. Ordered as the user added them.
      */
     val alarms: List<PrayerAlarm> = emptyList(),
+    /**
+     * (15 December 2026) How many minutes before each alarm rings its "Upcoming alarm" notice comes, for every alarm: one
+     * of [ALARM_NOTICE_CHOICES], 30 by default (Samsung's Clock has it in its settings, "Upcoming alarm notification";
+     * Galaxy owners report 30 minutes, which the owner's own phone shows). Settings written before have 30.
+     */
+    val alarmNoticeMinutes: Int = DEFAULT_ALARM_NOTICE,
 ) {
     /** [a] added (with the first free id when its id is 0) or put in place of the alarm with its id. */
     fun withAlarm(a: PrayerAlarm): AlertSettings {
@@ -296,6 +302,8 @@ data class AlertSettings(
         }
         // 0.17: a new field, written only when there are alarms (older readers ignore it).
         if (alarms.isNotEmpty()) add("alarms=" + alarms.joinToString("|") { it.encode() })
+        // (15 December 2026) Written only when not the default, so settings that keep it encode exactly as before.
+        if (alarmNoticeMinutes != DEFAULT_ALARM_NOTICE) add("anotice=$alarmNoticeMinutes")
     }.joinToString(";")
 
     companion object {
@@ -303,6 +311,10 @@ data class AlertSettings(
 
         /** The reminder lead times offered, in minutes (0 = off). Short enough to end before the next prayer anywhere. */
         val REMINDER_CHOICES = listOf(0, 5, 10, 15, 20, 30)
+
+        /** (15 December 2026) The choices of [alarmNoticeMinutes], in minutes, and the default. */
+        val ALARM_NOTICE_CHOICES = listOf(5, 10, 15, 30)
+        const val DEFAULT_ALARM_NOTICE = 30
 
         val DEFAULTS: Map<Prayer, PrayerAlert> = Prayer.entries.associateWith { p ->
             when (p) {
@@ -352,6 +364,7 @@ data class AlertSettings(
                 // watches: then the prayers' own leads are what counts.)
                 reminderMinutes = if (Prayer.entries.any { (m[it.name]?.split(',')?.size ?: 0) > 6 }) 0 else pre,
                 alarms = m["alarms"]?.split('|')?.mapNotNull { PrayerAlarm.decode(it) }?.distinctBy { it.id }?.take(PrayerAlarm.MAX).orEmpty(),
+                alarmNoticeMinutes = m["anotice"]?.toIntOrNull()?.takeIf { it in ALARM_NOTICE_CHOICES } ?: DEFAULT_ALARM_NOTICE,
             )
         }
     }

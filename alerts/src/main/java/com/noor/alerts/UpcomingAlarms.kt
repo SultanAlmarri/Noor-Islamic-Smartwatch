@@ -21,17 +21,21 @@ import java.time.LocalDate
  * give the user the option to skip the alarm for today or not." 15 December 2026, the owner: "the notification that asks
  * you if you want to dismiss the upcoming alarm. Implement it the same way that Samsung does": Samsung Clock's
  * "Upcoming alarm" notification, with Dismiss (reports/snooze-1215/SAMSUNG.md: Galaxy users on One UI 7 see it 30
- * minutes before; Samsung's own pages do not say, so the lead time is one constant, [AlarmPlanner.HEADS_UP]).
+ * minutes before). Samsung's Galaxy S22 User Guide (Clock, Alarm settings, p. 76): "Tap Upcoming alarm notification to
+ * choose the number of minutes before an upcoming alarm": since then the lead time is the user's, for every alarm, 5, 10,
+ * 15 or 30 minutes, 30 by default ([AlertSettings.alarmNoticeMinutes][com.noor.prayer.alerts.AlertSettings.alarmNoticeMinutes],
+ * on the Alarms tab's ⋮ > Settings).
  *
  * - **Which rings.** The next ring of every alarm that is on, as [AlertScheduler] arms it (the same plan: a ring skipped is
  *   passed over, a ring due and not yet delivered is kept), on the device that rings the alarms (the phone). Never for a
  *   prayer's Adhan, a snooze, an alarm being tried, or an alarm whose "sound" is a notification (it does not ring).
- * - **When.** [AlarmPlanner.HEADS_UP] (30 minutes) before the ring, by a plain exact alarm (not an alarm-clock one, so
+ * - **When.** The lead time chosen ([AlarmPlanner.leadOf]; 30 minutes unless changed) before the ring, by a plain exact alarm (not an alarm-clock one, so
  *   Android's "next alarm" stays the alarm itself; inexact without "Alarms & reminders", then brought forward by the
  *   scheduler's wake-ups, as the reminders are). Worked out again at every re-arming (a restart, an app update, a clock or
  *   time-zone change, a prayer time moved, an alarm edited, turned on or off, deleted or skipped), so it follows the ring.
- *   A ring less than 30 minutes and more than [AlarmPlanner.HEADS_UP_LAST] away (an alarm made or turned on late, the
- *   clock moved on, the notice's own alarm delivered late) gets its notice at once; closer than that, none.
+ *   A ring less than the lead time and more than [AlarmPlanner.HEADS_UP_LAST] away (an alarm made or turned on late, the
+ *   clock moved on, the notice's own alarm delivered late, the lead time made longer) gets its notice at once; closer than
+ *   that, none. A notice posted earlier than a lead time made shorter since goes, and comes again at its new time.
  * - **The notice** ([CHANNEL_UPCOMING][AlertNotifications.CHANNEL_UPCOMING], "Upcoming alarms", as Samsung's category is
  *   named: default importance, no sound, no vibration; never on the Adhan's or the alarms' channels, never full-screen):
  *   "Upcoming alarm", under it the time and the alarm's name ("5:30 AM · Wake up · 30 minutes before Fajr"), in the
@@ -115,6 +119,8 @@ object UpcomingAlarms {
         // notice half an hour before a notice is noise. Its skip is still in the history.)
         val byId = if (config == null) emptyMap() else rings.filter { it.alarm.sound != com.noor.prayer.alerts.AlarmSound.NOTIFICATION }.associateBy { it.alarm.id }
         val armed = ArrayList<Instant>()
+        // (15 December 2026) The lead time the user chose for every alarm (Samsung's "Upcoming alarm notification").
+        val lead = AlarmPlanner.leadOf(alerts)
         synchronized(lock) {
             for (id in 1..PrayerAlarm.MAX) {
                 val ring = byId[id]
@@ -125,7 +131,11 @@ object UpcomingAlarms {
                     // alarm's next. Anything else is about a ring that will not be, or not then: it goes.)
                     val stays = if (shown.skipped) alarm != null && alarm.skips(shown.date) && shown.atMs > now.toEpochMilli()
                         else ring != null && ring.date == shown.date && ring.at.toEpochMilli() == shown.atMs
-                    if (!stays) { cancelNotice(context, id); setShown(context, id, null); shown = null }
+                    // (15 December 2026: a notice posted earlier than the lead time chosen since, 30 minutes before a ring
+                    // when it is now 5, goes, and comes again at its new time. A shorter time to go than a longer lead,
+                    // 5 to 30, needs nothing: the notice is posted now below, as for an alarm made late.)
+                    val early = stays && !shown.skipped && shown.boot != KEPT && ring != null && AlarmPlanner.headsUp(ring, now, lead) is AlarmPlanner.HeadsUp.At
+                    if (!stays || early) { cancelNotice(context, id); setShown(context, id, null); shown = null }
                     // (The phone restarted since it was posted: it is gone from the shade; it comes back as it was.)
                     else if (shown.boot != KEPT && shown.boot != bootCount(context) && config != null) {
                         val r = if (shown.skipped) alarm?.let { AlarmPlanner.ringOf(config, alerts!!, id, shown.date) } else ring
@@ -137,7 +147,7 @@ object UpcomingAlarms {
                 if (ring == null || (shown != null && shown.date == ring.date && shown.atMs == ring.at.toEpochMilli())) {
                     cancelAlarm(context, am, id); continue
                 }
-                when (val h = AlarmPlanner.headsUp(ring, now)) {
+                when (val h = AlarmPlanner.headsUp(ring, now, lead)) {
                     AlarmPlanner.HeadsUp.None -> cancelAlarm(context, am, id)
                     AlarmPlanner.HeadsUp.Now -> {
                         cancelAlarm(context, am, id)

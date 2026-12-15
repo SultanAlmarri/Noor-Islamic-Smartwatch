@@ -112,7 +112,7 @@ class TestHookReceiver : BroadcastReceiver() {
                         AlertScheduler.reschedule(app)
                         val ring = com.noor.prayer.alerts.AlarmPlanner.next(c.copy(alerts = c.alerts?.withAlarm(alarm)), alarm, java.time.Instant.now())
                         Log.i(TAG, "ALARM done id=$id ${alarm.prayer} ${alarm.minutes} after=${alarm.after} ring=${ring?.at?.toEpochMilli()} " +
-                            "notice=${ring?.at?.minus(com.noor.prayer.alerts.AlarmPlanner.HEADS_UP)?.toEpochMilli()} (${ring?.at})")
+                            "notice=${ring?.at?.minus(com.noor.prayer.alerts.AlarmPlanner.leadOf(c.alerts))?.toEpochMilli()} (${ring?.at})")
                     }
                     "com.noor.smartwatch.debug.ALARM_STATE" -> {
                         val c = app.container.alertConfig()
