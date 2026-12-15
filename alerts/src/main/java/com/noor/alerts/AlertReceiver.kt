@@ -147,7 +147,9 @@ class AlertReceiver : BroadcastReceiver() {
                 null
             }
         } ?: return
-        AlarmDispatcher.ring(context, config, alerts, planned, tried = text.takeIf { tried != null })
+        // (15 December 2026) How many times this ring has been snoozed: Samsung's Repeat ([PrayerAlarm.canSnooze]).
+        AlarmDispatcher.ring(context, config, alerts, planned, tried = text.takeIf { tried != null },
+            snoozes = if (snoozed) intent.getIntExtra(AlertScheduler.EXTRA_SNOOZE_COUNT, 0) else 0)
     }
 
     private suspend fun handle(context: Context, intent: Intent, firedAt: Long) {
@@ -393,7 +395,7 @@ internal object AlertDispatcher {
 
 /** 0.17: turns one of the user's alarms into a ringing alarm (or, for a notification-only alarm, a notification). */
 internal object AlarmDispatcher {
-    fun ring(context: Context, config: WatchConfig, alerts: AlertSettings, p: PlannedAlarm, tried: String? = null) {
+    fun ring(context: Context, config: WatchConfig, alerts: AlertSettings, p: PlannedAlarm, tried: String? = null, snoozes: Int = 0) {
         AlertNotifications.ensureChannels(context)
         val text = AlertText(context, config)
         val a = p.alarm
@@ -434,7 +436,7 @@ internal object AlarmDispatcher {
             // rule: never during a call.
             AlertDispatcher.Quiet.IN_CALL -> if (AlertClock.nowMs() < callUntil) {
                 AlertNotifications.cancel(context, id)
-                AlertScheduler.snoozeAlarm(context, slot, a.id, p.date.toString(), AlertScheduler.CALL_SNOOZE_MINUTES, title, null, byCall = true)
+                AlertScheduler.snoozeAlarm(context, slot, a.id, p.date.toString(), AlertScheduler.CALL_SNOOZE_MINUTES, title, null, byCall = true, count = snoozes)
                 return
             } else {
                 AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, p.at, text.string(R.string.noor_alert_quiet_call), stays)
@@ -473,9 +475,12 @@ internal object AlarmDispatcher {
             // (0.27: the alarm's own volume; 100 until 0.26.)
             volumePercent = a.volumePercent, gradualSeconds = alerts.gradualSeconds, maxSeconds = RING_SECONDS, vibrate = a.vibrate, keepNotification = false,
             fallback = fallback, failedNote = text.string(R.string.noor_alarm_failed),
-            alarmId = a.id, snoozeMinutes = a.snoozeMinutes, loop = true, alarmDate = p.date.toString(),
-            snoozeLabel = if (a.snoozeMinutes > 0) text.snoozeLabel(a.snoozeMinutes) else null,
-            alarmText = tried, nextPrayerAtMs = if (a.after || tried != null) 0L else p.prayerAt.toEpochMilli(), callSnoozeUntilMs = callUntil)
+            // (15 December 2026) Snooze while Samsung's Repeat lasts: the ring after the last snooze allowed has none, here,
+            // on its ringing screen and in its notification alike ([PrayerAlarm.canSnooze], the one place that decides).
+            alarmId = a.id, snoozeMinutes = if (a.canSnooze(snoozes)) a.snoozeMinutes else 0, loop = true, alarmDate = p.date.toString(),
+            snoozeLabel = if (a.canSnooze(snoozes)) text.snoozeLabel(a.snoozeMinutes) else null,
+            alarmText = tried, nextPrayerAtMs = if (a.after || tried != null) 0L else p.prayerAt.toEpochMilli(), callSnoozeUntilMs = callUntil,
+            snoozeCount = snoozes, snoozeByItself = a.snoozesByItself(snoozes))
         try {
             AdhanService.start(context, req)
         } catch (e: Exception) {

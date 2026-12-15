@@ -42,11 +42,15 @@ class PrayerAlarmTest {
         assertEquals(listOf(1), d.alarms.map { it.id })
         // Out-of-range values are brought into range; a custom sound without a file falls back to the phone's alarm.
         // (0.27: the limit is 24 hours, 1440 minutes; 999 was beyond 0.26's 239.)
-        val n = PrayerAlarm(3, Prayer.ASR, 9999, true, days = 999, sound = AlarmSound.CUSTOM, snoozeMinutes = 7).normalized()
+        // (15 December 2026: a snooze of 7 minutes is Samsung's Custom, 1 to 60, and stays; beyond 60 it is 60, below 1 off.)
+        val n = PrayerAlarm(3, Prayer.ASR, 9999, true, days = 999, sound = AlarmSound.CUSTOM, snoozeMinutes = 61, snoozeRepeat = 4).normalized()
         assertEquals(PrayerAlarm.MAX_MINUTES, n.minutes)
         assertEquals(PrayerAlert.ALL_DAYS, n.days)
         assertEquals(AlarmSound.PHONE_ALARM, n.sound)
-        assertEquals(0, n.snoozeMinutes)
+        assertEquals(PrayerAlarm.MAX_SNOOZE, n.snoozeMinutes)
+        assertEquals(PrayerAlarm.DEFAULT_REPEAT, n.snoozeRepeat)
+        assertEquals(0, n.copy(snoozeMinutes = -3).normalized().snoozeMinutes)
+        assertEquals(7, n.copy(snoozeMinutes = 7).normalized().snoozeMinutes)
         // 0.18: one of Noor's sounds, full or short; a recording's id is not taken for one, nor the reverse.
         val lib = PrayerAlarm(4, Prayer.ASR, 5, true, sound = AlarmSound.LIBRARY, customId = "fx.sparrow", short = true).normalized()
         assertEquals(lib, PrayerAlarm.decode(lib.encode()))

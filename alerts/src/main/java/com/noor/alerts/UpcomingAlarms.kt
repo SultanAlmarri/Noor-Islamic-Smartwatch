@@ -18,7 +18,10 @@ import java.time.LocalDate
 /**
  * (0.37) An alarm's notice before it rings. The owner, 11 December 2026: "Whenever a user has an active alarm scheduled,
  * the app must automatically send a notification exactly 30 minutes before the alarm is scheduled to ring. And it would
- * give the user the option to skip the alarm for today or not."
+ * give the user the option to skip the alarm for today or not." 15 December 2026, the owner: "the notification that asks
+ * you if you want to dismiss the upcoming alarm. Implement it the same way that Samsung does": Samsung Clock's
+ * "Upcoming alarm" notification, with Dismiss (reports/snooze-1215/SAMSUNG.md: Galaxy users on One UI 7 see it 30
+ * minutes before; Samsung's own pages do not say, so the lead time is one constant, [AlarmPlanner.HEADS_UP]).
  *
  * - **Which rings.** The next ring of every alarm that is on, as [AlertScheduler] arms it (the same plan: a ring skipped is
  *   passed over, a ring due and not yet delivered is kept), on the device that rings the alarms (the phone). Never for a
@@ -29,16 +32,17 @@ import java.time.LocalDate
  *   time-zone change, a prayer time moved, an alarm edited, turned on or off, deleted or skipped), so it follows the ring.
  *   A ring less than 30 minutes and more than [AlarmPlanner.HEADS_UP_LAST] away (an alarm made or turned on late, the
  *   clock moved on, the notice's own alarm delivered late) gets its notice at once; closer than that, none.
- * - **The notice** ([CHANNEL_UPCOMING][AlertNotifications.CHANNEL_UPCOMING], "Upcoming alarms": default importance, no
- *   sound, no vibration; never on the Adhan's or the alarms' channels, never full-screen): "Alarm at 5:30 AM", under it
- *   the alarm's name ("Wake up · 30 minutes before Fajr"), in the language, digits and clock chosen in Minhad; Skip today
- *   and Keep; a tap opens the alarms' list. It goes by itself at the ring's time, and when the ring it names is no longer
- *   the alarm's next (rung, edited, turned off, deleted, skipped in the list, moved).
- * - **Skip today** skips that one ring ([PrayerAlarm.skipDate], as the list's Skip: the alarm rings again on its next day
- *   by itself), cancels a snooze of the alarm, re-arms (the ring's alarm goes, the next ring's is armed with its own
- *   notice), and puts "Skipped · Your 5:30 AM alarm won't ring today" with Undo in the notice's place. Undo, while the
- *   ring is still to come, lifts the skip and puts the notice back. Keep only takes the notice away. Swiping it away
- *   changes nothing, and it does not come back for that ring.
+ * - **The notice** ([CHANNEL_UPCOMING][AlertNotifications.CHANNEL_UPCOMING], "Upcoming alarms", as Samsung's category is
+ *   named: default importance, no sound, no vibration; never on the Adhan's or the alarms' channels, never full-screen):
+ *   "Upcoming alarm", under it the time and the alarm's name ("5:30 AM · Wake up · 30 minutes before Fajr"), in the
+ *   language, digits and clock chosen in Minhad; one button, Dismiss; a tap opens the alarms' list. It goes by itself
+ *   at the ring's time, and when the ring it names is no longer the alarm's next (rung, edited, turned off, deleted,
+ *   skipped in the list, moved).
+ * - **Dismiss** skips that one ring ([PrayerAlarm.skipDate], as the list's Skip: a repeating alarm rings again on its
+ *   next day by itself, and an alarm stays on), cancels a snooze of the alarm, re-arms (the ring's alarm goes, the next
+ *   ring's is armed with its own notice), and the notice goes. The alarm's card in the list says "Skipped today", with
+ *   Undo. Swiping the notice away changes nothing, and it does not come back for that ring. (0.37's "Skipped" notice
+ *   with Undo, and its Keep, are no longer posted; their buttons on a notice posted before still work.)
  * - **History.** Every skip, from the notice or the list, is a line in the alert history ([AlertOutcome.ALARM_SKIPPED]);
  *   a skip lifted before its ring while the alarm is still on (Undo, or the alarm changed) becomes
  *   [AlertOutcome.ALARM_SKIP_UNDONE] ([reconcileSkips]).
@@ -125,7 +129,8 @@ object UpcomingAlarms {
                     // (The phone restarted since it was posted: it is gone from the shade; it comes back as it was.)
                     else if (shown.boot != KEPT && shown.boot != bootCount(context) && config != null) {
                         val r = if (shown.skipped) alarm?.let { AlarmPlanner.ringOf(config, alerts!!, id, shown.date) } else ring
-                        if (r != null && r.at.isAfter(now)) { if (shown.skipped) postSkipped(context, config, r) else postNotice(context, config, r) }
+                        // (A ring dismissed has nothing in the shade since 15 December 2026, nor after a restart.)
+                        if (r != null && r.at.isAfter(now) && !shown.skipped) postNotice(context, config, r)
                         setShown(context, id, shown)
                     }
                 }
@@ -208,23 +213,29 @@ object UpcomingAlarms {
             .setLocalOnly(true)
     }
 
-    /** "Alarm at 5:30 AM" · "Wake up · 30 minutes before Fajr", with Skip today and Keep. */
+    /** "Upcoming alarm" · "5:30 AM · Wake up · 30 minutes before Fajr", with Dismiss (Samsung's). */
     internal fun postNotice(context: Context, config: WatchConfig, ring: PlannedAlarm) {
         AlertNotifications.ensureChannelsIfMissing(context)
         if (!AlertNotifications.canPost(context, AlertNotifications.CHANNEL_UPCOMING)) return
-        val text = AlertText(context, config)
-        val skip = NotificationCompat.Action.Builder(0, text.string(R.string.noor_upcoming_skip), action(context, ACTION_SKIP, REQUEST_SKIP, ring))
-            // (Unlocked first: the skip is written where the app keeps its alarms, which cannot be read before the
-            // first unlock after a restart; and no one should skip an alarm from a locked phone in a pocket.)
-            .setAuthenticationRequired(true).build()
-        val n = builder(context, text.string(R.string.noor_upcoming_title, text.time(ring.at)), name(text, ring), ring)
-            .addAction(skip)
-            .addAction(0, text.string(R.string.noor_upcoming_keep), action(context, ACTION_KEEP, REQUEST_KEEP, ring))
-            .build()
-        runCatching { NotificationManagerCompat.from(context).notify(noticeId(ring.alarm.id), n) }
+        runCatching { NotificationManagerCompat.from(context).notify(noticeId(ring.alarm.id), notice(context, config, ring)) }
     }
 
-    /** "Skipped" · "Your 5:30 AM alarm won't ring today", with Undo, in the notice's place. */
+    /** The notice itself ([postNotice]). */
+    internal fun notice(context: Context, config: WatchConfig, ring: PlannedAlarm): android.app.Notification {
+        val text = AlertText(context, config)
+        val dismiss = NotificationCompat.Action.Builder(0, text.string(R.string.noor_alarm_dismiss), action(context, ACTION_SKIP, REQUEST_SKIP, ring))
+            // (Unlocked first: the skip is written where the app keeps its alarms, which cannot be read before the
+            // first unlock after a restart; and no one should dismiss an alarm from a locked phone in a pocket.)
+            .setAuthenticationRequired(true).build()
+        return builder(context, text.string(R.string.noor_upcoming_alarm), body(text, ring), ring)
+            .addAction(dismiss)
+            .build()
+    }
+
+    /** "5:30 AM · Wake up · 30 minutes before Fajr": when it rings, and its name. */
+    private fun body(text: AlertText, ring: PlannedAlarm): String = text.time(ring.at) + " · " + name(text, ring)
+
+    /** (0.37, no longer posted since 15 December 2026) "Skipped" · "Your 5:30 AM alarm won't ring today", with Undo. */
     internal fun postSkipped(context: Context, config: WatchConfig, ring: PlannedAlarm) {
         AlertNotifications.ensureChannelsIfMissing(context)
         if (!AlertNotifications.canPost(context, AlertNotifications.CHANNEL_UPCOMING)) return
@@ -255,8 +266,9 @@ object UpcomingAlarms {
     }
 
     /**
-     * Skip today: the ring the notice names ([Asked.date]) is skipped, if it is still to come and the alarm still rings
-     * that day (it may have been turned off, deleted or rung meanwhile: then the notice only goes).
+     * Dismiss (until 15 December 2026, Skip today): the ring the notice names ([Asked.date]) is skipped, if it is still to
+     * come and the alarm still rings that day (it may have been turned off, deleted or rung meanwhile: then the notice
+     * only goes). Only that ring: the alarm stays on, and its next day rings.
      */
     internal suspend fun skip(context: Context, intent: Intent) {
         val a = asked(intent) ?: return
@@ -279,9 +291,10 @@ object UpcomingAlarms {
                 if (!ok) { prefs(context).edit().remove("v.${a.id}").apply(); Log.w(TAG, "alarm ${a.id}: skip not written"); return@exclusive }
                 AlertScheduler.cancelSnooze(context, a.id)
             }
+            // (Samsung's Dismiss: the notice goes; what was skipped is on the alarm's card, with Undo.)
             synchronized(lock) {
                 setShown(context, a.id, Shown(a.date, ring.at.toEpochMilli(), skipped = true))
-                postSkipped(context, config, ring)
+                cancelNotice(context, a.id)
             }
             AlertScheduler.rescheduleNow(context)
         }
@@ -356,7 +369,7 @@ object UpcomingAlarms {
             val viaNotice = p.getString("v.$id", null) == skipped.toString()
             val text = AlertText(context, config)
             val record = AlertDispatcher.recordFor(context, alarm.prayer, false, ringAt.toEpochMilli(), nowMs, AlertOutcome.ALARM_SKIPPED,
-                detail = if (viaNotice) "skipped from its notice 30 minutes before" else "skipped in the alarms list")
+                detail = if (viaNotice) "dismissed from its upcoming-alarm notification" else "skipped in the alarms list")
                 .copy(id = -(nowMs * 32 + id), alarm = text.alarmTitle(alarm, skipped))
             AlertLog.add(context, record)
             p.edit().putString("s.$id", "$skipped|${ringAt.toEpochMilli()}|${record.id}").remove("v.$id").apply()

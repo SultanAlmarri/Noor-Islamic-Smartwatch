@@ -211,9 +211,13 @@ object AlertScheduler {
     /** 0.33: a snooze's note is posted, and a snooze cancelled, one at a time (see [snooze]). */
     private val snoozeNotes = Any()
 
-    /** 0.17: the alarm that was ringing ([req]) rings again in its snooze minutes; a note says until when. */
+    /**
+     * 0.17: the alarm that was ringing ([req]) rings again in its snooze minutes; a note says until when. (15 December
+     * 2026: one more snooze of that ring, counted for Samsung's Repeat: [PlayRequest.snoozeCount] + 1.)
+     */
     internal fun snooze(context: Context, req: PlayRequest) =
-        snoozeAlarm(context, snoozeSlot(req), req.alarmId, req.alarmDate ?: LocalDate.now().toString(), req.snoozeMinutes, req.title, req.alarmText)
+        snoozeAlarm(context, snoozeSlot(req), req.alarmId, req.alarmDate ?: LocalDate.now().toString(), req.snoozeMinutes, req.title, req.alarmText,
+            count = req.snoozeCount + 1)
 
     /**
      * (0.35 bug hunt) How long an alarm that a call interrupted, or that came during a call, is put off by: it rings
@@ -222,19 +226,34 @@ object AlertScheduler {
     const val CALL_SNOOZE_MINUTES = 5
     /** (0.35) A ring put off by calls again and again (a call app that leaves the phone "in a call") stops after this. */
     internal const val CALL_SNOOZE_LIMIT_MS = 60 * 60_000L
+    /** (15 December 2026) How many times the ring a snooze brings has been snoozed (Samsung's Repeat counts them). */
+    const val EXTRA_SNOOZE_COUNT = "snoozeCount"
+
+    /** (15 December 2026) A snooze kept: "alarmId|date|at|alarmText|count" (the count since 15 December; 0 before). */
+    private class Kept(val alarmId: Int, val date: String, val at: Long, val alarmText: String?, val count: Int)
+
+    private fun kept(raw: String?): Kept? {
+        // (An alarm's text never holds "|": its name is percent-encoded and a sound's id is letters, digits and dots.)
+        val f = raw?.split('|', limit = 5) ?: return null
+        return Kept(f.getOrNull(0)?.toIntOrNull() ?: return null, f.getOrNull(1) ?: return null, f.getOrNull(2)?.toLongOrNull() ?: return null,
+            f.getOrNull(3)?.ifEmpty { null }, f.getOrNull(4)?.toIntOrNull() ?: 0)
+    }
 
     /**
      * 0.17: the alarm [alarmId] (its prayer date [date]; [alarmText]: a tried alarm) rings again in [minutes]; a note
-     * says until when ([byCall]: 0.35, put off because of a call, and the note says so).
+     * says until when ([byCall]: 0.35, put off because of a call, and the note says so). [count]: the snoozes of that
+     * ring so far, this one included (a call's put-off passes on the count it had).
      */
-    internal fun snoozeAlarm(context: Context, slot: Int, alarmId: Int, date: String, minutes: Int, title: String, alarmText: String?, byCall: Boolean = false) {
+    internal fun snoozeAlarm(context: Context, slot: Int, alarmId: Int, date: String, minutes: Int, title: String, alarmText: String?, byCall: Boolean = false,
+                             count: Int = 0) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val at = AlertClock.nowMs() + minutes * 60_000L
         // (0.18: kept, so a restart of the phone during the snooze arms it again; 0.35: kept before it is armed, so the
         // ring that comes finds it and claims it ([claimSnooze]).)
         synchronized(snoozeNotes) {
-            snoozes(context).edit().putString(slot.toString(), listOf(alarmId, date, at, alarmText ?: "").joinToString("|")).apply()
-            armSnooze(context, am, slot, alarmId, date, at, alarmText)
+            snoozes(context).edit().putString(slot.toString(), listOf(alarmId, date, at, alarmText ?: "", count).joinToString("|")).apply()
+            armSnooze(context, am, slot, alarmId, date, at, alarmText, count)
+            publishSnoozed(context)
         }
         alertScope.launch {
             // (0.32 bug hunt: through configFor, as every other path, so a snooze before the first unlock after a
@@ -245,18 +264,19 @@ object AlertScheduler {
             // posted: a snooze cancelled meanwhile leaves no "Snoozed until … / Dismiss" note behind, which nothing would
             // ever take away.)
             synchronized(snoozeNotes) {
-                if (snoozes(context).getString(slot.toString(), null)?.split('|')?.getOrNull(2)?.toLongOrNull() != at) return@launch
+                if (kept(snoozes(context).getString(slot.toString(), null))?.at != at) return@launch
                 AlertNotifications.postSnoozed(context, slot, title, text.string(if (byCall) R.string.noor_alarm_call_snoozed else R.string.noor_alarm_snoozed,
                     text.time(Instant.ofEpochMilli(at))), Instant.ofEpochMilli(at), text.string(R.string.noor_alarm_dismiss))
             }
         }
     }
 
-    private fun armSnooze(context: Context, am: AlarmManager, slot: Int, alarmId: Int, date: String, at: Long, alarmText: String?) {
+    private fun armSnooze(context: Context, am: AlarmManager, slot: Int, alarmId: Int, date: String, at: Long, alarmText: String?, count: Int) {
         val pi = snoozePending(context, slot, PendingIntent.FLAG_UPDATE_CURRENT) { i ->
-            i.putExtra(EXTRA_ALARM, alarmId).putExtra(EXTRA_DATE, date).putExtra(EXTRA_AT, at)
+            i.putExtra(EXTRA_ALARM, alarmId).putExtra(EXTRA_DATE, date).putExtra(EXTRA_AT, at).putExtra(EXTRA_SNOOZE_COUNT, count)
             if (alarmText != null) i.putExtra(EXTRA_ALARM_TEXT, alarmText)
         } ?: return
+        // (The same kind of alarm as the alarm's own ring: an alarm-clock alarm where exact alarms are allowed.)
         arm(context, am, at, pi, canScheduleExact(context))
     }
 
@@ -271,8 +291,30 @@ object AlertScheduler {
     }
     @Volatile private var movedSnoozes = false
 
+    /**
+     * (15 December 2026) The saved alarms snoozed now, by id: when each rings again (ms). For the alarms' list, which shows
+     * "Snoozed" on the card with Dismiss, as the snoozed notification has. (Not a tried alarm's.)
+     */
+    fun snoozed(context: Context): kotlinx.coroutines.flow.StateFlow<Map<Int, Long>> {
+        if (!snoozedLoaded) synchronized(snoozeNotes) { if (!snoozedLoaded) { publishSnoozed(context); snoozedLoaded = true } }
+        return snoozedNow
+    }
+    private val snoozedNow = kotlinx.coroutines.flow.MutableStateFlow<Map<Int, Long>>(emptyMap())
+    @Volatile private var snoozedLoaded = false
+
+    /** (Under [snoozeNotes]) [snoozed] as the kept snoozes say now. */
+    private fun publishSnoozed(context: Context) {
+        snoozedNow.value = runCatching {
+            snoozes(context).all.mapNotNull { (k, v) -> val slot = k.toIntOrNull()?.takeIf { it in 1..PrayerAlarm.MAX } ?: return@mapNotNull null
+                kept(v as? String)?.let { slot to it.at } }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
     /** 0.18: a snooze has rung (or was cancelled): forget it. */
-    internal fun snoozeDone(context: Context, slot: Int) { snoozes(context).edit().remove(slot.toString()).apply() }
+    internal fun snoozeDone(context: Context, slot: Int) {
+        snoozes(context).edit().remove(slot.toString()).apply()
+        synchronized(snoozeNotes) { publishSnoozed(context) }
+    }
 
     /**
      * (0.35 bug hunt) A snooze being delivered ([slot], due [at]) is claimed at once, as the alarms' own rings are
@@ -282,8 +324,7 @@ object AlertScheduler {
      * moment ([rearmSnoozes]) armed it again, Android delivered it at once, and the alarm began a second time.
      */
     internal fun claimSnooze(context: Context, slot: Int, at: Long): Boolean = synchronized(snoozeNotes) {
-        val kept = snoozes(context).getString(slot.toString(), null)?.split('|', limit = 4)?.getOrNull(2)?.toLongOrNull()
-        if (kept != at) return false
+        if (kept(snoozes(context).getString(slot.toString(), null))?.at != at) return false
         snoozeDone(context, slot)
         true
     }
@@ -291,7 +332,8 @@ object AlertScheduler {
     /**
      * 0.18: the snoozes still to come, armed again (after a restart, alarms set before it are gone). (0.35 bug hunt: one
      * at a time with a snooze made, claimed or cancelled, each entry read again under the lock: an entry claimed or
-     * cancelled meanwhile is not armed again.)
+     * cancelled meanwhile is not armed again.) (15 December 2026: with their count, so a restart does not give a ring
+     * its repeats back.)
      */
     private fun rearmSnoozes(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
@@ -299,14 +341,14 @@ object AlertScheduler {
         synchronized(snoozeNotes) {
             val store = snoozes(context)
             for (key in store.all.keys) {
-                val f = store.getString(key, null)?.split('|', limit = 4) ?: continue
                 val slot = key.toIntOrNull() ?: continue
-                val at = f.getOrNull(2)?.toLongOrNull() ?: continue
+                val k = kept(store.getString(key, null)) ?: continue
                 // (0.36: armed again up to [AlarmPlanner.MISSED_LIMIT] late, not ten minutes: delivered, it says it was
                 // missed rather than vanishing; older than that it is forgotten, as before.)
-                if (at + AlarmPlanner.MISSED_LIMIT.toMillis() < now) { snoozeDone(context, slot); continue }
-                armSnooze(context, am, slot, f[0].toIntOrNull() ?: continue, f[1], at, f.getOrNull(3)?.ifEmpty { null })
+                if (k.at + AlarmPlanner.MISSED_LIMIT.toMillis() < now) { snoozeDone(context, slot); continue }
+                armSnooze(context, am, slot, k.alarmId, k.date, k.at, k.alarmText, k.count)
             }
+            publishSnoozed(context)
         }
     }
 

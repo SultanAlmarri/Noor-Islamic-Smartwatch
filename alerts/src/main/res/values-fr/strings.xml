@@ -70,10 +70,8 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Alarmes à venir</string>
-    <string name="noor_channel_upcoming_desc">Un avis discret une demi-heure avant que chacune de vos alarmes sonne, avec la possibilité de la passer aujourd’hui.</string>
-    <string name="noor_upcoming_title">Alarme à %1$s</string>
-    <string name="noor_upcoming_skip">Passer aujourd’hui</string>
-    <string name="noor_upcoming_keep">Garder</string>
+    <string name="noor_channel_upcoming_desc">Un avis discret une demi-heure avant que chacune de vos alarmes sonne, avec la possibilité de l’ignorer.</string>
+    <string name="noor_upcoming_alarm">Alarme à venir</string>
     <string name="noor_upcoming_skipped_title">Passée</string>
     <string name="noor_upcoming_skipped">Votre alarme de %1$s ne sonnera pas aujourd’hui</string>
     <string name="noor_upcoming_undo">Annuler</string>

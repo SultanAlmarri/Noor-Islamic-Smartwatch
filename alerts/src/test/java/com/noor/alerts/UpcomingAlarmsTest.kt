@@ -24,7 +24,9 @@ import java.time.Duration
 import java.time.LocalDate
 
 /**
- * (0.37) An alarm's notice 30 minutes before it rings, with Skip today and Keep ([UpcomingAlarms]), on a simulated phone
+ * (0.37) An alarm's notice 30 minutes before it rings ([UpcomingAlarms]); since 15 December 2026 Samsung's "Upcoming
+ * alarm" with Dismiss (until then "Alarm at 5:00 AM" with Skip today and Keep, and a "Skipped" notice with Undo, whose
+ * buttons on a notice posted before the update still work: [legacy]), on a simulated phone
  * ([SimPhone]: the real scheduler, receiver and dispatcher; Robolectric's AlarmManager and NotificationManager). Days in
  * March 2027 in Dubai with the times from a table (Fajr 05:30, Asr 15:30), as AlarmSkipAndCallTest; London's calculated
  * times across its changes of the clocks.
@@ -71,10 +73,19 @@ class UpcomingAlarmsTest {
     private fun skipDate(phone: SimPhone, id: Int) = phone.app.config!!.alerts!!.alarms.single { it.id == id }.skipDate
     private fun history(phone: SimPhone) = AlertLog.all(phone.app).filter { it.outcome == AlertOutcome.ALARM_SKIPPED || it.outcome == AlertOutcome.ALARM_SKIP_UNDONE }
 
+    /**
+     * (15 December 2026) A button of a notice posted before the update ([UpcomingAlarms.ACTION_UNDO] on "Skipped",
+     * [UpcomingAlarms.ACTION_KEEP] on the notice), pressed now: its intent as 0.37 made it.
+     */
+    private fun legacy(phone: SimPhone, action: String, id: Int, day: Int, ringMs: Long) = phone.deliver(Intent(app, AlertReceiver::class.java).setAction(action)
+        .putExtra(AlertScheduler.EXTRA_ALARM, id).putExtra(AlertScheduler.EXTRA_DATE, day0.plusDays(day.toLong()).toString()).putExtra(AlertScheduler.EXTRA_AT, ringMs))
+
     /** [x], which must be there. */
     private fun <T> need(message: String, x: T?): T { assertNotNull(message, x); return x!! }
 
-    @Test fun exactlyThirtyMinutesBeforeQuietWithSkipAndKeepAndGoneWhenItRings() {
+    @Test fun exactlyThirtyMinutesBeforeQuietWithDismissAndGoneWhenItRings() {
+        // (One constant says how long before: Samsung's own pages do not say, Galaxy users on One UI 7 see 30 minutes.)
+        assertEquals(Duration.ofMinutes(30), AlarmPlanner.HEADS_UP)
         val phone = SimPhone(at(0, 3, 0))
         phone.keepNotifications = true
         phone.app.config = config(fajr)
@@ -87,9 +98,9 @@ class UpcomingAlarmsTest {
         phone.run(at(0, 4, 30))
         val n = need("posted at 04:30", notice(1))
         assertEquals(listOf(at(0, 4, 30)), phone.notes.filter { it.id == n.id }.map { it.nowMs }.distinct())
-        assertEquals("Alarm at 5:00 AM", n.title)
-        assertEquals("Wake up · 30 minutes before Fajr", n.text)
-        assertEquals(listOf("Skip today", "Keep"), n.buttons)
+        assertEquals("Upcoming alarm", n.title)
+        assertEquals("5:00 AM · Wake up · 30 minutes before Fajr", n.text)
+        assertEquals(listOf("Dismiss"), n.buttons)
         // Its own quiet category, never the Adhan's or the alarms': no sound, no vibration, no full screen, no heads-up.
         assertEquals(AlertNotifications.CHANNEL_UPCOMING, n.notification.channelId)
         val ch = nm.getNotificationChannel(AlertNotifications.CHANNEL_UPCOMING)
@@ -103,7 +114,7 @@ class UpcomingAlarmsTest {
         // Swiping it away changes nothing (no delete action); a tap opens the alarms' list.
         assertNull(n.notification.deleteIntent)
         assertEquals("com.noor.test.ALARMS", shadowOf(n.notification.contentIntent).savedIntent.action)
-        // It goes by itself when the ring comes; Skip today wants the phone unlocked.
+        // It goes by itself when the ring comes; Dismiss wants the phone unlocked.
         assertEquals(30 * minute, n.notification.timeoutAfter)
         assertTrue(n.notification.actions[0].isAuthenticationRequired)
         // The alarm rings at 05:00 and its notice goes with it; tomorrow's is armed.
@@ -135,34 +146,32 @@ class UpcomingAlarmsTest {
         assertTrue(p2.notes.none { it.channel == AlertNotifications.CHANNEL_UPCOMING })
     }
 
-    @Test fun skipTodaySkipsThatRingOnlyAndSaysSoAndTheHistoryHasIt() {
+    /** Dismiss skips that one ring: the alarm stays on, and rings again on its next day; the notice goes, as Samsung's. */
+    @Test fun dismissSkipsThatRingOnlyAndTheHistoryHasIt() {
         val phone = SimPhone(at(0, 4, 0))
         phone.keepNotifications = true
         phone.app.config = config(fajr)
         phone.arm()
         phone.run(at(0, 4, 30))
         phone.nowMs = at(0, 4, 35)
-        press(phone, 1, "Skip today")
+        press(phone, 1, "Dismiss")
         assertEquals(day0, skipDate(phone, 1))
+        assertTrue("still on", phone.app.config!!.alerts!!.alarms.single().enabled)
         // Today's ring and its notice are no longer armed; tomorrow's are.
         assertEquals(at(1, 5, 0), phone.armedForAlarm(1))
         assertEquals(at(1, 4, 30), noticeArmed(phone, 1))
-        val n = need("Skipped in its place", notice(1))
-        assertEquals("Skipped", n.title)
-        assertEquals("Your 5:00 AM alarm won’t ring today", n.text)
-        assertEquals(listOf("Undo"), n.buttons)
-        assertEquals(AlertNotifications.CHANNEL_UPCOMING, n.notification.channelId)
+        assertNull("the notice goes, nothing in its place", notice(1))
         val h = history(phone).single()
         assertEquals(AlertOutcome.ALARM_SKIPPED, h.outcome)
         assertEquals("Wake up", h.alarm)
         assertEquals(Prayer.FAJR, h.prayer)
         assertEquals(at(0, 5, 0), h.dueAtMs)
         assertEquals(at(0, 4, 35), h.firedAtMs)
-        assertTrue(h.detail!!, h.detail!!.contains("notice"))
+        assertTrue(h.detail!!, h.detail!!.contains("notification"))
         assertTrue(h.exactAlarms)
-        // A re-arming meanwhile (the app opened) leaves the Skipped note as it is, and posts nothing again.
+        // A re-arming meanwhile (the app opened) posts nothing again.
         phone.arm()
-        assertEquals("Skipped", notice(1)?.title)
+        assertNull(notice(1))
         // Nothing rings today; tomorrow it rings by itself, with its notice at 04:30.
         phone.keepNotifications = false
         phone.notes.clear(); nm.cancelAll()
@@ -174,6 +183,7 @@ class UpcomingAlarmsTest {
         assertEquals(1, history(phone).size)
     }
 
+    /** The Undo of a "Skipped" notice posted before the update still brings the ring and its notice back until its time. */
     @Test fun undoBringsTheRingAndTheNoticeBackUntilItsTime() {
         val phone = SimPhone(at(0, 4, 0))
         phone.keepNotifications = true
@@ -181,23 +191,23 @@ class UpcomingAlarmsTest {
         phone.arm()
         phone.run(at(0, 4, 30))
         phone.nowMs = at(0, 4, 35)
-        press(phone, 1, "Skip today")
+        press(phone, 1, "Dismiss")
         phone.nowMs = at(0, 4, 40)
-        press(phone, 1, "Undo")
+        legacy(phone, UpcomingAlarms.ACTION_UNDO, 1, 0, at(0, 5, 0))
         assertNull(skipDate(phone, 1))
         assertEquals(at(0, 5, 0), phone.armedForAlarm(1))
         val n = need("the notice back", notice(1))
-        assertEquals("Alarm at 5:00 AM", n.title)
-        assertEquals(listOf("Skip today", "Keep"), n.buttons)
+        assertEquals("Upcoming alarm", n.title)
+        assertEquals(listOf("Dismiss"), n.buttons)
         assertEquals(AlertOutcome.ALARM_SKIP_UNDONE, history(phone).single().outcome)
         phone.run(at(0, 5, 1))
         assertEquals(listOf(at(0, 5, 0)), rings(phone, 1))
         // Skipped again tomorrow, then Undo after the ring's time: too late, nothing changes, nothing rings.
         phone.run(at(1, 4, 30))
         phone.nowMs = at(1, 4, 50)
-        press(phone, 1, "Skip today")
+        press(phone, 1, "Dismiss")
         phone.nowMs = at(1, 5, 2)
-        press(phone, 1, "Undo")
+        legacy(phone, UpcomingAlarms.ACTION_UNDO, 1, 1, at(1, 5, 0))
         assertEquals(day0.plusDays(1), skipDate(phone, 1))
         assertNull(notice(1))
         phone.run(at(1, 6, 0))
@@ -205,6 +215,7 @@ class UpcomingAlarmsTest {
         assertEquals(listOf(AlertOutcome.ALARM_SKIPPED, AlertOutcome.ALARM_SKIP_UNDONE), history(phone).map { it.outcome })
     }
 
+    /** Keep (on a notice posted before the update) and swiping change nothing, and the notice does not come back. */
     @Test fun keepAndSwipingChangeNothingAndTheNoticeDoesNotComeBack() {
         val phone = SimPhone(at(0, 4, 0))
         phone.keepNotifications = true
@@ -212,7 +223,8 @@ class UpcomingAlarmsTest {
         phone.arm()
         phone.run(at(0, 4, 30))
         phone.nowMs = at(0, 4, 31)
-        press(phone, 1, "Keep")
+        nm.cancel(AlertNotifications.upcomingId(1))
+        legacy(phone, UpcomingAlarms.ACTION_KEEP, 1, 0, at(0, 5, 0))
         assertNull(notice(1))
         assertNull(skipDate(phone, 1))
         assertEquals(at(0, 5, 0), phone.armedForAlarm(1))
@@ -242,12 +254,12 @@ class UpcomingAlarmsTest {
         assertNull(notice(1))
         assertEquals(at(0, 4, 40), noticeArmed(phone, 1))
         phone.run(at(0, 4, 40))
-        assertEquals("Alarm at 5:10 AM", notice(1)?.title)
+        assertEquals("5:10 AM · Wake up · 20 minutes before Fajr", notice(1)?.text)
         // Edited to 40 minutes before (04:50), five minutes from now: its notice at once.
         phone.nowMs = at(0, 4, 45)
         phone.app.config = config(fajr.copy(minutes = 40))
         phone.arm()
-        assertEquals("Alarm at 4:50 AM", notice(1)?.title)
+        assertEquals("4:50 AM · Wake up · 40 minutes before Fajr", notice(1)?.text)
         // Turned off: gone, and nothing armed. Turned on again three minutes before: at once.
         phone.nowMs = at(0, 4, 46)
         phone.app.config = config(fajr.copy(minutes = 40, enabled = false))
@@ -256,7 +268,7 @@ class UpcomingAlarmsTest {
         phone.nowMs = at(0, 4, 47)
         phone.app.config = config(fajr.copy(minutes = 40))
         phone.arm()
-        assertEquals("Alarm at 4:50 AM", notice(1)?.title)
+        assertEquals("4:50 AM · Wake up · 40 minutes before Fajr", notice(1)?.text)
         // Deleted: gone.
         phone.nowMs = at(0, 4, 48)
         phone.app.config = config()
@@ -266,7 +278,7 @@ class UpcomingAlarmsTest {
         assertTrue(rings(phone, 1).isEmpty())
     }
 
-    /** Skipped, then edited or turned off: the Skipped note goes; the history stays true of what happened. */
+    /** Dismissed, then edited or turned off: the history stays true of what happened. */
     @Test fun aSkipEndedByAnEditOrTurnedOffIsToldTruly() {
         val phone = SimPhone(at(0, 4, 0))
         phone.keepNotifications = true
@@ -274,16 +286,16 @@ class UpcomingAlarmsTest {
         phone.arm()
         phone.run(at(0, 4, 30))
         phone.nowMs = at(0, 4, 31)
-        press(phone, 1, "Skip today")
+        press(phone, 1, "Dismiss")
         // Saved from the editor (as the app does: its skip ends): the ring is back, so the history says the skip was undone.
         phone.nowMs = at(0, 4, 33)
         phone.app.config = config(fajr.copy(label = "Get up"))
         phone.arm()
         assertEquals(AlertOutcome.ALARM_SKIP_UNDONE, history(phone).single().outcome)
-        assertEquals("Alarm at 5:00 AM", notice(1)?.title)
-        // Skipped again, then turned off: it does not ring, so the line stays a skip, with why.
+        assertEquals("5:00 AM · Get up · 30 minutes before Fajr", notice(1)?.text)
+        // Dismissed again, then turned off: it does not ring, so the line stays a skip, with why.
         phone.nowMs = at(0, 4, 34)
-        press(phone, 1, "Skip today")
+        press(phone, 1, "Dismiss")
         phone.nowMs = at(0, 4, 36)
         phone.app.config = config(fajr.copy(label = "Get up", enabled = false))
         phone.arm()
@@ -315,7 +327,7 @@ class UpcomingAlarmsTest {
         assertEquals(at(2, 4, 45), noticeArmed(phone, 3))
         phone.run(at(2, 4, 45))
         phone.nowMs = at(2, 4, 50)
-        press(phone, 3, "Skip today")
+        press(phone, 3, "Dismiss")
         assertEquals(at(9, 5, 15), phone.armedForAlarm(3))
         assertEquals(at(9, 4, 45), noticeArmed(phone, 3))
         phone.keepNotifications = false
@@ -350,29 +362,30 @@ class UpcomingAlarmsTest {
         phone.restart(Intent.ACTION_LOCKED_BOOT_COMPLETED, unlocked = false)
         assertEquals(at(0, 4, 30), noticeArmed(phone, 1))
         phone.run(at(0, 4, 30))
-        assertEquals("Alarm at 5:00 AM", notice(1)?.title)
+        assertEquals("Upcoming alarm", notice(1)?.title)
         // Restarted at 04:40 (a restart empties the shade): the notice is back, once.
         phone.nowMs = at(0, 4, 40)
         nm.cancelAll()
         boot(3)
         phone.restart()
-        assertEquals("Alarm at 5:00 AM", notice(1)?.title)
+        assertEquals("Upcoming alarm", notice(1)?.title)
         phone.arm()
         assertEquals(1, nm.activeNotifications.count { it.id == AlertNotifications.upcomingId(1) })
-        // Put away with Keep, it does not come back after a restart.
-        press(phone, 1, "Keep")
+        // Put away with Keep (a notice from before the update), it does not come back after a restart.
+        nm.cancel(AlertNotifications.upcomingId(1))
+        legacy(phone, UpcomingAlarms.ACTION_KEEP, 1, 0, at(0, 5, 0))
         nm.cancelAll(); boot(4)
         phone.restart()
         assertNull(notice(1))
         phone.run(at(0, 5, 0))
         assertEquals(listOf(at(0, 5, 0)), rings(phone, 1))
-        // Skipped, then a restart: the Skipped note comes back, the ring stays skipped.
+        // Dismissed, then a restart: nothing comes back to the shade, and the ring stays skipped.
         phone.run(at(1, 4, 30))
         phone.nowMs = at(1, 4, 31)
-        press(phone, 1, "Skip today")
+        press(phone, 1, "Dismiss")
         nm.cancelAll(); boot(5)
         phone.restart()
-        assertEquals("Skipped", notice(1)?.title)
+        assertNull(notice(1))
         phone.run(at(1, 6, 0))
         assertEquals(listOf(at(0, 5, 0)), rings(phone, 1))
     }
@@ -386,7 +399,7 @@ class UpcomingAlarmsTest {
         // The clock set forward to 04:45: the notice at once (its own alarm, now past, is not needed).
         phone.nowMs = at(0, 4, 45)
         phone.system(Intent.ACTION_TIME_CHANGED)
-        assertEquals("Alarm at 5:00 AM", notice(1)?.title)
+        assertEquals("5:00 AM · Wake up · 30 minutes before Fajr", notice(1)?.text)
         assertNull(noticeArmed(phone, 1))
         phone.run(at(0, 5, 0))
         // The traveller lands in London (place and zone change): the notice follows London's Fajr, half an hour before.
@@ -430,7 +443,7 @@ class UpcomingAlarmsTest {
         p2.keepNotifications = true
         p2.app.config = config(fajr)
         p2.arm()
-        press(p2, 1, "Skip today")
+        press(p2, 1, "Dismiss")
         assertFalse(history(p2).single().exactAlarms)
     }
 
@@ -440,15 +453,15 @@ class UpcomingAlarmsTest {
         phone.app.config = config(fajr)
         phone.app.canWrite = false
         phone.arm()
-        press(phone, 1, "Skip today")
+        press(phone, 1, "Dismiss")
         assertNull(skipDate(phone, 1))
-        assertEquals("Alarm at 5:00 AM", notice(1)?.title)
+        assertEquals("Upcoming alarm", notice(1)?.title)
         assertEquals(at(0, 5, 0), phone.armedForAlarm(1))
         assertTrue(history(phone).isEmpty())
         // Pressed on a notice whose alarm was deleted meanwhile: it only goes.
         phone.app.canWrite = true
         phone.app.config = config()
-        press(phone, 1, "Skip today")
+        press(phone, 1, "Dismiss")
         assertNull(notice(1))
     }
 
@@ -458,25 +471,24 @@ class UpcomingAlarmsTest {
         phone.app.config = config(fajr.copy(label = "")).copy(language = "ar", arabicDigits = true)
         phone.arm()
         val n = notice(1)!!
-        assertEquals("منبه الساعة ٥:٠٠ ص", n.title)
-        assertTrue(n.text!!, n.text!!.contains("الفجر") && n.text!!.contains("٣٠"))
-        assertEquals(listOf("تخطّي اليوم", "إبقاء"), n.buttons)
-        press(phone, 1, "تخطّي اليوم")
-        val s = notice(1)!!
-        assertEquals("تم التخطّي", s.title)
-        assertEquals("لن يرنّ منبه الساعة ٥:٠٠ ص اليوم", s.text)
-        assertEquals(listOf("تراجع"), s.buttons)
-        for (t in listOf(n.title, n.text, s.title, s.text) + n.buttons + s.buttons) assertFalse(t, Regex("[A-Za-z0-9]").containsMatchIn(t!!))
+        assertEquals("منبه قادم", n.title)
+        assertTrue(n.text!!, n.text!!.startsWith("٥:٠٠ ص") && n.text!!.contains("الفجر") && n.text!!.contains("٣٠"))
+        assertEquals(listOf("إلغاء"), n.buttons)
+        for (t in listOf(n.title, n.text) + n.buttons) assertFalse(t, Regex("[A-Za-z0-9,]").containsMatchIn(t!!))
+        press(phone, 1, "إلغاء")
+        assertNull(notice(1))
+        assertEquals(day0, skipDate(phone, 1))
         // English with a 24-hour clock; and another of the eleven (Turkish).
         val p2 = SimPhone(at(1, 4, 40))
         p2.keepNotifications = true
         p2.app.config = config(fajr).copy(use24h = true)
         p2.arm()
-        assertEquals("Alarm at 05:00", notice(1)?.title)
+        assertTrue(notice(1)!!.text!!, notice(1)!!.text!!.startsWith("05:00 · Wake up"))
         p2.app.config = config(fajr.copy(minutes = 25)).copy(language = "tr", use24h = true)
         p2.arm()
-        assertEquals("05:05 alarmı", notice(1)?.title)
-        assertEquals(listOf("Bugün atla", "Kalsın"), notice(1)?.buttons)
+        assertEquals("Yaklaşan alarm", notice(1)?.title)
+        assertTrue(notice(1)!!.text!!, notice(1)!!.text!!.startsWith("05:05 · "))
+        assertEquals(listOf("Kapat"), notice(1)?.buttons)
     }
 
     /** The watch does not ring the alarms, so it arms no notice and shows none. */

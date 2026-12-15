@@ -167,6 +167,48 @@ it cancels the alarm's snooze. Turning the alarm off or on, or saving it from th
 than two days gone is cleared when another is set. The card shows "Skip"; skipped, it is a little dimmed and says
 "Skipped today · Rings again Thu 4:27 AM" with Undo (`AlarmCard`, `Rings.skipped`; since 0.37 "tomorrow" or "today" when it is).
 
+### Snooze as Samsung's Clock has it (15 December 2026)
+
+The owner: "Implement the same thing as the Samsung Clock app [for snoozing an alarm] ... Implement it the same way
+that Samsung does." What Samsung's own pages say, with sources, and what they do not: `reports/snooze-1215/SAMSUNG.md`
+(outside the repository).
+
+- **Per alarm, Interval and Repeat** (`PrayerAlarm.snoozeMinutes`, `snoozeRepeat`). Interval 5, 10, 15 or 30 minutes
+  (`SNOOZE_CHOICES`), or Custom, any of 1 to 60 (`MAX_SNOOZE`); 0 is Snooze off. Repeat 3 times, 5 times or Forever
+  (`REPEAT_CHOICES`, `SNOOZE_FOREVER` = 0). A new alarm has Samsung's default, 5 minutes and 3 times. Until then the
+  choices were 5, 10 or 15 and a new alarm had 10, with no limit.
+- **Migration.** The repeat is the 15th field of an alarm's entry. It is written only when it is not 3, after the
+  skipped date or an empty field, so an alarm with 3 encodes exactly as before, and every alarm saved before reads as 3.
+  The interval and the on/off switch stay as the user had them (`SnoozeRepeatTest`).
+- **The count.** Each snooze of a ring carries how many times it has been snoozed: on its alarm
+  (`EXTRA_SNOOZE_COUNT`), in the snooze kept for a restart (`noor_snoozes`: `alarmId|date|at|alarmText|count`; an
+  entry from before reads 0), and in the ring's `PlayRequest.snoozeCount`. A restart or an app update re-arms the
+  snooze with its count. A call's 5-minute put-off passes the count on unchanged.
+- **The last ring has no Snooze.** `PrayerAlarm.canSnooze(snoozed)` is the one place that decides. With 3 the alarm
+  rings, then up to three snoozed rings, and the third of those has no Snooze. The dispatcher then sends
+  `snoozeMinutes` 0 and no label, so the ringing screen, its notification and the volume keys all offer Stop only (no
+  change to the ringing screen's code). Samsung's pages say only that the alarm stops snoozing at its count, so this is
+  behind one switch, `PrayerAlarm.LAST_RING_HAS_NO_SNOOZE`. Turned off, Snooze stays on every ring and the count limits
+  only the snoozes an alarm makes by itself.
+- **Left ringing, it snoozes by itself** while its repeats last (Samsung: "if you miss the alarm while snooze is on, it
+  keeps sounding up to the set count"; `PrayerAlarm.snoozesByItself`, `PlayRequest.snoozeByItself`,
+  `AdhanService.ended`). It rings for its 10 minutes (`RING_SECONDS`; a Galaxy user reports one minute on Samsung, which
+  is UNCONFIRMED), then is snoozed with its interval, counted. On its last ring it stops and stays in the shade, as before.
+- **The snoozed notification** (`AlertNotifications.snoozedNote`): the alarm's name; "Snoozed until 6:05 AM", the time
+  it rings again (Samsung before One UI 8.5); a countdown to it where a notification's time stands (One UI 8.5's live
+  countdown); and **Dismiss**. It can be swiped away, as Samsung's can (Samsung Japan: once it is gone, the alarm is
+  turned off in Clock); the snooze still rings. Until then it was ongoing.
+- **The list.** A snoozed alarm's card says "Snoozed · Rings again today 6:05 AM" with **Dismiss**
+  (`AlarmScreen.SnoozedStrip`, `AlertScheduler.snoozed`, a StateFlow kept by every snooze made, claimed or cancelled).
+  Samsung's own list is not documented (UNCONFIRMED); the line makes a snooze whose notification was swiped away still
+  easy to stop.
+- **The editor.** Snooze is a page of its own, as Samsung's: its switch at the top, then Interval (5, 10, 15, 30 minutes,
+  Custom on a wheel of 1 to 60) and Repeat (3 times, 5 times, Forever). A choice made while it is off turns it on. The
+  row says "5 minutes, 3 times".
+- Not done: Samsung's ± on the ringing screen to change the snooze length while it rings (the ringing screen is
+  another branch's work).
+- Debug hook: `com.noor.smartwatch.debug.ALARM` takes `--ei snooze 1 --ei repeat 3` (repeat 0 is Forever).
+
 0.35 bug hunt, the alarms' failures: a snooze is claimed as it is delivered (`AlertScheduler.claimSnooze`, as
 `AlertStore.claimAlarm` claims a ring): one dismissed, replaced or delivered twice does not ring, and `rearmSnoozes`
 works under the same lock. A call no longer drops an alarm: one due during a call, or ringing when a call comes, is put
@@ -181,11 +223,15 @@ stops for its latest start only (`stopSelf(startId)`), and a sound that takes an
 and heads-up come back). A tried alarm's notes use slot 0. A periodic job (`AlertsSafetyWorker`, every 12 h) re-arms
 everything, should Android have removed the exact alarms when "Alarms & reminders" was turned off.
 
-## An alarm's notice before it rings (0.37, 11 December 2026)
+## An alarm's notice before it rings (0.37, 11 December 2026; Samsung's since 15 December 2026)
 
 The owner: "Whenever a user has an active alarm scheduled, the app must automatically send a notification exactly 30
 minutes before the alarm is scheduled to ring. And it would give the user the option to skip the alarm for today or
-not." (`alerts/.../UpcomingAlarms.kt`; the times in `AlarmPlanner.HEADS_UP`, `headsUp`, `ringOf`.)
+not." (`alerts/.../UpcomingAlarms.kt`; the times in `AlarmPlanner.HEADS_UP`, `headsUp`, `ringOf`.) Then, on 15 December
+2026: "even for the notification that asks you if you want to dismiss the upcoming alarm. Implement it the same way that
+Samsung does." Samsung Clock's "Upcoming alarms" notification has Dismiss, which turns off that one ring. Its lead
+time is not on any Samsung page: Galaxy users on One UI 7 and the S25 report 30 minutes, others an hour or a few minutes
+(`reports/snooze-1215/SAMSUNG.md`). So it stays 30 minutes, one constant, `AlarmPlanner.HEADS_UP`.
 
 - **Which rings.** The next ring of every alarm that is on, as `AlertScheduler` arms it (the same plan: a skipped ring is
   passed over, a ring due and not yet delivered is kept), on the device that rings the alarms (the phone). Every alarm
@@ -202,26 +248,30 @@ not." (`alerts/.../UpcomingAlarms.kt`; the times in `AlarmPlanner.HEADS_UP`, `he
   forward, as the reminders' (it can then come up to about 9 minutes late, still before the ring; the re-arming says so
   in the log, and a skip made then is recorded with exact alarms off, as the history shows for alarms).
 - **The notice.** Its own category, `noor_upcoming` ("Upcoming alarms"): default importance, no sound, no vibration, no
-  heads-up, no full screen, category "reminder", local to the phone. "Alarm at 5:30 AM", under it the alarm's name
-  ("Wake up · 30 minutes before Fajr"), in the language, digits and 12/24-hour clock chosen in Minhad. Buttons **Skip
-  today** (the phone must be unlocked: `setAuthenticationRequired`, because the skip is written to the app's settings,
-  which cannot be read before the first unlock, and nobody should skip an alarm from a locked phone in a pocket) and
-  **Keep**. A tap opens the Alarms tab. It goes by itself at the ring's time, when the alarm rings, and when the ring it
+  heads-up, no full screen, category "reminder", local to the phone. Since 15 December 2026 "Upcoming alarm", under it
+  the time and the alarm's name ("5:30 AM · Wake up · 30 minutes before Fajr"), in the language, digits and 12/24-hour
+  clock chosen in Minhad. One button, **Dismiss** (the phone must be unlocked: `setAuthenticationRequired`, because the
+  skip is written to the app's settings, which cannot be read before the first unlock, and nobody should skip an alarm
+  from a locked phone in a pocket). Until then "Alarm at 5:30 AM" with Skip today and Keep. The notice's wording and
+  its button's label are not on any Samsung page; they follow the category's name and the snoozed notification's
+  Dismiss. A tap opens the Alarms tab. It goes by itself at the ring's time, when the alarm rings, and when the ring it
   names is no longer the alarm's next ring (edited, turned off, deleted, skipped in the list, moved). Swiping it away
   changes nothing, and it does not come back for that ring.
-- **Skip today** writes `PrayerAlarm.skipDate` for that ring's prayer date (`AlertHost.setAlarmSkip`; on the phone the
+- **Dismiss** (until 15 December 2026 "Skip today") writes `PrayerAlarm.skipDate` for that ring's prayer date (`AlertHost.setAlarmSkip`; on the phone the
   same transaction as the list's own Skip), cancels a snooze of the alarm, and re-arms, all while no other re-arming runs
-  (`AlertScheduler.exclusive`): the ring's alarm and its notice go, the next ring and its notice are armed. The notice
-  becomes "Skipped" · "Your 5:30 AM alarm won't ring today" with **Undo**; Undo, while the ring is still to come, lifts the
-  skip (only if the skip is still that one) and puts the notice with Skip today back; after the ring's time it only
-  takes the note away. **Keep** takes the notice away; it is not shown again for that ring, even after a restart.
+  (`AlertScheduler.exclusive`): the ring's alarm and its notice go, the next ring and its notice are armed. Only that
+  ring: the alarm stays on, and a repeating alarm rings on its next day. The notice goes, with nothing in its place, as
+  Samsung's does; the alarm's card in the list says "Skipped today" with Undo. (0.37 put "Skipped" · "Your 5:30 AM alarm
+  won't ring today" with **Undo** in its place, and had **Keep**. Neither is posted now. Their buttons on a notice posted
+  before the update still work: Undo, while the ring is still to come, lifts the skip; Keep puts the notice away for
+  good.)
 - **The list** shows the skipped ring as it has since 0.35 (with Undo): the notice writes the same skip. Since 0.37 it
   names the next ring as an alarm clock does: "Skipped today · Rings again tomorrow 4:27 AM" (or "today"), and the
   weekday only two days or more ahead ("Rings again Thu 4:27 AM"). Until then always the weekday, so a daily alarm
   skipped on a Monday said "Tuesday" (`ringsAgain` in `AlarmScreen.kt`, `AlarmRingsAgainTest`, which also checks the
   ring named is the very next one).
 - **One-time alarms.** Minhad has none: every alarm rings on the days of the week chosen, at least one (the editor allows
-  no fewer). Skip today is therefore always "this ring only"; the alarm rings on its next day by itself. The nearest
+  no fewer). Dismiss is therefore always "this ring only"; the alarm rings on its next day by itself. The nearest
   thing to a one-time alarm, one set for a single day of the week, rings again a week later. Nothing turns an alarm off.
 - **History.** Every skip of a ring still to come, from the notice or the list, is a line in Alert history
   (`AlertOutcome.ALARM_SKIPPED`: the alarm's name, the ring's time, when and from where it was skipped, whether exact
@@ -229,8 +279,8 @@ not." (`alerts/.../UpcomingAlarms.kt`; the times in `AlarmPlanner.HEADS_UP`, `he
   editor) becomes `ALARM_SKIP_UNDONE` ("it rings as set"); one turned off or deleted while skipped stays a skip (it did
   not ring), with why. Worked out at every re-arming (`UpcomingAlarms.reconcileSkips`), so every way a skip begins or
   ends is caught. The history's row shows no "on time"/"late" for these: a skip is set before its ring.
-- **After a restart** Android empties the shade: a notice (or a "Skipped" note) of a ring still to come is posted again,
-  once (`Settings.Global.BOOT_COUNT` is kept with it).
+- **After a restart** Android empties the shade: a notice of a ring still to come is posted again, once
+  (`Settings.Global.BOOT_COUNT` is kept with it). A dismissed ring has nothing to post.
 - **The watch.** The watch does not ring the alarms (`AlertHost.ringsAlarms` is false there; the watch app has no alarms
   at all), so a skipped ring cannot ring on the watch; the watch arms and shows no notice, and the phone's notice is
   local to the phone, as every alert of Minhad's.

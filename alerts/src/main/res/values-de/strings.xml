@@ -66,10 +66,8 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Anstehende Wecker</string>
-    <string name="noor_channel_upcoming_desc">Ein leiser Hinweis eine halbe Stunde, bevor jeder Ihrer Wecker klingelt, mit „Heute überspringen“.</string>
-    <string name="noor_upcoming_title">Wecker um %1$s</string>
-    <string name="noor_upcoming_skip">Heute überspringen</string>
-    <string name="noor_upcoming_keep">Behalten</string>
+    <string name="noor_channel_upcoming_desc">Ein leiser Hinweis eine halbe Stunde, bevor jeder Ihrer Wecker klingelt, mit „Beenden“.</string>
+    <string name="noor_upcoming_alarm">Anstehender Wecker</string>
     <string name="noor_upcoming_skipped_title">Übersprungen</string>
     <string name="noor_upcoming_skipped">Ihr Wecker um %1$s klingelt heute nicht</string>
     <string name="noor_upcoming_undo">Rückgängig</string>

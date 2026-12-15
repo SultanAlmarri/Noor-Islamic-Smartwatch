@@ -51,8 +51,11 @@ data class PrayerAlarm(
      */
     val customId: String? = null,
     val vibrate: Boolean = true,
-    /** Minutes Snooze puts it off by; 0 = no Snooze. One of [SNOOZE_CHOICES]. */
-    val snoozeMinutes: Int = 10,
+    /**
+     * Minutes Snooze puts it off by; 0 = no Snooze. (15 December 2026, as Samsung's Clock: one of [SNOOZE_CHOICES], 5, 10,
+     * 15 or 30, or Custom, any of 1 to [MAX_SNOOZE]; 5 for a new alarm. Until then 5, 10 or 15, and 10 for a new one.)
+     */
+    val snoozeMinutes: Int = DEFAULT_SNOOZE,
     /** 0.18: with [AlarmSound.LIBRARY], the sound's short version (the Adhan's opening, a bird's chirp or two). */
     val short: Boolean = false,
     /**
@@ -70,11 +73,32 @@ data class PrayerAlarm(
      * clears it, as Samsung's and Pixel's clocks do.
      */
     val skipDate: LocalDate? = null,
+    /**
+     * (15 December 2026, Samsung's "Repeat") How many times the alarm may be snoozed, one ring to the next: 3 or 5, or
+     * [SNOOZE_FOREVER] (no limit). See [canSnooze]. Samsung's default, 3, is what every alarm made before it has.
+     */
+    val snoozeRepeat: Int = DEFAULT_REPEAT,
 ) {
     /** From the prayer's time to the alarm's: negative before it. */
     val offset: Duration get() = Duration.ofMinutes(if (after) minutes.toLong() else -minutes.toLong())
 
     fun on(day: DayOfWeek): Boolean = days and (1 shl (day.value - 1)) != 0
+
+    /**
+     * (15 December 2026) Whether a ring that comes after [snoozed] snoozes (0: the alarm's own ring) has Snooze. The one
+     * place that decides it: the alarm, its ringing screen and its notification all ask here. Snooze is on, and the
+     * repeats are not used up: with 3, the alarm rings and may be snoozed, then rings up to three times more, and the
+     * last of those has no Snooze. Samsung's pages say only that the alarm stops snoozing at its count; that its last
+     * ring shows no Snooze is Minhad's reading, and [LAST_RING_HAS_NO_SNOOZE] turns it off (then Snooze is always there
+     * while it is on, and the count limits only the snoozes an alarm left ringing makes by itself, [snoozesByItself]).
+     */
+    fun canSnooze(snoozed: Int): Boolean = if (LAST_RING_HAS_NO_SNOOZE) snoozesByItself(snoozed) else snoozeMinutes > 0
+
+    /**
+     * (15 December 2026, Samsung: "if you miss the alarm while snooze is on, it keeps sounding up to the set count")
+     * Whether a ring after [snoozed] snoozes that nobody stops snoozes by itself when its time is up.
+     */
+    fun snoozesByItself(snoozed: Int): Boolean = snoozeMinutes > 0 && (snoozeRepeat == SNOOZE_FOREVER || snoozed < snoozeRepeat)
 
     /** 0.35: whether the ring of the prayer date [date] is the one skipped ([skipDate]). */
     fun skips(date: LocalDate): Boolean = skipDate == date
@@ -93,19 +117,22 @@ data class PrayerAlarm(
         customId = customId?.takeIf { SoundIds.isValid(it) && SoundIds.isCustom(it) == (sound == AlarmSound.CUSTOM) && sound.hasId },
         sound = if (sound.hasId && customId?.let { SoundIds.isValid(it) && SoundIds.isCustom(it) == (sound == AlarmSound.CUSTOM) } != true) AlarmSound.PHONE_ALARM else sound,
         short = short && sound == AlarmSound.LIBRARY,
-        snoozeMinutes = snoozeMinutes.takeIf { it in SNOOZE_CHOICES } ?: 0,
+        snoozeMinutes = if (snoozeMinutes <= 0) 0 else snoozeMinutes.coerceAtMost(MAX_SNOOZE),
+        snoozeRepeat = snoozeRepeat.takeIf { it in REPEAT_CHOICES } ?: DEFAULT_REPEAT,
         volumePercent = volumePercent.coerceIn(MIN_VOLUME, 100),
     )
 
     /**
      * One entry of the "alarms" field: commas between fields; the label percent-encoded (no , ; | = left in it). (New
      * fields go at the end: 0.18 the length, 0.27 the volume, 0.35 the date skipped; a reader that stops before them reads
-     * the rest as before. The date is written only when there is one, so an alarm with none encodes exactly as in 0.34.)
+     * the rest as before. The date is written only when there is one, so an alarm with none encodes exactly as in 0.34.
+     * 15 December 2026: the snooze's repeats, written only when not Samsung's default, 3, after the date or an empty
+     * field for none: an alarm with 3 encodes as before, and one saved before it reads as 3.)
      */
     fun encode(): String = (listOf(
         id, if (enabled) 1 else 0, prayer.name, if (after) "A" else "B", minutes, days, sound.name, customId ?: "",
         if (vibrate) 1 else 0, snoozeMinutes, URLEncoder.encode(label, "UTF-8"), if (short) 1 else 0, volumePercent,
-    ) + listOfNotNull(skipDate?.toString())).joinToString(",")
+    ) + (if (snoozeRepeat != DEFAULT_REPEAT) listOf(skipDate?.toString() ?: "", snoozeRepeat) else listOfNotNull(skipDate?.toString()))).joinToString(",")
 
     companion object {
         /** At most this many alarms (each holds one of Android's alarms, and another while snoozed). */
@@ -118,7 +145,22 @@ data class PrayerAlarm(
         /** 0.27: the quietest an alarm may be set to (as a prayer's alert). */
         const val MIN_VOLUME = 5
         const val MAX_LABEL = 40
-        val SNOOZE_CHOICES = listOf(0, 5, 10, 15)
+        /** Snooze's intervals as Samsung lists them, 5, 10, 15 and 30 minutes (0: off); any other is its Custom. */
+        val SNOOZE_CHOICES = listOf(0, 5, 10, 15, 30)
+        /** (15 December 2026) Samsung's Custom interval: 1 to 60 minutes. */
+        const val MAX_SNOOZE = 60
+        /** (15 December 2026) Samsung's default snooze: 5 minutes, 3 times. */
+        const val DEFAULT_SNOOZE = 5
+        const val DEFAULT_REPEAT = 3
+        /** Samsung's "Forever": snoozed as often as asked. */
+        const val SNOOZE_FOREVER = 0
+        /** Samsung's repeats: 3 times, 5 times, Forever. */
+        val REPEAT_CHOICES = listOf(3, 5, SNOOZE_FOREVER)
+        /**
+         * (15 December 2026) The ring after the last snooze allowed shows no Snooze ([canSnooze]). Not confirmed from
+         * Samsung's own pages: one switch, in case the owner's Galaxy does otherwise.
+         */
+        const val LAST_RING_HAS_NO_SNOOZE = true
 
         /** Null for an entry that cannot be read (it is dropped, not guessed at). */
         fun decode(text: String): PrayerAlarm? = runCatching {
@@ -138,7 +180,9 @@ data class PrayerAlarm(
                 short = f.getOrNull(11) == "1",
                 volumePercent = f.getOrNull(12)?.toIntOrNull() ?: 100,
                 // (0.35; a date that cannot be read is no skip: the alarm rings.)
-                skipDate = f.getOrNull(13)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                skipDate = f.getOrNull(13)?.takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                // (15 December 2026; an alarm saved before it has Samsung's default, 3.)
+                snoozeRepeat = f.getOrNull(14)?.toIntOrNull() ?: DEFAULT_REPEAT,
             ).normalized()
         }.getOrNull()
     }

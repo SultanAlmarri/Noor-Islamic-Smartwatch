@@ -194,6 +194,12 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         AlertScheduler.cancelSnooze(getApplication(), id)
     }
 
+    /** (15 December 2026) The alarms snoozed now, by id, and when each rings again (ms): "Snoozed" on its card. */
+    val snoozed: StateFlow<Map<Int, Long>> = AlertScheduler.snoozed(getApplication())
+
+    /** (15 December 2026) Dismiss on a snoozed alarm's card: as its notification's Dismiss, it will not ring again. */
+    fun dismissSnooze(id: Int) = container.scope.launch(Dispatchers.IO) { AlertScheduler.cancelSnooze(getApplication(), id) }
+
     /** 0.35: Undo on a skipped alarm's card: it rings as set again. */
     fun unskip(id: Int) = container.scope.launch {
         repo.updateAlerts { a -> a.withSkip(id, null, java.time.LocalDate.now(rings.value.zone)) }

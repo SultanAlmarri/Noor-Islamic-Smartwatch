@@ -287,20 +287,33 @@ object AlertNotifications {
         runCatching { NotificationManagerCompat.from(context).notify(alarmId(id), n) }
     }
 
-    /** 0.17: while an alarm is snoozed: until when, with Dismiss (which cancels the snooze). */
+    /**
+     * 0.17: while an alarm is snoozed: until when, with Dismiss (which cancels the snooze). (15 December 2026, as
+     * Samsung's Clock: the alarm's name; "Snoozed until 6:05 AM", the time it rings again (Samsung before One UI 8.5);
+     * and a clock counting down to it where the time of a notification stands (One UI 8.5's countdown). It can be
+     * swiped away, as Samsung's can (the snooze still rings: Dismiss, here or on the alarm's card in the list, stops it);
+     * until then it could not.)
+     */
     internal fun postSnoozed(context: Context, id: Int, title: String, text: String, until: Instant, dismissLabel: String) {
         ensureChannels(context)
         if (!canPost(context, CHANNEL_SILENT)) return
+        val n = snoozedNote(context, id, title, text, until, dismissLabel)
+
+        runCatching { NotificationManagerCompat.from(context).notify(snoozedId(id), n) }
+    }
+
+    /** (15 December 2026) The snoozed alarm's notification ([postSnoozed]) itself. */
+    internal fun snoozedNote(context: Context, id: Int, title: String, text: String, until: Instant, dismissLabel: String): Notification {
         val dismiss = PendingIntent.getBroadcast(context, 7400 + id,
             Intent(context, AlertReceiver::class.java).setAction(AlertScheduler.ACTION_ALARM_DISMISS).putExtra(AlertScheduler.EXTRA_ALARM, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = base(context, CHANNEL_SILENT, title, text, until)
+        return base(context, CHANNEL_SILENT, title, text, until)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setOngoing(true)
+            .setUsesChronometer(true).setChronometerCountDown(true)
+            .setOnlyAlertOnce(true)
             .addAction(0, dismissLabel, dismiss)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(snoozedId(id), n) }
     }
 
     internal fun cancel(context: Context, notificationId: Int) {

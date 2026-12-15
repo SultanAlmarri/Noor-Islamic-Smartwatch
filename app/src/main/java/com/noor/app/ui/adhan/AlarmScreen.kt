@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Snooze
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +63,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -83,7 +86,6 @@ import com.noor.app.ui.components.Wheel
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.withTick
-import com.noor.app.ui.settings.ChoiceDialog
 import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.settings.NoorSwitch
 import com.noor.app.ui.settings.SettingsDivider
@@ -134,8 +136,9 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.consumeMessage() } }
     var soundDialog by rememberSaveable { mutableStateOf(false) }
     var snoozeDialog by rememberSaveable { mutableStateOf(false) }
-    // (Snooze's switch turned off and on again gives back the interval it had.)
-    var lastSnooze by rememberSaveable { mutableStateOf(draft.snoozeMinutes.takeIf { it > 0 } ?: 10) }
+    // (Snooze's switch turned off and on again gives back the interval it had; 15 December 2026: Samsung's 5 minutes
+    // when it had none.)
+    var lastSnooze by rememberSaveable { mutableStateOf(draft.snoozeMinutes.takeIf { it > 0 } ?: PrayerAlarm.DEFAULT_SNOOZE) }
     val leave = rememberUpdatedState(onBack)
     // (0.35 bug hunt) An alarm that rings (not a notification only) needs "Alarms & reminders" on Android 12 and later:
     // without it Android does not let Minhad start the alarm's sound, and the alarm did not ring. Asked for on Save, as
@@ -168,6 +171,11 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
         onPick = { x -> set { x } },
         // (Applied to the draft as it is when the file has been added, not as it was when the picker opened.)
         onAdded = { cid -> PrayerAlarm.decode(draftText)?.let { draftText = it.copy(sound = AlarmSound.CUSTOM, customId = cid, short = false).encode() } }); return }
+
+    // (15 December 2026) Snooze is a page of its own, as Samsung's: its switch, the Interval and the Repeat.
+    androidx.activity.compose.BackHandler(enabled = snoozeDialog) { snoozeDialog = false }
+    if (snoozeDialog) { AlarmSnoozePage(contentPadding, draft, lastSnooze, f, onBack = { snoozeDialog = false },
+        onChange = { x -> if (x.snoozeMinutes > 0) lastSnooze = x.snoozeMinutes; set { x } }); return }
 
     // The foot of the page holds Cancel and Save (over the navigation bar, or over the tab bar where the page has one):
     // the page's own end is lifted clear of them, so its last row can always be scrolled out from under them.
@@ -225,7 +233,7 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
                 OptionDivider()
                 val snooze = draft.snoozeMinutes
                 OptionRow(stringResource(R.string.alarm_snooze),
-                    if (snooze > 0) pluralStringResource(R.plurals.alarm_minutes_long, snooze, f.number(snooze)) else stringResource(R.string.adhan_off), gold = snooze > 0,
+                    if (snooze > 0) snoozeSummary(draft, f) else stringResource(R.string.adhan_off), gold = snooze > 0,
                     onOpen = { snoozeDialog = true }, checked = snooze > 0, onCheck = { on -> set { it.copy(snoozeMinutes = if (on) lastSnooze else 0) } })
             }
         }
@@ -257,10 +265,93 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
             },
         )
     }
+}
 
-    if (snoozeDialog) ChoiceDialog(stringResource(R.string.alarm_snooze),
-        PrayerAlarm.SNOOZE_CHOICES.filter { it > 0 }.map { it to pluralStringResource(R.plurals.alarm_minutes_long, it, f.number(it)) }, draft.snoozeMinutes,
-        onSelect = { m -> lastSnooze = m; set { it.copy(snoozeMinutes = m) } }, onDismiss = { snoozeDialog = false })
+/** (15 December 2026) A snooze as Samsung's row says it: "5 minutes, 3 times", "10 minutes, Forever". */
+@Composable
+internal fun snoozeSummary(a: PrayerAlarm, f: Formatter): String = stringResource(R.string.alarm_snooze_summary,
+    pluralStringResource(R.plurals.alarm_minutes_long, a.snoozeMinutes, f.number(a.snoozeMinutes)), repeatLabel(a.snoozeRepeat, f))
+
+/** "3 times", "5 times", "Forever". */
+@Composable
+private fun repeatLabel(repeat: Int, f: Formatter): String =
+    if (repeat == PrayerAlarm.SNOOZE_FOREVER) stringResource(R.string.alarm_snooze_forever) else pluralStringResource(R.plurals.alarm_snooze_times, repeat, f.number(repeat))
+
+/**
+ * (15 December 2026) An alarm's Snooze, as Samsung's Clock sets it on a page of its own: the switch at the top; the
+ * Interval, 5, 10, 15 or 30 minutes, or Custom (1 to 60, on a wheel); the Repeat, 3 times, 5 times or Forever. A
+ * choice made while it is off turns it on. [last]: the interval the switch gives back when turned on.
+ */
+@Composable
+private fun AlarmSnoozePage(contentPadding: PaddingValues, a: PrayerAlarm, last: Int, f: Formatter, onBack: () -> Unit, onChange: (PrayerAlarm) -> Unit) {
+    val c = NoorTheme.colors
+    val on = a.snoozeMinutes > 0
+    val interval = if (on) a.snoozeMinutes else last
+    var custom by rememberSaveable { mutableStateOf(false) }
+    NoorPage(stringResource(R.string.alarm_snooze), contentPadding, onBack = onBack, spacing = 14.dp) {
+        GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 26.dp) {
+            OptionRow(stringResource(if (on) R.string.settings_on else R.string.settings_off), null, checked = on,
+                onCheck = { v -> onChange(a.copy(snoozeMinutes = if (v) interval else 0)) })
+        }
+        Column(Modifier.fillMaxWidth().alpha(if (on) 1f else 0.55f).testTag("snooze_choices"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            com.noor.app.ui.settings.SettingsSection(stringResource(R.string.alarm_snooze_interval)) {
+                val presets = PrayerAlarm.SNOOZE_CHOICES.filter { it > 0 }
+                presets.forEachIndexed { i, m ->
+                    if (i > 0) OptionDivider()
+                    SnoozeChoice(pluralStringResource(R.plurals.alarm_minutes_long, m, f.number(m)), null, on && interval == m) { onChange(a.copy(snoozeMinutes = m)) }
+                }
+                OptionDivider()
+                val isCustom = interval !in presets
+                SnoozeChoice(stringResource(R.string.alarm_snooze_custom),
+                    if (isCustom) pluralStringResource(R.plurals.alarm_minutes_long, interval, f.number(interval)) else null, on && isCustom) { custom = true }
+            }
+            com.noor.app.ui.settings.SettingsSection(stringResource(R.string.alarm_snooze_repeat)) {
+                PrayerAlarm.REPEAT_CHOICES.forEachIndexed { i, r ->
+                    if (i > 0) OptionDivider()
+                    SnoozeChoice(repeatLabel(r, f), null, on && a.snoozeRepeat == r) { onChange(a.copy(snoozeMinutes = interval, snoozeRepeat = r)) }
+                }
+            }
+        }
+    }
+    if (custom) {
+        // Samsung's Custom: a wheel of minutes, 1 to 60.
+        var pick by rememberSaveable { mutableStateOf(interval.coerceIn(1, PrayerAlarm.MAX_SNOOZE)) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { custom = false },
+            containerColor = c.surface, titleContentColor = c.textPrimary,
+            title = { Text(stringResource(R.string.alarm_snooze_custom)) },
+            text = {
+                Wheel((1..PrayerAlarm.MAX_SNOOZE).map { f.number(it) }, pick - 1, { i -> pick = i + 1 }, stringResource(R.string.alarm_snooze_interval),
+                    Modifier.fillMaxWidth().testTag("snooze_custom_wheel"), size = 30f, unit = stringResource(R.string.alarm_unit_minutes), visible = 3, rowHeight = 52.dp)
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { custom = false; onChange(a.copy(snoozeMinutes = pick)) }) { Text(stringResource(R.string.done), color = c.goldText) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { custom = false }) { Text(stringResource(R.string.alarm_cancel), color = c.textSecondary) }
+            },
+        )
+    }
+}
+
+/** One of the Snooze page's choices: its words (and what Custom is set to under them), and the gold check when chosen. */
+@Composable
+private fun SnoozeChoice(name: String, detail: String?, on: Boolean, onClick: () -> Unit) {
+    val c = NoorTheme.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clickable(role = Role.RadioButton, onClick = withTick(onClick)).semantics { selected = on }
+            .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), color = if (on) c.goldText else c.textPrimary)
+            if (detail != null) Text(detail, style = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 19.sp), color = c.textSecondary)
+        }
+        Box(Modifier.padding(start = 8.dp).size(24.dp), contentAlignment = Alignment.Center) {
+            if (on) Icon(Icons.Rounded.Check, null, tint = c.gold, modifier = Modifier.size(20.dp))
+        }
+    }
 }
 
 /**
@@ -512,6 +603,8 @@ internal fun AlarmsList(
     val full = a.nextAlarmId() == null
     val selecting = choice.selecting
     val picked = choice.picked(a)
+    // (15 December 2026) The alarms snoozed now, and when each rings again.
+    val snoozed by vm.snoozed.collectAsStateWithLifecycle()
     fun stop() = choice.stop()
     androidx.activity.compose.BackHandler(enabled = selecting) { stop() }
     if (a.alarms.isEmpty()) {
@@ -605,7 +698,8 @@ internal fun AlarmsList(
                 onToggle = { on -> onToggle(al.id, on) },
                 skipped = rings.skipped[al.id],
                 onSkip = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); vm.skipNext(al.id) },
-                onUndo = { vm.unskip(al.id) })
+                onUndo = { vm.unskip(al.id) },
+                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) })
         }
         if (full && !selecting) com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_full, f.number(PrayerAlarm.MAX)))
     }
@@ -670,6 +764,8 @@ private fun AlarmCard(
     onOpen: () -> Unit, onLongPress: () -> Unit, onToggle: (Boolean) -> Unit,
     /** 0.35: the ring skipped ("Off for today"), while it is still to come; null when none is. */
     skipped: PlannedAlarm? = null, onSkip: () -> Unit = {}, onUndo: () -> Unit = {},
+    /** (15 December 2026) When a snoozed alarm rings again (ms); null when it is not snoozed. */
+    snoozedAt: Long? = null, onDismissSnooze: () -> Unit = {},
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(26.dp)
@@ -700,6 +796,7 @@ private fun AlarmCard(
                 Box { if (!selecting) NoorSwitch(a.enabled, onToggle) }
                 Box { if (canSkip) CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip) }
                 Box { if (skipping && skippedSaid != null) SkippedStrip(skippedSaid, onUndo) }
+                Box { if (snoozedAt != null && !selecting) SnoozedStrip(snoozedLine(snoozedAt, zone, f), onDismissSnooze) }
             },
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 15.dp),
         ) { m, cs ->
@@ -715,6 +812,8 @@ private fun AlarmCard(
             // own under the rest; while a ring is skipped, the line that says so, with Undo, under the rest.
             val pill = m[6].measure(loose)
             val strip = m[7].measure(Constraints(maxWidth = room))
+            val snoozeStrip = m[8].measure(Constraints(maxWidth = room))
+            val snoozeGap = if (snoozeStrip.height > 0) 8.dp.roundToPx() else 0
             // The name over the time and the time beside the switch keep clear of it; the line under the time runs the
             // card's width, what it is at its start and the days at its end (under the switch), as long as both fit;
             // otherwise the days go on a line of their own under it. Every card is built the same way.
@@ -733,7 +832,7 @@ private fun AlarmCard(
             val lower = if (beside) maxOf(line.height, days.height) else line.height + 4.dp.roundToPx() + days.height
             val pillBelow = if (pill.width > 0 && !pillBeside) pill.height else 0
             val stripGap = if (strip.height > 0) 8.dp.roundToPx() else 0
-            val height = upper + lower + pillBelow + stripGap + strip.height
+            val height = upper + lower + pillBelow + stripGap + strip.height + snoozeGap + snoozeStrip.height
             layout(width, height) {
                 check.placeRelative(0, (height - check.height) / 2)
                 label.placeRelative(lead, 0)
@@ -743,6 +842,7 @@ private fun AlarmCard(
                 if (pillBeside) pill.placeRelative(width - tail - pill.width, row + (rowH - pill.height) / 2)
                 else if (pillBelow > 0) pill.placeRelative(width - pill.width, upper + lower)
                 if (strip.height > 0) strip.placeRelative(lead, upper + lower + stripGap)
+                if (snoozeStrip.height > 0) snoozeStrip.placeRelative(lead, upper + lower + stripGap + strip.height + snoozeGap)
                 if (beside) {
                     line.placeRelative(lead, upper + (lower - line.height) / 2)
                     days.placeRelative(width - days.width, upper + (lower - days.height) / 2)
@@ -786,6 +886,31 @@ private fun SkippedStrip(said: List<String>, onUndo: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         CardPill(stringResource(R.string.r026_undo), null, onUndo)
     }
+}
+
+/**
+ * (15 December 2026) "Snoozed · Rings again today 6:05 AM", under a snoozed alarm's card, and Dismiss at its end: what
+ * the snoozed notification says and does, in the list too (Samsung's notification can be swiped away; the snooze then
+ * still rings, and here it can still be stopped).
+ */
+@Composable
+private fun SnoozedStrip(said: List<String>, onDismiss: () -> Unit) {
+    val c = NoorTheme.colors
+    Row(Modifier.fillMaxWidth().testTag("alarm_snoozed"), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Snooze, null, tint = c.goldText, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        FactsLine(said, FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium), c.textPrimary, Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        CardPill(stringResource(R.string.alarm_snooze_dismiss), null, onDismiss)
+    }
+}
+
+/** (15 December 2026) What a snoozed alarm's card says: "Snoozed", and when it rings again ([ringsAgain]). */
+@Composable
+private fun snoozedLine(at: Long, zone: ZoneId, f: Formatter): List<String> {
+    val now = minuteNow()
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    return listOf(stringResource(R.string.alarm_snoozed), ringsAgain(java.time.Instant.ofEpochMilli(at), now, zone, f) { id, arg -> res.getString(id, arg) })
 }
 
 /**

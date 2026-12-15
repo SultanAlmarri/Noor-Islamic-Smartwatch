@@ -62,6 +62,16 @@ internal data class PlayRequest(
      * 0 (the Adhan, a tried alarm): a call ends it, as before.
      */
     val callSnoozeUntilMs: Long = 0L,
+    /**
+     * (15 December 2026) An alarm: how many times this ring has been snoozed already (0: its own ring); a snooze made
+     * now is one more ([AlertScheduler.snooze]). A call's put-off is not counted.
+     */
+    val snoozeCount: Int = 0,
+    /**
+     * (15 December 2026, Samsung) An alarm left ringing until its time is up snoozes by itself (its snooze minutes)
+     * instead of stopping, while its repeats last ([com.noor.prayer.alerts.PrayerAlarm.snoozesByItself]).
+     */
+    val snoozeByItself: Boolean = false,
 ) {
     fun toIntent(context: Context): Intent = Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_PLAY)
         .putExtra("id", notificationId).putExtra("title", title).putExtra("body", body).putExtra("at", atMs)
@@ -74,6 +84,7 @@ internal data class PlayRequest(
         .putExtra("log", logId)
         .putExtra("fbAsset", (fallback as? SoundSource.Asset)?.path).putExtra("fbFile", (fallback as? SoundSource.LocalFile)?.file?.absolutePath)
         .putExtra("fbNote", fallbackNote).putExtra("failNote", failedNote).putExtra("nextAt", nextPrayerAtMs).putExtra("callUntil", callSnoozeUntilMs)
+        .putExtra("snoozeCount", snoozeCount).putExtra("snoozeAuto", snoozeByItself)
 
     companion object {
         fun from(i: Intent): PlayRequest? {
@@ -90,7 +101,8 @@ internal data class PlayRequest(
                 fallbackNote = i.getStringExtra("fbNote"), failedNote = i.getStringExtra("failNote"),
                 alarmId = i.getIntExtra("alarm", 0), snoozeMinutes = i.getIntExtra("snooze", 0), loop = i.getBooleanExtra("loop", false),
                 alarmDate = i.getStringExtra("alarmDate"), snoozeLabel = i.getStringExtra("snoozeLabel"),
-                alarmText = i.getStringExtra("alarmText"), nextPrayerAtMs = i.getLongExtra("nextAt", 0L), callSnoozeUntilMs = i.getLongExtra("callUntil", 0L))
+                alarmText = i.getStringExtra("alarmText"), nextPrayerAtMs = i.getLongExtra("nextAt", 0L), callSnoozeUntilMs = i.getLongExtra("callUntil", 0L),
+                snoozeCount = i.getIntExtra("snoozeCount", 0), snoozeByItself = i.getBooleanExtra("snoozeAuto", false))
         }
     }
 }
@@ -273,7 +285,7 @@ class AdhanService : Service() {
             current = null
             stopVibration(this)
             AlertScheduler.snoozeAlarm(this, AlertScheduler.snoozeSlot(req), req.alarmId, req.alarmDate ?: java.time.LocalDate.now().toString(),
-                AlertScheduler.CALL_SNOOZE_MINUTES, req.title, req.alarmText, byCall = true)
+                AlertScheduler.CALL_SNOOZE_MINUTES, req.title, req.alarmText, byCall = true, count = req.snoozeCount)
             shutdown()
             return
         }
@@ -292,6 +304,15 @@ class AdhanService : Service() {
             log(req) { it.copy(outcome = if (usingFallback) AlertOutcome.PLAYED_FALLBACK else AlertOutcome.PLAYED,
                 playedMs = result.playedMs, stoppedByUser = result.stoppedByUser,
                 detail = listOfNotNull(it.detail, result.report).joinToString("; ").ifEmpty { null }) }
+            // (15 December 2026, as Samsung's: "if you miss the alarm while snooze is on, it keeps sounding up to the set
+            // count". An alarm nobody stopped, its time up, snoozes by itself while its repeats last.)
+            if (req.alarmId != 0 && !result.stoppedByUser && req.snoozeByItself && req.snoozeMinutes > 0) {
+                current = null
+                stopVibration(this)
+                AlertScheduler.snooze(this, req)
+                shutdown()
+                return
+            }
             // (0.17: an alarm nobody stopped, silenced after its ten minutes, stays in the shade, as a missed alarm does.)
             if (req.alarmId != 0 && !result.stoppedByUser) AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_SILENT, req.title, req.body,
                 Instant.ofEpochMilli(req.atMs), timeoutMs = AlertNotifications.prayerNoteStays(req.nextPrayerAtMs))

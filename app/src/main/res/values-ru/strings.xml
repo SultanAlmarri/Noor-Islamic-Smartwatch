@@ -676,6 +676,20 @@
     <string name="alarm_sound_phone">Звук будильника телефона</string>
     <string name="alarm_sound_notification">Только уведомление</string>
     <string name="alarm_snooze">Отложить</string>
+    <!-- 15 December 2026, as Samsung Clock: the alarm's Snooze page (Interval: 5, 10, 15, 30 minutes or Custom; Repeat: 3 times, 5 times or Forever), its summary ("5 minutes, 3 times"), and a snoozed alarm's card in the list ("Snoozed", with Dismiss). -->
+    <string name="alarm_snooze_interval">Интервал</string>
+    <string name="alarm_snooze_repeat">Повтор</string>
+    <string name="alarm_snooze_custom">Свой вариант</string>
+    <string name="alarm_snooze_forever">Без ограничений</string>
+    <string name="alarm_snooze_summary">%1$s, %2$s</string>
+    <plurals name="alarm_snooze_times">
+        <item quantity="one">%1$s раз</item>
+        <item quantity="few">%1$s раза</item>
+        <item quantity="many">%1$s раз</item>
+        <item quantity="other">%1$s раза</item>
+    </plurals>
+    <string name="alarm_snoozed">Отложен</string>
+    <string name="alarm_snooze_dismiss">Закрыть</string>
     <!-- long -->
     <string name="alarm_save">Сохранить</string>
     <!-- long -->

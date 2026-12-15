@@ -84,13 +84,16 @@ class TestHookReceiver : BroadcastReceiver() {
                         val c = app.container.alertConfig() ?: error("no place chosen")
                         val id = intent.getIntExtra("id", 1)
                         val label = intent.getStringExtra("label") ?: ""
-                        val alarm = if (intent.hasExtra("prayer")) com.noor.prayer.alerts.PrayerAlarm(id, Prayer.valueOf(intent.getStringExtra("prayer")!!),
+                        val alarm0 = if (intent.hasExtra("prayer")) com.noor.prayer.alerts.PrayerAlarm(id, Prayer.valueOf(intent.getStringExtra("prayer")!!),
                             intent.getIntExtra("minutes", 30), intent.getBooleanExtra("after", false), label = label)
                         else {
                             val target = java.time.Instant.now().plusSeconds(intent.getIntExtra("in", 31) * 60L).truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
                             val p = c.events(target, 3).first { it.prayer != Prayer.SHURUQ && !it.at.isBefore(target.plusSeconds(60)) }
                             com.noor.prayer.alerts.PrayerAlarm(id, p.prayer, java.time.Duration.between(target, p.at).toMinutes().toInt(), after = false, label = label)
                         }
+                        // (15 December 2026: "snooze" minutes, 1 to 60, and "repeat", 3, 5 or 0 for Forever.)
+                        val alarm = alarm0.copy(snoozeMinutes = intent.getIntExtra("snooze", com.noor.prayer.alerts.PrayerAlarm.DEFAULT_SNOOZE),
+                                snoozeRepeat = intent.getIntExtra("repeat", com.noor.prayer.alerts.PrayerAlarm.DEFAULT_REPEAT)).normalized()
                         app.container.settings.updateAlerts { it.withAlarm(alarm) }
                         AlertScheduler.reschedule(app)
                         val ring = com.noor.prayer.alerts.AlarmPlanner.next(c.copy(alerts = c.alerts?.withAlarm(alarm)), alarm, java.time.Instant.now())
@@ -99,8 +102,9 @@ class TestHookReceiver : BroadcastReceiver() {
                     }
                     "com.noor.smartwatch.debug.ALARM_STATE" -> {
                         val c = app.container.alertConfig()
-                        for (a in c?.alerts?.alarms.orEmpty()) Log.i(TAG, "ALARM_STATE id=${a.id} on=${a.enabled} skip=${a.skipDate} " +
+                        for (a in c?.alerts?.alarms.orEmpty()) Log.i(TAG, "ALARM_STATE id=${a.id} on=${a.enabled} skip=${a.skipDate} snooze=${a.snoozeMinutes}x${a.snoozeRepeat} " +
                             "next=${com.noor.prayer.alerts.AlarmPlanner.next(c!!, a, java.time.Instant.now())?.at}")
+                        Log.i(TAG, "ALARM_STATE snoozed=${AlertScheduler.snoozed(app).value}")
                         Log.i(TAG, "ALARM_STATE done")
                     }
                     "com.noor.smartwatch.debug.STATUS" -> {
