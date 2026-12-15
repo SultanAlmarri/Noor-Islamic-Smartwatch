@@ -70,7 +70,7 @@
             android:taskAffinity="com.noor.smartwatch.adhan"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
-            android:theme="@style/Theme.Noor" />
+            android:theme="@style/Theme.Noor.Ring" />
 
         <!-- 0.22, Direct Boot: the prayer alarms work after a restart before the phone is first unlocked (Samsung phones
              restart themselves at night). Only the alarm path runs then: the boot receiver (LOCKED_BOOT_COMPLETED), the

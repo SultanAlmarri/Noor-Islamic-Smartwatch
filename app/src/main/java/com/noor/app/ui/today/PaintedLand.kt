@@ -111,6 +111,11 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
     private val busy = HashSet<String>()
     private var sample = 0
     private var shownAt = 0L
+    /** (15 December 2026) The land is simply there when first drawn, not faded in (the ringing screen shows its scene only once it is whole). */
+    @Volatile var instant = false
+    /** (15 December 2026) At the last drawing, the land of the moment was drawn whole, in its own light(s). */
+    @Volatile var whole = false
+        private set
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val src = Rect(); private val dst = RectF()
     private var filterStep = -1
@@ -170,11 +175,13 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
         if (needB) request(b, sample, synchronous)
         val ba = if (needA) bitmaps[a] else null
         val bb = if (needB) bitmaps[b] else null
+        whole = false
         if ((needA && ba == null) || (needB && bb == null)) {
             // Until both are read, the one there is, whole.
             val one = ba ?: bb ?: return false
             return drawOne(canvas, one, 1f, w, horizonY, overcast, rtl, synchronous)
         }
+        whole = true
         if (ba != null) drawOne(canvas, ba, 1f, w, horizonY, overcast, rtl, synchronous)
         if (bb != null) drawOne(canvas, bb, if (ba != null) t else 1f, w, horizonY, overcast, rtl, synchronous)
         // (0.27) The Ocean's waves over its calm sea, in the same two lights.
@@ -189,7 +196,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
 
     private fun drawOne(canvas: android.graphics.Canvas, bmp: Bitmap, alpha: Float, w: Float, horizonY: Float, overcast: Float, rtl: Boolean, synchronous: Boolean): Boolean {
         val now = android.os.SystemClock.uptimeMillis()
-        if (shownAt == 0L) shownAt = now
+        if (shownAt == 0L) shownAt = now - if (instant) 600L else 0L
         val fadeIn = if (synchronous) 1f else ((now - shownAt) / 600f).coerceIn(0f, 1f)
         if (fadeIn < 1f) main.postDelayed({ version.intValue++ }, 32)
         val k = w / PaintedLand.WIDTH

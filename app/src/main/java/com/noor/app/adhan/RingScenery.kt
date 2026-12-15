@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -76,7 +77,9 @@ internal data class RingPlace(
  * [horizon]: where the land's edge stands, as a part of the screen's height.
  */
 @Composable
-internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = Modifier, onShown: () -> Unit = {}) {
+internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = Modifier, onShown: () -> Unit = {},
+                         /** (15 December 2026) The screen is still out of sight ([AdhanAlertActivity.reveal]): the scene, once whole, is simply there. */
+                         hidden: () -> Boolean = { false }) {
     val context = LocalContext.current
     val motion = LocalAmbientMotion.current
     @Suppress("UNUSED_VARIABLE") val autoNow = SkyLevels.autoLevel.value   // (read: a step down recomposes, as on the home screen)
@@ -131,16 +134,26 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
                 RealSkySetup(bridge, Biome.of(place.scenery), w, h, h + radius * 4f, radius, false, floatArrayOf(PAGE.red, PAGE.green, PAGE.blue),
                     seasons = place.seasons, trueStars = place.trueStars)
             } else null
-            var ready by remember { mutableStateOf(!real) }
+            // (15 December 2026) Ready when its first whole picture is drawn, at every level: the real sky's (onPicture),
+            // and the drawn skies' once their light, every set of cloud of the moment and the painted land are in
+            // (LivingSky's onWhole). Until then the screen is out of sight; it then shows the scene whole, at once. (Only
+            // when the screen had to be shown before that, the scene comes in over the screen's own sky, as until 0.37.)
+            var ready by remember { mutableStateOf(false) }
             LaunchedEffect(ready) {
                 if (!ready) return@LaunchedEffect
+                if (hidden() || !motion) {
+                    reveal.snapTo(1f)
+                    // (The screen is shown only once a picture with the scene in it has been drawn.)
+                    withFrameNanos { }; withFrameNanos { }
+                }
                 show()
                 reveal.animateTo(1f, tween(if (motion) 900 else 0))
             }
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value }) {
                 if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { ready = true }) { bridge.frame.value?.invoke() }
                 LivingSky(scene, layout, display = display, scrubbing = false, page = PAGE, description = "",
-                    modifier = Modifier.fillMaxSize(), real = setup, simple = simple, pathShown = false, cloudPrefer = prefer)
+                    modifier = Modifier.fillMaxSize(), real = setup, simple = simple, pathShown = false, cloudPrefer = prefer,
+                    onWhole = if (setup == null) ({ ready = true }) else null)
             }
         }
     }
