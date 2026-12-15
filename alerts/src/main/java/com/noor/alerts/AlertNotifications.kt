@@ -297,23 +297,45 @@ object AlertNotifications {
     internal fun postSnoozed(context: Context, id: Int, title: String, text: String, until: Instant, dismissLabel: String) {
         ensureChannels(context)
         if (!canPost(context, CHANNEL_SILENT)) return
-        val n = snoozedNote(context, id, title, text, until, dismissLabel)
+        val n = snoozedNote(context, id, title, text, until, dismissLabel, countdown = phoneWritesDigitsOf(context, text))
 
         runCatching { NotificationManagerCompat.from(context).notify(snoozedId(id), n) }
     }
 
     /** (15 December 2026) The snoozed alarm's notification ([postSnoozed]) itself. */
-    internal fun snoozedNote(context: Context, id: Int, title: String, text: String, until: Instant, dismissLabel: String): Notification {
+    internal fun snoozedNote(context: Context, id: Int, title: String, text: String, until: Instant, dismissLabel: String,
+                             countdown: Boolean = true): Notification {
         val dismiss = PendingIntent.getBroadcast(context, 7400 + id,
             Intent(context, AlertReceiver::class.java).setAction(AlertScheduler.ACTION_ALARM_DISMISS).putExtra(AlertScheduler.EXTRA_ALARM, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return base(context, CHANNEL_SILENT, title, text, until)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setUsesChronometer(true).setChronometerCountDown(true)
+            // The countdown is Android's, written in the phone's digits: only where those are the ones Minhad writes in.
+            // Elsewhere no time at all where it would stand (Android would write "in 5 min" in the phone's digits too).
+            .apply { if (countdown) setUsesChronometer(true).setChronometerCountDown(true) else setShowWhen(false) }
             .setOnlyAlertOnce(true)
             .addAction(0, dismissLabel, dismiss)
             .build()
+    }
+
+    /**
+     * (15 December 2026) Whether Android, counting in the phone's own language, writes digits of the same kind as [text]
+     * (written by Minhad in the app's digits): Arabic-Indic on an English phone are not (an Android 14 emulator showed
+     * "00:37" above "مؤجل حتى ٤:٣٩ م"). Text without digits: yes.
+     */
+    internal fun phoneWritesDigitsOf(context: Context, text: String): Boolean {
+        val mine = text.firstOrNull { Character.isDigit(it) } ?: return true
+        return phoneZero(context) == mine - Character.getNumericValue(mine)
+    }
+
+    /** The zero Android writes in the phone's own language (not the app's: see StatusNotification.systemLocale); replaceable in tests. */
+    internal var phoneZero: (Context) -> Char = { context ->
+        val locale = if (android.os.Build.VERSION.SDK_INT >= 33) {
+            runCatching { context.getSystemService(android.app.LocaleManager::class.java)?.systemLocales }.getOrNull()
+                ?.takeIf { !it.isEmpty }?.get(0)
+        } else null
+        String.format(locale ?: android.content.res.Resources.getSystem().configuration.locales[0], "%d", 0).firstOrNull() ?: '0'
     }
 
     internal fun cancel(context: Context, notificationId: Int) {

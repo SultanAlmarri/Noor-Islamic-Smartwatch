@@ -196,7 +196,8 @@ that Samsung does." What Samsung's own pages say, with sources, and what they do
   is UNCONFIRMED), then is snoozed with its interval, counted. On its last ring it stops and stays in the shade, as before.
 - **The snoozed notification** (`AlertNotifications.snoozedNote`): the alarm's name; "Snoozed until 6:05 AM", the time
   it rings again (Samsung before One UI 8.5); a countdown to it where a notification's time stands (One UI 8.5's live
-  countdown); and **Dismiss**. It can be swiped away, as Samsung's can (Samsung Japan: once it is gone, the alarm is
+  countdown; Android writes it in the phone's digits, so only where those are the app's: Minhad in Arabic digits on an
+  English phone showed "00:37" there on the emulator, `phoneWritesDigitsOf`); and **Dismiss**. It can be swiped away, as Samsung's can (Samsung Japan: once it is gone, the alarm is
   turned off in Clock); the snooze still rings. Until then it was ongoing.
 - **The list.** A snoozed alarm's card says "Snoozed · Rings again today 6:05 AM" with **Dismiss**
   (`AlarmScreen.SnoozedStrip`, `AlertScheduler.snoozed`, a StateFlow kept by every snooze made, claimed or cancelled).

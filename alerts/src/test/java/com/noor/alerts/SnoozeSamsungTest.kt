@@ -37,9 +37,12 @@ import java.time.LocalDate
 class SnoozeSamsungTest {
     private val started = ArrayList<org.robolectric.android.controller.ServiceController<AdhanService>>()
 
+    private val phoneZero = AlertNotifications.phoneZero
+
     @After fun reset() {
         started.asReversed().forEach { runCatching { it.destroy() } }
         SimPhone.reset()
+        AlertNotifications.phoneZero = phoneZero
     }
 
     private val app get() = org.robolectric.RuntimeEnvironment.getApplication() as TestHostApp
@@ -185,6 +188,13 @@ class SnoozeSamsungTest {
         assertEquals("مؤجل حتى ٥:٠٥ ص", n.text)
         assertEquals(listOf("إلغاء"), n.notification.actions.map { it.title.toString() })
         for (t in listOf(n.title!!, n.text!!)) assertFalse(t, Regex("[A-Za-z0-9,]").containsMatchIn(t))
+        // On an English phone Android's countdown would write "04:59" above it: none, and no time at all there.
+        assertFalse(n.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertFalse(n.notification.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
+        // On a phone in Arabic its digits are Minhad's: the countdown is there.
+        AlertNotifications.phoneZero = { '\u0660' }
+        phone.run(at(0, 5, 5)); snooze(phone)
+        assertTrue(snoozedNote()!!.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
     }
 
     /** A restart (or an app update) while snoozed arms the snooze again with its count: the repeats are not given back. */
