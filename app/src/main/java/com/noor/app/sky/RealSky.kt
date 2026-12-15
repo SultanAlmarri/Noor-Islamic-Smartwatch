@@ -204,7 +204,14 @@ object RealSky {
      * The step to draw at: the one that suits this phone and has not proved too slow (0.19: chosen by the real sky
      * itself; Settings chooses only between the levels of graphics, SkyLevels).
      */
+    /**
+     * (0.37, set only by the debug builds' SKY hook, --es tier) The step to draw at, whatever the phone, for pictures of
+     * a phone's own step on an emulator; null in every release build: chosen as always.
+     */
+    @Volatile var debugTier: Tier? = null
+
     internal fun tierFor(context: Context, renderer: String): Tier {
+        debugTier?.let { return it }
         val p = context.getSharedPreferences(PREFS, 0)
         // (0.21: a step down holds until the app is updated, as automatic's level does; until 0.20 it held for good,
         // so a phone once slow for a while (the first start, a hot afternoon) drew the coarser sky ever after.)
@@ -239,6 +246,7 @@ object RealSky {
      * automatic, the home screen goes down to the medium graphics (SkyLevels.lower).
      */
     internal fun stepDown(context: Context, from: Tier): Boolean {
+        if (debugTier != null) return false
         if (from == Tier.LOW) { SkyLevels.lower(context, SkyLevel.HIGH); return false }
         val next = Tier.entries[from.ordinal + 1]
         context.getSharedPreferences(PREFS, 0).edit().putInt(K_TIER, next.ordinal).putLong(K_TIER_FOR, version(context)).apply()
@@ -275,9 +283,14 @@ internal class RealSkyBridge {
  * is told whenever anything it shows has changed, and only then.
  */
 @Composable
-internal fun RealSkyLayer(modifier: Modifier, hidden: Boolean = false, frame: () -> RealSkyFrame?) {
+internal fun RealSkyLayer(modifier: Modifier, hidden: Boolean = false,
+                          /** (0.37) Called once, on the main thread, when the scene's first whole picture is on this layer's view. */
+                          onPicture: (() -> Unit)? = null, frame: () -> RealSkyFrame?) {
     val context = LocalContext.current
     val engine = remember { RealSky.engine(context) }
+    // (0.37) This layer, to the engine: the home screen's and the ringing screen's each draw only on their own view.
+    val me = remember { Any() }
+    val frameNow = rememberUpdatedState(frame)
     // (Bug hunt, 10 December 2026) [hidden]: something opaque covers the whole sky (the weather map). The engine is told
     // it is out of sight, as on pause, so it stops drawing pictures nobody sees (it went on at the tier's pace under the map).
     val hiddenNow = rememberUpdatedState(hidden)
@@ -289,8 +302,9 @@ internal fun RealSkyLayer(modifier: Modifier, hidden: Boolean = false, frame: ()
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     // (Bug hunt, 10 December 2026) attach() sets the engine visible: kept out of sight while hidden.
                     override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
-                        engine.attach(st, w, h)
-                        if (hiddenNow.value) engine.setVisible(false)
+                        engine.attach(st, w, h, me)
+                        if (hiddenNow.value) engine.setVisible(false, me)
+                        runCatching { frameNow.value() }.getOrNull()?.let { engine.submit(it, me) }
                     }
                     // (0.36) A new size only: the same texture, and whether the sky is drawn stays the lifecycle's
                     // (LifecycleResumeEffect below). Until 0.35 this attached again, which also set the engine visible: a
@@ -304,11 +318,15 @@ internal fun RealSkyLayer(modifier: Modifier, hidden: Boolean = false, frame: ()
             }
         },
     )
-    LaunchedEffect(engine) { snapshotFlow { frame() }.collect { f -> if (f != null) engine.submit(f) } }
+    LaunchedEffect(engine) { snapshotFlow { frame() }.collect { f -> if (f != null) engine.submit(f, me) } }
+    if (onPicture != null) LaunchedEffect(engine) {
+        while (engine.drawnFor !== me) kotlinx.coroutines.delay(32)
+        onPicture()
+    }
     // (Bug hunt, 10 December 2026) Keyed on [hidden] too: hiding pauses the engine at once (onPauseOrDispose), and showing
     // again draws only while the app is resumed (the effect starts again on the next resume, or at once if resumed).
     LifecycleResumeEffect(engine, hidden) {
-        engine.setVisible(!hidden)
-        onPauseOrDispose { engine.setVisible(false) }
+        engine.setVisible(!hidden, me)
+        onPauseOrDispose { engine.setVisible(false, me) }
     }
 }

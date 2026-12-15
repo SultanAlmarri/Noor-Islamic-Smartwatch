@@ -74,7 +74,9 @@ data class Evidence(
 
 /** What the page shows, each with its evidence. */
 enum class DuaItem {
-    LAST_THIRD, MIDNIGHT, DAWUD, FRIDAY, ARAFAH, LAST_TEN, FASTING, ADHAN, AFTER_PRAYER, PROSTRATION;
+    LAST_THIRD, MIDNIGHT, DAWUD, FRIDAY, ARAFAH, LAST_TEN, FASTING, ADHAN, AFTER_PRAYER, PROSTRATION,
+    /** (0.37) The du'a after the Adhan, shown on the Adhan's ringing screen as the Adhan ends ([DuaEvidence.adhanDua]). */
+    AFTER_ADHAN;
 
     val evidence: List<Evidence> get() = DuaEvidence.of(this)
 
@@ -217,6 +219,37 @@ object DuaEvidence {
         Translator.SIDDIQUI, Grade.IN_MUSLIM,
     )
 
+
+    /**
+     * (0.37) The du'a after the Adhan and its two hadiths, read from sunnah.com's own pages on 11 December 2026
+     * (https://sunnah.com/bukhari:614, https://sunnah.com/muslim:384): the Arabic of the matn exactly as the page has it
+     * (its harakat, its order of marks), the published English translation the page carries. docs/DUA_TIMES.md, section 8.
+     */
+    private val adhanDuaHadith = Evidence(
+        listOf(Source(Book.BUKHARI, 614)),
+        "عن جابر بن عبد الله رضي الله عنهما، عن النبي ﷺ",
+        "مَنْ قَالَ حِينَ يَسْمَعُ النِّدَاءَ اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلاَةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ، حَلَّتْ لَهُ شَفَاعَتِي يَوْمَ الْقِيَامَةِ",
+        "Narrated Jabir bin `Abdullah: Allah's Messenger (ﷺ) said, \"Whoever after listening to the Adhan says, 'Allahumma Rabba hadhihi-dda`watit-tammah, was-salatil qa'imah, ati Muhammadan al-wasilata wal-fadilah, wa b`ath-hu maqaman mahmudan-il-ladhi wa`adtahu' [O Allah! Lord of this perfect call (perfect by not ascribing partners to You) and of the regular prayer which is going to be established, give Muhammad the right of intercession and illustriousness, and resurrect him to the best and the highest place in Paradise that You promised him (of)], then my intercession for him will be allowed on the Day of Resurrection\".",
+        Translator.MUHSIN_KHAN, Grade.IN_BUKHARI,
+    )
+
+    private val repeatAfterTheMuezzin = Evidence(
+        listOf(Source(Book.MUSLIM, 384)),
+        "عن عبد الله بن عمرو رضي الله عنهما، عن النبي ﷺ",
+        "إِذَا سَمِعْتُمُ الْمُؤَذِّنَ فَقُولُوا مِثْلَ مَا يَقُولُ ثُمَّ صَلُّوا عَلَىَّ فَإِنَّهُ مَنْ صَلَّى عَلَىَّ صَلاَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا ثُمَّ سَلُوا اللَّهَ لِيَ الْوَسِيلَةَ فَإِنَّهَا مَنْزِلَةٌ فِي الْجَنَّةِ لاَ تَنْبَغِي إِلاَّ لِعَبْدٍ مِنْ عِبَادِ اللَّهِ وَأَرْجُو أَنْ أَكُونَ أَنَا هُوَ فَمَنْ سَأَلَ لِيَ الْوَسِيلَةَ حَلَّتْ لَهُ الشَّفَاعَةُ",
+        "'Abdullah b. Amr b. al-As reported Allah's Messenger (ﷺ) as saying: When you hear the Mu'adhdhin, repeat what he says, then invoke a blessing on me, for everyone who invokes a blessing on me will receive ten blessings from Allah; then beg from Allah al-Wasila for me, which is a rank in Paradise fitting for only one of Allah's servants, and I hope that I may be that one. If anyone who asks that I be given the Wasila, he will be assured of my intercession.",
+        Translator.SIDDIQUI, Grade.IN_MUSLIM,
+    )
+
+    /** (0.37) The du'a itself, the words of Bukhari 614 that are said (a part of its Arabic, letter for letter: `DuaEvidenceTest`). */
+    const val adhanDua = "اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلاَةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ"
+
+    /** Their meaning, as the published English translation of Bukhari 614 (Muhsin Khan) gives it, in its brackets (a part of it, letter for letter). */
+    const val adhanDuaMeaning = "O Allah! Lord of this perfect call (perfect by not ascribing partners to You) and of the regular prayer which is going to be established, give Muhammad the right of intercession and illustriousness, and resurrect him to the best and the highest place in Paradise that You promised him (of)"
+
+    /** How the published English translation of Bukhari 614 spells the du'a in Latin letters (a part of it, letter for letter). */
+    const val adhanDuaLatin = "Allahumma Rabba hadhihi-dda`watit-tammah, was-salatil qa'imah, ati Muhammadan al-wasilata wal-fadilah, wa b`ath-hu maqaman mahmudan-il-ladhi wa`adtahu"
+
     fun of(item: DuaItem): List<Evidence> = when (item) {
         DuaItem.LAST_THIRD -> listOf(descent, heardMost)
         DuaItem.MIDNIGHT -> listOf(ishaToMidnight)
@@ -228,5 +261,6 @@ object DuaEvidence {
         DuaItem.ADHAN -> listOf(adhanIqamah, atTheCall, answerTheCaller)
         DuaItem.AFTER_PRAYER -> listOf(heardMost)
         DuaItem.PROSTRATION -> listOf(prostration)
+        DuaItem.AFTER_ADHAN -> listOf(adhanDuaHadith, repeatAfterTheMuezzin)
     }
 }

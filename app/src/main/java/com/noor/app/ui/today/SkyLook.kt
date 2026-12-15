@@ -52,9 +52,16 @@ internal class Weather private constructor(
     private val cirrusBase: Float,
     /** (0.36) The real weather of the day, when the sky follows it ([withReal]); null: the day's own drawn weather. */
     val real: com.noor.app.sky.Observed? = null,
+    /**
+     * (0.37) The ringing screen's choice among the sets the day's programme allows ([com.noor.app.sky.RingClouds]): for a
+     * level (0 high, 1 middle, 2 low) and the set the programme has there, the set shown. Null: the programme's own.
+     */
+    val prefer: ((Int, String) -> String)? = null,
 ) {
     /** (0.36) This day following the real weather [o] (its kind of day taken from it); the same shapes and places. */
-    fun withReal(o: com.noor.app.sky.Observed?): Weather = if (o == null) this else Weather(o.type(), seed, seedX, seedY, cirrusBase, o)
+    fun withReal(o: com.noor.app.sky.Observed?): Weather = if (o == null) this else Weather(o.type(), seed, seedX, seedY, cirrusBase, o, prefer)
+    /** (0.37) This day with the ringing screen's choice of sets [p] (null: as it is). */
+    fun preferring(p: ((Int, String) -> String)?): Weather = if (p == null) this else Weather(type, seed, seedX, seedY, cirrusBase, real, p)
 
     /** The weather at one moment; every value 0..1. */
     class State(

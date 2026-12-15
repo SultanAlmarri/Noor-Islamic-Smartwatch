@@ -61,13 +61,31 @@ void main() {
         vec2 bgx = vec2(0.021 * 2.0 * SKYWIN_AZ / uRes.x, 0.0), bgy = vec2(0.0, 0.050 * (SKYWIN_EL1 - SKYWIN_EL0) / uRes.y);
         float lobes = (textureGrad(tNoise2D, bp * 0.31 + 0.17, bgx * 0.31, bgy * 0.31).r - 0.5) * 3.2;
         float cells = textureGrad(tNoise2D, bp * 0.9, bgx * 0.9, bgy * 0.9).b * 0.7 + textureGrad(tNoise2D, bp * 2.7 + 0.4, bgx * 2.7, bgy * 2.7).b * 0.3;
-        float patches = clamp(0.5 + lobes * 0.55 + (cells - 0.45) * 1.5, 0.0, 1.0);
+        // (0.37: the patches weigh more than the large lobes: with the lobes ruling, a set ended along one ragged line,
+        // and an overcast giving way stood at the screen's edge as a tall grey wall: the coordinator on the midday
+        // sheets. Finer patches than these cut a sheet into specks.)
+        float patches = clamp(0.5 + lobes * 0.20 + (cells - 0.45) * 3.6, 0.0, 1.0);
         a *= smoothstep(-0.20, 0.16, patches - 1.4 * gone + 0.16);
+        // (0.37) And what is left of it thins all the way as it goes, as a sheet does towards its end: not solid to its
+        // last patch.
+        a *= mix(1.0, 0.25, smoothstep(0.0, 0.70, gone));
     }
     if (a < 0.002) { o = vec4(0.0); return; }
     vec2 lit = texture(tLit, vec2(rtl ? 1.0 - tuv.x : tuv.x, 1.0 - tuv.y)).rg;
     float sun = sq(lit.r) * uLay.x, glow = sq(lit.g) * uLay.x;
     float fromSky = sq(texture(tK, tuv).r) * uLay.x, fromGround = sq(texture(tG, tuv).r) * uLay.x;
+    // (0.37, the coordinator on the midday sheets: "every cumulus has a bright white outline, like a cut-out".) In the
+    // pictures the lowest few texels of a heaped cloud's base hold three times the light of the Suns beside it, and a
+    // third more of the ground's, than its body does: by day that came out as a bright band all along every flat dark
+    // base. A high Sun does not reach under a cloud; the ground's light there is held to the body's. (Where more of the
+    // cloud lies above than below: its underside. An evening's low Sun keeps its burning undersides.)
+    if (uLay.y < 0.5 && uSunEl > 8.0) {
+        float dv = 11.0 / float(textureSize(tA, 0).y);
+        float under = smoothstep(0.20, 0.95, texture(tA, tuv - vec2(0.0, dv)).r - texture(tA, tuv + vec2(0.0, dv)).r)
+                    * smoothstep(8.0, 18.0, uSunEl);
+        sun *= 1.0 - 0.50 * under;
+        fromGround *= 1.0 - 0.30 * under;
+    }
 
     float moonW = smoothstep(-6.0, -10.0, uSunEl);
     // (0.14) The Sun's light on this cloud, where this cloud is. The view looks towards where the Sun rises and
@@ -87,7 +105,29 @@ void main() {
     // thin cloud, their evening light came out grainy.)
     float high = uLay.y < 0.5 ? clamp(max(1.2, km * max(sin(el * DEG), 0.0) + km * km / 12742.0), 0.2, 14.0)
                : uLay.y < 1.5 ? 5.5 : 9.5;
-    vec3 direct = warm(transmittance(high, sin(elThere * DEG)) * mSunWhite()) * (1.0 - moonW) + mMoonLight() * moonW;
+    // (0.37) The Earth's shadow as the cloud sees it. From height h the horizon dips sqrt(2h/R); the grazing light is
+    // bent round the Earth by the air besides, so a cloud keeps the Sun until it stands some 1.75 times that under the
+    // cloud's horizon: 1.8 degrees at 1 km, 2.5 at 2 km, 4 at 5 km. The table below (trans.frag) knows only the
+    // straight line: the Sun's depth is read there shrunk by the same 1.75, so its colours reach the shadow's edge.
+    float dip = sqrt(2.0 * high / RE) / DEG, shadowEl = -1.75 * dip;
+    float elGeo = elThere >= 0.0 ? elThere : elThere / 1.75;
+    vec3 direct = warm(transmittance(high, sin(elGeo * DEG)) * mSunWhite()) * (1.0 - moonW) + mMoonLight() * moonW;
+    // (0.37, the afterglow) Along the grazing path the table's light dies long before the cloud's shadow comes, so in
+    // the first quarter hour after sunset every low cloud went grey at once. A real one does not: lit from below by the
+    // Sun still shining at its height, it burns orange, then red, then pink and magenta, and goes grey-violet as the
+    // shadow reaches it; the low clouds first, the high ones last, the side towards the Sun the longest. The light it
+    // has is the Sun's at its own horizon, coloured by how far under that horizon the Sun now is.
+    float below = clamp(elThere / shadowEl, 0.0, 1.0);
+    float sees = 1.0 - smoothstep(0.85, 1.10, elThere / shadowEl);
+    vec3 ramp = below < 0.60 ? mix(vec3(1.00, 0.60, 0.26), vec3(1.00, 0.42, 0.18), below / 0.60)
+              : below < 0.90 ? mix(vec3(1.00, 0.42, 0.18), vec3(1.00, 0.28, 0.22), (below - 0.60) / 0.30)
+              : below < 0.97 ? mix(vec3(1.00, 0.28, 0.22), vec3(0.95, 0.38, 0.56), (below - 0.90) / 0.07)
+              : mix(vec3(0.95, 0.38, 0.56), vec3(0.60, 0.46, 0.72), (below - 0.97) / 0.03);
+    float azs0 = (uCam.w > 0.5 ? -az : az) * DEG;
+    float towards = smoothstep(-0.3, 0.9, cos(azs0 - atan(uSunDir.x, uSunDir.z)));
+    vec3 edge = luma(warm(transmittance(high, sin(0.3 * DEG)) * mSunWhite())) * ramp * mix(1.0, 0.35, below) * sees * (0.55 + 0.45 * towards);
+    float afterW = smoothstep(0.6, -0.4, elThere) * (1.0 - moonW);
+    direct = mix(direct, max(direct, edge), afterW);
     vec3 ambTop = mAmbTop(), ambLow = mAmbLow();
     vec3 dome = mix(ambLow, ambTop, 0.6);
     // (0.14) In the evening a cloud's shaded side is lit by the whole blue dome, not by the narrow orange band at
@@ -117,6 +157,9 @@ void main() {
     // gives little to a level underside. Its relief is kept and its strength raised, so a sheet of cloud is not
     // painted one flat colour.)
     c += direct * (0.09 * fromGround + 2.6 * sun) * thinKind * smoothstep(3.5, -0.5, elThere);
+    // (0.37) In the afterglow the light comes from under the cloud's horizon: it falls on what the picture lit from
+    // below shows, the undersides and the sides towards the Sun, heaped cloud and sheet alike.
+    c += edge * fromGround * 0.9 * afterW;
 
     // Far clouds fade into the air in front of them, which has the colour of the sky behind them. The haze lies low:
     // the foot of a far tower dissolves in it while its head, seen through thin air high up, stays crisp and white.

@@ -171,6 +171,11 @@ data class SkyScene(
      * null: the true horizon is seen. The Sun's path rises and sets on it ([SimpleArch]).
      */
     val rim: FloatArray? = null,
+    /**
+     * (0.37) The moment of the day (a fraction of it) the view faces, in the middle of the screen: null, noon (the home
+     * screen). The ringing screen turns to the rising or setting Sun when it is near the horizon (RingScenery).
+     */
+    val centre: Double? = null,
 ) {
     /** (fraction of the day, elevation) pairs, computed once. */
     val samples: List<Pair<Double, Double>> = path.samples
@@ -474,6 +479,8 @@ internal fun LivingSky(
     pathShown: Boolean? = null,
     /** (0.36) How much of the path and its prayer marks shows (0..1), read in layers only: they step back while the weather is open. */
     pathFade: () -> Float = { 1f },
+    /** (0.37) The ringing screen's choice of cloud sets within the day's weather ([com.noor.app.sky.RingClouds]); null: the day's own. */
+    cloudPrefer: ((Int, String) -> String)? = null,
 ) {
     // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
     // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
@@ -634,9 +641,9 @@ internal fun LivingSky(
     val skyYear = (if (tester.on) tester.year else null) ?: skyBiome.signatureYear
     // (0.36) The real weather of the day shown, when the "Real weather" switch is on (never in the tester's hands).
     val realDay = com.noor.app.sky.Observed.today.value?.takeIf { !tester.on && it.start == scene.path.start.epochSecond }
-    val skyWeather = remember(scene.seed, skyBiome, (skyYear * 24).toInt(), testKind, testDay, realDay?.key) {
+    val skyWeather = remember(scene.seed, skyBiome, (skyYear * 24).toInt(), testKind, testDay, realDay?.key, cloudPrefer) {
         if (testKind != null) Weather.of(testKind, java.util.Random(4099L + testDay * 7919L))
-        else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, skyBiome, skyYear).withReal(realDay)
+        else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, skyBiome, skyYear).withReal(realDay).preferring(cloudPrefer)
     }
     val skyState = if (medium) remember(scene, display, skyWeather, skyYear, look?.mist) {
         mediumSkyState(scene, display, look?.mist ?: 0f, skyBiome, skyWeather, skyYear)
@@ -709,9 +716,9 @@ internal fun LivingSky(
         val year = remember(scene.now, scene.southernHemisphere, real.seasons, real.biome, testYear) {
             testYear ?: if (real.seasons) com.noor.app.sky.SkyDirector.yearPhase(scene.now, scene.southernHemisphere) else real.biome.signatureYear
         }
-        val wx = remember(scene.seed, real.biome, (year * 24).toInt(), testKind, testDay, realDay?.key) {
+        val wx = remember(scene.seed, real.biome, (year * 24).toInt(), testKind, testDay, realDay?.key, cloudPrefer) {
             if (testKind != null) Weather.of(testKind, java.util.Random(4099L + testDay * 7919L))
-            else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, real.biome, year).withReal(realDay)
+            else com.noor.app.sky.SkyDirector.weather(scene.seed + testDay * 1_000_003L, real.biome, year).withReal(realDay).preferring(cloudPrefer)
         }
         // (The blur behind the weather's cards follows the finger: every frame counts while it changes, and a moment more.)
         val blurSeen = remember { floatArrayOf(0f, 0f) }

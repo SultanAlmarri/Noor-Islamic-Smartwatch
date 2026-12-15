@@ -45,8 +45,13 @@ class VoiceEnvelopeTest {
                 assertTrue("$file has pauses", v.count { it < 0.25f } > v.size / 20)
             }
         }
-        val kept = File(assets, "voice").list()!!.toSet()
+        val all = File(assets, "voice").list()!!.toSet()
+        val kept = all.filter { it.endsWith(".env") }.toSet()
         assertEquals("no envelope without its Adhan", files.map { VoiceEnvelope.assetFor(it.first).removePrefix("voice/") }.toSet(), kept)
+        // (0.37) Beside them only the Adhans' phrases (AdhanWordsTest), each for an Adhan that is there.
+        val phrases = all - kept
+        assertTrue("nothing else in voice/: $phrases", phrases.all { it.endsWith(".phr") })
+        assertTrue("no phrases without their Adhan", phrases.all { p -> files.any { VoiceEnvelope.assetFor(it.first).removePrefix("voice/").removeSuffix(".env") == p.removeSuffix(".phr") } })
     }
 
     @Test fun theLight() {

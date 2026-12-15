@@ -112,6 +112,7 @@ object DuaNames {
         DuaItem.ADHAN -> R.string.dua_adhan
         DuaItem.AFTER_PRAYER -> R.string.dua_after_prayer
         DuaItem.PROSTRATION -> R.string.dua_prostration
+        DuaItem.AFTER_ADHAN -> R.string.dua_after_adhan
     }
 }
 

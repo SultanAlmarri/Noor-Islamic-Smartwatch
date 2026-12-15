@@ -66,12 +66,17 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      * ([waveY]). Polar days and nights keep the earlier drawing.
      */
     val wave: Boolean = up && f[Prayer.SHURUQ]?.let { it < noon } == true && f[Prayer.MAGHRIB]?.let { it > noon } == true
-    private fun waveX(t: Double): Float = (w / 2 + travel * (t - noon) * w).toFloat()
+    /**
+     * (0.37) The moment of the day in the middle of the screen: noon on the home screen; the ringing screen may turn to
+     * face the rising or setting Sun ([SkyScene.centre]), so that it stands in the middle.
+     */
+    private val mid: Double = scene.centre?.takeIf { wave } ?: noon
+    private fun waveX(t: Double): Float = (w / 2 + travel * (t - mid) * w).toFloat()
     /** (Round 12b) The wave's even time axis at [t], not held to the screen (the finger's axis, SkyGeometry.dragX). */
     fun axisX(t: Double): Float = waveX(t)
     /** The fractions of the day at the screen's two edges: the true midnights on a day of the wave, else the day's ends. */
-    val edgeStart: Double get() = if (wave) noon - 0.5 else 0.0
-    val edgeEnd: Double get() = if (wave) noon + 0.5 else 1.0
+    val edgeStart: Double get() = if (wave) mid - 0.5 else 0.0
+    val edgeEnd: Double get() = if (wave) mid + 0.5 else 1.0
     /** Sunrise and sunset (fractions of the day; outside 0..1 in a polar day), and whether there is an arch at all. */
     val rise: Double; val set: Double; val arch: Boolean
     /** The Sun up all day (no sunrise or sunset): outside the arch's day it stays on the horizon. */

@@ -373,6 +373,8 @@
     <string name="ring_finished_adhan">Азан завершён</string>
     <string name="ring_finished_sound">Звук завершён</string>
     <string name="ring_snoozed_caption">Отложено до</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">Скажите</string>
     <!-- long -->
     <string name="since_prayer">Прошло с начала намаза</string>
     <string name="since_sunrise">Прошло с восхода</string>
@@ -1711,6 +1713,10 @@
         <item quantity="many">%1$s дней</item>
         <item quantity="other">%1$s дня</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Дуа после азана</string>
+    <string name="ring_dua_hadiths">Из Сунны</string>
+    <string name="ring_dua_transliteration">Транслитерация</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Пропущен вами: в этот раз не звонит. Снова зазвонит в свой следующий день.</string>
     <string name="history_o_alarm_skip_undone">Пропуск отменён до его времени: звонит как задано.</string>

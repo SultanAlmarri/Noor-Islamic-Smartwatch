@@ -205,9 +205,13 @@ vec3 sunLight(vec3 rd, float shows) {
     // (A low Sun's disc is drawn dimmer so that it keeps its colour; its glow is not.)
     vec3 cg = c * max(1.0, 9.0 / max(luma(c), 0.5));
     cg = mix(c, cg, low);
+    // (0.37: the wide glow narrower and fainter as the Sun climbs. By day it spread a white haze over a third of the
+    // sky, the zenith grey at midday; a clear winter noon is deep blue overhead, with a tight bright crown round the
+    // Sun. A low Sun keeps all of it.)
+    float wide = mix(0.40, 1.0, low), wideR = mix(0.15, 0.26, low);
     vec3 g = cg * (0.022 * exp(-th / 0.030) * shows
-                + 0.0085 * (1.0 + 3.2 * low) * exp(-th / 0.085) * (0.35 + 0.65 * shows)
-                + 0.0018 * (1.0 + 1.2 * low) * exp(-th / 0.26));
+                + 0.0085 * (1.0 + 3.2 * low) * mix(0.70, 1.0, low) * exp(-th / mix(0.065, 0.085, low)) * (0.35 + 0.65 * shows)
+                + 0.0018 * (1.0 + 1.2 * low) * wide * exp(-th / wideR));
     if (th < 0.30 && shows > 0.05) {
         vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir));
         vec3 upv = cross(uSunDir, right);
@@ -220,19 +224,123 @@ vec3 sunLight(vec3 rd, float shows) {
 
 // ---- The clouds ---------------------------------------------------------------------------------------------------
 
-// A layer of cloud at a point of the view: colour (already multiplied by opacity) and opacity.
-vec4 layerAt(sampler2D t, vec4 f, float slide, vec2 vp) {
-    // Each layer is kept as a window of the sky in equal angles (layer.frag): the point of the view, as a direction.
-    float fpx = 1.15 * uView.x, dx = vp.x - 0.5 * uView.x;
-    float az = atan(dx / fpx) / DEG, el = atan((uCam.y - vp.y) / sqrt(fpx * fpx + dx * dx)) / DEG;
-    // (Over the window's top: its last rows, mirrored, thinning out: SKYWIN_TOP.)
-    float over = max(el - SKYWIN_EL1, 0.0);
-    if (over >= SKYWIN_TOP) return vec4(0.0);
-    vec2 uv = vec2(0.5 + az / (2.0 * SKYWIN_AZ), (SKYWIN_EL1 - el + 2.0 * over) / (SKYWIN_EL1 - SKYWIN_EL0));
+// A layer's window read at a direction (degrees): nothing outside it.
+vec4 windowAt(sampler2D t, float az, float el) {
+    vec2 uv = vec2(0.5 + az / (2.0 * SKYWIN_AZ), (SKYWIN_EL1 - el) / (SKYWIN_EL1 - SKYWIN_EL0));
     if (uv.y >= 1.0 || uv.y < 0.0 || uv.x <= 0.0 || uv.x >= 1.0) return vec4(0.0);
     // (Where one set passes out and the next comes in, the two are added: together never more than solid.)
     vec4 c = texture(t, vec2(uv.x, 1.0 - uv.y));
-    return c / max(c.a, 1.0) * smoothstep(SKYWIN_TOP, 0.0, over);
+    return c / max(c.a, 1.0);
+}
+
+// (0.37, the ringing screen: its low horizon shows the sky up to some 53 degrees, over the windows' top at 40.) Over
+// the top each layer goes on as a deck of its own kind of cloud, made here: the owner, of what came before, "the clouds
+// at the top of the screen look quite weird and inconsistent". (A flat plane read from the window's low rows smeared
+// every cloud into streaks like flames; the window's rows repeated upwards smeared less, but its clouds came twice and
+// the high veil's fibres fanned out over the zenith.) The deck lies on a level plane at the layer's height (1), so its
+// clouds come larger overhead as clouds do, alike across and up. How much of it there is and how it is lit are the
+// window's own under its top, a little to either side (the light falls off away from the Sun as it does lower down),
+// so it goes on from what is under it: the day's amount of cloud, the colour of the moment.
+// (Taken at three places only, left, middle and right, and drawn between them as one smooth curve: taken at each
+// column of the view, or every few degrees and drawn straight between, the fine detail of the window ran up the deck
+// as stripes and bands.)
+vec4 windowMeanAt(sampler2D t, float a, float row) {
+    vec4 m = vec4(0.0);
+    for (int i = -1; i <= 1; i++) for (int j = 0; j < 2; j++) m += windowAt(t, a + float(i) * 5.0, row + float(j) * 5.0);
+    return m / 6.0;
+}
+// (The high veil is read lower down, where it is not yet under the middle one: from 22 degrees.)
+vec4 windowMean(sampler2D t, float az, float row) {
+    vec4 l = windowMeanAt(t, -12.0, row), c = windowMeanAt(t, 0.0, row), r = windowMeanAt(t, 12.0, row);
+    float x = clamp(az / 15.0, -1.2, 1.2);
+    return max(c + 0.5 * (r - l) * x + (0.5 * (r + l) - c) * x * x, vec4(0.0));
+}
+// Smooth noise on the plane at [q] (its change from pixel to pixel [dq]), [scale] noise tiles to a unit of height.
+float deckNoise(vec2 q, vec4 dq, float scale, vec2 seed) {
+    vec2 u = q * scale + seed, dx = dq.xy * scale, dy = dq.zw * scale;
+    float n = 0.0, a = 0.5, sum = 0.0;
+    for (int i = 0; i < 4; i++) {
+        n += a * textureGrad(tNoise2D, u, dx, dy).r; sum += a;
+        u = u * 2.03 + vec2(0.37, 0.71); dx *= 2.03; dy *= 2.03; a *= 0.5;
+    }
+    return n / sum;
+}
+vec4 deckAt(sampler2D t, float level, float az, float el, vec2 vp) {
+    vec4 mean = windowMean(t, az, level < 0.5 ? 22.0 : 30.0);
+    float cov = mean.a;
+    if (cov < 0.003) return vec4(0.0);
+    vec3 lit = mean.rgb / cov;
+    float fpx = 1.15 * uView.x;
+    vec2 q = vec2(vp.x - 0.5 * uView.x, fpx) / max(uCam.y - vp.y, 1.0);
+    vec4 dq = planeD(q, 1.0);
+    float a;
+    vec3 c;
+    if (level > 1.5) {
+        // Low cloud: heaps with gaps between, their edges lit, their bodies darker; lit overhead only by the sky
+        // round them, darker than lower down (never brightened), and thinning out, dark against the lit cloud above.
+        float n = deckNoise(q, dq, DECK_LOW, vec2(0.0));
+        float th = mix(0.66, 0.36, cov);
+        a = smoothstep(th - 0.05, th + 0.09, n) * mix(1.0, DECK_THIN, smoothstep(SKYWIN_GO, 54.0, el));
+        // (The sky under the deck is read over a little patch, not one pixel: read along one row, the sky's own fine
+        // grain ran up the whole deck as faint upright lines.)
+        float sky = luma(skyAt(vp)), under = 0.0;
+        vec2 u0 = vec2(vp.x, uCam.y - tan(33.0 * DEG) * length(vec2(vp.x - 0.5 * uView.x, fpx)));
+        for (int i = -2; i <= 2; i++) for (int j = 0; j < 2; j++) under += luma(skyAt(u0 + vec2(float(i) * 0.008, float(j) * 0.012 - 0.006) * uView.x));
+        under /= 10.0;
+        c = lit * mix(1.12, 0.72, smoothstep(th, th + 0.22, n)) * clamp(sqrt(sky / max(under, 1e-5)), 0.55, 1.0);
+    } else {
+        // High and middle cloud: a veil, thicker and thinner, lit as it is lower down: up there it still has the Sun
+        // long after sunset (layer.frag).
+        float n = deckNoise(q, dq, level > 0.5 ? DECK_MID : DECK_HIGH, vec2(0.53, 0.19) * level);
+        // (Patchy, as such veils are, about as much as under the top: thicker and brighter where it is thick.)
+        a = clamp(cov * (n - 0.2) * 3.3, 0.0, 1.0);
+        c = lit * (0.80 + 0.55 * n);
+        // (0.37, the coordinator on the afternoon sheet: the white round the Sun covered the whole upper right.) The
+        // light is read under the top, where by day a veil near the Sun is lit through and white; carried up as it was,
+        // that white spread over the deck to the top of the screen. A veil is lit through only near the Sun: further
+        // from it, the deck is given less light and is thinner, and the blue comes through overhead.
+        float dayV = smoothstep(4.0, 14.0, uSunEl);
+        if (dayV > 0.0) {
+            float azs = (uCam.w > 0.5 ? -az : az) * DEG, re = (level < 0.5 ? 22.0 : 30.0) * DEG;
+            vec3 here = vec3(cos(el * DEG) * sin(azs), sin(el * DEG), cos(el * DEG) * cos(azs));
+            vec3 read = vec3(cos(re) * sin(azs), sin(re), cos(re) * cos(azs));
+            float fall = clamp((3.0 + hg(dot(here, uSunDir), 0.6)) / (3.0 + hg(dot(read, uSunDir), 0.6)), 0.35, 1.0);
+            c *= mix(1.0, fall, dayV);
+            a *= mix(1.0, 0.45 + 0.55 * fall, dayV);
+        }
+        // Only in the glow of sunrise and sunset (the Sun from 10 degrees up to 9 down; by day a veil is white and
+        // by night the Moon's): their glow kept rich, as the owner asked for "the most beautiful" pink and purple
+        // clouds, the colour held a little fuller and brighter towards the top, where they are seen whole and nothing
+        // is in front of them, and turned from salmon towards rose where the veil is thick and lilac where it is thin,
+        // at the same brightness (the owner's "pinkish, purplish"; the lilac 15% fuller than its plain mix, so the thin
+        // parts read lively rather than grey-mauve).
+        float glow = smoothstep(10.0, 2.0, uSunEl) * smoothstep(-9.0, -4.0, uSunEl);
+        if (glow > 0.0) {
+            vec3 g = lit * (0.92 + 0.60 * n) * mix(1.0, 1.22, smoothstep(40.0, 54.0, el));
+            g = max(mix(vec3(luma(g)), g, 1.18), 0.0);
+            float l = luma(g);
+            vec3 lilac = mix(vec3(l), vec3(0.95, 0.78, 1.15) * (l / 0.8429), 1.15);
+            vec3 tint = mix(lilac, g * vec3(1.0, 0.84, 1.14), smoothstep(0.35, 0.65, n));
+            c = mix(c, tint * (l / max(luma(tint), 1e-5)), glow);
+        }
+    }
+    return vec4(c * a, a);
+}
+
+// A layer of cloud at a point of the view: colour (already multiplied by opacity) and opacity. [level]: 0 high,
+// 1 middle, 2 low.
+vec4 layerAt(sampler2D t, vec4 f, float slide, vec2 vp, float level) {
+    // Each layer is kept as a window of the sky in equal angles (layer.frag): the point of the view, as a direction.
+    float fpx = 1.15 * uView.x, dx = vp.x - 0.5 * uView.x;
+    float az = atan(dx / fpx) / DEG, el = atan((uCam.y - vp.y) / sqrt(fpx * fpx + dx * dx)) / DEG;
+    // (The high veil passes into its deck lower down, from 20 to 30 degrees: its picture is fibrous cirrus, and
+    // stretched upwards where the window is tall its fibres hung round a high Sun like tendrils, as the owner had
+    // rejected them overhead.)
+    float lo = level < 0.5 ? DECK_HIGH_GO : SKYWIN_GO - 3.0, hi = level < 0.5 ? DECK_HIGH_GO + 10.0 : SKYWIN_EL1 - 1.0;
+    if (el <= lo) return windowAt(t, az, el);
+    vec4 deck = deckAt(t, level, az, el, vp);
+    if (el >= hi) return deck;
+    return mix(windowAt(t, az, el), deck, smoothstep(lo, hi, el));
 }
 
 // Round the Sun the lower clouds stand apart when the weather lets it through (uSunPart.x). Not as a round hole: in
@@ -251,11 +359,11 @@ vec4 parted(vec4 c, vec2 vp, float share) {
 vec3 cloudsOver(vec3 col, vec2 vp, out float through) {
     through = 1.0;
     if (uCloudD.w < 0.5) return col;
-    vec4 c = layerAt(tCloud0, uCloudF0, uCloudD.x, vp);
+    vec4 c = layerAt(tCloud0, uCloudF0, uCloudD.x, vp, 0.0);
     col = col * (1.0 - c.a) + c.rgb; through *= 1.0 - c.a;
-    c = parted(layerAt(tCloud1, uCloudF1, uCloudD.y, vp), vp, 0.6);
+    c = parted(layerAt(tCloud1, uCloudF1, uCloudD.y, vp, 1.0), vp, 0.6);
     col = col * (1.0 - c.a) + c.rgb; through *= 1.0 - c.a;
-    c = parted(layerAt(tCloud2, uCloudF2, uCloudD.z, vp), vp, 1.0);
+    c = parted(layerAt(tCloud2, uCloudF2, uCloudD.z, vp, 2.0), vp, 1.0);
     // Lightning in a thunderhead: for an instant the cloud is lit from within. (0.14, again: until 0.13 the flash
     // was a round white glow a quarter of the sky wide, laid over the cloud, and the cloud was gone under it. A
     // stroke inside a cloud lights the cloud: a bright heart where it is, a glow through the body round it, and the
@@ -303,8 +411,8 @@ float cloudGap(vec3 d) {
     if (uCloudD.w < 0.5) return 1.0;
     vec3 p = viewPoint(d);
     if (p.z <= 0.0) return 1.0;
-    return (1.0 - layerAt(tCloud0, uCloudF0, uCloudD.x, p.xy).a) * (1.0 - parted(layerAt(tCloud1, uCloudF1, uCloudD.y, p.xy), p.xy, 0.6).a)
-         * (1.0 - parted(layerAt(tCloud2, uCloudF2, uCloudD.z, p.xy), p.xy, 1.0).a);
+    return (1.0 - layerAt(tCloud0, uCloudF0, uCloudD.x, p.xy, 0.0).a) * (1.0 - parted(layerAt(tCloud1, uCloudF1, uCloudD.y, p.xy, 1.0), p.xy, 0.6).a)
+         * (1.0 - parted(layerAt(tCloud2, uCloudF2, uCloudD.z, p.xy, 2.0), p.xy, 1.0).a);
 }
 
 // ---- Life ---------------------------------------------------------------------------------------------------------
@@ -485,7 +593,7 @@ vec4 landAt(vec2 luv, vec3 rd, vec3 hazeCol, out float t) {
                 float az = atan(dx / fpx) / DEG, el = atan((uCam.y - sp.y) / sqrt(fpx * fpx + dx * dx)) / DEG;
                 float inside = smoothstep(SKYWIN_AZ, SKYWIN_AZ - 6.0, abs(az)) * smoothstep(SKYWIN_EL1, SKYWIN_EL1 - 8.0, el)
                     * smoothstep(0.12, 0.3, L.y);
-                if (inside > 0.0) taken = mix(taken, layerAt(tCloud2, uCloudF2, uCloudD.z, sp.xy).a, inside);
+                if (inside > 0.0) taken = mix(taken, layerAt(tCloud2, uCloudF2, uCloudD.z, sp.xy, 2.0).a, inside);
             }
         }
         sh = 1.0 - 0.85 * taken;
@@ -501,7 +609,21 @@ vec4 landAt(vec2 luv, vec3 rd, vec3 hazeCol, out float t) {
     land += K * uFlash.w * vec3(0.16, 0.18, 0.22);
     // (0.14: the hour of colour is exposed down for its sky (final.frag, `exposure`); the land is given most of that
     // back, so that the place is still seen under the evening and not only its outline.)
-    land *= mix(1.0, 1.30, hourOfColour());
+    // (0.37: only while the Sun still shines on it. Once it is down the land has only the twilight sky's light.)
+    land *= mix(1.0, 1.30, hourOfColour() * smoothstep(-1.0, 1.0, uSunEl));
+    // (0.37, the owner on the ringing screen's sunset: the dunes stayed bright as the sky darkened) The land goes down
+    // into the twilight with the Sun, towards a quarter by the Sun 8 degrees under, as far as the night's own long
+    // exposure (uNight, above) has not yet taken over: deep night is as it was.
+    // (0.37, again, the owner's coordinator on the sheets: at the Adhan of Maghrib, the Sun 1.6 under, sand and beach
+    // still looked lit by day under a twilight sky.) The twilight's light is dim, and it comes from the whole sky, its
+    // blue and violet with the glow low in the west: under it bright, coloured ground goes darker and greyer, warm
+    // violet, a little under the glow of the horizon. Dark ground (forest, rock) changes little; snow goes violet.
+    float dusk = smoothstep(0.5, -3.0, uSunEl) * (1.0 - uNight);
+    land *= mix(mix(0.25, 1.0, smoothstep(-7.0, 1.0, uSunEl)), 1.0, uNight);
+    // (0.37, the coordinator on the Fajr and Isha sheets: sand and beach were lit far brighter than a night sky could
+    // light them.) Deep night keeps the land's forms, but dim.
+    land *= mix(1.0, 0.50, uNight);
+    land = mix(land, vec3(luma(land)) * vec3(1.02, 0.90, 1.08), 0.45 * dusk);
 
     // The air between: far things fade into the colour of the air at the horizon (`hazeCol`).
     float tk = t * 0.001;

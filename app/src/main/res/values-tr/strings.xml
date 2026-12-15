@@ -339,6 +339,8 @@
     <string name="ring_finished_adhan">Ezan bitti</string>
     <string name="ring_finished_sound">Ses bitti</string>
     <string name="ring_snoozed_caption">Ertelendi</string>
+    <!-- (0.37) Over the reply to the muezzin's words: what the listener says. -->
+    <string name="ring_say">Söyleyin</string>
     <string name="since_prayer">Vakit girdiğinden beri geçen süre</string>
     <!-- long -->
     <string name="since_sunrise">Güneş doğalı beri geçen süre</string>
@@ -1648,6 +1650,10 @@
         <item quantity="one">%1$s gün</item>
         <item quantity="other">%1$s gün</item>
     </plurals>
+    <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
+    <string name="dua_after_adhan">Ezandan sonra dua</string>
+    <string name="ring_dua_hadiths">Sünnetten</string>
+    <string name="ring_dua_transliteration">Okunuşu</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Sizin tarafınızdan atlandı: bu sefer çalmaz. Bir sonraki gününde yeniden çalar.</string>
     <string name="history_o_alarm_skip_undone">Atlandı, sonra vaktinden önce geri alındı: ayarlandığı gibi çalar.</string>

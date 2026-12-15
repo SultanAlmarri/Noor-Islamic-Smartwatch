@@ -453,3 +453,49 @@ Scholars' statements:
 Not opened: sunnah.com and dorar.net (403); al-Mughni, ash-Sharh al-Mumti', al-Ikhtiyarat, at-Tamhid, Jami' al-'Ulum
 wal-Hikam, Zad al-Ma'ad and Fath al-Bari in their own editions (quoted through the pages above); as-Silsilah as-Sahihah
 itself (1479, 1503, 1797, 3337).
+
+## 8. The du'a after the Adhan, on the Adhan's ringing screen (0.37)
+
+The owner, 11 December 2026: "Maybe put the dua for the end of the adhan. Just put the hadith, put the 2 hadith,
+authentic hadiths of course." `DuaItem.AFTER_ADHAN` (core/prayer `DuaEvidence.kt`), shown by `RingDuaCard`
+(app `adhan/RingDua.kt`). The card unfolds over the sky in the Adhan's last 8 seconds (`AdhanAlertActivity.DUA_LEAD_S`).
+It stays with Done once the Adhan has ended, and keeps the screen on a minute more for reading (each touch: again).
+It is shown for a prayer's Adhan from the library only: not Shuruq, not an alarm, not a sound of the user's.
+
+**Sahih al-Bukhari 614**, Jabir ibn 'Abdullah. https://sunnah.com/bukhari:614 (read 11 December 2026). The du'a itself
+is these words of the hadith, from «اللَّهُمَّ» to «وَعَدْتَهُ»:
+
+> «مَنْ قَالَ حِينَ يَسْمَعُ النِّدَاءَ اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلاَةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ، حَلَّتْ لَهُ شَفَاعَتِي يَوْمَ الْقِيَامَةِ»
+
+Muhsin Khan: Narrated Jabir bin `Abdullah: Allah's Messenger (ﷺ) said, "Whoever after listening to the Adhan says,
+'Allahumma Rabba hadhihi-dda`watit-tammah, was-salatil qa'imah, ati Muhammadan al-wasilata wal-fadilah, wa b`ath-hu
+maqaman mahmudan-il-ladhi wa`adtahu' [O Allah! Lord of this perfect call (perfect by not ascribing partners to You) and
+of the regular prayer which is going to be established, give Muhammad the right of intercession and illustriousness, and
+resurrect him to the best and the highest place in Paradise that You promised him (of)], then my intercession for him
+will be allowed on the Day of Resurrection".
+
+**Sahih Muslim 384**, 'Abdullah ibn 'Amr ibn al-'As. https://sunnah.com/muslim:384 (read 11 December 2026).
+
+> «إِذَا سَمِعْتُمُ الْمُؤَذِّنَ فَقُولُوا مِثْلَ مَا يَقُولُ ثُمَّ صَلُّوا عَلَىَّ فَإِنَّهُ مَنْ صَلَّى عَلَىَّ صَلاَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا ثُمَّ سَلُوا اللَّهَ لِيَ الْوَسِيلَةَ فَإِنَّهَا مَنْزِلَةٌ فِي الْجَنَّةِ لاَ تَنْبَغِي إِلاَّ لِعَبْدٍ مِنْ عِبَادِ اللَّهِ وَأَرْجُو أَنْ أَكُونَ أَنَا هُوَ فَمَنْ سَأَلَ لِيَ الْوَسِيلَةَ حَلَّتْ لَهُ الشَّفَاعَةُ»
+
+Abdul Hamid Siddiqui: 'Abdullah b. Amr b. al-As reported Allah's Messenger (ﷺ) as saying: When you hear the Mu'adhdhin,
+repeat what he says, then invoke a blessing on me, for everyone who invokes a blessing on me will receive ten blessings
+from Allah; then beg from Allah al-Wasila for me, which is a rank in Paradise fitting for only one of Allah's servants,
+and I hope that I may be that one. If anyone who asks that I be given the Wasila, he will be assured of my intercession.
+
+How the texts were taken, and the only changes made:
+- Both were copied by a script from the two pages' own text, never typed.
+- Muslim 384: «إِذَا», which the page prints in the chain's span, is put back at the start of the Prophet's ﷺ words.
+  A double space is made one.
+- Bukhari 614's English: the page breaks "dda`" and "watit" across two lines; they are joined. Its other line breaks
+  are made spaces, and a space is put after "Abdullah:".
+- On screen, Typeset only sets the typography (curly quotes, ` as ʿ), as for every hadith in the app.
+- `DuaEvidenceTest.theDuaAfterTheAdhanIsBukhari614sOwnWords` checks that the du'a is Bukhari 614's own words, and the
+  references, grades and translators.
+
+Translations: English is the published one (Muhsin Khan for Bukhari, Siddiqui for Muslim, as sunnah.com gives them).
+In the nine other languages the card shows that same published English, labelled "English translation (Muhsin Khan)".
+That is rule 7 of this page (the owner, 28 November: "I don't want you to translate it yourself"). No translation of
+Minhad's own is shown. sunnah.com also offers Urdu and Bangla for these hadiths behind its language switch; they were
+not fetched (no scraping) and are an open point for the owner. Arabic shows the Arabic alone. The card's own labels
+("Du'a after the Adhan", "From the Sunnah", "Transliteration") are in all eleven languages.

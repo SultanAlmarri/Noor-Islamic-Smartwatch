@@ -296,10 +296,10 @@ sound is what it always did; what changed is how it looks and how it is touched:
 
 | On the screen | What it does |
 | --- | --- |
-| **Stop** (0.35: the Adhan's, and an alarm's without Snooze, one large gold button, tapped; an alarm's with Snooze, a pane of glass above its gold Snooze; it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen is gone at once (a 200 ms exit) |
-| **Snooze** (an alarm with Snooze; 0.35: the large gold button at the foot) | `AdhanService.snooze`, as before; "Snoozed until …" shows for 2.5 s with nothing to touch, then the screen goes (the notification keeps "Stop alarm") |
+| **Stop** (0.35: the Adhan's, and an alarm's without Snooze, one large gold button, tapped; an alarm's with Snooze, a pane of glass above its gold Snooze (0.37: the gold one at the foot, Snooze the glass above); it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen is gone at once (a 200 ms exit) |
+| **Snooze** (an alarm with Snooze; 0.35: the large gold button at the foot; 0.37: the pane of glass above Stop) | `AdhanService.snooze`, as before; "Snoozed until …" shows for 2.5 s with nothing to touch, then the screen goes (the notification keeps "Stop alarm") |
 | **A volume key** (0.35, while it rings) | the Adhan stops; an alarm with Snooze snoozes; an alarm without Snooze stops |
-| **Hide and keep playing** (the Adhan and the prayers' other alerts, 0.35: at the top under the status bar; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
+| **Hide and keep playing** (the Adhan and the prayers' other alerts, 0.35: at the top under the status bar; 0.37: a pane of glass directly above Stop, at the foot; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
 | the sound plays to its end | the screen stays, with what sounded and **Done**, for at most half a minute, no longer holding the phone's screen on; it closes when the screen goes off. (Until 0.32 it vanished at once.) |
 | the sound is stopped elsewhere (the notification's Stop, a call, an alarm nobody stopped in its ten minutes) | the screen goes, as before |
 
@@ -308,6 +308,50 @@ the limit, the alarm's Snooze minutes) and `AdhanService.progress` (where the pl
 a second while the screen is in sight, for the line of light and the time left). `RingScreenFeedTest` holds both.
 The window's flags (over the lock screen, turn the screen on, keep it on while ringing), the full-screen intent and
 the heads-up fallback are unchanged.
+
+### 0.37: the living scene, the motion, real buttons, and the du'a after the Adhan
+
+The owner, 11 December 2026: the screens "don't look that beautiful ... none of the animations that I wanted"; Hide and
+keep playing "doesn't even look like a button"; "make sure they have breathtaking animations"; and, on the first draft,
+"why does the screen still look so bland and empty and dead". What changed (the sound, Stop, Snooze, the volume keys,
+the notification, the window's flags and the screen before the first unlock are as they were):
+
+- **The scene, a draft rejected**: the home screen's own live sky and scenery behind the words was tried and shown
+  to the owner, who rejected it ("makes no sense. i hate this idea. make something more breathtaking"). It was taken
+  out again (it is in the branch's history), as were three abstract concepts that followed it (rejected too). The
+  screen keeps the 0.33 picture: the Earth's edge under the sky of the moment.
+- **The motion** (`RingScreen.kt`): one entrance of 1.8 s, which starts when the window is in sight.
+  - The light opens in bloom over the horizon and settles into its breath.
+  - The sign, the name, the time and the place come up on a soft spring, one after another; the buttons settle in last.
+  - The light breathes with the Adhan's voice (`VoiceEnvelope`). A soft gold halo and faint rays turn slowly round the
+    prayer's sign, as bright as the voice is loud.
+  - Without the scene, three rings of light rise from the Earth's edge with the voice, and the stars come out one by
+    one and twinkle.
+  - With "Remove animations" the screen is the still picture (`RingMotionTest`).
+- **Buttons, one group at the foot** (the owner: "why is one button on the top of the screen and the other is on the
+  bottom? That doesn't really make sense"). Stop is always the large gold button, under the thumb, with its sign.
+  Directly above it, 20 dp apart, a pane of glass with its sign: the Adhan's "Hide and keep playing" (at the top in
+  0.35 and 0.36), or an alarm's Snooze (0.35 had an alarm's the other way round, the gold one snoozing; the volume keys
+  still snooze it). Lying down, the two stand side by side. When the Adhan has ended, Done (with a check) stands where
+  Stop stood. Nothing stands at the top.
+- **Time left in Arabic and Urdu**: the words say it («بقي ٠:١٩»), the figures isolated left to right. A minus there stood
+  after the figures as the eye reads.
+- **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds in the Adhan's
+  last 8 seconds and stays with Done.
+  - One hadith only, Sahih al-Bukhari 614 (the owner: "it should just be one hadith"). Its chain line is small (in other
+    languages under Muhsin Khan's own opening, "Narrated Jabir bin ʿAbdullah: Allah's Messenger (ﷺ) said,"). The
+    hadith's exact Arabic follows in three parts on their own lines: «مَنْ قَالَ حِينَ يَسْمَعُ النِّدَاءَ» small and
+    quiet, the du'a large in gold, «حَلَّتْ لَهُ شَفَاعَتِي يَوْمَ الْقِيَامَةِ» small and quiet.
+  - In Arabic, only the reference «صحيح البخاري ٦١٤» follows. In every other language, the du'a's transliteration
+    (12 sp, italic, shown at once), its meaning (Muhsin Khan, 13 sp) and "Sahih al-Bukhari 614" follow. Nothing opens or
+    expands. Muslim 384 stays in DUA_TIMES.md and on the Du'a page.
+  - The card stands on the buttons, at most half the screen's height, over the land down to just above the line under the edge (as in the owner's mock), every word in sight at the usual text size.
+    The prayer's name, time and place stay in sight above it: they move up and become smaller (to 45% at least) as it
+    comes. At large text sizes its words scroll inside it; it does not grow. Its glass is nearly opaque.
+  - Once the Adhan has ended, the screen stays on a minute more while the du'a is there, each touch again. Then it
+    behaves as before.
+- Debug only: `TestHookReceiver` ALARM (an alarm in a few seconds) and RING_SKY (the sky at another hour of
+  today, for pictures).
 
 ### 0.35: why the slide could not be done, and the button that replaced it
 
