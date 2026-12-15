@@ -119,7 +119,11 @@ class RingDuaCardLanguagesTest {
                 published != null -> {
                     // Letter for letter as published, read to its last word.
                     rule.onNodeWithTag("ring_dua_translation", useUnmergedTree = true).assert(hasText(published.text)).performScrollTo().assertIsDisplayed()
-                    rule.onNodeWithTag("ring_dua_latin", useUnmergedTree = true).assert(hasText(RingDuaText.unbroken("'" + DuaEvidence.adhanDuaLatin + "'")))
+                    // (16 December 2026) The gold Latin spelling only where the language is written in Latin letters and
+                    // its published hadith does not spell the du'a out itself (Turkish, German); not in Indonesian or
+                    // Spanish (their own spelling is in the hadith), Russian or Bengali (not Latin letters).
+                    if (l in setOf("tr", "de")) rule.onNodeWithTag("ring_dua_latin", useUnmergedTree = true).assert(hasText(RingDuaText.unbroken("'" + DuaEvidence.adhanDuaLatin + "'")))
+                    else assertTrue("$l: no second spelling of the du'a", tagged("ring_dua_latin").isEmpty())
                 }
                 else -> {
                     // The fallback: the hadith's Arabic, the du'a's Latin spelling, the reference; no meaning.

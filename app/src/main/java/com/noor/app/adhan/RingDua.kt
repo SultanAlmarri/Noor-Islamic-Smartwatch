@@ -91,6 +91,7 @@ internal fun RingDuaCard(numerals: Numerals, modifier: Modifier = Modifier, unfo
     val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
     val english = !arabic && lang == "en"
     val urdu = !arabic && lang == "ur"
+    val latin = !arabic && RingDuaText.showsLatin(lang)
     // (Made smaller, a step at a time, while its words would scroll; anew whenever the text's size changes.)
     val fontScale = LocalDensity.current.fontScale
     val k = remember(fontScale, lang) { mutableFloatStateOf(1f) }
@@ -133,7 +134,7 @@ internal fun RingDuaCard(numerals: Numerals, modifier: Modifier = Modifier, unfo
                 }
                 Column(below, horizontalAlignment = Alignment.CenterHorizontally) {
                     if (!arabic) {
-                        if (!urdu) Latin("'" + DuaEvidence.adhanDuaLatin + "'", size(15f), size(21.5f), Modifier.padding(top = 8.dp))
+                        if (latin) Latin("'" + DuaEvidence.adhanDuaLatin + "'", size(15f), size(21.5f), Modifier.padding(top = 8.dp))
                         RingDuaText.published(lang)?.let { t ->
                             Text(t.text, style = body, color = Color.White, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("ring_dua_translation"))
                         }
@@ -166,6 +167,15 @@ internal object RingDuaText {
      * alone. English and Arabic have their own parts ([english], the hadith's Arabic). Indonesian is found whichever code
      * Android answers, "in" or "id" (Java 17 and newer Android: "id"; until then the card found it only under "in").
      */
+    /**
+     * (16 December 2026) Whether the card shows the du'a's Latin spelling in gold: only in a language written in Latin
+     * letters whose published hadith does not spell the du'a out itself (Turkish, German; French and Malay, which have
+     * no published translation). Indonesian and Spanish publish their own spelling in the hadith (shown twice, it read
+     * as a repeat); Russian (its own, in Cyrillic), Bengali and Urdu are not written in Latin letters.
+     */
+    fun showsLatin(lang: String): Boolean = (Langs.byTag(lang)?.tag ?: lang) in LATIN_SPELLING
+    private val LATIN_SPELLING = setOf("en", "tr", "de", "fr", "ms")
+
     fun published(lang: String): Published? = (Langs.byTag(lang)?.tag ?: lang).let { PublishedHadith.bukhari614[it] }
 
     /** Its parts, each the translation's own words, letter for letter: together, the whole of it after the narrator's line. */
