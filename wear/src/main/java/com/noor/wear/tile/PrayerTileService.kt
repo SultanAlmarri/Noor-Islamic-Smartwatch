@@ -115,6 +115,36 @@ class PrayerTileService : TileService() {
                 .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(sizeSp)).setWeight(weight).setColor(ColorBuilders.argb(color)).build())
                 .build()
 
+        /**
+         * (Polish hunt, 16 December 2026) True where [p]'s time at [hour] needs no AM/PM, the prayer saying it (as the
+         * phone's notification has done since 0.31): Fajr and Shuruq in the morning, Dhuhr either side of noon, Asr,
+         * Maghrib and Isha in the afternoon or evening. An Isha after midnight, a Fajr at 12-something: kept.
+         */
+        internal fun impliedBy(p: com.noor.prayer.Prayer, hour: Int): Boolean = when (p) {
+            com.noor.prayer.Prayer.FAJR, com.noor.prayer.Prayer.SHURUQ -> hour in 1..11
+            com.noor.prayer.Prayer.DHUHR -> true
+            else -> hour >= 12
+        }
+
+        /**
+         * (Polish hunt, 16 December 2026) The next prayer's time where the script's lines are tall (Arabic, Urdu): the
+         * digits ([digits]) at [sizeSp], its "ص"/"صبح" ([whole] after them) smaller, as the phone writes it. Written whole
+         * at [sizeSp], its letters (any Arabic-script letter: the script's line is taller than Latin's) made the line so
+         * high that the two prayers after it fell off the tile (Urdu since its "AM" became "صبح"; Arabic before): where the
+         * prayer says it ([impliedBy]) the time is the digits alone. A 24-hour time is the digits alone.
+         */
+        internal fun timeLabel(whole: String, digits: String, sizeSp: Float, color: Int): LayoutElement {
+            val period = whole.removePrefix(digits).takeIf { whole.startsWith(digits) && it.isNotBlank() }
+                ?: return label(whole, sizeSp, color, LayoutElementBuilders.FONT_WEIGHT_BOLD)
+            fun span(t: String, size: Float, weight: Int) = LayoutElementBuilders.SpanText.Builder().setText(t)
+                .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(size)).setWeight(weight).setColor(ColorBuilders.argb(color)).build())
+                .build()
+            return LayoutElementBuilders.Spannable.Builder().setMaxLines(1).setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
+                .addSpan(span(digits, sizeSp, LayoutElementBuilders.FONT_WEIGHT_BOLD))
+                .addSpan(span(period, sizeSp * 0.55f, LayoutElementBuilders.FONT_WEIGHT_MEDIUM))
+                .build()
+        }
+
         private fun openApp(context: Context) = clickable(
             ActionBuilders.LaunchAction.Builder()
                 .setAndroidActivity(
@@ -150,8 +180,10 @@ class PrayerTileService : TileService() {
                     titleSlot = { label(t.placeWithFlag(config), 13f, QUIET) },
                     mainSlot = {
                         column(*listOfNotNull(
-                            label(t.name(iv.next), if (small) (if (tall) 16f else 18f) else (if (tall) 21f else 25f), GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD),
-                            label(t.time(iv.end, zone), if (small) (if (tall) 25f else 29f) else (if (tall) 33f else 40f), INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
+                            label(t.name(iv.next), if (small) (if (tall) 16f else 18f) else (if (tall) 19f else 25f), GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD),
+                            if (tall) timeLabel(if (impliedBy(iv.next.prayer, iv.end.atZone(zone).hour)) t.timeShort(iv.end, zone) else t.time(iv.end, zone),
+                                t.timeShort(iv.end, zone), if (small) 23f else 29f, INK)
+                            else label(t.time(iv.end, zone), if (small) 29f else 40f, INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
                             if (tall && !liveCount) null
                             else text(countdown(context, t, config, iv), typography = if (small) Typography.TITLE_SMALL else Typography.TITLE_MEDIUM, color = colorScheme.primary),
                             spacer(height = dp(if (small) 1f else 4f)),
