@@ -31,6 +31,7 @@ import com.noor.app.sky.SkyLevel
 import com.noor.app.sky.SkyLevels
 import com.noor.app.ui.today.LivingSky
 import com.noor.app.ui.today.SceneLayout
+import com.noor.app.ui.today.SkyGeometry
 import com.noor.app.ui.today.SkyScene
 import com.noor.app.ui.today.SunPaths
 import com.noor.app.ui.today.terrainFor
@@ -134,7 +135,18 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
     Box(modifier.clearAndSetSemantics { }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
-            val laid = remember(layout, wordsAt, h) { if (wordsAt > 0f && h > 0f) layout.copy(words = wordsAt / h) else layout }
+            // (16 December 2026, the coordinator: at Asr the Sun's disc stood right behind the Adhan's words) The arch is
+            // chosen once, when the words are first laid out (before the scene is shown), so that the Sun of that moment
+            // stands clear of them ([RingSkyPlan.clearOfWords]); it is then kept while the screen is up.
+            val laid = remember(layout, wordsAt, h, w) {
+                if (wordsAt <= 0f || h <= 0f) layout
+                else {
+                    val top = RingSkyPlan.clearOfWords(layout.arcTop, layout.horizon, wordsAt / h, wordsFoot) { t ->
+                        SkyGeometry(scene, w, h * layout.horizon, h * t, h * layout.ground).y(0.0, display) / h
+                    }
+                    layout.copy(words = wordsAt / h, arcTop = top)
+                }
+            }
             val radius = with(density) { 28.dp.toPx() }
             val setup = if (real) remember(bridge, place.scenery, place.seasons, place.trueStars, w, h) {
                 // (No glass under this sky: its foot is the screen's.)
@@ -226,6 +238,41 @@ internal object RingSkyPlan {
     const val ARC_TOP = 0.16f
     const val SUN_UNDER_WORDS = 0.07f
     const val ARCH_LEAST = 0.22f
+
+    /**
+     * (16 December 2026) The arch's top for a screen whose Adhan words stand at [words] (their middle, a part of the
+     * screen's height), so that the Sun of the moment stands clear of them: [top] itself when it does already (most of the
+     * day; always at night, at sunrise and at sunset); otherwise the top that puts it just above them (in the open sky
+     * between them and the prayer's name and time, which end at [nameFoot]), or where that cannot be, just under them
+     * (where the reply's pane comes and goes), within [HIGHEST_TOP] (the ringing screen draws no path: only where the Sun
+     * stands counts) and the arch's least height over [horizon]; where neither can be, as far from them as those bounds
+     * allow. [sunAt]: where the Sun stands (a part of the height) on the arch with a given top.
+     */
+    fun clearOfWords(top: Float, horizon: Float, words: Float, nameFoot: Float, sunAt: (Float) -> Float): Float {
+        val y0 = sunAt(top)
+        val lo = words - CLEAR_ABOVE; val hi = words + CLEAR_BELOW
+        if (y0.isNaN() || y0 <= lo || y0 >= hi) return top
+        // (On the arch the Sun's height is a straight line in its top: base - (base - top) * sin(pi u).)
+        val probe = if (top + 0.05f <= horizon - ARCH_LEAST) top + 0.05f else top - 0.05f
+        val s = (sunAt(probe) - y0) / (probe - top)
+        if (!(s > 0.05f)) return top
+        val base = (y0 - s * top) / (1 - s)
+        val least = horizon - ARCH_LEAST
+        // (Where the arch cannot reach that far, within its bounds, it goes as far as it can, the way that leaves the Sun
+        // furthest from the words.)
+        val tops = listOf(lo - 0.005f, hi + 0.005f).filter { it > nameFoot + 0.03f && it < horizon }
+            .map { y -> (base - (base - y) / s).coerceIn(HIGHEST_TOP, least) }
+        val clear = tops.firstOrNull { t -> sunAt(t).let { !it.isNaN() && (it <= lo || it >= hi) } }
+        if (clear != null) return clear
+        val far = tops.maxByOrNull { t -> sunAt(t).let { if (it.isNaN()) -1f else abs(it - words) } } ?: return top
+        return if (abs(sunAt(far) - words) > abs(y0 - words)) far else top
+    }
+
+    /** The Sun's disc, with the brightest of its glare, kept this far above the middle of the Adhan's words, and below it. */
+    const val CLEAR_ABOVE = 0.085f
+    const val CLEAR_BELOW = 0.095f
+    /** The highest the arch's top goes to keep the Sun clear of the words. */
+    const val HIGHEST_TOP = 0.06f
     private const val HORIZON = -0.8333
     /** The Sun this near the horizon (degrees, over or under it): the screen faces it. */
     const val FACE_SUN = 12.0
