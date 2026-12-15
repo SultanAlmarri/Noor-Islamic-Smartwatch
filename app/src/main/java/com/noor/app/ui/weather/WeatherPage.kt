@@ -675,19 +675,35 @@ private fun Urgent(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) 
     }
 }
 
+/**
+ * (Polish hunt, 15 December 2026) [time] (the clock time of [t]) with "tomorrow" ([tomorrow]) when [t] falls on the day
+ * after [after]'s, in [zone]. Later days do not come up here: the page's notes look a day ahead at most.
+ */
+internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String): String =
+    if (t.atZone(zone).toLocalDate().isAfter(after.atZone(zone).toLocalDate())) tomorrow(time) else time
+
+/** How many hours, rounded up and at least one, the dust of [item] lasts from now (or from when it starts). */
+internal fun dustHours(now: Instant, item: WeatherReading.Insight.Dust): Int =
+    Math.ceil(java.time.Duration.between(if (item.now) now else item.from, item.until).toMinutes() / 60.0).toInt().coerceAtLeast(1)
+
 private val Amber = Color(0xFFF1C878)
 private class HL(val glyph: Glyph, val head: String, val line: String, val figure: String)
 
 @Composable
 private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) {
     val f = units.f; val zone = r.zone
+    // (Polish hunt, 15 December 2026) A time on another day than the one before it says so ("12:00 PM tomorrow"): at
+    // 10:39 PM the card said "In the air 12:00 PM – 1:00 PM", as if at noon today, long past.
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    fun at(t: Instant, after: Instant) = dayTime(units.time(t, zone), t, after, zone) { res.getString(R.string.wxa_tomorrow, it) }
     val hl = when (item) {
-        is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, units.time(item.from, zone)), f.percent(item.chance))
+        is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, at(item.from, r.now)), f.percent(item.chance))
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),
-            if (item.now) stringResource(R.string.wx_ins_dust_now, units.time(item.until, zone)) else stringResource(R.string.wx_ins_dust_v, units.time(item.from, zone), units.time(item.until, zone)),
+            if (item.now) stringResource(R.string.wx_ins_dust_now, at(item.until, r.now)) else stringResource(R.string.wx_ins_dust_v, at(item.from, r.now), at(item.until, item.from)),
             // (Self-review, 10 December 2026: the big figure repeated the time already in the line.) How long the dust
-            // lasts, in hours, as the line says from when to when.
-            f.number(Math.ceil(java.time.Duration.between(if (item.now) r.now else item.from, item.until).toMinutes() / 60.0).toInt().coerceAtLeast(1)) + " " + stringResource(R.string.wx_h_unit))
+            // lasts, as the line says from when to when. (Polish hunt, 15 December 2026) In the language's own words for
+            // hours, as the Moon's age: "ساعتان", "٣ ساعات" in Arabic (it was "١ س"), "2 h" in English.
+            dustHours(r.now, item).let { n -> androidx.compose.ui.res.pluralStringResource(R.plurals.moon_age_hours, n, f.number(n)) })
         else -> return
     }
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(if (item is WeatherReading.Insight.Rain) Detail.RAIN else Detail.AIR) }
