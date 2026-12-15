@@ -1117,6 +1117,7 @@
     <string name="wx_stale">হালনাগাদ নয়: নতুন আবহাওয়া আনা যায়নি।</string>
     <string name="wx_waiting">আবহাওয়া আনা হচ্ছে…</string>
     <string name="wx_offline">আবহাওয়া আনা যায়নি। আপনি অনলাইনে এলে আবার চেষ্টা করা হবে।</string>
+    <string name="wx_busy">আবহাওয়া পরিষেবা এখন ব্যস্ত। একটু পরে আবার চেষ্টা করা হবে।</string>
     <string name="wx_dir_n">উত্তর</string>
     <string name="wx_dir_ne">উত্তর-পূর্ব</string>
     <string name="wx_dir_e">পূর্ব</string>

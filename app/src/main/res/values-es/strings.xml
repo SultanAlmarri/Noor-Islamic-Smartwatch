@@ -1198,6 +1198,7 @@
     <string name="wx_stale">No está al día: no se pudo obtener un tiempo más reciente.</string>
     <string name="wx_waiting">Obteniendo el tiempo…</string>
     <string name="wx_offline">No se pudo obtener el tiempo. Se volverá a intentar cuando tengas conexión.</string>
+    <string name="wx_busy">El servicio del tiempo está ocupado. Se volverá a intentar en breve.</string>
     <string name="wx_dir_n">norte</string>
     <string name="wx_dir_ne">noreste</string>
     <string name="wx_dir_e">este</string>

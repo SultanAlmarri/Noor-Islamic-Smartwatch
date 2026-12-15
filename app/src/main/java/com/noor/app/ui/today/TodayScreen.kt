@@ -425,9 +425,12 @@ fun TodayContent(
     val wxLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     if (wxOn) LaunchedEffect(u.place.point, u.place.zone, wxLife) {
         wxLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            while (true) { runCatching { wxRepo!!.refresh(u.place.point, u.place.zone) }; kotlinx.coroutines.delay(10 * 60_000L) }
+            // (12 Dec 2026) Sooner than ten minutes when Open-Meteo's refusal ends sooner: the weather comes as soon as it may.
+            while (true) { runCatching { wxRepo!!.refresh(u.place.point, u.place.zone) }; kotlinx.coroutines.delay(wxRepo!!.nextAskInMs(10 * 60_000L)) }
         }
     }
+    // (12 Dec 2026) Open-Meteo refusing for now (too many requests from this network): the weather says it is busy.
+    val wxBusy = (wxRepo?.busyUntil?.collectAsStateWithLifecycle()?.value ?: 0L) > u.now.toEpochMilli()
     val wxDays = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { listOfNotNull(dayFor(today)?.day, dayFor(today.plusDays(1))?.day) }
     // (Bug hunt) Only a forecast asked for this place and time zone: after a move, the last place's is not shown.
     val forecast = forecastKept?.takeIf { it.isFor(u.place.point, u.place.zone) }
@@ -610,7 +613,7 @@ fun TodayContent(
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
-                else Text(stringResource(if (forecast == null) R.string.wx_waiting else R.string.wx_offline), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky)
+                else Text(stringResource(com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy)), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky)
             } } else null)
         }
         // (0.36) The degrees, top start (the du'a sign's mirror): only with real weather on and a forecast for now.
