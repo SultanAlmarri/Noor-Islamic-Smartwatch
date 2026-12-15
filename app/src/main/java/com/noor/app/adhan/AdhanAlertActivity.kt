@@ -315,7 +315,7 @@ class AdhanAlertActivity : AppCompatActivity() {
         /** (0.35 review) How long "Snoozed until …" is said before the screen goes. */
         const val SNOOZED_STAYS_MS = 2_500L
         /** (15 December 2026) The longest the screen waits, out of sight, for its scene to be whole. */
-        const val HOLD_MS = 4_000L
+        const val HOLD_MS = 5_000L
         /** (15 December 2026) The longest the scene waits for the day's weather to be read. */
         const val WEATHER_WAIT_MS = 600L
     }
