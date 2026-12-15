@@ -171,6 +171,8 @@
     <string name="core_pm">PM</string>
     <!-- The periods said after a 12-hour time instead of AM/PM (night, morning, midday, afternoon, evening): none here. -->
     <string-array name="core_day_periods" tools:ignore="MissingTranslation" />
+    <!-- The hour (0–23) each of core_day_periods begins at, in the same order: none here. -->
+    <integer-array name="core_day_period_starts" tools:ignore="MissingTranslation" />
 
     <!-- Spans of time; %1$s and %2$s are numbers. "1 h 23 min". -->
     <string name="core_hours_minutes">%1$s h %2$s min</string>

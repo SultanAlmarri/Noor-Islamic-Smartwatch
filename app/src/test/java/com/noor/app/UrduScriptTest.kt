@@ -30,6 +30,8 @@ import java.util.Locale
  * - A 12-hour time in Urdu ends with the period of the day CLDR gives Urdu (رات, صبح, دوپہر, سہ پہر, شام), at CLDR's
  *   hours: CLDR has no Urdu AM/PM (ur.xml leaves them to the root's Latin "AM"/"PM"). Checked hour by hour against the
  *   JDK's own CLDR data. The phone's formatter and core's (the watch's, the face's, the alerts') write the same.
+ * - (16 December) Bengali the same: CLDR's bn AM/PM are Latin too, and its six periods (রাত্রি, ভোর, সকাল, দুপুর,
+ *   বিকাল, সন্ধ্যা) are said instead, at CLDR's hours; its AM/PM words are Bengali (পূর্বাহ্ণ, অপরাহ্ণ).
  * - Every other language keeps its AM/PM exactly.
  * - A place with no Urdu name of its own is named by its Arabic name (a real source's, in Urdu's script), not the
  *   English one; with neither, the English one, as before.
@@ -64,8 +66,26 @@ class UrduScriptTest {
         assertEquals("4:05 سہ پہر", f.timeText(16 * 60 + 5))
         assertEquals("6:54 شام", f.timeText(18 * 60 + 54))
         assertFalse(latin(ur.ampm(false) + ur.ampm(true)))
+        // Bengali, against the JDK's CLDR as Urdu.
+        val bn = CoreWords.of(app, Langs.BN)
+        val bnCldr = DateTimeFormatter.ofPattern("BBBBB", Locale.forLanguageTag("bn"))
+        val fb = Formatter(false, Numerals.WESTERN, TimeFormat.H12, bn)
+        val coreBn = TextFormat(Langs.BN, Digits.WESTERN, false, bn)
+        for (h in 0..23) {
+            assertEquals("bn hour $h", bnCldr.format(LocalTime.of(h, 30)), bn.dayPeriod(h))
+            for (m in listOf(0, 59)) {
+                val t = fb.timeText(h * 60 + m)
+                assertFalse(t, latin(t))
+                assertEquals(coreBn.time(h * 60 + m).let { (a, b) -> "$a $b" }, t)
+            }
+        }
+        assertEquals("5:34 ভোর", fb.timeText(5 * 60 + 34))
+        assertEquals("7:05 সকাল", fb.timeText(7 * 60 + 5))
+        assertEquals("6:54 সন্ধ্যা", fb.timeText(18 * 60 + 54))
+        assertEquals("11:36 রাত্রি", fb.timeText(23 * 60 + 36))
+        assertFalse(latin(bn.ampm(false) + bn.ampm(true)))
         // Every other language: its AM/PM, unchanged.
-        for (lang in listOf(Langs.TR, Langs.MS, Langs.ES, Langs.FR, Langs.DE, Langs.RU, Langs.IN, Langs.BN)) {
+        for (lang in listOf(Langs.TR, Langs.MS, Langs.ES, Langs.FR, Langs.DE, Langs.RU, Langs.IN)) {
             val w = CoreWords.of(app, lang)
             for (h in 0..23) assertEquals("${lang.tag} $h", w.ampm(h >= 12), w.dayPeriod(h))
         }

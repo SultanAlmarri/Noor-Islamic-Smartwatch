@@ -137,6 +137,14 @@
         <item>سہ پہر</item>
         <item>شام</item>
     </string-array>
+    <!-- CLDR dayPeriods.xml for ur: night1 from 20:00, morning1 04:00, afternoon1 12:00, afternoon2 16:00, evening1 18:00. -->
+    <integer-array name="core_day_period_starts">
+        <item>20</item>
+        <item>4</item>
+        <item>12</item>
+        <item>16</item>
+        <item>18</item>
+    </integer-array>
 
     <string name="core_hours_minutes">%1$s گھنٹے %2$s منٹ</string>
     <string name="core_minutes">%1$s منٹ</string>

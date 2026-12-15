@@ -477,7 +477,7 @@
     <string name="w_as_app">অ্যাপের মতো</string>
     <string name="w_12h">%1$s ঘণ্টা</string>
     <string name="w_24h">%1$s ঘণ্টা</string>
-    <string name="w_ampm">AM/PM</string>
+    <string name="w_ampm">পূর্বাহ্ণ/অপরাহ্ণ</string>
     <string name="w_digits_western">পশ্চিমা (123)</string>
     <string name="w_digits_indic">আরবি-ভারতীয় (١٢٣)</string>
     <string name="w_language">ভাষা</string>
