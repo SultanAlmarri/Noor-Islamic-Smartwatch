@@ -78,6 +78,7 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           emulator-boot-timeout: 1200
+          # (E2E experiment adhan/e2e-rel, 16 Dec: rel/1216 as it is, to see whether the release changes the odds of the hang.)
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           # (0.33) Then the ringing screen itself (tools/devicetest/ring_screen.sh): photographed while the Adhan plays and once
           # it has played to its end; (0.35) a tap on Stop must stop it, and so must Volume down (without changing the
