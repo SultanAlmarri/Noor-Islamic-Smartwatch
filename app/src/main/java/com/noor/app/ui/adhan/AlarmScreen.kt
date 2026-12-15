@@ -499,6 +499,24 @@ internal fun ringWhen(p: PlannedAlarm, zone: ZoneId, f: Formatter): String {
     }
 }
 
+/**
+ * (15 December 2026) The ring the user hears next, for the top of the alarms' list: the soonest of the enabled alarms'
+ * next rings ([next], by id) and of the snoozes to come ([snoozed]: alarm id to when it rings again, epoch ms). Until
+ * then a snoozed alarm was left out, and the list said "Alarm in 12 h 48 min · Tomorrow" a minute before the snooze
+ * rang. A snooze is given as its alarm's ring at the snooze's time (its alarm may be off: the snooze rings all the same).
+ */
+internal fun nextHeard(alarms: List<PrayerAlarm>, next: Map<Int, PlannedAlarm>, snoozed: Map<Int, Long>, now: java.time.Instant,
+                        zone: ZoneId): PlannedAlarm? {
+    val planned = next.values.filter { p -> alarms.any { it.id == p.alarm.id && it.enabled } }
+    val snoozes = snoozed.mapNotNull { (id, ms) ->
+        val alarm = alarms.firstOrNull { it.id == id } ?: return@mapNotNull null
+        val at = java.time.Instant.ofEpochMilli(ms).takeIf { it.isAfter(now) } ?: return@mapNotNull null
+        val p = next[id]
+        PlannedAlarm(alarm, p?.date ?: at.atZone(zone).toLocalDate(), p?.prayerAt ?: at, at)
+    }
+    return (planned + snoozes).minByOrNull { it.at }
+}
+
 /** "Today", "Tomorrow", or the day's name, for when an alarm rings next. */
 @Composable
 internal fun ringDay(p: PlannedAlarm, zone: ZoneId, f: Formatter): String {
@@ -626,7 +644,9 @@ internal fun AlarmsList(
 
     Column(Modifier.fillMaxWidth()) {
         // When the next alarm rings, as Samsung says it at the top of its alarms ("Alarm in 9 hours 12 minutes").
-        val next = rings.next.values.filter { p -> a.alarms.any { it.id == p.alarm.id && it.enabled } }.minByOrNull { it.at }
+        // (15 December 2026) A snooze to come counts: it is the ring heard next when it is sooner.
+        val now = minuteNow()
+        val next = nextHeard(a.alarms, rings.next, snoozed, now, rings.zone)
         val title: String
         var under: List<String> = emptyList()
         when {
@@ -634,7 +654,7 @@ internal fun AlarmsList(
             next != null -> {
                 // (0.35 bug hunt: from a clock that ticks each minute; worked out from the moment the list was last
                 // worked out, it stood still for up to an hour while the page was open.)
-                val left = java.time.Duration.between(minuteNow(), next.at).coerceAtLeast(java.time.Duration.ZERO)
+                val left = java.time.Duration.between(now, next.at).coerceAtLeast(java.time.Duration.ZERO)
                 val (h, m) = f.hoursMinutes(left)
                 // (0.27 review: "Alarm in 8 hours / 42 minutes" broke over two lines: "Alarm in 8 h 42 min", as the
                 // alarms themselves write an amount, "1 h 30 min after Asr".)
