@@ -493,9 +493,19 @@ How the texts were taken, and the only changes made:
 - `DuaEvidenceTest.theDuaAfterTheAdhanIsBukhari614sOwnWords` checks that the du'a is Bukhari 614's own words, and the
   references, grades and translators.
 
-Translations: English is the published one (Muhsin Khan for Bukhari, Siddiqui for Muslim, as sunnah.com gives them).
-In the nine other languages the card shows that same published English, labelled "English translation (Muhsin Khan)".
-That is rule 7 of this page (the owner, 28 November: "I don't want you to translate it yourself"). No translation of
-Minhad's own is shown. sunnah.com also offers Urdu and Bangla for these hadiths behind its language switch; they were
-not fetched (no scraping) and are an open point for the owner. Arabic shows the Arabic alone. The card's own labels
-("Du'a after the Adhan", "From the Sunnah", "Transliteration") are in all eleven languages.
+Translations (as the card shows them since 0.37; checked language by language on 15 December 2026). No translation
+of Minhad's own is shown anywhere on the card (rule 7 of this page, the owner, 28 November: "I don't want you to
+translate it yourself"). Muslim 384 is not on the card.
+
+| Language | What the card shows of Bukhari 614 | Where it was read |
+|---|---|---|
+| English | Muhsin Khan's translation in four parts (before the du'a, its Latin spelling, its bracketed meaning, the rest) | https://sunnah.com/bukhari:614 |
+| Arabic | The hadith's Arabic matn, the du'a in gold | https://sunnah.com/bukhari:614 |
+| Bengali, German, Spanish, Indonesian, Russian, Turkish, Urdu | The Arabic, the du'a's Latin spelling, then HadeethEnc's translation of the whole hadith (the Prophet's ﷺ words before the du'a, its meaning, the promise of intercession), letter for letter (`PublishedHadith.bukhari614`) | https://hadeethenc.com/<bn, de, es, id, ru, tr, ur>/browse/hadith/10635 |
+| French, Malay | The Arabic, the du'a's Latin spelling and the reference; no meaning | None published there: HadeethEnc has hadith 10635 in neither (its API answers 404, its mirror hadeeth.islamcontent.com/…/hadeeth/2070 lists neither), and sunnah.com has neither language |
+
+`RingDuaTranslationsTest` holds each language to its group and each text to its address; `RingDuaCardLanguagesTest`
+shows the card in all eleven and checks that every card, the longest translation's (Bengali) too, stays on the buttons
+and under half the screen: what does not fit is made smaller (to 84%) and then scrolls inside the card. The card finds
+the Indonesian whichever code Android answers ("in", or "id" on Java 17 and newer Android; until 15 December 2026 it
+found it only under "in"). The card's own labels are in all eleven languages.
