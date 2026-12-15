@@ -195,7 +195,7 @@ class AdhanAlertActivity : AppCompatActivity() {
             // (15 December 2026) The scene is built once the day's weather has been read (a few milliseconds): built before
             // it, its clouds were the day's drawn weather and changed to the real weather's in front of the user.
             var weatherRead by remember { mutableStateOf(false) }
-            LaunchedEffect(scene, s?.realWeather) {
+            LaunchedEffect(scene == null, s?.realWeather) {   // (once: a scene laid out again must not read it again and change its clouds)
                 if (s == null) return@LaunchedEffect
                 if (scene != null && s?.realWeather == true) runCatching { kotlinx.coroutines.withTimeoutOrNull(WEATHER_WAIT_MS) { ringWeather(this@AdhanAlertActivity, scene) } }
                 android.util.Log.i("NoorRing", "Weather read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms"); weatherRead = true
