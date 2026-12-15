@@ -1296,10 +1296,11 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         // (0.34: capitals in the language's own rules, Turkish "İ"; none in a script without them.)
         val weekday = f.weekday(today).let { if (f.arabic) it else if (f.other != null) (if (f.lang.cased) it.uppercase(f.locale) else it) else it.uppercase() }
         /**
-         * "1448 AH · 4 Nov" / "١٤٤٨ هـ · ٤ نوفمبر". (Polish hunt, 15 December 2026) The Arabic was "٤ نوفمبر ١٤٤٨ هـ", read
-         * as one date, a Gregorian day and month in a Hijri year; now in the English order, the two apart.
+         * "1448 AH · 4 Nov" / "١٤٤٨ هـ، ٤ نوفمبر". (Polish hunt, 15 December 2026) The Arabic was "٤ نوفمبر ١٤٤٨ هـ", read
+         * as one date, a Gregorian day and month in a Hijri year; now in the English order, the two apart, with the Arabic
+         * comma (a middle dot beside Arabic-Indic digits reads as their zero, "٠").
          */
-        val sub = if (f.arabic) "$year · ${f.number(today.dayOfMonth)} ${f.monthName(today.month)}" else "$year · ${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
+        val sub = if (f.arabic) "$year، ${f.number(today.dayOfMonth)} ${f.monthName(today.month)}" else "$year · ${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
         val gregorian = "${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
         val next = WidgetRender.nextOccasion(today, r.s.hijriAdjust)
         val occasion = next?.let { e -> f.event(e.event) }
