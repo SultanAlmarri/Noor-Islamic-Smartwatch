@@ -430,7 +430,12 @@ class WeatherGrids(private val context: Context) {
                 dir.mkdirs()
                 // (Only the latest few grids are kept on the phone.)
                 dir.listFiles()?.filterNot { it.name.startsWith(WeatherGrid.Region.world().key) }?.sortedByDescending { it.lastModified() }?.drop(KEEP_FILES - 1)?.forEach { it.delete() }
-                file.writeText(o.toString())
+                // (Map round 17: the air refused, what came is kept under the forecast's own name, where an ask for the
+                // air alone finds it; written whole or not at all.)
+                val target = if (air && a == null) plain else file
+                val tmp = File(target.path + ".part")
+                tmp.writeText(o.toString())
+                if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }
                 parsed(o, r)
             }.onFailure {
                 Log.i(TAG, "grid: ${it.message}")
@@ -581,17 +586,33 @@ class MapCallBudget(private val file: File?, val perHour: Int = PER_HOUR, val pe
         if (loaded) return
         loaded = true
         val f = file ?: return
+        // (A line that cannot be read is passed over, not the rest of the file.)
+        runCatching { if (f.exists()) f.readLines() else emptyList() }.getOrDefault(emptyList()).forEach { l ->
+            val p = l.trim().split(' ')
+            val t = p.getOrNull(0)?.toLongOrNull(); val n = p.getOrNull(1)?.toLongOrNull()
+            if (p.size == 2 && t != null && n != null && n > 0) spent.addLast(longArrayOf(t, n))
+        }
+        spent.sortedBy { it[0] }.let { spent.clear(); spent.addAll(it) }
+    }
+
+    /** Written whole or not at all: to a file beside it, then put in its place. */
+    private fun save() {
+        val f = file ?: return
         runCatching {
-            if (f.exists()) f.readLines().forEach { l -> val p = l.trim().split(' '); if (p.size == 2) spent.addLast(longArrayOf(p[0].toLong(), p[1].toLong())) }
+            f.parentFile?.mkdirs()
+            val tmp = File(f.path + ".part")
+            tmp.writeText(spent.joinToString("\n") { "${it[0]} ${it[1]}" })
+            if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
         }
     }
 
-    private fun save() {
-        val f = file ?: return
-        runCatching { f.parentFile?.mkdirs(); f.writeText(spent.joinToString("\n") { "${it[0]} ${it[1]}" }) }
+    /**
+     * Forgets what has passed out of the day (a rolling 24 hours, as strict as a day from midnight or stricter), and
+     * what is dated ahead of [nowMs] (the phone's clock set back): kept, it would count for days.
+     */
+    private fun drop(nowMs: Long) {
+        spent.removeAll { nowMs - it[0] >= DAY_MS || it[0] - nowMs > CLOCK_SLACK_MS }
     }
-
-    private fun drop(nowMs: Long) { while (spent.isNotEmpty() && nowMs - spent.first()[0] >= DAY_MS) spent.removeFirst() }
     private fun within(nowMs: Long, ms: Long) = spent.filter { nowMs - it[0] < ms }.sumOf { it[1] }
 
     /** Whether [calls] may be made at [nowMs]; if so they are counted (and kept). */
@@ -619,6 +640,7 @@ class MapCallBudget(private val file: File?, val perHour: Int = PER_HOUR, val pe
         const val PER_DAY = 4_000
         private const val HOUR_MS = 3_600_000L
         private const val DAY_MS = 86_400_000L
+        private const val CLOCK_SLACK_MS = 60_000L
         @Volatile private var instance: MapCallBudget? = null
         fun shared(context: Context): MapCallBudget = instance ?: synchronized(this) {
             instance ?: MapCallBudget(File(context.applicationContext.filesDir, "weather/map-calls.txt")).also { instance = it }

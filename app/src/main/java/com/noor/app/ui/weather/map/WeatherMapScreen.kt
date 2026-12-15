@@ -62,6 +62,7 @@ import com.noor.app.weather.WeatherGrids
 import com.noor.app.weather.WorldTiles
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -833,20 +834,24 @@ private class PictureCache {
     }
     private fun key(g: WeatherGrid, l: MapLayer, t: Long) = "${System.identityHashCode(g)}:${l.name}:$t"
 
-    /** (Map round 17) Pictures being painted: a second ask for one waits for it rather than paint it again. */
-    private val painting = HashMap<String, kotlinx.coroutines.CompletableDeferred<GridPicture>>()
+    /**
+     * (Map round 17) Pictures being painted: a second ask for one waits for it rather than paint it again. Painted apart
+     * from whoever asked (a review, 15 December 2026): before, the first asker's cancelling (the map's effect started
+     * again as a second grid came in) cancelled the painting, and the effect started again, waiting on it, was cancelled
+     * with it: no picture was shown until something else changed.
+     */
+    private val painting = HashMap<String, kotlinx.coroutines.Deferred<GridPicture>>()
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
 
     suspend fun get(g: WeatherGrid, l: MapLayer, t: Long): GridPicture {
         val k = key(g, l, t)
-        var mine = false
         val d = synchronized(kept) {
             kept[k]?.let { return it }
-            painting[k] ?: kotlinx.coroutines.CompletableDeferred<GridPicture>().also { painting[k] = it; mine = true }
+            painting.getOrPut(k) {
+                scope.async { try { paint(g, l, t, k) } finally { synchronized(kept) { painting.remove(k) } } }
+            }
         }
-        if (!mine) return d.await()
-        try { return paint(g, l, t, k).also { d.complete(it) } }
-        catch (e: Throwable) { d.completeExceptionally(e); throw e }
-        finally { synchronized(kept) { painting.remove(k) } }
+        return d.await()
     }
 
     private suspend fun paint(g: WeatherGrid, l: MapLayer, t: Long, k: String): GridPicture {

@@ -66,6 +66,23 @@ class MapCallBudgetTest {
         assertTrue(MapCallBudget(f).take(100, t0))
     }
 
+    @Test fun theClockSetBackDoesNotLockTheMapOut() {
+        val f = tmp()
+        assertTrue(MapCallBudget(f).take(1_500, t0))
+        // The phone's clock set back a day: the calls dated ahead are forgotten, not counted for days.
+        val back = t0 - 86_400_000L
+        assertTrue(MapCallBudget(f).take(500, back))
+    }
+
+    @Test fun aHalfWrittenFileLosesOnlyItsBrokenLine() {
+        val f = tmp(); f.writeText("${t0} 1000\n${t0 + 1_000} 3")
+        // (The last line cut short: "3" read as 3 calls is harmless; a cut "12" or nothing is passed over.)
+        val b = MapCallBudget(f)
+        assertEquals(1_003L, b.used(t0 + 2_000).first)
+        f.writeText("${t0} 1000\n17999")
+        assertEquals(1_000L, MapCallBudget(f).used(t0 + 2_000).first)
+    }
+
     @Test fun theMapsCostPerOpeningIsWithinTheTarget() {
         // A view grid (the forecast) at most; the air only for the dust and the air.
         assertTrue(WeatherGrids.callsFor(WeatherGrid.Region.VIEW_POINTS, WeatherGrids.FORECAST_VARIABLES, WeatherGrids.HOURS) < 200)
