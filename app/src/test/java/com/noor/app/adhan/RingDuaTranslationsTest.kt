@@ -53,7 +53,13 @@ class RingDuaTranslationsTest {
         assertSame(RingDuaText.published("in"), RingDuaText.published("id"))
         assertSame(RingDuaText.published("in"), RingDuaText.published("in-ID"))
         // The Urdu, as published, has no Latin letter in it.
-        assertFalse(Regex("[A-Za-z]").containsMatchIn(RingDuaText.published("ur")!!.text))
+        assertFalse(Regex("\\p{IsLatin}").containsMatchIn(RingDuaText.published("ur")!!.text))
+        // (15 December 2026) It carries the du'a itself in Arabic, so the Urdu card needs no Latin spelling of it: its
+        // words from «اللهم» to «وعدته», the vowel marks set aside (the two sources place them differently).
+        fun bare(x: String) = x.replace(Regex("[\u064B-\u0652\u0670]"), "")
+        val urdu = bare(RingDuaText.published("ur")!!.text)
+        for (w in bare(com.noor.prayer.dua.DuaEvidence.adhanDua).replace("،", "").split(' ').filter { it.isNotBlank() })
+            assertTrue("the published Urdu has the du'a's word $w", w in urdu)
     }
 
 }

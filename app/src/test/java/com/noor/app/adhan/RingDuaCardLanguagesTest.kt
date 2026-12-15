@@ -12,7 +12,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -32,6 +36,7 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.Prayer
 import com.noor.prayer.dua.DuaEvidence
 import com.noor.prayer.dua.DuaItem
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,7 +53,8 @@ import java.util.Locale
  * Arabic, the du'a's Latin spelling and the reference, no meaning): never a translation of Minhad's own. English has its
  * own parts (Muhsin Khan's, sunnah.com: `RingDuaCardTest`), Arabic the hadith's Arabic (`RingDuaCardArabicTest`).
  * Which language has which is `RingDuaTranslationsTest`. Every card, the longest translation's too, stays on the buttons and under half the screen; what does not fit is made a
- * little smaller and then scrolls inside the card, read to the last, at the usual text size and at twice it.
+ * little smaller and then scrolls inside the card, read to the last, at the usual text size and at twice it. The Urdu
+ * card has no Latin letter at all: no Latin spelling, and its reference in Urdu, «صحیح بخاری 614», digits as chosen.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -56,16 +62,26 @@ import java.util.Locale
 class RingDuaCardLanguagesTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
+    /** No Latin letter (any, ā and ḥ too) in any text on the du'a card: the Urdu screen's rule, as the Arabic's. */
+    private fun noLatinOnTheCard(what: String) {
+        val texts = rule.onAllNodes(hasTestTag("ring_dua") or hasAnyAncestor(hasTestTag("ring_dua")), useUnmergedTree = true).fetchSemanticsNodes()
+            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+        assertTrue("$what: the card has words", texts.size >= 4)
+        val latin = Regex("\\p{IsLatin}")
+        assertTrue("$what: no Latin letter on the card: ${texts.filter { latin.containsMatchIn(it) }}", texts.none { latin.containsMatchIn(it) })
+    }
+
     @Test fun eachLanguageOnTheCard() {
         val dubai = ZoneId.of("Asia/Dubai")
         var lang by mutableStateOf("en")
         var textScale by mutableFloatStateOf(1f)
+        var digits by mutableStateOf<Numerals?>(null)
         rule.setContent {
             val base = LocalContext.current
             val locale = Locale.forLanguageTag(lang)
             val config = Configuration(base.resources.configuration).apply { setLocale(locale); setLayoutDirection(locale) }
             val rtl = lang == "ar" || lang == "ur"
-            key(lang) {
+            key(lang, digits) {
                 CompositionLocalProvider(
                     LocalAmbientMotion provides false,
                     LocalContext provides base.createConfigurationContext(config),
@@ -76,12 +92,13 @@ class RingDuaCardLanguagesTest {
                     NoorTheme(ThemeMode.DARK) {
                         val ui = ringUi(Playing("Maghrib", "5:41 PM · Dubai", 0L, prayer = Prayer.MAGHRIB), lang == "ar", dubai, RingSky.of(-2.0, true), "Makkah", adhan = true)
                         RingScreen(ui, RingPhase.ENDED, { "5:44" to "PM" }, {}, {}, {}, {}, progress = { 0.5f }, remaining = { "1:40" },
-                            numerals = if (lang == "ar") Numerals.ARABIC_INDIC else Numerals.WESTERN)
+                            numerals = digits ?: if (lang == "ar") Numerals.ARABIC_INDIC else Numerals.WESTERN)
                     }
                 }
             }
         }
         val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        fun reference() = rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
         fun tagged(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
         fun check(l: String, what: String) {
             val res = rule.activity.createConfigurationContext(Configuration(rule.activity.resources.configuration).apply { setLocale(Locale.forLanguageTag(l)) }).resources
@@ -94,6 +111,11 @@ class RingDuaCardLanguagesTest {
             when {
                 l == "en" -> rule.onNodeWithTag("ring_dua_meaning", useUnmergedTree = true).assert(hasText("[" + DuaEvidence.adhanDuaMeaning + "],"))
                 l == "ar" -> assertTrue("$l: the Arabic alone, no Latin spelling", tagged("ring_dua_latin").isEmpty())
+                // (15 December 2026) Urdu: the published Urdu, and no Latin spelling (the du'a is there in Arabic).
+                l == "ur" -> {
+                    rule.onNodeWithTag("ring_dua_translation", useUnmergedTree = true).assert(hasText(published!!.text)).performScrollTo().assertIsDisplayed()
+                    assertTrue("$l: no Latin spelling", tagged("ring_dua_latin").isEmpty())
+                }
                 published != null -> {
                     // Letter for letter as published, read to its last word.
                     rule.onNodeWithTag("ring_dua_translation", useUnmergedTree = true).assert(hasText(published.text)).performScrollTo().assertIsDisplayed()
@@ -110,8 +132,16 @@ class RingDuaCardLanguagesTest {
             rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             val ref = rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).fetchSemanticsNode()
             assertTrue("$l, $what: the reference is read inside the card", ref.positionInRoot.y + ref.size.height <= card.bottom + 0.5f)
+            if (l == "ur") noLatinOnTheCard("$l, $what")
         }
         for (l in RingDuaTranslationsTest.ALL) { lang = l; rule.waitForIdle(); check(l, "the usual text size") }
+        // (15 December 2026) Urdu's reference in Urdu, its digits as chosen in Minhad (as the Arabic card's).
+        lang = "ur"; digits = Numerals.WESTERN; rule.waitForIdle()
+        assertEquals("صحیح بخاری 614", reference())
+        digits = Numerals.ARABIC_INDIC; rule.waitForIdle()
+        assertEquals("صحیح بخاری ٦١٤", reference())
+        check("ur", "Arabic-Indic digits")
+        digits = null
         // The longest published translation, at twice the text size: the card does not grow; its words scroll to the last.
         val longest = RingDuaTranslationsTest.ALL.filter { RingDuaText.published(it) != null }.maxBy { RingDuaText.published(it)!!.text.length }
         lang = longest; textScale = 2f; rule.waitForIdle()

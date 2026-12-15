@@ -501,11 +501,40 @@ translate it yourself"). Muslim 384 is not on the card.
 |---|---|---|
 | English | Muhsin Khan's translation in four parts (before the du'a, its Latin spelling, its bracketed meaning, the rest) | https://sunnah.com/bukhari:614 |
 | Arabic | The hadith's Arabic matn, the du'a in gold | https://sunnah.com/bukhari:614 |
-| Bengali, German, Spanish, Indonesian, Russian, Turkish, Urdu | The Arabic, the du'a's Latin spelling, then HadeethEnc's translation of the whole hadith (the Prophet's ﷺ words before the du'a, its meaning, the promise of intercession), letter for letter (`PublishedHadith.bukhari614`) | https://hadeethenc.com/<bn, de, es, id, ru, tr, ur>/browse/hadith/10635 |
-| French, Malay | The Arabic, the du'a's Latin spelling and the reference; no meaning | None published there: HadeethEnc has hadith 10635 in neither (its API answers 404, its mirror hadeeth.islamcontent.com/…/hadeeth/2070 lists neither), and sunnah.com has neither language |
+| Bengali, German, Spanish, Indonesian, Russian, Turkish | The Arabic, the du'a's Latin spelling, then HadeethEnc's translation of the whole hadith (the Prophet's ﷺ words before the du'a, its meaning, the promise of intercession), letter for letter (`PublishedHadith.bukhari614`) | https://hadeethenc.com/<bn, de, es, id, ru, tr>/browse/hadith/10635 |
+| Urdu | The Arabic, then HadeethEnc's Urdu of the whole hadith (it has the du'a itself in Arabic), then «صحیح بخاری 614» (digits as chosen in Minhad). No Latin spelling and no Latin letter on the card (15 December 2026: the app's rule for Arabic and Urdu screens) | https://hadeethenc.com/ur/browse/hadith/10635 |
+| French | The Arabic, the du'a's Latin spelling and the reference; no meaning | HadeethEnc has no French for 10635 (API 404; its mirror hadeeth.islamcontent.com/…/hadeeth/2070 does not list it), nor sunnah.com. The one recognised printed French translation, O. Houdas and W. Marçais, *El-Bokhâri, Les Traditions islamiques* I (Paris, Leroux, 1903), p. 212 (https://archive.org/details/lestraditionsisl01muamuoft/page/212/mode/1up), was copied and then left out on 15 December 2026: it names the Prophet ﷺ «Mahomet», a name widely felt as dated or offensive by French-speaking Muslims. A modern French Bukhari found online (sounah.com) names no translator or edition, so it was not used |
+| Malay | The Arabic, the du'a's Latin spelling and the reference; no meaning | None found: HadeethEnc has no Malay for 10635 (API 404; not listed on its mirror), sunnah.com has no Malay, and no printed Malay Sahih al-Bukhari could be read openly |
 
 `RingDuaTranslationsTest` holds each language to its group and each text to its address; `RingDuaCardLanguagesTest`
 shows the card in all eleven and checks that every card, the longest translation's (Bengali) too, stays on the buttons
 and under half the screen: what does not fit is made smaller (to 84%) and then scrolls inside the card. The card finds
 the Indonesian whichever code Android answers ("in", or "id" on Java 17 and newer Android; until 15 December 2026 it
 found it only under "in"). The card's own labels are in all eleven languages.
+
+**The Adhan's words** (the ringing screen's phrases, `AdhanWords.meanings`, Sahih Muslim 385, HadeethEnc 65086; not
+the du'a card). A phrase's meaning is shown only where it is published; elsewhere its Latin spelling. Since 15
+December 2026, where a language's translation of the hadith spells the phrases out, a meaning may come from
+HadeethEnc's own explanation on the same page (`PublishedExplanation.muslim385`, generated from its API), but only
+where the explanation gives it as the translation of that very phrase, copied exactly (the quotation marks or brackets
+around it and a closing full stop or "!" left out). Where the explanation explains a phrase in other, longer words
+("Allah, glorified, is greater than everything, great and majestic"; "I affirm with my tongue and heart ..."; the
+reply as "no way to be free of what keeps one from obedience ..."), or glosses the first testimony without its "I bear
+witness", nothing is taken; nothing is moved from one phrase to another. T: Allahu akbar; S1, S2: the testimonies;
+H1, H2: the two calls; L: lā ilāha illā-llāh; HAWL: the reply at both calls; F: Fajr's «الصلاة خير من النوم».
+
+| Language | Phrases with a meaning | From | No published meaning |
+|---|---|---|---|
+| English | all eight | Muslim 385's translation (https://hadeethenc.com/en/browse/hadith/65086); HAWL the owner's wording; F Sunan Abi Dawud 500 (sunnah.com) | none |
+| German | T S1 S2 H1 H2 L HAWL | the translation (…/de/browse/hadith/65086) | F |
+| Russian | T S2 H1 H2 L (explanation), HAWL (translation) | …/ru/browse/hadith/65086 | S1, F |
+| Indonesian | T S1 S2 H1 H2 (explanation) | …/id/browse/hadith/65086 | L, HAWL, F |
+| Turkish | T H1 H2 HAWL (explanation) | …/tr/browse/hadith/65086 | S1, S2, L, F |
+| Spanish | H1 H2 (explanation) | …/es/browse/hadith/65086 | T, S1, S2, L, HAWL, F |
+| Bengali | H1 H2 (explanation) | …/bn/browse/hadith/65086 | T, S1, S2, L, HAWL, F |
+| Urdu | H1 H2 (explanation; joined with «، ») | …/ur/browse/hadith/65086 | T, S1, S2, L, HAWL, F |
+| French, Malay | none | HadeethEnc has no Muslim 385 in either (API 404) | all |
+| Arabic | the Arabic itself | | |
+
+`AdhanWordsTest` holds every meaning to its published text (the explanation's letter for letter), and each language to
+exactly the phrases above.

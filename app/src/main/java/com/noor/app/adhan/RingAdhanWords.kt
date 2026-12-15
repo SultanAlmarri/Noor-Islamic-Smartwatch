@@ -108,10 +108,17 @@ internal class AdhanPhrases(val breaths: List<Breath>) {
  * ([PublishedHadith.muslim385], each a part of it), except two: the reply at «حي على» in the owner's chosen words (11
  * December 2026: "Lā ḥawla wa lā quwwata illā billāh" / "There is no might nor power except with Allah"), and Fajr's
  * «الصلاة خير من النوم», which Muslim 385 does not have: "Prayer is better than sleep", Sunan Abi Dawud 500 as sunnah.com
- * publishes it (tr. Ahmad Hasan). German: every phrase is in HadeethEnc's German Muslim 385 (Fajr's is not). Russian: only
- * the reply «لا حول ولا قوة إلا بالله» is translated there (the rest it spells out). Bengali, Spanish, French, Indonesian,
- * Malay, Turkish and Urdu: their published translations spell the phrases out or keep them in Arabic, so they show the
- * Arabic and its Latin spelling without a meaning (`AdhanWordsTest` holds every meaning to its published text).
+ * publishes it (tr. Ahmad Hasan). German: every phrase is in HadeethEnc's German Muslim 385 (Fajr's is not). Russian: the
+ * reply «لا حول ولا قوة إلا بالله» is translated in the hadith itself.
+ *
+ * (15 December 2026) Where a language's translation of the hadith spells the phrases out (Bengali, Spanish, Indonesian,
+ * Russian, Turkish, Urdu), HadeethEnc's explanation on the same page often gives a phrase's meaning
+ * ([PublishedExplanation]): a meaning is taken from there ([explained]) only where it is published as the translation of
+ * that very phrase, copied exactly (only the quotation marks or brackets around it and a closing full stop or "!" left
+ * out); never where the explanation says it in other, longer words (most of the takbir, the testimonies and the reply
+ * there), and never moved from one phrase to another. Each language's gaps stay without a meaning (docs/DUA_TIMES.md
+ * section 8 lists them). French and Malay: HadeethEnc has no Muslim 385 in either; they have no meaning. Fajr's phrase:
+ * English only. `AdhanWordsTest` holds every meaning to its published text.
  */
 internal object AdhanWords {
     class Unit(val ar: String, val latin: String)
@@ -152,8 +159,52 @@ internal object AdhanWords {
             "HAWL" to "Es gibt keine Macht und keine Kraft außer bei Allah",
         ),
         "ru" to mapOf(
+            "T" to "Аллах велик",
+            "S2" to "Свидетельствую, что Мухаммад — посланник Аллаха",
+            "H1" to "Спешите на молитву",
+            "H2" to "Спешите к успеху",
+            "L" to "Нет божества, достойного поклонения, кроме Аллаха",
             "HAWL" to "Нет силы и мощи, кроме как у Аллаха",
         ),
+        "in" to mapOf(
+            "T" to "Allah Maha Besar",
+            "S1" to "Aku bersaksi bahwa tidak ada tuhan yang benar kecuali Allah",
+            "S2" to "Aku bersaksi bahwa Muḥammad adalah utusan Allah",
+            "H1" to "Mari melaksanakan salat",
+            "H2" to "Mari menyambut sebab-sebab kemenangan",
+        ),
+        "tr" to mapOf(
+            "T" to "Allah en büyüktür",
+            "H1" to "Haydi namaza",
+            "H2" to "Haydi felaha",
+            "HAWL" to "Allah'tan başka hiçbir güç ve kuvvet sahibi yoktur",
+        ),
+        "es" to mapOf(
+            "H1" to "vengan a la oración",
+            "H2" to "vengan a lo que es causa del éxito",
+        ),
+        "bn" to mapOf(
+            "H1" to "তোমরা সালাতে আসো",
+            "H2" to "সফলতার উপকরণের দিকে আসো",
+        ),
+        "ur" to mapOf(
+            "H1" to "نماز کی طرف آؤ",
+            "H2" to "کام یابی کے سبب کی جانب آؤ",
+        ),
+    )
+    /**
+     * (15 December 2026) The meanings taken from HadeethEnc's explanation of Muslim 385 ([PublishedExplanation]), by
+     * language; every other is a part of the hadith's translation itself ([PublishedHadith.muslim385]) or, in English,
+     * from [ownSources]. (Russian's «لا حول»: the hadith's own translation; Russian's first testimony «أشهد أن لا إله إلا
+     * الله» has none: the explanation gives only «لا إله إلا الله» its meaning.)
+     */
+    val explained: Map<String, Set<String>> = mapOf(
+        "ru" to setOf("T", "S2", "H1", "H2", "L"),
+        "in" to setOf("T", "S1", "S2", "H1", "H2"),
+        "tr" to setOf("T", "H1", "H2", "HAWL"),
+        "es" to setOf("H1", "H2"),
+        "bn" to setOf("H1", "H2"),
+        "ur" to setOf("H1", "H2"),
     )
     /** The English meanings that are not parts of Muslim 385's published translation (see the class's note). */
     val ownSources = mapOf("HAWL" to "the owner's chosen wording, 11 December 2026", "F" to "Sunan Abi Dawud 500, tr. Ahmad Hasan (sunnah.com)")
@@ -167,7 +218,8 @@ internal object AdhanWords {
         val w = b.units.map { units.getValue(it) }
         val r = b.units.map { if (it == "H1" || it == "H2") HAWL else units.getValue(it) }
         val rk = b.units.map { if (it == "H1" || it == "H2") "HAWL" else it }
-        fun join(xs: List<String?>): String? = if (xs.any { it == null }) null else xs.joinToString(", ")
+        // (Urdu's meanings are joined with the Arabic comma «، », as the Arabic is: no Latin comma on an Urdu screen.)
+        fun join(xs: List<String?>): String? = if (xs.any { it == null }) null else xs.joinToString(if (lang == "ur") "، " else ", ")
         return Said(
             w.joinToString("، ") { it.ar }, w.joinToString(", ") { it.latin }, join(b.units.map { meaningOf(lang, it) }),
             r.joinToString("، ") { it.ar }, r.joinToString(", ") { it.latin }, join(rk.map { meaningOf(lang, it) }),
