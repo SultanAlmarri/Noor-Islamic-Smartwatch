@@ -78,8 +78,9 @@ internal object PlaceText {
         shown(p, lang).context?.let { if (it == p.contextEn) en(it, p.countryCode) else it }
 
     private fun shown(p: com.noor.app.data.PickedPlace, lang: Lang): com.noor.prayer.geo.PlaceLabel {
-        val own = if (lang == Langs.AR) p.nameAr else p.names[lang.tag]?.name
-        val ownContext = if (lang == Langs.AR) p.contextAr else p.names[lang.tag]?.context
+        val ar = lang == Langs.AR || (p.names[lang.tag] == null && com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang))
+        val own = if (ar) p.nameAr else p.names[lang.tag]?.name
+        val ownContext = if (ar) p.contextAr else p.names[lang.tag]?.context
         return com.noor.prayer.geo.PlaceNaming.shown(lang, own, ownContext, p.nameEn, p.contextEn)
     }
 

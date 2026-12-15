@@ -59,7 +59,7 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
         return if (timeFormat == TimeFormat.H24) digits("%02d:%02d".format(h, mm)) to null
         else {
             val h12 = if (h % 12 == 0) 12 else h % 12
-            val suffix = other?.ampm(h >= 12) ?: if (arabic) (if (h < 12) "ص" else "م") else (if (h < 12) "AM" else "PM")
+            val suffix = other?.dayPeriod(h) ?: if (arabic) (if (h < 12) "ص" else "م") else (if (h < 12) "AM" else "PM")
             digits("%d:%02d".format(h12, mm)) to suffix
         }
     }

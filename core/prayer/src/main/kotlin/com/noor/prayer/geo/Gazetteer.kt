@@ -149,6 +149,15 @@ object PlaceNaming {
      * English name and its context ([en], [enContext]: "Al Barsha First, Dubai" in the Arabic app). Minhad never
      * translates or transliterates a name, and never puts two scripts in one line ("Al Barsha First، دبي").
      */
+    /**
+     * (Polish hunt, 15 December 2026) True where a place with no name of its own in [lang] is named by its Arabic name:
+     * a language written in the Arabic script (Urdu), whose screens must show no Latin letters. The Arabic name is a
+     * real source's (GeoNames, an authority's) and in the script [lang] is written in, so the owner's rule holds: never
+     * translated or transliterated by Minhad. ("Dubai" on an Urdu screen was the English name.)
+     */
+    fun arabicStandsIn(lang: com.noor.prayer.text.Lang): Boolean =
+        lang != com.noor.prayer.text.Langs.AR && lang.script == com.noor.prayer.text.Script.ARABIC
+
     fun shown(lang: com.noor.prayer.text.Lang, own: String?, ownContext: String?, en: String, enContext: String?): PlaceLabel {
         if (lang != com.noor.prayer.text.Langs.EN) {
             own?.trim()?.takeIf { PlaceScript.fits(it, lang) }?.let { o ->

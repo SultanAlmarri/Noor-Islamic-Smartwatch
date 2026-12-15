@@ -69,7 +69,7 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
     fun hhmm(h: Int, m: Int): String = (if (h24) two[h.coerceIn(0, 23)] else one[hour(h)]) + ":" + two[m.coerceIn(0, 59)]
 
     /** "AM"/"PM", "ص"/"م" for an hour of the day (0..23). */
-    fun ampm(h: Int): String = words.ampm(h >= 12)
+    fun ampm(h: Int): String = words.dayPeriod(h)
 
     /** The phone's `Formatter.time`: minutes after midnight to "5:09" and "AM", or "05:09" and null. */
     fun time(minutes: Int): Pair<String, String?> {

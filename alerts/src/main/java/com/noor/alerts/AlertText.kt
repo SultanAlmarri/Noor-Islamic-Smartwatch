@@ -42,7 +42,7 @@ internal class AlertText(context: Context, private val config: WatchConfig) {
             // (0.34) The language's own AM/PM (from its words, not the platform's data), the digits chosen in Minhad.
             val t = at.atZone(config.zone)
             val clock = if (config.use24h) String.format(Locale.ROOT, "%02d:%02d", t.hour, t.minute)
-                else String.format(Locale.ROOT, "%d:%02d", (t.hour + 11) % 12 + 1, t.minute) + " " + other.ampm(t.hour >= 12)
+                else String.format(Locale.ROOT, "%d:%02d", (t.hour + 11) % 12 + 1, t.minute) + " " + other.dayPeriod(t.hour)
             return if (config.arabicDigits) clock.map { c -> if (c in '0'..'9') '٠' + (c - '0') else c }.joinToString("") else clock
         }
         val pattern = if (config.use24h) "HH:mm" else "h:mm a"

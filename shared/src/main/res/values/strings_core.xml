@@ -17,7 +17,7 @@
     ("ноябрь"); in most languages the two are the same.
   - Spaces at the start or end of a value are kept only inside double quotes (see core_list_comma).
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The six times of the day, in the order Fajr, Sunrise (Shuruq), Dhuhr, Asr, Maghrib, Isha. -->
     <string-array name="core_prayers">
         <item>Fajr</item>
@@ -169,6 +169,8 @@
     <!-- The 12-hour clock's marks, as short as the language allows. -->
     <string name="core_am">AM</string>
     <string name="core_pm">PM</string>
+    <!-- The periods said after a 12-hour time instead of AM/PM (night, morning, midday, afternoon, evening): none here. -->
+    <string-array name="core_day_periods" tools:ignore="MissingTranslation" />
 
     <!-- Spans of time; %1$s and %2$s are numbers. "1 h 23 min". -->
     <string name="core_hours_minutes">%1$s h %2$s min</string>

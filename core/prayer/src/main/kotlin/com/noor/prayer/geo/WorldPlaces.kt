@@ -35,10 +35,10 @@ class WorldPlaces private constructor(
         val regionNames: Map<String, String> = emptyMap(),
     ) {
         /** (0.35) Its name in [lang] (Arabic or one of the nine), or null when the list has none. */
-        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]
+        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag] ?: nameAr?.takeIf { PlaceNaming.arabicStandsIn(lang) }
 
         /** (0.35) Its region's name in [lang] (Arabic or one of the nine), or null when the list has none. */
-        fun regionNameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) regionNameAr else regionNames[lang.tag]
+        fun regionNameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) regionNameAr else regionNames[lang.tag] ?: regionNameAr?.takeIf { PlaceNaming.arabicStandsIn(lang) }
 
         /** "AE-DU"-style region code where Noor needs one (Dubai emirate for IACAD), as [GazPlace.region]. */
         val region: String? get() = if (countryCode == "AE" && admin1Code == "03") "AE-DU" else if (countryCode == "AE") "AE-OTHER" else null
@@ -82,7 +82,7 @@ class WorldPlaces private constructor(
         val names: Map<String, String> = emptyMap(),
     ) {
         /** (0.35) Its name in [lang] (Arabic or one of the nine), or null when the list has none. */
-        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]
+        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag] ?: nameAr?.takeIf { PlaceNaming.arabicStandsIn(lang) }
     }
 
     private val adminRanges: Map<Int, IntRange> by lazy {

@@ -115,6 +115,13 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     }
     private val am = res.getString(R.string.core_am)
     private val pm = res.getString(R.string.core_pm)
+    /**
+     * (Polish hunt, 15 December 2026) The periods of the day a language says after a 12-hour time instead of AM/PM:
+     * night, morning, midday, afternoon, evening; none (an empty array) where AM/PM is said. Only Urdu has them: CLDR
+     * (common/main/ur.xml) leaves Urdu's AM/PM to the root's Latin "AM"/"PM" and gives these words (abbreviated) for
+     * its periods, which are what an Urdu reader says ("رات 11 بجے"); the hours are CLDR's dayPeriods.xml rules for ur.
+     */
+    private val periods = res.getStringArray(R.array.core_day_periods).toList().takeIf { it.size == 5 }
     private val tHoursMinutes = res.getString(R.string.core_hours_minutes)
     private val tMinutes = res.getString(R.string.core_minutes)
     private val tIn = res.getString(R.string.core_in_time)
@@ -175,6 +182,7 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
         (if (short) monthsShort else if (inDate) monthsInDate else months)[m.value - 1]
     override fun event(e: IslamicEvent): String = events.getValue(e)
     override fun ampm(pm: Boolean): String = if (pm) this.pm else am
+    override fun dayPeriod(h: Int): String = periods?.get(cldrPeriod(h)) ?: ampm(h >= 12)
     override fun hoursMinutes(hours: String, minutes: String): String = fill(tHoursMinutes, hours, minutes)
     override fun minutes(minutes: String): String = fill(tMinutes, minutes)
     override fun inTime(span: String): String = fill(tIn, span)
@@ -206,4 +214,17 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     override val stepsUnit: String get() = steps
     override fun stepsUnit(count: Int): String =
         res.getQuantityString(R.plurals.core_steps_unit_count, count).takeIf { it != "steps" || steps == "steps" } ?: steps
+}
+
+/**
+ * CLDR's day periods for Urdu (dayPeriods.xml, `<dayPeriodRules locales="ur">`) as indexes into `core_day_periods`:
+ * night1 20:00–04:00 (0), morning1 04:00–12:00 (1), afternoon1 12:00–16:00 (2), afternoon2 16:00–18:00 (3), evening1
+ * 18:00–20:00 (4). (Its "midnight", for 00:00 exactly, is left out: a clock at midnight says "12:00" and night.)
+ */
+internal fun cldrPeriod(h: Int): Int = when (((h % 24) + 24) % 24) {
+    in 4..11 -> 1
+    in 12..15 -> 2
+    in 16..17 -> 3
+    in 18..19 -> 4
+    else -> 0
 }
