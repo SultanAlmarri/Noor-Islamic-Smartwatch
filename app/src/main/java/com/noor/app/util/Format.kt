@@ -181,6 +181,14 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
      */
     val bidiJoin: String get() = if (numerals == Numerals.ARABIC_INDIC) LRM else ""
 
+    /**
+     * (Polish hunt, 15 December 2026) [number] (already in the app's digits) and a degree sign on its right in every
+     * line. [bidiJoin] alone is not enough where the line is laid out right to left whatever it holds (Compose's text in
+     * an Arabic page): the weather read "°٢٢" for 22° everywhere with Arabic-Indic digits. Held in left-to-right marks
+     * as [degrees] is; Western digits need nothing.
+     */
+    fun withDegree(number: String): String = if (numerals == Numerals.ARABIC_INDIC) LRM + number + LRM + "°" + LRM else number + "°"
+
     /** (Bug hunt, 10 December 2026) [n] percent in the language's own form: "٪" in Arabic, "50 %" with a fixed space in
      *  German, French and Russian (core_percent); before, a bare "%" was added at about two dozen places. */
     fun percent(n: Int): String = other?.percent(number(n)) ?: (number(n) + (if (arabic) "٪" else "%"))
@@ -213,6 +221,28 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     fun monthYear(ym: YearMonth): String = other?.monthYear(monthName(ym.month), number(ym.year)) ?: "${monthName(ym.month)} ${digits(ym.year.toString())}"
 
     private companion object { const val LRM = "\u200E" }
+}
+
+/** Whether [text]'s first letter is written right to left (Arabic, Urdu); false with no letter. */
+fun startsRightToLeft(text: String): Boolean = text.firstNotNullOfOrNull { ch ->
+    when (Character.getDirectionality(ch)) {
+        Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> true
+        Character.DIRECTIONALITY_LEFT_TO_RIGHT -> false
+        else -> null
+    }
+} ?: false
+
+/**
+ * (Polish hunt, 15 December 2026) [parts] joined with [sep] in a line read right to left ([rtl]) or left to right, each
+ * part kept whole: a mark of the line's direction opens the line and stands on both sides of every part, so a number
+ * at a part's start belongs to its own words, never to a neighbour in the other script. On an Arabic line a Latin place
+ * name tore "1,633" from "كم إلى الكعبة" and turned "6 رجب 1448" round. (Unicode's isolates, FSI/RLI … PDI, were tried
+ * first: Android 14 on the emulator laid them out as if they were not there.)
+ */
+fun bidiJoined(parts: List<String>, sep: String, rtl: Boolean): String {
+    if (parts.size < 2) return parts.joinToString(sep)
+    val m = if (rtl) "\u200F" else "\u200E"
+    return m + parts.joinToString(sep) { m + it + m }
 }
 
 /**

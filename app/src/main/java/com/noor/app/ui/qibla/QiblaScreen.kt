@@ -296,7 +296,9 @@ private fun PlaceAndDistance(place: String, distance: String) {
     val style = MaterialTheme.typography.bodyMedium
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     androidx.compose.foundation.layout.BoxWithConstraints {
-        val one = "$place  ·  $distance"
+        // (Polish hunt, 15 December 2026) The place isolated in its own direction: a Latin name on an Arabic line tore the
+        // distance's number from its words ("1,633 · Dubai … كم إلى الكعبة").
+        val one = placeAndDistanceLine(place, distance)
         val room = constraints.maxWidth
         val fits = remember(one, style, room, measurer) { measurer.measure(one, style, maxLines = 1, softWrap = false).size.width <= room }
         if (fits) Text(one, style = style, color = c.textSecondary)
@@ -306,6 +308,10 @@ private fun PlaceAndDistance(place: String, distance: String) {
         }
     }
 }
+
+/** "Dubai  ·  1,633 km to the Kaaba", the place and the distance each kept whole in the line's direction (the distance's words). */
+internal fun placeAndDistanceLine(place: String, distance: String): String =
+    com.noor.app.util.bidiJoined(listOf(place, distance), "  ·  ", rtl = com.noor.app.util.startsRightToLeft(distance))
 
 private const val LRM = "‎"
 

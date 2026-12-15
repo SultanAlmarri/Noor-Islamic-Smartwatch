@@ -97,7 +97,7 @@ import kotlin.math.sin
 class WxUnits(val f: Formatter, val fahrenheit: Boolean) {
     fun t(c: Float): Int = if (c.isNaN()) 0 else (if (fahrenheit) c * 9f / 5f + 32f else c).roundToInt()   // (NaN: callers show "–"; never throws)
     // (0.36 emulator check) Below zero, held left to right (ltrFigure): in Arabic "-3°" read "3°-".
-    fun temp(c: Float): String = if (c.isNaN()) "–" else t(c).let { v -> if (v < 0) com.noor.app.util.ltrFigure(f.number(v) + "°") else f.number(v) + f.bidiJoin + "°" }  // (Bug hunt, 10 December 2026: bidiJoin, or Arabic-Indic digits read "°٢٤")
+    fun temp(c: Float): String = if (c.isNaN()) "–" else t(c).let { v -> if (v < 0) com.noor.app.util.ltrFigure(f.number(v) + "°") else f.withDegree(f.number(v)) }  // (Bug hunt, 10 December 2026: bidiJoin, or Arabic-Indic digits read "°٢٤")
     fun speed(kmh: Float): String = if (kmh.isNaN()) "–" else f.number((if (fahrenheit) kmh * 0.621371f else kmh).roundToInt())
     fun dist(km: Float): String = if (km.isNaN()) "–" else f.decimal(String.format(java.util.Locale.ROOT, if (km < 10) "%.1f" else "%.0f", if (fahrenheit) km * 0.621371f else km))
     fun time(t: Instant, zone: ZoneId): String = f.timeAt(t, zone)
@@ -268,7 +268,10 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         val shownAway by androidx.compose.animation.core.animateFloatAsState(if (away) 1f else 0f, androidx.compose.animation.core.tween(220), label = "away")
         Box {
             Column(Modifier.graphicsLayer { alpha = 1f - shownAway }) {
-                Text("↑" + units.temp(hi) + " / ↓" + units.temp(lo), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
+                // (Polish hunt, 15 December 2026) Each figure whole in the page's direction: with Arabic-Indic digits held left to
+                // right (Formatter.withDegree), the slash between them joined the two, and the arrows swapped figures.
+                Text(com.noor.app.util.bidiJoined(listOf("↑" + units.temp(hi), "↓" + units.temp(lo)), " / ",
+                    androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
                 Text(stringResource(R.string.wx_hero_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
                     style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
             }

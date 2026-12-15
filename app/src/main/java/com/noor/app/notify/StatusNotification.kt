@@ -126,7 +126,7 @@ object StatusNotification {
         // the one built; Android's countdown still reads 0:00 then, never a wrong sign. And just after midnight, for the
         // date.
         val refresh = minOf(cd.changesAt.plusMillis(REFRESH_AFTER_MS), midnight.plusSeconds(1))
-        return Content(f.prayerName(cd.event.prayer, cd.event.date), f.timeAt(cd.event.at, config.zone), listOfNotNull(place, hijri).joinToString("  ·  "),
+        return Content(f.prayerName(cd.event.prayer, cd.event.date), f.timeAt(cd.event.at, config.zone), CountdownFit.joined(listOfNotNull(place, hijri), "  ·  ", CountdownFit.rightToLeft(hijri)),
             st.next.at, refresh, place, hijri, cd.elapsed, cd.event.at, cd.event.prayer == com.noor.prayer.Prayer.SHURUQ,
             cd.event.prayer, cd.event.date, periodFrom = periodStart(st, cd, s.elapsedAfterPrayer), periodTo = cd.changesAt,
             week = titles(config, f, today))
@@ -688,7 +688,7 @@ object StatusNotification {
         val forms = listOfNotNull(
             listOfNotNull(moved, place, hijri), short?.let { listOfNotNull(moved, it, hijri) }, short?.let { listOfNotNull(moved, it, day) },
             short?.let { listOfNotNull(moved, it) }, listOfNotNull(moved, hijri), listOfNotNull(moved ?: hijri),
-        ).map { it.joinToString(sep) }.distinct()
+        ).map { CountdownFit.joined(it, sep, CountdownFit.rightToLeft(hijri)) }.distinct()
         return forms.firstOrNull(fits) ?: forms.last()
     }
 
@@ -934,7 +934,7 @@ object StatusNotification {
         val forms = listOfNotNull(
             listOfNotNull(moved, place, hijri), short?.let { listOfNotNull(moved, it, hijri) }, short?.let { listOfNotNull(moved, it, day) },
             short?.let { listOfNotNull(moved, it) }, listOfNotNull(moved, hijri), listOfNotNull(moved, day), listOfNotNull(moved),
-        ).map { it.joinToString(sep) }.distinct()
+        ).map { CountdownFit.joined(it, sep, CountdownFit.rightToLeft(hijri)) }.distinct()
         return countLine(count, forms.firstOrNull { fits(countLine(sizing, it)) } ?: forms.last())
     }
 

@@ -162,7 +162,7 @@ internal object WeatherWidgets {
 
     /** "31°", "−3°", in the digits chosen (below zero held left to right, ltrFigure: in Arabic "3°−"). */
     fun degrees(f: Formatter, celsius: Float, fahrenheit: Boolean): String =
-        if (celsius.isNaN()) "–" else WatchWeather.degrees(celsius, fahrenheit).let { d -> if (d < 0) com.noor.app.util.ltrFigure("−" + f.number(kotlin.math.abs(d)) + "°") else f.number(d) + "°" }
+        if (celsius.isNaN()) "–" else WatchWeather.degrees(celsius, fahrenheit).let { d -> if (d < 0) com.noor.app.util.ltrFigure("−" + f.number(kotlin.math.abs(d)) + "°") else f.withDegree(f.number(d)) }
 
     /** When the forecast was fetched: its time today, or its weekday and time on another day. */
     fun updatedAt(f: Formatter, fetchedAt: Long, now: Instant, zone: ZoneId): String {

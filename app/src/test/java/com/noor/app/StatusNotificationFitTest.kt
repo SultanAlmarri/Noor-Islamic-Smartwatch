@@ -329,7 +329,8 @@ class StatusNotificationFitTest {
                         // long line would need less than its smallest size, 7 sp: the first row is held there too.)
                         if (spread >= 0.8f) assertTrue("$label: the date and place line is cut: ${line.text}", whole(line))
                         assertEquals("$label: the date and place line on one line (${line.textSize / dm.scaledDensity} sp, ${line.width / dm.density} dp)", 1, line.layout.lineCount)
-                        val lineText = line.text.toString().replace('\u00A0', ' ')
+                        // (Polish hunt, 15 December 2026) The invisible marks that keep an Arabic line's parts in their own direction aside.
+                        val lineText = line.text.toString().replace('\u00A0', ' ').filter { it !in "\u200F\u2066\u2067\u2068\u2069" }
                         val date = c.hijri.removeSuffix(" AH").removeSuffix(" هـ")
                         // (0.33 design review) The place first, then the date, in the owner's order: the place whole or by its
                         // own name, the date whole or without its year; the place alone, or the date alone, only where the two

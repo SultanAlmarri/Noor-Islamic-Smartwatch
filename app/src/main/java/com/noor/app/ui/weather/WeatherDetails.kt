@@ -114,7 +114,7 @@ internal fun specOf(d: Detail, r: WeatherReading, units: WxUnits, point: GeoPoin
         val hourly: (Long) -> Boolean = { covers(h, it) }
         fun tU(c: Float) = if (units.fahrenheit) c * 9f / 5f + 32f else c
         fun sU(k: Float) = if (units.fahrenheit) k * 0.621371f else k
-        val deg: (Float) -> String = { f.number(it.roundToInt()) + "°" }
+        val deg: (Float) -> String = { f.withDegree(f.number(it.roundToInt())) }
         val whole: (Float) -> String = { f.number(it.roundToInt()) }
         when (d) {
             Detail.TEMP -> Spec(listOf(Ser({ tU(h.at(h.temperature, it)) }, Look.HEAT),
@@ -477,7 +477,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     val full = pts.size >= 20
     val mn = pts.minByOrNull { it.second }; val mx = pts.maxByOrNull { it.second }
     val measure = res.getString(measureOf(d))
-    fun degDiff(c: Float) = f.number(abs(units.t(c) - units.t(0f))) + "°"
+    fun degDiff(c: Float) = f.withDegree(f.number(abs(units.t(c) - units.t(0f))))
     val out = mutableListOf<String>()
     fun range() { if (full && mn != null && mx != null) out += res.getString(R.string.wx_sum_range, measure, sp.fmt(mn.second), at(mn.first), sp.fmt(mx.second), at(mx.first)) }
     val prayers = r.sunDay(day).prayers.filter { it.first.isPrayer }
@@ -676,7 +676,7 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
                 val noonT = (rise + set) / 2; val el = SunPath.elevation(Instant.ofEpochSecond(noonT), GeoPoint(r.fc.latitude, r.fc.longitude))
                 listOf(Triple(stringResource(R.string.wx_sunrise), units.time(Instant.ofEpochSecond(rise), zone), ""),
                     Triple(stringResource(R.string.wx_sunset), units.time(Instant.ofEpochSecond(set), zone), ""),
-                    Triple(stringResource(R.string.wx_d_noon_short), units.time(Instant.ofEpochSecond(noonT), zone), f.number(el.roundToInt()) + "°"))
+                    Triple(stringResource(R.string.wx_d_noon_short), units.time(Instant.ofEpochSecond(noonT), zone), f.withDegree(f.number(el.roundToInt()))))
             }
         }
         else -> {

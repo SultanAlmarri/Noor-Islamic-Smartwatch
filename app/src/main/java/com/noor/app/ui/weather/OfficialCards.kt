@@ -310,11 +310,12 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
                     style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value, modifier = Modifier.width(64.dp), maxLines = 1)
                 Text(d.weather, style = TextStyle(fontSize = 14.5.sp), color = Value.copy(alpha = 0.9f), modifier = Modifier.weight(1f), maxLines = 2)
                 val hi = if (units.fahrenheit) d.maxF else d.maxC; val lo = if (units.fahrenheit) d.minF else d.minC
-                Text("↑" + (if (hi.isEmpty()) "–" else f.digits(hi) + "°") + "  ↓" + (if (lo.isEmpty()) "–" else f.digits(lo) + "°"),
+                Text(com.noor.app.util.bidiJoined(listOf("↑" + (if (hi.isEmpty()) "–" else f.withDegree(f.digits(hi))), "↓" + (if (lo.isEmpty()) "–" else f.withDegree(f.digits(lo)))), "  ",
+                    androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl),
                     style = TextStyle(fontSize = 14.5.sp).merge(Tabular), color = Value)
             }
         }
-        val issued = o.issued?.let { stringResource(R.string.wxo_issued, f.number(it.dayOfMonth) + " " + f.monthShort(it.month) + ", " + f.timeText(it.hour * 60 + it.minute)) }
+        val issued = o.issued?.let { stringResource(R.string.wxo_issued, f.number(it.dayOfMonth) + " " + f.monthShort(it.month) + f.listComma + f.timeText(it.hour * 60 + it.minute)) }
         val near = if (o.distanceKm >= 5) stringResource(R.string.wxo_near, o.cityName, f.number(o.distanceKm.toInt())) else null
         Text(listOfNotNull(stringResource(R.string.wxo_credit, o.org), issued, near).joinToString("\n"),
             style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp).merge(Tabular), color = Label,

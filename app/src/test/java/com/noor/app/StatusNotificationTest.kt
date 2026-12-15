@@ -100,7 +100,8 @@ class StatusNotificationTest {
         assertEquals("Jumu’ah", StatusNotification.content(config, base, friday, arabic = false).prayer)
         val ar = StatusNotification.content(config, base.copy(numerals = com.noor.app.data.Numerals.ARABIC_INDIC), before, arabic = true)
         assertEquals("المغرب", ar.prayer)
-        assertTrue(ar.line.startsWith("دبي"))
+        // (Polish hunt, 15 December 2026) Marked right to left, each part in its own direction (invisible marks).
+        assertTrue(ar.line.startsWith("\u200F\u200Fدبي\u200F"))
         assertFalse(Regex("[A-Za-z]").containsMatchIn(ar.prayer + ar.time + ar.line))
 
         // 2 · Posted for real: silent, ongoing, its own low-importance category, the next update armed (non-waking).
