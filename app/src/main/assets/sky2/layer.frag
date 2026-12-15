@@ -61,13 +61,31 @@ void main() {
         vec2 bgx = vec2(0.021 * 2.0 * SKYWIN_AZ / uRes.x, 0.0), bgy = vec2(0.0, 0.050 * (SKYWIN_EL1 - SKYWIN_EL0) / uRes.y);
         float lobes = (textureGrad(tNoise2D, bp * 0.31 + 0.17, bgx * 0.31, bgy * 0.31).r - 0.5) * 3.2;
         float cells = textureGrad(tNoise2D, bp * 0.9, bgx * 0.9, bgy * 0.9).b * 0.7 + textureGrad(tNoise2D, bp * 2.7 + 0.4, bgx * 2.7, bgy * 2.7).b * 0.3;
-        float patches = clamp(0.5 + lobes * 0.55 + (cells - 0.45) * 1.5, 0.0, 1.0);
+        // (0.37: the patches weigh more than the large lobes: with the lobes ruling, a set ended along one ragged line,
+        // and an overcast giving way stood at the screen's edge as a tall grey wall: the coordinator on the midday
+        // sheets. Finer patches than these cut a sheet into specks.)
+        float patches = clamp(0.5 + lobes * 0.20 + (cells - 0.45) * 3.6, 0.0, 1.0);
         a *= smoothstep(-0.20, 0.16, patches - 1.4 * gone + 0.16);
+        // (0.37) And what is left of it thins all the way as it goes, as a sheet does towards its end: not solid to its
+        // last patch.
+        a *= mix(1.0, 0.25, smoothstep(0.0, 0.70, gone));
     }
     if (a < 0.002) { o = vec4(0.0); return; }
     vec2 lit = texture(tLit, vec2(rtl ? 1.0 - tuv.x : tuv.x, 1.0 - tuv.y)).rg;
     float sun = sq(lit.r) * uLay.x, glow = sq(lit.g) * uLay.x;
     float fromSky = sq(texture(tK, tuv).r) * uLay.x, fromGround = sq(texture(tG, tuv).r) * uLay.x;
+    // (0.37, the coordinator on the midday sheets: "every cumulus has a bright white outline, like a cut-out".) In the
+    // pictures the lowest few texels of a heaped cloud's base hold three times the light of the Suns beside it, and a
+    // third more of the ground's, than its body does: by day that came out as a bright band all along every flat dark
+    // base. A high Sun does not reach under a cloud; the ground's light there is held to the body's. (Where more of the
+    // cloud lies above than below: its underside. An evening's low Sun keeps its burning undersides.)
+    if (uLay.y < 0.5 && uSunEl > 8.0) {
+        float dv = 11.0 / float(textureSize(tA, 0).y);
+        float under = smoothstep(0.20, 0.95, texture(tA, tuv - vec2(0.0, dv)).r - texture(tA, tuv + vec2(0.0, dv)).r)
+                    * smoothstep(8.0, 18.0, uSunEl);
+        sun *= 1.0 - 0.50 * under;
+        fromGround *= 1.0 - 0.30 * under;
+    }
 
     float moonW = smoothstep(-6.0, -10.0, uSunEl);
     // (0.14) The Sun's light on this cloud, where this cloud is. The view looks towards where the Sun rises and
