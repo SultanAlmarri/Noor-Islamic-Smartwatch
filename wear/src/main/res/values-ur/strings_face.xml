@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Minhad Studio and the watch's settings. Urdu (ur), 0.34 beta. -->
+<!-- منہاد اسٹوڈیو and the watch's settings. Urdu (ur), 0.34 beta. -->
 <resources>
-    <string name="studio_face_name">Minhad Studio</string>
+    <string name="studio_face_name">منہاد اسٹوڈیو</string>
     <string name="settings_face">واچ فیس</string>
     <string name="settings_times">اوقاتِ نماز</string>
     <string name="settings_display">زبان</string>
-    <string name="settings_alerts_phone">فون پر Minhad میں مقرر کریں۔</string>
+    <string name="settings_alerts_phone">فون پر منہاد میں مقرر کریں۔</string>
     <string name="settings_alerts_off">بند</string>
     <string name="settings_alerts_on">آن · %1$s</string>
     <string name="settings_alerts_from_phone">فون پر مقرر</string>
@@ -13,11 +13,11 @@
     <string name="studio_in_use">استعمال میں</string>
     <!-- long -->
     <string name="studio_not_in_use">استعمال میں نہیں</string>
-    <string name="studio_show">Minhad Studio دکھائیں</string>
-    <string name="studio_pick_hint">واچ فیس کو چھو کر دبائے رکھیں، پھر Minhad Studio منتخب کریں۔</string>
-    <string name="studio_design_on_phone">اسے فون پر Minhad میں ڈیزائن کریں۔</string>
-    <string name="studio_unsupported">اس گھڑی پر Minhad Studio دستیاب نہیں۔ نیچے سے کوئی فیس منتخب کریں۔</string>
-    <string name="faces_classic">Minhad فیسز (Wear OS 6)</string>
+    <string name="studio_show">منہاد اسٹوڈیو دکھائیں</string>
+    <string name="studio_pick_hint">واچ فیس کو چھو کر دبائے رکھیں، پھر منہاد اسٹوڈیو منتخب کریں۔</string>
+    <string name="studio_design_on_phone">اسے فون پر منہاد میں ڈیزائن کریں۔</string>
+    <string name="studio_unsupported">اس گھڑی پر منہاد اسٹوڈیو دستیاب نہیں۔ نیچے سے کوئی فیس منتخب کریں۔</string>
+    <string name="faces_classic">منہاد فیسز (Wear OS 6)</string>
     <string name="hijri_adjust">ہجری تاریخ</string>
     <string name="hijri_adjust_none">حساب کے مطابق (ام القریٰ)</string>
     <string name="hijri_adjust_days">%1$s دن</string>

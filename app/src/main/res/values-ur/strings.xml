@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Urdu (ur), 0.34 beta. Terms: docs/glossary/ur.md. Not yet reviewed by a native speaker. -->
 <resources>
-    <string name="app_name">Minhad</string>
+    <string name="app_name">منہاد</string>
     <string name="tab_settings">ترتیبات</string>
 
     <string name="next_prayer">اگلی نماز</string>
@@ -48,11 +48,11 @@
     <string name="hijri_adjust">ہجری تاریخ</string>
     <string name="about_version">ورژن %1$s</string>
     <!-- long -->
-    <string name="about_title">Minhad کے بارے میں</string>
+    <string name="about_title">منہاد کے بارے میں</string>
     <string name="about_version_row">ورژن</string>
     <string name="status_chip_group">اسٹیٹس بار</string>
     <!-- long -->
-    <string name="face_choose_ready">اس کے بجائے Minhad کا واچ فیس منتخب کریں</string>
+    <string name="face_choose_ready">اس کے بجائے منہاد کا واچ فیس منتخب کریں</string>
     <string name="scenery_group">منظر</string>
     <string name="privacy_title">رازداری کی پالیسی</string>
     <string name="privacy_english_only">یہ رازداری کی پالیسی صرف انگریزی میں دستیاب ہے۔</string>
@@ -75,7 +75,7 @@
         <item quantity="one">%s دن</item>
         <item quantity="other">%s دن</item>
     </plurals>
-    <string name="news_title">Minhad میں نیا کیا ہے</string>
+    <string name="news_title">منہاد میں نیا کیا ہے</string>
     <string name="news_continue">جاری رکھیں</string>
     <!-- long -->
     <string name="done">ہو گیا</string>
@@ -85,12 +85,12 @@
     <string name="reset">ری سیٹ کریں</string>
 
     <string name="perm_title">آپ جہاں ہیں وہاں کے اوقاتِ نماز</string>
-    <string name="perm_body">Minhad آپ کے اوقاتِ نماز نکالنے کے لیے آپ کا مقام استعمال کرتا ہے۔ آپ کا مقام کبھی Minhad کو نہیں بھیجا جاتا۔</string>
+    <string name="perm_body">منہاد آپ کے اوقاتِ نماز نکالنے کے لیے آپ کا مقام استعمال کرتا ہے۔ آپ کا مقام کبھی منہاد کو نہیں بھیجا جاتا۔</string>
     <!-- long -->
     <string name="perm_allow">میرا مقام استعمال کریں</string>
     <string name="perm_manual">اس کے بجائے شہر منتخب کریں</string>
     <string name="bg_perm_title">سفر میں بھی اوقات درست رکھیں</string>
-    <string name="bg_perm_body">Minhad سفر کے دوران اوقاتِ نماز درست رکھنے کے لیے پس منظر میں آپ کا مقام استعمال کرتا ہے، اس وقت بھی جب ایپ بند ہو یا استعمال میں نہ ہو۔ اجازت دینے کے لیے “ہر وقت اجازت دیں” منتخب کریں۔</string>
+    <string name="bg_perm_body">منہاد سفر کے دوران اوقاتِ نماز درست رکھنے کے لیے پس منظر میں آپ کا مقام استعمال کرتا ہے، اس وقت بھی جب ایپ بند ہو یا استعمال میں نہ ہو۔ اجازت دینے کے لیے “ہر وقت اجازت دیں” منتخب کریں۔</string>
     <string name="bg_perm_continue">جاری رکھیں</string>
     <string name="bg_perm_not_now">ابھی نہیں</string>
     <string name="watch_checking">آپ کی گھڑی تلاش کی جا رہی ہے…</string>
@@ -138,12 +138,12 @@
     <string name="watch_generic_name">آپ کی گھڑی</string>
     <string name="watch_connected_short">منسلک</string>
     <string name="watch_not_connected_short">ابھی منسلک نہیں</string>
-    <string name="step_app_title">گھڑی پر Minhad</string>
+    <string name="step_app_title">گھڑی پر منہاد</string>
     <string name="step_app_done">انسٹال ہو گیا · ورژن %1$s</string>
     <string name="step_app_unreached">گھڑی نے جواب نہیں دیا۔ اسے جگائیں اور دوبارہ کوشش کریں۔</string>
     <string name="step_app_waiting">اپنی گھڑی پر “انسٹال کریں” دبائیں۔</string>
     <string name="step_app_timeout">ابھی انسٹال نہیں ہوا۔</string>
-    <string name="step_app_dev">Minhad کی یہ کاپی Play Store سے نہیں ہے: گائیڈ کی مدد سے گھڑی کی ایپ انسٹال کریں۔</string>
+    <string name="step_app_dev">منہاد کی یہ کاپی Play Store سے نہیں ہے: گائیڈ کی مدد سے گھڑی کی ایپ انسٹال کریں۔</string>
     <string name="step_app_button">گھڑی پر انسٹال کریں</string>
     <string name="step_app_again">Play Store دوبارہ کھولیں</string>
     <string name="step_app_guide">انسٹال گائیڈ کھولیں</string>
@@ -151,14 +151,14 @@
     <string name="step_after_install">مرحلہ 1 کے بعد۔</string>
     <string name="step_sync_done">%1$s پر موصول ہوئیں۔</string>
     <string name="step_sync_sent">%1$s پر بھیجی گئیں۔ گھڑی کا انتظار ہے۔</string>
-    <string name="step_face_title">Minhad واچ فیس</string>
+    <string name="step_face_title">منہاد واچ فیس</string>
     <string name="step_face_needs6">Wear OS 6 درکار ہے (اس گھڑی میں %1$s ہے)۔</string>
     <!-- long -->
     <string name="step_face_done">استعمال میں ہے۔</string>
     <string name="step_face_waiting">اپنی گھڑی پر تصدیق کریں۔</string>
     <string name="step_face_installed">آپ کے واچ فیسز میں شامل ہو گیا۔</string>
-    <string name="watch_open_on_watch">گھڑی پر Minhad کھولیں</string>
-    <string name="step_face_open_first">گھڑی پر Minhad ایک بار کھولیں۔</string>
+    <string name="watch_open_on_watch">گھڑی پر منہاد کھولیں</string>
+    <string name="step_face_open_first">گھڑی پر منہاد ایک بار کھولیں۔</string>
     <string name="geonames_credit">مقامات کے نام: ⁦GeoNames (geonames.org)⁩، ⁦CC&#160;BY&#160;4.0⁩۔</string>
     <string name="location_precision">مقام کی درستی</string>
 
@@ -170,20 +170,20 @@
     <string name="adhan_next_none">کسی نماز کا الرٹ آن نہیں۔</string>
     <string name="adhan_on_watch_only">آپ کی گھڑی پر</string>
     <string name="adhan_no_location">پہلے مقام منتخب کریں۔</string>
-    <string name="adhan_warn_notifications">Minhad کی اطلاعات بند ہیں: کوئی الرٹ نہیں بجے گا۔</string>
+    <string name="adhan_warn_notifications">منہاد کی اطلاعات بند ہیں: کوئی الرٹ نہیں بجے گا۔</string>
     <!-- long -->
     <string name="adhan_action_allow">اجازت دیں</string>
     <!-- long -->
     <string name="adhan_action_open">کھولیں</string>
     <string name="adhan_action_open_watch">گھڑی پر کھولیں</string>
-    <string name="adhan_warn_channel">اذان کی اطلاعات Android کی ترتیبات میں بند ہیں۔</string>
+    <string name="adhan_warn_channel">اذان کی اطلاعات اینڈرائیڈ کی ترتیبات میں بند ہیں۔</string>
     <string name="adhan_warn_exact">الرٹس دیر سے آ سکتے ہیں۔ درست وقت کے الارمز کی اجازت دیں۔</string>
     <string name="adhan_warn_volume">الارم کا والیوم صفر ہے: اذان سنائی نہیں دے گی۔</string>
-    <string name="adhan_warn_battery">اگر الرٹ دیر سے آئے تو Minhad کے بیٹری استعمال کو “غیر محدود” کر دیں۔</string>
-    <string name="adhan_warn_watch_notifications">%1$s پر اطلاعات بند ہیں۔ اجازت دینے کے لیے گھڑی پر Minhad کھولیں۔</string>
+    <string name="adhan_warn_battery">اگر الرٹ دیر سے آئے تو منہاد کے بیٹری استعمال کو “غیر محدود” کر دیں۔</string>
+    <string name="adhan_warn_watch_notifications">%1$s پر اطلاعات بند ہیں۔ اجازت دینے کے لیے گھڑی پر منہاد کھولیں۔</string>
     <string name="adhan_warn_watch_exact">%1$s پر درست وقت کے الارمز بند ہیں، اس لیے وہاں الرٹس چند منٹ دیر سے آ سکتے ہیں۔</string>
     <string name="adhan_watch_ready">%1$s · مقرر الرٹس: %2$s</string>
-    <string name="adhan_watch_unknown">%1$s نے ابھی تک اطلاع نہیں دی۔ اگر ایسا ہی رہے تو گھڑی پر Minhad اپ ڈیٹ کریں۔</string>
+    <string name="adhan_watch_unknown">%1$s نے ابھی تک اطلاع نہیں دی۔ اگر ایسا ہی رہے تو گھڑی پر منہاد اپ ڈیٹ کریں۔</string>
     <string name="adhan_device_title">الرٹ کہاں بجے</string>
     <string name="adhan_device_phone">فون</string>
     <string name="adhan_device_watch">گھڑی</string>
@@ -220,7 +220,7 @@
     <string name="adhan_more">مزید</string>
     <string name="adhan_import_ok">“%1$s” شامل ہو گئی</string>
     <string name="adhan_import_unsupported">اس قسم کی فائل معاون نہیں۔ MP3، M4A، AAC یا WAV استعمال کریں۔</string>
-    <string name="adhan_import_too_large">یہ فائل %1$s MB سے بڑی ہے۔</string>
+    <string name="adhan_import_too_large">یہ فائل %1$s ایم بی سے بڑی ہے۔</string>
     <string name="adhan_import_not_audio">یہ فائل آڈیو کے طور پر نہیں چل سکی۔</string>
     <string name="adhan_import_unreadable">یہ فائل پڑھی نہیں جا سکی۔</string>
     <!-- long -->
@@ -236,7 +236,7 @@
     <string name="adhan_short_label">مختصر · %1$s</string>
     <string name="adhan_source">ماخذ</string>
     <string name="adhan_licence">لائسنس</string>
-    <string name="adhan_changes_generic">Minhad کے لیے ترمیم شدہ: صرف اذان رکھی گئی، مختصر فیڈ، آواز برابر کی گئی، مونو میں تبدیل کی گئی۔</string>
+    <string name="adhan_changes_generic">منہاد کے لیے ترمیم شدہ: صرف اذان رکھی گئی، مختصر فیڈ، آواز برابر کی گئی، مونو میں تبدیل کی گئی۔</string>
     <string name="adhan_sa_note">یہ ترمیم شدہ ریکارڈنگ اسی لائسنس کے تحت شیئر کی گئی ہے۔</string>
     <string name="today_in">%1$s میں</string>
     <string name="sky_desc_up">سورج افق سے %1$s° اوپر ہے۔ اگلی نماز سنہری دائرے پر ہے۔</string>
@@ -269,21 +269,21 @@
     <string name="history_g_as_set">ترتیب کے مطابق چلا</string>
     <string name="history_g_differed">مختلف طریقے سے چلا</string>
     <string name="history_g_failed">نہیں چلا</string>
-    <string name="history_o_starting">بجنا شروع ہوا؛ اختتام ریکارڈ ہونے سے پہلے Android نے Minhad بند کر دیا۔</string>
+    <string name="history_o_starting">بجنا شروع ہوا؛ اختتام ریکارڈ ہونے سے پہلے اینڈرائیڈ نے منہاد بند کر دیا۔</string>
     <string name="history_o_played">%1$s تک بجا۔</string>
     <string name="history_o_stopped">%1$s تک بجا، یہاں تک کہ آپ نے روک دیا۔</string>
-    <string name="history_o_fallback">منتخب آواز نہیں چل سکی، اس لیے Minhad کی طے شدہ اذان %1$s تک بجی۔</string>
-    <string name="history_o_backup">Android نے Minhad کو مکمل اذان شروع کرنے نہیں دی، اس لیے اس کے بجائے مختصر اذان بجی۔</string>
+    <string name="history_o_fallback">منتخب آواز نہیں چل سکی، اس لیے منہاد کی طے شدہ اذان %1$s تک بجی۔</string>
+    <string name="history_o_backup">اینڈرائیڈ نے منہاد کو مکمل اذان شروع کرنے نہیں دی، اس لیے اس کے بجائے مختصر اذان بجی۔</string>
     <string name="history_o_failed">کوئی آواز نہیں چل سکی۔ اطلاع کی آواز استعمال ہوئی۔</string>
     <string name="history_o_notification">اطلاع، جیسا آپ نے منتخب کیا۔</string>
     <string name="history_o_silent">خاموش اطلاع، جیسا آپ نے منتخب کیا۔</string>
     <string name="history_o_quiet">خاموش: فون خاموش موڈ پر تھا، جیسا آپ نے منتخب کیا۔</string>
     <string name="history_o_dnd">خاموش: “ڈسٹرب نہ کریں” الارمز کو روک رہا تھا۔</string>
     <string name="history_o_call">خاموش: کال جاری تھی۔</string>
-    <string name="history_o_no_notifications">نہ کچھ دکھایا جا سکا نہ بجایا جا سکا: Minhad کی اطلاعات بند ہیں۔</string>
+    <string name="history_o_no_notifications">نہ کچھ دکھایا جا سکا نہ بجایا جا سکا: منہاد کی اطلاعات بند ہیں۔</string>
     <string name="history_o_late">فون سویا ہوا تھا: دس منٹ سے زیادہ تاخیر ہوئی، اس لیے اس کے بجائے خاموش اطلاع دی گئی۔</string>
     <string name="history_o_alarm_missed">الارم چھوٹ گیا: فون بند تھا یا سویا ہوا تھا، دس منٹ سے زیادہ تاخیر ہوئی، اس لیے اس کے بجائے خاموش اطلاع دی گئی۔</string>
-    <string name="history_o_no_settings">Minhad کے پاس ابھی مقام یا ترتیبات نہیں تھیں، اس لیے وہ نہیں بتا سکا کہ کون سی نماز کا وقت ہے۔</string>
+    <string name="history_o_no_settings">منہاد کے پاس ابھی مقام یا ترتیبات نہیں تھیں، اس لیے وہ نہیں بتا سکا کہ کون سی نماز کا وقت ہے۔</string>
     <plurals name="history_late">
         <item quantity="one">%1$s منٹ تاخیر</item>
         <item quantity="other">%1$s منٹ تاخیر</item>
@@ -291,7 +291,7 @@
     <string name="adhan_public_domain">عوامی ملکیت</string>
     <string name="status_setting">الٹی گنتی کی اطلاع</string>
     <string name="status_chip_setting">اسٹیٹس بار میں الٹی گنتی</string>
-    <string name="status_chip_needs_16">Android %1$s یا نیا درکار ہے۔</string>
+    <string name="status_chip_needs_16">اینڈرائیڈ %1$s یا نیا درکار ہے۔</string>
     <string name="status_chip_refused">آپ کے فون نے اسے اسٹیٹس بار میں نہیں دکھایا۔</string>
     <string name="status_channel">اوقاتِ نماز (ہمیشہ نظر آئیں)</string>
     <string name="status_channel_desc">اگلی نماز اور اس کی الٹی گنتی، اطلاعات کے پینل میں۔ خاموش۔</string>
@@ -417,7 +417,7 @@
     <string name="sky_graphics_low">کم</string>
     <string name="sky_graphics_low_desc">سب سے ہلکا، ہر فون کے لیے۔</string>
     <string name="kw_scenery">منظر قدرت پس منظر ٹیلے جنگل برساتی قطب برف سمندر ساوانا وادی سرخ چٹان صحرا ہوم آسمان معیار گرافکس بادل</string>
-    <string name="face_preview_desc">Minhad واچ فیس: %1$s</string>
+    <string name="face_preview_desc">منہاد واچ فیس: %1$s</string>
     <string name="face_design_horizon">افق</string>
     <string name="face_design_dial">ڈائل</string>
     <string name="face_design_minimal">سادہ</string>
@@ -430,16 +430,16 @@
     <string name="face_send">میری گھڑی پر دکھائیں</string>
     <string name="face_on_watch">آپ کی گھڑی پر: %1$s۔</string>
     <string name="face_sending">آپ کی گھڑی کو بھیجا جا رہا ہے…</string>
-    <string name="face_pick_on_watch">اسے دکھانے کے لیے اپنے واچ فیس کو چھو کر دبائے رکھیں، پھر Minhad منتخب کریں۔</string>
+    <string name="face_pick_on_watch">اسے دکھانے کے لیے اپنے واچ فیس کو چھو کر دبائے رکھیں، پھر منہاد منتخب کریں۔</string>
 
     <string name="widget_next_name">اگلی نماز</string>
     <string name="widget_next_desc">اگلی نماز اور براہِ راست الٹی گنتی، آسمان کے پس منظر پر</string>
     <string name="widget_today_name">آج کی نمازیں</string>
     <string name="widget_today_desc">آج کے اوقاتِ نماز، اگلی نماز نمایاں</string>
     <!-- long -->
-    <string name="widget_sky_name">Minhad کا آسمان</string>
+    <string name="widget_sky_name">منہاد کا آسمان</string>
     <string name="widget_sky_desc">ابھی آپ کی جگہ کا آسمان، اگلی نماز کے ساتھ</string>
-    <string name="widget_choose_place">اپنی جگہ منتخب کرنے کے لیے Minhad کھولیں</string>
+    <string name="widget_choose_place">اپنی جگہ منتخب کرنے کے لیے منہاد کھولیں</string>
     <string name="widget_ring_name">الٹی گنتی کا دائرہ</string>
     <string name="widget_ring_desc">ایک دائرہ جو اگلی نماز تک بھرتا ہے</string>
     <string name="widget_strip_name">نمازوں کی پٹی</string>
@@ -477,7 +477,7 @@
     <string name="w_as_app">ایپ جیسا</string>
     <string name="w_12h">%1$s گھنٹے</string>
     <string name="w_24h">%1$s گھنٹے</string>
-    <string name="w_ampm">AM/PM</string>
+    <string name="w_ampm">صبح/شام</string>
     <string name="w_digits_western">مغربی (123)</string>
     <string name="w_digits_indic">عربی ہندی (١٢٣)</string>
     <string name="w_language">زبان</string>
@@ -490,7 +490,7 @@
     <string name="w_hl_filled">بھرا ہوا</string>
     <string name="w_hl_outline">خاکہ</string>
     <string name="w_hl_color">صرف رنگ</string>
-    <string name="w_applied">Minhad کے ہر ویجیٹ پر لاگو</string>
+    <string name="w_applied">منہاد کے ہر ویجیٹ پر لاگو</string>
     <string name="w_warn_text_shown">اس پس منظر پر پڑھنا مشکل ہے: %1$s دکھایا گیا۔</string>
     <!-- long -->
     <string name="w_shown_white">سفید میں</string>
@@ -501,7 +501,7 @@
     <string name="w_widgets_title">ویجیٹس</string>
     <string name="w_widgets_row_note">اپنی ہوم اسکرین کے ویجیٹس اپنی مرضی کے مطابق بنائیں</string>
     <string name="w_widgets_placed">آپ کی ہوم اسکرین پر</string>
-    <string name="w_widgets_how">ہوم اسکرین کی خالی جگہ کو چھو کر دبائے رکھیں، “ویجیٹس” پر ٹیپ کریں، پھر Minhad تلاش کریں۔</string>
+    <string name="w_widgets_how">ہوم اسکرین کی خالی جگہ کو چھو کر دبائے رکھیں، “ویجیٹس” پر ٹیپ کریں، پھر منہاد تلاش کریں۔</string>
     <string name="w_widgets_add">ہوم اسکرین پر شامل کریں</string>
     <string name="w_kw_widgets">ویجیٹ ویجیٹس ہوم اسکرین widget</string>
     <string name="widget_later_today">آج بعد میں</string>
@@ -553,7 +553,7 @@
     <string name="today_row_open">الرٹ کی ترتیبات</string>
     <!-- long -->
     <string name="opening_skip">چھوڑیں</string>
-    <string name="size_megabytes">%1$s MB</string>
+    <string name="size_megabytes">%1$s ایم بی</string>
     <string name="adhan_master_off_here">نماز کے الرٹس بند ہیں۔</string>
     <string name="adhan_turn_on">نماز کے الرٹس آن کریں</string>
     <string name="settings_group_prayer">نماز</string>
@@ -575,7 +575,7 @@
     <string name="basis_recognised">ایک عام استعمال ہونے والا طریقہ: یہاں کسی سرکاری نظام الاوقات کا دعویٰ نہیں۔</string>
     <string name="basis_manual">آپ کا منتخب کردہ طریقہ۔</string>
     <string name="hijri_today_is">آج: %s</string>
-    <string name="watch_how_to">Minhad اپنی گھڑی پر کیسے لائیں</string>
+    <string name="watch_how_to">منہاد اپنی گھڑی پر کیسے لائیں</string>
     <string name="qibla_figure8">فون کو آٹھ کی شکل میں گھمائیں</string>
     <string name="adhan_action_notifications">اطلاعات آن کریں</string>
     <string name="adhan_action_channel">اذان کی کیٹیگری آن کریں</string>
@@ -596,7 +596,7 @@
     <string name="alarms_title">الارمز</string>
     <!-- long -->
     <string name="alarm_add">الارم شامل کریں</string>
-    <string name="alarm_full">%1$s الارمز: Minhad میں زیادہ سے زیادہ یہی</string>
+    <string name="alarm_full">%1$s الارمز: منہاد میں زیادہ سے زیادہ یہی</string>
     <string name="alarms_empty_footer">مثلاً فجر سے %1$s منٹ پہلے۔</string>
     <string name="alarm_new">نیا الارم</string>
     <!-- long -->
@@ -698,7 +698,7 @@
         <item quantity="one">%1$s مقام</item>
         <item quantity="other">%1$s مقامات</item>
     </plurals>
-    <string name="loc_utc_offset">UTC%1$s</string>
+    <string name="loc_utc_offset">یو ٹی سی %1$s</string>
     <string name="qibla_cell_qibla">قبلہ</string>
     <string name="qibla_cell_phone">فون</string>
     <string name="qibla_cell_accuracy">درستی</string>
@@ -711,9 +711,9 @@
     <string name="alarm_rings_again">دوبارہ بجے گا: %1$s</string>
     <string name="alarm_rings_again_today">دوبارہ بجے گا: آج %1$s</string>
     <string name="alarm_rings_again_tomorrow">دوبارہ بجے گا: کل %1$s</string>
-    <string name="alarm_warn_exact">جب تک Minhad کو درست وقت کے الارمز کی اجازت نہ ہو، الارمز نہیں بجیں گے۔</string>
+    <string name="alarm_warn_exact">جب تک منہاد کو درست وقت کے الارمز کی اجازت نہ ہو، الارمز نہیں بجیں گے۔</string>
     <string name="alarm_exact_title">الارمز وقت پر بجنے دیں</string>
-    <string name="alarm_exact_body">Android آپ سے Minhad کے لیے “الارمز اور یاد دہانیاں” کی اجازت مانگتا ہے۔ اس کے بغیر آپ کے الارمز نہیں بج سکتے۔</string>
+    <string name="alarm_exact_body">اینڈرائیڈ آپ سے منہاد کے لیے “الارمز اور یاد دہانیاں” کی اجازت مانگتا ہے۔ اس کے بغیر آپ کے الارمز نہیں بج سکتے۔</string>
     <plurals name="alarm_minutes_long">
         <item quantity="one">%s&#160;منٹ</item>
         <item quantity="other">%s&#160;منٹ</item>
@@ -821,8 +821,8 @@
     <string name="status027_setup_todo">باقی مراحل: %1$s</string>
     <string name="status027_setup_on_phone">اس فون پر</string>
     <string name="status027_setup_footer">ہر مرحلے کے بعد یہاں واپس آئیں۔</string>
-    <string name="status027_step_android">نیا Android</string>
-    <string name="status027_step_allowed">Minhad کے لیے اجازت</string>
+    <string name="status027_step_android">نیا اینڈرائیڈ</string>
+    <string name="status027_step_allowed">منہاد کے لیے اجازت</string>
     <!-- long -->
     <string name="status027_allow">اجازت دیں</string>
     <string name="status027_step_dev">ڈویلپر کے اختیارات</string>
@@ -831,13 +831,13 @@
     <!-- long -->
     <string name="status027_open_about">“فون کے بارے میں” کھولیں</string>
     <string name="status027_step_live">تمام ایپس کے لیے لائیو اطلاعات</string>
-    <string name="status027_step_live_body">ڈویلپر کے اختیارات میں “Live notifications” تلاش کریں اور اسے آن کریں۔</string>
+    <string name="status027_step_live_body">ڈویلپر کے اختیارات میں “لائیو اطلاعات” (Live notifications) تلاش کریں اور اسے آن کریں۔</string>
     <string name="status027_live_switch">تمام ایپس کے لیے لائیو اطلاعات</string>
     <string name="status027_open_dev">ڈویلپر کے اختیارات کھولیں</string>
     <string name="status027_state_on">آن</string>
     <string name="status027_state_off">بند</string>
-    <string name="status027_state_unknown">Minhad اسے نہیں جانچ سکتا</string>
-    <string name="status027_result_shown">Android آپ کی اسکرین کے اوپر Minhad کی الٹی گنتی دکھاتا ہے۔</string>
+    <string name="status027_state_unknown">منہاد اسے نہیں جانچ سکتا</string>
+    <string name="status027_result_shown">اینڈرائیڈ آپ کی اسکرین کے اوپر منہاد کی الٹی گنتی دکھاتا ہے۔</string>
     <string name="status027_result_samsung">اگر الٹی گنتی اسکرین کے اوپر نہیں ہے تو آخری مرحلہ دیکھیں۔</string>
     <string name="news27_dua_title">دعا کے اوقات</string>
     <string name="news27_dua_body">رات کا آخری تہائی حصہ، جمعہ کی گھڑی اور مزید، ہر ایک اپنی حدیث کے ساتھ۔</string>
@@ -877,7 +877,7 @@
     <string name="w032_needs_timer">صرف جب باقی وقت گھڑی کی صورت میں ہو</string>
     <string name="w032_needs_later">پہلے “اگلی نمازیں” آن کریں</string>
     <string name="w032_needs_time">پہلے “اذان کا وقت” آن کریں</string>
-    <string name="w032_needs_elapsed">Minhad کی ترتیبات میں اذان کے بعد کا وقت آن کریں</string>
+    <string name="w032_needs_elapsed">منہاد کی ترتیبات میں اذان کے بعد کا وقت آن کریں</string>
     <string name="w032_after_note">ہر اذان کے بعد 30 منٹ تک</string>
     <string name="w032_dates_cut">اس سائز پر دونوں تاریخوں کی جگہ نہیں۔ ویجیٹ بڑا کریں، یا ایک بند کریں۔</string>
     <string name="w032_hidden_note">صرف وہی دکھایا گیا ہے جو یہ شکل دکھا سکتی ہے۔ دوسری شکلیں زیادہ دکھاتی ہیں۔</string>
@@ -968,7 +968,7 @@
     <string name="locate_switched">اب آپ کا مقام استعمال ہو رہا ہے: %1$s</string>
     <string name="locate_first_updated">اوقاتِ نماز اب اس جگہ کے ہیں۔</string>
     <string name="locate_first_same">آپ کے اوقاتِ نماز پہلے ہی یہیں کے ہیں۔</string>
-    <string name="locate_first_switched">اب سے Minhad آپ کی جگہ کے ساتھ چلے گا۔</string>
+    <string name="locate_first_switched">اب سے منہاد آپ کی جگہ کے ساتھ چلے گا۔</string>
     <string name="locate_no_fix">آپ کا مقام نہیں مل سکا۔ کھلی جگہ میں دوبارہ کوشش کریں۔</string>
     <string name="locate_off">اس فون پر مقام بند ہے۔</string>
     <string name="locate_turn_on">آن کریں</string>
@@ -983,17 +983,17 @@
     <string name="news34_speed_body">ہر فون پر زیادہ رواں، اور بیٹری کی بچت۔</string>
     <!-- 0.35: What's new -->
     <string name="news35_ring_title">ایک لمس سے بند کریں</string>
-    <string name="news35_ring_body">بند کرنے کا بڑا بٹن، یا آواز کی کوئی بھی کلید۔ Minhad اپنی آواز کی سطح پر بجتا ہے، اور اس کی اسکرین ہر نماز کی روشنی لیتی ہے۔</string>
+    <string name="news35_ring_body">بند کرنے کا بڑا بٹن، یا آواز کی کوئی بھی کلید۔ منہاد اپنی آواز کی سطح پر بجتا ہے، اور اس کی اسکرین ہر نماز کی روشنی لیتی ہے۔</string>
     <string name="news35_skip_title">الارم ایک بار چھوڑیں</string>
     <string name="news35_skip_body">ایک دن کے لیے بند؛ اگلے دن پھر بجے گا۔</string>
     <string name="news35_widgets_title">اپنی جگہ بھرنے والے ویجیٹ</string>
     <string name="news35_widgets_body">سات ویجیٹ، ایک قبلہ کے لیے، ہر ایک آپ کی دی ہوئی پوری جگہ استعمال کرتا ہے۔</string>
-    <string name="news35_watch_title">Minhad آپ کی گھڑی پر، فون سے</string>
+    <string name="news35_watch_title">منہاد آپ کی گھڑی پر، فون سے</string>
     <string name="news35_watch_body">کمپیوٹر کے بغیر Wi-Fi سے انسٹال کریں؛ اس کے بعد اپ ڈیٹ ایک لمس میں۔</string>
     <string name="news35_night_title">آج کی رات، ایک نظر میں</string>
     <string name="news35_night_body">رات کا آخری تہائی اور دعا کا اگلا وقت، دعا کے نئے صفحے پر۔</string>
     <!-- 0.35: the title of Settings' last section (the watch, feedback, About) -->
-    <string name="settings_group_minhad">Minhad</string>
+    <string name="settings_group_minhad">منہاد</string>
     <!-- (0.35) The night card and the prayer of Dawud's two reckonings; the next time of du'a's countdown -->
     <string name="dua_dawud_sleep_isha">عشاء کے بعد نیند</string>
     <string name="dua_dawud_count">رات کا شمار</string>
@@ -1038,8 +1038,8 @@
     <string name="wx_switch_desc">آسمان اُس جگہ کے اصل بادلوں، بارش، دھند اور گرد کے مطابق چلتا ہے جس کے لیے آپ کے اوقاتِ نماز ہیں، اور درجۂ حرارت ہوم اسکرین پر نظر آتا ہے۔ پیشگوئی کے لیے اسے ٹیپ کریں۔</string>
     <string name="wx_open">موسم کھولیں</string>
     <string name="wx_units">درجۂ حرارت</string>
-    <string name="wx_celsius">°C</string>
-    <string name="wx_fahrenheit">°F</string>
+    <string name="wx_celsius">°سیلسیئس</string>
+    <string name="wx_fahrenheit">°فارن ہائیٹ</string>
     <string name="wx_privacy">پیشگوئی کے لیے آپ کی جگہ، تقریباً %1$s کلومیٹر تک گول کر کے، Open-Meteo کو بھیجی جاتی ہے۔</string>
     <string name="wx_degrees_desc">ابھی %1$s۔ موسم کھولتا ہے۔</string>
     <string name="wx_back">اوقاتِ نماز پر واپس</string>
@@ -1104,7 +1104,7 @@
     <string name="wx_aqi_4">انتہائی مضرِ صحت</string>
     <string name="wx_aqi_5">خطرناک</string>
     <string name="wx_dust_rises">%1$s سے گرد بڑھے گی</string>
-    <string name="wx_uv">UV انڈیکس</string>
+    <string name="wx_uv">یو وی انڈیکس</string>
     <string name="wx_uv_0">کم</string>
     <string name="wx_uv_1">معتدل</string>
     <string name="wx_uv_2">زیادہ</string>
@@ -1193,7 +1193,7 @@
     <string name="wx_vis_dust">گرد اسے کم کر رہی ہے</string>
     <string name="wx_daylight">دن کی روشنی %1$s</string>
     <string name="wx_hm">%1$s گھنٹے %2$s منٹ</string>
-    <string name="wx_uv_max">سب سے زیادہ UV</string>
+    <string name="wx_uv_max">سب سے زیادہ یو وی</string>
     <string name="wx_wind_max">تیز ترین ہوا</string>
     <string name="wx_map_title">موسم کا نقشہ</string>
     <string name="wx_map_close">نقشہ بند کریں</string>
@@ -1222,15 +1222,15 @@
     <string name="wx_map_base_short">⁦© OpenMapTiles⁩ ⁦© OpenStreetMap⁩</string>
     <string name="wx_map_unit_mmh">ملی میٹر/گھنٹہ</string>
     <string name="wx_map_unit_inh">انچ/گھنٹہ</string>
-    <string name="wx_map_unit_ug">µg/m³</string>
-    <string name="wx_map_unit_aqi">US AQI</string>
+    <string name="wx_map_unit_ug">مائیکروگرام/م³</string>
+    <string name="wx_map_unit_aqi">امریکی AQI</string>
     <string name="wx_map_open">موسم کا نقشہ کھولیں</string>
     <string name="wx_map_card">نقشہ</string>
     <string name="wx_uv_from_to">تیز %1$s – %2$s</string>
     <string name="wx_back_prayers">اوقاتِ نماز پر واپس</string>
     <string name="wx_m_temp">درجۂ حرارت</string>
     <string name="wx_m_feels">محسوس ہونے والا</string>
-    <string name="wx_m_uv">UV انڈیکس</string>
+    <string name="wx_m_uv">یو وی انڈیکس</string>
     <string name="wx_m_wind">ہوا کی رفتار</string>
     <string name="wx_m_humidity">نمی</string>
     <string name="wx_m_rain">بارش کا امکان</string>
@@ -1241,14 +1241,14 @@
     <string name="wx_m_sun">سورج کی بلندی</string>
     <string name="wx_c_temp">دن بھر کا درجۂ حرارت · ٹوٹی لکیر: گزشتہ دن</string>
     <string name="wx_c_feels">دن بھر محسوس ہونے والا درجۂ حرارت · ٹوٹی لکیر: اصل درجۂ حرارت</string>
-    <string name="wx_c_uv">دن بھر کا UV انڈیکس</string>
+    <string name="wx_c_uv">دن بھر کا یو وی انڈیکس</string>
     <string name="wx_c_wind">دن بھر ہوا کی رفتار · ٹوٹی لکیر: جھونکے</string>
     <string name="wx_c_humidity">دن بھر کی نمی</string>
     <string name="wx_c_rain">بارش کا امکان، گھنٹہ بہ گھنٹہ</string>
     <string name="wx_c_cloud">دن بھر بادلوں کا احاطہ: کم بادل، زیادہ دھوپ</string>
     <string name="wx_c_visibility">دن بھر آپ کتنی دور تک دیکھ سکتے ہیں</string>
     <string name="wx_c_pressure">دن بھر ہوا کا دباؤ</string>
-    <string name="wx_c_air">ہوا کے معیار کا انڈیکس (US AQI)، گھنٹہ بہ گھنٹہ</string>
+    <string name="wx_c_air">ہوا کے معیار کا انڈیکس (امریکی AQI)، گھنٹہ بہ گھنٹہ</string>
     <string name="wx_c_sun">افق سے سورج کی بلندی</string>
     <string name="wx_m_sunshine">دھوپ کے گھنٹے</string>
     <string name="wx_m_sun_of">دن کی روشنی کے %1$s میں سے</string>
@@ -1272,9 +1272,9 @@
     <string name="wx_mm_unit">ملی میٹر</string>
     <string name="wx_in_unit">انچ</string>
     <string name="wx_h_unit">گھنٹے</string>
-    <string name="wx_hpa_short">hPa</string>
+    <string name="wx_hpa_short">ملی بار</string>
     <string name="wx_vis_low">کم ترین %1$s، %2$s پر</string>
-    <string name="wx_pres_change">پچھلے %2$s گھنٹوں میں %1$s hPa</string>
+    <string name="wx_pres_change">پچھلے %2$s گھنٹوں میں %1$s ملی بار</string>
     <string name="wx_days_title">روزانہ کی پیشگوئی</string>
     <string name="wx_sun_title">سورج</string>
     <string name="wx_maghrib_at">مغرب %1$s</string>
@@ -1326,7 +1326,7 @@
     <string name="wx_moon_next">آنے والی منازل</string>
     <string name="wx_moon_km">%1$s کلومیٹر</string>
     <string name="wx_about_temp">سائے میں، زمین سے دو میٹر اوپر کا درجۂ حرارت۔ ٹوٹی لکیر موازنے کے لیے گزشتہ دن ہے۔ سایہ دار پٹیاں رات ہیں؛ سنہری لکیریں نمازیں ہیں۔</string>
-    <string name="wx_about_uv">UV انڈیکس سورج کی جلانے والی شعاعوں کو ناپتا ہے، کم سے معتدل، زیادہ اور بہت زیادہ ہوتے ہوئے شدید تک۔ معتدل اور اس سے اوپر سائے میں رہیں، ٹوپی پہنیں اور سن اسکرین لگائیں، خاص طور پر ظہر کے آس پاس۔</string>
+    <string name="wx_about_uv">یو وی انڈیکس سورج کی جلانے والی شعاعوں کو ناپتا ہے، کم سے معتدل، زیادہ اور بہت زیادہ ہوتے ہوئے شدید تک۔ معتدل اور اس سے اوپر سائے میں رہیں، ٹوپی پہنیں اور سن اسکرین لگائیں، خاص طور پر ظہر کے آس پاس۔</string>
     <string name="wx_about_wind">ہوا کی رفتار زمین سے دس میٹر اوپر کی اوسط ہے؛ جھونکے (ٹوٹی لکیر) سب سے تیز جھٹکے ہیں۔ قطب نما پر تیر دکھاتا ہے کہ ہوا کس طرف چل رہی ہے: ہوا پروں والے سرے سے آتی ہے۔</string>
     <string name="wx_about_feels">محسوس ہونے والا درجۂ حرارت اصل درجۂ حرارت (ٹوٹی لکیر) کو نمی، ہوا اور دھوپ کے ساتھ ملاتا ہے۔ مرطوب ہوا گرمی کو زیادہ گرم محسوس کراتی ہے؛ ہوا ٹھنڈی فضا کو زیادہ ٹھنڈا۔</string>
     <string name="wx_about_humidity">اضافی نمی بتاتی ہے کہ ہوا میں آبی بخارات کتنے بھرے ہیں۔ نقطۂ شبنم بتاتا ہے کہ حبس کتنا محسوس ہوتا ہے: یہ جتنا زیادہ ہو، ہوا اتنی بھاری۔</string>
@@ -1335,7 +1335,7 @@
     <string name="wx_about_visibility">آپ کتنی دور تک صاف دیکھ سکتے ہیں۔ گرد، کہر اور دھند اسے کم کرتی ہیں؛ جب یہ کم ہو تو سڑک پر زیادہ احتیاط کریں۔</string>
     <string name="wx_about_pressure">سطحِ سمندر پر ہوا کا دباؤ۔ مستحکم یا بڑھتا دباؤ عموماً ٹھہرا ہوا موسم ہوتا ہے؛ تیزی سے گرتا دباؤ اکثر ہوا یا بارش سے پہلے آتا ہے۔</string>
     <string name="wx_about_air">امریکی ہوا کے معیار کا انڈیکس باریک ذرات، گرد اور گیسوں کو ملاتا ہے۔ خلیج میں اسے سب سے زیادہ گرد بڑھاتی ہے، بڑے ذرات (PM10) کے ذریعے۔</string>
-    <string name="wx_about_sun">آپ کی جگہ پر دن بھر سورج کی اصل بلندی، جس کا حساب Minhad نے لگایا ہے۔ سنہری نشان نمازیں ہیں: فجر اور عشاء جب سورج افق سے بہت نیچے ہو، عصر جب سائے لمبے ہو جائیں۔</string>
+    <string name="wx_about_sun">آپ کی جگہ پر دن بھر سورج کی اصل بلندی، جس کا حساب منہاد نے لگایا ہے۔ سنہری نشان نمازیں ہیں: فجر اور عشاء جب سورج افق سے بہت نیچے ہو، عصر جب سائے لمبے ہو جائیں۔</string>
     <string name="wxa_title_thunder">گرج چمک کے ساتھ طوفان کا امکان</string>
     <string name="wxa_title_rain">بارش کا امکان</string>
     <string name="wxa_title_dust">گرد آلود فضا</string>
@@ -1353,11 +1353,11 @@
     <string name="wxa_heat_now">محسوس درجۂ حرارت زیادہ سے زیادہ %1$s، %2$s تک</string>
     <string name="wxa_wind_v">%2$s سے جھونکے زیادہ سے زیادہ %1$s</string>
     <string name="wxa_wind_now">جھونکے زیادہ سے زیادہ %1$s، %2$s تک</string>
-    <string name="wxa_not_official">Minhad کی پیشگوئی، سرکاری انتباہ نہیں</string>
+    <string name="wxa_not_official">منہاد کی پیشگوئی، سرکاری انتباہ نہیں</string>
     <string name="wxa_channel">موسم کے الرٹس</string>
-    <string name="wxa_channel_desc">اُس جگہ کے لیے جس کے آپ کے اوقاتِ نماز ہیں، طوفان، بارش، گرد، دھند، گرمی اور ہوا کی Minhad کی اپنی پیشگوئی۔ سرکاری انتباہات نہیں۔</string>
+    <string name="wxa_channel_desc">اُس جگہ کے لیے جس کے آپ کے اوقاتِ نماز ہیں، طوفان، بارش، گرد، دھند، گرمی اور ہوا کی منہاد کی اپنی پیشگوئی۔ سرکاری انتباہات نہیں۔</string>
     <string name="wxa_switch">موسم کے الرٹس</string>
-    <string name="wxa_switch_desc">Minhad کی پیشگوئی سے، سرکاری انتباہات نہیں۔ ہر الرٹ ایک بار آتا ہے، اور رات کو خاموش رہتا ہے جب تک کہ قریب نہ ہو۔</string>
+    <string name="wxa_switch_desc">منہاد کی پیشگوئی سے، سرکاری انتباہات نہیں۔ ہر الرٹ ایک بار آتا ہے، اور رات کو خاموش رہتا ہے جب تک کہ قریب نہ ہو۔</string>
     <string name="wxa_kind_thunder">گرج چمک کے ساتھ طوفان</string>
     <string name="wxa_kind_rain">بارش</string>
     <string name="wxa_kind_dust">گرد اور ریت</string>
@@ -1514,7 +1514,7 @@
     <string name="wx_pl_page_of">%1$s، %3$s میں سے جگہ %2$s</string>
     <string name="wx_pl_fetching">اس کا موسم حاصل کیا جا رہا ہے…</string>
     <string name="wx_pl_none_yet">ابھی کوئی پیشگوئی نہیں۔ فون کے آن لائن ہونے پر آئے گی۔</string>
-    <string name="wx_pl_prayers_note">اس صفحے پر اوقاتِ نماز %1$s کے ہیں، جیسے Minhad وہاں حساب لگاتا۔ آپ کے اپنے اوقاتِ نماز اور الرٹس نہیں بدلتے۔</string>
+    <string name="wx_pl_prayers_note">اس صفحے پر اوقاتِ نماز %1$s کے ہیں، جیسے منہاد وہاں حساب لگاتا۔ آپ کے اپنے اوقاتِ نماز اور الرٹس نہیں بدلتے۔</string>
     <string name="wx_pl_privacy">شامل کی گئی جگہیں صرف موسم کے لیے استعمال ہوتی ہیں۔ جب آپ کسی کو دیکھتے ہیں تو اس کا مقام، تقریباً %1$s کلومیٹر تک گول کر کے، Open-Meteo کو بھیجا جاتا ہے۔</string>
     <string name="wx_cf_title">پیشگوئی پر اعتماد</string>
     <string name="wx_cf_agree_rain">پیشگوئیاں متفق: بارش</string>
@@ -1526,7 +1526,7 @@
     <string name="wx_cf_rain_all">تمام %1$s پیشگوئیوں میں کم از کم ایک ملی میٹر بارش</string>
     <string name="wx_cf_high_between">زیادہ تر پیشگوئیاں زیادہ سے زیادہ درجۂ حرارت %1$s اور %2$s کے درمیان رکھتی ہیں</string>
     <string name="wx_cf_high_same">زیادہ تر پیشگوئیاں %1$s زیادہ سے زیادہ پر متفق ہیں</string>
-    <string name="wx_cf_about">Minhad، ECMWF کی پیشگوئی کے %1$s رن بھی پڑھتا ہے، ہر ایک ذرا مختلف طریقے سے شروع کیا گیا: جہاں وہ متفق ہوں وہاں پیشگوئی پکی ہے، اور درجۂ حرارت کے پیچھے ہلکی پٹی دکھاتی ہے کہ ان میں سے زیادہ تر کتنا پھیلتے ہیں۔</string>
+    <string name="wx_cf_about">منہاد، ECMWF کی پیشگوئی کے %1$s رن بھی پڑھتا ہے، ہر ایک ذرا مختلف طریقے سے شروع کیا گیا: جہاں وہ متفق ہوں وہاں پیشگوئی پکی ہے، اور درجۂ حرارت کے پیچھے ہلکی پٹی دکھاتی ہے کہ ان میں سے زیادہ تر کتنا پھیلتے ہیں۔</string>
     <string name="widget_weather_name">موسم</string>
     <string name="widget_weather_desc">جہاں آپ نماز پڑھتے ہیں وہاں کا موسم: ابھی، آج کا زیادہ سے زیادہ اور کم سے کم، اور ہر نماز کی پیشگوئی</string>
     <string name="wg_high_low">زیادہ:%1$s کم:%2$s</string>
@@ -1554,7 +1554,7 @@
     <string name="wx_sum_feels_same">دن بھر اصل درجۂ حرارت کے قریب محسوس ہوتا ہے۔</string>
     <string name="wx_sum_feels_warmer">زیادہ سے زیادہ یہ ہوا سے %1$s گرم محسوس ہوتا ہے، %2$s پر۔</string>
     <string name="wx_sum_feels_cooler">زیادہ سے زیادہ یہ ہوا سے %1$s ٹھنڈا محسوس ہوتا ہے، %2$s پر۔</string>
-    <string name="wx_sum_uv_low">UV انڈیکس دن بھر کم رہتا ہے۔</string>
+    <string name="wx_sum_uv_low">یو وی انڈیکس دن بھر کم رہتا ہے۔</string>
     <string name="wx_sum_uv_strong">%1$s سے %2$s تک اپنی جلد کو بچائیں، جب تک انڈیکس معتدل یا زیادہ ہو۔</string>
     <string name="wx_sum_gusts">جھونکے %2$s پر %1$s تک پہنچتے ہیں۔</string>
     <string name="wx_sum_dew">نقطۂ شبنم اوسطاً %1$s ہے۔</string>
@@ -1610,7 +1610,7 @@
     <string name="wx_moon_near_apogee">زمین سے دور ترین فاصلے کے پاس: یہ کچھ چھوٹا دکھائی دیتا ہے۔</string>
     <string name="wx_moon_perigee">اگلا قریب ترین</string>
     <string name="wx_moon_apogee">اگلا دور ترین</string>
-    <string name="wx_about_moon">اس صفحے کی ہر چیز کا حساب Minhad آپ کی جگہ کے لیے چاند کے مدار سے لگاتا ہے، بغیر کسی پیشگوئی کے۔ روشنی چاند کی ٹکیا کا وہ حصہ ہے جو سورج سے روشن ہو، چاہے بادل اسے چھپائیں یا وہ ابھی طلوع نہ ہوا ہو۔ اس کی عمر نئے چاند سے گزرا ہوا وقت ہے۔ اس کا فاصلہ ہر مہینے بدلتا ہے، قریب ترین (حضیض) سے دور ترین (اوج) تک۔ تصویر اسے ویسے ہی جھکا ہوا دکھاتی ہے جیسے وہ آپ کے آسمان میں ہے۔</string>
+    <string name="wx_about_moon">اس صفحے کی ہر چیز کا حساب منہاد آپ کی جگہ کے لیے چاند کے مدار سے لگاتا ہے، بغیر کسی پیشگوئی کے۔ روشنی چاند کی ٹکیا کا وہ حصہ ہے جو سورج سے روشن ہو، چاہے بادل اسے چھپائیں یا وہ ابھی طلوع نہ ہوا ہو۔ اس کی عمر نئے چاند سے گزرا ہوا وقت ہے۔ اس کا فاصلہ ہر مہینے بدلتا ہے، قریب ترین (حضیض) سے دور ترین (اوج) تک۔ تصویر اسے ویسے ہی جھکا ہوا دکھاتی ہے جیسے وہ آپ کے آسمان میں ہے۔</string>
     <string name="wx_d_waves">لہریں</string>
     <string name="wx_m_unit">میٹر</string>
     <string name="wx_d_water">پانی</string>

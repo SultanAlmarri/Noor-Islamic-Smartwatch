@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Minhad Studio 0.33. Urdu (ur), 0.34 beta. -->
+<!-- منہاد اسٹوڈیو 0.33. Urdu (ur), 0.34 beta. -->
 <resources>
     <!-- long -->
     <string name="studio_customise">اپنی مرضی سے بنائیں</string>
@@ -45,7 +45,7 @@
     <string name="studio_show_here">یہاں دکھائیں</string>
     <string name="studio_nothing">کچھ نہیں</string>
     <string name="studio_tap_title">گھڑی پر ٹیپ کرنے سے کھلے</string>
-    <string name="studio_tap_minhad">Minhad</string>
+    <string name="studio_tap_minhad">منہاد</string>
     <!-- long -->
     <string name="studio_move_to">منتقل کریں</string>
     <string name="studio_seconds_show">سیکنڈ دکھائیں</string>
@@ -84,14 +84,14 @@
     <string name="studio_st_none_t">کوئی گھڑی منسلک نہیں</string>
     <string name="studio_st_none_d">گھڑی منسلک ہوتے ہی آپ کا ڈیزائن بھیج دیا جائے گا۔</string>
     <string name="studio_st_pick_t">ایک مرحلہ باقی، آپ کی گھڑی پر</string>
-    <string name="studio_st_pick_d">واچ فیس کو چھو کر دبائے رکھیں، پھر Minhad Studio منتخب کریں۔</string>
+    <string name="studio_st_pick_d">واچ فیس کو چھو کر دبائے رکھیں، پھر منہاد اسٹوڈیو منتخب کریں۔</string>
     <string name="studio_st_update_t">آپ کی گھڑی کو اپ ڈیٹ چاہیے</string>
-    <string name="studio_st_update_d">Minhad Studio استعمال کرنے کے لیے گھڑی پر Minhad اپ ڈیٹ کریں۔</string>
-    <string name="studio_st_level_d">یہ پورا ڈیزائن دکھانے کے لیے گھڑی پر Minhad اپ ڈیٹ کریں۔ باقی حصہ پہلے ہی دکھ رہا ہے۔</string>
+    <string name="studio_st_update_d">منہاد اسٹوڈیو استعمال کرنے کے لیے گھڑی پر منہاد اپ ڈیٹ کریں۔</string>
+    <string name="studio_st_level_d">یہ پورا ڈیزائن دکھانے کے لیے گھڑی پر منہاد اپ ڈیٹ کریں۔ باقی حصہ پہلے ہی دکھ رہا ہے۔</string>
     <string name="studio_st_health_t">دل کی دھڑکن اور قدموں کی اجازت دیں</string>
-    <string name="studio_st_health_d">اپنی گھڑی پر: Minhad کھولیں، پھر “ترتیبات”، پھر “واچ فیس”۔</string>
-    <string name="studio_st_unsupported_t">یہ گھڑی Minhad Studio استعمال نہیں کر سکتی</string>
-    <string name="studio_st_unsupported_d">جو گھڑی Wear OS 6 کے ساتھ آئی ہو وہ گھڑی والے صفحے کے Minhad فیسز استعمال کرتی ہے۔</string>
+    <string name="studio_st_health_d">اپنی گھڑی پر: منہاد کھولیں، پھر “ترتیبات”، پھر “واچ فیس”۔</string>
+    <string name="studio_st_unsupported_t">یہ گھڑی منہاد اسٹوڈیو استعمال نہیں کر سکتی</string>
+    <string name="studio_st_unsupported_d">جو گھڑی Wear OS 6 کے ساتھ آئی ہو وہ گھڑی والے صفحے کے منہاد فیسز استعمال کرتی ہے۔</string>
     <string name="studio_st_failed_t">بھیجا نہیں جا سکا</string>
     <string name="studio_st_failed_d">اس فون پر Wear OS نے جواب نہیں دیا۔</string>
     <!-- long -->

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 0.35: the Watch page for every Wear OS watch ("Edit face", "All faces", the companion app by the phone's maker),
-     and Minhad Studio's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
+     and منہاد اسٹوڈیو's new options and presets (the Moon, stars, the geometric pattern, bars, quarters, four palettes,
      four presets). -->
 <resources>
     <string name="watch_get_companion">%1$s حاصل کریں</string>

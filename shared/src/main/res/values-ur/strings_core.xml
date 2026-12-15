@@ -181,9 +181,9 @@
         <item>مغ</item>
     </string-array>
 
-    <string name="core_app_name">Minhad</string>
-    <string name="core_open_app">Minhad کھولیں</string>
-    <string name="core_heart_unit">bpm</string>
+    <string name="core_app_name">منہاد</string>
+    <string name="core_open_app">منہاد کھولیں</string>
+    <string name="core_heart_unit">د/م</string>
     <string name="core_steps_unit">قدم</string>
 
     <string name="core_palestine">فلسطین</string>

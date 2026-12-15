@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The watch app. Urdu (ur), 0.34 beta. Terms: docs/glossary/ur.md. -->
 <resources>
-    <string name="app_name">Minhad</string>
+    <string name="app_name">منہاد</string>
     <string name="complication_next">اگلی نماز</string>
     <string name="tile_label">اوقاتِ نماز</string>
     <string name="next">اگلی</string>
@@ -10,11 +10,11 @@
     <string name="today">آج</string>
     <!-- long -->
     <string name="open">کھولیں</string>
-    <string name="setup_title">سیٹ اپ کے لیے Minhad کھولیں</string>
-    <string name="setup_body">آپ کا مقام اور طریقۂ حساب فون کی Minhad ایپ سے آتے ہیں۔ پہلی سنک کے بعد گھڑی خود، آف لائن، حساب کرتی ہے۔</string>
+    <string name="setup_title">سیٹ اپ کے لیے منہاد کھولیں</string>
+    <string name="setup_body">آپ کا مقام اور طریقۂ حساب فون کی منہاد ایپ سے آتے ہیں۔ پہلی سنک کے بعد گھڑی خود، آف لائن، حساب کرتی ہے۔</string>
     <string name="setup_waiting">فون کا انتظار ہے…</string>
     <string name="synced_from_phone">فون سے · %1$s</string>
-    <string name="watch_face">Minhad واچ فیس</string>
+    <string name="watch_face">منہاد واچ فیس</string>
     <!-- long -->
     <string name="face_install">گھڑی میں شامل کریں</string>
     <string name="face_update">واچ فیس اپ ڈیٹ کریں</string>
@@ -28,10 +28,10 @@
     <!-- long -->
     <string name="face_working">کام جاری ہے…</string>
     <string name="method">طریقہ</string>
-    <string name="face_permission_settings">اجازت نہیں دی گئی۔ Minhad کو واچ فیس بنانے کے لیے موجودہ فیس کو دبائے رکھیں اور Minhad منتخب کریں، یا ترتیبات › ایپس › Minhad میں اجازت دیں۔</string>
+    <string name="face_permission_settings">اجازت نہیں دی گئی۔ منہاد کو واچ فیس بنانے کے لیے موجودہ فیس کو دبائے رکھیں اور منہاد منتخب کریں، یا ترتیبات › ایپس › منہاد میں اجازت دیں۔</string>
     <!-- long -->
     <string name="try_again">دوبارہ کوشش کریں</string>
-    <string name="face_setup_title">Minhad واچ فیس</string>
+    <string name="face_setup_title">منہاد واچ فیس</string>
     <string name="alerts_title">نماز کے الرٹس</string>
     <string name="alerts_need_notifications">اطلاعات کی اجازت دیں تاکہ اس گھڑی پر نماز کے الرٹس بج سکیں۔</string>
     <string name="alerts_need_exact">درست وقت کے الارمز کی اجازت دیں تاکہ الرٹس عین وقت پر آئیں۔</string>
@@ -102,7 +102,7 @@
     <string name="sync_working">فون سے پوچھا جا رہا ہے…</string>
     <string name="sync_done">تازہ ترین</string>
     <string name="sync_failed">فون سے رابطہ نہیں ہو سکا</string>
-    <string name="sync_failed_body">اپنے فون پر Minhad کھولیں</string>
+    <string name="sync_failed_body">اپنے فون پر منہاد کھولیں</string>
     <string name="location">مقام</string>
     <string name="location_change">آپ کا مقام یا کوئی شہر</string>
     <string name="asr">عصر</string>
@@ -119,7 +119,7 @@
     <string name="get_phone_app">فون کی ایپ حاصل کریں</string>
     <string name="get_phone_app_body">آپ کے فون پر کھلتی ہے</string>
 
-    <string name="welcome_title">Minhad</string>
+    <string name="welcome_title">منہاد</string>
     <string name="welcome_body">اوقاتِ نماز، قبلہ اور ذکر۔ آپ کے فون کے بغیر بھی کام کرتی ہے۔</string>
     <!-- long -->
     <string name="use_my_location">میرا مقام استعمال کریں</string>
@@ -129,16 +129,16 @@
     <string name="location_denied">اجازت دیں، یا شہر منتخب کریں</string>
     <string name="location_unavailable">کھلی جگہ میں کوشش کریں، یا شہر منتخب کریں</string>
     <string name="choose_city">شہر منتخب کریں</string>
-    <string name="welcome_phone">فون پر Minhad استعمال کرتے ہیں؟ اسے ایک بار کھولیں اور اس کی ترتیبات یہاں آ جائیں گی۔</string>
-    <string name="welcome_phone_waiting">آپ کا فون منسلک ہے۔ ترتیبات بھیجنے کے لیے اس پر Minhad کھولیں، یا یہیں سیٹ اپ کریں۔</string>
+    <string name="welcome_phone">فون پر منہاد استعمال کرتے ہیں؟ اسے ایک بار کھولیں اور اس کی ترتیبات یہاں آ جائیں گی۔</string>
+    <string name="welcome_phone_waiting">آپ کا فون منسلک ہے۔ ترتیبات بھیجنے کے لیے اس پر منہاد کھولیں، یا یہیں سیٹ اپ کریں۔</string>
     <string name="search_city">شہر تلاش کریں</string>
     <string name="search_none">کوئی جگہ نہیں ملی۔ کوئی اور املا آزمائیں۔</string>
     <string name="cities">شہر</string>
 
-    <string name="tile_tools_label">Minhad</string>
+    <string name="tile_tools_label">منہاد</string>
     <!-- long -->
     <string name="face_in_use">استعمال میں: %1$s</string>
-    <string name="face_pick_hint">آپ کے واچ فیسز میں شامل ہو گیا۔ دکھانے کے لیے واچ فیس کو چھو کر دبائے رکھیں، پھر Minhad منتخب کریں۔</string>
+    <string name="face_pick_hint">آپ کے واچ فیسز میں شامل ہو گیا۔ دکھانے کے لیے واچ فیس کو چھو کر دبائے رکھیں، پھر منہاد منتخب کریں۔</string>
     <string name="face_design">ڈیزائن</string>
     <string name="face_colour">رنگ</string>
     <string name="face_design_horizon">افق</string>
@@ -188,7 +188,7 @@
     <string name="wxg_off">آپ کے فون پر اصل موسم بند ہے</string>
     <string name="wxg_none">ابھی آپ کے فون سے موسم نہیں آیا</string>
     <string name="wxg_stale">%1$s سے اپ ڈیٹ نہیں ہوا</string>
-    <string name="wxg_stale_hint">اپ ڈیٹ کرنے کے لیے اپنے فون پر Minhad کھولیں</string>
+    <string name="wxg_stale_hint">اپ ڈیٹ کرنے کے لیے اپنے فون پر منہاد کھولیں</string>
     <string name="wxg_feels">محسوس %1$s</string>
     <string name="wxg_cd_now">%1$s میں موسم: %2$s، %3$s</string>
     <string name="wxg_cd_hl">زیادہ سے زیادہ %1$s، کم سے کم %2$s</string>
