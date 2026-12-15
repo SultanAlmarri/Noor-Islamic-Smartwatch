@@ -53,6 +53,15 @@ internal class SimPhone(startMs: Long, exact: Boolean = true) {
     val notes = ArrayList<Note>()
     /** How many alarms were delivered. */
     var delivered = 0
+    /** (0.37) How many of them were an alarm's notice before it rings ([UpcomingAlarms]: it posts a notice, it rings nothing). */
+    val noticesDelivered: Int get() = noticeCount
+    private var noticeCount = 0
+    /**
+     * (0.37) True: the notifications stay in the shade between steps (as on a phone), so a test can see one taken away
+     * or replaced; [notes] then lists each one again at every step it is still there. False (as until 0.36): each step's
+     * notifications are listed once and cleared.
+     */
+    var keepNotifications = false
 
     private val am: AlarmManager get() = app.getSystemService(AlarmManager::class.java)
     private val nm: NotificationManager get() = app.getSystemService(NotificationManager::class.java)
@@ -109,7 +118,7 @@ internal class SimPhone(startMs: Long, exact: Boolean = true) {
         val due = armed.filter { it.triggerAtTime + lateMs <= nowMs }
         val intents = due.map { Intent(intentOf(it)) }
         for (a in due) a.operation?.let { am.cancel(it) }
-        for (i in intents) { app.sendBroadcast(i); delivered++ }
+        for (i in intents) { app.sendBroadcast(i); delivered++; if (i.action == UpcomingAlarms.ACTION_UPCOMING) noticeCount++ }
         settle()
     }
 
@@ -132,7 +141,7 @@ internal class SimPhone(startMs: Long, exact: Boolean = true) {
         }
         for (n in nm.activeNotifications) notes += Note(nowMs, n.id, n.notification.channelId, n.notification.extras.getCharSequence("android.title")?.toString() ?: "",
             (n.notification.extras.getCharSequence("android.bigText") ?: n.notification.extras.getCharSequence("android.text"))?.toString() ?: "")
-        nm.cancelAll()
+        if (!keepNotifications) nm.cancelAll()
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.noor.app.ui.weather
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
@@ -409,6 +410,12 @@ fun weatherMood(r: WeatherReading, at: Instant): List<Color> {
 }
 
 /**
+ * (11 December 2026) Whether the weather's page has come to rest after opening (read when asked): its cards below the
+ * screen's foot are built only then ([WeatherCards]). At rest unless the home screen says otherwise.
+ */
+val LocalWxSettled = androidx.compose.runtime.staticCompositionLocalOf<() -> Boolean> { { true } }
+
+/**
  * The weather page under the sky, in Samsung Weather's order (the owner, 10 December 2026: "the order of things, the
  * order of data, how it's presented"): the official warnings first (life safety); the day in a sentence over its hours
  * (the prayers among them); what is coming that matters (rain, dust, the alerts, fog), as Samsung's highlight; the days;
@@ -429,8 +436,15 @@ fun WeatherCards(
     // other under 25 ms; the owner: "still some choppiness".) The whole page was built in the frame of the touch. The
     // cards first seen (the hours, what is urgent, the days) are built then; the rest, which stand below the screen's
     // foot while the cards rise, two frames later.
+    // (11 December 2026, the owner: the change to the weather "is very choppy") Those two later frames fell in the middle
+    // of the cards' rise, each a long one, and were seen as hitches. The rest are built once the page has come to rest
+    // ([LocalWxSettled]), where a long frame moves nothing.
     var stage by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { repeat(2) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }; stage++ } }
+    val settled = LocalWxSettled.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { settled() }.first { it }
+        repeat(2) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }; stage++ }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(CardGap)) {
         OfficialWarningsCard(units, r.zone)   // (0.36 official warnings: OfficialCards.kt) Life safety: always first.
         HoursCard(r, units, at) { open(it, r.today) }
@@ -1000,7 +1014,11 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             // Wind: in words; the compass with the way it comes from and its speed in the middle (no number under it).
             Tile(stringResource(R.string.wx_wind), Glyph.WIND, stringResource(BFT[beaufort(r.wind)]), null, null, m, { onOpen(Detail.WIND) }, accent = Color(0xFF5CE0C6),
                 note = if (r.gusts.isNaN()) null else stringResource(R.string.wx_gusts) + " " + units.speed(r.gusts) + " " + stringResource(speedUnit(units))) {
-                Compass(r.windFrom, 120.dp, units.f, centre = listOf(compassWord(r.windFrom), units.speed(r.wind), stringResource(speedUnit(units))))
+                // (11 December 2026) The compass with its degrees: the arrow points to where the wind comes from (WindCompass);
+                // in the middle the point and bearing, then the speed in the units chosen.
+                val pt = windPointShort(r.windFrom); val deg = windDegrees(units.f, r.windFrom)
+                WindCompass(r.windFrom, 120.dp, units.f, centre = listOf(if (pt.length <= 3) "$pt $deg" else deg, units.speed(r.wind), stringResource(speedUnit(units))),
+                    sway = swayDeg(r.wind, r.gusts), description = stringResource(R.string.wx_wind_from, compassWord(r.windFrom)) + listComma(units.f) + deg)
             }
             // Dew point: how the air feels by it (Samsung's "Noticeably humid"); the value.
             val dp = r.dewPoint
@@ -1159,64 +1177,6 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
             Text(startLabel, style = TextStyle(fontSize = 10.sp, lineHeight = 12.sp).merge(Tabular), color = Label.copy(alpha = 0.6f))
             Spacer(Modifier.weight(1f))
             Text(endLabel, style = TextStyle(fontSize = 10.sp, lineHeight = 12.sp).merge(Tabular), color = Label.copy(alpha = 0.6f))
-        }
-    }
-}
-
-/**
- * The wind's compass (the owner, 10 Dec 2026: "the wind compass ... doesn't make sense"): north up, the four points
- * lettered (north's tick red), the arrow the way the wind blows, from a dot on the side it comes from. Never mirrored.
- * (Until then it had no letters and a Kaaba on its rim, so nothing said which way was north; the Qibla has its own tab.)
- */
-@Composable
-internal fun Compass(from: Float, side: Dp, f: Formatter?, centre: List<String>? = null) {
-    val letters = f?.other?.compass ?: if (f?.arabic == true) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val letterSp = (side.value * 0.13f).coerceIn(9f, 14f).sp
-    val styled = letters.mapIndexed { k, l -> measurer.measure(l, TextStyle(fontSize = letterSp, fontWeight = FontWeight.SemiBold, color = if (k == 0) Color(0xFFFF8A80) else Color(0xCCFFFFFF))) }
-    Canvas(Modifier.size(side)) {
-        val c = center; val rad = size.minDimension / 2 - 1.dp.toPx()
-        drawCircle(Color(0x14FFFFFF), rad, c)
-        drawCircle(Color(0x40FFFFFF), rad, c, style = Stroke(1.dp.toPx()))
-        for (k in 0 until 36) {
-            val a = k * 10.0 * PI / 180; val card = k % 9 == 0
-            val r0 = rad - if (card) 5.dp.toPx() else 2.5.dp.toPx()
-            drawLine(if (k == 0) Color(0xFFFF6E62) else Color(if (card) 0xB3FFFFFF else 0x4DFFFFFF),
-                Offset(c.x + r0 * sin(a).toFloat(), c.y - r0 * cos(a).toFloat()), Offset(c.x + rad * sin(a).toFloat(), c.y - rad * cos(a).toFloat()), if (card) 1.5.dp.toPx() else 1.dp.toPx())
-        }
-        val lr = rad - 5.dp.toPx() - letterSp.toPx() * 0.75f
-        styled.forEachIndexed { k, t ->
-            val a = k * PI / 2
-            drawText(t, topLeft = Offset(c.x + lr * sin(a).toFloat() - t.size.width / 2f, c.y - lr * cos(a).toFloat() - t.size.height / 2f))
-        }
-        val inner = lr - letterSp.toPx() * 0.7f
-        if (centre != null) {
-            // (10 December 2026) Samsung's wind tile: an inner ring with the way it comes from, the speed and its unit in
-            // the middle, and on the ring a head pointing where the wind goes, a dot where it comes from.
-            val ring = inner - 1.dp.toPx()
-            drawCircle(Color(0xCCFFFFFF), ring, c, style = Stroke(1.5.dp.toPx()))
-            if (!from.isNaN()) rotate(from, c) {
-                val head = 6.dp.toPx()
-                drawPath(Path().apply { moveTo(c.x, c.y + ring + head * 0.9f); lineTo(c.x - head * 0.6f, c.y + ring - head * 0.2f); lineTo(c.x + head * 0.6f, c.y + ring - head * 0.2f); close() }, Color.White)
-                drawCircle(Color.White, 2.5.dp.toPx(), Offset(c.x, c.y - ring))
-            }
-            val maxW = (ring * 1.7f).toInt().coerceAtLeast(1)
-            val sizes = listOf(10.5f, 17f, 10f); val weights = listOf(FontWeight.SemiBold, FontWeight.SemiBold, FontWeight.Normal)
-            val lines = centre.take(3).mapIndexed { k, s ->
-                measurer.measure(s, TextStyle(fontSize = sizes[k].sp, fontWeight = weights[k], color = Color.White).merge(Tabular), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxW))
-            }
-            var y = c.y - lines.sumOf { it.size.height } / 2f
-            lines.forEach { t -> drawText(t, topLeft = Offset(c.x - t.size.width / 2f, y)); y += t.size.height }
-            return@Canvas
-        }
-        // The arrow: from a dot where the wind comes from, through the middle, to its head where it goes.
-        rotate(from, c) {
-            val tail = c.y - inner; val tip = c.y + inner
-            val head = (inner * 0.42f).coerceAtMost(10.dp.toPx())
-            drawLine(Color.White, Offset(c.x, tail), Offset(c.x, tip - head * 0.6f), 2.dp.toPx(), StrokeCap.Round)
-            drawPath(Path().apply { moveTo(c.x, tip); lineTo(c.x - head * 0.55f, tip - head); lineTo(c.x + head * 0.55f, tip - head); close() }, Color.White)
-            drawCircle(Color.White, 2.8.dp.toPx(), Offset(c.x, tail))
         }
     }
 }

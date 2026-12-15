@@ -60,4 +60,13 @@
         <item quantity="other">%1$s jam</item>
     </plurals>
     <string name="noor_alarm_hm">%1$s %2$s</string>
+    <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
+    <string name="noor_channel_upcoming">Penggera akan datang</string>
+    <string name="noor_channel_upcoming_desc">Notis senyap setengah jam sebelum setiap penggera anda berbunyi, dengan pilihan Langkau hari ini.</string>
+    <string name="noor_upcoming_title">Penggera pada %1$s</string>
+    <string name="noor_upcoming_skip">Langkau hari ini</string>
+    <string name="noor_upcoming_keep">Kekalkan</string>
+    <string name="noor_upcoming_skipped_title">Dilangkau</string>
+    <string name="noor_upcoming_skipped">Penggera %1$s anda tidak akan berbunyi hari ini</string>
+    <string name="noor_upcoming_undo">Buat asal</string>
 </resources>

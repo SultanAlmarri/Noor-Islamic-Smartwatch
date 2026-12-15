@@ -111,7 +111,7 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
                     any
                 }
                 val layer = if (wet) MapLayer.RAIN else MapLayer.TEMP
-                shown = layer
+                shown = layer; cardLayer = layer
                 val field = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, now) }
                 MapLibre.getInstance(context)
                 // (The weather's picture goes into the style as a file: MapLibre's snapshotter cannot take a picture added
@@ -120,7 +120,7 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
                     val dir = java.io.File(context.cacheDir, "wx-card").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
                     java.io.File(dir, "${g.fetchedAt}_${layer.name}.png").also { out -> out.outputStream().use { field.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
                 }
-                val style = Style.Builder().fromJson(MapStyle.json(arabic, MapStyle.Overlay("file://" + file.absolutePath, g.west, g.north, g.east, g.south)))
+                val style = Style.Builder().fromJson(MapStyle.json(arabic, MapStyle.Overlay("file://" + file.absolutePath, g.west, MapLayer.northOf(g), g.east, MapLayer.southOf(g))))
                 val opts = MapSnapshotter.Options(wDp.toInt().coerceAtLeast(64), hDp.toInt().coerceAtLeast(64))
                     .withPixelRatio(density).withLogo(false)
                     .withCameraPosition(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(CARD_ZOOM).build())
@@ -143,3 +143,6 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
         }
     }
 }
+
+/** (Map round 15) The layer the card last showed: the map opens on it, so the card's "Map · Temperature" opens temperature. */
+@Volatile internal var cardLayer: MapLayer = MapLayer.TEMP

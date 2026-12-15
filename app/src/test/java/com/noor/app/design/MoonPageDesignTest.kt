@@ -172,10 +172,11 @@ class MoonPageDesignTest {
         assertTrue("Coming in date order: $rows", rows[1] < rows[2] && rows[2] < rows[3] && rows[3] < rows[0])
         h.shot("moonpage_coming_en_dark")
         rule.onAllNodes(hasScrollAction(), useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -20000f) }
-        // A drag on the scrubber, from today to its end: fifteen days on (Sat 26 Dec), as far as it goes.
+        // A drag on the scrubber, from today to its end: thirty days on (Sun 10 Jan; the window is a lunation and a day
+        // either side since the review of 11 Dec 2026), as far as it goes.
         scrubber(false).performTouchInput { down(center); repeat(10) { moveBy(Offset(width / 20f, 0f)) }; up() }
         rule.waitForIdle()
-        h.shot("moonpage_scrubbed_end_en_dark", "Sat 26 Dec")
+        h.shot("moonpage_scrubbed_end_en_dark", "Sun 10 Jan")
         // And in Arabic, light, a finger still on it (later is to the left).
         h.theme = ThemeMode.LIGHT; h.arabic = true
         fresh()

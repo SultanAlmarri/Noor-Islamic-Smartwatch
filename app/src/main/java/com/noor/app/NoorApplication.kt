@@ -102,6 +102,25 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
     override val alarmClockAlarms: Boolean get() = true
     override val ringsAlarms: Boolean get() = true
     override val alertLanguage: String? get() = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]?.language
+
+    /**
+     * (0.37) An alarm's notice's Skip today and Undo: written as the alarms' list writes its own Skip and Undo
+     * ([com.noor.app.ui.adhan.AdhanViewModel.skipNext], `unskip`), in one transaction with the check.
+     */
+    override suspend fun setAlarmSkip(id: Int, date: java.time.LocalDate?, undoing: java.time.LocalDate?, today: java.time.LocalDate): Boolean {
+        if (!androidx.core.os.UserManagerCompat.isUserUnlocked(this)) return false
+        var done = false
+        container.settings.updateAlerts { a ->
+            val alarm = a.alarms.firstOrNull { it.id == id && it.enabled }
+            if (alarm == null || (date == null && alarm.skipDate != undoing)) { done = false; a }
+            else { done = true; a.withSkip(id, date, today) }
+        }
+        return done
+    }
+
+    /** (0.37) The Alarms tab, as a widget's tap opens a tab (MainActivity, `widgetOpen`). */
+    override fun alarmsIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java).putExtra(com.noor.app.widget.Widgets.EXTRA_OPEN, "ALARMS")
     override fun onPrayerAlarm(context: Context) {
         // (Before the first unlock nothing but the alarm itself may run: the bar, the widgets and the watch wait.)
         if (!androidx.core.os.UserManagerCompat.isUserUnlocked(this)) return

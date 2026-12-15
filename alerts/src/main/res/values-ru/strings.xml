@@ -74,4 +74,13 @@
         <item quantity="other">%1$s&#160;часа</item>
     </plurals>
     <string name="noor_alarm_hm">%1$s %2$s</string>
+    <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
+    <string name="noor_channel_upcoming">Предстоящие будильники</string>
+    <string name="noor_channel_upcoming_desc">Тихое уведомление за полчаса до каждого вашего будильника, с кнопкой «Пропустить сегодня».</string>
+    <string name="noor_upcoming_title">Будильник в %1$s</string>
+    <string name="noor_upcoming_skip">Пропустить сегодня</string>
+    <string name="noor_upcoming_keep">Оставить</string>
+    <string name="noor_upcoming_skipped_title">Пропущен</string>
+    <string name="noor_upcoming_skipped">Ваш будильник на %1$s сегодня не прозвенит</string>
+    <string name="noor_upcoming_undo">Отменить</string>
 </resources>

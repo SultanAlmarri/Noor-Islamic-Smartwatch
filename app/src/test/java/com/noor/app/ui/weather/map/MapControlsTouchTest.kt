@@ -20,7 +20,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -42,6 +45,11 @@ import org.robolectric.annotation.GraphicsMode
  * `input tap` sends) still worked, which is why the emulator never showed it. The controls here are the map's own
  * (MapControls), over a stand-in for the map that counts the touches that reach it; then, in Arabic, the time bar runs from
  * the right. One method: one activity.
+ *
+ * (Map round 15, the owner, 11 December 2026: "the fact that I have to click twice to change the weather displayed setting
+ * on the map".) The layers are all at the top, side by side: one touch on any shows it, in English and in Arabic (where
+ * they run from the right); the map's loading shows itself (a sweep of light over the map and a capsule) and goes when
+ * the weather is in; the sources open and close on a touch.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,7 +65,7 @@ class MapControlsTouchTest {
     private var oldPanel by mutableStateOf(false)
     private var index by mutableIntStateOf(timeline.nowIndex)
     private var layer by mutableStateOf(MapLayer.RAIN)
-    private var sheet by mutableStateOf(false)
+    private var status by mutableStateOf<MapStatus?>(null)
     private var playing by mutableStateOf(false)
     private var closes = 0; private var heres = 0; private var plays = 0; private var nows = 0; private var underMap = 0; private var oldTaps = 0
 
@@ -71,12 +79,13 @@ class MapControlsTouchTest {
                 Box(Modifier.fillMaxSize()) {
                     // The map, under everything.
                     Box(Modifier.fillMaxSize().clickable { underMap++ })
-                    MapTopBar(layer, onClose = { closes++ }, onLayers = { sheet = true }, onHere = { heres++ })
+                    MapTopBar(layer, loading = status == MapStatus.LOADING, motion = true, onClose = { closes++ }, onPick = { layer = it })
+                    MapLoading(status, motion = true, topPad = 80.dp)
+                    HereButton({ heres++ }, Modifier.align(Alignment.CenterEnd))
                     val m = MapMoment(if (index == timeline.nowIndex) "Now" else "Thu 14:00", "Rain seen by satellite", false, null, "Satellite")
                     MapBottomCard(m, timeline, index, playing, "Satellite", emptyList(), emptyList(), legend = {}, credits = "Credits",
                         onPlay = { plays++; playing = !playing }, onNow = { nows++; index = timeline.nowIndex }, onPick = { index = it },
                         modifier = Modifier.align(Alignment.BottomCenter))
-                    MapLayerSheet(sheet, layer, setOf(MapLayer.RAIN, MapLayer.CLOUDS), onPick = { layer = it; sheet = false }, onDismiss = { sheet = false })
                     // The old panel's way, for comparison: every event taken by the panel, a button inside it.
                     if (oldPanel) Box(Modifier.align(Alignment.Center).fillMaxWidth().height(120.dp).testTag("old")
                         .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }) {
@@ -106,10 +115,28 @@ class MapControlsTouchTest {
         // Now, shown while away from it: one touch.
         tap(MapTags.NOW); assertEquals(1, nows); assertEquals(timeline.nowIndex, index)
 
-        // The layer button opens the sheet; a layer in it is picked with one touch, and the sheet closes.
-        tap(MapTags.LAYERS); assertTrue(sheet)
-        tap(MapTags.layer(MapLayer.TEMP)); assertEquals(MapLayer.TEMP, layer); assertTrue(!sheet)
-        tap(MapTags.LAYERS); tap(MapTags.layer(MapLayer.CLOUDS)); assertEquals(MapLayer.CLOUDS, layer)
+        // Every layer is at the top, and one touch shows it (no sheet, no second touch); the one shown is marked selected.
+        for (l in listOf(MapLayer.TEMP, MapLayer.WIND, MapLayer.CLOUDS, MapLayer.DUST, MapLayer.AIR, MapLayer.RAIN)) {
+            tap(MapTags.layer(l)); assertEquals("one touch on $l", l, layer)
+            rule.onNodeWithTag(MapTags.layer(l)).assertIsSelected()
+        }
+        // A touch that misses the layers (on the picker's edge, between two) still lands on one, never on the map.
+        rule.onNodeWithTag(MapTags.LAYERS).performTouchInput { fingerTap(Offset(width * 0.5f, centerY)) }; rule.waitForIdle()
+        assertEquals(0, underMap)
+
+        // The loading: nothing while the weather is in; while it comes, the sweep over the map and the capsule; gone after.
+        rule.onNodeWithTag(MapTags.STATUS).assertDoesNotExist(); rule.onNodeWithTag(MapTags.SWEEP).assertDoesNotExist()
+        status = MapStatus.LOADING; rule.waitForIdle()
+        rule.onNodeWithTag(MapTags.STATUS).assertIsDisplayed(); rule.onNodeWithTag(MapTags.SWEEP).assertExists()
+        status = MapStatus.OFFLINE; rule.waitForIdle()
+        rule.onNodeWithTag(MapTags.STATUS).assertIsDisplayed(); rule.onNodeWithTag(MapTags.SWEEP).assertDoesNotExist()
+        status = null; rule.waitForIdle()
+        rule.onNodeWithTag(MapTags.STATUS).assertDoesNotExist()
+
+        // The sources: one line; a touch opens them all in the card, another closes them.
+        rule.onNodeWithText("Credits").assertDoesNotExist()
+        tap(MapTags.SOURCES); rule.onNodeWithText("Credits").assertIsDisplayed()
+        tap(MapTags.SOURCES); rule.onNodeWithText("Credits").assertDoesNotExist()
 
         // A touch on the card where it has no control stays on the card: it does not reach the map under it.
         rule.onNodeWithTag(MapTags.CARD).performTouchInput { fingerTap(Offset(width * 0.3f, 30f)) }; rule.waitForIdle()
@@ -120,6 +147,11 @@ class MapControlsTouchTest {
         rule.onNodeWithTag(MapTags.BAR).performTouchInput { fingerTap(Offset(3f, centerY)) }; rule.waitForIdle()
         assertEquals(timeline.last, index)
         tap(MapTags.CLOSE); assertEquals(2, closes)
+        // The layers run from the right: rain, the first, at the right end; and one touch still shows any.
+        val rain = rule.onNodeWithTag(MapTags.layer(MapLayer.RAIN)).fetchSemanticsNode().boundsInRoot
+        val air = rule.onNodeWithTag(MapTags.layer(MapLayer.AIR)).fetchSemanticsNode().boundsInRoot
+        assertTrue("in Arabic rain is right of air: $rain $air", rain.left > air.right - 1f)
+        tap(MapTags.layer(MapLayer.WIND)); assertEquals(MapLayer.WIND, layer)
         dir = LayoutDirection.Ltr; rule.waitForIdle()
 
         // The cause, shown: inside a panel that takes every event, the same finger's tap is lost, a clean tap is not.

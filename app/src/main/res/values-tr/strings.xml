@@ -718,6 +718,8 @@
     <string name="alarm_skipped_tomorrow">Yarın çalmayacak</string>
     <string name="alarm_skipped_on">%1$s çalmayacak</string>
     <string name="alarm_rings_again">Tekrar çalacak: %1$s</string>
+    <string name="alarm_rings_again_today">Tekrar çalacak: bugün %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Tekrar çalacak: yarın %1$s</string>
     <string name="alarm_warn_exact">Minhad için tam zamanlı alarmlara izin verilene kadar alarmlar çalamaz.</string>
     <string name="alarm_exact_title">Alarmlar zamanında çalsın</string>
     <string name="alarm_exact_body">Android, Minhad için “Alarmlar ve hatırlatıcılar” izni vermenizi istiyor. Bu izin olmadan alarmlarınız çalamaz.</string>
@@ -1162,6 +1164,15 @@
     <string name="wx_dir_sw">güneybatı</string>
     <string name="wx_dir_w">batı</string>
     <string name="wx_dir_nw">kuzeybatı</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">K</string>
+    <string name="wx_pt_ne">KD</string>
+    <string name="wx_pt_e">D</string>
+    <string name="wx_pt_se">GD</string>
+    <string name="wx_pt_s">G</string>
+    <string name="wx_pt_sw">GB</string>
+    <string name="wx_pt_w">B</string>
+    <string name="wx_pt_nw">KB</string>
     <string name="wx_layer_temp">Sıcaklık</string>
     <string name="wx_layer_rain">Yağmur</string>
     <string name="wx_layer_wind">Rüzgâr</string>
@@ -1219,6 +1230,12 @@
     <string name="wx_map_clouds_forecast">Bulut tahmini</string>
     <string name="wx_map_clouds_by">Gözlenen bulutlar: %1$s.</string>
     <string name="wx_map_base_credit">Harita: OpenFreeMap, © OpenMapTiles, © OpenStreetMap katkıda bulunanları.</string>
+    <string name="wx_map_offline">Bağlantı yok. Harita elindekini gösteriyor.</string>
+    <string name="wx_map_busy">Hava durumu hizmeti meşgul. Bir dakika sonra yeniden deneyin.</string>
+    <string name="wx_map_world_credit">Sıcaklık, yağmur ve rüzgâr: MET Norway.</string>
+    <string name="wx_map_forecast_elsewhere">başka yerlerde tahmin</string>
+    <string name="wx_map_sources">Kaynaklar</string>
+    <string name="wx_map_base_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="wx_map_unit_mmh">mm/sa</string>
     <string name="wx_map_unit_inh">inç/sa</string>
     <string name="wx_map_unit_ug">µg/m³</string>
@@ -1326,7 +1343,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Gölgede, yerden iki metre yükseklikteki sıcaklık. Kesikli çizgi karşılaştırma için önceki gündür. Gölgeli bantlar geceyi, altın çizgiler namaz vakitlerini gösterir.</string>
     <string name="wx_about_uv">UV indeksi, Güneş’in yakıcı ışınlarını ölçer: düşükten orta, yüksek ve çok yükseğe, oradan aşırıya. Orta ve üzerinde gölgede durun, şapka takın ve güneş kremi kullanın; özellikle Öğle vakti civarında.</string>
-    <string name="wx_about_wind">Rüzgâr hızı, yerden on metre yükseklikteki ortalamadır; hamleler (kesikli) en kuvvetli ani esişlerdir. Pusulada Kâbe kıbleyi gösterir.</string>
+    <string name="wx_about_wind">Rüzgâr hızı, yerden on metre yükseklikteki ortalamadır; hamleler (kesikli) en kuvvetli ani esişlerdir. Pusulada ok rüzgârın estiği yönü gösterir: rüzgâr tüylü uçtan gelir.</string>
     <string name="wx_about_feels">Hissedilen sıcaklık, sıcaklığı (kesikli) nem, rüzgâr ve güneşle birleştirir. Nemli hava sıcağı daha sıcak, rüzgâr serin havayı daha soğuk hissettirir.</string>
     <string name="wx_about_humidity">Bağıl nem, havanın ne kadar su buharıyla dolu olduğunu gösterir. Çiy noktası havanın ne kadar bunaltıcı hissettirdiğini söyler: ne kadar yüksekse hava o kadar ağırdır.</string>
     <string name="wx_about_rain">Çubuklar her saatin yağmur olasılığıdır. Toplam, gün boyunca düşmesi beklenen miktardır.</string>
@@ -1624,4 +1641,7 @@
     <string name="dua_after_adhan">Ezandan sonra dua</string>
     <string name="ring_dua_hadiths">Sünnetten</string>
     <string name="ring_dua_transliteration">Okunuşu</string>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Sizin tarafınızdan atlandı: bu sefer çalmaz. Bir sonraki gününde yeniden çalar.</string>
+    <string name="history_o_alarm_skip_undone">Atlandı, sonra vaktinden önce geri alındı: ayarlandığı gibi çalar.</string>
 </resources>

@@ -118,3 +118,84 @@ once with a finger's movement and checks it answered (and shows the old panel lo
 So: close, one layer button (the layer's name; it opens a sheet of the six, each with its colours and "Seen and
 forecast" or "Forecast"), back to the place; and one floating card: the moment and what the picture is, the value at
 the user's place, play, the slim time bar with Now, a thin key, and the credits.
+
+## Round 15 (11 December 2026): the whole world, one touch per layer, and a loading that shows itself
+
+The owner, 11 December: "It still doesn't load the whole world. When I click on a specific weather setting, I should be
+able to see the entire world with that weather setting ... the fact that I have to click twice to change the weather
+displayed setting ... make it run very fast and very smooth ... The loading should be displayed a lot better."
+
+What was wrong:
+- **No weather over the whole world** (every layer, zoomed out): a view of the whole world asked for a grid whose rows
+  reached the poles (−90° and 90°, the lattice in `WeatherGrid.Region.around`); `MapLayer.colours` laid the picture's
+  rows from `mercY(south)` to `mercY(north)`, infinite at the poles, so every row was NaN and the picture wholly clear.
+  Now the picture stops at the map's edge (`MapLayer.southOf`/`northOf`, ±85.05°).
+- **Rain at Now** showed only the satellite's disc (or a radar's box); elsewhere nothing.
+- **The base map's tiles** waited behind the pictures seen: all 13 frames were loaded at once, and OkHttp's 64 requests
+  were taken by them (the dark band in the first "before" picture). Now only the frame shown and the next two load, and
+  the dispatcher allows 128 (16 a host).
+- **A world grid could wait for ever**: `GridBudget.take` waited for a minute's share that a grid of more points than
+  a minute allows never gets. Now such a grid is refused, and the world's grid is 12° apart (465 points, under 540).
+- **Pictures took five seconds to paint** on the emulator: the colour of each pixel was read from a list of boxed
+  pairs, and the blur called a lambda per pixel. Now plain arrays: 5.1 s → 0.14 s for a world picture.
+
+What changed:
+- **Temperature, wind and rain** come from MET Norway's world forecast tiles (`tiles.yr.no`, `WorldTiles`): numbers
+  coded as colours, redrawn on the phone in the map's colours (`MapTileLooks.worldPixels`). The whole world at every
+  zoom, only what is on screen fetched, no Open-Meteo calls. Terms: client.yr-maps.met.no/termsofservice (no
+  registration, CC BY 4.0, `User-Agent: Minhad/<version> minhad.app@gmail.com`, under 80 requests a second). The
+  service calls itself beta: its address is one constant (`WorldTiles.BASE`), and if its list or its tiles are refused
+  these layers are drawn from Open-Meteo's grid as before.
+- **Clouds, dust and air** (forecast) are drawn from a grid of the whole world (`Region.world()`, asked once with the
+  air's fields and kept six hours), widened round the Earth (`WeatherGrid.widened`), with the view's finer grid laid
+  over it close in.
+- **Rain seen** keeps its source; around the satellite's disc (or the radar's box) the world forecast's rain is drawn,
+  masked where the rain seen is, and the card says "forecast elsewhere".
+- **Controls**: close and the six layers side by side in one glass bar (a sign and a short name each, one touch, a
+  white pill that springs to the layer chosen); back to the place above the card's end; the card's credits one line
+  ("Sources", which opens them all in the card). Arabic mirrors all of it.
+- **Loading**: the last picture stays until the new one is in, then the two cross-fade (`MapCanvas`, on MapLibre's
+  render thread); while the weather comes a soft band of light sweeps across the map, the chosen layer's pill shimmers,
+  and a capsule under the layers says so, or says "No connection" or "The weather service is busy". Nothing moves when
+  the phone's animations are off.
+- The city's name no longer lies under the place's dot (an unseen symbol over it, placed first).
+
+Tests: `MapControlsTouchTest` (one touch per layer, English and Arabic; the loading's sweep and capsule; the sources),
+`MapGridViewTest.everyLayerCoversTheWholeWorldZoomedOut` (no clear pixel on any layer, the old pole lattice kept as a
+case), `MapWorldTilesTest` and `WorldTilesParseTest` (reading the tiles, the rain kept apart, the list of hours, the
+User-Agent).
+
+Panning (measured after the first round 15 commit: slower than before). The bench build (R8, as users get it, plus the
+test hooks) of origin/main with the hook (e89776b5) against this branch, on emulator-5560, in the order before, after,
+after, before, each pan six 250 ms swipes (`dumpsys gfxinfo framestats`, `tools/devicetest/framestats.py`):
+- Found and fixed: the screen collected `MapTileLooks.net` whole, which changes as every tile is asked for and answered,
+  so the whole screen was composed again twice per tile while the map moved. It now collects only the failure and
+  whether the pictures seen are on their way. Each tile's decoding, redrawing and encoding runs at background priority.
+  The glass surfaces (the layers' bar, the card, the buttons) are kept as offscreen pictures.
+- After these, the main thread and the render thread are as before while panning (main p99 6–22 ms against 21 ms,
+  render p50 14–15 against 14–16 ms), but a close-in pan on the temperature still totals about 9 ms more per frame at
+  the median (34 against 25 ms) and draws half the frames: the map itself (MapLibre, on its own thread, on the
+  emulator's software GPU) draws and fetches the forecast's tiles as it moves, where before it drew one picture. Not
+  yet fixed: drawing the world forecast as one picture (as the grids are) would remove it, at the cost of detail close in.
+
+## Round 16 (11 December 2026): panning close in, back to before round 15
+
+Measured on the bench build (R8, as users get it, plus the test hooks) on emulator-5560, origin/main (b648b7af)
+against this branch, in alternating order; six 250 ms swipes per pan, `dumpsys gfxinfo framestats`.
+
+- **The cause**: the ten frames of the rain seen by satellite are raster layers kept at no opacity under every layer.
+  At no opacity a layer is still "visible" to MapLibre, which loads (and has redrawn, `MapTileLooks.Redraw`) its tiles
+  wherever the map moves. Found with the test hook's `dump` and `hide` (the map's layers listed; layers turned off by
+  name while panning): turning those ten off alone took a close-in pan from about 50 frames to about 104 and its median
+  frame from 29-34 ms to 23.5 ms; turning off the forecast's own tiles as well changed nothing more.
+- **The fix**: `MapCanvas` turns a layer off (visibility none) once it has faded out, and on before it fades in; the
+  pictures seen are added off.
+- **Tried and dropped**: the forecast's tiles put together on the phone into one picture of the view. It did not change
+  the close-in pan (34-35 against 30-32 ms on main, before the fix above), and it showed "Loading the weather..." at
+  every hour of Play and no forecast at the edges after a fast pan until the map came to rest.
+- **Measured** (main, branch, branch, main; median frame, frames drawn): close-in pan on the temperature 27.1 and
+  31.8 ms (73, 50 frames) against 39.0 and 39.5 ms (40, 44) on main; on the dust 25.0 and 25.2 against 31.1 and 24.4 ms;
+  zoomed out 20.6 and 18.8 against 31.1 and 31.7 ms; changing layer 48.2 and 43.3 against 52.3 and 51.6 ms (worst
+  hundredth 187 and 119 against 152 and 124); Play on the temperature 26.5 and 30.0 against 35.4 and 26.3 ms. Before
+  round 15 (e89776b5) a close-in pan measured about 25 ms: the second run here is above it; the forecast's tiles, loaded
+  as the map moves, are what remains.

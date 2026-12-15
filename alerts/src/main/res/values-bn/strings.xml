@@ -63,4 +63,13 @@
         <item quantity="other">%1$s ঘণ্টা</item>
     </plurals>
     <string name="noor_alarm_hm">%1$s %2$s</string>
+    <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
+    <string name="noor_channel_upcoming">আসন্ন অ্যালার্ম</string>
+    <string name="noor_channel_upcoming_desc">আপনার প্রতিটি অ্যালার্ম বাজার আধা ঘণ্টা আগে একটি নীরব বিজ্ঞপ্তি, আজ এড়িয়ে যাওয়ার সুযোগসহ।</string>
+    <string name="noor_upcoming_title">%1$s-এ অ্যালার্ম</string>
+    <string name="noor_upcoming_skip">আজ এড়িয়ে যান</string>
+    <string name="noor_upcoming_keep">রাখুন</string>
+    <string name="noor_upcoming_skipped_title">এড়িয়ে যাওয়া হয়েছে</string>
+    <string name="noor_upcoming_skipped">আপনার %1$s-এর অ্যালার্ম আজ বাজবে না</string>
+    <string name="noor_upcoming_undo">ফিরিয়ে আনুন</string>
 </resources>

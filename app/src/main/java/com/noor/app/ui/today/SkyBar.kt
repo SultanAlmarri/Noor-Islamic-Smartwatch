@@ -99,6 +99,9 @@ internal fun WeatherSwitch(
     /** The way back's own width, in px, once measured: what stands after the switch on the weather is placed by it,
      *  where it will end, rather than following the capsule's width as it changes. */
     onPrayerWidth: (Int) -> Unit = {},
+    /** (11 December 2026) The degrees' own width, in px: with [onPrayerWidth], the two ends of the capsule's change, from
+     *  which what stands beside it works out where to stand in the same frame (it followed the laid-out width a frame late). */
+    onDegreesWidth: (Int) -> Unit = {},
     /** (10 December 2026) 0..1: dark, as the weather's place beside it, once the weather's page is scrolled. */
     dark: () -> Float = { 0f },
 ) {
@@ -130,7 +133,7 @@ internal fun WeatherSwitch(
         }, modifier = Modifier.height(SkyBar.FACE).skyGlassOf(dark)) { items, c ->
             val loose = c.copy(minWidth = 0, minHeight = 0)
             val a = items[0].measure(loose); val b = items[1].measure(loose)
-            onPrayerWidth(b.width)
+            onPrayerWidth(b.width); onDegreesWidth(a.width)
             // The capsule's width goes from the one's to the other's with the opening (read at layout, not composition).
             val o = open().coerceIn(0f, 1f)
             val w = (a.width + (b.width - a.width) * o).roundToInt().coerceIn(c.minWidth, c.maxWidth)

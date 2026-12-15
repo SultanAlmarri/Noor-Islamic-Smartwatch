@@ -96,11 +96,44 @@ every scheduled Adhan as "played 0 s" while tests played. Since 0.9.7:
   heads-up and full-screen alerts (the Adhan channel has no sound of its own; `setOnlyAlertOnce` is used instead).
 - `AdhanService` starts the sound only once Android reports it in the foreground (it waits up to 1 s).
 - `AlertPlayer` no longer stops when audio focus is lost or refused: only a phone call stops the Adhan. If playback ends
-  early or the player fails, it resumes where it was (at most three times). The history records why it ended.
+  early or the player fails once sound has come out, it resumes where it was (at most three times). The history records
+  why it ended.
 
 `AdhanPlaybackTest` covers the alarm type and the focus and call rules; `tools/devicetest/alert_e2e.sh` has `scheduled`
 and `scheduled-hardened` scenarios that let the real prayer alarm fire (device clock moved to 45 s before it), the latter
 with Android 17's hardening at its strictest (`cmd audio set-enable-hardening enable`).
+
+### A quick start, and "played" means heard (11 December 2026)
+
+Found at Asr on an emulator whose computer was heavily loaded: Android reported Noor "not responding"
+("executing service AdhanService, waited 21203ms"), and the Adhan was never heard although the history would have said
+it played.
+
+- **Android gives the service 20 seconds** for `onCreate` and `onStartCommand` together, counted until
+  `onStartCommand` returns, not until the notification is up. The notification went up in time (about 5 s in), but the
+  sound was then set up inside `onStartCommand`: the alarm volume (`AlarmVolume.take`: a dozen calls to Android's audio
+  service and two writes to the disk), audio focus and opening the player took over 16 s more on that machine. Now
+  `onStartCommand` only puts the service in the foreground (with the notification and Stop) and returns; the sound
+  starts in the next message on the main thread, a moment later. A Stop that comes in between ends the alert, with the
+  history closed as "stopped" (`AdhanService.sounding` tells the sound being replaced from the new one's).
+- `onCreate` makes the notification categories only if one is missing (`ensureChannelsIfMissing`: one call to Android
+  instead of about ten; the apps make and rename them at their start and when the language changes).
+- The service's history changes are written off the main thread, in order (`AlertLog.updateSoon`, on `alertScope`);
+  `AlertLog.all` first waits for those already asked, so the history never reads behind them.
+- **"Played" means sound came out.** The player used to count a sound as started as soon as it was told to start. On
+  that emulator the decoder then failed four times in a row before any sound came out; each failure was "recovered" as
+  though the Adhan were sounding, for 3.5 minutes, and neither the fallback nor Android's backup Adhan came. Now
+  `AlertPlayer` counts a sound as heard only once the player's place has moved past 0 (it looks every 250 ms after
+  telling it to start), or the sound ran to its end. A failure before that is nothing heard: the service goes on to Noor's
+  short Adhan, then Android's backup Adhan, as for a file that cannot be opened, and the history says why ("player error
+  ... before any sound came out"). A player whose place has not moved 8 s after it was told to start counts the same
+  ("no sound came out within 8 s"), like one that is not ready within 8 s. Only a sound that has been heard is resumed
+  after an error. A sound that took 2 s or more to come out is noted in the history.
+
+`AdhanServiceStartTest` covers both: nothing of the sound is set up before `onStartCommand` returns, Stop in between,
+a decoder failing before any sound (no recovery, not "played"), and the fallback, then the backup, with their history.
+The emulator's ANR itself came from the load on its computer (other apps on it stopped responding at the same moment);
+the change makes Noor's part of the wait short, which matters most on slow watches and busy phones.
 
 ## Alarms before and after the prayers (0.17)
 
@@ -132,7 +165,7 @@ over (so the plan, the list, the header and Android's next alarm follow), `onFir
 it, and a snooze of that day does not ring. Skip targets `AlarmPlanner.skipTarget`, the next ring strictly after now;
 it cancels the alarm's snooze. Turning the alarm off or on, or saving it from the editor, clears the skip; a skip more
 than two days gone is cleared when another is set. The card shows "Skip"; skipped, it is a little dimmed and says
-"Skipped today · Rings again Thu 4:27 AM" with Undo (`AlarmCard`, `Rings.skipped`).
+"Skipped today · Rings again Thu 4:27 AM" with Undo (`AlarmCard`, `Rings.skipped`; since 0.37 "tomorrow" or "today" when it is).
 
 0.35 bug hunt, the alarms' failures: a snooze is claimed as it is delivered (`AlertScheduler.claimSnooze`, as
 `AlertStore.claimAlarm` claims a ring): one dismissed, replaced or delivered twice does not ring, and `rearmSnoozes`
@@ -147,6 +180,62 @@ own address cannot be read then). `AdhanService` holds a 15 s wake lock from a p
 stops for its latest start only (`stopSelf(startId)`), and a sound that takes another's place alerts again (its screen
 and heads-up come back). A tried alarm's notes use slot 0. A periodic job (`AlertsSafetyWorker`, every 12 h) re-arms
 everything, should Android have removed the exact alarms when "Alarms & reminders" was turned off.
+
+## An alarm's notice before it rings (0.37, 11 December 2026)
+
+The owner: "Whenever a user has an active alarm scheduled, the app must automatically send a notification exactly 30
+minutes before the alarm is scheduled to ring. And it would give the user the option to skip the alarm for today or
+not." (`alerts/.../UpcomingAlarms.kt`; the times in `AlarmPlanner.HEADS_UP`, `headsUp`, `ringOf`.)
+
+- **Which rings.** The next ring of every alarm that is on, as `AlertScheduler` arms it (the same plan: a skipped ring is
+  passed over, a ring due and not yet delivered is kept), on the device that rings the alarms (the phone). Every alarm
+  repeats, and all of them are tied to a prayer ("30 min before Fajr"), so the notice moves with the prayer. Never for a
+  prayer's Adhan, a snooze or an alarm being tried, nor for an alarm whose sound is "Notification" (it does not ring: a
+  notice half an hour before a notice would be noise; its skip from the list is still in the history).
+- **When.** 30 minutes before the ring, by a plain exact alarm (request code 7500 + id; not an alarm-clock alarm, so
+  Android's "next alarm" stays the alarm itself). It is worked out again at every re-arming: a restart (also before the
+  first unlock, from the Direct Boot copy), an app update, a clock or time-zone change, a prayer time that moved, an
+  alarm saved, turned on or off, deleted or skipped. An alarm made, turned on or moved with less than 30 minutes and more
+  than a minute to go gets its notice at once; in the last minute, none (`AlarmPlanner.HEADS_UP_LAST`). The notice's own
+  alarm does nothing but re-arm: the re-arming posts it from the times and alarms as they are then, so a notice of a ring
+  changed meanwhile never shows. Without "Alarms & reminders" it is armed inexactly and the scheduler's wake-ups bring it
+  forward, as the reminders' (it can then come up to about 9 minutes late, still before the ring; the re-arming says so
+  in the log, and a skip made then is recorded with exact alarms off, as the history shows for alarms).
+- **The notice.** Its own category, `noor_upcoming` ("Upcoming alarms"): default importance, no sound, no vibration, no
+  heads-up, no full screen, category "reminder", local to the phone. "Alarm at 5:30 AM", under it the alarm's name
+  ("Wake up · 30 minutes before Fajr"), in the language, digits and 12/24-hour clock chosen in Minhad. Buttons **Skip
+  today** (the phone must be unlocked: `setAuthenticationRequired`, because the skip is written to the app's settings,
+  which cannot be read before the first unlock, and nobody should skip an alarm from a locked phone in a pocket) and
+  **Keep**. A tap opens the Alarms tab. It goes by itself at the ring's time, when the alarm rings, and when the ring it
+  names is no longer the alarm's next ring (edited, turned off, deleted, skipped in the list, moved). Swiping it away
+  changes nothing, and it does not come back for that ring.
+- **Skip today** writes `PrayerAlarm.skipDate` for that ring's prayer date (`AlertHost.setAlarmSkip`; on the phone the
+  same transaction as the list's own Skip), cancels a snooze of the alarm, and re-arms, all while no other re-arming runs
+  (`AlertScheduler.exclusive`): the ring's alarm and its notice go, the next ring and its notice are armed. The notice
+  becomes "Skipped" · "Your 5:30 AM alarm won't ring today" with **Undo**; Undo, while the ring is still to come, lifts the
+  skip (only if the skip is still that one) and puts the notice with Skip today back; after the ring's time it only
+  takes the note away. **Keep** takes the notice away; it is not shown again for that ring, even after a restart.
+- **The list** shows the skipped ring as it has since 0.35 (with Undo): the notice writes the same skip. Since 0.37 it
+  names the next ring as an alarm clock does: "Skipped today · Rings again tomorrow 4:27 AM" (or "today"), and the
+  weekday only two days or more ahead ("Rings again Thu 4:27 AM"). Until then always the weekday, so a daily alarm
+  skipped on a Monday said "Tuesday" (`ringsAgain` in `AlarmScreen.kt`, `AlarmRingsAgainTest`, which also checks the
+  ring named is the very next one).
+- **One-time alarms.** Minhad has none: every alarm rings on the days of the week chosen, at least one (the editor allows
+  no fewer). Skip today is therefore always "this ring only"; the alarm rings on its next day by itself. The nearest
+  thing to a one-time alarm, one set for a single day of the week, rings again a week later. Nothing turns an alarm off.
+- **History.** Every skip of a ring still to come, from the notice or the list, is a line in Alert history
+  (`AlertOutcome.ALARM_SKIPPED`: the alarm's name, the ring's time, when and from where it was skipped, whether exact
+  alarms were allowed). A skip lifted before its ring while the alarm is still on (Undo, or the alarm saved from the
+  editor) becomes `ALARM_SKIP_UNDONE` ("it rings as set"); one turned off or deleted while skipped stays a skip (it did
+  not ring), with why. Worked out at every re-arming (`UpcomingAlarms.reconcileSkips`), so every way a skip begins or
+  ends is caught. The history's row shows no "on time"/"late" for these: a skip is set before its ring.
+- **After a restart** Android empties the shade: a notice (or a "Skipped" note) of a ring still to come is posted again,
+  once (`Settings.Global.BOOT_COUNT` is kept with it).
+- **The watch.** The watch does not ring the alarms (`AlertHost.ringsAlarms` is false there; the watch app has no alarms
+  at all), so a skipped ring cannot ring on the watch; the watch arms and shows no notice, and the phone's notice is
+  local to the phone, as every alert of Minhad's.
+- Debug hooks (debug builds only): `com.noor.smartwatch.debug.ALARM` (`--ei in 31 --es label "Wake up"`: an alarm ringing
+  31 minutes from now) and `ALARM_STATE`.
 
 ## The ringing screen (0.33)
 
@@ -431,7 +520,10 @@ original alert sounds. Credits, licences, provenance and the exact edits: [SOUND
 | Imported sounds: import, reject non-audio, rename, replace, delete, survive restart | `alerts` `SoundLibraryTest` (audio check replaced by a test probe) | Pass |
 | Screens | Software-rendered screenshots (phone 26–35, watch w05–w06) | Rendered |
 | Fallback chain, backup channel, history, vibrate no longer silencing the Adhan | `alerts` `AlertReliabilityTest`, `AlertSchedulerTest` (Robolectric) | Pass |
+| The service returns from `onStartCommand` before setting the sound up; a decoder failing before any sound goes to the fallback, then the backup, and is not recorded as played (11 December 2026) | `alerts` `AdhanServiceStartTest` (Robolectric) | See the commit's test run |
 | Alarm → Adhan on a real Android system, with Noor's process killed, the screen off and the device in Doze: normal, on vibrate, and without exact alarms (backup channel) | `tools/devicetest/alert_e2e.sh` on Android 14 and 15 emulators (`.github/workflows/device-alerts.yml`); passes only if Android itself reports Noor playing on the alarm stream for at least 25 s | See the workflow's latest run |
+| An alarm's notice 30 minutes before (0.37, 11 December 2026): exact time, repeating and one-day alarms, Skip today, Undo, Keep, edit, turn off, delete, restart, clock, time zone, DST, less than 30 minutes to go, Arabic/English/Turkish text, none on the watch | `core/prayer` `AlarmHeadsUpTest` (3), `alerts` `UpcomingAlarmsTest` (16), and `AlarmYearWalkTest` now checks that every ring of a year had its notice exactly 30 minutes before (Robolectric) | Pass |
+| The same on an Android 14 emulator (debug build, `ALARM` hook, clock moved with `date`): the notice came from its own alarm at 04:51:00 for a 05:21 ring; Skip today replaced it with "Skipped" and Undo; the skipped 05:21 did not ring (only `ALARM_SKIPPED` in the history); the next day's notice came at 04:51 and its ring played at 05:21:00 on the alarm stream; Arabic text; un-skipping in the list brought the notice back and logged `ALARM_SKIP_UNDONE`. After a manual clock jump to just before the ring, the "Skipped" notice stays until its own timer (real time) ends; at normal time it goes at the ring | Emulator, screenshots kept outside the repository | Pass |
 | Real playback heard on a phone, a phone maker's battery manager, lock screen, watch transfer | Needs a real phone and watch | **Not yet tested** (see "Testing on a phone") |
 
 The audio decoding check for imported files (`MediaMetadataRetriever`) cannot run under Robolectric, so it is only

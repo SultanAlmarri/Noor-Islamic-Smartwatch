@@ -141,6 +141,14 @@ class WeatherDetailsDesignTest {
                 detail(d); shot(d.name.lowercase())
             }
             detail(Detail.CLOUDS, today.plusDays(1)); shot("clouds_tomorrow")
+            // (11 December 2026, the owner: the wind compass "is not even showing the degrees ... doesn't even move") The
+            // wind's card follows a finger on the chart and other days too, the direction in words and degrees under it.
+            detail(Detail.WIND, sel = 0.25f); shot("wind_finger")
+            detail(Detail.WIND, today.plusDays(2)); shot("wind_day2")
+            val from = if (ar) "°" else "From the"
+            if (rule.onAllNodes(hasText(from, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) chartProblems += "$tag: the wind's direction is not written on another day"
+            // (Review, 11 Dec 2026: "°282 · من الغرب") The degrees are a left-to-right isolate, so they read "282°" in Arabic too.
+            if (rule.onAllNodes(hasText("⁦", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) chartProblems += "$tag: the wind's degrees are not isolated left to right"
             detail(Detail.MOON); shot("moon")
             detail(Detail.MOON, LocalDate.of(2026, 12, 17)); shot("moon_dec17")
             detail(Detail.MOON, LocalDate.of(2026, 12, 21), sel = 0.9f); shot("moon_dec21")

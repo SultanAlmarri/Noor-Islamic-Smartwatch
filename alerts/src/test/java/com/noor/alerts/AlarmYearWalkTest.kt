@@ -96,7 +96,14 @@ class AlarmYearWalkTest {
                 "days without a time: ${if (missing.isEmpty()) "none" else missing.toString()}; ${(System.nanoTime() - t0) / 1_000_000} ms\n")
             // (A year: some two thousand prayers, and the alarms.)
             if (wantPrayers.size < 1500) problems += "${place.placeEn}: only ${wantPrayers.size} prayers in the year"
-            if (phone.delivered != phone.rang.size) problems += "${place.placeEn}: ${phone.delivered} alarms delivered, ${phone.rang.size} rang"
+            // (0.37: but an alarm's notice before it rings, which rings nothing: each of the user's rings had one, posted
+            // exactly half an hour before it.)
+            if (phone.delivered - phone.noticesDelivered != phone.rang.size) problems += "${place.placeEn}: ${phone.delivered} alarms delivered " +
+                "(${phone.noticesDelivered} notices), ${phone.rang.size} rang"
+            val notices = phone.notes.filter { it.channel == AlertNotifications.CHANNEL_UPCOMING }.map { it.id to it.nowMs }.sortedWith(compareBy({ it.second }, { it.first }))
+            val wantNotices = phone.rang.filter { it.alarmId != 0 }.map { AlertNotifications.upcomingId(it.alarmId) to it.nowMs - 30 * 60_000L }.sortedWith(compareBy({ it.second }, { it.first }))
+            if (notices != wantNotices) problems += "${place.placeEn}: ${notices.size} notices of ${wantNotices.size}; first differing: " +
+                (notices zip wantNotices).firstOrNull { it.first != it.second }?.let { (g, w) -> "${Instant.ofEpochMilli(g.second)} for ${Instant.ofEpochMilli(w.second)}" }
         }
         println(report)
         java.io.File("build").mkdirs(); java.io.File("build/alarm_year_walk.txt").writeText(report.toString() + "\n" + problems.joinToString("\n"))

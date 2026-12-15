@@ -128,6 +128,12 @@ internet connection, the service you connect to sees your device's IP address.
    East, Africa, Europe and South and Central Asia), that satellite's own pictures. EUMETSAT learns, as any map service
    does, the area you look at and your IP address; it needs no account and sets no identifier. Nothing is kept beyond the
    map's own short cache.
+   **The world forecast on the map** (its temperature, wind and rain layers): the list of the latest forecast, and then
+   the pictures of the forecast for the area on screen, hour by hour, are asked of the Norwegian Meteorological
+   Institute's map service, MET Norway (`tiles.yr.no`, the maps behind Yr). Like any map service, it learns which pieces
+   of the map your device asks for (and so the area you look at) and your IP address; each request carries the app's
+   name and version and the app's own contact address (minhad.app@gmail.com), as its terms ask, and nothing about you. It needs no account and sets no identifier. Nothing
+   is kept beyond the map's own short cache.
    **Fog and visibility** (the weather page's fog line and its Visibility page, with the switch on): Minhad picks, on
    your device, the nearest weather station of the German weather service's MOSMIX forecast (within about 50 km of the
    place your prayer times are for) and the nearest airports (up to three, within about 50 km). It then asks the German
@@ -362,6 +368,10 @@ Minhad · minhad.app@gmail.com
    يقع المكان الذي تُحسب له مواقيت صلاتك تحته (الخليج والشرق الأوسط وأفريقيا وأوروبا وجنوب آسيا ووسطها). وتعرف EUMETSAT،
    كأي خدمة خرائط، المنطقة التي تنظر إليها وعنوان IP لجهازك، ولا تتطلب حسابًا ولا تضع معرّفًا. ولا يُحفظ شيء بعد ذاكرة
    الخريطة المؤقتة القصيرة.
+   **توقعات العالم على الخريطة** (طبقات الحرارة والرياح والمطر): تُطلب قائمة أحدث التوقعات ثم صور توقعات المنطقة الظاهرة
+   على الشاشة، ساعة بساعة، من خدمة الخرائط لدى معهد الأرصاد الجوية النرويجي (‏`tiles.yr.no`). وهي، كأي خدمة خرائط، تعرف
+   أجزاء الخريطة التي يطلبها جهازك (ومن ثمّ المنطقة التي تنظر إليها) وعنوان IP لجهازك، ويحمل كل طلب اسم التطبيق وإصداره
+   وعنوان التطبيق للتواصل (‏`minhad.app@gmail.com`) كما تطلب شروطها، ولا شيء عنك. ولا تتطلب حسابًا ولا تضع معرّفًا. ولا يُحفظ شيء بعد ذاكرة الخريطة المؤقتة القصيرة.
    **الضباب ومدى الرؤية** (سطر الضباب في صفحة الطقس وصفحة «مدى الرؤية»، والمفتاح مشغّل): يختار منهاد على جهازك أقرب محطة
    أرصاد من محطات توقعات MOSMIX لهيئة الأرصاد الألمانية (في نطاق 50 كيلومترًا تقريبًا من المكان الذي تُحسب له مواقيت صلاتك)،
    وأقرب المطارات (حتى ثلاثة، في نطاق 50 كيلومترًا تقريبًا). ثم يطلب من هيئة الأرصاد الألمانية Deutscher Wetterdienst

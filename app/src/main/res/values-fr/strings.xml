@@ -795,6 +795,8 @@
     <string name="alarm_skipped_tomorrow">Ne sonnera pas demain</string>
     <string name="alarm_skipped_on">Ne sonnera pas %1$s</string>
     <string name="alarm_rings_again">Sonnera de nouveau %1$s</string>
+    <string name="alarm_rings_again_today">Sonnera de nouveau aujourd’hui à %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Sonnera de nouveau demain à %1$s</string>
     <string name="alarm_warn_exact">Les alarmes ne peuvent pas sonner tant que les alarmes exactes ne sont pas autorisées pour Minhad.</string>
     <string name="alarm_exact_title">Faire sonner les alarmes à l’heure</string>
     <string name="alarm_exact_body">Android vous demande d’autoriser «&#160;Alarmes et rappels&#160;» pour Minhad. Sans cela, vos alarmes ne peuvent pas sonner.</string>
@@ -1261,6 +1263,15 @@
     <string name="wx_dir_sw">sud-ouest</string>
     <string name="wx_dir_w">ouest</string>
     <string name="wx_dir_nw">nord-ouest</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">N</string>
+    <string name="wx_pt_ne">NE</string>
+    <string name="wx_pt_e">E</string>
+    <string name="wx_pt_se">SE</string>
+    <string name="wx_pt_s">S</string>
+    <string name="wx_pt_sw">SO</string>
+    <string name="wx_pt_w">O</string>
+    <string name="wx_pt_nw">NO</string>
     <string name="wx_layer_temp">Température</string>
     <string name="wx_layer_rain">Pluie</string>
     <string name="wx_layer_wind">Vent</string>
@@ -1318,6 +1329,12 @@
     <string name="wx_map_clouds_forecast">Prévisions de nuages</string>
     <string name="wx_map_clouds_by">Nuages observés&#160;: %1$s.</string>
     <string name="wx_map_base_credit">Carte&#160;: OpenFreeMap, © OpenMapTiles, © contributeurs d\'OpenStreetMap.</string>
+    <string name="wx_map_offline">Pas de connexion. La carte montre ce qu\'elle a.</string>
+    <string name="wx_map_busy">Le service météo est occupé. Réessayez dans une minute.</string>
+    <string name="wx_map_world_credit">Température, pluie et vent&#160;: MET Norway.</string>
+    <string name="wx_map_forecast_elsewhere">prévisions ailleurs</string>
+    <string name="wx_map_sources">Sources</string>
+    <string name="wx_map_base_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="wx_map_unit_mmh">mm/h</string>
     <string name="wx_map_unit_inh">in/h</string>
     <string name="wx_map_unit_ug">µg/m³</string>
@@ -1425,7 +1442,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Température à l\'ombre, à deux mètres du sol. La ligne en pointillés est la veille, pour comparer. Les bandes ombrées sont la nuit&#160;; les lignes dorées sont les prières.</string>
     <string name="wx_about_uv">L\'indice UV mesure les rayons brûlants du Soleil, de faible à extrême en passant par modéré, élevé et très élevé. Dès modéré, cherchez l\'ombre, portez un chapeau et mettez de la crème solaire, surtout autour du Dhohr.</string>
-    <string name="wx_about_wind">La vitesse du vent est la moyenne à dix mètres du sol&#160;; les rafales (en pointillés) sont les pointes les plus fortes. Sur la boussole, la Kaaba indique la Qibla.</string>
+    <string name="wx_about_wind">La vitesse du vent est la moyenne à dix mètres du sol&#160;; les rafales (en pointillés) sont les pointes les plus fortes. Sur la boussole, la flèche montre où souffle le vent&#160;: il vient du côté de l’empennage.</string>
     <string name="wx_about_feels">La température ressentie combine la température (en pointillés) avec l\'humidité, le vent et le soleil. L\'air humide rend la chaleur plus pesante&#160;; le vent rend l\'air frais plus froid.</string>
     <string name="wx_about_humidity">L\'humidité relative indique à quel point l\'air est chargé de vapeur d\'eau. Le point de rosée dit à quel point l\'air est lourd&#160;: plus il est haut, plus l\'air est pesant.</string>
     <string name="wx_about_rain">Les barres indiquent la probabilité de pluie à chaque heure. Le total est la quantité attendue sur la journée.</string>
@@ -1725,4 +1742,7 @@
     <string name="dua_after_adhan">Dou’a après l’Adhan</string>
     <string name="ring_dua_hadiths">De la Sunna</string>
     <string name="ring_dua_transliteration">Translittération</string>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Passée par vous&#160;: elle ne sonne pas cette fois. Elle sonne de nouveau à son prochain jour.</string>
+    <string name="history_o_alarm_skip_undone">Passée, puis annulée avant son heure&#160;: elle sonne comme prévu.</string>
 </resources>

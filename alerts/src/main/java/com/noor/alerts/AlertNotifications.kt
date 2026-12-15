@@ -49,11 +49,31 @@ object AlertNotifications {
     /** 0.9.9: reminders before a prayer. The system notification sound; follows Do Not Disturb like any notification. */
     const val CHANNEL_REMIND = "noor_reminder"
     private const val ID_REMIND_BASE = 4300
+    /**
+     * (0.37) "Upcoming alarms": an alarm's notice 30 minutes before it rings, with Skip today ([UpcomingAlarms]). Default
+     * importance, no sound, no vibration: in the shade and the status bar, never a heads-up or a full screen, so it is
+     * never taken for the alarm itself.
+     */
+    const val CHANNEL_UPCOMING = "noor_upcoming"
 
     const val ID_PLAYING = 4100
     /** Noor's gold, readable on light and dark notification shades. */
-    private const val NOOR_GOLD = 0xFFB4883A.toInt()
+    internal const val GOLD = 0xFFB4883A.toInt()
     private const val ID_PRAYER_BASE = 4200
+
+    /**
+     * (ANR, 11 December 2026) [ensureChannels] only if one of Noor's categories is missing: one call to Android instead of
+     * some ten. For the player service's onCreate, which Android times; the apps make them (and rename them to the
+     * app's language) at their start and when the language changes.
+     */
+    internal fun ensureChannelsIfMissing(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        val have = runCatching { nm.notificationChannels.mapTo(HashSet()) { it.id } }.getOrNull()
+        if (have != null && have.containsAll(ALL_CHANNELS)) return
+        ensureChannels(context)
+    }
+
+    private val ALL_CHANNELS get() = listOf(CHANNEL_ADHAN, CHANNEL_NOTIFY, CHANNEL_SILENT, CHANNEL_BACKUP, CHANNEL_ALARM_BACKUP, CHANNEL_REMIND, CHANNEL_UPCOMING)
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -100,6 +120,11 @@ object AlertNotifications {
             setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             enableVibration(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        })
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_UPCOMING, t.getString(R.string.noor_channel_upcoming), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = t.getString(R.string.noor_channel_upcoming_desc)
+            setSound(null, null); enableVibration(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         })
     }
@@ -149,7 +174,7 @@ object AlertNotifications {
     private fun base(context: Context, channel: String, title: String, body: String, at: Instant): NotificationCompat.Builder =
         NotificationCompat.Builder(context, channel)
             .setSmallIcon(context.alertHost?.notificationIcon ?: android.R.drawable.ic_lock_idle_alarm)
-            .setColor(NOOR_GOLD)
+            .setColor(GOLD)
             .setContentTitle(title)
             .setContentText(body)
             .setWhen(at.toEpochMilli()).setShowWhen(true)
@@ -241,6 +266,8 @@ object AlertNotifications {
     /** 0.17: "Snoozed until 4:37 AM", while an alarm is snoozed ([id] 0: a tried alarm). */
     internal fun snoozedId(id: Int) = ID_ALARM_BASE + 50 + id
     private const val ID_ALARM_BASE = 4400
+    /** (0.37) An alarm's notice before it rings, and "Skipped" in its place ([UpcomingAlarms]). */
+    internal fun upcomingId(id: Int) = ID_ALARM_BASE + 100 + id
     /** How long a notification-only alarm stays in the shade when nothing makes it go sooner (an hour). */
     internal const val NOTE_STAYS_MS = 60 * 60_000L
 

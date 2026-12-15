@@ -36,6 +36,11 @@ import kotlinx.coroutines.launch
  *   debugging, as "Install on watch" does on a watch: `pair` (ip:port) and `code` from "Pair device with pairing code",
  *   `connect` (ip:port) from the Wireless debugging page. Logs WIFI_INSTALL done ok=<true|false> why=<failure> detail=...
  *   (tools/devicetest/watch_wifi_install.sh).
+ * - ALARM (0.37): one of the user's alarms (id [id], 1 by default) set to ring [in] minutes from now (to the minute; as
+ *   so many minutes before the first of the five prayers at least a minute after that), named [label]; or, with
+ *   [prayer] and [minutes] (and [after]), as given. Re-arms and logs ALARM done id=<id> ring=<epoch ms> notice=<epoch ms>
+ *   (its notice 30 minutes before: UpcomingAlarms). ALARM_STATE logs each alarm's skip and next ring. For the alarms'
+ *   notice on an emulator (docs/ALERTS.md, "An alarm's notice before it rings").
  * - STATUS: turns the persistent prayer notification on and logs the moments its countdown changes next
  *   (STATUS done next=<epoch ms> prayer=<P> since=<epoch ms or -1>), for tools/devicetest/phone_097.sh.
  */
@@ -88,6 +93,29 @@ class TestHookReceiver : BroadcastReceiver() {
                         intent.getStringExtra("graphics")?.let { n -> com.noor.app.data.SkyGraphics.entries.firstOrNull { it.name == n }?.let { repo.setSkyGraphics(it) } }
                         intent.getStringExtra("tier")?.let { n -> com.noor.app.sky.RealSky.debugTier = com.noor.app.sky.RealSky.Tier.entries.firstOrNull { it.name == n } }
                         Log.i(TAG, "SKY done ${intent.getStringExtra("scenery")} ${intent.getStringExtra("graphics")} tier=${com.noor.app.sky.RealSky.debugTier}")
+                    }
+                    "com.noor.smartwatch.debug.ALARM" -> {
+                        val c = app.container.alertConfig() ?: error("no place chosen")
+                        val id = intent.getIntExtra("id", 1)
+                        val label = intent.getStringExtra("label") ?: ""
+                        val alarm = if (intent.hasExtra("prayer")) com.noor.prayer.alerts.PrayerAlarm(id, Prayer.valueOf(intent.getStringExtra("prayer")!!),
+                            intent.getIntExtra("minutes", 30), intent.getBooleanExtra("after", false), label = label)
+                        else {
+                            val target = java.time.Instant.now().plusSeconds(intent.getIntExtra("in", 31) * 60L).truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+                            val p = c.events(target, 3).first { it.prayer != Prayer.SHURUQ && !it.at.isBefore(target.plusSeconds(60)) }
+                            com.noor.prayer.alerts.PrayerAlarm(id, p.prayer, java.time.Duration.between(target, p.at).toMinutes().toInt(), after = false, label = label)
+                        }
+                        app.container.settings.updateAlerts { it.withAlarm(alarm) }
+                        AlertScheduler.reschedule(app)
+                        val ring = com.noor.prayer.alerts.AlarmPlanner.next(c.copy(alerts = c.alerts?.withAlarm(alarm)), alarm, java.time.Instant.now())
+                        Log.i(TAG, "ALARM done id=$id ${alarm.prayer} ${alarm.minutes} after=${alarm.after} ring=${ring?.at?.toEpochMilli()} " +
+                            "notice=${ring?.at?.minus(com.noor.prayer.alerts.AlarmPlanner.HEADS_UP)?.toEpochMilli()} (${ring?.at})")
+                    }
+                    "com.noor.smartwatch.debug.ALARM_STATE" -> {
+                        val c = app.container.alertConfig()
+                        for (a in c?.alerts?.alarms.orEmpty()) Log.i(TAG, "ALARM_STATE id=${a.id} on=${a.enabled} skip=${a.skipDate} " +
+                            "next=${com.noor.prayer.alerts.AlarmPlanner.next(c!!, a, java.time.Instant.now())?.at}")
+                        Log.i(TAG, "ALARM_STATE done")
                     }
                     "com.noor.smartwatch.debug.STATUS" -> {
                         app.container.settings.setStatusNotification(true)
@@ -144,7 +172,7 @@ class TestHookReceiver : BroadcastReceiver() {
                         Log.i(TAG, "ALARM done ok=$ok exact=${AlertScheduler.canScheduleExact(app)}")
                     }
                     "com.noor.smartwatch.debug.DUMP" -> AlertLog.all(app).forEach { r ->
-                        Log.i(TAG, "RECORD prayer=${r.prayer} test=${r.test} outcome=${r.outcome} playedMs=${r.playedMs} " +
+                        Log.i(TAG, "RECORD prayer=${r.prayer} alarm=${r.alarm} due=${r.dueAtMs} test=${r.test} outcome=${r.outcome} playedMs=${r.playedMs} " +
                             "delayMs=${r.delayMs} exact=${r.exactAlarms} vol=${r.alarmVolumePercent} ringer=${r.ringerMode} detail=${r.detail}")
                     }.also { Log.i(TAG, "DUMP done") }
                 }

@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.pow
 
 /**
@@ -33,6 +34,44 @@ class MapGridViewTest {
         assertTrue("${r.points} points", r.points <= WeatherGrid.Region.MAX_POINTS)
         assertEquals(360.0, r.east - r.west, 1e-9)
         assertTrue(r.south <= -80.0 && r.north >= 80.0)
+    }
+
+    /**
+     * (Map round 15, the owner, 11 December 2026: "It still doesn't load the whole world. When I click on a specific weather
+     * setting, I should be able to see the entire world with that weather setting.") The cause: a view of the whole world
+     * asked for a grid whose rows reached the poles (−90° and 90°), where the map's projection is infinite, and its
+     * picture's every pixel came out clear. Now the picture stops at the map's edge (±85.05°), and the world's own grid
+     * (under every view) is asked within one minute's share; its picture, widened round the Earth, has weather in every
+     * pixel, for every layer drawn from points.
+     */
+    @Test fun everyLayerCoversTheWholeWorldZoomedOut() {
+        val r = WeatherGrid.Region.world()
+        assertTrue("${r.points} points", r.points <= GridBudget.PER_MINUTE)
+        assertEquals(360.0, r.east - r.west, 1e-9)
+        // The old cause, kept as a case: a lattice to the poles still gives a whole picture.
+        val poles = WeatherGrid.Region.around(-85.0, -180.0, 85.0, 180.0, 720)
+        assertTrue("the case reaches the poles: ${poles.south}..${poles.north}", poles.south <= -90.0 + 1e-9 && poles.north >= 90.0 - 1e-9)
+        for (reg in listOf(r, poles)) {
+            val n = reg.rows * reg.cols
+            fun f(v: (Double, Double) -> Float) = FloatArray(n) { i -> v(reg.south + (i / reg.cols) * reg.step, reg.west + (i % reg.cols) * reg.step) }
+            val g = WeatherGrid(reg.south, reg.west, reg.step, reg.rows, reg.cols, longArrayOf(0L), mapOf(
+                WeatherGrid.Field.TEMP to f { la, _ -> (30 - abs(la) / 2).toFloat() },
+                // (Clouds of 60 to 100 %: a clear sky is drawn clear, as it should be.)
+                WeatherGrid.Field.CLOUD to f { _, lo -> (80 + 20 * kotlin.math.sin(Math.toRadians(lo))).toFloat() },
+                WeatherGrid.Field.WIND_U to f { _, _ -> 5f }, WeatherGrid.Field.WIND_V to f { _, _ -> 3f },
+                WeatherGrid.Field.RAIN to f { _, _ -> 2f }, WeatherGrid.Field.DUST to f { _, _ -> 300f },
+                WeatherGrid.Field.AQI to f { _, _ -> 80f }), 0L)
+            val wide = g.widened(150.0)
+            // Widened, it reaches the map's top and bottom and runs past a turn of the Earth each way.
+            assertTrue(MapLayer.southOf(wide) <= -MapLayer.MAP_EDGE + 1e-9 && MapLayer.northOf(wide) >= MapLayer.MAP_EDGE - 1e-9)
+            assertTrue(wide.west <= -330.0 && wide.east >= 330.0)
+            for (l in MapLayer.entries) {
+                val (px, w, h) = MapLayer.colours(wide, l, 0f, 512)
+                val clear = px.count { (it ushr 24) == 0 }
+                assertTrue("$l over ${reg.south}..${reg.north}: ${w}x$h", w > 0 && h > 0)
+                assertEquals("$l over ${reg.south}..${reg.north}: clear pixels", 0, clear)
+            }
+        }
     }
 
     @Test fun everyViewIsCoveredAtEveryZoom() {
@@ -93,6 +132,9 @@ class MapGridViewTest {
         while (taken + 300 <= GridBudget.PER_HOUR) { assertEquals(true, GridBudget.tryTake("h", 300, now)); taken += 300; now += 61_000 }
         assertEquals(false, GridBudget.tryTake("h", 300, now))
         assertEquals(true, GridBudget.tryTake("h", 300, t + 3_600_000L + 61_000))
+        // More than a minute's share at once is refused, not left waiting for ever (map round 15).
+        GridBudget.reset()
+        assertEquals(false, GridBudget.tryTake("h", GridBudget.PER_MINUTE + 1, t))
         GridBudget.reset()
     }
 

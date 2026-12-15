@@ -85,7 +85,15 @@ object AlertScheduler {
 
     suspend fun reschedule(context: Context): ScheduleStatus = rescheduling.withLock { rescheduleNow(context) }
 
-    private suspend fun rescheduleNow(context: Context): ScheduleStatus {
+    /**
+     * (0.37) [block] with no re-arming running meanwhile; [block] re-arms with [rescheduleNow] (the lock is not
+     * re-entrant). An alarm's notice's Skip today and Undo write the skip, the notice and its state, and re-arm, in one
+     * piece: a re-arming that had read the settings before the skip, finishing after it, would otherwise put back the
+     * notice the skip replaced.
+     */
+    internal suspend fun <T> exclusive(block: suspend () -> T): T = rescheduling.withLock { block() }
+
+    internal suspend fun rescheduleNow(context: Context): ScheduleStatus {
         val host = context.alertHost
         val unlocked = AlertStore.unlocked(context)
         val config = configFor(context)
@@ -106,8 +114,11 @@ object AlertScheduler {
         applyAlarms(context, alarms)
         runCatching { AlertStore.setArmedAlarms(context, alarms) }
         if (host?.ringsAlarms == true) runCatching { rearmSnoozes(context) }
+        // (0.37) Each alarm's notice, 30 minutes before its ring ("Alarm at 5:30 AM", Skip today), from the same rings.
+        val notices = runCatching { UpcomingAlarms.apply(context, if (host?.ringsAlarms == true) config else null, alarms, now) }
+            .onFailure { android.util.Log.e("NoorAlert", "alarm notices failed", it) }.getOrDefault(emptyList())
         // (0.36) Without exact alarms, a wake-up that sets them all again shortly before the next is due ([applyWake]).
-        applyWake(context, if (canScheduleExact(context)) null else AlertPlanner.wakeAt(now, plan.map { it.at } + alarms.map { it.at } + reminders.map { it.remindAt }))
+        applyWake(context, if (canScheduleExact(context)) null else AlertPlanner.wakeAt(now, plan.map { it.at } + alarms.map { it.at } + reminders.map { it.remindAt } + notices))
         return apply(context, config, plan, reminders).also { runCatching { AlertStore.setArmedReminders(context, reminders) } }
     }
 

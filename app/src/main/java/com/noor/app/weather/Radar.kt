@@ -30,6 +30,11 @@ class Radar(
      * world's picture around Meteosat's over the Indian Ocean); null for none.
      */
     val backdrop: String? = null,
+    /**
+     * (Map round 15) How the world forecast's rain is drawn at the moments seen: everywhere but where this source sees
+     * (it fades out across the source's edge), so the whole world has rain at every moment; null: not at all.
+     */
+    val outside: com.noor.app.ui.weather.map.MapTileLooks.Look? = null,
 ) {
     enum class Kind { RADAR, SATELLITE }
 
