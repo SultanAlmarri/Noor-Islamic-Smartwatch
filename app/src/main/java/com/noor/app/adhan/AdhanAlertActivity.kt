@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -78,6 +79,32 @@ class AdhanAlertActivity : AppCompatActivity() {
 
     override fun onUserInteraction() { super.onUserInteraction(); touches.intValue++ }
 
+    /**
+     * (15 December 2026, the owner on the recordings: "the clouds, they were not loading in properly, looked so weird")
+     * The screen is shown once its scene is whole, never before: until 0.37 it opened on the window's dark for a second
+     * and a half, then on the screen's own sky without a cloud, then the scene came in over that and its clouds arrived
+     * one set after another. Now (Android 11 and later: the window starts see-through, `Theme.Noor.Ring`) what was on the
+     * screen (the lock screen, with the alert's notification) stays until the scene's first whole picture is drawn, out
+     * of sight, and the screen appears with it, whole. The sound is never held back (the service plays it); after
+     * [HOLD_MS] at most the screen is shown as it is, its own sky of the moment under the scene still coming.
+     */
+    private var revealed by mutableStateOf(Build.VERSION.SDK_INT < 30)
+    private val holdStarted = android.os.SystemClock.uptimeMillis()
+
+    private fun reveal() {
+        if (revealed || isFinishing || isDestroyed) return
+        revealed = true
+        android.util.Log.i("NoorRing", "Screen shown after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms")
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.attributes = window.attributes.apply { alpha = 1f }
+            // (Opaque again, so the lock screen behind it is covered as before: an opaque window over it occludes it.)
+            runCatching { setTranslucent(false) }
+        }
+    }
+
+    // (While the screen is not yet shown, a touch on it does nothing: its buttons are not in sight.)
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = if (!revealed) true else super.dispatchTouchEvent(ev)
+
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(inLockedLanguage(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +112,14 @@ class AdhanAlertActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (!revealed) {
+            window.attributes = window.attributes.apply { alpha = 0f }
+            window.decorView.postDelayed({ reveal() }, HOLD_MS)
+        }
+        // (15 December 2026) The real sky's renderer starts getting ready at once (its shaders, the scenery's pictures),
+        // from the copy of the scenery the alarms keep: not only once the settings are read and the scene laid out.
+        val app = applicationContext
+        Thread({ runCatching { RingLook.read(app)?.let { (scenery, graphics) -> com.noor.app.sky.RealSky.prewarm(app, scenery, graphics) } } }, "NoorRingWarm").start()
         // (0.33) The sky reaches under the status bar and the navigation bar on every Android (15 does it by itself), as
         // the app's own pages do; the bars' signs are the light ones, for the page is dark at every hour.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
@@ -159,7 +194,14 @@ class AdhanAlertActivity : AppCompatActivity() {
             // (0.37) The day's real weather, where the home screen follows it and its forecast is kept on the phone: the
             // scene's clouds are the day's own (com.noor.app.sky.Observed), as on the home screen. Read only, never fetched here.
             val scene = s?.scene
-            LaunchedEffect(scene, s?.realWeather) { if (scene != null && s?.realWeather == true) runCatching { ringWeather(this@AdhanAlertActivity, scene) } }
+            // (15 December 2026) The scene is built once the day's weather has been read (a few milliseconds): built before
+            // it, its clouds were the day's drawn weather and changed to the real weather's in front of the user.
+            var weatherRead by remember { mutableStateOf(false) }
+            LaunchedEffect(scene == null, s?.realWeather) {   // (once: a scene laid out again must not read it again and change its clouds)
+                if (s == null || scene == null) return@LaunchedEffect   // (no scene: none is drawn, nothing to wait for)
+                if (scene != null && s?.realWeather == true) runCatching { kotlinx.coroutines.withTimeoutOrNull(WEATHER_WAIT_MS) { ringWeather(this@AdhanAlertActivity, scene) } }
+                android.util.Log.i("NoorRing", "Weather read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms (real weather ${s?.realWeather})"); weatherRead = true
+            }
             val ui = remember(playing, arabic, uiw, zone, sky, sound, ring.soundIsTheChosen) {
                 playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
             }
@@ -197,8 +239,11 @@ class AdhanAlertActivity : AppCompatActivity() {
             }
             NoorTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
-                    if (ui != null && ((s != null && (moment != null || place == null)) || waited)) RingScreen(
-                        ui, ring.phase, clock = { clock },
+                    val composed = ui != null && ((s != null && (moment != null || place == null)) || waited)
+                    // (15 December 2026) Without a scene of the user's (no place known), the screen is whole at its first frame.
+                    if (composed && scene == null) LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; reveal() }
+                    if (composed) RingScreen(
+                        ui!!, ring.phase, clock = { clock },
                         onStop = ::stopSound,
                         onSnooze = ::snoozeAlarm,
                         onHide = { ring.leave(); close() }, onDone = { ring.leave(); close() },
@@ -206,7 +251,8 @@ class AdhanAlertActivity : AppCompatActivity() {
                         snoozedAt = until,
                         numerals = s?.numerals ?: Numerals.WESTERN, duaNow = duaNow,
                         // (0.37) The user's own scene of the moment behind it all, and the Adhan's words over it.
-                        scenery = scene?.let { pl -> { horizon, foot, shown -> RingScenery(pl, horizon, wordsFoot = foot, onShown = shown) } },
+                        // (15 December 2026) The window is shown once the scene is whole ([reveal]).
+                        scenery = scene?.let { pl -> { horizon, foot, shown -> if (weatherRead) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); shown() }, hidden = { !revealed }) } },
                         live = phrases?.let { w -> { LiveAdhanWords(w, { ring.positionAt(System.currentTimeMillis()) }, lang) } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
@@ -269,6 +315,10 @@ class AdhanAlertActivity : AppCompatActivity() {
         const val DUA_LEAD_S = 8
         /** (0.35 review) How long "Snoozed until …" is said before the screen goes. */
         const val SNOOZED_STAYS_MS = 2_500L
+        /** (15 December 2026) The longest the screen waits, out of sight, for its scene to be whole. */
+        const val HOLD_MS = 5_000L
+        /** (15 December 2026) The longest the scene waits for the day's weather to be read. */
+        const val WEATHER_WAIT_MS = 600L
     }
 }
 

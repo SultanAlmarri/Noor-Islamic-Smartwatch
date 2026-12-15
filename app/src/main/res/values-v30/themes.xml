@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- (15 December 2026) Android 11 and later: the ringing screen's window starts see-through and with no picture of its
+         own while it is made (no dark starting window), so what was on the screen stays until the screen's scene is whole;
+         it is then shown whole and made opaque (AdhanAlertActivity.reveal: Activity.setTranslucent, Android 11+). -->
+    <style name="Theme.Noor.Ring" parent="Theme.Noor">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

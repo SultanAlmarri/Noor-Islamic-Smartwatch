@@ -67,6 +67,12 @@ internal object CloudSets {
         val id: String, val level: Int, val w: Int, val h: Int,
         val azHalf: Float, val elMin: Float, val elMax: Float, val rMax: Float,
         val a: ByteArray, val k: ByteArray, val g: ByteArray, val f: ByteArray?,
+        /**
+         * (15 December 2026) The set's height in the sky as the director counts it (0 high, 1 middle, 2 low), from its
+         * `level` ("high", "mid"; the low sets have none). [level] is read from `layer`, which counts the other way for
+         * the high sets (`"layer": 2`): it is left as it is, the window's light having been judged with it.
+         */
+        val deckLevel: Int = level,
         private val read: (String) -> ByteArray?,
     ) {
         private val suns = LinkedHashMap<String, ByteArray?>(16, 0.75f, true)
@@ -106,6 +112,7 @@ internal object CloudSets {
             Pictures(
                 id, level, ww, hh, json.optDouble("azHalf", 47.0).toFloat(), json.optDouble("elMin", -1.0).toFloat(), json.optDouble("elMax", 40.0).toFloat(),
                 json.optDouble("rMax", 4.0).toFloat(), a, read("k") ?: ByteArray(ww * hh), read("g") ?: ByteArray(ww * hh), read("f"),
+                deckLevel = when (json.optString("level")) { "high" -> 0; "mid" -> 1; else -> 2 },
             ) { name -> read(name)?.takeIf { it.size == ww * hh } }
         }.onFailure { Log.w("NoorSky", "Cloud set $id unavailable", it) }.getOrNull()
         synchronized(sets) {
@@ -211,11 +218,22 @@ internal object SetClouds {
         if (lw.glow[1] > 0.002f) s.sun("gr")?.let { glows += it; glowW += lw.glow[1] * rMax }
         val np = pics.size; val ng = glows.size
         val tanTop = tan(elMax * DEG); val tanBot = tan(elMin * DEG)
-        // Rows in equal steps on the screen (the pictures' rows are equal steps of angle).
-        val rowOf = IntArray(hc); val rowF = FloatArray(hc); val elOf = DoubleArray(hc)
-        for (oy in 0 until hc) {
-            val te = tanTop - (oy + 0.5) / hc * (tanTop - tanBot)
+        // (15 December 2026, the owner on the ringing screen: "the top of the clouds look so horrible, it looks cropped")
+        // A view taller than the window (the ringing screen's low horizon shows the sky to some 50 degrees, over the
+        // window's top at 40) goes on over the top as the real sky does (scene.frag's deckAt): each layer passes into a
+        // deck of its own kind of cloud, made, that goes on to the top of the view. Until now the medium sky's clouds
+        // stopped at the window's top along one straight line across the screen. The home screen's view ends under the
+        // window's top: nothing changes there.
+        val viewTop = atan(max(v.hy, 0f) / v.focal.toDouble()) / DEG
+        val decked = viewTop > elMax - 0.5
+        val tanOut = if (decked) tan(min(max(elMax, viewTop + 3.0), 80.0) * DEG) else tanTop
+        val ho = if (decked) hc + kotlin.math.ceil(hc * (tanOut - tanTop) / (tanTop - tanBot)).toInt() else hc
+        // Rows in equal steps on the screen (the pictures' rows are equal steps of angle); over the window's top, none.
+        val rowOf = IntArray(ho); val rowF = FloatArray(ho); val elOf = DoubleArray(ho)
+        for (oy in 0 until ho) {
+            val te = tanOut - (oy + 0.5) / ho * (tanOut - tanBot)
             val e = atan(te) / DEG; elOf[oy] = e
+            if (e > elMax) { rowOf[oy] = -1; continue }
             val r = ((elMax - e) / (elMax - elMin) * hc - 0.5).coerceIn(0.0, hc - 1.001)
             rowOf[oy] = floor(r).toInt(); rowF[oy] = (r - floor(r)).toFloat()
         }
@@ -245,7 +263,7 @@ internal object SetClouds {
         val hazeK = when (level) { 2 -> 0.92; 1 -> 0.80; else -> 0.68 }
         val share = when (level) { 2 -> 1.0; 1 -> 0.6; else -> 0.0 }
         val sd = doubleArrayOf(cos(l.sunElSeen * DEG) * sin(l.sunAz), sin(l.sunElSeen * DEG), cos(l.sunElSeen * DEG) * cos(l.sunAz))
-        val out = IntArray(wc * hc)
+        val out = IntArray(wc * ho)
         val a8 = s.a; val k8 = s.k; val g8 = s.g; val f8 = s.f
         val disp = DoubleArray(3); val lin = DoubleArray(3)
         val pitch = SkyDirector.PITCH.toDouble()
@@ -266,7 +284,8 @@ internal object SetClouds {
         // The sky behind a row, across the table's columns (display colours).
         val nx = Atmosphere.NX
         val skyRowC = DoubleArray(nx * 3)
-        for (oy in 0 until hc) {
+        for (oy in 0 until ho) {
+            if (rowOf[oy] < 0) continue
             val e = elOf[oy]; val sy = rowOf[oy]; val fy = rowF[oy].toDouble(); val fy0 = 1 - fy
             val te = tan(e * DEG); val ce = cos(e * DEG); val se = sin(e * DEG)
             val yPx = (v.hy - v.focal * te).toFloat()
@@ -351,37 +370,213 @@ internal object SetClouds {
                     val sc = skyRowC[si * 3 + c] * (1 - sf) + skyRowC[si * 3 + 3 + c] * sf
                     disp[c] += (sc - disp[c]) * fog
                 }
-                // The glare round the Sun lies over the clouds too.
-                if (l.glare > 0) {
-                    val gx = (xPx - l.sunX).toDouble()
-                    val r = sqrt(gx * gx + gy * gy) / l.dp
-                    if (r < 260) {
-                        val gk = (0.55 * exp(-max(r - 7.5, 0.0) / 9) + 0.22 * exp(-r / 55)) * l.glare
-                        for (c in 0..2) disp[c] = 1 - (1 - disp[c]) * (1 - l.glareColor[c] * gk)
-                    }
-                }
-                // The text written on the sky stays readable: behind it the brightest parts of the clouds are eased down.
-                if (l.textR > 0) {
-                    val qx = (xPx - v.w / 2) / (0.44f * v.w)
-                    val q2 = (qx * qx + qy * qy).toDouble()
-                    if (q2 < 1.70 * 1.70) {
-                        val lm = 1 - (1 - l.textCap) * smooth(1.70, 0.25, sqrt(q2))
-                        for (c in 0..2) lin[c] = linearFast(disp[c])
-                        val lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-                        if (lum > lm * 0.5) {
-                            val x = (lum - lm * 0.5) / (lm * 0.5)
-                            val y = lm * 0.5 + lm * 0.5 * (1 - exp(-x))
-                            for (c in 0..2) disp[c] = srgbFast(lin[c] * y / lum)
-                        }
-                    }
-                }
+                finish(disp, lin, l, v, xPx, gy, qy)
                 out[oy * wc + ox] = (ch(a) shl 24) or (ch(disp[0]) shl 16) or (ch(disp[1]) shl 8) or ch(disp[2])
             }
         }
+        if (decked) deck(out, wc, ho, elOf, s.deckLevel, l, v, sd, when (s.deckLevel) { 2 -> 1.0; 1 -> 0.6; else -> 0.0 }, sinAz, cosAz, xPxOf, sazOf, azHalf, disp, lin)
         val cx = v.w / 2 - m * v.focal * (off * DEG).toFloat()
         val half = v.focal * (azHalf * DEG).toFloat()
-        return LitCloudSet(out, wc, hc, cx - half, cx + half, (v.hy - v.focal * tanTop).toFloat(), (v.hy - v.focal * tanBot).toFloat(), offset)
+        return LitCloudSet(out, wc, ho, cx - half, cx + half, (v.hy - v.focal * tanOut).toFloat(), (v.hy - v.focal * tanBot).toFloat(), offset)
     }
+
+    /** The glare round the Sun over a cloud, and the text written on the sky kept readable over it ([disp]: display colour, changed in place). */
+    private fun finish(disp: DoubleArray, lin: DoubleArray, l: CloudLight, v: CloudView, xPx: Float, gy: Double, qy: Float) {
+        // The glare round the Sun lies over the clouds too.
+        if (l.glare > 0) {
+            val gx = (xPx - l.sunX).toDouble()
+            val r = sqrt(gx * gx + gy * gy) / l.dp
+            if (r < 260) {
+                val gk = (0.55 * exp(-max(r - 7.5, 0.0) / 9) + 0.22 * exp(-r / 55)) * l.glare
+                for (c in 0..2) disp[c] = 1 - (1 - disp[c]) * (1 - l.glareColor[c] * gk)
+            }
+        }
+        // The text written on the sky stays readable: behind it the brightest parts of the clouds are eased down.
+        if (l.textR > 0) {
+            val qx = (xPx - v.w / 2) / (0.44f * v.w)
+            val q2 = (qx * qx + qy * qy).toDouble()
+            if (q2 < 1.70 * 1.70) {
+                val lm = 1 - (1 - l.textCap) * smooth(1.70, 0.25, sqrt(q2))
+                for (c in 0..2) lin[c] = linearFast(disp[c])
+                val lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+                if (lum > lm * 0.5) {
+                    val x = (lum - lm * 0.5) / (lm * 0.5)
+                    val y = lm * 0.5 + lm * 0.5 * (1 - exp(-x))
+                    for (c in 0..2) disp[c] = srgbFast(lin[c] * y / lum)
+                }
+            }
+        }
+    }
+
+    /** Smooth noise of several sizes (value noise, 0..1 about 0.5), for the decks over the window's top. */
+    private fun fbm(x: Double, y: Double): Double {
+        var n = 0.0; var a = 0.5; var sum = 0.0; var px = x; var py = y
+        for (i in 0 until 5) { n += a * vnoise(px, py); sum += a; px = px * 2.03 + 0.37; py = py * 2.03 + 0.71; a *= 0.5 }
+        // (Value noise spreads wider than the real sky's gradient noise: drawn in to about the same spread.)
+        return 0.5 + (n / sum - 0.5) * 1.25
+    }
+
+    /**
+     * (15 December 2026) Over the window's top, each layer goes on as a deck of its own kind of cloud (scene.frag's
+     * deckAt, the real sky's, ported): on a level plane at the layer's height, so its clouds come larger overhead as clouds
+     * do; how much of it there is and how it is lit are the window's own under its top, a little to either side, so it
+     * goes on from what is under it (the day's amount of cloud, the colour of the moment). The window passes into it over
+     * some degrees (the high veil from 20 to 30, the others from 31 to 39), never along a line. The set's picture [out]
+     * ([wc] x [ho], rows [elOf]) is finished in place: its rows over the window's top were left empty.
+     */
+    private fun deck(
+        out: IntArray, wc: Int, ho: Int, elOf: DoubleArray, level: Int, l: CloudLight, v: CloudView, sd: DoubleArray, share: Double,
+        sinAz: DoubleArray, cosAz: DoubleArray, xPxOf: FloatArray, sazOf: DoubleArray, azHalf: Double, disp: DoubleArray, lin: DoubleArray,
+    ) {
+        val pitch = SkyDirector.PITCH.toDouble()
+        val lo = if (level == 0) DECK_HIGH_GO else SKYWIN_GO - 3.0
+        val hi = if (level == 0) DECK_HIGH_GO + 10.0 else SKYWIN_EL1 - 1.0
+        val readEl = if (level == 0) 22.0 else 30.0
+        // The window under its top, column by column (premultiplied colour and opacity), then spread across some 12
+        // degrees either way twice: read column by column, the window's fine detail ran up the deck as stripes.
+        val mr = DoubleArray(wc); val mg = DoubleArray(wc); val mb = DoubleArray(wc); val ma = DoubleArray(wc)
+        var rows = 0
+        for (oy in 0 until ho) {
+            val e = elOf[oy]
+            if (e < readEl || e > readEl + 5.0) continue
+            rows++
+            for (ox in 0 until wc) {
+                val p = out[oy * wc + ox]
+                val a = (p ushr 24) / 255.0
+                if (a <= 0.0) continue
+                ma[ox] += a; mr[ox] += a * ((p shr 16) and 0xFF) / 255.0; mg[ox] += a * ((p shr 8) and 0xFF) / 255.0; mb[ox] += a * (p and 0xFF) / 255.0
+            }
+        }
+        if (rows == 0) return
+        val radius = max(1, (12.0 / (2 * azHalf) * wc).toInt())
+        for (arr in arrayOf(mr, mg, mb, ma)) {
+            for (k in arr.indices) arr[k] /= rows
+            repeat(2) { boxBlur(arr, radius) }
+        }
+        val dayV = smooth(4.0, 14.0, l.el)
+        val glow = smooth(10.0, 2.0, l.el) * smooth(-9.0, -4.0, l.el)
+        val scale = when (level) { 2 -> DECK_LOW; 1 -> DECK_MID; else -> DECK_HIGH } * 4.0
+        val seedX = 0.53 * level * 4.0; val seedY = 0.19 * level * 4.0
+        val re = readEl * DEG
+        val c = DoubleArray(3)
+        for (oy in 0 until ho) {
+            val e = elOf[oy]
+            if (e <= lo) continue
+            val b = smooth(lo, hi, e)
+            val te = tan(e * DEG); val ce = cos(e * DEG); val se = sin(e * DEG)
+            val yPx = (v.hy - v.focal * te).toFloat()
+            val qy = if (l.textR > 0) (yPx - l.textY) / l.textR else 0f
+            val gy = (yPx - l.sunY).toDouble()
+            for (ox in 0 until wc) {
+                val i = oy * wc + ox
+                val wp = out[i]
+                val wa = (wp ushr 24) / 255.0
+                var da = 0.0
+                val cov = ma[ox]
+                if (cov >= 0.003 && b > 0.0) {
+                    for (k in 0..2) c[k] = (if (k == 0) mr[ox] else if (k == 1) mg[ox] else mb[ox]) / cov
+                    // (On the plane at the layer's height, in the set's own bearings: the deck glides with its set.)
+                    val sa = (ox + 0.5) / wc - 0.5
+                    val az = sa * 2 * azHalf * DEG
+                    val n = fbm(sin(az) / max(te, 0.05) * scale + seedX, cos(az) / max(te, 0.05) * scale + seedY)
+                    if (level == 2) {
+                        // Low cloud: heaps with gaps between, their edges lit, their bodies darker, thinning out overhead.
+                        val th = 0.66 + (0.36 - 0.66) * cov
+                        da = smooth(th - 0.05, th + 0.09, n) * (1 + (DECK_THIN - 1) * smooth(SKYWIN_GO, 54.0, e))
+                        val k = 1.12 + (0.72 - 1.12) * smooth(th, th + 0.22, n)
+                        for (q in 0..2) c[q] *= k * 0.92
+                    } else {
+                        // High and middle cloud: a veil, thicker and thinner, lit as it is under the top.
+                        da = ((cov * (n - 0.2) * 3.3)).coerceIn(0.0, 1.0)
+                        for (q in 0..2) c[q] *= 0.80 + 0.55 * n
+                        if (dayV > 0) {
+                            // (A veil is lit through only near the Sun: further from it the deck is given less light.)
+                            val hx = ce * sinAz[ox]; val hz = ce * cosAz[ox]
+                            val rx = cos(re) * sinAz[ox]; val rz = cos(re) * cosAz[ox]
+                            val fall = ((3 + hg(hx * sd[0] + se * sd[1] + hz * sd[2], 0.6)) / (3 + hg(rx * sd[0] + sin(re) * sd[1] + rz * sd[2], 0.6))).coerceIn(0.35, 1.0)
+                            for (q in 0..2) c[q] *= 1 + (fall - 1) * dayV
+                            da *= 1 + (0.45 + 0.55 * fall - 1) * dayV
+                        }
+                        if (glow > 0) {
+                            // The glow of sunrise and sunset, rose where the veil is thick and lilac where it is thin.
+                            val up = 1 + 0.22 * smooth(40.0, 54.0, e)
+                            val g = DoubleArray(3) { c[it] / (0.80 + 0.55 * n) * (0.92 + 0.60 * n) * up }
+                            val gl0 = luma(g)
+                            for (q in 0..2) g[q] = max(gl0 + (g[q] - gl0) * 1.18, 0.0)
+                            val gl = luma(g)
+                            val lil = doubleArrayOf(0.95, 0.78, 1.15)
+                            val tint = DoubleArray(3) { q ->
+                                val lilac = gl + (lil[q] * (gl / 0.8429) - gl) * 1.15
+                                val rose = g[q] * doubleArrayOf(1.0, 0.84, 1.14)[q]
+                                lilac + (rose - lilac) * smooth(0.35, 0.65, n)
+                            }
+                            val tl = max(luma(tint), 1e-5)
+                            for (q in 0..2) c[q] += (tint[q] * (gl / tl) - c[q]) * glow
+                        }
+                    }
+                    // Round the Sun the lower clouds stand apart when the weather lets it through, as under the top.
+                    if (share > 0 && l.sunPart > 0) {
+                        val mu = ce * sinAz[ox] * sd[0] + se * sd[1] + ce * cosAz[ox] * sd[2]
+                        if (mu > 0.5) {
+                            val om = 1 - mu
+                            val th2 = 2 * om * (1 + om / 3)
+                            val thinA = 0.85 * share * l.sunPart * exp(-th2 / (0.21 * 0.21))
+                            da = ((da - thinA) / (1 - thinA)).coerceIn(0.0, 1.0) * (1 - share * l.sunPart * exp(-th2 / (0.075 * 0.075)))
+                        }
+                    }
+                    // Where this set gives way to its neighbour, in patches, as under the top (the window's own way): read
+                    // from under the top alone, a set's deck ended along its picture's edge, a wall down the sky.
+                    val saz = sazOf[ox]
+                    val wander = (vnoise(e * 0.11 + 3.0 * level, saz * 0.035 + 5.0) - 0.5) * 22 + (vnoise(e * 0.37 + 7.0, saz * 0.1) - 0.5) * 7
+                    // (And always before the set's own picture ends: a deck is a sheet, cut there it showed a straight edge.)
+                    val gone = max(smooth(0.5 * pitch - 14, 0.5 * pitch + 14, abs(saz) + sign(saz) * 0.2 * (e - 18) + wander),
+                        smooth(azHalf - 14, azHalf - 1.5, abs(saz)))
+                    if (gone >= 1) da = 0.0
+                    else if (gone > 0) {
+                        val bx = saz * 0.021; val by = e * 0.050 + 0.37 * level
+                        val lobes = (vnoise(bx * 2.48 + 1.7, by * 2.48 + 1.7) - 0.5) * 3.2
+                        val cells = vnoise(bx * 7.2, by * 7.2 + 40) * 0.7 + vnoise(bx * 21.6 + 3, by * 21.6 + 80) * 0.3
+                        val patches = (0.5 + lobes * 0.55 + (cells - 0.45) * 1.5).coerceIn(0.0, 1.0)
+                        da *= smooth(-0.20, 0.16, patches - 1.4 * gone + 0.16)
+                    }
+                    for (q in 0..2) disp[q] = c[q].coerceIn(0.0, 1.0)
+                    finish(disp, lin, l, v, xPxOf[ox], gy, qy)
+                }
+                // The window's picture under its top passes into the deck (premultiplied, then back).
+                val pa = wa * (1 - b) + da * b
+                if (pa < 0.004) { out[i] = 0; continue }
+                val r = (wa * ((wp shr 16) and 0xFF) / 255.0 * (1 - b) + da * disp[0] * b) / pa
+                val g = (wa * ((wp shr 8) and 0xFF) / 255.0 * (1 - b) + da * disp[1] * b) / pa
+                val bl = (wa * (wp and 0xFF) / 255.0 * (1 - b) + da * disp[2] * b) / pa
+                out[i] = (ch(pa) shl 24) or (ch(r) shl 16) or (ch(g) shl 8) or ch(bl)
+            }
+        }
+    }
+
+    private fun luma(c: DoubleArray) = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    /** A running mean over [r] either way, in place (nothing beyond the ends: the set's picture ends there). */
+    private fun boxBlur(a: DoubleArray, r: Int) {
+        val n = a.size
+        if (n == 0) return
+        val src = a.copyOf()
+        fun at(k: Int) = if (k in 0 until n) src[k] else 0.0
+        var sum = 0.0
+        for (k in -r..r) sum += at(k)
+        for (k in 0 until n) {
+            a[k] = sum / (2 * r + 1)
+            sum += at(k + r + 1) - at(k - r)
+        }
+    }
+
+    /** The real sky's window and decks (common.glsl): the same degrees here. */
+    private const val SKYWIN_EL1 = 40.0
+    private const val SKYWIN_GO = 34.0
+    private const val DECK_HIGH_GO = 20.0
+    private const val DECK_LOW = 0.60
+    private const val DECK_MID = 0.35
+    private const val DECK_HIGH = 0.22
+    private const val DECK_THIN = 0.35
 
     /** The light of the moment for the clouds, from what the medium sky already knows. */
     fun lightOf(i: GpuSkyInputs, sky: com.noor.app.sky.SkyState, display: Double): CloudLight {
@@ -419,12 +614,22 @@ internal object SetClouds {
 internal class SetCloudPainter(private val assets: AssetManager) {
     /** Changes when a newly lit picture is ready: read while drawing, so the layer redraws then. */
     val version = mutableIntStateOf(0)
-    private class Slot(var lit: LitCloudSet? = null, var bitmap: Bitmap? = null, var key: Any? = null, var busy: Boolean = false, var shownAt: Long = 0L) {
+    private class Slot(var lit: LitCloudSet? = null, var bitmap: Bitmap? = null, var key: Any? = null, var busy: Boolean = false, var shownAt: Long = 0L,
+                       /** Its pictures cannot be read: nothing waits for it. */
+                       var unreadable: Boolean = false) {
         /** (0.27) Where its picture was last drawn (px of the layer) and how opaque, for [coverAt]; empty when it was not. */
         val drawn = RectF()
         var drawnAlpha = 0f
     }
     private val slots = HashMap<String, Slot>()
+    /**
+     * (15 December 2026) Sets lit before the scene is first seen are simply there (the ringing screen shows its scene
+     * only once it is whole: [whole]); on the home screen each set lit late comes in over a moment, as before.
+     */
+    @Volatile var instant = false
+    /** (15 December 2026) At the last drawing, every set of the moment had its picture (or none can be read): the clouds are whole. */
+    @Volatile var whole = false
+        private set
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val src = Rect(); private val dst = RectF()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -439,6 +644,7 @@ internal class SetCloudPainter(private val assets: AssetManager) {
         val now = android.os.SystemClock.uptimeMillis()
         val seen = HashSet<String>()
         var light: CloudLight? = null
+        var missing = false
         for (level in 0..2) for (leg in sky.clouds.getOrNull(level).orEmpty()) {
             val name = "${leg.set}|${leg.turned}"
             seen += name
@@ -449,15 +655,19 @@ internal class SetCloudPainter(private val assets: AssetManager) {
                 val l = light ?: SetClouds.lightOf(i, sky, display).also { light = it }
                 slot.busy = true
                 val job = Runnable {
+                    val t0 = android.os.SystemClock.uptimeMillis()
                     val pics = CloudSets.load(assets, leg.set)
+                    val t1 = android.os.SystemClock.uptimeMillis()
                     val lit = pics?.let { runCatching { SetClouds.compose(it, l, leg, offset, view) }.onFailure { e -> Log.w("NoorSky", "Clouds not lit", e) }.getOrNull() }
                     // (0.33) The picture made here, on the lighting thread: until 0.32 the main thread copied each newly
                     // lit set (about a megabyte) into its bitmap, every few seconds while the Sun moves on.
                     val made = lit?.let { Bitmap.createBitmap(it.px, it.w, it.h, Bitmap.Config.ARGB_8888) }
+                    if (instant) Log.i("NoorSky", "Clouds ${leg.set}: read ${t1 - t0} ms, lit ${android.os.SystemClock.uptimeMillis() - t1} ms")
                     val done = Runnable {
                         slot.busy = false; slot.key = key
+                        if (pics == null) slot.unreadable = true
                         if (lit != null && made != null) {
-                            if (slot.lit == null) slot.shownAt = android.os.SystemClock.uptimeMillis()
+                            if (slot.lit == null) slot.shownAt = android.os.SystemClock.uptimeMillis() - if (instant) 600L else 0L
                             slot.lit = lit
                             slot.bitmap = made
                         }
@@ -468,6 +678,7 @@ internal class SetCloudPainter(private val assets: AssetManager) {
                 if (synchronous) job.run() else LIGHT.execute(job)
             }
             slot.drawnAlpha = 0f
+            if (slot.lit == null && !slot.unreadable && leg.weight >= 0.004f) missing = true
             val lit = slot.lit ?: continue
             val bmp = slot.bitmap ?: continue
             // Where the set stands now (its picture was lit a little way back along its drift).
@@ -482,6 +693,7 @@ internal class SetCloudPainter(private val assets: AssetManager) {
             slot.drawn.set(dst); slot.drawnAlpha = paint.alpha / 255f
         }
         slots.keys.retainAll(seen)
+        whole = !missing
     }
 
     /**
@@ -503,7 +715,13 @@ internal class SetCloudPainter(private val assets: AssetManager) {
         return 1f - through
     }
 
-    private companion object { val LIGHT: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "NoorClouds").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } } }
+    // (15 December 2026) The sets are lit side by side, up to five at once: one after another, the five or six sets of
+    // a cloudy moment came into the ringing screen's sky one by one over some ten seconds. (Each set is still lit by one
+    // job at a time: its slot is busy until its picture is in.)
+    private companion object {
+        val LIGHT: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newFixedThreadPool(
+            Runtime.getRuntime().availableProcessors().minus(1).coerceIn(1, 5)) { r -> Thread(r, "NoorClouds").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }
+    }
 }
 
 /**

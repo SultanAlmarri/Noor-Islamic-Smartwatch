@@ -214,6 +214,12 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         // A one-pixel surface keeps the context usable while no view is attached.
         pbuffer = EGL14.eglCreatePbufferSurface(display, config, intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)
         check(EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context)) { "eglMakeCurrent" }
+        // (15 December 2026) What the GPU is, asked here on the one-pixel surface, before any surface on the screen is made
+        // (the loop refuses a software GPU at once: RealSky.softwareGpu). Until now it was asked only once a window
+        // surface had been made and bound, and on the emulators' SwiftShader that making and unmaking came just before
+        // the emulator crashed.
+        rendererId = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "") + "|" + (GLES30.glGetString(GLES30.GL_VERSION) ?: "")
+        RealSky.noteRenderer(app, rendererId)
     }
 
     /** Forgets everything built in a context that is gone; the next frame builds it again. */
@@ -418,7 +424,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         // A GPU that is really the CPU (emulators, a phone without a working graphics driver) is slow at any picture
         // this size: left to choose, Noor draws the 0.9 sky there. (Naming a quality in Settings still asks for this
         // one, which is how the emulator test photographs it.)
-        check(RealSky.graphics != com.noor.app.data.SkyGraphics.AUTO || !Regex("swiftshader|llvmpipe|softpipe|software").containsMatchIn(rendererId.lowercase())) { "software GPU" }
+        check(RealSky.graphics != com.noor.app.data.SkyGraphics.AUTO || !RealSky.isSoftware(rendererId)) { "software GPU" }
         binaryDir = File(app.cacheDir, "sky-programs").apply { mkdirs() }
         tier = RealSky.tierFor(app, rendererId)
         val common = listOf("common.glsl")
@@ -1206,6 +1212,13 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         } catch (e: Throwable) {
             Log.w(TAG, "EGL unavailable", e)
             RealSky.fail(app, "egl: ${e.message}")
+            return
+        }
+        // (15 December 2026) A GPU that is really the CPU, left to choose: refused before any surface on the screen exists
+        // (initGl refused it too, but only after the window surface had been made and bound).
+        if (RealSky.graphics == com.noor.app.data.SkyGraphics.AUTO && RealSky.isSoftware(rendererId)) {
+            Log.i(TAG, "GL: $rendererId")
+            RealSky.fail(app, "software GPU")
             return
         }
         while (running) {
